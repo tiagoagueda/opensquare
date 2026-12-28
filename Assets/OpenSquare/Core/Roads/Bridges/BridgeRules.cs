@@ -33,10 +33,20 @@ namespace OpenSquare.Core.Roads.Bridges
         public float PierMargin = 2f;
 
         /// <summary>
-        /// Widest clear distance between the legs of a portal over a street or track, metres, and its greatest height: the
-        /// Delhi metro's were 12 to 19 m clear and up to about 16 m high (Indian Concrete Journal, concrete bridges, section 13).
+        /// Widest clear distance between the legs of a portal over a street or track, metres, and its greatest height. One
+        /// built example, not a code's limit: the portal beam of the Mumbai to Ahmedabad railway at Maninagar, Ahmedabad,
+        /// is 34 m long on piers about 15 m high (DeshGujarat, 8 April 2026), less the two legs under it as drawn here.
         /// </summary>
-        public float PortalClear = 19f, PortalHeight = 16f;
+        public float PortalClear = 29f, PortalHeight = 15f;
+
+        /// <summary>
+        /// How deep a portal's beam is for each metre between its legs' middles: 9 ft for a span of about 93 ft in the straddle
+        /// bent of Indianapolis' North Split (ASPIRE, summer 2024); never less than <see cref="PierRoom.BeamDepth"/>.
+        /// </summary>
+        public float PortalBeam = 0.097f;
+
+        /// <summary>How deep the beam of a portal is whose legs stand <paramref name="apart"/> metres from each other, middle to middle.</summary>
+        public float PortalBeamDepth(float apart) => Math.Max(PierRoom.BeamDepth, PortalBeam * apart);
 
         /// <summary>Headroom over a roof, so a deck never rests on a building.</summary>
         public float BuildingClearance = 2.5f;

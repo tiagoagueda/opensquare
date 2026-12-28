@@ -41,7 +41,7 @@ namespace OpenSquare.Presentation.Roads
             float from = math.min(-halfWidth * 0.8f, pier.Left - PlacedPier.HalfAcross), until = math.max(halfWidth * 0.8f, pier.Right + PlacedPier.HalfAcross);
             float3 middle = deck + right * ((from + until) * 0.5f);
             bool portal = pier.Form == PierForm.Portal;
-            float beam = portal ? PierRoom.BeamDepth : PierRoom.BeamDepth * 0.5f;
+            float beam = portal ? BridgeRules.Current.PortalBeamDepth(pier.Right - pier.Left) : PierRoom.BeamDepth * 0.5f;
             Leg(pier.Left, top - beam);
             if (portal) Leg(pier.Right, top - beam);
             AddBox(subMesh, new float3(middle.x, 0f, middle.z), halfAlong * 1.2f, right * ((until - from) * 0.5f), top - beam, top);

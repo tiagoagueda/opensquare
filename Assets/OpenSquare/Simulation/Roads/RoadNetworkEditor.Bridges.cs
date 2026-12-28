@@ -443,6 +443,25 @@ namespace OpenSquare.Simulation.Roads
             return flags;
         }
 
+        /// <summary>The spans of a design, structure by structure.</summary>
+        static IEnumerable<BridgeSpan> SpansOf(BridgeDesign design)
+        {
+            foreach (BridgeStructure structure in design.Structures)
+            {
+                foreach (BridgeSpan span in structure.Spans) yield return span;
+            }
+        }
+
+        /// <summary>A segment's kept spans in metres along a <paramref name="profile"/> of its curve.</summary>
+        static List<BridgeSpan> SpansOf(EntityManager em, Entity segment, float3[] profile)
+        {
+            var list = new List<BridgeSpan>();
+            var path = new BridgePath(profile);
+            DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, segment);
+            for (int i = 0; spans.IsCreated && i < spans.Length; i++) list.Add(new BridgeSpan(path.AlongAt(spans[i].T0), path.AlongAt(spans[i].T1), spans[i].Type, spans[i].Above != 0));
+            return list;
+        }
+
         static void StoreBridges(EntityManager em, Entity segment, BridgePath path, BridgeDesign design)
         {
             DynamicBuffer<RoadBridgeSpan> buffer = em.HasBuffer<RoadBridgeSpan>(segment)

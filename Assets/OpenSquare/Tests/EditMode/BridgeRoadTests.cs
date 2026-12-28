@@ -495,6 +495,85 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARoadClimbsOverARailwayItMayNotCrossOnTheLevel()
+        {
+            Open(50f, 0f);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 0, -400), new float3(0, 0, 400)), Preset(RailPresets.DefaultId(RailKind.Metro, 2, Electrification.ThirdRail, RailRules.Current)),
+                RoadVerticalMode.ConstantSlopeElevated, TerraformContext.ScenarioEditor, out _, out _), Is.EqualTo(1));
+            var across = Bezier3.Line(new float3(-500, 0, 0), new float3(500, 0, 0));
+            RoadShape shape = default;
+            Assert.That(RoadNetworkEditor.Plan(Em, across, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: shape).Issue, Is.EqualTo(RoadPlan.Problem.LevelCrossing));
+
+            shape.Crest = true;
+            RoadPlan over = RoadNetworkEditor.Plan(Em, across, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: shape);
+            Assert.That(over.Valid, Is.True, over.Issue + " " + over.BridgeIssue.Kind);
+            Assert.That(over.GradeSeparations, Is.EqualTo(1));
+            Assert.That(over.Junctions, Is.EqualTo(0));
+            Assert.That(over.Grade, Is.LessThanOrEqualTo(over.MaxGrade + 0.001f));
+            Assert.That(Build(across, RoadVerticalMode.ConstantSlopeElevated, shape), Is.EqualTo(over.Underpass.Count + 1));
+        }
+
+        [Test]
+        public void AJointInTheMiddleOfASpanPaysForItsSupport()
+        {
+            Open(50f, 0f);
+            Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, Up(12f));
+            (Entity e, RoadSegment road) = Segments()[0];
+            RoadBridgeSpan span = default;
+            foreach (RoadBridgeSpan s in Spans(e))
+            {
+                if ((s.T1 - s.T0) * road.Length > 25f && s.T0 > 0.3f && s.T1 < 0.7f) { span = s; break; }
+            }
+
+            Assume.That(span.T1, Is.GreaterThan(0f));
+            double Priced(float t)
+            {
+                float3 at = road.Curve.Position(t);
+                RoadShape shape = Up(12f);
+                shape.StartLevel = shape.EndLevel = at.y;
+                return RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(at.x, at.y, at.z), new float3(at.x, at.y, at.z + 200f)), null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: shape).Structures.Cost;
+            }
+
+            Assert.That(Priced((span.T0 + span.T1) * 0.5f), Is.GreaterThanOrEqualTo(Priced(span.T0)), "with a support of its own, not without");
+        }
+
+        [Test]
+        public void ARequestToTheStateKeepsTheLevelsAndTheCrest()
+        {
+            var shape = new RoadShape(BridgeStyle.Arch, 1f, 2f) { StartLevel = 61.5f, Crest = true };
+            var asked = new OpenSquare.Commands.StateWorksCommand(AcrossTheMiddle, Preset(RoadPresets.Avenue), RoadVerticalMode.ConstantSlopeElevated, shape);
+            using var bytes = new System.IO.MemoryStream();
+            using var o = new System.IO.BinaryWriter(bytes);
+            asked.WritePayload(o);
+            o.Flush();
+            OpenSquare.Commands.StateWorksCommand Read(byte[] from) =>
+                (OpenSquare.Commands.StateWorksCommand)OpenSquare.Core.Politics.ProposalPayloads.Reader("state.works")(new System.IO.BinaryReader(new System.IO.MemoryStream(from)));
+            RoadShape back = Read(bytes.ToArray()).Shape;
+            Assert.That(back.StartLevel, Is.EqualTo(61.5f));
+            Assert.That(back.EndLevel, Is.Null);
+            Assert.That(back.Crest, Is.True);
+
+            // One saved before ends before them: two flags with a height each, and the crest.
+            byte[] all = bytes.ToArray(), old = new byte[all.Length - 11];
+            System.Array.Copy(all, old, old.Length);
+            back = Read(old).Shape;
+            Assert.That(back.StartLevel, Is.Null);
+            Assert.That(back.Crest, Is.False);
+            Assert.That(back.EndElevation, Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void TheGroundIsCutClearOfADeepSpan()
+        {
+            var profile = new[] { new float3(0, 10, 0), new float3(40, 10, 0), new float3(80, 10, 0) };
+            float[] depths = RoadGrading.StructureDepths(profile, new[] { new BridgeSpan(0f, 80f, BridgeType.Girder, false) });
+            Assert.That(depths[1], Is.EqualTo(BridgeRules.Current.DepthAt(BridgeType.Girder, 80f)).Within(1e-3f));
+            Assert.That(depths[0], Is.EqualTo(BridgeRules.Current.DepthOverPier(BridgeType.Girder, 80f)).Within(1e-3f), "deeper over its supports");
+            float[] arch = RoadGrading.StructureDepths(profile, new[] { new BridgeSpan(0f, 80f, BridgeType.Arch, false) });
+            Assert.That(arch[0], Is.EqualTo(arch[1]), "it springs from the ground");
+        }
+
+        [Test]
         public void TheBankReachesTheAbutment()
         {
             Open(60f, -40f);

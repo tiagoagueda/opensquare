@@ -44,7 +44,7 @@ namespace OpenSquare.Simulation.Roads
     /// A funicular and a road may cross on the level, as they do in a street. A cable car minds only roads raised off the
     /// ground: over the ground its own type's clearance holds.
     /// </summary>
-    public static class OtherLines
+    public static partial class OtherLines
     {
         /// <summary>The longest stretch given one height, metres.</summary>
         const float Longest = 10f;
@@ -92,6 +92,7 @@ namespace OpenSquare.Simulation.Roads
                 AddMonorail(type, MonorailEditor.Supports(em, e), at => tunnels && LineTunnels.Holds(em, e, at), box, parts);
             }
 
+            AddDepotBeams(em, box, parts);
             foreach ((Entity e, Funicular line) in FunicularLines.All(em))
             {
                 FunicularType type = line.TypeInfo;

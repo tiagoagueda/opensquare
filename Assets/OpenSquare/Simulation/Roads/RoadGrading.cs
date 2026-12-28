@@ -163,6 +163,32 @@ namespace OpenSquare.Simulation.Roads
             if (tunnel != null) inTunnel = tunnel.ToArray();
         }
 
+        /// <summary>
+        /// How deep the bridges of a road are under its surface at each point of a profile (#1765): each span's own depth
+        /// (<see cref="Core.Roads.Bridges.OverheadClearance.DepthUnder(in Core.Roads.Bridges.BridgeSpan, float, Core.Roads.Bridges.BridgeRules)"/>),
+        /// so the ground is cut clear of a deep girder; of an arch under the deck only its crown's, as it springs from the ground.
+        /// A plain deck's elsewhere. <paramref name="spans"/> are in metres along the profile.
+        /// </summary>
+        public static float[] StructureDepths(float3[] profile, IEnumerable<Core.Roads.Bridges.BridgeSpan> spans)
+        {
+            Core.Roads.Bridges.BridgeRules rules = Core.Roads.Bridges.BridgeRules.Current;
+            float[] along = new BridgePath(profile).Along;
+            var depths = new float[profile.Length];
+            for (int k = 0; k < depths.Length; k++) depths[k] = RoadEngineering.DeckDepth;
+            foreach (Core.Roads.Bridges.BridgeSpan span in spans)
+            {
+                bool arch = span.Type == Core.Roads.Bridges.BridgeType.Arch && !span.Above;
+                for (int k = 0; k < depths.Length; k++)
+                {
+                    if (along[k] < span.From - 1e-3f || along[k] > span.To + 1e-3f || span.Length <= 0f) continue;
+                    depths[k] = math.max(depths[k], arch ? rules.DepthAt(span.Type, span.Length)
+                        : Core.Roads.Bridges.OverheadClearance.DepthUnder(span, (along[k] - span.From) / span.Length, rules));
+                }
+            }
+
+            return depths;
+        }
+
         /// <summary>Steepest grade between neighbouring profile points, as a fraction.</summary>
         public static float SteepestGrade(float3[] profile)
         {
@@ -221,14 +247,15 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// Grades the ground along a profile <paramref name="halfWidth"/> each side
         /// of the centre line: cut and fill everywhere, or (with <paramref name="onStructure"/>)
-        /// only cuttings under the viaduct parts.
+        /// only cuttings under the viaduct parts, down to <paramref name="depths"/> under the road
+        /// (<see cref="StructureDepths"/>; null for a plain deck's).
         /// </summary>
         public static TerraformResult GradeProfile(TerrainMap map, float3[] profile, bool[] onStructure, float halfWidth,
-            TerraformContext context, bool apply, bool walls = false)
+            TerraformContext context, bool apply, bool walls = false, float[] depths = null)
         {
             // Cuttings priced by the ground they go through (issue #233), read before it is graded.
-            int dig = CuttingDigCostBp(map, profile, onStructure, RoadEngineering.DeckDepth);
-            return ByGeology(Terraformer.GradeRoadBed(map, profile, onStructure, RoadEngineering.DeckDepth, halfWidth, context, double.PositiveInfinity, apply, walls), dig);
+            int dig = CuttingDigCostBp(map, profile, onStructure, RoadEngineering.DeckDepth, depths);
+            return ByGeology(Terraformer.GradeRoadBed(map, profile, onStructure, RoadEngineering.DeckDepth, halfWidth, context, double.PositiveInfinity, apply, walls, depths), dig);
         }
 
         /// <summary>
@@ -282,11 +309,11 @@ namespace OpenSquare.Simulation.Roads
         /// hill stays over the tunnel.
         /// </summary>
         public static TerraformResult GradeOutsideTunnels(TerrainMap map, float3[] profile, bool[] onStructure, bool[] inTunnel, float halfWidth,
-            TerraformContext context, bool apply, bool walls = false)
+            TerraformContext context, bool apply, bool walls = false, float[] depths = null)
         {
             if (inTunnel == null || System.Array.IndexOf(inTunnel, true) < 0)
             {
-                return GradeProfile(map, profile, onStructure, halfWidth, context, apply, walls);
+                return GradeProfile(map, profile, onStructure, halfWidth, context, apply, walls, depths);
             }
 
             var total = new TerraformResult();
@@ -308,7 +335,14 @@ namespace OpenSquare.Simulation.Roads
                             System.Array.Copy(onStructure, start, structure, 0, run.Length);
                         }
 
-                        TerraformResult r = GradeProfile(map, run, structure, halfWidth, context, apply, walls);
+                        float[] deep = null;
+                        if (depths != null)
+                        {
+                            deep = new float[run.Length];
+                            System.Array.Copy(depths, start, deep, 0, run.Length);
+                        }
+
+                        TerraformResult r = GradeProfile(map, run, structure, halfWidth, context, apply, walls, deep);
                         total.Volume += r.Volume;
                         total.Cost += r.Cost;
                         total.Cut += r.Cut;
@@ -350,7 +384,7 @@ namespace OpenSquare.Simulation.Roads
         /// Read before the ground is graded, so preview and build agree. 10 000
         /// with no geology.
         /// </summary>
-        public static int CuttingDigCostBp(TerrainMap map, float3[] profile, bool[] onStructure, float structureDepth)
+        public static int CuttingDigCostBp(TerrainMap map, float3[] profile, bool[] onStructure, float structureDepth, float[] depths = null)
         {
             OpenSquare.Core.Geology.GeologyModel geology = OpenSquare.Core.Geology.MapGeology.Current;
             if (geology == null || map == null || profile == null)
@@ -361,7 +395,7 @@ namespace OpenSquare.Simulation.Roads
             var cuts = new (float x, float z, float cut)[profile.Length];
             for (int k = 0; k < profile.Length; k++)
             {
-                float bed = profile[k].y - (onStructure != null && onStructure[k] ? structureDepth : 0f);
+                float bed = profile[k].y - (onStructure != null && onStructure[k] ? depths != null ? depths[k] : structureDepth : 0f);
                 cuts[k] = (profile[k].x, profile[k].z, math.max(0f, map.HeightAt(profile[k].xz) - bed));
             }
 

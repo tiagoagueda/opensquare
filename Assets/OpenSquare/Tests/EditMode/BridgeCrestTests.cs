@@ -42,7 +42,7 @@ namespace OpenSquare.Tests
             foreach ((float along, float height) in bends)
             {
                 Assert.That(along < channel.From - Rules.PierMargin || along > channel.To + Rules.PierMargin, Is.True, "no support in the channel");
-                Assert.That(height, Is.GreaterThan(4f));
+                Assert.That(height, Is.GreaterThanOrEqualTo(3.99f), "on its straight line, or over it");
             }
 
             var line = new List<(float along, float height)> { (0f, 4f) };
@@ -61,6 +61,70 @@ namespace OpenSquare.Tests
             List<BridgeStation> high = River(1600f, 600f, 1000f, 45f), near = River(480f, 40f, 440f, 4f);
             Assert.That(BridgeCrest.Plan(high, Water(high), 12f, BridgeStyle.Auto, 0.06f, 9f, Rules), Is.Empty);
             Assert.That(BridgeCrest.Plan(near, Water(near), 12f, BridgeStyle.Auto, 0.06f, 9f, Rules), Is.Empty);
+        }
+
+        /// <summary>Flat land at 0 with a road drawn along it, half a metre up.</summary>
+        static List<BridgeStation> Flat(float length)
+        {
+            var stations = new List<BridgeStation>();
+            for (float s = 0f; s <= length; s += 4f) stations.Add(new BridgeStation(s, 0.5f, 0f, float.NaN));
+            return stations;
+        }
+
+        static float HeightAt(List<(float along, float height)> bends, float length, float s)
+        {
+            var line = new List<(float along, float height)> { (0f, 0.5f) };
+            line.AddRange(bends);
+            line.Add((length, 0.5f));
+            int i = 1;
+            while (i < line.Count - 1 && s > line[i].along) i++;
+            return line[i - 1].height + (line[i].height - line[i - 1].height) * (s - line[i - 1].along) / (line[i].along - line[i - 1].along);
+        }
+
+        [Test]
+        public void ARoadClimbsOverARailwayAsLateAsItCan()
+        {
+            var railway = new[] { new BridgeObstacle(ObstacleKind.Rail, 595f, 605f, 7f, noPiers: true) };
+            List<(float along, float height)> bends = BridgeCrest.Plan(Flat(1200f), railway, 10f, BridgeStyle.Auto, 0.06f, 9f, Rules);
+            Assert.That(bends.Count, Is.EqualTo(4), "a foot and a head each side");
+            Assert.That(bends[0].height, Is.EqualTo(0.5f).Within(0.01f), "on the ground until the ramp begins");
+            Assert.That(bends[0].along, Is.GreaterThan(400f));
+            Assert.That((bends[1].height - bends[0].height) / (bends[1].along - bends[0].along), Is.EqualTo(0.06f).Within(0.001f), "as steep as it may");
+            Assert.That(HeightAt(bends, 1200f, 600f), Is.GreaterThanOrEqualTo(8.54f));
+            foreach ((float along, float _) in bends) Assert.That(along <= 595f - Rules.PierMargin || along >= 605f + Rules.PierMargin, Is.True, "no support on the track");
+
+            // A railway climbs less steeply, so its ramp is longer; with no room for it there is no crest.
+            List<(float along, float height)> gentle = BridgeCrest.Plan(Flat(1200f), railway, 10f, BridgeStyle.Auto, 0.02f, 9f, Rules);
+            Assert.That(gentle[0].along, Is.LessThan(bends[0].along - 100f));
+            Assert.That(BridgeCrest.Plan(Flat(1200f), railway, 10f, BridgeStyle.Auto, 0.01f, 9f, Rules), Is.Empty);
+        }
+
+        [Test]
+        public void BendsStandClearOfTheRoadsBesideAndTheJoints()
+        {
+            // A street 12 m past the railway: no support between its kerbs either.
+            var both = new[] { new BridgeObstacle(ObstacleKind.Rail, 595f, 605f, 7f, noPiers: true), new BridgeObstacle(ObstacleKind.Road, 606f, 622f, 5.5f, noPiers: true) };
+            List<(float along, float height)> bends = BridgeCrest.Plan(Flat(1200f), both, 10f, BridgeStyle.Auto, 0.06f, 9f, Rules);
+            Assert.That(bends, Is.Not.Empty);
+            foreach ((float along, float _) in bends) Assert.That(along <= 595f - Rules.PierMargin || along >= 622f + Rules.PierMargin, Is.True);
+
+            // A street it joins on the level where its ramp would begin: the foot keeps a piece of road from it.
+            List<(float along, float height)> alone = BridgeCrest.Plan(Flat(1200f), both, 10f, BridgeStyle.Auto, 0.06f, 9f, Rules);
+            float joint = alone[0].along + 2f;
+            List<(float along, float height)> kept = BridgeCrest.Plan(Flat(1200f), both, 10f, BridgeStyle.Auto, 0.06f, 9f, Rules, new[] { joint });
+            foreach ((float along, float _) in kept) Assert.That(Math.Abs(along - joint), Is.GreaterThanOrEqualTo(8.98f));
+        }
+
+        [Test]
+        public void ABridgeTooLowOverARoofRisesOverIt()
+        {
+            var stations = new List<BridgeStation>();
+            for (float s = 0f; s <= 1200f; s += 4f) stations.Add(new BridgeStation(s, 10f, 0f, float.NaN));
+            var roof = new[] { new BridgeObstacle(ObstacleKind.Building, 580f, 620f, 14.5f, noPiers: true) };
+            List<(float along, float height)> bends = BridgeCrest.Plan(stations, roof, 12f, BridgeStyle.Auto, 0.06f, 9f, Rules);
+            Assert.That(bends.Count, Is.EqualTo(4));
+            Assert.That(bends[1].height, Is.GreaterThan(16f));
+            Assert.That(bends[0].height, Is.EqualTo(10f).Within(0.01f));
         }
 
         [Test]

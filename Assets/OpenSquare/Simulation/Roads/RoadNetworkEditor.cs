@@ -587,7 +587,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Two systems' running tracks are kept apart outside the depots (#433): no metro end on a main line.
-            if ((!startFree && KeepsApart(em, section, startNode, curve.A, plan)) || (!endFree && KeepsApart(em, section, endNode, curve.D, plan)))
+            if ((!startFree && KeepsApart(em, section, startNode, startSplit, plan)) || (!endFree && KeepsApart(em, section, endNode, endSplit, plan)))
             {
                 plan.Issue = RoadPlan.Problem.SystemsApart;
                 return plan;
@@ -665,8 +665,10 @@ namespace OpenSquare.Simulation.Roads
             var crossings = CollectCrossings(em, curve, curve.Length(), startNode, endNode);
             PlanUnderpass(em, plan, curve, section, mode, crossings);   // a path dips under the streets it meets (#1679)
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
-            plan.Water = Bridged(mode) ? CrossingOf(em, map, curve, startNode, startSplit, endNode, endSplit) : null; // #1765
-            PlanCrest(plan, map, curve, section, mode);
+            var before = estimate ? new List<Entity>() : null;
+            plan.Water = Bridged(mode) ? CrossingOf(em, map, curve, startNode, startSplit, endNode, endSplit, before) : null; // #1765
+            plan.RiverRaised = RaisesRiver(em, map, plan.Water, before);
+            PlanCrest(em, plan, map, curve, section, mode, crossings);
             foreach (var crossing in crossings)
             {
                 (float startY, float endY) = UnderpassEnds(plan, crossing.tOnRoad, start.y, end.y);
@@ -838,7 +840,8 @@ namespace OpenSquare.Simulation.Roads
                 float3[] bed = profile;
                 bool[] dug = tunnel;
                 RoadGrading.BankToAbutments(ref bed, ref graded, ref dug); // #1765
-                TerraformResult earth = RoadGrading.GradeOutsideTunnels(map, bed, graded, dug, section.HalfWidth, context, apply: false, walls: plan.Shape.Walls);
+                float[] depths = graded != null && Bridged(mode) ? RoadGrading.StructureDepths(bed, SpansOf(plan.Bridges[plan.Bridges.Count - 1])) : null;
+                TerraformResult earth = RoadGrading.GradeOutsideTunnels(map, bed, graded, dug, section.HalfWidth, context, apply: false, walls: plan.Shape.Walls, depths: depths);
 
                 // Retaining walls instead of slopes (issue #571): priced with the road's structures.
                 if (plan.Shape.Walls)
@@ -1123,19 +1126,14 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Whether a railway drawn with <paramref name="section"/> would join, at
-        /// <paramref name="node"/> (or, with none, on the segment under <paramref name="at"/>),
+        /// <paramref name="node"/> (or, with none, on the segment it <paramref name="splits"/>, on the level its end takes),
         /// track of another system no train of its runs on (#433,
         /// <see cref="Core.Transit.TrainRoutes.TracksJoin"/>): the kinds go in the plan.
         /// </summary>
-        static bool KeepsApart(EntityManager em, CrossSection section, Entity node, float3 at, RoadPlan plan)
+        static bool KeepsApart(EntityManager em, CrossSection section, Entity node, Entity splits, RoadPlan plan)
         {
             if (RailSections.RailOf(section) == null) return false;
-            if (node == Entity.Null)
-            {
-                Entity under = FindSegment(em, at, s_EndpointSnap, out _);
-                return under != Entity.Null && KeepsApart(em, section, under, plan);
-            }
-
+            if (node == Entity.Null) return splits != Entity.Null && KeepsApart(em, section, splits, plan);
             return MeetsApart(em, section, node, Entity.Null, plan);
         }
 
@@ -1416,11 +1414,13 @@ namespace OpenSquare.Simulation.Roads
             phase = ImportPhases.Start();
             GetOrCreateNetwork(em);
             var touched = new HashSet<Entity>();
+            s_NewSupports = new HashSet<Entity>();
 
             Entity startNode = ResolveEndpoint(em, curve.A, touched, EndElevation(mode, shape.StartElevation), drawn.x, shape.StartLevel);
             Entity endNode = ResolveEndpoint(em, curve.D, touched, EndElevation(mode, shape.EndElevation), drawn.y, shape.EndLevel);
             if (startNode == endNode)
             {
+                s_NewSupports = null;
                 Commit(em, touched);
                 return 0;
             }
@@ -1579,6 +1579,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             s_Crossing = null;
+            s_NewSupports = null;
             if (worksSegments != null && worksSegments.Count > 0)
             {
                 // Built over the days its works take, closed to traffic meanwhile (RoadWorksSystem); tunnels have their own.
@@ -1817,16 +1818,27 @@ namespace OpenSquare.Simulation.Roads
                 Terraformer.Deposit(map, area, xz => Strip(xz, map.HeightAt(xz)) - map.HeightAt(xz));
             }
 
+            // They run up to the back of each abutment, as the road's own did (#1765).
+            float3[] beside = profile;
+            bool[] bridged = new bool[profile.Length], shut = new bool[profile.Length];
+            DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, segment);
+            for (int k = 0; k < profile.Length; k++)
+            {
+                bridged[k] = KeptBridges.Covers(spans, k / (float)(profile.Length - 1));
+                shut[k] = closed[k] && !bridged[k];
+            }
+
+            RoadGrading.BankToAbutments(ref beside, ref bridged, ref shut);
             if (apply)
             {
                 OpenSquare.Simulation.Utilities.WaterworksSession.Current?.RemoveRoadWalls(RoadId(em, segment), forget: false);
-                structures += BuildRoadWalls(em, segment, map, profile, closed, null, newHalfWidth, context, Held);
+                structures += BuildRoadWalls(em, segment, map, beside, bridged, shut, newHalfWidth, context, Held);
             }
             else
             {
                 structures += new RoadGrading.StructureResult
                 {
-                    Cost = RoadGrading.RoadWalls(map, profile, closed, null, newHalfWidth, context, 0, apply: false, groundAt: Held) / 100.0,
+                    Cost = RoadGrading.RoadWalls(map, beside, bridged, shut, newHalfWidth, context, 0, apply: false, groundAt: Held) / 100.0,
                 };
             }
         }
@@ -1932,6 +1944,7 @@ namespace OpenSquare.Simulation.Roads
                     structures += price;
                 }
 
+                List<BridgeSpan> spans = structure != null ? SpansOf(em, segment, profile) : null;
                 RoadGrading.BankToAbutments(ref profile, ref structure, ref tunnel); // #1765
                 if (walls)
                 {
@@ -1940,7 +1953,8 @@ namespace OpenSquare.Simulation.Roads
                         : new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, profile, structure, tunnel, halfWidth, context, 0, apply: false) / 100.0 };
                 }
 
-                result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls);
+                float[] depths = structure != null ? RoadGrading.StructureDepths(profile, spans) : null;
+                result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls, depths: depths);
             }
 
             grading.Volume += result.Volume;
@@ -2478,6 +2492,7 @@ namespace OpenSquare.Simulation.Roads
             TrafficSides sides = SegmentSides.Of(em, segment);   // #1729: and traffic keeps to the same sides on them
 
             Entity node = CreateNode(em, left.D);
+            if (s_NewSupports != null && NewSupport(bridges, t, data.Length)) s_NewSupports.Add(node); // #1765
             ulong oldId = RoadId(em, segment);
             var walls = OpenSquare.Simulation.Utilities.WaterworksSession.Current;
             List<WaterWall> keptWalls = walls?.RoadWallsOf(oldId);

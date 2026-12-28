@@ -1515,7 +1515,8 @@ bridges = {
   path_clearance = 2.7,      -- clear metres over a path for walking and cycling under a bridge
   path_max_grade = 0.0833,   -- the steepest such a path climbs on a bridge (1 in 12), steps left out
   min_span = 12, viaduct_spacing = 30, pier_margin = 2.0,   -- metres
-  portal_clear = 19, portal_height = 16,                    -- metres between a portal's legs; the highest deck on one
+  portal_clear = 29, portal_height = 15,                    -- metres between a portal's legs; the highest deck on one
+  portal_beam = 0.097,       -- depth of its beam for each metre between its legs' middles, 1.6 m at least
   building_clearance = 2.5, freeboard = 1.0,                -- metres over roofs and still water
   per_metre_high = 60,       -- EUR per square metre of deck for each metre of pier height
   water_pier = 900000,       -- EUR per pier standing in water
@@ -1548,8 +1549,12 @@ need 2.6 m there (CD 143, table E/1.3).
 footbridge's ramps, allows 1 in 15 and, in extreme difficulty, 1 in 12, and permits
 nothing steeper. On the ground a path keeps its class's `max_grade`.
 `portal_clear` and `portal_height` bound the portals that carry a bridge over
-the street it runs along: the Delhi Metro's stand 12 to 19 m clear and up to
-about 16 m high (Indian Concrete Journal, on the metro's viaducts).
+the street it runs along. No design manual gives a limit; the defaults are the largest
+built example with both figures published: the portal beam of the Mumbai to Ahmedabad high-speed
+railway at Maninagar, Ahmedabad, 34 m long on piers about 15 m high (DeshGujarat,
+8 April 2026), which leaves 29 m between two legs of the 2.5 m the game draws.
+`portal_beam` is the straddle bent of Indianapolis' North Split, 9 ft deep for a span
+of about 93 ft (ASPIRE magazine, summer 2024).
 `navigation` replaces the whole list when given. How bridges use them is in
 [ROADS.md](ROADS.md), "Bridges".
 

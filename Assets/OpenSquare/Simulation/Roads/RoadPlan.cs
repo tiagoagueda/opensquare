@@ -229,11 +229,17 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public readonly List<(float t, float height)> Breaks = new List<(float t, float height)>();
 
-        /// <summary>The bends (curve parameter, height) that take a foot or cycle path under the streets and railways it meets (#1679), or a bridge over a channel (#1765, <see cref="Crest"/>); also in <see cref="Breaks"/>.</summary>
+        /// <summary>The bends (curve parameter, height) that take a foot or cycle path under the streets and railways it meets (#1679), or a bridge over what is in its way (#1765, <see cref="Crest"/>); also in <see cref="Breaks"/>.</summary>
         public readonly List<(float t, float height)> Underpass = new List<(float t, float height)>();
 
-        /// <summary>It climbs over a shipping channel and comes down again (<see cref="RoadShape.Crest"/>).</summary>
+        /// <summary>It climbs over what its straight line is too low for and comes down again (<see cref="RoadShape.Crest"/>).</summary>
         public bool Crest;
+
+        /// <summary>
+        /// With it the crossing is wider than the bridges already built there were made for (#1765): they are too low over the
+        /// water now, or a pier of theirs stands in its channel. They stay as they are; the player is told.
+        /// </summary>
+        public bool RiverRaised;
 
         /// <summary>The water it crosses as one crossing with the bridges it goes on from, or null (#1765).</summary>
         public WaterCrossing Water;

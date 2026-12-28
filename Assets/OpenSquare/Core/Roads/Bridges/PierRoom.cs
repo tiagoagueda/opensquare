@@ -26,7 +26,8 @@ namespace OpenSquare.Core.Roads.Bridges
         public const float ColumnOffset = 0.5f;
 
         /// <summary>
-        /// How deep the beam of a portal hangs under the deck, metres: as the beam across the columns of a wide pier is drawn.
+        /// How deep the beam of a portal hangs under the deck at least, metres: as the beam across the columns of a wide pier is
+        /// drawn. A long one is deeper (<see cref="BridgeRules.PortalBeamDepth"/>).
         /// </summary>
         public const float BeamDepth = 1.6f;
 
@@ -86,15 +87,15 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>
         /// Finds the legs of a pier across a deck <paramref name="deckHalf"/> metres wide each side: a column as near
         /// its middle as there is room, else a portal, its legs as near each other as they go, no more than
-        /// <paramref name="portalClear"/> metres apart. <paramref name="strips"/> are in metres right of the deck's
+        /// the rules' <see cref="BridgeRules.PortalClear"/> apart. <paramref name="strips"/> are in metres right of the deck's
         /// middle; <paramref name="stands"/> says whether a leg can stand at a place for anything else (water, a building), and
-        /// <paramref name="portal"/> whether the beam of a portal has room under the deck.
+        /// <paramref name="room"/> how deep a beam from one leg to another may hang under the deck, metres (null: no portal).
         /// </summary>
-        public static bool Find(List<Strip> strips, float deckHalf, float portalClear, bool portal, Func<float, bool> stands, out PierForm form, out float left, out float right)
+        public static bool Find(List<Strip> strips, float deckHalf, BridgeRules rules, Func<float, float, float> room, Func<float, bool> stands, out PierForm form, out float left, out float right)
         {
             form = PierForm.Ordinary;
             left = right = 0f;
-            float reach = portalClear + 2f * PlacedPier.HalfAcross;
+            float reach = rules.PortalClear + 2f * PlacedPier.HalfAcross;
             var places = new List<float> { 0f };
             foreach (Strip s in strips)
             {
@@ -113,14 +114,14 @@ namespace OpenSquare.Core.Roads.Bridges
                 return true;
             }
 
-            if (!portal) return false;
+            if (room == null) return false;
             float best = float.MaxValue;
             foreach (float a in places)
             {
                 if (a >= 0f) continue;
                 foreach (float b in places)
                 {
-                    if (b <= 0f || b - a >= best || b - a > reach + 1e-3f || !stands(a) || !stands(b)) continue;
+                    if (b <= 0f || b - a >= best || b - a > reach + 1e-3f || rules.PortalBeamDepth(b - a) > room(a, b) + 1e-3f || !stands(a) || !stands(b)) continue;
                     best = b - a;
                     left = a;
                     right = b;

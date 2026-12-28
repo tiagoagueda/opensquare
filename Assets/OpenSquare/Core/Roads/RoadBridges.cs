@@ -85,7 +85,7 @@ namespace OpenSquare.Core.Roads
         public bool Walls;
 
         /// <summary>
-        /// Where the straight line between its ends is too low over a shipping channel, it climbs over it and comes down again
+        /// Where the straight line between its ends is too low over a shipping channel, a road, a railway or a building, it climbs over it and comes down again
         /// (#1765, <see cref="BridgeCrest"/>). The road tool asks for it; without, such a road is refused.
         /// </summary>
         public bool Crest;

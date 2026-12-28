@@ -69,6 +69,23 @@ namespace OpenSquare.Simulation.Roads
             });
         }
 
+        /// <summary>Adds the beams of a segment's portals, <paramref name="half"/> metres of deck each side: they hang under the deck and reach past it to their legs.</summary>
+        public static void Beams(EntityManager em, Entity segment, in RoadSegment data, float half, List<OverheadDeck> into)
+        {
+            DynamicBuffer<RoadBridgePier> piers = KeptBridges.PiersOf(em, segment);
+            if (!piers.IsCreated) return;
+            foreach (RoadBridgePier pier in piers)
+            {
+                if (pier.Form != PierForm.Portal) continue;
+                float3 at = data.Curve.Position(pier.T);
+                float2 along = math.normalizesafe(data.Curve.Direction(pier.T).xz, new float2(1f, 0f)), right = new float2(along.y, -along.x);
+                float from = math.min(-half * 0.8f, pier.Left - PlacedPier.HalfAcross), to = math.max(half * 0.8f, pier.Right + PlacedPier.HalfAcross);
+                float2 middle = at.xz + right * ((from + to) * 0.5f);
+                into.Add(new OverheadDeck(new PlanBox(new Vector2(middle.x, middle.y), new Vector2(along.x, along.y), PlacedPier.HalfAlong * 1.2f, (to - from) * 0.5f),
+                    at.y - RoadEngineering.DeckDepth - BridgeRules.Current.PortalBeamDepth(pier.Right - pier.Left)));
+            }
+        }
+
         static SupportBox Leg(float3 at, float2 along, float offset)
         {
             float2 p = at.xz + new float2(along.y, -along.x) * offset;

@@ -1097,7 +1097,7 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Leaves the road just drawn to be asked of the state (<see cref="StateAsks"/>): as drawn now, whatever is changed afterwards.</summary>
         void OfferToTheState(Core.Roads.Bezier3 curve, CrossSection section, long estimateCents)
         {
-            var command = new LobbyForWorksCommand(curve, section, Vertical, Shape, estimateCents, dig: Dig, layout: Layout);
+            var command = new LobbyForWorksCommand(curve, section, Vertical, DrawnShape, estimateCents, dig: Dig, layout: Layout);
             string target = section.Id;
             float3 middle = curve.Position(0.5f);
             StateAsks.Offer(this, Core.Politics.LobbyKind.Works, target, middle.xz,
@@ -1468,8 +1468,11 @@ namespace OpenSquare.Presentation.Tools
             }
 
             if (LevelLine() is string levels) mode += " " + levels;
-            // TRANSLATORS: shown while a bridge is drawn over a river whose ships need more height than its ends have
-            if (m_PointCount > 0 && m_Plan is { Crest: true }) mode += " " + Translations.T("It climbs over the shipping channel and comes down again.");
+            // TRANSLATORS: shown while a road, railway or path is drawn whose ends are too low for a river's ships, a road, a railway or a building between them
+            if (m_PointCount > 0 && m_Plan is { Crest: true }) mode += " " + Translations.T("It climbs over what is in its way and comes down again.");
+
+            // TRANSLATORS: shown while a bridge is drawn on from one that stands in a river, when the whole crossing is wider than that one was built for
+            if (m_PointCount > 0 && m_Plan is { RiverRaised: true }) mode += " " + Translations.T("The bridge built here before is too low or its piers too close for ships on so wide a crossing. It stays as it is.");
 
             if (SwitchKind != null)
             {

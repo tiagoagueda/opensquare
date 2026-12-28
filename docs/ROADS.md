@@ -918,12 +918,18 @@ Elevated roads are carried on bridges designed from the road's profile by
    **One crossing** (#1765, `WaterCrossing`): the class and the channel are the
    whole river's for every piece of a bridge over it, with the pieces already built past
    a joint of two arms and, from an end in the air, the water straight ahead (up
-   to 3 km). A joint in the channel is refused.
+   to 3 km). A joint in the channel is refused. Where a new piece makes the crossing so wide that
+   the bridges it goes on from are too low, or have a pier in the channel, the road tool says so
+   (`RoadPlan.RiverRaised`); what stands is neither changed nor billed.
    **Crest** (`BridgeCrest`, `RoadShape.Crest`): where the straight line between a
-   drawn road's ends is too low over the channel, the road tool lets it climb over it and
-   come down again within its grade limit: the lowest line over everything it must
-   clear, its bends nodes of their own on supports outside the channel. With no room to climb the
-   refusal says by how much it is too low. Not in tunnel mode, which dives instead.
+   drawn road's, railway's or path's ends is too low over a channel, a building or a line under
+   its bridge, or meets a road or railway it may neither join on the level nor pass at
+   that height, the road tool lets it climb over everything in its way and come down again in one
+   stroke. It leaves the straight line where its steepest grade must begin and comes back to
+   it as soon; its bends are nodes of their own on supports outside the channel and off the
+   roads below. Roads on its level are still joined there, and one well above it is
+   not climbed over. With no room to climb the refusal says by how much it is too low. The
+   grade changes at a bend with no vertical curve. Not in tunnel mode, which dives instead.
 3. **Piers.** Zones no pier may stand in (with a 2 m margin) become single
    spans; the free stretches between them get evenly spaced piers, 30 m apart
    low down and up to 70 m apart for tall piers. Spans under 12 m are folded
@@ -934,8 +940,9 @@ Elevated roads are carried on bridges designed from the road's profile by
    pier may stand in is longer than a plain span, each pier in it looks for room between the
    carriageways and tracks: a column in a median or verge under the middle half
    of the deck; else a portal, a beam across the street on two legs outside
-   the kerbs, up to `portal_clear` (19 m) between them and only where the deck is no
-   more than `portal_height` (16 m) up; else the span grows; else the bridge is refused, saying so
+   the kerbs, up to `portal_clear` (29 m) between them and only where the deck is no
+   more than `portal_height` (15 m) up, its beam deeper the further they stand apart (`portal_beam`) and
+   counted in the clear height of what passes under it, then and later; else the span grows; else the bridge is refused, saying so
    (`BridgeIssueKind.NoRoomForPiers`). Those piers are kept
    (`RoadBridgePier`, saved in `roads.bridge-supports`), so what is drawn,
    the foundations and what may stand below all read the same ones.
@@ -943,7 +950,10 @@ Elevated roads are carried on bridges designed from the road's profile by
    stands on (a building, a road below: `EndOnObstacle`), priced and seen by
    roads passing below; two pieces that meet share one, drawn, counted and
    paid once (`BridgeSupports.OwnsEnd`). The bank runs up to the back of each abutment
-   (`RoadGrading.BankToAbutments`).
+   (`RoadGrading.BankToAbutments`), and so do the retaining walls beside it, also after the road is
+   narrowed. A joint made in the middle of a built span stands on a support of its own, which the
+   new road pays for. Under the deck the ground is cut clear of each span's own depth
+   (`RoadGrading.StructureDepths`); an arch springs from it, so there only its crown's.
 4. **Type per span** (`BridgeType`), the cheapest that does it: viaduct (beams,
    up to 50 m), girder (haunched box girder, up to 260 m), arch (up to 550 m,
    only where the valley has room for the arch under the deck), cable-stayed
@@ -972,7 +982,7 @@ since `core.roads` version 4), so piers stay put: splitting a road maps them
 onto both pieces, widening a road prices the extra deck on the same spans
 (refused where the wider or heavier-railed section would no longer clear what is
 below, or the road under a bridge would reach a pier or need more height than it has:
-`RoadNetworkEditor.BridgeSectionRefusal`, #1765; what was already short stays allowed), and a new road may not pass under a bridge where one of its piers stands
+`RoadNetworkEditor.BridgeSectionRefusal`, #1765, for a landmark's deck too; what was already short stays allowed), and a new road may not pass under a bridge where one of its piers stands
 (`RoadPlan.Problem.Pier`); a road tunnel deep enough may, below the piers'
 foundations or between them ([design/UNDERGROUND.md](design/UNDERGROUND.md)). Elevated roads saved before version 4 get their
 bridges designed afresh when drawn.
@@ -1119,7 +1129,11 @@ the same way. A funicular and a road may still cross on the level, within
 1.5 m, as in a street, and a monorail's piers may stand in a street. A cable car minds
 roads and bridges raised off the ground; over the ground its type's own
 clearance holds, and near its stations its cabins come down over the street
-as before.
+as before. A monorail's stations and depot yards and a cable car's stations and towers
+(`OtherLines.SolidsNear`) stand in the way as buildings do: a road passes under a
+raised station with the height it needs, or over it on a bridge, and a depot's beam is
+held to the roads as its line's is. Boats pass under a monorail's beam over water
+where they fit, as under a bridge (`OtherLines.AddBeams`).
 
 **Landmark bridges** (issue #571) take part when their asset declares
 `[clearance]` (docs/ASSETS.md): their towers, piers and anchorages are

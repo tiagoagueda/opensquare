@@ -35,7 +35,7 @@ namespace OpenSquare.Presentation.Tools
                 RoadShape shape = Shape;
                 shape.StartLevel = s_StartLevel;
                 shape.EndLevel = s_EndLevel;
-                shape.Crest = true; // over a channel its straight line is too low for
+                shape.Crest = true; // over what its straight line is too low for
                 return shape;
             }
         }

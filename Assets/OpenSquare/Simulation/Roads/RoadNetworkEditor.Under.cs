@@ -239,6 +239,7 @@ namespace OpenSquare.Simulation.Roads
             readonly List<BridgeObstacle> m_Obstacles;
             readonly List<Rect2> m_Footprints;
             readonly List<PierRoom.Strip> m_Strips = new List<PierRoom.Strip>(), m_Own = new List<PierRoom.Strip>();
+            readonly List<(float from, float to, float top)> m_Tops = new List<(float from, float to, float top)>();
 
             public PierSites(BridgePath path, TerrainMap map, float halfWidth, bool[] inTunnel, List<RoadNear> near, List<BridgeObstacle> obstacles, List<Rect2> footprints)
             {
@@ -265,8 +266,8 @@ namespace OpenSquare.Simulation.Roads
                 float3 p = m_Path.PositionAt(along), dir = m_Path.DirectionAt(along), right = Bezier3.RightOf(dir);
                 float reach = rules.PortalClear + 2f * PlacedPier.HalfAcross;
                 float under = p.y - RoadEngineering.DeckDepth;
-                bool portal = true;
                 m_Strips.Clear();
+                m_Tops.Clear();
                 foreach (RoadNear road in m_Near)
                 {
                     if (!Holds(road.Bounds, p.xz, reach + road.Half)) continue;
@@ -281,7 +282,7 @@ namespace OpenSquare.Simulation.Roads
                         continue;
                     }
 
-                    if (c.y + road.Needs > under - PierRoom.BeamDepth && math.abs(off / k) < m_Half + road.Half) portal = false;
+                    m_Tops.Add((-off / k - road.Half / math.abs(k), -off / k + road.Half / math.abs(k), c.y + road.Needs));
                     m_Own.Clear();
                     PierRoom.Strips(road.Section, rules.PierMargin, m_Own);
                     float slant = PlacedPier.HalfAlong * math.sqrt(math.max(0f, 1f - k * k));
@@ -304,9 +305,21 @@ namespace OpenSquare.Simulation.Roads
                     return true;
                 }
 
+                // The beam hangs over everything between its legs, and over what lies under the rest of the deck.
+                float Room(float a, float b)
+                {
+                    float room = float.PositiveInfinity, from = math.min(a, -m_Half), to = math.max(b, m_Half);
+                    foreach ((float from, float to, float top) road in m_Tops)
+                    {
+                        if (road.to > from && road.from < to) room = math.min(room, under - road.top);
+                    }
+
+                    return room;
+                }
+
                 float ground = m_Map != null ? m_Map.HeightAt(p.xz) : 0f;
-                portal &= under - ground <= rules.PortalHeight;
-                if (!PierRoom.Find(m_Strips, m_Half, rules.PortalClear, portal, Stands, out PierForm form, out float left, out float rightLeg)) return false;
+                System.Func<float, float, float> beam = under - ground <= rules.PortalHeight ? Room : (System.Func<float, float, float>)null;
+                if (!PierRoom.Find(m_Strips, m_Half, rules, beam, Stands, out PierForm form, out float left, out float rightLeg)) return false;
                 pier = new PlacedPier(along, form, left, rightLeg);
                 return true;
             }
@@ -323,14 +336,14 @@ namespace OpenSquare.Simulation.Roads
         {
             BridgeEnd At(Entity node, Entity split, float t) =>
                 node != Entity.Null ? StandsAt(em, node, Entity.Null)
-                : split != Entity.Null && KeptBridges.Covers(KeptBridges.Of(em, split), t) ? BridgeEnd.Shared
+                : split != Entity.Null && OnSupport(em, split, t) ? BridgeEnd.Shared
                 : BridgeEnd.New;
 
             BridgeEnd Between(float t)
             {
                 foreach (var c in crossings)
                 {
-                    if (c.tOnRoad == t && KeptBridges.Covers(KeptBridges.Of(em, c.segment), c.tOnSegment)) return BridgeEnd.Shared;
+                    if (c.tOnRoad == t && OnSupport(em, c.segment, c.tOnSegment)) return BridgeEnd.Shared;
                 }
 
                 return BridgeEnd.New;
@@ -340,10 +353,47 @@ namespace OpenSquare.Simulation.Roads
                 i == stops.Count - 1 ? At(endNode, endSplit, endSplitT) : Between(stops[i].t));
         }
 
+        /// <summary>
+        /// The nodes where the road being built cut a kept span away from its supports (#1765): the joint stands on a new
+        /// one, which the first piece that ends there pays for. Null outside <see cref="BuildRoad(EntityManager, Bezier3)"/>.
+        /// </summary>
+        static HashSet<Entity> s_NewSupports;
+
+        /// <summary>Closer than this to a support a joint uses that one, metres (as <see cref="BridgeSplitRefusal"/>).</summary>
+        const float AtSupport = 0.5f;
+
+        /// <summary>Whether cutting a road <paramref name="length"/> metres long at <paramref name="t"/> cuts one of its spans away from the supports.</summary>
+        static bool NewSupport(List<RoadBridgeSpan> spans, float t, float length)
+        {
+            if (spans == null) return false;
+            foreach (RoadBridgeSpan s in spans)
+            {
+                if ((t - s.T0) * length > AtSupport && (s.T1 - t) * length > AtSupport) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether a bridge has a support at <paramref name="t"/> of a segment already, or at the end of it a joint there would move to.</summary>
+        static bool OnSupport(EntityManager em, Entity segment, float t)
+        {
+            DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, segment);
+            if (!KeptBridges.Covers(spans, t)) return false;
+            float length = em.GetComponentData<RoadSegment>(segment).Length;
+            if (math.min(t, 1f - t) * length < RoadSpec.JunctionMergeRadius) return true;
+            foreach (RoadBridgeSpan s in spans)
+            {
+                if (math.min(math.abs(t - s.T0), math.abs(s.T1 - t)) * length <= AtSupport) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>What stands at a node for a bridge that ends there: a pier or a landmark's deck, or nothing yet. <paramref name="self"/> does not count.</summary>
         static BridgeEnd StandsAt(EntityManager em, Entity node, Entity self)
         {
             if (!em.HasBuffer<NodeSegment>(node)) return BridgeEnd.New;
+            if (s_NewSupports != null && s_NewSupports.Remove(node)) return BridgeEnd.New; // a span cut here just now: the first piece of the new road pays its support
             foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
             {
                 if (s.Segment != self && em.Exists(s.Segment) && (em.HasComponent<LandmarkDeck>(s.Segment) || BridgeSupports.SpanMeets(em, s.Segment, node))) return BridgeEnd.Standing;
@@ -453,12 +503,18 @@ namespace OpenSquare.Simulation.Roads
             float4 box = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
             foreach ((float3 p, float3 _) in points) box = new float4(math.min(box.x, p.x), math.min(box.y, p.z), math.max(box.z, p.x), math.max(box.w, p.z));
             var bridges = new List<(RoadNear road, List<SupportBox> supports)>();
+            var beams = new List<OverheadDeck>();
             foreach ((Entity other, RoadSegment data) in SegmentsNear(em, Padded(box, half + WidestHalf)))
             {
                 if (other == self || !data.Vertical.Elevates() || !em.HasBuffer<RoadBridgeSpan>(other) || (self != Entity.Null && SameStructure(em, self, other))) continue;
                 float wide = SegmentCrossSection.HalfWidth(em, other);
                 var supports = new List<SupportBox>();
-                if (!IsCarriedDeck(em, other, out _)) BridgeSupports.Of(em, other, data, wide, supports);
+                if (!IsCarriedDeck(em, other, out _))
+                {
+                    BridgeSupports.Of(em, other, data, wide, supports);
+                    BridgeSupports.Beams(em, other, data, wide, beams);
+                }
+
                 bridges.Add((new RoadNear { Entity = other, Data = data, Half = math.max(1f, wide - 0.5f), Bounds = data.Curve.BoundsXZ() }, supports));
             }
 
@@ -499,6 +555,21 @@ namespace OpenSquare.Simulation.Roads
                         ramp[i] = true;
                         at[i].Pier = true;
                     }
+                }
+            }
+
+            // A portal's beam hangs lower than the deck on it, and reaches past it.
+            for (int i = 0; beams.Count > 0 && i < points.Count; i++)
+            {
+                (float3 p, float3 dir) = points[i];
+                if (p.y == float.MinValue) continue;
+                var box1 = new PlanBox(new System.Numerics.Vector2(p.x, p.z), new System.Numerics.Vector2(dir.x, dir.z), UnderStep * 0.5f, half);
+                foreach (OverheadDeck beam in beams)
+                {
+                    float shortBy = p.y + needs - beam.Underside;
+                    if (p.y >= beam.Underside || shortBy <= OverheadClearance.Tolerance || !PlanBox.Overlap(box1, beam.Plan)) continue;
+                    ramp[i] = true;
+                    at[i].Short = math.max(at[i].Short, shortBy);
                 }
             }
 

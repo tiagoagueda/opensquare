@@ -11,7 +11,7 @@ namespace OpenSquare.Simulation.Roads
     /// <summary>
     /// A bridge over wide water as one crossing (#1765): the pieces already built on past a joint with two arms, and, from
     /// an end in the air, the water straight ahead, count for the channel and headroom of a new piece; and a road drawn over
-    /// it in one stroke may climb over the channel and come down again (<see cref="BridgeCrest"/>).
+    /// it in one stroke may climb over the channel, or over a road, a railway or a building, and come down again (<see cref="BridgeCrest"/>).
     /// </summary>
     public static partial class RoadNetworkEditor
     {
@@ -21,8 +21,12 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>The crossing the pieces being planned or built are part of, or null: each then reads the water under it alone.</summary>
         static WaterCrossing s_Crossing;
 
-        /// <summary>The water a new road crosses, with what is built past its ends; null where it crosses none, or for a city import (built as mapped, piece by piece).</summary>
-        static WaterCrossing CrossingOf(EntityManager em, TerrainMap map, in Bezier3 curve, Entity startNode, Entity startSplit, Entity endNode, Entity endSplit)
+        /// <summary>
+        /// The water a new road crosses, with what is built past its ends; null where it crosses none, or for a city import (built as
+        /// mapped, piece by piece). The bridges it goes on from are added to <paramref name="built"/>.
+        /// </summary>
+        static WaterCrossing CrossingOf(EntityManager em, TerrainMap map, in Bezier3 curve, Entity startNode, Entity startSplit, Entity endNode, Entity endSplit,
+            List<Entity> built = null)
         {
             if (map == null || ImportsAsMapped) return null;
             float3[] own = RoadGrading.CurveProfile(curve);
@@ -30,10 +34,10 @@ namespace OpenSquare.Simulation.Roads
             foreach (float3 p in own) wet |= map.IsWater(p.xz);
             if (!wet) return null;
             var points = new List<float3>();
-            if (startSplit == Entity.Null) Onward(em, map, startNode, own[0], -curve.Direction(0f), points);
+            if (startSplit == Entity.Null) Onward(em, map, startNode, own[0], -curve.Direction(0f), points, built);
             points.Reverse();
             points.AddRange(own);
-            if (endSplit == Entity.Null) Onward(em, map, endNode, own[own.Length - 1], curve.Direction(1f), points);
+            if (endSplit == Entity.Null) Onward(em, map, endNode, own[own.Length - 1], curve.Direction(1f), points, built);
 
             // High over everything, so all the water under it counts whatever the road's own height.
             var line = new float3[points.Count];
@@ -51,7 +55,7 @@ namespace OpenSquare.Simulation.Roads
         /// Adds the way a crossing goes on past a road's end that stands in water, outwards: along the bridges built there, through
         /// joints with two arms, and from a free end straight ahead, until it comes to land.
         /// </summary>
-        static void Onward(EntityManager em, TerrainMap map, Entity node, float3 from, float3 direction, List<float3> points)
+        static void Onward(EntityManager em, TerrainMap map, Entity node, float3 from, float3 direction, List<float3> points, List<Entity> built)
         {
             float gone = 0f;
             Entity came = Entity.Null;
@@ -70,6 +74,7 @@ namespace OpenSquare.Simulation.Roads
                 if (others == 0) break;
                 RoadSegment data = em.GetComponentData<RoadSegment>(next);
                 if (!data.Vertical.Elevates()) return;
+                built?.Add(next);
                 float3[] along = RoadGrading.CurveProfile(data.Curve);
                 bool forward = data.Start == node;
                 for (int k = 1; k < along.Length; k++) points.Add(along[forward ? k : along.Length - 1 - k]);
@@ -89,6 +94,31 @@ namespace OpenSquare.Simulation.Roads
             }
         }
 
+        /// <summary>
+        /// Whether a crossing asks more of the bridges it goes on from than they were built for (#1765): each is looked at
+        /// under the water as it was and under the whole crossing, and only what is new counts. Nothing built is changed or billed.
+        /// </summary>
+        static bool RaisesRiver(EntityManager em, TerrainMap map, WaterCrossing whole, List<Entity> built)
+        {
+            if (whole == null || built == null) return false;
+            foreach (Entity segment in built)
+            {
+                if (KeptBridges.Of(em, segment) is var spans && (!spans.IsCreated || spans.Length == 0)) continue;
+                RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+                var path = new BridgePath(RoadGrading.CurveProfile(data.Curve));
+                BridgeStation[] stations = path.Stations(map);
+                BridgeDesign design = BuiltDesign(em, segment, path);
+                WaterCrossing was = CrossingOf(em, map, data.Curve, data.Start, Entity.Null, data.End, Entity.Null);
+                List<BridgeIssue> now = BridgeDesigner.Recheck(stations, WaterUnder(was, path) ?? new List<BridgeObstacle>(), design);
+                foreach (BridgeIssue issue in BridgeDesigner.Recheck(stations, WaterUnder(whole, path), design))
+                {
+                    if (!now.Exists(o => o.Kind == issue.Kind && o.Over == issue.Over && o.Short >= issue.Short - OverheadClearance.Tolerance)) return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>The water under a piece of the crossing being planned or built, or null for a piece on its own.</summary>
         static List<BridgeObstacle> WaterUnder(WaterCrossing crossing, BridgePath path)
         {
@@ -97,28 +127,90 @@ namespace OpenSquare.Simulation.Roads
             return crossing.On(a.x, a.z, b.x, b.z, path.Length, BridgeRules.Current.PierMargin);
         }
 
+        /// <summary>Times the line of a crest is looked at again for what lies under it at its new height.</summary>
+        const int CrestRounds = 5;
+
         /// <summary>
-        /// The bends that take a road over a channel its straight line is too low for (<see cref="RoadShape.Crest"/>), kept with a
-        /// path's under a street (<see cref="RoadPlan.Underpass"/>), so its crossings are judged at the heights it really has.
+        /// The bends that take a road, railway or path over what its straight line is too low for (<see cref="RoadShape.Crest"/>): a
+        /// channel, a building or a line under its bridge, and the roads and railways it may neither meet on the level nor pass
+        /// at its height. Roads on its level are still met there. Kept with a path's under a street
+        /// (<see cref="RoadPlan.Underpass"/>), so its crossings are judged at the heights it really has.
         /// </summary>
-        static void PlanCrest(RoadPlan plan, TerrainMap map, in Bezier3 curve, CrossSection section, RoadVerticalMode mode)
+        static void PlanCrest(EntityManager em, RoadPlan plan, TerrainMap map, in Bezier3 curve, CrossSection section, RoadVerticalMode mode,
+            List<(Entity segment, float tOnSegment, float tOnRoad, float3 point)> crossings)
         {
-            if (!plan.Shape.Crest || plan.Water == null || map == null || !Bridged(mode) || mode.Tunnels() || plan.Underpass.Count > 0) return;
-            var path = new BridgePath(RoadGrading.CurveProfile(curve));
-            var profile = new float3[path.Points.Length];
-            for (int k = 0; k < profile.Length; k++)
+            if (!plan.Shape.Crest || map == null || !Bridged(mode) || mode.Tunnels() || plan.Underpass.Count > 0) return;
+            float3[] drawn = RoadGrading.CurveProfile(curve);
+            BridgePath straight = Risen(drawn, new List<(float along, float height)>(), curve.A.y, curve.D.y), path = straight;
+            BridgeStation[] stations = straight.Stations(map);
+            float grade = math.min(plan.MaxGrade, MaxGradeOf(section, bridged: true)), least = RoadSpec.MinSegmentLength + 1f;
+            var over = new HashSet<int>(); // the crossings it must pass over
+            var bends = new List<(float along, float height)>();
+            for (int round = 0; round < CrestRounds; round++)
             {
-                profile[k] = path.Points[k];
-                profile[k].y = math.lerp(curve.A.y, curve.D.y, path.Along[k] / math.max(1e-3f, path.Length));
+                var joints = new List<float>();
+                for (int i = 0; i < crossings.Count; i++)
+                {
+                    if (over.Contains(i)) continue;
+                    var c = crossings[i];
+                    float along = straight.AlongAt(c.tOnRoad), mine = path.PositionAt(along).y;
+                    CrossingKind kind = DecideCrossing(em, c.segment, c.tOnSegment, c.tOnRoad, c.point, mine, mine, section, mode, out float height, curve.Direction(c.tOnRoad));
+                    if (kind == CrossingKind.Junction) joints.Add(along);
+                    else if (kind != CrossingKind.Separate && mine >= height - RoadEngineering.JoinTolerance) over.Add(i); // one far above it is passed under, or not at all
+                }
+
+                List<BridgeObstacle> obstacles = Obstacles(em, curve, path, section.HalfWidth, Entity.Null, null, new List<RoadNear>());
+                for (int i = 0; i < crossings.Count; i++)
+                {
+                    if (!over.Contains(i)) continue;
+                    var c = crossings[i];
+                    RoadSegment other = em.GetComponentData<RoadSegment>(c.segment);
+                    CrossSection below = SegmentCrossSection.Read(em, c.segment);
+                    float along = straight.AlongAt(c.tOnRoad), sine = math.max(0.3f, Sine(curve.Direction(c.tOnRoad), other.Curve.Direction(c.tOnSegment)));
+                    float half = (below.HalfWidth + section.HalfWidth * math.sqrt(math.max(0f, 1f - sine * sine))) / sine;
+                    float top = RoadHeight(em, c.segment, other, c.tOnSegment) + math.max(ClearanceUnderNew(em, c.segment, below), StandsOver(em, c.segment, other, c.tOnSegment));
+                    obstacles.Add(new BridgeObstacle(KindOf(below), along - half, along + half, top, noPiers: true));
+                }
+
+                if (WaterUnder(plan.Water, straight) is List<BridgeObstacle> water) obstacles.AddRange(water);
+
+                List<(float along, float height)> next = BridgeCrest.Plan(stations, obstacles, section.HalfWidth * 2f, plan.Shape.Bridge, grade, least, BridgeRules.Current, joints);
+                bool same = next.Count == bends.Count;
+                for (int i = 0; same && i < next.Count; i++) same = math.abs(next[i].along - bends[i].along) < 0.05f && math.abs(next[i].height - bends[i].height) < 0.05f;
+                bends = next;
+                if (same || bends.Count == 0) break;
+                path = Risen(drawn, bends, curve.A.y, curve.D.y);
             }
 
-            path = new BridgePath(profile);
-            float grade = math.min(plan.MaxGrade, MaxGradeOf(section, bridged: true));
-            foreach ((float along, float height) in BridgeCrest.Plan(path.Stations(map), WaterUnder(plan.Water, path), section.HalfWidth * 2f, plan.Shape.Bridge, grade, RoadSpec.MinSegmentLength + 1f))
+            foreach ((float along, float height) in bends)
             {
-                plan.Underpass.Add((path.TAt(along), height));
+                plan.Underpass.Add((straight.TAt(along), height));
                 plan.Crest = true;
             }
+        }
+
+        /// <summary>A road's line at the heights its ends and the bends between them give it.</summary>
+        static BridgePath Risen(float3[] line, List<(float along, float height)> bends, float startHeight, float endHeight)
+        {
+            float[] along = new BridgePath(line).Along;
+            var points = new float3[line.Length];
+            float length = along[along.Length - 1];
+            int next = 0;
+            (float s, float h) from = (0f, startHeight);
+            for (int k = 0; k < points.Length; k++)
+            {
+                while (next < bends.Count && along[k] > bends[next].along)
+                {
+                    from = bends[next];
+                    next++;
+                }
+
+                (float s, float h) to = next < bends.Count ? bends[next] : (length, endHeight);
+                points[k] = line[k];
+                points[k].y = math.lerp(from.h, to.h, math.saturate((along[k] - from.s) / math.max(1e-3f, to.s - from.s)));
+            }
+
+            return new BridgePath(points);
         }
     }
 }

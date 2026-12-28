@@ -275,7 +275,17 @@ namespace OpenSquare.Commands
             Shape.Tunnel.Write(o);   // #1679, from politics save version 18; older payloads end before it
             o.Write((sbyte)(Dig.HasValue ? (int)Dig.Value : -1));
             o.Write((byte)Layout);
+            // The levels its ends take and whether it climbs over what is in its way (#1765); older payloads end before them.
+            foreach (float? level in new[] { Shape.StartLevel, Shape.EndLevel })
+            {
+                o.Write(level.HasValue);
+                o.Write(level ?? 0f);
+            }
+
+            o.Write(Shape.Crest);
         }
+
+        static float? Skipped(float _) => null;
 
         /// <summary>Reads it back: the preset by its id (an edited preset comes back as the preset).</summary>
         [ProposalPayloadReader("state.works")]
@@ -299,6 +309,14 @@ namespace OpenSquare.Commands
                 int method = i.ReadSByte(), bores = i.ReadByte();
                 if (method >= 0 && Enum.IsDefined(typeof(DigMethod), (DigMethod)method)) dig = (DigMethod)method;
                 if (Enum.IsDefined(typeof(TunnelLayout), (TunnelLayout)bores)) layout = (TunnelLayout)bores;
+            }
+
+            if (i.BaseStream.Position < i.BaseStream.Length)   // #1765
+            {
+                float? Level() => i.ReadBoolean() ? i.ReadSingle() : Skipped(i.ReadSingle());
+                shape.StartLevel = Level();
+                shape.EndLevel = Level();
+                shape.Crest = i.ReadBoolean();
             }
 
             CrossSection section = string.IsNullOrEmpty(presetId) ? null : RoadPresets.Get(presetId, GameSetup.Current.TrafficSides);

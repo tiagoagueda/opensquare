@@ -80,6 +80,7 @@ namespace OpenSquare.Simulation.Roads
 
                 }
 
+                if (decks != null) BridgeSupports.Beams(em, e, s, half, decks);
                 if (supports == null) continue;
                 boxes.Clear();
                 BridgeSupports.Of(em, e, s, half, boxes); // #1765: placed legs and towers' as they stand

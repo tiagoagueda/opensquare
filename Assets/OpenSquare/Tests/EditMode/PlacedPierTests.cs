@@ -39,7 +39,7 @@ namespace OpenSquare.Tests
         {
             var own = new List<PierRoom.Strip>();
             PierRoom.Strips(street, Rules.PierMargin, own);
-            return PierRoom.Find(own.Select(s => new PierRoom.Strip(s.From + offset, s.To + offset)).ToList(), deckHalf, Rules.PortalClear, portal, x => true, out form, out left, out right);
+            return PierRoom.Find(own.Select(s => new PierRoom.Strip(s.From + offset, s.To + offset)).ToList(), deckHalf, Rules, portal ? (a, b) => 100f : (Func<float, float, float>)null, x => true, out form, out left, out right);
         }
 
         [Test]
@@ -72,9 +72,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALongPortalHasADeeperBeamAndNeedsTheRoomForIt()
+        {
+            Assert.That(Rules.PortalBeamDepth(10f), Is.EqualTo(PierRoom.BeamDepth), "a short one as it is drawn");
+            Assert.That(Rules.PortalBeamDepth(28.3f), Is.EqualTo(2.74f).Within(0.02f), "the North Split's straddle bent");
+
+            var strips = new List<PierRoom.Strip> { new PierRoom.Strip(-14f, 14f) };
+            Assert.That(PierRoom.Find(strips, 6f, Rules, (a, b) => 3f, x => true, out PierForm form, out _, out _), Is.True);
+            Assert.That(form, Is.EqualTo(PierForm.Portal));
+            Assert.That(PierRoom.Find(strips, 6f, Rules, (a, b) => 2f, x => true, out _, out _, out _), Is.False, "28 m between its legs is 2.7 m deep");
+        }
+
+        [Test]
         public void AStreetTooWideForAPortalHasNoRoom()
         {
-            var wide = new CrossSection("t.wide", "Wide", RoadClass.Arterial, 14f, Enumerable.Repeat(new LaneSpec { Type = LaneType.Driving, Width = 3.5f }, 7).ToArray());
+            var wide = new CrossSection("t.wide", "Wide", RoadClass.Arterial, 14f, Enumerable.Repeat(new LaneSpec { Type = LaneType.Driving, Width = 3.5f }, 9).ToArray());
             Assert.That(Find(wide, 0f, 8f, true, out _, out _, out _), Is.False);
         }
 

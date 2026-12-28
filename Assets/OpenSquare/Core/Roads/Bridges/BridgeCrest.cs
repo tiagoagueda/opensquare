@@ -4,9 +4,10 @@ using System.Collections.Generic;
 namespace OpenSquare.Core.Roads.Bridges
 {
     /// <summary>
-    /// A bridge that climbs from a low bank, clears the water's channel and comes down again, drawn in one stroke (#1765).
-    /// Where the straight line between a road's ends is too low over the water, the road gets bends in its height: the lowest
-    /// line over everything it must clear, taut as a string, no steeper than its limit, each bend a support clear of the channel.
+    /// A bridge that climbs over what is in its way and comes down again, drawn in one stroke (#1765): a shipping channel, a
+    /// road or railway, a building. Where the straight line between a road's ends is too low, the road gets bends in its
+    /// height: it leaves that line as late as its steepest grade lets it, runs taut as a string over everything it must clear,
+    /// and comes back to it as soon. Each bend is a support clear of what no pier may stand in.
     /// Unity-free.
     /// </summary>
     public static class BridgeCrest
@@ -15,21 +16,22 @@ namespace OpenSquare.Core.Roads.Bridges
         const int Rounds = 8;
 
         /// <summary>
-        /// The bends in the height of a road along <paramref name="stations"/> over <paramref name="water"/>, as metres along it
-        /// and heights; empty when it needs none, or when no line within <paramref name="maxGrade"/> clears the water (its
-        /// refusal then says how much is missing). Bends keep <paramref name="least"/> metres from each other and the ends.
+        /// The bends in the height of a road along <paramref name="stations"/> over the <paramref name="obstacles"/> below it, as
+        /// metres along it and heights; empty when it needs none, or when no line within <paramref name="maxGrade"/> clears them
+        /// (its refusal then says how much is missing). Bends keep <paramref name="least"/> metres from each other, the ends and the
+        /// <paramref name="joints"/>, where it meets other roads on their level.
         /// </summary>
-        public static List<(float along, float height)> Plan(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> water, float width, BridgeStyle style,
-            float maxGrade, float least, BridgeRules rules = null)
+        public static List<(float along, float height)> Plan(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float width, BridgeStyle style,
+            float maxGrade, float least, BridgeRules rules = null, IReadOnlyList<float> joints = null)
         {
             rules ??= BridgeRules.Current;
             var none = new List<(float along, float height)>();
             int n = stations?.Count ?? 0;
-            if (n < 3 || water == null || water.Count == 0 || maxGrade <= 0f) return none;
+            if (n < 3 || obstacles == null || obstacles.Count == 0 || maxGrade <= 0f) return none;
             var start = (s: stations[0].Along, h: stations[0].Deck);
             var end = (s: stations[n - 1].Along, h: stations[n - 1].Deck);
             var line = new List<(float s, float h)> { start, end };
-            var needs = new float[water.Count];
+            var needs = new float[obstacles.Count];
             for (int i = 0; i < needs.Length; i++) needs[i] = float.NaN;
             bool towers = false;
             for (int round = 0; round < Rounds; round++)
@@ -37,14 +39,14 @@ namespace OpenSquare.Core.Roads.Bridges
                 bool low = false, was = towers;
                 for (int p = 1; p < line.Count; p++)
                 {
-                    BridgeDesign piece = Piece(stations, water, line[p - 1], line[p], width, style, rules);
+                    BridgeDesign piece = Piece(stations, obstacles, line[p - 1], line[p], width, style, rules);
                     foreach (BridgeIssue issue in piece.Issues)
                     {
                         if (issue.Kind != BridgeIssueKind.LowClearance) continue;
                         float at = line[p - 1].s + issue.At, need = HeightAt(line, at) + issue.Short + 0.05f;
                         for (int i = 0; i < needs.Length; i++)
                         {
-                            if (water[i].Kind != issue.Over || at < water[i].From - 0.05f || at > water[i].To + 0.05f) continue;
+                            if (obstacles[i].Kind != issue.Over || at < obstacles[i].From - 0.05f || at > obstacles[i].To + 0.05f) continue;
                             if (float.IsNaN(needs[i]) || need > needs[i]) needs[i] = need;
                             low = true;
                         }
@@ -64,15 +66,15 @@ namespace OpenSquare.Core.Roads.Bridges
                     return none;
                 }
 
-                line = Over(water, needs, start, end, maxGrade, least, towers, rules);
+                line = Over(obstacles, needs, start, end, maxGrade, least, towers, rules, joints);
                 if (line == null) return none;
             }
 
             return none;
         }
 
-        /// <summary>The bridges of a straight piece of the line, designed over the water alone, in metres from the piece's start.</summary>
-        static BridgeDesign Piece(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> water, (float s, float h) a, (float s, float h) b, float width, BridgeStyle style, BridgeRules rules)
+        /// <summary>The bridges of a straight piece of the line, designed over what is below it, in metres from the piece's start.</summary>
+        static BridgeDesign Piece(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, (float s, float h) a, (float s, float h) b, float width, BridgeStyle style, BridgeRules rules)
         {
             var piece = new List<BridgeStation>();
             float DeckAt(float s) => a.h + (b.h - a.h) * (s - a.s) / Math.Max(1e-3f, b.s - a.s);
@@ -91,7 +93,7 @@ namespace OpenSquare.Core.Roads.Bridges
 
             piece.Add(Near(b.s));
             var below = new List<BridgeObstacle>();
-            foreach (BridgeObstacle o in water)
+            foreach (BridgeObstacle o in obstacles)
             {
                 if (o.To > a.s - rules.PierMargin && o.From < b.s + rules.PierMargin) below.Add(new BridgeObstacle(o.Kind, o.From - a.s, o.To - a.s, o.Top, o.NoPiers));
             }
@@ -112,22 +114,37 @@ namespace OpenSquare.Core.Roads.Bridges
         }
 
         /// <summary>
-        /// The lowest line from start to end over every need, or null when it is steeper than the limit. A span hung from
-        /// towers gets its level part as long as the limit allows, so its side spans and stays have a deck of their own height.
+        /// The line from start to end over every need, or null when it is steeper than the limit: on the straight line until the
+        /// steepest climb must begin, and back on it as soon; where there is no room for that, climbing from its very end.
         /// </summary>
-        static List<(float s, float h)> Over(IReadOnlyList<BridgeObstacle> water, float[] needs, (float s, float h) start, (float s, float h) end, float maxGrade, float least, bool towers, BridgeRules rules)
+        static List<(float s, float h)> Over(IReadOnlyList<BridgeObstacle> obstacles, float[] needs, (float s, float h) start, (float s, float h) end, float maxGrade, float least, bool towers,
+            BridgeRules rules, IReadOnlyList<float> joints)
         {
-            float clear = rules.PierMargin + 1f; // a bend is a support: it keeps out of what no pier may stand in
-            var points = new List<(float s, float h)> { start };
+            List<(float s, float h)> points = Points(obstacles, needs, start, end, maxGrade, least, towers, rules, joints);
+            if (points == null) return null;
+            return Line(points, Foot(obstacles, points, start, end, maxGrade, least, rules, joints, -1), Foot(obstacles, points, start, end, maxGrade, least, rules, joints, 1), start, end, maxGrade, least)
+                ?? Line(points, null, null, start, end, maxGrade, least);
+        }
+
+        /// <summary>
+        /// The points the line must pass at or over, either side of each obstacle. A span hung from towers gets its level part as
+        /// long as the limit allows, so its side spans and stays have a deck of their own height.
+        /// </summary>
+        static List<(float s, float h)> Points(IReadOnlyList<BridgeObstacle> obstacles, float[] needs, (float s, float h) start, (float s, float h) end, float maxGrade, float least, bool towers,
+            BridgeRules rules, IReadOnlyList<float> joints)
+        {
+            float clear = rules.PierMargin + 1f;
+            var points = new List<(float s, float h)>();
             for (int i = 0; i < needs.Length; i++)
             {
                 if (float.IsNaN(needs[i])) continue;
-                float a = water[i].From - clear, b = water[i].To + clear, need = needs[i];
+                float a = obstacles[i].From - clear, b = obstacles[i].To + clear, need = needs[i];
                 if (b - a < least) (a, b) = ((a + b - least) * 0.5f, (a + b + least) * 0.5f);
-                bool wide = towers && water[i].Kind == ObstacleKind.Channel;
+                bool wide = towers && obstacles[i].Kind == ObstacleKind.Channel;
                 if (start.h < need)
                 {
                     if (wide) a = Math.Min(a, start.s + Math.Max(least, (need - start.h) / maxGrade * 1.001f));
+                    a = Outside(obstacles, joints, a, -1, least, rules);
                     if (a < start.s + least) return null;
                     points.Add((a, need));
                 }
@@ -135,12 +152,69 @@ namespace OpenSquare.Core.Roads.Bridges
                 if (end.h < need)
                 {
                     if (wide) b = Math.Max(b, end.s - Math.Max(least, (need - end.h) / maxGrade * 1.001f));
+                    b = Outside(obstacles, joints, b, 1, least, rules);
                     if (b > end.s - least) return null;
                     points.Add((b, need));
                 }
             }
 
-            points.Add(end);
+            return points;
+        }
+
+        /// <summary>The nearest place from <paramref name="s"/> on, backwards or forwards, where a bend may stand: a bend is a support, clear of what no pier may stand in, and no nearer to a joint than a piece of road is long.</summary>
+        static float Outside(IReadOnlyList<BridgeObstacle> obstacles, IReadOnlyList<float> joints, float s, int way, float least, BridgeRules rules)
+        {
+            float clear = rules.PierMargin + 1f;
+            for (bool moved = true; moved;)
+            {
+                moved = false;
+                foreach (BridgeObstacle o in obstacles)
+                {
+                    if (!o.NoPiers || s <= o.From - clear + 1e-2f || s >= o.To + clear - 1e-2f) continue;
+                    s = way < 0 ? o.From - clear : o.To + clear;
+                    moved = true;
+                }
+
+                for (int i = 0; joints != null && i < joints.Count; i++)
+                {
+                    if (Math.Abs(s - joints[i]) >= least - 1e-2f) continue;
+                    s = joints[i] + way * least;
+                    moved = true;
+                }
+            }
+
+            return s;
+        }
+
+        /// <summary>
+        /// Where the line leaves the straight one between the ends (<paramref name="way"/> -1) or comes back to it (1) at the
+        /// steepest grade over every point; null where that is not between the end and the points.
+        /// </summary>
+        static (float s, float h)? Foot(IReadOnlyList<BridgeObstacle> obstacles, List<(float s, float h)> points, (float s, float h) start, (float s, float h) end, float maxGrade, float least,
+            BridgeRules rules, IReadOnlyList<float> joints, int way)
+        {
+            float slope = (end.h - start.h) / Math.Max(1e-3f, end.s - start.s), closing = maxGrade * 0.999f + slope * way;
+            if (points.Count == 0 || closing <= 1e-4f) return null;
+            float foot = way < 0 ? float.MaxValue : float.MinValue;
+            foreach ((float s, float h) p in points)
+            {
+                float above = p.h - (start.h + slope * (p.s - start.s));
+                if (above <= 0f) continue;
+                float at = p.s + way * Math.Max(least, above / closing);
+                foot = way < 0 ? Math.Min(foot, at) : Math.Max(foot, at);
+            }
+
+            if (Math.Abs(foot) == float.MaxValue) return null;
+            foot = Outside(obstacles, joints, foot, way, least, rules);
+            return foot >= start.s + least && foot <= end.s - least ? (foot, start.h + slope * (foot - start.s)) : ((float s, float h)?)null;
+        }
+
+        /// <summary>The line through its feet, or from its ends where it has none, pulled taut over the points; null when it is steeper than the limit.</summary>
+        static List<(float s, float h)> Line(List<(float s, float h)> over, (float s, float h)? first, (float s, float h)? last, (float s, float h) start, (float s, float h) end, float maxGrade, float least)
+        {
+            var points = new List<(float s, float h)> { first ?? start };
+            points.AddRange(over);
+            points.Add(last ?? end);
             List<(float s, float h)> line = Taut(points);
             for (int i = 1; i + 2 < line.Count; i++)
             {
@@ -154,6 +228,8 @@ namespace OpenSquare.Core.Roads.Bridges
                 i = 0;
             }
 
+            if (first.HasValue) line.Insert(0, start);
+            if (last.HasValue) line.Add(end);
             for (int i = 1; i < line.Count; i++)
             {
                 float run = line[i].s - line[i - 1].s;

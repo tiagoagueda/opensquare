@@ -2159,6 +2159,7 @@ namespace OpenSquare.Scripting
             rules.BuildingClearance = Metres(t, "building_clearance", rules.BuildingClearance, 0f, 20f);
             rules.PortalClear = Metres(t, "portal_clear", rules.PortalClear, 0f, 60f);
             rules.PortalHeight = Metres(t, "portal_height", rules.PortalHeight, 0f, 60f);
+            rules.PortalBeam = t.Fixed("portal_beam", 1000, (long)Math.Round(rules.PortalBeam * 1000f), 0, 500) / 1000f;
             rules.PathClearance = Metres(t, "path_clearance", rules.PathClearance, 1.8f, 20f);
             rules.PathMaxGrade = t.Fixed("path_max_grade", 10_000, (long)Math.Round(rules.PathMaxGrade * 10_000f), 100, 5_000) / 10_000f;
             rules.Freeboard = Metres(t, "freeboard", rules.Freeboard, 0f, 20f);

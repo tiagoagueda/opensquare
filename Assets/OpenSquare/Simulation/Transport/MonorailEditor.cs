@@ -582,7 +582,7 @@ namespace OpenSquare.Simulation.Transport
 
             // Roads and bridges (#1765): over or under them with room to spare; its piers may stand in a street. What it shares with another line stands already.
             List<MonorailSupport> beams = layout.Shared > 0 || layout.EndShared > 0 ? s.GetRange(layout.Shared, layout.OwnLast + 1 - layout.Shared) : s;
-            if (Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.Of(type, beams, layout.Tunnels)) is string road) return road;
+            if ((Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.Of(type, beams, layout.Tunnels)) ?? Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.StationsOf(type, s, layout.Shared > 0 ? layout.Shared + 1 : 0, layout.EndShared > 0 ? layout.OwnLast - 1 : layout.OwnLast))) is string road) return road;
 
             // Buildings under the beam, the stations or the piers (only those near the line are looked at).
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>());
@@ -706,6 +706,13 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         const float StationModelFloor = 7.5f, StraddleCarFloor = 0.75f, SuspendedCarFloor = 4.5f, StandInStationHeight = 14f;
 
+        /// <summary>World Y of a station's platforms, where the cars' floors are.</summary>
+        public static float StationPlatform(MonorailType type, in MonorailSupport s) => s.Y + (type.Suspended ? -SuspendedCarFloor : StraddleCarFloor);
+
+        /// <summary>World Y of the top of a station, its model as the view stands it.</summary>
+        public static float StationTop(MonorailType type, in MonorailSupport s) =>
+            StationPlatform(type, s) - StationModelFloor + OpenSquare.Simulation.Roads.OverheadStructures.ModelHeight(type.StationAsset, StandInStationHeight);
+
         /// <summary>
         /// Why a line laid out so may not be built under the height limits
         /// (issue #573), with the wording the service tool gives a building, or
@@ -716,7 +723,6 @@ namespace OpenSquare.Simulation.Transport
         public static string HeightRefusal(EntityManager em, MonorailType type, IReadOnlyList<MonorailSupport> s)
         {
             if (!MapSession.HasMap || MapSession.Current.HeightLimits.IsEmpty || type == null || s == null) return null;
-            float stationHeight = OpenSquare.Simulation.Roads.OverheadStructures.ModelHeight(type.StationAsset, StandInStationHeight);
             var beam = new List<(float x, float z, float top)>(s.Count);
             for (int i = 0; i < s.Count; i++)
             {
@@ -726,8 +732,7 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                float platform = s[i].Y + (type.Suspended ? -SuspendedCarFloor : StraddleCarFloor);
-                float top = platform - StationModelFloor + stationHeight;
+                float top = StationTop(type, s[i]);
                 float ground = MapSession.GroundHeight(s[i].X, s[i].Z);
                 if (OpenSquare.Simulation.Roads.OverheadStructures.HeightLimitRefusal(MapSession.Current, StationFootprint(type, s, i), ground, math.max(0f, top - ground)) is string station)
                 {

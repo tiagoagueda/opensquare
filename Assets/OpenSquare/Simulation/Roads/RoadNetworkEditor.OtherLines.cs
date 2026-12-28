@@ -25,6 +25,13 @@ namespace OpenSquare.Simulation.Roads
                 float level = math.max(part.A.y, part.B.y) + (part.Kind == OtherLineKind.Funicular ? RoadEngineering.JoinTolerance : 0f);
                 if (Above(path, strip, reach, level)) AddUnder(path, inTunnel, bounds, reach, strip, part.Top, obstacles, ObstacleKind.Line);
             }
+
+            // Their stations, depots and towers, as buildings; it may pass under a station raised off the ground.
+            foreach (OtherLineSolid solid in OtherLines.SolidsNear(em, Padded(bounds, reach + BridgeRules.Current.PortalClear)))
+            {
+                if (Above(path, solid.Foot, reach, solid.Bottom)) AddUnder(path, inTunnel, bounds, reach, solid.Foot, solid.Top, obstacles, ObstacleKind.Line);
+                else s_Footprints?.Add(solid.Foot);
+            }
         }
 
         /// <summary>A new road against the lines it passes under, or on the ground meets.</summary>
@@ -35,12 +42,16 @@ namespace OpenSquare.Simulation.Roads
             foreach (float3 p in plan.Profile) box = new float4(math.min(box.x, p.x), math.min(box.y, p.z), math.max(box.z, p.x), math.max(box.w, p.z));
             float half = section.HalfWidth, needs = SectionClearance.Over(section);
             List<OtherLinePart> parts = OtherLines.Near(em, Padded(box, half));
-            if (parts.Count == 0) return;
+            List<OtherLineSolid> solids = OtherLines.SolidsNear(em, Padded(box, half));
+            if (parts.Count == 0 && solids.Count == 0) return;
             foreach ((float3 p, float3 _) in PlanPoints(plan))
             {
-                if (p.y == float.MinValue || OtherLines.RoadMeets(parts, p, half, needs, Bridged(mode)) is not OtherLineKind kind) continue;
+                if (p.y == float.MinValue) continue;
+                string reason = OtherLines.RoadMeets(solids, p, half, needs, Bridged(mode)) is OtherLineKind solid ? OtherLines.RoadMeetsSolid(solid)
+                    : OtherLines.RoadMeets(parts, p, half, needs, Bridged(mode)) is OtherLineKind kind ? OtherLines.RoadMeets(kind) : null;
+                if (reason == null) continue;
                 plan.Issue = RoadPlan.Problem.Platform; // the refusal that brings its own sentence
-                plan.PlatformReason = OtherLines.RoadMeets(kind);
+                plan.PlatformReason = reason;
                 return;
             }
         }

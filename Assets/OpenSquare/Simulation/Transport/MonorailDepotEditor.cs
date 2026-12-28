@@ -249,6 +249,9 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            // Over or under the roads and bridges it crosses with room to spare, as a line's beam (#1765).
+            if (Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.Of(t, layout.Access, null)) is string road) return road;
+
             // Other monorails' beams (not the one it leaves, where it leaves it) and other depots.
             foreach ((Entity e, MonorailLine other) in MonorailEditor.Lines(em))
             {

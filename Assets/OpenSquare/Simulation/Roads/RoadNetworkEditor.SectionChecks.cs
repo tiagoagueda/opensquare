@@ -27,6 +27,17 @@ namespace OpenSquare.Simulation.Roads
                 ? CarryRefusal(em, segment, data, from, to) : null);
         }
 
+        /// <summary>As the other, for the segments of a landmark's deck: the first refusal.</summary>
+        public static string BridgeSectionRefusal(EntityManager em, List<Entity> segments, CrossSection to)
+        {
+            foreach (Entity segment in segments)
+            {
+                if (BridgeSectionRefusal(em, segment, to) is string refusal) return refusal;
+            }
+
+            return null;
+        }
+
         /// <summary>The bridges over it: wider, it may run into a pier; as a railway or with wires, it may need more room than there is.</summary>
         static string UnderRefusal(EntityManager em, Entity segment, in RoadSegment data, CrossSection from, CrossSection to)
         {
