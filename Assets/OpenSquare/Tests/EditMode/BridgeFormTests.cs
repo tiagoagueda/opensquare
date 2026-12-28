@@ -67,7 +67,6 @@ namespace OpenSquare.Tests
                 Assert.That(f.MainSpan, Is.LessThanOrEqualTo(f.MaxSpan), f.Key);
                 Assert.That(rules.CostOf(f), Is.GreaterThan(0.0), f.Key);
                 Assert.That(f.LifeYears == 0 || f.UpkeepPercent > 0.0 || f.Family.IsMovable() || f.Form == BridgeForm.Floating, Is.True, f.Key);
-                Assert.That(!f.Auto || f.Drawn, Is.True, f.Key);
                 Assert.That(rules.FormByKey(f.Key), Is.SameAs(f));
             }
         }
@@ -90,10 +89,10 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheGamePicksByPriceWhatItPickedByLength()
+        public void ARoadFromBeforeTheDesignsGetsTheTypesItWasGivenByLength()
         {
             BridgeRules rules = Rules;
-            BridgeType Pick(float span, bool archFits) => BridgeChoice.Cheapest(rules, span, Width, 20f, default, true, _ => archFits).Family;
+            BridgeType Pick(float span, bool archFits) => BridgeChoice.Cheapest(rules, span, Width, 20f, new BridgeWish { AsBefore = true }, true, _ => archFits).Family;
             for (float span = 5f; span <= 2_000f; span += 5f)
             {
                 BridgeType expected = span <= 50f ? BridgeType.Viaduct : span <= 260f ? BridgeType.Girder : span <= 550f ? BridgeType.Arch

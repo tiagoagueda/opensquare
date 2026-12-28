@@ -21,6 +21,31 @@ namespace OpenSquare.Tests
         };
 
         [Test]
+        public void ABridgeFromAnOlderSaveKeepsItsUpkeepRepairsAndRefund()
+        {
+            // Every span of an older save is its type's first design: what the game had before there were others (#1765).
+            var upkeep = new BridgeUpkeep();
+            BridgeRules rules = BridgeRules.Default();
+            long[] yearly = { 2_000, 3_000, 4_500, 6_000, 8_000, 12_000, 10_000, 12_000 };
+            double[] price = { 2_500, 3_800, 5_500, 7_000, 9_500, 12_000, 10_000, 13_000 };
+            foreach (BridgeType type in (BridgeType[])Enum.GetValues(typeof(BridgeType)))
+            {
+                long usual = upkeep.UpkeepPerYearCents(type, 1, 0);
+                Assert.That(usual, Is.EqualTo(yearly[(int)type]), type.ToString());
+                Assert.That(rules.UpkeepCentsOf(type, default, usual), Is.EqualTo(usual), type.ToString());
+                Assert.That(rules.LifeYearsOf(type, default, upkeep.LifeYears), Is.EqualTo(upkeep.LifeYears), type.ToString());
+                Assert.That(rules.SetupDaysOf(type, default, 30), Is.EqualTo(30), type.ToString());
+                Assert.That(upkeep.RepairCostCents(type, 1000, rules), Is.EqualTo((long)Math.Round(1000 * price[(int)type] * 12)), type.ToString());
+            }
+
+            // What comes back when it goes is a share of what was paid; where that is not known, of the road's own price, which has no bridge in it.
+            var costs = new RoadCostRules();
+            long paid = costs.DemolitionCents(1_000_000, -1, 5_000_000), unknown = costs.DemolitionCents(1_000_000, -1, -1);
+            Assert.That(paid, Is.EqualTo(5_000_000L * costs.LaterRefundBp / 10_000 - 1_000_000L * costs.DemolitionBp / 10_000));
+            Assert.That(unknown, Is.EqualTo(1_000_000L * costs.LaterRefundBp / 10_000 - 1_000_000L * costs.DemolitionBp / 10_000));
+        }
+
+        [Test]
         public void AViaductTakesItsSetUpPiersAndDeckWithTheDeckFollowingThePiers()
         {
             var rules = new RoadWorksRules();

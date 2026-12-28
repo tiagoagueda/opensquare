@@ -233,6 +233,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\BridgeCrestTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadLevelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgeFormTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BridgePickTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgePiersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MovableBridgeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UkLandmarksPackTests.cs" />

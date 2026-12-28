@@ -37,6 +37,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhenTheGamePicksADesignIsReadToo()
+        {
+            using Ruleset r = Read("forms = { covered_bridge = { auto = true, pick_first = true, pick_from = 1820, pick_until = 1899, pick_least_span = 20, " +
+                "pick_most_span = 40.5, pick_for = { 'foot', 'road' } }, viaduct = { auto = false } }");
+            BridgeFormSpec covered = r.Bridges.FormByKey("covered_bridge");
+            Assert.That(covered.Auto && covered.Pick.First, Is.True);
+            Assert.That((covered.Pick.From, covered.Pick.Until, covered.Pick.LeastSpan, covered.Pick.MostSpan), Is.EqualTo((1820, 1899, 20f, 40.5f)));
+            Assert.That(covered.Pick.For, Is.EqualTo(BridgeLoads.Foot | BridgeLoads.Road));
+            Assert.That(r.Bridges.FormByKey("viaduct").Auto, Is.False);
+            Assert.That(r.Bridges.FormByKey("concrete_slab").Pick.From, Is.EqualTo(1910), "what the ruleset leaves out");
+            Assert.Throws<ScriptException>(() => Read("forms = { arch = { pick_from = 1950, pick_until = 1900 } }").Dispose());
+        }
+
+        [Test]
         public void AnUnknownDesignAndPierHeightsOutOfOrderAreErrors()
         {
             Assert.Throws<ScriptException>(() => Read("forms = { rope = { max_span = 20 } }").Dispose());

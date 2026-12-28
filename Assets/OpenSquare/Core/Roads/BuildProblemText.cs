@@ -337,6 +337,25 @@ namespace OpenSquare.Core.Roads
             _ => Translations.T("a structure"),
         };
 
+        /// <summary>What the game picked for the longest span of the road being drawn, and why in a few words (<see cref="BridgeWhy"/>).</summary>
+        public static string BridgePickText(BridgeType type, BridgeForm form, BridgeWhy why)
+        {
+            string name = BridgeFormName(type, form);
+            return why switch
+            {
+                // TRANSLATORS: the bridge the game picks by itself, on mouse-over; {0} is a bridge design (Through truss, Viaduct)
+                BridgeWhy.OnlyOne => Translations.T("Picked by the game: {0}, the only one that fits", name),
+                // TRANSLATORS: the bridge the game picks by itself, on mouse-over; {0} is a bridge design (Stone arch, Concrete slab)
+                BridgeWhy.Usual => Translations.T("Picked by the game: {0}, the usual one for such a span in these years", name),
+                // TRANSLATORS: the bridge the game picks by itself, on mouse-over; a cheaper one would hang too low over what is under it; {0} is a bridge design (Through truss)
+                BridgeWhy.Headroom => Translations.T("Picked by the game: {0}, with enough room under it", name),
+                // TRANSLATORS: the bridge the game picks by itself, on mouse-over; it opens because ships do not fit under it; {0} is a bridge design (Bascule, Swing)
+                BridgeWhy.Ships => Translations.T("Picked by the game: {0}, it opens for ships", name),
+                // TRANSLATORS: the bridge the game picks by itself, on mouse-over; {0} is a bridge design (Viaduct, Through truss)
+                _ => Translations.T("Picked by the game: {0}, the cheapest that fits", name),
+            };
+        }
+
         /// <summary>The name of a bridge design, translated: its type's for the type's first design.</summary>
         public static string BridgeFormName(BridgeType type, BridgeForm form) => form switch
         {

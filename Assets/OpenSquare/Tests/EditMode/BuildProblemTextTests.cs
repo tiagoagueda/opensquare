@@ -126,6 +126,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheGamesOwnPickSaysWhy()
+        {
+            var texts = new System.Collections.Generic.HashSet<string>();
+            foreach (BridgeWhy why in new[] { BridgeWhy.Cheapest, BridgeWhy.OnlyOne, BridgeWhy.Usual, BridgeWhy.Headroom, BridgeWhy.Ships })
+            {
+                string text = BuildProblemText.BridgePickText(BridgeType.Girder, BridgeForm.ThroughTruss, why);
+                Assert.That(text, Does.Contain(BuildProblemText.BridgeFormName(BridgeType.Girder, BridgeForm.ThroughTruss)));
+                Assert.That(texts.Add(text), Is.True, "each reason its own words");
+            }
+        }
+
+        [Test]
         public void TheNounComesFromTheSection()
         {
             Assert.That(BuildProblemText.NounOf(true, false, RoadClass.Rural, RailKind.Heavy), Is.EqualTo(WayNoun.Railway));

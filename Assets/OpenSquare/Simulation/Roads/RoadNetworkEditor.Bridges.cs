@@ -54,10 +54,10 @@ namespace OpenSquare.Simulation.Roads
             return Flags(path, design);
         }
 
-        /// <summary>What a new road asks of its bridges (#1765): the shape's design and piers, what the section carries, and the game's year (none in the editor, where anything can be built).</summary>
+        /// <summary>What a new road asks of its bridges (#1765): the shape's design and piers, what the section carries, and the game's year (none in the editor, where anything can be built). An imported road keeps its height, so no bridge of it opens unless the map says so.</summary>
         static BridgeWish WishOf(EntityManager em, in RoadShape shape, CrossSection section, TerraformContext context) =>
             new BridgeWish(shape.Bridge, shape.BridgeForm, shape.Piers, BridgeTraffic.Of(section),
-                context == TerraformContext.Game ? Utilities.UtilityEditor.GameYear(em) ?? 0 : 0);
+                context == TerraformContext.Game ? Utilities.UtilityEditor.GameYear(em) ?? 0 : 0) { MayOpen = !ImportsAsMapped };
 
         /// <summary>The issue to tell the player about: a design that cannot be used at all (#1765), else the biggest shortfall.</summary>
         static BridgeIssue Worst(BridgeDesign design)
@@ -409,7 +409,8 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Prices <paramref name="extraWidth"/> metres more deck on a segment's
-        /// existing spans (a road widened in place), for the traffic it carries then (<paramref name="loads"/>), and returns its structure flags.
+        /// existing spans (a road widened in place), each at its design's price for what the road
+        /// then carries (<paramref name="loads"/>), and returns its structure flags.
         /// </summary>
         static bool[] WidenBridges(EntityManager em, Entity segment, TerrainMap map, float3[] profile, float extraWidth, BridgeLoads loads,
             TerraformContext context, out RoadGrading.StructureResult price)

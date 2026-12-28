@@ -75,7 +75,7 @@ namespace OpenSquare.Simulation.Roads
             return new DeckUse(false, section.TotalWidth, SectionClearance.Over(section), RoadEngineering.MaxGrade(section.Class, section.Link));
         }
 
-        /// <summary>The deepest a structure's own deck or girder reaches below its road between two points of it, metres.</summary>
+        /// <summary>The deepest a structure's own deck or girder reaches below its road between two points of it, metres. Not the trusses of a design with two decks: the lower one goes inside them.</summary>
         static float DeepestDeck(List<RoadBridgeSpan> spans, float length, float t0, float t1)
         {
             float deepest = RoadEngineering.DeckDepth;
@@ -83,6 +83,7 @@ namespace OpenSquare.Simulation.Roads
             foreach (RoadBridgeSpan s in spans)
             {
                 if (s.T1 <= t0 + 1e-5f || s.T0 >= t1 - 1e-5f) continue;
+                if (rules.FormOf(s.Type, s.Form).TwoDecks) continue;
                 BridgeSpan span = KeptBridges.InMetres(s, length);
                 deepest = math.max(deepest, math.max(OverheadClearance.DepthUnder(span, 0f, rules), OverheadClearance.DepthUnder(span, 0.5f, rules)));
             }
@@ -234,19 +235,27 @@ namespace OpenSquare.Simulation.Roads
             }
 
             List<RoadBridgeSpan> hostSpans = tunnel ? new List<RoadBridgeSpan>() : BridgeSpans(em, host);
+            // A deck hung below keeps under the structure's girder where it is deepest, by its piers (#1765).
+            float rise = SharedStructures.Rise(hostUse, guestUse, level, level == StructureLevel.Below ? DeepestDeck(hostSpans, hostData.Length, t0, t1) : RoadEngineering.DeckDepth);
+            float needs = math.abs(rise) + RoadEngineering.DeckDepth, inside = float.PositiveInfinity;   // #1765: what the design of each span allows
             foreach (RoadBridgeSpan s in hostSpans)
             {
-                if (s.T1 > t0 + 1e-5f && s.T0 < t1 - 1e-5f && !SharedStructures.CanCarry(s.Type, s.Above != 0, level))
+                if (s.T1 <= t0 + 1e-5f || s.T0 >= t1 - 1e-5f) continue;
+                BridgeFormSpec design = BridgeRules.Current.FormOf(s.Type, s.Form);
+                float spanLength = (s.T1 - s.T0) * hostData.Length;
+                if (!SharedStructures.CanCarry(design, s.Above != 0, level, spanLength, needs, hostSection.TotalWidth + SharedStructures.Barrier + section.TotalWidth))
                 {
                     outcome.Problem = ShareProblem.CannotCarryDeck;
                     return outcome;
                 }
+
+                if (design.TwoDecks) inside = math.min(inside, design.DepthAt(spanLength) - RoadEngineering.DeckDepth);
             }
 
+            // Inside a design with two decks it lies on the bottom chords of the shallowest trusses.
+            if (level == StructureLevel.Below && !float.IsInfinity(inside)) rise = -math.max(-rise, inside);
+
             // The new deck's line, and the part of the host's curve it runs along (g0 to g1).
-            // A deck hung below keeps under the structure's girder where it is deepest, by its piers (#1765).
-            float rise = SharedStructures.Rise(hostUse, guestUse, level,
-                level == StructureLevel.Below ? DeepestDeck(hostSpans, hostData.Length, t0, t1) : RoadEngineering.DeckDepth);
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             float g0 = t0, g1 = t1;
             if (level == StructureLevel.Below && map != null)
@@ -284,7 +293,7 @@ namespace OpenSquare.Simulation.Roads
             float3[] profile = RoadGrading.CurveProfile(deck);
             if (map != null && !tunnel)
             {
-                BridgeDesign check = DesignBridges(em, map, deck, profile, section.HalfWidth, default, host, out _);
+                BridgeDesign check = DesignBridges(em, map, deck, profile, section.HalfWidth, new BridgeWish { AsBefore = true }, host, out _);
                 foreach (BridgeIssue issue in check.Issues)
                 {
                     if (issue.Kind == BridgeIssueKind.LowClearance && issue.Short > outcome.Short)

@@ -319,6 +319,47 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABridgeIsWidenedAtItsDesignsPriceAndNoFurtherThanItTakes()
+        {
+            Open(20f, 0f);
+            CrossSection street = RoadPresets.Get(RoadPresets.LocalStreet), wider = RoadPresets.Get(RoadPresets.Avenue);
+            Assume.That(wider.TotalWidth, Is.GreaterThan(street.TotalWidth + 1f));
+            BridgeRules rules = BridgeRules.Current = BridgeRules.Default();
+            BridgeFormSpec pony = rules.FormByKey("pony_truss");
+            pony.MostWidth = wider.TotalWidth;
+            RoadNetworkEditor.BuildRoad(Em, AcrossTheMiddle, street, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, out _, out _,
+                shape: new RoadShape(BridgeStyle.Girder, 12f, 12f) { BridgeForm = BridgeForm.PonyTruss });
+            Entity segment = Segments()[0].entity;
+            DynamicBuffer<RoadBridgeSpan> spans = Em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true);
+            float extra = wider.TotalWidth - street.TotalWidth;
+            double asTruss = 0.0, asPlain = 0.0;
+            Assert.That(spans.Length, Is.GreaterThan(1));
+            for (int i = 0; i < spans.Length; i++)
+            {
+                Assert.That(spans[i].Form, Is.EqualTo(BridgeForm.PonyTruss));
+                float length = (spans[i].T1 - spans[i].T0) * 800f;
+                asTruss += rules.SpanCost(spans[i].Type, length, extra, 12f, BridgeForm.PonyTruss, BridgeTraffic.Of(wider));
+                asPlain += rules.SpanCost(BridgeType.Viaduct, length, extra, 12f);
+            }
+
+            double wide = BridgeUpkeep.Current.WideningPermille / 1000.0;
+            (asTruss, asPlain) = (asTruss * wide, asPlain * wide);
+
+            // The bill of the wider deck: every span at the truss's price, whatever the plain viaduct costs.
+            Assert.That(RoadNetworkEditor.BridgeSectionRefusal(Em, segment, wider), Is.Null);
+            Assert.That(RoadNetworkEditor.PlanCrossSection(Em, segment, wider, TerraformContext.Game, out _, out RoadGrading.StructureResult bill), Is.True);
+            Assert.That(bill.Cost, Is.EqualTo(asTruss).Within(0.01 * asTruss));
+            Assert.That(asTruss, Is.GreaterThan(asPlain * 1.05), "the two prices can be told apart");
+
+            // Wider than its trusses take, it is refused with by how much, and stays as it was.
+            pony.MostWidth = street.TotalWidth + 0.5f;
+            Assert.That(RoadNetworkEditor.BridgeSectionRefusal(Em, segment, wider), Is.Not.Null);
+            Assert.That(RoadNetworkEditor.PlanCrossSection(Em, segment, wider, TerraformContext.Game, out _, out _), Is.False);
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, segment, wider, TerraformContext.Game, out _), Is.False);
+            Assert.That(RoadNetworkEditor.BridgeSectionRefusal(Em, segment, street), Is.Null, "no wider than it is");
+        }
+
+        [Test]
         public void ADeckTooLowOverABuildingIsRefused()
         {
             Open(20f, 0f);

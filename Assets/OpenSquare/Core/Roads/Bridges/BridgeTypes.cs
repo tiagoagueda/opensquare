@@ -220,12 +220,16 @@ namespace OpenSquare.Core.Roads.Bridges
         /// </summary>
         public BridgePierForm Pier;
 
+        /// <summary>Why the game picked the design; not saved.</summary>
+        public BridgeWhy Why;
+
         public readonly float Length => To - From;
 
         public BridgeSpan(float from, float to, BridgeType type, bool above = false, BridgeForm form = BridgeForm.Standard, BridgePierForm pier = BridgePierForm.Auto)
         {
             Form = form;
             Pier = pier;
+            Why = BridgeWhy.Asked;
             From = from;
             To = to;
             Type = type;

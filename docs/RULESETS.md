@@ -1588,7 +1588,11 @@ name the game does not have is an error. Both take the same keys:
 | `first_year` | The first year it can be built in; 0: always |
 | `carries` | A list of `foot`, `road`, `tram`, `rail`, `high_speed`, `maglev`, `tube`, `canal`, `ground` (the first five) or `all` (all but `canal`) |
 | `straight_only` | It carries only a road that is straight over its span |
-| `auto` | Whether the game picks it by itself where it is the cheapest that fits |
+| `auto` | Whether the game picks it by itself where it is the cheapest that fits; `false`: only when the player asks |
+| `pick_from`, `pick_until` | The years the game picks it in, for the player `first_year` counts; 0: no limit. One with a last year is not picked on a map without a year |
+| `pick_least_span`, `pick_most_span` | The spans the game picks it for, metres; 0: any it can have |
+| `pick_for` | As `carries`: the game picks it only for a road that carries nothing else; left out: as the game has it |
+| `pick_first` | It goes before designs that are only cheaper |
 
 `navigation` replaces the whole list when given. How bridges use them is in
 [ROADS.md](ROADS.md), "Bridges".
@@ -1736,6 +1740,21 @@ from another design, and is used only where there is nothing better.
 - `floating_draw`: No present price: the floating bridge's, with the machinery the game adds (weak). Opens 183 m
   ([121]). 75 years as the floating bridge ([47] weak).
 
+##### When the game picks a design
+
+- Prestressed beams (`viaduct`, `integral_beam`) from 1938, the first bridge of precast ones in Germany ([125]).
+- `concrete_slab` first of all up to 12.2 m: "most economical type of bridge for spans up to 40 ft" ([2]); from 1910,
+  the oldest that North Carolina's survey of historic bridges found ([126]).
+- `stone_arch` first up to 1900: no viaducts of masonry were built in Britain after it, as they took too much labour
+  ([127]).
+- `cable_stayed` and `one_pylon` from 1956, the Strömsund Bridge, "considered to be the world's first large cable-stayed
+  bridge of the modern type" ([128] weak).
+- `cantilever_truss` up to 1979: 45 of the 61 longest cantilever bridges, of steel and concrete, were open by then
+  ([61] weak).
+- `deck_truss` from 91 m, the shortest of its range in the price table ([48]).
+- The other designs have no years or spans of their own beyond those above. Which are for paths only, which open, and
+  which wait for the player to ask is the game's choice, not a figure (docs/ROADS.md, "The game's own pick").
+
 Left out, for want of a price or of anything in the game that would use them: the submersible bridge and the concrete
 trough for a metro (no price), the transporter bridge (it has no deck, and its cost is known only per metre of span), the
 pipe bridge (priced per metre; pipes are not on roads), and canal bridges of masonry and cast iron (no price to set
@@ -1867,6 +1886,10 @@ Sources:
 122. <https://victoryepes.blogs.upv.es/wp-content/uploads/2018/12/Yepes-et-al-2011.pdf>
 123. <https://wisconsindot.gov/dtsdManuals/strct/manuals/bridge/utxt1-15.pdf>
 124. <https://etd.aau.edu.et/bitstreams/37202601-79a9-42a7-bb32-20ec6453a718/download>
+125. <https://www.wf-ib.de/en/about-us/history/from-1910/1938/the-first-german-bridge-with-prestressed-precast-beams>
+126. <https://www.ncdot.gov/initiatives-policies/Transportation/bridges/historic-bridges/bridge-types/Pages/reinforced-slab.aspx>
+127. <https://arch-bridges.fzu.edu.cn/__local/5/63/12/8DC7E0973B3B89AE2112F044692_A410987B_1B0932.pdf?e=.pdf>
+128. <https://en.wikipedia.org/wiki/Str%C3%B6msund_Bridge>
 
 [ABBV]: https://www.gesetze-im-internet.de/abbv/anlage.html
 [BBSR]: https://www.bbsr.bund.de/BBSR/DE/veroeffentlichungen/ministerien/bmvi/bmvi-online/2016/bmvi-online-01-16-dl.pdf?__blob=publicationFile&v=1

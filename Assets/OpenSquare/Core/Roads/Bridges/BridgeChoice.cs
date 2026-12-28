@@ -25,11 +25,11 @@ namespace OpenSquare.Core.Roads.Bridges
     }
 
     /// <summary>
-    /// Which designs fit a span, and the game's own pick among them (#1765): the cheapest that spans the gap, carries the
-    /// traffic, is built in that year and has the room it needs under it. Plain arithmetic over the designs in the order
+    /// Which designs fit a span, and the game's own pick among them (#1765; BridgePicks.cs): the cheapest that spans the gap,
+    /// carries the traffic, is built in that year and has the room it needs under it. Plain arithmetic over the designs in the order
     /// of the rules, so every machine picks the same.
     /// </summary>
-    public static class BridgeChoice
+    public static partial class BridgeChoice
     {
         /// <summary>Whether a design can carry a span this long. The first reason why not, the lasting ones first.</summary>
         public static BridgeFit Fit(BridgeFormSpec form, float span, BridgeLoads loads = BridgeLoads.None, int year = 0, bool straight = true, float width = 0f)
@@ -60,30 +60,9 @@ namespace OpenSquare.Core.Roads.Bridges
             };
         }
 
-        /// <summary>
-        /// The design the game picks for a span: the cheapest that fits, by the price of the span; the first in the rules
-        /// where two cost the same. An arch counts only where <paramref name="archFits"/> finds room for it under the deck.
-        /// Where nothing fits, the one with the longest span, which the caller then refuses.
-        /// </summary>
+        /// <summary><see cref="Best"/> for one span by itself.</summary>
         public static BridgeFormSpec Cheapest(BridgeRules rules, float span, float width, float meanHeight, in BridgeWish wish, bool straight,
-            Func<BridgeFormSpec, bool> archFits)
-        {
-            BridgeFormSpec best = null, longest = null;
-            double price = 0.0;
-            foreach (BridgeFormSpec form in rules.Forms)
-            {
-                if (!form.Auto || !form.Drawn || (wish.AsBefore && form.Form != BridgeForm.Standard)) continue;
-                if (longest == null || form.MaxSpan > longest.MaxSpan) longest = form;
-                if (Fit(form, span, wish.Loads, wish.Year, straight, width) != BridgeFit.Fits) continue;
-                double cost = rules.SpanCost(form.Family, span, width, meanHeight, form.Form, wish.Loads);
-                if (best != null && cost >= price) continue;
-                if (form.Family == BridgeType.Arch && !archFits(form)) continue;
-                best = form;
-                price = cost;
-            }
-
-            return best ?? longest ?? rules.FormOf(BridgeType.Suspension);
-        }
+            Func<BridgeFormSpec, bool> archFits) => Best(rules, span, width, meanHeight, wish, straight, span, archFits, null, out _);
 
         /// <summary>
         /// Lays main spans one after another from the one at <paramref name="main"/> (<see cref="BridgeFill.SeveralMains"/>):

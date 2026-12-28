@@ -173,6 +173,36 @@ namespace OpenSquare.Core.Roads.Bridges
             _ => true,
         };
 
+        /// <summary>
+        /// As <see cref="CanCarry(BridgeType, bool, StructureLevel)"/> for a design (#1765). A design with two decks takes the
+        /// second one inside it (<see cref="StructureLevel.Below"/>), where its trusses over that span are as deep as the two
+        /// need, and none above. Nothing goes over trusses or girders that stand beside the
+        /// deck; nothing goes under a deck on trusses or trestle girders, which fill the space, nor on a ribbon or
+        /// pontoons, which hold none either way. Beside, the whole must keep to the design's greatest width.
+        /// </summary>
+        /// <param name="span">Length of the span, metres.</param>
+        /// <param name="needs">From the upper deck's road to the underside of the lower one, metres.</param>
+        /// <param name="width">Width of all the decks side by side with the new one, metres; 0 where that is not known.</param>
+        public static bool CanCarry(BridgeFormSpec form, bool archAbove, StructureLevel level, float span, float needs, float width = 0f)
+        {
+            if (level == StructureLevel.Beside) return form.MostWidth <= 0f || width <= form.MostWidth + 1e-3f;
+            if (form.TwoDecks) return level == StructureLevel.Below && needs <= form.DepthAt(span) + 1e-3f;
+            switch (form.Form)
+            {
+                case BridgeForm.StressRibbon:
+                case BridgeForm.Floating:
+                case BridgeForm.FloatingDraw:
+                    return false;
+                case BridgeForm.DeckTruss:
+                case BridgeForm.SteelTrestle:
+                    if (level == StructureLevel.Below) return false;
+                    break;
+            }
+
+            if (level == StructureLevel.Above && form.HeightAt(span) > 0f) return false;
+            return CanCarry(form.Family, archAbove, level);
+        }
+
         /// <summary>Price of the new deck along one span of the structure, euros.</summary>
         public static double SpanCost(BridgeRules rules, BridgeType type, float span, float guestWidth, float meanHeight, StructureLevel level,
             BridgeForm form = BridgeForm.Standard, BridgeLoads loads = BridgeLoads.None)

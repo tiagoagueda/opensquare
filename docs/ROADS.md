@@ -954,13 +954,9 @@ Elevated roads are carried on bridges designed from the road's profile by
    narrowed. A joint made in the middle of a built span stands on a support of its own, which the
    new road pays for. Under the deck the ground is cut clear of each span's own depth
    (`RoadGrading.StructureDepths`); an arch springs from it, so there only its crown's.
-4. **Design per span** (`BridgeChoice.Cheapest`), the cheapest that does it, by
-   the price of the span: viaduct (beams,
-   up to 50 m), girder (haunched box girder, up to 260 m), arch (up to 550 m,
-   only where the valley has room for the arch under the deck), cable-stayed
-   (up to 1,100 m), suspension (up to 2,000 m). It must carry what the road
-   carries (`BridgeTraffic.Of`), be built in that year (the editor has no
-   year) and suit a bend where the road bends. Longer gaps are refused.
+4. **Design per span** (`BridgeChoice.Best`): of the drawn designs that fit,
+   the cheapest by the price of the span; see "The game's own pick" below.
+   Longer gaps than any spans (2,000 m) are refused.
 5. **Chosen type** (`BridgeStyle`: Shift+B, the bridge rows of the roads and
    tracks menus, `road bridge`). Viaduct and girder apply to every span. Arch,
    cable-stayed and suspension make one main span per bridge: an arch springs
@@ -1000,6 +996,33 @@ tube. An arch may be bound to stand under the deck or over it
 from end to end. The table is `BridgeFormTable.cs`, and where each figure is
 from is in [RULESETS.md](RULESETS.md).
 
+**The game's own pick** (`BridgePicks.cs`, #1765). A design fits a span that is
+no longer than it spans, for what the road carries (`BridgeTraffic.Of`), in that
+year (the editor has none), at that width and length from end to end, straight
+where it must be, and, for an arch under the deck, with room for it there. Of
+those that fit the game takes
+
+1. one whose deck clears what is under it before one that would not: where the
+   headroom is short, a shallower one or a truss the road runs through;
+2. then one that goes first (`BridgePick.First`): a concrete slab up to 12.2 m
+   for streets and paths, and a stone arch up to 1900;
+3. then the cheapest, the first in the table where two cost the same.
+
+`BridgePick` narrows it further than what the player may choose: the years in
+which a design was usual, the spans it is meant for, the traffic it is taken
+for (timber only for people on foot and cycles). Rare designs are never picked,
+as the game cannot tell the reason they are built for: covered bridges, panel
+bridges, trestles, brick arches, stress ribbons, floating bridges, half-through
+arches (their banks must take the thrust), several pylons, two decks, green and
+canal bridges. A free stretch between banks and gaps is one design from end to
+end. A **span that opens** (swing, bascule, lift) is picked only where the one thing
+wrong with the cheapest bridge is that ships do not fit under it, and only for
+roads that are drawn, not for imported ones (`BridgeWish.MayOpen`), nor for
+high-speed trains or a maglev. While a road is drawn, the mouse-over of the menu's
+own-pick button names the design of its longest span and why it was picked
+(`BridgeWhy`): the cheapest, the only one that fits, the usual one in these
+years, enough room under it, or opening for ships.
+
 **A new bridge design** is one entry in `BridgeForm` (append only, it is
 saved), its record in `BridgeFormSpec.Defaults`, its name in
 `BuildProblemText.BridgeFormName`, its glyph (`os-bridge-` and its key with
@@ -1009,7 +1032,8 @@ trestles), `.BridgeArches.cs` (arches, canal troughs) or `.BridgeCables.cs`
 (cables, ribbons, pontoons, spans that open). Its `Drawn` is set last: until
 then it looks as its family's first design does, `road bridge` can lay it for a
 look, and neither the menu nor the game's own pick offers it. Then the menu,
-the console, the rulesets, the saves and the pick have it.
+the console, the rulesets and the saves have it, and so does the pick when it is
+in `BridgeFormSpec.PickOf`; one that is not comes only when the player asks.
 
 **Trusses** (`RoadMeshBuilder.AddTrussSide`) are chords, posts and diagonals
 between two rows of joints: as Warren, Pratt, or Petit with its bays cut in
@@ -1036,10 +1060,14 @@ its designs are.
 
 The spans are kept on the segment (`RoadBridgeSpan`, curve parameters, saved
 since `core.roads` version 4, their designs and pier forms since version 12), so piers stay put: splitting a road maps them
-onto both pieces, widening a road prices the extra deck on the same spans
-(refused where the wider or heavier-railed section would no longer clear what is
-below, or the road under a bridge would reach a pier or need more height than it has:
-`RoadNetworkEditor.BridgeSectionRefusal`, #1765, for a landmark's deck too; what was already short stays allowed), and a new road may not pass under a bridge where one of its piers stands
+onto both pieces, widening a road prices the extra deck on the same spans, at
+their design's price for what the road then carries (refused where it is wider
+than a design takes, or puts on it what that may not carry, where the wider or
+heavier-railed section would no longer clear what is below, or where the road
+under a bridge would reach a pier or need more height than it has:
+`RoadNetworkEditor.BridgeSectionRefusal`, #1765, for a landmark's deck too;
+what was already short stays allowed),
+and a new road may not pass under a bridge where one of its piers stands
 (`RoadPlan.Problem.Pier`); a road tunnel deep enough may, below the piers'
 foundations or between them ([design/UNDERGROUND.md](design/UNDERGROUND.md)). Elevated roads saved before version 4 get their
 bridges designed afresh when drawn, from the families' first designs only
@@ -1496,8 +1524,12 @@ structure where the camera looks (`AddStructureDeckCommand`,
   grade and tighter curve allowed are those of the stricter traffic (a
   road-and-rail bridge keeps to the railway's grade and least radius,
   `SharedStructures.CheckLine`). A deck under an arch under the deck, or
-  over cables, stays or a tied arch, does not fit; tunnels take a second
-  cell beside, not a second level. What passes under the new deck keeps its
+  over cables, stays or a tied arch, does not fit; nor one over trusses or
+  girders beside the deck, or under a deck truss or a trestle, or one beside
+  that makes a bridge wider than its design takes (`SharedStructures.CanCarry`,
+  by the design, #1765). A double-deck truss takes its second way inside, on its
+  bottom chords, where its trusses are deep enough, and none over it. Tunnels
+  take a second cell beside, not a second level. What passes under the new deck keeps its
   clearance (roads, roofs, boats), checked as for any bridge.
 - **Price.** Beside: the deck at the span's price per square metre (its
   width and the barrier), plus half the price of taller piers (they are
