@@ -24,12 +24,15 @@ namespace OpenSquare.Tests.EditMode
             ("core.europe-vehicles/articulated-trolleybus", 2, 3), ("core.europe-vehicles/articulated-trolleybus-lh", 2, 3),
             ("core.europe-vehicles/biarticulated-bus", 3, 4),
             ("core.europe-vehicles/articulated-lorry", 2, 6), ("core.europe-vehicles/timber-lorry-artic", 2, 6),
+            ("core.europe-vehicles/livestock-lorry-artic", 2, 6),
+            ("core.region-europe-extra/livestock-artic-14m", 2, 6), ("core.region-middle-east/me-livestock-artic", 2, 6),
             ("core.vehicles-france/fr-articulated-bus", 2, 3),
             ("core.vehicles-china/cn-tram", 5, 3), ("core.vehicles-france/fr-tram", 7, 4), ("core.vehicles-germany/de-tram", 5, 3),
             ("core.vehicles-italy/it-tram", 5, 3), ("core.vehicles-japan/jp-tram", 5, 3), ("core.vehicles-portugal/pt-tram", 5, 3),
             ("core.vehicles-spain/es-tram", 5, 3), ("core.vehicles-switzerland/ch-tram", 7, 4), ("core.vehicles-united-kingdom/uk-tram", 5, 3),
             ("core.vehicles-united-states/us-streetcar", 3, 2), ("core.vehicles-united-states/us-light-rail", 2, 3),
             ("core.vehicles-portugal/pt-lisbon-articulated-tram", 3, 3), ("core.vehicles-portugal/pt-light-metro", 7, 4),
+            ("core.region-east-asia/ea-livestock-artic", 2, 6),
             ("core.vehicles-trams/tram-train", 3, 4), ("core.vehicles-trams/ca-toronto-streetcar", 5, 3),
             ("core.vehicles-guided-trams/translohr-ste3", 7, 4), ("core.vehicles-guided-trams/translohr-ste4", 9, 5),
             ("core.vehicles-guided-trams/translohr-ste5", 11, 6), ("core.vehicles-guided-trams/translohr-ste6", 13, 7),
@@ -40,6 +43,10 @@ namespace OpenSquare.Tests.EditMode
             ("core.vehicles-germany/de-car-carrier", 2, 3), ("core.vehicles-portugal/pt-car-carrier", 2, 3),
             ("core.vehicles-spain/es-car-carrier", 2, 3), ("core.vehicles-channel-tunnel/ct-car-carrier", 2, 3),
             ("core.vehicles-channel-tunnel/ct-megafret", 2, 3),
+            // Freight locomotives of two halves, each on its own two bogies, with a drawbar and a gangway hung between them (#1736).
+            ("core.region-europe-extra/ru-freight-electric-dc", 3, 4), ("core.region-europe-extra/ru-freight-electric-ac", 3, 4),
+            ("core.region-europe-extra/ru-freight-electric-dual", 3, 4), ("core.region-europe-extra/ru-freight-diesel", 3, 4),
+            ("core.vehicles-china/cn-freight-electric", 3, 4), ("core.vehicles-japan/jp-freight-dual", 3, 4),
         };
 
         static string PackagesFolder()
@@ -86,7 +93,8 @@ namespace OpenSquare.Tests.EditMode
         {
             foreach ((string id, int sections, int _) in Articulated)
             {
-                int expected = id.Contains("lorry") ? 0 : sections - 1;
+                // A twin locomotive's gangway is part of the drawbar section between its halves.
+                int expected = id.Contains("lorry") || Asset(id).Spec.CargoKind == "livestock" || Asset(id).Role == "locomotive" ? 0 : sections - 1;
                 Assert.That(Model(id).Bellows.Count, Is.EqualTo(expected), id);
             }
         }
@@ -94,12 +102,12 @@ namespace OpenSquare.Tests.EditMode
         [Test]
         public void ATramsBogiesCountItsAxles()
         {
-            // Two axles to a bogie, one to a Translohr's; core.europe-vehicles/tram stands on single axles.
+            // Two axles to a bogie, one to a Translohr's, three to the twin diesel's; core.europe-vehicles/tram stands on single axles.
             foreach ((string id, int _, int carriers) in Articulated)
             {
                 AssetDefinition a = Asset(id);
                 if (a.Mode != VehicleMode.Rail) continue;
-                int each = a.Spec.RunningGear == RunningGear.CentralRail || id == "core.europe-vehicles/tram" ? 1 : 2;
+                int each = a.Spec.RunningGear == RunningGear.CentralRail || id == "core.europe-vehicles/tram" ? 1 : id.EndsWith("ru-freight-diesel") ? 3 : 2;
                 Assert.That(a.Spec.Axles, Is.EqualTo(carriers * each), id);
             }
         }

@@ -29,6 +29,14 @@ namespace OpenSquare.Simulation.Freight
         public LoadingPlace Before;
     }
 
+    /// <summary>A loading place's or store's marks before its dangerous goods mark was changed (#1695); kept as <see cref="FreightRoleChange"/> is. It costs nothing.</summary>
+    [InternalBufferCapacity(0)]
+    public struct FreightMarkChange : IBufferElementData
+    {
+        public long CalendarMs;
+        public PlaceFlags Before;
+    }
+
     /// <summary>On ordinary track that a loading place made a loading track, and on every piece it is cut into: undoing the place undoes that too. Not saved.</summary>
     public struct FreightRoleFromPlace : IComponentData
     {
@@ -72,6 +80,20 @@ namespace OpenSquare.Simulation.Freight
 
             return -1;
         }
+
+        public static int MarkAt(EntityManager em, Entity part, long builtMs)
+        {
+            if (!em.HasBuffer<FreightMarkChange>(part)) return -1;
+            DynamicBuffer<FreightMarkChange> list = em.GetBuffer<FreightMarkChange>(part, true);
+            for (int i = list.Length - 1; i >= 0; i--)
+            {
+                if (BuildRecords.Undoable(list[i].CalendarMs, builtMs)) return i;
+            }
+
+            return -1;
+        }
+
+        public static void Note(EntityManager em, Entity part, in FreightMarkChange change) => Add(em, part, change);
 
         public static void Note(EntityManager em, Entity segment, in FreightRoleChange change) => Add(em, segment, change);
 

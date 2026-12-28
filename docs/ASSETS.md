@@ -499,7 +499,9 @@ on electricity alone.
 
 **Cargo kinds** decide where a vehicle can load: `general`, `parcels`,
 `container`, `liquid`, `gas`, `bulk`, `chilled`, `livestock`, `vehicles`
-(ro-ro), `refuse`, `water` or `mail`.
+(ro-ro), `refuse`, `water` or `mail`. A road vehicle of `livestock` that is not
+of role `lorry` carries the game's live animals (#1365): as a rigid lorry up to
+11.5 m long, as an articulated one up to 18.65 m.
 
 **Turning radius**: road kerb-to-kerb turning radius, rail minimum curve
 radius, a ship's turning circle radius, an aircraft's ground turn; 0 if not
@@ -734,6 +736,7 @@ sections, and every tram has the table, the one-piece ones with one section.
 | `tram-train` | 3 | four bogies, the two middle ones shared under the joints |
 | Translohr STE3, STE4, STE5, STE6 | 7, 9, 11, 13 | one guided axle under each cab and each axle module, the passenger modules hung |
 | Articulated wagons (#1341): `trailer-wagon` and its `-1520`, `-1668` and `-1676`, `at-`, `de-`, `es-`, `fr-` and `pt-car-carrier`, `ct-car-carrier`, `ct-megafret` | 2 | three bogies, the middle one shared under the joint; the car carriers' gangway is their only bellows |
+| Twin freight locomotives (#1736): `ru-freight-electric-dc`, `-ac` and `-dual`, `cn-freight-electric`, `jp-freight-dual`; `ru-freight-diesel` | 3 | two bogies under each half; between the halves a short section hung from both, the drawbar with the gangway on it, so each half stays on its own bogies where a curve begins; a pantograph on each electric half |
 | the heritage tram, hill tram and streetcar, `pt-lisbon-two-axle-tram`, `hk-double-deck-tram`, `au-w-class-tram` | 1 | both axles or both bogies |
 
 The joints and bogies are where the drawing has them; where a real type's
@@ -751,7 +754,8 @@ trailer's rear and 2.04 m from it to any point of the trailer's front.
 In the generators, `europe_vehicles.split(m, joints, carried)` makes the
 section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them
 (`twin_wagon` in `country_vehicles.py` makes both bodies and the three bogies
-of an articulated wagon, whose ends stay square);
+of an articulated wagon, and `box_loco(..., twin=True)` the two halves of a
+locomotive, whose ends all stay square);
 `vehicle_toml(..., sections=m.sections)` writes the table. `check_sections`
 stops the generator at a part outside the sections, a section that does not
 reach its joints or is carried outside its body, or a door outside its own
@@ -1977,7 +1981,7 @@ Nordic and so on) remain looks within it.
 
 ### The Oceania pack
 
-`core.region-oceania` (#974, wave 15) holds 108 generic models in the look of Australia, New Zealand
+`core.region-oceania` (#974, wave 15) holds 113 generic models in the look of Australia, New Zealand
 and the Pacific islands. Every model is tagged `regions = ["oceania"]`, and `countries = [...]` where it is
 truly one country's. None carries a real operator's name, livery or logo. `Tools/assets/region_oceania.py`
 writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the vehicle builders of
@@ -1987,9 +1991,9 @@ writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the 
 |---|---|
 | Long-distance and regional rail | A 160 km/h diesel high-speed set, an outback train and a scenic train with their coaches, two regional railcars (1435 and 1067 mm) |
 | Commuter and metro | A double-deck suburban EMU (1435 mm, 1.5 kV DC), a 1600 mm broad-gauge EMU, a 1067 mm 25 kV EMU, a driverless metro |
-| Freight | Heavy, broad-gauge and 1067 mm diesel locomotives, a 1067 mm electric locomotive, a shunter, and grain, coal, fuel, container, open and log wagons |
+| Freight | Heavy, broad-gauge and 1067 mm diesel locomotives, a 1067 mm electric locomotive, a shunter, and grain, coal, fuel, container, open, log, cattle and sheep wagons |
 | Trams and buses | A low-floor tram, a light-rail vehicle, and left-hand city, articulated and double-deck buses |
-| Road vehicles | Cars, utes, dual cabs, taxis, motorbikes, vans, lorries, a B-double and a road train, and the fire, police, ambulance, tow, refuse, school and touring-coach vehicles |
+| Road vehicles | Cars, utes, dual cabs, taxis, motorbikes, vans, lorries, a B-double, a stock truck, a livestock semi-trailer and road train, and the fire, police, ambulance, tow, refuse, school and touring-coach vehicles |
 | Homes | Queenslander, weatherboard bungalow, brick-veneer home, split-level, Pacific fale compound, terraces, flats, slab block, podium apartments |
 | High-rise | Three residential towers (the `residential_tower` zone) and two office towers (the `business_district` zone) at their real heights, up to 176 m; they grow on plots of 40 to 90 m |
 | Commercial, mixed and industrial | Milk bar, awning shops, corner pub, roadhouse, shopping centre, big-shed store, offices, shop-top terraces, tilt-slab units, distribution centre, sugar mill, sawmill |
@@ -2004,18 +2008,25 @@ lamp and distribution pole for the pack's own. Three cultures of names (`names/a
 Vienna-style speed signs already serve the three kits. `default.lua` has a `new_zealand` rail region
 (1067 mm main and commuter lines, standard gauge offered), and Australia now offers 1067 mm too.
 
+**Livestock** (#1365). `oc-cattle-wagon` is Queensland's 1067 mm bogie wagon for 20 cattle (13.23 m, 14 t, 1977-2000),
+`oc-cattle-wagon-1600` Victoria's four-wheeler (6 t, 1897-1985) and `oc-sheep-wagon` New Zealand's two-deck
+four-wheeler for 60 sheep (1940-1980). By road, `oc-stock-truck` (four axles, two decks, 11 t) and
+`oc-livestock-semi` (12.5 m of deck, 24 t) are as long as the game's rigid and articulated deliveries. The 54 m
+`oc-road-train` carries livestock alone and is too long for any delivery, so none is drawn as one. The script names the
+sources and what is an estimate.
+
 ### `core.region-africa`
 
-Sub-Saharan Africa (issues #973 and #779), generated by `Tools/assets/region_africa.py`: 110 generic models after local designs,
+Sub-Saharan Africa (issues #973 and #779), generated by `Tools/assets/region_africa.py`: 113 generic models after local designs,
 none a real operator's livery or a copy of a real building. Every model carries `regions = ["africa"]`, so it grows and is offered
 where the region is active; a few carry `countries` as well (the mud-brick mosque is for the Sahel and the Gulf of Guinea).
 
 | Group | Models |
 |---|---|
-| Rail (22) | Cape-gauge (1067 mm) 3 kV DC electric locomotive with a long-distance coach, suburban electric unit and regional diesel railcar; a metre-gauge (1000 mm) suburban railcar; standard-gauge (1435 mm) diesel locomotive and coach, intercity and airport express units; heavy-haul 25 kV, 3 kV, diesel and shunting locomotives; container, covered, open, hopper, tank and ore wagons |
+| Rail (24) | Cape-gauge (1067 mm) 3 kV DC electric locomotive with a long-distance coach, suburban electric unit and regional diesel railcar; a metre-gauge (1000 mm) suburban railcar; standard-gauge (1435 mm) diesel locomotive and coach, intercity and airport express units; heavy-haul 25 kV, 3 kV, diesel and shunting locomotives; container, covered, open, hopper, tank and ore wagons, and livestock wagons for the Cape and the metre gauge |
 | Trams and light rail (3) | Classic tram, low-floor tram, standard-gauge light rail vehicle |
 | Buses (10) | City bus and bus-rapid-transit articulated bus, painted midibus, intercity coach, minibus taxi; every bus with doors has a `-lh` twin for the left-hand countries |
-| Road vehicles (22) | Small cars, hatchbacks, saloons, SUVs, people carriers and pick-ups (bakkies), taxi cars, boda-boda motorbike taxis, three-wheeled kekes, vans, box, flatbed and container lorries, an articulated lorry, a tanker, a refuse truck, a tractor, a recovery truck, an ambulance, a fire engine and a police pick-up |
+| Road vehicles (23) | Small cars, hatchbacks, saloons, SUVs, people carriers and pick-ups (bakkies), taxi cars, boda-boda motorbike taxis, three-wheeled kekes, vans, box, flatbed, container and livestock lorries, an articulated lorry, a tanker, a refuse truck, a tractor, a recovery truck, an ambulance, a fire engine and a police pick-up |
 | Housing (12) | Low density: face-brick bungalow, Swahili house, round-house homestead, self-built house. Medium: compound rooms, townhouse cluster, maisonettes. High: walk-up block, estate slab, 14-storey block, and two towers of 105 and 79 m |
 | Shops and offices (11) | Lock-up shops, general store, neighbourhood mall, shopping centre, hotel, department store, offices of six to eight storeys, and towers of 30 and 45 storeys (118 and 180 m) |
 | Mixed use (4) | Shophouse row, colonial arcade block, flats over lock-ups, courtyard shophouses |
@@ -2035,6 +2046,10 @@ where the region is active; a few carry `countries` as well (the mud-brick mosqu
 - **Names.** `names/` holds invented Yoruba, Swahili, Zulu, Akan and Amharic cultures in Latin letters.
 - **Services.** `services/africa.lua` offers the region's schools, clinic, hospital, police, fire, worship and town-hall types in the
   shared categories; their vehicles are the pack's ambulance, police pick-up and fire engine.
+- **Livestock** (#1365). `af-livestock-wagon` has the sizes, the empty mass and the first year (1971) of South Africa's livestock wagon
+  GZ-10; 17 cattle fill its floor. `af-livestock-wagon-metre` is after the wagons with two compartments for up to 30 cows with which
+  Kenya's railway took up cattle again in 2021; its sizes are estimates. `af-livestock-lorry` is an ordinary lorry with a slatted
+  body open above and no ramp, as at Kenya's cattle markets. The sources stand beside each in the generator.
 - **Dates.** The dates are in `region_africa.py` (the `available` of each model), not in `asset_dates.py`.
 #### `core.region-east-asia` (#969)
 
@@ -2070,18 +2085,23 @@ operator or brand.
   pedestrian crossing and three diamond warnings; China's 停 octagon, 让, four warning
   triangles, no horn and the crossing. The characters are drawn from strokes, as they read
   from the front: a sign's face is never mirrored for the game's negated X (#1504).
-- **Vehicles (55):** a 25 kV 60 Hz high-speed train, intercity, tilting, commuter and private
+- **Vehicles (59):** a 25 kV 60 Hz high-speed train, intercity, tilting, commuter and private
   railway EMUs, a DMU, a third-rail metro, a light metro, electric and diesel freight
-  locomotives, a 1520 mm diesel for Mongolia, a shunter and three wagon types; a classic tram,
+  locomotives, a 1520 mm diesel for Mongolia, a shunter and five wagon types; a classic tram,
   a three-section LRT and a battery tram; six buses, each with a `-lh` twin for left-hand
   traffic; kei cars and trucks, saloons, taxis, scooters, a cargo tricycle, vans, lorries and
   the emergency and refuse vehicles.
+- **Livestock** (#1365): `ea-cattle-wagon` is China's J6 of 1986 (two decks, 24.6 t empty, 16.6 t of load, a room for the
+  attendants; its length is that of the car carriers made from such wagons), `ea-cattle-wagon-1067` Japan's four-wheeled KA 3000
+  for 15 beef cattle (8.2 m, 1954 to 1977). `ea-livestock-lorry` and `ea-livestock-artic` have the sizes and the empty masses of a
+  Chinese 9.74 m lorry and a 13 m semi-trailer and carry what stands on their floors, 6.2 and 23 t. Each is for its own
+  country; the rest of the region has the base game's. The sources and the estimates stand beside each in the generator.
 - **Region kits:** `regions/east-asia.toml` (the region's own, no countries), `jp.toml`,
   `cn.toml`, `kr.toml`, `tw.toml`, `mn.toml` and `hk.toml` (Hong Kong and Macau): traffic side,
   `[models]`, currency, centre-line colour, culture and Japan's speed signs. The name cultures `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` are in the pack's `names/`.
 ### South-East Asia (`core.region-south-east-asia`, #970)
 
-Written by `Tools/assets/region_south_east_asia.py`: 110 generic models inspired by the designs of the ASEAN
+Written by `Tools/assets/region_south_east_asia.py`: 112 generic models inspired by the designs of the ASEAN
 countries and Timor-Leste, with no operator's livery, logo or name. Every asset carries
 `regions = ["south-east-asia"]`, and `countries = [...]` where a model is truly national (the tuk-tuk, the
 songthaew, the jeepney, the Vietnamese tube house, the Filipino bahay na bato, the wat).
@@ -2098,13 +2118,15 @@ songthaew, the jeepney, the Vietnamese tube house, the Filipino bahay na bato, t
   station, wat, masjid, church and town hall, registered as service types in `services/south-east-asia.lua`.
 - **Street (9).** Lamp, utility pole with wires, bus stop, bin, bench, food cart, spirit shrine, coconut
   palm and rain tree.
-- **Rail (20).** Metre-gauge (1000 mm) diesel and electric intercity, commuter and regional trains, 1067 mm
+- **Rail (21).** Metre-gauge (1000 mm) diesel and electric intercity, commuter and regional trains, 1067 mm
   commuter stock, standard-gauge high-speed, metro and light-rail cars, and freight: locomotives, shunter and
-  six wagons, with a sugar-cane wagon.
-- **Trams (3), buses and shared taxis (8), road vehicles (25).** City and BRT buses for both road sides
+  seven wagons, with a sugar-cane wagon and a cattle wagon.
+- **Trams (3), buses and shared taxis (8), road vehicles (26).** City and BRT buses for both road sides
   (`-lh`), angkot, songthaew, jeepney, double-deck coach; cars, taxi, tuk-tuk, bajaj, sidecar tricycle,
-  cyclo, motorbike, scooter, vans, lorries, container lorry, tanker, refuse lorry, tow truck, fire engine,
+  cyclo, motorbike, scooter, vans, lorries, cattle lorry, container lorry, tanker, refuse lorry, tow truck, fire engine,
   police car, ambulance and hand tractor.
+- **Livestock** (#1365). `sea-cattle-wagon` (metre gauge, 16 head, 7.2 t) and `sea-cattle-lorry` (a ten-wheeler with a teak cage open to
+  the sky, 14 head, 5.6 t) are typical ones and all their figures estimates: no source with a real wagon's sizes was found.
 
 The towers grow in the default ruleset's high-rise zones: the residential ones in `residential_tower` (200 m) and the
 office ones in `business_district` (350 m), which the generator checks against those zones' limits.
@@ -2180,7 +2202,7 @@ the move would change every key. Old ids are kept for good, in two ways:
 
 ## Latin America (`core.region-latin-america`, #968, #779)
 
-Wave 15's pack for Mexico, Central and South America and the Caribbean. It holds 108 generic
+Wave 15's pack for Mexico, Central and South America and the Caribbean. It holds 112 generic
 models drawn in the manner of the region's own designs (no operator's name, livery or logo, and no
 real building copied), every one tagged `regions = ["latin-america"]`. It is written by
 `Tools/assets/region_latin_america.py`, with the models in `region_latin_america_vehicles.py` and
@@ -2198,10 +2220,10 @@ real building copied), every one tagged `regions = ["latin-america"]`. It is wri
 | Services | primary and secondary school, health centre, regional hospital, police station, fire station, colonial church, evangelical temple, town hall |
 | Farms | hacienda, estancia with corral |
 | Street furniture | lamp, pole with transformer, bus shelter, bin, bench, kiosk, hydrant, plaza bandstand |
-| Rail, 18 | long-distance diesel loco and coach on 1676 mm, bi-mode intercity (1435), regional DMU (1000), commuter EMUs on 3 kV DC (1600) and 25 kV AC (1676), steel-wheel and rubber-tyred metros, heavy and metre-gauge diesels, shunter, and covered hopper, ore, tank, container, gondola, box and cane wagons |
+| Rail, 20 | long-distance diesel loco and coach on 1676 mm, bi-mode intercity (1435), regional DMU (1000), commuter EMUs on 3 kV DC (1600) and 25 kV AC (1676), steel-wheel and rubber-tyred metros, heavy and metre-gauge diesels, shunter, and covered hopper, ore, tank, container, gondola, box, cane and cattle wagons (1676 and 1000 mm) |
 | Trams, 3 | low-floor tram, heritage *bonde* on 1000 mm, light rail |
 | Buses, 9 | city bus and its left-hand twin, microbus and its twin, articulated BRT bus, colectivo, school bus, double-deck coach, *chiva* |
-| Road, 23 | cars, taxis, pickup, SUV, motorbike, scooter, mototaxi, vans, lorries up to a three-section bitrain, tanker, refuse truck, fire engine, police car, ambulance, tow truck |
+| Road, 25 | cars, taxis, pickup, SUV, motorbike, scooter, mototaxi, vans, lorries up to a three-section bitrain, cattle truck and semi-trailer, tanker, refuse truck, fire engine, police car, ambulance, tow truck |
 
 - **Towers** (3 residential, 2 office) name the zone groups `residential` and `commercial`, so they grow in
   the high-rise zones `residential_tower` (200 m) and `business_district` (350 m) at their real heights, not
@@ -2222,13 +2244,16 @@ real building copied), every one tagged `regions = ["latin-america"]`. It is wri
   cultures, in Spanish and Portuguese, with invented given names, family names, firms and districts.
 - **Services.** `services/latin-america.lua` registers nine service types, each pointing at the
   region's own building and vehicle (`education.primary.latam`, `health.hospital.latam` and so on).
+- **Livestock** (#1365). `lat-cattle-wagon` (1676 mm, 21 head, to 1993), `lat-cattle-wagon-metre` (15 head), and the
+  open-topped lorries of Brazil, `lat-cattle-truck` (18 head, 9 t) and `lat-cattle-semi` (one deck of 30, 15 t). The heads
+  of the lorries and of the broad-gauge wagon have a source, named in the script; the wagons are typical ones, their sizes estimates.
 - **Left-hand twins.** `lat-city-bus-lh` and `lat-microbus-lh` carry `traffic_side = "left"`.
 
 ## `core.region-middle-east`: the Middle East and North Africa (#972)
 
 Generated by `Tools/assets/region_middle_east.py` (the buildings, props and signs are drawn in
 `region_middle_east_city.py`), from the parts of `country_vehicles.py`, `europe_vehicles.py`,
-`europe_city.py` and `europe_signs.py`. 112 generic models inspired by the region's own designs, from
+`europe_city.py` and `europe_signs.py`. 114 generic models inspired by the region's own designs, from
 Morocco to Iran; no real make, operator, livery, logo or building is copied. Every asset is tagged
 `regions = ["middle-east"]` (#962), so it is grown or offered only where the Middle East is active;
 a few buildings also carry `countries` (the khan, the Hejazi rawshan house), which narrows them
@@ -2240,7 +2265,7 @@ cultures (`names/`), its region service types (`services/middle-east.lua`) and `
 | Trains | `me-cement-hopper`, `me-commuter-dd`, `me-commuter-emu`, `me-container-flat`, `me-covered-wagon`, `me-dmu`, `me-freight-diesel`, `me-freight-electric`, `me-gondola`, `me-hs-car`, `me-hs-end`, `me-intercity-coach`, `me-intercity-emu`, `me-intercity-loco`, `me-metro-car`, `me-metro-driverless`, `me-phosphate-hopper`, `me-shunter`, `me-sleeper-coach`, `me-tank-wagon` |
 | Trams | `me-tram-classic`, `me-tram-lightrail`, `me-tram-lowfloor` |
 | Buses | `me-articulated-bus`, `me-brt-bus`, `me-city-bus`, `me-coach`, `me-microbus`, `me-midibus` |
-| Road vehicles | `me-ambulance`, `me-artic-container`, `me-artic-curtain`, `me-box-lorry`, `me-city-car`, `me-classic-saloon`, `me-fire-engine`, `me-flatbed`, `me-fuel-tanker`, `me-hatchback`, `me-minitruck`, `me-motorbike`, `me-panel-van`, `me-pickup`, `me-police-car`, `me-refuse-lorry`, `me-saloon`, `me-scooter`, `me-suv`, `me-taxi-grand`, `me-taxi-petit`, `me-tipper`, `me-tuktuk`, `me-water-tanker` |
+| Road vehicles | `me-ambulance`, `me-artic-container`, `me-artic-curtain`, `me-box-lorry`, `me-city-car`, `me-classic-saloon`, `me-fire-engine`, `me-flatbed`, `me-fuel-tanker`, `me-hatchback`, `me-livestock-artic`, `me-livestock-lorry`, `me-minitruck`, `me-motorbike`, `me-panel-van`, `me-pickup`, `me-police-car`, `me-refuse-lorry`, `me-saloon`, `me-scooter`, `me-suv`, `me-taxi-grand`, `me-taxi-petit`, `me-tipper`, `me-tuktuk`, `me-water-tanker` |
 | Low and medium density housing | `courtyard-house`, `gulf-villa`, `adobe-dome-house`, `riad`, `maghreb-apartments`, `hejazi-rawshan-house`, `tower-house`, `cairo-block-medium` |
 | High density housing | `cairo-block-high`, `tehran-slab`, `gulf-apartments` |
 | High-rise towers | `gulf-tower-30`, `gulf-tower-45`, `curved-tower`, `business-bay-office`, `office-tower-35`, `skyscraper-45`, `mixed-podium-tower` |
@@ -2255,6 +2280,9 @@ cultures (`names/`), its region service types (`services/middle-east.lua`) and `
   Iran and Iraq, at 25 kV 50 Hz, 3 kV DC (Morocco, Algeria), 1.5 kV DC (Cairo's metro) and 750 V DC.
   Tunisia's metre gauge and the Hejaz Railway's 1050 mm gauge are not built; the rules already hold
   the first and the second was left out (wave 15).
+- **Livestock lorries** (#1365): `me-livestock-lorry` with two decks of sheep open to the sky and `me-livestock-artic` with three.
+  They are typical lorries, all their figures estimates; no real rail wagon for animals was found, so the region's
+  railways use the general livestock wagon of `core.freight-parts`.
 - **Buildings** are drawn to fit the default zones (`europe_city.growth` prints the share of plots each
   fits). The towers (30 to 45 storeys, 82 to 217 m) are at real height and grow in the high-rise zones: the residential ones in `residential_tower`, the office ones in `business_district`, and the generator checks them against both like any other growable. Houses are low, flat-roofed and have a parapet, a roof water tank and often a courtyard; the khan and
   fondouk are built round one.
@@ -2275,17 +2303,17 @@ cultures (`names/`), its region service types (`services/middle-east.lua`) and `
 ## The North American region pack (#965, #779)
 
 `core.region-north-america`, written by `Tools/assets/region_north_america.py` (with its helpers
-`region_north_america_buildings.py` and `region_north_america_signs.py`), holds 170 models of the
+`region_north_america_buildings.py` and `region_north_america_signs.py`), holds 175 models of the
 United States and Canada, every one tagged `regions = ["north-america"]` (#962): they grow and are
 offered only where North America is active, and on invented maps (every region). All are generic
 types in the region's colours; none copies a real make, operator, livery or building.
 
 | Kind | Models |
 |---|---|
-| Rail (17) | stainless rail diesel car, regional diesel unit, commuter cowl diesel with gallery bilevels (push-pull), gallery electric unit (1.5 kV DC), corridor electric (25 kV and 12.5 kV 60 Hz, 12 kV 25 Hz) with corridor coaches, streamlined cab unit with streamliner coaches and dome cars (1939-1960), elevated car (600 V third rail), four-axle road switcher, caboose, refrigerator boxcar, centerbeam flat, piggyback flat, ore car |
+| Rail (19) | stainless rail diesel car, regional diesel unit, commuter cowl diesel with gallery bilevels (push-pull), gallery electric unit (1.5 kV DC), corridor electric (25 kV and 12.5 kV 60 Hz, 12 kV 25 Hz) with corridor coaches, streamlined cab unit with streamliner coaches and dome cars (1939-1960), elevated car (600 V third rail), four-axle road switcher, caboose, refrigerator boxcar, centerbeam flat, piggyback flat, ore car, 40 ft stock car (to 1972) and 86 ft two-deck stock car (1966-1985) |
 | Trams (3) | streamlined streetcar (1936-1960, trolley pole), interurban (1905-1940), low-floor light rail vehicle |
 | Buses (7) | conventional and flat-front school buses, 40 ft transit bus with bike rack, 60 ft articulated, trolleybus, 45 ft intercity coach, cutaway shuttle |
-| Road (27) | compact and mid-size sedans, crossover, full-size SUV, pickup, minivan, 1950s sedan, woodgrain wagon, yellow cab and accessible cab, cruiser motorcycle, postal van, cargo van, step van, box truck, flatbed, sleeper semi with dry van, doubles, fuel tanker, front-loader garbage truck, fire engine, tractor-drawn aerial, police cruiser and utility vehicle, ambulance, tow truck, snowplough |
+| Road (30) | compact and mid-size sedans, crossover, full-size SUV, pickup, minivan, 1950s sedan, woodgrain wagon, yellow cab and accessible cab, cruiser motorcycle, postal van, cargo van, step van, box truck, flatbed, sleeper semi with dry van, doubles, fuel tanker, stock truck, 40 ft and 53 ft livestock semis, front-loader garbage truck, fire engine, tractor-drawn aerial, police cruiser and utility vehicle, ambulance, tow truck, snowplough |
 | Homes (21) | ranch, colonial revival, craftsman bungalow, Cape Cod, Queen Anne, 1990s suburban house, mobile home, brownstone, three-decker, garden apartments, townhouse row, courtyard apartments, mid-rise condo, tower in the park, glass condo tower (124 m), pre-war tower (78 m), concrete rental tower (90 m), and the mixed-use Main Street block, corner tenement, five-over-one and cast-iron loft |
 | Shops and offices (13) | strip mall, gas station, diner, drive-through, motel, supermarket, car dealership, big box, suburban office, mid-century office, Art Deco office, Art Deco skyscraper (190 m), glass skyscraper (240 m) |
 | Industry and farms (6) | distribution centre, brick mill, steel shop, grain elevator, gambrel barn, I-house farmhouse |
@@ -2301,6 +2329,12 @@ towers are drawn at real height for the `residential_tower` (200 m) and `busines
 (350 m) zones. The kits `core.kit-us/regions/us.toml` and `regions/ca.toml` put the lamp, the
 stop, yield, no-turn-on-red and road-closed signs, the utility pole and the interlocking tower
 in their `[models]` slots; each is drawn in the frame of the model it replaces.
+
+**Livestock** (#1365). Farms' animals ride in `na-stock-truck` (one deck, 5 t) and `na-livestock-semi` (a 40 ft trailer with
+two decks, 18 t, 16.7 m over all). `na-livestock-semi-53`, with the belly slung low between its axles (three
+`slatted_body` bodies, each with its `part` of the load) and 25 t, is 23 m long, longer than the game's articulated
+delivery, as the pack's other sleeper semis are. The two stock cars were gone by 1985: the wagon of
+`core.freight-parts` carries the animals since. The script names the sources and what is an estimate.
 
 ## The base packs' dates
 
@@ -2611,7 +2645,47 @@ at a call opens 3 s (`DoorEaseSeconds`) before the yard starts on it, stays open
 takes (in the order `WagonLoads.AtCall` works the wagons) and shuts 3 s after; the other wagons stay
 shut. Only the works flat has nothing to open. Every wagon that hides its load has such a part
 (`CountryVehiclesPackTests.EveryWagonThatHidesItsLoadOpensWhileItLoads`), every other freight wagon
-shows its load in stages, and no road vehicle but the timber lorries carries a load that can be seen.
+shows its load in stages. The lorries that carry one in the open are below.
+
+**Open lorries of the region packs** (#944). A lorry that carries its load in the open shows it as it grows, and
+none of it when it drives empty: a tipper a heap in four layers inside its body (`tipping_body` in
+`country_vehicles.py`: `tipper`, `dump-truck`, `ea-dump-truck`, `me-tipper`), a flatbed its sacks, pallets or timber
+a slot at a time (`goods_on_deck`: `af-flatbed-lorry`, `ea-crane-flatbed`, `lat-flatbed`, `me-flatbed`, `oc-flatbed`,
+`sea-flatbed`), a car transporter its six cars, the upper deck first. A container lorry's box is on it as soon as it
+carries anything (`load-1`, `CONTAINER_LOAD`), for the box goes with whatever is in it. Pickups and vans still show
+theirs always: the game sets a load on lorries only (`TrafficPresenter.WithRoadLoad`).
+
+**Livestock vehicles** (#1365). Every livestock wagon, lorry and trailer is built from the same
+parts of `Tools/assets/europe_vehicles.py`: `slatted_body` (a body of one or more decks with a
+kicking board and bars, posts and gates between the pens), `livestock_load` (the animals, a
+`load-NN` node a pen, the lowest deck first and each from the front) and `tail_ramp` (the ramp at a
+lorry's back, `hinge-x-110`, folded in two with a `hinge-x+180` flap where the body is lower than
+the ramp is long, never steeper than 20 degrees; it goes down with the vehicle's doors).
+The animals are cattle, sheep or pigs (`ANIMALS`: shapes for the drawing, their sizes estimates).
+Three builders make whole vehicles of them, all sizes, decks and colours given by the caller:
+
+- `livestock_wagon(L, W, deck, H, gauge, coupling, liv, decks=, pens=, animal=, door=, roof=, axles=)`
+  in `country_vehicles.py`, with a sliding door (`door+z`) each side; `axles=1` is a four-wheeled wagon.
+- `livestock_rigid(L=, W=, H=, paint=, liv=, decks=, pens=, animal=, axles=, cab_build=, ramp=)` and
+- `livestock_artic(...)`, the same with a semi-trailer about a kingpin, in `europe_vehicles.py`.
+
+`roof=False` leaves any of them open above. A vehicle of several bodies calls `slatted_body` for each with
+`part=(from, to)`, the stretch of the whole load that body takes, so that its pens fill one body after the other.
+
+A pack adds its own in its own generator, without a change to these files:
+
+```python
+wagon(EU, "ru-livestock-wagon", "Livestock wagon, 1520 mm", "...",
+      livestock_wagon(14.73, 3.1, 1.3, 4.6, RUSSIAN, COUPLER, dict(body="livery_brown", frame="paint_black"), decks=2),
+      speed=120, gauge=RUSSIAN, tare=25.4, payload=26.4, kind="livestock", m3=80.0, loading=60, available="1975")
+road("af-livestock-lorry", "Livestock lorry", "...", ev.livestock_rigid(L=9.0, W=2.4, paint="af_green"), "livestock-lorry", "other", 80)
+```
+
+A road vehicle for animals has the role `other` and `cargo_kind = "livestock"`, so ordinary goods never
+travel in it. The base pack has two, `livestock-lorry` (one deck, three pens, 9 t) and
+`livestock-lorry-artic` (two decks, eight pens, 25 t), for the regions without their own.
+Their empty weights follow two Chinese ones (auto-che.com: a 9.74 m lorry of 7.5 t, a 13 m trailer of
+6.65 to 7.3 t); their other figures and their dates are estimates.
 
 **Timber lorries** (#943, #944). Road lorries show a load only where it can be seen. A timber lorry
 (`timber-lorry`, a three-axle rigid with 9 t of logs, and `timber-lorry-artic`, a tractor and
@@ -2622,15 +2696,32 @@ over the load while it drives. Shipments of timber by road go in them
 (`LorryLoads.TimberAsset`), and each is drawn as full as its payload (`LorryLoads.Share`), so a lorry
 that leaves a camp shows its logs. They have the role `other`, so ordinary lorry traffic never picks
 them. Box lorries, vans, tankers and refuse lorries carry what cannot be seen and have no load parts.
+The other lorries and vans are picked among those that fit the vehicle's length by their `cargo_kind`
+(`LorryCargo.Keep`): one built for a kind of goods (`liquid`, `bulk`, `livestock`, `vehicles` and so on; a
+`food_grade` tank for food liquids alone) is drawn with those goods only, and wherever none is
+loaded for a delivery's goods, and for ordinary goods, it goes in one of `general`, `container`,
+`parcels`, `mail` or no kind. So a lorry model for one kind of goods must name its `cargo_kind`.
 While a timber lorry loads it stands beside the road where its route starts, on the side of the firm
-it loads at (3.4 m off the lane, `DrawLoadingLorries`), from the start of its loading at the bay to the
+it loads at (3.4 m off the lane, `DrawBayLorries`), from the start of its loading at the bay to the
 tick it sets off: the crane unfolds over the first 8 % of the loading, works, and folds over the last
 8 % (`LorryLoads.CraneWork`), and the logs go on layer by layer meanwhile (`LorryLoads.Handled`), up to
 the share of its payload the shipment fills. Standing in its lane to unload at the kerb, the crane works
 the same way and the logs come off a layer at a time (`TrafficFreightCarrier.TryUnloading`). The
-loading times are those of the bay (`Deliveries.HandlingSeconds`); the lorry is drawn, not simulated,
-at its bay (nothing in the traffic or the saves changes: a loaded game shows its lorries again from
-the next loading), and a lorry unloading at a firm's own bay is not shown.
+loading times are those of the bay (`Deliveries.HandlingSeconds`). At a buyer with its own docks or yard
+the lorry's trip ends, and it stands beside the road there in the same way for as long as its bay is
+booked, the logs coming off (#1358, `TrafficFreightCarrier.UnloadingLorries`); one that waits for a bay is
+shown when it gets it. Up to three stand at one firm at a time, loading or unloading, 20 m apart along the
+road (`LorryLoads.BaySlots`, `SlotAlong`, `FreeSlot`); more are handled unseen. A lorry at a bay is drawn,
+not simulated: it is not on the road and holds nobody up, and it is not saved, so a loaded game shows
+lorries at bays again from the next loading or arrival.
+
+**Livestock lorries at a bay** (#1365) stand beside the road in the same way, among the same three a firm: the
+ramp comes down over the first 8 % of the loading or unloading and goes up over the last 8 %, and between them the
+animals come aboard or leave a pen at a time. Which lorries stand there goes by what the model can do, not by its
+name: one sent as a model of its own (`AgentProfile.AssetKey`: timber, animals, and liquids in a tank lorry) is
+shown at a bay when that model has a load stage (`load-NN`) or a part that opens with the doors (`door+z`,
+`door-z`, `door+y`, `door-y`, `hinge-x`, `hinge-z`), as `LorryLoads.ShowsWork` says; a tank lorry without any is not.
+So a tank lorry given a lid, or another kind of lorry once its goods choose it a model, needs no code for this.
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
 every figure of the British, American and Chinese ones, the dates, prices and
 loading times.
@@ -3128,9 +3219,9 @@ below.
 
 `Tools/assets/region_south_asia.py` writes the pack of South Asia: India, Pakistan, Bangladesh, Sri Lanka, Nepal, Bhutan and the Maldives. Every asset says `regions = ["south-asia"]`, so it enters the menus and growth where that region is active. All of it is generic: shapes, sizes and colours come from the region's own designs, with no operator's livery, logo or name, and none copies a real building. Rolling stock is drawn with the parts of `country_vehicles.py`, buildings are fitted to the default ruleset's plots with the same test as `europe_city.py`, and the output is byte-stable on Python 3.11.
 
-- **Rolling stock on 1676 mm** (the Indian broad gauge; 25 kV 50 Hz): an electric and a diesel express locomotive with an express coach, a semi-high-speed set, a suburban EMU, a MEMU and a DEMU, a freight electric, a freight diesel and a shunter, a covered, a tank, a hopper, a container, an open and a covered-hopper wagon, a guard van. The generator refuses a 1676 mm body wider than 3.66 m or higher than 4.27 m (the Indian loading gauge with a raised pantograph).
+- **Rolling stock on 1676 mm** (the Indian broad gauge; 25 kV 50 Hz): an electric and a diesel express locomotive with an express coach, a semi-high-speed set, a suburban EMU, a MEMU and a DEMU, a freight electric, a freight diesel and a shunter, a covered, a tank, a hopper, a container, an open and a covered-hopper wagon, a guard van. There is no cattle wagon (#1365): India's rules put up to ten cattle in an ordinary goods wagon, no source gave the sizes of a wagon of their own, and the general livestock wagon of `core.freight-parts` serves. The generator refuses a 1676 mm body wider than 3.66 m or higher than 4.27 m (the Indian loading gauge with a raised pantograph).
 - **Other gauges:** a standard-gauge bullet train, metro cars (a 25 kV overhead metro, a third-rail metro) and a light-rail unit on 1435 mm, a Kolkata-type classic tram with a trolley pole and a low-floor tram on 1435 mm, and a 762 mm hill railway locomotive and coach.
-- **Road vehicles:** a mini hatchback, a hatchback, a saloon, a compact SUV, a people carrier, a pickup, a taxi, an auto-rickshaw, an e-rickshaw, a cycle rickshaw, a motorbike and a scooter, minivans, mini trucks, a cargo auto, box, truck-art, container, tanker, refuse, fire, police, ambulance and tow lorries, and a tractor with its trolley.
+- **Road vehicles:** a mini hatchback, a hatchback, a saloon, a compact SUV, a people carrier, a pickup, a taxi, an auto-rickshaw, an e-rickshaw, a cycle rickshaw, a motorbike and a scooter, minivans, mini trucks, a cargo auto, box, truck-art, container, tanker, refuse, fire, police, ambulance and tow lorries, a tractor with its trolley, and a cattle lorry (#1365): `in-cattle-lorry`, a painted wooden body open to the sky with the 6.9 by 2.4 m floor on which India's rules allow 12 cattle of 300 to 400 kg, its other figures estimates.
 - **Buses** keep left, with their doors on the left (+X in the model): a city bus, an air-conditioned low-floor bus, a midibus, a bus-rapid-transit articulated bus, a double-decker, a school bus, a sleeper coach and a shared minibus.
 - **Homes:** a colonial bungalow, a courtyard house, a tile-roofed house, a self-built house, a village house, a chawl, stilt-and-four flats, an old-city house, colony flats, a gated-society block, a resettlement slab, podium flats. **Towers at their real height** (24 to 45 floors; 80 to 200 m): residential towers, twin towers, a stepped tower, a glass office tower and a twin-crown office tower. The towers grow in the high-rise zones `residential_tower` and `business_district`; the generator fits them to those zones with the game's test, as it does every other growable.
 - **Shops, offices and mixed:** bazaar shops, a dhaba, a fuel station, street-market stalls, a market complex, a mall, a hotel, a government office, a technology campus block, a mid-rise office, a shophouse, an arcade block, a haveli with shops, podium shops and flats.
@@ -3207,7 +3298,7 @@ real sizes are spot-checked, and each package packs and reads back.
 
 ## Europe, further assets (`core.region-europe-extra`)
 
-Wave 15 (#1348, issue #1453) filled the gaps the audit found in Europe's own packs, in one pack, 117
+Wave 15 (#1348, issue #1453) filled the gaps the audit found in Europe's own packs, in one pack, 121
 assets, written by `Tools/assets/region_europe.py` from `region_europe_rail.py`,
 `region_europe_road.py` and `region_europe_buildings.py`. Every asset carries
 `regions = ["europe"]`; the models of a nation or a few also carry `countries = [...]`, so a Lisbon map
@@ -3215,13 +3306,17 @@ does not grow Soviet panel blocks (the tags are written into each `asset.toml` b
 shared writers take the arguments). Generic designs in the manner of the region: no operator's name,
 livery or mark, no star, hammer and sickle, flag or lettering.
 
-- **Rolling stock, 36 rail vehicles:** 1520 mm stock for the post-Soviet states (3 kV DC, 25 kV and
+- **Rolling stock, 39 rail vehicles:** 1520 mm stock for the post-Soviet states (3 kV DC, 25 kV and
   dual-voltage freight electrics, a diesel, a shunter, intercity locomotives and coaches, suburban
-  and regional units, a high-speed set, a metro car, and eight wagons), Finland's 1524 mm unit and
+  and regional units, a high-speed set, a metro car, and ten wagons), Finland's 1524 mm unit and
   locomotive, Nordic 15 kV units and intercity set, Dutch double-deck and intercity units, 3 kV units
   and a locomotive for Poland and Czechia, and Irish 1600 mm units, locomotive and flat wagon under
   the small Irish loading gauge. Freight locomotives name wagons of their own gauge only.
-- **Road, bus and tram, 35 vehicles:** articulated, city and trolleybuses of the east, a shared taxi
+- **Livestock** (#1365): `ru-livestock-wagon` (two decks of sheep, 1975) and `ru-livestock-wagon-long` (29 cattle, 1987) have the
+  sizes, empty masses and years of Russia's types 11-240 and 11-267, and carry what stands on their floors, not their rated load;
+  `uk-cattle-wagon` is Britain's four-wheeled wagon for seven cattle (1949 to 1975, `countries = ["GB"]`); `livestock-artic-14m` is a
+  lorry with a 14 m two-deck trailer.
+- **Road, bus and tram, 36 vehicles:** articulated, city and trolleybuses of the east, a shared taxi
   minibus, sightseeing buses (with `-lh` twins), an SUV, a people carrier, a city car, a saloon, a
   4x4 and a two-stroke estate, a scooter, a cargo bike, a touring motorcycle, box, camper and loaf
   vans, a tipper, a curtainsider, a container lorry, a car transporter, a dump truck, a ladder fire
@@ -3445,7 +3540,8 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   the goods shed, open dock and lorry dock door, ramps for new cars and for
   whole lorries, the bulk loader, conveyor, unloading pit, rotary dumper and
   grab crane, tank and gas racks, tanks for fuel, food and liquefied gas, a
-  silo, a stockpile, a log stack, the steel hall and its crane, a forklift, the trailer
+  silo, a stockpile, a log stack, the livestock ramp, an animal pen and the
+  cattle that stand in it (#1365), the steel hall and its crane, a forklift, the trailer
   transfer module (its bed is a `gate-left` node) and a parked trailer, new
   cars, a lorry bay, roll cages, the parcel lift and belt, the gate, the
   floodlight, the buffer stop, the hump's control tower, the sign for dangerous
@@ -3460,11 +3556,19 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   5.3 m past its place's edge. `FreightPartModelsTests` checks both.
   Vehicles, with `country_vehicles.py`'s freight bodies: `milk-tank-wagon` and
   `milk-tank-lorry` (`food_grade`), `gas-tank-wagon`, `parcel-wagon`,
-  `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
+  `livestock-wagon` (27 cattle on one deck; twenty are drawn behind the slats as
+  load parts), `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
   parts) and `rolling-road-wagon` (`carries_vehicles`: one lorry). The plain id
   is standard gauge; `-1520`, `-1668` and `-1676` are the broad gauges, and the
-  milk, gas and parcel wagons come in `-1000` and `-1067` too. Side buffers on
-  1435 and 1668 mm, a centre coupler on the others. Lengths, masses and
+  milk, gas, parcel and livestock wagons come in `-1600` (Ireland, Victoria, South
+  Australia, Brazil; #1695), `-1000` and `-1067` too. Side buffers on
+  1435 and 1668 mm, a centre coupler on the others. The 1600 mm gas wagon's
+  barrel is slimmer (104 m³), to pass under Ireland's 4.3 m. The livestock
+  wagons and the ramp are available from year 1, the first a
+  game can start in: live animals go by rail at any date. The ramp climbs across
+  its place, from the back up to a landing 1.1 m high at the track, so it needs no
+  dead end; two groups of eight cattle fill a pen. The cattle are `animal-cattle`,
+  which keeps them out of the props menu like every `animal-` prop. Lengths, masses and
   prices are estimates of the usual kind of each wagon.
   Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`), and the
   placards of the UN classes `os-hazard-<class>` (`os-hazard-2-1`): our own simple
@@ -4668,7 +4772,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `door+z`, `door-z` | Slides by its own depth along +Z or -Z (a door leaf; two leaves make a double door) | Doors open over 1.5 s once a bus, trolleybus or tram has stopped, and are shut by the time it leaves (`ModelMotion.DoorOpening`); a freight wagon's open while the yard works it (#944) |
 | `door+y` | Rises its own height (a sectional bay door) | Nothing yet (a fire station's engines leaving, when there is a fire service); shut |
 | `door-y` | Comes down its own height (the mesh's height), the mirror of `door+y`: the props under a loading wagon, on both sides (`ModelMotion.LiftBy`) | The doors of the vehicle it belongs to, as `door+z` (#1196) |
-| `hinge-x+90`, `hinge-x-75` (a sign and whole degrees from 1 to 360; no sign is +) | Turns about the node's X axis, across the vehicle, through its origin (the hinge line), by the angle in its name times how open the doors are: an end plate, a canopy or a ramp inside. Positive by the right-hand rule about +X as the glTF file has it, so `hinge-x+90` lays a plate standing up (+Y) down along +Z. A name with no angle, 0 or more than 360 does not move (`ModelMotion.HingeDegrees`, `HingeTurn`). Hinges nest (#943): a `hinge-x` node inside another turns with it, about the other's origin, as a knuckle crane's boom does (`AssetModel.Part.HingeParents`) | The doors, as `door+z`, whichever side the platform is on (#1196); a freight wagon's, while the yard works it (`WagonLoads.Working`, #944); a timber lorry's crane, while it loads or unloads (`LorryLoads.CraneWork`, #943) |
+| `hinge-x+90`, `hinge-x-75` (a sign and whole degrees from 1 to 360; no sign is +) | Turns about the node's X axis, across the vehicle, through its origin (the hinge line), by the angle in its name times how open the doors are: an end plate, a canopy or a ramp inside. Positive by the right-hand rule about +X as the glTF file has it, so `hinge-x+90` lays a plate standing up (+Y) down along +Z. A name with no angle, 0 or more than 360 does not move (`ModelMotion.HingeDegrees`, `HingeTurn`). Hinges nest (#943): a `hinge-x` node inside another turns with it, about the other's origin, as a knuckle crane's boom does (`AssetModel.Part.HingeParents`) | The doors, as `door+z`, whichever side the platform is on (#1196); a freight wagon's, while the yard works it (`WagonLoads.Working`, #944); a timber lorry's crane or a livestock lorry's ramp, while it loads or unloads (`LorryLoads.CraneWork`, #943, #1365) |
 | `hinge-z90` (whole degrees from 1 to 360; a minus turns the other way) | Turns about the node's Z axis, along the vehicle, through its origin by the angle in its name times how open the doors are, its top (+Y) swinging out away from the vehicle's centre line on whichever side the node is, so a plate standing up on its hinge lies down to bridge to the platform; `hinge-z-90` swings a flap hanging below its hinge out and up instead. The side comes from where the node is, so the author need not mind the X the importer negates | The doors, as `door+z`, and only on the platform side, as door leaves (#1196) |
 | `leg-l`, `leg-r`, `arm-l`, `arm-r` | Swing about X at the hip or shoulder, left and right in opposite phase, arms against legs | Distance walked, one stride per 1.5 m, scaled by walking speed (`ModelMotion.SwingDegrees`) |
 | `pedal-l`, `pedal-r` | A cyclist's legs rise and fall about the hip | Distance ridden, one pedal turn per 4.4 m |

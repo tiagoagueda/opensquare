@@ -29,6 +29,15 @@ namespace OpenSquare.Simulation.Transport
         Onward = 3,
     }
 
+    /// <summary>What a lorry on a shuttle has of one shipment (#1695).</summary>
+    public struct ShuttleGoods
+    {
+        public long Shipment;
+
+        /// <summary>Kilograms aboard this lorry; 0 until it is said (<see cref="CarShuttleJourneys.Carries"/>).</summary>
+        public long Kg;
+    }
+
     /// <summary>One journey with a car shuttle (#1197): its ticket on the shuttle, where it is, and what to do when it ends.</summary>
     public sealed class ShuttleJourney
     {
@@ -55,8 +64,10 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>A people's trip: the trip it stands for.</summary>
         public TripRequest Trip;
 
-        /// <summary>A lorry: its shipment, the kind of vehicle, and the seconds of loading and unloading at the two ends.</summary>
-        public long Shipment;
+        /// <summary>A lorry: what it has of each shipment, in the order they were loaded. All of one good; one shipment today, but it may be several (#1694).</summary>
+        public readonly List<ShuttleGoods> Loads = new List<ShuttleGoods>(1);
+
+        /// <summary>A lorry: the kind of vehicle, and the seconds of loading and unloading at the two ends.</summary>
         public DeliveryVehicle Vehicle;
         public float HandlingSeconds;
 
@@ -64,11 +75,35 @@ namespace OpenSquare.Simulation.Transport
         public int CoachLine, CoachRun;
 
         /// <summary>
-        /// A lorry: its good and its own kilograms, for its card (#1363). A rolling road's has its good from the start, for the
-        /// vehicle it drives to the terminal as. Not saved: null and 0 in a loaded game.
+        /// A lorry: its good, for its card (#1363) and for the vehicle it drives as: a rolling road's has it from the start.
+        /// Saved by its id since version 3 (#1695); from an older save its shipment's, or null when nobody knows the shipment.
         /// </summary>
-        public GoodDef Good;
-        public long LoadKg;
+        public GoodDef Good
+        {
+            // Looked up when asked: a loaded game has its goods only once its economy is read.
+            get => m_Good ??= string.IsNullOrEmpty(GoodId) ? null : EconomySession.Catalog?.Good(GoodId);
+            set
+            {
+                m_Good = value;
+                GoodId = value?.Id;
+            }
+        }
+
+        GoodDef m_Good;
+
+        /// <summary>The good's id, kept also when the game no longer has the good (a mod taken away).</summary>
+        public string GoodId { get; internal set; }
+
+        /// <summary>A lorry: the kilograms aboard, of all its shipments.</summary>
+        public long LoadKg
+        {
+            get
+            {
+                long kg = 0;
+                foreach (ShuttleGoods g in Loads) kg += g.Kg;
+                return kg;
+            }
+        }
     }
 
     /// <summary>A shipment's load that crossed by shuttle and was unloaded (for the freight carrier).</summary>
@@ -236,7 +271,7 @@ namespace OpenSquare.Simulation.Transport
             Start(new ShuttleJourney
             {
                 Rider = ShuttleRider.Lorry, Line = line, From = (byte)fromEnd, Kind = ShuttleVehicle.Lorry, Count = 1,
-                To = to, Shipment = shipment, Vehicle = vehicle, HandlingSeconds = handlingSeconds,
+                To = to, Loads = { new ShuttleGoods { Shipment = shipment } }, Vehicle = vehicle, HandlingSeconds = handlingSeconds,
             }, shuttles, from, gate, driveSeconds, false, tick);
         }
 
@@ -249,7 +284,7 @@ namespace OpenSquare.Simulation.Transport
             Start(new ShuttleJourney
             {
                 Rider = ShuttleRider.Lorry, Line = quote.Line, From = (byte)quote.From, Kind = ShuttleVehicle.Lorry, Count = 1,
-                To = import ? firm : gate, ToBeyond = !import, Shipment = shipment, Vehicle = vehicle, HandlingSeconds = handlingSeconds, Good = good,
+                To = import ? firm : gate, ToBeyond = !import, Loads = { new ShuttleGoods { Shipment = shipment } }, Vehicle = vehicle, HandlingSeconds = handlingSeconds, Good = good,
             }, shuttles, firm, gate, quote.DriveThereSeconds, import, tick);
         }
 
@@ -346,7 +381,7 @@ namespace OpenSquare.Simulation.Transport
 
                 j.Leg = ShuttleLeg.Onward;
                 float2? gate = gateOf?.Invoke(j.Line, off.End);
-                int agent = gate.HasValue ? Drive(gate.Value, j.To, tick, RailFreight.IsFreightLine(j.Line) ? TrafficFreightCarrier.ProfileOf(GoodOf?.Invoke(j.Shipment), j.Vehicle) : ProfileOf(j)) : -1;
+                int agent = gate.HasValue ? Drive(gate.Value, j.To, tick, RailFreight.IsFreightLine(j.Line) ? TrafficFreightCarrier.ProfileOf(j.Good ?? GoodUnder(j), j.Vehicle) : ProfileOf(j)) : -1;
                 if (agent < 0)
                 {
                     // No road on from the terminal: it gets there by estimate (#1197 reports the time so far).
@@ -384,7 +419,8 @@ namespace OpenSquare.Simulation.Transport
             else if (j.Rider == ShuttleRider.Lorry)
             {
                 // Lost or not, the goods are delivered in the end: a lorry left behind goes the long way, as an estimate would.
-                m_Freight.Add(new ShuttleFreightArrival { Shipment = j.Shipment, Tick = tick + (ulong)math.max(0L, (long)math.ceil(j.HandlingSeconds * SimConstants.TicksPerSecond)) });
+                ulong unloaded = tick + (ulong)math.max(0L, (long)math.ceil(j.HandlingSeconds * SimConstants.TicksPerSecond));
+                foreach (ShuttleGoods g in j.Loads) m_Freight.Add(new ShuttleFreightArrival { Shipment = g.Shipment, Tick = unloaded });
             }
         }
 
@@ -426,7 +462,8 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// The journeys: the next ticket, then each by ticket: rider, leg, line, end, kind, count, agent,
         /// start tick, destination, beyond, then the rider's own (a trip as the taxis' section writes it;
-        /// a lorry's shipment, vehicle and handling seconds; a coach's line and run).
+        /// a lorry's vehicle, handling seconds, its good's id and its loads, each a shipment and its kilograms, until version 2
+        /// its shipment, vehicle and handling seconds alone; a coach's line and run).
         /// </summary>
         public void Write(SaveWriter w)
         {
@@ -464,9 +501,16 @@ namespace OpenSquare.Simulation.Transport
                         o.Write(t.Weight);
                         break;
                     case ShuttleRider.Lorry:
-                        o.Write(j.Shipment);
                         o.Write((byte)j.Vehicle);
                         o.Write(j.HandlingSeconds);
+                        o.Write(j.GoodId ?? string.Empty);
+                        o.Write(j.Loads.Count);
+                        foreach (ShuttleGoods g in j.Loads)
+                        {
+                            o.Write(g.Shipment);
+                            o.Write(g.Kg);
+                        }
+
                         break;
                     default:
                         o.Write(j.CoachLine);
@@ -524,10 +568,26 @@ namespace OpenSquare.Simulation.Transport
                         };
                         break;
                     case ShuttleRider.Lorry:
-                        j.Shipment = i.ReadInt64();
+                        long alone = r.Version < 3 ? i.ReadInt64() : 0;
                         j.Vehicle = (DeliveryVehicle)i.ReadByte();
                         j.HandlingSeconds = i.ReadSingle();
                         if (j.Vehicle > DeliveryVehicle.ArticulatedLorry || !(j.HandlingSeconds >= 0f)) throw new InvalidDataException("The save is damaged (a lorry on a car shuttle).");
+                        if (r.Version < 3)
+                        {
+                            LoadOfOld(j, alone);
+                            break;
+                        }
+
+                        j.GoodId = i.ReadString();
+                        int loads = r.ReadCount(8 + 8, what: "a lorry's loads on a car shuttle");
+                        for (int l = 0; l < loads; l++)
+                        {
+                            var g = new ShuttleGoods { Shipment = i.ReadInt64(), Kg = i.ReadInt64() };
+                            if (g.Kg < 0) throw new InvalidDataException("The save is damaged (a lorry's load on a car shuttle).");
+                            j.Loads.Add(g);
+                        }
+
+                        if (loads == 0) throw new InvalidDataException("The save is damaged (a lorry with no load on a car shuttle).");
                         break;
                     default:
                         j.CoachLine = i.ReadInt32();

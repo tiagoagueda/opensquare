@@ -17,6 +17,9 @@ namespace OpenSquare.Core.Freight
         public StockClass Stock;
         public long Kg;
 
+        /// <summary>Calendar days until they are at the firm (<see cref="DeliveryTimes"/>, #1694), so that it orders as far ahead; 0: within the day, or not known.</summary>
+        public int Days;
+
         /// <summary>By air (#1421): how the goods are handled; <see cref="Terminal"/> is then the airport's number.</summary>
         public Air.AirCargoLoad ByAir;
     }

@@ -1111,26 +1111,14 @@ namespace OpenSquare.UI
             }
 
             float3 centre = ViewCentre();
-            float best = 300f;
-            float3? found = null;
-            foreach ((Entity _, TransportFacility f) in TransportEditor.Facilities(em))
-            {
-                TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
-                float d = math.distance(f.Position.xz, centre.xz);
-                if (type != null && type.IsStop && d < best)
-                {
-                    best = d;
-                    found = f.Position;
-                }
-            }
-
-            if (found == null)
+            Entity line = TransportEditor.FindLine(em, number);
+            if (line == Entity.Null || !TransportEditor.NearestLineStop(em, centre, 300f, em.GetComponentData<BusLine>(line).Mode, out float3 found))
             {
                 return;
             }
 
             var list = new List<float3>(stops);
-            list.Insert(index + 1, found.Value);
+            list.Insert(index + 1, found);
             SetStops(number, list);
         }
 

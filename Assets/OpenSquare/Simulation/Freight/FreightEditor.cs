@@ -238,6 +238,13 @@ namespace OpenSquare.Simulation.Freight
             Restore(em, e, p);
         }
 
+        /// <summary>Puts a place back as it was; its track and terminal stay those it has now, and so does its mark for dangerous goods, which has an undo of its own (#1695).</summary>
+        public static void RestoreSize(EntityManager em, Entity e, LoadingPlace place)
+        {
+            place.Flags = (place.Flags & ~PlaceFlags.DangerousGoods) | (em.GetComponentData<LoadingPlace>(e).Flags & PlaceFlags.DangerousGoods);
+            Restore(em, e, place);
+        }
+
         /// <summary>Puts a place back as it was; its track and terminal stay those it has now.</summary>
         public static void Restore(EntityManager em, Entity e, LoadingPlace place)
         {

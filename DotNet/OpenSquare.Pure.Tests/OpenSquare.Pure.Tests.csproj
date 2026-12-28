@@ -121,6 +121,17 @@
     <Compile Include="$(OsDir)Tests\EditMode\FreightDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightToolDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalModelTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerminalStandsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerminalStandRunTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OtherTrackServiceTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BusBaysTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TrackChangeOverTests.Trains.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramTrainBlocksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RailJunctionRoutesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PassingLoopTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ParcelTrainRunTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MovingBlockRunTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundFrameRunTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FirmLotsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightRoutingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RollingRoadLinesTests.cs" />
@@ -131,11 +142,13 @@
     <Compile Include="$(OsDir)Tests\EditMode\EdgeTrainTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightCityFixture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StorageCapEconomyTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SupplyOrderTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FirmSidingTradeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalBudgetTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalDeterminismTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TankTownFixture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DangerousGoodsTradeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SupplyTrainTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DangerousGoodsRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParcelServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundFrameTests.cs" />
@@ -144,6 +157,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\TerminalLayoutsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightBookTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightRecordTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WagonloadTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MixedTrainTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityCostsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerPlantsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerStorageTests.cs" />
@@ -262,6 +277,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TunisiaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SubSaharanAfricaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionAfricaPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RegionMiddleEastPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CaucasusLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AustraliaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaLandmarksPackTests.cs" />
@@ -281,6 +297,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SimLaneTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GrowthPlaybackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EconomyLensesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CargoRoutesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PrivateServicesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PrivateConstructionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingPermitsTests.cs" />
@@ -324,6 +341,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\ArticulatedUnitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WagonLoadsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LorryLoadsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LivestockTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WagonChoiceTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AsiaLivestockPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VehicleCarrierTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ChannelTunnelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CarShuttleTests.cs" />
@@ -928,6 +948,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RegionKitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WorldRegionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AmericasOceaniaLivestockPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SouthAsiaRegionPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionPlacesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionLooksTests.cs" />

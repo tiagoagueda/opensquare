@@ -235,6 +235,8 @@ namespace Unity.Mathematics
         public static uint max(uint a, uint b) => a > b ? a : b;
         public static long min(long a, long b) => a < b ? a : b;
         public static long max(long a, long b) => a > b ? a : b;
+        public static ulong min(ulong a, ulong b) => a < b ? a : b;
+        public static ulong max(ulong a, ulong b) => a > b ? a : b;
         public static double min(double a, double b) => double.IsNaN(b) || a < b ? a : b;
         public static double max(double a, double b) => double.IsNaN(b) || a > b ? a : b;
         public static float abs(float a) => Math.Abs(a);
