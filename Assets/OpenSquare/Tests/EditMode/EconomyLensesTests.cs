@@ -182,7 +182,7 @@ namespace OpenSquare.Tests
         public void FlowLinesRunBetweenSquareCentresHeaviestFirstAndSkipLoops()
         {
             var map = new CargoLensMap(new[] { Load(1_000, 100, 1_100), Load(9_000, 100, 2_100), Load(50_000, 100, 200) });
-            List<CargoLine> lines = map.Lines;
+            List<CargoLine> lines = map.LinesOf(_ => true);
             Assert.That(lines.Count, Is.EqualTo(2), "a trip inside one square is no line");
             Assert.That(lines[0].MassKg, Is.EqualTo(9_000));
             Assert.That(lines[0].FromX, Is.EqualTo(250f));
@@ -194,7 +194,7 @@ namespace OpenSquare.Tests
         {
             var shipments = new List<Shipment>();
             for (int i = 1; i <= 45; i++) shipments.Add(Load(1_000 * i, 0, 600 * i));
-            Assert.That(new CargoLensMap(shipments).Lines.Count, Is.EqualTo(CargoLensMap.MaxLines));
+            Assert.That(new CargoLensMap(shipments).LinesOf(_ => true).Count, Is.EqualTo(CargoLensMap.MaxLines));
         }
 
         [Test]

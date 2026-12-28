@@ -372,6 +372,7 @@ namespace OpenSquare.Core.Economy
                 long pickup = r.ReadInt64();
                 Shipment s = ReadShipment(r);
                 m_WaitingForVehicles[(pickup, s.Id)] = s;
+                if (s.ToFirm < 0) m_Leaving[s.Id] = s; // sold beyond the map: the goods lens shows it (#1358)
             }
         }
 
