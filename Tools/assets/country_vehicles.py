@@ -44,7 +44,7 @@ from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: 
 import vehicle_boarding  # noqa: E402  (floors, doors and aids: #1382, #1371)
 import vehicle_couplers  # noqa: E402  (coupler names: #1571)
 from europe_vehicles import (  # noqa: E402
-    bellows, check_doors, door, fnum, hinged_pantograph, moving_parts, sections_toml, spin_wheel, split, wheels)
+    bellows, check_doors, door, fnum, hinged_pantograph, moving_parts, sections_toml, slatted_body, slot_shares, spin_wheel, split, wheels)
 from china_high_speed import register as register_china_high_speed  # noqa: E402
 
 PACKAGE_VERSION = "1.0.0"
@@ -3084,11 +3084,6 @@ MATERIALS.update({
 })
 
 
-def slot_shares(n):
-    """The shares of a full load at which each of `n` slots (the first fills first) shows: halfway through its own part."""
-    return [max(1, min(100, round(100 * (i + 0.5) / n))) for i in range(n)]
-
-
 def layer_shares(n):
     """The shares at which each of `n` layers of a heap shows: layer k from (k + 1) / n of a full load."""
     return [max(1, min(100, round(100 * (i + 1) / n))) for i in range(n)]
@@ -3189,6 +3184,18 @@ def covered_wagon(L, W, deck, H, gauge, coupling, liv, panels=4, door=None, inse
                 sliding_leaf(m, liv.get("door", liv["body"]), W, deck + 0.1, H - 0.4, z0 + step * k + 0.06, z0 + step * (k + 1) - 0.06, name, proud=0.03)
         if liv.get("band"):
             side_boxes(m, liv["band"], W, deck, deck + 0.22, z0 + 0.05, z1 - 0.05, proud=0.015)
+    return build
+
+
+def livestock_wagon(L, W, deck, H, gauge, coupling, liv, decks=1, pens=4, animal=None, door=1.5, roof=True, end=0.95,
+                    axles=2, inset=2.7, r=0.46, spacing=1.8):
+    """A livestock wagon (#1365): a slatted body of `decks` decks with a sliding door in the middle of each side, its
+    animals drawn pen by pen (europe_vehicles.slatted_body). `animal` "cattle", "sheep" or "pigs" (by default what the
+    decks are high enough for); `roof` False an open top; axles=1 a four-wheeled wagon, its axles `inset` from its ends.
+    `end` is how far the body stops short of the buffers or couplers."""
+    def build(m):
+        underframe(m, L, W, deck, gauge, coupling, inset=inset, axles=axles, r=r, spacing=spacing)
+        slatted_body(m, W, -L / 2 + end, L / 2 - end, deck + 0.08, H, liv, decks, pens, animal, door=(0.0, door), roof=roof)
     return build
 
 

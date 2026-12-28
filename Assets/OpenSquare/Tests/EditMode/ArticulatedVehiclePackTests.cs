@@ -24,6 +24,7 @@ namespace OpenSquare.Tests.EditMode
             ("core.europe-vehicles/articulated-trolleybus", 2, 3), ("core.europe-vehicles/articulated-trolleybus-lh", 2, 3),
             ("core.europe-vehicles/biarticulated-bus", 3, 4),
             ("core.europe-vehicles/articulated-lorry", 2, 6), ("core.europe-vehicles/timber-lorry-artic", 2, 6),
+            ("core.europe-vehicles/livestock-lorry-artic", 2, 6),
             ("core.vehicles-france/fr-articulated-bus", 2, 3),
             ("core.vehicles-china/cn-tram", 5, 3), ("core.vehicles-france/fr-tram", 7, 4), ("core.vehicles-germany/de-tram", 5, 3),
             ("core.vehicles-italy/it-tram", 5, 3), ("core.vehicles-japan/jp-tram", 5, 3), ("core.vehicles-portugal/pt-tram", 5, 3),
