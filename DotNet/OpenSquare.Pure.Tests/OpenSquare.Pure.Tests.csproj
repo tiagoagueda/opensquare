@@ -829,6 +829,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TrackGaugesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCurvesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramKerbsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TrackBendRoomTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCornerRoomTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCurveSpeedTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingFrontsTests.cs" />
