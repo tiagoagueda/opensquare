@@ -2085,18 +2085,23 @@ operator or brand.
   pedestrian crossing and three diamond warnings; China's 停 octagon, 让, four warning
   triangles, no horn and the crossing. The characters are drawn from strokes, as they read
   from the front: a sign's face is never mirrored for the game's negated X (#1504).
-- **Vehicles (55):** a 25 kV 60 Hz high-speed train, intercity, tilting, commuter and private
+- **Vehicles (59):** a 25 kV 60 Hz high-speed train, intercity, tilting, commuter and private
   railway EMUs, a DMU, a third-rail metro, a light metro, electric and diesel freight
-  locomotives, a 1520 mm diesel for Mongolia, a shunter and three wagon types; a classic tram,
+  locomotives, a 1520 mm diesel for Mongolia, a shunter and five wagon types; a classic tram,
   a three-section LRT and a battery tram; six buses, each with a `-lh` twin for left-hand
   traffic; kei cars and trucks, saloons, taxis, scooters, a cargo tricycle, vans, lorries and
   the emergency and refuse vehicles.
+- **Livestock** (#1365): `ea-cattle-wagon` is China's J6 of 1986 (two decks, 24.6 t empty, 16.6 t of load, a room for the
+  attendants; its length is that of the car carriers made from such wagons), `ea-cattle-wagon-1067` Japan's four-wheeled KA 3000
+  for 15 beef cattle (8.2 m, 1954 to 1977). `ea-livestock-lorry` and `ea-livestock-artic` have the sizes and the empty masses of a
+  Chinese 9.74 m lorry and a 13 m semi-trailer and carry what stands on their floors, 6.2 and 23 t. Each is for its own
+  country; the rest of the region has the base game's. The sources and the estimates stand beside each in the generator.
 - **Region kits:** `regions/east-asia.toml` (the region's own, no countries), `jp.toml`,
   `cn.toml`, `kr.toml`, `tw.toml`, `mn.toml` and `hk.toml` (Hong Kong and Macau): traffic side,
   `[models]`, currency, centre-line colour, culture and Japan's speed signs. The name cultures `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` are in the pack's `names/`.
 ### South-East Asia (`core.region-south-east-asia`, #970)
 
-Written by `Tools/assets/region_south_east_asia.py`: 110 generic models inspired by the designs of the ASEAN
+Written by `Tools/assets/region_south_east_asia.py`: 112 generic models inspired by the designs of the ASEAN
 countries and Timor-Leste, with no operator's livery, logo or name. Every asset carries
 `regions = ["south-east-asia"]`, and `countries = [...]` where a model is truly national (the tuk-tuk, the
 songthaew, the jeepney, the Vietnamese tube house, the Filipino bahay na bato, the wat).
@@ -2113,13 +2118,15 @@ songthaew, the jeepney, the Vietnamese tube house, the Filipino bahay na bato, t
   station, wat, masjid, church and town hall, registered as service types in `services/south-east-asia.lua`.
 - **Street (9).** Lamp, utility pole with wires, bus stop, bin, bench, food cart, spirit shrine, coconut
   palm and rain tree.
-- **Rail (20).** Metre-gauge (1000 mm) diesel and electric intercity, commuter and regional trains, 1067 mm
+- **Rail (21).** Metre-gauge (1000 mm) diesel and electric intercity, commuter and regional trains, 1067 mm
   commuter stock, standard-gauge high-speed, metro and light-rail cars, and freight: locomotives, shunter and
-  six wagons, with a sugar-cane wagon.
-- **Trams (3), buses and shared taxis (8), road vehicles (25).** City and BRT buses for both road sides
+  seven wagons, with a sugar-cane wagon and a cattle wagon.
+- **Trams (3), buses and shared taxis (8), road vehicles (26).** City and BRT buses for both road sides
   (`-lh`), angkot, songthaew, jeepney, double-deck coach; cars, taxi, tuk-tuk, bajaj, sidecar tricycle,
-  cyclo, motorbike, scooter, vans, lorries, container lorry, tanker, refuse lorry, tow truck, fire engine,
+  cyclo, motorbike, scooter, vans, lorries, cattle lorry, container lorry, tanker, refuse lorry, tow truck, fire engine,
   police car, ambulance and hand tractor.
+- **Livestock** (#1365). `sea-cattle-wagon` (metre gauge, 16 head, 7.2 t) and `sea-cattle-lorry` (a ten-wheeler with a teak cage open to
+  the sky, 14 head, 5.6 t) are typical ones and all their figures estimates: no source with a real wagon's sizes was found.
 
 The towers grow in the default ruleset's high-rise zones: the residential ones in `residential_tower` (200 m) and the
 office ones in `business_district` (350 m), which the generator checks against those zones' limits.
@@ -3204,9 +3211,9 @@ below.
 
 `Tools/assets/region_south_asia.py` writes the pack of South Asia: India, Pakistan, Bangladesh, Sri Lanka, Nepal, Bhutan and the Maldives. Every asset says `regions = ["south-asia"]`, so it enters the menus and growth where that region is active. All of it is generic: shapes, sizes and colours come from the region's own designs, with no operator's livery, logo or name, and none copies a real building. Rolling stock is drawn with the parts of `country_vehicles.py`, buildings are fitted to the default ruleset's plots with the same test as `europe_city.py`, and the output is byte-stable on Python 3.11.
 
-- **Rolling stock on 1676 mm** (the Indian broad gauge; 25 kV 50 Hz): an electric and a diesel express locomotive with an express coach, a semi-high-speed set, a suburban EMU, a MEMU and a DEMU, a freight electric, a freight diesel and a shunter, a covered, a tank, a hopper, a container, an open and a covered-hopper wagon, a guard van. The generator refuses a 1676 mm body wider than 3.66 m or higher than 4.27 m (the Indian loading gauge with a raised pantograph).
+- **Rolling stock on 1676 mm** (the Indian broad gauge; 25 kV 50 Hz): an electric and a diesel express locomotive with an express coach, a semi-high-speed set, a suburban EMU, a MEMU and a DEMU, a freight electric, a freight diesel and a shunter, a covered, a tank, a hopper, a container, an open and a covered-hopper wagon, a guard van. There is no cattle wagon (#1365): India's rules put up to ten cattle in an ordinary goods wagon, no source gave the sizes of a wagon of their own, and the general livestock wagon of `core.freight-parts` serves. The generator refuses a 1676 mm body wider than 3.66 m or higher than 4.27 m (the Indian loading gauge with a raised pantograph).
 - **Other gauges:** a standard-gauge bullet train, metro cars (a 25 kV overhead metro, a third-rail metro) and a light-rail unit on 1435 mm, a Kolkata-type classic tram with a trolley pole and a low-floor tram on 1435 mm, and a 762 mm hill railway locomotive and coach.
-- **Road vehicles:** a mini hatchback, a hatchback, a saloon, a compact SUV, a people carrier, a pickup, a taxi, an auto-rickshaw, an e-rickshaw, a cycle rickshaw, a motorbike and a scooter, minivans, mini trucks, a cargo auto, box, truck-art, container, tanker, refuse, fire, police, ambulance and tow lorries, and a tractor with its trolley.
+- **Road vehicles:** a mini hatchback, a hatchback, a saloon, a compact SUV, a people carrier, a pickup, a taxi, an auto-rickshaw, an e-rickshaw, a cycle rickshaw, a motorbike and a scooter, minivans, mini trucks, a cargo auto, box, truck-art, container, tanker, refuse, fire, police, ambulance and tow lorries, a tractor with its trolley, and a cattle lorry (#1365): `in-cattle-lorry`, a painted wooden body open to the sky with the 6.9 by 2.4 m floor on which India's rules allow 12 cattle of 300 to 400 kg, its other figures estimates.
 - **Buses** keep left, with their doors on the left (+X in the model): a city bus, an air-conditioned low-floor bus, a midibus, a bus-rapid-transit articulated bus, a double-decker, a school bus, a sleeper coach and a shared minibus.
 - **Homes:** a colonial bungalow, a courtyard house, a tile-roofed house, a self-built house, a village house, a chawl, stilt-and-four flats, an old-city house, colony flats, a gated-society block, a resettlement slab, podium flats. **Towers at their real height** (24 to 45 floors; 80 to 200 m): residential towers, twin towers, a stepped tower, a glass office tower and a twin-crown office tower. The towers grow in the high-rise zones `residential_tower` and `business_district`; the generator fits them to those zones with the game's test, as it does every other growable.
 - **Shops, offices and mixed:** bazaar shops, a dhaba, a fuel station, street-market stalls, a market complex, a mall, a hotel, a government office, a technology campus block, a mid-rise office, a shophouse, an arcade block, a haveli with shops, podium shops and flats.
