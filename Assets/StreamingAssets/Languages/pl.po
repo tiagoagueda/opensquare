@@ -9028,6 +9028,16 @@ msgstr "Naczepy ciężarowe"
 msgid "Parcels and mail"
 msgstr "Paczki i poczta"
 
+#. what a railway yard still needs before wagons are sorted there: a track where trains come in, and tracks for the wagons sorted by destination or for the trains made of them.
+#: Assets/OpenSquare/Core/Freight/TerminalModel.Yard.cs
+msgid "It needs an arrival track, and a sorting or departure track"
+msgstr ""
+
+#. what a railway yard where wagons are sorted still needs before it opens: its tracks must join a railway line.
+#: Assets/OpenSquare/Core/Freight/TerminalModel.Yard.cs
+msgid "Its arrival tracks do not reach a railway line"
+msgstr ""
+
 #. why a firm's own railway siding is closed: the firm has left the building, or the one there has no goods; it opens again when another firm moves in.
 #: Assets/OpenSquare/Core/Freight/TerminalModel.cs
 msgid "No firm with goods is in its building"
@@ -9057,6 +9067,16 @@ msgstr "Jego tor ładunkowy nie dochodzi do linii kolejowej"
 #: Assets/OpenSquare/Core/Freight/TerminalModel.cs
 msgid "Choose how its points to the line are worked"
 msgstr "Wybierz sposób obsługi rozjazdów łączących go z linią"
+
+#. warning on a railway goods terminal's card and while the player marks a track as an arrival track: a train that waited there could not drive on to where trains are loaded.
+#: Assets/OpenSquare/Core/Freight/TerminalStands.cs
+msgid "No train waits on this track: it does not lead on to a loading track"
+msgstr ""
+
+#. warning on a railway goods terminal's card and while the player marks a track as an arrival track: a train that waited there would stand in the way of the others.
+#: Assets/OpenSquare/Core/Freight/TerminalStands.cs
+msgid "No train waits on this track: it would block the way out of the loading tracks"
+msgstr ""
 
 #. why the tracks of a freight yard cannot be laid: the number of tracks is wrong.
 #: Assets/OpenSquare/Core/Freight/YardPlan.cs
@@ -21806,6 +21826,11 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
+#. A text in the undo button's mouse-over: what undo takes back, whether single railway wagons are sorted into new trains at a yard (#1364). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the sorting of wagons"
+msgstr ""
+
 #. A text in the undo button's mouse-over: what undo takes back, a part of an airport's cargo: a shed, a cold room, truck docks, a stand for cargo planes (#1421). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the air cargo part"
@@ -32799,6 +32824,7 @@ msgstr ""
 
 #. console answer when no goods terminal has the number typed. {0} is what was typed; "freight list" is typed as it is.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Sorting.cs
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 #, csharp-format
 msgid "There is no freight terminal {0}: see freight list."
@@ -32827,13 +32853,25 @@ msgstr ""
 msgid "Tanks and tank wagon racks drawn next: {0}"
 msgstr ""
 
+#. Console output of freight sorting on. {0} is a railway yard's or goods terminal's name.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Sorting.cs
+#, csharp-format
+msgid "{0} sorts wagons"
+msgstr ""
+
+#. Console output of freight sorting off. {0} is a railway yard's or goods terminal's name.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Sorting.cs
+#, csharp-format
+msgid "{0} sorts no wagons"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them; freight dangerous <number> <on|off> says whether a terminal takes dangerous goods, at each part that can and stands far enough from others; freight flags <dangerous|chilled> <on|off> sets the marks of the loading places and stores drawn next, and freight product <oil|chemicals|food> what the tanks and racks drawn next are for."
+msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them; freight dangerous <number> <on|off> says whether a terminal takes dangerous goods, at each part that can and stands far enough from others; freight sorting <number> <on|off> says whether single wagons are sorted into new trains on its tracks; freight flags <dangerous|chilled> <on|off> sets the marks of the loading places and stores drawn next, and freight product <oil|chemicals|food> what the tanks and racks drawn next are for."
 msgstr ""
 
 #. console answer when the freight command is not understood; list, sidings, stock, convert, all, zones, flags, dangerous, chilled, on, off, product, oil, chemicals and food are typed as they are.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all>, freight zones, freight dangerous <number> <on|off>, freight flags <dangerous|chilled> <on|off> or freight product <oil|chemicals|food>."
+msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all>, freight zones, freight dangerous <number> <on|off>, freight sorting <number> <on|off>, freight flags <dangerous|chilled> <on|off> or freight product <oil|chemicals|food>."
 msgstr ""
 
 #. console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).
@@ -55650,6 +55688,12 @@ msgstr[2] "Linie {1} zatrzymują się przy tym samym peronie: ich pociągi czeka
 msgid "{0}: no wagon for them on this track"
 msgstr "{0}: brak wagonu do tych towarów na tym torze"
 
+#. On the card of a railway goods terminal or a firm's own siding. {0} is a kind of goods (Containers, Timber...) or a list of dangerous goods, such as "Fuel (UN 1203)": the track is so short that no train with a wagon for them fits, so they go by road.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "{0}: the track is too short for a train with their wagons"
+msgstr ""
+
 #. On a railway goods terminal's card: why live animals do not go by train from there.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 msgid "Live animals go by road: there are no pens here for them to wait in"
@@ -55696,6 +55740,43 @@ msgstr "Roczne utrzymanie: {0} teraz, {1} potem"
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Hazards.cs
 #, csharp-format
 msgid "{0} of {1} places and stores do"
+msgstr ""
+
+#. On the card of a railway yard where wagons are sorted into new trains. {0} is how many wagons a day its tracks are enough for.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Yard.cs
+#, csharp-format
+msgid "Sorts up to {0} wagon a day"
+msgid_plural "Sorts up to {0} wagons a day"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. Heading on the card of a railway yard where wagons are sorted: the wagons that stand there now, for each place they go to.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Yard.cs
+msgid "Wagons there"
+msgstr ""
+
+#. On the card of a railway yard, on mouse-over of the wagons that wait there for a train. {0} is how many; {1} is the name of the goods terminal they go to.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Yard.cs
+#, csharp-format
+msgid "{0} wagon for {1}"
+msgid_plural "{0} wagons for {1}"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. On the card of a railway yard, on mouse-over of the wagons that wait there for a train out of the map. {0} is how many.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Yard.cs
+#, csharp-format
+msgid "{0} wagon for beyond the map"
+msgid_plural "{0} wagons for beyond the map"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. Tooltip of a switch on the card of a railway yard: whether single wagons are taken out of trains there and put into others.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Yard.cs
+msgid "Sorts wagons into new trains"
 msgstr ""
 
 #. Heading on a railway goods terminal's card: how full it is.
@@ -55755,15 +55836,6 @@ msgid_plural "{0} lorries served at once"
 msgstr[0] "{0} ciężarówka obsługiwana naraz"
 msgstr[1] "{0} ciężarówki obsługiwane naraz"
 msgstr[2] "{0} ciężarówek obsługiwanych naraz"
-
-#. On a railway goods terminal's card with sorting tracks. {0} is how many wagons a day its sorting tracks could put into new trains. No trains of single wagons run in the game yet.
-#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
-#, csharp-format
-msgid "Its tracks could sort {0} wagon a day. No trains of single wagons run yet."
-msgid_plural "Its tracks could sort {0} wagons a day. No trains of single wagons run yet."
-msgstr[0] "Jego tory mogłyby rozrządzać {0} wagon dziennie. Pociągi z pojedynczymi wagonami jeszcze nie kursują."
-msgstr[1] "Jego tory mogłyby rozrządzać {0} wagony dziennie. Pociągi z pojedynczymi wagonami jeszcze nie kursują."
-msgstr[2] "Jego tory mogłyby rozrządzać {0} wagonów dziennie. Pociągi z pojedynczymi wagonami jeszcze nie kursują."
 
 #. On a railway goods terminal's card, under its number of workers: short of staff it loads and unloads more slowly. {0} is a share, such as 60%.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
@@ -59809,6 +59881,18 @@ msgstr "Pociąg towarowy"
 msgid "{0} of goods on board, room for {1}"
 msgstr "Ładunek: {0}, ładowność {1}"
 
+#. On mouse-over of a freight train's load. {0} is its number of wagons. A sorting yard is where wagons are taken out of trains and put into others.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "{0} wagons behind its locomotive; it runs between a freight terminal and a sorting yard"
+msgstr ""
+
+#. On mouse-over of a freight train's load. {0} is its number of wagons. A sorting yard is where wagons are taken out of trains and put into others.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "{0} wagons behind its locomotive; it runs between a sorting yard and the railway out of the map"
+msgstr ""
+
 #. A row in a panel in the vehicle inspector, beside the box icon. {0} is the wagons
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
@@ -59834,6 +59918,15 @@ msgstr[2] ""
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 msgid "The calendar runs faster than the trains; each kind of goods has trains of its own"
 msgstr ""
+
+#. On mouse-over of a kind of goods (such as "Bulk goods") a freight train carries. {0} is how many of its wagons are for them.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "{0} wagon"
+msgid_plural "{0} wagons"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 #. A row in the vehicle inspector, for a freight train, below the kind of goods it carries (such as "Bulk goods")
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
@@ -98341,6 +98434,13 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#, csharp-format
+#~ msgid "Its tracks could sort {0} wagon a day. No trains of single wagons run yet."
+#~ msgid_plural "Its tracks could sort {0} wagons a day. No trains of single wagons run yet."
+#~ msgstr[0] "Jego tory mogłyby rozrządzać {0} wagon dziennie. Pociągi z pojedynczymi wagonami jeszcze nie kursują."
+#~ msgstr[1] "Jego tory mogłyby rozrządzać {0} wagony dziennie. Pociągi z pojedynczymi wagonami jeszcze nie kursują."
+#~ msgstr[2] "Jego tory mogłyby rozrządzać {0} wagonów dziennie. Pociągi z pojedynczymi wagonami jeszcze nie kursują."
 
 #~ msgid "A prime mover with three trailers, 53.5 m and 115 tonnes, hauling cattle and ore along the outback highways where no other lorry may."
 #~ msgstr "Ciągnik siodłowy z trzema naczepami, 53,5 m i 115 ton, wożący bydło i rudę po drogach outbacku, na które nie wolno wjechać żadnej innej ciężarówce."
