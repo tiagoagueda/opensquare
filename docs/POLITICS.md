@@ -309,7 +309,8 @@ real failures other systems report with `ReportFailure`: a cost overrun of
 25 % or more, a delay of 50 % or more, a disaster handled poorly, an
 outage that drags on, or a broken promise. A big one lets the opposition
 table a motion of no confidence when it holds the seats; if it passes,
-the largest party that voted for it takes the office.
+the largest party that voted for it takes the office. A party may table one
+such motion a year (`PoliticsWorld.NoConfidenceIntervalDays`, issue #1796).
 
 Outages come from the real city (issue #316): after every solve the
 utility system tells politics how many buildings are dark (tripped lines,

@@ -107,6 +107,25 @@ namespace OpenSquare.Tests
             Assert.That(s.Comebacks, Is.EqualTo(1));
         }
 
+        /// <summary>A lost motion cannot be tabled again and again for the news of it (issue #1796).</summary>
+        [Test]
+        public void APartyTablesOneMotionOfNoConfidenceAYear()
+        {
+            PoliticsWorld w = World();
+            RunDays(w, 40);
+            foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 10_000 : 0;
+            Proposal motion = w.TableNoConfidence(1);
+            Assert.That(motion, Is.Not.Null);
+            long tabled = w.Day;
+            for (int i = 0; i < 200 && motion.IsOpen; i++) RunDays(w, 1);
+            Assert.That(motion.Stage, Is.EqualTo(ProposalStage.Rejected), "the mayor survives");
+            Assert.That(w.TableNoConfidence(1), Is.Null);
+            Assert.That(Load(Save(w)).TableNoConfidence(1), Is.Null, "nor by loading the game");
+            Assert.That(w.TabledNoConfidenceLately(2), Is.False, "another party still may");
+            RunDays(w, (int)(tabled + PoliticsWorld.NoConfidenceIntervalDays - w.Day));
+            Assert.That(w.TabledNoConfidenceLately(1), Is.False, "a year later it may again");
+        }
+
         [Test]
         public void AMotionOfNoConfidenceEndsTheTerm()
         {

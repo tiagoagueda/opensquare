@@ -1611,10 +1611,20 @@ namespace OpenSquare.Core.Politics
 
         public int Scandals { get; private set; }
 
-        /// <summary>A motion of no confidence in the mayor, tabled by a party (the player's, in opposition, too).</summary>
+        /// <summary>A party may table one motion of no confidence in so many days (issue #1796): each costs the mayor's party, win or lose.</summary>
+        public const int NoConfidenceIntervalDays = 365;
+
+        /// <summary>Whether a party tabled a motion of no confidence in the past year. Read from the proposals, so nothing of it is saved.</summary>
+        public bool TabledNoConfidenceLately(int party)
+        {
+            bool Lately(Proposal p) => p.Kind == Decisions.NoConfidence && p.SponsorParty == party && Day - p.SubmittedDay < NoConfidenceIntervalDays;
+            return m_Proposals.Any(Lately) || m_SettledHistory.Any(Lately);
+        }
+
+        /// <summary>A motion of no confidence in the mayor, tabled by a party (the player's, in opposition, too); null when it may not table one now.</summary>
         public Proposal TableNoConfidence(int byParty)
         {
-            if (byParty == MayorPartyId || m_Proposals.Any(p => p.Kind == Decisions.NoConfidence && p.IsOpen))
+            if (byParty == MayorPartyId || TabledNoConfidenceLately(byParty) || m_Proposals.Any(p => p.Kind == Decisions.NoConfidence && p.IsOpen))
             {
                 return null;
             }

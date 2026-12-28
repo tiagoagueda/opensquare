@@ -408,7 +408,12 @@ namespace OpenSquare.Commands
     /// <summary>The issuer's party (the player's, or the one they changed to), in opposition, tables a motion of no confidence in the mayor.</summary>
     public sealed class NoConfidenceCommand : PoliticsCommand
     {
-        protected override string Act(PoliticsWorld w) =>
-            w.TableNoConfidence(PartyIn(w)) != null ? null : Translations.Mark("A motion cannot be tabled now");
+        protected override string Act(PoliticsWorld w)
+        {
+            int party = PartyIn(w);
+            // TRANSLATORS: Why the party may not table a motion of no confidence in the mayor now. Short text: keep the translation short too
+            if (w.TabledNoConfidenceLately(party)) return Translations.Mark("Your party tabled one in the past year");
+            return w.TableNoConfidence(party) != null ? null : Translations.Mark("A motion cannot be tabled now");
+        }
     }
 }
