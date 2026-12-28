@@ -738,8 +738,8 @@ main under any road joined there are fed; the player still lays both under
 the streets, in an unbroken run back to that junction. (Buildings take only
 400 V, which the 15 kV connection never feeds without a transformer.) All
 are ordinary commands issued as the rules, so they are saved with the city,
-replayed with it and not counted by tutorials. A dedicated server started
-with `-osnewmap`, and any `-osnewmap` with `-osoutsideroad`, gets the same
+replayed with it and not counted by tutorials. A game hosted
+with `-osnewmap` (`-osserver` or `-oshost`), and any `-osnewmap` with `-osoutsideroad`, gets the same
 road (issue #1822, `UI/CommandLineCity.cs`); other scripted maps stay bare.
 
 `Core/Setup/OutsideRoadPlan` (tested in .NET) finds the route from the

@@ -50,7 +50,7 @@ namespace OpenSquare.Presentation.Terrain
 
         /// <summary>
         /// An invented map was opened from the command line as a whole new game (issue #1822): with -osnewmap for a
-        /// server (-osserver), or with -osoutsideroad. The UI lays its road to the outside, as <c>GameFlow</c> does.
+        /// hosted game (-osserver, -oshost), or with -osoutsideroad. The UI lays its road to the outside, as <c>GameFlow</c> does.
         /// </summary>
         public static event System.Action CommandLineMapInvented;
 
@@ -215,9 +215,9 @@ namespace OpenSquare.Presentation.Terrain
             MapDefinition definition = MapDefinition.Create(width, length, grid);
             definition.Tide = Tide.WithRange(2f);
             // With landforms (#961) the map is made as the menu makes it, with its water and shores; the scripted maps
-            // made before stay as they were. So is a server's (#1822): players are sent the map's description, and open it
+            // made before stay as they were. So is a hosted game's (#1822): players are sent the map's description, and open it
             // with its water and shores.
-            s_WholeMap = spec != null && (DevCommandLine.Has("-osserver") || DevCommandLine.Has("-osoutsideroad"));
+            s_WholeMap = spec != null && Core.Setup.ScriptedLaunch.MakesWholeMap(System.Environment.GetCommandLineArgs());
             TerrainMap map = s_WholeMap || ground.Landforms == LandformsChoice.On
                 ? ProceduralHeightSource.NewMap(definition, ground, LandformSet.ForNewMap(ground, climate), climate)
                 : new TerrainMap(definition, new ProceduralHeightSource(ground));

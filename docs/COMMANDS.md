@@ -550,9 +550,9 @@ See [MULTIPLAYER.md](MULTIPLAYER.md), "Running a game".
 | Switch | Effect |
 | --- | --- |
 | `-osplayername NAME` | The name the other players see (without it, "Player N") |
-| `-oshost [port]` | Host a serverless game (default port 47625, TCP); with `-oskind server`, a server game you play in |
+| `-oshost [port]` | Host a serverless game (default port 47625, TCP); with `-oskind server`, a server game you play in. With `-osnewmap` the city starts with its water, shores and main road, as with `-osserver` (#1822) |
 | `-osserver [port]` | A dedicated server: a server game with no player of its own, for `-batchmode -nographics` with `-osload`, `-osnewmap` or `-osmap`. With `-osnewmap` the city starts as a new game does: water, shores and the main road to the outside with its grid and water connections (#1822) |
-| `-osoutsideroad` | With `-osnewmap`: the map starts with its water, shores and main road to the outside as a new game's does, without `-osserver` (#1822) |
+| `-osoutsideroad` | With `-osnewmap`: the map starts with its water, shores and main road to the outside as a new game's does, without hosting (#1822) |
 | `-osjoin host:port` | Join a game, whichever kind it is |
 | `-oslisten port` | The port a joiner listens on for the other players of a serverless game (default: any); give a fixed one to forward it on a router |
 | `-osmaxplayers N` | Players at most, when hosting (default 8, at most 16) |

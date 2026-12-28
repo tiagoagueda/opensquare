@@ -6,7 +6,7 @@ using UnityEngine;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// An invented map opened from the command line as a whole new game (issue #1822: a server started with
+    /// An invented map opened from the command line as a whole new game (issue #1822: a game hosted with
     /// <c>-osnewmap</c>, or <c>-osoutsideroad</c>) skips <c>GameFlow.StartGame</c>: it gets its road to the outside
     /// world, with the grid and water connections, here.
     /// </summary>
