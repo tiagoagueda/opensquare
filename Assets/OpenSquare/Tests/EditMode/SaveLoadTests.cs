@@ -724,7 +724,7 @@ namespace OpenSquare.Tests
             Assert.That(back.Find("a.one").Version, Is.EqualTo(3));
             Assert.That(back.ContentHash(), Is.EqualTo(file.ContentHash()));
 
-            string path = Path.Combine(Path.GetTempPath(), "os-header-test" + SaveFile.Extension);
+            string path = Path.Combine(Path.GetTempPath(), "os-header-test-" + System.Guid.NewGuid().ToString("N") + SaveFile.Extension);
             try
             {
                 file.WriteFile(path);

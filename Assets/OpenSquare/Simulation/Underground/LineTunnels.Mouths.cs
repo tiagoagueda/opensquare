@@ -211,7 +211,21 @@ namespace OpenSquare.Simulation.Underground
             var works = new MouthWorks { Straight = !straight, Stretch = new List<float3>(), Under = line.Under, Half = half, Bores = t.Section, Line = t.Line };
             foreach (Vector3 p1 in stretch) works.Stretch.Add(At(p1));
             long moved = 0;
-            if ((InTheWay(em, route, along, mouth, change.Then, half) ?? RoadNetworkEditor.CheckMouthGround(em, map, change.Hill, origin, works, out moved)) is string stop)
+            string steep = null;
+            if (!straight && metres > 0f)
+            {
+                // A line's own limit holds for its whole length; only a ruleset can give its tunnels a lower one.
+                List<Vector3> inside = Between(route, along, atEnd ? pieces[t.First].From : pieces[t.First + t.Count - 1].To, mouth), added = Between(route, along, mouth, change.Then);
+                if (!atEnd)
+                {
+                    inside.Reverse();
+                    added.Reverse();
+                }
+
+                steep = RoadNetworkEditor.SlopeBuiltOn(TunnelGrades.For(t.Use, 0f, rules), inside, added, t.Use);
+            }
+
+            if ((steep ?? InTheWay(em, route, along, mouth, change.Then, half) ?? RoadNetworkEditor.CheckMouthGround(em, map, change.Hill, origin, works, out moved)) is string stop)
             {
                 Refused(stop);
                 return change;

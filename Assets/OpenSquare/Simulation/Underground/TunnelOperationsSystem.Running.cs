@@ -15,6 +15,7 @@ using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Traffic;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -281,6 +282,21 @@ namespace OpenSquare.Simulation.Underground
             }
 
             return found;
+        }
+
+        /// <summary>Whether a tunnel still being dug, which has no entrance to change yet, ends within <paramref name="radius"/> metres.</summary>
+        public static bool BeingDugNear(EntityManager em, float3 point, float radius)
+        {
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadTunnel>());
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                if (!em.GetComponentData<RoadTunnel>(e).UnderConstruction) continue;
+                RoadSegment s = em.GetComponentData<RoadSegment>(e);
+                if (math.min(math.distance(s.Curve.A.xz, point.xz), math.distance(s.Curve.D.xz, point.xz)) <= radius) return true;
+            }
+
+            return false;
         }
 
         /// <summary>

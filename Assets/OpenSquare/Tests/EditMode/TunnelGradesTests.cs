@@ -100,6 +100,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATunnelIsNotBuiltOnAlongARampSteeperThanItMayHave()
+        {
+            // 5 %, and 7 % for 300 m: a level tunnel of 200 m, then the road before its mouth.
+            var road = new GradeLimits(0.05f, 0.07f, 300f);
+            Vector3 At(float x, float y) => new Vector3(x, y, 0f);
+            string Problem(in GradeLimits limits, bool street, params Vector3[] ramp)
+            {
+                var line = new List<Vector3> { At(0, 0), At(200, 0) };
+                line.AddRange(ramp);
+                return TunnelSafety.BuiltOnProblem(limits, line, 1, street);
+            }
+
+            Assert.That(Problem(road, true, At(220, 1)), Is.Null, "5 %");
+            Assert.That(Problem(road, true, At(220, 1.4f)), Is.Null, "7 %, and short");
+            Assert.That(Problem(road, true, At(220, 1.8f)), Is.EqualTo(TunnelSafety.TooSteepRoad), "9 %");
+            Assert.That(Problem(road, false, At(220, 1.8f)), Is.EqualTo(TunnelSafety.TooSteep));
+            Assert.That(Problem(GradeLimits.None, true, At(220, 10)), Is.Null);
+            Assert.That(Problem(default, true, At(220, 10)), Is.Null, "a line whose rules give its tunnels no limit");
+
+            // 290 m of ramp stand in the tunnel: 20 m more make it too long; what stands steeper on its own does not count.
+            Assert.That(TunnelSafety.BuiltOnProblem(road, new[] { At(0, 0), At(290, 17.4f), At(310, 18.6f) }, 1, true), Is.EqualTo(TunnelSafety.TooLongRamp));
+            Assert.That(TunnelSafety.BuiltOnProblem(road, new[] { At(0, 0), At(290, 40), At(310, 40) }, 1, true), Is.Null);
+        }
+
+        [Test]
         public void WithoutAShortLimitOfItsOwnAMetroOnTyresHasNoneEither()
         {
             var strict = new TunnelRules();

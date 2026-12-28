@@ -24,6 +24,15 @@ namespace OpenSquare.Core.Underground
         /// <summary><see cref="UndergroundOwner.Detail"/> of a foundation of a placed structure with decks (#1686). A bridge built with the road tool has its own (<see cref="BridgeUnderground"/>).</summary>
         public const int BridgeDetail = 3;
 
+        /// <summary>
+        /// <see cref="UndergroundOwner.Detail"/> of a public service building's volume (#1688), whose id is the building's own.
+        /// 4 and 5 are <see cref="BridgeUnderground"/>'s.
+        /// </summary>
+        public const int ServiceDetail = 6;
+
+        /// <summary>Whether a volume is the basement of a public service building (#1688).</summary>
+        public static bool IsService(UndergroundOwner owner) => owner.Kind == UndergroundKind.Foundation && owner.Detail == ServiceDetail;
+
         /// <summary>Whether a volume is a placed asset's (<see cref="Volumes"/>), not a grown building's basement nor a built bridge's.</summary>
         public static bool IsPlaced(UndergroundOwner owner) =>
             owner.Kind == UndergroundKind.Foundation && owner.Detail >= LandmarkDetail && owner.Detail <= BridgeDetail;
@@ -32,8 +41,8 @@ namespace OpenSquare.Core.Underground
         public static bool IsBridge(UndergroundOwner owner) =>
             (owner.Kind == UndergroundKind.Foundation && owner.Detail == BridgeDetail) || BridgeUnderground.IsBuilt(owner);
 
-        /// <summary>Whether a refusal names the owner itself (a landmark, a bridge), not only its kind (<c>UndergroundIndex.BlockedText</c>).</summary>
-        public static bool IsNamed(UndergroundOwner owner) => IsLandmark(owner) || IsBridge(owner);
+        /// <summary>Whether a refusal names the owner itself (a landmark, a bridge, a public building), not only its kind (<c>UndergroundIndex.BlockedText</c>).</summary>
+        public static bool IsNamed(UndergroundOwner owner) => IsLandmark(owner) || IsBridge(owner) || IsService(owner);
 
         /// <summary>Whether a volume is a placed landmark's.</summary>
         public static bool IsLandmark(UndergroundOwner owner) => owner.Kind == UndergroundKind.Foundation && owner.Detail == LandmarkDetail;

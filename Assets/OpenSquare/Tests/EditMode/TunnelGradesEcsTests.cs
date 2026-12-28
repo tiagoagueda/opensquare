@@ -57,6 +57,7 @@ namespace OpenSquare.Tests
         public void TearDown()
         {
             MapSession.Close();
+            RoadEngineering.Reset();
             GameSetup.Current = m_Setup;
             TunnelRules.Current = m_Rules;
             m_World?.Dispose();
@@ -324,7 +325,8 @@ namespace OpenSquare.Tests
         [Test]
         public void AMapsTunnelSteeperThanANewOneIsLaidAsMapped()
         {
-            // A motorway of 4 % at most, mapped at 4.6 % into a tunnel.
+            // A motorway of 4 % at most, as the rulesets have it (without one every class may climb 10 %), mapped at 4.6 % into a tunnel.
+            RoadEngineering.Set(c => c == RoadClass.Motorway ? (0.04f, 5f) : ((float, float)?)null);
             CrossSection motorway = Section("motorway");
             (Bezier3 curve, RoadShape shape) = Line(motorway, 0.046f);
             RoadPlan Mapped() => RoadNetworkEditor.WithImportCurve(10_000f, false, () => RoadNetworkEditor.Plan(Em, curve, motorway, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.ScenarioEditor, shape: shape));

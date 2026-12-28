@@ -277,6 +277,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARampSteeperThanATunnelMayBeStaysInTheOpen([Values(0.09f, 0.04f)] float slope)
+        {
+            // Down along the ground to the hill's foot and on into the hill, as steeply as a street may be but, at 9 %, not its tunnel.
+            Open(x => x < 0f ? -x * slope : math.min(x, 60f));
+            GameSetup.Current.Cheats = Cheats.IgnoreDesignRules;   // such a tunnel is built with the design rules off alone
+            var shape = new RoadShape(default, 0f, 20f - slope * East - Map.HeightAt(new float2(East, 0f))) { Tunnel = new TunnelWish { ApproachStart = MouthApproach.Cutting } };
+            int built = RoadNetworkEditor.BuildRoad(Em, IntoTheHill, RoadPresets.Get(RoadPresets.LocalStreet), RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.ScenarioEditor, out _, out _, shape: shape);
+            Assert.That(built, Is.GreaterThan(1), RoadNetworkEditor.LastRefusal.ToString());
+            Entity e = AtMouth(out _);
+            TunnelMouthChange change = Turn(e, MouthApproach.Straight);
+            Assert.That(change.Metres, Is.GreaterThan(3f));
+            Assert.That(change.Problem, Is.Null, "no limit with the design rules off");
+            GameSetup.Current.Cheats = Cheats.None;
+            Assert.That(Turn(e, MouthApproach.Straight).Problem, Is.EqualTo(slope > 0.07f ? TunnelSafety.TooSteepRoad : null));
+        }
+
+        [Test]
         public void TheEarthPutBackMayNotBuryATrackBesideIt()
         {
             OpenHillside();
@@ -517,6 +534,25 @@ namespace OpenSquare.Tests
             Assert.That(mine.Tunnels.Mouths.BuiltOut(DigMethod.TunnelBoring), Is.EqualTo(25f));
             Assert.That(mine.Tunnels.Mouths.Cover, Is.EqualTo(new TunnelMouthRules().Cover), "left out: the game's own");
             Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', tunnels = { mouths = { strait_from = 1 } } }", "r.lua", clock));
+        }
+
+        [Test]
+        public void ATunnelStillBeingDugIsToldFromNoTunnelAtAll()
+        {
+            OpenHillside();
+            Build(RoadPresets.LocalStreet, MouthApproach.Straight);
+            Entity e = AtMouth(out _);
+            float3 mouth = Em.GetComponentData<RoadSegment>(e).Curve.A;
+            var rules = new TunnelRules();
+            Assert.That(TunnelOperationsSystem.FindEntrance(Em, mouth, 100f, rules, out _), Is.True);
+            Assert.That(TunnelOperationsSystem.BeingDugNear(Em, mouth, 100f), Is.False);
+
+            RoadTunnel how = Em.GetComponentData<RoadTunnel>(e);
+            how.WorksDays = 30;
+            Em.SetComponentData(e, how);
+            Assert.That(TunnelOperationsSystem.FindEntrance(Em, mouth, 100f, rules, out _), Is.False, "it has no entrance to change yet");
+            Assert.That(TunnelOperationsSystem.BeingDugNear(Em, mouth, 100f), Is.True);
+            Assert.That(TunnelOperationsSystem.BeingDugNear(Em, mouth - new float3(200f, 0f, 0f), 100f), Is.False, "far from it");
         }
 
         [Test]

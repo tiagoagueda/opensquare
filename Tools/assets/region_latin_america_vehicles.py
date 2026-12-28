@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import country_vehicles as cv  # noqa: E402
 from lowpoly import MATERIALS  # noqa: E402
-from europe_vehicles import car, cab, wheels, door, spin_wheel, split, bellows, semi_trailer, heritage_tram  # noqa: E402
+from europe_vehicles import car, cab, wheels, door, spin_wheel, split, bellows, semi_trailer, heritage_tram, livestock_artic, livestock_rigid  # noqa: E402
 
 LA = "latin-america"
 cv.ISO.setdefault(LA, "")
@@ -113,6 +113,16 @@ cv.wagon(LA, "lat-boxcar", "Boxcar, 1676 mm", "A covered boxcar with a sliding d
 cv.wagon(LA, "lat-cane-wagon", "Sugar-cane wagon, metre gauge", "A high-sided open wagon of slats for cut sugar cane, hauled to the mills on metre-gauge lines in Brazil, Cuba and Colombia.",
          cv.open_wagon(9.0, 2.5, 0.95, 2.6, METRE, COUPLER, dict(body="la_rust"), stakes=9, inset=1.8, r=0.34, spacing=1.5),
          speed=40, gauge=METRE, tare=8.0, payload=20.0, kind="bulk", m3=45.0, loading=30, available="1950", units=40, price=45_000)
+
+# Livestock (#1365). Sourced: a train of 12 cattle wagons with 257 head on average, 21 a wagon, was among the last to the Buenos
+# Aires market on 1676 mm in 1990, and the rail traffic in animals ended by 1993 (bichosdecampo.com). No size or weight of a wagon was
+# found for either gauge: both are typical ones, their look and every figure an estimate, cattle at 500 kg a head and about 1.6 m2 each.
+cv.wagon(LA, "lat-cattle-wagon", "Cattle wagon, 1676 mm", "A slatted cattle wagon with a sliding door each side, 21 steers from the pampas to the markets of the coast.",
+         cv.livestock_wagon(13.9, 3.1, 1.15, 3.9, INDIAN, COUPLER, dict(body="livery_maroon", frame="paint_black", roof="paint_grey"), pens=4, end=0.7, inset=2.6),
+         speed=80, gauge=INDIAN, tare=19.0, payload=10.5, kind="livestock", m3=95.0, loading=30, available="1900", discontinued="1993", units=50, price=90_000)
+cv.wagon(LA, "lat-cattle-wagon-metre", "Cattle wagon, metre gauge", "An open-topped wagon of timber slats for 15 cattle on the metre-gauge lines of the interior, as in Brazil, Bolivia and northern Argentina.",
+         cv.livestock_wagon(11.3, 2.6, 1.0, 3.2, METRE, COUPLER, dict(body="la_wood", frame="la_rust"), pens=3, door=1.4, roof=False, end=0.65, inset=2.0, r=0.4, spacing=1.5),
+         speed=60, gauge=METRE, tare=12.0, payload=7.5, kind="livestock", m3=50.0, loading=25, available="1910", units=40, price=65_000)
 
 # Trams: a low-floor, an old open-sided bonde, a high-floor light rail.
 cv.tram(LA, "lat-low-floor-tram", "Low-floor tram, Latin America", "A 32 m five-section low-floor tram, 750 V, for the city lines of Medellín, Cuenca and Rio.",
@@ -405,7 +415,8 @@ def flatbed(m):
             z = -hl + 0.15 + k * (L - 2.5) / 7
             m.box("la_wood", sx * (W / 2 - 0.04) - 0.04, sx * (W / 2 - 0.04) + 0.04, 1.15, 2.3, z - 0.05, z + 0.05)
         m.box("la_wood", sx * (W / 2 - 0.04) - 0.03, sx * (W / 2 - 0.04) + 0.03, 1.7, 1.8, -hl, hl - 2.1)
-    m.box("la_cream", -W / 2 + 0.2, W / 2 - 0.2, 1.15, 2.0, -hl + 0.3, hl - 2.5)  # sacks
+    z0, z1 = -hl + 0.3, hl - 2.5  # sacks, a third of the bed at a time from the front (#944)
+    cv.goods_on_deck(m, [[("la_cream", -W / 2 + 0.2, W / 2 - 0.2, 1.15, 2.0, z1 - (z1 - z0) * (k + 1) / 3, z1 - (z1 - z0) * k / 3)] for k in range(3)])
     wheels(m, W, (-hl + 1.8, hl - 1.2, ), 0.46, 0.28)
 
 
@@ -560,7 +571,7 @@ road("lat-bitrem", "Bitrem, two trailers", "A tractor and two semi-trailers coup
      "lorry", 80, bitrem, seats=1, kw=380, empty=21.0, gross=57.0, axles=8, price=190_000, per_km=0.46, available="1998", fuel="diesel", cargo_t=36.0, cargo_m3=100.0, turn=16.0, grade=12.0,
      noise=81, doors=2, boarding=4.0, nox=2.0, pm=36, life_km=1_500_000, life_y=15, maint_km=0.25, maint_y=3500, mdbf=40_000)
 road("lat-tanker", "Tank lorry", "A three-axle tanker for fuel and ethanol, 26 tonnes.",
-     "lorry", 85, tanker, seats=1, kw=250, empty=9.5, gross=26.0, axles=3, price=95_000, per_km=0.32, available="1975", fuel="diesel", cargo_t=16.0, cargo_m3=20.0, turn=10.0, grade=18.0,
+     "lorry", 85, tanker, seats=1, kw=250, empty=9.5, gross=26.0, axles=3, price=95_000, per_km=0.32, available="1975", fuel="diesel", cargo_t=16.0, cargo_m3=20.0, cargo_kind="liquid", turn=10.0, grade=18.0,
      noise=80, doors=2, boarding=4.0, nox=1.4, pm=28, life_km=1_000_000, life_y=20, maint_km=0.18, maint_y=2500, mdbf=35_000)
 road("lat-refuse-truck", "Refuse lorry", "A two-axle refuse collection lorry with a rear loader, yellow.",
      "refuse", 70, refuse, seats=3, kw=190, empty=9.0, gross=16.0, price=110_000, per_km=0.4, available="1985", fuel="diesel", cargo_t=7.0, cargo_m3=12.0, turn=9.0, grade=15.0,
@@ -577,3 +588,20 @@ road("lat-ambulance", "Ambulance", "A box-bodied ambulance with a red stripe and
 road("lat-tow-truck", "Tow truck", "A flatbed tow truck with a boom and roof lamps for breakdowns and works.",
      "other", 90, tow, seats=2, kw=130, empty=5.5, gross=9.0, price=65_000, per_km=0.25, available="1975", fuel="diesel", cargo_t=3.0, cargo_m3=0.0, turn=8.5, grade=18.0,
      noise=78, doors=2, nox=1.0, pm=22, life_km=600_000, life_y=15, maint_km=0.18, maint_y=2000, mdbf=30_000)
+
+# Livestock lorries (#1365), role "other" so that ordinary goods never ride in them. Sourced: a three-axle lorry takes 16 to 18 fat
+# cattle and a one-deck semi-trailer about 30; the trailers are 15 to 18 m long, 2.6 m wide and 1.9 m high inside, on two axles
+# (comprerural.com). Estimates: the rest, cattle at 500 kg a head and the open top included.
+CORRAL = dict(body="la_wood", frame="la_rust")
+road("lat-cattle-truck", "Cattle truck", "A three-axle truck with an open-topped body of timber slats and a ramp at its back, the boiadeiro of Brazil's cattle country, 18 head.",
+     "other", 80, livestock_rigid(L=11.2, W=2.6, H=3.15, liv=CORRAL, pens=3, floor=1.1, cab_height=2.9, axles=(-5.6 + 1.7, -5.6 + 3.0, 5.6 - 1.4), roof=False,
+                                  cab_build=lambda m, W, z0, z1, H: cab(m, W, z0, z1, H, "la_ochre")),
+     seats=2, kw=190, empty=9.0, gross=23.0, axles=3, price=80_000, per_km=0.32, available="1965", fuel="diesel", cargo_t=9.0, cargo_m3=43.0, cargo_kind="livestock",
+     loading=20, turn=10.5, grade=18.0, acc=1.2, brake=2.0, emergency=6.0, noise=81, doors=2, boarding=4.0, nox=1.2, pm=25, life_km=800_000, life_y=25, maint_km=0.17,
+     maint_y=1800, mdbf=30_000)
+road("lat-cattle-semi", "Cattle semi-trailer", "A tractor and a long open-topped semi-trailer of slats on two axles, one deck of 30 fat cattle, on the way from the ranch to the frigorífico.",
+     "other", 80, livestock_artic(L=18.0, W=2.6, H=3.2, liv=CORRAL, decks=1, pens=5, floor=1.15, cab_height=3.4, front=3.0, kingpin=13.4,
+                                  trailer_axles=(-9.0 + 3.4, -9.0 + 2.1), roof=False, cab_build=lambda m, W, z0, z1, H: cab(m, W, z0, z1, H, "la_blue")),
+     seats=1, kw=280, empty=15.5, gross=36.0, axles=5, price=130_000, per_km=0.38, available="1980", fuel="diesel", cargo_t=15.0, cargo_m3=75.0, cargo_kind="livestock",
+     loading=30, turn=12.5, grade=15.0, acc=0.8, brake=1.8, emergency=5.5, noise=81, doors=2, boarding=4.0, nox=1.5, pm=30, life_km=1_200_000, life_y=15, maint_km=0.2,
+     maint_y=3000, mdbf=40_000)

@@ -24,8 +24,8 @@ from lowpoly import MATERIALS  # noqa: E402
 import country_vehicles as cv  # noqa: E402
 from country_vehicles import (  # noqa: E402
     CAPE, COUPLER, DC15, DC750, DC600, STANDARD, add, box_loco, emu, freight_loco, high_speed, hood_loco,
-    hopper_wagon, loft, metro, open_wagon, shunter, side_boxes, tram, wagon, well_wagon, window_row)
-from europe_vehicles import door, spin_wheel, wheels  # noqa: E402
+    hopper_wagon, livestock_wagon, loft, metro, open_wagon, shunter, side_boxes, tram, underframe, wagon, well_wagon, window_row)
+from europe_vehicles import door, livestock_artic, livestock_rigid, slatted_body, spin_wheel, wheels  # noqa: E402
 
 EA = "east-asia"
 cv.ISO[EA] = ""  # the pack names no single country: the default axle limit (25 t) holds its stock
@@ -138,6 +138,38 @@ wagon(EA, "ea-double-stack-well", "Double-stack container wagon", "A well wagon 
       well_wagon(19.5, 2.95, STANDARD, (12.19, 2.59, cv.BOXES[6]), (12.19, 2.9, cv.BOXES[0])),
       speed=120, gauge=STANDARD, tare=22.0, payload=60.0, kind="container", m3=145.0, loading=20, available="2004", units=50, price=120_000)  # figures: estimate
 national("ea-double-stack-well", "CN")
+
+# Livestock (#1365). What they carry is what stands on the floor, cattle at 0.6 t (docs/ASSETS.md, "Livestock vehicles").
+# China: the J6, a wagon for live cattle developed in 1986, generally of two decks, with ventilation, water and a room for the
+# attendants: 24.6 t empty, 16.6 t of load, 100 km/h (trainfanz.com, h-col-1660). 17.94 m is the length of the car carriers
+# made from idle J5 and J6 wagons (bbs.hasea.com, thread 205113, read in a search extract); such conversions were allowed from 2004
+# (trainfanz.com, h-col-912), which stands here for the year it was no longer had. The volume is the J5's, 104.5 m3
+# (h-col-910). Estimates: the width, the height, the bogies' places, the room's size, the colour, the price and the loading time.
+def cattle_wagon_j6(m):
+    L, W, deck, H, end, room = 17.94, 3.1, 1.12, 4.6, 0.95, 2.3
+    underframe(m, L, W, deck, STANDARD, COUPLER, inset=2.9, r=0.42, spacing=1.75)
+    a, b, z1 = -L / 2 + end, -L / 2 + end + room, L / 2 - end
+    slatted_body(m, W, b + 0.01, z1, deck + 0.08, H, dict(body="livery_dark_green", frame="paint_black", roof="paint_grey"), decks=2, pens=3,
+                 door=((b + z1) / 2, 1.6))
+    # The attendants' room at one end: closed, with a door and a window a side.
+    m.box("livery_dark_green", -W / 2 + 0.04, W / 2 - 0.04, deck, H - 0.1, a, b)
+    m.taper("paint_grey", W - 0.08, W - 0.38, H - 0.1, H, a, b, a, b)
+    side_boxes(m, "paint_grey", W - 0.04, deck + 0.1, deck + 2.05, a + 0.2, a + 0.95, proud=0.02)
+    side_boxes(m, "glass", W - 0.04, deck + 1.2, deck + 1.9, a + 1.2, a + 2.0, proud=0.02)
+
+
+wagon(EA, "ea-cattle-wagon", "Double-deck cattle wagon", "A four-axle wagon with two slatted decks for 27 cattle, 17 tonnes, and a room at one end for the attendants who ride with them.",
+      cattle_wagon_j6,
+      speed=100, gauge=STANDARD, tare=24.6, payload=16.6, kind="livestock", m3=104.5, loading=60, available="1986", discontinued="2004", units=40, price=110_000)
+national("ea-cattle-wagon", "CN")
+# Japan: the KA 3000, 150 built in 1954 and 1955 and 199 made from the KA 2000, all gone by 1977: 8.2 m long and 2.763 m wide,
+# 3.56 m high, axles 4.2 m apart, a hold of 7.35 by 2.3 m and 37.2 m3 with a middle door of 1.5 m each side, 8.7 t empty and rated for 12 t, 75 km/h,
+# 15 beef cattle, black (ja.wikipedia.org, the type's own article). Estimates: the floor's height, the price, the loading time.
+wagon(EA, "ea-cattle-wagon-1067", "Cattle wagon, narrow gauge", "A short black four-wheeled wagon with slatted sides for 15 beef cattle, 9 tonnes, on 1067 mm track, the last of its kind in Japan.",
+      livestock_wagon(8.2, 2.763, 1.05, 3.56, CAPE, COUPLER, dict(body="paint_black", frame="paint_grey", door="paint_black", roof="paint_grey"), pens=2, end=0.4, axles=1,
+                      inset=2.0, r=0.43),
+      speed=75, gauge=CAPE, tare=8.7, payload=9.0, kind="livestock", m3=37.2, loading=20, axles=2, available="1954", discontinued="1977", units=45, price=50_000)
+national("ea-cattle-wagon-1067", "JP")
 
 
 # =============================================================================
@@ -584,8 +616,7 @@ def crane_flatbed(m):
     m.box("paint_grey", -W / 2, W / 2, 0.95, 1.05, -hl, hl - 2.6)
     for sx in (-1, 1):
         m.box("paint_silver", sx * W / 2 - 0.03, sx * W / 2 + 0.03, 1.05, 1.4, -hl, hl - 2.6)
-    for z in (-0.5, 1.0):
-        m.box("timber", -0.9, 0.9, 1.05, 1.35, z - 0.6, z + 0.6)  # a load of timber
+    cv.goods_on_deck(m, [[("timber", -0.9, 0.9, 1.05, 1.35, z - 0.6, z + 0.6)] for z in (1.0, -0.5)])  # a load of timber (#944)
     wheels(m, W, (-hl + 1.9, hl - 1.15), 0.45, 0.26)
 
 
@@ -604,7 +635,7 @@ def container_artic(m):
     tractor.box("paint_black", -0.6, 0.6, 1.0, 1.15, hl - 6.3, hl - 4.5)  # fifth wheel
     trailer.box("paint_black", -0.5, 0.5, 1.05, 1.3, -hl, hl - 3.3)       # the skeletal chassis
     trailer.box("paint_black", -W / 2, W / 2, 1.2, 1.32, -hl, -hl + 0.3)
-    node = trailer.child("load-50", (0.0, 0.0, 0.0))
+    node = trailer.child(cv.CONTAINER_LOAD, (0.0, 0.0, 0.0))
     node.box(cv.BOXES[1], -1.22, 1.22, 1.32, 1.32 + 2.59, -hl + 0.2, -hl + 0.2 + 12.19)
     for k in range(1, 12):
         z = -hl + 0.2 + k * 12.19 / 12
@@ -624,9 +655,8 @@ def dump_truck(m):
     hl = L / 2
     cab_over(m, W, hl, 2.0, 3.2, "livery_orange")
     m.box("paint_grey", -0.5, 0.5, 0.6, 1.0, -hl + 0.3, hl - 2.0)
-    m.taper("paint_grey", W - 0.04, W - 0.04, 1.15, 2.9, -hl + 0.1, hl - 2.2, -hl, hl - 2.2)  # the steel body
+    cv.tipping_body(m, "paint_grey", W - 0.04, -hl, hl - 2.2, 1.15, 2.9)                       # the steel body and its heap (#944)
     m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 2.9, 3.05, hl - 2.6, hl - 2.2)            # its cab guard
-    m.box("paint_black", -W / 2 + 0.12, W / 2 - 0.12, 2.6, 2.66, -hl + 0.25, hl - 2.5)          # the tarpaulin's bows
     wheels(m, W, (hl - 1.3, hl - 3.0, -hl + 2.0, -hl + 0.7), 0.5, 0.3)
 
 
@@ -635,6 +665,32 @@ road("ea-dump-truck", "Eight-wheeled tipper", "An 8x4 cab-over tipper with a hig
      per_km=0.36, range_km=700, co2=955, nox=0.6, pm=15, noise=82, price=75_000, cargo_t=17.0, cargo_m3=20.0, cargo_kind="bulk",
      loading=8, available="2000")
 national("ea-dump-truck", "CN")
+
+
+# Livestock lorries (#1365), role "other" so that ordinary goods never ride in them. China's two-axle one is 9.74 by 2.48 by 3.36 m
+# with a body of 7.34 by 2.26 by 2.18 m, wheels 5.3 m apart and 1.53 m from its front, 7.545 t empty, 15.95 t gross, 118 kW,
+# 85 km/h (auto-che.com, jlc5162ccq). The semi-trailer is 13.0 by 2.55 by 3.99 m on three axles 1.31 m apart, the first 6.83 m behind
+# the kingpin, 7.3 t empty and rated for 32.7 t (auto-che.com, zjv9400ccqdy). Estimates: the tractor (8.8 t), the 40 t gross and where the trailer
+# hangs on it, cattle at 0.6 t and 1.6 m2 a head, the years, the prices, the colours.
+def cab_over_in(paint):
+    """This region's flat-fronted cab in `paint`, for the livestock lorries' builders."""
+    return lambda m, W, z0, z1, H: cab_over(m, W, z1, z1 - z0, H, paint)
+
+
+CATTLE_CAGE = dict(body="aluminium", frame="ea_bus_blue", roof="paint_grey")
+road("ea-livestock-lorry", "Livestock lorry, East Asia", "A two-axle cab-over lorry with a cage body for 10 cattle, 6 tonnes, and a ramp at its back, between the farms and the slaughterhouse.",
+     "other", 85, livestock_rigid(L=9.74, W=2.48, H=3.36, liv=CATTLE_CAGE, pens=3, floor=1.08, cab_length=2.1, cab_height=2.75, axles=(-4.87 + 2.91, 4.87 - 1.53),
+                                  wheel=0.48, tyre=0.28, cab_build=cab_over_in("ea_bus_blue")),
+     LORRY, seats=2, doors=2, power_kw=118, empty=7.545, gross=15.95, turn=9.0, per_km=0.22, range_km=800, co2=585, nox=0.35, pm=8, price=45_000,
+     cargo_t=6.2, cargo_m3=36.0, cargo_kind="livestock", loading=20, available="2000")
+national("ea-livestock-lorry", "CN")
+road("ea-livestock-artic", "Livestock semi-trailer, East Asia", "A cab-over 6x4 tractor with a 13 m cage semi-trailer of two decks for 38 cattle, 23 tonnes, on the long roads from the grasslands to the cities.",
+     "other", 80, livestock_artic(L=16.5, W=2.55, H=3.99, liv=dict(body="paint_grey", frame="red_paint", roof="paint_grey"), decks=2, pens=4, floor=1.0, cab_length=2.3,
+                                  cab_height=3.5, tractor_axles=(8.25 - 1.5, 8.25 - 4.6, 8.25 - 5.9), trailer_axles=(-8.25 + 4.97, -8.25 + 3.66, -8.25 + 2.35),
+                                  kingpin=11.8, front=3.5, cab_build=cab_over_in("red_paint")),
+     LORRY, seats=2, doors=2, power_kw=330, empty=16.1, gross=40.0, axles=6, turn=12.5, grade=15.0, acc=0.8, per_km=0.35, range_km=1500, co2=930, nox=0.5,
+     pm=15, noise=80, price=115_000, life_km=1_200_000, cargo_t=23.0, cargo_m3=72.0, cargo_kind="livestock", loading=40, available="2000")
+national("ea-livestock-artic", "CN")
 
 
 def tank_lorry(m):

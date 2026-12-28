@@ -79,6 +79,7 @@ namespace OpenSquare.Simulation.Freight
             plan.FirmBuilding = (long)PersistentIds.Of(em, lot);
             SayAround(em, plan, track, self);
             if (!plan.Allowed) return plan;
+            if (KeepsLineWaiting(em, segment, r.Kind, terminal)) plan.Warn(LoadingPlaceChecks.OnRunningLine);
             string reason = offLot != null ? offLot
                 : PlatformBuilds.LevelOf(em, segment, r.From, r.To) != StationLevel.Surface ? OffGround
                 : Overlapping(em, segment, r.Side, r.From, r.To, self) != Entity.Null ? PlaceThere
@@ -512,7 +513,7 @@ namespace OpenSquare.Simulation.Freight
                 if (Meets(AirportEditor.Footprint(airport.Layout))) return SomethingThere;
                 foreach (Rect2 r in ground)
                 {
-                    if (AirportEditor.OnLandside(airport.Plan, r)) return SomethingThere;   // its truck docks and lorry yard lie outside the fence (#1421)
+                    if (AirportEditor.OnLandside(airport.Plan, r)) return SomethingThere;   // its truck docks, lorry yards, car parks and hotels lie outside the fence (#1421, #1695)
                 }
             }
 

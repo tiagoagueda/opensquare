@@ -88,6 +88,9 @@ namespace OpenSquare.Core.Freight
             return this;
         }
 
+        /// <summary>Warns of the whole place, for what the simulation finds out.</summary>
+        public void Warn(string reason) => SayAll(new Judgement(LimitVerdict.Warn, reason, 0f, 0f));
+
         internal LoadingPlacePlan Refuse(string reason, float from, float to)
         {
             var j = new Judgement(LimitVerdict.Refuse, reason, 0f, 0f);
@@ -280,6 +283,8 @@ namespace OpenSquare.Core.Freight
         static readonly string OverPoints = Translations.Mark("Too close to points");
         // TRANSLATORS: why the ramp for lorries cannot be drawn: it must stand where the track ends.
         public static readonly string NeedsEnd = Translations.Mark("The ramp must stand at the end of a track");
+        // TRANSLATORS: warning while drawing a loading place beside a railway line that has no way round it, and on the terminal's card: a train that is being loaded stands on the line.
+        public static readonly string OnRunningLine = Translations.Mark("Other trains wait while one is loaded here: this track is the only way through");
         // TRANSLATORS: warning while drawing a loading place: cranes and lifting vehicles work under the railway's electric wires.
         static readonly string UnderWires = Translations.Mark("Overhead wires are in the way of the lifting");
         // TRANSLATORS: why lorry docks cannot be drawn: no road runs along their front.

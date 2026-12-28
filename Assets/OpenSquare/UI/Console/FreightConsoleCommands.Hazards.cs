@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Commands;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
 using OpenSquare.Presentation.Transport;
@@ -62,6 +63,23 @@ namespace OpenSquare.UI
                        ? Translations.T("Places and stores drawn next take chilled goods, where their kind can.")
                        // TRANSLATORS: Console output of freight flags: what a player draws next at a railway goods terminal.
                        : Translations.T("Places and stores drawn next take no chilled goods."));
+        }
+
+        // Whether a terminal that stands takes dangerous goods (#1695), as the switch on its card.
+        static string Dangerous(EntityManager em, string which, bool takes)
+        {
+            Entity terminal = Number(which, out int number) ? FreightQueries.TerminalByNumber(em, number) : Entity.Null;
+            if (terminal == Entity.Null) return Translations.T("There is no freight terminal {0}: see freight list.", which);
+            string name = FreightQueries.NameOf(em.GetComponentData<FreightTerminal>(terminal));
+            DangerousMarks marks = FreightQueries.MarksOf(em, terminal);
+            if (marks.Able == 0) return Translations.T(FreightQueries.NothingToMark);
+            if (takes && marks.Free == 0 && marks.Marked < marks.Able) return Translations.T(marks.Reason);
+            CommandQueue.Enqueue(new SetDangerousGoodsCommand(number, takes));
+            return takes
+                // TRANSLATORS: Console output of freight dangerous on. {0} is a railway goods terminal's name, {1} how many of its loading places and stores can take dangerous goods, {2} how many it has whose kind could.
+                ? Translations.T("{0}: {1} of {2} places and stores can take dangerous goods", name, marks.Marked + marks.Free, marks.Able)
+                // TRANSLATORS: Console output of freight dangerous off. {0} is a railway goods terminal's name.
+                : Translations.T("{0} takes no dangerous goods", name);
         }
 
         static string Product(string[] args)

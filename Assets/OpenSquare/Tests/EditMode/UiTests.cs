@@ -108,6 +108,17 @@ namespace OpenSquare.Tests
             Assert.That(DisplayUnits.Area(4046.8564224 * 10, UnitSystem.Imperial), Is.EqualTo("10 ac"));
         }
 
+        /// <summary>A cold room of 250 m² read "0 ha" (#1726).</summary>
+        [Test]
+        public void SmallAreasUseSquareMetresAndSquareFeet()
+        {
+            Assert.That(DisplayUnits.Area(250, UnitSystem.Metric), Is.EqualTo("250 m²"));
+            Assert.That(DisplayUnits.Area(9_999, UnitSystem.Metric), Is.EqualTo("9,999 m²"));
+            Assert.That(DisplayUnits.Area(10_000, UnitSystem.Metric), Is.EqualTo("1 ha"));
+            Assert.That(DisplayUnits.Area(250, UnitSystem.Imperial), Is.EqualTo("2,691 ft²"));
+            Assert.That(DisplayUnits.Area(4046.8564224, UnitSystem.Imperial), Is.EqualTo("1 ac"));
+        }
+
         [Test]
         public void WeekdaysAndDates()
         {

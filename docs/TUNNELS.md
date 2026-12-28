@@ -970,9 +970,12 @@ A choice stays with the tool. For a road in hand that cannot have it the game's 
 decks chosen for an avenue do not refuse the path drawn next, and are there again with the next avenue. Track is drawn with the same rows:
 they go with the Rail tab too (`Hud.GoesWithTrack`).
 
-`TunnelMatrixDesignTests` and `TunnelMatrixEcsTests` go through every shipped road, path, tram, busway, railway, maglev and vacuum tube
-preset, roads with the street's supplements and a path of the player's own: each has a tunnel by every method on land, each design offered
-can be dug, and each line offered is carried. New presets are in them by themselves. One thing alone is left out: the glass-topped vacuum
+`TunnelMatrixDesignTests` goes through every shipped road, path, tram, busway, railway, maglev and vacuum tube preset, roads with the
+street's supplements and a path of the player's own: each has a tunnel by every method on land, each design offered can be dug, each line
+offered is carried, each goes straight into a hillside and down a cutting, and each keeps to its slopes. `TunnelMatrixEcsTests` builds them
+in a world, which takes a second or so each: of the roads and paths and of each kind of railway one of every shape of tunnel (what runs in
+it, tracks, wire, bores, decks, width: `TunnelMatrix.Shapes`) through short hills, and one of every set of slope limits. New presets are in
+both by themselves. One thing alone is left out: the glass-topped vacuum
 tube (`TunnelMatrix.Excluded`), which is for the open air; the closed tube is laid below.
 
 ### Which form the game picks
@@ -1693,6 +1696,8 @@ traffic runs on over the old way until then. When the works end it is planned ag
 what cannot be any more is given up with a notice, and the owner gets back what was paid. Refused besides for the ground's reasons: a tunnel from
 before stretches were split (#224), one that shares its box with another line or has two decks, platforms or loading places in the way, a road or
 track that crosses over the works, and less than 12 m of tunnel left. The road before the mouth must be the same line: the same lanes, on its own slope.
+Nor may it be steeper than its tunnel may ("How steep"), over the whole length then in the tunnel: a street's ramp of 9 % stays in the open.
+That does not hold with the design rules off. A funicular, monorail or canal has one limit in the open and in tunnels, unless a ruleset gives its tunnels a `max_grade`.
 
 **What the works touch** (`RoadNetworkEditor.CheckMouthGround`, `Core/Underground/MouthEarth.cs`) is one check for roads, tracks, funiculars, monorails and
 canals, made when the works are quoted and again when they end. It follows the ground to the full reach of what is put back or dug away,

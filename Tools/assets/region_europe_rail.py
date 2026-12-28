@@ -17,7 +17,8 @@ guess the line says so.
 import country_vehicles as cv
 from country_vehicles import (
     AC15, AC25, BOXES, BUFFERS, COUPLER, DC15, DC3, DC750, box_loco, covered_wagon, emu, flat_wagon, freight_loco,
-    hauled, high_speed, metro, open_wagon, hopper_wagon, shunter, stanchion_wagon, tank_wagon, underframe, wagon)
+    hauled, high_speed, livestock_wagon, metro, open_wagon, hopper_wagon, shunter, stanchion_wagon, tank_wagon, underframe, wagon)
+from europe_vehicles import slatted_body
 
 EU = "europe-extra"
 cv.COUNTRIES[EU] = ("Europe, further stock", "Rolling stock Europe's country packs lack: 1520 mm and 1524 mm stock for the east and Finland, 3 kV DC units for Poland and Czechia, 1.5 kV DC units for the Netherlands and Ireland, Nordic units, and trams for the east and north.")
@@ -51,7 +52,7 @@ freight_loco(EU, "ru-freight-electric-dual", "Dual-system freight locomotive, 15
 freight_loco(EU, "ru-freight-diesel", "Twin-section freight diesel, 1520 mm",
              "A twelve-axle diesel-electric locomotive of two permanently coupled sections for heavy freight where the wires end, 100 km/h.",
              box_loco(36.0, 3.1, 4.9, dict(body="livery_orange", band="paint_black", front="paint_grey"), RUSSIAN, COUPLER,
-                      trucks=(2, 2, 2, 2, 2, 2), twin=True, electric=False, r=0.55),
+                      trucks=(3, 3, 3, 3), twin=True, electric=False, r=0.55),
              speed=100, gauge=RUSSIAN, power=[], electric=False, kw=4400, mass=276.0, axles=12, per_km=13.0, train=(55, "ru-tank-wagon"),
              available="1971", price=4_000_000)
 freight_loco(EU, "ru-shunter", "Six-axle centre-cab diesel shunter, 1520 mm",
@@ -134,6 +135,9 @@ def tank_wagon_8(L, W, deck, R, gauge, coupling, liv):
         for z in (z0 + 2.5, z1 - 2.5):
             m.box("paint_black", -R * 0.75, R * 0.75, deck, cy - R * 0.55, z - 0.25, z + 0.25)
         m.frustum(liv.get("dome", "paint_grey"), 0, 0, 0.45, 0.42, cy + R - 0.15, cy + R + 0.22, seg=8)
+        m.frustum("paint_black", 0, 0, 0.33, 0.33, cy + R + 0.22, cy + R + 0.23, seg=8)  # the manway
+        lid = m.child("hinge-x-100", (0.0, cy + R + 0.22, -0.43))  # the dome's lid lifts while the wagon loads (#944)
+        lid.frustum(liv.get("dome", "paint_grey"), 0, 0.43, 0.42, 0.42, 0.0, 0.06, seg=8)
         m.box("paint_grey", -0.45, 0.45, cy + R - 0.05, cy + R + 0.03, z0 + 0.6, -0.5)
     return build
 
@@ -141,6 +145,47 @@ def tank_wagon_8(L, W, deck, R, gauge, coupling, liv):
 wagon(EU, "ru-tank-wagon-8", "Eight-axle tank wagon, 1520 mm", "An eight-axle tank wagon of 140 cubic metres for oil and chemicals, 125 t of payload.",
       tank_wagon_8(21.0, 3.1, 1.25, 1.5, RUSSIAN, COUPLER, dict(body="paint_black", dome="paint_grey")),
       speed=100, gauge=RUSSIAN, tare=46.0, payload=125.0, kind="liquid", m3=140.0, loading=90, axles=8, units=45, available="1975", price=140_000)
+
+# --- 1520 mm: livestock wagons (#1365) -------------------------------------------------
+# After the types 11-240 and 11-267 of the album of freight wagons 002I-2006 (meganorm.ru): length over couplers, bogie
+# base, width, height, floor height, door, floor area, tare, speed and first year are the album's. What they carry is what
+# stands on the floor, not the rated 26.46 and 25 t: 38 m2 at the pens' 375 kg/m2, and the album's 29 cattle at 0.6 t
+# (docs/ASSETS.md, "Livestock vehicles"). Prices, loading times, the 11-267's volume and the colours are estimates.
+def livestock_wagon_2_deck(m):
+    """The 11-240: two decks for sheep or pigs, 10.59 m long inside a frame of 13.87 m. That its feed and water are in a
+    closed store at each end is an estimate from the two lengths."""
+    L, W, H, floor, inside, end = 14.73, 3.28, 5.13, 1.28, 10.59, 0.63
+    underframe(m, L, W, floor - 0.08, RUSSIAN, COUPLER, inset=2.365, spacing=1.85)
+    half = inside / 2 + 0.06
+    slatted_body(m, W, -half, half, floor, H, dict(body="livery_brown", frame="paint_black", roof="paint_grey"), decks=2, pens=4,
+                 animal="sheep", door=(0.0, 2.0))
+    for s in (-1, 1):
+        z0, z1 = sorted((s * (half + 0.05), s * (L / 2 - end)))
+        m.box("livery_brown", -W / 2 + 0.04, W / 2 - 0.04, floor - 0.08, H - 0.1, z0, z1)
+        m.taper("paint_grey", W - 0.08, W - 0.38, H - 0.1, H, z0, z1, z0, z1)
+
+
+wagon(EU, "ru-livestock-wagon", "Double-deck livestock wagon, 1520 mm",
+      "A four-axle wagon with two slatted decks for sheep and pigs and stores for feed and water at its ends, on 1520 mm track: 220 sheep, 14 tonnes.",
+      livestock_wagon_2_deck,
+      speed=120, gauge=RUSSIAN, tare=25.4, payload=14.2, kind="livestock", m3=109.0, loading=60, available="1975", units=40, price=110_000)
+wagon(EU, "ru-livestock-wagon-long", "Long cattle wagon, 1520 mm",
+      "A 24.7 m four-axle wagon with one slatted deck for 29 cattle, on 1520 mm track, 17 tonnes.",
+      livestock_wagon(24.73, 3.25, 1.2, 4.63, RUSSIAN, COUPLER, dict(body="livery_maroon", frame="paint_black", roof="paint_grey"),
+                      pens=6, door=1.98, end=0.63, inset=3.865, spacing=1.85),
+      speed=120, gauge=RUSSIAN, tare=32.5, payload=17.4, kind="livestock", m3=160.0, loading=45, available="1987", units=30, price=140_000)
+
+# --- Great Britain: the four-wheeled cattle wagon (#1365) ----------------------------------
+# The standard cattle wagon of 1949 and after: 18 ft 6 in over headstocks and 11 ft wheelbase (rmweb.co.uk, topic 11970), about
+# seven cattle (Science Museum, co205936), built from 1949, and British railways took no more livestock after 1975
+# (steve-banks.org, "Cattle traffic"). Seven cattle at 0.6 t. The length over the buffers, the width, the height, the tare,
+# the speed and the price are estimates.
+wagon(EU, "uk-cattle-wagon", "Cattle wagon, four-wheeled",
+      "A short four-wheeled wagon with slatted sides for seven cattle, 4 tonnes, once at the dock of every market town in Britain.",
+      livestock_wagon(6.6, 2.6, 1.15, 3.5, STANDARD, BUFFERS, dict(body="livery_brown", frame="paint_black", roof="paint_grey"),
+                      pens=2, door=1.4, end=0.63, axles=1, inset=1.625),
+      speed=72, gauge=STANDARD, tare=7.0, payload=4.2, kind="livestock", m3=27.0, loading=20, axles=2, available="1949", discontinued="1975", units=50,
+      price=45_000)
 
 # --- Finland: 1524 mm, 25 kV ---------------------------------------------------------
 emu(EU, "fi-emu", "Commuter unit, 25 kV, 1524 mm", "A four-car 25 kV unit for 1524 mm commuter lines, wide and tall for the Finnish loading gauge, with doors a side for winter coats, 160 km/h.",

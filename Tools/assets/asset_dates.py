@@ -238,6 +238,8 @@ DATES = {
     "tank-lorry": ("1960", None),
     "timber-lorry": ("1960", None),
     "timber-lorry-artic": ("1970", None),
+    "livestock-lorry": ("1950", None),           # estimates: when lorries took over from the cattle trains
+    "livestock-lorry-artic": ("1965", None),
     "hatchback": ("1965", None),
     "saloon": ("1946", None),
     "estate": ("2012", None),                   # battery-electric
@@ -689,6 +691,8 @@ DATES = {
     "freight-gate": ("1960", None),
     "freight-hump-tower": ("1920", None),
     "freight-parcel-lift": ("1900", None),
+    # Live animals go by rail at any date (#1365): the ramp has no first year.
+    "freight-livestock-ramp": ("0001", None),
     # --- #1421: air cargo (core.freight-parts), estimates for each kind ---
     "air-truck-dock": ("1930", None),
     "air-uld-rack": ("1970", None),             # container stores with stacker cranes, with the wide-bodies

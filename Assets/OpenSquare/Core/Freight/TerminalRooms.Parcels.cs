@@ -66,7 +66,7 @@ namespace OpenSquare.Core.Freight
             parcelsKg = Math.Min(kg, ParcelPartKg(linkId, good, firm, kg, whole == long.MaxValue ? 0 : kg - whole, out RouteCandidate at));
             if (parcelsKg <= 0) return false;
             m_Stock.AddOnTheWay(at.Key, StockClass.Parcels, good.Id, parcelsKg);
-            into.Add(new TerminalBooking { Terminal = at.Key, Stock = StockClass.Parcels, Kg = parcelsKg });
+            into.Add(new TerminalBooking { Terminal = at.Key, Stock = StockClass.Parcels, Kg = parcelsKg, Days = DaysBy(at, firm) });
             return true;
         }
     }

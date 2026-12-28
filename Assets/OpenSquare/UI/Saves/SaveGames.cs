@@ -73,6 +73,8 @@ namespace OpenSquare.UI
                     CityId = CityId,
                     Population = Residents(em),
                     ImportStage = CityImport.SavedStage,
+                    ImportLandmarks = CityImport.SavedLandmarks,
+                    ImportLooks = CityImport.SavedLooks,
                 },
             };
             file.Chunks = WorldSaver.Capture(em, SaveRegistry.Sections, warnings);
