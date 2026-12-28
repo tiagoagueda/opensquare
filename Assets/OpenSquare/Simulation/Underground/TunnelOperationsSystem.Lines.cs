@@ -175,8 +175,9 @@ namespace OpenSquare.Simulation.Underground
             }
 
             // What is being laid has its room already, and its place under a sidewalk.
-            BoreLineSet others = (LinesOf(em, whole) | pending).With(line, false);
+            BoreLineSet carried = LinesOf(em, whole), others = (carried | pending).With(line, false);
             BoreLineSite site = LineSite(em, whole);
+            if (BoreLines.OrderRefusal(carried, pending, line, on) is string order) return order;
             if (on && BoreLines.RefusalToAdd(others, line, site, rules.Lines) is string why) return why;
             // Where it lies, or will lie, with the others: in the trench under a sidewalk a gas main costs more.
             bool under = BoreLines.UnderSidewalk(others.With(line), site, rules.Lines).Has(line);

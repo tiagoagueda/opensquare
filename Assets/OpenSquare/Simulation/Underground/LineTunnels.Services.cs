@@ -451,6 +451,7 @@ namespace OpenSquare.Simulation.Underground
             if (s.Lines.Has(line) == on) return on ? Translations.Mark("The tunnel carries that line already.") : Translations.Mark("The tunnel does not carry that line.");
             BoreLineRules rules = TunnelRules.Current.Lines;
             BoreLineSet others = (s.Lines | s.Pending).With(line, false);
+            if (BoreLines.OrderRefusal(s.Lines, s.Pending, line, on) is string order) return order;
             if (on && BoreLines.RefusalToAdd(others, line, t.Site, rules) is string why) return why;
             works = BoreLines.Works(others, line, t.Site, rules);
             cents = LineTunnelLines.ChangeCents(line, on, t.Length, rules);

@@ -91,7 +91,7 @@ namespace OpenSquare.Commands
             // Who may lay it is what holds under a road: unlocked in the scenario, and the municipality's to build or
             // asked of the state. Another level's line is not the municipality's to take out either.
             LineType type = TypeOf(line);
-            if (type != null && (on || Transmission.StateOwns(UtilityRules.Current, type)) &&
+            if (type != null && !OwnersOwnLink(em, tunnel, line) && (on || Transmission.StateOwns(UtilityRules.Current, type)) &&
                 UtilityEditor.ModuleTypeRefusal(em, type, editor, asState) is string notOurs)
             {
                 return notOurs;
@@ -102,6 +102,13 @@ namespace OpenSquare.Commands
             if (editor) days = 0;
             return refusal;
         }
+
+        /// <summary>
+        /// Whether the line is a direct-current link the company that owns the tunnel may order in it itself (#1756, the
+        /// Channel Tunnel's way of working, #1414), whoever builds the national grid. No tunnel has a company for its owner
+        /// yet: the rule that gives it one answers here, and in <see cref="PermissionIn"/> asks for that company's permission.
+        /// </summary>
+        static bool OwnersOwnLink(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line) => false;
 
         /// <summary>As <see cref="Check(EntityManager, TunnelOperationsSystem.Tunnel, BoreLine, bool, bool, bool, out long, out int, out BoreLineWorks)"/>, for a caller that does not ask how the works go.</summary>
         public static string Check(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line, bool on, bool editor, bool asState, out long cents, out int days) =>

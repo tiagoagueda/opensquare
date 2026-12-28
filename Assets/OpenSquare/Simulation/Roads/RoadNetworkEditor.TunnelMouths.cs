@@ -408,6 +408,14 @@ namespace OpenSquare.Simulation.Roads
             foreach (UndergroundModule m in had.Modules)
             {
                 BoreLine? line = BoreLines.LineOf(m);
+                if (line == BoreLine.DirectCurrent)
+                {
+                    // Up to two of these, each as it is.
+                    bool second = kept.Modules.Exists(o => BoreLines.LineOf(o) == line);
+                    if (BoreLines.Of(had).Has(BoreLine.SecondDirectCurrent) || !second) kept = BoreLines.With(kept, second ? BoreLine.SecondDirectCurrent : line.Value, true);
+                    continue;
+                }
+
                 int Same() => kept.Modules.FindIndex(o => o.Kind == m.Kind && BoreLines.LineOf(o) == line);
                 if (Same() < 0)
                 {
