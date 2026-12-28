@@ -222,12 +222,13 @@ namespace OpenSquare.Core.Geology
         /// refused when the floor is above the table, or when something stands
         /// in the pit. Priced at <see cref="RestorationSetUpCents"/> plus the
         /// earth brought in and the ground planted; free in the editor.
+        /// <paramref name="found"/> is the pit's outline when it is known already.
         /// </summary>
         public static PitRestorationPlan PlanRestoration(IPitGround g, Func<int, int, float> everDug, float x, float z, float search, PitRestoration method,
-            float waterTableY, bool free = false, Func<float, float, bool> stands = null)
+            float waterTableY, bool free = false, Func<float, float, bool> stands = null, List<(int i, int j)> found = null)
         {
             var plan = new PitRestorationPlan { Method = method };
-            List<(int i, int j)> outline = Outline(g, everDug, x, z, search);
+            List<(int i, int j)> outline = found ?? Outline(g, everDug, x, z, search);
             plan.Outline = outline;
             if (outline.Count == 0)
             {

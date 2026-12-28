@@ -78,10 +78,10 @@ namespace OpenSquare.UI
             var ground = new TerrainPitGround(MapSession.Current);
             Unity.Entities.EntityManager em = Unity.Entities.World.DefaultGameObjectInjectionWorld.EntityManager;
             bool free = Core.GameSession.IsScenarioEditor;
-            PitRestorationPlan fill = RestorePitCommand.PlanFor(em, ground, PitRestoration.Fill, at, radius, free);
+            PitRestorationPlan[] plans = RestorePitCommand.PlansFor(em, ground, RestorePitCommand.OutlineAt(ground, at, radius), at, radius, free,
+                PitRestoration.Fill, PitRestoration.Landscape, PitRestoration.Lake);
+            PitRestorationPlan fill = plans[0], landscape = plans[1], lake = plans[2];
             if (fill.Refusal != null) return Translations.T(fill.Refusal);
-            PitRestorationPlan landscape = RestorePitCommand.PlanFor(em, ground, PitRestoration.Landscape, at, radius, free);
-            PitRestorationPlan lake = RestorePitCommand.PlanFor(em, ground, PitRestoration.Lake, at, radius, free);
             // TRANSLATORS: Console output in the open pit console. {0} is a number; {1} is a number; {2} is an amount of money; {3} is a number; {4} is an amount of money
             string text = Translations.T("Pit floor at {0} m. Backfilling it ({1} m³) costs {2}; landscaping it ({3} m³) {4}.",
                 DisplayUnits.Number(fill.FloorY, "0.0"), DisplayUnits.Number((float)fill.FillCubicMetres, "0"), DisplayUnits.Money(fill.CostCents / 100.0),

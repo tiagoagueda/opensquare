@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Geology;
@@ -67,29 +68,49 @@ namespace OpenSquare.Commands
             return field == null ? float.NaN : field.TableMm(field.CellOf(at.x, at.y)) / 1000f;
         }
 
-        /// <summary>What restoring the pit nearest a point of the open map would do and cost, leaving the ground under roads and buildings.</summary>
-        public static PitRestorationPlan PlanFor(EntityManager entityManager, IPitGround ground, PitRestoration method, float2 at, float radius, bool free)
+        /// <summary>The samples of the pit nearest a point of the open map; empty when there is none.</summary>
+        public static List<(int i, int j)> OutlineAt(IPitGround ground, float2 at, float radius) => OpenPits.Outline(ground, OpenPitSession.EverDug, at.x, at.y, radius);
+
+        /// <summary>What restoring the pit nearest a point of the open map would do and cost, leaving the ground under roads, lines and buildings.</summary>
+        public static PitRestorationPlan PlanFor(EntityManager entityManager, IPitGround ground, PitRestoration method, float2 at, float radius, bool free) =>
+            PlansFor(entityManager, ground, OutlineAt(ground, at, radius), at, radius, free, method)[0];
+
+        /// <summary>The same for several ways of restoring one pit, looking only once at what stands there.</summary>
+        public static PitRestorationPlan[] PlansFor(EntityManager entityManager, IPitGround ground, List<(int i, int j)> outline, float2 at, float radius, bool free,
+            params PitRestoration[] methods)
         {
             // The pit may reach past the search: what stands there is looked up over the pit itself.
-            System.Func<int, int, float> ever = OpenPitSession.EverDug;
             float4 bounds = new float4(at, at);
-            foreach ((int i, int j) in OpenPits.Outline(ground, ever, at.x, at.y, radius))
+            foreach ((int i, int j) in outline)
             {
                 float2 p = new float2(ground.MinX + i * ground.CellSize, ground.MinZ + j * ground.CellSize);
                 bounds = new float4(math.min(bounds.xy, p), math.max(bounds.zw, p));
             }
 
             float margin = 2f * ground.CellSize;
-            GroundStanding standing = StandingOnGround.Near(entityManager, bounds + new float4(-margin, -margin, margin, margin));
+            GroundStanding standing = outline.Count == 0 ? new GroundStanding()
+                : StandingOnGround.NearWithLines(entityManager, bounds + new float4(-margin, -margin, margin, margin));
             TerrainMap map = MapSession.Current;
-            float table = method == PitRestoration.Lake ? WaterTableAt(at) : float.NaN;
-            return OpenPits.PlanRestoration(ground, ever, at.x, at.y, radius, method, table, free,
-                (x, z) => standing.WhyNotDig(x, z, 0f, map.HeightAt(new float2(x, z))) != null);
+            var known = new Dictionary<(float, float), bool>();   // samples beside each other ask about the same points
+            bool Stands(float x, float z)
+            {
+                if (!known.TryGetValue((x, z), out bool there)) known[(x, z)] = there = standing.WhyNotDig(x, z, 0f, map.HeightAt(new float2(x, z))) != null;
+                return there;
+            }
+
+            var plans = new PitRestorationPlan[methods.Length];
+            for (int n = 0; n < plans.Length; n++)
+            {
+                float table = methods[n] == PitRestoration.Lake ? WaterTableAt(at) : float.NaN;
+                plans[n] = OpenPits.PlanRestoration(ground, OpenPitSession.EverDug, at.x, at.y, radius, methods[n], table, free, Stands, outline);
+            }
+
+            return plans;
         }
 
-        /// <summary>Whether a quarry or clay pit still works the pit of a plan.</summary>
-        public static bool StillWorked(IPitGround ground, PitRestorationPlan plan) =>
-            OpenPits.StillWorked(ground, plan.Outline, OpenPitSession.Current, EconomySession.Current?.Firms);
+        /// <summary>Whether a quarry or clay pit still works a pit.</summary>
+        public static bool StillWorked(IPitGround ground, IReadOnlyList<(int i, int j)> outline) =>
+            OpenPits.StillWorked(ground, outline, OpenPitSession.Current, EconomySession.Current?.Firms);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -108,13 +129,14 @@ namespace OpenSquare.Commands
             }
 
             var ground = new TerrainPitGround(map);
-            PitRestorationPlan plan = PlanFor(entityManager, ground, Method, Centre, Radius, Editor);
-            if (StillWorked(ground, plan))
+            List<(int i, int j)> outline = OutlineAt(ground, Centre, Radius);
+            if (StillWorked(ground, outline))
             {
                 Reason = Translations.Mark("A quarry still works this pit: it can be restored once it closes.");
                 return;
             }
 
+            PitRestorationPlan plan = PlansFor(entityManager, ground, outline, Centre, Radius, Editor, Method)[0];
             if (plan.Refusal != null)
             {
                 Reason = plan.Refusal;

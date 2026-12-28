@@ -171,30 +171,51 @@ namespace OpenSquare.UI
             if (wanted.Count == 0 && !listed) view.Note(Translations.T("Survey the ground to learn what could be dug here, or ask from the geology map's legend."));
         }
 
-        /// <summary>The pit at the spot, if there is one: each way of restoring it, with its price, or why not.</summary>
+        /// <summary>How long the card keeps the prices it worked out, seconds: it is filled again every second, and a big pit takes a while to price.</summary>
+        const float QuoteSeconds = 15f;
+
+        static readonly PitRestoration[] s_Methods = { PitRestoration.Fill, PitRestoration.Landscape, PitRestoration.Lake };
+        static (float2 at, TerrainMap map, PitBook book, uint version, bool free) s_QuoteFor;
+        static float s_QuoteUntil;
+        static bool s_PitHere, s_PitWorked;
+        static PitRestorationPlan[] s_Quotes;
+
+        /// <summary>Looks at the pit again when it changed or the last look is old. The command checks everything once more when a button is pressed.</summary>
+        static void Quote(float2 at)
+        {
+            var key = (at, MapSession.Current, OpenPitSession.Current, OpenPitSession.Current.Version, GameSession.IsScenarioEditor);
+            if (s_QuoteFor.Equals(key) && Time.unscaledTime < s_QuoteUntil) return;
+            s_QuoteFor = key;
+            s_QuoteUntil = Time.unscaledTime + QuoteSeconds;
+            var ground = new TerrainPitGround(MapSession.Current);
+            System.Collections.Generic.List<(int i, int j)> outline = RestorePitCommand.OutlineAt(ground, at, PitRadius);
+            s_PitHere = outline.Count > 0;
+            s_PitWorked = s_PitHere && RestorePitCommand.StillWorked(ground, outline);
+            s_Quotes = !s_PitHere || s_PitWorked ? null
+                : RestorePitCommand.PlansFor(Unity.Entities.World.DefaultGameObjectInjectionWorld.EntityManager, ground, outline, at, PitRadius, GameSession.IsScenarioEditor, s_Methods);
+        }
+
+        /// <summary>The pit at the spot, if there is one: that a quarry still works it, or each way of restoring it, with its price or why not.</summary>
         static void Pit(float2 at, InspectView view)
         {
-            var ground = new TerrainPitGround(MapSession.Current);
-            Unity.Entities.EntityManager em = Unity.Entities.World.DefaultGameObjectInjectionWorld.EntityManager;
-            bool free = GameSession.IsScenarioEditor;
-            PitRestorationPlan fill = RestorePitCommand.PlanFor(em, ground, PitRestoration.Fill, at, PitRadius, free);
-            if (fill.Outline.Count == 0) return;
+            Quote(at);
+            if (!s_PitHere) return;
 
             // TRANSLATORS: A heading in the deposit inspector, beside the restore icon: the open pit of a quarry or clay pit at this spot
             view.Section(IconKind.Restore, Translations.T("Open pit"));
-            bool working = RestorePitCommand.StillWorked(ground, fill);
+            if (s_PitWorked)
+            {
+                view.Note(Translations.T("A quarry still works this pit: it can be restored once it closes."));
+                return;
+            }
+
             string office = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.TerrainShape)
                 ? null
                 : Core.Politics.GovernanceText.Missing(Core.Politics.Permissions.TerrainShape);
-            if (working) view.Note(Translations.T("A quarry still works this pit: it can be restored once it closes."));
-            Restore(view, at, PitRestoration.Fill, fill, working, office);
-            Restore(view, at, PitRestoration.Landscape,
-                RestorePitCommand.PlanFor(em, ground, PitRestoration.Landscape, at, PitRadius, free), working, office);
-            Restore(view, at, PitRestoration.Lake,
-                RestorePitCommand.PlanFor(em, ground, PitRestoration.Lake, at, PitRadius, free), working, office);
+            for (int n = 0; n < s_Methods.Length; n++) Restore(view, at, s_Methods[n], s_Quotes[n], office);
         }
 
-        static void Restore(InspectView view, float2 at, PitRestoration method, PitRestorationPlan plan, bool working, string office)
+        static void Restore(InspectView view, float2 at, PitRestoration method, PitRestorationPlan plan, string office)
         {
             string name = method == PitRestoration.Fill ? Translations.T("Backfill the pit")
                 : method == PitRestoration.Landscape ? Translations.T("Landscape the pit")
@@ -206,7 +227,7 @@ namespace OpenSquare.UI
                 text = plan.Refusal != null ? name : Translations.T("{0}: {1}", name, DisplayUnits.Money(plan.CostCents / 100.0)),
                 tooltip = why,
             });
-            button.SetEnabled(!working && why == null);
+            button.SetEnabled(why == null);
             view.Add(button);
             if (plan.Refusal != null) view.Note(Translations.T(plan.Refusal));
         }
