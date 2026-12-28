@@ -75,6 +75,7 @@ namespace OpenSquare.Tests
             Assert.That(VehicleFacts.BatteryTone(250), Is.EqualTo(FactTone.Warning));
             Assert.That(VehicleFacts.BatteryTone(100), Is.EqualTo(FactTone.Bad));
             Assert.That(VehicleFacts.Cargo(CargoClass.Refrigerated), Is.Not.EqualTo(VehicleFacts.Cargo(CargoClass.General)));
+            Assert.That(VehicleFacts.Cargo(CargoClass.Livestock), Is.EqualTo("Live animals"));
         }
 
         [Test]

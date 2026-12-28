@@ -46,6 +46,34 @@ namespace OpenSquare.Core.Transport
             return first;
         }
 
+        /// <summary>
+        /// The model live animals travel in by road (#1365): a road vehicle that carries livestock (<c>cargo_kind</c>, of any
+        /// role but the ordinary lorries') and is as long as <paramref name="vehicle"/>, of the game's regions, their own first
+        /// (<see cref="Regions.ActiveRegions"/>); of several, one by <paramref name="seed"/>, the same on every machine. Null for
+        /// a van, and when none is loaded: the animals then go in a plain one.
+        /// </summary>
+        public static string LivestockAsset(Assets.AssetCatalog catalog, DeliveryVehicle vehicle, Setup.TrafficSide side = Setup.TrafficSide.Right, long seed = 0)
+        {
+            if (catalog == null || (vehicle != DeliveryVehicle.RigidLorry && vehicle != DeliveryVehicle.ArticulatedLorry)) return null;
+            // With the slack ordinary lorries' models have in the lane; one that fits a rigid lorry's room is no articulated one.
+            static double Longest(DeliveryVehicle v) => Deliveries.LengthMetres(v) * 1.1 + 0.5;
+            double least = vehicle == DeliveryVehicle.ArticulatedLorry ? Longest(DeliveryVehicle.RigidLorry) : 0;
+            var fit = new System.Collections.Generic.List<Assets.CatalogAsset>();
+            foreach (Assets.CatalogAsset a in catalog.Vehicles)
+            {
+                Assets.AssetDefinition d = a.Definition;
+                if (d.Mode != Assets.VehicleMode.Road || d.Spec.CargoKind != "livestock" || Assets.AssetCatalog.RoleOf(d) == "lorry") continue;
+                if (d.DepthMetres <= least || d.DepthMetres > Longest(vehicle) || !Assets.AssetCatalog.FitsSide(a, side) || !Regions.ActiveRegions.Shows(d)) continue;
+                fit.Add(a);
+            }
+
+            Regions.ActiveRegions.KeepOwnFirst(fit, a => a.Definition);
+            if (fit.Count == 0) return null;
+            fit.Sort((x, y) => string.CompareOrdinal(x.FullId, y.FullId));
+            uint h = unchecked((uint)seed * 2654435761u);
+            return fit[(int)((h >> 16) % (uint)fit.Count)].FullId;
+        }
+
         /// <summary>How full a vehicle is, 0 to 1: <paramref name="massKg"/> aboard out of what its type takes (<see cref="Deliveries.PayloadKg"/>).</summary>
         public static float Share(DeliveryVehicle vehicle, long massKg)
         {

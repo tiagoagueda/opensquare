@@ -192,6 +192,7 @@ namespace OpenSquare.Core.Transit
             CargoClass.Refrigerated => "chilled",
             CargoClass.Vehicles => "vehicles",
             CargoClass.Timber => "timber",
+            CargoClass.Livestock => "livestock",
             _ => string.Empty,
         };
 

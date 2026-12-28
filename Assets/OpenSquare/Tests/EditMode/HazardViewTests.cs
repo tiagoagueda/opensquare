@@ -251,7 +251,8 @@ namespace OpenSquare.Tests
                     {
                         TerminalPlace place = FreightFixtures.Place(kind, 2, flags, product);
                         TerminalModel t = FreightFixtures.Terminal(1, default, 500f, place);
-                        List<GoodDef> said = HazardFacts.TakenBy(place, goods);
+                        if (kind == LoadingPlaceKind.LivestockRamp) t.Stores.Add(FreightFixtures.Store(FreightStorageKind.Pen, 100));
+                        List<GoodDef> said = HazardFacts.TakenBy(place, goods, t);
                         foreach (GoodDef g in goods)
                             Assert.That(said.Contains(g), Is.EqualTo(t.Takes(g, FreightDirection.Export) || t.Takes(g, FreightDirection.Import)), $"{kind} {product} {flags}: {g.Id}");
                     }
@@ -309,6 +310,25 @@ namespace OpenSquare.Tests
             t.Stores.Add(FreightFixtures.Store(FreightStorageKind.ContainerStack, 100, PlaceFlags.DangerousGoods));
             Assert.That(HazardFacts.TakenBy(pad, goods, t), Is.EqualTo(goods));
             Assert.That(HazardFacts.NoStore(pad, goods, t), Is.Null);
+        }
+
+        [Test]
+        public void ADockTurnsAnimalsAwayAndARampWithoutPensSaysSo()
+        {
+            GoodDef cattle = FreightFixtures.Made("cattle", CargoClass.Livestock), paper = FreightFixtures.Made("paper", CargoClass.General);
+            var goods = new[] { cattle, paper };
+            TerminalPlace dock = FreightFixtures.Place(LoadingPlaceKind.GoodsDockRail), ramp = FreightFixtures.Place(LoadingPlaceKind.LivestockRamp);
+            (string glyph, string text) = HazardFacts.Refused(dock, goods).Single();
+            Assert.That(glyph, Is.EqualTo("os-freight-store-pen"));
+            Assert.That(text, Does.Contain("cattle").And.Contain("ramp and pens"));
+            Assert.That(HazardFacts.Refused(dock, new[] { paper }), Is.Empty, "only where there are such goods");
+
+            TerminalModel t = FreightFixtures.Terminal(1, default, 500f, dock, ramp);
+            Assert.That(HazardFacts.TakenBy(ramp, goods, t), Is.Empty);
+            Assert.That(HazardFacts.NoStore(ramp, goods, t), Does.Contain("Not taken: cattle").And.Contain("no pens"));
+            t.Stores.Add(FreightFixtures.Store(FreightStorageKind.Pen, 100));
+            Assert.That(HazardFacts.TakenBy(ramp, goods, t), Is.EqualTo(new[] { cattle }));
+            Assert.That(HazardFacts.NoStore(ramp, goods, t), Is.Null);
         }
 
         // ---- the rolling road and sidings -----------------------------------------------

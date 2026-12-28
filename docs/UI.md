@@ -845,7 +845,9 @@ picked. Everything is a picture, its name and figures on mouse-over:
   (`FreightTerminalInspector.Parcels.cs`);
 - a bar for each kind of goods, how full its room is, amber when more lies there
   than there is room for, the placards of the dangerous goods that lie there now,
-  and the kinds its places work that no wagon carries;
+  the kinds its places work that no wagon carries, and, faint, why live animals
+  go by road where there is a goods dock, a livestock ramp or pens but not both
+  of the last two (on a firm's siding only if the firm has animals);
 - its trains, the wagons of one, how often it is divided, the lorries served at
   once, the wagons its sorting tracks could sort (shown only: no trains of single
   wagons run yet), its staff and its upkeep;
@@ -866,7 +868,8 @@ picked. Everything is a picture, its name and figures on mouse-over:
   and, for a store, which of them are at the terminal now; the placard of each UN
   class it takes, with its goods, their UN numbers and the classes it keeps far
   from; the distances to keep; and, faint, what it turns away and why: no mark for
-  dangerous goods, no sockets for chilled ones, or another sort than the tank's. A
+  dangerous goods, no sockets for chilled ones, another sort than the tank's, or
+  animals at a goods dock. A
   lorry dock lists the loose goods the terminal takes, for it needs no mark; in amber,
   a place says which goods every store for them turns away for want of a mark.
   The amber warning of a part covers the distances too, for stores as for places.

@@ -12,7 +12,8 @@
 --   elasticity how demand follows income (0 = not at all, 1 = in proportion)
 --   necessity  order households give things up when money is short (low = last)
 --   cargo      bulk, liquid, gas, general, refrigerated, vehicles, timber (logs and sawn
---              timber: stanchion wagons, #939) (none for services)
+--              timber: stanchion wagons, #939), livestock (live animals: from pens up a
+--              ramp, #1365) (none for services)
 --   icon       Lucide icon name (https://lucide.dev)
 --   pipeline   the oil pipelines that carry it (liquids and gases only; issue #255):
 --              "crude" (crude oil lines) or "products" (refined fuel lines)
@@ -65,7 +66,7 @@ return {
     -- Primary: grown, caught, felled, quarried, pumped.
     { id = "grain",            name = "Grain",              sector = "primary", cargo = "bulk",         unit = "t",   price = 230,   mass = 1000, icon = "wheat",
       food = true },
-    { id = "livestock",        name = "Livestock",          sector = "primary", cargo = "general",      unit = "t",   price = 1800,  mass = 1000, icon = "beef",
+    { id = "livestock",        name = "Livestock",          sector = "primary", cargo = "livestock",    unit = "t",   price = 1800,  mass = 1000, icon = "beef",
       air = { live_animals = 0.01 } },
     { id = "fruit_vegetables", name = "Fruit and vegetables", sector = "primary", cargo = "refrigerated", unit = "t", price = 800,   mass = 1000, icon = "apple",
       food = true, containerised = true, air = { perishables = 0.05 },

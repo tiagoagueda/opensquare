@@ -499,7 +499,9 @@ on electricity alone.
 
 **Cargo kinds** decide where a vehicle can load: `general`, `parcels`,
 `container`, `liquid`, `gas`, `bulk`, `chilled`, `livestock`, `vehicles`
-(ro-ro), `refuse`, `water` or `mail`.
+(ro-ro), `refuse`, `water` or `mail`. A road vehicle of `livestock` that is not
+of role `lorry` carries the game's live animals (#1365): as a rigid lorry up to
+11.5 m long, as an articulated one up to 18.65 m.
 
 **Turning radius**: road kerb-to-kerb turning radius, rail minimum curve
 radius, a ship's turning circle radius, an aircraft's ground turn; 0 if not

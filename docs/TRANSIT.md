@@ -5409,7 +5409,7 @@ their place. Their type's `parts` list says what they become: real tracks and
 places squeezed into the old ground, which drawn ones would not be allowed, so
 they are marked exempt. The yard's card says before what changes, from the same
 plan the conversion carries out (`YardConversion.Preview`): the goods the
-terminal would not take (gas at both; bulk and liquids too at the goods shed),
+terminal would not take (gas and live animals at both; bulk and liquids too at the goods shed),
 what it holds of each kind, its trains and wagons, its posts and its bill.
 
 - The yard keeps its key (its facility stays, without a building), its lorry
@@ -5862,6 +5862,19 @@ with these differences. Old yards keep everything above.
   other goods never use each other's tank wagons, not even for what is left
   over when a wagon or a rack is gone: that goes in containers, as does
   whatever else is left over where only tank trains run.
+- **Live animals** (`CargoClass.Livestock`, #1365) go by rail only where the
+  terminal has a livestock ramp and a pen with room (`TerminalModel.HasPens`):
+  they are no goods for a dock, a container or a trailer. Without either the
+  terminal does not take them, the road carries them where a firm can trade by
+  it, and the card says which of the two is missing. A ramp loads and unloads
+  80 t an hour, a pen holds 375 kg a square metre (1.6 m² a head of 600 kg).
+  There is no limit of their own to how long they wait: no store has one, and
+  a class that has waited over a day goes first as always
+  (`TerminalTrains.OverdueSeconds`). They travel in wagons whose `cargo_kind`
+  is `livestock`. By road they go in a livestock lorry of the vehicle's size,
+  the region's and the traffic side's (`LorryLoads.LivestockAsset`), one of
+  several by shipment, or in a plain lorry while none is loaded; vans stay
+  vans. What an older save sent as general goods stays that until it arrives.
 - **Liquids and gas by rail** pass a rack of their product: oil and fuel,
   chemicals, food, or gas. A rack position works 78 m³ an hour, a gas rack's
   90, times the product's weight (`StockClasses.KgPerCubicMetre`); a tank
