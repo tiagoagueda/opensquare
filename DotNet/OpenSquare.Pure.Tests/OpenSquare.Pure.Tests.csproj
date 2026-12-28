@@ -144,6 +144,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\StorageCapEconomyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SupplyOrderTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FirmSidingTradeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SidingToSidingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalBudgetTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalDeterminismTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TankTownFixture.cs" />

@@ -69,13 +69,16 @@ namespace OpenSquare.Core.Freight
         long Room(TerminalModel work, StockClass stock, GoodDef good)
         {
             long kg = m_Stock.RoomKg(work, stock, good, m_Book.Goods);
-            return kg < Math.Max(LeastRoomKg, (good.MassKgPerUnit + EconomyMath.MilliPerUnit - 1) / EconomyMath.MilliPerUnit) ? 0 : kg;
+            return kg < LeastRoom(good) ? 0 : kg;
         }
+
+        static long LeastRoom(GoodDef good) => Math.Max(LeastRoomKg, (good.MassKgPerUnit + EconomyMath.MilliPerUnit - 1) / EconomyMath.MilliPerUnit);
 
         /// <summary>Counts what lies at the terminals and is on its way, from the book and the lorries, and takes over the services as they are now.</summary>
         public void Refresh(ulong now)
         {
             CountAll(m_Stock, now);
+            RefreshBetween(now);
             m_AtLink.Clear();
             m_Works.Clear();
             foreach (FreightRoute r in m_Book.Routes)

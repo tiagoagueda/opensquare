@@ -56,6 +56,32 @@ namespace OpenSquare.Core.Freight
             };
         }
 
+        /// <summary>Whether a shipment goes from one firm in town to another, by no link.</summary>
+        public static bool InTown(in Shipment shipment) => shipment.FromFirm >= 0 && shipment.ToFirm >= 0;
+
+        /// <summary>
+        /// The goods of a shipment from one firm's own siding to another's (#1364), by the sorting yard both have trains to. False
+        /// for any other shipment, and when those trains no longer run.
+        /// </summary>
+        public static bool TryBetween(RailFreightBook book, in Shipment shipment, GoodDef good, CargoClass cargo, ulong now, out Consignment goods)
+        {
+            goods = default;
+            if (!InTown(shipment) || shipment.Terminal == 0 || !book.TryBetween(shipment.Terminal, shipment.ToTerminal, out FreightRoute first, out FreightRoute second)) return false;
+            goods = new Consignment
+            {
+                Good = good?.Id ?? string.Empty,
+                Stock = shipment.Stock,
+                Shipment = shipment.Id,
+                MassKg = shipment.MassKg > 1 ? shipment.MassKg : 1,
+                Cargo = cargo,
+                ToFirm = shipment.ToFirm,
+                LinkId = -1,
+                ReadyTick = now,
+            };
+            RailFreightBook.PutBetween(ref goods, first, second);
+            return true;
+        }
+
         /// <summary>
         /// The two ends of goods whose firm's siding no longer takes them: the firm's premises as they are now, and the
         /// railway's end they leave or come in by. False when either is not known any more.

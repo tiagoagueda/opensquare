@@ -379,7 +379,7 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public int ToFirm;
 
-        /// <summary>The economy's rail link the goods come in or leave by.</summary>
+        /// <summary>The economy's rail link the goods come in or leave by; -1 for goods from one firm in town to another (#1364).</summary>
         public int LinkId;
 
         /// <summary>
@@ -420,6 +420,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Whether they get on or off at the siding of the firm they are of, with no lorry (#1363).</summary>
         public bool AtSiding => IsImport ? To.Equals(Yard) : ToFirm < -1;
+
+        /// <summary>Whether they go from one firm's own siding to another's (#1364): <see cref="EndKey"/> is then the seller's siding, and they use no rail link.</summary>
+        public bool Between => IsImport && LinkId < 0;
 
         /// <summary>The firm in town that buys them, or sells them from its own siding; -1 when they do not say.</summary>
         public int Firm => IsImport ? ToFirm : AtSiding ? -2 - ToFirm : -1;
@@ -608,10 +611,19 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public void AddTo(TerminalStock stock, ulong now)
         {
-            foreach (Consignment c in m_Waiting) Add(stock, c, !c.IsImport && c.ReadyTick <= now);
+            foreach (Consignment c in m_Waiting)
+            {
+                Add(stock, c, !c.IsImport && c.ReadyTick <= now);
+                AddAtSeller(stock, c, c.ReadyTick <= now);
+            }
+
             foreach (KeyValuePair<(int line, int run), List<Consignment>> kv in m_Aboard)
             {
-                foreach (Consignment c in kv.Value) Add(stock, c, false);
+                foreach (Consignment c in kv.Value)
+                {
+                    Add(stock, c, false);
+                    AddAtSeller(stock, c, false);
+                }
             }
 
             foreach (FreightUnloaded u in m_Unloaded)
@@ -628,6 +640,14 @@ namespace OpenSquare.Core.Transit
             long terminal = c.ByYard ? c.TerminalKey : c.IsImport ? c.AlightKey : c.BoardKey;
             if (there) stock.AddStock(terminal, c.Stock, c.Good, c.MassKg);
             else stock.AddOnTheWay(terminal, c.Stock, c.Good, c.MassKg);
+        }
+
+        // Goods between two sidings (#1364) are at the seller's too until they are at the sorting yard.
+        static void AddAtSeller(TerminalStock stock, in Consignment c, bool there)
+        {
+            if (!c.Between || !c.ByYard || c.BoardKey != c.EndKey) return;
+            if (there) stock.AddStock(c.EndKey, c.Stock, c.Good, c.MassKg);
+            else stock.AddOnTheWay(c.EndKey, c.Stock, c.Good, c.MassKg);
         }
 
         bool TryLine(int line, out FreightRoute route) => TryLine(m_Routes, line, out route);

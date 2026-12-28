@@ -6156,6 +6156,15 @@ lines, trains and times described above and nothing else (tested).
   single wagons. When a yard goes or is switched off, its goods take the direct
   train or are handed in again; none are lost. Delivery times count both trains
   and the sorting (`DeliveryTimes.ByYardSeconds`).
+- **From siding to siding** (`RailFreight.Between.cs`, `TerminalRooms.Between.cs`):
+  a firm in town that sells to another goes by rail when both have a siding of
+  their own that handles the good, the trains of both go to the same yard, there
+  is room at all three, and it costs less than lorries: the handling at a siding
+  once and the rail rate by way of the yard. No lorry drives. The goods are one
+  entry, as an import of the buyer's whose other end is the seller's siding
+  (`Consignment.Between`, no rail link). A siding or a yard that goes sends them
+  by another yard both reach, else by road from the seller. Two sidings whose
+  trains go to different yards trade by road, and so do all without a yard.
 - **The trains** (`WagonloadTrains`, `WagonloadVisits`): one locomotive and the
   wagons that wait. Those between a terminal and a yard are diesel; a yard's own
   use the power its track has, or diesel where the wires do not reach. They are

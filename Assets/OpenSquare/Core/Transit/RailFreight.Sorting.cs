@@ -226,6 +226,14 @@ namespace OpenSquare.Core.Transit
             bool byYard = c.ByYard, import = c.IsImport;
             if (byYard && c.BoardKey != (import ? c.EndKey : c.TerminalKey) && NextLeg(ref c, c.BoardKey)) return true;
             if (c.Stock == StockClass.Parcels) return false;
+            if (c.Between)
+            {
+                // Between two sidings: by another yard they now share, or by road.
+                if (!byYard || !TryBetween(c.EndKey, c.TerminalKey, out FreightRoute first, out FreightRoute second)) return false;
+                PutBetween(ref c, first, second);
+                return true;
+            }
+
             long terminal = byYard ? c.TerminalKey : import ? c.AlightKey : c.BoardKey, end = byYard ? c.EndKey : import ? c.BoardKey : c.AlightKey;
             MapPoint? at = EndAt(before, end) ?? EndAt(m_Routes, end);
             bool maySort = WagonloadChoice.MaySort(ClassesOf(c));

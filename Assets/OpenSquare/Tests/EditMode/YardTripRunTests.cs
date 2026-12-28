@@ -214,6 +214,49 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void GoodsGoFromOneFirmsSidingToAnothersByTheYard()
+        {
+            // Each of the two loading tracks is a firm's own.
+            const long Seller = 901, Buyer = 902;
+            const int SellerLine = 5_003, BuyerLine = 5_004;
+            var yards = new Dictionary<long, FreightYard> { [Yard] = new FreightYard { TrainsHeld = 2, SecondsPerWagon = RailFreight.SecondsPerWagon, Gate = new MapPoint(900, 10), Work = m_YardWork } };
+            var lines = new List<BusLineInput>();
+            for (int i = 0; i < 2; i++)
+            {
+                TerminalTrack track = m_Work.Tracks[i];
+                long key = i == 0 ? Seller : Buyer;
+                TerminalModel work = Terminal(key, new MapPoint(-150, (int)track.SpotZ), 300f, Place(LoadingPlaceKind.ContainerPad));
+                work.Connection = YardConnection.Signalled;
+                work.Firm = (int)key;
+                work.FirmSite = i + 1;
+                work.Tracks.Clear();
+                work.Tracks.Add(track);
+                yards[key] = new FreightYard { TrainsHeld = 1, SecondsPerWagon = RailFreight.SecondsPerWagon, Cranes = 1, Gate = work.Gate, Work = work };
+                BusLineInput trip = Line(i == 0 ? SellerLine : BuyerLine, m_Trains, key, new float2(track.SpotX, track.SpotZ), WagonloadLeg.Trip, TerminalStands.Tracks(work, null), 1);
+                trip.Stops.Add((Yard, YardAt));
+                trip.FarStands = m_YardTracks;
+                lines.Add(trip);
+            }
+
+            m_Service.SetFreightYards(yards);
+            m_Service.Rebuild(m_Sim, lines, m_Tick);
+            Assert.That(m_Service.Lines.Count, Is.EqualTo(2), "both trains find their way");
+
+            long kg = m_Trains.WagonKg(StockClass.Box) * 2;
+            var sale = new Shipment { Id = 7, FromFirm = 0, ToFirm = 1, LinkId = -1, MassKg = kg, Mode = TransportMode.Rail, Terminal = Seller, ToTerminal = Buyer, Stock = StockClass.Box };
+            Assert.That(RailDispatch.TryBetween(m_Book, sale, null, CargoClass.General, m_Tick, out Consignment goods), Is.True, "a way by the yard");
+            m_Book.Consign(goods);
+            StepUntil(() => m_Book.AboardKg(SellerLine, 0) == kg, 120, "on the seller's train");
+            StepUntil(() => m_Book.BlocksAt(Yard).Sum(b => b.Kg) == kg, 120, "sorted at the yard");
+            StepUntil(() => m_Book.AboardKg(BuyerLine, 0) == kg, 6 * 60, "on the buyer's train");
+            StepUntil(() => m_Book.AboardKg(BuyerLine, 0) == 0, 120, "and off at the buyer's siding");
+            var off = new List<FreightUnloaded>();
+            m_Book.TakeUnloaded(off, null);
+            Assert.That(off.Select(u => (u.Goods.Shipment, u.Goods.MassKg, u.Released, u.Goods.AlightKey)), Is.EqualTo(new[] { (7L, kg, false, Buyer) }));
+            Assert.That(m_Book.Waiting, Is.Empty);
+        }
+
+        [Test]
         public void ATrainAtTheYardIsSavedAsItStands()
         {
             Export(m_Trains.WagonKg(StockClass.Box) * 2);
