@@ -1981,7 +1981,7 @@ Nordic and so on) remain looks within it.
 
 ### The Oceania pack
 
-`core.region-oceania` (#974, wave 15) holds 108 generic models in the look of Australia, New Zealand
+`core.region-oceania` (#974, wave 15) holds 113 generic models in the look of Australia, New Zealand
 and the Pacific islands. Every model is tagged `regions = ["oceania"]`, and `countries = [...]` where it is
 truly one country's. None carries a real operator's name, livery or logo. `Tools/assets/region_oceania.py`
 writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the vehicle builders of
@@ -1991,9 +1991,9 @@ writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the 
 |---|---|
 | Long-distance and regional rail | A 160 km/h diesel high-speed set, an outback train and a scenic train with their coaches, two regional railcars (1435 and 1067 mm) |
 | Commuter and metro | A double-deck suburban EMU (1435 mm, 1.5 kV DC), a 1600 mm broad-gauge EMU, a 1067 mm 25 kV EMU, a driverless metro |
-| Freight | Heavy, broad-gauge and 1067 mm diesel locomotives, a 1067 mm electric locomotive, a shunter, and grain, coal, fuel, container, open and log wagons |
+| Freight | Heavy, broad-gauge and 1067 mm diesel locomotives, a 1067 mm electric locomotive, a shunter, and grain, coal, fuel, container, open, log, cattle and sheep wagons |
 | Trams and buses | A low-floor tram, a light-rail vehicle, and left-hand city, articulated and double-deck buses |
-| Road vehicles | Cars, utes, dual cabs, taxis, motorbikes, vans, lorries, a B-double and a road train, and the fire, police, ambulance, tow, refuse, school and touring-coach vehicles |
+| Road vehicles | Cars, utes, dual cabs, taxis, motorbikes, vans, lorries, a B-double, a stock truck, a livestock semi-trailer and road train, and the fire, police, ambulance, tow, refuse, school and touring-coach vehicles |
 | Homes | Queenslander, weatherboard bungalow, brick-veneer home, split-level, Pacific fale compound, terraces, flats, slab block, podium apartments |
 | High-rise | Three residential towers (the `residential_tower` zone) and two office towers (the `business_district` zone) at their real heights, up to 176 m; they grow on plots of 40 to 90 m |
 | Commercial, mixed and industrial | Milk bar, awning shops, corner pub, roadhouse, shopping centre, big-shed store, offices, shop-top terraces, tilt-slab units, distribution centre, sugar mill, sawmill |
@@ -2007,6 +2007,13 @@ lamp and distribution pole for the pack's own. Three cultures of names (`names/a
 `pacific.toml`) and `services/oceania.lua` (ten service types in the existing categories) go with them. The
 Vienna-style speed signs already serve the three kits. `default.lua` has a `new_zealand` rail region
 (1067 mm main and commuter lines, standard gauge offered), and Australia now offers 1067 mm too.
+
+**Livestock** (#1365). `oc-cattle-wagon` is Queensland's 1067 mm bogie wagon for 20 cattle (13.23 m, 14 t, 1977-2000),
+`oc-cattle-wagon-1600` Victoria's four-wheeler (6 t, 1897-1985) and `oc-sheep-wagon` New Zealand's two-deck
+four-wheeler for 60 sheep (1940-1980). By road, `oc-stock-truck` (four axles, two decks, 11 t) and
+`oc-livestock-semi` (12.5 m of deck, 24 t) are as long as the game's rigid and articulated deliveries. The 54 m
+`oc-road-train` carries livestock alone and is too long for any delivery, so none is drawn as one. The script names the
+sources and what is an estimate.
 
 ### `core.region-africa`
 
@@ -2184,7 +2191,7 @@ the move would change every key. Old ids are kept for good, in two ways:
 
 ## Latin America (`core.region-latin-america`, #968, #779)
 
-Wave 15's pack for Mexico, Central and South America and the Caribbean. It holds 108 generic
+Wave 15's pack for Mexico, Central and South America and the Caribbean. It holds 112 generic
 models drawn in the manner of the region's own designs (no operator's name, livery or logo, and no
 real building copied), every one tagged `regions = ["latin-america"]`. It is written by
 `Tools/assets/region_latin_america.py`, with the models in `region_latin_america_vehicles.py` and
@@ -2202,10 +2209,10 @@ real building copied), every one tagged `regions = ["latin-america"]`. It is wri
 | Services | primary and secondary school, health centre, regional hospital, police station, fire station, colonial church, evangelical temple, town hall |
 | Farms | hacienda, estancia with corral |
 | Street furniture | lamp, pole with transformer, bus shelter, bin, bench, kiosk, hydrant, plaza bandstand |
-| Rail, 18 | long-distance diesel loco and coach on 1676 mm, bi-mode intercity (1435), regional DMU (1000), commuter EMUs on 3 kV DC (1600) and 25 kV AC (1676), steel-wheel and rubber-tyred metros, heavy and metre-gauge diesels, shunter, and covered hopper, ore, tank, container, gondola, box and cane wagons |
+| Rail, 20 | long-distance diesel loco and coach on 1676 mm, bi-mode intercity (1435), regional DMU (1000), commuter EMUs on 3 kV DC (1600) and 25 kV AC (1676), steel-wheel and rubber-tyred metros, heavy and metre-gauge diesels, shunter, and covered hopper, ore, tank, container, gondola, box, cane and cattle wagons (1676 and 1000 mm) |
 | Trams, 3 | low-floor tram, heritage *bonde* on 1000 mm, light rail |
 | Buses, 9 | city bus and its left-hand twin, microbus and its twin, articulated BRT bus, colectivo, school bus, double-deck coach, *chiva* |
-| Road, 23 | cars, taxis, pickup, SUV, motorbike, scooter, mototaxi, vans, lorries up to a three-section bitrain, tanker, refuse truck, fire engine, police car, ambulance, tow truck |
+| Road, 25 | cars, taxis, pickup, SUV, motorbike, scooter, mototaxi, vans, lorries up to a three-section bitrain, cattle truck and semi-trailer, tanker, refuse truck, fire engine, police car, ambulance, tow truck |
 
 - **Towers** (3 residential, 2 office) name the zone groups `residential` and `commercial`, so they grow in
   the high-rise zones `residential_tower` (200 m) and `business_district` (350 m) at their real heights, not
@@ -2226,6 +2233,9 @@ real building copied), every one tagged `regions = ["latin-america"]`. It is wri
   cultures, in Spanish and Portuguese, with invented given names, family names, firms and districts.
 - **Services.** `services/latin-america.lua` registers nine service types, each pointing at the
   region's own building and vehicle (`education.primary.latam`, `health.hospital.latam` and so on).
+- **Livestock** (#1365). `lat-cattle-wagon` (1676 mm, 21 head, to 1993), `lat-cattle-wagon-metre` (15 head), and the
+  open-topped lorries of Brazil, `lat-cattle-truck` (18 head, 9 t) and `lat-cattle-semi` (one deck of 30, 15 t). The heads
+  of the lorries and of the broad-gauge wagon have a source, named in the script; the wagons are typical ones, their sizes estimates.
 - **Left-hand twins.** `lat-city-bus-lh` and `lat-microbus-lh` carry `traffic_side = "left"`.
 
 ## `core.region-middle-east`: the Middle East and North Africa (#972)
@@ -2279,17 +2289,17 @@ cultures (`names/`), its region service types (`services/middle-east.lua`) and `
 ## The North American region pack (#965, #779)
 
 `core.region-north-america`, written by `Tools/assets/region_north_america.py` (with its helpers
-`region_north_america_buildings.py` and `region_north_america_signs.py`), holds 170 models of the
+`region_north_america_buildings.py` and `region_north_america_signs.py`), holds 175 models of the
 United States and Canada, every one tagged `regions = ["north-america"]` (#962): they grow and are
 offered only where North America is active, and on invented maps (every region). All are generic
 types in the region's colours; none copies a real make, operator, livery or building.
 
 | Kind | Models |
 |---|---|
-| Rail (17) | stainless rail diesel car, regional diesel unit, commuter cowl diesel with gallery bilevels (push-pull), gallery electric unit (1.5 kV DC), corridor electric (25 kV and 12.5 kV 60 Hz, 12 kV 25 Hz) with corridor coaches, streamlined cab unit with streamliner coaches and dome cars (1939-1960), elevated car (600 V third rail), four-axle road switcher, caboose, refrigerator boxcar, centerbeam flat, piggyback flat, ore car |
+| Rail (19) | stainless rail diesel car, regional diesel unit, commuter cowl diesel with gallery bilevels (push-pull), gallery electric unit (1.5 kV DC), corridor electric (25 kV and 12.5 kV 60 Hz, 12 kV 25 Hz) with corridor coaches, streamlined cab unit with streamliner coaches and dome cars (1939-1960), elevated car (600 V third rail), four-axle road switcher, caboose, refrigerator boxcar, centerbeam flat, piggyback flat, ore car, 40 ft stock car (to 1972) and 86 ft two-deck stock car (1966-1985) |
 | Trams (3) | streamlined streetcar (1936-1960, trolley pole), interurban (1905-1940), low-floor light rail vehicle |
 | Buses (7) | conventional and flat-front school buses, 40 ft transit bus with bike rack, 60 ft articulated, trolleybus, 45 ft intercity coach, cutaway shuttle |
-| Road (27) | compact and mid-size sedans, crossover, full-size SUV, pickup, minivan, 1950s sedan, woodgrain wagon, yellow cab and accessible cab, cruiser motorcycle, postal van, cargo van, step van, box truck, flatbed, sleeper semi with dry van, doubles, fuel tanker, front-loader garbage truck, fire engine, tractor-drawn aerial, police cruiser and utility vehicle, ambulance, tow truck, snowplough |
+| Road (30) | compact and mid-size sedans, crossover, full-size SUV, pickup, minivan, 1950s sedan, woodgrain wagon, yellow cab and accessible cab, cruiser motorcycle, postal van, cargo van, step van, box truck, flatbed, sleeper semi with dry van, doubles, fuel tanker, stock truck, 40 ft and 53 ft livestock semis, front-loader garbage truck, fire engine, tractor-drawn aerial, police cruiser and utility vehicle, ambulance, tow truck, snowplough |
 | Homes (21) | ranch, colonial revival, craftsman bungalow, Cape Cod, Queen Anne, 1990s suburban house, mobile home, brownstone, three-decker, garden apartments, townhouse row, courtyard apartments, mid-rise condo, tower in the park, glass condo tower (124 m), pre-war tower (78 m), concrete rental tower (90 m), and the mixed-use Main Street block, corner tenement, five-over-one and cast-iron loft |
 | Shops and offices (13) | strip mall, gas station, diner, drive-through, motel, supermarket, car dealership, big box, suburban office, mid-century office, Art Deco office, Art Deco skyscraper (190 m), glass skyscraper (240 m) |
 | Industry and farms (6) | distribution centre, brick mill, steel shop, grain elevator, gambrel barn, I-house farmhouse |
@@ -2305,6 +2315,12 @@ towers are drawn at real height for the `residential_tower` (200 m) and `busines
 (350 m) zones. The kits `core.kit-us/regions/us.toml` and `regions/ca.toml` put the lamp, the
 stop, yield, no-turn-on-red and road-closed signs, the utility pole and the interlocking tower
 in their `[models]` slots; each is drawn in the frame of the model it replaces.
+
+**Livestock** (#1365). Farms' animals ride in `na-stock-truck` (one deck, 5 t) and `na-livestock-semi` (a 40 ft trailer with
+two decks, 18 t, 16.7 m over all). `na-livestock-semi-53`, with the belly slung low between its axles (three
+`slatted_body` bodies, each with its `part` of the load) and 25 t, is 23 m long, longer than the game's articulated
+delivery, as the pack's other sleeper semis are. The two stock cars were gone by 1985: the wagon of
+`core.freight-parts` carries the animals since. The script names the sources and what is an estimate.
 
 ## The base packs' dates
 
@@ -2638,6 +2654,9 @@ Three builders make whole vehicles of them, all sizes, decks and colours given b
   in `country_vehicles.py`, with a sliding door (`door+z`) each side; `axles=1` is a four-wheeled wagon.
 - `livestock_rigid(L=, W=, H=, paint=, liv=, decks=, pens=, animal=, axles=, cab_build=, ramp=)` and
 - `livestock_artic(...)`, the same with a semi-trailer about a kingpin, in `europe_vehicles.py`.
+
+`roof=False` leaves any of them open above. A vehicle of several bodies calls `slatted_body` for each with
+`part=(from, to)`, the stretch of the whole load that body takes, so that its pens fill one body after the other.
 
 A pack adds its own in its own generator, without a change to these files:
 
