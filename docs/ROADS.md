@@ -1213,8 +1213,9 @@ cutting from the water to its first span at each end.
   piers (`OverheadStructures`), new works below ground of its foundations.
 - **Boats.** Its water is a lane of its own on the boats' network
   (`CanalBridges.Link`), slow as in a tunnel, under the open sky. What crosses
-  the river below is not over it (`WaterwayNetwork.SameWater`), and its trough
-  is one more bridge to the boats underneath.
+  the river below is not over it (`WaterwayNetwork.SameWater`): a bridge that
+  opens under the trough opens only for the boats below. Its trough is one more
+  bridge to the boats underneath.
 - **Price** as any bridge's by its design, with the digging of its cuttings and
   a stop gate at each end at a canal's own price for one; its **building time**
   is a bridge's (`RoadWorksRules.StructureDays`), its **upkeep** its design's

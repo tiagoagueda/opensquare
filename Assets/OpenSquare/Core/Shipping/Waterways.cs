@@ -181,6 +181,12 @@ namespace OpenSquare.Core.Shipping
         /// </summary>
         public readonly List<float> Widths = new List<float>();
 
+        /// <summary>
+        /// The key of the canal tunnel or canal bridge each piece runs in, 0 elsewhere: what is over the map's water there is
+        /// not over the canal's (#1765). A course laid by hand may leave them out.
+        /// </summary>
+        public readonly List<long> Own = new List<long>();
+
         public readonly List<RouteGate> Gates = new List<RouteGate>();
 
         /// <summary>The node it ends at, or -1 when it ends off the network (at a given point).</summary>
@@ -570,11 +576,12 @@ namespace OpenSquare.Core.Shipping
         /// Whether a crossing can be over a lane at all: a tunnel's roof is over its own boats only, and a bridge over the
         /// river below a canal bridge, or above a canal tunnel, is not over the canal's.
         /// </summary>
-        static bool SameWater(WaterwayLane lane, in WaterwayCrossing c)
-        {
-            bool own = lane.Kind == WaterwayKind.Canal && OwnWater(lane.Key);
-            return own ? lane.Key == c.Key : lane.Key == c.Key || !OwnWater(c.Key);
-        }
+        static bool SameWater(WaterwayLane lane, in WaterwayCrossing c) => lane.Key == c.Key || SameWater(OwnKey(lane), c);
+
+        static bool SameWater(long own, in WaterwayCrossing c) => own != 0 ? own == c.Key : !OwnWater(c.Key);
+
+        /// <summary>The key of the canal tunnel or canal bridge a lane is the water of, or 0.</summary>
+        static long OwnKey(WaterwayLane lane) => lane.Kind == WaterwayKind.Canal && OwnWater(lane.Key) ? lane.Key : 0;
 
         /// <summary>The crossings over a lane (indices into <see cref="Crossings"/>).</summary>
         public IReadOnlyList<int> CrossingsOver(int lane)
@@ -783,6 +790,7 @@ namespace OpenSquare.Core.Shipping
                     route.Points.Add(lane.Points[forward ? k : count - 1 - k]);
                     route.Limits.Add(limit);
                     route.Widths.Add(lane.Width > 0f ? lane.Width : float.PositiveInfinity);
+                    route.Own.Add(OwnKey(lane));
                     open.Add(lane.Kind == WaterwayKind.Open && lane.Crossings.Count == 0);
                 }
 
@@ -822,6 +830,7 @@ namespace OpenSquare.Core.Shipping
                 route.Points.Insert(0, from);
                 route.Limits.Insert(0, float.PositiveInfinity);
                 route.Widths.Insert(0, float.PositiveInfinity);
+                route.Own.Insert(0, 0);
                 open.Insert(0, false);
             }
 
@@ -830,6 +839,7 @@ namespace OpenSquare.Core.Shipping
                 route.Points.Add(to);
                 route.Limits.Add(float.PositiveInfinity);
                 route.Widths.Add(float.PositiveInfinity);
+                route.Own.Add(0);
                 open.Add(false);
                 route.ToNode = -1;
             }
@@ -839,13 +849,32 @@ namespace OpenSquare.Core.Shipping
             return route;
         }
 
-        /// <summary>The movable bridges along a course that must open for this boat, in order.</summary>
+        /// <summary>As <see cref="CrossAlong"/>, only where the crossing is over the water the course runs on there.</summary>
+        static bool CrossedBy(WaterwayRoute route, in WaterwayCrossing c, out float along)
+        {
+            along = 0f;
+            for (int i = 1; i < route.Points.Count; i++)
+            {
+                float length = Vector2.Distance(route.Points[i - 1], route.Points[i]);
+                if (SameWater(i <= route.Own.Count ? route.Own[i - 1] : 0, c) && SegmentHit(route.Points[i - 1], route.Points[i], c.A, c.B, out float t))
+                {
+                    along += t * length;
+                    return true;
+                }
+
+                along += length;
+            }
+
+            return false;
+        }
+
+        /// <summary>The movable bridges along a course that must open for this boat, in order: not those under a canal bridge it takes.</summary>
         public void AddGates(WaterwayRoute route, in BoatFit fit, IBoatGates gates)
         {
             var hits = new List<(float along, long key)>();
             foreach (WaterwayCrossing c in m_Crossings)
             {
-                if (Passes(c, fit, gates) == 1 && CrossAlong(route.Points, c, out float along))
+                if (Passes(c, fit, gates) == 1 && CrossedBy(route, c, out float along))
                 {
                     hits.Add((along, c.Key));
                 }
@@ -891,6 +920,7 @@ namespace OpenSquare.Core.Shipping
             var points = new List<Vector2> { route.Points[0] };
             var limits = new List<float>();
             var widths = new List<float>();
+            var own = new List<long>();
             int i = 0;
             int last = route.Points.Count - 1;
             while (i < last)
@@ -913,6 +943,7 @@ namespace OpenSquare.Core.Shipping
 
                 limits.Add(limit);
                 widths.Add(width);
+                own.Add(i < route.Own.Count ? route.Own[i] : 0); // only open water is laid together
                 i = j;
             }
 
@@ -922,6 +953,8 @@ namespace OpenSquare.Core.Shipping
             route.Limits.AddRange(limits);
             route.Widths.Clear();
             route.Widths.AddRange(widths);
+            route.Own.Clear();
+            route.Own.AddRange(own);
         }
 
         bool LineClear(Vector2 a, Vector2 b, float need)

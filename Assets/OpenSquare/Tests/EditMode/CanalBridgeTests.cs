@@ -161,6 +161,26 @@ namespace OpenSquare.Tests
             Assert.That(net.FindRoute(west, east, barge), Is.Null, "drained");
         }
 
+        sealed class Gate : IBoatGates
+        {
+            public float OpenClearance(long key) => float.PositiveInfinity;
+        }
+
+        [Test]
+        public void ABridgeThatOpensUnderACanalBridgeOpensForTheBoatsBelowOnly()
+        {
+            WaterwayNetwork net = Canals(out int west, out int east);
+            int north = net.AddNode(new Vector2(150f, 1500f), 4f), south = net.AddNode(new Vector2(150f, -1500f), 4f);
+            net.AddLane(north, south, WaterwayKind.River, 60f, 4f, 3f);
+            Assert.That(CanalBridges.Link(net, 1, Line, 5, false), Is.GreaterThanOrEqualTo(0));
+            // A road along the river's bank goes over it on a bridge that opens, right under the canal, and is so low that every boat needs it open.
+            net.AddCrossing(new WaterwayCrossing(77, new Vector2(100f, -30f), new Vector2(200f, 30f), 1f));
+            var barge = new BoatFit(2.5f, 9f, 6f, 4f);
+            var gates = new Gate();
+            Assert.That(net.FindRoute(west, east, barge, gates).Gates, Is.Empty, "it lies under the trough");
+            Assert.That(net.FindRoute(north, south, barge, gates).Gates.Count, Is.EqualTo(1));
+        }
+
         [Test]
         public void AStretchOfABlueprintsCanalIsReadAndWritten()
         {
