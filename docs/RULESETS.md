@@ -1589,7 +1589,7 @@ name the game does not have is an error. Both take the same keys:
 | `height_ratio`, `height_least` | The height of trusses or girders beside the deck over the road: the span divided by this, and the least, metres; 0: none. For the panel bridge `height_least` is the height of one storey of panels |
 | `height_from_under` | The span divided by `height_ratio` counts from the deck's underside, not from the road |
 | `tower_span` | The short span over each tower of a trestle, between two of the usual span, metres; 0: spans of one length |
-| `least_width` | The least width of its deck, metres, however narrow the way on it; so far only the drawing asks; 0: as wide as its way |
+| `least_width` | The least width of its deck, metres, however narrow the way on it: what is drawn, priced, kept up and kept clear of; 0: as wide as its way |
 | `most_width`, `most_length` | The widest road it carries and the longest bridge from end to end, metres; 0: any |
 | `setup_days` | Set-up of its site in days; 0: as its type |
 | `upkeep_per_m2`, `upkeep_percent` | Yearly upkeep in EUR per square metre of deck, or, where that is 0, per cent of its price; both 0: as its type |

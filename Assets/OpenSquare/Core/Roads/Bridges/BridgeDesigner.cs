@@ -36,6 +36,7 @@ namespace OpenSquare.Core.Roads.Bridges
             in BridgeWish wish, BridgeRules rules = null, IPierSites sites = null, BridgeEnds? ends = null, IReadOnlyList<BridgeObstacle> water = null)
         {
             rules ??= BridgeRules.Current;
+            width = 2f * wish.DeckHalf(width * 0.5f, rules);
             BridgeDesign design = Once(stations, obstacles, width, wish, rules, sites, ends, water);
             return wish.Style == BridgeStyle.Auto && wish.MayOpen && !wish.AsBefore ? Opening(stations, obstacles, width, wish, rules, sites, ends, water, design) : design;
         }

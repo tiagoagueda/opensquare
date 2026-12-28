@@ -111,7 +111,7 @@ namespace OpenSquare.Core.Roads.Bridges
             new BridgeFormSpec("green_bridge", BridgeType.Viaduct, BridgeForm.GreenBridge)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 25.25f, MainSpan = 25f, PriceRatio = 0.381, LongSpanShare = 0.0, UpkeepPercent = 0.6, LifeYears = 70,
-                Carries = BridgeLoads.Foot, PricedForItsUse = true, LeastWidth = 20f, FirstYear = 1950, SetupDays = 470,
+                Carries = BridgeLoads.Foot, PricedForItsUse = true, LeastWidth = 20f, FirstYear = 1950, SetupDays = 470, Drawn = true,
             },
             new BridgeFormSpec("canal_bridge_concrete", BridgeType.Girder, BridgeForm.CanalBridgeConcrete)
             {

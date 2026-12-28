@@ -159,7 +159,8 @@ namespace OpenSquare.Simulation.Roads
                     else if (kind != CrossingKind.Separate && mine >= height - RoadEngineering.JoinTolerance) over.Add(i); // one far above it is passed under, or not at all
                 }
 
-                List<BridgeObstacle> obstacles = Obstacles(em, curve, path, section.HalfWidth, Entity.Null, null, new List<RoadNear>());
+                float deckHalf = plan.BridgeWish.DeckHalf(section.HalfWidth, BridgeRules.Current);
+                List<BridgeObstacle> obstacles = Obstacles(em, curve, path, deckHalf, Entity.Null, null, new List<RoadNear>());
                 for (int i = 0; i < crossings.Count; i++)
                 {
                     if (!over.Contains(i)) continue;
@@ -167,14 +168,14 @@ namespace OpenSquare.Simulation.Roads
                     RoadSegment other = em.GetComponentData<RoadSegment>(c.segment);
                     CrossSection below = SegmentCrossSection.Read(em, c.segment);
                     float along = straight.AlongAt(c.tOnRoad), sine = math.max(0.3f, Sine(curve.Direction(c.tOnRoad), other.Curve.Direction(c.tOnSegment)));
-                    float half = (below.HalfWidth + section.HalfWidth * math.sqrt(math.max(0f, 1f - sine * sine))) / sine;
+                    float half = (below.HalfWidth + deckHalf * math.sqrt(math.max(0f, 1f - sine * sine))) / sine;
                     float top = RoadHeight(em, c.segment, other, c.tOnSegment) + math.max(ClearanceUnderNew(em, c.segment, below), StandsOver(em, c.segment, other, c.tOnSegment));
                     obstacles.Add(new BridgeObstacle(KindOf(below), along - half, along + half, top, noPiers: true));
                 }
 
                 if (WaterUnder(plan.Water, straight) is List<BridgeObstacle> water) obstacles.AddRange(water);
 
-                List<(float along, float height)> next = BridgeCrest.Plan(stations, obstacles, section.HalfWidth * 2f, plan.BridgeWish, grade, least, BridgeRules.Current, joints);
+                List<(float along, float height)> next = BridgeCrest.Plan(stations, obstacles, deckHalf * 2f, plan.BridgeWish, grade, least, BridgeRules.Current, joints);
                 bool same = next.Count == bends.Count;
                 for (int i = 0; same && i < next.Count; i++) same = math.abs(next[i].along - bends[i].along) < 0.05f && math.abs(next[i].height - bends[i].height) < 0.05f;
                 bends = next;

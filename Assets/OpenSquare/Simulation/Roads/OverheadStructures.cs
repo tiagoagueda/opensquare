@@ -54,7 +54,7 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 RoadSegment s = segments[i];
-                float half = SegmentCrossSection.HalfWidth(em, e);
+                float half = KeptBridges.DeckHalf(em, e, SegmentCrossSection.HalfWidth(em, e));
                 float4 b = s.Curve.BoundsXZ();
                 if (b.z + half < bounds.x || b.x - half > bounds.z || b.w + half < bounds.y || b.y - half > bounds.w)
                 {

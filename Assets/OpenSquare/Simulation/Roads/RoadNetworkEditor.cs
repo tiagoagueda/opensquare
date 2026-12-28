@@ -1743,7 +1743,7 @@ namespace OpenSquare.Simulation.Roads
             ref TerraformResult grading, ref RoadGrading.StructureResult structures, bool apply, BridgeLoads loads)
         {
             bool walled = IsWalled(em, segment);
-            float extraDeck = ExtraDeck(segment, oldHalfWidth, newHalfWidth); // #1765: none on a deck built that wide before
+            float extraDeck = ExtraDeck(em, segment, oldHalfWidth, newHalfWidth); // #1765: none on a deck built that wide before
             if (apply) NoteWidth(em, segment, oldHalfWidth, newHalfWidth);
             if (newHalfWidth > oldHalfWidth + 0.01f)
             {

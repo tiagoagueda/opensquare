@@ -443,7 +443,7 @@ namespace OpenSquare.Simulation.Roads
                     Segment = e,
                     Id = PersistentIds.Of(em, e),
                     Section = section,
-                    Width = section?.TotalWidth ?? SegmentCrossSection.HalfWidth(em, e) * 2f,
+                    Width = 2f * KeptBridges.DeckHalf(em, e, section?.HalfWidth ?? SegmentCrossSection.HalfWidth(em, e)),
                     Municipal = section == null || RoadCosts.OwnerOf(section) == TransportOwner.Municipal,
                     UnderWorks = underWorks,
                     Building = !built,

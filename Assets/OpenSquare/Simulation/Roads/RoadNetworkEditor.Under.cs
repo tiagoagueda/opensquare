@@ -512,7 +512,7 @@ namespace OpenSquare.Simulation.Roads
             foreach ((Entity other, RoadSegment data) in SegmentsNear(em, Padded(box, half + WidestHalf)))
             {
                 if (other == self || !data.Vertical.Elevates() || !em.HasBuffer<RoadBridgeSpan>(other) || (self != Entity.Null && SameStructure(em, self, other))) continue;
-                float wide = SegmentCrossSection.HalfWidth(em, other);
+                float wide = KeptBridges.DeckHalf(em, other, SegmentCrossSection.HalfWidth(em, other));
                 var supports = new List<SupportBox>();
                 if (!IsCarriedDeck(em, other, out _))
                 {

@@ -342,7 +342,7 @@ namespace OpenSquare.Simulation.Roads
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             Entity node = atStart ? data.Start : data.End;
             if (node == Entity.Null || !em.Exists(node) || !em.HasBuffer<NodeSegment>(node) || RoadNetworkEditor.IsCarriedDeck(em, segment, out _)) return true;
-            float half = SegmentCrossSection.HalfWidth(em, segment);
+            float half = KeptBridges.DeckHalf(em, segment, SegmentCrossSection.HalfWidth(em, segment));
             bool placed = PlacedAt(em, segment, atStart);
             foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
             {
@@ -354,7 +354,7 @@ namespace OpenSquare.Simulation.Roads
                     continue;
                 }
 
-                float other = SegmentCrossSection.HalfWidth(em, s.Segment);
+                float other = KeptBridges.DeckHalf(em, s.Segment, SegmentCrossSection.HalfWidth(em, s.Segment));
                 if (other > half + 0.01f || (math.abs(other - half) <= 0.01f && RoadNetworkEditor.CompareOrder(em, s.Segment, segment) < 0)) return false;
             }
 

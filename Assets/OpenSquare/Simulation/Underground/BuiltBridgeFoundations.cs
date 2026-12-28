@@ -152,7 +152,7 @@ namespace OpenSquare.Simulation.Underground
                 if (ViaductRamps.Aloft(p.y, bed, BridgeRules.Current)) s_Footings[i] = s_Footings[i].InTheAir();
             }
 
-            float half = SegmentCrossSection.HalfWidth(em, segment);
+            float half = KeptBridges.DeckHalf(em, segment, SegmentCrossSection.HalfWidth(em, segment));
             carried.TryGetValue(segment, out Carries with);
             float left = math.min(-half, with.Left), right = math.max(half, with.Right);
             bool rail = with.Rail || HasRails(em, segment);

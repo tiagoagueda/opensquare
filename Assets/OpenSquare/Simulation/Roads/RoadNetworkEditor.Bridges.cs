@@ -93,7 +93,7 @@ namespace OpenSquare.Simulation.Roads
                 Bridges = design.Quantities,
             };
 
-        /// <summary>Yearly upkeep of new bridges <paramref name="width"/> metres wide (#153), cents: each span's deck by its type.</summary>
+        /// <summary>Yearly upkeep of new bridges for a way <paramref name="width"/> metres wide (#153), cents: each span's deck by its type.</summary>
         public static long BridgeUpkeepPerYearCents(IEnumerable<BridgeDesign> designs, float width)
         {
             long cents = 0;
@@ -103,7 +103,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     foreach (BridgeSpan span in structure.Spans)
                     {
-                        cents += BridgeUpkeep.Current.UpkeepPerYearCents(span.Type, span.Length * (double)width, 0.0, span.Form);
+                        cents += BridgeUpkeep.Current.UpkeepPerYearCents(span.Type, span.Length * 2.0 * BridgeRules.Current.FormOf(span.Type, span.Form).HalfOf(width * 0.5f), 0.0, span.Form);
                     }
                 }
             }
@@ -122,6 +122,7 @@ namespace OpenSquare.Simulation.Roads
         static BridgeDesign DesignBridges(EntityManager em, TerrainMap map, in Bezier3 curve, float3[] profile, float halfWidth,
             in BridgeWish wish, Entity self, out BridgePath path, bool[] inTunnel = null, BridgeEnds? ends = null)
         {
+            halfWidth = wish.DeckHalf(halfWidth, BridgeRules.Current);
             path = new BridgePath(profile);
             BridgeStation[] stations = path.Stations(map);
             if (ends == null || ImportsAsMapped)

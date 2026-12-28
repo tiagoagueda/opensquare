@@ -166,7 +166,7 @@ namespace OpenSquare.Simulation.Roads
                 PlanBox plan = OverheadStructures.Box(s.Foot);
                 foreach ((Entity road, RoadSegment data) in RoadNetworkEditor.RoadsNear(em, s.Foot.Bounds(), 0f))
                 {
-                    float half = SegmentCrossSection.HalfWidth(em, road), needs = SectionClearance.Over(SegmentCrossSection.Read(em, road));
+                    float half = KeptBridges.DeckHalf(em, road, SegmentCrossSection.HalfWidth(em, road)), needs = SectionClearance.Over(SegmentCrossSection.Read(em, road));
                     supports.Clear();
                     BridgeSupports.Of(em, road, data, half, supports);
                     foreach (SupportBox box in supports)

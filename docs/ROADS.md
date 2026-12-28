@@ -1075,8 +1075,9 @@ their joints seen from near by (segmental, and the haunched cantilevered box);
 **timber beams** close together with boards along the edges and a timber
 railing. A **timber trestle** is the same on short spans and timber bents. A
 **green bridge** is a path in the middle of a planted slab at least 20 m wide,
-with a screen along each edge; it is drawn but not offered yet, because
-clearances, foundations and prices still go by the width of its path. A
+with a screen along each edge. Its whole deck counts, not its path's width, in
+its price and upkeep, its piers and foundations and what must keep clear of it
+(`BridgeWish.DeckHalf`, `KeptBridges.DeckHalf`); no second deck joins it at the side. A
 **steel trestle** has a short span over each tower between two long ones
 (`BridgeFormSpec.TowerSpan`, laid by `BridgeDesigner`), its towers braced along
 the road too (`BridgeRules.IsTowerSpan`): nothing new may pass under a tower. The piers' heads

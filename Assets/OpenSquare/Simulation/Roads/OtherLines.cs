@@ -293,7 +293,7 @@ namespace OpenSquare.Simulation.Roads
             var supports = new List<SupportBox>();
             foreach ((Entity road, RoadSegment data) in RoadNetworkEditor.RoadsNear(em, box, widest))
             {
-                float half = SegmentCrossSection.HalfWidth(em, road), needs = SectionClearance.Over(SegmentCrossSection.Read(em, road));
+                float half = KeptBridges.DeckHalf(em, road, SegmentCrossSection.HalfWidth(em, road)), needs = SectionClearance.Over(SegmentCrossSection.Read(em, road));
                 float4 bounds = data.Curve.BoundsXZ();
                 supports.Clear();
                 BridgeSupports.Of(em, road, data, half, supports);

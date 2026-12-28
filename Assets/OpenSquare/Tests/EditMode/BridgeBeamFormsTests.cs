@@ -36,6 +36,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AGreenBridgeIsPricedAndLeftRoomAsWideAsItsPlantedDeck()
+        {
+            BridgeRules rules = Rules;
+            Assert.That(rules.FormByKey("green_bridge").Offered, Is.True);
+            var wish = new BridgeWish(BridgeStyle.Viaduct, BridgeForm.GreenBridge, loads: BridgeLoads.Foot);
+            Assert.That(wish.DeckHalf(2f, rules), Is.EqualTo(10f));
+            Assert.That(wish.DeckHalf(12f, rules), Is.EqualTo(12f), "a wider way");
+            Assert.That(new BridgeWish(BridgeStyle.Viaduct).DeckHalf(2f, rules), Is.EqualTo(2f));
+            BridgeDesign path = BridgeDesigner.Design(Flat(100f, 8f), null, 4f, wish, rules), wide = BridgeDesigner.Design(Flat(100f, 8f), null, 20f, wish, rules);
+            Assert.That(path.Valid, Is.True);
+            Assert.That(path.Quantities.DeckArea, Is.EqualTo(path.Length * 20.0).Within(1.0));
+            Assert.That(path.Cost, Is.EqualTo(wide.Cost).Within(1e-3));
+        }
+
+        [Test]
         public void LongerSpansTakeMorePanels()
         {
             int before = 0;

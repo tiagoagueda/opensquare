@@ -125,6 +125,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>What is wrong with a segment's bridge as it stands, were its deck <paramref name="halfWidth"/> metres wide each side.</summary>
         static List<BridgeIssue> Recheck(EntityManager em, Entity segment, in RoadSegment data, float3[] profile, float halfWidth)
         {
+            halfWidth = KeptBridges.DeckHalf(em, segment, halfWidth);
             var path = new BridgePath(profile);
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             bool[] inTunnel = map != null && data.Vertical.Tunnels() ? Underground.UndergroundTunnels.InTunnel(em, segment, map, profile) : null;

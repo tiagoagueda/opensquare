@@ -72,6 +72,17 @@ namespace OpenSquare.Core.Roads
             span.Along(span.T0 * length, span.T1 * length);
 
         /// <summary>
+        /// Half the width of a segment's bridge deck, metres, under a way <paramref name="wayHalf"/> metres wide each side:
+        /// more where a design has a least width (<see cref="BridgeFormSpec.LeastWidth"/>, a planted deck beside a path).
+        /// </summary>
+        public static float DeckHalf(EntityManager em, Entity segment, float wayHalf)
+        {
+            DynamicBuffer<RoadBridgeSpan> spans = Of(em, segment);
+            for (int i = 0; spans.IsCreated && i < spans.Length; i++) wayHalf = Math.Max(wayHalf, BridgeRules.Current.FormOf(spans[i].Type, spans[i].Form).HalfOf(wayHalf));
+            return wayHalf;
+        }
+
+        /// <summary>
         /// How deep the deck, girder or arch reaches below the road surface at <paramref name="t"/>, metres:
         /// the kept span's own (<see cref="OverheadClearance.DepthUnder(in BridgeSpan, float, BridgeRules)"/>),
         /// or a plain deck's where no span is kept.

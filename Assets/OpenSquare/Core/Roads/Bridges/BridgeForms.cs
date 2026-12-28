@@ -476,8 +476,8 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Whether it may carry this traffic (<see cref="BridgeLoads.None"/>: not known, yes).</summary>
         public bool MayCarry(BridgeLoads loads) => (loads & ~Carries) == 0;
 
-        /// <summary>Whether arches, trusses or girders stand beside its deck at the edge, so that no second deck can be built onto it there. <paramref name="above"/>: an arch over the deck.</summary>
-        public bool HoldsEdge(bool above) => (Family == BridgeType.Arch && above) || HeightRatio > 0f || HeightLeast > 0f || Form == BridgeForm.HalfThroughGirder;
+        /// <summary>Whether arches, trusses, girders or a planted verge stand beside its way at the edge, so that no second deck can be built onto it there. <paramref name="above"/>: an arch over the deck.</summary>
+        public bool HoldsEdge(bool above) => (Family == BridgeType.Arch && above) || HeightRatio > 0f || HeightLeast > 0f || LeastWidth > 0f || Form == BridgeForm.HalfThroughGirder;
 
         public override string ToString() => Key;
     }
@@ -522,5 +522,8 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>The design asked for, null where the game picks.</summary>
         public readonly BridgeFormSpec Chosen(BridgeRules rules) => Style.Type() is BridgeType type ? rules.FormOf(type, Form) : null;
+
+        /// <summary>Half the width of the deck of the design asked for, under a way <paramref name="wayHalf"/> metres wide each side: a planted deck is wider than its path.</summary>
+        public readonly float DeckHalf(float wayHalf, BridgeRules rules) => Chosen(rules)?.HalfOf(wayHalf) ?? wayHalf;
     }
 }

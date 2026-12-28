@@ -20,8 +20,9 @@ namespace OpenSquare.Simulation.Roads
         /// The deck a standing bridge gains when its road goes from one width to another, metres: none where it was built
         /// that wide before and made narrower since (#1765).
         /// </summary>
-        static float ExtraDeck(Entity segment, float oldHalfWidth, float newHalfWidth)
+        static float ExtraDeck(EntityManager em, Entity segment, float oldHalfWidth, float newHalfWidth)
         {
+            (oldHalfWidth, newHalfWidth) = (KeptBridges.DeckHalf(em, segment, oldHalfWidth), KeptBridges.DeckHalf(em, segment, newHalfWidth));
             float built = BridgeUpkeepSession.TryGet(segment, out BridgeCell c) ? c.BuiltWidth : 0f;
             return math.max(0f, newHalfWidth * 2f - math.max(oldHalfWidth * 2f, built));
         }
@@ -70,7 +71,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>What the extra deck of a bridge costs now for a road made wider from one section to another, cents; the most an undo gives back for it.</summary>
         public static long WiderDeckCents(EntityManager em, Entity segment, CrossSection was, CrossSection became)
         {
-            float extra = (became.HalfWidth - was.HalfWidth) * 2f;
+            float extra = (KeptBridges.DeckHalf(em, segment, became.HalfWidth) - KeptBridges.DeckHalf(em, segment, was.HalfWidth)) * 2f;
             if (extra <= 0.01f || !MapSession.HasMap || !BridgeOperations.IsBridged(em, segment)) return 0;
             WidenBridges(em, segment, MapSession.Current, RoadGrading.CurveProfile(em.GetComponentData<RoadSegment>(segment).Curve), extra, BridgeTraffic.Of(became), TerraformContext.Game,
                 out RoadGrading.StructureResult price);
@@ -85,7 +86,7 @@ namespace OpenSquare.Simulation.Roads
             if (spans == null) return default;
             var path = new BridgePath(RoadGrading.CurveProfile(em.GetComponentData<RoadSegment>(segment).Curve));
             BridgeStation[] stations = MapSession.HasMap ? path.Stations(MapSession.Current) : null;
-            float width = SegmentCrossSection.HalfWidth(em, segment) * 2f;
+            float width = 2f * KeptBridges.DeckHalf(em, segment, SegmentCrossSection.HalfWidth(em, segment));
             bool carried = IsCarriedDeck(em, segment, out SharedStructure share);
             BridgeLoads loads = BridgeTraffic.Of(SegmentCrossSection.Read(em, segment));
             BridgeQuantities q = WideningQuantities(spans, path, stations, width);
@@ -110,7 +111,7 @@ namespace OpenSquare.Simulation.Roads
         {
             if (!BridgeOperations.IsBridged(em, segment)) return null;
             if (BridgeOperations.ComingDown(em, segment)) return Translations.Mark("This bridge is being taken down already.");
-            if (ExtraDeck(segment, old.HalfWidth, becomes.HalfWidth) > 0.01f)
+            if (ExtraDeck(em, segment, old.HalfWidth, becomes.HalfWidth) > 0.01f)
             {
                 foreach (RoadBridgeSpan s in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))
                 {
@@ -227,7 +228,7 @@ namespace OpenSquare.Simulation.Roads
                 try
                 {
                     s_Crossing = CrossingOf(em, map, data.Curve, data.Start, Entity.Null, data.End, Entity.Null);
-                    design = DesignBridges(em, map, data.Curve, profile, p.Width * 0.5f, WishOf(em, shape, p.Section, TerraformContext.Game), p.Segment, out path, inTunnel, ends);
+                    design = DesignBridges(em, map, data.Curve, profile, p.Section?.HalfWidth ?? SegmentCrossSection.HalfWidth(em, p.Segment), WishOf(em, shape, p.Section, TerraformContext.Game), p.Segment, out path, inTunnel, ends);
                 }
                 finally
                 {

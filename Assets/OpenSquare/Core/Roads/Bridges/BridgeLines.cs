@@ -61,12 +61,14 @@ namespace OpenSquare.Core.Roads.Bridges
         public void Add(in BridgeSpan span, float width, BridgeLoads loads, BridgeRules rules)
         {
             bool first = Length <= 0f;
+            BridgeFormSpec form = rules.FormOf(span.Type, span.Form);
+            width = 2f * form.HalfOf(width * 0.5f);
             Length += Math.Max(0f, span.Length);
             LongestSpan = Math.Max(LongestSpan, span.Length);
             Width = first ? width : Math.Min(Width, width);
             NoDeck |= (loads & BridgeLoads.Tube) != 0;
             if (span.Type.IsMovable()) Opens = true;
-            else Closed |= (loads & BridgeLoads.Maglev) != 0 || rules.FormOf(span.Type, span.Form).Space != BridgeDeckSpace.Open;
+            else Closed |= (loads & BridgeLoads.Maglev) != 0 || form.Space != BridgeDeckSpace.Open;
         }
 
         /// <summary>One structure of a planned road or track.</summary>
