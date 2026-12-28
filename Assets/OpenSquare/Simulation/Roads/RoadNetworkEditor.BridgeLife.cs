@@ -228,7 +228,7 @@ namespace OpenSquare.Simulation.Roads
                 BridgePath path;
                 try
                 {
-                    s_Crossing = CrossingOf(em, map, data.Curve, data.Start, Entity.Null, data.End, Entity.Null);
+                    s_Crossing = CrossingOf(em, map, data.Curve, data.Start, Entity.Null, data.End, Entity.Null, self: p.Segment);
                     design = DesignBridges(em, map, data.Curve, profile, p.Section?.HalfWidth ?? SegmentCrossSection.HalfWidth(em, p.Segment), WishOf(em, shape, p.Section, TerraformContext.Game), p.Segment, out path, inTunnel, ends);
                 }
                 finally

@@ -285,16 +285,28 @@ namespace OpenSquare.Tests
         [Test]
         public void ABridgeThatTurnsAlongTheWaterRaisesTheRiverForWhatIsBuilt()
         {
-            // A lake 290 m across: a river for barges straight over it. The first bridge ends in the water past their channel. Turning
-            // down the lake there, the crossing is over 350 m long, and the wide channel of its ships lies over the first bridge too.
+            // A lake of 276 m straight over it: a river for barges, 9.1 m clear over a channel of 80 m. The first bridge ends in the
+            // water 20 m past it. Turning down the lake there the crossing is 368 m: 25 m clear, over a channel of 147 m that lies
+            // over 134 m of the first bridge (BridgeCrestTests has the same lake without the roads).
             Open(44f, 17.2f);
             RoadShape level = Up(12f);
             level.StartLevel = level.EndLevel = 56f;
             RoadShape first = level;
             first.EndElevation = 56f - MapSession.GroundHeight(60f, 40f); // it ends over the lake's bed, not over a bank
             Assert.That(Build(Line(-400f, 40f, 60f, 40f), RoadVerticalMode.ConstantSlopeElevated, first), Is.EqualTo(1), RoadNetworkEditor.LastRefusal.ToString());
-            Assert.That(Plan(Line(60f, 40f, 400f, 40f), RoadVerticalMode.ConstantSlopeElevated, level).RiverRaised, Is.False, "straight on, as was reckoned with");
-            Assert.That(Plan(Line(60f, 40f, 60f, -400f), RoadVerticalMode.ConstantSlopeElevated, level).RiverRaised, Is.True, "down the lake it is a wider one, for higher ships");
+            Assert.That(RoadNetworkEditor.PlanReplacement(Em, BridgeOperations.BridgeOf(Em, Bridge()), BridgeStyle.Auto).Refusal, Is.Null, "a new bridge in its place spans the same river, not one as wide again");
+            RoadPlan ahead = Plan(Line(60f, 40f, 400f, 40f), RoadVerticalMode.ConstantSlopeElevated, level);
+            Assert.That(ahead.RiverRaised, Is.False, "straight on, as was reckoned with; " + Told(ahead));
+            RoadPlan down = Plan(Line(60f, 40f, 60f, -400f), RoadVerticalMode.ConstantSlopeElevated, level);
+            Assert.That(down.RiverRaised, Is.True, "down the lake it is a wider one, for higher ships; " + Told(down));
+
+            string Told(RoadPlan plan)
+            {
+                string told = $"plan {plan.Issue}, starts at {plan.StartHeight:0.0} m, joint at {Data(Bridge()).Curve.D.y:0.0} m, first bridge {Data(Bridge()).Length:0} m long, its deck at 56 m";
+                if (plan.Water == null) return told + ", no water found";
+                foreach (BridgeObstacle o in plan.Water.Water) told += $"; {o.Kind} at {o.From:0}-{o.To:0} m, {o.To - o.From:0} m wide, clear up to {o.Top:0.0} m";
+                return told;
+            }
         }
 
         [Test]

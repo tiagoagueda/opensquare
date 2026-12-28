@@ -128,6 +128,60 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACrossingThatTurnsDownALakeAsksMoreOfTheBridgeItGoesOnFrom()
+        {
+            // The lake of BridgeConnectionTests: water at 40 m, a first bridge at z 40 from x -400 to 60 with its deck at 56 m.
+            static List<(float x, float z)> Go(params (float x, float z)[] corners)
+            {
+                var way = new List<(float x, float z)> { corners[0] };
+                for (int i = 1; i < corners.Length; i++)
+                {
+                    float dx = corners[i].x - corners[i - 1].x, dz = corners[i].z - corners[i - 1].z;
+                    int steps = (int)Math.Round((Math.Abs(dx) + Math.Abs(dz)) / 4f);
+                    for (int k = 1; k <= steps; k++) way.Add((corners[i - 1].x + dx * k / steps, corners[i - 1].z + dz * k / steps));
+                }
+
+                return way;
+            }
+
+            static List<BridgeStation> Over(List<(float x, float z)> way)
+            {
+                var stations = new List<BridgeStation>();
+                for (int i = 0; i < way.Count; i++)
+                {
+                    float ground = 44f - 17.2f * (float)Math.Exp(-(way[i].x * way[i].x + way[i].z * way[i].z) / 14400f);
+                    stations.Add(new BridgeStation(i * 4f, 56f, ground, ground < 40f ? 40f : float.NaN));
+                }
+
+                return stations;
+            }
+
+            WaterCrossing Crossing(params (float x, float z)[] corners)
+            {
+                List<(float x, float z)> way = Go(corners);
+                return new WaterCrossing(way, Over(way), Rules);
+            }
+
+            BridgeObstacle Channel(WaterCrossing crossing) => crossing.Water.Find(o => o.Kind == ObstacleKind.Channel);
+            WaterCrossing alone = Crossing((-400f, 40f), (60f, 40f), (400f, 40f)), turned = Crossing((-400f, 40f), (60f, 40f), (60f, -400f));
+            Assert.That(alone.Water[0].To - alone.Water[0].From, Is.EqualTo(276f).Within(5f));
+            Assert.That(Channel(alone).Top, Is.EqualTo(49.1f).Within(0.01f));
+            Assert.That(Channel(alone).To - Channel(alone).From, Is.EqualTo(80f).Within(0.1f));
+            Assert.That(turned.Water[0].To - turned.Water[0].From, Is.EqualTo(368f).Within(5f));
+            Assert.That(Channel(turned).Top, Is.EqualTo(65f).Within(0.01f));
+            Assert.That(Channel(turned).To - Channel(turned).From, Is.EqualTo(147f).Within(3f));
+            Assert.That(Channel(turned).From, Is.LessThan(340f), "well onto the first bridge, which ends at 460 m");
+
+            // The first bridge under each of them.
+            List<BridgeStation> first = Over(Go((-400f, 40f), (60f, 40f)));
+            List<BridgeObstacle> On(WaterCrossing crossing) => crossing.On(-400f, 40f, 60f, 40f, 460f, Rules.PierMargin);
+            BridgeDesign built = BridgeDesigner.Design(first, null, 12f, BridgeStyle.Auto, Rules, null, new BridgeEnds(BridgeEnd.New, BridgeEnd.New), On(alone));
+            Assert.That(built.Valid, Is.True);
+            Assert.That(BridgeDesigner.Recheck(first, On(alone), built, Rules), Is.Empty);
+            Assert.That(BridgeDesigner.Recheck(first, On(turned), built, Rules).Exists(i => i.Kind == BridgeIssueKind.LowClearance && i.Over == ObstacleKind.Channel && i.Short > 9f), Is.True);
+        }
+
+        [Test]
         public void EachPieceOfACrossingReadsTheWholeRiver()
         {
             List<BridgeStation> stations = River(1600f, 600f, 1000f, 45f);

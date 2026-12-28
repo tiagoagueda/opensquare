@@ -23,10 +23,11 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// The water a new road crosses, with what is built past its ends; null where it crosses none, or for a city import (built as
-        /// mapped, piece by piece). The bridges it goes on from are added to <paramref name="built"/>.
+        /// mapped, piece by piece). The bridges it goes on from are added to <paramref name="built"/>. For a road that stands,
+        /// <paramref name="self"/> is that road: the crossing goes on past its ends, not back along it.
         /// </summary>
         static WaterCrossing CrossingOf(EntityManager em, TerrainMap map, in Bezier3 curve, Entity startNode, Entity startSplit, Entity endNode, Entity endSplit,
-            List<Entity> built = null)
+            List<Entity> built = null, Entity self = default)
         {
             if (map == null || ImportsAsMapped) return null;
             float3[] own = RoadGrading.CurveProfile(curve);
@@ -34,10 +35,10 @@ namespace OpenSquare.Simulation.Roads
             foreach (float3 p in own) wet |= map.IsWater(p.xz);
             if (!wet) return null;
             var points = new List<float3>();
-            if (startSplit == Entity.Null) Onward(em, map, startNode, own[0], -curve.Direction(0f), points, built);
+            if (startSplit == Entity.Null) Onward(em, map, startNode, own[0], -curve.Direction(0f), points, built, self);
             points.Reverse();
             points.AddRange(own);
-            if (endSplit == Entity.Null) Onward(em, map, endNode, own[own.Length - 1], curve.Direction(1f), points, built);
+            if (endSplit == Entity.Null) Onward(em, map, endNode, own[own.Length - 1], curve.Direction(1f), points, built, self);
 
             // High over everything, so all the water under it counts whatever the road's own height.
             var line = new float3[points.Count];
@@ -53,12 +54,11 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Adds the way a crossing goes on past a road's end that stands in water, outwards: along the bridges built there, through
-        /// joints with two arms, and from a free end straight ahead, until it comes to land.
+        /// joints with two arms, and from a free end straight ahead, until it comes to land. <paramref name="came"/> is the road it comes from, when that stands already.
         /// </summary>
-        static void Onward(EntityManager em, TerrainMap map, Entity node, float3 from, float3 direction, List<float3> points, List<Entity> built)
+        static void Onward(EntityManager em, TerrainMap map, Entity node, float3 from, float3 direction, List<float3> points, List<Entity> built, Entity came)
         {
             float gone = 0f;
-            Entity came = Entity.Null;
             while (node != Entity.Null && map.IsWater(from.xz) && gone < CrossingReach)
             {
                 Entity next = Entity.Null;
@@ -108,7 +108,7 @@ namespace OpenSquare.Simulation.Roads
                 var path = new BridgePath(RoadGrading.CurveProfile(data.Curve));
                 BridgeStation[] stations = path.Stations(map);
                 BridgeDesign design = BuiltDesign(em, segment, path);
-                WaterCrossing was = CrossingOf(em, map, data.Curve, data.Start, Entity.Null, data.End, Entity.Null);
+                WaterCrossing was = CrossingOf(em, map, data.Curve, data.Start, Entity.Null, data.End, Entity.Null, self: segment);
                 List<BridgeIssue> now = BridgeDesigner.Recheck(stations, WaterUnder(was, path) ?? new List<BridgeObstacle>(), design);
                 foreach (BridgeIssue issue in BridgeDesigner.Recheck(stations, WaterUnder(whole, path), design))
                 {
