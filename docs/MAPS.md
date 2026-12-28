@@ -1658,8 +1658,8 @@ drains to it (issue #393; `Core/Terrain/RiverFlow.cs`, in play
   the river's real fall there ([design/DAMS.md](design/DAMS.md)).
   River works need fresh water: the sea is refused, and works already
   standing on sea water in an older save stop, with a notice (#1813).
-  Producers with no river line near (and every producer on maps without
-  river lines) keep the stand-in seasonal curve. Sewage spills into a river
+  Waterworks with no river line near (and all of them on maps without
+  river lines) keep the stand-in seasonal curve; small hydro plants there give nothing. Sewage spills into a river
   are diluted by its flow (see water pollution in
   [design/NETWORKS.md](design/NETWORKS.md)).
 - **Saved** in `utilities.river-flow` (the water account; the network is

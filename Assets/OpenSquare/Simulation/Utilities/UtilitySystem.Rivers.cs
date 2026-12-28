@@ -58,18 +58,35 @@ namespace OpenSquare.Simulation.Utilities
             public float HeadM;
         }
 
+        /// <summary>Small hydro plants with neither a river nor a dam in reach at this solve.</summary>
+        readonly HashSet<Entity> m_WithoutRiver = new HashSet<Entity>();
+
         readonly Dictionary<Entity, RiverUse> m_RiverUse = new Dictionary<Entity, RiverUse>();
 
         /// <summary>
         /// Each river producer's share of its capacity from the river at its site, thousandths, into
         /// <paramref name="riverAt"/> (issue #1813): the intakes on a stretch share what may be taken from it, the
         /// small hydro plants what they may divert, by what each needs at full capacity. Plants already given their
-        /// share by a dam are left alone; producers with no river line near keep the stand-in season.
+        /// share by a dam are left alone; waterworks with no river line near keep the stand-in season, and small hydro
+        /// plants there have no fall to use and give nothing.
         /// </summary>
         void ShareRivers(List<FacilityRef> facilities, Dictionary<Entity, int> riverAt)
         {
             m_RiverUse.Clear();
+            m_WithoutRiver.Clear();
             RiverFlow flow = RiverFlowSession.Current;
+            if (MapSession.HasMap)
+            {
+                foreach (FacilityRef f in facilities)
+                {
+                    if (!HydroPower.IsHydro(f.Type) || f.Type.Output != OutputProfile.RiverFlow || riverAt.ContainsKey(f.Entity)) continue;
+                    if (RiverIntakes.HasRiver(flow, f.Type, f.Data.Position.x, f.Data.Position.z)) continue;
+                    riverAt[f.Entity] = 0;
+                    // One at a dam still being built waits for it.
+                    if (!HydroSession.TryGet(f.Data.Position.x, f.Data.Position.z, out Dam _, out HydroSite _)) m_WithoutRiver.Add(f.Entity);
+                }
+            }
+
             if (flow == null) return;
 
             var totals = new Dictionary<(int reach, bool power), (long needMl, int count)>();

@@ -659,6 +659,13 @@ namespace OpenSquare.Simulation.Utilities
                 return DamRefusal(position);
             }
 
+            // A small hydro plant (issue #1813) works from a river's fall, so from a river's line, or from a dam.
+            if (HydroPower.IsHydro(type) && !HydroPower.NeedsDam(type) && MapSession.HasMap && !RiverIntakes.HasRiver(RiverFlowSession.Current, type, position.x, position.z) &&
+                DamSession.Current?.At(position.x, position.z, HydroPower.PowerhouseReachM + type.Size * 0.5f) == null)
+            {
+                return Translations.Mark("Must stand by a river.");
+            }
+
             // A gas well (issue #256): where surveys show gas within reach, inside a permit for oil and gas.
             // The scenario editor and the unlimited-resources cheat sink one anywhere, as they open any extraction site.
             if (GasWells.IsWell(type) && !editor && !(Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.UnlimitedResources) ?? false) &&

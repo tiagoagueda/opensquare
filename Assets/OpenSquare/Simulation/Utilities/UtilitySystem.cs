@@ -1531,6 +1531,7 @@ namespace OpenSquare.Simulation.Utilities
                 }
 
                 st.OnSeaWater = m_OnSeaWater.Contains(f.Entity);
+                st.WithoutRiver = m_WithoutRiver.Contains(f.Entity);
                 st.WithoutDam = HydroPower.NeedsDam(f.Type) && HydroSession.IsWithoutDam(f.Data.Position.x, f.Data.Position.z);
                 if (wellState.TryGetValue(f.Entity, out WellState well))
                 {

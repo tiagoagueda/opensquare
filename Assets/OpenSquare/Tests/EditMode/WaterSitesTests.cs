@@ -5,6 +5,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Import;
 using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Utilities;
@@ -65,7 +66,12 @@ namespace OpenSquare.Tests
             HydroSession.Reset();
             SiteStopSession.Reset();
             var source = new Waters();
-            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), source, source), "Waters");
+            var map = new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), source, source)
+            {
+                WaterLines = new[] { new WaterLine { Kind = "river", Width = 30f, Points = new[] { new float2(RiverX, -1024f), new float2(RiverX, 1024f) } } },
+            };
+            MapSession.Open(map, "Waters");
+            RiverFlowSession.Reset();
         }
 
         [TearDown]
@@ -76,6 +82,7 @@ namespace OpenSquare.Tests
             HydroSession.Reset();
             SiteStopSession.Reset();
             FloodDamageSession.Reset();
+            RiverFlowSession.Reset();
             MapSession.Close();
             UtilityStatus.Clear();
             NotificationFeed.Clear();
@@ -115,6 +122,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(Refusal(HydroPower.SmallTypeId, RiverX + 60f), Is.Null, "a small plant runs on the river");
+            Assert.That(Refusal(HydroPower.SmallTypeId, LakeX + 110f), Is.EqualTo("Must stand by a river."), "a lake does not fall");
 
             Dam dam = DamSession.Current.Add(Plan(), 0);   // being built: the station may be built with it
             Assert.That(dam.Built, Is.False);
@@ -142,6 +150,34 @@ namespace OpenSquare.Tests
 
             m_System.SolveNow();
             Assert.That(Told("Hydroelectric power station"), Is.EqualTo(1), "once");
+        }
+
+        Entity Placed(string type, float x, float z)
+        {
+            var place = new PlaceUtilityFacilityCommand(type, new float3(x, 0f, z), 0f, editor: true);
+            place.Apply(Em, 0);
+            Assert.That(place.Placed, Is.Not.EqualTo(Entity.Null), type + ": " + place.Reason);
+            return place.Placed;
+        }
+
+        [Test]
+        public void ASmallPlantWithoutARiverStopsAndSaysSoOnce()
+        {
+            // As in an older save: moved to the lake, where one could once be placed.
+            Entity plant = Placed(HydroPower.SmallTypeId, RiverX + 60f, 0f);
+            m_System.SolveNow();
+            Assert.That(UtilityStatus.Facilities[plant].Available, Is.GreaterThan(0));
+            Assert.That(UtilityStatus.Facilities[plant].WithoutRiver, Is.False);
+
+            UtilityFacility f = Em.GetComponentData<UtilityFacility>(plant);
+            f.Position = new float3(LakeX + 110f, 20f, 0f);
+            Em.SetComponentData(plant, f);
+            NotificationFeed.Clear();
+            m_System.SolveNow();
+            m_System.SolveNow();
+            Assert.That(UtilityStatus.Facilities[plant].Available, Is.Zero);
+            Assert.That(UtilityStatus.Facilities[plant].WithoutRiver, Is.True);
+            Assert.That(Told("Stopped:"), Is.EqualTo(1), "once");
         }
 
         [Test]

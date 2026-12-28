@@ -70,29 +70,40 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>Tells the player of each facility that stopped because of where it stands, once (issue #1813, <see cref="SiteStopSession"/>), also if a disaster has it <paramref name="away"/> for a while.</summary>
         void NotifySiteStops(long now, List<FacilityRef> facilities, List<string> away)
         {
-            var stopped = new List<(string key, bool dam, FacilityRef f)>();
+            var stopped = new List<(string key, string why, FacilityRef f)>();
             var keys = new List<string>();
             foreach (FacilityRef f in facilities)
             {
-                bool dam = HydroPower.NeedsDam(f.Type) && HydroSession.IsWithoutDam(f.Data.Position.x, f.Data.Position.z);
-                if (!dam && !m_OnSeaWater.Contains(f.Entity)) continue;
+                string why = null;
+                if (HydroPower.NeedsDam(f.Type) && HydroSession.IsWithoutDam(f.Data.Position.x, f.Data.Position.z))
+                {
+                    // TRANSLATORS: The text of a notice. {0} is a distance, such as "800 m"
+                    why = Translations.T("No dam stands near it, so it has no water to make electricity from. Build a dam within {0} of it, or pull it down.",
+                        Core.Setup.DisplayUnits.Length(HydroPower.PowerhouseReachM));
+                }
+                else if (m_WithoutRiver.Contains(f.Entity))
+                {
+                    // TRANSLATORS: The text of a notice about a small hydroelectric plant
+                    why = Translations.T("No river runs by it, so no water falls to its turbines. Pull it down, and build one by a river or at a dam.");
+                }
+                else if (m_OnSeaWater.Contains(f.Entity))
+                {
+                    why = Translations.T("It stands on sea water, which it cannot make fit to drink. Build a desalination plant here, or river works by a river or lake.");
+                }
+
+                if (why == null) continue;
                 string key = HydroLedger.KeyOf(f.Data.Position.x, f.Data.Position.z);
-                stopped.Add((key, dam, f));
+                stopped.Add((key, why, f));
                 keys.Add(key);
             }
 
             HashSet<string> fresh = SiteStopSession.Update(keys, away);
             stopped.Sort((a, b) => string.CompareOrdinal(a.key, b.key));
-            foreach ((string key, bool dam, FacilityRef f) in stopped)
+            foreach ((string key, string why, FacilityRef f) in stopped)
             {
                 if (!fresh.Contains(key)) continue;
                 // TRANSLATORS: The title of a notice. {0} is the name of a power station or waterworks, such as "Hydroelectric power station, 40 MW"
-                NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Stopped: {0}", f.Type.ShownName),
-                    // TRANSLATORS: The text of a notice. {0} is a distance, such as "800 m"
-                    dam ? Translations.T("No dam stands near it, so it has no water to make electricity from. Build a dam within {0} of it, or pull it down.",
-                            Core.Setup.DisplayUnits.Length(HydroPower.PowerhouseReachM))
-                        : Translations.T("It stands on sea water, which it cannot make fit to drink. Build a desalination plant here, or river works by a river or lake."),
-                    f.Data.Position);
+                NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Stopped: {0}", f.Type.ShownName), why, f.Data.Position);
             }
         }
 

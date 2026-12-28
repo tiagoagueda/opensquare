@@ -29,6 +29,10 @@ namespace OpenSquare.Core.Utilities
         /// <summary>How far from a facility's edge the river it draws on may be, metres.</summary>
         public const float SiteReachM = 150f;
 
+        /// <summary>Whether a river's line runs near enough for a facility at a point to draw on (<paramref name="flow"/> may be null: a map without river lines).</summary>
+        public static bool HasRiver(Terrain.RiverFlow flow, FacilityType type, float x, float z) =>
+            flow != null && type != null && flow.ReachAt(x, z, SiteReachM + type.Size * 0.5f) >= 0;
+
         /// <summary>
         /// What the intakes on a stretch may take together, mL/s: <see cref="WaterTakeShare"/>
         /// of what it carries before they take theirs (<paramref name="flowM3s"/>), leaving at
