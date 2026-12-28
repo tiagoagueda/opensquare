@@ -175,6 +175,8 @@ namespace OpenSquare.Tests
             Assert.That(rules.SuperstructureAt(new BridgeSpan(0f, 300f, BridgeType.Arch, above: true), 150f), Is.EqualTo(rules.ArchRise(300f)).Within(1e-3f));
             Assert.That(rules.SuperstructureAt(new BridgeSpan(0f, 300f, BridgeType.Arch), 150f), Is.EqualTo(0f), "an arch under the deck");
             Assert.That(rules.SuperstructureAt(new BridgeSpan(0f, 30f, BridgeType.Viaduct), 15f), Is.EqualTo(0f));
+            Assert.That(rules.SuperstructureAt(new BridgeSpan(0f, 60f, BridgeType.Bascule), 5f), Is.EqualTo(30f), "a leaf that stands up when it opens");
+            Assert.That(rules.SuperstructureAt(new BridgeSpan(0f, 60f, BridgeType.Swing), 5f), Is.EqualTo(0f), "it turns level");
         }
 
         [Test]

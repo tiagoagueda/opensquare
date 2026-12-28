@@ -311,6 +311,8 @@ namespace OpenSquare.Core.Roads.Bridges
                     return atTower ? tower : Math.Max(0f, tower - CableSag(length, span.Form) * (1f - w * w));
                 case BridgeType.VerticalLift:
                     return atTower ? tower : 0f;
+                case BridgeType.Bascule when span.Form == BridgeForm.Standard:
+                    return 0.5f * length; // each of its two leaves is half the span, and stands nearly upright when open (#1765)
                 default:
                     BridgeFormSpec spec = FormOf(span.Type, span.Form);
                     float beside = spec.HeightAt(length); // trusses beside the deck

@@ -143,12 +143,15 @@ namespace OpenSquare.Simulation.Roads
 
         static ObstacleKind KindOf(CrossSection section) => section?.Network == TrackNetwork.Rail ? ObstacleKind.Rail : ObstacleKind.Road;
 
-        /// <summary>What a bridge below has standing over its own deck at a place, metres: its towers, cables or arch.</summary>
+        /// <summary>What a bridge below has standing over its own deck at a place, metres: its towers, cables or arch, or its leaves when it opens.</summary>
         static float StandsOver(EntityManager em, Entity segment, in RoadSegment data, float t)
         {
             DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, segment);
             int i = KeptBridges.IndexAt(spans, t);
-            return i < 0 ? 0f : BridgeRules.Current.SuperstructureAt(KeptBridges.InMetres(spans[i], data.Length), (t - spans[i].T0) * data.Length);
+            if (i < 0) return 0f;
+            var metres = new List<BridgeSpan>(spans.Length); // its neighbours say which of its ends has a tower
+            foreach (RoadBridgeSpan s in spans) metres.Add(KeptBridges.InMetres(s, data.Length));
+            return BridgeTowers.SuperstructureAt(BridgeRules.Current, metres, i, (t - spans[i].T0) * data.Length);
         }
 
         /// <summary>

@@ -1357,7 +1357,8 @@ types the bridge tool builds (`BridgeStyle` and `BridgeType` `Bascule`,
 numbers; Shift+B, `road bridge bascule|swing|lift`):
 
 - **Bascule:** two leaves meeting in the middle, tipping up on counterweights;
-  up to 100 m (main span 60 m), EUR 12,000 a square metre.
+  up to 100 m (main span 60 m), EUR 12,000 a square metre. Height limits and
+  roads over it count an open leaf, half the span high.
 - **Swing:** the span turns on the round pier under its middle (its foundation
   is kept clear of tunnels, #1716) to lie along the channel; up to 160 m,
   EUR 10,000.
