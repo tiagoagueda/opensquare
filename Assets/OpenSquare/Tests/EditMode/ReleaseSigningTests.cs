@@ -93,6 +93,22 @@ namespace OpenSquare.Tests.EditMode
         }
 
         [Test]
+        public void ADamagedKeyIsNotRepeatedInTheMessage()
+        {
+            foreach (string name in new[] { "d", "p", "q", "dp", "dq", "qi" })
+            {
+                string text = s_Key.Value.ToFileText();
+                string start = "\n" + name + " = \"";
+                int at = text.IndexOf(start, StringComparison.Ordinal);
+                Assert.That(at, Is.GreaterThan(0), name);
+                string value = text.Substring(at + start.Length, 40);
+                var e = Assert.Throws<ModException>(() => ModSigningKey.Parse(text.Remove(at + start.Length - 1, 1)), name);
+                Assert.That(e.ToString(), Does.Not.Contain(value.Substring(0, 12)), name);
+                Assert.That(e.Message, Does.Contain("cannot be read"));
+            }
+        }
+
+        [Test]
         public void OnlyAReleasesValuesAreSigned()
         {
             Assert.Throws<ModException>(() => ReleaseSigning.Sign(s_Key.Value, "v0.2.0", PlayerPlatform.WindowsX64, s_Digest), "the tag's v");

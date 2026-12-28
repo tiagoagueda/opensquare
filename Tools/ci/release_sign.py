@@ -17,6 +17,9 @@ Forgejo, which is another server than the one that holds the draft.
 3. The signatures go up beside the archives. The waiting job checks them
    again, then publishes.
 
+While the game lists two keys (one is being replaced), print both private keys
+one after the other: each signs, and both lines go into the same file.
+
 Needs the GitHub command line (`gh`), signed in as someone who may write to
 the mirror, and the .NET SDK. --dry-run signs and checks, and uploads nothing.
 """
@@ -43,6 +46,12 @@ def run(command, **options):
     if done.returncode != 0:
         raise SystemExit("%s failed: %s" % (" ".join(command[:3]), done.stderr.decode("utf-8", "replace").strip()[-1000:]))
     return done.stdout
+
+
+def split_keys(text):
+    """The key files on standard input, one after another; each starts with ossign's first line."""
+    marker = b"# OpenSquare package signing key"
+    return [marker + part for part in text.split(marker)[1:]] or [text]
 
 
 def wanted_digests(values):
@@ -99,8 +108,9 @@ def main(argv=None):
     with tempfile.TemporaryDirectory() as folder:
         files = []
         for platform, name in ARCHIVES.items():
-            text = run(["dotnet", "run", "--no-build", "-c", "Release", "--project", project, "--",
-                        "release-sign", version, platform, digests[platform]], input=key).decode("ascii")
+            text = "".join(run(["dotnet", "run", "--no-build", "-c", "Release", "--project", project, "--",
+                                "release-sign", version, platform, digests[platform]], input=one).decode("ascii")
+                           for one in split_keys(key))
             why = release_publish.signature_problem(text, version, platform, digests[platform], keys)
             if why:
                 raise SystemExit("The signature for %s is not good: %s." % (platform, why))

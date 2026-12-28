@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using NUnit.Framework;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Terrain.Import;
 using OpenSquare.Core.Updates;
 
 namespace OpenSquare.Tests.EditMode

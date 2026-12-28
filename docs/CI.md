@@ -771,7 +771,10 @@ are not release builds.
    with the command it prints ([UPDATES.md](UPDATES.md), "Signatures").
 5. If publishing fails (the mirror was late, a
    token expired), fix the cause and re-run the run's jobs; a manual run on the
-   tag with "Dry run" unticked does the same.
+   tag with "Dry run" unticked does the same. Once the GitHub release is
+   public, re-run only the last job, *Publish on GitHub and Forgejo*: a new
+   build has other files, and a public release is never given others (the job
+   stops and changes nothing).
 
 **A rehearsal that publishes nothing.** `python3 Tools/ci/release_publish.py --rehearse --tag v0.1.0-alpha --version 0.1.0-alpha --sha <commit> --prerelease true`, with `GH_RELEASE_TOKEN` and `FORGEJO_TOKEN` set, only reads from both servers: it checks that both tokens work, that the tag or its commit is on GitHub, and says whether a real run would make or update each release. Run it before tagging; it needs no zip or notes.
 
@@ -1255,7 +1258,8 @@ of their time.
 The last job of `.forgejo/workflows/release.yml`, *Upload to itch.io* (issue #858), runs
 after the GitHub and Forgejo releases are out and pushes both builds to the game's itch.io
 page with [butler](https://itch.io/docs/butler/), versioned as the release: the Windows zip as the
-`windows` channel, and the Linux archive, unpacked, as the `linux` channel. It needs two settings of the repository, both the maintainer's:
+`windows` channel, and the Linux archive, unpacked, as the `linux` channel. A pre-release, such as
+a release candidate, is not pushed. It needs two settings of the repository, both the maintainer's:
 
 - the **secret** `BUTLER_API_KEY`: an itch.io API key, made on the account's page for API keys;
 - the **variable** `ITCH_TARGET`: the page's address as `user/game` (the account name and the game's

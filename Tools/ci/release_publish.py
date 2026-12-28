@@ -16,7 +16,9 @@
    Tools/ci/release_sign.py from the machine that holds the key. Each is
    checked against the public keys in the game. With none after
    --sign-minutes it stops with the draft in place; run the job again once
-   they are there.
+   they are there. A release that is public already is never given other
+   archives: with this run's own, only what is left is done; with others the
+   run stops and changes nothing.
 4. Makes or updates the Forgejo release with the same notes, which link to
    the zip on GitHub. Nothing is uploaded to Forgejo.
 
@@ -40,6 +42,7 @@ import argparse
 import base64
 import binascii
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -187,10 +190,13 @@ def signed_text(version, platform, digest):
 
 
 def signature_problem(text, version, platform, digest, keys):
-    """Why the game would refuse this signature file, or None when it is good. The rules of ReleaseSigning.Verify."""
+    """Why the game would refuse this signature file, or None when it is good.
+
+    The rules of ReleaseSigning.Verify, and one more: every key of the game must have signed.
+    """
     if not text or len(text) > SIGNATURE_LIMIT:
         return "it is empty or too large"
-    signed = False
+    signed = set()
     for line in text.replace("\r\n", "\n").split("\n"):
         if not line:
             continue
@@ -209,8 +215,12 @@ def signature_problem(text, version, platform, digest, keys):
         want = b"\x00\x01" + b"\xff" * (size - len(tail) - 3) + b"\x00" + tail
         if len(signature) != size or value >= modulus or pow(value, exponent, modulus).to_bytes(size, "big") != want:
             return "it does not fit this version, system and file"
-        signed = True
-    return None if signed else "it is not made with a key the game holds"
+        signed.add(match.group(1))
+    if not signed:
+        return "it is not made with a key the game holds"
+    # While a key is being replaced the game lists two: older copies know only the one, so both must sign.
+    missing = sorted(set(keys) - signed)
+    return "it has no line of the key %s" % missing[0][:16] if missing else None
 
 
 def unsigned(repo, release_id, version, digests, token, keys):
@@ -240,7 +250,11 @@ def wait_for_signatures(repo, release_id, args, token):
     deadline = time.time() + args.sign_minutes * 60
     said = None
     while True:
-        left = unsigned(repo, release_id, args.version, args.digests, token, args.keys)
+        try:
+            left = unsigned(repo, release_id, args.version, args.digests, token, args.keys)
+        except (ApiError, OSError, http.client.HTTPException) as e:
+            # One dropped connection, or a signature replaced between two calls, does not end the wait.
+            left = [(name, "GitHub did not answer (%s)" % e) for name, _ in args.digests]
         if not left:
             print("Every archive is signed with a key the game holds.")
             return
@@ -308,11 +322,17 @@ def publish_github(args, body, token):
     else:
         print("GitHub: the release for %s exists (%s); updating it." % (args.tag, release["id"]))
 
-    # The checksum file last: a release whose upload stopped half-way has no
-    # file to check against, so the game refuses its archives (issue #869).
-    for path in [args.zip] + list(args.asset) + [args.sums]:
-        upload_asset(repo, release, path, token, args.github_repo)
-    wait_for_signatures(repo, release["id"], args, token)
+    if release.get("draft"):
+        # The checksum file last: a release whose upload stopped half-way has no
+        # file to check against, so the game refuses its archives (issue #869).
+        for path in [args.zip] + list(args.asset) + [args.sums]:
+            upload_asset(repo, release, path, token, args.github_repo)
+        wait_for_signatures(repo, release["id"], args, token)
+    elif unsigned(repo, release["id"], args.version, args.digests, token, args.keys):
+        raise SystemExit("The release %s is public already, with other archives than this run built (each build differs). "
+                         "Nothing was changed. Run again only the last job of the run that published it." % args.tag)
+    else:
+        print("GitHub: public already, with this run's archives and their signatures; they stay as they are.")
 
     fields = {"name": name, "body": body, "draft": False, "prerelease": args.prerelease,
               "make_latest": "false" if args.prerelease else "true"}

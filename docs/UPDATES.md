@@ -140,8 +140,11 @@ stays a draft: sign it, then run the job again.
 and its public half on standard error.
 
 - *To replace it in good time:* add the new public key to `ReleaseSigning.Keys`
-  beside the old one, and sign with both (two lines in each `.sig`) until
-  copies from before that change are rare. Then drop the old one.
+  beside the old one, and sign with both until copies from before that change
+  are rare: print both private keys, one after the other, into the same
+  `release_sign.py`, which writes a line of each into every `.sig`. The job
+  publishes only when every key the game lists has signed. Then drop the old
+  one.
 - *If it is lost:* nobody can sign for the copies that are out. They refuse
   the next version and their players download it once by hand from the release
   page; it holds the new key.

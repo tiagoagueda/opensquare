@@ -354,6 +354,56 @@ class PublishTests(unittest.TestCase):
         self.assertFalse(self.fake.releases[0]["draft"])
         self.assertIsNotNone(self.fake.forgejo_release)
 
+    def test_a_public_release_never_gets_other_archives(self):
+        self.fake.fail_next[("POST", "/fj/")] = [403]
+        with self.assertRaises(rp.ApiError):
+            self.publish()
+        release = self.fake.releases[0]
+        self.assertFalse(release["draft"], "GitHub is out, Forgejo is not")
+        before = json.dumps(release, sort_keys=True)
+        with open(self.zip, "rb") as f:
+            built = f.read()
+        with open(self.zip, "wb") as f:
+            f.write(built + b"another build")
+        calls = len(self.fake.calls)
+        with self.assertRaises(SystemExit) as stop:
+            self.publish()
+        self.assertIn("Nothing was changed", str(stop.exception.code))
+        self.assertEqual({m for m, _, _ in self.fake.calls[calls:]}, {"GET"})
+        self.assertEqual(json.dumps(release, sort_keys=True), before)
+        # The same archives again: what was left is done, and nothing is uploaded twice.
+        with open(self.zip, "wb") as f:
+            f.write(built)
+        uploads = len(self.fake.uploads)
+        self.assertEqual(self.publish()[0], 0)
+        self.assertEqual(len(self.fake.uploads), uploads)
+        self.assertIsNotNone(self.fake.forgejo_release)
+
+    def test_a_dropped_connection_does_not_end_the_wait(self):
+        real, falls = rp.unsigned, [rp.http.client.RemoteDisconnected("gone"), rp.ApiError(404, "replaced"), TimeoutError("slow")]
+
+        def flaky(*args):
+            if falls:
+                raise falls.pop(0)
+            return real(*args)
+
+        rp.unsigned = flaky
+        try:
+            code, text = self.publish("--sign-minutes", "5")
+        finally:
+            rp.unsigned = real
+        self.assertEqual(code, 0)
+        self.assertEqual(text.count("GitHub did not answer"), 3)
+
+    def test_every_key_the_game_lists_must_sign(self):
+        keys = rp.game_keys('"%s", "%s"' % (KEY.text, OTHER_KEY.text))
+        old, new = (k.sign(VERSION, "windows-x64", "a" * 64) for k in (KEY, OTHER_KEY))
+        self.assertIsNone(rp.signature_problem(old + new, VERSION, "windows-x64", "a" * 64, keys))
+        self.assertIn("no line of the key", rp.signature_problem(new, VERSION, "windows-x64", "a" * 64, keys))
+        one = b"# OpenSquare package signing key. PRIVATE\nformat = 1\n"
+        self.assertEqual(rs.split_keys(one + one), [one, one])
+        self.assertEqual(rs.split_keys(one), [one])
+
     def test_the_run_prints_what_to_sign(self):
         _, text = self.publish()
         self.assertIn("release_sign.py --tag %s --sha256 windows-x64=%s" % (TAG, self.digest()), text)
