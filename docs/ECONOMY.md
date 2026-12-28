@@ -85,6 +85,10 @@ the buyer uses the goods. By rail, the economy reckons with that:
   unloading, and the lorry), are kept for each firm and good (`Firm.DeliveryDays`),
   and halve with each order that comes quicker. Where the calendar runs as slowly
   as the trains they are 0 and nothing changes.
+- **A shortage is of the usual stock.** Where nobody offers a good at all (its
+  railway is gone), a firm counts as short of what its usual stock lacks, not of the
+  days on the way: those would be asked for anew every day, and new makers are
+  founded by that figure. The days stay as learnt, and the next orders correct them.
 - **With what it can spare.** What is ordered for the way comes after the usual
   stock and is bought only with cash beyond a month's wages and rent. From a
   seller in town it is at most one usual stock at a time, and a link that does not

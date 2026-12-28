@@ -134,6 +134,57 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WithNobodyToBuyFromItIsShortOfItsUsualStockAlone()
+        {
+            // A town whose railway is gone, with ten days' coal at the mill; it still reckons with the days of the railway, or never did.
+            FreightCity Town(bool learned)
+            {
+                FreightCity c = City(Month, Track());
+                c.Hours(49);
+                Assert.That(c.Mill.DeliveryDays[Coal], Is.GreaterThan(20));
+                c.CutOff();
+                c.Mill.InTransit[Coal] = 0;
+                c.Mill.Stock[Coal] = 10 * Daily(c);
+                if (!learned) c.Mill.DeliveryDays[Coal] = 0;
+                return c;
+            }
+
+            FreightCity slow = Town(true), plain = Town(false);
+            int days = slow.Mill.DeliveryDays[Coal];
+            long unmet = slow.World.GoodsThisMonth[Coal].UnmetMu, last = 0;
+            Assert.That(unmet, Is.Zero);
+            for (int day = 1; day <= 25; day++)
+            {
+                slow.Hours(24);
+                plain.Hours(24);
+                GoodStats a = slow.World.GoodsThisMonth[Coal], b = plain.World.GoodsThisMonth[Coal];
+                Assert.That(a.UnmetMu, Is.EqualTo(b.UnmetMu), "missing by day " + day);
+                Assert.That(a.ImportValueCents - a.ImportCents, Is.EqualTo(b.ImportValueCents - b.ImportCents), "room for a maker by day " + day);
+                if (day == 5) Assert.That(a.UnmetMu, Is.Zero, "its shelves are full enough");
+                last = a.UnmetMu - unmet;
+                unmet = a.UnmetMu;
+            }
+
+            Assert.That(slow.Mill.Stock[Coal], Is.LessThan(Daily(slow)));
+            Assert.That(last, Is.GreaterThan(Usual(slow) * 6 / 10).And.LessThanOrEqualTo(Usual(slow)), "a day");
+            Assert.That(slow.Mill.DeliveryDays[Coal], Is.EqualTo(days), "nothing was bought: nothing learnt");
+        }
+
+        [Test]
+        public void ALinkThatIsFullForNowIsNoShortage([Values(0, 30)] int days)
+        {
+            FreightCity c = City(1, Track(100));
+            c.Hours(2);
+            c.Mill.DeliveryDays[Coal] = days;
+            c.Hours(72);
+            GoodStats coal = c.World.GoodsThisMonth[Coal];
+            Assert.That(c.Mill.InTransit[Coal], Is.InRange(1L, Usual(c) - 1), "the terminal has no room for more");
+            Assert.That(coal.ImportedMu, Is.GreaterThan(0));
+            Assert.That(coal.UnmetMu, Is.Zero);
+            Assert.That(coal.ImportValueCents, Is.EqualTo(coal.ImportCents));
+        }
+
+        [Test]
         public void ATerminalHasRoomForTheDaysBetweenItsTrains()
         {
             FreightRoute route = Track(100);
