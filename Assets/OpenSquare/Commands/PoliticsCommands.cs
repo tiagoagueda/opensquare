@@ -12,9 +12,9 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Who a player's command is proposed by, when it goes to politics (issue
     /// #546): the issuer's own party (<see cref="GovernanceState.PartyOf"/>,
-    /// the one they changed to), else the player's party. The rules and the
-    /// game's AI propose as the player's party, as before; with no politics
-    /// running, <see cref="PoliticsSession.PlayerSponsor"/>.
+    /// the one they changed to), else the player's party. An office the game
+    /// runs works for the mayor and proposes as the mayor's party (issue
+    /// #1796), the rules as the player's; with no politics running, <see cref="PoliticsSession.PlayerSponsor"/>.
     /// </summary>
     public static class CommandSponsor
     {
@@ -28,7 +28,7 @@ namespace OpenSquare.Commands
 
             if (!GovernanceActors.IsHuman(issuer))
             {
-                return w.PlayerPartyId;
+                return issuer == GovernanceActors.Ai ? w.MayorPartyId : w.PlayerPartyId;
             }
 
             int changed = GovernanceSession.Current?.PartyOf(issuer) ?? -1;

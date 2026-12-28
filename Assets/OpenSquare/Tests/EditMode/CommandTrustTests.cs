@@ -537,7 +537,7 @@ namespace OpenSquare.Tests
                 Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = Friend }), Is.EqualTo(2), "a defector proposes for their new party");
                 Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = Host }), Is.EqualTo(w.PlayerPartyId));
                 Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = GovernanceActors.Rules }), Is.EqualTo(w.PlayerPartyId), "the rules: unchanged");
-                Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = GovernanceActors.Ai }), Is.EqualTo(w.PlayerPartyId), "the game's AI: unchanged");
+                Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = GovernanceActors.Ai }), Is.EqualTo(w.PlayerPartyId), "the game's offices: the mayor's party");
                 Assert.That(CommandSponsor.Of(new AdvanceCalendarCommand(0)), Is.EqualTo(PoliticsSession.PlayerSponsor), "a command with no issuer: the player's party");
 
                 // Through the gate: the proposal carries the defector's party.
@@ -546,6 +546,14 @@ namespace OpenSquare.Tests
                 Proposal loan = w.Proposals.SingleOrDefault(p => p.Kind == Decisions.Loan);
                 Assert.That(loan, Is.Not.Null, "the loan went to politics");
                 Assert.That(loan.SponsorParty, Is.EqualTo(2));
+
+                // In opposition, the offices the game runs are the new mayor's (issue #1796).
+                foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 0 : 10_000;
+                Assert.That(w.TableNoConfidence(1), Is.Not.Null);
+                for (long day = w.Day + 1; day < w.Day + 300 && w.PlayerIsMayor; day++) w.StepDay(day * Core.Calendar.GameCalendar.MsPerDay);
+                Assert.That(w.PlayerIsMayor, Is.False, "the motion passed");
+                Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = GovernanceActors.Ai }), Is.EqualTo(w.MayorPartyId));
+                Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = Host }), Is.EqualTo(w.PlayerPartyId));
             }
             finally
             {
