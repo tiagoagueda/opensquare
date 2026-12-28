@@ -577,6 +577,17 @@ Target = buildingId, Amount = kg, ExpiresAfterTicks = 0 }, tick)` and gets a
 job id. `Category` picks the fleet; `Kind` (or the category) picks the
 handler; `Target` and `Amount` are the service's own, kept and saved.
 
+**Calls that stand for several** (issue #1862). Days go by 7 to 90 times
+quicker than vehicles drive at the faster paces, so a call may stand for
+several of its kind: `ServiceCall.Weight`, from `SimClock.TripSampleEvery`
+as for trips and ambulances (`ServiceRounds.WeightOf`), fixed when the call
+is made, so a change of pace counts nothing twice. The vehicle on it stands
+for that many: `RoomLeft` is the room of all of them, each carries its share
+of the load, and on a round its next stop may be the square root of the
+weight times as far (`ServiceRounds.Reach`). What else the weight means is the
+service's own: see "Police", "Post", "Garbage" and "Deathcare". An ordinary
+call (weight 0 or 1) is one.
+
 **Dispatch**, every movement tick after traffic (`ServiceDispatchSystem`):
 
 1. Legs that ended move on: a vehicle that reached its call works there for

@@ -42,8 +42,48 @@ namespace OpenSquare.Core.Services
         /// <summary>Ticks it may wait for a free vehicle before it fails as <see cref="ServiceJobEnd.Expired"/>; 0: no limit.</summary>
         public ulong ExpiresAfterTicks;
 
+        /// <summary>
+        /// The calls of its kind this one stands for (issue #1862), itself among them;
+        /// 0 reads as 1 (<see cref="Stands"/>). At the faster paces days go by many
+        /// times quicker than vehicles drive, so one call in <c>SimClock.TripSampleEvery</c>
+        /// is driven and stands for the others, as trips do (<c>TripSampling</c>). Fixed
+        /// when the call is made, so a change of pace counts nothing twice. The vehicle on
+        /// it stands for that many vehicles: they share its <see cref="Amount"/>, and its next
+        /// stop may be that much farther (<see cref="ServiceRounds"/>). What it is a
+        /// weight of is the service's own to count.
+        /// </summary>
+        public int Weight;
+
+        /// <summary>The real calls this one stands for, at least 1.</summary>
+        public int Stands => Math.Max(1, Weight);
+
         /// <summary>The handler key: <see cref="Kind"/>, or the category when it is empty.</summary>
         public string HandlerKey => string.IsNullOrEmpty(Kind) ? Category ?? string.Empty : Kind;
+    }
+
+    /// <summary>
+    /// The arithmetic of calls that stand for several (<see cref="ServiceCall.Weight"/>,
+    /// issue #1862), shared by refuse, post, hearses and the police.
+    /// </summary>
+    public static class ServiceRounds
+    {
+        /// <summary>The weight of a call made now: the clock's sampling rate (<c>SimClock.TripSampleEvery</c>), at least 1.</summary>
+        public static int WeightOf(int sampleEvery) => Math.Max(1, sampleEvery);
+
+        /// <summary>What each of the <paramref name="weight"/> vehicles a call stands for carries of its amount, rounded up.</summary>
+        public static int Share(int amount, int weight)
+        {
+            if (amount <= 0) return 0;
+            int w = Math.Max(1, weight);
+            return (int)(((long)amount + w - 1) / w);
+        }
+
+        /// <summary>
+        /// How far a call of a weight reaches where an ordinary one reaches
+        /// <paramref name="metres"/>: it covers that many times the ground, so the
+        /// square root of it as far.
+        /// </summary>
+        public static float Reach(float metres, int weight) => metres * (float)Math.Sqrt(Math.Max(1, weight));
     }
 
     /// <summary>Where a job is.</summary>
@@ -189,7 +229,7 @@ namespace OpenSquare.Core.Services
         public float FromZ { get; internal set; }
         public ulong Departed { get; internal set; }
 
-        /// <summary>What it carries from the calls done this run (<see cref="ServiceJob.Loaded"/> summed).</summary>
+        /// <summary>What it carries from the calls done this run (<see cref="ServiceJob.Loaded"/> summed, each shared by the vehicles it stands for: <see cref="ServiceRounds.Share"/>).</summary>
         public int Load { get; internal set; }
 
         /// <summary>Calls it reached this run (rounds, <see cref="ServiceVehicles.Stops"/>).</summary>
@@ -337,13 +377,14 @@ namespace OpenSquare.Core.Services
         /// <summary>
         /// Room left on the vehicle answering a job, in <see cref="ServiceCall.Amount"/> units
         /// (its type's <see cref="ServiceVehicles.Capacity"/> less what it carries); int.MaxValue
-        /// when its vehicles carry without limit, 0 when no vehicle answers it.
+        /// when its vehicles carry without limit, 0 when no vehicle answers it. A call that
+        /// stands for several has the room of that many vehicles (<see cref="ServiceCall.Weight"/>).
         /// </summary>
         public int RoomLeft(ServiceJob job)
         {
             if (job == null || !m_Vehicles.TryGetValue(job.Vehicle, out ServiceVehicle v)) return 0;
             int capacity = SpecOf(v).Capacity;
-            return capacity <= 0 ? int.MaxValue : Math.Max(0, capacity - v.Load);
+            return capacity <= 0 ? int.MaxValue : (int)Math.Min(int.MaxValue, Math.Max(0L, capacity - v.Load) * job.Call.Stands);
         }
 
         /// <summary>
@@ -510,7 +551,7 @@ namespace OpenSquare.Core.Services
                     {
                         job.Status = ServiceJobStatus.Done;
                         Stats.Completed++;
-                        v.Load += job.Loaded;
+                        v.Load += ServiceRounds.Share(job.Loaded, job.Call.Stands);
                         HandlerOf(job)?.Completed(this, job, tick);
                         if (job.Status == ServiceJobStatus.Done && TryNextStop(v, job, tick, roads)) return;
                     }
@@ -558,7 +599,8 @@ namespace OpenSquare.Core.Services
         /// <summary>
         /// Rounds (issue #283): a vehicle whose type makes rounds goes on from a call
         /// just done to the nearest waiting call of the same category and handler
-        /// (not an emergency) within <see cref="ServiceVehicles.RoundMetres"/>, ties
+        /// (not an emergency) within <see cref="ServiceVehicles.RoundMetres"/> (farther for
+        /// one that stands for several, <see cref="ServiceRounds.Reach"/>), ties
         /// by job id, while it has stops and room left and its building stands.
         /// </summary>
         bool TryNextStop(ServiceVehicle v, ServiceJob done, ulong tick, IServiceRoads roads)
@@ -567,7 +609,6 @@ namespace OpenSquare.Core.Services
             if (!spec.Rounds || spec.Flies || v.Stops >= spec.Stops) return false;
             if (spec.Capacity > 0 && v.Load >= spec.Capacity) return false;
             if (!m_Buildings.ContainsKey(v.Building)) return false;
-            float range = spec.RoundMetres * spec.RoundMetres;
             string category = done.Call.Category, key = done.Call.HandlerKey;
             ServiceJob next = null;
             float bestD = float.MaxValue;
@@ -576,7 +617,8 @@ namespace OpenSquare.Core.Services
                 if (j.Status != ServiceJobStatus.Waiting || j.Call.Emergency || j.Call.Category != category || j.Call.HandlerKey != key) continue;
                 float dx = j.Call.X - v.ToX, dz = j.Call.Z - v.ToZ;
                 float d = dx * dx + dz * dz;
-                if (d > range || d >= bestD) continue;
+                float range = ServiceRounds.Reach(spec.RoundMetres, j.Call.Stands);
+                if (d > range * range || d >= bestD) continue;
                 next = j;
                 bestD = d;
             }
@@ -805,9 +847,10 @@ namespace OpenSquare.Core.Services
         /// <summary>
         /// Format of <see cref="Write"/>; 1 is the first, 2 adds rounds (loads, stops, carried jobs; issue #283),
         /// 3 the legs flown and where and when each vehicle's leg started (helicopters, issue #221),
-        /// 4 the latest emergency calls and their response times (<see cref="Responses"/>, issue #741).
+        /// 4 the latest emergency calls and their response times (<see cref="Responses"/>, issue #741),
+        /// 5 how many calls each stands for (<see cref="ServiceCall.Weight"/>, issue #1862).
         /// </summary>
-        public const int SaveVersion = 4;
+        public const int SaveVersion = 5;
 
         /// <summary>Writes the counters, the totals, every job not yet over and every vehicle out, by id. Not the buildings or the handlers.</summary>
         public void Write(BinaryWriter w)
@@ -846,6 +889,7 @@ namespace OpenSquare.Core.Services
                 w.Write(c.Amount);
                 w.Write(c.ExpiresAfterTicks);
                 w.Write(j.Loaded);
+                w.Write(c.Stands);
             }
 
             w.Write(m_Vehicles.Count);
@@ -911,7 +955,7 @@ namespace OpenSquare.Core.Services
                     Vehicle = r.ReadInt32(),
                     Building = r.ReadInt32(),
                 };
-                j.Call = new ServiceCall
+                var call = new ServiceCall
                 {
                     Category = r.ReadString(),
                     Kind = r.ReadString(),
@@ -923,7 +967,9 @@ namespace OpenSquare.Core.Services
                     Amount = r.ReadInt32(),
                     ExpiresAfterTicks = r.ReadUInt64(),
                 };
-                j.Loaded = version >= 2 ? r.ReadInt32() : (j.Status == ServiceJobStatus.Waiting ? 0 : j.Call.Amount);
+                j.Loaded = version >= 2 ? r.ReadInt32() : (j.Status == ServiceJobStatus.Waiting ? 0 : call.Amount);
+                call.Weight = version >= 5 ? r.ReadInt32() : 1; // before: each call was one
+                j.Call = call;
                 m_Jobs[j.Id] = j;
             }
 

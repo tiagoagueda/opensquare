@@ -292,6 +292,119 @@ namespace OpenSquare.Tests
             Assert.That(d.Stats.Estimated, Is.EqualTo(1));
         }
 
+        // ---------------------------------------------------------------- calls that stand for several (#1862)
+
+        [Test]
+        public void ACallThatStandsForSeveralHasTheRoomAndTheReachOfThatManyVehicles()
+        {
+            var r = new ServiceRegistry();
+            r.Register(new ServiceCategory("waste", "Waste"));
+            r.Register(new ServiceType
+            {
+                Id = "waste.depot", CategoryId = "waste", Capacity = 1000, RangeMetres = 2000,
+                Vehicles = new ServiceVehicles { Count = 1, Kind = "refuse", SpeedKmh = 36f, ServiceSeconds = 30, Stops = 10, Capacity = 100, RoundMetres = 200f },
+            });
+            var d = new ServiceDispatcher();
+            d.SetBuildings(new[] { Depot(r, 1, 0, 0) }, r);
+            ServiceCall c = Call(100, 0);
+            c.Amount = 700;
+            c.Weight = 9;
+            long first = d.Call(c, 0);
+            c.X = 600; // 500 m on: past 200 m, within the 600 m of a call that stands for nine
+            c.Amount = 900;
+            long second = d.Call(c, 0);
+            c.X = 1300; // 700 m on: too far
+            long third = d.Call(c, 0);
+            ulong t = 0;
+            while (d.Job(first).Status != ServiceJobStatus.Done) d.Update(t++, null);
+            Assert.That(d.Job(first).Loaded, Is.EqualTo(700), "the room of nine trucks");
+            Assert.That(d.Vehicle(d.Job(first).Vehicle).Load, Is.EqualTo(78), "a ninth each, rounded up");
+            Assert.That(d.Job(second).Status, Is.EqualTo(ServiceJobStatus.EnRoute));
+            while (d.Job(second).Status != ServiceJobStatus.OnSite) d.Update(t++, null);
+            Assert.That(d.Job(second).Loaded, Is.EqualTo((100 - 78) * 9), "the room left, nine times");
+            Assert.That(d.Job(third).Status, Is.EqualTo(ServiceJobStatus.Waiting));
+            Assert.That(d.Stats.Chained, Is.EqualTo(1));
+            Assert.That(new ServiceCall().Stands, Is.EqualTo(1), "a call that names no weight is one call");
+        }
+
+        [Test]
+        public void TheWeightIsSavedAndOldSavesReadAsOneCallEach()
+        {
+            ServiceRegistry r = Registry();
+            var d = new ServiceDispatcher();
+            d.SetBuildings(new[] { Depot(r, 1, 0, 0) }, r);
+            ServiceCall c = Call(100, 0);
+            c.Weight = 30;
+            long job = d.Call(c, 0);
+            var stream = new MemoryStream();
+            d.Write(new BinaryWriter(stream));
+            stream.Position = 0;
+            var loaded = new ServiceDispatcher();
+            loaded.Read(new BinaryReader(stream));
+            Assert.That(stream.Position, Is.EqualTo(stream.Length));
+            Assert.That(loaded.Job(job).Call.Weight, Is.EqualTo(30));
+
+            ServiceDispatcher old = ReadVersion4();
+            Assert.That(old.Job(3).Call.Stands, Is.EqualTo(1));
+            Assert.That(old.Job(3).Call.Amount, Is.EqualTo(12));
+            Assert.That(old.Vehicle(2).Job, Is.EqualTo(3));
+        }
+
+        /// <summary>Version 4 of services.dispatch, by hand: one call with its vehicle on the way, driven by agent 8.</summary>
+        static ServiceDispatcher ReadVersion4()
+        {
+            var stream = new MemoryStream();
+            var w = new BinaryWriter(stream);
+            w.Write(4L); // next job
+            w.Write(3); // next vehicle
+            for (int i = 0; i < 7; i++) w.Write(i + 1); // calls ... estimated
+            w.Write(900UL); // response ticks
+            w.Write(2); // arrivals
+            w.Write(0); // chained
+            w.Write(0); // flights
+            w.Write(1); // jobs
+            w.Write(3L); // id
+            w.Write((byte)ServiceJobStatus.EnRoute);
+            w.Write(10UL); // called
+            w.Write(0UL); // arrived
+            w.Write(2); // vehicle
+            w.Write(1); // building
+            w.Write("waste");
+            w.Write(string.Empty);
+            w.Write(500f);
+            w.Write(0f);
+            w.Write(false); // emergency
+            w.Write(0); // service seconds
+            w.Write(77L); // target
+            w.Write(12); // amount
+            w.Write(0UL); // expires
+            w.Write(0); // loaded
+            w.Write(1); // vehicles
+            w.Write(2); // id
+            w.Write(1); // building
+            w.Write("waste.depot");
+            w.Write(3L); // job
+            w.Write((byte)ServiceVehicleLeg.Outbound);
+            w.Write(8); // agent
+            w.Write(0UL); // until
+            w.Write(500f);
+            w.Write(0f); // to
+            w.Write(0f);
+            w.Write(0f); // home
+            w.Write(0); // load
+            w.Write(0); // stops
+            w.Write(0); // carried
+            w.Write(0f);
+            w.Write(0f); // from
+            w.Write(11UL); // departed
+            new ResponseLog().Write(w);
+            stream.Position = 0;
+            var d = new ServiceDispatcher();
+            d.Read(new BinaryReader(stream), 4);
+            Assert.That(stream.Position, Is.EqualTo(stream.Length));
+            return d;
+        }
+
         [Test]
         public void ContentDeclaresVehicles()
         {
