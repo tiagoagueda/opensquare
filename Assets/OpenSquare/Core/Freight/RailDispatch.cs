@@ -17,7 +17,7 @@ namespace OpenSquare.Core.Freight
             FreightDirection direction = DirectionOf(shipment);
             bool import = direction == FreightDirection.Import;
             MapPoint link = import ? shipment.From : shipment.To;
-            if (shipment.Terminal != 0 && book.TryRoute(link, shipment.Terminal, out route)) return true;
+            if (shipment.Terminal != 0 && book.TryRoute(link, shipment.Terminal, out route) && (route.Leg == WagonloadLeg.Direct || good == null || WagonloadChoice.MaySort(good.UnClasses))) return true;
             if (shipment.Stock == StockClass.Parcels && book.TryParcelRoute(link, good, import ? shipment.To : shipment.From, out route)) return true;
             return book.TryRoute(link, good, import ? shipment.To : shipment.From, direction, out route);
         }
@@ -27,7 +27,7 @@ namespace OpenSquare.Core.Freight
         {
             if (route.Service == TerminalServiceKind.Parcels) return StockClass.Parcels;
             if (shipment.Stock != StockClass.None && shipment.Stock != StockClass.Parcels) return shipment.Stock;
-            StockClass there = route.Work?.StockOf(good, DirectionOf(shipment), null) ?? StockClass.None;
+            StockClass there = route.Work?.StockOf(good, DirectionOf(shipment), null, route.TooLong) ?? StockClass.None;
             return there != StockClass.None ? there : StockClasses.Of(good, false);
         }
 
@@ -54,6 +54,32 @@ namespace OpenSquare.Core.Freight
                 AlightKey = import ? route.YardKey : route.EdgeKey,
                 ReadyTick = now,
             };
+        }
+
+        /// <summary>Whether a shipment goes from one firm in town to another, by no link.</summary>
+        public static bool InTown(in Shipment shipment) => shipment.FromFirm >= 0 && shipment.ToFirm >= 0;
+
+        /// <summary>
+        /// The goods of a shipment from one firm's own siding to another's (#1364), by the sorting yard both have trains to. False
+        /// for any other shipment, and when those trains no longer run.
+        /// </summary>
+        public static bool TryBetween(RailFreightBook book, in Shipment shipment, GoodDef good, CargoClass cargo, ulong now, out Consignment goods)
+        {
+            goods = default;
+            if (!InTown(shipment) || shipment.Terminal == 0 || !book.TryBetween(shipment.Terminal, shipment.ToTerminal, out FreightRoute first, out FreightRoute second)) return false;
+            goods = new Consignment
+            {
+                Good = good?.Id ?? string.Empty,
+                Stock = shipment.Stock,
+                Shipment = shipment.Id,
+                MassKg = shipment.MassKg > 1 ? shipment.MassKg : 1,
+                Cargo = cargo,
+                ToFirm = shipment.ToFirm,
+                LinkId = -1,
+                ReadyTick = now,
+            };
+            RailFreightBook.PutBetween(ref goods, first, second);
+            return true;
         }
 
         /// <summary>
@@ -83,9 +109,13 @@ namespace OpenSquare.Core.Freight
             goods = released;
             FreightDirection direction = released.IsImport ? FreightDirection.Import : FreightDirection.Export;
             if (!book.TryRoute(link, good, firm, direction, out FreightRoute route)) return false;
-            if (route.Work != null && !route.Work.Takes(good, direction)) return false;
-            StockClass there = route.Work?.StockOf(good, direction, null) ?? StockClass.None;
-            if (there != StockClass.None) goods.Stock = there;
+            if (route.Work != null)
+            {
+                StockClass there = route.Work.StockOf(good, direction, null, route.TooLong);
+                if (there == StockClass.None) return false;
+                goods.Stock = there;
+            }
+
             goods.Line = route.Line;
             goods.Yard = route.Yard;
             goods.BoardKey = released.IsImport ? route.EdgeKey : route.YardKey;

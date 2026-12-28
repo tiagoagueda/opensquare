@@ -13,7 +13,7 @@ namespace OpenSquare.Simulation.Freight
     }
 
     /// <summary>
-    /// A freight terminal (#1363): the places, stores and parts that name it, and the tracks with a role joined to them.
+    /// A freight terminal (#1363): the places, stores and parts that name it, and the tracks with a role joined to them; or a sorting yard (#1364), tracks alone.
     /// Saved by <see cref="FreightTerminalSaveSection"/>.
     /// </summary>
     public struct FreightTerminal : IComponentData
@@ -41,6 +41,14 @@ namespace OpenSquare.Simulation.Freight
 
         /// <summary>Who runs it, an organisation's id as a line's operator (#1407); empty: the game, by its rules. Saved and carried over, never read by the freight rules.</summary>
         public FixedString32Bytes Operator;
+
+        /// <summary>1: wagons are sorted there (#1364), the player's switch (<see cref="TerminalModel.Sorts"/>).</summary>
+        public byte Sorts;
+
+        /// <summary>1: a sorting yard, which needs no part: it is found by <see cref="YardTrack"/>, whose middle is <see cref="YardAt"/> (<see cref="FreightEditor.FollowYards"/>).</summary>
+        public byte Yard;
+        public Entity YardTrack;
+        public float2 YardAt;
     }
 
     /// <summary>The train a terminal sends: the chosen type's id, and whether the game picks one by itself.</summary>
@@ -136,6 +144,9 @@ namespace OpenSquare.Simulation.Freight
     public struct FreightTerminalCounter : IComponentData
     {
         public int Next;
+
+        /// <summary>1: the yards there are were in a save from before they had terminals (#1364): those they get now are switched off.</summary>
+        public byte OldYards;
     }
 
     /// <summary>Terminal numbers (#1363): handed out in order and never again, for a train's line number, its goods and its jobs are found by them.</summary>
@@ -156,8 +167,18 @@ namespace OpenSquare.Simulation.Freight
             return query.TryGetSingleton(out FreightTerminalCounter c) ? c.Next : 1;
         }
 
-        /// <summary>Sets the counter, when a save is loaded.</summary>
-        public static void SetNext(EntityManager em, int next)
+        /// <summary>Whether yards without a terminal are from an old save (<see cref="FreightTerminalCounter.OldYards"/>).</summary>
+        public static bool OldYards(EntityManager em)
+        {
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<FreightTerminalCounter>());
+            return query.TryGetSingleton(out FreightTerminalCounter c) && c.OldYards != 0;
+        }
+
+        /// <summary>Sets the next number, and for the first time makes the counter.</summary>
+        public static void SetNext(EntityManager em, int next) => Set(em, next, OldYards(em));
+
+        /// <summary>Sets the counter whole, when a save is loaded.</summary>
+        internal static void Set(EntityManager em, int next, bool oldYards)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadWrite<FreightTerminalCounter>());
             if (!query.TryGetSingletonEntity<FreightTerminalCounter>(out Entity counter))
@@ -166,7 +187,7 @@ namespace OpenSquare.Simulation.Freight
                 em.SetName(counter, "FreightTerminalCounter");
             }
 
-            em.SetComponentData(counter, new FreightTerminalCounter { Next = math.max(1, next) });
+            em.SetComponentData(counter, new FreightTerminalCounter { Next = math.max(1, next), OldYards = (byte)(oldYards ? 1 : 0) });
         }
     }
 }

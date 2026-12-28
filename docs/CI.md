@@ -20,6 +20,7 @@ tab.
 | `Tests/EditMode/*Benchmarks.cs`, and benchmarks inside some test classes | Benchmark tests (category `Benchmark`) of the hot paths; the full list is in [PERFORMANCE.md](PERFORMANCE.md). They run with the rest and fail only 25 times over budget; `OPENSQUARE_BENCH_STRICT=1` makes the budget the limit on the reference machine. On pegasus, runs of `main` also write `bench.csv`, and `Tools/ci/bench_history.py` warns when a median is more than twice that of the last ten runs (issue #1040). |
 | `Tools/ci/check_pictures.py`, `check_audio.py`, `Tools/icon/draw_icon.py --check`, `Tools/people/tables.py --check` | What `check_generated.py` cannot run: the check `generated-extras` (issue #1036; [Generated files](#generated-files-outside-the-generators-check)). |
 | `Tools/ci/check-pure-sources.sh` | Lists Unity-free files that the .NET build does not cover yet. |
+| `Tools/ci/tuple-equality/` | An analyzer that fails the .NET build on tuples in assertions that Unity's NUnit never takes as equal ([Tuples in tests](#tuples-in-tests)). Tests: `test_tuple_equality.py`. |
 | `Tools/assets/check_generated.py` | Runs every asset generator in a temporary copy and lists the package files that come out different from the repository's (issue #440; [ASSETS.md](ASSETS.md)). |
 | `Tools/ci/github_readme.py` | Writes `.github/README.md` from `README.md`; `--check` fails when it is out of date (issue #622; [The GitHub mirror](#the-github-mirror)). |
 | `Tools/ci/bitcoin_qr.py` | Writes `docs/images/donate-bitcoin*.svg`, the two theme variants of the Bitcoin QR code, from `Donations.BitcoinQr`; `--check` fails when either is out of date (issue #822; [UI.md](UI.md)). |
@@ -63,7 +64,7 @@ check even when an earlier one failed, and ends with a summary and a
 non-zero exit when any failed: one build of the .NET solution, its tests
 (`tests`, and `strings` for the string tools; each twice, the second time under
 pt-PT), the translation template, the asset generators, the mirror's README,
-the workflows' guard, the release and health-check tools' tests, the Bitcoin
+the workflows' guard, the tuple analyzer's tests, the release and health-check tools' tests, the Bitcoin
 QR code, the website, and the [static checks](#static-checks). A check whose
 tool this machine lacks is skipped with a line saying what to install
 ([CONTRIBUTING.md](../CONTRIBUTING.md), "What to install"); in CI, or with
@@ -84,7 +85,8 @@ ended with "Test host process crashed", or a check that only warns lost its
 result without failing the job. With more than one job, .NET therefore leaves
 no compiler waiting after a build (about 1 GB). In a container the summary
 says how much memory was in use at most, and the job fails if any process was
-killed for memory.
+killed for memory. It says whether the container reached its own limit (use fewer
+jobs) or the whole machine ran out (run it again; issue #1778).
 
 An optional `pre-push` hook
 runs it before every push: `git config core.hooksPath Tools/hooks`.
@@ -223,6 +225,34 @@ Rules for keeping it working:
   with `JobsShim.cs` (jobs run one after another, on arrays that behave as the
   package's) and `SimulationShim.cs` (stand-ins for the few systems of the world
   they name). `TerminalStandRunTests` runs whole days of trains in it.
+
+### Tuples in tests
+
+Unity's NUnit compares value tuples with `Equals`, so two tuples whose
+elements are of other types are never equal: a `(long, int)` against
+`(5, 5)`, or a class against `(object)null`. A list or an array in a tuple is
+compared as the object it is, not by what it holds. The newer NUnit of the
+.NET run compares element by element, so such a test passes there and fails in
+Unity, an hour later.
+
+`Tools/ci/tuple-equality` finds them. It is an analyzer that
+`OpenSquare.Pure.Tests` is compiled with, so the build stops with the line and
+the reason, on every machine:
+
+```
+error OSTUPLE: Unity's NUnit never finds these equal: element 1 is long, expected int. Cast, or compare the elements one by one
+```
+
+Write the expected number in the type of the value (`10_000L`, `(byte)1`), cast
+a null to the class (`(Stand)null`), and assert lists on their own. It reads
+`Assert.That` with `Is.EqualTo`, `Is.EquivalentTo`, `Has.Member` and the like,
+`Assert.AreEqual` and `CollectionAssert`. **Test files that only run in Unity
+are not compiled here and so not checked.**
+
+It is built against the compiler of the installed .NET SDK, so it needs no
+package. The check `tuples` compiles a file of wrong and right assertions with
+it (`Tools/ci/test_tuple_equality.py`). On pegasus that takes 4 s, and the
+build takes about 5 s longer with the analyzer (28 December 2026).
 
 ## The runners
 

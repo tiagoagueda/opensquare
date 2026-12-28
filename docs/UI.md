@@ -843,7 +843,7 @@ listed under "The screen" above, the managers too (their tabs are `Ui.TabView`).
 
 `FreightTerminalInspector` (issue #1363, docs/TRANSIT.md "Freight terminals of
 parts") opens on a click on any loading place, store or gate; the part clicked is
-picked. Everything is a picture, its name and figures on mouse-over:
+picked. A sorting yard (#1364) has none of them: a click on one of its tracks opens it. Everything is a picture, its name and figures on mouse-over:
 
 - what the terminal still needs, in amber;
 - for a firm's own siding (`FirmSidingCard`): the firm, or in amber why it is
@@ -855,12 +855,15 @@ picked. Everything is a picture, its name and figures on mouse-over:
   (`FreightTerminalInspector.Parcels.cs`);
 - a bar for each kind of goods, how full its room is, amber when more lies there
   than there is room for, the placards of the dangerous goods that lie there now,
-  the kinds its places work that no wagon carries, and, faint, why live animals
+  the kinds its places work that no wagon carries, or whose wagon makes a
+  train too long for its track (#1364), and, faint, why live animals
   go by road where there is a goods dock, a livestock ramp or pens but not both
   of the last two (on a firm's siding only if the firm has animals);
 - its trains, the wagons of one, how often it is divided, the lorries served at
-  once, the wagons its sorting tracks could sort (shown only: no trains of single
-  wagons run yet), its staff and its upkeep;
+  once, its staff and its upkeep, and where its tracks can sort, the wagons it
+  sorts a day and the switch for it (`FreightTerminalInspector.Yard.cs`, #1364);
+- at a sorting yard, a tile for each place that wagons wait there for, as many as
+  are drawn on its tracks (`YardWagons.ByPlace`);
 - with a lorry ramp, its rolling road (`RollingRoadCard`, texts in
   `RollingRoadFacts`): the lorries queueing and on their way there, the gate and
   its lanes (amber when full), what a train takes and how long it stands, each

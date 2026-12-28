@@ -496,7 +496,7 @@ namespace OpenSquare.Core.Economy
         /// local haulier when one takes it, and waits for its vehicles (Hauliers.cs, issue #301).
         /// </summary>
         long Ship(int good, long qty, MapPoint from, MapPoint to, int fromFirm, int toFirm, int linkId, TransportMode mode, Firm payer = null, long freightPaid = 0,
-            Freight.TerminalBooking booking = default)
+            Freight.TerminalBooking booking = default, long toTerminal = 0)
         {
             GoodDef g = Catalog.Goods[good];
             var s = new Shipment
@@ -513,6 +513,7 @@ namespace OpenSquare.Core.Economy
                 Mode = mode,
                 DispatchedMs = NowMs,
                 Terminal = booking.Terminal,
+                ToTerminal = toTerminal,
                 Stock = booking.Stock,
                 ByAir = booking.ByAir,
             };
@@ -553,6 +554,27 @@ namespace OpenSquare.Core.Economy
             }
 
             Ship(good, qty, from, to, seller, buyer, l.Id, l.View.Mode, firm, freightPaid, m_Bookings.Count > 0 ? m_Bookings[m_Bookings.Count - 1] : default);
+        }
+
+        // Whether goods go by rail from the seller's own siding to the buyer's (#1364), for less than another way costs a unit.
+        bool BySidings(GoodDef good, Firm seller, Firm buyer, long otherwise, out Freight.SidingTrip trip, out long freight)
+        {
+            trip = default;
+            freight = 0;
+            if (good.IsService || Services.Terminals == null || !ModeCarries(TransportMode.Rail, good) || !Services.Terminals.TryBetween(good, seller.SiteId, buyer.SiteId, out trip)) return false;
+            freight = FreightPerUnit(good, trip.Metres, TransportMode.Rail, trip.RebateCents);
+            if (freight < otherwise) return true;
+            trip = default;
+            return false;
+        }
+
+        void ShipBySidings(GoodDef good, long qty, Firm seller, Firm buyer, in Freight.SidingTrip trip)
+        {
+            long kg = EconomyMath.MulDiv(qty, good.MassKgPerUnit, EconomyMath.MilliPerUnit);
+            Services.Terminals.BookBetween(good, trip, kg);
+            m_OrderDays = Math.Max(m_OrderDays, trip.Days);
+            Ship(good.Index, qty, seller.Position, buyer.Position, seller.Id, buyer.Id, -1, TransportMode.Rail,
+                booking: new Freight.TerminalBooking { Terminal = trip.From, Stock = trip.Stock, Kg = kg, Days = trip.Days }, toTerminal: trip.To);
         }
 
         void CollectDeliveries()
@@ -1066,6 +1088,7 @@ namespace OpenSquare.Core.Economy
                 ExternalRegion bestRegion = null;
                 long bestCost = long.MaxValue, bestFreight = 0;
                 int bestPipeline = -1;
+                Freight.SidingTrip bestTrip = default;
 
                 foreach (Firm s in m_Offering[good])
                 {
@@ -1075,6 +1098,13 @@ namespace OpenSquare.Core.Economy
                     // Both on one oil pipeline network with room today (issue #255): through it, cheaper, with no lorries.
                     int pipeline = PipelineBetween(s, buyer, g);
                     if (pipeline >= 0) freight = Math.Min(freight, FreightPerUnit(g, s.Position.DistanceTo(buyer.Position), TransportMode.Pipeline));
+                    // From its own siding to the buyer's (#1364), when that is cheaper than lorries.
+                    if (BySidings(g, s, buyer, freight, out Freight.SidingTrip trip, out long byRail))
+                    {
+                        freight = byRail;
+                        pipeline = -1;
+                    }
+
                     long cost = s.Price[good] + freight;
                     if (cost < bestCost)
                     {
@@ -1082,6 +1112,7 @@ namespace OpenSquare.Core.Economy
                         bestFreight = freight;
                         bestFirm = s;
                         bestPipeline = pipeline;
+                        bestTrip = trip;
                     }
                 }
 
@@ -1144,6 +1175,7 @@ namespace OpenSquare.Core.Economy
                 {
                     qty = Math.Min(qty, bestFirm.Stock[good]);
                     if (bestPipeline >= 0) qty = Math.Min(qty, PipelineRoomMu(bestPipeline, g));
+                    if (bestTrip.From != 0) qty = Math.Min(qty, EconomyMath.MulDiv(bestTrip.RoomKg, EconomyMath.MilliPerUnit, Math.Max(1, g.MassKgPerUnit)));
                 }
                 else if (bestLink != null)
                 {
@@ -1186,6 +1218,7 @@ namespace OpenSquare.Core.Economy
                             CarryByPipeline(bestPipeline, g, qty);
                             Ship(good, qty, bestFirm.Position, buyer.Position, bestFirm.Id, buyer.Id, -1, TransportMode.Pipeline);
                         }
+                        else if (bestTrip.From != 0) ShipBySidings(g, qty, bestFirm, buyer, bestTrip);
                         else Ship(good, qty, bestFirm.Position, buyer.Position, bestFirm.Id, buyer.Id, -1, TransportMode.Road, buyer, freightCost);
                     }
                 }

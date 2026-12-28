@@ -257,6 +257,9 @@ namespace OpenSquare.Core.Economy
         public long Terminal;
         public Freight.StockClass Stock;
 
+        /// <summary>From one firm's own siding to another's (#1364, <see cref="Freight.SidingTrip"/>): the buyer's, while <see cref="Terminal"/> is the seller's. Never saved either.</summary>
+        public long ToTerminal;
+
         /// <summary>
         /// By air from an airport with a cargo shed (#1421): how its goods are handled, <see cref="MassKg"/> together;
         /// <see cref="Terminal"/> is then that airport's number. Null: no shed. Used while it is dispatched, never saved.
