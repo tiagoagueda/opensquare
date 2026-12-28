@@ -27,7 +27,7 @@ namespace OpenSquare.UI
             long s = w.Lobbies.Count * 31L;
             foreach (LobbyRequest r in w.Lobbies)
             {
-                s += (long)r.Stage * 3 + r.Meetings;
+                s += (long)r.Stage * 3 + r.Meetings + (r.Objected ? 7 : 0);
             }
 
             return s;
@@ -94,14 +94,22 @@ namespace OpenSquare.UI
                 }
             }
 
+            var planned = w.ListedLobbies(fromState: true).ToList();
+            if (planned.Count > 0)
+            {
+                // TRANSLATORS: A label in the politics hud (element os-h3), above the projects the state plans in the town on its own account. Short text: keep the translation short too
+                into.Add(Ui.Text("The state's own projects", "os-h3"));
+                foreach (LobbyRequest r in planned) into.Add(LobbyCard(w, r, canLobby));
+            }
+
             // TRANSLATORS: A label in the politics hud (element os-h3). Short text: keep the translation short too
             into.Add(Ui.Text("Our requests", "os-h3"));
-            if (w.Lobbies.Count == 0)
+            if (w.Lobbies.All(r => r.FromState))
             {
                 into.Add(Ui.Text("We have asked the state for nothing yet.", "os-dim"));
             }
 
-            foreach (LobbyRequest r in w.Lobbies.Where(r => r.IsWaiting || w.Day - r.DecidedDay <= 365).OrderByDescending(r => r.IsWaiting).ThenByDescending(r => r.SubmittedDay))
+            foreach (LobbyRequest r in w.ListedLobbies(fromState: false))
             {
                 into.Add(LobbyCard(w, r, canLobby));
             }
@@ -162,7 +170,7 @@ namespace OpenSquare.UI
         {
             var card = Ui.Box("os-politics-card", "os-col");
             var row = Ui.Box("os-row");
-            IconKind stage = r.Stage == LobbyStage.Granted ? IconKind.Check : r.Stage == LobbyStage.Waiting ? IconKind.Clock : IconKind.Close;
+            IconKind stage = r.Stage == LobbyStage.Granted ? IconKind.Check : r.Stage == LobbyStage.Waiting || r.Stage == LobbyStage.Announced ? IconKind.Clock : IconKind.Close;
             row.Add(new Icon(stage).Classes("os-icon-sm", "os-lead"));
             row.Add(Ui.Raw(r.Title.ToString(), "os-grow", "os-small"));
             row.Add(Ui.Raw(LobbyStageName(r.Stage), "os-tiny", "os-dim"));
@@ -198,6 +206,19 @@ namespace OpenSquare.UI
                     card.Add(actions);
                 }
             }
+            else if (r.Stage == LobbyStage.Announced)
+            {
+                // A project of the state's own: it goes ahead when its notice runs out, unless the city objects and wins (issue #1796).
+                card.Add(Ui.Raw(Date(r.SubmittedDay + PoliticsWorld.StateProjectNoticeDays), "os-tiny", "os-dim"));
+                card.Add(Ui.Raw(Translations.T(PoliticsWorld.LobbyStatus(r)), "os-tiny", "os-dim"));
+                if (canLobby && w.PlayerIsMayor && !r.Objected)
+                {
+                    int id = r.Id;
+                    Button objection = Ui.Button("Object to it", () => Act(new ObjectToStateProjectCommand(id)));
+                    objection.name = "state.object." + r.Id; // for scripted runs (-osuiscript)
+                    card.Add(objection);
+                }
+            }
             else
             {
                 card.Add(Ui.Raw(Date(r.DecidedDay), "os-tiny", "os-dim"));
@@ -215,6 +236,8 @@ namespace OpenSquare.UI
                 case LobbyStage.Granted: return Translations.T("Granted");
                 // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 case LobbyStage.Refused: return Translations.T("Turned down");
+                // TRANSLATORS: A text in the politics hud: a project the state announced and has not started. Short text: keep the translation short too
+                case LobbyStage.Announced: return Translations.T("Planned");
                 // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 default: return Translations.T("Withdrawn");
             }

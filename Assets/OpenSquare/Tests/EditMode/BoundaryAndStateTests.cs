@@ -137,6 +137,24 @@ namespace OpenSquare.Tests
             Assert.That(fought.Stage, Is.EqualTo(fought.LastScore < 0 ? LobbyStage.Withdrawn : LobbyStage.Granted), "decided on its score");
         }
 
+        /// <summary>The state tab lists what the state plans, to object to it there, and apart from the city's requests (issue #1796).</summary>
+        [Test]
+        public void TheStateTabListsTheStatesOwnProjects()
+        {
+            PoliticsWorld w = World();
+            RunDays(w, 400); // long after day 0: an undecided project is not one decided in the past year
+            LobbyRequest planned = w.AnnounceStateProject(new LobbySpec { Kind = LobbyKind.Service, Target = "prisons", CostCents = 1_000_000_00 });
+            LobbyRequest asked = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Grid, Target = "power.transmission", CostCents = 1_000_000_00, CityShareBp = 2_000 }, out string refusal);
+            Assert.That(asked, Is.Not.Null, refusal);
+            Assert.That(w.ListedLobbies(fromState: true), Is.EqualTo(new[] { planned }));
+            Assert.That(w.ListedLobbies(fromState: false), Is.EqualTo(new[] { asked }));
+            RunDays(w, PoliticsWorld.StateProjectNoticeDays + 1);
+            Assert.That(planned.Stage, Is.EqualTo(LobbyStage.Granted));
+            Assert.That(w.ListedLobbies(fromState: true), Is.EqualTo(new[] { planned }), "decided this year");
+            RunDays(w, 370);
+            Assert.That(w.ListedLobbies(fromState: true).Contains(planned), Is.False);
+        }
+
         [Test]
         public void TheStatePaysWhatTheWorksReallyCost()
         {

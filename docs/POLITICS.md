@@ -655,7 +655,9 @@ of office the player cannot lobby) and the national government decides.
   line on the project, less the objection's weight, which the mayor's
   meetings and approval add to, with a draw of its own) falls below 0: it
   drops the project, and the mayor's party gains trust. Not in god mode.
-  Saved from politics version 7.
+  Saved from politics version 7. The State tab lists them apart from the
+  town's requests, with the day the notice runs out and "Object to it"
+  (`PoliticsWorld.ListedLobbies`, issue #1796).
 
 Not built yet: neighbouring towns do not compete for the same money.
 
