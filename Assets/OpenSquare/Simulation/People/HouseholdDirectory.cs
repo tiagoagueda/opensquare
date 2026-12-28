@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
 using Unity.Collections;
