@@ -57,6 +57,8 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>
         /// How a tunnel segment's wires are drawn: a railway's by the design its tunnel is fitted with (an older
         /// save's tunnel with what fits its bore), at the height and with the room the rules give; a street's as before.
+        /// The contact wire hangs clear of the tallest train of its line where the bore has the room for that, else
+        /// where it hung when the tunnel was dug (<see cref="UndergroundTunnels.WireHeight"/>).
         /// </summary>
         static TunnelWires TunnelWiresOf(EntityManager em, Entity segment, CrossSection section)
         {
@@ -66,11 +68,11 @@ namespace OpenSquare.Presentation.Roads
                 return new TunnelWires { Spacing = TunnelOverheads.Spacing(TunnelOverhead.SingleWire, line.Kmh) };
             }
 
-            TunnelOverhead fitted = em.HasComponent<RoadTunnel>(segment) ? em.GetComponentData<RoadTunnel>(segment).Overhead : TunnelOverhead.Unchosen;
-            TunnelOverhead drawn = TunnelOverheads.Drawn(fitted, line);
+            RoadTunnel how = em.HasComponent<RoadTunnel>(segment) ? em.GetComponentData<RoadTunnel>(segment) : default;
+            TunnelOverhead drawn = TunnelOverheads.Drawn(how.Overhead, line);
             return new TunnelWires
             {
-                Design = drawn, Contact = TunnelOverheads.WireHeight(line), Rise = TunnelOverheads.Rise(drawn),
+                Design = drawn, Contact = UndergroundTunnels.WireHeight(section, how, out _, out _), Rise = TunnelOverheads.Rise(drawn),
                 Room = TunnelOverheads.Room(drawn, line.Volts), Spacing = TunnelOverheads.Spacing(drawn, line.Kmh),
             };
         }

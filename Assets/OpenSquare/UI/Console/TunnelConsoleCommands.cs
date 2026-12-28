@@ -473,6 +473,12 @@ namespace OpenSquare.UI
                     // TRANSLATORS: Console output about a railway tunnel's height. {0} is the clear height of the tunnel above the rails; {1} the height its overhead line needs
                     text.Append(' ').Append(Translations.T("The bore is {0} high above the rails; this needs {1}.",
                         DisplayUnits.Height(TunnelOverheads.ClearHeight(bore, line, rules)), DisplayUnits.Height(TunnelOverheads.Need(drawn, line, rules))));
+                    if (TunnelOperationsSystem.WireOf(em, tunnel, out float wire, out float tallest, out bool tooLow))
+                    {
+                        // TRANSLATORS: Console output about a railway tunnel. {0} is how high the contact wire (the wire electric trains take power from) hangs above the rails, with its unit
+                        string hangs = Translations.T("The contact wire hangs at {0}.", DisplayUnits.Elevation(wire));
+                        text.Append(' ').Append(tooLow ? Translations.T(TunnelOverheads.WireTooLow, DisplayUnits.Elevation(wire), DisplayUnits.Elevation(tallest)) : hangs);
+                    }
                 }
 
                 foreach (TunnelOverhead each in TunnelOverheads.All)

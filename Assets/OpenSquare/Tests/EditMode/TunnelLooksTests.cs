@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
 
@@ -210,6 +211,131 @@ namespace OpenSquare.Tests
             Assert.IsFalse(BoreLines.StatePays(BoreLine.Transmission, asState: true, editor: false, towns), "where the grid is the town's, the town pays");
             Assert.IsFalse(BoreLines.StatePays(BoreLine.Water, asState: true, editor: false, states), "a water main is the tunnel owner's to pay");
             Assert.That(BoreLines.StatePaysNote, Is.EqualTo("The state pays for it."));
+        }
+
+        // ---- The contact wire and the tallest train ------------------------------------------------------
+
+        static readonly TunnelRules Tunnels = new TunnelRules();
+        static readonly RailRules Rails = RailRules.Default();
+
+        /// <summary>A main line's wires at a voltage, in a tunnel whose bores are for a train so tall (0: none counted).</summary>
+        static OverheadLine MainLine(int volts, float tallest = 0f)
+        {
+            RailKindRules k = Rails.Kind(RailKind.Heavy);
+            return new OverheadLine
+            {
+                Wired = true, Volts = volts, Kmh = 160f, Tallest = tallest,
+                Clearance = k.Clearance, OverheadClearance = k.OverheadClearance, ContactWire = k.ContactWireHeight,
+            };
+        }
+
+        [Test]
+        public void TheContactWireHangsClearOfTheTallestTrainTheBoreIsFor()
+        {
+            // It hung at 5.1 m on every main line: a 5.3 m broad-gauge train and a 5.6 m car shuttle would touch it.
+            Assert.That(TunnelOverheads.WireHeight(MainLine(25_000), Tunnels), Is.EqualTo(5.1f).Within(1e-4f), "no train counted: the kind's wire, as before");
+            Assert.That(TunnelOverheads.TallestTrain(RailKind.Heavy, RailRules.RussianGaugeMm, 0f, Rails), Is.EqualTo(5.3f).Within(1e-4f), "the loading gauge of 1520 mm");
+            Assert.That(TunnelOverheads.WireHeight(MainLine(25_000, 5.3f), Tunnels), Is.EqualTo(5.57f).Within(1e-4f));
+            Assert.That(TunnelOverheads.WireHeight(MainLine(3_000, 5.3f), Tunnels), Is.EqualTo(5.55f).Within(1e-4f), "Russia's least under 3 kV in a structure");
+
+            // The Channel Tunnel: shuttles 5.6 m high, the wire 5.87 m above the rails.
+            Assert.That(TunnelOverheads.TallestTrain(RailKind.Heavy, RailRules.StandardGaugeMm, 5.6f, Rails), Is.EqualTo(5.6f).Within(1e-4f));
+            Assert.That(TunnelOverheads.WireHeight(MainLine(25_000, 5.6f), Tunnels), Is.EqualTo(5.87f).Within(1e-4f));
+
+            // Stacked containers, where the rules give standard gauge that loading gauge.
+            RailRules stacked = RailRules.Default();
+            stacked.SetLoadingGauges(new[] { new LoadingGauge { GaugeMm = RailRules.StandardGaugeMm, Width = 3.4, Height = 6.1 } });
+            float tall = TunnelOverheads.TallestTrain(RailKind.Heavy, 0, 0f, stacked);
+            Assert.That(tall, Is.EqualTo(6.1f).Within(1e-4f), "the kind's own gauge when none is given");
+            Assert.That(TunnelOverheads.WireHeight(MainLine(25_000, tall), Tunnels), Is.EqualTo(6.37f).Within(1e-4f));
+
+            // A low loading gauge does not bring the wire down, and lines with trains of their own count none.
+            Assert.That(TunnelOverheads.WireHeight(MainLine(25_000, 4.7f), Tunnels), Is.EqualTo(5.1f).Within(1e-4f));
+            Assert.That(TunnelOverheads.TallestTrain(RailKind.Heavy, RailRules.StandardGaugeMm, 0f, Rails), Is.EqualTo(0f), "standard gauge has no loading gauge of its own outside a region");
+            foreach (RailKind own in new[] { RailKind.LightRail, RailKind.Metro, RailKind.Maglev, RailKind.VacuumTube })
+            {
+                Assert.That(TunnelOverheads.TallestTrain(own, RailRules.RussianGaugeMm, 5.6f, Rails), Is.EqualTo(0f), own.ToString());
+            }
+
+            Assert.That(TunnelOverheads.TallestTrain(RailKind.Rack, RailRules.RussianGaugeMm, 5.6f, Rails), Is.EqualTo(5.3f).Within(1e-4f), "a rack railway has no car shuttles");
+
+            // The bore is tall enough for the wire, the design's room above it and so its supports, whatever the design.
+            foreach (int volts in new[] { 1_500, 3_000, 15_000, 25_000 })
+            {
+                foreach (float tallest in new[] { 5.3f, 5.6f, 6.1f })
+                {
+                    OverheadLine line = MainLine(volts, tallest);
+                    float wire = TunnelOverheads.WireHeight(line, Tunnels);
+                    Assert.That(wire, Is.GreaterThanOrEqualTo(tallest + 0.25f - 1e-4f), "clear of the train");
+                    foreach (TunnelOverhead design in new[] { TunnelOverhead.ConductorRail, TunnelOverhead.Catenary })
+                    {
+                        float clear = TunnelOverheads.ClearHeight(design, line, Tunnels);
+                        Assert.That(clear, Is.GreaterThanOrEqualTo(wire + TunnelOverheads.Room(design, volts, Tunnels) - 1e-4f), design + " at " + volts + " V over " + tallest);
+                        Assert.That(clear, Is.GreaterThan(TunnelOverheads.ClearHeight(design, MainLine(volts), Tunnels)), "taller than for the kind's usual trains");
+                        Assert.IsTrue(TunnelOverheads.Fits(design, design, line, Tunnels));
+                    }
+                }
+            }
+
+            // The clearance is the ruleset's.
+            var wider = new TunnelRules();
+            Assert.That(wider.Overhead.Get("body_clearance_4"), Is.EqualTo(0.27).Within(1e-9));
+            Assert.That(wider.Overhead.Get("body_clearance_2"), Is.EqualTo(0.25).Within(1e-9));
+            Assert.IsTrue(wider.Overhead.Set("body_clearance_4", 0.4));
+            Assert.That(TunnelOverheads.WireHeight(MainLine(25_000, 5.3f), wider), Is.EqualTo(5.7f).Within(1e-4f));
+            Assert.That(wider.Overhead.Clone().Get("body_clearance_4"), Is.EqualTo(0.4).Within(1e-9), "kept by a copy of the rules");
+        }
+
+        [Test]
+        public void AStandingTunnelKeepsItsBoreAndSaysWhenItsWireStaysTooLow()
+        {
+            OverheadLine dug = MainLine(25_000);   // dug before the wire followed the trains
+            float bore = TunnelOverheads.ClearHeight(TunnelOverhead.ConductorRail, dug, Tunnels);
+            Assert.That(bore, Is.EqualTo(5.6f).Within(1e-4f));
+
+            // Dug for a conductor rail: 0.5 m over a wire at 5.1 m. A wire at 5.57 m has no room there.
+            float hung = TunnelOverheads.Hung(TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail, dug, 5.3f, out bool tooLow, Tunnels);
+            Assert.That(hung, Is.EqualTo(5.1f).Within(1e-4f), "the wire stays");
+            Assert.IsTrue(tooLow, "and the card says so");
+            Assert.That(TunnelOverheads.ClearHeight(TunnelOverhead.ConductorRail, dug, Tunnels), Is.EqualTo(bore), "the bore is as it was dug");
+
+            // Dug for tunnel catenary (6.3 m) and fitted with a conductor rail: the taller wire fits, so it hangs there.
+            hung = TunnelOverheads.Hung(TunnelOverhead.ConductorRail, TunnelOverhead.Catenary, dug, 5.3f, out tooLow, Tunnels);
+            Assert.That(hung, Is.EqualTo(5.57f).Within(1e-4f));
+            Assert.IsFalse(tooLow);
+            // With its catenary the same bore has no room over the taller wire.
+            hung = TunnelOverheads.Hung(TunnelOverhead.Catenary, TunnelOverhead.Catenary, dug, 5.3f, out tooLow, Tunnels);
+            Assert.That(hung, Is.EqualTo(5.1f).Within(1e-4f));
+            Assert.IsTrue(tooLow);
+
+            // An older save's tunnel, with no choice kept: drawn with a conductor rail in the bore of then.
+            hung = TunnelOverheads.Hung(TunnelOverhead.Unchosen, TunnelOverhead.Unchosen, dug, 5.6f, out tooLow, Tunnels);
+            Assert.That(hung, Is.EqualTo(5.1f).Within(1e-4f));
+            Assert.IsTrue(tooLow);
+
+            // Nothing to say where no train is taller than the wire allows.
+            Assert.That(TunnelOverheads.Hung(TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail, dug, 0f, out tooLow, Tunnels), Is.EqualTo(5.1f).Within(1e-4f));
+            Assert.IsFalse(tooLow, "no loading gauge counted");
+            Assert.That(TunnelOverheads.Hung(TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail, dug, 4.7f, out tooLow, Tunnels), Is.EqualTo(5.1f).Within(1e-4f));
+            Assert.IsFalse(tooLow, "a low loading gauge");
+
+            // A tunnel dug for its line's tallest train has the room, with every design its bore takes.
+            OverheadLine tall = MainLine(25_000, 5.3f);
+            Assert.That(TunnelOverheads.ClearHeight(TunnelOverhead.ConductorRail, tall, Tunnels), Is.EqualTo(6.07f).Within(1e-4f));
+            Assert.That(TunnelOverheads.Hung(TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail, tall, 5.3f, out tooLow, Tunnels), Is.EqualTo(5.57f).Within(1e-4f));
+            Assert.IsFalse(tooLow);
+            Assert.IsFalse(TunnelOverheads.Fits(TunnelOverhead.Catenary, TunnelOverhead.ConductorRail, tall, Tunnels), "tunnel catenary over the taller wire needs a taller bore still");
+            // Dug for a loading gauge's trains and asked for car shuttles later: the wire stays, and the card says so.
+            Assert.That(TunnelOverheads.Hung(TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail, tall, 5.6f, out tooLow, Tunnels), Is.EqualTo(5.57f).Within(1e-4f));
+            Assert.IsTrue(tooLow);
+
+            // A street's wires and a line without wires have no such height.
+            TunnelOverheads.Hung(TunnelOverhead.SingleWire, TunnelOverhead.Unchosen, new OverheadLine { Wired = true, Street = true }, 5.3f, out tooLow, Tunnels);
+            Assert.IsFalse(tooLow);
+            TunnelOverheads.Hung(TunnelOverhead.Unchosen, TunnelOverhead.Unchosen, default, 5.3f, out tooLow, Tunnels);
+            Assert.IsFalse(tooLow);
+
+            Assert.That(TunnelOverheads.WireTooLow, Does.Contain("{0}").And.Contain("{1}"));
         }
     }
 }

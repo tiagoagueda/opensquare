@@ -1122,6 +1122,36 @@ a tunnel's roof, so in a tunnel the line is fixed to the roof by one of three de
 outside: the kind's `contact_wire` less the rules' `overhead_reduction` (0.4 m), so 5.1 m above the rails on a main
 line.
 
+**The wire follows the trains** (`TunnelOverheads.WireHeight`, `TallestTrain`, `OverheadLine.Tallest`). 5.1 m is too
+low where taller trains run, so the wire is never closer to the tallest train the bores are for than the rules'
+`body_clearance` at the line's voltage. The tallest train is the tallest body of the gauge's loading gauge
+(`RailRules.LoadingGaugeOf`) on a line whose trains come from the national network (suburban, main line, high speed,
+rack), and the height of car shuttles where the bores are dug for those. A tram's, a metro's and a guideway's trains
+are the line's own, and standard gauge outside a region has no loading gauge: there the wire hangs as before.
+
+| Trains | Tallest | Wire at 25 kV | Wire at 3 kV |
+| --- | --- | --- | --- |
+| None counted | | 5.1 m | 5.1 m |
+| 1520 mm loading gauge | 5.3 m | 5.57 m | 5.55 m |
+| Car shuttles | 5.6 m | 5.87 m | 5.85 m |
+| Stacked containers (North America) | 6.1 m | 6.37 m | 6.35 m |
+
+The clearance is 0.25 m up to 3 kV and 0.27 m above. Both are what real railways leave: Russia's operating rules
+(ПТЭ) let the wire come down to 5.55 m under 3 kV DC inside a structure, over trains of 5.3 m (5.675 m under 25 kV,
+5.75 m in the open), and the Channel Tunnel's wire is 5.87 m above the rails, over shuttles of 5.6 m. No figure of
+their own was found for 1.5 kV and 15 kV, which have their neighbours'.
+
+**A tunnel keeps its bore.** In a standing tunnel the wire hangs where the tallest train needs it only where the
+bore has the room for that under the design fitted (`TunnelOverheads.Hung`, `UndergroundTunnels.WireHeight`): a bore
+dug for tunnel catenary and fitted with a conductor rail has. One that has not keeps the wire where it hung, and the
+tunnel's card says "The contact wire hangs at 5.1 m: too low for this line's tallest trains (5.3 m). The tunnel
+stays as it was dug." (`TunnelOverheads.WireTooLow`; `tunnel overhead` in the console says the same). What a design
+needs and what a bore has are judged by the line as the bore was dug for it (`UndergroundTunnels.DugLine`).
+
+Until bores are sized for the loading gauge (#1763) none is dug for its line's tallest train, so every tunnel is
+judged as a standing one: `UndergroundTunnels.DugForTallest` and `ShuttleHeight` are where that is joined, and
+`TunnelProfiles.Rail` gives the line it sizes the bore by its `Tallest`.
+
 | Design | What it is | Room above the contact wire | Supports | Trains inside |
 | --- | --- | --- | --- | --- |
 | Overhead conductor rail | A rigid aluminium bar, 110 mm high, that clamps the contact wire; no carrying wire, no tension | 0.30 m up to 1.5 kV, 0.35 m at 3 kV, 0.42 m at 15 kV, 0.50 m at 25 kV | Every 10 m, every 8 m on lines faster than 160 km/h | 250 km/h at most |
@@ -1140,7 +1170,8 @@ speed is the line's own limit.
 the single wire is for light rail and for railways up to 1.5 kV (`wire_max_volts`). A street's wires always hang as
 single wires and have no choice. A design the line cannot have is built as the game's pick (`Built`).
 
-**The bore** (`TunnelOverheads.ClearHeight`, `TunnelProfiles.Rail`) is as tall as the design needs, and never lower
+**The bore** (`TunnelOverheads.ClearHeight`, `TunnelProfiles.Rail`) is as tall as the design needs over the wire
+where it hangs, so over a taller train's wire it is taller by as much, and never lower
 than tunnels were dug before the choice (the kind's `overhead_clearance` less `overhead_reduction`). With the default
 rules the conductor rail and the single wire fit that bore on every railway the game has, so they dig the same bore at
 the same price. Tunnel catenary digs taller: 6.3 m in place of 5.6 m above the rails on a 25 kV main line, 6.1 m at
