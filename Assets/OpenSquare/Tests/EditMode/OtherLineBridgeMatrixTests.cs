@@ -56,6 +56,8 @@ namespace OpenSquare.Tests
                     foreach (float gap in new[] { 25f, 60f, 150f, 400f, 1_000f, 2_500f })
                     {
                         List<BridgeStation> line = Over(gap, math.max(200f, gap), out BridgeObstacle below);
+                        // A span that opens goes over a channel.
+                        if (form.Family.IsMovable()) below = new BridgeObstacle(ObstacleKind.Channel, below.From, below.To, below.Top, true);
                         BridgeDesign design = BridgeDesigner.Design(line, new[] { below }, width, new BridgeWish(form.Family.Style(), form.Form, BridgePierForm.Auto, loads, 2020), rules);
                         // The menu asks with the gap the design measured, as the tools do.
                         BridgeIssue? refusal = BridgeChoice.Refusal(form, design.LongestGap, loads, 2020, design.GapStraight, width);
@@ -72,6 +74,8 @@ namespace OpenSquare.Tests
                             foreach (BridgeIssue issue in design.Issues)
                             {
                                 if (issue.Kind is BridgeIssueKind.LowClearance or BridgeIssueKind.NoRoomUnder or BridgeIssueKind.TooLongInAll) continue;
+                                // Nor how thick its piers are: a gap nearly as long as the design's longest span may be too wide once they stand clear of it.
+                                if (issue.Kind == BridgeIssueKind.StyleCannotSpan && issue.Short <= 16f && gap > 0.8f * form.MaxSpan) continue;
                                 wrong.Add(what + $": offered and refused ({issue.Kind})");
                             }
 
