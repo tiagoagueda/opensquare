@@ -68,7 +68,8 @@ namespace OpenSquare.Tests
             Assert.That(NationalAssets.PermissionOf(NationalAssetGroup.Utilities), Is.EqualTo(Permissions.StateGrid));
             Assert.That(NationalAssets.TryParse("roads.nowhere", out _, out _, out string reason), Is.False);
             Assert.That(reason, Is.Not.Null);
-            Assert.That(NationalAssets.TryParse("ports.lisbon", out _, out _, out reason), Is.False, "no ports in the game yet");
+            Assert.That(NationalAssets.TryParse("ports.lisbon", out _, out _, out reason), Is.False, "ports are no national asset");
+            Assert.That(reason, Does.Not.Contain("has no ports"), "the game has ports and airports (issue #1796)");
             Assert.That(reason, Does.Contain("ports"));
         }
 
