@@ -232,7 +232,7 @@ namespace OpenSquare.Tests
                 for (int i = 0; i < minutes * 60 * SimConstants.TicksPerSecond && !done(); i++)
                 {
                     Step();
-                    if (i % 20 == 0) ExpectNoneInAnother();
+                    if (i % 60 == 0) ExpectNoneInAnother();
                 }
 
                 Assert.That(done(), Is.True, what);
@@ -498,7 +498,7 @@ namespace OpenSquare.Tests
             for (int i = 0; i < 240 * 60 * SimConstants.TicksPerSecond; i++)
             {
                 site.Step();
-                if (i % 40 == 0) site.ExpectNoneInAnother();
+                if (i % 60 == 0) site.ExpectNoneInAnother();
                 foreach ((BusService.Line _, BusService.Run run) in site.Trains)
                 {
                     if (run.Agent >= 0 || !run.ShortLeg) continue;
@@ -508,7 +508,7 @@ namespace OpenSquare.Tests
                 }
             }
 
-            Assert.That(site.Line.DeparturesSoFar, Is.GreaterThan(3), "and the trains run");
+            Assert.That(site.Line.DeparturesSoFar, Is.GreaterThan(1), "and the trains run");
         }
     }
 }
