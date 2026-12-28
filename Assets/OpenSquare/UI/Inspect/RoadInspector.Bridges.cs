@@ -471,7 +471,7 @@ namespace OpenSquare.UI
                 bool any = false;
                 foreach (BridgeFormSpec form in rules.Forms)
                 {
-                    if (form.Group != g || !form.Drawn || any) continue;
+                    if (form.Group != g || !form.Offered || any) continue;
                     // What no gap changes: its traffic, width and year. The rest is known once a design is planned.
                     if (BridgeChoice.Refusal(form, 0f, loads, year, !form.BentOnly, section.HalfWidth * 2f) is BridgeIssue issue) why ??= BuildProblemText.BridgeSentence(issue, track, null);
                     else any = true;
@@ -488,7 +488,7 @@ namespace OpenSquare.UI
             VisualElement designs = ButtonRow();
             foreach (BridgeFormSpec form in rules.Forms)
             {
-                if (form.Group != m_DesignGroup || !form.Drawn) continue;
+                if (form.Group != m_DesignGroup || !form.Offered) continue;
                 var order = new BridgeOrder { Kind = BridgeOrderKind.Replace, Style = form.Family.Style(), Form = form.Form, Piers = piers };
                 if (!m_Designs.TryGetValue((form.Family, form.Form, piers), out BridgeQuote quote)) m_Designs[(form.Family, form.Form, piers)] = quote = BridgeOperations.Quote(em, bridge, order);
                 Button b = OrderButton(em, bridge, order, new Icon(form.Glyph), at, shown, BuildProblemText.BridgeFormName(form.Family, form.Form), quote);

@@ -86,7 +86,7 @@ namespace OpenSquare.UI
             designs.Add(Picture(GameIcons.BridgeAuto, Translations.T("Bridge type chosen by span"), !s_Ask.Chosen, () => s_Ask = default));
             foreach (BridgeFormSpec form in BridgeRules.Current.Forms)
             {
-                if (!form.Drawn) continue;
+                if (!form.Offered) continue;
                 BridgeFormSpec f = form;
                 string name = BuildProblemText.BridgeFormName(f.Family, f.Form);
                 BridgeIssue? issue = BridgeChoice.Refusal(f, first.LongestGap, first.Loads, year, first.GapStraight, first.Width);

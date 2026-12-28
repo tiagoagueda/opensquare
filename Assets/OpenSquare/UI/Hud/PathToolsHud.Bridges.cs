@@ -90,7 +90,7 @@ namespace OpenSquare.UI
             {
                 int at = i; // the rules change a design's figures, never which designs there are
                 BridgeFormSpec form = forms[i];
-                if (!form.Drawn) continue;
+                if (!form.Offered) continue;
                 HudRegistry.Register(new HudMenuOption
                 {
                     Id = prefix + "bridge." + form.Key.Replace('_', '-'), Group = group, Row = row + "-form", Order = order + 1, LucideIcon = form.Glyph,
