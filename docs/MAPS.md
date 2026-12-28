@@ -1468,6 +1468,13 @@ ring of the pond) is cut out: it is not drawn as water and the grid leaves it
 dry. A map imported before this has no `ponds.bin` and keeps
 the grid's squares until it is imported again.
 
+The outlines of wider lakes and reservoirs are kept in `water/lakes.bin`, in the
+same form (issue #1814), so that sewage on a river's line stands still where the
+line crosses a lake; nothing is drawn from them. Only water that OpenStreetMap
+tags as a lake, reservoir, basin, pond, lagoon or oxbow counts: `natural=water`
+alone is used for rivers too. A map imported before this has no `lakes.bin`, and
+rivers there run through their lakes until it is imported again.
+
 Where the grid's water meets dry ground, the dry sample beside it takes a
 water level too, so the surface runs a little under the bank instead of
 stopping short of it. That level never stands above the sample's own ground
@@ -1678,8 +1685,8 @@ drains to it (issue #393; `Core/Terrain/RiverFlow.cs`, in play
   the river's real fall there ([design/DAMS.md](design/DAMS.md)).
   River works need fresh water: the sea is refused, and works already
   standing on sea water in an older save stop, with a notice (#1813).
-  Producers with no river line near (and every producer on maps without
-  river lines) keep the stand-in seasonal curve. Sewage spills into a river
+  Waterworks with no river line near (and all of them on maps without
+  river lines) keep the stand-in seasonal curve; small hydro plants there give nothing. Sewage spills into a river
   are diluted by its flow (see water pollution in
   [design/NETWORKS.md](design/NETWORKS.md)).
 - **Saved** in `utilities.river-flow` (the water account; the network is

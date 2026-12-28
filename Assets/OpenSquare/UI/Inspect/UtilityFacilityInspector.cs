@@ -114,12 +114,17 @@ namespace OpenSquare.UI
                 null, FactTone.Warning);
         }
 
-        /// <summary>A power station stopped for want of a dam, river works stopped on sea water, and what a river intake or small hydro plant shares its river with (issue #1813).</summary>
+        /// <summary>A power station stopped for want of a dam or a river, river works stopped on sea water, and what a river intake or small hydro plant shares its river with (issue #1813).</summary>
         static void RiverRows(FacilityType type, in FacilityStatus status, InspectView view)
         {
             if (status.WithoutDam)
             {
                 view.Row(IconKind.Warning, Translations.T("Stopped: no dam stands near it, so it has no water to make electricity from."), null, FactTone.Warning);
+            }
+
+            if (status.WithoutRiver)
+            {
+                view.Row(IconKind.Warning, Translations.T("Stopped: no river runs by it, so no water falls to its turbines."), null, FactTone.Warning);
             }
 
             if (status.OnSeaWater)

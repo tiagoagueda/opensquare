@@ -52,11 +52,22 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>What a river producer shares its stretch with, for its card.</summary>
         struct RiverUse
         {
-            public int Reach, Sharers;
+            public int Reach, Sharers, SharePermille;
             public bool Power;
             public long NeedMl;
             public float HeadM;
         }
+
+        /// <summary>For tests: a river producer's share of its capacity from its stretch at the last solve, thousandths, before power and dirt.</summary>
+        internal bool TryRiverShare(Entity facility, out int permille)
+        {
+            bool known = m_RiverUse.TryGetValue(facility, out RiverUse use);
+            permille = use.SharePermille;
+            return known;
+        }
+
+        /// <summary>Small hydro plants with neither a river nor a dam in reach at this solve.</summary>
+        readonly HashSet<Entity> m_WithoutRiver = new HashSet<Entity>();
 
         readonly Dictionary<Entity, RiverUse> m_RiverUse = new Dictionary<Entity, RiverUse>();
 
@@ -64,12 +75,26 @@ namespace OpenSquare.Simulation.Utilities
         /// Each river producer's share of its capacity from the river at its site, thousandths, into
         /// <paramref name="riverAt"/> (issue #1813): the intakes on a stretch share what may be taken from it, the
         /// small hydro plants what they may divert, by what each needs at full capacity. Plants already given their
-        /// share by a dam are left alone; producers with no river line near keep the stand-in season.
+        /// share by a dam are left alone; waterworks with no river line near keep the stand-in season, and small hydro
+        /// plants there have no fall to use and give nothing.
         /// </summary>
         void ShareRivers(List<FacilityRef> facilities, Dictionary<Entity, int> riverAt)
         {
             m_RiverUse.Clear();
+            m_WithoutRiver.Clear();
             RiverFlow flow = RiverFlowSession.Current;
+            if (MapSession.HasMap)
+            {
+                foreach (FacilityRef f in facilities)
+                {
+                    if (!HydroPower.IsHydro(f.Type) || f.Type.Output != OutputProfile.RiverFlow || riverAt.ContainsKey(f.Entity)) continue;
+                    if (RiverIntakes.HasRiver(flow, f.Type, f.Data.Position.x, f.Data.Position.z)) continue;
+                    riverAt[f.Entity] = 0;
+                    // One at a dam still being built waits for it.
+                    if (!HydroSession.TryGet(f.Data.Position.x, f.Data.Position.z, out Dam _, out HydroSite _)) m_WithoutRiver.Add(f.Entity);
+                }
+            }
+
             if (flow == null) return;
 
             var totals = new Dictionary<(int reach, bool power), (long needMl, int count)>();
@@ -94,12 +119,12 @@ namespace OpenSquare.Simulation.Utilities
                 RiverReach r = flow.Reach(use.Reach);
                 (long needMl, int count) all = totals[(use.Reach, use.Power)];
                 use.Sharers = all.count;
-                m_RiverUse[f.Entity] = use;
                 // Hydro plants give the water back, so they use what the intakes leave; intakes read the flow before they took
                 // theirs, so they do not chase themselves down. Below a dam it is what the dam lets out.
                 long available = use.Power ? RiverIntakes.DivertedMlPerS(r.FlowM3s)
                     : RiverIntakes.AllowedMlPerS(r.Regulated ? r.FlowM3s : r.InflowM3s + r.TakenM3s, r.YearlyMeanM3s, minimum);
-                riverAt[f.Entity] = RiverIntakes.SharePermille(available, all.needMl);
+                riverAt[f.Entity] = use.SharePermille = RiverIntakes.SharePermille(available, all.needMl);
+                m_RiverUse[f.Entity] = use;
             }
         }
 
@@ -117,6 +142,7 @@ namespace OpenSquare.Simulation.Utilities
             if (flow == null) return;
 
             var exchanges = new List<RiverExchange>();
+            var town = new double[flow.Count];
             foreach (FacilityRef f in facilities)
             {
                 long mlPerS = 0;
@@ -136,10 +162,16 @@ namespace OpenSquare.Simulation.Utilities
                 int reach = flow.ReachAt(f.Data.Position.x, f.Data.Position.z, RiverIntakes.SiteReachM + f.Type.Size * 0.5f);
                 if (reach < 0) continue;
                 if (mlPerS > 0) RiverFlowSession.AddPut(reach, mlPerS, elapsedMs);
-                else exchanges.Add(new RiverExchange(reach, mlPerS / 1e6d));
+                else
+                {
+                    exchanges.Add(new RiverExchange(reach, mlPerS / 1e6d));
+                    town[reach] -= mlPerS / 1e6d;
+                }
             }
 
-            foreach (KeyValuePair<int, long> drained in drainage.DrainedMlPerS) RiverFlowSession.AddDrained(drained.Key, drained.Value, elapsedMs);
+            RiverFlowSession.SetTownTakes(town);
+
+            foreach (KeyValuePair<int, long> drained in drainage.Drained.MlPerS) RiverFlowSession.AddDrained(drained.Key, drained.Value, elapsedMs);
 
             // Canals (#571): what they take at their first point and give back at their last, storm water included.
             WaterworksSession.Current?.AddRiverExchanges((x, z) => flow.ReachAt(x, z, RiverIntakes.SiteReachM), exchanges);

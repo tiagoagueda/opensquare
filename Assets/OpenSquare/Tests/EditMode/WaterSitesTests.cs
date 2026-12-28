@@ -5,6 +5,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Import;
 using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Utilities;
@@ -65,7 +66,12 @@ namespace OpenSquare.Tests
             HydroSession.Reset();
             SiteStopSession.Reset();
             var source = new Waters();
-            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), source, source), "Waters");
+            var map = new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), source, source)
+            {
+                WaterLines = new[] { new WaterLine { Kind = "river", Width = 30f, Points = new[] { new float2(RiverX, -1024f), new float2(RiverX, 1024f) } } },
+            };
+            MapSession.Open(map, "Waters");
+            RiverFlowSession.Reset();
         }
 
         [TearDown]
@@ -75,6 +81,8 @@ namespace OpenSquare.Tests
             DamSession.Reset();
             HydroSession.Reset();
             SiteStopSession.Reset();
+            FloodDamageSession.Reset();
+            RiverFlowSession.Reset();
             MapSession.Close();
             UtilityStatus.Clear();
             NotificationFeed.Clear();
@@ -114,6 +122,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(Refusal(HydroPower.SmallTypeId, RiverX + 60f), Is.Null, "a small plant runs on the river");
+            Assert.That(Refusal(HydroPower.SmallTypeId, LakeX + 110f), Is.EqualTo("Must stand by a river."), "a lake does not fall");
 
             Dam dam = DamSession.Current.Add(Plan(), 0);   // being built: the station may be built with it
             Assert.That(dam.Built, Is.False);
@@ -143,6 +152,79 @@ namespace OpenSquare.Tests
             Assert.That(Told("Hydroelectric power station"), Is.EqualTo(1), "once");
         }
 
+        Entity Placed(string type, float x, float z)
+        {
+            var place = new PlaceUtilityFacilityCommand(type, new float3(x, 0f, z), 0f, editor: true);
+            place.Apply(Em, 0);
+            Assert.That(place.Placed, Is.Not.EqualTo(Entity.Null), type + ": " + place.Reason);
+            return place.Placed;
+        }
+
+        [TestCase("water.river_works", 3f)]
+        [TestCase(HydroPower.SmallTypeId, 30f)]
+        public void SitesOnOneStretchShareItsWater(string type, float width)
+        {
+            MapSession.Current.WaterLines = new[] { new WaterLine { Kind = "river", Width = width, Points = new[] { new float2(RiverX, -1024f), new float2(RiverX, 1024f) } } };
+            RiverFlowSession.Reset();
+            Entity first = Placed(type, RiverX + 90f, -600f);
+            m_System.SolveNow();
+            Assert.That(m_System.TryRiverShare(first, out int alone), Is.True);
+            Assert.That(alone, Is.InRange(20, 990), "the river cannot fill it");
+            Assert.That(UtilityStatus.Facilities[first].RiverSharers, Is.EqualTo(1));
+
+            Entity second = Placed(type, RiverX + 90f, 0f), third = Placed(type, RiverX + 90f, 600f);
+            m_System.SolveNow();
+            m_System.TryRiverShare(first, out int a);
+            m_System.TryRiverShare(second, out int b);
+            m_System.TryRiverShare(third, out int c);
+            Assert.That(a, Is.EqualTo(alone / 3).Within(1), "a third each");
+            Assert.That(b, Is.EqualTo(a));
+            Assert.That(c, Is.EqualTo(a));
+            Assert.That(UtilityStatus.Facilities[first].RiverSharers, Is.EqualTo(3));
+
+            RiverReach r = RiverFlowSession.Current.Reach(0);
+            double taken = (a + b + c) / 1000d * RiverIntakes.NeedMlPerS(UtilityCatalog.Facility(type), UtilityStatus.Facilities[first].RiverHeadM) / 1e6;
+            double most = type == HydroPower.SmallTypeId ? r.FlowM3s * RiverIntakes.HydroTakeShare : (r.InflowM3s + r.TakenM3s) * RiverIntakes.WaterTakeShare;
+            Assert.That(taken, Is.LessThanOrEqualTo(most * 1.001), "all together, not each");
+            Assert.That(UtilityStatus.Facilities[first].RiverHeadM > 0f, Is.EqualTo(type == HydroPower.SmallTypeId));
+        }
+
+        [Test]
+        public void StationsAtOneDamShareItsWater()
+        {
+            DamSession.Current.Add(Plan(), 0);
+            Entity a = Placed(HydroPower.LargeTypeId, RiverX + 80f, -120f);
+            m_System.SolveNow();
+            float3 at = Em.GetComponentData<UtilityFacility>(a).Position;
+            Assert.That(HydroSession.ShareAt(at.x, at.z), Is.EqualTo(1d));
+
+            Entity b = Placed(HydroPower.LargeTypeId, RiverX - 120f, -120f);
+            m_System.SolveNow();
+            float3 bt = Em.GetComponentData<UtilityFacility>(b).Position;
+            Assert.That(HydroSession.ShareAt(at.x, at.z) + HydroSession.ShareAt(bt.x, bt.z), Is.EqualTo(1d).Within(1e-9));
+            Assert.That(HydroSession.ShareAt(at.x, at.z), Is.InRange(0.2, 0.8));
+        }
+
+        [Test]
+        public void ASmallPlantWithoutARiverStopsAndSaysSoOnce()
+        {
+            // As in an older save: moved to the lake, where one could once be placed.
+            Entity plant = Placed(HydroPower.SmallTypeId, RiverX + 60f, 0f);
+            m_System.SolveNow();
+            Assert.That(UtilityStatus.Facilities[plant].Available, Is.GreaterThan(0));
+            Assert.That(UtilityStatus.Facilities[plant].WithoutRiver, Is.False);
+
+            UtilityFacility f = Em.GetComponentData<UtilityFacility>(plant);
+            f.Position = new float3(LakeX + 110f, 20f, 0f);
+            Em.SetComponentData(plant, f);
+            NotificationFeed.Clear();
+            m_System.SolveNow();
+            m_System.SolveNow();
+            Assert.That(UtilityStatus.Facilities[plant].Available, Is.Zero);
+            Assert.That(UtilityStatus.Facilities[plant].WithoutRiver, Is.True);
+            Assert.That(Told("Stopped:"), Is.EqualTo(1), "once");
+        }
+
         [Test]
         public void RiverWorksOnSeaWaterStopAndSaySoOnce()
         {
@@ -163,6 +245,15 @@ namespace OpenSquare.Tests
             Assert.That(status.OnSeaWater, Is.True);
             Assert.That(status.Available, Is.Zero);
             Assert.That(Told("River intake and treatment works"), Is.EqualTo(1), "once");
+
+            // Away for a while under flood water: nothing new when it is back.
+            FloodDamageSession.Facilities[place.Placed] = new FloodDamageRecord { RepairUntilMs = long.MaxValue, DamagePermille = 100, ChargedDepthMm = 1500 };
+            m_System.SolveNow();
+            Assert.That(UtilityStatus.Facilities.ContainsKey(place.Placed), Is.False);
+            FloodDamageSession.Facilities.Clear();
+            m_System.SolveNow();
+            Assert.That(UtilityStatus.Facilities[place.Placed].OnSeaWater, Is.True);
+            Assert.That(Told("River intake and treatment works"), Is.EqualTo(1), "still once");
         }
 
         [Test]
@@ -176,6 +267,8 @@ namespace OpenSquare.Tests
             using (var r = new System.IO.BinaryReader(buffer)) SiteStopSession.Read(r);
             Assert.That(SiteStopSession.Update(new[] { "5,5", "7,7" }), Is.EquivalentTo(new[] { "7,7" }));
             Assert.That(SiteStopSession.Update(new[] { "1,2" }), Is.EquivalentTo(new[] { "1,2" }), "one that worked again is told again");
+            Assert.That(SiteStopSession.Update(new string[0], new[] { "1,2", "9,9" }), Is.Empty);
+            Assert.That(SiteStopSession.Update(new[] { "1,2", "9,9" }), Is.EquivalentTo(new[] { "9,9" }), "one that was away is not");
         }
 
         static int Told(string name)

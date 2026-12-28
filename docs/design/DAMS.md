@@ -380,7 +380,7 @@ southern-hemisphere rule curves.
   (`HydroPower.NeedsDam`) are refused where no dam, built or being built,
   stands within that reach. One that has none (a game saved before the rule, or
   its dam was taken away) gives nothing from the next solve, and a notice
-  names it and says why, once for each. Small hydro stands by a river and,
+  names it and says why, once for each (damage that puts it out of use for a while does not bring the notice again). Small hydro stands by a river and,
   away from a dam, runs on the free river (see below). Without a map (tests)
   the plants keep their stand-ins.
 - **Plants at one dam share its water (#1813)**, by the largest flow their
@@ -417,6 +417,8 @@ southern-hemisphere rule curves.
   water or ground before any work), and 2 m of its own weir (the low end of
   ESHA's low-head range). The plants on a stretch share 70 % of its flow. So
   2 MW takes about 22 m³/s falling 15 m, and over 90 m³/s on a flat river.
+  With neither a river's line within 150 m of its edge nor a dam in reach a new one is refused, and one from an
+  older save gives nothing, with a notice.
 - **Pumped storage.** At a dam `PowerStorage.EnergyRatingWh` is the live
   volume (full less dead storage) across the head at full level, generated
   back, and the energy it holds (`PowerStorage.StoredWhAt`) is the water
@@ -555,7 +557,9 @@ Schemes are drawn on the map as light blue bands (`NetworkLinesView`), and
   dam's order of purposes (after drinking water and the minimum flow by
   default) down to the dead storage; the next day `TakeSupply` reads what
   the draw got (`SuppliedM3s`). A river intake takes up to half of what the
-  river carries above its minimum flow (`RiverTakePermille`), as a
+  river carries above its minimum flow (`RiverTakePermille`), never more than
+  the towns' intakes on that stretch leave of it, so together they keep the
+  minimum (#1813); schemes on one stretch share it by what they need. It is a
   `RiverExchange` from the utility solve (`IrrigationSession.AddRiverTakes`).
   Irrigation water is used up as far as the river goes: no return flow to
   the river yet. **The ground water** gets some back (issue #583,

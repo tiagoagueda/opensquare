@@ -68,6 +68,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>A power station that needs a dam and has none in reach, so it gives nothing (issue #1813).</summary>
         public bool WithoutDam;
 
+        /// <summary>A small hydro plant with neither a river nor a dam in reach, so it gives nothing (issue #1813).</summary>
+        public bool WithoutRiver;
+
         /// <summary>River waterworks with only the sea by them, so they give nothing (issue #1813).</summary>
         public bool OnSeaWater;
 

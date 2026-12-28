@@ -41,8 +41,9 @@ namespace OpenSquare.Simulation.Utilities
                 if (float.IsNaN(surface) || wave > surface) surface = wave;
                 if (!had && float.IsNaN(surface)) continue;
                 FacilityType type = UtilityCatalog.Facility(facilities[i].Type.ToString());
-                long depthMm = float.IsNaN(surface) || !FacilityFlood.Harms(type) ? 0 : math.max(0L, (long)math.round((surface - at.y) * 1000f));
-                bool deeper = FacilityFlood.Step(ref record, depthMm, now, out bool off);
+                bool harmed = FacilityFlood.Harms(type);
+                long depthMm = float.IsNaN(surface) || !harmed ? 0 : math.max(0L, (long)math.round((surface - at.y) * 1000f));
+                bool deeper = FacilityFlood.Step(ref record, harmed ? FacilityFlood.SiteOf(type) : default, depthMm, now, out bool off);
                 if (deeper)
                 {
                     DamageOutcome hit = DisasterDamage.Hit(em, entities[i], record.DamagePermille, DisasterHazard.Water, raise: true);
@@ -89,7 +90,7 @@ namespace OpenSquare.Simulation.Utilities
                     // TRANSLATORS: The title of a notice. {0} is how many power stations, substations or waterworks a flood stopped
                     Translations.N(stopped.Count, "Flood water stopped {0} utility site", "Flood water stopped {0} utility sites"),
                     // TRANSLATORS: The text of a notice. {0} is a list of names, such as "Substation, Water treatment works"
-                    Translations.T("Off, because deep water stands in it: {0}. It runs again some days after the water has gone, once it is dried, cleaned and tested. Flood walls or higher ground keep a site dry.",
+                    Translations.T("Off, because flood water stands in it: {0}. It runs again some days after the water has gone, once it is dried, cleaned and tested. Flood walls or higher ground keep a site dry.",
                         FloodedNames(stopped, facilities)), facilities[stopped[0]].Position);
             }
 
@@ -118,7 +119,8 @@ namespace OpenSquare.Simulation.Utilities
         static bool FloodFields(long now, long elapsedMs, WeatherSample weather, NumberLayer floodDepth, ref FloodLosses step, ref float3? where)
         {
             FarmFields fields = FarmingSession.Current;
-            if (floodDepth == null || floodDepth.IsEmpty || fields == null || fields.Count == 0 || elapsedMs <= 0) return false;
+            if (floodDepth == null || floodDepth.IsEmpty || fields == null || fields.Count == 0) return false;
+            // With no time gone by (a solve while the game is paused) nothing is lost, but fields under water still are.
             int fresh = 0;
             bool losing = false;
             float3? first = null;

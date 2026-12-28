@@ -140,7 +140,7 @@ namespace OpenSquare.Tests
             DamageRecord damage = DisasterDamage.RecordOf(Em, wet);
             Assert.That(damage, Is.Not.Null, "it is damaged through the shared model");
             Assert.That(damage.Cause, Is.EqualTo(DisasterHazard.Water));
-            Assert.That(damage.SeverityPermille, Is.EqualTo(FacilityFlood.DamagePermille(2000)));
+            Assert.That(damage.SeverityPermille, Is.EqualTo(FacilityFlood.DamagePermille(FloodSite.Substation, 2000)));
             Assert.That(FloodDamageSession.Event.Facilities, Is.EqualTo(1));
             long cost = FloodDamageSession.Event.CityCents;
             Assert.That(cost, Is.GreaterThan(0));
@@ -154,6 +154,21 @@ namespace OpenSquare.Tests
             Assert.That(FloodDamageSession.IsStopped(wet), Is.False);
             Hours(1);
             Assert.That(UtilityStatus.Facilities.ContainsKey(wet), Is.True, "back on the network");
+        }
+
+        [Test]
+        public void OpenWaterworksStopWhereASubstationRunsOn()
+        {
+            Entity substation = Substation(WetSite);
+            var worksAt = new float3(-200f, 10f, 200f);
+            new PlaceUtilityFacilityCommand("water.treatment_works", worksAt, 0f, editor: true).Apply(Em, 0);
+            Entity works = Find(Em, worksAt);
+            Assume.That(works, Is.Not.EqualTo(Entity.Null));
+            m_Water.Depth = 0.61f;
+            Hours(2);
+            Assert.That(FloodDamageSession.IsStopped(substation), Is.False);
+            Assert.That(FloodDamageSession.IsStopped(works), Is.True);
+            Assert.That(DisasterDamage.RecordOf(Em, works).SeverityPermille, Is.InRange(75, 85), "8 % at 2 ft");
         }
 
         [Test]
@@ -183,6 +198,85 @@ namespace OpenSquare.Tests
             int left = Condition(fields);
             Hours(5);
             Assert.That(Condition(fields), Is.EqualTo(left), "nothing more is lost once the water has gone");
+        }
+
+        /// <summary>A game loaded from what this one saved: its world and utility system, not ticked yet.</summary>
+        World Load(out UtilitySystem system)
+        {
+            var warnings = new List<string>();
+            List<SaveChunk> chunks = WorldSaver.Capture(Em, SaveRegistry.Sections, warnings);
+            var loaded = new World("Loaded Flood Spares World");
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(SimClock)))
+            {
+                Entity clock = loaded.EntityManager.CreateEntity(typeof(SimClock));
+                loaded.EntityManager.SetComponentData(clock, q.GetSingleton<SimClock>());
+            }
+
+            system = loaded.CreateSystemManaged<UtilitySystem>();
+            system.TestWeather = Warm;
+            WorldSaver.Restore(loaded.EntityManager, chunks, SaveRegistry.Sections, warnings);
+            Assert.That(warnings, Is.Empty);
+            return loaded;
+        }
+
+        /// <summary>Lets some minutes pass in this game as in play: solved on its schedule.</summary>
+        void Minutes(int minutes)
+        {
+            using EntityQuery q = Em.CreateEntityQuery(typeof(SimClock));
+            SimClock clock = q.GetSingleton<SimClock>();
+            clock.CalendarMs += minutes * GameCalendar.MsPerHour / 60;
+            q.SetSingleton(clock);
+            m_System.Update();
+        }
+
+        static int Notices(string title)
+        {
+            int n = 0;
+            foreach (Notification notice in NotificationFeed.Filter(Importance.Info))
+            {
+                if (notice.Title == title) n++;
+            }
+
+            return n;
+        }
+
+        [Test]
+        public void AFloodOverFieldsAloneGoesOnWhileNoTimePassesAndAfterALoad()
+        {
+            Sown(0f);
+            Minutes(10);
+            m_Water.Depth = 1f;
+            for (int k = 0; k < 36; k++) Minutes(10);
+            Assume.That(FloodDamageSession.Active, Is.True);
+            Assume.That(FloodDamageSession.Event.Fields, Is.EqualTo(1));
+
+            m_System.SolveNow();   // as after a change made while the game is paused
+            Assert.That(FloodDamageSession.Active, Is.True, "the water still stands");
+
+            using World loaded = Load(out UtilitySystem system);
+            system.Update();
+            Assert.That(FloodDamageSession.Active, Is.True, "after a load too");
+            Assert.That(FloodDamageSession.Fields.Count, Is.EqualTo(1));
+            Assert.That(FloodDamageSession.Event.Fields, Is.EqualTo(1), "counted once");
+            Assert.That(Notices("The flood has gone down"), Is.Zero);
+        }
+
+        [Test]
+        public void ALoadRepeatsTheLastSolveWithTheSitesItHad()
+        {
+            Entity site = Substation(WetSite);
+            Minutes(10);
+            m_Water.Depth = 2f;
+            Minutes(10);   // this solve still ran with it, then the water stopped it
+            Assume.That(FloodDamageSession.IsStopped(site), Is.True);
+            Assume.That(UtilityStatus.Facilities.ContainsKey(site), Is.True);
+            using (World loaded = Load(out UtilitySystem system))
+            {
+                system.Update();
+                Entity there = Find(loaded.EntityManager, WetSite);
+                Assert.That(FloodDamageSession.IsStopped(there), Is.True);
+                Assert.That(UtilityStatus.Facilities.ContainsKey(there), Is.True, "as in the game that was saved, until the next solve");
+            }
         }
 
         static int Condition(FarmFields fields) => fields.TryGetAt(0f, 0f, out FarmField f) ? f.ConditionPermille : -1;

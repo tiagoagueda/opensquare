@@ -105,6 +105,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OnlyTaggedLakesWiderThanAPondAreKeptAsLakes()
+        {
+            MapDefinition d = Map();
+            string Area(string tags, float x, float side) => Way(d, "<tag k=\"natural\" v=\"water\"/>" + tags,
+                new float2(x, 0f), new float2(x + side, 0f), new float2(x + side, side), new float2(x, side), new float2(x, 0f));
+            WaterFeatures features = Load(d, Osm(Area("<tag k=\"water\" v=\"lake\"/>", -1500f, 400f) + Area("<tag k=\"landuse\" v=\"reservoir\"/>", -1000f, 200f)
+                + Area("<tag k=\"water\" v=\"river\"/>", -500f, 300f) + Area("", 0f, 300f) + Area("<tag k=\"water\" v=\"pond\"/>", 500f, 50f)));
+            Assert.That(features.Areas.Count, Is.EqualTo(5));
+            List<WaterPond> lakes = features.Lakes();
+            Assert.That(lakes.Count, Is.EqualTo(2), "not a river's area, water without a kind, or a pond");
+            Assert.That(lakes[0].Contains(-1300f, 200f), Is.True);
+            Assert.That(lakes[1].Contains(-900f, 100f), Is.True);
+            Assert.That(features.Ponds().Count, Is.EqualTo(1));
+        }
+
+        [Test]
         public void LakeIsFlatAndUndergroundWaterIsIgnored()
         {
             MapDefinition d = Map();

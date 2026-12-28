@@ -354,6 +354,25 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Small water bodies with their outlines, drawn to the outline instead of as squares of the water grid (issue #1117); none for maps imported before they were kept.</summary>
         public IReadOnlyList<WaterPond> WaterPonds { get; internal set; } = Array.Empty<WaterPond>();
 
+        /// <summary>The outlines of an imported map's lakes and reservoirs wider than a pond (issue #1814); none for maps imported before they were kept.</summary>
+        public IReadOnlyList<WaterPond> WaterLakes { get; internal set; } = Array.Empty<WaterPond>();
+
+        /// <summary>Whether a lake, reservoir or pond of an imported map stands over a point, by their outlines.</summary>
+        public bool InLakeOutline(float x, float z)
+        {
+            foreach (WaterPond lake in WaterLakes)
+            {
+                if (lake.Contains(x, z)) return true;
+            }
+
+            foreach (WaterPond pond in WaterPonds)
+            {
+                if (pond.Contains(x, z)) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Real mean flows of the map's rivers (issue #581, <c>water/river-means.json</c>); empty when the map gives none.</summary>
         public IReadOnlyList<RiverMeanFlow> RiverMeans { get; internal set; } = Array.Empty<RiverMeanFlow>();
         public IWaterSource WaterSource => m_Water;

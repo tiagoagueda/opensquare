@@ -226,6 +226,93 @@ namespace OpenSquare.Tests
             Assert.That(above, Is.EqualTo(below).Within(below * 0.5f));
         }
 
+        static float Most(SurfaceWaterPollution m, float fromX, float toX)
+        {
+            float most = 0f;
+            foreach ((float x, float _, float ppm) in m.CellsAbove(0.001f))
+            {
+                if (x >= fromX && x <= toX) most = Math.Max(most, ppm);
+            }
+
+            return most;
+        }
+
+        [Test]
+        public void DirtDoesNotPileUpWhereARiverRunsIntoAReservoir()
+        {
+            // The line runs on under a reservoir from x = 5000 to 7000, with kilometres of river below it.
+            SurfaceWaterPollution m = FlatModel(null, (x, z) => x > 5000f && x < 7000f);
+            Run(m, 48, FlatWorks);
+            float outfall = Most(m, 2900f, 3300f), head = Most(m, 4800f, 5400f);
+            Assert.That(head, Is.GreaterThan(SurfaceWaterPollution.BathingLimitPpm), "it reaches the reservoir");
+            Assert.That(head, Is.LessThan(outfall), "and is nowhere dirtier than at the outfall");
+        }
+
+        [TestCase(150f)]
+        [TestCase(300f)]
+        public void ARiverCarriesOnPastAGapInItsWater(float gap)
+        {
+            // Dry ground over the line, as a culvert or a wide bridge leaves it on the water grid.
+            SurfaceWaterPollution m = FlatModel((x, z) => x > 5000f && x < 5000f + gap ? float.NaN : FlatRiver(x, z));
+            Run(m, 48, FlatWorks);
+            float outfall = Most(m, 2900f, 3300f), above = Most(m, 4600f, 5010f), below = Most(m, 5000f + gap, 6000f);
+            Assert.That(above, Is.LessThan(outfall * 1.5f), "it does not pile up at the gap");
+            Assert.That(below, Is.GreaterThan(outfall * 0.3f), "and goes on below it");
+        }
+
+        [TestCase(0f)]
+        [TestCase(100f)]
+        public void ARiverOutOfADirtyReservoirIsAsDirty(float dam)
+        {
+            // A reservoir over the river from x = 2500 to 4500, the works by it, and a dam (dry cells) at its end.
+            SurfaceWaterPollution m = FlatModel((x, z) => x > 4500f && x < 4500f + dam ? float.NaN : FlatRiver(x, z), (x, z) => x > 2500f && x <= 4500f);
+            Run(m, 72, new WaterSpill(4300f, 1560f, 50_000, 5f));
+            float lake = m.ConcentrationNear(4470f, 1500f), river = m.ConcentrationNear(4600f + dam, 1500f);
+            Assert.That(lake, Is.GreaterThan(SurfaceWaterPollution.BathingLimitPpm));
+            Assert.That(river, Is.InRange(lake * 0.5f, lake * 1.5f), "the river below is the reservoir's water");
+            Assert.That(m.ConcentrationNear(7000f, BendZ(7000f)), Is.GreaterThan(lake * 0.3f), "and carries it on");
+            Assert.That(m.ConcentrationNear(2000f, 1500f), Is.LessThan(1f), "none goes up the river above it");
+        }
+
+        [Test]
+        public void ARiverThatStartsFromADirtyStreamIsAsDirty()
+        {
+            // The line starts at x = 4000; above it the same water falls 1 m a km without a line.
+            float Water(float x, float z) => float.IsNaN(FlatRiver(x, z)) ? float.NaN : x < 4000f ? 7f - x * 0.001f : 2.9f;
+            var line = new OpenSquare.Core.Terrain.RiverLine(20f, new[] { 4000f, Bend, Long }, new[] { BendZ(4000f), BendZ(Bend), BendZ(Long) });
+            var flow = new OpenSquare.Core.Terrain.RiverFlow(new[] { line }, 0f, 0f, Long, Side, -100f, (x, z) => 3f);
+            var m = new SurfaceWaterPollution(SurfaceWaterPollution.LayerOf(new NumberLayerSet(0f, 0f, Long, Side, MapCell)), Water, new RiverCourse(flow));
+            Run(m, 48, new WaterSpill(3000f, 1560f, 50_000, 5f));
+            float stream = m.ConcentrationNear(3500f, 1500f), river = m.ConcentrationNear(4300f, 1500f);
+            Assert.That(stream, Is.GreaterThan(SurfaceWaterPollution.BathingLimitPpm));
+            Assert.That(river, Is.InRange(stream * 0.4f, stream * 1.5f));
+        }
+
+        [Test]
+        public void ATributarysDirtMixesIntoItsRiver()
+        {
+            // A river of 100 m along z = 1000 and a stream of 40 m from the north into it at x = 6000, all level.
+            float Water(float x, float z) => Math.Abs(z - 1000f) <= 50f || (Math.Abs(x - 6000f) <= 20f && z >= 1000f && z <= 3800f) ? 3f : float.NaN;
+            var lines = new[]
+            {
+                new OpenSquare.Core.Terrain.RiverLine(100f, new[] { 0f, 6000f, Long }, new[] { 1000f, 1000f, 1000f }),
+                new OpenSquare.Core.Terrain.RiverLine(8f, new[] { 6000f, 6000f }, new[] { 3800f, 1000f }),
+            };
+            var flow = new OpenSquare.Core.Terrain.RiverFlow(lines, 0f, 0f, Long, Side, -100f, (x, z) => 3f);
+            flow.WarmStart(1000);
+            int above = flow.ReachAt(6000f, 1300f, 100f), below = flow.ReachAt(6600f, 1000f, 100f);
+            var course = new RiverCourse(flow);
+            float mix = course.MixInto(above, below);
+            Assert.That(mix, Is.GreaterThan(0f).And.LessThan(0.1f), "the river is far bigger than the stream");
+            Assert.That(course.MixInto(below, above), Is.EqualTo(1f));
+
+            var m = new SurfaceWaterPollution(SurfaceWaterPollution.LayerOf(new NumberLayerSet(0f, 0f, Long, Side, MapCell)), Water, course);
+            Run(m, 48, new WaterSpill(6000f, 3000f, 50_000, 5f));
+            float stream = Most(m, 5900f, 6100f), river = Most(m, 6200f, 6800f);
+            Assert.That(stream, Is.GreaterThan(SurfaceWaterPollution.BathingLimitPpm));
+            Assert.That(river, Is.GreaterThan(0f).And.LessThan(stream * mix * 1.5f), "the river's own water thins it");
+        }
+
         [Test]
         public void EffectsFollowTheThresholds()
         {

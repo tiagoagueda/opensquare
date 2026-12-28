@@ -762,9 +762,15 @@ the steps in `UtilitySystem.cs` / `UtilitySystem.Drainage.cs` (`WaterSpills`,
   goes the way the line runs, however level it is: shared between the
   neighbours ahead (east or west, north or south) as the line points, at
   1 m/s as the river model's water, in 14 hops an iteration, never back up. It spreads 1 % a hop to the cells beside it and
-  keeps 96 % each 300 m, so half is left after about 5 km. At its end it goes
-  into the sea or lake (scaled to how slowly those move), or off the map. Lakes and reservoirs over a line stay
-  still water.
+  keeps 96 % each 300 m, so half is left after about 5 km. At its end, and
+  where a lake or reservoir stands over its line, it goes into that water (scaled to how slowly it moves), or off
+  the map. Up to 400 m of dry line (a dam, a culvert, a wide bridge) does not stop it. Lakes and reservoirs over a
+  line stay still water. A river that leaves one, over a dam too, starts as dirty as the water it comes from,
+  and so does a river whose line starts from a stream without one. Such a stream that joins a river further down
+  only adds a little, as its flow is not known. From one stretch of the river flow (`RiverFlow`) into the next the
+  dirt thins by the flow of the first over the second's now, so a tributary's dirt mixes into the river it joins
+  (`RiverCourse.MixInto`). Lakes are known from the generator on invented maps, from OpenStreetMap's outlines on
+  imported ones (`water/lakes.bin`, see [MAPS.md](../MAPS.md)), and dams' reservoirs everywhere.
 - **Other water.** Every 5 game minutes, a cell whose neighbour's water
   surface is at least 2 cm lower (a stream without a line) carries half of what it holds to the
   lowest such neighbour and spreads 4 % to each water neighbour; still water
@@ -2050,21 +2056,36 @@ basin outlets in `UtilitySystem.Drainage.cs`; Unity tests in
   (#1642, `ReliefFund.Pay`).
 - **Power stations, substations and waterworks (#1815).** `FacilityFlood`,
   `UtilitySystem.FloodSpares.cs`. The flood depth raster (or a dam break's
-  wave) 1.2 m or more over a site's ground stops it: the network solve leaves
+  wave) stops a site once it is deep enough over its ground: the network solve leaves
   it out (`FloodDamageSession.IsStopped`). Its damage goes through the shared
   disaster damage (`DisasterDamage.Hit`, cause water, raised to the depth's
-  share and never added twice): 7 % at 1.2 m, 15 % at 3 m, straight on above,
-  the HAZUS substation figures quoted in arXiv 2504.20056 (2025), used for the
-  other works too. It runs again 3 days after the water has gone plus one for
+  share and never added twice). Each kind of site has its own figures
+  (`FacilityFlood.SiteOf`):
+
+  | Site | Stops at | Ruined at 4 ft (1.2 m) | at 10 ft (3 m) | Which |
+  |---|---|---|---|---|
+  | Substation | 4 ft | 7 % | 15 % | substations, switching yards, transformers; also exchanges, masts and gas stations |
+  | Power station | 4 ft | 10 % | 30 % | all power plants that are harmed, solar farms; also heating plants |
+  | Open works | water on the site (3 cm) | 17 % | 40 % | sewage and water treatment works, river works: their settling tanks and clarifiers stand open |
+  | Closed works | 4 ft | 15 % | 40 % | intakes, wells, desalination, pumping and lift stations |
+
+  From FEMA's Hazus-MH Flood Technical Manual 2.1, tables 7.4, 7.5 and 7.9 (7.9 for substations, whose figures
+  Karagiannakis, Panteli and Argyroudis quote too, arXiv 2504.20056, 2024). Open works follow the whole curve of the Hazus Flood
+  Model Technical Manual 5.1, figure 10-1 (0, 5, 8, 10, 17, 24, 30, 30, 30, 30
+  and 40 % at 0 to 10 ft). The same manual ends damage at 10 ft, and so does the game. The game's own:
+  the straight line between 4 and 10 ft for the other three, no damage to them below 4 ft, and the figures for the
+  sites named after "also", for wells, intakes and desalination, and for pumping and lift stations. A site runs again 3 days after the water has gone plus one for
   each per cent ruined (a game figure); the rest of the repair is paid and
   finished meanwhile. Not harmed: outfalls, basins, tanks and towers, pipes
   from outside the map, wind turbines and hydropower stations. A tsunami's
-  blow is its own, and the worse of the two counts.
+  blow is its own damage: it is reckoned with what is there already, as every blow (`DisasterDamage.Where`), so
+  water that stood on the site at a solve before the largest wave counts a little on top of it; after the blow
+  the flood only raises the damage to its own share, if that is more.
 - **Crops (#1815).** `CropFlood`, after the USDA's Economics Technical Note
-  200-ECN-7 (2023): fully under water (50 cm) a crop loses 75 % in four days
+  200-ECN-7 (2023), whose figures are for corn and wheat: fully under water (50 cm) they lose 75 % in four days
   from 21 °C and half in four cooler days; waterlogged ground (from 5 cm)
-  takes a third of that. In the cold (under 5 °C) a quarter of the cool rate,
-  and grass and clover a third (game figures). The loss runs with the clock
+  takes a third of that. The game's own: the other crops lose as much, in the cold (under 5 °C) it is a quarter of
+  the cool rate, and grass and clover lose a third as fast (the note gives no loss for forage and pasture). The loss runs with the clock
   while water stands (`FarmFields.Spoil`), so nothing is saved for it; bare
   fields lose nothing.
 - Flood walls and raised ground keep sites and fields dry, as the raster is

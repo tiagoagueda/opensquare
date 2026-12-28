@@ -19,13 +19,16 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>
         /// Takes the facilities stopped now (their places as keys) and gives
         /// those the player has not been told of yet; from now on they have.
-        /// One that works again is forgotten, so stopping again is told again.
+        /// One that works again is forgotten, so stopping again is told again;
+        /// one out of use for another reason (<paramref name="away"/>: damaged,
+        /// under flood water) is not, as nothing is known of it meanwhile.
         /// </summary>
-        public static HashSet<string> Update(ICollection<string> stopped)
+        public static HashSet<string> Update(ICollection<string> stopped, ICollection<string> away = null)
         {
             var fresh = new HashSet<string>(stopped);
             fresh.ExceptWith(s_Told);
-            s_Told.Clear();
+            if (away == null) s_Told.Clear();
+            else s_Told.IntersectWith(away);
             s_Told.UnionWith(stopped);
             return fresh;
         }

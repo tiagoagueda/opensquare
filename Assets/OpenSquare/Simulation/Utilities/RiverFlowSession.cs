@@ -40,6 +40,15 @@ namespace OpenSquare.Simulation.Utilities
         // By stretch, litres since the rivers last moved on: what outfalls, basins and works let in, and the rain drains took off its land (#1814).
         static long[] s_Put = Array.Empty<long>(), s_Drained = Array.Empty<long>();
 
+        // By stretch, what the towns' water intakes take until the next solve, m³/s: irrigation leaves it to them (#1813).
+        static double[] s_Town = Array.Empty<double>();
+
+        /// <summary>What the towns' water intakes take from a stretch, m³/s, as of the last solve.</summary>
+        public static double TownTakeM3s(int reach) => reach >= 0 && reach < s_Town.Length ? s_Town[reach] : 0d;
+
+        /// <summary>Sets what the towns' water intakes take from each stretch until the next solve, m³/s.</summary>
+        public static void SetTownTakes(double[] m3s) => s_Town = m3s ?? Array.Empty<double>();
+
         /// <summary>The rivers over the open map; null without a map or river lines.</summary>
         public static RiverFlow Current
         {
@@ -65,6 +74,7 @@ namespace OpenSquare.Simulation.Utilities
             s_CoverMonth = long.MinValue;
             s_Exchanges.Clear();
             s_Put = s_Drained = Array.Empty<long>();
+            s_Town = Array.Empty<double>();
 
             var lines = new List<RiverLine>(map.WaterLines.Count);
             foreach (WaterLine line in map.WaterLines)
@@ -215,6 +225,8 @@ namespace OpenSquare.Simulation.Utilities
 
             WriteLitres(w, s_Put);
             WriteLitres(w, s_Drained);
+            w.Write(s_Town.Length);
+            foreach (double m3s in s_Town) w.Write(m3s);
             flow.Write(w);
         }
 
@@ -237,6 +249,13 @@ namespace OpenSquare.Simulation.Utilities
 
             long[] put = version >= 3 ? ReadLitres(r) : Array.Empty<long>();
             long[] drained = version >= 3 ? ReadLitres(r) : Array.Empty<long>();
+            double[] town = Array.Empty<double>();
+            if (version >= 3)
+            {
+                town = new double[global::OpenSquare.Core.Saving.BoundedRead.Count(r, 8, what: "the towns' water takes")];
+                for (int i = 0; i < town.Length; i++) town[i] = r.ReadDouble();
+            }
+
             if (flow == null)
             {
                 RiverFlow.Skip(r);
@@ -250,6 +269,7 @@ namespace OpenSquare.Simulation.Utilities
             s_Exchanges.AddRange(exchanges);
             s_Put = put;
             s_Drained = drained;
+            s_Town = town;
             return true;
         }
 
@@ -264,6 +284,7 @@ namespace OpenSquare.Simulation.Utilities
             s_CoverMonth = long.MinValue;
             s_Exchanges.Clear();
             s_Put = s_Drained = Array.Empty<long>();
+            s_Town = Array.Empty<double>();
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]

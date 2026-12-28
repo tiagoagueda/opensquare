@@ -6,10 +6,10 @@ namespace OpenSquare.Core.Farming
     /// Crops under flood water (issue #1815), after "Crop Damages from
     /// Flooding" (USDA Natural Resources Conservation Service, Economics
     /// Technical Note 200-ECN-7, 2023, table 1): two to four days under water
-    /// take 75 % or more of a crop above 70 °F and half of it below;
-    /// waterlogged ground alone takes a third. Dormant crops it leaves without
-    /// a figure, and grass and clover bear ten days: the game takes a quarter
-    /// of the cool rate in the cold and a third of the rate for grass. Whole
+    /// take 75 % or more of corn and wheat above 70 °F and half of them below;
+    /// waterlogged ground alone takes a third. The game's own: the other crops
+    /// lose as much as those two, dormant ones a quarter of the cool rate, and
+    /// grass and clover, forage the note gives no loss for, a third of the rate. Whole
     /// numbers only, and nothing to save: the loss runs with the clock.
     /// </summary>
     public static class CropFlood

@@ -275,6 +275,17 @@ namespace OpenSquare.Tests
                 Assert.That(back[0].Rings[0], Is.EqualTo(pond.Rings[0]));
                 Assert.That(back[0].Contains(110f, 210f), Is.True);
 
+                var lake = new WaterPond { Surface = 12f };
+                lake.Rings.Add(Square(1000f, 2000f, 900f));
+                lake.Rings.Add(Square(1300f, 2300f, 100f));   // an island
+                lake.UpdateBounds();
+                WaterPonds.Write(folder, new[] { lake }, WaterPonds.LakesFileName);
+                List<WaterPond> lakes = WaterPonds.Read(folder, WaterPonds.LakesFileName);
+                Assert.That(lakes.Count, Is.EqualTo(1), "lakes have a file of their own (#1814)");
+                Assert.That(lakes[0].Contains(1100f, 2100f), Is.True);
+                Assert.That(lakes[0].Contains(1350f, 2350f), Is.False);
+                Assert.That(WaterPonds.Read(folder)[0].Surface, Is.EqualTo(42.5f), "beside the ponds'");
+
                 WaterPonds.Write(folder, new List<WaterPond>());
                 Assert.That(WaterPonds.Read(folder), Is.Empty);
             }

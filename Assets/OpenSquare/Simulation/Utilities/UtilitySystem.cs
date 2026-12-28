@@ -574,12 +574,13 @@ namespace OpenSquare.Simulation.Utilities
 
             var telecomOperators = new List<string> { null }; // the private ones that own something (issue #1412); 0 is nobody
             var facilities = new List<FacilityRef>();
+            HashSet<Entity> leftOut = LeftOut(em, facilityEntities);
+            var away = new List<string>();   // where those stand
             for (int i = 0; i < facilityEntities.Length; i++)
             {
                 FacilityType type = UtilityCatalog.Facility(facilityData[i].Type.ToString());
-                // Out of use after a disaster (#839): it neither makes nor takes anything until repaired.
-                if (type != null && !OpenSquare.Simulation.Disasters.DisasterDamage.IsCut(facilityEntities[i]) &&
-                    !FloodDamageSession.IsStopped(facilityEntities[i]))   // under flood water, or drying out after it (#1815)
+                if (leftOut.Contains(facilityEntities[i])) away.Add(HydroLedger.KeyOf(facilityData[i].Position.x, facilityData[i].Position.z));
+                else if (type != null)
                 {
                     facilities.Add(new FacilityRef { Entity = facilityEntities[i], Data = facilityData[i], Type = type });
                 }
@@ -1292,7 +1293,8 @@ namespace OpenSquare.Simulation.Utilities
             // What intakes took from the rivers and works and outfalls put in, for the rivers' next step (issue #393).
             // What the hydro plants gave and pumped becomes their dams' draws (issue #396), before the pumps' take from the rivers.
             KeepHydro(facilities, powerSource, pr, now, elapsedMs);
-            SetRiverExchanges(facilities, waterSource, wr.SourceOutput, drainage, elapsedMs);
+            // They are saved, so a repeat of the last solve (results only) leaves them as the saved game had them.
+            if (!m_ResultsOnly) SetRiverExchanges(facilities, waterSource, wr.SourceOutput, drainage, elapsedMs);
             // What reservoir intakes gave becomes their draw on the dams' water account (issue #397).
             SetReservoirDraws(facilities, waterSource, wr.SourceOutput);
 
@@ -1387,8 +1389,9 @@ namespace OpenSquare.Simulation.Utilities
             StreetWater.Set(streetDepths, drainage.JunctionDepths);
             SetStreetFlood(em, drainage, streetDepths);   // the flood depth raster and the streets, both ways (issue #123)
 
-            // What the water did to buildings and streets, charged to who owns them (issue #241).
-            StepFloodDamage(em, now, elapsedMs, weather, consumerEntities, consumers, facilityEntities, facilityData, drainage, streetDepths);
+            // What the water did to buildings and streets, charged to who owns them (issue #241). All of it is saved, so a
+            // repeat of the last solve (results only) leaves it as the saved game had it.
+            if (!m_ResultsOnly) StepFloodDamage(em, now, elapsedMs, weather, consumerEntities, consumers, facilityEntities, facilityData, drainage, streetDepths);
 
             // ---- write back: consumers
             int tripped = 0, shed = 0, dry = 0, low = 0, high = 0, shortWater = 0;
@@ -1528,6 +1531,7 @@ namespace OpenSquare.Simulation.Utilities
                 }
 
                 st.OnSeaWater = m_OnSeaWater.Contains(f.Entity);
+                st.WithoutRiver = m_WithoutRiver.Contains(f.Entity);
                 st.WithoutDam = HydroPower.NeedsDam(f.Type) && HydroSession.IsWithoutDam(f.Data.Position.x, f.Data.Position.z);
                 if (wellState.TryGetValue(f.Entity, out WellState well))
                 {
@@ -1634,7 +1638,7 @@ namespace OpenSquare.Simulation.Utilities
             ReportOutages(tripped + shed, dry + shortWater, consumers.Length);
             NotifyDrainage(now, drainage, wellsClosed, wellsDry, wellAt);
             NotifyIntakes(now, intakesPolluted, intakeAt);
-            NotifySiteStops(now, facilities);
+            NotifySiteStops(now, facilities, away);
 
             // What each dispatched plant gave and whether its gas came, for the next solve (issue #247); last, as it may add components.
             KeepPlantStates(em, facilities, powerSource, pr, plantGas, flowResult[UtilityKind.Gas]);

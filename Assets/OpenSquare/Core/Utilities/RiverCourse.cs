@@ -49,11 +49,13 @@ namespace OpenSquare.Core.Utilities
         /// <paramref name="wayZ"/>, a unit vector). <paramref name="wide"/>: it lies beyond the river's nominal
         /// width, so it belongs only if the water between is unbroken. Points
         /// past a river's last end (the sea it runs into) belong to none.
+        /// <paramref name="stretch"/>: its number in the river flow.
         /// </summary>
-        public bool TryAt(float x, float z, out float metresLeft, out float lineX, out float lineZ, out float wayX, out float wayZ, out bool wide)
+        public bool TryAt(float x, float z, out int stretch, out float metresLeft, out float lineX, out float lineZ, out float wayX, out float wayZ, out bool wide)
         {
             double best = double.MaxValue;
             float width = 0f;
+            stretch = -1;
             metresLeft = lineX = lineZ = float.NaN;
             wayX = wayZ = 0f;
             wide = false;
@@ -66,6 +68,7 @@ namespace OpenSquare.Core.Utilities
                 if (d > WideM || d > best || (d == best && r.Width <= width)) continue;
                 best = d;
                 width = r.Width;
+                stretch = r.Index;
                 metresLeft = (float)(m_Below[r.Index] + left);
                 lineX = (float)atX;
                 lineZ = (float)atZ;
@@ -75,6 +78,68 @@ namespace OpenSquare.Core.Utilities
             }
 
             return metresLeft > 0f;
+        }
+
+        /// <summary>
+        /// Share of a stretch's dirt that is left once its water has mixed
+        /// into the stretch it goes to: its flow over the flow there now. 1
+        /// between stretches that do not follow one another.
+        /// </summary>
+        public float MixInto(int from, int to)
+        {
+            if (from == to || from < 0 || to < 0) return 1f;
+            // A tributary's mouth may lie nearest the stretch just above the one it is taken to join.
+            if (!Follows(from, to) && !Follows(to, m_Flow.Reach(from).Down)) return 1f;
+            double least = SurfaceWaterPollution.MinDilutionM3PerS;
+            return (float)Math.Min(1d, Math.Max(least, m_Flow.Reach(from).FlowM3s) / Math.Max(least, m_Flow.Reach(to).FlowM3s));
+        }
+
+        /// <summary>Whether a stretch's water goes to another, at most a few short stretches on that may have no cell of their own.</summary>
+        bool Follows(int from, int to)
+        {
+            int down = m_Flow.Reach(from).Down;
+            for (int k = 0; k < 4 && down >= 0 && down != to; k++) down = m_Flow.Reach(down).Down;
+            return down >= 0 && down == to;
+        }
+
+        /// <summary>
+        /// The point of the rivers' lines <paramref name="further"/> metres
+        /// below one with <paramref name="metresLeft"/> left on a stretch, on
+        /// into the stretches below; false past the river's end.
+        /// </summary>
+        public bool TryBelow(int stretch, float metresLeft, float further, out float x, out float z)
+        {
+            x = z = float.NaN;
+            double left = (double)metresLeft - further;
+            while (left >= 0d && stretch >= 0)
+            {
+                RiverReach r = m_Flow.Reach(stretch);
+                double here = left - m_Below[stretch];
+                if (here < 0d)
+                {
+                    stretch = r.Down;
+                    continue;
+                }
+
+                for (int k = r.Xs.Length - 1; k >= 1; k--)
+                {
+                    double dx = r.Xs[k - 1] - (double)r.Xs[k], dz = r.Zs[k - 1] - (double)r.Zs[k], len = Math.Sqrt(dx * dx + dz * dz);
+                    if (here > len && k > 1)
+                    {
+                        here -= len;
+                        continue;
+                    }
+
+                    double t = len > 0d ? Math.Min(1d, here / len) : 0d;
+                    x = (float)(r.Xs[k] + dx * t);
+                    z = (float)(r.Zs[k] + dz * t);
+                    return true;
+                }
+
+                return false;
+            }
+
+            return false;
         }
 
         /// <summary>How far a point is from a stretch's line, and how much of the stretch is left below the nearest point of it, and the way it runs there.</summary>
