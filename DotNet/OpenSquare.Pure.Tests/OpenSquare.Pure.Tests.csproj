@@ -740,6 +740,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\ExtractionPermitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FillAreaTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OpenPitsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PitWorksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CoalSaltAndHeatTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrenchesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LithologyMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeologyBrushTests.cs" />

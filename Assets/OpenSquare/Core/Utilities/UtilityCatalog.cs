@@ -633,6 +633,10 @@ namespace OpenSquare.Core.Utilities
                 new FacilityType { Id = "power.oil", Name = Translations.Mark("Oil-fired power plant, 40 MW"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerGeneration,
                     Role = FacilityRole.Producer, Rating = 600, Capacity = 40_000_000, Output = OutputProfile.Dispatched, Fuel = PlantFuel.Oil,
                     EfficiencyPermille = 380, MinLoadPermille = 300, RampPermillePerMinute = 50, WasteHeatPermille = 1_200, Size = 160, CostCents = 3_200_000_000 },
+                // On volcanic ground, hot close to the surface (issue #1812, GeothermalWells). US$3,478 a kW (IRENA, Renewable Power
+                // Generation Costs in 2022). Drawn as the gas turbine plant until it has a model of its own.
+                new FacilityType { Id = GeothermalWells.PowerTypeId, Name = Translations.Mark("Geothermal power plant, 5 MW"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerGeneration,
+                    Role = FacilityRole.Producer, Rating = 150, Capacity = 5_000_000, Size = 60, CostCents = 1_650_000_000, Model = "core.europe-utilities/power-gas-peaker" },
                 // The powerhouse of a large hydro scheme; the dam and its reservoir come with issues #394 to #396.
                 new FacilityType { Id = "power.large_hydro", Name = Translations.Mark("Hydroelectric power station, 40 MW"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerGeneration,
                     Role = FacilityRole.Producer, Rating = 600, Capacity = 40_000_000, Output = OutputProfile.Reservoir, Fuel = PlantFuel.Water, Site = SiteRequirement.FreshWater,
@@ -758,6 +762,10 @@ namespace OpenSquare.Core.Utilities
                     Role = FacilityRole.Producer, Capacity = 30_000_000, Size = 40, CostCents = 600_000_000, Fuel = PlantFuel.Gas, EfficiencyPermille = 920 },
                 new FacilityType { Id = "heat.biomass_plant", Name = Translations.Mark("Biomass heating plant, 10 MW"), Kind = UtilityKind.Heating, Layer = UtilityLayer.HeatingProduction,
                     Role = FacilityRole.Producer, Capacity = 10_000_000, Size = 50, CostCents = 1_200_000_000 },
+                // A pair of deep wells (issue #1812, GeothermalWells): two of about €5 million each (European Commission, state aid
+                // SA.101109) and an exchanger house. Drawn as the waste heat exchanger until it has a model of its own.
+                new FacilityType { Id = GeothermalWells.HeatTypeId, Name = Translations.Mark("Geothermal heating plant, 10 MW"), Kind = UtilityKind.Heating, Layer = UtilityLayer.HeatingProduction,
+                    Role = FacilityRole.Producer, Capacity = 10_000_000, Size = 20, CostCents = 1_250_000_000, Model = "core.europe-utilities/heat-waste-heat-exchanger" },
                 // Waste heat (issue #250): plate exchangers and pumps taking the heat of the plants and industry around it.
                 new FacilityType { Id = WasteHeat.ExchangerTypeId, Name = Translations.Mark("Waste heat exchanger, 20 MW"), Kind = UtilityKind.Heating, Layer = UtilityLayer.HeatingProduction,
                     Role = FacilityRole.Producer, Capacity = 20_000_000, Size = 20, CostCents = 250_000_000, HeatRecovery = true },

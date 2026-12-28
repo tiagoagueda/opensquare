@@ -30,6 +30,7 @@ return {
     ["power.nuclear"] = { "line" },
     ["power.biomass"] = { "line" },
     ["power.oil"] = { "line" },
+    ["power.geothermal"] = { "line" },
     ["power.large_hydro"] = { "line", "dam" },
     ["power.battery"] = { "line" },
     ["power.pumped_storage"] = { "line", "dam" },
@@ -69,6 +70,7 @@ return {
     ["radio.small_cell"] = { "electricity" },
     ["heat.boiler_plant"] = { "line", "gas_mains" },
     ["heat.biomass_plant"] = { "line" },
+    ["heat.geothermal_plant"] = { "line" },
     ["heat.waste_heat_exchanger"] = { "line" },
   },
 }

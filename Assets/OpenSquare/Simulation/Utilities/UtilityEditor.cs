@@ -675,6 +675,14 @@ namespace OpenSquare.Simulation.Utilities
                 return noGas;
             }
 
+            // A geothermal plant (issue #1812): where surveys show the heat within reach, inside a permit for it.
+            if (GeothermalWells.IsWell(type) && !editor && !(Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.UnlimitedResources) ?? false) &&
+                GeothermalWells.Refusal(Economy.ResourceSurveySession.Deposits, Economy.ExtractionPermitSession.Current, type,
+                    GasWells.PointAt(position.x, position.z)) is string noHeat)
+            {
+                return noHeat;
+            }
+
             if (type.Site != SiteRequirement.Anywhere && type.Site != SiteRequirement.OpenSea && type.Site != SiteRequirement.Reservoir && MapSession.HasMap && !HasWaterNearby(position, type.Size * 0.5f + WaterReach, type.Site))
             {
                 return type.Site switch

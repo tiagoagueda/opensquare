@@ -80,6 +80,7 @@ namespace OpenSquare.Core.Utilities
         {
             "heat.boiler_plant" => (long)Math.Round(UtilityCosts.GasCentsPerKwh * 1000 / UtilityCosts.GasBoilerEfficiency),
             "heat.biomass_plant" => (long)Math.Round(UtilityCosts.BiomassCentsPerKwh * 1000 / UtilityCosts.BiomassEfficiency),
+            GeothermalWells.HeatTypeId => GeothermalWells.HeatMeritCentsPerMwh,
             _ => 0,
         };
 

@@ -33,7 +33,7 @@ namespace OpenSquare.Tests
         public void BaseGoodsAndIndustriesLoad()
         {
             GoodsCatalog c = BaseCatalog();
-            Assert.That(c.Goods.Count(g => !g.IsPrivateService && g.Id != EconomyWorld.HaulageGoodId), Is.InRange(20, 30), "the design asks for about 20 to 30 basic goods");
+            Assert.That(c.Goods.Count(g => !g.IsPrivateService && g.Id != EconomyWorld.HaulageGoodId), Is.InRange(20, 35), "the design asks for about 20 to 30 basic goods; coal and salt came on top (#1812)");
             Assert.That(c.Industry("haulier").IsHaulier, "hauliers run fleets (issue #301)");
             Assert.That(c.Goods.Where(g => g.IsPrivateService).Select(g => g.Private.Effect),
                 Is.EquivalentTo(new[] { "school", "healthcare", "safety" }), "private schools, clinics and security (issue #298)");
@@ -45,6 +45,25 @@ namespace OpenSquare.Tests
             {
                 Assert.That(CorePicturesTests.HasGlyph(g.Icon), $"{g.Id}: icon '{g.Icon}' has no glyph");
                 Assert.That(c.Offering(g.Index).Any(), $"no industry offers {g.Id}");
+            }
+        }
+
+        [Test]
+        public void EveryResourceWithAPermitHasSomethingThatUsesIt()
+        {
+            GoodsCatalog c = BaseCatalog();
+            foreach (string resource in Core.Geology.ExtractionPermits.Resources)
+            {
+                bool industry = c.Industries.Any(i => i.Resource == resource);
+                bool plant = resource == Core.Utilities.GeothermalWells.Resource && Core.Utilities.UtilityCatalog.Facilities.Any(Core.Utilities.GeothermalWells.IsWell);
+                Assert.That(industry || plant, Is.True, $"nothing works {resource}");
+                Assert.That(Core.Geology.ResourceDeposits.ForIndustryResource(resource), Is.Not.Empty, resource);
+            }
+
+            foreach (string id in new[] { "coal", "salt" })
+            {
+                int good = c.Good(id).Index;
+                Assert.That(c.Industries.Count(i => i.Inputs.Any(r => r.Good == good)), Is.GreaterThan(0), $"nobody buys {id}");
             }
         }
 
