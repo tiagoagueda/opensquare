@@ -513,6 +513,7 @@ organisations = {
 | `transit_operator:<id>` | The lines and fleet of a transit operator (`TransitOperator.Id`: `municipal`, `concession`, `national`, or a ruleset's own) |
 | `utility_concession:<layer>` | What is built on a utility layer (`water_distribution`, `power_low_voltage`: the layer's name in snake_case) while a concessionaire runs it (`UtilityOperator.Concession`) |
 | `telecom_operator:<id>` | The phone masts and fibre cables a private telecom operator built (issue #1412; `TelecomOwned` marks each of them). The shipped files use the id `private` |
+| `power_link:<id>` | The converter stations and direct-current cables a private company built or was given (issue #1756; `PowerLinkOwned` marks each of them). No shipped file has one |
 
 - **Where it acts.** A command that touches something owned implements
   `IOwnedCommand` (`OwnersIn`: owner keys). `ApplyCommandsSystem` checks each
@@ -542,7 +543,9 @@ organisations = {
   plays it. A telecom operator's masts, cables and prices
   (`PlaceTelecomFacilityCommand`, `BuildTelecomLineCommand`,
   `SetTelecomPricesCommand`) name that operator, and `RemoveUtilityCommand`
-  names the operator whose mast or cable it is.
+  names the operator whose mast or cable it is. A company's direct-current
+  links (`PlacePowerLinkStationCommand`, `BuildPowerLinkCableCommand`, issue
+  #1756) name that company likewise.
   Handing a line to another operator (`SetBusLineServiceCommand.Operator`) is
   the town's tender and names no owner. So is a concession's contract
   (`SetLineContractCommand`, issue #1412), within which its company runs the

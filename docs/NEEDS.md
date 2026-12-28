@@ -25,10 +25,10 @@ road by a stop) is not listed.
 | Substation, 400/60 kV, 2 × 170 MVA (`power.substation_400`) | A 400 kV power line joined to it; A 60 kV power line on its low-voltage side; A grid connection or a power plant feeding it |
 | Autotransformer substation, 400/220 kV, 450 MVA (`power.substation_400_220`) | A 400 kV power line joined to it; A 220 kV power line on its low-voltage side; A grid connection or a power plant feeding it |
 | Autotransformer substation, 400/150 kV, 450 MVA (`power.substation_400_150`) | A 400 kV power line joined to it; A 150 kV power line on its low-voltage side; A grid connection or a power plant feeding it |
-| Converter station, 400 kV to Â±270 kV direct current, 1,000 MW, line-commutated (`power.converter_lcc`) | A 400 kV power line joined to it; A Â±270 kV direct-current cable to a converter station at its other end |
-| Converter station, 400 kV to Â±320 kV direct current, 1,000 MW, voltage-source (`power.converter_vsc`) | A 400 kV power line joined to it; A Â±320 kV direct-current cable to a converter station at its other end |
-| Direct-current link to a grid outside the map, Â±270 kV (`power.dc_270_landing`) | A Â±270 kV direct-current cable to a converter station at its other end |
-| Direct-current link to a grid outside the map, Â±320 kV (`power.dc_320_landing`) | A Â±320 kV direct-current cable to a converter station at its other end |
+| Converter station, 400 kV to ±270 kV direct current, 1,000 MW, line-commutated (`power.converter_lcc`) | A 400 kV power line joined to it; A ±270 kV direct-current cable to a converter station at its other end |
+| Converter station, 400 kV to ±320 kV direct current, 1,000 MW, voltage-source (`power.converter_vsc`) | A 400 kV power line joined to it; A ±320 kV direct-current cable to a converter station at its other end |
+| Direct-current link to a grid outside the map, ±270 kV (`power.dc_270_landing`) | A ±270 kV direct-current cable to a converter station at its other end |
+| Direct-current link to a grid outside the map, ±320 kV (`power.dc_320_landing`) | A ±320 kV direct-current cable to a converter station at its other end |
 | Distribution feeder connection, 15 kV (`power.grid_mv`) | A 15 kV power line joined to it |
 | Substation, 60/15 kV, 2 × 20 MVA (`power.substation`) | A 60 kV power line joined to it; A 15 kV power line on its low-voltage side; A grid connection or a power plant feeding it |
 | Transformer kiosk, 15 kV/400 V, 630 kVA (`power.transformer`) | A 15 kV power line joined to it; A 400 V power line on its low-voltage side; A grid connection or a power plant feeding it |

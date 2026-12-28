@@ -1258,6 +1258,100 @@ a load flow with voltages and reactive power, N-1 security, the national
 grid's own lines crossing the map from edge to edge, and big plants
 connecting straight at 150 kV and up.
 
+### Direct-current links (issue #1756, 28 December 2026)
+
+A direct-current cable between two converter stations joins two
+alternating-current networks, or one to a grid outside the map: under the
+sea, through a tunnel or across the land. The rules are in
+`Core/Utilities/DirectCurrent.cs` and `PowerSolver.DirectCurrent.cs`
+(tested in `DirectCurrentTests`), the simulation's side in
+`UtilitySystem.DirectCurrent.cs` and `PowerLinkCompanies.cs`
+(`PowerLinkSystemTests`).
+
+| Type | What it is | Rating | Since | Losses | Land | Cost |
+|---|---|---|---|---|---|---|
+| `power.converter_vsc` | converter station, voltage-source, 400 kV to ±320 kV | 1,000 MW | 2015 | 0.9 % | 130 m | €210M |
+| `power.converter_lcc` | converter station, line-commutated, 400 kV to ±270 kV | 1,000 MW | 1986 | 0.75 % | 170 m | €164M |
+| `power.dc_320_cable` | cable, both poles | 1,000 MW | 2015 | 0.005 % a km when full | | €1.31M/km |
+| `power.dc_270_cable` | cable, both poles | 1,000 MW | 1986 | 0.005 % a km when full | | €1.31M/km |
+| `power.dc_320_landing`, `power.dc_270_landing` | the cable leaves the map for a station outside it | 1,000 MW | 2015, 1986 | the far station's | 12 m | requested |
+
+Every figure has its source in [RULESETS.md](../RULESETS.md#direct-current-links).
+Other voltages and sizes are left out: no source gives all their figures.
+
+- **A cable needs a station at each end.** Without two of its own voltage
+  it carries nothing, and each station's card says what is missing. A
+  station's other end is the one farthest along the cable, and each link
+  has a cable of its own all the way: two stations at either end and two
+  cables between them are two links; a third station on a cable that
+  carries a link already is told so. The cable's ends join no line of
+  alternating current ("A direct-current cable joins only a converter
+  station for its own voltage.").
+- **At the map's edge** a landing stands for the station outside, which
+  the operator there builds; two landings make no link. A cable may
+  cross water like any other.
+- **How the flow is set.** A link is a controlled transfer, not a path the
+  current finds for itself, so it closes no loop between the two networks
+  and never trips. One rule sets it: *from the side with power to spare to
+  the side that is short of it or pays more for it, up to its capacity*.
+  1. Each network serves itself first, its cheapest sources before the
+     dearer ones.
+  2. What a source has to spare crosses where the other side has nothing
+     left of its own, or would pay more for its own than for this with the
+     link's losses added.
+  3. When everyone is served, two national grids at either end trade over
+     the room that is left, from the cheaper to the dearer, if the
+     difference pays for the losses. That power only passes through: it is
+     not on the city's bill (`PowerResult.SourceTransit`).
+
+  Links are worked one after the other, in the order they were built:
+  power does not go on over a second link from a network that has no supply
+  of its own.
+- **Losses.** The sending side gives them: a fixed share in each station
+  and, in the cable, a share that grows with the load, as in every line.
+  Full, 1,000 MW over 50 km of ±320 kV cable lose 2.05 %. The line-commutated
+  link over 70 km, about the length of the first large cross-Channel one, loses
+  1.9 % full; that link's published loss factor is 2.3 %.
+- **A dead network.** Voltage-source stations can start one with nothing
+  running; line-commutated ones need both sides live.
+- **Prices.** Without a link every connection to the national grid costs
+  the same, as before. With one, each connection has its own price: the
+  ruleset's bulk price, up to 4 % more or less by the neighbour it reaches,
+  and a grid beyond a landing leans its own way
+  (`UtilityTrade.GridCentsPerMwh`). The lean is fixed for the whole game, so
+  a link between two grids runs one way, and where the prices nearly match
+  it earns nothing. The city's own bill stays at the bulk price.
+- **What a link earns** is its congestion rent: what arrives at the price
+  there, less what is sent at the price where it was bought
+  (`DirectCurrent.RentCentsPerHour`), as real interconnectors earn. Half goes to the
+  owner of each station; the half of a station outside the map stays there.
+- **Whose it is.** The state's (or whoever the ruleset gives the national
+  grid) unless a company owns it. Where the national grid is the town's
+  own, the town receives its share each month (budget line `trade:links`).
+- **A private company's link.** A company of the governance file that owns
+  `power_link:<id>` ([GOVERNANCE.md](../GOVERNANCE.md#organisations)) builds
+  stations and cables of its own out of its cash
+  (`PlacePowerLinkStationCommand`, `BuildPowerLinkCableCommand`); the ruleset's
+  owner of the grid does not bind it. Each carries `PowerLinkOwned`. Its
+  share of the rent is booked each month as its customers' bills, their upkeep
+  as its networks' (`PowerLinkCompanies.BookMonth`), at the rate of the last
+  solve. While someone plays the company only its offices take its link out or undo
+  it; while nobody does, it is as safe from the town as the state's grid.
+  Insolvent, its link goes to the grid's owner and works on. No shipped
+  governance file has such a company: one with the capital of a station is a
+  scenario's to bring. `SetPowerLinkOwnerCommand` (`state.grid`: god mode, or the
+  scenario editor; `hvdc owner` in the console) gives a whole link to a company
+  or back.
+- **In a tunnel** the cable is one of the tunnel's lines
+  ([TUNNELS.md](../TUNNELS.md#services-utility-lines-through-the-tunnel)):
+  beside the trains, one link a bore. It is the tunnel's, which pays its
+  upkeep; the stations decide whose the link is.
+- **Single points of failure.** A link counts as one element: a district
+  that hangs on it alone is told so.
+
+Not yet: prices that change by the hour or that a scenario sets, a link
+through a bridge, a link shared by three stations, faults of the cable.
+
 ### Buildings on the networks, and outages felt (24 November 2026)
 
 Code: `Simulation/Utilities/BuildingConsumers.cs`, `Core/Utilities/Sanitation.cs`.

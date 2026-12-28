@@ -470,6 +470,8 @@ a road are:
 | Medium voltage | 15 kV | `mv` | 0.25 m of cables | beside any traffic |
 | High voltage | a 60 kV cable | `hv` | 0.45 m of cables | beside road traffic and people on foot; apart from a railway's track |
 | Transmission cable | 220 kV, a link of the national grid | `transmission` | 0.9 m of cables | apart from all traffic, or under a road tunnel's sidewalk |
+| Direct-current cable | ±320 kV, both poles in one shield (#1756) | `dc` | 0.5 m of cables | beside trains, one a bore; apart from road traffic and people on foot, or under a road tunnel's sidewalk |
+| Second direct-current cable | the same, of a second link | `dc2` | 0.5 m of cables | beside the trains of another bore, or in a service bore; only where the first lies |
 | Fibre | a duct | `fibre` | 0.1 m of cables | beside any traffic |
 | Telephone | a duct of copper pairs | `telephone` | 0.1 m of cables | beside any traffic |
 | Cable television | a duct of coax | `cable-tv` | 0.1 m of cables | beside any traffic |
@@ -546,14 +548,21 @@ service bore."), and the build command refuses what the tool refuses.
 - A **transmission cable** (the national grid's 220 kV) lies apart from all
   traffic too, for its heat and for what a fault lets loose: in a service
   bore, or under the sidewalk of a road tunnel, as such cables are laid in
-  real road tunnels. A plain box's gallery is too narrow for it. It stands
-  in for the Channel Tunnel's power link until the game has a
-  direct-current cable (issue #1756). The real link, ElecLink (1,000 MW of
-  direct current at ±320 kV, in service since 2022), runs through the
-  north running tunnel, fixed to its wall beside the trains, not through
-  the service tunnel. The game's stand-in is the 220 kV alternating-current
-  cable of the utility catalogue, and by the rule above it lies in the
-  service bore between the two railway bores.
+  real road tunnels. A plain box's gallery is too narrow for it. In a save
+  from before the direct-current cable it stood in for the Channel
+  Tunnel's power link: it stays the alternating-current cable it was.
+- A **direct-current cable** (±320 kV, since 2015; issue #1756) may lie
+  beside the trains: both poles run in one shield on the bore's wall, and
+  steady current disturbs no track. The model is ElecLink, 1,000 MW at
+  ±320 kV in the north running tunnel of the Channel Tunnel, in service
+  since 2022. A bore takes one link. A second one lies in the other bore,
+  or in the service bore, and only once the first is there; the first
+  comes out after it. Beside road traffic and people on foot it keeps
+  apart, like the 220 kV cable: a service bore, a gallery or the trench
+  under a sidewalk. It carries nothing without a converter station of its
+  voltage at each end ([NETWORKS.md](design/NETWORKS.md#direct-current-links-issue-1756-28-december-2026)).
+  Its works go like any line's: night works where the tunnel has twin bores
+  or a service bore.
 - A **60 kV cable** may lie beside a road's traffic or a foot tunnel's, but
   not beside a railway's, metro's or tram's track, whose signalling and
   rails it disturbs: there it needs the service bore or the gallery.

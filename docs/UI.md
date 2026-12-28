@@ -560,6 +560,12 @@ type at its variant, the dam tool, a transport tool or the line tool). The
 lists are package data: [NEEDS.md](NEEDS.md) shows them all. Not covered: the
 card does not highlight where the missing part should go.
 
+A converter station's card (issue #1756, `UtilityFacilityInspector.DirectCurrent.cs`)
+shows, in place of "Now", what its link carries against the most it can, what is
+lost on the way, the price of electricity at either end, what the link earns an
+hour and who owns the station; a company's card in the politics panel's Companies
+tab has its stations, cable, power carried and month.
+
 ### The transport tools
 
 The transport tools are in the dock's Transport tabs (#419), with car

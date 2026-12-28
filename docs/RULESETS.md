@@ -754,6 +754,34 @@ Defaults: `telephone` 1880, `dial_up` 1991, `adsl` 1999, `adsl2` 2004,
 1980, `docsis` 1998, `satellite_tv` 1989, `satellite_broadband` 2011 and
 `leo_broadband` 2021.
 
+### Direct-current links
+
+Direct-current cables and converter stations (issue #1756,
+[NETWORKS.md](design/NETWORKS.md#direct-current-links-issue-1756-28-december-2026)) are types of
+the package `core.utilities` (`utilities/power.lua`: `direct_current`, `role = "converter"`,
+`loss`, `line_commutated`, `available_from`), not keys of a ruleset. A
+ruleset sets who owns the national grid (`power.transmission`), the bulk
+price of electricity they trade at (`road_costs.bulk_supply`), and the room
+their cables take in a tunnel (`tunnels.lines`, `direct_current_width` and
+`direct_current_apart`). Where the types' figures come from:
+
+| Figure | Value | Source |
+| --- | --- | --- |
+| Rating | 1,000 MW at ±320 kV and at ±270 kV | ElecLink, 1,000 MW at ±320 kV; the first large cross-Channel link (IFA), 2,000 MW at ±270 kV in two links of 1,000 MW |
+| Year, ±270 kV line-commutated | 1986 | IFA enters service |
+| Year, ±320 kV voltage-source | 2015 | DolWin1 and the France–Spain link INELFE enter service |
+| Voltage-source station | €210M | 0.21 M€ a MW, the average of ACER, *Unit Investment Cost Indicators 2026*, table I.1 (middle half 0.16 to 0.24) |
+| Line-commutated station | €164M | The same, times 89,300 / 114,300: the two kinds' costs a MW in PSC, *Grid West HVDC Technology Review* for EirGrid (2014), table 10. A derivation: ACER does not tell the kinds apart |
+| Cable | €1.31M a km | ACER 2026, table I.1, direct-current submarine cable, average (median 1.38). Used on land too, where no figure was found |
+| Station losses at full load | 0.9 % voltage-source, 0.75 % line-commutated | PSC 2014, table 6 |
+| Cable losses at full load | 0.005 % a km | PSC 2014: 25 W a metre for each of the two cables of a 1,000 MW link |
+| Land | 130 m and 170 m square | PSC 2014: 220 × 150 m for a 2,000 MW voltage-source station, 240 × 180 m for a 1,500 MW line-commutated one, scaled by area to 1,000 MW |
+| Starting a dead network | voltage-source only | The literature on converters: line-commutated ones have no black start of their own |
+| Losses of a whole link, to check against | 2.3 %, 3 % | Loss factors of IFA (about 70 km) and BritNed (about 250 km) in the *MRC study on DC losses* published by Energinet; the game's line-commutated link loses 1.9 % and 2.8 % over those lengths |
+| Income | difference in price, less losses | ElecLink's access rules (2023): price there × (1 − loss factor) less price here × (1 + loss factor) |
+| Upkeep | 1.5 % of its cost a year | The game's own rate for substations, not a figure of real stations |
+| Room in a tunnel | 0.5 m | An estimate, like the rest of `tunnels.lines` |
+
 ### A private telecom operator
 
 The `telecom_operator` table (issue #1412) says what a private telecom
@@ -1350,9 +1378,9 @@ The table `tunnels.lines` holds the utility lines a tunnel can carry (#1745, [TU
 | `night_works_from`, `night_works_to` | 22, 5 | The hour of the day night works close the tunnel from, and the hour they open it again, over midnight when that is earlier; 0 to 24, with decimals (22.5 is 22:30). The same hour twice: no night works |
 | `join_reach` | 60 | Metres from the entrance of a funicular's or a monorail's tunnel within which a line through it joins the nearest of its kind (#1763) |
 | `<line>_width` | see TUNNELS.md | Room the line takes, m of trough (cables) or of invert (pipes) |
-| `<line>_apart` | 0; `gas` and `transmission` 2; `high_voltage` 1 | 0: it may lie beside any traffic; 1: not beside a railway's, metro's or tram's track; 2: not beside any traffic. Apart means in a service bore or a box's gallery; a line of 2 may also lie in the trench under a road tunnel's sidewalk |
+| `<line>_apart` | 0; `gas` and `transmission` 2; `high_voltage` 1; `direct_current` 3 | 0: it may lie beside any traffic; 1: not beside a railway's, metro's or tram's track; 2: not beside any traffic; 3: beside trains, not beside road traffic or people on foot. Apart means in a service bore or a box's gallery; a line of 2 or 3 may also lie in the trench under a road tunnel's sidewalk |
 
-`<line>` is one of `water`, `sewer`, `storm`, `low_voltage`, `medium_voltage`, `high_voltage` (60 kV), `transmission` (the national grid's cable), `gas`, `heating`, `fibre`, `telephone`, `cable_tv`.
+`<line>` is one of `water`, `sewer`, `storm`, `low_voltage`, `medium_voltage`, `high_voltage` (60 kV), `transmission` (the national grid's cable), `direct_current` (the cable of a direct-current link, 0.5 m wide in its shield; the second one has the same numbers), `gas`, `heating`, `fibre`, `telephone`, `cable_tv`.
 For example `lines = { gas_apart = 0, cable_room = 2 }` lets a gas main lie beside the traffic and widens the troughs.
 
 The key `tunnels.overhead_reduction` (0.4 m, 0 to 3) is how much lower the contact wire runs in a tunnel than in the open. The table

@@ -3314,7 +3314,10 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   `substation`, `power.transformer_compact` (250 kVA) as
   `compact-substation`, `water.pump_small` (50 L/s) as `pumping-station`. `UtilityView` draws them
   in place of the facility boxes; the utility map modes keep the coloured
-  boxes, and a facility without a model stays a box. A drawn solar plant's
+  boxes, and a facility without a model stays a box. The two converter
+  stations of direct-current links (#1756: `power-converter-vsc`, two valve
+  halls, their coolers and the 400 kV yard; `power-converter-lcc`, larger, with rows of filter banks)
+  and the cable's way out of the map (`power-dc-320-landing`, `power-dc-270-landing`) are among them. A drawn solar plant's
   service building is `power-solar-plant` (its panels and fence are drawn by
   `SolarPlantView`). The pack also has the 60 kV, 150 kV and 220 kV lattice pylons
   (`pylon-60kv`, 22 m; `pylon-150kv`, 32 m; `pylon-220kv`, 40 m), in the style of
