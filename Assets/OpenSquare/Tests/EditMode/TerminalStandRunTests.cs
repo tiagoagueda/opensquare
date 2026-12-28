@@ -110,11 +110,12 @@ namespace OpenSquare.Tests
                     return input.Segments.Count;
                 }
 
-                work = Terminal(1, new MapPoint(-100, 60), 210f, Place(LoadingPlaceKind.ContainerPad));
-                work.Tracks.Clear();
+                TerminalModel drawn = Terminal(1, new MapPoint(-100, 60), 210f, Place(LoadingPlaceKind.ContainerPad));
+                drawn.Tracks.Clear();
+                work = drawn;
                 void Add(in Track t, long segment, long whole, float metres, bool place, float2 spot, float2 foot, long start, long end)
                 {
-                    work.Tracks.Add(new TerminalTrack
+                    drawn.Tracks.Add(new TerminalTrack
                     {
                         Segment = segment, Track = whole, Start = start, End = end, Role = t.Role, Length = metres, HasPlace = place && t.Place, HasRamp = place && t.Ramp, RampMetres = place && t.Ramp ? 30f : 0f,
                         FootX = foot.x, FootZ = foot.y, HasSpot = place && t.Place, SpotX = spot.x, SpotZ = spot.y,
