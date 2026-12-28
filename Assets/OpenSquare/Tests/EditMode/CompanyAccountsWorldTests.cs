@@ -121,9 +121,19 @@ namespace OpenSquare.Tests
             m_Transport.KeepCompanies(day, GameCalendar.ToMilliseconds(2027, 8, 1, 1), none);
             CompanyBook b = CompanyAccounts.Current.Of("buses");
             Assert.That(b.Insolvencies, Is.EqualTo(1));
-            Assert.That(b.CashCents, Is.EqualTo(0), "started again with its capital");
+            Assert.That(b.CashCents, Is.EqualTo(0), "nobody starts it again yet");
             Assert.That(Em.GetComponentData<BusLine>(line).OperatorId, Is.EqualTo(TransitOperator.MunicipalId), "the town's company runs its line");
             Assert.That(v.OperatorId, Is.EqualTo(TransitOperator.MunicipalId), "and its vehicles");
+
+            // Out of business for some years (issue #1786): no line and no order for it.
+            var hand = new SetBusLineServiceCommand(4, operatorId: "concession");
+            hand.Apply(Em, 0);
+            Assert.That(hand.Reason, Is.Not.Null);
+            Assert.That(Em.GetComponentData<BusLine>(line).OperatorId, Is.EqualTo(TransitOperator.MunicipalId));
+            var buy = new BuyTransitVehiclesCommand("bus.city", 1, "concession");
+            buy.Apply(Em, 0);
+            Assert.That(buy.Reason, Is.EqualTo(CompanyBooks.OutRefusal(CompanyBooks.OfOperator("concession"))));
+            Assert.That(CompanyBooks.PriceBp("concession"), Is.EqualTo(11_000));
         }
 
         [Test]

@@ -258,7 +258,8 @@ namespace OpenSquare.Tests
 
             m_Transport.KeepCompanies(GameCalendar.DayNumber(Start), GameCalendar.ToMilliseconds(2027, 5, 1, 1), new List<FleetEvent>());
             Assert.That(Book.Insolvencies, Is.EqualTo(1));
-            Assert.That(Book.CashCents, Is.EqualTo(100_000_000), "started again with its capital");
+            Assert.That(Book.CashCents, Is.EqualTo(0), "nobody starts it again yet");
+            Assert.That(Apply(new BuildTelecomLineCommand(Op, Cable, float3.zero, new float3(0, 0, 200))).Reason, Is.Not.Null, "out of business (#1786)");
             Assert.That(Em.Exists(cable) && Em.Exists(mast), Is.True, "the service goes on");
             Assert.That(TelecomCompanies.OwnerOf(Em, cable), Is.Null);
             Assert.That(TelecomCompanies.OwnerOf(Em, mast), Is.Null);

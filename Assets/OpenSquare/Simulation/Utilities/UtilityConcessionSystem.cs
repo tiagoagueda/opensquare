@@ -117,7 +117,9 @@ namespace OpenSquare.Simulation.Utilities
         public static ConcessionContract Sign(EntityManager em, UtilityLayer layer, long nowMs)
         {
             UtilityRules rules = UtilityRules.Current;
-            ConcessionContract c = UtilityConcessions.Sign(layer, rules.Concessions, nowMs, rules.ConcessionRentFor(layer));
+            // A company that failed before pays less rent for the network it takes on (issue #1786).
+            int price = CompanyAccounts.Current.PriceBp(Economy.CompanyBooks.OfLayer(layer)?.Id);
+            ConcessionContract c = UtilityConcessions.Sign(layer, rules.Concessions, nowMs, (int)(rules.ConcessionRentFor(layer) * 10_000L / price));
             Set(em, c);
             return c;
         }
@@ -136,12 +138,13 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <summary>
         /// A project contract on the terms of the concessionaire's <paramref name="bid"/> the mayor took (M13 wave 2). While a
-        /// person plays the utility company only its own bid is its (issue #1412); while nobody does, every bidder's is, as before.
+        /// person plays the utility company only its own bid is its (issue #1412), and none while it is out of business; while nobody does, every bidder's is, as before.
         /// </summary>
         public static ConcessionContract SignProject(EntityManager em, UtilityLayer layer, ulong facility, long builtCents, in ConcessionBid bid, long nowMs)
         {
             ConcessionContract c = UtilityConcessions.SignProject(layer, facility, builtCents, bid, UtilityRules.Current.Concessions, nowMs);
-            c.Outside = bid.Bidder != ConcessionBids.CompanyBidder && Economy.CompanyBooks.IsPlayed(Economy.CompanyBooks.OfLayer(layer));
+            OrganisationDefinition company = Economy.CompanyBooks.OfLayer(layer);
+            c.Outside = bid.Bidder != ConcessionBids.CompanyBidder && (Economy.CompanyBooks.IsPlayed(company) || Economy.CompanyBooks.IsOut(company));
             Set(em, c);
             return c;
         }
@@ -175,9 +178,9 @@ namespace OpenSquare.Simulation.Utilities
             FacilityType facility = UtilityCatalog.Facility(type);
             if (facility == null) return null;
             OrganisationDefinition company = Economy.CompanyBooks.OfLayer(facility.Layer);
-            if (!Economy.CompanyBooks.IsPlayed(company) || !Economy.CompanyBooks.CanAfford(company, facility.CostCents)) return null;
+            if (!Economy.CompanyBooks.IsPlayed(company) || Economy.CompanyBooks.IsOut(company) || !Economy.CompanyBooks.CanAfford(company, facility.CostCents)) return null;
             return CompanyTerms.Current.BidOn(DataTable.SnakeCase(facility.Layer.ToString())) is ProjectBidTerms bid
-                ? new ConcessionBid(ConcessionBids.CompanyBidder, bid.TermYears, bid.MarginBp)
+                ? new ConcessionBid(ConcessionBids.CompanyBidder, bid.TermYears, (int)((long)bid.MarginBp * CompanyAccounts.Current.PriceBp(company.Id) / 10_000))
                 : (ConcessionBid?)null;
         }
 

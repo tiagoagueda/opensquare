@@ -18,7 +18,7 @@ namespace OpenSquare.Commands
         public static OrganisationDefinition Company(string id, out string reason)
         {
             OrganisationDefinition org = TelecomCompanies.CompanyOf(id);
-            reason = org == null ? Translations.Mark("There is no such telecom company here.") : null;
+            reason = org == null ? Translations.Mark("There is no such telecom company here.") : CompanyBooks.OutRefusal(org);
             return org;
         }
 

@@ -1414,9 +1414,14 @@ of a term) and its project concessions' facilities become the town's. A
 telecom operator's masts and cables go to whoever the ruleset gives their
 layer, and its prices back to the customary ones
 ([NETWORKS.md](design/NETWORKS.md), "A private telecom operator"). Its
-debts are written off and its owners start it again with its capital
-(`Insolvencies` counts it); its offices keep their holders, and the town may
-hand it lines again by tender. A notice tells each step (finance area).
+debts are written off, and it is out of business for three years
+(`CompanyAccounts.YearsOut`, issue #1786): the town cannot hand it lines or
+networks, it builds and buys nothing, and other firms bid for projects.
+Then its owners start it again with its capital, and the town may hand it
+lines again by tender, dearer: each insolvency (`Insolvencies` counts them)
+adds 10 % to its price per kilometre and its project margins, and takes as
+much off the rent it pays for a network, up to 50 % (`CompanyBook.PriceBp`).
+Its offices keep their holders. A notice tells each step (finance area).
 
 **Advisors** (`Core/Advisors/CompanyChecks.cs`; [ADVISORS.md](ADVISORS.md)):
 `finance.company_profit` (a loss last month; overdrawn, with the months left

@@ -82,11 +82,11 @@ namespace OpenSquare.Simulation.Transport
                 : null;
         }
 
-        /// <summary>Why the town may not hand a line to an operator, in English, or null: the national operator takes only the lines the state grants.</summary>
+        /// <summary>Why the town may not hand a line to an operator, in English, or null: the national operator takes only the lines the state grants, a failed company none for some years (#1786).</summary>
         public static string OperatorReason(string operatorId) =>
             operatorId != null && StateLinePlan.IsNational(operatorId) && !GameSession.IsScenarioEditor && !TransportRules.GodMode
                 ? Translations.Mark("The national operator runs only the lines the state grants.")
-                : null;
+                : Economy.CompanyBooks.OutRefusal(Economy.CompanyBooks.OfOperator(operatorId));
 
         /// <summary>
         /// Whether the state could run a line of <paramref name="kind"/> from the depot at <paramref name="depotPoint"/>

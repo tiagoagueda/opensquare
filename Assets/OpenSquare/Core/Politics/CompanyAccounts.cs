@@ -79,8 +79,10 @@ namespace OpenSquare.Core.Politics
         StillOverdrawn,
         /// <summary>Back in credit after being overdrawn.</summary>
         Recovered,
-        /// <summary>Insolvent: what it ran goes back to the town, its debts are written off and its owners start it again.</summary>
+        /// <summary>Insolvent: what it ran goes back to the town, its debts are written off and it is out of business for <see cref="CompanyAccounts.YearsOut"/> years.</summary>
         Insolvent,
+        /// <summary>Its years out are over (issue #1786): its owners start it again with its capital, and it asks more than before.</summary>
+        Returned,
     }
 
     /// <summary>One company's month as settled.</summary>
@@ -191,6 +193,18 @@ namespace OpenSquare.Core.Politics
         public int Insolvencies { get; internal set; }
         public int LastInsolventMonth { get; internal set; } = -1;
 
+        /// <summary>The month it may work again after an insolvency (issue #1786); -1 while it is in business.</summary>
+        public int OutUntilMonth { get; internal set; } = -1;
+
+        /// <summary>Whether it is out of business after an insolvency: it takes no line, no concession and no order.</summary>
+        public bool IsOut => OutUntilMonth >= 0;
+
+        /// <summary>
+        /// What it asks for its contracts against the rules' prices, basis points: a tenth more for each insolvency
+        /// (issue #1786), as lenders and insurers ask more of it, up to half as much again.
+        /// </summary>
+        public int PriceBp => 10_000 + Math.Min(CompanyAccounts.MostPremiumBp, Insolvencies * CompanyAccounts.PremiumBp);
+
         /// <summary>The last month settled.</summary>
         public int SettledMonth { get; internal set; }
 
@@ -286,8 +300,15 @@ namespace OpenSquare.Core.Politics
         /// <summary>Months in a row a private company may end overdrawn; at the end of the next it is insolvent.</summary>
         public const int GraceMonths = 3;
 
-        /// <summary>The layout <see cref="Write"/> writes.</summary>
-        public const int Layout = 1;
+        /// <summary>Years a company is out of business after an insolvency (issue #1786).</summary>
+        public const int YearsOut = 3;
+
+        /// <summary>What each insolvency adds to what it asks, and the most they add together, basis points.</summary>
+        public const int PremiumBp = 1_000;
+        public const int MostPremiumBp = 5_000;
+
+        /// <summary>The layout <see cref="Write"/> writes. 2 (issue #1786): the month a failed company may work again.</summary>
+        public const int Layout = 2;
 
         const int MaxBooks = 256;
 
@@ -309,6 +330,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>Company <paramref name="organisation"/>'s books, or null when it has none yet.</summary>
         public CompanyBook Of(string organisation) => organisation != null && m_Books.TryGetValue(organisation, out CompanyBook b) ? b : null;
+
+        /// <summary>What company <paramref name="organisation"/> asks for its contracts against the rules' prices, basis points (<see cref="CompanyBook.PriceBp"/>).</summary>
+        public int PriceBp(string organisation) => Of(organisation)?.PriceBp ?? 10_000;
 
         /// <summary>
         /// Company <paramref name="organisation"/>'s books, opened in
@@ -395,7 +419,8 @@ namespace OpenSquare.Core.Politics
         /// (<see cref="CompanyCover"/>), and <paramref name="debtLimitOf"/> how deep
         /// each one's overdraft may go (null, or for none: its capital). Returns what happened worth telling,
         /// in id order; an <see cref="CompanyEvent.Insolvent"/> company's
-        /// books start again from its capital, and the caller hands what it ran
+        /// books stand at nothing until its years out are over
+        /// (<see cref="CompanyEvent.Returned"/>), and the caller hands what it ran
         /// back to the town.
         /// </summary>
         public List<CompanySettlement> Settle(int month, Func<string, CompanyCover> coverOf, Func<string, long> debtLimitOf = null)
@@ -418,6 +443,13 @@ namespace OpenSquare.Core.Politics
             b.SettledMonth = month;
             Revision++;
             long cash = b.CashCents;
+            if (b.IsOut && month + 1 >= b.OutUntilMonth)
+            {
+                b.OutUntilMonth = -1;
+                Add(b, month, CompanyMoney.Capital, b.CapitalCents);
+                return new CompanySettlement(b.Organisation, month, CompanyEvent.Returned, b.CashCents, 0);
+            }
+
             switch (cover)
             {
                 case CompanyCover.Town:
@@ -445,11 +477,12 @@ namespace OpenSquare.Core.Politics
                             debtLimitCents);
                     }
 
-                    // Insolvent, too long or too deep overdrawn: the debts are written off and the owners start it again with its capital.
+                    // Insolvent, too long or too deep overdrawn: the debts are written off, and the owners start it again only years later (issue #1786).
                     int months = b.OverdrawnMonths;
-                    Add(b, month, CompanyMoney.Capital, b.CapitalCents - b.CashCents);
+                    Add(b, month, CompanyMoney.Capital, -b.CashCents);
                     b.Insolvencies++;
                     b.LastInsolventMonth = month;
+                    b.OutUntilMonth = month + 1 + YearsOut * 12;
                     b.OverdrawnMonths = 0;
                     b.Standing = CompanyStanding.Sound;
                     return new CompanySettlement(b.Organisation, month, CompanyEvent.Insolvent, cash, months, debtLimitCents, past);
@@ -481,6 +514,7 @@ namespace OpenSquare.Core.Politics
                 o.Write(b.Insolvencies);
                 o.Write(b.LastInsolventMonth);
                 o.Write(b.SettledMonth);
+                o.Write(b.OutUntilMonth);
                 o.Write(b.Months.Count);
                 o.Write((byte)CompanyMonth.MoneyKinds);
                 foreach (CompanyMonth m in b.Months)
@@ -516,13 +550,14 @@ namespace OpenSquare.Core.Politics
                     Insolvencies = i.ReadInt32(),
                     LastInsolventMonth = i.ReadInt32(),
                     SettledMonth = i.ReadInt32(),
+                    OutUntilMonth = layout >= 2 ? i.ReadInt32() : -1,
                 };
                 if (string.IsNullOrEmpty(b.Organisation) || (last != null && string.CompareOrdinal(last, b.Organisation) >= 0))
                 {
                     throw new InvalidDataException($"company accounts list '{b.Organisation}' out of order");
                 }
 
-                if (b.CapitalCents < 0 || b.OverdrawnMonths < 0 || b.Insolvencies < 0 || !Enum.IsDefined(typeof(CompanyStanding), b.Standing))
+                if (b.CapitalCents < 0 || b.OverdrawnMonths < 0 || b.Insolvencies < 0 || b.OutUntilMonth < -1 || !Enum.IsDefined(typeof(CompanyStanding), b.Standing))
                 {
                     throw new InvalidDataException($"company accounts have a bad book for '{b.Organisation}'");
                 }

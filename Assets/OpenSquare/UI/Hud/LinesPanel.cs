@@ -472,6 +472,12 @@ namespace OpenSquare.UI
                 Button b = Toggle(icon, null, info.Line.OperatorId == id, () => CommandQueue.Enqueue(new SetBusLineServiceCommand(number, operatorId: id)));
                 // TRANSLATORS: A tooltip in the lines panel. {0} is the t
                 b.tooltip = Translations.T("Run by: {0}", Translations.T(op.Name));
+                string refusal = TransportEditor.OperatorReason(id);
+                int price = Simulation.Economy.CompanyBooks.PriceBp(id);
+                b.SetEnabled(refusal == null || info.Line.OperatorId == id);
+                if (refusal != null) b.tooltip += "\n" + Translations.T(refusal);
+                // TRANSLATORS: A line of a tooltip on an operator that went insolvent before. {0} is a percentage
+                else if (price > 10_000) b.tooltip += "\n" + Translations.T("Asks {0} more since its insolvency", DisplayUnits.Permille((price - 10_000) / 10));
                 head.Add(b);
             }
 
