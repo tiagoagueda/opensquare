@@ -148,6 +148,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ChangingTheConstructionSpeedMovesATunnelsWideningAsARebuildAndLeavesMaintenanceItsDays()
+        {
+            // A widening gives its kind to a rebuild it joins, which must still follow the speed (#1758).
+            Entity road = Street(TerraformContext.ScenarioEditor);
+            Em.AddComponentData(road, new RoadWorks { Kind = RoadWorksKind.TunnelWidening, StartMs = Start, Days = 30 });
+            new Commands.SetConstructionSpeedCommand(ConstructionSpeed.Brisk).Apply(Em, 0);
+            Assert.That(Em.GetComponentData<RoadWorks>(road).Days, Is.EqualTo(6));
+
+            Em.SetComponentData(road, new RoadWorks { Kind = RoadWorksKind.TunnelMaintenance, StartMs = Start, Days = 30 });
+            new Commands.SetConstructionSpeedCommand(ConstructionSpeed.Realistic).Apply(Em, 0);
+            Assert.That(Em.GetComponentData<RoadWorks>(road).Days, Is.EqualTo(30));
+        }
+
+        [Test]
         public void TheConstructionSpeedIsSavedAndOlderSavesAreRealistic()
         {
             GameSetup.Current = new GameSetup { ConstructionSpeed = ConstructionSpeed.Brisk };
