@@ -25,13 +25,13 @@ namespace OpenSquare.Tests.EditMode
             ("core.europe-vehicles/biarticulated-bus", 3, 4),
             ("core.europe-vehicles/articulated-lorry", 2, 6), ("core.europe-vehicles/timber-lorry-artic", 2, 6),
             ("core.europe-vehicles/livestock-lorry-artic", 2, 6),
-            ("core.region-east-asia/ea-livestock-artic", 2, 6),
             ("core.vehicles-france/fr-articulated-bus", 2, 3),
             ("core.vehicles-china/cn-tram", 5, 3), ("core.vehicles-france/fr-tram", 7, 4), ("core.vehicles-germany/de-tram", 5, 3),
             ("core.vehicles-italy/it-tram", 5, 3), ("core.vehicles-japan/jp-tram", 5, 3), ("core.vehicles-portugal/pt-tram", 5, 3),
             ("core.vehicles-spain/es-tram", 5, 3), ("core.vehicles-switzerland/ch-tram", 7, 4), ("core.vehicles-united-kingdom/uk-tram", 5, 3),
             ("core.vehicles-united-states/us-streetcar", 3, 2), ("core.vehicles-united-states/us-light-rail", 2, 3),
             ("core.vehicles-portugal/pt-lisbon-articulated-tram", 3, 3), ("core.vehicles-portugal/pt-light-metro", 7, 4),
+            ("core.region-east-asia/ea-livestock-artic", 2, 6),
             ("core.vehicles-trams/tram-train", 3, 4), ("core.vehicles-trams/ca-toronto-streetcar", 5, 3),
             ("core.vehicles-guided-trams/translohr-ste3", 7, 4), ("core.vehicles-guided-trams/translohr-ste4", 9, 5),
             ("core.vehicles-guided-trams/translohr-ste5", 11, 6), ("core.vehicles-guided-trams/translohr-ste6", 13, 7),
@@ -93,7 +93,7 @@ namespace OpenSquare.Tests.EditMode
             foreach ((string id, int sections, int _) in Articulated)
             {
                 // A twin locomotive's gangway is part of the drawbar section between its halves.
-                int expected = id.Contains("lorry") || Asset(id).Role == "locomotive" ? 0 : sections - 1;
+                int expected = id.Contains("lorry") || Asset(id).Spec.CargoKind == "livestock" || Asset(id).Role == "locomotive" ? 0 : sections - 1;
                 Assert.That(Model(id).Bellows.Count, Is.EqualTo(expected), id);
             }
         }

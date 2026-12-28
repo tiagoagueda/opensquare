@@ -670,7 +670,7 @@ national("ea-dump-truck", "CN")
 # Livestock lorries (#1365), role "other" so that ordinary goods never ride in them. China's two-axle one is 9.74 by 2.48 by 3.36 m
 # with a body of 7.34 by 2.26 by 2.18 m, wheels 5.3 m apart and 1.53 m from its front, 7.545 t empty, 15.95 t gross, 118 kW,
 # 85 km/h (auto-che.com, jlc5162ccq). The semi-trailer is 13.0 by 2.55 by 3.99 m on three axles 1.31 m apart, the first 6.83 m behind
-# the kingpin, 7.3 t empty and rated for 32.7 t (auto-che.com, zjv9400ccqdy). Estimates: the tractor (8.8 t), the 49 t gross and where the trailer
+# the kingpin, 7.3 t empty and rated for 32.7 t (auto-che.com, zjv9400ccqdy). Estimates: the tractor (8.8 t), the 40 t gross and where the trailer
 # hangs on it, cattle at 0.6 t and 1.6 m2 a head, the years, the prices, the colours.
 def cab_over_in(paint):
     """This region's flat-fronted cab in `paint`, for the livestock lorries' builders."""
@@ -688,7 +688,7 @@ road("ea-livestock-artic", "Livestock semi-trailer, East Asia", "A cab-over 6x4 
      "other", 80, livestock_artic(L=16.5, W=2.55, H=3.99, liv=dict(body="paint_grey", frame="red_paint", roof="paint_grey"), decks=2, pens=4, floor=1.0, cab_length=2.3,
                                   cab_height=3.5, tractor_axles=(8.25 - 1.5, 8.25 - 4.6, 8.25 - 5.9), trailer_axles=(-8.25 + 4.97, -8.25 + 3.66, -8.25 + 2.35),
                                   kingpin=11.8, front=3.5, cab_build=cab_over_in("red_paint")),
-     LORRY, seats=2, doors=2, power_kw=330, empty=16.1, gross=49.0, axles=6, turn=12.5, grade=15.0, acc=0.8, per_km=0.35, range_km=1500, co2=930, nox=0.5,
+     LORRY, seats=2, doors=2, power_kw=330, empty=16.1, gross=40.0, axles=6, turn=12.5, grade=15.0, acc=0.8, per_km=0.35, range_km=1500, co2=930, nox=0.5,
      pm=15, noise=80, price=115_000, life_km=1_200_000, cargo_t=23.0, cargo_m3=72.0, cargo_kind="livestock", loading=40, available="2000")
 national("ea-livestock-artic", "CN")
 
