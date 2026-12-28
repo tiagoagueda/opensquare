@@ -246,7 +246,7 @@ namespace OpenSquare.UI
         /// </summary>
         public static readonly HashSet<string> Windows = new HashSet<string>
         {
-            "statistics", "economy.budget", "economy.economy", "politics.panel", "politics.team", "transport.lines.panel", CityMarkers.ToolId, CityProblemsPanel.ToolId, TourismPanel.ToolId,
+            "statistics", "economy.budget", "economy.economy", "politics.panel", "politics.team", "transport.lines.panel", CityMarkers.ToolId, CityProblemsPanel.ToolId, BridgesPanel.ToolId, TourismPanel.ToolId,
             "terrain.geology", // a map mode until a brush or a permit is in hand (ToolInHand asks the tool)
         };
 

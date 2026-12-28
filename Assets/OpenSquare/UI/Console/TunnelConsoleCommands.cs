@@ -71,7 +71,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>Where the camera looks, on the ground.</summary>
-        static float3 ViewCentre()
+        internal static float3 ViewCentre()
         {
             UnityEngine.Camera camera = UnityEngine.Camera.main;
             if (camera == null)

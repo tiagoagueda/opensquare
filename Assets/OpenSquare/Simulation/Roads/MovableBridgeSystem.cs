@@ -119,6 +119,7 @@ namespace OpenSquare.Simulation.Roads
             KeepGates(bridges);
 
             TrafficSim sim = TrafficSystem.Of(World);
+            FindRoads(bridges); // #1765; before FindLanes, which clears m_SitesMoved
             FindLanes(bridges, sim);
 
             long second = (long)(SystemAPI.GetSingleton<SimClock>().Tick / (ulong)SimConstants.TicksPerSecond);
@@ -135,7 +136,9 @@ namespace OpenSquare.Simulation.Roads
                 int minute = (int)((calendarMs - GameCalendar.DayNumber(calendarMs) * GameCalendar.MsPerDay) / 60_000L);
                 for (int s = 0; s < steps; s++)
                 {
-                    bridges.Step(minute, b => TrafficAt(b, sim));
+                    CountOpenings(bridges);
+                    bridges.Step(minute, b => TrafficAt(b, sim), Stuck);
+                    RollFailures(bridges, SystemAPI.GetSingleton<SimClock>().WorldSeed, calendarMs);
                 }
             }
 

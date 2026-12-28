@@ -40,6 +40,21 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>Widening a tunnel's bores, or fitting it out, for the lanes or tracks it was given (#1758).</summary>
         TunnelWidening,
+
+        /// <summary>Renewing a bridge's worn deck, joints or machinery (#1765).</summary>
+        BridgeRenewal,
+
+        /// <summary>Widening a bridge's deck and piers (#1765).</summary>
+        BridgeWidening,
+
+        /// <summary>Taking a bridge down and building another in its place (#1765).</summary>
+        BridgeReplacement,
+
+        /// <summary>Taking a bridge down (#1765): its road goes when they end.</summary>
+        BridgeDemolition,
+
+        /// <summary>A bridge closed for works by the player (#1765).</summary>
+        BridgeClosure,
     }
 
     /// <summary>
@@ -100,8 +115,12 @@ namespace OpenSquare.Core.Roads
         /// <summary>Set-up of a viaduct's site (piling rigs, falsework, a casting yard), days, when the road has one.</summary>
         public int ViaductSetupDays = 30;
 
-        /// <summary>Set-up of a bridge site by the most demanding span type (<see cref="BridgeType"/>), days: casting yards, cranes, form travellers, pylon or tower cranes.</summary>
-        public int[] StructureSetupDays = { 30, 45, 60, 90, 120 };
+        /// <summary>
+        /// Set-up of a bridge site by the most demanding span type (<see cref="BridgeType"/>), days: casting yards, cranes,
+        /// form travellers, pylon or tower cranes. No source gives the set-up of a bascule, swing or lift bridge: they take
+        /// that of the girder bridge their span is, and the fitting of their machinery is not timed (#1765).
+        /// </summary>
+        public int[] StructureSetupDays = { 30, 45, 60, 90, 120, 45, 45, 45 };
 
         /// <summary>Each pier's piling and footing, days.</summary>
         public double PierDays = 5.0;
@@ -140,8 +159,18 @@ namespace OpenSquare.Core.Roads
         public long TrafficManagementCents(long worksCents, bool phased) =>
             phased && worksCents > 0 ? (worksCents * Math.Max(0, TrafficManagementPercent) + 50) / 100 : 0;
 
-        /// <summary>The rules in force; the defaults unless a ruleset changes them.</summary>
-        public static RoadWorksRules Current { get; set; } = new RoadWorksRules();
+        /// <summary>The rules in force; the defaults unless a ruleset changes them (<c>road_works</c>). Setting null puts the defaults back.</summary>
+        public static RoadWorksRules Current
+        {
+            get => s_Current;
+            set => s_Current = value ?? new RoadWorksRules();
+        }
+
+        static RoadWorksRules s_Current = new RoadWorksRules();
+
+        /// <summary>The set-up of a type's site, days; an error for a type the table does not have, never another type's.</summary>
+        public int SetupDays(BridgeType type) => (int)type < StructureSetupDays.Length ? StructureSetupDays[(int)type]
+            : throw new ArgumentOutOfRangeException(nameof(type), type, "no set-up time for this type of bridge");
 
         /// <summary>Site set-up before work starts, days, by the road's kind: a footpath in a day or two, a motorway in three weeks.</summary>
         public static int SetupDays(RoadClass roadClass) => roadClass switch
@@ -194,7 +223,6 @@ namespace OpenSquare.Core.Roads
                 return 0.0;
             }
 
-            int top = Math.Max(0, Math.Min(StructureSetupDays.Length - 1, (int)b.Top));
             double longSpans = Math.Min(b.DeckArea, Math.Max(0.0, b.LongSpanDeckArea));
             double piers = Math.Max(1, b.Count) * 2.0 * AbutmentDays
                 + Math.Max(0, b.Piers) * PierDays
@@ -204,7 +232,17 @@ namespace OpenSquare.Core.Roads
                 + longSpans / Math.Max(1.0, LongSpanDeckSquareMetresPerDay)
                 + Math.Max(0.0, b.MainSpan) / Math.Max(0.01, MainSpanMetresPerDay);
             double overlap = Math.Max(0, Math.Min(100, StructureOverlapPercent)) / 100.0;
-            return StructureSetupDays[top] + Math.Max(piers, deck) + (1.0 - overlap) * Math.Min(piers, deck);
+            return SetupDays(b.Top) + Math.Max(piers, deck) + (1.0 - overlap) * Math.Min(piers, deck);
+        }
+
+        /// <summary>
+        /// Days to make a standing bridge wider (#1765), <paramref name="b"/> being the deck it gains and the piers widened
+        /// for it: as long as building that much new bridge, longer when <paramref name="phased"/>.
+        /// </summary>
+        public int WideningDays(in BridgeQuantities b, bool phased)
+        {
+            double days = StructureDays(b) * (phased ? 1.0 + PhasedExtraPercent / 100.0 : 1.0);
+            return (int)Math.Ceiling(days - 1e-9);
         }
 
         /// <summary>

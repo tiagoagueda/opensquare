@@ -1,0 +1,298 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Underground;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Roads
+{
+    /// <summary>What changes on a bridge that stands (#1765): made wider, replaced by another design, joined again after a split.</summary>
+    public static partial class RoadNetworkEditor
+    {
+        // ------------------------------------------------------------------ wider
+
+        /// <summary>
+        /// The deck a standing bridge gains when its road goes from one width to another, metres: none where it was built
+        /// that wide before and made narrower since (#1765).
+        /// </summary>
+        static float ExtraDeck(Entity segment, float oldHalfWidth, float newHalfWidth)
+        {
+            float built = BridgeUpkeepSession.TryGet(segment, out BridgeCell c) ? c.BuiltWidth : 0f;
+            return math.max(0f, newHalfWidth * 2f - math.max(oldHalfWidth * 2f, built));
+        }
+
+        /// <summary>Notes how wide a bridge was built when it is made narrower, and forgets it once it is wider than that.</summary>
+        static void NoteWidth(EntityManager em, Entity segment, float oldHalfWidth, float newHalfWidth)
+        {
+            if (!BridgeOperations.IsBridged(em, segment)) return;
+            bool known = BridgeUpkeepSession.TryGet(segment, out BridgeCell c);
+            if (!known) c = BridgeCell.New(BridgeOperations.Today(em));
+            float built = math.max(c.BuiltWidth, oldHalfWidth * 2f), now = newHalfWidth * 2f;
+            built = built > now + 0.01f ? built : 0f;
+            if (built == c.BuiltWidth) return;
+            c.BuiltWidth = built;
+            BridgeUpkeepSession.Put(segment, c);
+        }
+
+        /// <summary>What making a bridge's spans <paramref name="extraWidth"/> metres wider involves: that much deck, and every pier and abutment widened.</summary>
+        static BridgeQuantities WideningQuantities(IReadOnlyList<RoadBridgeSpan> spans, BridgePath path, BridgeStation[] stations, float extraWidth)
+        {
+            var q = new BridgeQuantities();
+            for (int i = 0; i < spans.Count; i++)
+            {
+                float a = path.AlongAt(spans[i].T0), b = path.AlongAt(spans[i].T1);
+                double area = (b - a) * (double)extraWidth;
+                q.Length += b - a;
+                q.DeckArea += area;
+                if (spans[i].Type != BridgeType.Viaduct) q.LongSpanDeckArea += area;
+                if (spans[i].Type > q.Top) q.Top = spans[i].Type;
+                if (i == 0 || math.abs(spans[i].T0 - spans[i - 1].T1) > 1e-4f)
+                {
+                    q.Count++;
+                    continue;
+                }
+
+                q.Piers++;
+                if (stations == null) continue;
+                int k = 0;
+                while (k < stations.Length - 1 && stations[k].Along < a) k++;
+                q.PierMetres += math.max(0f, stations[k].Deck - stations[k].Ground);
+                if (stations[k].Wet) q.PiersInWater++;
+            }
+
+            return q;
+        }
+
+        /// <summary>What the extra deck of a bridge costs now for a road made wider from one section to another, cents; the most an undo gives back for it.</summary>
+        public static long WiderDeckCents(EntityManager em, Entity segment, CrossSection was, CrossSection became)
+        {
+            float extra = (became.HalfWidth - was.HalfWidth) * 2f;
+            if (extra <= 0.01f || !MapSession.HasMap || !BridgeOperations.IsBridged(em, segment)) return 0;
+            WidenBridges(em, segment, MapSession.Current, RoadGrading.CurveProfile(em.GetComponentData<RoadSegment>(segment).Curve), extra, TerraformContext.Game,
+                out RoadGrading.StructureResult price);
+            return (long)math.round(price.Cost * 100.0);
+        }
+
+        /// <summary>What building the bridges of a segment as they stand comes to now, for a disaster's damage: their quantities, and their price in euros.</summary>
+        public static BridgeQuantities StructureOf(EntityManager em, Entity segment, out double cost)
+        {
+            cost = 0.0;
+            List<RoadBridgeSpan> spans = ReadBridgeSpans(em, segment);
+            if (spans == null) return default;
+            var path = new BridgePath(RoadGrading.CurveProfile(em.GetComponentData<RoadSegment>(segment).Curve));
+            BridgeStation[] stations = MapSession.HasMap ? path.Stations(MapSession.Current) : null;
+            float width = SegmentCrossSection.HalfWidth(em, segment) * 2f;
+            bool carried = IsCarriedDeck(em, segment, out SharedStructure share);
+            BridgeQuantities q = WideningQuantities(spans, path, stations, width);
+            if (carried && share.Level != StructureLevel.Beside) (q.Piers, q.PierMetres, q.PiersInWater) = (0, 0.0, 0);
+            foreach (RoadBridgeSpan span in spans)
+            {
+                float a = path.AlongAt(span.T0), b = path.AlongAt(span.T1), high = stations != null ? BridgeDesigner.MeanHeight(stations, a, b) : 0f;
+                cost += carried ? SharedStructures.SpanCost(BridgeRules.Current, span.Type, b - a, width, high, share.Level)
+                    : BridgeRules.Current.SpanCost(span.Type, b - a, width, high);
+                if (span.Type != BridgeType.Viaduct) q.MainSpan = System.Math.Max(q.MainSpan, b - a);
+            }
+
+            return q;
+        }
+
+        /// <summary>
+        /// Why a bridge cannot take <paramref name="becomes"/> on its deck, in English, or null (#1765): a movable span's leaf
+        /// or lift is one machine, a worn structure is repaired first, and a second deck keeps its room, its clearance,
+        /// its grade and its curve.
+        /// </summary>
+        public static string BridgeSectionRefusal(EntityManager em, Entity segment, CrossSection old, CrossSection becomes)
+        {
+            if (becomes == null || old == null || !em.Exists(segment) || !BridgeOperations.IsBridged(em, segment)) return null;
+            if (ExtraDeck(segment, old.HalfWidth, becomes.HalfWidth) > 0.01f)
+            {
+                foreach (RoadBridgeSpan s in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))
+                {
+                    if (s.Type.IsMovable()) return Translations.Mark("A bascule, swing or lift span cannot be made wider. Replace the bridge instead.");
+                }
+
+                if (BridgeUpkeepSession.TryGet(segment, out BridgeCell cell) && BridgeUpkeep.Rating(BridgeUpkeep.Condition(cell)) < BridgeUpkeep.Current.WideningRating)
+                {
+                    return Translations.Mark("This bridge is too worn to be made wider. Repair it first.");
+                }
+            }
+
+            if (IsCarriedDeck(em, segment, out SharedStructure own) && SharedRefusal(em, own, em.GetComponentData<RoadSegment>(own.Host), SegmentCrossSection.Read(em, own.Host), becomes) is string carried)
+            {
+                return carried;
+            }
+
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SharedStructure>(), ComponentType.ReadOnly<RoadSegment>());
+            using NativeArray<Entity> decks = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity deck in decks)
+            {
+                SharedStructure share = em.GetComponentData<SharedStructure>(deck);
+                if (share.Host == segment && SharedRefusal(em, share, em.GetComponentData<RoadSegment>(segment), becomes, SegmentCrossSection.Read(em, deck)) is string why) return why;
+            }
+
+            return null;
+        }
+
+        /// <summary>Why a structure's own deck and the one it carries cannot have these sections, or null.</summary>
+        static string SharedRefusal(EntityManager em, in SharedStructure share, in RoadSegment host, CrossSection hostSection, CrossSection guestSection)
+        {
+            if (hostSection == null || guestSection == null) return null;
+            DeckUse a = DeckUseOf(hostSection), b = DeckUseOf(guestSection);
+            if (share.Level == StructureLevel.Beside)
+            {
+                if (SharedStructures.SideOffset(hostSection.TotalWidth, guestSection.TotalWidth) > math.abs(share.Offset) + 0.05f)
+                    return Translations.Mark("There is no room for that beside the bridge's other deck.");
+            }
+            else if (math.abs(SharedStructures.Rise(a, b, share.Level, RoadEngineering.DeckDepth)) > math.abs(share.Offset) + 0.05f)
+            {
+                return Translations.Mark("That needs more height than there is between the bridge's two decks.");
+            }
+
+            return SharedStructures.CheckLine(a, b, RoadGrading.SteepestGrade(RoadGrading.CurveProfile(host.Curve)), RailSections.MinRadius(host.Curve)) switch
+            {
+                ShareProblem.TooSteep => Translations.Mark("The structure is too steep for what it would carry."),
+                ShareProblem.TooTight => Translations.Mark("The structure curves too tightly for what it would carry."),
+                _ => null,
+            };
+        }
+
+        // ------------------------------------------------------------------ replaced
+
+        /// <summary>A new bridge in the place of one that stands, planned and priced.</summary>
+        public sealed class BridgeReplacement
+        {
+            /// <summary>Why it cannot be, in English or already translated; null when it can.</summary>
+            public string Refusal;
+
+            /// <summary>Taking the old bridge down and building the new one, by who pays.</summary>
+            public BridgeOperations.Cents Removal, Building;
+
+            /// <summary>Realistic days: taking down, then building.</summary>
+            public int RemovalDays, BuildDays;
+
+            /// <summary>The new bridge: its main type and span.</summary>
+            public BridgeType Type;
+            public float MainSpan;
+
+            internal readonly List<(Entity segment, BridgePath path, BridgeDesign design)> Designs = new List<(Entity, BridgePath, BridgeDesign)>();
+        }
+
+        /// <summary>
+        /// Plans a new bridge of <paramref name="style"/> on the line of one that stands (#1765): designed as for a new road,
+        /// over what is under it now, at the full price of a new bridge and of taking the old one down. Changes nothing.
+        /// </summary>
+        public static BridgeReplacement PlanReplacement(EntityManager em, BridgeOperations.Bridge bridge, BridgeStyle style)
+        {
+            var plan = new BridgeReplacement();
+            if (!MapSession.HasMap)
+            {
+                plan.Refusal = Translations.Mark("There is no map.");
+                return plan;
+            }
+
+            if (bridge.Carries)
+            {
+                plan.Refusal = Translations.Mark("This bridge carries another deck. Remove that deck first.");
+                return plan;
+            }
+
+            TerrainMap map = MapSession.Current;
+            BridgeUpkeep upkeep = BridgeUpkeep.Current;
+            var quantities = new BridgeQuantities();
+            foreach (BridgeOperations.Piece p in bridge.Pieces)
+            {
+                RoadSegment data = em.GetComponentData<RoadSegment>(p.Segment);
+                float3[] profile = RoadGrading.CurveProfile(data.Curve);
+                bool[] inTunnel = data.Vertical.Tunnels() ? UndergroundTunnels.InTunnel(em, p.Segment, map, profile) : null;
+                BridgeDesign design = DesignBridges(em, map, data.Curve, profile, p.Width * 0.5f, new BridgeWish(style), p.Segment, out BridgePath path, inTunnel);
+                if (!design.Valid)
+                {
+                    plan.Refusal = RoadPlanText.Why(new RoadPlan { Issue = RoadPlan.Problem.Bridge, BridgeIssue = Worst(design) }, p.Section);
+                    return plan;
+                }
+
+                plan.Designs.Add((p.Segment, path, design));
+                quantities += design.Quantities;
+                BridgeSpan main = design.Main;
+                if (main.Length > plan.MainSpan) (plan.MainSpan, plan.Type) = (main.Length, main.Type);
+                plan.Building.Add((long)math.round(design.Cost * 100.0), p.Municipal);
+                plan.Removal.Add(upkeep.RemovalCents(p.DeckArea, BridgeOperations.OverWater(em, p)), p.Municipal);
+            }
+
+            // One site: its pieces are not bridges apart.
+            quantities.Count = 1;
+            plan.RemovalDays = upkeep.RemovalDays(bridge.DeckArea);
+            plan.BuildDays = (int)math.ceil(RoadWorksRules.Current.StructureDays(quantities));
+            return plan;
+        }
+
+        /// <summary>Puts a planned replacement's spans on the roads. The caller starts the works that close them.</summary>
+        internal static void Replace(EntityManager em, BridgeReplacement plan)
+        {
+            foreach ((Entity segment, BridgePath path, BridgeDesign design) in plan.Designs) StoreBridges(em, segment, path, design);
+        }
+
+        // ------------------------------------------------------------------ joined again
+
+        /// <summary>The spans of two pieces on the whole they are joined to at <paramref name="t"/>; the span the split cut is one again.</summary>
+        static List<RoadBridgeSpan> JoinSpans(List<RoadBridgeSpan> first, List<RoadBridgeSpan> second, float t, float length)
+        {
+            if (first == null && second == null) return null;
+            var spans = new List<RoadBridgeSpan>();
+            foreach (RoadBridgeSpan s in first ?? new List<RoadBridgeSpan>())
+            {
+                RoadBridgeSpan on = s;
+                on.T0 = s.T0 * t;
+                on.T1 = s.T1 * t;
+                spans.Add(on);
+            }
+
+            foreach (RoadBridgeSpan s in second ?? new List<RoadBridgeSpan>())
+            {
+                RoadBridgeSpan on = s;
+                on.T0 = t + s.T0 * (1f - t);
+                on.T1 = t + s.T1 * (1f - t);
+                int last = spans.Count - 1;
+                if (last >= 0 && s.T0 <= 1e-4f && math.abs(spans[last].T1 - t) <= 1e-4f && spans[last].Type == s.Type && spans[last].Above == s.Above
+                    && (on.T1 - spans[last].T0) * length <= BridgeRules.Current.MaxSpanOf(s.Type) + 0.5f)
+                {
+                    RoadBridgeSpan whole = spans[last];
+                    whole.T1 = on.T1;
+                    spans[last] = whole;
+                    continue;
+                }
+
+                spans.Add(on);
+            }
+
+            return spans;
+        }
+
+        /// <summary>Gives a joined road the bridges of its two pieces, their state and the decks they carry.</summary>
+        static void JoinBridges(EntityManager em, Entity first, Entity second, Entity joined, List<RoadBridgeSpan> spans)
+        {
+            if (spans != null)
+            {
+                DynamicBuffer<RoadBridgeSpan> buffer = em.HasBuffer<RoadBridgeSpan>(joined) ? em.GetBuffer<RoadBridgeSpan>(joined) : em.AddBuffer<RoadBridgeSpan>(joined);
+                buffer.Clear();
+                foreach (RoadBridgeSpan s in spans) buffer.Add(s);
+                BridgeOperations.Join(first, second, joined);
+            }
+
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SharedStructure>());
+            using NativeArray<Entity> decks = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity deck in decks)
+            {
+                SharedStructure share = em.GetComponentData<SharedStructure>(deck);
+                if (share.Host != first && share.Host != second) continue;
+                share.Host = joined;
+                em.SetComponentData(deck, share);
+            }
+        }
+    }
+}

@@ -976,7 +976,7 @@ namespace OpenSquare.Presentation.Tools
                 return Translations.T("Part of {0}: remove the landmark to remove its road.", RoadNetworkEditor.LandmarkNameOf(em, m_HoverSegment));
             }
 
-            return BulldozeRefusal(em) is string states ? Translations.T(states) : null;
+            return (BulldozeRefusal(em) ?? BridgeOperations.RemovalRefusal(em, m_HoverSegment)) is string states ? Translations.T(states) : null;
         }
 
         static string RoundaboutStateRefusal(RoundaboutPlan plan) =>

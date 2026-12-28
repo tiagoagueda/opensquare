@@ -1871,6 +1871,82 @@ Sources:
 [ABBV]: https://www.gesetze-im-internet.de/abbv/anlage.html
 [BBSR]: https://www.bbsr.bund.de/BBSR/DE/veroeffentlichungen/ministerien/bmvi/bmvi-online/2016/bmvi-online-01-16-dl.pdf?__blob=publicationFile&v=1
 
+### Bridges: upkeep, parts and works
+
+```lua
+bridges = {
+  upkeep = {
+    per_m2_year = { viaduct = 20, girder = 30, arch = 45, cable_stayed = 60, suspension = 80, bascule = 120, swing = 100, vertical_lift = 120 },  -- EUR
+    old_upkeep_factor = 2, ageing_years = 50, life_years = 60,
+    inspection_years = { default = 6, US = 2, JP = 5 },   -- or one number for everywhere
+    poor_inspection_years = 1, inspection_per_m2 = 3, inspected_m2_per_day = 5000,
+    repair_below = 0.6, repair_share = 0.12, repair_setup_days = 14, repaired_m2_per_day = 60,
+    deck_years = 40, deck_renewal_share = 0.348, deck_removed_m2_per_day = 87, deck_laid_m2_per_day = 102,
+    joint_years = 20, joint_deck_m2_per_metre = 0.6, joint_days = 3,
+    machinery_years = 25, stuck_share_new = 0.0019, stuck_share_worn = 0.059, stuck_worn_years = 50,
+    stuck_hours_least = 2.1, stuck_hours_most = 5.1,
+    removal_share = 0.172, removal_over_water_share = 0.202,
+    widening_factor = 1.448, widening_rating = 5,
+    no_lorries_rating = 3, half_open_rating = 2, closed_rating = 1, limited_speed = 60,
+    wind_no_lorries = 21, wind_closed = 25,               -- mean wind, m/s
+    ship_strikes_per_year = 0.001, ship_strikes_per_year_guarded = 0,
+    pier_guard_deck_m2 = 9900, pier_guard_days = 360,
+  },
+}
+```
+
+Every key is optional; the values above are the defaults (`BridgeUpkeep`), except
+that `inspection_years` has more countries built in. A price given as a share is
+of a new plain (viaduct) deck, or of that many square metres of one, so it follows
+`types.viaduct.cost_per_m2`. What each does is in [ROADS.md](ROADS.md), "Bridge upkeep".
+
+Where the figures of #1765 come from (all open pages; US prices were turned into
+shares of the same source's new bridge, 435 $/ft², or 470 over water):
+
+| Keys | Source |
+| --- | --- |
+| `inspection_years` | US 2, and 1 when rated 3 or less: [23 CFR 650.311](https://www.law.cornell.edu/cfr/text/23/650.311); GB 6: CS 450, [standardsforhighways.co.uk](https://www.standardsforhighways.co.uk); DE 6: DIN 1076; FR 6: Assemblée nationale, question 10961; NL 6: Kamerstuk 34550-XII-60; JP 5: MLIT, road maintenance; AU 5: Queensland TMR, Structures Inspection Manual part 3; BR 5: DNIT 010/2024-PRO; CN 3: [JTG 5120-2021](https://jtg5120-2021.readthedocs.io); IN 1: IRC SP 18-1996. 6 elsewhere is the game's from before |
+| `deck_years` | 40: [WisDOT Bridge Manual ch. 40](https://www.wisconsindot.gov/dtsdManuals/strct/manuals/bridge/ch40.pdf); the bearings under it 40 too: [AASHTO, Bridge Preservation Actions, errata](https://downloads.transportation.org/BPA-1-Errata.pdf) |
+| `deck_renewal_share` | 150 of 435 $/ft² for the deck: [MDOT 2024 cost worksheet](https://mml.org/inside208/wp-content/uploads/sites/3/2024/02/Exhibit-4-2024-LAP-Bridge-Cost-Estimating-Worksheet.pdf); 1.2 $/ft² for the bearings: AASHTO, as above |
+| `deck_removed_m2_per_day`, `deck_laid_m2_per_day` | 940 and 1,100 ft² a day: [WisDOT production rates](https://www.wisconsindot.gov/Documents/doing-bus/eng-consultants/cnslt-rsrces/tools/estimating/production-rate-table.pdf) |
+| `joint_years`, `joint_deck_m2_per_metre`, `joint_days` | 20 years: AASHTO; 860 $ a foot: MDOT 2024; 3 days: [NCDOT working days guidelines](https://connect.ncdot.gov/resources/Structures/StructureResources/NCDOT%20Working%20Days%20Guidelines%20for%20Structure%20Construction,%2001-05-2016.pdf) |
+| `machinery_years`, `stuck_worn_years` | rehabilitation at 25 years, a major one at 50: [Alaska DOT, Gravina movable bridge report](https://dot.alaska.gov/sereg/projects/gravina_access/assets/App_S_Movable_Report.pdf). Renewed at the price it is built for and in a repair's set-up days: no source gives either |
+| `stuck_share_*`, `stuck_hours_*` | new: Botlek bridge, 7 to 16 failures in about 6,000 openings a year, Spijkenisse 11 in 1,700, mended in 2:06 to 5:05 hours on average (Rijkswaterstaat; [answers to the Dutch parliament](https://zoek.officielebekendmakingen.nl/ah-tk-20182019-3138.pdf)); worn: Walk Bridge (1896), 16 of 271 openings in 2013 |
+| `removal_share`, `removal_over_water_share` | 75 of 435 $/ft², 95 of 470 over water: MDOT 2024 |
+| `widening_factor`, `widening_rating` | 630 against 435 $/ft²: MDOT 2024; structure rated 5 or better: Texas DOT |
+| `*_rating` | what each rating means: [FHWA SNBI, Indiana DOT course](https://secure.in.gov/indot/doing-business-with-indot/files/Session-7-SNBI-Section-7.pdf); closed when it cannot carry 3 tons: 23 CFR 650.313(m). No source ties a rating to a speed or a tonnage: the game's own reading, as is condition times 9 |
+| `limited_speed` | 60 km/h: the Leverkusen Rhine bridge while it had limits |
+| `wind_no_lorries`, `wind_closed` | 21 and 25 m/s of ten-minute mean wind: Øresund bridge ([oresundsbron.com](https://www.oresundsbron.com)); 25 also closes the Great Belt ([storebaelt.dk](https://storebaelt.dk)) and Akashi Kaikyo bridges |
+| `ship_strikes_per_year` | the risk AASHTO accepts for a typical bridge, 1 in 1,000 a year: [NTSB MIR-25-10](https://www.ntsb.gov); none at a guarded pier: Texas DOT 0-4650-1 |
+| `pier_guard_*` | four dolphins a pier at 93 million $ for eight and about three months each: Delaware Memorial Bridge ([drba.net](https://www.drba.net)) |
+
+Not rules but formulas, in `BridgeHazards`: the hole a flood digs at a pier is
+[HEC-18](https://rosap.ntl.bts.gov/view/dot/41204/dot_41204_DS1.pdf), equation 7.1; the chance it brings
+the bridge down the Hazus Flood Technical Manual's; the chance a tsunami washes a deck away
+[Shoji and Nakamura 2017](https://www.jstage.jst.go.jp/article/jdr/12/1/12_79/_pdf/-char/en).
+
+Left out for want of a source, and so not in the game: paint (a price for steel, but no
+painted area), stay cables, hangers and suspender ropes, fire and ice.
+`old_upkeep_factor`, `ageing_years`, `life_years`, the upkeep, inspection and repair prices are the
+game's own from before (#153).
+
+### Road works
+
+```lua
+road_works = {
+  paved_m2_per_day = 400, earth_m3_per_day = 2000, min_days = 2,
+  half_open_extra_days = 0.25, half_open_extra_price = 0.1,     -- a lane kept open
+  viaduct_setup_days = 30, viaduct_metres_per_day = 2,          -- a viaduct known by its length only
+  bridge_setup_days = { viaduct = 30, girder = 45, arch = 60, cable_stayed = 90, suspension = 120 },
+  abutment_days = 6, pier_days = 5, pier_metres_per_day = 2, water_pier_days = 25,
+  deck_m2_per_day = 60, long_span_deck_m2_per_day = 25, main_span_metres_per_day = 3,
+  structure_overlap = 0.5,                                      -- of the shorter of piers and deck
+}
+```
+
+Every key is optional; the values above are the defaults (`RoadWorksRules`). Movable
+spans are set up in a girder's days: no source gives their own.
+
 ### School calendar
 
 ```lua

@@ -86,6 +86,7 @@ namespace OpenSquare.Commands
             { typeof(BuildTunnelPlatformsCommand), Permissions.RoadsBuild }, // issue #1679
             { typeof(AddStructureDeckCommand), Permissions.RoadsBuild },
             { typeof(BulldozeRoadCommand), Permissions.RoadsDemolish },
+            { typeof(OrderBridgeWorksCommand), Permissions.RoadsBuild }, // a limit on a bridge asks roads.traffic (#1765)
             { typeof(TerraformCommand), Permissions.TerrainShape },
             { typeof(TerraformSlopeCommand), Permissions.TerrainShape },
             { typeof(CleanUpContaminationCommand), Permissions.TerrainShape },

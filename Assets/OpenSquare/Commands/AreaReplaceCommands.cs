@@ -163,7 +163,7 @@ namespace OpenSquare.Commands
                 Changed++;
                 CostCents += rebuild.CostCents;
                 Entity after = RoadNetworkEditor.FindSegment(em, p, RoadSpec.SnapRadius, out _);
-                Edits.Add(new SectionEdit(p, was, after != Entity.Null ? SegmentCrossSection.Read(em, after) : rebuild.Section, rebuild.CostCents, 0));
+                Edits.Add(new SectionEdit(p, was, after != Entity.Null ? SegmentCrossSection.Read(em, after) : rebuild.Section, rebuild.CostCents + rebuild.StructureCents, 0));
             }
 
             if (Changed == 0) Reason ??= Translations.Mark("It has that already.");

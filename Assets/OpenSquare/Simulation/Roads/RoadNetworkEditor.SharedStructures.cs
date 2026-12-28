@@ -31,8 +31,11 @@ namespace OpenSquare.Simulation.Roads
             /// <summary>The new deck's segment (Entity.Null when refused).</summary>
             public Entity Deck;
 
-            /// <summary>Its length, metres, and its price, euros (0 in the scenario editor).</summary>
+            /// <summary>Its length, metres, and the price of its share of the structure, euros (0 in the scenario editor).</summary>
             public double Length, Cost;
+
+            /// <summary>Realistic days to build it, and of them those on the structure, which close half of the bridge that carries it (0 in a tunnel, #1765).</summary>
+            public int Days, StructureDays;
 
             /// <summary>Height between the two decks' running surfaces, metres (0 beside).</summary>
             public float Rise;
@@ -194,6 +197,12 @@ namespace OpenSquare.Simulation.Roads
                 return outcome;
             }
 
+            if (!tunnel && em.HasComponent<RoadWorks>(host) && em.GetComponentData<RoadWorks>(host).Kind is RoadWorksKind.BridgeDemolition or RoadWorksKind.BridgeReplacement)
+            {
+                outcome.Problem = ShareProblem.UnderWorks; // #1765
+                return outcome;
+            }
+
             RoadSegment hostData = em.GetComponentData<RoadSegment>(host);
             CrossSection hostSection = SegmentCrossSection.Read(em, host);
             DeckUse hostUse = DeckUseOf(hostSection), guestUse = DeckUseOf(section);
@@ -291,10 +300,35 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            // Its structure: the part of its host's it shares, priced and timed whether it is built now or only planned (#1765).
+            outcome.Length = length;
+            outcome.Rise = rise;
+            RoadTunnel how = em.HasComponent<RoadTunnel>(host) ? em.GetComponentData<RoadTunnel>(host) : new RoadTunnel { Method = DigMethod.TunnelBoring };
+            if (oneBox) how.Form = TunnelForm.SharedBox; // one wide box with a wall in common (Øresund, #1679)
+            var deckSpans = new List<RoadBridgeSpan>();
+            bool game = context == TerraformContext.Game;
+            if (tunnel && game)
+            {
+                var all = new bool[profile.Length];
+                for (int k = 0; k < all.Length; k++) all[k] = true;
+                UndergroundTunnels.Result own = UndergroundTunnels.Assess(profile, all, section, how.Method, how.Layout, null, null, priced: true);
+                double basin = how.Method == DigMethod.ImmersedTube ? DigRates.Current.ImmersedSetupCents / 100.0 : 0.0;
+                outcome.Cost = oneBox ? SharedStructures.SharedBoxCost(own.Cost, own.EquipmentCost, basin) : SharedStructures.TunnelCost(own.Cost, own.EquipmentCost);
+            }
+            else if (!tunnel)
+            {
+                float range = math.max(1e-5f, g1 - g0);
+                foreach (RoadBridgeSpan s in hostSpans)
+                {
+                    if (s.T1 <= g0 + 1e-5f || s.T0 >= g1 - 1e-5f) continue;
+                    deckSpans.Add(s.Over(math.saturate((math.max(s.T0, g0) - g0) / range), math.saturate((math.min(s.T1, g1) - g0) / range)));
+                }
+
+                if (game) PriceDeck(ref outcome, deckSpans, profile, map, section, level);
+            }
+
             if (!build)
             {
-                outcome.Length = length;
-                outcome.Rise = rise;
                 return outcome;
             }
 
@@ -307,17 +341,9 @@ namespace OpenSquare.Simulation.Roads
             Entity segment = CreateSegment(em, n0, n1, deck, section, hostData.Vertical);
             SegmentSides.Set(em, segment, sides);
             em.AddComponentData(segment, new SharedStructure { Host = host, Level = level, Offset = level == StructureLevel.Beside ? offset : rise });
-            bool game = context == TerraformContext.Game;
-            double cost = 0.0;
             if (tunnel)
             {
-                RoadTunnel how = em.HasComponent<RoadTunnel>(host) ? em.GetComponentData<RoadTunnel>(host) : new RoadTunnel { Method = DigMethod.TunnelBoring };
-                if (oneBox)
-                {
-                    // One wide box with a wall in common (Øresund, #1679).
-                    how.Form = TunnelForm.SharedBox;
-                    if (em.HasComponent<RoadTunnel>(host)) em.SetComponentData(host, how);
-                }
+                if (oneBox && em.HasComponent<RoadTunnel>(host)) em.SetComponentData(host, how);
 
                 // One tunnel: its lights, fans and safety works, upkeep and power, are the host's.
                 em.AddComponentData(segment, new RoadTunnel
@@ -329,59 +355,54 @@ namespace OpenSquare.Simulation.Roads
                     WorksStartMs = how.WorksStartMs,
                     WorksDays = how.WorksDays,
                 });
-                if (game)
-                {
-                    var all = new bool[profile.Length];
-                    for (int k = 0; k < all.Length; k++) all[k] = true;
-                    UndergroundTunnels.Result own = UndergroundTunnels.Assess(profile, all, section, how.Method, how.Layout, null, null, priced: true);
-                    double basin = how.Method == DigMethod.ImmersedTube ? DigRates.Current.ImmersedSetupCents / 100.0 : 0.0;
-                    cost = oneBox ? SharedStructures.SharedBoxCost(own.Cost, own.EquipmentCost, basin) : SharedStructures.TunnelCost(own.Cost, own.EquipmentCost);
-                }
             }
             else
             {
                 DynamicBuffer<RoadBridgeSpan> spans = em.AddBuffer<RoadBridgeSpan>(segment);
-                var path = new BridgePath(profile);
-                BridgeStation[] stations = map != null ? path.Stations(map) : null;
-                float range = math.max(1e-5f, g1 - g0);
-                foreach (RoadBridgeSpan s in hostSpans)
-                {
-                    if (s.T1 <= g0 + 1e-5f || s.T0 >= g1 - 1e-5f)
-                    {
-                        continue;
-                    }
-
-                    RoadBridgeSpan span = s.Over(math.saturate((math.max(s.T0, g0) - g0) / range), math.saturate((math.min(s.T1, g1) - g0) / range));
-                    spans.Add(span);
-                    if (game)
-                    {
-                        float a = path.AlongAt(span.T0), b = path.AlongAt(span.T1);
-                        float high = stations != null ? BridgeDesigner.MeanHeight(stations, a, b) : 0f;
-                        cost += SharedStructures.SpanCost(BridgeRules.Current, span.Type, b - a, section.TotalWidth, high, level, span.Form, BridgeTraffic.Of(section));
-                    }
-                }
-
+                foreach (RoadBridgeSpan s in deckSpans) spans.Add(s);
                 if (game)
                 {
-                    // Built over the days its works take, closed meanwhile, like any new bridge (#152).
-                    int days = RoadWorksRules.Current.BuildDays(new RoadBuildQuantities
-                    {
-                        Class = section.Class,
-                        Width = section.TotalWidth,
-                        Length = length,
-                        StructureLength = length,
-                        DigCostBp = 10_000,
-                    });
-                    RoadWorksSystem.Start(em, segment, RoadWorksKind.Construction, days, phased: false, context);
+                    // Built over the days its works take, closed meanwhile, like any new bridge (#152); half of the deck
+                    // that carries it is closed for them, where it can stay half open (#1765).
+                    RoadWorksSystem.Start(em, segment, RoadWorksKind.Construction, outcome.Days, phased: false, context);
+                    if (outcome.StructureDays > 0) RoadWorksSystem.Start(em, host, RoadWorksKind.BridgeWidening, outcome.StructureDays, hostSection.Lanes.Count >= 2, context);
                 }
             }
 
             Commit(em, touched);
             outcome.Deck = segment;
-            outcome.Length = length;
-            outcome.Cost = cost;
-            outcome.Rise = rise;
             return outcome;
+        }
+
+        /// <summary>
+        /// The price and days of a second deck on a bridge (#1765): along each span its share of the structure, timed as a
+        /// new bridge of those spans. One beside the bridge widens every pier; one under or over it stands on them.
+        /// </summary>
+        static void PriceDeck(ref ShareOutcome outcome, List<RoadBridgeSpan> spans, float3[] profile, TerrainMap map, CrossSection section, StructureLevel level)
+        {
+            var path = new BridgePath(profile);
+            BridgeStation[] stations = map != null ? path.Stations(map) : null;
+            bool beside = level == StructureLevel.Beside;
+            BridgeQuantities q = WideningQuantities(spans, path, stations, section.TotalWidth + (beside ? SharedStructures.Barrier : 0f));
+            if (!beside) (q.Piers, q.PierMetres, q.PiersInWater) = (0, 0.0, 0);
+            foreach (RoadBridgeSpan span in spans)
+            {
+                float a = path.AlongAt(span.T0), b = path.AlongAt(span.T1);
+                float high = stations != null ? BridgeDesigner.MeanHeight(stations, a, b) : 0f;
+                outcome.Cost += SharedStructures.SpanCost(BridgeRules.Current, span.Type, b - a, section.TotalWidth, high, level, span.Form, BridgeTraffic.Of(section));
+                if (span.Type != BridgeType.Viaduct) q.MainSpan = System.Math.Max(q.MainSpan, b - a);
+            }
+
+            outcome.StructureDays = (int)math.ceil(RoadWorksRules.Current.StructureDays(q));
+            outcome.Days = RoadWorksRules.Current.BuildDays(new RoadBuildQuantities
+            {
+                Class = section.Class,
+                Width = section.TotalWidth,
+                Length = outcome.Length,
+                StructureLength = outcome.Length,
+                Structures = q,
+                DigCostBp = 10_000,
+            });
         }
 
         /// <summary>

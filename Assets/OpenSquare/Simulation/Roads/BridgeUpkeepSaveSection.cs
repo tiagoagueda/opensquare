@@ -11,13 +11,15 @@ namespace OpenSquare.Simulation.Roads
     /// bridged segment (built day, last inspection, decay, repairs called for,
     /// works under way) in persistent-id order. The works themselves are road
     /// works, saved with them. A save from before has bridges as new as the day
-    /// it is loaded.
+    /// it is loaded. Version 2 (#1765) adds the days its parts were renewed, the
+    /// renewal planned, the limits on it, hours it is shut for, the width it was built,
+    /// pier guards, scour, and whether it is of a save from before upkeep; a bridge of version 1 has parts as old as itself and none of the rest.
     /// </summary>
     [SaveSection]
     public sealed class BridgeUpkeepSaveSection : SaveSection
     {
         public override string Id => "roads.bridges";
-        public override int Version => 1;
+        public override int Version => 2;
 
         /// <summary>After the roads and their wear.</summary>
         public override int Order => 159;
@@ -48,6 +50,20 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(c.Decay);
                 w.Out.Write(c.RepairFound);
                 w.Out.Write((byte)c.Works);
+                w.Out.Write(c.DeckDay);
+                w.Out.Write(c.JointsDay);
+                w.Out.Write(c.MachineryDay);
+                w.Out.Write((byte)c.Renewing);
+                w.Out.Write((byte)c.Planned);
+                w.Out.Write(c.RenewalDay);
+                w.Out.Write((byte)c.Posted);
+                w.Out.Write((byte)c.Found);
+                w.Out.Write(c.ShutUntilMs);
+                w.Out.Write((byte)c.Shut);
+                w.Out.Write(c.BuiltWidth);
+                w.Out.Write(c.GuardsDay);
+                w.Out.Write(c.Scour);
+                w.Out.Write(c.Frozen);
             }
         }
 
@@ -69,6 +85,25 @@ namespace OpenSquare.Simulation.Roads
                     RepairFound = r.In.ReadBoolean(),
                     Works = (BridgeWorksKind)r.In.ReadByte(),
                 };
+                c.DeckDay = c.JointsDay = c.MachineryDay = c.BuiltDay;
+                if (r.Version >= 2)
+                {
+                    c.DeckDay = r.In.ReadInt64();
+                    c.JointsDay = r.In.ReadInt64();
+                    c.MachineryDay = r.In.ReadInt64();
+                    c.Renewing = (BridgeParts)r.In.ReadByte() & BridgeParts.All;
+                    c.Planned = (BridgeParts)r.In.ReadByte() & BridgeParts.All;
+                    c.RenewalDay = r.In.ReadInt64();
+                    c.Posted = Limit(r.In.ReadByte());
+                    c.Found = Limit(r.In.ReadByte());
+                    c.ShutUntilMs = r.In.ReadInt64();
+                    c.Shut = (BridgeShut)r.In.ReadByte();
+                    c.BuiltWidth = r.In.ReadSingle();
+                    c.GuardsDay = r.In.ReadInt64();
+                    c.Scour = r.In.ReadSingle();
+                    c.Frozen = r.In.ReadBoolean();
+                }
+
                 if (e != Entity.Null)
                 {
                     cells[e] = c;
@@ -78,8 +113,16 @@ namespace OpenSquare.Simulation.Roads
             BridgeUpkeepSession.Set(cells);
             BridgeUpkeepSession.LastDay = lastDay;
             BridgeUpkeepSession.PaidCents = paid;
+            BridgeUpkeepSession.CheckOldSpans = r.Version < 2;
         }
 
-        public override void ReadMissing(SaveReader r) => BridgeUpkeepSession.Reset();
+        public override void ReadMissing(SaveReader r)
+        {
+            BridgeUpkeepSession.Reset();
+            BridgeUpkeepSession.CheckOldSpans = true;
+        }
+
+        /// <summary>A limit as saved; one of a newer game counts as closed.</summary>
+        static BridgeLimit Limit(byte saved) => saved > (byte)BridgeLimit.Closed ? BridgeLimit.Closed : (BridgeLimit)saved;
     }
 }

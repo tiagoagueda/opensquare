@@ -126,6 +126,13 @@ namespace OpenSquare.Presentation.Roads
                         AddSupport(f, end: true);
                     }
 
+                    if (Stages is { } stages && !stages.Stands(i))
+                    {
+                        // Not laid yet, or fallen (#1765).
+                        if (i == stages.Fallen) AddFallen(path, spans[i], halfWidth, f.Deck);
+                        continue;
+                    }
+
                     AddSpan(f);
                 }
             }
@@ -253,6 +260,7 @@ namespace OpenSquare.Presentation.Roads
         {
             float3 p = f.Path.PositionAt(along), dir = f.Path.DirectionAt(along);
             float ground = MapSession.GroundHeight(p.x, p.z);
+            top = PierTop(ground, top); // as far as it is built (#1765)
             if (top - ground < 0.5f)
             {
                 return;

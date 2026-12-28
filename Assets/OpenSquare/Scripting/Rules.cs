@@ -120,6 +120,8 @@ namespace OpenSquare.Scripting
             Core.Roads.RoadCurves.Set(ruleset == null ? null : RoadCurvesOf(ruleset));
             Core.Roads.RoadCurves.SetLinks(ruleset == null ? null : LinkCurvesOf(ruleset)); // issue #1244
             Core.Roads.Bridges.BridgeRules.Current = ruleset?.Bridges;
+            Core.Roads.Bridges.BridgeUpkeep.Current = ruleset?.BridgeUpkeep?.Clone(); // #1765; null is the defaults
+            Core.Roads.RoadWorksRules.Current = ruleset?.RoadWorks;
             Core.Traffic.TrafficPriorityRules.Current = ruleset == null ? null : TrafficPriorityRulesOf(ruleset);
             Core.Disasters.DisasterRules.Current = ruleset?.Disasters; // issue #342; null is the defaults
             Core.Disasters.EarthquakeRules.Current = ruleset?.Earthquakes?.Clone(); // issue #346; null is the defaults

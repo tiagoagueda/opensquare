@@ -4,6 +4,7 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Regions;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -111,6 +112,7 @@ namespace OpenSquare.Presentation.Roads
                 Mix(e.Index);
                 Mix((long)w.Kind << 8 | (w.Open ? 4L : 0L) | (w.Phased ? 2L : 0L) | w.Phase);
                 Mix(HalfOf(w, now));
+                if (RoadMeshPresenter.StagesOf(em, e, now, out BridgeStages stages)) Mix(stages.Stamp); // #1765
             }
 
             TerrainMap map = MapSession.Current;
@@ -186,12 +188,13 @@ namespace OpenSquare.Presentation.Roads
                 float tunnelFrom = UndergroundTunnels.TunnelFrom(em, e);
                 DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, e);
                 float2 kerbs = section.CarriagewayEdges();
+                bool partial = RoadMeshPresenter.StagesOf(em, e, now, out BridgeStages stages); // #1765: nothing stands where its bridge has no deck
                 foreach (RoadWorksProp prop in layout.Props)
                 {
                     uint key = keys[(int)prop.Kind];
                     if (key == 0) continue;
                     float t = along.At(prop.Along);
-                    if (!Surface(road, spans, t, tunnelFrom, out bool deck)) continue;
+                    if (!Surface(road, spans, t, tunnelFrom, out bool deck) || (partial && RoadMeshPresenter.DeckMissing(em, e, stages, t))) continue;
                     float3 right = road.Curve.Right(t), at = road.Curve.Position(t);
                     float y = at.y;
                     at += right * prop.Across;
@@ -204,7 +207,7 @@ namespace OpenSquare.Presentation.Roads
                     PropCount++;
                 }
 
-                if (!Digs(works, now)) continue;
+                if (partial || !Digs(works, now)) continue;
                 foreach (RoadWorksBand band in layout.Bands) Bed(road, spans, along, length, tunnelFrom, band);
             }
 

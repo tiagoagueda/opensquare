@@ -182,6 +182,7 @@ namespace OpenSquare.UI
 
             // TRANSLATORS: A text in the hover card. {0} is a length
             Line(Translations.T("{0} long", DisplayUnits.Length(data.Length)));
+            if (RoadInspector.BridgeLine(em, segment, out bool worn) is string bridge) Line(bridge, worn ? "os-lines-warn" : "os-dim"); // #1765
 
             RoadTunnel tunnel = em.HasComponent<RoadTunnel>(segment) ? em.GetComponentData<RoadTunnel>(segment) : default;
             if (tunnel.UnderConstruction)

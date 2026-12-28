@@ -418,6 +418,7 @@ namespace OpenSquare.Simulation.Roads
                 section = LaneControlEditor.WithAppliedDirections(em, segment, section); // issue #926: reversible lanes run their way now
                 if (Underground.UndergroundTunnels.SidewalksClosed(em, segment, section)) section = Core.Underground.TunnelSidewalkRules.Closed(section); // issue #1744: nobody walks through
                 section = Underground.UndergroundTunnels.WithOverheadLimit(em, segment, section); // issue #1757: no faster than the tunnel's overhead line allows
+                section = BridgeOperations.WithLimit(segment, section); // issue #1765: slowly over a bridge with a limit
                 (VehicleMask filterAtStart, VehicleMask filterAtEnd) = ModalFilterEditor.ReadInput(em, segment); // issue #168
                 bool works = closed.TryGetValue(segment, out bool[] strips);
                 input.Segments.Add(new NetworkInput.Segment
@@ -437,7 +438,7 @@ namespace OpenSquare.Simulation.Roads
                     // On the ground, which its curve only comes near (#1329); a landmark's deck is where its curve is.
                     OnSurface = data.Vertical == RoadVerticalMode.FollowTerrain && !em.HasComponent<LandmarkDeck>(segment),
                     // Heavy-traffic bans on the road or its district (issue #167).
-                    Lorries = LorryBanOf(em, segment, section, lorryRoutes),
+                    Lorries = BridgeOperations.BanOn(segment, LorryBanOf(em, segment, section, lorryRoutes)), // and on its bridge (#1765)
                     DangerousGoods = dangerousGoods.TryGetValue(segment, out Core.Underground.TunnelAdr adr) ? adr : Core.Underground.TunnelAdr.Auto,
                     Decks = decks.TryGetValue(segment, out Core.Underground.DeckLayout deck) ? deck : null,
                     FilterAtStart = filterAtStart,

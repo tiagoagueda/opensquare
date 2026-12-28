@@ -1,23 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Setup;
 using OpenSquare.Simulation.Roads;
+using Unity.Entities;
 
 namespace OpenSquare.UI
 {
-    /// <summary>The <c>bridges</c> console command: the bridges' upkeep, condition, inspections and repairs (<see cref="BridgeUpkeepSession"/>, #153).</summary>
+    /// <summary>
+    /// The <c>bridges</c> console command: the bridges' upkeep, condition, inspections and repairs (<see cref="BridgeUpkeepSession"/>, #153),
+    /// a list of them by condition, and the works and limits of the one where the camera looks (<see cref="OrderBridgeWorksCommand"/>, #1765).
+    /// </summary>
     public static class BridgeUpkeepConsole
     {
+        /// <summary>The most bridges listed: those in the worst condition.</summary>
+        const int Listed = 20;
+
+        /// <summary>How far from where the camera looks the bridge may be, metres.</summary>
+        const float Reach = 60f;
+
         public static void Register() => ConsoleCommands.Register(new ConsoleCommand
         {
             Name = "bridges",
-            Help = "Shows the bridges and viaducts: their deck, upkeep, condition, and the inspections and repairs under way or waiting for money.",
-            Run = _ => Describe(),
+            Usage = "[list | here | inspect|repair [half|nights] | renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights] | close <days> [half|nights] | open | limit <none|lorries|half|closed> | guards | replace <viaduct|girder|arch|cable|suspension|bascule|swing|lift>]",
+            Help = "Shows the bridges and viaducts: their deck, upkeep, condition, and the inspections and repairs under way or waiting for money. "
+                + "list names them from the worst condition. The rest act on the bridge where the camera looks: here shows it; inspect, repair, renew, close and replace order works, half of it or the nights only where asked for; "
+                + "open ends a closure; limit keeps lorries, half of the lanes or all traffic off it; guards keep ships off its piers in water.",
+            Run = Run,
         });
 
         // After the console's own commands (SubsystemRegistration).
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         static void RegisterAtStart() => Register();
+
+        static string Run(string[] args)
+        {
+            if (args.Length == 0) return Describe();
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return Describe();
+            EntityManager em = world.EntityManager;
+            string word = args[0].ToLowerInvariant();
+            if (word == "list") return List(em);
+            if (!TryOrder(args, out BridgeOrder order) && word != "here")
+            {
+                return Translations.T("Use: bridges, bridges list, bridges here, bridges inspect|repair [half|nights], bridges renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights], bridges close <days> [half|nights], bridges open, bridges limit <none|lorries|half|closed>, bridges guards or bridges replace <type>.");
+            }
+
+            BridgeOperations.Bridge bridge = BridgeOperations.Find(em, TunnelConsoleCommands.ViewCentre(), Reach);
+            if (bridge == null) return Translations.T("Look at a bridge first.");
+            if (word == "here") return Describe(em, bridge);
+            BridgeQuote quote = BridgeOperations.Quote(em, bridge, order);
+            if (quote.Refusal != null) return Translations.T(quote.Refusal);
+            BridgeOperations.Piece first = bridge.Pieces[0];
+            RoadBridgeSpan span = first.Spans[0];
+            SentCommands.Send(new OrderBridgeWorksCommand(em.GetComponentData<RoadSegment>(first.Segment).Curve.Position((span.T0 + span.T1) * 0.5f), order));
+            // TRANSLATORS: Console output about works asked for on a bridge. {0} is an amount of money; {1} is a number of days
+            return Translations.T("Asked for: {0}, {1} days.", DisplayUnits.Money(quote.Cost.Total / 100.0), quote.Days);
+        }
+
+        /// <summary>The order the words ask for.</summary>
+        internal static bool TryOrder(string[] args, out BridgeOrder order)
+        {
+            order = default;
+            order.Way = BridgeWorksWay.Full;
+            var words = new List<string>();
+            foreach (string arg in args)
+            {
+                string w = arg.ToLowerInvariant();
+                if (w == "nights" || w == "night") order.Way = BridgeWorksWay.Nights;
+                else if (w == "half" && words.Count > 0 && words[0] != "limit") order.Way = BridgeWorksWay.Half;
+                else words.Add(w);
+            }
+
+            string second = words.Count > 1 ? words[1] : null;
+            switch (words.Count > 0 ? words[0] : null)
+            {
+                case "inspect":
+                    order.Kind = BridgeOrderKind.Inspect;
+                    return true;
+                case "repair":
+                    order.Kind = BridgeOrderKind.Repair;
+                    return true;
+                case "open":
+                    order.Kind = BridgeOrderKind.Open;
+                    return true;
+                case "guards":
+                    order.Kind = BridgeOrderKind.Guards;
+                    return true;
+                case "close":
+                    order.Kind = BridgeOrderKind.Close;
+                    return int.TryParse(second, NumberStyles.None, CultureInfo.InvariantCulture, out order.Days) && order.Days > 0 && order.Days <= OrderBridgeWorksCommand.MaxDays;
+                case "limit":
+                    order.Kind = BridgeOrderKind.Limit;
+                    order.Limit = second switch { "lorries" => BridgeLimit.NoLorries, "half" => BridgeLimit.Half, "closed" => BridgeLimit.Closed, _ => BridgeLimit.None };
+                    return second == "none" || order.Limit != BridgeLimit.None;
+                case "renew":
+                    order.Kind = BridgeOrderKind.Renew;
+                    order.Parts = second switch
+                    {
+                        "deck" => BridgeParts.Deck, "joints" => BridgeParts.Joints, "machinery" => BridgeParts.Machinery, "all" => BridgeParts.All, _ => BridgeParts.None,
+                    };
+                    if (order.Parts == BridgeParts.None) return false;
+                    string when = words.Count > 2 ? words[2] : "now";
+                    if (when == "cancel") order.Days = -1;
+                    else if (when != "now") return int.TryParse(when, NumberStyles.None, CultureInfo.InvariantCulture, out order.Days) && order.Days <= OrderBridgeWorksCommand.MaxDays;
+                    return true;
+                case "replace":
+                    order.Kind = BridgeOrderKind.Replace;
+                    order.Style = second switch
+                    {
+                        "viaduct" => BridgeStyle.Viaduct, "girder" => BridgeStyle.Girder, "arch" => BridgeStyle.Arch, "cable" => BridgeStyle.CableStayed, "suspension" => BridgeStyle.Suspension,
+                        "bascule" => BridgeStyle.Bascule, "swing" => BridgeStyle.Swing, "lift" => BridgeStyle.VerticalLift, _ => BridgeStyle.Auto,
+                    };
+                    return order.Style != BridgeStyle.Auto;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>The bridges in the worst condition first; as bad as each other, in their own order.</summary>
+        internal static List<(BridgeOperations.Bridge bridge, BridgeCell state)> ByCondition(EntityManager em)
+        {
+            long day = BridgeOperations.Today(em);
+            var all = new List<(BridgeOperations.Bridge bridge, BridgeCell state)>();
+            foreach (BridgeOperations.Bridge b in BridgeOperations.Bridges(em)) all.Add((b, BridgeOperations.StateOf(b, day)));
+            all.Sort((a, b) => a.state.Limit != b.state.Limit ? b.state.Limit.CompareTo(a.state.Limit)
+                : a.state.Decay != b.state.Decay ? b.state.Decay.CompareTo(a.state.Decay) : a.bridge.Key.CompareTo(b.bridge.Key));
+            return all;
+        }
+
+        static string List(EntityManager em)
+        {
+            List<(BridgeOperations.Bridge bridge, BridgeCell state)> all = ByCondition(em);
+            if (all.Count == 0) return Translations.T("There are no bridges.");
+            var text = new StringBuilder();
+            for (int i = 0; i < all.Count && i < Listed; i++) text.Append(i > 0 ? "\n" : string.Empty).Append(Describe(em, all[i].bridge));
+            // TRANSLATORS: Console output after a list of bridges. {0} is the number of bridges not listed
+            if (all.Count > Listed) text.Append('\n').Append(Translations.T("and {0} more", all.Count - Listed));
+            return text.ToString();
+        }
+
+        /// <summary>A bridge's name: its street's, or what it is.</summary>
+        internal static string NameOf(EntityManager em, BridgeOperations.Bridge bridge)
+        {
+            foreach (BridgeOperations.Piece p in bridge.Pieces)
+            {
+                string street = StreetNameEditor.Get(em, p.Segment);
+                if (street.Length > 0) return street;
+            }
+
+            // TRANSLATORS: What a bridge without a street name is called. {0} is a type of bridge, such as "Girder"
+            return Translations.T("{0} bridge", BuildProblemText.BridgeTypeName(bridge.Type));
+        }
+
+        /// <summary>One bridge in one line.</summary>
+        static string Describe(EntityManager em, BridgeOperations.Bridge b)
+        {
+            long day = BridgeOperations.Today(em);
+            BridgeCell c = BridgeOperations.StateOf(b, day);
+            // TRANSLATORS: Console output: one bridge. {0} is its name; {1} its type; {2} its length and {3} its main span in metres; {4} its age in years; {5} its condition in per cent; {6} the days since it was inspected; {7}, {8} and {9} the ages in years of its deck, joints and machinery
+            string line = Translations.T("{0}: {1}, {2} m, main span {3} m · {4} years old, {5} % condition, inspected {6} days ago · deck {7}, joints {8}, machinery {9} years old",
+                NameOf(em, b), BuildProblemText.BridgeTypeName(b.Type), Math.Round(b.Length), Math.Round(b.MainSpan), (day - c.BuiltDay) / 365, Math.Round(BridgeUpkeep.Condition(c) * 100f), day - c.InspectedDay,
+                Years(BridgeParts.Deck), Years(BridgeParts.Joints), b.MovableSpans > 0 ? Years(BridgeParts.Machinery) : "–");
+            if (c.Limit != BridgeLimit.None) line += " · " + RoadInspector.LimitName(c.Limit, BridgeUpkeep.Current);
+            if (c.RepairFound) line += " · " + Translations.T("due for repair");
+            return line;
+            string Years(BridgeParts part) => BridgeUpkeep.PartYears(c, part, day).ToString("0", CultureInfo.InvariantCulture);
+        }
 
         /// <summary>The bridges' upkeep and condition in one line.</summary>
         public static string Describe()

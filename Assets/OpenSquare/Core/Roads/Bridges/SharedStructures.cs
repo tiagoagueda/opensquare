@@ -78,6 +78,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>A road's deck would come too near dangerous goods of a goods terminal (#1363).</summary>
         NearDanger,
+
+        /// <summary>The bridge is being taken down, or replaced by another (#1765).</summary>
+        UnderWorks,
     }
 
     /// <summary>

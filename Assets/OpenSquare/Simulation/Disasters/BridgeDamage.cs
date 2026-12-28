@@ -1,0 +1,114 @@
+using System;
+using OpenSquare.Core.Disasters;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Roads;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Disasters
+{
+    /// <summary>
+    /// Roads on bridges in the shared damage model (#1765): priced and timed as the structure they stand on, paid by whoever
+    /// owns them, judged where they stand on the ground and how high their deck is, and kept in the bridge's own state.
+    /// </summary>
+    public static class BridgeDamage
+    {
+        /// <summary>A road as the damage model sees it: its paving, its bridge as it stands, and who pays.</summary>
+        public static void Describe(EntityManager em, Entity segment, ref DamageHit hit)
+        {
+            CrossSection section = SegmentCrossSection.Read(em, segment);
+            hit.ValueCents = DamageRules.ValueCents(DamageTarget.Road, hit.Size);
+            hit.CityPays = section == null || RoadCosts.OwnerOf(section) == TransportOwner.Municipal;
+            if (!BridgeOperations.IsBridged(em, segment)) return;
+            BridgeQuantities q = RoadNetworkEditor.StructureOf(em, segment, out double cost);
+            hit.ValueCents += (long)math.round(cost * 100.0);
+            hit.RebuildDays = (int)math.ceil(RoadWorksRules.Current.StructureDays(q));
+        }
+
+        /// <summary>
+        /// How hard something on the ground hits a bridge, thousandths: the worst of it where the bridge stands on the ground,
+        /// and what reaches up to its deck (<paramref name="heightAt"/>, metres over the ground; null for nothing).
+        /// </summary>
+        public static int AtSupports(EntityManager em, Entity segment, Func<float, float, int> intensityAt, Func<float, float, float> heightAt = null)
+        {
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            int worst = 0;
+            foreach (RoadBridgeSpan span in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))
+            {
+                float3 a = s.Curve.Position(span.T0), b = s.Curve.Position(span.T1);
+                worst = math.max(worst, math.max(intensityAt(a.x, a.z), intensityAt(b.x, b.z)));
+                if (heightAt == null) continue;
+                float under = BridgeRules.Current.DepthAt(span.Type, (span.T1 - span.T0) * s.Length);
+                for (int i = 1; i < 8; i++)
+                {
+                    float3 p = s.Curve.Position(math.lerp(span.T0, span.T1, i / 8f));
+                    if (heightAt(p.x, p.z) >= p.y - under - GroundAt(p)) worst = math.max(worst, intensityAt(p.x, p.z));
+                }
+            }
+
+            return worst;
+        }
+
+        /// <summary>
+        /// What a tsunami standing at <paramref name="level"/> does to a bridge, thousandths: it takes the deck, or leaves it
+        /// (<see cref="BridgeUpkeep.WashedAway"/>), by the span its water stands highest at against the girders.
+        /// </summary>
+        public static int Tsunami(EntityManager em, Entity segment, Func<float, float, float> depthAt, uint seed, int disasterId)
+        {
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            double chance = 0.0;
+            foreach (RoadBridgeSpan span in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))
+            {
+                float under = BridgeRules.Current.DepthAt(span.Type, (span.T1 - span.T0) * s.Length);
+                for (int i = 0; i <= 4; i++)
+                {
+                    float3 p = s.Curve.Position(math.lerp(span.T0, span.T1, i / 4f));
+                    chance = math.max(chance, BridgeUpkeep.WashedAway(depthAt(p.x, p.z), p.y - under - GroundAt(p)));
+                }
+            }
+
+            if (chance <= 0.0) return 0;
+            DisasterRandom random = DisasterRandom.For(seed, TsunamiStream, disasterId, Core.Saving.PersistentIds.Of(em, segment));
+            return random.NextDouble() < chance ? 1000 : 0;
+        }
+
+        const uint TsunamiStream = 0x7B21u;
+
+        static float GroundAt(float3 p) => MapSession.HasMap ? MapSession.Current.HeightAt(p.xz) : 0f;
+
+        /// <summary>Puts a blow into the bridge's state: decay for good if nothing is done, and an inspection when it is mended.</summary>
+        public static void Hurt(EntityManager em, Entity segment, DamageRecord r)
+        {
+            if (!BridgeOperations.IsBridged(em, segment)) return;
+            if (!BridgeUpkeepSession.TryGet(segment, out BridgeCell c)) c = BridgeCell.New(BridgeOperations.Today(em));
+            if (r.Before < 0) r.Before = (int)math.round(math.saturate(BridgeUpkeep.Condition(c)) * 1000f);
+            c.Decay = math.saturate(1f - r.Before / 1000f + BridgeUpkeep.DecayOf(r.SeverityPermille));
+            BridgeUpkeepSession.Put(segment, c);
+        }
+
+        /// <summary>A bridge mended: new when it was rebuilt from nothing, else as it was before, with an inspection due. The road network is committed.</summary>
+        public static void Mended(EntityManager em, Entity segment, DamageRecord r)
+        {
+            if (!BridgeOperations.IsBridged(em, segment)) return;
+            long day = BridgeOperations.Today(em);
+            if (!BridgeUpkeepSession.TryGet(segment, out BridgeCell c)) c = BridgeCell.New(day);
+            if (r.PeakPermille >= DamageRules.DestroyedFrom)
+            {
+                c.Works = BridgeWorksKind.Replacement;
+                BridgeOperations.WorksDone(ref c, day, BridgeUpkeep.Current);
+            }
+            else
+            {
+                if (r.Before >= 0) c.Decay = math.saturate(1f - r.Before / 1000f);
+                c.InspectedDay = math.min(c.InspectedDay, day - BridgeUpkeep.Current.InspectionYearsHere * (long)BridgeUpkeep.DaysPerYear);
+            }
+
+            BridgeUpkeepSession.Put(segment, c);
+            RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(segment).Start); // it is drawn whole again
+        }
+    }
+}

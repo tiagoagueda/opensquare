@@ -425,13 +425,14 @@ namespace OpenSquare.Simulation.Roads
 
             DynamicBuffer<RoadBridgeSpan> spans = em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true);
             BridgeRules rules = BridgeRules.Current;
+            if (extraWidth > 0.01f) price.Bridges = WideningQuantities(ReadBridgeSpans(em, segment), path, stations, extraWidth); // #1765
             for (int i = 0; i < spans.Length; i++)
             {
                 float a = path.AlongAt(spans[i].T0), b = path.AlongAt(spans[i].T1);
                 price.Length += b - a;
                 if (context == TerraformContext.Game)
                 {
-                    price.Cost += rules.SpanCost(spans[i].Type, b - a, extraWidth, BridgeDesigner.MeanHeight(stations, a, b), spans[i].Form);
+                    price.Cost += rules.SpanCost(spans[i].Type, b - a, extraWidth, BridgeDesigner.MeanHeight(stations, a, b), spans[i].Form) * BridgeUpkeep.Current.WideningPermille / 1000.0;
                 }
 
                 for (int k = 0; k < flags.Length; k++)

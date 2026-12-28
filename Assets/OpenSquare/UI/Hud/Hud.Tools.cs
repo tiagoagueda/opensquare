@@ -700,6 +700,7 @@ namespace OpenSquare.UI
             EconomyLensOverlay.Register(); // goods on their way, residents working in other towns, firms in need (#723, #682, #753)
             HarvestOverlay.Register(); // fields, woods and fishing grounds: food and timber (#681)
             CityProblemsPanel.Register(); // the five worst problems, each with Go to and its map mode (#665)
+            BridgesPanel.Register(); // the city's bridges by condition (#1765)
             TourismPanel.Register(); // visitors, cruise ships, hotels, attractions and seasons (#752)
             EvacuationHud.Register(FindAnyObjectByType<EvacuationTool>()); // drawing, ordering and lifting evacuations (#615)
             MapPinsHud.Register(FindAnyObjectByType<MapPinTool>()); // notes on the map (#806)

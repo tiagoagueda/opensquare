@@ -217,8 +217,11 @@ namespace OpenSquare.Simulation.Roads
             /// <summary>What building its designed bridges involves (#153); empty for viaducts priced by length only, and for widened decks.</summary>
             public OpenSquare.Core.Roads.Bridges.BridgeQuantities Bridges;
 
+            /// <summary>Of <see cref="Cost"/>, retaining walls: they keep a price of their own for what comes back (#1765).</summary>
+            public double Walls;
+
             public static StructureResult operator +(StructureResult a, StructureResult b) =>
-                new StructureResult { Length = a.Length + b.Length, Cost = a.Cost + b.Cost, Bridges = a.Bridges + b.Bridges };
+                new StructureResult { Length = a.Length + b.Length, Cost = a.Cost + b.Cost, Bridges = a.Bridges + b.Bridges, Walls = a.Walls + b.Walls };
         }
 
         /// <summary>Viaduct length and price for the parts of a profile on structures, <paramref name="width"/> metres wide.</summary>

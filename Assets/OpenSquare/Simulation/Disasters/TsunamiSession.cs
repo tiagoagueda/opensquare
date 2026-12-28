@@ -163,7 +163,8 @@ namespace OpenSquare.Simulation.Disasters
                 float fill = water.FillLevelAt(i, j, out int owner);
                 if (owner != body || !(fill < level)) return 0;
                 return TsunamiResponse.ForcePermille(level - map.Sample(0, i, j));
-            }, DisasterHazard.Water | DisasterHazard.Impact, d.Id, DamageTargets.All, s.X - r, s.Z - r, s.X + r, s.Z + r);
+            }, DisasterHazard.Water | DisasterHazard.Impact, d.Id, DamageTargets.All, s.X - r, s.Z - r, s.X + r, s.Z + r,
+                e => BridgeDamage.Tsunami(s_Em, e, (px, pz) => DepthAt(map, water, body, level, px, pz), DisasterDamage.Clock(s_Em).WorldSeed, d.Id)); // #1765: by its deck's height
             return hit.Toll;
         }
 

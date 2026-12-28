@@ -67,6 +67,14 @@ namespace OpenSquare.UI
         {
             target = default;
             distance = float.MaxValue;
+            // A bridge's deck stands above the ground behind it (#1765).
+            if (PickDeck(em, ray, groundDistance, out Entity deck, out float deckDistance))
+            {
+                target = new InspectTarget(deck);
+                distance = deckDistance + 0.5f;
+                return true;
+            }
+
             if (float.IsInfinity(groundDistance) || groundDistance <= 0f) return false;
             Vector3 p = ray.GetPoint(groundDistance);
             Entity segment = RoadNetworkEditor.FindSegment(em, new float3(p.x, p.y, p.z), PickRadius, out _);
@@ -136,6 +144,7 @@ namespace OpenSquare.UI
 
             if (section != null && section.Network != TrackNetwork.Rail && BusStopRules.CarriesBuses(section)) FillTrafficByHour(em, segment, section, data.Length, view);
             if (em.HasComponent<RoadTunnel>(segment)) FillTunnel(em, segment, at, view);
+            if (BridgeOperations.IsBridged(em, segment)) FillBridge(em, segment, view);
             NetworkPieceCard.FillPages(NetworkPiece.Segment, em, target, view);
         }
 
@@ -357,7 +366,14 @@ namespace OpenSquare.UI
             NetworkPieceCard.OwnerRow(view, RoadCosts.IsState(section),
                 track ? Translations.T("A state railway: the state builds and runs it.") : Translations.T("A state road: the state builds and runs it."));
 
-            if (em.HasComponent<RoadTunnel>(segment) || data.Vertical.Tunnels())
+            // What it has, not only what it was allowed: a road that may bore and bridge can do either, or both (#1765).
+            bool bridged = BridgeOperations.IsBridged(em, segment), bored = em.HasComponent<RoadTunnel>(segment);
+            if (bridged)
+            {
+                if (bored) view.Row(IconKind.RoadTunnel, Translations.T("In a tunnel where it runs deep under the ground"));
+                view.Row(IconKind.RoadElevated, Translations.T("On a viaduct where it runs high above the ground"));
+            }
+            else if (bored || data.Vertical.Tunnels())
             {
                 view.Row(IconKind.RoadTunnel, Translations.T("In a tunnel where it runs deep under the ground"));
             }
