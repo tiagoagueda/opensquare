@@ -70,9 +70,10 @@ namespace OpenSquare.Simulation.Disasters
             return GroundMove.Of(change, span);
         }
 
-        static void Wreck(EntityManager em, Entity e, DisasterHazard cause, int disasterId, ref GroundSettled settled)
+        /// <summary><paramref name="broken"/>: of a road, the stretches to rebuild; null for all of the thing.</summary>
+        static void Wreck(EntityManager em, Entity e, DisasterHazard cause, int disasterId, ref GroundSettled settled, LengthSpans broken = null)
         {
-            DamageOutcome o = DisasterDamage.Hit(em, e, 1000, cause, disasterId, raise: true);
+            DamageOutcome o = DisasterDamage.HitLength(em, e, 1000, broken, cause, disasterId, raise: true);
             settled.Damage.Add(o);
             if (o.Worse) settled.Wrecked++;
         }
@@ -225,7 +226,7 @@ namespace OpenSquare.Simulation.Disasters
                 touched.Add(node);
             }
 
-            var wreck = new List<Entity>();
+            var wreck = new List<(Entity seg, LengthSpans broken)>();
             foreach ((Entity seg, List<GroundPoint> points) in near)
             {
                 RoadSegment s = em.GetComponentData<RoadSegment>(seg);
@@ -245,12 +246,12 @@ namespace OpenSquare.Simulation.Disasters
                 touched.Add(s.Start);
                 touched.Add(s.End);
                 settled.Reseated++;
-                if (outcome == GroundOutcome.Wrecked) wreck.Add(seg);
+                if (outcome == GroundOutcome.Wrecked) wreck.Add((seg, GroundReach.Broken(points)));
             }
 
             touched.Remove(Entity.Null);
             if (touched.Count > 0) RoadNetworkEditor.Touch(em, touched);
-            foreach (Entity seg in wreck) Wreck(em, seg, cause, disasterId, ref settled);
+            foreach ((Entity seg, LengthSpans broken) in wreck) Wreck(em, seg, cause, disasterId, ref settled, broken); // only what moved is charged (#1818)
         }
 
         /// <summary>Poles, pylons and joints follow the ground; one that moved too far brings its lines down.</summary>

@@ -32,11 +32,38 @@ namespace OpenSquare.Simulation.Disasters
         static bool Deep(TerrainMap map, float3 p, float roofAbove) =>
             map != null && !float.IsNaN(roofAbove) && GroundReach.Spares(map.HeightAt(p.xz) - p.y - roofAbove, 0f);
 
-        /// <summary>The blow along a segment, thousandths by <paramref name="at"/> (x, z); nothing where it is deep, unless <paramref name="reachesDeep"/>.</summary>
-        public static LengthHit OnSegment(EntityManager em, Entity e, in RoadSegment s, Func<float, float, int> at, int from = 1, bool reachesDeep = false)
+        /// <summary>On a viaduct, or a floating tunnel clear of the bed: not on the ground, which is at <paramref name="ground"/> there.</summary>
+        static bool ClearOfGround(in RoadSegment s, float y, float ground, bool stretch) =>
+            (stretch && y - RoadEngineering.DeckDepth > ground) || (s.Vertical.Elevates() && y - ground >= RoadEngineering.ViaductFrom);
+
+        /// <summary>Whether a segment's bridge spans the point at <paramref name="t"/>, give or take <paramref name="half"/>, and whether it is an end of the span, its support.</summary>
+        static bool InSpan(EntityManager em, Entity e, float t, float half, out bool support)
+        {
+            support = false;
+            if (!em.HasBuffer<RoadBridgeSpan>(e)) return false;
+            foreach (RoadBridgeSpan span in em.GetBuffer<RoadBridgeSpan>(e, true))
+            {
+                if (t < span.T0 - half || t > span.T1 + half) continue;
+                support = math.abs(t - span.T0) <= half || math.abs(t - span.T1) <= half;
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The blow along a segment, thousandths by <paramref name="at"/> (x, z); nothing where it is deep, unless
+        /// <paramref name="reachesDeep"/>. With <paramref name="onGround"/> (debris, lava, ground that slides) nothing where it
+        /// is on a deck over the ground either: whether the ground takes its supports, or comes up to it, is
+        /// <see cref="GroundSettling"/>'s to say once it has moved.
+        /// </summary>
+        public static LengthHit OnSegment(EntityManager em, Entity e, in RoadSegment s, Func<float, float, int> at, int from = 1, bool reachesDeep = false, bool onGround = false)
         {
             TerrainMap map = MapSession.Current;
+            RoadSegment segment = s;
             Bezier3 curve = s.Curve;
+            float half = 0.5f / LengthHit.Steps(s.Length);
+            bool stretch = onGround && UndergroundTunnels.IsStretch(em, e);
             float roof = float.NaN;
             bool asked = reachesDeep || !s.Vertical.Tunnels();
             return LengthHit.Along(s.Length, t =>
@@ -44,6 +71,12 @@ namespace OpenSquare.Simulation.Disasters
                 float3 p = curve.Position(t);
                 int blow = at(p.x, p.z);
                 if (blow <= 0) return 0;
+                if (onGround && map != null)
+                {
+                    float ground = map.HeightAt(p.xz);
+                    if (ClearOfGround(segment, p.y, ground, stretch) || (p.y - RoadEngineering.DeckDepth > ground && InSpan(em, e, t, half, out _))) return 0;
+                }
+
                 if (!asked)
                 {
                     roof = RoofAbove(em, e);
@@ -106,7 +139,7 @@ namespace OpenSquare.Simulation.Disasters
 
         /// <summary>
         /// Moves the place of a road, a track or a line to where <paramref name="intensityAt"/> hits it hardest, within the box,
-        /// and its size and value to the length hit; an underground station's to the stair head hit hardest. False when nothing
+        /// and marks the stretches hit; an underground station's to the stair head hit hardest. False when nothing
         /// reaches it. Anything else is left as it is.
         /// </summary>
         internal static bool Narrow(EntityManager em, Entity e, ref DamageHit hit, Func<float, float, int> intensityAt, DisasterHazard cause,
@@ -124,7 +157,7 @@ namespace OpenSquare.Simulation.Disasters
                 RoadSegment s = em.GetComponentData<RoadSegment>(e);
                 float4 box = Box(s.Curve);
                 if (box.x > maxX || box.z < minX || box.y > maxZ || box.w < minZ) return false;
-                along = OnSegment(em, e, s, At, from, reachesDeep: !OfTheSurface(cause));
+                along = OnSegment(em, e, s, At, from, reachesDeep: !OfTheSurface(cause), onGround: (cause & DisasterHazard.Ground) != 0);
                 place = s.Curve.Position(along.At);
             }
             else
@@ -139,16 +172,8 @@ namespace OpenSquare.Simulation.Disasters
             if (along.None) return false;
             hit.X = place.x;
             hit.Z = place.z;
-            Cut(ref hit, along.Share);
+            hit.Reached = along.Reached;
             return true;
-        }
-
-        /// <summary>Charges only a share of a road or line: that much of its length and its value.</summary>
-        internal static void Cut(ref DamageHit hit, float share)
-        {
-            share = math.saturate(share);
-            hit.Size = math.max(1f, hit.Size * share);
-            hit.ValueCents = (long)Math.Round(hit.ValueCents * (double)share);
         }
 
         /// <summary>An underground station in a blow at the surface: by its stair heads, unless its box lies shallow.</summary>
@@ -195,7 +220,6 @@ namespace OpenSquare.Simulation.Disasters
             var points = new List<GroundPoint>(steps + 1);
             float roof = RoofAbove(em, e);
             bool stretch = UndergroundTunnels.IsStretch(em, e);
-            bool spans = em.HasBuffer<RoadBridgeSpan>(e);
             float nextPier = 0f;
             for (int k = 0; k <= steps; k++)
             {
@@ -216,24 +240,17 @@ namespace OpenSquare.Simulation.Disasters
                     continue;
                 }
 
-                // A floating tunnel hangs clear of the bed.
-                bool deck = (stretch && under > 0f) || (s.Vertical.Elevates() && p.y - ground >= RoadEngineering.ViaductFrom), support = false;
+                bool deck = ClearOfGround(s, p.y, ground, stretch), support = false;
                 if (deck && !stretch && t * s.Length >= nextPier - 1e-3f)
                 {
                     support = true;
                     nextPier = t * s.Length + RoadEngineering.PierSpacing;
                 }
 
-                if (spans)
+                if (InSpan(em, e, t, 0.5f / steps, out bool end))
                 {
-                    float half = 0.5f / steps;
-                    foreach (RoadBridgeSpan span in em.GetBuffer<RoadBridgeSpan>(e, true))
-                    {
-                        if (t < span.T0 - half || t > span.T1 + half) continue;
-                        deck = true;
-                        support = math.abs(t - span.T0) <= half || math.abs(t - span.T1) <= half;
-                        break;
-                    }
+                    deck = true;
+                    support = end;
                 }
 
                 points.Add(deck ? GroundPoint.OnDeck(c, math.max(0f, under), support) : GroundPoint.OnGround(c));

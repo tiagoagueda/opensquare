@@ -272,7 +272,7 @@ namespace OpenSquare.Simulation.Disasters
                 }
 
                 if (severity < DamageRules.DamagedFrom) continue;
-                DamageOutcome o = DisasterDamage.HitLength(em, e, severity, bridged ? 1f : shaken.Share, DisasterHazard.Shaking, disasterId);
+                DamageOutcome o = DisasterDamage.HitLength(em, e, severity, bridged ? null : shaken.Reached, DisasterHazard.Shaking, disasterId);
                 if (!o.Worse) continue;
                 if (bridged) losses.Bridges[(int)damage]++;
                 else losses.RoadsDamaged++;

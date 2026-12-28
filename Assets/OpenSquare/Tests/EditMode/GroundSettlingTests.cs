@@ -234,6 +234,43 @@ namespace OpenSquare.Tests
             Assert.That(Em.GetComponentData<RoadNode>(s.Start).Position.y, Is.EqualTo(Ground - 40f).Within(0.01f));
         }
 
+        /// <summary>The road along z on a viaduct this high over the ground.</summary>
+        Entity Viaduct(float z, float height)
+        {
+            Entity segment = Tunnel(z, -height);
+            RoadSegment s = Em.GetComponentData<RoadSegment>(segment);
+            s.Vertical = RoadVerticalMode.ConstantSlopeElevated;
+            Em.SetComponentData(segment, s);
+            return segment;
+        }
+
+        [Test]
+        public void ADeckOverASlideStandsWhileItsSupportsDo()
+        {
+            Entity viaduct = Viaduct(0f, 14f), street = Road(100f);
+            DamageSummary hit = DisasterDamage.Where(Em, (x, z) => 900, DisasterHazard.Ground, 3); // before the ground moves
+            Assert.That(DisasterDamage.StateOf(Em, street), Is.GreaterThanOrEqualTo(DamageState.Unusable), "the street is buried");
+            Assert.That(DisasterDamage.StateOf(Em, viaduct), Is.EqualTo(DamageState.Intact), "the deck is over it");
+            Assert.That(hit.Roads, Is.EqualTo(1));
+            GroundSettling.Settle(Em, Deposit(400f, 5f), DisasterHazard.Ground, 3);
+            Assert.That(DisasterDamage.StateOf(Em, viaduct), Is.EqualTo(DamageState.Intact), "nor does the debris come up to it");
+
+            DisasterDamage.Where(Em, (x, z) => 900, DisasterHazard.Shaking, 4);
+            Assert.That(DisasterDamage.StateOf(Em, viaduct), Is.Not.EqualTo(DamageState.Intact), "other blows reach it");
+        }
+
+        [Test]
+        public void GroundThatTakesTheLastMetresOfARoadIsChargedForThem()
+        {
+            Entity road = Road(0f);
+            Terraformer.Deposit(m_Map, new float4(110f, -60f, 400f, 60f), _ => -5f, out GroundChange moved);
+            GroundSettling.Settle(Em, moved, DisasterHazard.Ground, 3);
+            DamageRecord r = DisasterDamage.RecordOf(Em, road);
+            Assert.That(r, Is.Not.Null);
+            Assert.That(r.State, Is.EqualTo(DamageState.Destroyed));
+            Assert.That(r.Size, Is.InRange(30f, 100f), "of its 300 m");
+        }
+
         [Test]
         public void ACraterTakesOnlyTheTunnelsItReaches()
         {

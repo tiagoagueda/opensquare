@@ -305,9 +305,19 @@ A road, a track or a line is hit by the strongest blow along it, looked at
 every 20 m and at both ends (`LengthHit`, `AlongLength`), in every disaster:
 the area blows (`DisasterDamage.Where` and `At`), the earthquake's shaking,
 ash and lava on the roads. Its repair is charged, and takes its days, by the
-length damaged; a later blow that damages more of it raises that. The whole
+length damaged. The record keeps the stretches hit (`DamageRecord.Reached`,
+`LengthSpans`): a later blow on a stretch that was still whole adds its length,
+however ruined the rest is (lava that comes on along a street day after day),
+and one on a stretch already counted adds none. Ground that moved away charges
+the stretches that moved (`GroundReach.Broken`), of a bridge the spans at the
+supports that went. The whole
 segment is closed: a disaster does not split roads. Fallen trees go by the
 mean of the woods along it, since each metre has its chance.
+
+A bridge or a viaduct is not hit by what happens on the ground under it (slides,
+lava: the `Ground` hazard): whether its supports go, or the ground comes up to
+the deck, is decided once the ground has moved ("Ground that moves" below).
+Water, wind, shaking, ash, a meteor and a monster hit a deck as they hit a road.
 
 ### Damage states
 
@@ -1211,7 +1221,8 @@ saved `soil-volcanic-ash` layer (at most 0.25), which the fertility now adds
 (`SoilFertility.Combine`), so the crops of the following seasons grow
 better; it falls by half in 30 years, a day at a time.
 
-**Lava on roads** (issue #580): a road the lava buries is destroyed through
+**Lava on roads** (issue #580): a road the lava buries (not one on a deck over
+it, #1818) is destroyed through
 the damage model and closed as road works of kind `DebrisClearance`
 (`RoadBlocks`) for `LavaRoadClosedDays` (60) from the burial, until the
 flow has set and cooled enough to be built over, whatever its repair says.

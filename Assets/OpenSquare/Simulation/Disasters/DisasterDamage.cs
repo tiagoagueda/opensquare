@@ -133,15 +133,15 @@ namespace OpenSquare.Simulation.Disasters
             return Apply(em, entity, hit, raise);
         }
 
-        /// <summary><see cref="Hit"/> for a road, a track or a line hit along part of its length only (#1818): that part is charged.</summary>
-        internal static DamageOutcome HitLength(EntityManager em, Entity entity, int severityPermille, float share, DisasterHazard cause, int disasterId = 0)
+        /// <summary><see cref="Hit"/> for a road, a track or a line hit along part of its length only (#1818): the stretches <paramref name="reached"/> are charged, all of it when null.</summary>
+        internal static DamageOutcome HitLength(EntityManager em, Entity entity, int severityPermille, LengthSpans reached, DisasterHazard cause, int disasterId = 0, bool raise = false)
         {
             if (!TryDescribe(em, entity, out DamageHit hit)) return default;
             hit.SeverityPermille = severityPermille;
             hit.Cause = cause;
             hit.DisasterId = disasterId;
-            AlongLength.Cut(ref hit, share);
-            return Apply(em, entity, hit, false);
+            hit.Reached = reached;
+            return Apply(em, entity, hit, raise);
         }
 
         /// <summary>

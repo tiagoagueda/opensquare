@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using OpenSquare.Core.Disasters;
 
@@ -104,16 +105,105 @@ namespace OpenSquare.Tests
         public void TheOtherEndHitLaterIsChargedToo()
         {
             var city = new CityDamage();
-            DamageHit Hit(float size, int severity) => new DamageHit
-            {
-                Target = DamageTarget.Road, Id = 7, SeverityPermille = severity, Cause = DisasterHazard.Impact, Size = size, ValueCents = (long)size * 1_000_00, CityPays = true,
-            };
-            city.Damage(Hit(100f, 500), 1);
+            city.Damage(OnRoad(0f, 0.25f, 500), 1);
             long first = city.Record(DamageTarget.Road, 7).CostLeftCents;
-            city.Damage(Hit(400f, 500), 1);
+            city.Damage(OnRoad(0.25f, 1f, 500), 1);
             DamageRecord r = city.Record(DamageTarget.Road, 7);
             Assert.That(r.Size, Is.EqualTo(400f));
             Assert.That(r.CostLeftCents, Is.GreaterThan(first * 4));
+        }
+
+        /// <summary>A blow on part of a road of 400 m worth 400,000 euros.</summary>
+        static DamageHit OnRoad(float from, float to, int severity)
+        {
+            var reached = new LengthSpans();
+            reached.Add(from, to);
+            return new DamageHit
+            {
+                Target = DamageTarget.Road, Id = 7, SeverityPermille = severity, Cause = DisasterHazard.Ground, Size = 400f, ValueCents = 400_000_00, CityPays = true, Reached = reached,
+            };
+        }
+
+        [Test]
+        public void ARoadBuriedBitByBitIsChargedForEveryBitOnce()
+        {
+            var city = new CityDamage();
+            Assert.That(city.RaiseTo(OnRoad(0f, 0.25f, 1000), 1).Worse, Is.True);
+            DamageRecord r = city.Record(DamageTarget.Road, 7);
+            Assert.That(r.ValueCents, Is.EqualTo(100_000_00));
+            long quarter = r.CostLeftCents;
+
+            // Lava comes on the next day: ruined already, but not there.
+            DamageOutcome on = city.RaiseTo(OnRoad(0.25f, 0.5f, 1000), 2);
+            Assert.That(on.Worse, Is.True);
+            Assert.That(on.AddedCostCents, Is.EqualTo(quarter).Within(1));
+            Assert.That(r.Size, Is.EqualTo(200f));
+            Assert.That(city.RaiseTo(OnRoad(0.75f, 1f, 1000), 3).Worse, Is.True, "nor at the far end");
+            Assert.That(r.Reached.Count, Is.EqualTo(2));
+            Assert.That(r.ValueCents, Is.EqualTo(300_000_00));
+
+            // What was hit is not charged again, and a touch too weak to damage reaches nothing.
+            long cost = r.CostLeftCents;
+            Assert.That(city.RaiseTo(OnRoad(0.1f, 0.4f, 1000), 4).Worse, Is.False);
+            Assert.That(city.RaiseTo(OnRoad(0.5f, 0.75f, DamageRules.DamagedFrom - 1), 4).Worse, Is.False);
+            Assert.That(r.CostLeftCents, Is.EqualTo(cost));
+            Assert.That(city.EventOfDisaster(0)?.PublicLossCents ?? city.LossTotalCents, Is.EqualTo(cost));
+
+            // A loaded city knows where it was hit.
+            byte[] Bytes(CityDamage c)
+            {
+                using var s = new MemoryStream();
+                using (var w = new BinaryWriter(s)) c.Write(w);
+                return s.ToArray();
+            }
+
+            byte[] saved = Bytes(city);
+            var loaded = new CityDamage();
+            using (var i = new BinaryReader(new MemoryStream(saved))) loaded.Read(i, CityDamage.SaveVersion);
+            Assert.That(Bytes(loaded), Is.EqualTo(saved));
+            Assert.That(loaded.RaiseTo(OnRoad(0f, 0.25f, 1000), 5).Worse, Is.False);
+            Assert.That(loaded.RaiseTo(OnRoad(0.5f, 0.75f, 1000), 5).Worse, Is.True);
+            Assert.That(loaded.Record(DamageTarget.Road, 7).Size, Is.EqualTo(400f));
+        }
+
+        [Test]
+        public void StretchesThatMeetAreOne()
+        {
+            var spans = new LengthSpans();
+            spans.Add(0.5f, 0.75f);
+            spans.Add(0f, 0.25f);
+            Assert.That((spans.Count, spans.Covered), Is.EqualTo((2, 0.5f)));
+            spans.Add(0.25f, 0.5f);
+            Assert.That((spans.Count, spans.Covered), Is.EqualTo((1, 0.75f)));
+            spans.Add(-1f, 2f);
+            Assert.That((spans.Count, spans.Covered), Is.EqualTo((1, 1f)));
+            Assert.That(spans.Covers(LengthSpans.Whole()), Is.True);
+            Assert.That(new LengthSpans().Covers(spans), Is.False);
+        }
+
+        [Test]
+        public void OnlyWhereTheGroundMovedIsARoadRebuilt()
+        {
+            var points = new List<GroundPoint>();
+            for (int k = 0; k <= 20; k++) points.Add(GroundPoint.OnGround(k >= 18 ? -4f : 0f));
+            LengthSpans broken = GroundReach.Broken(points);
+            Assert.That(broken.Count, Is.EqualTo(1));
+            Assert.That(broken.Covered, Is.EqualTo(0.15f).Within(1e-5f), "the last two steps and the one that joins them");
+            for (int k = 0; k <= 20; k++) points[k] = GroundPoint.OnGround(-4f);
+            Assert.That(GroundReach.Broken(points).Covered, Is.EqualTo(1f));
+            for (int k = 0; k <= 20; k++) points[k] = GroundPoint.OnGround(0f);
+            Assert.That(GroundReach.Broken(points), Is.Null);
+        }
+
+        [Test]
+        public void OfABridgeTheSpansAtTheLostSupportAreRebuilt()
+        {
+            // A support at each fourth point; the second one, at 4, sinks.
+            var points = new List<GroundPoint>();
+            for (int k = 0; k <= 16; k++) points.Add(GroundPoint.OnDeck(k == 4 ? -2f : 0f, 12f, k % 4 == 0));
+            LengthSpans broken = GroundReach.Broken(points);
+            Assert.That(broken.Count, Is.EqualTo(1));
+            Assert.That(broken.Covered, Is.EqualTo(0.5f).Within(1e-5f), "both spans it carried");
         }
     }
 }

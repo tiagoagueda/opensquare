@@ -195,6 +195,9 @@ namespace OpenSquare.Core.Disasters
         /// <summary>Its size: floor area in m² for buildings, length in metres for roads and lines.</summary>
         public float Size;
 
+        /// <summary>Of a road or a line: the stretches the blow reaches (#1818), whose share of the size and value is charged; null for all of it.</summary>
+        public LengthSpans Reached;
+
         /// <summary>Whether the city pays its repairs (its streets, networks, public and municipal buildings); else its owners do.</summary>
         public bool CityPays;
     }
@@ -220,8 +223,11 @@ namespace OpenSquare.Core.Disasters
         /// <summary>The damage when the repair was last planned (its latest blow), thousandths: the work brings it down from here.</summary>
         public int PeakPermille { get; internal set; }
 
-        /// <summary>What rebuilding it from nothing costs, cents.</summary>
+        /// <summary>What rebuilding it from nothing costs, cents; of a road or a line, the stretches hit.</summary>
         public long ValueCents { get; internal set; }
+
+        /// <summary>Of a road or a line: the stretches hit since it was last whole (#1818); null for anything else.</summary>
+        public LengthSpans Reached { get; internal set; }
 
         public float Size { get; internal set; }
         public bool CityPays { get; internal set; }
@@ -776,7 +782,10 @@ namespace OpenSquare.Core.Disasters
             int before = r?.SeverityPermille ?? 0;
             int after = raise ? Math.Max(before, blow) : DamageRules.Combine(before, blow);
             var outcome = new DamageOutcome { Record = r, Before = DamageRules.StateOf(before), After = DamageRules.StateOf(before) };
-            if (hit.Id == 0 || after <= before || (r == null && after < DamageRules.DamagedFrom))
+            // A road or a line hit where it was still whole is hurt further, however ruined the rest of it is (#1818).
+            LengthSpans reached = DamageRules.IsStructure(hit.Target) ? null : hit.Reached ?? LengthSpans.Whole();
+            bool longer = r != null && reached != null && blow >= DamageRules.DamagedFrom && !r.Reached.Covers(reached);
+            if (hit.Id == 0 || (after <= before && !longer) || (r == null && after < DamageRules.DamagedFrom))
             {
                 return outcome;
             }
@@ -789,11 +798,15 @@ namespace OpenSquare.Core.Disasters
                 r.ValueCents = hit.ValueCents > 0 ? hit.ValueCents : DamageRules.ValueCents(hit.Target, hit.Size);
                 m_Records[key] = r;
             }
-            else if ((hit.Target == DamageTarget.Road || hit.Target == DamageTarget.Line) && hit.Size > r.Size)
+
+            if (reached != null && (isNew || longer))
             {
-                // More of its length is hit than before (#1818).
-                r.Size = hit.Size;
-                r.ValueCents = hit.ValueCents > 0 ? hit.ValueCents : DamageRules.ValueCents(hit.Target, hit.Size);
+                // The stretches hit so far, all told, are what is repaired and charged.
+                (r.Reached ??= new LengthSpans()).Add(reached);
+                float share = r.Reached.Covered;
+                r.Size = Math.Max(1f, hit.Size * share);
+                long whole = hit.ValueCents > 0 ? hit.ValueCents : DamageRules.ValueCents(hit.Target, hit.Size);
+                r.ValueCents = (long)Math.Round(whole * (double)share);
             }
 
             if (isNew || r.EventId != ev.Id)
@@ -1233,6 +1246,8 @@ namespace OpenSquare.Core.Disasters
                     o.Write(c.Value.SettledCents);
                 }
             }
+
+            foreach (DamageRecord r in m_Records.Values) r.Reached?.Write(o);
         }
 
         void ReadClaims(BinaryReader i)
@@ -1316,6 +1331,10 @@ namespace OpenSquare.Core.Disasters
 
             if (version >= 4) ReadClaims(i);
             else ClaimsFromRecords();
+            foreach (DamageRecord r in m_Records.Values)
+            {
+                if (!DamageRules.IsStructure(r.Target)) r.Reached = version >= 4 ? LengthSpans.Read(i) : LengthSpans.Whole();
+            }
 
             Revision++;
         }

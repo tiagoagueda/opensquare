@@ -64,6 +64,34 @@ namespace OpenSquare.Core.Disasters
             return p.Support ? -p.ChangeM : 0f;
         }
 
+        /// <summary>
+        /// The stretches of a wrecked road or track that the ground broke, from its points at equal steps along it: the steps
+        /// beside the points that moved, and of a deck all that hangs between the supports next to them. Null when none moved.
+        /// </summary>
+        public static LengthSpans Broken(IReadOnlyList<GroundPoint> points)
+        {
+            float most = 0f;
+            for (int k = 0; k < points.Count; k++) most = Math.Max(most, Strain(points[k]));
+            if (!(most > 0f) || points.Count < 2) return null;
+            float from = Math.Min(GroundMoveRules.RoadUnevenM, most / 2f);
+            int steps = points.Count - 1;
+            var spans = new LengthSpans();
+            for (int k = 0; k <= steps; k++)
+            {
+                if (Strain(points[k]) < from) continue;
+                int first = Math.Max(0, k - 1), last = Math.Min(steps, k + 1);
+                if (OnDeck(points[k]))
+                {
+                    while (first > 0 && OnDeck(points[first]) && !points[first].Support) first--;
+                    while (last < steps && OnDeck(points[last]) && !points[last].Support) last++;
+                }
+
+                spans.Add(first / (float)steps, last / (float)steps);
+            }
+
+            return spans;
+        }
+
         /// <summary>The move of a stretch of road or track with these points along it.</summary>
         public static GroundMove Move(IReadOnlyList<GroundPoint> points)
         {
@@ -106,6 +134,9 @@ namespace OpenSquare.Core.Disasters
         /// <summary>The share of it the blow reaches, 0 to 1.</summary>
         public float Share;
 
+        /// <summary>The stretches it reaches; null when <see cref="None"/>.</summary>
+        public LengthSpans Reached;
+
         public readonly bool None => Strongest <= 0;
 
         /// <summary>Steps along a thing this long: at least two, so that its middle is always looked at.</summary>
@@ -139,14 +170,27 @@ namespace OpenSquare.Core.Disasters
                 }
 
                 bool now = blow >= from && blow > 0;
-                if (k > 0 && (now || before)) reached++;
+                if (k > 0 && (now || before))
+                {
+                    reached++;
+                    (hit.Reached ??= new LengthSpans()).Add((k - 1) / (float)steps, k / (float)steps);
+                }
+
                 before = now;
             }
 
             if (hit.None) return hit;
-            hit.At = (first + last) / 2 / (float)steps;
+            int at = (first + last) / 2;
+            hit.At = at / (float)steps;
             // A blow too weak to count anywhere still reaches one step.
             hit.Share = Math.Max(1, reached) / (float)steps;
+            if (hit.Reached == null)
+            {
+                int step = Math.Min(at, steps - 1);
+                hit.Reached = new LengthSpans();
+                hit.Reached.Add(step / (float)steps, (step + 1) / (float)steps);
+            }
+
             return hit;
         }
     }

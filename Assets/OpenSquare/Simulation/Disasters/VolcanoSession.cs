@@ -439,7 +439,7 @@ namespace OpenSquare.Simulation.Disasters
         }
 
         /// <summary>
-        /// Roads the lava buried (anywhere along them but in a tunnel, #1818) are closed until it has set
+        /// Roads the lava buried (anywhere along them but in a tunnel or on a deck over it, #1818) are closed until it has set
         /// and cooled enough to be built over (<see cref="VolcanicAsh.LavaRoadClosedDays"/>,
         /// issue #580), whatever the damage model's repair says; in
         /// persistent-id order.
@@ -455,7 +455,7 @@ namespace OpenSquare.Simulation.Disasters
                 for (int k = 0; k < entities.Length; k++)
                 {
                     if (!AlongLength.OnSegment(em, entities[k], segments[k], (x, z) =>
-                        lava.CellOf(x, z, out int i, out int j) && buried.Contains(j * LavaField.Size + i) ? 1000 : 0).None) hit.Add((ids[k].Value, entities[k]));
+                        lava.CellOf(x, z, out int i, out int j) && buried.Contains(j * LavaField.Size + i) ? 1000 : 0, onGround: true).None) hit.Add((ids[k].Value, entities[k]));
                 }
             }
 
