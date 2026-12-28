@@ -24,6 +24,7 @@ namespace OpenSquare.Scripting
     /// </summary>
     [UpdateInGroup(typeof(SimulationTickGroup))]
     [UpdateAfter(typeof(PoliticsSystem))]
+    [UpdateAfter(typeof(OpenSquare.Simulation.Economy.EconomySystem))] // the neighbours are handed the taxes of the month it has just closed
     public partial class GovernanceSystem : SystemBase
     {
         GovernanceState m_State;
@@ -184,6 +185,9 @@ namespace OpenSquare.Scripting
                     home.Pay("transfer:neighbours_residents", handedOver);
                 }
 
+                // And the property tax of the owners of homes let or empty on its land (issue #1781).
+                HandOverLandlordsTax(home);
+
                 // And the business taxes of the firms on its land (issue #576): handed over at the governed municipality's share.
                 if (home != null && GovernanceSession.TerritoryAt != null)
                 {
@@ -215,6 +219,28 @@ namespace OpenSquare.Scripting
                 {
                     ActInOfficesRunByTheGame(politics, GovernanceSession.BudgetOf(pair.Key), pair.Value, pair.Key);
                 }
+            }
+        }
+
+        /// <summary>What owners of homes on the neighbours' land paid the governed municipality goes to those neighbours, at their own rates (<see cref="NeighbourLandlords"/>).</summary>
+        static void HandOverLandlordsTax(MunicipalBudget home)
+        {
+            EconomyWorld economy = EconomySession.Current;
+            if (home == null || economy == null) return;
+            var bills = new Dictionary<byte, LocalTaxBill>();
+            foreach (byte n in GovernanceSession.NeighbourGovernments.Keys)
+            {
+                if (GovernanceSession.BudgetOf(n) is MunicipalBudget own) bills[n] = new LocalTaxBill(own);
+            }
+
+            var paid = new SortedDictionary<byte, long>();
+            var owed = new SortedDictionary<byte, long>();
+            NeighbourLandlords.Settle(economy.ChargedLetHomes, economy.Services.HomeOwners, new LocalTaxBill(home, economy.Services.TaxZones, closedMonth: true),
+                bills, GovernanceSession.TerritoryAt, paid, owed);
+            foreach (KeyValuePair<byte, long> p in paid)
+            {
+                home.Pay("transfer:neighbours_homes", p.Value);
+                GovernanceSession.BudgetOf(p.Key).Receive("tax:let_homes", owed[p.Key]);
             }
         }
 

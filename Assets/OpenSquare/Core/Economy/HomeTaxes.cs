@@ -57,7 +57,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>Every building with homes let or empty, ordered by id.</summary>
         void GetLetHomes(List<LetHomes> into);
 
-        /// <summary>Takes the tax from the building owner's account, which may go into debt.</summary>
+        /// <summary>Takes the tax from the building owner's account, which may go into debt; a negative sum gives back.</summary>
         void Charge(int id, long cents);
     }
 

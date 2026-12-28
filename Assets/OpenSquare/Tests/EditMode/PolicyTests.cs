@@ -223,6 +223,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheDistrictsPropertyTaxChangesAreListedForTheMonth()
+        {
+            var book = new PolicyBook();
+            var zones = new PolicyTaxZones(at => at.X > 0 ? (byte)2 : (byte)0, () => book, () => Catalog);
+            var changes = new SortedDictionary<byte, int>();
+            zones.GetPropertyTaxChanges(changes);
+            Assert.That(changes, Is.Empty);
+            book.Enact(PolicyDefaults.DistrictPropertyTax, 2, 20, 0);
+            book.Enact(PolicyDefaults.SpeedLimit, 3, 20, 0);
+            zones.GetPropertyTaxChanges(changes);
+            Assert.That(changes.Keys, Is.EqualTo(new byte[] { 2 }));
+            Assert.That(changes[2], Is.EqualTo(20));
+            Assert.That(zones.DistrictAt(new MapPoint(10, 0)), Is.EqualTo(2));
+        }
+
+        [Test]
         public void ParkingAndBansReadTheStrictestInForce()
         {
             var book = new PolicyBook();

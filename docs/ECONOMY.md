@@ -116,7 +116,9 @@ and 38 industries:
   clay, metal ore, oil and gas, forest, fish).
 - **Retail** buys goods in and sells them to households with a markup, up to
   what its staff can handle in a day (`sales_per_worker_day`): customers
-  beyond that go to the next shop in reach, or out of town.
+  beyond that go to the next shop in reach, or out of town. Fuel and cars
+  are not limited so: each household's are booked once a month, and only the
+  seller's stock and the distance count.
 - **Services** (restaurants, salons) make hours of service households come in
   for; private schools, clinics and security firms are services households
   subscribe to (see "Private services"); **offices** make business services firms buy. Services are never
@@ -476,8 +478,11 @@ it follows the saved fields.
   site from the next morning (`Firm.HasPremises`, site -1 in the save). It
   makes, orders, sells and hires nothing, goes on paying its staff, and
   looks each morning for other premises of its kind, smaller ones if need
-  be; moving costs what any move costs, and nobody compensates it. After a
-  whole month without any it closes with its own reason. Site directories
+  be; moving costs what any move costs, but at most a month's wages and
+  never more than the firm has, and nobody compensates it. After a whole
+  month without any, at the second month end since it lost them, it closes
+  with its own reason. The guests of a hotel whose building has gone leave
+  the same morning. Site directories
   whose buildings can go say what stands through `IPremisesRegister`. Firms
   left without a building in an older save start looking the first morning.
 - **Outages** at their premises slow or shut them (`FirmOutages`), checked
@@ -1110,7 +1115,9 @@ rule state (`SetTaxRateCommand`, `RulesStateAccess.TaxRateBp`), and the
 economy reads it every hour. What is charged monthly (these taxes and the
 fees) is charged at the rate set when the month began: a change counts from
 the next month (issue #1786; `MunicipalBudget.ChargedTaxRateBp`,
-`MonthlyTaxesOn`), and the budget panel shows both until then. In a new
+`MonthlyTaxesOn`), and the budget panel shows both until then. The districts' changes to the
+property tax are kept from the start of the month too
+(`ChargedPropertyRateBp`), saved with the rates. In a new
 town's first month the rates count at once. How each tax's `base` is
 charged:
 

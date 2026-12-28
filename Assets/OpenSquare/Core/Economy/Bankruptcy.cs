@@ -293,7 +293,7 @@ namespace OpenSquare.Core.Economy
 
         // ---------- Saves (the economy.bankruptcy section) ----------
 
-        /// <summary>2 (issue #1786): the works of the month running and the rates it is charged at, at the end.</summary>
+        /// <summary>2 (issue #1786): the works of the month running and the rates it is charged at, with the districts' changes to the property tax, at the end.</summary>
         const byte StandingLayout = 2;
 
         /// <summary>Writes the standing, its counters and the last bankruptcy.</summary>
@@ -334,6 +334,8 @@ namespace OpenSquare.Core.Economy
                 w.Write(fee.Key);
                 w.Write(fee.Value);
             }
+
+            WriteDistrictTaxes(w);
         }
 
         /// <summary>Reads <see cref="WriteStanding"/>.</summary>
@@ -355,6 +357,7 @@ namespace OpenSquare.Core.Economy
             m_Works.Clear();
             m_MonthTaxRates.Clear();
             m_MonthFees.Clear();
+            ClearDistrictTaxes();
             if (layout < 2) return;
             int works = Saving.BoundedRead.Count(r, 1 + 4 + 4 + 8 + 8, what: "the month's works");
             for (int i = 0; i < works; i++)
@@ -366,6 +369,7 @@ namespace OpenSquare.Core.Economy
             for (int i = 0; i < rates; i++) m_MonthTaxRates[r.ReadString()] = r.ReadInt32();
             int fees = Saving.BoundedRead.Count(r, 1 + 8, what: "the month's fees");
             for (int i = 0; i < fees; i++) m_MonthFees[r.ReadString()] = r.ReadInt64();
+            ReadDistrictTaxes(r);
         }
 
         /// <summary>A save from before bankruptcy: sound, nothing counted (the counters start at the next month end).</summary>
@@ -381,6 +385,7 @@ namespace OpenSquare.Core.Economy
             m_Works.Clear();
             m_MonthTaxRates.Clear();
             m_MonthFees.Clear();
+            ClearDistrictTaxes();
         }
     }
 }

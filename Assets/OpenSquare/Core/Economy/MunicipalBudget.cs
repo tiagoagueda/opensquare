@@ -197,6 +197,9 @@ namespace OpenSquare.Core.Economy
         /// <summary>What a fee costs this month; an amount set since counts from the next month.</summary>
         public long ChargedFeeCents(string feeId) => m_MonthFees.TryGetValue(feeId, out long c) ? c : FeeCents(feeId);
 
+        /// <summary>What a fee cost in the month closed last, for the tick that closes it: <see cref="ChargedFeeCents"/> is the next month's by then.</summary>
+        public long ClosedFeeCents(string feeId) => m_ClosedFees.TryGetValue(feeId, out long c) ? c : ChargedFeeCents(feeId);
+
         void KeepMonthsRates()
         {
             m_MonthTaxRates.Clear();
@@ -247,6 +250,20 @@ namespace OpenSquare.Core.Economy
             {
                 TaxRate tax = list[i];
                 tax.RateBp = ChargedTaxRateBp(tax.Id);
+                list[i] = tax;
+            }
+
+            return list;
+        }
+
+        /// <summary>As <see cref="MonthlyTaxesOn"/>, with the rates the month closed last was charged at (<see cref="ClosedFeeCents"/>).</summary>
+        public List<TaxRate> ClosedTaxesOn(TaxBase taxBase)
+        {
+            List<TaxRate> list = MonthlyTaxesOn(taxBase);
+            for (int i = 0; i < list.Count; i++)
+            {
+                TaxRate tax = list[i];
+                if (m_ClosedTaxRates.TryGetValue(tax.Id, out int rate)) tax.RateBp = rate;
                 list[i] = tax;
             }
 
@@ -705,9 +722,10 @@ namespace OpenSquare.Core.Economy
         /// <summary>
         /// Closes the month: transfers, recurring costs, loan instalments,
         /// overdraft interest, grant decisions and deadlines, the debt limit.
-        /// <paramref name="decide"/> draws whether a grant application succeeds (bp).
+        /// <paramref name="decide"/> draws whether a grant application succeeds (bp);
+        /// <paramref name="zones"/> says how the districts change the property tax from the next month.
         /// </summary>
-        internal void CloseMonth(long calendarMs, int population, Func<long, bool> decide)
+        internal void CloseMonth(long calendarMs, int population, Func<long, bool> decide, ITaxZones zones = null)
         {
             foreach (TransferRule t in Rules.Transfers)
             {
@@ -809,6 +827,7 @@ namespace OpenSquare.Core.Economy
             (m_Works, m_ClosedWorks) = (m_ClosedWorks, m_Works);
             m_Works.Clear();
             KeepMonthsRates();
+            KeepDistrictTaxes(zones);
             StartMonth(calendarMs);
         }
     }

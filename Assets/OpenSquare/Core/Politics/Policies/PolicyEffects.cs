@@ -288,5 +288,19 @@ namespace OpenSquare.Core.Politics.Policies
             int percent = PolicyEffects.PropertyTaxChangePercent(book, m_Catalog(), district);
             return PolicyEffects.AdjustedRateBp(tax.RateBp, tax.MinRateBp, tax.MaxRateBp, percent);
         }
+
+        public byte DistrictAt(MapPoint where) => m_DistrictAt?.Invoke(where) ?? 0;
+
+        public void GetPropertyTaxChanges(SortedDictionary<byte, int> into)
+        {
+            PolicyBook book = m_Book();
+            if (book == null || book.Count == 0) return;
+            PolicyCatalog catalog = m_Catalog();
+            foreach (PolicyInForce p in book.All)
+            {
+                if (catalog?.Find(p.Id)?.Mechanism != PolicyMechanism.PropertyTax || into.ContainsKey(p.District)) continue;
+                into[p.District] = PolicyEffects.PropertyTaxChangePercent(book, catalog, p.District);
+            }
+        }
     }
 }

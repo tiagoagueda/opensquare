@@ -300,6 +300,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\BroadbandDemandTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EconomyModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HomeTaxesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NeighbourHandOverTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LostPremisesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TownBalanceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PublicStaffTests.cs" />

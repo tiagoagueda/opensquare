@@ -2077,7 +2077,7 @@ namespace OpenSquare.Core.Economy
             Budget.Programmes.ExpireLeases(NowMs, id => id >= 0 && id < m_Firms.Count && m_Firms[id].State == FirmState.Active);
 
             var grants =new EconomyRandom(Seed, StreamGrants, m_LastHour);
-            Budget.CloseMonth(NowMs, Services.Households.Population, bp => grants.Chance(bp));
+            Budget.CloseMonth(NowMs, Services.Households.Population, bp => grants.Chance(bp), Services.TaxZones);
 
             PrivateUse.CloseMonth(); // last month's days served give the private services' effects (issue #298)
             Array.Copy(m_ThisMonth, m_LastMonth, m_ThisMonth.Length);
@@ -2111,10 +2111,10 @@ namespace OpenSquare.Core.Economy
             Services.Households.Credit(e.HouseholdId, e.MonthlyWageCents - tax, MoneyReason.Wage);
         }
 
-        /// <summary>A property tax as charged at a place: its rate there under the districts' policies (<see cref="EconomyServices.TaxZones"/>).</summary>
+        /// <summary>A property tax as charged at a place: its rate there under the districts' policies as the month began (<see cref="MunicipalBudget.ChargedPropertyRateBp"/>).</summary>
         TaxRate InPlace(TaxRate tax, MapPoint where)
         {
-            if (Services.TaxZones != null) tax.RateBp = Services.TaxZones.PropertyRateBp(tax, where);
+            tax.RateBp = Budget.ChargedPropertyRateBp(tax, where, Services.TaxZones);
             return tax;
         }
 
@@ -2170,11 +2170,17 @@ namespace OpenSquare.Core.Economy
             }
         }
 
+        /// <summary>
+        /// The homes let or empty whose owners paid property tax at the last month end, as they were then: what a
+        /// neighbour's part is worked out from in the same tick (<see cref="Politics.NeighbourLandlords"/>). Not saved.
+        /// </summary>
+        public IReadOnlyList<LetHomes> ChargedLetHomes => m_LetHomes;
+
         /// <summary>Owners pay their part of the property tax on the homes they let or keep empty (issue #1781).</summary>
         void ChargeHomeOwners(List<TaxRate> homeTaxes)
         {
-            if (Services.HomeOwners == null || homeTaxes.Count == 0) return;
             m_LetHomes.Clear();
+            if (Services.HomeOwners == null || homeTaxes.Count == 0) return;
             Services.HomeOwners.GetLetHomes(m_LetHomes);
             foreach (LetHomes let in m_LetHomes)
             {

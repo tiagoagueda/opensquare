@@ -32,6 +32,7 @@ namespace OpenSquare.Simulation.Zoning
         public void GetLetHomes(List<LetHomes> into)
         {
             m_Buildings.Clear();
+            HousingMarketSystem.CountAfterLoad(m_EntityManager);
             if (!(CityMarkets.Housing is ZonedHousingMarket market)) return;
             Dictionary<Entity, int> owned = OwnedByResidents();
             using EntityQuery query = m_EntityManager.CreateEntityQuery(new EntityQueryDesc

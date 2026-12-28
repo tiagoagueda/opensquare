@@ -101,6 +101,7 @@ namespace OpenSquare.Simulation.People
         public void GetHouseholds(List<HouseholdView> into)
         {
             into.Clear();
+            HousingMarketSystem.CountAfterLoad(Em);
             int today = Today(Em);
             using NativeArray<Entity> households = HouseholdOps.SortedHouseholds(Em, Allocator.Temp);
             foreach (Entity e in households)

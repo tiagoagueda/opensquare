@@ -249,9 +249,10 @@ namespace OpenSquare.Tests
         /// <summary>
         /// A block of 12 flats, one owned by the household in it and one let, and a social block with a tenant,
         /// through a month of the economy with the real directory and owners. Returns what the budget
-        /// received, and what the owning household, the tenant and the block's owner paid.
+        /// received, and what the owning household, the tenant and the block's owner paid. With
+        /// <paramref name="loadedOnTheLastTick"/> the market is the stand-in a load leaves when the month closes.
         /// </summary>
-        (long budget, long owner, long tenant, long block) AMonthOfHomeTax(int rateBp, HomeTaxPayer payer)
+        (long budget, long owner, long tenant, long block) AMonthOfHomeTax(int rateBp, HomeTaxPayer payer, bool loadedOnTheLastTick = false)
         {
             World w = NewWorld();
             EntityManager em = w.EntityManager;
@@ -285,7 +286,13 @@ namespace OpenSquare.Tests
             };
             var services = new EconomyServices { Households = new HouseholdDirectory(w), Sites = new VirtualSites(), HomeOwners = new HomeOwnersLedger(em) };
             var economy = new EconomyWorld(new GoodsCatalog(), rules, services, 3, GameCalendar.ToMilliseconds(2026, 1, 1));
-            for (int h = 1; h <= 24 * 32; h++) economy.Step(GameCalendar.ToMilliseconds(2026, 1, 1) + h * EconomyMath.MsPerHour);
+            for (int h = 1; h <= 24 * 32; h++)
+            {
+                if (loadedOnTheLastTick && h == 24 * 31) CityMarkets.Housing = new StubHousingMarket();
+                economy.Step(GameCalendar.ToMilliseconds(2026, 1, 1) + h * EconomyMath.MsPerHour);
+            }
+
+            Assert.That(economy.Budget.History.Count, Is.EqualTo(1));
 
             Assert.That(em.GetComponentData<Household>(socialTenant).CashCents, Is.EqualTo(cash), "the municipality's homes pay none");
             Assert.That(em.GetComponentData<BuildingOwner>(social).BalanceCents, Is.EqualTo(0));
@@ -307,6 +314,14 @@ namespace OpenSquare.Tests
             (long _, long owner2, long tenant2, long block2) = AMonthOfHomeTax(40, HomeTaxPayer.Resident);
             Assert.That(tenant2, Is.EqualTo(owner2));
             Assert.That(block2, Is.EqualTo(10 * owner2), "only the empty ones");
+        }
+
+        [Test]
+        public void AGameLoadedOnTheLastTickOfAMonthChargesTheSame()
+        {
+            (long budget, long owner, long tenant, long block) played = AMonthOfHomeTax(40, HomeTaxPayer.Shared);
+            Assert.That(played.budget, Is.GreaterThan(0));
+            Assert.That(AMonthOfHomeTax(40, HomeTaxPayer.Shared, loadedOnTheLastTick: true), Is.EqualTo(played));
         }
 
         [Test]

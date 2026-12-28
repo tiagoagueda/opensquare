@@ -934,8 +934,9 @@ politics, AI cover and permissions, apart from the governed municipality's
 - **Saves.** The `governance` section (`GovernanceSession.SaveVersion` 6; 7 adds the region, [One region over the towns](#one-region-over-the-towns))
   follows the governed municipality's government with the neighbours'
   (number, then the same state, then, from layout 6, the person its
-  elections are about, its budget, its politics with their layout, and its
-  census) and who sits in them (player, neighbour), all bounded on reading
+  elections are about, its budget, with its fiscal standing and the rates its
+  month is charged at since the neighbours' layout 3, its politics with their
+  layout, and its census) and who sits in them (player, neighbour), all bounded on reading
   (at most 253 governments and 1 024 seats, 64 MB a block; a bad number, a
   seat in a neighbour with no government, an unknown layout, a negative
   count are refused). A loaded budget and politics wait as saved until the
@@ -954,7 +955,17 @@ rest, and once a month, when the neighbour's census is counted, each is
 refunded those and charged its own municipality's instead, and the main
 municipality hands what it took from them to the neighbour
 (`transfer:neighbours_residents`); the neighbour receives what they owe
-under its own rates (`tax:residents`). No money is made or lost.
+under its own rates (`tax:residents`). No money is made or lost: the
+census goes by the rates, the fees and the districts' property tax changes
+of the month just closed (`LocalTaxBill`, `closedMonth`), so a rate set in
+the middle of a month changes nothing before both sides charge it. The
+government system therefore runs after the economy, which closes the month.
+
+**Its landlords** (issue #1781, `NeighbourLandlords`). The owners of homes let
+or empty on its land paid the main municipality's property tax the same way:
+they get it back, are charged the neighbour's own rate instead, and what the
+main municipality took is handed over (`transfer:neighbours_homes`,
+`tax:let_homes`).
 
 **Its firms** (issue #576). When a neighbour comes to be governed, its
 record's jobs become firms on the free sites of its land, through the

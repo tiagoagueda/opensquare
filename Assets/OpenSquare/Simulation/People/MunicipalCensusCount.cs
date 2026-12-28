@@ -29,13 +29,15 @@ namespace OpenSquare.Simulation.People
         /// fees (the economy is one), is refunded those and charged its own
         /// municipality's instead (its cash, in household id order), and
         /// <paramref name="paidAtHome"/> gets, by neighbour, what the governed
-        /// municipality took from them, which it hands over.
+        /// municipality took from them, which it hands over. Called in the tick that
+        /// closed the governed municipality's month, whose rates they paid, and
+        /// before the neighbours' months close.
         /// </summary>
         public static SortedDictionary<byte, MunicipalCensus> Count(EntityManager em, TerrainMap map, IEnumerable<byte> neighbours, long day,
             MunicipalBudget homeBudget, SortedDictionary<byte, long> paidAtHome)
         {
             var result = new SortedDictionary<byte, MunicipalCensus>();
-            LocalTaxBill homeBill = homeBudget != null ? new LocalTaxBill(homeBudget, EconomySession.Services?.TaxZones) : null;
+            LocalTaxBill homeBill = homeBudget != null ? new LocalTaxBill(homeBudget, EconomySession.Services?.TaxZones, closedMonth: true) : null;
             var bills = new Dictionary<byte, LocalTaxBill>();
             foreach (byte n in neighbours)
             {
