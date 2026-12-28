@@ -26,6 +26,9 @@ namespace OpenSquare.Core.Freight
     /// after class, as they do for its other trains. At the yard and beyond the map wagons change trains and no goods are
     /// touched: a locomotive leaves the wagons it brought and takes others, a shunting each way. An empty train is made up
     /// at every call of the wagons that are ready, the longest waiting first, and without any takes its own back empty.
+    /// How many real trains it stands for (#1694) is settled then too, by the calendar's pace at that moment: at a yard every
+    /// wagon is uncoupled, so nothing of the train that came goes on, and goods wait there as goods, not as shares of a train.
+    /// Only one that keeps goods aboard stays what it was.
     /// </summary>
     public static class WagonloadVisits
     {

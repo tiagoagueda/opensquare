@@ -175,6 +175,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AtTheYardItStandsForAsManyAsTheCalendarSaysThen()
+        {
+            long wagon = m_Trains.WagonKg(StockClass.Box), kg = 10L * m_Trains.UsualWagons(Metres) * wagon;
+            Wait(Pad, false, StockClass.Box, kg);
+            WagonloadVisit out_ = Call(Trip, m_Pad, Pad, 0, m_Trains.Usual(Metres), m_Trains.UsualStock, 30, 30);
+            Assert.That((out_.RealTrains, m_Book.AboardKg(Trip, 0)), Is.EqualTo((30, kg)));
+            // The pace has gone down since: all its wagons are uncoupled, and it goes back as one train.
+            WagonloadVisit yard = Call(Trip, null, Yard, 9_000, out_.Train, out_.Stock, out_.RealTrains, 1);
+            Assert.That((yard.RealTrains, m_Book.AboardKg(Trip, 0)), Is.EqualTo((1, 0L)));
+            Assert.That(m_Book.Waiting.Sum(c => c.MassKg), Is.EqualTo(kg), "all of it waits at the yard");
+            // The yard's own train takes what one real train holds, and the rest waits for the next.
+            ulong ready = m_Book.Waiting.Max(c => c.ReadyTick);
+            WagonloadVisit on = WagonloadVisits.Call(m_Book, m_Trains, null, Through, 0, Yard, ready, m_Trains.Usual(Metres), m_Trains.UsualStock, Metres);
+            Assert.That((on.RealTrains, m_Book.AboardKg(Through, 0)), Is.EqualTo((1, m_Trains.UsualWagons(Metres) * wagon)));
+            Assert.That(m_Book.AboardKg(Through, 0) + m_Book.Waiting.Sum(c => c.MassKg), Is.EqualTo(kg));
+        }
+
+        [Test]
         public void AClosedTerminalKeepsItWaiting()
         {
             Wait(Pad, false, StockClass.Box, 5_000);

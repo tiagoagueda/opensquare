@@ -6133,7 +6133,10 @@ lines, trains and times described above and nothing else (tested).
   yard they stand on the arrival and departure tracks and change wagons in the
   time of a shunt; at the terminal their goods are worked as any train's. The
   terminal has a track for each of its trains, so one at the yard never waits for
-  a track there while the others wait for the yard's. Vacuum tubes have no sorting yards.
+  a track there while the others wait for the yard's. How many real trains one
+  stands for (#1694) is settled afresh at every call where it is empty, so at
+  every yard; the goods at a yard are tonnes, not shares of a train. Nothing that
+  needs a distance from other goods in the train is ever sorted. Vacuum tubes have no sorting yards.
 - **Seen** (`SortingYardView`, `YardWagons`): the wagons that wait stand on the
   sorting tracks, those for one place together, a track to each while there are
   enough, and each as full as its goods make it. On a yard without sorting

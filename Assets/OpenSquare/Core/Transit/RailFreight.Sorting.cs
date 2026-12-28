@@ -334,6 +334,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// Loads a train of a trip or of a yard at a stop with the wagons ready there for its service (<see cref="WagonBlocks.MakeUp"/>):
         /// the oldest goods first, as many wagons and metres as it may have. What does not fit waits for the next.
+        /// Its classes share one real train, but no distance is kept in it (<see cref="TrainFormation"/>): only explosives need
+        /// one, and nothing of class 1 goes by a yard (<see cref="WagonloadChoice.MaySort"/>). If that changes, the distances here
+        /// must count the goods of every class aboard, not those of one as <see cref="LoadsOf"/> does for a train of one class.
         /// </summary>
         /// <param name="only">Goods of this class alone; None: any.</param>
         public WagonTrain LoadWagons(int line, int run, long stopKey, ulong now, Func<StockClass, long> wagonKg, Func<StockClass, int> wagonMm, int maxWagons, int maxMm, StockClass only = StockClass.None)
