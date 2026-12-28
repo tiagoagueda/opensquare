@@ -240,6 +240,146 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SidewalksPutBackIntoBoresKeptAsDugAreARebuildOfTheStripsOnly()
+        {
+            Entity e = Tunnel(TunnelSidewalks.None);
+            CrossSection street = SegmentCrossSection.Read(Em, e);
+            RoadTunnel how = How(e);
+            how.Method = DigMethod.TunnelBoring;
+            Em.SetComponentData(e, how);
+            // The bores the tunnel would have with its sidewalks: what stays where they are taken out and the bores kept.
+            TunnelDugBore WithSidewalks(RoadTunnel built)
+            {
+                built.Dug = default;
+                built.Sidewalks = TunnelSidewalks.AsRoad;
+                return TunnelDugBore.Of(UndergroundTunnels.NeededBores(street, built, Length));
+            }
+
+            var rules = new TunnelRules();
+            long strips = RoadCosts.Upgrade(TunnelSidewalkRules.Closed(street), street, Em.GetComponentData<RoadSegment>(e).Length).Total;
+            long setUp = TunnelSidewalkRules.WidenSetupCents(DigMethod.TunnelBoring);
+            Assert.That(setUp, Is.GreaterThan(0));
+
+            // Bores that must grow for them: the ground beside the bore, the machine set up, and its days.
+            Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, TunnelOperationsSystem.TunnelOf(Em, e), true, rules, out long widening, out int wideningDays), Is.Null);
+            Assert.That(widening, Is.GreaterThan(strips + setUp));
+
+            // Bores dug for the sidewalks and kept when they were taken out (#1758): they hold them as they stand.
+            how.Dug = WithSidewalks(how);
+            Em.SetComponentData(e, how);
+            Assert.That(how.Dug.Kept, Is.True);
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.TunnelOf(Em, e);
+            Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, tunnel, true, rules, out long cents, out int days), Is.Null);
+            Assert.That(cents, Is.EqualTo(strips), "the strips alone: nothing is dug and no machine is set up");
+            Assert.That(days, Is.GreaterThan(0));
+            Assert.That(days, Is.LessThan(wideningDays), "a rebuild's days, not a widening's");
+
+            // A tube in the water cannot grow, but gets its sidewalks back where its bores hold them.
+            how.Method = DigMethod.ImmersedTube;
+            how.Dug = WithSidewalks(how);
+            Em.SetComponentData(e, how);
+            Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, TunnelOperationsSystem.TunnelOf(Em, e), true, rules, out long tube, out _), Is.Null);
+            Assert.That(tube, Is.EqualTo(strips));
+            how.Dug = default;
+            Em.SetComponentData(e, how);
+            Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, TunnelOperationsSystem.TunnelOf(Em, e), true, rules, out _, out _), Does.Contain("tube in the water"));
+            how.Method = DigMethod.TunnelBoring;
+            how.Dug = WithSidewalks(how);
+            Em.SetComponentData(e, how);
+
+            // The works are no widening: no dig method stands in the tunnel for lanes widened meanwhile.
+            tunnel = TunnelOperationsSystem.TunnelOf(Em, e);
+            TunnelOperationsSystem.SetSidewalks(Em, tunnel, true, days);
+            Assert.That(How(e).Sidewalks, Is.EqualTo(TunnelSidewalks.AsRoad));
+            Assert.That(Em.GetComponentData<RoadWorks>(e).Kind, Is.EqualTo(RoadWorksKind.TunnelMaintenance));
+        }
+
+        [Test]
+        public void WorksThatWidenTheBoresForSidewalksAreAWidening()
+        {
+            Entity e = Tunnel(TunnelSidewalks.None);
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.TunnelOf(Em, e);
+            Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, tunnel, true, new TunnelRules(), out _, out int days), Is.Null);
+            Assert.That(days, Is.GreaterThan(0));
+            TunnelOperationsSystem.SetSidewalks(Em, tunnel, true, days);
+            Assert.That(Em.GetComponentData<RoadWorks>(e).Kind, Is.EqualTo(RoadWorksKind.TunnelWidening), "the bores are dug wider");
+
+            // Taking them out digs nothing.
+            MapSession.Close();
+            m_World.Dispose();
+            m_World = new World("Tunnel Sidewalks Test World");
+            e = Tunnel(TunnelSidewalks.AsRoad);
+            tunnel = TunnelOperationsSystem.TunnelOf(Em, e);
+            Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, tunnel, false, new TunnelRules(), out _, out days), Is.Null);
+            TunnelOperationsSystem.SetSidewalks(Em, tunnel, false, days);
+            Assert.That(Em.GetComponentData<RoadWorks>(e).Kind, Is.EqualTo(RoadWorksKind.TunnelMaintenance));
+        }
+
+        [Test]
+        public void WideningForSidewalksIsCheckedBelowGroundAsWideningForLanesIs()
+        {
+            Entity e = Tunnel(TunnelSidewalks.None);
+            var rules = new TunnelRules();
+            CrossSection street = SegmentCrossSection.Read(Em, e);
+            RoadTunnel how = How(e), with = how;
+            with.Sidewalks = TunnelSidewalks.AsRoad;
+            TunnelSection narrow = UndergroundTunnels.SectionOf(street, how, Length), wide = UndergroundTunnels.SectionOf(street, with, Length);
+            Assert.That(wide.TotalWidth, Is.GreaterThan(narrow.TotalWidth + 2f));
+            float3 middle = Em.GetComponentData<RoadSegment>(e).Curve.Position(0.5f);
+            Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, TunnelOperationsSystem.TunnelOf(Em, e), true, rules, out long clear, out int clearDays), Is.Null);
+            Assert.That(clear, Is.GreaterThan(0));
+
+            // An underground car park on each side, its wall where the wider bore would be and clear of the one that stands.
+            float wall = (narrow.TotalWidth + wide.TotalWidth) * 0.25f, level = 40f + wide.CentreAbove;
+            var park = new UndergroundOwner(UndergroundKind.CarPark, 987654321);
+            const string parks = "95 test car parks";
+            UndergroundIndex.Register(parks, (em, into) =>
+            {
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    float z = side * (wall + 5f);
+                    into.Add(new UndergroundVolume(park, new System.Numerics.Vector3(-100f, level, z), new System.Numerics.Vector3(100f, level, z), 5f, 2f));
+                }
+            }, UndergroundKind.CarPark);
+            try
+            {
+                Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, TunnelOperationsSystem.TunnelOf(Em, e), true, rules, out long cents, out int days), Does.StartWith("Runs into"));
+                Assert.That((cents, days), Is.EqualTo((0L, 0)), "nothing is shown for what cannot be");
+                var put = new Commands.SetTunnelSidewalksCommand(middle, true);
+                put.Apply(Em, 1);
+                Assert.That(put.Applied, Is.False);
+                Assert.That(put.Refusal, Does.StartWith("Runs into"));
+                Assert.That(How(e).Sidewalks, Is.EqualTo(TunnelSidewalks.None));
+                Assert.That(Em.HasComponent<RoadWorks>(e), Is.False, "nothing was started");
+            }
+            finally
+            {
+                UndergroundIndex.Unregister(parks);
+            }
+
+            // A water main of another street where the wider bore would be: moved, at its price.
+            var main = new UndergroundOwner(UndergroundKind.UtilityLine, 987654321);
+            const string mains = "95 test main";
+            UndergroundIndex.Register(mains, (em, into) =>
+                into.Add(new UndergroundVolume(main, new System.Numerics.Vector3(-50f, level, wall), new System.Numerics.Vector3(50f, level, wall), 0.2f, 0.2f)), UndergroundKind.UtilityLine);
+            try
+            {
+                Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, TunnelOperationsSystem.TunnelOf(Em, e), true, rules, out long moved, out int movedDays), Is.Null);
+                Assert.That(moved - clear, Is.EqualTo((long)System.Math.Round(100f + 2f * ClashCheck.RelocateTransition) * ClashCheck.RelocatePerMetreCents), "100 m of main and the swing round at each end");
+                Assert.That(movedDays, Is.EqualTo(clearDays));
+            }
+            finally
+            {
+                UndergroundIndex.Unregister(mains);
+            }
+
+            // A box shared with the line beside it cannot grow, nor one that meets other tunnels below ground: as for lanes.
+            how.Form = TunnelForm.SharedBox;
+            Em.SetComponentData(e, how);
+            Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, TunnelOperationsSystem.TunnelOf(Em, e), true, rules, out _, out _), Is.EqualTo(TunnelLaneChanges.SharedBox));
+        }
+
+        [Test]
         public void ATunnelFromBeforeTheChoiceIsWalkedThroughWithoutABill()
         {
             Entity e = Tunnel(TunnelSidewalks.Unchosen);

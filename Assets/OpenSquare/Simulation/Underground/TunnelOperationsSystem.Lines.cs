@@ -302,7 +302,8 @@ namespace OpenSquare.Simulation.Underground
         /// ordered one after another are laid one after another in one closure, each adding its own days.
         /// <paramref name="night"/> works close it in the rules' hours of the night only; where works that close it
         /// all day are under way they go on all day, and the night works follow them
-        /// (<see cref="RoadWorksSystem.Start"/>).
+        /// (<see cref="RoadWorksSystem.Start"/>). Works by day over night works close it all day for their own days
+        /// only, and the nights go on after (<see cref="RoadWorksSystem.StartAfter"/>).
         /// </summary>
         static void CloseForLines(EntityManager em, Tunnel whole, int days, long nowMs, bool night)
         {
@@ -314,7 +315,7 @@ namespace OpenSquare.Simulation.Underground
 
             BoreLineRules rules = TunnelRules.Current.Lines;
             if (night) CloseForWorks(em, whole, left + days, HalfOpen(em, whole), RoadWorksKind.TunnelMaintenance, rules.NightWorksFromMinute, rules.NightWorksToMinute);
-            else CloseForWorks(em, whole, left + days, HalfOpen(em, whole));
+            else RoadWorksSystem.StartAfter(em, whole.Segments, RoadWorksKind.TunnelMaintenance, days, HalfOpen(em, whole), TerraformContext.Game);
         }
 
         /// <summary>
