@@ -1059,7 +1059,7 @@ and `OutputProfile.Reservoir`). Sized for a town's 60 kV and 15 kV networks:
 | `power.nuclear` small modular reactor | 60 MW | 60 kV | uranium, 33 % | 50 %, 1 %/min | by water (cooling) |
 | `power.biomass` | 10 MW | 15 kV | wood chips, 28 % | 40 %, 3 %/min | anywhere |
 | `power.oil` steam plant (issue #428, drawn as `power-oil`) | 40 MW | 60 kV | fuel oil, 38 % | 30 %, 5 %/min | anywhere |
-| `power.large_hydro` powerhouse | 40 MW | 60 kV | reservoir water | 10 %, 50 %/min | fresh water |
+| `power.large_hydro` powerhouse | 40 MW | 60 kV | reservoir water | 10 %, 50 %/min | a dam within 800 m, fresh water |
 
 - **Merit order.** Every power source has a place in the order
   (`UtilitySource.Merit`, cents a MWh): sun, wind, rivers and waste at 0;

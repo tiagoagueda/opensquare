@@ -42,7 +42,7 @@ road by a stop) is not listed.
 | Oil-fired power plant, 40 MW (`power.oil`) | A 60 kV power line joined to it |
 | Hydroelectric power station, 40 MW (`power.large_hydro`) | A 60 kV power line joined to it; A dam's reservoir to draw from |
 | Battery storage, 20 MW / 40 MWh (`power.battery`) | A 15 kV power line joined to it |
-| Pumped-storage hydro station, 40 MW / 320 MWh (`power.pumped_storage`) | A 60 kV power line joined to it |
+| Pumped-storage hydro station, 40 MW / 320 MWh (`power.pumped_storage`) | A 60 kV power line joined to it; A dam's reservoir to draw from |
 | Wind turbine, 3 MW (`power.wind_turbine`) | An array cable joined to it; A wind farm substation its array cables reach |
 | Offshore wind turbine, 8 MW (`power.wind_turbine_offshore`) | An array cable joined to it; A wind farm substation its array cables reach |
 | Wind farm substation, 30/60 kV, 60 MVA (`power.wind_substation`) | A 60 kV power line joined to it; Wind turbines cabled to it; A grid connection: its other side reaching the national grid or a power plant |

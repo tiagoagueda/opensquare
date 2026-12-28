@@ -149,6 +149,40 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OnlyStationsOnAReservoirNeedADam()
+        {
+            Assert.That(HydroPower.NeedsDam(Type(HydroPower.LargeTypeId)), Is.True);
+            Assert.That(HydroPower.NeedsDam(Type(PowerStorage.PumpedTypeId)), Is.True);
+            Assert.That(HydroPower.NeedsDam(Type(HydroPower.SmallTypeId)), Is.False, "it runs on the river");
+            Assert.That(HydroPower.NeedsDam(Type(PowerStorage.BatteryTypeId)), Is.False);
+            Assert.That(HydroPower.NeedsDam(Type("power.coal")), Is.False);
+        }
+
+        [Test]
+        public void PlantsAtOneDamShareItsWater()
+        {
+            (DamWorks works, PlayWater water, Dam dam) = FullDam(DamMode.Automatic);
+            FacilityType large = Type(HydroPower.LargeTypeId), pumped = Type(PowerStorage.PumpedTypeId), small = Type(HydroPower.SmallTypeId);
+            HydroSite a = HydroPower.Site(dam, LevelOf(water, dam), float.NaN, large);
+            HydroSite b = HydroPower.Site(dam, LevelOf(water, dam), float.NaN, pumped);
+            double all = HydroPower.ShareWeight(a) + HydroPower.ShareWeight(b);
+            double shareA = HydroPower.ShareWeight(a) / all, shareB = HydroPower.ShareWeight(b) / all;
+            double flow = HydroPower.FlowFor(HydroPower.AvailableWatts(a, large, shareA), a.HeadM, a.EfficiencyPermille)
+                + HydroPower.FlowFor(HydroPower.AvailableWatts(b, pumped, shareB), b.HeadM, b.EfficiencyPermille);
+            Assert.That(flow, Is.EqualTo(HydroPower.TurbineWaterM3s(dam)).Within(0.01), "together the water the account gives, not twice it");
+            Assert.That(HydroPower.EnergyRatingWh(b, 0.5), Is.EqualTo(HydroPower.EnergyRatingWh(b) / 2).Within(1));
+            Assert.That(HydroPower.StoredWh(b, 0.5), Is.EqualTo(HydroPower.StoredWh(b) / 2).Within(1));
+
+            // Water let down through the large station's turbines has already made its power there.
+            dam.SetDraw("hydro:t", DamPurpose.Power, 1);
+            works.Step(dam.DoneMs + GameCalendar.MsPerHour, 3_600, water, d => (20d, 20d), null);
+            Assert.That(dam.PowerM3s, Is.GreaterThan(0));
+            HydroSite s = HydroPower.Site(dam, LevelOf(water, dam), float.NaN, small);
+            double left = Math.Min(s.MaxFlowM3s, dam.ReleaseM3s - dam.SeepageM3s - dam.PowerM3s);
+            Assert.That(HydroPower.RunOfRiverPermille(s, small), Is.EqualTo((int)(HydroPower.Watts(left, s.HeadM, s.EfficiencyPermille) * 1000 / small.Capacity)));
+        }
+
+        [Test]
         public void TheWaterValueRisesAsTheReservoirFalls()
         {
             (DamWorks works, PlayWater water, Dam dam) = FullDam(DamMode.Automatic);

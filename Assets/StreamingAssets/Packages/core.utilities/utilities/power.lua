@@ -88,7 +88,7 @@ return {
     { id = "power.waste_to_energy", name = "Waste-to-energy plant, 10 MW", kind = "power", layer = "power_generation", family = "power.plant",
       role = "producer", rating = 150, capacity = 10000000, size = 120, cost = 90000000, waste_heat_permille = 2000 },
     { id = "power.small_hydro", name = "Small hydro plant, 2 MW", kind = "power", layer = "power_generation", family = "power.plant",
-      role = "producer", rating = 150, capacity = 2000000, output = "river_flow", site = "fresh_water", size = 30, cost = 6000000 },
+      role = "producer", rating = 150, capacity = 2000000, output = "river_flow", site = "river", size = 30, cost = 6000000 },
 
     -- Dispatched plants (issue #247, PowerPlants): merit order, ramp rates, fuel
     -- and emissions. Sized for a town's 60 kV and 15 kV networks; coal and

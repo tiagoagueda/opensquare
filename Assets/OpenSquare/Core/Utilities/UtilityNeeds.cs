@@ -99,7 +99,7 @@ namespace OpenSquare.Core.Utilities
             ["power.oil"] = "line",
             ["power.large_hydro"] = "line dam",
             ["power.battery"] = "line",
-            ["power.pumped_storage"] = "line",
+            ["power.pumped_storage"] = "line dam",
             ["power.wind_turbine"] = "line wind_substation",
             ["power.wind_turbine_offshore"] = "line wind_substation",
             ["power.wind_substation"] = "line turbines supply:power.grid_hv",

@@ -497,6 +497,15 @@ namespace OpenSquare.Core.Terrain
             return b == null ? (0, float.NaN) : (body, b.Level);
         }
 
+        /// <summary>The water surface at a point as it is without flood water standing there (NaN where dry): what a waterworks can count on (issue #1813).</summary>
+        public float LastingSurfaceAt(float2 xz)
+        {
+            int body = PlayWaterBodyAt(xz.x, xz.y).body;
+            if (body == 0 || m_PlayWater.Get(body).Kind is not (WaterBodyKind.Flood or WaterBodyKind.Pond)) return WaterSurfaceAt(xz);
+            float2 g = (Definition.Clamp(xz) - Definition.Min) / Definition.CellSize;
+            return FixedWaterSample(0, (int)math.round(g.x), (int)math.round(g.y));
+        }
+
         /// <summary>Play-time water at sample (i, j) of a level, NaN where there is none.</summary>
         float PlayWaterSample(int level, int i, int j) =>
             m_PlayWater == null || m_PlayWater.Count == 0 ? float.NaN : m_PlayWater.SurfaceAt(i << level, j << level);
@@ -753,6 +762,15 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>Original (layer 0) height at a world position.</summary>
         public float BaseHeightAt(float2 xz) => Interpolate(xz, includeDelta: false);
+
+        /// <summary>The level of the map's own water at a point, or of its ground before any work where dry, metres: what a river really falls (issue #1813).</summary>
+        public float FixedLevelAt(float x, float z)
+        {
+            var xz = new float2(x, z);
+            float2 g = (Definition.Clamp(xz) - Definition.Min) / Definition.CellSize;
+            float water = FixedWaterSample(0, (int)math.round(g.x), (int)math.round(g.y));
+            return float.IsNaN(water) ? BaseHeightAt(xz) : water;
+        }
 
         float Interpolate(float2 xz, bool includeDelta)
         {

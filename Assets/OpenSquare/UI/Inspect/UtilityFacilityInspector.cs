@@ -89,6 +89,7 @@ namespace OpenSquare.UI
                 view.Row(IconKind.Warning, Translations.T("Tripped: more passed through it than it can carry."), null, FactTone.Warning);
             }
 
+            RiverRows(type, status, view);
             if (status.PumpsInCircle)
             {
                 view.Row(IconKind.Warning, Translations.T("Pumps in a circle: its drains end at an outfall into the same pond, so it takes nothing out. Lead them to another outfall."), null, FactTone.Warning);
@@ -98,6 +99,37 @@ namespace OpenSquare.UI
             NeedsChecklist.Facility(em, target.Entity, facility, type, view);
             ConcessionRows(em, target.Entity, view);
             WindFarmInspector.PullDownRow(em, facility.Position, view);
+        }
+
+        /// <summary>A power station stopped for want of a dam, river works stopped on sea water, and what a river intake or small hydro plant shares its river with (issue #1813).</summary>
+        static void RiverRows(FacilityType type, in FacilityStatus status, InspectView view)
+        {
+            if (status.WithoutDam)
+            {
+                view.Row(IconKind.Warning, Translations.T("Stopped: no dam stands near it, so it has no water to make electricity from."), null, FactTone.Warning);
+            }
+
+            if (status.OnSeaWater)
+            {
+                view.Row(IconKind.Warning, Translations.T("Stopped: it stands on sea water, which it cannot make fit to drink."), null, FactTone.Warning);
+            }
+
+            if (status.RiverHeadM > 0f)
+            {
+                // TRANSLATORS: A row in a power station's panel. {0} is a height, such as "3.5 m": how far the water falls to its turbines
+                view.Row(IconKind.Water, Translations.T("The river falls {0} to it", DisplayUnits.Height(status.RiverHeadM)));
+            }
+
+            if (status.RiverSharers > 1)
+            {
+                int others = status.RiverSharers - 1;
+                view.Row(IconKind.Water, type.Kind == UtilityKind.Power
+                        // TRANSLATORS: A row in a power station's panel. {0} is how many other small hydro plants use the same stretch of river
+                        ? Translations.N(others, "Shares its river with {0} other plant", "Shares its river with {0} other plants")
+                        // TRANSLATORS: A row in a water intake's panel. {0} is how many other water intakes draw on the same stretch of river
+                        : Translations.N(others, "Shares its river with {0} other intake", "Shares its river with {0} other intakes"),
+                    Translations.T("Together they may use only part of what the river carries here."));
+            }
         }
 
         /// <summary>

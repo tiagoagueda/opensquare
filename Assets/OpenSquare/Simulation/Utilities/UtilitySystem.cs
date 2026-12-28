@@ -586,9 +586,11 @@ namespace OpenSquare.Simulation.Utilities
 
             // Rivers (issue #393): the weather moves them on; river producers read the flow at their own site.
             AdvanceRivers(em, now, elapsedMs, weather);
-            Dictionary<Entity, int> riverAt = RiverPermilles(facilities);
-            // Hydropower at dams (issue #396): plants linked to the dam that feeds them.
+            var riverAt = new Dictionary<Entity, int>();
+            // Hydropower at dams (issue #396): plants linked to the dam that feeds them; those that need one and have none stop (#1813).
             PrepareHydro(facilities, riverAt);
+            ShareRivers(facilities, riverAt);
+            FindWorksOnSeaWater(facilities, riverAt);
 
             var pointIndex = new Dictionary<Entity, int>();
             for (int i = 0; i < pointEntities.Length; i++)
@@ -1196,6 +1198,9 @@ namespace OpenSquare.Simulation.Utilities
                             wellState[f.Entity] = ws;
                         }
 
+                        // River works on sea water (issue #1813): nothing they can make drinkable.
+                        if (m_OnSeaWater.Contains(f.Entity)) cap = 0;
+
                         // Sewage in the river, lake or sea it draws from: less water it can make drinkable, none past the limit.
                         if (intakePpm.TryGetValue(f.Entity, out float dirty))
                         {
@@ -1515,6 +1520,14 @@ namespace OpenSquare.Simulation.Utilities
                     em.SetComponentData(f.Entity, data);
                 }
 
+                if (m_RiverUse.TryGetValue(f.Entity, out RiverUse use))
+                {
+                    st.RiverSharers = use.Sharers;
+                    st.RiverHeadM = use.HeadM;
+                }
+
+                st.OnSeaWater = m_OnSeaWater.Contains(f.Entity);
+                st.WithoutDam = HydroPower.NeedsDam(f.Type) && HydroSession.IsWithoutDam(f.Data.Position.x, f.Data.Position.z);
                 if (wellState.TryGetValue(f.Entity, out WellState well))
                 {
                     st.IsWell = true;
@@ -1620,6 +1633,7 @@ namespace OpenSquare.Simulation.Utilities
             ReportOutages(tripped + shed, dry + shortWater, consumers.Length);
             NotifyDrainage(now, drainage, wellsClosed, wellsDry, wellAt);
             NotifyIntakes(now, intakesPolluted, intakeAt);
+            NotifySiteStops(now, facilities);
 
             // What each dispatched plant gave and whether its gas came, for the next solve (issue #247); last, as it may add components.
             KeepPlantStates(em, facilities, powerSource, pr, plantGas, flowResult[UtilityKind.Gas]);

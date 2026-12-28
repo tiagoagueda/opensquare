@@ -1638,9 +1638,15 @@ drains to it (issue #393; `Core/Terrain/RiverFlow.cs`, in play
   they gave; sewage works, storm outfalls and basins put back what they let
   out (`RiverExchange`), from the next step.
 - **Who reads it.** River producers read the flow of the stretch within
-  150 m of their edge (`RiverIntakes`): a water intake may take 30 % of it, so
-  `water.river_works` (200 L/s) needs 0.67 m³/s for its full output; a small
-  hydro plant diverts 70 % over 15 m of head, so 2 MW needs about 22 m³/s.
+  150 m of their edge (`RiverIntakes`). The water intakes on a stretch may
+  together take 30 % of what it carries before they take theirs, and never
+  the minimum flow (`RiverRules.MinimumFlowPermille` of its mean); they share
+  it by their size, and their cards say so (#1813). So one
+  `water.river_works` (200 L/s) needs 0.67 m³/s for its full output, two
+  need twice that. Small hydro plants on a stretch share 70 % of its flow over
+  the river's real fall there ([design/DAMS.md](design/DAMS.md)).
+  River works need fresh water: the sea is refused, and works already
+  standing on sea water in an older save stop, with a notice (#1813).
   Producers with no river line near (and every producer on maps without
   river lines) keep the stand-in seasonal curve. Sewage spills into a river
   are diluted by its flow (see water pollution in
