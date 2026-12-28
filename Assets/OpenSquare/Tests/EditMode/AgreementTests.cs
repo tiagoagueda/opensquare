@@ -189,7 +189,7 @@ namespace OpenSquare.Tests
         {
             var book = new AgreementBook(1);
             AgreementPartner town = Town(2);
-            var roads = new SortedDictionary<string, long> { ["construction:roads"] = 1_000_000_000_00 };
+            var roads = new SortedDictionary<string, long> { ["construction:roads"] = 1_000_000_000_000_00 };
             foreach ((AgreementKind kind, AgreementPartner p) in new[] { (AgreementKind.RegionalFunding, Region), (AgreementKind.CostSharing, town) })
             {
                 long all = book.MaxQuantity(kind, AgreementSide.CityProvides, p, City, 0);
