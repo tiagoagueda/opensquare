@@ -59838,6 +59838,11 @@ msgstr ""
 msgid "Default ({0})"
 msgstr ""
 
+#. The entry picked in the list of rulesets on the new-game page while the map's country is not known yet. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "The country's own rules, if any"
+msgstr ""
+
 #. A label in the new game page. {0} is the ruleset id
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
