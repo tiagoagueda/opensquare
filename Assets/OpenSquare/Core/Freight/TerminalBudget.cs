@@ -78,7 +78,7 @@ namespace OpenSquare.Core.Freight
             return minutes / 60.0 * days * 365.0 / 7.0;
         }
 
-        /// <summary>People on duty at once while it is open: its places, its gate, its flat yard. Not the hump's (<see cref="HumpPosts"/>).</summary>
+        /// <summary>People on duty at once while it is open: its places, its gate, its flat yard, unless that is switched off (<see cref="TerminalModel.YardIdle"/>). Not the hump's (<see cref="HumpPosts"/>).</summary>
         public static float Posts(TerminalModel terminal, FreightPartCosts costs)
         {
             costs ??= FreightPartCosts.Current;
@@ -91,22 +91,17 @@ namespace OpenSquare.Core.Freight
             }
 
             posts += Math.Max(0, terminal.GateLanes) * (papersOnly ? costs.SmallGatePostsMilli / 1_000f : costs.Part(FreightPartKeys.GateLane).Posts);
-            if (!HasHump(terminal))
+            if (!HasHump(terminal) && !terminal.YardIdle)
             {
-                int sorting = 0;
-                foreach (TerminalTrack t in terminal.Tracks)
-                {
-                    if (t.Role == FreightTrackRole.Arrival || t.Role == FreightTrackRole.Departure || t.Role == FreightTrackRole.Bowl) sorting++;
-                }
-
+                int sorting = terminal.WholeTracks(FreightTrackRole.Arrival) + terminal.WholeTracks(FreightTrackRole.Departure) + terminal.WholeTracks(FreightTrackRole.Bowl);
                 posts += sorting * costs.Part(FreightPartKeys.FlatYard).Posts;
             }
 
             return posts;
         }
 
-        /// <summary>People on duty at its hump day and night; 0 without one.</summary>
-        public static float HumpPosts(TerminalModel terminal, FreightPartCosts costs) => HasHump(terminal) ? (costs ?? FreightPartCosts.Current).Part(FreightPartKeys.HumpCrest).Posts : 0f;
+        /// <summary>People on duty at its hump day and night; 0 without one, or while the yard is switched off.</summary>
+        public static float HumpPosts(TerminalModel terminal, FreightPartCosts costs) => HasHump(terminal) && !terminal.YardIdle ? (costs ?? FreightPartCosts.Current).Part(FreightPartKeys.HumpCrest).Posts : 0f;
 
         static bool HasHump(TerminalModel terminal)
         {
@@ -167,16 +162,12 @@ namespace OpenSquare.Core.Freight
 
         static long OfValue(long valueCents, long priceCents, long upkeepCents) => priceCents <= 0 ? 0 : EconomyMath.MulDiv(Math.Max(0, valueCents), upkeepCents, priceCents);
 
-        /// <summary>The upkeep of its hump's crest and its bowl's brakes. The tracks themselves are kept with every other railway.</summary>
+        /// <summary>The upkeep of its hump's crest and its bowl's brakes. The tracks themselves are kept with every other railway; a yard switched off has them out of use.</summary>
         public static long SortingUpkeepCents(TerminalModel terminal, FreightPartCosts costs = null)
         {
             costs ??= FreightPartCosts.Current;
-            int bowls = 0;
-            foreach (TerminalTrack t in terminal.Tracks)
-            {
-                if (t.Role == FreightTrackRole.Bowl) bowls++;
-            }
-
+            if (terminal.YardIdle) return 0;
+            int bowls = terminal.WholeTracks(FreightTrackRole.Bowl);
             return (HasHump(terminal) ? costs.RoleUpkeepCents(FreightTrackRole.Hump) : 0) + bowls * costs.RoleUpkeepCents(FreightTrackRole.Bowl);
         }
 
@@ -191,6 +182,7 @@ namespace OpenSquare.Core.Freight
             foreach (TerminalStore s in terminal.Stores) levels.Add(costs.NoiseOf(s.Kind));
             bool sorting = false;
             foreach (TerminalTrack t in terminal.Tracks) sorting |= t.Role == FreightTrackRole.Arrival || t.Role == FreightTrackRole.Departure || t.Role == FreightTrackRole.Bowl;
+            if (terminal.YardIdle) return FreightPartCosts.AddNoise(levels);
             if (HasHump(terminal)) levels.Add(costs.Part(FreightPartKeys.HumpCrest).AverageNoiseDb);
             else if (sorting) levels.Add(costs.Part(FreightPartKeys.FlatYard).AverageNoiseDb);
             return FreightPartCosts.AddNoise(levels);

@@ -32,12 +32,24 @@ namespace OpenSquare.Core.Freight
         /// </summary>
         public static int RailSeconds(in FreightRoute route, MapPoint firm)
         {
-            double metres = Metres(route.Yard, route.Edge);
-            int outside = OutsideLinks.OutsideSeconds(TransitMode.Freight, RailFreight.OutsideKm);
-            int headway = RollingRoadLines.HeadwaySeconds(route.Trains, (float)metres, outside, 2 * WorkSeconds);
             double lorry = route.IsSiding ? 0.0 : Metres(route.Yard, firm) * RoadDetour / (LorryKmh / 3.6);
+            if (route.WaySeconds > 0) return route.WaySeconds + (int)Math.Ceiling(lorry);
+            double metres = Metres(route.Yard, route.Edge);
+            // A trip to a sorting yard does not leave the map.
+            int outside = route.Leg == WagonloadLeg.Trip ? 0 : OutsideLinks.OutsideSeconds(TransitMode.Freight, RailFreight.OutsideKm);
+            int headway = RollingRoadLines.HeadwaySeconds(route.Trains, (float)metres, outside, 2 * WorkSeconds);
             return headway + (int)Math.Ceiling(metres * TrackDetour / TrainMetresPerSecond + WorkSeconds + lorry);
         }
+
+        /// <summary>Wagons that stand before a sender's own at a sorting yard, on average. An estimate: half a short train.</summary>
+        const int WagonsBefore = 10;
+
+        /// <summary>
+        /// The same by a sorting yard (#1364), without the lorry: the trip's train, the yard's, and the time the yard needs for the
+        /// wagons before one's own.
+        /// </summary>
+        public static int ByYardSeconds(in FreightRoute trip, in FreightRoute through, int wagonsPerDay) =>
+            RailSeconds(trip, trip.Yard) + RailSeconds(through, through.Yard) + WagonsBefore * SecondsPerDay / Math.Max(WagonsBefore, wagonsPerDay);
 
         /// <summary>The same in whole calendar days, the nearest: 0 where the calendar runs as slowly as the trains.</summary>
         public static int RailDays(in FreightRoute route, MapPoint firm, int pace) => Days(RailSeconds(route, firm), pace);

@@ -43,12 +43,14 @@ namespace OpenSquare.Simulation.Transport
     /// service's own and the class its goods' cargo says.
     /// Version 9 (#1364, #1694) adds, at the end of the lines' block, the wagons of each mixed freight train and how many
     /// real trains each stands for; older saves read with trains of one class that stand for themselves.
+    /// Version 10 (#1364) writes the freight trains' goods in layout 3 of their book: which go by a sorting yard and between
+    /// which terminal and railway end, and how busy each yard is; in older saves no goods go by one.
     /// </summary>
     [SaveSection]
     public sealed class TransitRunsSaveSection : SaveSection
     {
         public override string Id => "transport.runs";
-        public override int Version => 9;
+        public override int Version => 10;
 
         /// <summary>After the traffic (520).</summary>
         public override int Order => 530;
@@ -150,7 +152,7 @@ namespace OpenSquare.Simulation.Transport
             Traffic.TrafficFreightCarrier freight = world.GetExistingSystemManaged<Traffic.TrafficSystem>()?.Freight;
             if (r.Version >= 4 && r.In.ReadBoolean())
             {
-                byte layout = r.Version >= 8 ? (byte)2 : (byte)1; // #1363: the goods' ids and classes
+                byte layout = r.Version >= 10 ? (byte)3 : r.Version >= 8 ? (byte)2 : (byte)1; // #1363: the goods' ids and classes; #1364: sorting yards
                 if (freight != null)
                 {
                     freight.ReadRail(r.In, layout);

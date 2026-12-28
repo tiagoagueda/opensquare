@@ -1213,7 +1213,7 @@ others never refuse. Distances are metres, grades fractions.
 | `buffer_clearance` | metres of a track no train can use |
 | `respot_minutes` | what each cut of a train longer than its loading track takes |
 | `sorted_flat_per_track`, `sorted_flat_most`, `sorted_hump_per_track`, `sorted_hump_most` | wagons a yard sorts in a day, a figure on its card |
-| `wagonload_direct_share`, `sorting_wait_hours` | for single wagons sorted in a yard (#1364; no yard of the game sorts yet): the share of a whole train of one class from which goods go by a direct train (0.5), and how many hours of the trains' clock a yard may be behind before new goods go direct (24); both are estimates |
+| `wagonload_direct_share`, `sorting_wait_hours` | for single wagons sorted in a yard (#1364): the share of a whole train of one class from which goods go by a direct train (0.5), and how many hours of the trains' clock a yard may be behind before new goods go direct (24); both are estimates |
 
 A region has `countries` (ISO 3166 codes, each in one region only), may
 `inherits` another, and sets single fields of single kinds:

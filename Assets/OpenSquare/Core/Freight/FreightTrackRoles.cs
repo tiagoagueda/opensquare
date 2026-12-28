@@ -44,6 +44,9 @@ namespace OpenSquare.Core.Freight
         public static bool HoldsTrains(FreightTrackRole r) =>
             r == FreightTrackRole.Arrival || r == FreightTrackRole.Departure || r == FreightTrackRole.Loading || r == FreightTrackRole.Holding;
 
+        /// <summary>Whether it is there for trains to wait on for a loading track. They wait on others that hold trains too, but nobody lays those for it.</summary>
+        public static bool ForWaiting(FreightTrackRole r) => r == FreightTrackRole.Arrival || r == FreightTrackRole.Holding;
+
         /// <summary>Whether wagons are left standing on it, so that <c>parking_max_grade</c> judges it.</summary>
         public static bool Parks(FreightTrackRole r) => HoldsTrains(r) || r == FreightTrackRole.Siding || r == FreightTrackRole.Depot;
 

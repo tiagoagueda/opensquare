@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Updates;
 
 namespace OpenSquare.Sign
 {
@@ -18,6 +19,11 @@ namespace OpenSquare.Sign
     ///                                    run the game's verification on a package file and print the
     ///                                    result, signed, as the "verified" JSON object of an index entry (#409);
     ///                                    --game checks it for that game version instead of this build's (#592)
+    /// For the maintainer, the game's own releases (#2050, docs/UPDATES.md "Signatures"). The private key
+    /// goes through standard output and input only, never a file or an argument:
+    ///   release-keygen                   print a new private key (to a pipe) and its public half on standard error
+    ///   release-sign VERSION PLATFORM SHA256
+    ///                                    read the private key from standard input, print the archive's .sig file
     /// Keep the key file outside every package and repository.
     /// </summary>
     public static class Program
@@ -58,8 +64,12 @@ namespace OpenSquare.Sign
                         bool requireSignature = list.Remove("--require-signature");
                         if (list.Count != 2) goto default;
                         return PackageCheck.Run(list[1], git, requireSignature, trusted);
+                    case "release-keygen" when list.Count == 1:
+                        return ReleaseKeyGen();
+                    case "release-sign" when list.Count == 4:
+                        return ReleaseSign(list[1], list[2], list[3]);
                     default:
-                        Console.Error.WriteLine("usage: ossign keygen KEYFILE --signer NAME | fingerprint KEYFILE | sign FOLDER KEYFILE | pack FOLDER OUT.osmod KEYFILE | verify PACKAGE [--trusted FILE] | check PACKAGE [--git] [--require-signature] [--trusted FILE] | attest PACKAGE.osmod KEYFILE [--game VERSION]");
+                        Console.Error.WriteLine("usage: ossign keygen KEYFILE --signer NAME | fingerprint KEYFILE | sign FOLDER KEYFILE | pack FOLDER OUT.osmod KEYFILE | verify PACKAGE [--trusted FILE] | check PACKAGE [--git] [--require-signature] [--trusted FILE] | attest PACKAGE.osmod KEYFILE [--game VERSION] | release-keygen | release-sign VERSION PLATFORM SHA256");
                         return 2;
                 }
             }
@@ -87,6 +97,41 @@ namespace OpenSquare.Sign
             key.Save(path);
             Console.WriteLine($"wrote {path}. Keep it private and backed up, outside every package and repository.");
             Console.WriteLine($"fingerprint: {key.PublicKey.Fingerprint}");
+            return 0;
+        }
+
+        /// <summary>A key for the game's releases. Refused on a terminal, where the private half would stay on the screen.</summary>
+        static int ReleaseKeyGen()
+        {
+            if (!Console.IsOutputRedirected)
+            {
+                Console.Error.WriteLine("ossign: release-keygen prints a private key: send its output into the vault, not to the screen");
+                return 2;
+            }
+
+            ModSigningKey key = ModSigningKey.Generate("OpenSquare releases");
+            Console.Out.Write(key.ToFileText());
+            Console.Error.WriteLine($"public key (Core/Updates/ReleaseSigning.cs): {key.PublicKey.Text}");
+            Console.Error.WriteLine($"fingerprint: {key.PublicKey.Fingerprint}");
+            return 0;
+        }
+
+        static int ReleaseSign(string version, string platformName, string sha256)
+        {
+            PlayerPlatform platform = PlayerPlatform.None;
+            foreach (PlayerPlatform p in new[] { PlayerPlatform.WindowsX64, PlayerPlatform.LinuxX64 })
+            {
+                if (ReleaseSigning.PlatformName(p) == platformName) platform = p;
+            }
+
+            string line = ReleaseSigning.Sign(ModSigningKey.Parse(Console.In.ReadToEnd()), version, platform, sha256);
+            if (!ReleaseSigning.Verify(line, version, platform, sha256, ReleaseSigning.Keys, out string why))
+            {
+                Console.Error.WriteLine($"ossign: the game would refuse this signature: {why}");
+                return 1;
+            }
+
+            Console.Out.Write(line);
             return 0;
         }
 

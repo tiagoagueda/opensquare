@@ -20,6 +20,7 @@ tab.
 | `Tests/EditMode/*Benchmarks.cs`, and benchmarks inside some test classes | Benchmark tests (category `Benchmark`) of the hot paths; the full list is in [PERFORMANCE.md](PERFORMANCE.md). They run with the rest and fail only 25 times over budget; `OPENSQUARE_BENCH_STRICT=1` makes the budget the limit on the reference machine. On pegasus, runs of `main` also write `bench.csv`, and `Tools/ci/bench_history.py` warns when a median is more than twice that of the last ten runs (issue #1040). |
 | `Tools/ci/check_pictures.py`, `check_audio.py`, `Tools/icon/draw_icon.py --check`, `Tools/people/tables.py --check` | What `check_generated.py` cannot run: the check `generated-extras` (issue #1036; [Generated files](#generated-files-outside-the-generators-check)). |
 | `Tools/ci/check-pure-sources.sh` | Lists Unity-free files that the .NET build does not cover yet. |
+| `Tools/ci/tuple-equality/` | An analyzer that fails the .NET build on tuples in assertions that Unity's NUnit never takes as equal ([Tuples in tests](#tuples-in-tests)). Tests: `test_tuple_equality.py`. |
 | `Tools/assets/check_generated.py` | Runs every asset generator in a temporary copy and lists the package files that come out different from the repository's (issue #440; [ASSETS.md](ASSETS.md)). |
 | `Tools/ci/github_readme.py` | Writes `.github/README.md` from `README.md`; `--check` fails when it is out of date (issue #622; [The GitHub mirror](#the-github-mirror)). |
 | `Tools/ci/bitcoin_qr.py` | Writes `docs/images/donate-bitcoin*.svg`, the two theme variants of the Bitcoin QR code, from `Donations.BitcoinQr`; `--check` fails when either is out of date (issue #822; [UI.md](UI.md)). |
@@ -63,7 +64,7 @@ check even when an earlier one failed, and ends with a summary and a
 non-zero exit when any failed: one build of the .NET solution, its tests
 (`tests`, and `strings` for the string tools; each twice, the second time under
 pt-PT), the translation template, the asset generators, the mirror's README,
-the workflows' guard, the release and health-check tools' tests, the Bitcoin
+the workflows' guard, the tuple analyzer's tests, the release and health-check tools' tests, the Bitcoin
 QR code, the website, and the [static checks](#static-checks). A check whose
 tool this machine lacks is skipped with a line saying what to install
 ([CONTRIBUTING.md](../CONTRIBUTING.md), "What to install"); in CI, or with
@@ -84,7 +85,8 @@ ended with "Test host process crashed", or a check that only warns lost its
 result without failing the job. With more than one job, .NET therefore leaves
 no compiler waiting after a build (about 1 GB). In a container the summary
 says how much memory was in use at most, and the job fails if any process was
-killed for memory.
+killed for memory. It says whether the container reached its own limit (use fewer
+jobs) or the whole machine ran out (run it again; issue #1778).
 
 An optional `pre-push` hook
 runs it before every push: `git config core.hooksPath Tools/hooks`.
@@ -223,6 +225,34 @@ Rules for keeping it working:
   with `JobsShim.cs` (jobs run one after another, on arrays that behave as the
   package's) and `SimulationShim.cs` (stand-ins for the few systems of the world
   they name). `TerminalStandRunTests` runs whole days of trains in it.
+
+### Tuples in tests
+
+Unity's NUnit compares value tuples with `Equals`, so two tuples whose
+elements are of other types are never equal: a `(long, int)` against
+`(5, 5)`, or a class against `(object)null`. A list or an array in a tuple is
+compared as the object it is, not by what it holds. The newer NUnit of the
+.NET run compares element by element, so such a test passes there and fails in
+Unity, an hour later.
+
+`Tools/ci/tuple-equality` finds them. It is an analyzer that
+`OpenSquare.Pure.Tests` is compiled with, so the build stops with the line and
+the reason, on every machine:
+
+```
+error OSTUPLE: Unity's NUnit never finds these equal: element 1 is long, expected int. Cast, or compare the elements one by one
+```
+
+Write the expected number in the type of the value (`10_000L`, `(byte)1`), cast
+a null to the class (`(Stand)null`), and assert lists on their own. It reads
+`Assert.That` with `Is.EqualTo`, `Is.EquivalentTo`, `Has.Member` and the like,
+`Assert.AreEqual` and `CollectionAssert`. **Test files that only run in Unity
+are not compiled here and so not checked.**
+
+It is built against the compiler of the installed .NET SDK, so it needs no
+package. The check `tuples` compiles a file of wrong and right assertions with
+it (`Tools/ci/test_tuple_equality.py`). On pegasus that takes 4 s, and the
+build takes about 5 s longer with the analyzer (28 December 2026).
 
 ## The runners
 
@@ -635,7 +665,9 @@ mirror**, so downloads cost nothing and stay off the Forgejo server, and a
 **Versions** follow [semantic versioning](https://semver.org): `v` and then
 `major.minor.patch`, with an optional suffix (`v0.1.0-alpha`,
 `v0.1.0-alpha.2`, `v0.2.0`). Every release, suffix or not, is published as
-a normal release, not a pre-release (see "latest" below). The player carries the version without the `v`
+a normal release, not a pre-release (see "latest" below); only a release
+candidate (`v0.1.0-rc.1`) is a pre-release. Write `rc.1`, not `rc1`: without
+the dot, `rc10` comes before `rc2`. The player carries the version without the `v`
 (`BuildInfo.Version`, stamped by `PlayerBuild` into `BuildInfo.txt` and shown in the menu and the issue report form): the workflow passes it
 in `OPENSQUARE_VERSION`, and `PlayerBuild` uses it for that build only, so the
 project's `bundleVersion` stays as it is. A publishing run stops when the
@@ -660,7 +692,9 @@ items 3 and 4):
    (`type/bug`), Documentation (`type/docs`) and Other changes; questions and
    tracking issues are left out. The notes also carry the download, a
    thank-you line, the Support links from `.forgejo/FUNDING.yml` and the
-   not-affiliated notice. For the first release, with no tag before it, they
+   not-affiliated notice. When `docs/releases/<version>.md` is there (plain
+   Markdown points, on `main` before the tag), they carry it as "Known
+   problems", before the list of changes. For the first release, with no tag before it, they
    give only how many issues of each kind. Issue links point at Forgejo.
 2. *Windows player* (label `unity`): the same clone, build, shortcut-launch
    check and 40-second smoke test as `unity.yml`, with `OPENSQUARE_VERSION` and
@@ -706,6 +740,11 @@ items 3 and 4):
    and refuses a release that lacks either ([UPDATES.md](UPDATES.md), issue
    #869). Do not rename the archives or reword the notes' "SHA-256 of" lines
    without changing `Core/Updates/ReleaseFiles.cs` and `ReleaseInfo.cs`.
+   Before it publishes, the job waits 45 minutes for the maintainer's
+   signature of each archive (issue #2050), which `Tools/ci/release_sign.py`
+   makes and uploads from the machine that holds the key
+   ([UPDATES.md](UPDATES.md), "Signatures"). Unsigned, the release stays a
+   draft and nothing is published.
 
 `OPENSQUARE_RELEASE=1` marks a public release build: `PlayerBuild.IsReleaseBuild`
 is true, and build steps that must leave something out of public releases
@@ -730,9 +769,14 @@ are not release builds.
    git push origin v0.1.0-alpha
    ```
 
-4. Watch **Actions > Release**. If publishing fails (the mirror was late, a
+4. Watch **Actions > Release**. When the last job says so, sign the archives
+   with the command it prints ([UPDATES.md](UPDATES.md), "Signatures").
+5. If publishing fails (the mirror was late, a
    token expired), fix the cause and re-run the run's jobs; a manual run on the
-   tag with "Dry run" unticked does the same.
+   tag with "Dry run" unticked does the same. Once the GitHub release is
+   public, re-run only the last job, *Publish on GitHub and Forgejo*: a new
+   build has other files, and a public release is never given others (the job
+   stops and changes nothing).
 
 **A rehearsal that publishes nothing.** `python3 Tools/ci/release_publish.py --rehearse --tag v0.1.0-alpha --version 0.1.0-alpha --sha <commit> --prerelease true`, with `GH_RELEASE_TOKEN` and `FORGEJO_TOKEN` set, only reads from both servers: it checks that both tokens work, that the tag or its commit is on GitHub, and says whether a real run would make or update each release. Run it before tagging; it needs no zip or notes.
 
@@ -755,8 +799,9 @@ throwaway tag:
    on GitHub (the release, then the tag), and note the date here.
 
 **Pre-releases and "latest".** GitHub's `releases/latest` link (used by the
-README and the website) skips pre-releases, so a tag push never makes one:
-`v0.1.0-alpha` is the latest release like any other. To publish a
+README and the website) skips pre-releases, so a tag push makes one only of a
+release candidate (`-rc.1`): `v0.1.0-alpha` is the latest release like any
+other. The game never offers a pre-release as an upgrade. To publish another
 pre-release on purpose, run the workflow by hand on the tag with "Dry run"
 unticked and "Prerelease" ticked; `releases/latest` then keeps pointing at
 the release before it.
@@ -1215,7 +1260,8 @@ of their time.
 The last job of `.forgejo/workflows/release.yml`, *Upload to itch.io* (issue #858), runs
 after the GitHub and Forgejo releases are out and pushes both builds to the game's itch.io
 page with [butler](https://itch.io/docs/butler/), versioned as the release: the Windows zip as the
-`windows` channel, and the Linux archive, unpacked, as the `linux` channel. It needs two settings of the repository, both the maintainer's:
+`windows` channel, and the Linux archive, unpacked, as the `linux` channel. A pre-release, such as
+a release candidate, is not pushed. It needs two settings of the repository, both the maintainer's:
 
 - the **secret** `BUTLER_API_KEY`: an itch.io API key, made on the account's page for API keys;
 - the **variable** `ITCH_TARGET`: the page's address as `user/game` (the account name and the game's
