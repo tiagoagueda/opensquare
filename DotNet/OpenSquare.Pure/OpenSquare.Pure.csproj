@@ -210,6 +210,10 @@
     <Compile Include="$(OsDir)Core\Terrain\ProceduralSettings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MapLayouts.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MapLayoutSpec.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\MapCode.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\PictureLines.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\MapPictureTones.cs" />
+    <Compile Include="$(OsDir)Core\Setup\MapSurvey.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDrainage.cs" />
     <Compile Include="$(OsDir)Core\Terrain\LandCover.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Vegetation.cs" />
