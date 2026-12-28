@@ -77,6 +77,8 @@ namespace OpenSquare.UI
                 {
                     Button repeal = Ui.IconButton(IconKind.Minus, "Propose repealing it across the town", () => Act(new RepealPolicyCommand(id, 0)));
                     repeal.name = "policy.repeal." + id;
+                    int valueNow = inForce.Find(p => p.District == 0).Value;
+                    Tooltips.SetExtra(repeal, () => VoteForecasts.Words(x => PolicyRequests.Repeal(d, PolicyPlace.City, valueNow, x.PlayerPartyId, null)));
                     row.Add(repeal);
                 }
 
@@ -134,7 +136,10 @@ namespace OpenSquare.UI
                     if (p.District != 0)
                     {
                         byte district = p.District;
-                        line.Add(Ui.IconButton(IconKind.Minus, "Propose repealing it here", () => Act(new RepealPolicyCommand(id, district)), "os-lines-small"));
+                        int valueNow = p.Value;
+                        Button here = Ui.IconButton(IconKind.Minus, "Propose repealing it here", () => Act(new RepealPolicyCommand(id, district)), "os-lines-small");
+                        Tooltips.SetExtra(here, () => VoteForecasts.Words(x => PolicyRequests.Repeal(d, PolicyMechanisms.PlaceOf(district), valueNow, x.PlayerPartyId, null)));
+                        line.Add(here);
                     }
 
                     card.Add(line);
@@ -289,6 +294,11 @@ namespace OpenSquare.UI
                 ? Ui.IconButton(IconKind.Minus, "Propose lifting its listing: decided like a heritage demolition", () => Act(new SetHeritageListingCommand(at, false)), "os-lines-small")
                 : Ui.IconButton(IconKind.Plus, "Propose listing it: protected from demolition", () => Act(new SetHeritageListingCommand(at, true)), "os-lines-small");
             change.name = listed ? "heritage.delist" : "heritage.list";
+            Building shown = em.GetComponentData<Building>(building);
+            var spot = new MapPoint((int)math.round(at.x), (int)math.round(at.y));
+            Tooltips.SetExtra(change, () => VoteForecasts.Words(w => listed
+                ? HeritageListing.DelistRequest(w.PlayerPartyId, shown.BuiltYear, spot, null)
+                : HeritageListing.ListRequest(w.PlayerPartyId, shown.BuiltYear, spot, null)));
             heritage.Add(change);
             card.Add(heritage);
 
@@ -302,15 +312,20 @@ namespace OpenSquare.UI
             else
             {
                 Building b = em.GetComponentData<Building>(building);
-                string money = MunicipalBudget.Money(Expropriation.CompensationCents(b.FloorArea, b.Plot.Area));
+                long compensation = Expropriation.CompensationCents(b.FloorArea, b.Plot.Area);
+                int households = ExpropriationOps.HouseholdsIn(em, building);
+                string Forecast(bool demolish) => VoteForecasts.Words(w => Expropriation.Request(w.PlayerPartyId, b.Homes, households, b.Jobs, compensation, spot, demolish, null));
+                string money = MunicipalBudget.Money(compensation);
                 var price = Ui.Raw(money, "os-small", "os-grow");
                 Ui.LocaliseTooltip(price, "Compensation to the owner");
                 expropriation.Add(price);
                 Button take = Ui.IconButton(IconKind.Gavel, "Propose expropriating it, for its compensation", () => Act(new ExpropriateBuildingCommand(at, false)), "os-lines-small");
                 take.name = "expropriate";
+                Tooltips.SetExtra(take, () => Forecast(false));
                 expropriation.Add(take);
                 Button down = Ui.IconButton(IconKind.Demolish, "Propose expropriating it and pulling it down", () => Act(new ExpropriateBuildingCommand(at, true)), "os-lines-small");
                 down.name = "expropriate.demolish";
+                Tooltips.SetExtra(down, () => Forecast(true));
                 expropriation.Add(down);
             }
 

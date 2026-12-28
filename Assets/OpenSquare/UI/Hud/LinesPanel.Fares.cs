@@ -193,13 +193,19 @@ namespace OpenSquare.UI
             }
 
             var actions = Ui.Box("os-row", "os-lines-section");
-            actions.Add(Ui.IconButton(IconKind.Check, "Apply these fares (they may need approval, as fee changes do)", () =>
+            Button apply = Ui.IconButton(IconKind.Check, "Apply these fares (they may need approval, as fee changes do)", () =>
             {
                 m_FaresSent = new SetTransitFaresCommand(draft);
                 CommandQueue.Enqueue(m_FaresSent);
                 m_FaresDraft = null;
                 m_ShownVersion = uint.MaxValue;
-            }));
+            });
+            Tooltips.SetExtra(apply, () =>
+            {
+                FareRules asks = draft.Apply(TransitRules.Current.Fares);
+                return VoteForecasts.Words(w => draft.SameAs(now) ? default : PlayerRequests.TransitFares(w.PlayerPartyId, inForce.SingleFor(0f), asks.SingleFor(0f), asks.MonthlyPassCents, null));
+            });
+            actions.Add(apply);
             actions.Add(Ui.IconButton(IconKind.Restore, "Back to the ruleset's prices (the zones stay)", () =>
             {
                 var back = new FarePolicy { Custom = false, PerZoneCents = draft.PerZoneCents, Zones = draft.Zones?.Clone() };
