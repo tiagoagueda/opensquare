@@ -101,7 +101,7 @@ namespace OpenSquare.Simulation.Transport
             public BusLineInput Trip(TerminalModel terminal, float2 at, in FreightLinePlan plan)
             {
                 Place place = m_At[plan.End];
-                BusLineInput input = Line(place.Diesel, plan.Number, plan.Yard, at, plan.Trains, plan.HeadwaySeconds, plan.TrainMetres);
+                BusLineInput input = Line(place.Diesel, plan.Number, plan.Yard, at, plan.Trains, plan.HeadwaySeconds, plan.TrainMetres, null);
                 input.Leg = WagonloadLeg.Trip;
                 input.Stops.Add((plan.End, place.At));
                 input.Stands = TerminalStands.Tracks(terminal, FreightTrackRules.Current);
@@ -118,29 +118,17 @@ namespace OpenSquare.Simulation.Transport
 
             static BusLineInput Through(Place place, WagonloadTrains trains, int number, long yard, float2 edge, int count, int headway, float metres)
             {
-                BusLineInput input = Line(trains, number, yard, place.At, count, headway, metres);
+                BusLineInput input = Line(trains, number, yard, place.At, count, headway, metres, edge);
                 input.Leg = WagonloadLeg.Through;
-                input.Outside = (CoachLinks.EdgeKey(number), edge);
-                input.OutsideKm = RailFreight.OutsideKm;
                 input.Stands = place.Tracks;
                 return input;
             }
 
-            static BusLineInput Line(WagonloadTrains trains, int number, long from, float2 at, int count, int headway, float metres)
+            static BusLineInput Line(WagonloadTrains trains, int number, long from, float2 at, int count, int headway, float metres, float2? edge)
             {
-                var input = new BusLineInput
-                {
-                    Number = number,
-                    Shape = LineShape.TwoWay,
-                    Timetable = RailFreight.Timetable(headway),
-                    VehicleType = trains.Usual(metres).Id,
-                    Operator = "freight",
-                    Depot = (from, at),
-                    Buses = count,
-                    Wagonload = trains,
-                    TrainMetres = metres,
-                };
-                input.Stops.Add((from, at));
+                BusLineInput input = FreightInput(number, from, at, trains.Usual(metres).Id, edge, count, headway);
+                input.Wagonload = trains;
+                input.TrainMetres = metres;
                 return input;
             }
         }

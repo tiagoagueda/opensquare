@@ -324,11 +324,12 @@ namespace OpenSquare.Simulation.Freight
         // ---------------------------------------------------------------- terminals as data
 
         /// <summary>Every terminal as the economy and the trains know it, by key.</summary>
-        public static void Models(EntityManager em, List<TerminalModel> into)
+        /// <param name="roleOf">Roles to read tracks with instead of their own, for a tool that would give them.</param>
+        public static void Models(EntityManager em, List<TerminalModel> into, IReadOnlyDictionary<Entity, FreightTrackRole> roleOf = null)
         {
             into.Clear();
             if (!Any(em)) return;
-            foreach ((Entity _, TerminalModel m) in ModelsOf(em)) into.Add(m);
+            foreach ((Entity _, TerminalModel m) in ModelsOf(em, roleOf)) into.Add(m);
             into.Sort((a, b) => a.Key.CompareTo(b.Key));
         }
 
@@ -344,7 +345,7 @@ namespace OpenSquare.Simulation.Freight
             return model != null;
         }
 
-        internal static List<(Entity terminal, TerminalModel model)> ModelsOf(EntityManager em)
+        internal static List<(Entity terminal, TerminalModel model)> ModelsOf(EntityManager em, IReadOnlyDictionary<Entity, FreightTrackRole> roleOf = null)
         {
             FreightPlaceRules rules = FreightPlaceRules.Current;
             IReadOnlyList<GoodDef> goods = EconomySession.Catalog?.Goods;
@@ -429,7 +430,12 @@ namespace OpenSquare.Simulation.Freight
             }
 
             foreach (Entity e in All<FreightTrack>(em)) segments[(long)PersistentIds.Of(em, e)] = e;
-            YardTracks tracks = TracksFrom(em);
+            if (roleOf != null)
+            {
+                foreach (Entity e in roleOf.Keys) segments[(long)PersistentIds.Of(em, e)] = e;
+            }
+
+            YardTracks tracks = TracksFrom(em, roleOf?.Keys, roleOf);
             var sidings = new HashSet<int>();
             foreach ((Entity _, TerminalModel m) in models)
             {

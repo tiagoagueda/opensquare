@@ -484,6 +484,22 @@ namespace OpenSquare.Presentation.Transport
 
         readonly List<Entity> m_Painted = new List<Entity>();
 
+        // On which of them no train would wait, and what that was asked for: finding it is work for the pathfinder.
+        Dictionary<Entity, WaitBar> m_Barred = new Dictionary<Entity, WaitBar>();
+        (int tracks, Entity last, FreightTrackRole role, int version, object railway) m_BarredFor;
+
+        WaitBar BarOn(EntityManager em, Entity track)
+        {
+            var now = (m_Painted.Count, m_Painted[m_Painted.Count - 1], Role, FreightQueries.Version, (object)Simulation.Traffic.TrafficSystem.Of(em.World)?.Network);
+            if (!m_BarredFor.Equals(now))
+            {
+                m_BarredFor = now;
+                m_Barred = Simulation.Transport.TransportSystem.BarsWith(em, m_Painted, Role);
+            }
+
+            return m_Barred.TryGetValue(track, out WaitBar bar) ? bar : WaitBar.Unknown;
+        }
+
         void Paint(EntityManager em, float3 hit)
         {
             if (m_Phase == Phase.Idle) m_Painted.Clear();
@@ -507,6 +523,13 @@ namespace OpenSquare.Presentation.Transport
                     if (judged.IsRefused) refusal ??= judged.Reason;
                     else if (judged.IsWarning) warning ??= judged.Reason;
                     colour = judged.IsRefused ? Refused : judged.IsWarning ? Warned : Ok;
+                }
+
+                // Also of a track that is one already: pointing at it says why it stands empty.
+                if (colour != Refused && TerminalStands.Reason(BarOn(em, m_Painted[i])) is string empty)
+                {
+                    warning ??= empty;
+                    colour = Warned;
                 }
 
                 Track(curve, 1.3f, 0.3f, colour);
