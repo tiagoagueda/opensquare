@@ -199,6 +199,67 @@ namespace OpenSquare.Tests
             Assert.That(DisasterDamage.City.Count, Is.EqualTo(0), "nothing dug out is left to repair");
         }
 
+        /// <summary>The road along z, put in a tunnel this far under the ground.</summary>
+        Entity Tunnel(float z, float depth)
+        {
+            Entity segment = Road(z);
+            RoadSegment s = Em.GetComponentData<RoadSegment>(segment);
+            s.Vertical = RoadVerticalMode.ConstantSlopeTunnel;
+            s.Curve.A.y -= depth;
+            s.Curve.B.y -= depth;
+            s.Curve.C.y -= depth;
+            s.Curve.D.y -= depth;
+            Em.SetComponentData(segment, s);
+            foreach (Entity node in new[] { s.Start, s.End })
+            {
+                RoadNode n = Em.GetComponentData<RoadNode>(node);
+                n.Position.y -= depth;
+                Em.SetComponentData(node, n);
+            }
+
+            return segment;
+        }
+
+        [Test]
+        public void ADeepTunnelLiesStillUnderLava()
+        {
+            Entity tunnel = Tunnel(0f, 40f), street = Road(100f);
+            GroundSettling.Settle(Em, Deposit(400f, 6f), DisasterHazard.Ground, 3);
+            DisasterDamage.At(Em, 0f, 50f, 400f, 1000, DisasterHazard.Ground, 3);
+
+            Assert.That(DisasterDamage.StateOf(Em, street), Is.EqualTo(DamageState.Destroyed), "the street is buried");
+            Assert.That(DisasterDamage.StateOf(Em, tunnel), Is.EqualTo(DamageState.Intact));
+            RoadSegment s = Em.GetComponentData<RoadSegment>(tunnel);
+            Assert.That(s.Curve.Position(0.5f).y, Is.EqualTo(Ground - 40f).Within(0.01f), "not lifted by the lava over it");
+            Assert.That(Em.GetComponentData<RoadNode>(s.Start).Position.y, Is.EqualTo(Ground - 40f).Within(0.01f));
+        }
+
+        [Test]
+        public void ACraterTakesOnlyTheTunnelsItReaches()
+        {
+            Entity deep = Tunnel(0f, 60f);
+            GroundChange shallow = Deposit(100f, -20f);
+            GroundSettling.ClearBowl(Em, 0f, 0f, 90f, DisasterHazard.Impact, 4, shallow);
+            GroundSettling.Settle(Em, shallow, DisasterHazard.Impact, 4);
+            Assert.That(Em.Exists(deep), Is.True, "forty metres are left over it");
+            Assert.That(DisasterDamage.StateOf(Em, deep), Is.EqualTo(DamageState.Intact));
+
+            GroundChange more = Deposit(100f, -45f);
+            GroundSettling.ClearBowl(Em, 0f, 0f, 90f, DisasterHazard.Impact, 5, more);
+            Assert.That(Em.Exists(deep), Is.False, "the floor came down through it");
+        }
+
+        [Test]
+        public void ALongRoadIsHitAtItsEndAndChargedForIt()
+        {
+            Entity road = Road(0f);
+            DisasterDamage.At(Em, 150f, 0f, 90f, 1000, DisasterHazard.Impact, 6);
+            DamageRecord r = DisasterDamage.RecordOf(Em, road);
+            Assert.That(r, Is.Not.Null, "nothing reaches its middle, but its end is ruined");
+            Assert.That(r.Size, Is.LessThan(150f), "less than half of its 300 m");
+            Assert.That(r.X, Is.GreaterThan(100f), "the damage is there");
+        }
+
         [Test]
         public void FacilitiesAreDamagedByEveryAreaBlow()
         {

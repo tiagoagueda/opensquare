@@ -275,10 +275,11 @@ namespace OpenSquare.Simulation.Disasters
                     LineType type = UtilityCatalog.Line(line.Type.ToString());
                     if (type == null || !type.Overhead || type.Kind != UtilityKind.Power || lines.IsDown(id)) continue;
                     float canopy = 0f;
-                    if (forest != null && em.Exists(line.A) && em.Exists(line.B) && em.HasComponent<UtilityPoint>(line.A) && em.HasComponent<UtilityPoint>(line.B))
+                    float3 mid = default;
+                    if (em.Exists(line.A) && em.Exists(line.B) && em.HasComponent<UtilityPoint>(line.A) && em.HasComponent<UtilityPoint>(line.B))
                     {
-                        float3 mid = (em.GetComponentData<UtilityPoint>(line.A).Position + em.GetComponentData<UtilityPoint>(line.B).Position) * 0.5f;
-                        canopy = Math.Max(0f, forest.CanopyAt(mid.x, mid.z));
+                        mid = (em.GetComponentData<UtilityPoint>(line.A).Position + em.GetComponentData<UtilityPoint>(line.B).Position) * 0.5f;
+                        if (forest != null) canopy = AlongLength.MeanBetween(em.GetComponentData<UtilityPoint>(line.A).Position, em.GetComponentData<UtilityPoint>(line.B).Position, (x, z) => Math.Max(0f, forest.CanopyAt(x, z))); // all along it (#1818)
                     }
 
                     int chance = StormRules.LineFaultPerMillion(gust, type.Rating, line.Length, canopy, lines.Readiness.TrimmedLines);
@@ -386,8 +387,7 @@ namespace OpenSquare.Simulation.Disasters
                 foreach (int i in ByIds(ids))
                 {
                     Core.Roads.RoadSegment s = segments[i];
-                    float3 mid = s.Curve.Position(0.5f);
-                    float canopy = forest.CanopyAt(mid.x, mid.z);
+                    float canopy = AlongLength.MeanOnSegment(em, entities[i], s, (x, z) => Math.Max(0f, forest.CanopyAt(x, z))); // all along it, but not over its tunnel (#1818)
                     int chance = StormRules.TreeOnRoadPerMillion(gust, s.Length, canopy);
                     if (chance <= 0 || StormLines.Roll(seed, TreeStream, hour, ids[i].Value) >= chance) continue;
                     hit.Add(entities[i]);

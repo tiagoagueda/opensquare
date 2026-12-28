@@ -299,6 +299,16 @@ ctx.Scheduler.Report(d, s2.Toll, ctx.NowMs);
   each blow, for the views (#391) and inspectors. Presentation sets
   `DamageView.Disasters = w => DisasterDamage.City`.
 
+### Roads, tracks and lines, along their length (#1818)
+
+A road, a track or a line is hit by the strongest blow along it, looked at
+every 20 m and at both ends (`LengthHit`, `AlongLength`), in every disaster:
+the area blows (`DisasterDamage.Where` and `At`), the earthquake's shaking,
+ash and lava on the roads. Its repair is charged, and takes its days, by the
+length damaged; a later blow that damages more of it raises that. The whole
+segment is closed: a disaster does not split roads. Fallen trees go by the
+mean of the woods along it, since each metre has its chance.
+
 ### Damage states
 
 | State | Severity | Building | Service building | Road segment | Utility line |
@@ -479,10 +489,10 @@ What the change does not reach is left alone (#1818, `Core/Disasters/GroundReach
   a road takes, or the ground comes up to the deck.
 
 A meteor's crater (`MeteorSystem.Dig`) digs out to three radii: everything
-in the bowl, out to the rim, is removed (`GroundSettling.ClearBowl`:
+in the bowl and not too deep for it, out to the rim, is removed (`GroundSettling.ClearBowl`:
 buildings, service buildings, facilities, placed assets with their decks,
 transport facilities, lines with an end in it and its poles, road and rail
-with any end or its middle in it, the forest), counted as destroyed on the
+with any of it in it, the forest), counted as destroyed on the
 toll first; on the rim and the ejecta beyond, what stands is re-seated or
 wrecked as above. The views that drew from the ground's heights rebuild
 when the terrain changes (`TerrainMap.DeltaRevision`, or `TerrainMap.Changed`
@@ -1540,7 +1550,7 @@ order with draws keyed by (world seed, stream, hour, id):
   33 m/s on pylons (60 kV and up), then 0.01 faults a km an hour (0.001 on
   pylons) times the cube of the gust over the onset in tens of m/s, up to
   four times as many through woods at full canopy (the forest stands'
-  canopy at the line's middle). A line down (`StormLines`) is left out of
+  mean canopy along the line). A line down (`StormLines`) is left out of
   the power network until mended; the network is solved again at once.
 - **Buildings** lose tiles, sheeting and facades: the gust at the roof
   (log law: taller ones feel more) from an onset of 22 m/s for light
@@ -1593,7 +1603,7 @@ without it has no lines down.
 
 **Fallen trees on the roads** (issue #580): each hour, before the stands
 thin, each road segment on the ground through woods (the forest stands'
-canopy at its middle) by a draw of (world seed, stream, hour, its id)
+mean canopy along it, #1818) by a draw of (world seed, stream, hour, its id)
 against `StormRules.TreeOnRoadPerMillion` (0.05 trees a km an hour through
 full canopy at 10 m/s over the conifers' onset, as the cube of the gust
 over it): one a tree falls across is closed for a day

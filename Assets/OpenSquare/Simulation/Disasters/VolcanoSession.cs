@@ -242,7 +242,7 @@ namespace OpenSquare.Simulation.Disasters
             UpdateAshRoads(em, map.NumberLayers.Get(VolcanicAsh.LayerName));
         }
 
-        /// <summary>The speed the ash takes on every road, from the ash at its middle; the revision moves when any changed.</summary>
+        /// <summary>The speed the ash takes on every road, from the ash where it lies deepest along it (#1818); the revision moves when any changed.</summary>
         static void UpdateAshRoads(EntityManager em, NumberLayer deposit)
         {
             s_AshRoadsDirty = false;
@@ -256,8 +256,7 @@ namespace OpenSquare.Simulation.Disasters
                 using Unity.Collections.NativeArray<Core.Roads.RoadSegment> segments = q.ToComponentDataArray<Core.Roads.RoadSegment>(Unity.Collections.Allocator.Temp);
                 for (int i = 0; i < entities.Length; i++)
                 {
-                    float3 mid = segments[i].Curve.Position(0.5f);
-                    int loss = VolcanicAsh.RoadSpeedLossPermille(deposit.Sample(mid.x, mid.z));
+                    int loss = AlongLength.OnSegment(em, entities[i], segments[i], (x, z) => VolcanicAsh.RoadSpeedLossPermille(deposit.Sample(x, z))).Strongest;
                     if (loss > 0) next[entities[i]] = (short)loss;
                 }
             }
@@ -440,7 +439,7 @@ namespace OpenSquare.Simulation.Disasters
         }
 
         /// <summary>
-        /// Roads the lava buried (at their middle) are closed until it has set
+        /// Roads the lava buried (anywhere along them but in a tunnel, #1818) are closed until it has set
         /// and cooled enough to be built over (<see cref="VolcanicAsh.LavaRoadClosedDays"/>,
         /// issue #580), whatever the damage model's repair says; in
         /// persistent-id order.
@@ -455,8 +454,8 @@ namespace OpenSquare.Simulation.Disasters
                 using Unity.Collections.NativeArray<PersistentId> ids = q.ToComponentDataArray<PersistentId>(Unity.Collections.Allocator.Temp);
                 for (int k = 0; k < entities.Length; k++)
                 {
-                    float3 mid = segments[k].Curve.Position(0.5f);
-                    if (lava.CellOf(mid.x, mid.z, out int i, out int j) && buried.Contains(j * LavaField.Size + i)) hit.Add((ids[k].Value, entities[k]));
+                    if (!AlongLength.OnSegment(em, entities[k], segments[k], (x, z) =>
+                        lava.CellOf(x, z, out int i, out int j) && buried.Contains(j * LavaField.Size + i) ? 1000 : 0).None) hit.Add((ids[k].Value, entities[k]));
                 }
             }
 

@@ -130,6 +130,17 @@ namespace OpenSquare.Simulation.Disasters
             return Apply(em, entity, hit, raise);
         }
 
+        /// <summary><see cref="Hit"/> for a road, a track or a line hit along part of its length only (#1818): that part is charged.</summary>
+        internal static DamageOutcome HitLength(EntityManager em, Entity entity, int severityPermille, float share, DisasterHazard cause, int disasterId = 0)
+        {
+            if (!TryDescribe(em, entity, out DamageHit hit)) return default;
+            hit.SeverityPermille = severityPermille;
+            hit.Cause = cause;
+            hit.DisasterId = disasterId;
+            AlongLength.Cut(ref hit, share);
+            return Apply(em, entity, hit, false);
+        }
+
         /// <summary>
         /// Damages everything of <paramref name="targets"/> within
         /// <paramref name="radiusM"/> of (x, z): <paramref name="intensityPermille"/>
@@ -153,7 +164,7 @@ namespace OpenSquare.Simulation.Disasters
         /// <summary>
         /// Damages everything of <paramref name="targets"/> by the intensity
         /// (0 to 1000) <paramref name="intensityAt"/> gives at its point (a
-        /// building's centre, a segment's or line's middle), times its
+        /// building's centre, a segment or line where it is hit hardest), times its
         /// vulnerability to the cause. Things in persistent-id order, so the
         /// same blow does the same everywhere. A bounding box, when given,
         /// skips what lies outside it without asking.
@@ -167,6 +178,7 @@ namespace OpenSquare.Simulation.Disasters
             foreach ((ulong _, Entity e, DamageHit described) in Things(em, targets))
             {
                 DamageHit hit = described;
+                if (!AlongLength.Narrow(em, e, ref hit, intensityAt, cause, minX, minZ, maxX, maxZ)) continue; // where along it, and how much of it (#1818)
                 if (hit.X < minX || hit.X > maxX || hit.Z < minZ || hit.Z > maxZ) continue;
                 int intensity = intensityAt(hit.X, hit.Z);
                 if (intensity <= 0) continue;

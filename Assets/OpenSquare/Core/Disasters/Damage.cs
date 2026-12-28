@@ -789,6 +789,12 @@ namespace OpenSquare.Core.Disasters
                 r.ValueCents = hit.ValueCents > 0 ? hit.ValueCents : DamageRules.ValueCents(hit.Target, hit.Size);
                 m_Records[key] = r;
             }
+            else if ((hit.Target == DamageTarget.Road || hit.Target == DamageTarget.Line) && hit.Size > r.Size)
+            {
+                // More of its length is hit than before (#1818).
+                r.Size = hit.Size;
+                r.ValueCents = hit.ValueCents > 0 ? hit.ValueCents : DamageRules.ValueCents(hit.Target, hit.Size);
+            }
 
             if (isNew || r.EventId != ev.Id)
             {
