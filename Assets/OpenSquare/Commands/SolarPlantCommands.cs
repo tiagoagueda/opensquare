@@ -63,7 +63,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>The copy politics carries out once it approves the plant.</summary>
-        public BuildSolarPlantCommand AsApproved() => new BuildSolarPlantCommand(Outline, Existing, Editor, approved: true);
+        public BuildSolarPlantCommand AsApproved() => new BuildSolarPlantCommand(Outline, Existing, Editor, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open.
         public string PayloadId => "utilities.solar_plant";
@@ -99,7 +99,7 @@ namespace OpenSquare.Commands
             return new BuildSolarPlantCommand(outline, existing, i.ReadBoolean(), approved: true);
         }
 
-        /// <summary>Whether the city may build <paramref name="plan"/> now; else it went to politics, and <see cref="Reason"/> says so.</summary>
+        /// <summary>Whether the city may build <paramref name="plan"/> now; else it went to politics or was turned down not long ago, and <see cref="Reason"/> says which.</summary>
         bool Consented(EntityManager em, UtilityLayer layer, SolarPlan plan)
         {
             if (Editor || Approved || plan.CostCents <= 0 || GameSetup.Current.Has(Cheats.GodModeGovernment) ||
@@ -112,22 +112,26 @@ namespace OpenSquare.Commands
             int sponsor = CommandSponsor.Of(this);
             string project = ContestedProjects.OfUtility(type.Id);
             bool consent;
+            Proposal answer;
+            string proposed;
             if (ContestedProjects.Listed(project))
             {
                 consent = ContestedProjects.Consent(project, () => ContestedProjects.Request(sponsor, project, type.Name,
-                    plan.CostCents, plan.Service.x, plan.Service.z, 1_000, AsApproved()), out _);
-                if (!consent) Reason = Translations.Mark("Proposed: a contested project, it is built once it is approved.");
+                    plan.CostCents, plan.Service.x, plan.Service.z, 1_000, AsApproved()), out answer);
+                proposed = Translations.Mark("Proposed: a contested project, it is built once it is approved.");
             }
             else
             {
                 long total = SolarFarm.CostCents(plan.Layout.Panels);
                 consent = PublicWorks.Consent(total, sponsor, () => PublicWorks.Request(sponsor, type.Name, plan.CostCents,
-                    plan.Service.x, plan.Service.z, 300, AsApproved(), total), out _);
-                if (!consent) Reason = Translations.Mark("Proposed: public works above the mayor's limit, built once approved.");
+                    plan.Service.x, plan.Service.z, 300, AsApproved(), total), out answer);
+                proposed = Translations.Mark("Proposed: public works above the mayor's limit, built once approved.");
             }
 
-            Proposed = !consent;
-            return consent;
+            if (consent) return true;
+            Proposed = PoliticsSession.StandsProposed(answer, out string why);
+            Reason = why ?? proposed;
+            return false;
         }
 
         public void Apply(EntityManager entityManager, ulong tick)

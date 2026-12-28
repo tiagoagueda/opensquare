@@ -637,6 +637,33 @@ namespace OpenSquare.Tests
             Assert.IsTrue(w.Coalition.Contains(w.MayorPartyId));
         }
 
+        [Test]
+        public void ASlicedLoanIsForecastWithTheTierItIsDecidedBy()
+        {
+            var rules = new TieredLoans();
+            var w = new PoliticsWorld(rules, new PoliticsServices { Voters = new StubVoters { Count = () => 600, Seed = 3 } }, 3, Start);
+            w.StepDay(Start);
+
+            ProposalRequest alone = PlayerRequests.Loan(-1, 50_000_000, 20, null);
+            Assert.That(w.DecidedAtOnce(alone), Is.True, "within the mayor's tier: no forecast to show");
+            Assert.That(w.Preview(alone).DecidedBy, Is.EqualTo(Approver.Mayor));
+
+            // With what was borrowed over the year (#1786): what is shown before the click is what the click does.
+            ProposalRequest slice = PlayerRequests.Loan(-1, 50_000_000, 20, null, borrowedThisYearCents: 80_000_000);
+            Assert.That(w.DecidedAtOnce(slice), Is.False);
+            VotePreview f = w.Preview(slice);
+            Assert.That(f.DecidedBy, Is.EqualTo(Approver.Body));
+            Assert.That(f.SeatsTotal, Is.EqualTo(w.TotalSeats("assembly")));
+            Proposal p = w.Submit(slice);
+            Assert.That(p.Stage, Is.EqualTo(ProposalStage.AwaitingVote));
+
+            // Turned down, it waits by that tier too; without the others it would be the mayor's alone and never wait.
+            p.Stage = ProposalStage.Rejected;
+            p.SettledDay = w.Day;
+            Assert.That(w.RetryDay(slice), Is.GreaterThan(w.Day));
+            Assert.That(w.RetryDay(alone), Is.EqualTo(0L));
+        }
+
         /// <summary>SimpleRules with elections in March every six years from 2026, as France's towns have them.</summary>
         sealed class MarchElections : IPoliticalRules
         {

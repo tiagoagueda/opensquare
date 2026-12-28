@@ -189,8 +189,8 @@ namespace OpenSquare.Tests
             b.Receive("tax:income", 100 * cap);
             foreach (string forced in new[] { "flood:roads", "clawback:state_roads", "principal:1", "upkeep:roads" }) b.Pay(forced, cap);
             Assert.AreEqual(0, b.OneOffSpentThisMonthCents, "nobody chose these");
-            foreach (string chosen in new[] { "transit:vehicles", IncentiveProgrammes.TrainingLine, "property:expropriation", "construction:roads" }) b.Pay(chosen, cap / 4);
-            Assert.AreEqual(cap / 4 * 4, b.OneOffSpentThisMonthCents);
+            foreach (string chosen in new[] { "transit:vehicles", IncentiveProgrammes.TrainingLine, "property:expropriation", "property:demolition", "construction:roads" }) b.Pay(chosen, cap / 5);
+            Assert.AreEqual(cap / 5 * 5, b.OneOffSpentThisMonthCents);
             Assert.IsFalse(b.CanAfford(1_00), "the ceiling is spent, whatever it went on");
         }
 

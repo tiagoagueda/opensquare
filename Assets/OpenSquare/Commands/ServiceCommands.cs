@@ -335,7 +335,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>The copy politics carries out once it approves the extension.</summary>
-        public ExpandServiceBuildingCommand AsApproved() => new ExpandServiceBuildingCommand(Id, approved: true);
+        public ExpandServiceBuildingCommand AsApproved() => new ExpandServiceBuildingCommand(Id, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open.
         public string PayloadId => "services.extension";
@@ -398,10 +398,17 @@ namespace OpenSquare.Commands
                     return;
                 }
 
-                if (!PublicWorks.Consent(total, sponsor, () => PublicWorks.Request(sponsor, type.Name, cost, b.Position.x, b.Position.y, 300, AsApproved(), total), out _))
+                ProposalRequest Ask()
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: with this the building is above the mayor's limit, it is built once approved.");
+                    ProposalRequest r = PublicWorks.Request(sponsor, type.Name, cost, b.Position.x, b.Position.y, 300, AsApproved(), total);
+                    r.Matter = ProposalMatter.Building("extension", r.Location); // turned down, neither another building beside it nor that one's extension waits (issue #1789)
+                    return r;
+                }
+
+                if (!PublicWorks.Consent(total, sponsor, Ask, out Proposal answer))
+                {
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: with this the building is above the mayor's limit, it is built once approved.");
                     return;
                 }
             }
