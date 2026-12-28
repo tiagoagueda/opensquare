@@ -27,8 +27,8 @@ namespace OpenSquare.UI
     /// </summary>
     public sealed class DepositInspector : IInspector
     {
-        /// <summary>The radius a pit is restored within from the card, metres (the console's default).</summary>
-        const float PitRadius = 150f;
+        /// <summary>How far from the spot a pit still counts as the one there, metres.</summary>
+        const float PitRadius = 50f;
 
         static readonly string[] s_Maps = { "geology", "resources", "resource-amounts" };
 
@@ -171,26 +171,27 @@ namespace OpenSquare.UI
             if (wanted.Count == 0 && !listed) view.Note(Translations.T("Survey the ground to learn what could be dug here, or ask from the geology map's legend."));
         }
 
-        /// <summary>Where the ground was dug within <see cref="PitRadius"/>: each way of restoring it, with its price, or why not.</summary>
+        /// <summary>The pit at the spot, if there is one: each way of restoring it, with its price, or why not.</summary>
         static void Pit(float2 at, InspectView view)
         {
             var ground = new TerrainPitGround(MapSession.Current);
+            Unity.Entities.EntityManager em = Unity.Entities.World.DefaultGameObjectInjectionWorld.EntityManager;
             bool free = GameSession.IsScenarioEditor;
-            PitRestorationPlan fill = OpenPits.PlanRestoration(ground, at.x, at.y, PitRadius, PitRestoration.Fill, float.NaN, free);
-            if (fill.Refusal != null) return;
+            PitRestorationPlan fill = RestorePitCommand.PlanFor(em, ground, PitRestoration.Fill, at, PitRadius, free);
+            if (fill.Outline.Count == 0) return;
 
-            // TRANSLATORS: A text in the deposit inspector, beside the restore icon. {0} is a length
-            view.Section(IconKind.Restore, Translations.T("Dug ground within {0}", DisplayUnits.Length(PitRadius)));
-            bool working = OpenPits.WorkingSiteWithin(EconomySession.Current?.Firms, at.x, at.y, PitRadius);
+            // TRANSLATORS: A heading in the deposit inspector, beside the restore icon: the open pit of a quarry or clay pit at this spot
+            view.Section(IconKind.Restore, Translations.T("Open pit"));
+            bool working = RestorePitCommand.StillWorked(ground, fill);
             string office = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.TerrainShape)
                 ? null
                 : Core.Politics.GovernanceText.Missing(Core.Politics.Permissions.TerrainShape);
             if (working) view.Note(Translations.T("A quarry still works this pit: it can be restored once it closes."));
             Restore(view, at, PitRestoration.Fill, fill, working, office);
             Restore(view, at, PitRestoration.Landscape,
-                OpenPits.PlanRestoration(ground, at.x, at.y, PitRadius, PitRestoration.Landscape, float.NaN, free), working, office);
+                RestorePitCommand.PlanFor(em, ground, PitRestoration.Landscape, at, PitRadius, free), working, office);
             Restore(view, at, PitRestoration.Lake,
-                OpenPits.PlanRestoration(ground, at.x, at.y, PitRadius, PitRestoration.Lake, RestorePitCommand.WaterTableAt(at), free), working, office);
+                RestorePitCommand.PlanFor(em, ground, PitRestoration.Lake, at, PitRadius, free), working, office);
         }
 
         static void Restore(InspectView view, float2 at, PitRestoration method, PitRestorationPlan plan, bool working, string office)

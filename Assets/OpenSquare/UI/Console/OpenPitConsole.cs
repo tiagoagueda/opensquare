@@ -23,7 +23,7 @@ namespace OpenSquare.UI
         {
             Name = "pit",
             Usage = "<x> <z> [radius] | restore <fill|landscape|lake> <x> <z> [radius]",
-            Help = "Shows what restoring the worked-out quarry or clay pit within a radius (metres, 150 by default) of a map point would cost: backfilled, landscaped or flooded as a lake; or restores it.",
+            Help = "Shows what restoring the worked-out quarry or clay pit nearest a map point (looked for within a radius in metres, 150 by default) would cost: backfilled, landscaped or flooded as a lake; or restores it.",
             Run = Run,
         });
 
@@ -76,11 +76,12 @@ namespace OpenSquare.UI
         static string Quote(float2 at, float radius)
         {
             var ground = new TerrainPitGround(MapSession.Current);
+            Unity.Entities.EntityManager em = Unity.Entities.World.DefaultGameObjectInjectionWorld.EntityManager;
             bool free = Core.GameSession.IsScenarioEditor;
-            PitRestorationPlan fill = OpenPits.PlanRestoration(ground, at.x, at.y, radius, PitRestoration.Fill, float.NaN, free);
+            PitRestorationPlan fill = RestorePitCommand.PlanFor(em, ground, PitRestoration.Fill, at, radius, free);
             if (fill.Refusal != null) return Translations.T(fill.Refusal);
-            PitRestorationPlan landscape = OpenPits.PlanRestoration(ground, at.x, at.y, radius, PitRestoration.Landscape, float.NaN, free);
-            PitRestorationPlan lake = OpenPits.PlanRestoration(ground, at.x, at.y, radius, PitRestoration.Lake, RestorePitCommand.WaterTableAt(at), free);
+            PitRestorationPlan landscape = RestorePitCommand.PlanFor(em, ground, PitRestoration.Landscape, at, radius, free);
+            PitRestorationPlan lake = RestorePitCommand.PlanFor(em, ground, PitRestoration.Lake, at, radius, free);
             // TRANSLATORS: Console output in the open pit console. {0} is a number; {1} is a number; {2} is an amount of money; {3} is a number; {4} is an amount of money
             string text = Translations.T("Pit floor at {0} m. Backfilling it ({1} m³) costs {2}; landscaping it ({3} m³) {4}.",
                 DisplayUnits.Number(fill.FloorY, "0.0"), DisplayUnits.Number((float)fill.FillCubicMetres, "0"), DisplayUnits.Money(fill.CostCents / 100.0),

@@ -315,16 +315,18 @@ site's centre:
 
 | Resource | Radius | Depth |
 | --- | --- | --- |
-| aggregates (quarry) | the premises (a disc of their floor area, at least 16 m) | 80 m |
-| clay (clay pit) | the premises | 20 m |
+| aggregates (quarry) | the whole permit area ([Open pits](#open-pits)) | 80 m |
+| clay (clay pit) | the whole permit area | 20 m |
 | metal_ore, coal, salt (mine) | the premises + 400 m of galleries | 1,000 m (coal, salt 800 m) |
 | oil_gas (wells) | the premises + 1 km | any |
 | geothermal | the premises + 500 m | any |
 
 - **Opening.** `FirmSites.TryFindSite` offers an extraction industry only
-  industrial premises where surveys (#133) show at least 1,000 t
-  (`MinimumKnownTonnes`) of one of its kinds in cells within reach whose
-  deposits begin above the floor; unsurveyed ground never takes one.
+  industrial premises where surveys (#133) show at least five years of its
+  first workers' output (`YearsToOpen`, `SiteOutput`; issue #1811) within
+  reach and above the floor. A survey gives a cell's whole amount, so it is
+  shared over the depth as the deposits lie; unsurveyed ground never takes
+  a site.
   The premises' centre must also lie inside an environmental permit for
   the resource (see [Environmental permits](#environmental-permits)).
   Underground mall units never do.
@@ -339,10 +341,14 @@ site's centre:
   not pay to dig). Its inputs are used only for what it made, so a worked
   out site makes nothing and its money runs down like any unprofitable
   firm's.
+- **Worked out.** When less than a year of the first workers' output is
+  left, the site has seen the ground for itself: the truth is recorded in
+  its cells as a sure survey (uncertainty 0), so no new firm opens on a
+  thick layer it cannot reach or on an old guess.
 - **The unlimited-resources cheat** lets these sites open anywhere and
   takes nothing out of the deposits.
-- **Saving.** Nothing new: what was taken out is the saved
-  `resource-extracted-<id>` layers.
+- **Saving.** What was taken out is the saved `resource-extracted-<id>`
+  layers; open pits save more ([below](#open-pits)).
 
 Not yet: a notification when a site is worked out, the site's reach and
 what is left in its info panel. (Forest and fish have their own models:
@@ -478,60 +484,83 @@ refusing a permit over protected nature (zoning there is refused anyway).
 
 ### Open pits
 
-Issue #135, `OpenPits` (`Core/Geology/OpenPits.cs`, pure, tested by
-`OpenPitsTests`), over the map's ground through `IPitGround`
-(`Core/Terrain/TerrainPitGround.cs`: layer 1 of the `TerrainMap`). A
-quarry (aggregates) or clay pit lowers the ground under its premises (the
-disc of `ExtractionReach.Radius`) as it digs:
+Issues #135 and #1811: `PitWorks` digs (`Core/Geology/PitWorks.cs`), `PitBook`
+keeps each pit's state, `OpenPits` has the shape of the benches and the
+restoring; all pure, tested by `PitWorksTests` and `OpenPitsTests`, over the
+map's ground through `IPitGround` (`Core/Terrain/TerrainPitGround.cs`: layer 1
+of the `TerrainMap`). `PitSurroundings` (`Simulation/Economy/OpenPitSession.cs`)
+tells them of plots, what stands on and under the ground (`StandingOnGround`,
+the check every tool that moves the ground asks) and the firm's money.
 
-- **How deep.** The rock dug is what the saved `resource-extracted-*`
-  layers say was taken out of the site's reach, over the yield of a cubic
-  metre (`ResourceDeposits.YieldPerCubicMetre`) at the grade of each cell's
-  shallowest deposit, so poor deposits move more ground. The pit's floor is
-  the depth below the original ground (layer 0) at which a pit of that
-  shape holds that volume, in whole 0.5 m steps (`DepthStep`, so the ground
-  is redrawn now and then, not every day), at most the resource's depth
-  (80 m for a quarry, 20 m for a clay pit).
+A quarry or clay pit works its **whole permit area**. It starts behind its
+yard, goes down to its floor, then spreads ring by ring:
+
+- **The yard.** The front of the plot, from the street to 8 m behind the
+  building, stays level. A 10 % ramp leads from it to the first bench
+  (Tannant and Regensburg, *Guidelines for Mine Haul Road Design*, 2001: 8 to
+  10 % for long hauls).
+- **The land.** Each ring it spreads to is bought at €3 per square metre, the
+  price of farmland under a reservoir, out of at most half the firm's cash;
+  without the money it waits. Land that is someone else's plot, another pit's,
+  water or protected, and ground with a road, building or line on it or a
+  tunnel close under it, is left out. No plot is laid out on land a pit holds
+  or in a hole one left.
+- **The safety strip.** At least 10 m stay standing along the permit's edge
+  and beside all that is left out, as French law asks (*arrêté du 22 septembre
+  1994*, article 14.1), a little more on coarse terrain so the slope between
+  two samples stays inside too. A pit does not hop over a road: only ground
+  joined to its plot is dug.
+- **What pays.** A sample is dug down to the last bed for which the ground
+  moved off the mineral, fill included, is no thicker than the mineral: the
+  1:1 the British industry works to (British Geological Survey, CR/04/216N).
+  Where that finds nothing the ground stays.
+- **How much.** The pit yields what the shape it digs holds, bed by bed
+  (`ResourceDeposits.YieldPerCubicMetre` and the grade), and no more. Two
+  minerals mapped at one depth are dug once.
 - **Its shape.** Benched walls from the rim inwards: 10 m benches at 1:1
   overall in a quarry, 4 m benches at 2:1 in clay, each bench's face rising
-  over the first half of its width (`WallDepth`). Each layer-1 sample in
-  the disc goes down to the lesser of the floor and the wall, and only
-  ever down; the change is committed (views redrawn, play-time water
-  worked out again) only when a sample moved.
-- **When.** Right after each day's `ExtractionSites.Extract` that took
-  something (`FirmSitesHookupSystem` gives it the open map's ground). The
-  unlimited resources cheat takes nothing out, so digs nothing; mines and
-  wells leave the ground alone.
-- **Saving.** Nothing new: the pit's depth follows from the saved
-  extraction layers, and the ground it lowered is the terrain's saved
-  layer-1 deltas. Digging again what is dug changes nothing, so a loaded
-  game carries on bit for bit.
+  over the first half of its width (`WallDepth`). The ground only ever goes
+  down.
+- **When.** About a month's output is dug at once (`BlastDays`) and hauled
+  day by day, so the ground is redrawn now and then. The unlimited resources
+  cheat takes nothing out, so digs nothing; mines and wells leave the ground
+  alone.
+- **Filled back.** How deep each sample was ever dug is kept in the saved
+  layer `pit-depth`. Fill above it holds no mineral, and has to be moved again.
+- **When the firm goes**, its pit is closed at the next day and the land is
+  free again; the hole stays until it is restored.
+- **Saving.** `geology.pits` and the layer `pit-depth` (see
+  [SAVES.md](SAVES.md)). In a save from before them the dug ground beside
+  cells from which sand, stone or clay was taken is marked as pit. A permit
+  given to a site of a still older save covers only its premises, so that
+  site stays on them until the city grants it a wider one.
 
 **Restoring a worked-out pit.** `RestorePitCommand(method, centre,
-radius)` (permission `terrain.shape`; the deposit's card where ground was
-dug within 150 m, with each method's price or why not; console `pit restore
+radius)` (permission `terrain.shape`; the deposit's card where a pit lies
+within 50 m, with each method's price or why not; console `pit restore
 <fill|landscape|lake> <x> <z> [radius]`, and `pit <x> <z> [radius]` for the
-quotes) works on the samples in the disc lowered by more than 0.25 m. It is
-refused while an active quarry or clay pit reaches into the disc (it must
-close first), where nothing was dug, or when the city cannot afford it.
+quotes) works on the outline of the nearest pit within the radius
+(`OpenPits.Outline`): joined samples of `pit-depth` that still lie more than
+0.25 m low. Road cuttings and canals are no pit, and ground under anything
+that stands in the pit now is left out. It is refused while a quarry or clay
+pit still works that pit (it must close first), where no pit was dug, when
+something stands on all of it, or when the city cannot afford it.
 
 | Method | What it does |
 | --- | --- |
 | Fill | Backfills the pit to the original ground |
-| Landscape | Grades the walls back to 1:3 from the disc's edge, leaving a shallow dry hollow |
-| Lake | Grades the banks above the water to 1:3 and lets the pit flood to the water table at the centre (`GroundwaterSession`), kept 1 m below the lowest ground round the disc: a play-time water body (`WaterBodyKind.Basin`, saved in `core.play-water`). Refused when the floor is not at least 1 m below the table |
+| Landscape | Grades the walls back to 1:3 from the pit's edge, leaving a shallow dry hollow |
+| Lake | Grades the banks above the water to 1:3 and lets the pit flood to the water table at the chosen spot (`GroundwaterSession`), kept 1 m below the lowest ground round the pit: a play-time water body (`WaterBodyKind.Basin`, saved in `core.play-water`). Refused when the floor is not at least 1 m below the table, or something stands in the pit |
 
 It costs €25,000 to set up, €12 per cubic metre brought in and €3 per
 square metre graded and planted (above any lake), paid at once (budget
 line `construction:ground`); free in the scenario editor.
 
-Not yet: the premises' buildings still stand on the original ground
-(the pit is dug under their disc), the detail layer's residuals in the
-pit (a pad graded finer than the map's cells) are left as they were,
-pits do not flood by themselves when a site closes (only through the Lake
-restoration), no dust, noise or land-value nuisance of their own beyond
-the industry's, and no map mode of the pits or choice of the restored
-radius outside the console.
+Not yet: spoil heaps (the ground moved off the mineral is taken away), a ramp
+past the first bench, the detail layer's residuals in the pit (a pad graded
+finer than the map's cells) are left as they were, pits do not flood by
+themselves when a site closes (only through the Lake restoration), and no
+dust, noise or land-value nuisance of their own beyond the industry's.
 
 ### Surveying
 

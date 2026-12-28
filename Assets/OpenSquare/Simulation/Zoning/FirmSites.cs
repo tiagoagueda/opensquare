@@ -298,13 +298,15 @@ namespace OpenSquare.Simulation.Zoning
             }
 
             // The map's deposits, which extraction sites reach and empty (issue #134).
-            // Quarries and clay pits lower the ground as they dig (issue #135).
+            // Quarries and clay pits dig the ground of their permits (issues #135 and #1811).
             // And its forests, which forestry fells and replants (issue #311).
             // A quarry, mine or field opens only inside an environmental permit (issue #136).
             // And its fish, which fishing fleets landing at its shores and ports catch (issue #218).
             services.Resources ??= new Core.Fishing.FishingResources(() => FishingSession.Current,
                 new Core.Forestry.ForestResources(() => ForestrySession.Current,
-                    new ExtractionSites(() => Economy.ResourceSurveySession.Deposits, PitGround, () => Economy.ExtractionPermitSession.Current)),
+                    new ExtractionSites(() => Economy.ResourceSurveySession.Deposits, PitGround, () => Economy.ExtractionPermitSession.Current,
+                        () => Economy.OpenPitSession.Current, new Economy.PitSurroundings(EntityManager),
+                        resource => SiteOutput.Of(EconomySession.Catalog, resource))),
                 () => FishingSession.Harbours);
 
             // Outages at their premises slow or shut the firms there.
