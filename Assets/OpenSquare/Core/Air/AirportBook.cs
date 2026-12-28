@@ -683,7 +683,7 @@ namespace OpenSquare.Core.Air
         /// They are for <paramref name="flightsMilli"/> thousandths of real flights: one, or what the drawn plane stands
         /// for (<see cref="RealFlightsMilli"/>).
         /// </summary>
-        public static void Book(AirportBook book, MunicipalBudget budget, Aircraft plane, long flightsMilli = OneFlight)
+        public static void Book(AirportBook book, MunicipalBudget budget, Aircraft plane, long flightsMilli)
         {
             if (book == null || budget == null || plane?.Type == null || plane.AirfieldId <= 0 || plane.AirfieldId > int.MaxValue) return;
             Airport airport = book.Find((int)plane.AirfieldId);
@@ -729,7 +729,7 @@ namespace OpenSquare.Core.Air
         /// Only where something controls the traffic: an AFIS unit, a tower or a
         /// remote tower. An old airport pays none (its staff are its type's). Cents paid, for <paramref name="flightsMilli"/> thousandths of landings.
         /// </summary>
-        public static long BookAtc(Airport airport, MunicipalBudget budget, long flightsMilli = OneFlight)
+        public static long BookAtc(Airport airport, MunicipalBudget budget, long flightsMilli)
         {
             if (airport?.Plan == null || airport.Plan.ContractTower || airport.Plan.Ownership != AirportOwnership.City) return 0;
             if (AtcSiting.ViewPoint(airport.Plan, airport.Today) == null) return 0;
@@ -763,7 +763,7 @@ namespace OpenSquare.Core.Air
         /// The money is for the <paramref name="flightsMilli"/> thousandths of flights the plane stands for (#1782). The
         /// stock gives one plane's litres: at a month an hour a drawn plane's flights are weeks of a small tank's fuel at once.
         /// </summary>
-        public static (long bought, long sold) BookFuel(Airport airport, MunicipalBudget budget, AircraftType type, long flightsMilli = OneFlight)
+        public static (long bought, long sold) BookFuel(Airport airport, MunicipalBudget budget, AircraftType type, long flightsMilli)
         {
             if (airport?.Plan == null || type == null) return (0, 0);
             bool farm = AirportFuel.HasFarm(airport.Plan, airport.Today), supplier = farm;

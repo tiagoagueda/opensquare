@@ -436,7 +436,7 @@ namespace OpenSquare.Core.Air
         /// (<see cref="LicenceLine"/>, or a concession's share of it). What the city got, cents, for
         /// <paramref name="flightsMilli"/> thousandths of real turns (<see cref="AirportCharges.RealFlightsMilli"/>).
         /// </summary>
-        public static long Book(Airport airport, MunicipalBudget budget, Aircraft plane, AerodromeRules rules = null, long flightsMilli = AirportCharges.OneFlight)
+        public static long Book(Airport airport, MunicipalBudget budget, Aircraft plane, AerodromeRules rules, long flightsMilli)
         {
             if (airport?.Plan == null || plane?.Type == null) return 0;
             AerodromeRules r = rules ?? AerodromeRules.Current;
