@@ -117,14 +117,6 @@ namespace OpenSquare.UI
             return k.Preview;
         }
 
-        /// <summary>Whether a request would be done at once (the mayor's own decision), with nothing to forecast.</summary>
-        static bool AtOnce(PoliticsWorld w, in ProposalRequest r)
-        {
-            ApprovalRule rule = w.Rules.ApprovalFor(r.Kind, Math.Max(0, r.CostCents));
-            return rule.By == Approver.Mayor && rule.ConsultationDays == 0 && !rule.StateOpinion && !rule.RegionOpinion
-                && (r.SponsorParty < 0 || r.SponsorParty == w.MayorPartyId);
-        }
-
         /// <summary>
         /// What a click would ask, in words, for its tooltip: who decides and how they would vote today. Null when
         /// it is done at once or no politics runs. Built when the tooltip shows (<see cref="Tooltips.SetExtra"/>).
@@ -135,12 +127,12 @@ namespace OpenSquare.UI
             PoliticsWorld w = PoliticsSession.Current;
             if (w == null || !w.Started) return null;
             ProposalRequest r = ask(w);
-            return r.Kind == null || AtOnce(w, r) ? null : Words(w.Preview(r, 0));
+            return r.Kind == null || w.DecidedAtOnce(r) ? null : Words(w.Preview(r, 0));
         }
 
         /// <summary>A forecast's row for something not yet asked, or null when it would be done at once.</summary>
         public static VisualElement Row(PoliticsWorld w, in ProposalRequest r) =>
-            w == null || !w.Started || AtOnce(w, r) ? null : Row(w.Preview(r, 0), r.CostCents);
+            w == null || !w.Started || w.DecidedAtOnce(r) ? null : Row(w.Preview(r, 0), r.CostCents);
 
         public static string Words(VotePreview f)
         {

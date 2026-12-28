@@ -49,10 +49,11 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>Tells the player who asked what became of it, on the utilities timeline; an approved copy's refusal everybody hears.</summary>
-        public static void Tell(EntityManager em, int issuer, string reason, bool politics)
+        public static void Tell(EntityManager em, int issuer, string reason, bool proposed, bool approved)
         {
-            if (string.IsNullOrEmpty(reason) || !politics) return;
-            if (GovernanceActors.IsHuman(issuer) && issuer != GovernanceSession.LocalPlayer) return;
+            if (string.IsNullOrEmpty(reason) || !(proposed || approved)) return;
+            // An approved copy no longer says who asked: it is the town's decision that failed.
+            if (!approved && GovernanceActors.IsHuman(issuer) && issuer != GovernanceSession.LocalPlayer) return;
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             long now = q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
             NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Info, Translations.T(reason), source: "utilities");
@@ -182,7 +183,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Carry(entityManager);
-            ConcessionVotes.Tell(entityManager, Issuer, Reason, Proposed || Approved);
+            ConcessionVotes.Tell(entityManager, Issuer, Reason, Proposed, Approved);
         }
 
         void Carry(EntityManager entityManager)
@@ -324,7 +325,7 @@ namespace OpenSquare.Commands
             }
 
             CarryProject(entityManager);
-            ConcessionVotes.Tell(entityManager, Issuer, Reason, Proposed || Approved);
+            ConcessionVotes.Tell(entityManager, Issuer, Reason, Proposed, Approved);
         }
 
         void CarryProject(EntityManager entityManager)
@@ -449,7 +450,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Carry(entityManager);
-            ConcessionVotes.Tell(entityManager, Issuer, Reason, Proposed || Approved);
+            ConcessionVotes.Tell(entityManager, Issuer, Reason, Proposed, Approved);
         }
 
         void Carry(EntityManager entityManager)

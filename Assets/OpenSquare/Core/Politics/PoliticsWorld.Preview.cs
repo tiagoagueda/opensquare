@@ -84,6 +84,23 @@ namespace OpenSquare.Core.Politics
             return Preview(p, maxHomes);
         }
 
+        /// <summary>
+        /// Whether <see cref="Submit"/> would enact <paramref name="r"/> at once, with no vote to forecast (issue #1791):
+        /// the mayor's own decision, the state's while the player acts as the state, or anything ruled by decree.
+        /// Keep it in step with <see cref="Submit"/>.
+        /// </summary>
+        public bool DecidedAtOnce(in ProposalRequest r)
+        {
+            string kind = r.Kind ?? Decisions.Works;
+            if (kind == Decisions.NoConfidence) return false;
+            ApprovalRule rule = m_Rules.ApprovalFor(kind, Math.Max(0, r.CostCents));
+            bool players = r.SponsorParty < 0 || r.SponsorParty == PlayerPartyId;
+            if (rule.By == Approver.State) return HeadActsAsState && players;
+            if (RuleByDecree && players) return true;
+            return rule.By == Approver.Mayor && rule.ConsultationDays == 0 && !rule.StateOpinion && !rule.RegionOpinion
+                && (r.SponsorParty < 0 || r.SponsorParty == MayorPartyId);
+        }
+
         /// <summary>How an open proposal would fare on today's count (issue #1791), counted on a copy: looking changes nothing. No homes are listed.</summary>
         public VotePreview Forecast(Proposal open)
         {
