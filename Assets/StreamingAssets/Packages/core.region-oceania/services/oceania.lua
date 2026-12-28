@@ -26,7 +26,7 @@ return {
       effects = { healthcare = 75, quality = 2 } },
     { id = "oc.health.hospital", name = "Base hospital", category = "hospitals",
       assets = { "core.region-oceania/base-hospital" },
-      demand = "residents", capacity = 120000, staff = 1500,
+      demand = "residents", capacity = 120000, beds = 350, staff = 1500,
       upkeep = 5200000, build_cost = 85000000,
       range = 12000, travel = "drive",
       effects = { healthcare = 30, quality = 2 },
