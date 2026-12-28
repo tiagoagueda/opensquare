@@ -1244,7 +1244,12 @@ markups are `signalling_costs`'.
 
 ```lua
 tunnels = {
-  road_max_grade = 0.05,                    -- steepest grade inside a road tunnel
+  road_max_grade = 0.05,                    -- steepest grade inside a road tunnel, at any length
+  road_short_max_grade = 0.07, road_short_ramp_length = 300,   -- a ramp this short (metres) may be this steep; 0: none steeper
+  road_gentle_grade = 0.03,                 -- a ramp asked to be gentle
+  rail_short_ramp_times = 2,                -- a railway's short ramp: at most this many times its line's own limit
+  rubber_short_max_grade = 0.12,            -- a short ramp of a metro on tyres
+  underpass_cover = 0.6,                    -- metres of ground over a box with a street on its roof
   road_max_length = 25000,                  -- metres
   single_bore_two_way_max_length = 10000,   -- longer two-way roads need twin bores
   single_bore_max_lanes_each_way = 1,       -- more lanes each way: twin bores
@@ -1295,6 +1300,8 @@ tunnels = {
   uses = {                                  -- rules of each other use; roads take the keys above
     metro = {                               -- also bus_road, tram, light_rail, main_line, high_speed, rack, maglev, vacuum_tube, monorail, funicular, foot_cycle, canal
       max_grade = 0,                        -- steepest grade inside; 0 leaves it to the line's own rules
+      short_max_grade = 0.057, short_ramp_length = 500, -- a ramp this short may be this steep (0: none steeper)
+      gentle_grade = 0,                     -- a ramp asked to be gentle; 0: half the steepest
       exits_from = 600, exit_spacing = 600, -- metres
       fit_out_per_metre = 4000,             -- euros a metre of bore; scaled with the table's own fit_out_per_metre
       upkeep_per_metre = 200,               -- euros a year a metre of bore, likewise

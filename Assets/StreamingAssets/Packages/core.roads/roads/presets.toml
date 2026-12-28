@@ -146,6 +146,30 @@ lanes = [
   "shoulder both 2.2",
 ]
 
+# A motorway's slip roads (#1763): as steep and as slow as the ruleset lets the class's links be.
+["core.slip-road"]
+name = "Slip road"
+class = "motorway"
+speed = 60
+lanes = [
+  "shoulder both 1",
+  "driving forward 4",
+  "shoulder both 2.5",
+]
+link = true
+
+["core.slip-road-two-lanes"]
+name = "Slip road, two lanes"
+class = "motorway"
+speed = 60
+lanes = [
+  "shoulder both 1",
+  "driving forward 3.5",
+  "driving forward 3.5",
+  "shoulder both 2.5",
+]
+link = true
+
 ["core.pedestrian-street"]
 name = "Pedestrian street"
 class = "footway"

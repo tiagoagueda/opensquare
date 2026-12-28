@@ -475,7 +475,7 @@ return {
   -- euros, power in kW, speeds in km/h. Defaults follow the EU road tunnel
   -- directive 2004/54/EC and the rail tunnel TSI; left out keeps the default.
   tunnels = {
-    road_max_grade = 0.05,
+    road_max_grade = 0.05, road_short_max_grade = 0.07, road_short_ramp_length = 300,   -- a short ramp, as of a city underpass, may be steeper (#1763)
     single_bore_two_way_max_length = 10000,   -- longer two-way roads need twin bores
     single_bore_max_lanes_each_way = 1,
     lighting_from = 100,

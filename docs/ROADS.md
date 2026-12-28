@@ -760,7 +760,8 @@ it instead.
 is designed for `link_design_speed` (curves, advised speeds; 60 km/h by default) and its
 surface lies one rank below its class (`RoadSurfaceOrder`), so below its carriageway where
 the two overlap at a gore. Code that must tell a link asks `CrossSection.Link` (or
-`RoadCrossSectionInfo.Link` on a segment), not the class and lane count.
+`RoadCrossSectionInfo.Link` on a segment), not the class and lane count. The road menu has two of its own
+(#1763): `core.slip-road` and `core.slip-road-two-lanes`; a preset file marks one with `link = true`.
 
 **Curves** (`RoadCurves`): each class has a design speed and a least curve
 radius (`min_curve_radius`, or R = V² / (127 (e + f)) without one: about 55 m

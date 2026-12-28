@@ -52,7 +52,7 @@ namespace OpenSquare.UI
                 "vertical" => drawing,
                 "bridge" => drawing && vertical.Elevates(),
                 "height" => drawing && vertical != RoadVerticalMode.FollowTerrain,
-                "dig" or "bores" or "tunnel-services" or "tunnel-form" or "tunnel-mooring" or "tunnel-fittings" or "tunnel-entrance" => drawing && vertical.Tunnels(),
+                "dig" or "bores" or "tunnel-services" or "tunnel-ramps" or "tunnel-form" or "tunnel-mooring" or "tunnel-fittings" or "tunnel-entrance" => drawing && vertical.Tunnels(),
                 "roundabout" => mode == RoadTool.Mode.Roundabout,
                 "grid" => mode == RoadTool.Mode.Grid,
                 "speedzone" => mode == RoadTool.Mode.SpeedZone,
@@ -965,6 +965,8 @@ namespace OpenSquare.UI
                 case RoadPresets.CountryLane: return "fence";
                 case RoadPresets.Motorway: return "car";
                 case RoadPresets.MotorwayViaduct: return GameIcons.BridgeViaduct;
+                case RoadPresets.SlipRoad: return GameIcons.SlipRoad;                 // off a motorway (#1763)
+                case RoadPresets.SlipRoadTwoLanes: return GameIcons.SlipRoadTwoLanes;
                 case RoadPresets.PedestrianStreet: return "footprints";
                 case RoadPresets.NarrowStreet: return "brick-wall";
                 case RoadPresets.ServicedStreet: return "plug-zap";

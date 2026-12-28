@@ -2232,6 +2232,14 @@ namespace OpenSquare.Scripting
             }
 
             rules.RoadMaxGrade = Grade(K("road_max_grade"), rules.RoadMaxGrade);
+            // Short ramps and gentle ones (#1763).
+            Core.Underground.TunnelUseRules ofRoads = rules.For(Core.Underground.TunnelUse.Road);
+            ofRoads.ShortMaxGrade = Grade(K("road_short_max_grade"), ofRoads.ShortMaxGrade);
+            ofRoads.ShortRampLength = Metres(K("road_short_ramp_length"), ofRoads.ShortRampLength, 20_000f);
+            ofRoads.GentleGrade = Grade(K("road_gentle_grade"), ofRoads.GentleGrade);
+            rules.RailShortRampTimes = t.Fixed(K("rail_short_ramp_times"), 1000, (long)Math.Round(rules.RailShortRampTimes * 1000.0), 1_000, 10_000) / 1000f;
+            rules.RubberShortMaxGrade = Grade(K("rubber_short_max_grade"), rules.RubberShortMaxGrade);
+            rules.UnderpassCover = Metres(K("underpass_cover"), rules.UnderpassCover, 2f);
             rules.RoadMaxLength = Metres(K("road_max_length"), rules.RoadMaxLength, 200_000f);
             rules.SingleBoreTwoWayMaxLength = Metres(K("single_bore_two_way_max_length"), rules.SingleBoreTwoWayMaxLength, 200_000f);
             rules.SingleBoreMaxLanesEachWay = (int)t.Integer(K("single_bore_max_lanes_each_way"), rules.SingleBoreMaxLanesEachWay, 1, 6);
@@ -2404,7 +2412,7 @@ namespace OpenSquare.Scripting
             ("canal", Core.Underground.TunnelUse.Canal),
         };
 
-        static readonly string[] s_TunnelUseKeys = { "max_grade", "exits_from", "exit_spacing", "fit_out_per_metre", "upkeep_per_metre", "renewal_years", "renewal_share" };
+        static readonly string[] s_TunnelUseKeys = { "max_grade", "short_max_grade", "short_ramp_length", "gentle_grade", "exits_from", "exit_spacing", "fit_out_per_metre", "upkeep_per_metre", "renewal_years", "renewal_share" };
 
         /// <summary>The rules of each use of tunnels (#1679): what is left out keeps the game's defaults.</summary>
         static void ReadTunnelUses(LuaTableReader uses, Core.Underground.TunnelRules rules)
@@ -2429,6 +2437,9 @@ namespace OpenSquare.Scripting
 
                 Core.Underground.TunnelUseRules r = rules.For(use);
                 r.MaxGrade = u.Fixed("max_grade", 10_000, (long)Math.Round(r.MaxGrade * 10_000.0), 0, 15_000) / 10_000f;   // funiculars pass 100 %
+                r.ShortMaxGrade = u.Fixed("short_max_grade", 10_000, (long)Math.Round(r.ShortMaxGrade * 10_000.0), 0, 15_000) / 10_000f;   // #1763
+                r.ShortRampLength = u.Fixed("short_ramp_length", 1000, (long)Math.Round(r.ShortRampLength * 1000.0), 0, 20_000_000) / 1000f;
+                r.GentleGrade = u.Fixed("gentle_grade", 10_000, (long)Math.Round(r.GentleGrade * 10_000.0), 0, 15_000) / 10_000f;
                 r.ExitsFrom = u.Fixed("exits_from", 1000, (long)Math.Round(r.ExitsFrom * 1000.0), 0, 50_000_000) / 1000f;
                 r.ExitSpacing = Math.Max(50f, u.Fixed("exit_spacing", 1000, (long)Math.Round(r.ExitSpacing * 1000.0), 0, 10_000_000) / 1000f);
                 r.FitOutPerMetreCents = u.Fixed("fit_out_per_metre", 100, r.FitOutPerMetreCents, 0, 100_000_000_000);

@@ -184,7 +184,29 @@ namespace OpenSquare.Simulation.Underground
         /// the depth of their taller box, and a railway whose overhead line is
         /// fixed with a design (#1757) the depth of the bore dug for it.
         /// </summary>
-        public static float TunnelFrom(CrossSection section, TunnelForm form = TunnelForm.Auto, TunnelOverhead overhead = TunnelOverhead.Unchosen)
+        public static float TunnelFrom(CrossSection section, TunnelForm form = TunnelForm.Auto, TunnelOverhead overhead = TunnelOverhead.Unchosen) =>
+            TunnelFrom(section, form, overhead, UseOf(section) == TunnelUse.FootCycle ? TunnelLineProfiles.PathCover : RoadEngineering.TunnelMinCover);   // an underpass lies right under the street (#1679)
+
+        /// <summary>
+        /// The same for a box dug right under a street (#1763), with only <see cref="TunnelRules.UnderpassCover"/> of ground
+        /// over it: the street stands on its roof.
+        /// </summary>
+        public static float StreetRoofFrom(CrossSection section, in TunnelWish wish) =>
+            TunnelFrom(section, wish.Form, OverheadOf(section, wish), math.min(TunnelRules.Current.UnderpassCover, RoadEngineering.TunnelMinCover));
+
+        /// <summary>Whether a tunnel asked for so may be a box with the street on its roof: dug from above, on one deck.</summary>
+        public static bool MayHaveStreetRoof(CrossSection section, DigMethod? dig, TunnelForm form) =>
+            (dig == null || dig == DigMethod.CutAndCover) && (form == TunnelForm.Auto || form == TunnelForm.Plain);
+
+        /// <summary>How steep a line of this section may be in a tunnel and on its ramps (#1763).</summary>
+        public static GradeLimits GradesOf(CrossSection section)
+        {
+            float line = RoadNetworkEditor.LineGrade(section);
+            return section.IsStairs ? new GradeLimits(line)   // steps inside as outside
+                : TunnelGrades.For(UseOf(section), line, null, RailSections.RailOf(section)?.RubberTyred ?? false);
+        }
+
+        static float TunnelFrom(CrossSection section, TunnelForm form, TunnelOverhead overhead, float cover)
         {
             RoadTunnelNeeds needs = NeedsOf(section);
             if (HasDecks(section, needs, form))
@@ -192,7 +214,6 @@ namespace OpenSquare.Simulation.Underground
                 return TunnelDesigner.TunnelFrom(RoadEngineering.TunnelMinCover, (shape, ground) => TunnelProfiles.DoubleDeck(needs, shape));
             }
 
-            float cover = UseOf(section) == TunnelUse.FootCycle ? TunnelLineProfiles.PathCover : RoadEngineering.TunnelMinCover;   // an underpass lies right under the street (#1679)
             return TunnelDesigner.TunnelFrom(cover,
                 (shape, ground) => Bores(section, needs, shape, TunnelLayout.SingleBore, 0f, ground, overhead: overhead),
                 (shape, ground) => Bores(section, needs, shape, TunnelLayout.TwinBore, 0f, ground, overhead: overhead));
@@ -226,10 +247,11 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Which profile points of a tunnelled road or railway are in a tunnel: at least <see cref="TunnelFrom(CrossSection, TunnelForm)"/>
-        /// under the ground, or for a floating one (#1679) under water with ships' depth over it.
+        /// under the ground, or for a floating one (#1679) under water with ships' depth over it. <paramref name="depth"/>, when
+        /// over 0, is the depth to count from instead (<see cref="StreetRoofFrom"/>).
         /// </summary>
         public static bool[] InTunnel(TerrainMap map, float3[] profile, CrossSection section, DigMethod? dig = null, TunnelForm form = TunnelForm.Auto,
-            TunnelOverhead overhead = TunnelOverhead.Unchosen)
+            TunnelOverhead overhead = TunnelOverhead.Unchosen, float depth = 0f)
         {
             var result = new bool[profile.Length];
             if (map == null)
@@ -237,7 +259,7 @@ namespace OpenSquare.Simulation.Underground
                 return result;
             }
 
-            float from = TunnelFrom(section, form, overhead);
+            float from = depth > 0f ? depth : TunnelFrom(section, form, overhead);
             bool floats = dig == DigMethod.Floating;
             float under = floats ? FloatTop(section) + TunnelRules.Current.FloatingShipDepth : 0f;
             for (int k = 0; k < profile.Length; k++)
@@ -524,11 +546,12 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// How far under a road or railway a new tunnel of this section must pass, its surface below the
-        /// other's: its clear height, roof and floor; a path's box right under the street (#1679).
+        /// other's: its clear height, roof and floor; a path's box right under the street (#1679), and a low one such as a
+        /// small metro's too (#1763).
         /// </summary>
         public static float PassesUnder(CrossSection section) => UseOf(section) == TunnelUse.FootCycle
             ? TunnelFrom(section) - 0.3f   // the crossed surface may lie a little over or under the ground read beside it
-            : RoadEngineering.MinClearance(section.Class) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor;
+            : math.min(RoadEngineering.MinClearance(section.Class) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor, StreetRoofFrom(section, default) - 0.3f);
 
         /// <summary>Whether a section is a railway (its tunnels sized for trains, not road traffic).</summary>
         static bool IsRailway(CrossSection section) => section.Network == TrackNetwork.Rail;
@@ -1114,10 +1137,11 @@ namespace OpenSquare.Simulation.Underground
         /// result goes into <paramref name="perRun"/> when given, in the order of
         /// <see cref="Runs"/>. <paramref name="wish"/> is what the player asks for besides (#1679);
         /// the entrances asked for go to the ends of the road, not to those between its tunnels.
+        /// <paramref name="limits"/>: how steep it may be (#1763), the rules' for its use when left out.
         /// </summary>
         public static Result Assess(float3[] profile, bool[] inTunnel, CrossSection section, DigMethod? method, TunnelLayout layout,
             IReadOnlyList<UndergroundVolume> existing, HashSet<long> exempt, bool priced, List<Result> perRun = null,
-            in TunnelWish wish = default)
+            in TunnelWish wish = default, GradeLimits limits = default)
         {
             var total = new Result { Deeper = float.NaN };
             List<(int first, int last)> runs = Runs(inTunnel);
@@ -1174,7 +1198,7 @@ namespace OpenSquare.Simulation.Underground
                 TunnelDesign design = TunnelDesigner.Design(route,
                     (shape, ground) => Bores(section, runNeeds, shape, layout, length, ground, form, overhead),
                     method, rail: IsRailway(section), twoWayBore: !needs.OneWay, hardShoulder, GroundModel.Current, Surface, WaterAt, use: UseOf(section), speedKmh: SpeedOf(section),
-                    wish: asked, joinedStart: joinedStart, joinedEnd: joinedEnd);
+                    wish: asked, joinedStart: joinedStart, joinedEnd: joinedEnd, limits: limits);
 
                 if (form == TunnelForm.DoubleDeck && design.Problem == null)
                 {

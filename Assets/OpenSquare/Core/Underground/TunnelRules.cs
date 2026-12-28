@@ -101,6 +101,18 @@ namespace OpenSquare.Core.Underground
         /// <summary>Steepest grade of a road inside a tunnel (the directive allows 5 %, more only where nothing else fits).</summary>
         public float RoadMaxGrade = 0.05f;
 
+        /// <summary>A railway's short ramp may be at most this many times as steep as its line's own limit (#1763): an estimate.</summary>
+        public float RailShortRampTimes = 2f;
+
+        /// <summary>Steepest short ramp of a railway on rubber tyres: the steepest of Lausanne's metro line m2 (#1763).</summary>
+        public float RubberShortMaxGrade = 0.12f;
+
+        /// <summary>
+        /// Ground over a road's or railway's box right under a street (#1763), metres: the street's own surface and what
+        /// carries it, as over a path's underpass (<see cref="TunnelLineProfiles.PathCover"/>).
+        /// </summary>
+        public float UnderpassCover = 0.6f;
+
         /// <summary>Longest road tunnel that can be built at all.</summary>
         public float RoadMaxLength = 25_000f;
 

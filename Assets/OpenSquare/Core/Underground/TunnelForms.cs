@@ -36,12 +36,15 @@ namespace OpenSquare.Core.Underground
         /// </summary>
         public TunnelOverhead Overhead;
 
+        /// <summary>How steep its ramps are made (#1763); <see cref="RampSlope.Auto"/> for as gentle as the drawn length allows.</summary>
+        public RampSlope Ramps;
+
         public readonly bool Same(in TunnelWish o) => Form == o.Form && Mooring == o.Mooring && Fittings == o.Fittings
             && PortalStart == o.PortalStart && PortalEnd == o.PortalEnd && HoodStart == o.HoodStart && HoodEnd == o.HoodEnd
-            && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd && NoSidewalks == o.NoSidewalks && Overhead == o.Overhead;
+            && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd && NoSidewalks == o.NoSidewalks && Overhead == o.Overhead && Ramps == o.Ramps;
 
-        /// <summary>The layout <see cref="Write"/> writes, its first byte: 2 adds <see cref="NoSidewalks"/> (#1744), 3 <see cref="Overhead"/> (#1757).</summary>
-        const byte Layout = 3;
+        /// <summary>The layout <see cref="Write"/> writes, its first byte: 2 adds <see cref="NoSidewalks"/> (#1744), 3 <see cref="Overhead"/> (#1757), 4 <see cref="Ramps"/> (#1763).</summary>
+        const byte Layout = 4;
 
         /// <summary>Longest hood read back, metres: beyond any real one.</summary>
         const float MaxHood = 1_000f;
@@ -61,6 +64,7 @@ namespace OpenSquare.Core.Underground
             o.Write(InStreetEnd);
             o.Write(NoSidewalks);
             o.Write((byte)Overhead);
+            o.Write((byte)Ramps);
         }
 
         /// <summary>
@@ -88,6 +92,7 @@ namespace OpenSquare.Core.Underground
             if (layout >= 2) w.NoSidewalks = i.ReadBoolean();
             // Asked for before there was a choice: the game picks.
             if (layout >= 3) w.Overhead = Known((TunnelOverhead)i.ReadByte());
+            if (layout >= 4) w.Ramps = Known((RampSlope)i.ReadByte());
             return w;
         }
 
