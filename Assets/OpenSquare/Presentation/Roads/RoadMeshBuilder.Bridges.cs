@@ -745,21 +745,6 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>An upright round block of <paramref name="radius"/> from <paramref name="bottom"/> to <paramref name="top"/>, with a top.</summary>
-        void AddDrum(int subMesh, float3 centre, float radius, float bottom, float top)
-        {
-            const int sides = 16;
-            var c = new float3(centre.x, 0f, centre.z);
-            for (int i = 0; i < sides; i++)
-            {
-                math.sincos(2f * math.PI * i / sides, out float s0, out float c0);
-                math.sincos(2f * math.PI * (i + 1) / sides, out float s1, out float c1);
-                float3 a = c + new float3(s0, 0f, c0) * radius, b = c + new float3(s1, 0f, c1) * radius;
-                AddQuadFacing(subMesh, a + Up(bottom), b + Up(bottom), b + Up(top), a + Up(top), math.normalizesafe(a + b - 2f * c));
-                AddTriangleUp(subMesh, c + Up(top), a + Up(top), b + Up(top));
-            }
-        }
-
         /// <summary>A quad facing <paramref name="normal"/>, whatever order its corners come in (around its edge).</summary>
         void AddQuadFacing(int subMesh, float3 p0, float3 p1, float3 p2, float3 p3, float3 normal)
         {
