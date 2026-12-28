@@ -299,6 +299,55 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARailwayOnTheGroundMayNotBeAsSteepAsAShortRamp()
+        {
+            CrossSection line = Section("commuter");
+            GradeLimits l = UndergroundTunnels.GradesOf(line);
+            float grade = (l.Normal + l.Short) * 0.5f;
+            RoadPlan On(float length, float end, RoadVerticalMode mode) => RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(0, Ground, 0), new float3(length, Ground, 0)), line,
+                mode, TerraformContext.Game, shape: new RoadShape(BridgeStyle.Auto, 0f, end));
+            float shallow = UndergroundTunnels.TunnelFrom(line) * 0.5f, deep = Deep(line);
+            Assert.That(On(shallow / grade, -shallow, RoadVerticalMode.ConstantSlopeTunnel).Issue, Is.EqualTo(RoadPlan.Problem.TooSteep), "a cutting that reaches no tunnel");
+            RoadPlan ramp = On(deep / grade, -deep, RoadVerticalMode.ConstantSlopeTunnel);
+            Assert.That(ramp.Valid, Is.True, "the ramp to a tunnel: " + Say(ramp));
+
+            // Built, and drawn on from its end at the same slope until it is longer than a short ramp.
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, Ground, 0), new float3(deep / grade, Ground, 0)), line, RoadVerticalMode.ConstantSlopeTunnel,
+                TerraformContext.ScenarioEditor, out _, out _, shape: new RoadShape(BridgeStyle.Auto, 0f, -deep)), Is.GreaterThan(0));
+            float more = l.ShortLength - deep / grade + 60f, from = deep / grade;
+            RoadPlan on = RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(from, Ground - deep, 0), new float3(from + more, Ground, 0)), line, RoadVerticalMode.ConstantSlopeTunnel,
+                TerraformContext.Game, shape: new RoadShape(BridgeStyle.Auto, -deep, -deep - more * grade));
+            Assert.That(on.Issue, Is.EqualTo(RoadPlan.Problem.TooSteep), "each piece drawn does not get a new length: " + Say(on));
+        }
+
+        [Test]
+        public void AMapsTunnelSteeperThanANewOneIsLaidAsMapped()
+        {
+            // A motorway of 4 % at most, mapped at 4.6 % into a tunnel.
+            CrossSection motorway = Section("motorway");
+            (Bezier3 curve, RoadShape shape) = Line(motorway, 0.046f);
+            RoadPlan Mapped() => RoadNetworkEditor.WithImportCurve(10_000f, false, () => RoadNetworkEditor.Plan(Em, curve, motorway, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.ScenarioEditor, shape: shape));
+            Assert.That(Mapped().Issue, Is.EqualTo(RoadPlan.Problem.TooSteep), "over its class's limit, as on the ground: the import then builds it over the limit");
+            RoadPlan built = RoadNetworkEditor.WithImportOverLimit(Mapped);
+            Assert.That(built.Valid, Is.True, Say(built));
+            Assert.That(built.OverLimit, Is.EqualTo(RoadPlan.Problem.TooSteep));
+            Assert.That(Plan(motorway, 0.046f).Valid, Is.False, "the player's own is refused");
+        }
+
+        [Test]
+        public void ARulesetWithAStricterLimitOfItsOwnHasNoSteeperRamps()
+        {
+            using Ruleset mod = Ruleset.FromSource("a.mod", "return { id = 'x', tunnels = { road_max_grade = 0.03, uses = { metro = { max_grade = 0.03 }, tram = { gentle_grade = 0.02 } } } }",
+                "r.lua", SimClock.Create(7, 0));
+            Assert.That(TunnelGrades.For(TunnelUse.Road, 0.12f, mod.Tunnels).HasShort, Is.False);
+            Assert.That(TunnelGrades.For(TunnelUse.Road, 0.12f, mod.Tunnels).Normal, Is.EqualTo(0.03f));
+            Assert.That(TunnelGrades.For(TunnelUse.Metro, 0.04f, mod.Tunnels, rubberTyred: true).Short, Is.EqualTo(0.03f), "nor on tyres");
+            Assert.That(TunnelGrades.For(TunnelUse.Tram, 0.12f, mod.Tunnels).Short, Is.EqualTo(0.10f), "one that says nothing of the limit keeps the game's");
+            using Ruleset both = Ruleset.FromSource("b.mod", "return { id = 'y', tunnels = { road_max_grade = 0.03, road_short_max_grade = 0.04 } }", "r.lua", SimClock.Create(7, 0));
+            Assert.That(TunnelGrades.For(TunnelUse.Road, 0.12f, both.Tunnels).Short, Is.EqualTo(0.04f));
+        }
+
+        [Test]
         public void ATunnelSteeperThanNewRulesAllowStaysAsItWasBuilt()
         {
             CrossSection street = Section("local street");
@@ -309,6 +358,7 @@ namespace OpenSquare.Tests
             Bezier3 before = Em.GetComponentData<RoadSegment>(all[0]).Curve;
 
             TunnelRules.Current = new TunnelRules { RoadMaxGrade = 0.03f };
+            TunnelRules.Current.For(TunnelUse.Road).ShortMaxGrade = 0f;
             Assert.That(Plan(street, 0.069f).Valid, Is.False, "a new one is refused");
             // A street is built over its deep end.
             Street(RoadPresets.LocalStreet, Deep(street) / 0.069f * 0.5f - 20f);

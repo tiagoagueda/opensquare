@@ -39,13 +39,13 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// How high the contact wire of a built railway tunnel hangs, metres above the rails
         /// (<see cref="TunnelOverheads.Hung"/>): clear of the tallest train of its line where the bore has the room for
-        /// that under the design fitted, else where it hung when the tunnel was dug, and <paramref name="tooLow"/>
-        /// says so. <paramref name="tallest"/> is that train's height, 0 where none counts.
+        /// that under the design fitted, else where it hung when the tunnel was dug, as in every tunnel from an older
+        /// save (<see cref="TunnelDugBore.Pinned"/>), and <paramref name="tooLow"/> says so. <paramref name="tallest"/> is that train's height, 0 where none counts.
         /// </summary>
         public static float WireHeight(CrossSection section, in RoadTunnel how, out float tallest, out bool tooLow)
         {
             tallest = TallestTrain(section, how);
-            return TunnelOverheads.Hung(how.Overhead, how.OverheadBore, DugLine(section, how), tallest, out tooLow);
+            return TunnelOverheads.Hung(how.Overhead, how.OverheadBore, DugLine(section, how), tallest, out tooLow, stays: how.Dug.Pinned);
         }
     }
 }

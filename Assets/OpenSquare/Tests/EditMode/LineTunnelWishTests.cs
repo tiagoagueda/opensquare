@@ -194,6 +194,64 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThePipesAndCablesOfferedAreThoseThePlannerTakes()
+        {
+            FunicularType hill = Funiculars.Type("funicular.hill");
+            LineTunnelWish Dug(DigMethod? by, TunnelLayout layout = TunnelLayout.Auto, TunnelForm form = TunnelForm.Auto) =>
+                new LineTunnelWish { Dig = LineTunnelWish.DigOf(by), Layout = layout, Form = form };
+            foreach (BoreLine line in BoreLines.All)
+            {
+                foreach (DigMethod by in new[] { DigMethod.TunnelBoring, DigMethod.DrillAndBlast })
+                {
+                    LineTunnelWish wish = Dug(by);
+                    LineTunnelWish with = wish;
+                    with.Lines = BoreLineSet.None.With(line);
+                    Assert.That(LineTunnelOffers.LineRefusal(TunnelUse.Funicular, wish, line, FunicularTunnels.Bore(hill)), Is.EqualTo(Straight(TunnelUse.Funicular, with).Problem), $"funicular, {line}, {by}");
+                    foreach ((TunnelLayout layout, TunnelForm form) in new[] { (TunnelLayout.SingleBore, TunnelForm.Plain), (TunnelLayout.TwinBore, TunnelForm.Plain), (TunnelLayout.TwinBore, TunnelForm.ServiceBore) })
+                    {
+                        wish = with = Dug(by, layout, form);
+                        with.Lines = BoreLineSet.None.With(line);
+                        Assert.That(LineTunnelOffers.LineRefusal(TunnelUse.Monorail, wish, line, MonorailTunnels.Bore(Straddle, layout)), Is.EqualTo(Monorail(Straddle, with).Problem), $"monorail, {line}, {by}, {layout}, {form}");
+                    }
+                }
+            }
+
+            LineTunnelWish any = default;
+            Assert.That(LineTunnelOffers.LineRefusal(TunnelUse.Funicular, any, BoreLine.Gas, FunicularTunnels.Bore(hill)), Is.Not.Null, "one bore has no place apart, whatever digs it");
+            Assert.That(LineTunnelOffers.LineRefusal(TunnelUse.Funicular, any, BoreLine.Fibre, FunicularTunnels.Bore(hill)), Is.Null);
+            any.Lines = BoreLineSet.None.With(BoreLine.Gas);
+            Assert.That(LineTunnelOffers.LineRefusal(TunnelUse.Funicular, any, BoreLine.Gas, FunicularTunnels.Bore(hill)), Is.Null, "one that is chosen can be taken out");
+        }
+
+        [Test]
+        public void AFlatArchIsOfferedOnlyWhereItIsBlasted()
+        {
+            foreach (string type in new[] { "funicular.hill", MonorailCatalog.Straddle, MonorailCatalog.Suspended, "canal" })
+            {
+                TunnelUse use = type == "canal" ? TunnelUse.Canal : type == "funicular.hill" ? TunnelUse.Funicular : TunnelUse.Monorail;
+                TunnelDesigner.SectionFor Bores(TunnelLayout layout) => use == TunnelUse.Canal ? CanalTunnels.Bore(CanalTunnels.FirstClass, false, true)
+                    : use == TunnelUse.Funicular ? FunicularTunnels.Bore(Funiculars.Type(type)) : MonorailTunnels.Bore(MonorailCatalog.Type(type), layout);
+                var wish = new LineTunnelWish { Layout = TunnelLayout.SingleBore, Form = TunnelForm.FlatArch, Ramp = 50 };
+                foreach (DigMethod by in LineTunnelWish.Methods)
+                {
+                    wish.Dig = LineTunnelWish.DigOf(by);
+                    string why = LineTunnelOffers.FormRefusal(use, TunnelForm.FlatArch, by, Bores(TunnelLayout.SingleBore));
+                    Assert.That(why == null, Is.EqualTo(by == DigMethod.DrillAndBlast), $"{type}, {by}: {why}");
+                    LineTunnelWish asked = LineTunnelOffers.Fitting(use, wish, Bores);
+                    Assert.That((asked.Layout, asked.Form), Is.EqualTo(why == null ? (TunnelLayout.SingleBore, TunnelForm.FlatArch) : (TunnelLayout.Auto, TunnelForm.Auto)), $"{type}, {by}");
+                    Assert.That((asked.Method, asked.Ramp), Is.EqualTo(((DigMethod?)by, (byte)50)), "the rest is asked as picked");
+                }
+
+                Assert.That(LineTunnelOffers.FormRefusal(use, TunnelForm.FlatArch, null, Bores(TunnelLayout.SingleBore)), Is.Null, "left to the ground, it is blasted");
+            }
+
+            // Twin bores picked for a monorail are not asked of a funicular.
+            var twin = new LineTunnelWish { Layout = TunnelLayout.TwinBore, Form = TunnelForm.Plain };
+            Assert.That(LineTunnelOffers.Fitting(TunnelUse.Monorail, twin, null).Same(twin), Is.True);
+            Assert.That(LineTunnelOffers.Fitting(TunnelUse.Funicular, twin, null).Same(default), Is.True);
+        }
+
+        [Test]
         public void TheWishIsKeptWithARequestToTheState()
         {
             var wish = new LineTunnelWish

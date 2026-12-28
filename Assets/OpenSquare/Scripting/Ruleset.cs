@@ -2234,6 +2234,8 @@ namespace OpenSquare.Scripting
             rules.RoadMaxGrade = Grade(K("road_max_grade"), rules.RoadMaxGrade);
             // Short ramps and gentle ones (#1763).
             Core.Underground.TunnelUseRules ofRoads = rules.For(Core.Underground.TunnelUse.Road);
+            // A ruleset with a limit of its own and no word of short ramps has none steeper: its limit held at any length before there were any.
+            if (t.Has("road_max_grade") && !t.Has("road_short_max_grade")) ofRoads.ShortMaxGrade = 0f;
             ofRoads.ShortMaxGrade = Grade(K("road_short_max_grade"), ofRoads.ShortMaxGrade);
             ofRoads.ShortRampLength = Metres(K("road_short_ramp_length"), ofRoads.ShortRampLength, 20_000f);
             ofRoads.GentleGrade = Grade(K("road_gentle_grade"), ofRoads.GentleGrade);
@@ -2458,6 +2460,7 @@ namespace OpenSquare.Scripting
 
                 Core.Underground.TunnelUseRules r = rules.For(use);
                 r.MaxGrade = u.Fixed("max_grade", 10_000, (long)Math.Round(r.MaxGrade * 10_000.0), 0, 15_000) / 10_000f;   // funiculars pass 100 %
+                if (r.MaxGrade > 0f && u.Has("max_grade") && !u.Has("short_max_grade")) r.ShortMaxGrade = 0f;   // as for roads
                 r.ShortMaxGrade = u.Fixed("short_max_grade", 10_000, (long)Math.Round(r.ShortMaxGrade * 10_000.0), 0, 15_000) / 10_000f;   // #1763
                 r.ShortRampLength = u.Fixed("short_ramp_length", 1000, (long)Math.Round(r.ShortRampLength * 1000.0), 0, 20_000_000) / 1000f;
                 r.GentleGrade = u.Fixed("gentle_grade", 10_000, (long)Math.Round(r.GentleGrade * 10_000.0), 0, 15_000) / 10_000f;

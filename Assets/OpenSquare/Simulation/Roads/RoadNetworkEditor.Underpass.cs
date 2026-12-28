@@ -158,17 +158,102 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>
-        /// Whether a line is steeper than it may be: over its own limit, but in tunnel mode a short ramp may be steeper
-        /// (#1763). A road's tunnels are held to their own limits besides (<see cref="TunnelSafety"/>).
+        /// Whether a line is steeper than it may be: over its own limit, but in tunnel mode a short ramp to a tunnel may be
+        /// steeper (#1763, <see cref="TunnelGrades.OnlyShortRampsSteeper"/>), counted with what goes on from its ends.
+        /// A road's tunnels are held to their own limits besides (<see cref="TunnelSafety"/>).
         /// </summary>
-        static bool TooSteep(RoadPlan plan, RoadVerticalMode mode)
+        static bool TooSteep(EntityManager em, RoadPlan plan, RoadVerticalMode mode, in Bezier3 curve, CrossSection section,
+            Entity startNode, Entity startSplit, Entity endNode, Entity endSplit)
         {
             if (plan.Grade <= plan.MaxGrade + ImportGores.GradeSlack) return false;
             if (!mode.Tunnels() || plan.Grades.Short <= plan.MaxGrade) return true;
             var limits = new GradeLimits(plan.MaxGrade, plan.Grades.Short, plan.Grades.ShortLength);
+            if (plan.Grade > limits.Short + TunnelGrades.Slack) return true;
             var line = new List<System.Numerics.Vector3>(plan.Profile.Count);
-            foreach (float3 p in plan.Profile) line.Add(new System.Numerics.Vector3(p.x, p.y, p.z));
-            return !TunnelGrades.Allows(limits, plan.Grade, TunnelGrades.LongestSteeper(line, limits.Normal));
+            var inside = new List<bool>(plan.Profile.Count);
+            SteepOn(em, startNode, startSplit, curve.A, -curve.Direction(0f).xz, section, limits, line, inside);
+            line.Reverse();
+            inside.Reverse();
+            int first = line.Count;
+            for (int k = 0; k < plan.Profile.Count; k++)
+            {
+                line.Add(new System.Numerics.Vector3(plan.Profile[k].x, plan.Profile[k].y, plan.Profile[k].z));
+                inside.Add(k < plan.InTunnel.Count && plan.InTunnel[k]);
+            }
+
+            int last = line.Count - 1;
+            SteepOn(em, endNode, endSplit, curve.D, curve.Direction(1f).xz, section, limits, line, inside);
+            return !TunnelGrades.OnlyShortRampsSteeper(limits, line, inside, first, last);
+        }
+
+        /// <summary>
+        /// Adds the points of the line that goes on from an end of one being drawn, outward from it, as far as it stays
+        /// steeper than the limit for any length and no further than a short ramp may be; whether each lies in a tunnel into
+        /// <paramref name="inside"/>. Nothing where nothing joins there or no segment goes the same way on.
+        /// </summary>
+        static void SteepOn(EntityManager em, Entity node, Entity split, float3 at, float2 way, CrossSection section, in GradeLimits limits,
+            List<System.Numerics.Vector3> points, List<bool> inside)
+        {
+            const float sameWay = 0.7f;
+            if (!MapSession.HasMap || (node == Entity.Null && split == Entity.Null)) return;
+            var walked = new HashSet<Entity>();
+            var joined = new List<Entity>();
+            float length = 0f;
+            while (length <= limits.ShortLength)
+            {
+                joined.Clear();
+                if (walked.Count == 0 && split != Entity.Null) joined.Add(split);
+                else AddSegmentsAt(em, node, joined);
+                way = math.normalizesafe(way);
+                float best = sameWay;
+                float3[] on = null;
+                bool[] under = null;
+                Entity next = Entity.Null, beyond = Entity.Null;
+                foreach (Entity e in joined)
+                {
+                    if (walked.Contains(e) || !em.HasComponent<RoadSegment>(e) || SegmentCrossSection.Read(em, e).Network != section.Network) continue;
+                    RoadSegment s = em.GetComponentData<RoadSegment>(e);
+                    float3[] profile = RoadGrading.CurveProfile(s.Curve);
+                    bool[] tunnel = s.Vertical.Tunnels() ? UndergroundTunnels.InTunnel(em, e, MapSession.Current, profile) : new bool[profile.Length];
+                    int from = Nearest(profile, at);
+                    for (int dir = -1; dir <= 1; dir += 2)
+                    {
+                        int to = dir > 0 ? profile.Length - 1 : 0;
+                        if (from == to) continue;
+                        float along = math.dot(way, math.normalizesafe(profile[from + dir].xz - profile[from].xz));
+                        if (along <= best) continue;
+                        (best, next, beyond) = (along, e, dir > 0 ? s.End : s.Start);
+                        int n = math.abs(to - from) + 1;
+                        (on, under) = (new float3[n], new bool[n]);
+                        for (int k = 0; k < n; k++) (on[k], under[k]) = (profile[from + dir * k], tunnel[from + dir * k]);
+                    }
+                }
+
+                if (next == Entity.Null) return;
+                walked.Add(next);
+                for (int k = 0; k < on.Length; k++)
+                {
+                    points.Add(new System.Numerics.Vector3(on[k].x, on[k].y, on[k].z));
+                    inside.Add(under[k]);
+                    if (k == 0) continue;
+                    float run = math.distance(on[k - 1].xz, on[k].xz);
+                    length += run;
+                    if (math.abs(on[k].y - on[k - 1].y) <= (limits.Normal + TunnelGrades.Slack) * run) return;   // it eases here
+                }
+
+                (node, at, way) = (beyond, on[on.Length - 1], on[on.Length - 1].xz - on[on.Length - 2].xz);
+            }
+        }
+
+        static int Nearest(float3[] profile, float3 at)
+        {
+            int nearest = 0;
+            for (int k = 1; k < profile.Length; k++)
+            {
+                if (math.distancesq(profile[k].xz, at.xz) < math.distancesq(profile[nearest].xz, at.xz)) nearest = k;
+            }
+
+            return nearest;
         }
 
         /// <summary>Why the road may not run across a drawn platform or a loading place on its way, null when it may; a path with an underpass piece by piece.</summary>

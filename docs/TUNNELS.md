@@ -93,10 +93,15 @@ here (Hvaler 10 %, Eiksund 9.6 %); a ruleset may allow it.
   limit (`rail_short_ramp_times`), so that a freight line never gets a metro's ramp. A light railway whose rail or gauge
   climbs more in the open (a central rail) keeps that limit inside. A gauge changer has the main line's limit.
 - The slopes outside the tunnel keep the class's or the line's own limit, but a short ramp down to a tunnel may be as
-  steep outside as inside.
-- All of it is in the ruleset (`tunnels`, [RULESETS.md](RULESETS.md)).
+  steep outside as inside. It has to reach the tunnel, in the piece drawn or in what stands at its end, and its length is
+  counted with the slope that goes on from its ends, so it does not start again with each piece
+  (`TunnelGrades.OnlyShortRampsSteeper`): a railway along the ground is held to its line's limit in tunnel mode too.
+- All of it is in the ruleset (`tunnels`, [RULESETS.md](RULESETS.md)). A ruleset that sets a limit for any length and says
+  nothing of short ramps has none steeper: its limit holds everywhere, as it did before there were short ramps.
 - **What stands stays.** A tunnel steeper than the rules of today keeps its slopes, is never billed for them, and is put
-  back as it was by undo or by works on it. City imports lay a map's roads as mapped.
+  back as it was by undo or by works on it. City imports lay a map's roads as mapped: their
+  tunnels have no limit of their own, and one steeper than its class or line allows is built over that limit, as on the
+  ground (`RoadPlan.AsMapped`). Under water they keep the slope for any length where it fits.
 
 ### The slope of the ramps
 
@@ -111,7 +116,7 @@ The tools row "Ramps" (`road ramps` in the console) sets how steep the ramps are
 
 It goes for the dives under streets, railways and water, and for a line drawn from the ground to a depth: with a slope
 chosen it goes down at that slope and then runs level. Automatic keeps the even slope as drawn. Planned ramps stay
-5 % under each limit (`TunnelGrades.Share`), so that rounding on curves never breaks it.
+5 % under each limit (`TunnelGrades.Share`), so that rounding on curves never breaks it, and dives under water 10 % (`TunnelDive.GradeShare`).
 
 ### Under a street or railway in one drag
 
@@ -933,7 +938,8 @@ A tunnel has a form (`TunnelForm`, `Core/Underground/TunnelForms.cs`), picked by
 
 The road tool's menus show a choice only for a road, path or track that can have it, and grey it with the reason on mouse-over when it
 cannot be had with what else is chosen (#1763, `UndergroundTunnels.Offers.cs`: `CanHave`, `FormRefusal`, `FittingRefusal`, `LineRefusal`,
-`WaterRefusal`). The reasons are the planner's own.
+`WaterRefusal`). The reasons are the planner's own. A choice the way in hand cannot have is kept for one that can: a click on another
+choice changes that one alone (`TunnelWish.With`).
 
 | Choice | Not shown for | Grey, for example |
 | --- | --- | --- |
@@ -1092,9 +1098,12 @@ bore going round every strip that moves.
   without that section is from before the rule: every tunnel in it is marked, whatever its sidewalks
   (`Unchosen`, as the road, none), finished or still being built. The mark is saved, so it holds through later
   saves. A tunnel built since is never marked.
-- **Railways, once more** (#1763). The first version of the section is from before a railway's bores were sized for
-  its loading gauge, all its tracks and the air of fast trains across as well as up. Reading one marks its railway
-  tunnels, and no others: they keep the bores, price and room they had. Version 2 is written the same way.
+- **Once more** (#1763). The first version of the section is from before a railway's bores were sized for its loading
+  gauge, all its tracks and the air of fast trains across as well as up, before a road with a hard shoulder had
+  lay-bys, before a road for buses alone could be one way, and before two decks climbed by the limits in "How steep".
+  Reading one marks **every** tunnel in it, roads and railways alike, by the rules of then
+  (`TunnelDugRule.BeforeLoadingGauge`; those of before every strip counted are `BeforeStrips`): they keep the bores,
+  ramps, contact wire, equipment, upkeep and room they had. The mark in version 2 says which rules.
 - **Its lanes later** ("Lanes in a tunnel that stands" below, `TunnelLaneChanges.ChangePinned`). It holds the
   strips it carries: a change that needs no more than they do by today's rule, nor more than its bores by the
   rule of then, is an ordinary rebuild, and the tunnel stays as dug and marked (narrower lanes, the parking made
@@ -1102,7 +1111,8 @@ bore going round every strip that moves.
   rule gives the new lanes, so the strips nobody paid a bore for are paid for then: a cycle lane added beside
   the parking, or the parking made traffic lanes (no wider across, but four lanes had a wider bore by the rule
   of then too). After such works the mark is gone and it is a tunnel like any other; so it is once its bores
-  hold its lanes by today's rule.
+  hold its lanes by today's rule, but where that would give it lay-bys nobody paid for
+  (`TunnelLaneChanges.Stays`).
 
 **Where it is chosen.** While drawing in tunnel mode the roads menu has a row with two pictures, shown only when
 the road in hand has sidewalks: footprints (as the road) and a ban sign (none). `road tunnel-sidewalks [road|none]`
@@ -1264,7 +1274,7 @@ undo of the change, is made like any other (nothing is dug; the equipment a road
 An undo that a tunnel does refuse says why (`UndoNetworkEditCommand.Reason`) and leaves that piece as it is.
 
 **Saved** in a section of its own, `core.tunnel-bores` v2 (`TunnelBoresSaveSection`), by segment: an entry for
-each tunnel that keeps bores as dug, or is marked as dug before every strip counted (#1744, above). Every city
+each tunnel that keeps bores as dug, or is marked with the older rules it was dug by (#1744 and #1763, above). Every city
 with a tunnel writes the section, with no entries when no tunnel has one; a city without tunnels leaves it out
 and saves as before. `core.tunnels` is unchanged.
 
@@ -1309,7 +1319,8 @@ their own was found for 1.5 kV and 15 kV, which have their neighbours'.
 
 **A tunnel keeps its bore.** In a standing tunnel the wire hangs where the tallest train needs it only where the
 bore has the room for that under the design fitted (`TunnelOverheads.Hung`, `UndergroundTunnels.WireHeight`): a bore
-dug for tunnel catenary and fitted with a conductor rail has. One that has not keeps the wire where it hung, and the
+dug for tunnel catenary and fitted with a conductor rail has. One that has not keeps the wire where it hung, as every
+tunnel from an older save does whatever its room (`TunnelDugBore.Pinned`), and the
 tunnel's card says "The contact wire hangs at 5.1 m: too low for this line's tallest trains (5.3 m). The tunnel
 stays as it was dug." (`TunnelOverheads.WireTooLow`; `tunnel overhead` in the console says the same). What a design
 needs and what a bore has are judged by the line as the bore was dug for it (`UndergroundTunnels.DugLine`).
@@ -1486,12 +1497,16 @@ enough for a tunnel, runs in a cutting all along.
   entrance moves into it. Water before the hillside does not matter to a canal. Where the box stands out of the hillside,
   a road, a building or another line is in its way, as in a cutting.
 - **Grade of a monorail's ways down**: the steepest its type climbs, or three quarters, half or a quarter of that. The
-  console takes any share from 10 per cent. A funicular's grade follows from its depths.
+  console takes any share from 10 per cent. A funicular's grade follows from its depths. Where the straight way through a
+  hill is steeper than the slope picked, the tool says so instead of leading the line over the hill.
 - **Walls** along the cuttings instead of slopes. They are priced and kept as a road's walls, and go with the line.
 - **Utility lines** (funicular, monorail): the twelve lines of "Services", with the same room, safety rules and prices.
 
 A line may have several tunnels; each is built by the same wish. The tools have a row for each choice while the tunnel
-option is lit, and the console takes the words after `with`.
+option is lit, and the console takes the words after `with`. What the line cannot have with the rest is grey with the
+planner's own reason (`LineTunnelOffers`), as in the road tool: a flat arch with a method that does not blast, a tube
+sunk where there is no open water near, and a gas main, a transmission cable or a 60 kV cable in bores without a place
+apart from the trains, which a funicular never has. A flat arch picked before the method waits until the method can dig it.
 
 ### Changing a finished one (#1763)
 

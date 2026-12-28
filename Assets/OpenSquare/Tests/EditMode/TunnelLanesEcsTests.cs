@@ -674,7 +674,7 @@ namespace OpenSquare.Tests
             Assert.That(RoadNetworkEditor.SetCrossSection(Em, e, Narrower(street), TerraformContext.ScenarioEditor, out _, out _), Is.True);
             TunnelDugBore dug = How(e).Dug;
             Assert.That(dug.Kept, Is.True);
-            Assert.That(dug.Pinned, Is.False);
+            Assert.That(dug.Rule, Is.EqualTo(TunnelDugRule.Today));
             float width = Width(e);
             using (var other = new World("Tunnel Lanes Load World"))
             {
@@ -714,7 +714,7 @@ namespace OpenSquare.Tests
             CrossSection parking = Section(e);
             float today = Width(e);
             // What the rule of then gave it: its lanes and its sidewalks, without the parking between them.
-            float then = UndergroundTunnels.SectionOf(parking, built.Method, built.Layout, Length, DigClass.Soil, built.Form, sidewalks: true, before: true).InnerWidth;
+            float then = UndergroundTunnels.SectionOf(parking, built.Method, built.Layout, Length, DigClass.Soil, built.Form, sidewalks: true, rule: TunnelDugRule.BeforeStrips).InnerWidth;
             Assert.That(today - then, Is.EqualTo(2 * 2.2f).Within(0.051f));
 
             var sections = new Core.Saving.SaveSection[] { new RoadSaveSection(), new TunnelSaveSection(), new TunnelBoresSaveSection() };
@@ -726,6 +726,7 @@ namespace OpenSquare.Tests
                 Core.Saving.WorldSaver.Restore(other.EntityManager, Core.Saving.WorldSaver.Capture(Em, before, new List<string>()), sections, new List<string>());
                 RoadTunnel how = Loaded(other, out CrossSection section);
                 Assert.That(how.Dug.Pinned, Is.True);
+                Assert.That(how.Dug.Rule, Is.EqualTo(TunnelDugRule.BeforeStrips));
                 Assert.That(how.Dug.Kept, Is.False, "no sizes: worked out from its lanes by the rule of then");
                 Assert.That(UndergroundTunnels.SectionOf(section, how, Length).InnerWidth, Is.EqualTo(then).Within(1e-3f), "not the wider bore of today's rule");
 
