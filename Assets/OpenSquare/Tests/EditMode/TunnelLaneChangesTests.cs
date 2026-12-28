@@ -169,6 +169,32 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARoadsTunnelMadeAStreetForPeopleTakesVehiclesAgain()
+        {
+            // A road's bores, and the box a path of 3 m would have: the path fits, and the bores stay as dug.
+            TunnelSection road = Bores(Road(2)), path = TunnelLineProfiles.Path(3f, 0f, TunnelShape.Box, 400f, Rules);
+            TunnelBoreChange toPath = TunnelLaneChanges.Change(road, path);
+            Assert.That(toPath.Grows, Is.False);
+            Assert.That(toPath.Keep.Kept, Is.True, "the road's bores are kept");
+
+            // Changed back (or undone): what stands holds the road's lanes, so it is no underpass dug for people.
+            TunnelSection stands = TunnelLaneChanges.Cover(toPath.Keep, path);
+            bool holds = toPath.Keep.Kept && TunnelLaneChanges.Holds(stands, road);
+            Assert.That(holds, Is.True);
+            Assert.That(TunnelLaneChanges.UseProblem(TunnelUse.FootCycle, TunnelUse.Road, holds), Is.Null);
+            Assert.That(TunnelLaneChanges.UseProblem(TunnelUse.FootCycle, TunnelUse.Tram, holds), Is.Null);
+            TunnelBoreChange back = TunnelLaneChanges.Change(stands, road);
+            Assert.That(back.Grows, Is.False, "nothing is dug for it");
+            Assert.That(back.Keep.Kept, Is.False, "and the bores are the ones its lanes need again");
+
+            // A path's own underpass holds no road: refused as before, whatever is kept of it.
+            Assert.That(TunnelLaneChanges.Holds(path, road), Is.False);
+            Assert.That(TunnelLaneChanges.UseProblem(TunnelUse.FootCycle, TunnelUse.Road, TunnelLaneChanges.Holds(path, road)), Is.Not.Null);
+            // And a vacuum tube stays a pipe of its own.
+            Assert.That(TunnelLaneChanges.UseProblem(TunnelUse.FootCycle, TunnelUse.VacuumTube, true), Is.Not.Null);
+        }
+
+        [Test]
         public void AVacuumTubeStaysOne()
         {
             Assert.That(TunnelLaneChanges.UseProblem(TunnelUse.VacuumTube, TunnelUse.HighSpeed), Is.Not.Null);

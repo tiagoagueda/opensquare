@@ -45,13 +45,41 @@ namespace OpenSquare.Simulation.Underground
         /// the road's own price for that; putting them in also widens the bores, at the dig method's price in the ground
         /// there. They cannot be taken out while a gas main or a cable of the grid lies in the trench under them (#1745):
         /// the lines are taken out first. Returns why it cannot be, in English for the UI to translate, or null.
+        /// <para>
+        /// Bores that must grow for the sidewalks are checked as bores that grow for wider lanes are (#1758,
+        /// <see cref="WideningProblem"/>): not into another tunnel, a basement or a station, nor where the tunnel
+        /// meets others below ground, shares its box or has a hall; utility lines in the way are moved, at their
+        /// price. Bores kept as dug that hold the sidewalks already (<see cref="RoadTunnel.Dug"/>) are not widened:
+        /// then only the strips are rebuilt, with no set-up of the dig method and in a rebuild's days.
+        /// </para>
         /// </summary>
         public static string PriceSidewalks(EntityManager em, Tunnel t, bool keep, TunnelRules rules, out long cents, out int days)
+        {
+            string problem = PriceSidewalks(em, t, keep, out cents, out days);
+            if (problem != null) (cents, days) = (0, 0);
+            return problem;
+        }
+
+        /// <summary>
+        /// Whether a segment's bores must grow for its road's sidewalks: not when they are that wide already, as bores
+        /// kept as dug can be (#1758). The bores without and with them.
+        /// </summary>
+        static bool SidewalksWiden(CrossSection section, in RoadTunnel how, float whole, out TunnelSection narrow, out TunnelSection wide)
+        {
+            RoadTunnel without = how, with = how;
+            without.Sidewalks = TunnelSidewalks.None;
+            with.Sidewalks = TunnelSidewalks.AsRoad;
+            narrow = Bores(section, without, whole);
+            wide = Bores(section, with, whole);
+            return !TunnelLaneChanges.Same(narrow, wide);
+        }
+
+        static string PriceSidewalks(EntityManager em, Tunnel t, bool keep, out long cents, out int days)
         {
             cents = 0;
             days = 0;
             bool any = false;
-            float whole = (t.Whole ?? t).Length, changed = 0f;
+            float whole = (t.Whole ?? t).Length, changed = 0f, widened = 0f;
             foreach (Entity e in t.Segments)
             {
                 CrossSection section = SegmentCrossSection.Read(em, e);
@@ -62,13 +90,17 @@ namespace OpenSquare.Simulation.Underground
                 if (!how.Stretch) return Translations.Mark("This old tunnel is one piece with its approaches: build it again for that.");
                 if (em.HasComponent<RoadWorks>(e)) return Translations.Mark("Works are under way in the tunnel.");
                 if (TunnelSidewalkRules.Walked(how.Sidewalks) == keep) continue;
+                float length = em.GetComponentData<RoadSegment>(e).Length;
                 if (keep)
                 {
-                    string problem = TunnelSidewalkRules.WidenProblem(how.Method, TunnelForms.Built(how.Form));
-                    if (problem != null) return problem;
+                    // Two decks have no room for them. A tube in the water cannot grow: it gets them only where its bores, kept as dug, hold them.
+                    TunnelForm form = TunnelForms.Built(how.Form);
+                    bool widens = SidewalksWiden(section, how, whole, out _, out _);
+                    if ((widens || form == TunnelForm.DoubleDeck) && TunnelSidewalkRules.WidenProblem(how.Method, form) is string problem) return problem;
+                    if (widens) widened += length;
                 }
 
-                changed += em.GetComponentData<RoadSegment>(e).Length;
+                changed += length;
             }
 
             // TRANSLATORS: Why a tunnel's sidewalks cannot be changed
@@ -89,19 +121,28 @@ namespace OpenSquare.Simulation.Underground
                 CrossSection closed = TunnelSidewalkRules.Closed(section);
                 cents += RoadCosts.Upgrade(keep ? closed : section, keep ? section : closed, length).Total;
                 TunnelSidewalkRules.Widths(section, out float left, out float right);
-                if (!keep)
+                int rebuild = RoadWorksRules.Current.RebuildDays(section.Class, changed, left + right, half);
+                if (!keep || !SidewalksWiden(section, how, whole, out TunnelSection narrow, out TunnelSection wide))
                 {
-                    days = Math.Max(days, RoadWorksRules.Current.RebuildDays(section.Class, changed, left + right, half));
+                    // The strips alone are rebuilt: the sidewalks go, or come back into bores that hold them as dug (#1758).
+                    days = Math.Max(days, rebuild);
                     continue;
                 }
 
-                RoadTunnel narrow = how, wide = how;
-                narrow.Sidewalks = TunnelSidewalks.None;
-                wide.Sidewalks = TunnelSidewalks.AsRoad;
+                // The wider bores run into nothing below the city, and lines in their way are moved (#1758).
+                if (WideningProblem(em, e, section, how, TunnelForms.Built(how.Form), narrow, wide, t.Whole ?? t, out long relocate) is string clash) return clash;
+                cents += relocate;
                 DigClass ground = GroundOf(em, e);
-                cents += TunnelSidewalkRules.WidenCents(how.Method, ground, Bores(section, narrow, whole), Bores(section, wide, whole), length);
+                long widen = TunnelSidewalkRules.WidenCents(how.Method, ground, narrow, wide, length);
+                if (widen <= 0)
+                {
+                    days = Math.Max(days, rebuild);
+                    continue;
+                }
+
+                cents += widen;
                 if (setUp.Add(how.Method)) cents += TunnelSidewalkRules.WidenSetupCents(how.Method);
-                days = Math.Max(days, TunnelSidewalkRules.WidenDays(how.Method, ground, changed, half));
+                days = Math.Max(days, TunnelSidewalkRules.WidenDays(how.Method, ground, widened, half));
             }
 
             // At the game's construction speed, as all building; none with the instant-construction cheat.
@@ -112,20 +153,26 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// Gives a tunnel its road's sidewalks or takes them out, priced by <see cref="PriceSidewalks"/>; the caller
         /// paid, and commits the road network (<see cref="RoadNetworkEditor.Touch"/>). The tunnel is closed for the
-        /// works, half at a time where it can be; the lanes follow at once.
+        /// works, half at a time where it can be; the lanes follow at once. Works that widen its bores are works of
+        /// that kind (<see cref="RoadWorksKind.TunnelWidening"/>): the dig method they set up serves lanes widened
+        /// meanwhile (#1758).
         /// </summary>
         public static void SetSidewalks(EntityManager em, Tunnel t, bool keep, int days)
         {
+            float whole = (t.Whole ?? t).Length;
+            bool widens = false;
             foreach (Entity e in t.Segments)
             {
-                if (!UndergroundTunnels.HasSidewalks(SegmentCrossSection.Read(em, e))) continue;
+                CrossSection section = SegmentCrossSection.Read(em, e);
+                if (!UndergroundTunnels.HasSidewalks(section)) continue;
                 RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
                 if (TunnelSidewalkRules.Walked(how.Sidewalks) == keep) continue;
+                widens |= keep && SidewalksWiden(section, how, whole, out _, out _);
                 how.Sidewalks = keep ? TunnelSidewalks.AsRoad : TunnelSidewalks.None;
                 em.SetComponentData(e, how);
             }
 
-            if (days > 0) CloseForWorks(em, t, days, HalfOpen(em, t));
+            if (days > 0) CloseForWorks(em, t, days, HalfOpen(em, t), widens ? RoadWorksKind.TunnelWidening : RoadWorksKind.TunnelMaintenance);
         }
 
         /// <summary>The ground a segment's tunnel runs in, at its middle and its own depth.</summary>
