@@ -925,12 +925,24 @@ and a new road may not pass under a bridge where one of its piers stands
 foundations or between them ([design/UNDERGROUND.md](design/UNDERGROUND.md)). Elevated roads saved before version 4 get their
 bridges designed afresh when drawn.
 
-Drawn at true scale (`RoadMeshBuilder.AddBridges`): piers (two columns and a
-cap beam under decks wider than 18 m), abutments, haunched girders, deck
-arches with columns, tied arches with hangers and wind bracing, cable-stayed
-pylons with fans of stays on both sides, suspension towers with main cables
-sagging a tenth of the span, hangers every 10 m and back stays to anchorages.
-The road tool's preview draws the same structures.
+Drawn at true scale (`RoadMeshBuilder.AddBridges`): every deck as deep as it is
+priced and checked, with piers up to it (two columns and a cap beam under
+decks wider than 18 m) and a bearing block where a deep deck meets a shallow
+one; abutments; haunched girders; deck arches with two ribs, three or four
+under wide decks, on piers of their own from the ground to where the ribs
+spring; tied arches with their ties, hangers and wind bracing over the
+traffic; cable-stayed pylons with fans of stays on both sides; suspension
+towers with main cables sagging a tenth of the span, hangers every 10 m (on
+side spans too, where they are longer than a quarter of the main span) and
+anchorages at the ends of the bridge as large as their foundations. Two spans
+that meet at a tower share it. A main span with no side span has its cables
+held in blocks in the ground behind the tower. Ribs, legs and cables are
+sized by the span and the deck's width (#1765). The road tool's preview draws
+the same structures.
+
+A maglev on planned spans is its deep beams on their own crosshead piers
+where viaduct spans meet; a girder, an arch or cables carry its beams on a
+slab (`AddMaglevBridges`), as they do a vacuum tube's (`AddTubeBridges`).
 
 Rulesets can change all of it in a `bridges` table (see [RULESETS.md](RULESETS.md)).
 
@@ -938,8 +950,12 @@ Rulesets can change all of it in a `bridges` table (see [RULESETS.md](RULESETS.m
 
 **Drawn and set** (#564): while a road-built movable span is not shut
 (opening, open, closing), its stretch of the road deck is left out of the
-road mesh (`RoadMeshBuilder.DeckGaps`), so only the moving leaves, swing span
-or lift span drawn by `MovableBridgePresenter` show there. A click on a
+road mesh (`RoadMeshBuilder.DeckGaps`), rails, sleepers and stairs with it, and
+overhead wires with their masts, conductor rails and noise walls are cut there
+(`MovableOpenings.Covers`). The roads' presenter builds the leaves, the swing
+span or the lift span from the road's own cross-section, with its lines, rails
+and pavements and the girders under it (`RoadMeshBuilder.AddMovableLeaf`), and
+`MovableBridgePresenter` moves them (#1765). A click on a
 movable bridge opens its panel (`MovableBridgeInspector`): where it is in its
 cycle, its openings and the traffic stopped, and its opening rules: on a
 boat's request or only at its timetable, whether a waiting train and an
@@ -956,8 +972,8 @@ numbers; B key, `road bridge bascule|swing|lift`):
 
 - **Bascule:** two leaves meeting in the middle, tipping up on counterweights;
   up to 100 m (main span 60 m), EUR 12,000 a square metre.
-- **Swing:** the span turns on its pier (not drawn yet, but its foundation is
-  kept clear of tunnels, #1716) to lie along the channel; up to 160 m,
+- **Swing:** the span turns on the round pier under its middle (its foundation
+  is kept clear of tunnels, #1716) to lie along the channel; up to 160 m,
   EUR 10,000.
 - **Vertical lift:** the span rises level between two towers, 40 m
   (`LiftRise`); up to 170 m, EUR 13,000. Its towers are drawn with the road.
@@ -1015,8 +1031,7 @@ level crossings, the arm stretched to half the deck), and on a road the moving s
 hinges, a swing span turning, a lift span rising). Saved by
 `roads.movable-bridges` (version 1, see [SAVES.md](SAVES.md)).
 
-**Not yet:** the road's own deck under a raised road-built leaf is still drawn
-(the moving slab is drawn over it); the bridge tool's panel shows no opening
+**Not yet:** the bridge tool's panel shows no opening
 rules (the console sets them); retractable, pontoon,
 tilting and rolling bridges.
 

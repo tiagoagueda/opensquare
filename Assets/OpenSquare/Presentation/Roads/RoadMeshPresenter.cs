@@ -265,7 +265,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             // A movable span opening or shut again (#564): its segment is drawn again with or without its deck.
-            if (OpenSpansChanged())
+            if (MovableOpenings.Read(MovableBridgeSession.Bridges.All))
             {
                 m_BuiltVersion = 0;
             }
@@ -463,6 +463,8 @@ namespace OpenSquare.Presentation.Roads
                 if (m_PocketCuts.TryGetValue(entities[i], out List<RoadMeshBuilder.PocketCut> cuts)) m_Builder.Pockets.AddRange(cuts);
                 m_Builder.DeckGaps.Clear();
                 m_Builder.DeckGaps.AddRange(m_Gaps);
+                m_Builder.OpenSpans.Clear();
+                m_Builder.OpenSpans.AddRange(m_GapSpans);
                 DocksTo(m_Builder, entities[i]);
                 // Sharp angles drawn as forks (#1125): drawn between the fork's trims, pushed aside near the node.
                 if (m_Forks.Segment(em, entities[i], s, m_Builder.ForkWarps, out float forkStart, out float forkEnd))
@@ -519,6 +521,8 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 List<RoadBridgeSpan> bridges = elevated ? RoadNetworkEditor.BridgeSpans(em, entities[i]) : null;
+                // A maglev on planned spans is its beams on their piers, or on a slab where another structure carries them (#1765).
+                bool guideway = bridges != null && bridges.Count > 0 && RoadMeshBuilder.IsMaglevGuideway(section);
                 // Where pieces still overlap at a node, the main road lies on top (#1203).
                 m_Builder.SurfaceBias = SurfaceBias(section);
                 if (!elevated && RoundaboutDesign.IsRing(section))
@@ -530,7 +534,7 @@ namespace OpenSquare.Presentation.Roads
                     m_Builder.AddRingSegment(back ? s.TrimmedCurve.Reversed() : s.TrimmedCurve, trimmedLength, back ? s.Curve.Reversed() : s.Curve,
                         back ? section.Reversed() : section, roadAtEnd);
                 }
-                else
+                else if (!guideway)
                 {
                     m_Builder.AddSegment(s.TrimmedCurve, trimmedLength, section, deck: elevated, piers: bridges == null || bridges.Count == 0);
                     if (m_StopLooks.TryGetValue(entities[i], out List<OpenSquare.Core.Transit.StreetStopLook> looks)) m_Builder.AddStreetStops(s.Curve, section, looks, elevated); // #1550
@@ -565,10 +569,16 @@ namespace OpenSquare.Presentation.Roads
                     {
                         m_Builder.AddTubeBridges(path, spans, section); // a vacuum tube's pylons where piers would stand (#1179)
                     }
+                    else if (guideway)
+                    {
+                        m_Builder.AddMaglevBridges(path, s.TrimmedCurve, trimmedLength, s.StartT, s.EndT, spans, section);
+                    }
                     else
                     {
                         m_Builder.AddBridges(path, spans, section.HalfWidth);
                     }
+
+                    BuildLeaves(em, entities[i], s, section, path, spans);
                 }
 
                 m_Builder.Pockets.Clear();
@@ -623,52 +633,6 @@ namespace OpenSquare.Presentation.Roads
                 if (!m_PocketCuts.TryGetValue(segment, out List<RoadMeshBuilder.PocketCut> list)) m_PocketCuts[segment] = list = new List<RoadMeshBuilder.PocketCut>();
                 list.Add(cut);
             }
-        }
-
-        readonly HashSet<string> m_OpenSpans = new HashSet<string>();
-        readonly List<float2> m_Gaps = new List<float2>();
-        int m_OpenStamp;
-
-        /// <summary>The road-built movable spans not shut now (opening, open or closing), by their site's key; true when that changed.</summary>
-        bool OpenSpansChanged()
-        {
-            int stamp = 17;
-            m_OpenSpans.Clear();
-            foreach (Core.Roads.Bridges.MovableBridge b in MovableBridgeSession.Bridges.All)
-            {
-                if (b.Site.Key == null || !b.Site.Key.StartsWith("road:", System.StringComparison.Ordinal)) continue;
-                if (b.Phase != Core.Roads.Bridges.MovablePhase.Opening && b.Phase != Core.Roads.Bridges.MovablePhase.Open && b.Phase != Core.Roads.Bridges.MovablePhase.Closing) continue;
-                m_OpenSpans.Add(b.Site.Key);
-                stamp = stamp * 31 + b.Site.Key.GetHashCode();
-            }
-
-            bool changed = stamp != m_OpenStamp;
-            m_OpenStamp = stamp;
-            return changed;
-        }
-
-        /// <summary>
-        /// The deck gaps of a segment (<see cref="m_Gaps"/>, along its trimmed curve): each of its
-        /// movable spans that is not shut (<c>MovableBridgeSystem</c>'s site key, <c>road:segment:span</c>),
-        /// and a stamp of them, 0 for none.
-        /// </summary>
-        int GapsOf(EntityManager em, Entity segment, in RoadSegment s)
-        {
-            m_Gaps.Clear();
-            if (m_OpenSpans.Count == 0 || !s.Vertical.Elevates()) return 0;
-            List<RoadBridgeSpan> spans = RoadNetworkEditor.BridgeSpans(em, segment);
-            if (spans == null || spans.Count == 0) return 0;
-            ulong key = LaneNetworkSystem.SegmentKey(em, segment);
-            float t0 = s.StartT, t1 = s.EndT, range = math.max(1e-4f, t1 - t0);
-            int stamp = 0;
-            for (int k = 0; k < spans.Count; k++)
-            {
-                if (!spans[k].Type.IsMovable() || !m_OpenSpans.Contains($"road:{key}:{k}")) continue;
-                m_Gaps.Add(new float2(math.saturate((spans[k].T0 - t0) / range), math.saturate((spans[k].T1 - t0) / range)));
-                stamp = stamp * 31 + k + 1;
-            }
-
-            return stamp;
         }
 
         /// <summary>A stamp of a segment's pockets, 0 for none.</summary>
@@ -1228,6 +1192,7 @@ namespace OpenSquare.Presentation.Roads
             m_Segments.Clear();
             m_Nodes.Clear();
             m_Snowy.Clear();
+            MovableOpenings.Clear();
         }
 
         void OnDestroy()

@@ -170,6 +170,7 @@ namespace OpenSquare.Presentation.Roads
         Material m_WireMaterial;
         Material m_MastMaterial;
         uint m_BuiltVersion = uint.MaxValue;
+        int m_BuiltOpenings; // the movable spans that were open (#1765)
         readonly GroundWatch m_Ground = new GroundWatch();
         int m_BuiltCatalog = -1;
         uint m_MastKey;
@@ -266,12 +267,15 @@ namespace OpenSquare.Presentation.Roads
             bool build = m_LaneLag.ShouldBuild(version != m_BuiltVersion, lanes?.Network != m_BuiltLanes,
                 lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount)
                          || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map) // the ground, where it was read (issue #1028)
+                         || m_BuiltOpenings != MovableOpenings.Stamp // wires part at a movable span that opens
                          || FrontsMoved(em) // a building its wires hang from, or could (#1281)
                          || (m_InTunnels && TunnelBoreRegistry.Version != m_BuiltBores); // the roofs its tunnel wires are fixed to (#1757)
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
             if (build && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
+                m_BuiltOpenings = MovableOpenings.Stamp;
+                m_Builder.LeaveOut = MovableOpenings.Any ? MovableOpenings.Covers : null;
                 m_BuiltCatalog = AssetCatalog.Generation;
                 m_BuiltLanes = lanes?.Network;
                 using (m_Ground.Watching(map)) Rebuild(em, lanes);
@@ -427,6 +431,14 @@ namespace OpenSquare.Presentation.Roads
             AddTrackJunctions(em, lanes, entities, segments, sections);
 
             m_Builder.ToMesh(m_Mesh);
+
+            if (MovableOpenings.Any)
+            {
+                m_Masts.RemoveAll(m => MovableOpenings.Covers(m.position));
+                m_RailMasts.RemoveAll(m => MovableOpenings.Covers(m.position));
+                m_TramPoles.RemoveAll(m => MovableOpenings.Covers(m.world.GetPosition()));
+                m_Placed.RemoveAll(m => MovableOpenings.Covers(m.world.GetPosition()));
+            }
 
             m_Supports.Clear();
             foreach ((Vector3 position, float yaw) in m_Masts) m_Supports.Add(m_MastKey, position, yaw);

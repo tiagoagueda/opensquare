@@ -43,6 +43,7 @@ namespace OpenSquare.Presentation.Roads
         readonly Material[] m_Materials = new Material[Buckets];
         Mesh m_Mesh;
         uint m_BuiltVersion = uint.MaxValue;
+        int m_BuiltOpenings; // the movable spans that were open (#1765)
         readonly GroundWatch m_Ground = new GroundWatch();
         LaneNetwork m_BuiltLanes;
 
@@ -82,11 +83,14 @@ namespace OpenSquare.Presentation.Roads
             // A road edit builds once, when its lanes have followed it, not again a tick later (issue #1124).
             bool build = m_LaneLag.ShouldBuild(version != m_BuiltVersion, lanes?.Network != m_BuiltLanes,
                 lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount) || m_Ground.Moved(map) // the ground, where it was read (issue #1028)
+                || m_BuiltOpenings != MovableOpenings.Stamp
                 || m_BuiltPlatforms != OpenSquare.Presentation.Transport.TransportView.PlatformVersion; // a station's platforms, which a rail may keep away from (#1177)
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
             if (build && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
+                m_BuiltOpenings = MovableOpenings.Stamp;
+                m_Builder.LeaveOut = MovableOpenings.Any ? MovableOpenings.Covers : null;
                 m_BuiltLanes = lanes?.Network;
                 m_BuiltPlatforms = OpenSquare.Presentation.Transport.TransportView.PlatformVersion;
                 using (m_Ground.Watching(map)) Rebuild(em, lanes);

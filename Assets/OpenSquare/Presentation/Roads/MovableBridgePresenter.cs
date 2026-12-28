@@ -22,13 +22,13 @@ namespace OpenSquare.Presentation.Roads
     /// </summary>
     public sealed class MovableBridgePresenter : MonoBehaviour
     {
-        const float PivotHeight = 1.05f, BoomSeconds = 6f, Leaf = 1.6f;
+        const float PivotHeight = 1.05f, BoomSeconds = 6f;
 
         static readonly Color PostColor = new(0.55f, 0.56f, 0.58f), BoomWhite = new(0.95f, 0.95f, 0.93f), BoomRed = new(0.85f, 0.12f, 0.1f),
-            LightRed = new(1f, 0.12f, 0.08f), DeckColor = new(0.33f, 0.34f, 0.36f), SteelColor = new(0.45f, 0.5f, 0.55f);
+            LightRed = new(1f, 0.12f, 0.08f);
 
         readonly Dictionary<int, float> m_Lowered = new();
-        readonly List<Matrix4x4> m_Posts = new(), m_White = new(), m_Red = new(), m_Lights = new(), m_Deck = new(), m_Steel = new();
+        readonly List<Matrix4x4> m_Posts = new(), m_White = new(), m_Red = new(), m_Lights = new();
         readonly Matrix4x4[] m_Buffer = new Matrix4x4[1023];
         Mesh m_Cube;
         readonly CrossingBarrierModel m_Model = new();
@@ -43,8 +43,6 @@ namespace OpenSquare.Presentation.Roads
             m_White.Clear();
             m_Red.Clear();
             m_Lights.Clear();
-            m_Deck.Clear();
-            m_Steel.Clear();
             bool flash = (Time.time % 1f) < 0.5f;
             float dt = Time.deltaTime;
             bool model = false, asked = false;
@@ -66,8 +64,6 @@ namespace OpenSquare.Presentation.Roads
             Render(m_Posts, PostColor, true);
             Render(m_White, BoomWhite, true);
             Render(m_Red, BoomRed, true);
-            Render(m_Deck, DeckColor, true);
-            Render(m_Steel, SteelColor, true);
             Render(m_Lights, LightRed, false);
             m_Model.Render();
         }
@@ -119,41 +115,35 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>A road-built movable span as it moves: leaves, a swing span or a lift span, as slabs a little over the road's deck.</summary>
-        void DrawSpan(MovableBridge b)
+        /// <summary>
+        /// A road-built movable span as it moves: the pieces the roads' presenter built from the road itself
+        /// (<see cref="MovableOpenings.LeavesOf"/>, #1765), tipped about their hinges, turned about the pivot pier or lifted.
+        /// </summary>
+        static void DrawSpan(MovableBridge b)
         {
-            if (b.Openness <= 0f) return;
-            MovableBridgeSite s = b.Site;
-            (float3 along, float3 right, float3 centre) = Frame(s);
-            Quaternion facing = Quaternion.LookRotation(along, Vector3.up);
-            var size = new Vector3(s.Width, Leaf, s.Span);
-            float3 slab = centre - new float3(0f, Leaf * 0.5f, 0f);
-            switch (s.Kind)
+            List<MovableOpenings.Leaf> leaves = MovableOpenings.LeavesOf(b.Site.Key);
+            Material[] materials = MovableOpenings.Materials;
+            if (leaves == null || materials == null) return;
+            (float3 _, float3 right, float3 _) = Frame(b.Site);
+            foreach (MovableOpenings.Leaf leaf in leaves)
             {
-                case MovableKind.Bascule:
+                Matrix4x4 moved = b.Site.Kind switch
                 {
-                    // Two leaves, hinged at the span's ends, meeting in the middle.
-                    var leaf = new Vector3(s.Width, Leaf, s.Span * 0.5f);
-                    foreach (float end in new[] { -1f, 1f })
-                    {
-                        float3 hinge = centre + along * end * (s.Span * 0.5f) - new float3(0f, Leaf * 0.5f, 0f);
-                        Quaternion tip = Quaternion.AngleAxis(end * b.MotionNow, right) * facing;
-                        Vector3 half = tip * new Vector3(0f, 0f, -end * s.Span * 0.25f);
-                        m_Deck.Add(Matrix4x4.TRS((Vector3)hinge + half, tip, leaf));
-                    }
-
-                    break;
+                    MovableKind.Bascule => About(leaf.Hinge, Quaternion.AngleAxis(leaf.End * b.MotionNow, right)),
+                    MovableKind.Swing => About(leaf.Hinge, Quaternion.AngleAxis(b.MotionNow, Vector3.up)),
+                    _ => Matrix4x4.Translate(new Vector3(0f, b.MotionNow, 0f)),
+                };
+                foreach (int m in leaf.SubMeshes)
+                {
+                    if (m >= materials.Length || materials[m] == null) continue;
+                    Graphics.RenderMesh(new RenderParams(materials[m]) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, receiveShadows = true },
+                        leaf.Mesh, m, moved);
                 }
-                case MovableKind.Swing:
-                    m_Deck.Add(Matrix4x4.TRS(slab, Quaternion.AngleAxis(b.MotionNow, Vector3.up) * facing, size));
-                    m_Steel.Add(Matrix4x4.TRS(slab - new float3(0f, Leaf, 0f), Quaternion.identity, new Vector3(s.Width * 0.6f, Leaf, s.Width * 0.6f)));
-                    break;
-                case MovableKind.VerticalLift:
-                    m_Deck.Add(Matrix4x4.TRS(slab + new float3(0f, b.MotionNow, 0f), facing, size));
-                    m_Steel.Add(Matrix4x4.TRS(slab + new float3(0f, b.MotionNow + Leaf * 1.5f, 0f), facing, new Vector3(s.Width + 1f, Leaf * 2f, s.Span)));
-                    break;
             }
         }
+
+        /// <summary>A turn about a point.</summary>
+        static Matrix4x4 About(Vector3 point, Quaternion turn) => Matrix4x4.TRS(point, turn, Vector3.one) * Matrix4x4.Translate(-point);
 
         void Render(List<Matrix4x4> matrices, Color color, bool lit)
         {

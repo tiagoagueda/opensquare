@@ -37,6 +37,7 @@ namespace OpenSquare.Presentation.Roads
         Material m_PanelMaterial;
         Material m_PostMaterial;
         uint m_BuiltVersion = uint.MaxValue;
+        int m_BuiltOpenings; // the movable spans that were open (#1765)
         readonly GroundWatch m_Ground = new GroundWatch();
 
         void Awake()
@@ -63,9 +64,11 @@ namespace OpenSquare.Presentation.Roads
             TerrainMap map = MapSession.Current;
             // Every road at once: that waits for a city import's last batch of streets (issue #1100). The ground only
             // where the walls read it (issue #1028).
-            if ((version != m_BuiltVersion || m_Ground.Moved(map)) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
+            if ((version != m_BuiltVersion || m_BuiltOpenings != MovableOpenings.Stamp || m_Ground.Moved(map)) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
+                m_BuiltOpenings = MovableOpenings.Stamp;
+                m_Builder.LeaveOut = MovableOpenings.Any ? MovableOpenings.Covers : null;
                 using (m_Ground.Watching(map)) Rebuild(em);
             }
 

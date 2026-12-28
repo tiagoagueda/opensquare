@@ -536,6 +536,7 @@ namespace OpenSquare.Presentation.Roads
             for (int i = 0; i < steps; i++)
             {
                 float a = math.lerp(t0, t1, i / (float)steps), b = math.lerp(t0, t1, (i + 1) / (float)steps);
+                if (InDeckGap(a, b)) continue; // rails and sleepers part at an open movable span (#1765)
                 float3 pa = centre.Position(a), pb = centre.Position(b);
                 float3 ra = centre.Right(a), rb = centre.Right(b);
                 pa.y = m_OnDeck ? pa.y : 0f;

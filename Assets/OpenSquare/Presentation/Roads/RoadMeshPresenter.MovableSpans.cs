@@ -1,0 +1,94 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Traffic;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace OpenSquare.Presentation.Roads
+{
+    public sealed partial class RoadMeshPresenter
+    {
+        readonly List<float2> m_Gaps = new List<float2>();
+
+        /// <summary>Which spans of the segment <see cref="m_Gaps"/> are, by their place in its list.</summary>
+        readonly List<int> m_GapSpans = new List<int>();
+
+        readonly RoadMeshBuilder m_LeafBuilder = new RoadMeshBuilder();
+
+        /// <summary>
+        /// The deck gaps of a segment (<see cref="m_Gaps"/>, along its trimmed curve): each of its
+        /// movable spans that is not shut (<c>MovableBridgeSystem</c>'s site key, <c>road:segment:span</c>),
+        /// and a stamp of them, 0 for none.
+        /// </summary>
+        int GapsOf(EntityManager em, Entity segment, in RoadSegment s)
+        {
+            m_Gaps.Clear();
+            m_GapSpans.Clear();
+            if (!MovableOpenings.Any || !s.Vertical.Elevates()) return 0;
+            List<RoadBridgeSpan> spans = RoadNetworkEditor.BridgeSpans(em, segment);
+            if (spans == null || spans.Count == 0) return 0;
+            ulong key = LaneNetworkSystem.SegmentKey(em, segment);
+            float t0 = s.StartT, t1 = s.EndT, range = math.max(1e-4f, t1 - t0);
+            int stamp = 0;
+            for (int k = 0; k < spans.Count; k++)
+            {
+                if (!spans[k].Type.IsMovable() || !MovableOpenings.IsOpen($"road:{key}:{k}")) continue;
+                m_Gaps.Add(new float2(math.saturate((spans[k].T0 - t0) / range), math.saturate((spans[k].T1 - t0) / range)));
+                m_GapSpans.Add(k);
+                stamp = stamp * 31 + k + 1;
+            }
+
+            return stamp;
+        }
+
+        /// <summary>
+        /// Builds the leaves of a segment's spans that are not shut (<see cref="m_GapSpans"/>) from its own cross-section
+        /// (#1765): two for a bascule, meeting in the middle, else one.
+        /// </summary>
+        void BuildLeaves(EntityManager em, Entity segment, in RoadSegment s, CrossSection section, BridgePath path, IReadOnlyList<BridgeSpan> spans)
+        {
+            if (m_GapSpans.Count == 0) return;
+            MovableOpenings.Materials = m_Materials;
+            ulong key = LaneNetworkSystem.SegmentKey(em, segment);
+            foreach (int k in m_GapSpans)
+            {
+                BridgeSpan span = spans[k];
+                float middle = (span.From + span.To) * 0.5f;
+                var leaves = new List<MovableOpenings.Leaf>(2);
+                if (span.Type == BridgeType.Bascule)
+                {
+                    leaves.Add(BuildLeaf(s, section, path, span, span.From, middle, span.From, -1));
+                    leaves.Add(BuildLeaf(s, section, path, span, middle, span.To, span.To, 1));
+                }
+                else
+                {
+                    leaves.Add(BuildLeaf(s, section, path, span, span.From, span.To, middle, 0));
+                }
+
+                MovableOpenings.SetLeaves($"road:{key}:{k}", leaves);
+            }
+        }
+
+        MovableOpenings.Leaf BuildLeaf(in RoadSegment s, CrossSection section, BridgePath path, in BridgeSpan span, float from, float to, float hinge, int end)
+        {
+            float t0 = math.clamp(path.TAt(from), s.StartT, s.EndT), t1 = math.clamp(path.TAt(to), s.StartT, s.EndT);
+            m_LeafBuilder.Clear();
+            if (t1 > t0) m_LeafBuilder.AddMovableLeaf(path, s.Curve.Sub(t0, t1), section, span, from, to);
+            var mesh = new Mesh { name = "Movable span" };
+            m_LeafBuilder.ToMesh(mesh);
+            float3 at = path.PositionAt(hinge);
+            at.y -= BridgeRules.Current.DepthAt(span.Type, span.Length) * 0.5f;
+            var leaf = new MovableOpenings.Leaf { Mesh = mesh, Hinge = at, End = end };
+            for (int m = 0; m < mesh.subMeshCount; m++)
+            {
+                if (mesh.GetSubMesh(m).indexCount > 0) leaf.SubMeshes.Add(m);
+            }
+
+            return leaf;
+        }
+    }
+}
