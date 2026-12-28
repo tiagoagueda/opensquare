@@ -237,5 +237,18 @@ namespace OpenSquare.Tests
                 Assert.That(Income(budget, AirportCharges.LandingLine), Is.EqualTo(one * scale));
             }
         }
+
+        // ------------------------------------------------------------ ports
+
+        [Test]
+        public void AShipsDuesAreForTheCallsItStandsForAndItsGoodsPayOnce([ValueSource(nameof(Paces))] int scale)
+        {
+            // A calendar month's goods, on the calls drawn in it: 21 600 real ones at any pace.
+            const long MonthKg = 90_000_000;
+            int drawn = 21_600 / scale;
+            long month = 0;
+            for (int i = 0; i < drawn; i++) month += PortBudget.CargoCallDues(MonthKg / drawn, 0, scale);
+            Assert.That(month, Is.EqualTo(21_600 * PortBudget.CallDuesCents + MonthKg / 1_000 * PortBudget.DuesCentsPerTonne));
+        }
     }
 }

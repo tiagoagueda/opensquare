@@ -386,8 +386,7 @@ namespace OpenSquare.Simulation.Transport
     {
         static readonly PortSession.FishingHarbours s_Harbours = new PortSession.FishingHarbours();
 
-        static readonly System.Action<Core.Transit.SeaService, long, long> s_Dues =
-            (service, kgOff, kgOn) => EconomySession.Current?.Budget?.Receive(PortBudget.DuesLine, PortBudget.CargoCallDues(kgOff, kgOn));
+        System.Action<Core.Transit.SeaService, long, long> m_Dues;
         Traffic.TrafficFreightCarrier m_Freight;
         MunicipalBudget m_Budget;
         PortFacilities m_CostedPorts;
@@ -396,7 +395,8 @@ namespace OpenSquare.Simulation.Transport
 
         protected override void OnUpdate()
         {
-            if (SystemAPI.TryGetSingleton(out SimClock clock)) PortSession.NowMs = clock.CalendarMs;
+            bool hasClock = SystemAPI.TryGetSingleton(out SimClock clock);
+            if (hasClock) PortSession.NowMs = clock.CalendarMs;
             PortFacilities ports = PortSession.Refresh(EntityManager);
             BookCosts(ports);
             if (Zoning.FishingSession.Harbours == null) Zoning.FishingSession.Harbours = s_Harbours;
@@ -417,10 +417,13 @@ namespace OpenSquare.Simulation.Transport
                 {
                     m_Freight = freight;
                     PortSession.CargoShipsBerthed = freight.Sea.Berthed;
+                    Core.Transit.SeaFreightFleet sea = freight.Sea;
+                    m_Dues = (service, kgOff, kgOn) => EconomySession.Current?.Budget?.Receive(PortBudget.DuesLine, PortBudget.CargoCallDues(kgOff, kgOn, sea.StandsFor));
                 }
 
                 // Each cargo ship's call pays the harbour dues (#570).
-                freight.Sea.Called = s_Dues;
+                freight.Sea.Called = m_Dues;
+                if (hasClock) freight.Sea.StandsFor = Core.Transit.TransitSampling.Factor(clock.CalendarMsPerTick, 1);
             }
         }
 

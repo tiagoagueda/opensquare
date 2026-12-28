@@ -5772,7 +5772,9 @@ staff's wages as the recurring cost `transport.ports`, paid from the
 transport budget (`PortBudget.MonthlyCents`). Each cargo ship's call
 pays harbour dues (`SeaFreightFleet.Called`, `PortBudget.CargoCallDues`:
 1 000 € a call and 0.80 € a tonne lifted off or on), the budget line
-`tariff:harbour_dues`. Ferry fares already go through the transit fares
+`tariff:harbour_dues`. The dues for the call are for the real ships the drawn one
+stands for (`SeaFreightFleet.StandsFor`, #1782); the tonnes are real
+shipments and pay once. Ferry fares already go through the transit fares
 (`FerrySystem.ChargeFare`, `fee:transit_fares`, "Ferries" below), and
 cruise passengers pay their fee per head (`fee:cruise-passengers`).
 
