@@ -161,7 +161,9 @@ namespace OpenSquare.Tests
         {
             Open();
             Assert.That(Build(AcrossTheMiddle, RoadVerticalMode.FollowTerrain, section: RoadPresets.Get(RoadPresets.LocalStreet)), Is.EqualTo(1));
-            Assert.That(Build(Line(-280f, 0f, 280f, 0f), RoadVerticalMode.ConstantSlopeElevated, Up(12f)), Is.EqualTo(1));
+            RoadShape over = Up(12f);
+            over.StartLevel = over.EndLevel = 62f; // without a level its ends would join the street under them
+            Assert.That(Build(Line(-280f, 0f, 280f, 0f), RoadVerticalMode.ConstantSlopeElevated, over), Is.EqualTo(1), RoadNetworkEditor.LastRefusal.ToString());
             Entity bridge = Bridge();
             Assert.That(Em.HasBuffer<RoadBridgePier>(bridge), Is.True);
             foreach (RoadBridgePier p in Em.GetBuffer<RoadBridgePier>(bridge, isReadOnly: true)) Assert.That(p.Form, Is.EqualTo(PierForm.Portal));
@@ -287,7 +289,9 @@ namespace OpenSquare.Tests
             Open(44f, 30f);
             RoadShape level = Up(12f);
             level.StartLevel = level.EndLevel = 56f;
-            Assert.That(Build(Line(-400f, 95f, 60f, 95f), RoadVerticalMode.ConstantSlopeElevated, level), Is.EqualTo(1));
+            RoadShape first = level;
+            first.EndElevation = 56f - MapSession.GroundHeight(60f, 95f); // it ends over the lake's bed, not over a bank
+            Assert.That(Build(Line(-400f, 95f, 60f, 95f), RoadVerticalMode.ConstantSlopeElevated, first), Is.EqualTo(1), RoadNetworkEditor.LastRefusal.ToString());
             Assert.That(Plan(Line(60f, 95f, 400f, 95f), RoadVerticalMode.ConstantSlopeElevated, level).RiverRaised, Is.False, "straight on, as was reckoned with");
             Assert.That(Plan(Line(60f, 95f, 60f, -400f), RoadVerticalMode.ConstantSlopeElevated, level).RiverRaised, Is.True, "down the lake it is a wider one, for higher ships");
         }

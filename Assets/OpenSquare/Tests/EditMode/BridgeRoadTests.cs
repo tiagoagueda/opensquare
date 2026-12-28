@@ -143,6 +143,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AThinDeckPassesLowerOverAPathThanAViaduct()
+        {
+            Open(50f, 0f);
+            CrossSection path = Preset(RoadPresets.Footpath);
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 0, -300), new float3(0, 0, 300)), path, RoadVerticalMode.FollowTerrain, TerraformContext.Game, out _, out _);
+            float up = SectionClearance.Over(path) + 0.9f;
+            RoadPlan Path(BridgeForm form) => RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-200, 0, 0), new float3(200, 0, 0)), path,
+                RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: new RoadShape(BridgeStyle.Viaduct, up, up) { BridgeForm = form });
+            RoadPlan slab = Path(BridgeForm.ConcreteSlab), viaduct = Path(BridgeForm.Standard);
+            Assert.That(slab.Valid, Is.True, slab.Issue + " " + slab.BridgeIssue.Kind);
+            Assert.That(viaduct.Issue, Is.EqualTo(RoadPlan.Problem.Bridge), "its own deck is too deep, and the player is told by how much");
+            Assert.That((viaduct.BridgeIssue.Kind, viaduct.BridgeIssue.Over), Is.EqualTo((BridgeIssueKind.LowClearance, ObstacleKind.Road)));
+            Assert.That(viaduct.BridgeIssue.Short, Is.EqualTo(0.6f).Within(0.1f));
+        }
+
+        [Test]
         public void ARoadUnderAGirderKeepsClearOfItsDeepEnds()
         {
             Open(60f, -40f);
@@ -430,7 +446,8 @@ namespace OpenSquare.Tests
         {
             Open(50f, 0f);
             Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, Up(12f));
-            RoadPlan Street(float z) => RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-300, 0, z), new float3(300, 0, z)), null, RoadVerticalMode.FollowTerrain, TerraformContext.Game);
+            var onGround = new RoadShape { StartLevel = 50f, EndLevel = 50f }; // without a level its ends would join the viaduct over them
+            RoadPlan Street(float z) => RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-300, 0, z), new float3(300, 0, z)), null, RoadVerticalMode.FollowTerrain, TerraformContext.Game, shape: onGround);
             Assert.That(Street(6f).Issue, Is.EqualTo(RoadPlan.Problem.Pier), "through every pier on the way");
             Assert.That(Street(40f).Valid, Is.True, "beside it");
         }
@@ -605,7 +622,7 @@ namespace OpenSquare.Tests
         [Test]
         public void ARequestToTheStateKeepsTheLevelsAndTheCrest()
         {
-            var shape = new RoadShape(BridgeStyle.Arch, 1f, 2f) { StartLevel = 61.5f, Crest = true };
+            var shape = new RoadShape(BridgeStyle.Arch, 1f, 2f) { StartLevel = 61.5f, Crest = true, BridgeForm = BridgeForm.TiedArch, Piers = BridgePierForm.V };
             var asked = new OpenSquare.Commands.StateWorksCommand(AcrossTheMiddle, Preset(RoadPresets.Avenue), RoadVerticalMode.ConstantSlopeElevated, shape);
             using var bytes = new System.IO.MemoryStream();
             using var o = new System.IO.BinaryWriter(bytes);
@@ -618,10 +635,17 @@ namespace OpenSquare.Tests
             Assert.That(back.EndLevel, Is.Null);
             Assert.That(back.Crest, Is.True);
 
-            // One saved before ends before them: two flags with a height each, and the crest.
-            byte[] all = bytes.ToArray(), old = new byte[all.Length - 11];
-            System.Array.Copy(all, old, old.Length);
-            back = Read(old).Shape;
+            Assert.That((back.BridgeForm, back.Piers), Is.EqualTo((BridgeForm.TiedArch, BridgePierForm.V)));
+
+            // One saved before the designs ends before them, one byte each; the levels are there.
+            byte[] all = bytes.ToArray();
+            back = Read(all[..^2]).Shape;
+            Assert.That((back.BridgeForm, back.Piers), Is.EqualTo((BridgeForm.Standard, BridgePierForm.Auto)));
+            Assert.That(back.StartLevel, Is.EqualTo(61.5f));
+            Assert.That(back.Crest, Is.True);
+
+            // One saved before the levels ends before those too: two flags with a height each, and the crest.
+            back = Read(all[..^13]).Shape;
             Assert.That(back.StartLevel, Is.Null);
             Assert.That(back.Crest, Is.False);
             Assert.That(back.EndElevation, Is.EqualTo(2f));
@@ -686,7 +710,7 @@ namespace OpenSquare.Tests
             RoadPlan crest = RoadNetworkEditor.Plan(Em, across, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: shape);
             Assert.That(crest.Valid, Is.True, crest.Issue + " " + crest.BridgeIssue.Kind);
             Assert.That(crest.Crest, Is.True, "it climbs over the channel");
-            Build(across, RoadVerticalMode.ConstantSlopeElevated, shape);
+            Assert.That(Build(across, RoadVerticalMode.ConstantSlopeElevated, shape), Is.GreaterThan(0));
             foreach ((Entity e, RoadSegment _) in Segments())
             {
                 foreach (RoadBridgeSpan s in Spans(e)) Assert.That(s.Type.IsMovable(), Is.False);

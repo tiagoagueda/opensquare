@@ -871,7 +871,8 @@ trolleybus or tram wires' where that is more; a path for walking and cycling
 `path_clearance`, 2.7 m. It is held from the real underside of the deck, girder or
 arch over the whole width of what passes below, slanted crossings included
 (`KeptBridges.LowestUnderside`, `OverheadClearance.DepthUnder`): a girder
-is deeper by its piers, and an arch comes down to its springings. Otherwise roads at the same height (within
+is deeper by its piers, and an arch comes down to its springings. So a footbridge
+with a thin deck passes lower than a viaduct 1.5 m deep; one too low for its deck is told by how much. Otherwise roads at the same height (within
 1.5 m for a constant slope) meet at a junction at the existing road's height,
 and anything else is refused. On a viaduct (6 m up or more) only a road carried on
 structures too (elevated where high) joins it, level with it there: a

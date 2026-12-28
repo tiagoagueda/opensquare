@@ -25,7 +25,8 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// What an undo leaves of a bridge's works and width, what a save keeps of its state, the rules a bridge of an older save
-    /// keeps, and what the player is told before works are ordered (#1765). A pond 150 m across lies in the middle.
+    /// keeps, and what the player is told before works are ordered (#1765). A pond 70 m across lies in the middle: its
+    /// boats keep 40 m of it free of piers, which a viaduct spans, and a pier stands in the water on each side of them.
     /// </summary>
     public class BridgeUndoAndSaveTests
     {
@@ -40,7 +41,7 @@ namespace OpenSquare.Tests
                     int gi = math.min(((key.X << HeightTile.Shift) + i) * step, map.SamplesX - 1);
                     int gj = math.min(((key.Z << HeightTile.Shift) + j) * step, map.SamplesZ - 1);
                     float2 p = map.Min + new float2(gi, gj) * map.CellSize;
-                    heights[(j << HeightTile.Shift) + i] = 44f - 6f * math.exp(-math.lengthsq(p) / (120f * 120f));
+                    heights[(j << HeightTile.Shift) + i] = 44f - 6f * math.exp(-math.lengthsq(p) / (55f * 55f));
                 }
             }
 

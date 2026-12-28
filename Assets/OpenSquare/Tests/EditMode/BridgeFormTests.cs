@@ -422,5 +422,17 @@ namespace OpenSquare.Tests
                 Assert.That(design.GapStraight, Is.True);
             }
         }
+
+        [Test]
+        public void TheThinnestDeckIsNoDeeperThanAnyDesignsAtAnySpan()
+        {
+            var rules = new BridgeRules();
+            float thinnest = rules.ThinnestDeck();
+            Assert.That(thinnest, Is.InRange(0.1f, 1f));
+            foreach (BridgeFormSpec form in rules.Forms)
+            {
+                for (float span = 5f; span <= form.MaxSpan; span += 5f) Assert.That(form.DepthAt(span), Is.GreaterThanOrEqualTo(thinnest), form.Key);
+            }
+        }
     }
 }

@@ -1059,8 +1059,8 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// Whether a new road meets an existing one where they cross, or passes
         /// over or under it: a viaduct passes over a road it clears by what that road
-        /// needs (<see cref="SectionClearance"/>) plus the thinnest deck (the bridge
-        /// designer then asks the real one), and any road passes under a bridge,
+        /// needs (<see cref="SectionClearance"/>) plus the thinnest deck of any design (the bridge
+        /// designer then asks the real one; a city import, whose heights are planned, a plain viaduct's), and any road passes under a bridge,
         /// however low, whose deck, girder or arch clears it from one edge of the road to the
         /// other (#1765). Level roads join (the junction takes the existing road's height),
         /// on a viaduct only when the new road is carried on structures too (a
@@ -1078,7 +1078,7 @@ namespace OpenSquare.Simulation.Roads
             float over = mine - height;
 
             CrossSection other = SegmentCrossSection.Read(em, segment);
-            if (mode.Elevates() && over >= ClearanceUnderNew(em, segment, other) + RoadEngineering.DeckDepth)
+            if (mode.Elevates() && over >= ClearanceUnderNew(em, segment, other) + (ImportsAsMapped ? RoadEngineering.DeckDepth : BridgeRules.Current.ThinnestDeck()))
             {
                 return CrossingKind.Separate;
             }

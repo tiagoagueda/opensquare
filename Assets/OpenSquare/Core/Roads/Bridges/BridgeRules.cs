@@ -279,6 +279,17 @@ namespace OpenSquare.Core.Roads.Bridges
         /// </summary>
         public float DepthAt(BridgeType type, float span, BridgeForm form = BridgeForm.Standard) => FormOf(type, form).DepthAt(span);
 
+        /// <summary>
+        /// How deep the thinnest deck of any design is, metres. A road nearer than that over another's clear height passes over it
+        /// on no bridge; whether the bridge it gets clears it is the designer's to say.
+        /// </summary>
+        public float ThinnestDeck()
+        {
+            float least = float.PositiveInfinity;
+            foreach (BridgeFormSpec form in Forms) least = Math.Min(least, form.DepthLeast);
+            return least;
+        }
+
         /// <summary>Depth of a deck over its piers (deeper for a haunched girder), metres.</summary>
         public float DepthOverPier(BridgeType type, float span, BridgeForm form = BridgeForm.Standard) => FormOf(type, form).DepthOverPier(span);
 

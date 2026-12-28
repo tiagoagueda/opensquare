@@ -203,6 +203,9 @@ namespace OpenSquare.Tests
             var order = new OrderBridgeWorksCommand(Middle, new BridgeOrder { Kind = BridgeOrderKind.Replace, Style = BridgeStyle.Arch });
             order.Apply(Em, 1);
             Assert.That(order.Applied, Is.True, order.Refusal);
+            Assert.That(BridgeOperations.LinesCut(Em, road), Is.False, "the works begin the next day");
+            BridgeUpkeepSystem.Step(Em, Start + GameCalendar.MsPerDay, 1, null, BridgeUpkeep.Current);
+            Assert.That(BridgeOperations.BridgeOf(Em, road).Type, Is.EqualTo(BridgeType.Arch));
             Assert.That(On(road).Has(BoreLine.Gas) && On(road).Has(BoreLine.Water), Is.True, "the new bridge has them");
             Assert.That(BridgeOperations.LinesCut(Em, road), Is.True, "nothing flows while it is built");
             Em.RemoveComponent<RoadWorks>(road);

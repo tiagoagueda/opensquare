@@ -97,7 +97,9 @@ namespace OpenSquare.Tests
         {
             Assert.That(CanalBridgeLines.Check(Em, Ends, 3, false, true, BridgeForm.Standard, true, out CanalBridgePlan plan), Is.Null);
             Assert.That(plan.Days, Is.GreaterThan(0));
-            Assert.That(plan.CostCents, Is.GreaterThan(plan.ValueCents), "its cuttings are dug");
+            Assert.That(plan.CostCents, Is.EqualTo(plan.ValueCents), "the scenario editor's earthworks are free");
+            Assert.That(CanalBridgeLines.Check(Em, Ends, 3, false, true, BridgeForm.Standard, false, out CanalBridgePlan inGame), Is.Null);
+            Assert.That(inGame.CostCents, Is.GreaterThan(inGame.ValueCents), "its cuttings are dug");
             Entity e = Build();
             CanalBridgeShape s = CanalBridgeLines.Shape(Em, e);
             Assert.That(s.Level, Is.EqualTo(20f).Within(0.01f));
