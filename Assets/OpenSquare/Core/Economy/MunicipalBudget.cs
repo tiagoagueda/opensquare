@@ -27,6 +27,12 @@ namespace OpenSquare.Core.Economy
         Rejected,
         Completed,
         ClawedBack,
+
+        /// <summary>
+        /// The whole project is spent; it settles (<see cref="Completed"/>) at the next month end, once
+        /// nothing of it can be undone for its money any more (issue #1786). Last: saves keep the number.
+        /// </summary>
+        Met,
     }
 
     /// <summary>A project grant the municipality applied for, and how its conditions stand.</summary>
@@ -41,6 +47,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Spent so far on projects that meet the condition, in cents.</summary>
         public long SpentCents { get; internal set; }
+
+        /// <summary>Applied for or running: another application for the same grant waits.</summary>
+        public bool Open => Status == GrantStatus.Applied || Status == GrantStatus.Approved || Status == GrantStatus.Met;
 
         /// <summary>Whole project cost the grant expects: the grant plus the municipality's share.</summary>
         public long RequiredSpendCents => Rule.CoFundingBp >= EconomyMath.BasisPoints
@@ -298,6 +307,28 @@ namespace OpenSquare.Core.Economy
         }
 
         /// <summary>
+        /// Gives back what the city paid for something built, on a <c>refund:</c> line, and takes it off the
+        /// grants that counted it (<paramref name="tags"/>, as it was reported to
+        /// <see cref="ReportProject(long, string[])"/>): a grant is for what stands (issue #1786).
+        /// </summary>
+        public void Refund(string line, long cents, params string[] tags)
+        {
+            if (cents <= 0) return;
+            Receive(line, cents);
+            if (tags == null || tags.Length == 0) return;
+            long left = cents;
+            for (int i = m_Grants.Count - 1; i >= 0 && left > 0; i--)
+            {
+                Grant g = m_Grants[i];
+                if (g.Status != GrantStatus.Approved && g.Status != GrantStatus.Met || Array.IndexOf(tags, g.Rule.Requires) < 0) continue;
+                long off = Math.Min(left, g.SpentCents);
+                g.SpentCents -= off;
+                left -= off;
+                if (g.SpentCents < g.RequiredSpendCents) g.Status = GrantStatus.Approved;
+            }
+        }
+
+        /// <summary>
         /// Whether a one-off cost can be paid now (the cheat always can). Under
         /// the state's recovery programme it must also fit the month's spending
         /// ceiling (<see cref="OversightSpendingCapCents"/>).
@@ -452,9 +483,13 @@ namespace OpenSquare.Core.Economy
             foreach (GrantRule g in Rules.Grants)
             {
                 if (g.Id != grantId) continue;
-                if (m_Grants.Any(x => x.Rule.Id == grantId && (x.Status == GrantStatus.Applied || x.Status == GrantStatus.Approved)))
+                if (m_Grants.Any(x => x.Rule.Id == grantId && x.Open))
                     // TRANSLATORS: A text in the municipal budget. {0} is the t
                     return Translations.T("{0}: an application is already open.", Translations.T(g.Name));
+                long again = GrantAgainMs(g);
+                if (calendarMs < again)
+                    // TRANSLATORS: Why the city cannot apply for a grant it already had. {0} is the grant's name; {1} is a year and month, such as 2031-05
+                    return Translations.T("{0}: the city had it already and can apply again from {1}.", Translations.T(g.Name), DeadlineText(again));
                 if (population < g.MinPopulation)
                     // TRANSLATORS: A text in the municipal budget. {0} is the count; {1} is the t
                     return Translations.N(g.MinPopulation, "{1}: needs at least {0} resident.", "{1}: needs at least {0} residents.", Translations.T(g.Name));
@@ -464,6 +499,23 @@ namespace OpenSquare.Core.Economy
 
             // TRANSLATORS: A text in the municipal budget. {0} is the grant id
             return Translations.T("There is no grant '{0}' in these rules.", grantId);
+        }
+
+        /// <summary>
+        /// From when the city may apply for <paramref name="rule"/> again (calendar ms), by when it last had the
+        /// money and <see cref="GrantRule.AgainAfterYears"/> (issue #1786); <see cref="long.MinValue"/> when it never had it.
+        /// A grant paid back counts too: its money was the city's to use until then.
+        /// </summary>
+        public long GrantAgainMs(in GrantRule rule)
+        {
+            long again = long.MinValue;
+            foreach (Grant g in m_Grants)
+            {
+                if (g.Rule.Id != rule.Id || g.Status == GrantStatus.Applied || g.Status == GrantStatus.Rejected) continue;
+                again = Math.Max(again, g.DecisionMs + rule.AgainAfterYears * 365L * EconomyMath.MsPerDay);
+            }
+
+            return again;
         }
 
         /// <summary>
@@ -496,7 +548,8 @@ namespace OpenSquare.Core.Economy
         /// <summary>
         /// The same for a project with more than one tag (a bus depot is both
         /// "transport" and "transit"; see <see cref="ProjectTags"/>). The cost
-        /// counts once, towards the first approved grant that requires any of them.
+        /// counts once, towards the first approved grant that requires any of them
+        /// and is not spent yet.
         /// </summary>
         public void ReportProject(long costCents, params string[] tags) => ReportProject(costCents, default(ProjectSite), tags);
 
@@ -505,19 +558,18 @@ namespace OpenSquare.Core.Economy
         {
             if (tags == null || tags.Length == 0) return;
             ProjectReported?.Invoke(this, costCents, tags[0], site);
+            Grant counts = null;
             foreach (Grant g in m_Grants)
             {
-                if (g.Status != GrantStatus.Approved || Array.IndexOf(tags, g.Rule.Requires) < 0) continue;
-                g.SpentCents += costCents;
-                if (g.SpentCents >= g.RequiredSpendCents)
-                {
-                    g.Status = GrantStatus.Completed;
-                    // TRANSLATORS: A message to the player in the municipal budget. {0} is a value
-                    Notify(1, Translations.Mark("{0}: conditions met"), Translations.Mark("The grant is now ours to keep."), new object[] { g.Rule.Name });
-                }
-
-                return;
+                if (g.Status != GrantStatus.Approved && g.Status != GrantStatus.Met || Array.IndexOf(tags, g.Rule.Requires) < 0) continue;
+                // One already spent takes more only when no other wants it: then undoing one of its projects leaves the rest.
+                bool full = g.SpentCents >= g.RequiredSpendCents;
+                if (counts == null || !full) counts = g;
+                if (!full) break;
             }
+
+            // Kept only at a month end (CloseMonth): until then it can still be undone and refunded (issue #1786).
+            if (counts != null) counts.SpentCents += costCents;
         }
 
         /// <summary>
@@ -590,6 +642,16 @@ namespace OpenSquare.Core.Economy
                         // TRANSLATORS: A message to the player in the municipal budget. {0} is a value
                         Notify(2, Translations.Mark("{0} refused"), Translations.Mark("The application was not successful this time."), new object[] { g.Rule.Name });
                     }
+                }
+                else if (g.Status == GrantStatus.Approved && g.SpentCents >= g.RequiredSpendCents)
+                {
+                    g.Status = GrantStatus.Met; // a whole month more, for what was built on its last day
+                }
+                else if (g.Status == GrantStatus.Met)
+                {
+                    g.Status = GrantStatus.Completed;
+                    // TRANSLATORS: A message to the player in the municipal budget. {0} is a value
+                    Notify(1, Translations.Mark("{0}: conditions met"), Translations.Mark("The grant is now ours to keep."), new object[] { g.Rule.Name });
                 }
                 else if (g.Status == GrantStatus.Approved && calendarMs >= g.DeadlineMs)
                 {

@@ -115,6 +115,7 @@ namespace OpenSquare.Core.Economy
                         DeadlineMonths = (int)g.Fixed("deadline_months", 1, 36, 1, 240),
                         Requires = g.String("requires"),
                         MinPopulation = (int)g.Fixed("min_population", 1, 0, 0, 100_000_000),
+                        AgainAfterYears = (int)g.Fixed("again_after_years", 1, 5, 0, 1_000),
                     });
                 }
 

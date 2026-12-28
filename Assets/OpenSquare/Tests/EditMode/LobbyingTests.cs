@@ -552,6 +552,8 @@ namespace OpenSquare.Tests
             Assert.AreEqual(cash + 700_000_00, budget.BalanceCents, "paid at once");
             Assert.AreEqual(1_000_000_00, g.RequiredSpendCents, "the state's 70 % and the city's 30 %");
             budget.ReportProject(ProjectTags.Roads, 1_000_000_00);
+            long now = Start;
+            for (int m = 0; m < 2; m++) budget.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true); // spent, then a month in which it could still be undone (#1786)
             Assert.AreEqual(GrantStatus.Completed, g.Status);
         }
 

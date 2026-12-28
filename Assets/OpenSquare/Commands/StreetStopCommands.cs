@@ -203,7 +203,7 @@ namespace OpenSquare.Commands
             if (undo.Points == null || (undo.Points.Length != 1 && undo.Points.Length != 3)) return default;
             Entity stop = Find(em, undo, out StreetStop drawn);
             if (stop == Entity.Null) return default;
-            long refund = NetworkUndo.Refund(new NetworkBuilt { CalendarMs = drawn.DrawnMs, PaidCents = drawn.PaidCents }, undo.Editor, "refund:transport");
+            long refund = NetworkUndo.Refund(new NetworkBuilt { CalendarMs = drawn.DrawnMs, PaidCents = drawn.PaidCents }, undo.Editor, "refund:transport", ProjectTags.ForTransport(Core.Transport.TransportFacilityKind.BusStop));
             if (undo.Points.Length == 1)
             {
                 if (LinesCall(em, stop))

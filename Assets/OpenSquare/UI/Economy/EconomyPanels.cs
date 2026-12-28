@@ -659,6 +659,8 @@ namespace OpenSquare.UI.Economy
                         GrantStatus.Applied => Translations.T("Applied, waiting for a decision"),
                         // TRANSLATORS: A text in the economy panels. {0} is an amount of money; {1} is an amount of money
                         GrantStatus.Approved => Translations.T("Approved: {0} of {1} spent", Money(latest.SpentCents), Money(latest.RequiredSpendCents)),
+                        // TRANSLATORS: A grant whose project is all spent. It is kept for good at the end of the next month, unless what was built is undone before
+                        GrantStatus.Met => Translations.T("All spent: ours to keep once a month has closed on it"),
                         // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
                         GrantStatus.Rejected => Translations.T("Refused"),
                         // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
@@ -671,13 +673,17 @@ namespace OpenSquare.UI.Economy
                         // TRANSLATORS: A text in the economy panels. {0} is the count
                         + "\n" + Translations.N(g.DeadlineMonths, "Deadline: {0} month after approval", "Deadline: {0} months after approval");
                     if (state != null) tip += "\n" + state;
-                    bool open = latest != null && (latest.Status == GrantStatus.Applied || latest.Status == GrantStatus.Approved);
+                    bool open = latest != null && latest.Open;
+                    long again = b.GrantAgainMs(g);
+                    bool waits = !open && EconomySession.Current.NowMs < again;
+                    // TRANSLATORS: A tooltip on a grant the city already had. {0} is a date
+                    if (waits) tip += "\n" + Translations.T("The city can apply again from {0}", GameDates.Day(again));
                     // TRANSLATORS: "Apply": A text in the economy panels, beside the plus icon. Short text: keep the translation short too
                     Button apply = Small(IconKind.Plus, "Apply", () => CommandQueue.Enqueue(new ApplyForGrantCommand(rule.Id)));
-                    apply.SetEnabled(!open);
+                    apply.SetEnabled(!open && !waits);
                     IconKind mark = latest == null ? IconKind.Grant : latest.Status switch
                     {
-                        GrantStatus.Approved or GrantStatus.Completed => IconKind.Grant,
+                        GrantStatus.Approved or GrantStatus.Met or GrantStatus.Completed => IconKind.Grant,
                         GrantStatus.Applied => IconKind.Calendar,
                         _ => IconKind.Warning,
                     };

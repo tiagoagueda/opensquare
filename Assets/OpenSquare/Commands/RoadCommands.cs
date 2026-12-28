@@ -335,7 +335,7 @@ namespace OpenSquare.Commands
             }
             else
             {
-                budget.Receive("refund:roads", -cents);
+                budget.Refund("refund:roads", -cents, ProjectTags.ForRoad(HasTrack(section)));   // off what grants counted (#1786)
             }
         }
 
@@ -893,7 +893,7 @@ namespace OpenSquare.Commands
             if (plan.Replaces != null && Context != TerraformContext.ScenarioEditor && !StatePays)
             {
                 OldRingCents = plan.OldRingCents;
-                RoadCharges.Pay(RoadCosts.OwnerOf(plan.Replaces.Section), -OldRingCents);
+                RoadCharges.Pay(RoadCosts.OwnerOf(plan.Replaces.Section), -OldRingCents, plan.Replaces.Section);
             }
 
             if (plan.SettingsDropped)   // #1653
@@ -1024,7 +1024,7 @@ namespace OpenSquare.Commands
             if (Removed)
             {
                 RefundCents = refund;
-                RoadCharges.Pay(RoadCosts.OwnerOf(section), -refund);
+                RoadCharges.Pay(RoadCosts.OwnerOf(section), -refund, section);
             }
         }
     }

@@ -1117,7 +1117,7 @@ profiles the same way):
 | --- | --- |
 | `fees` | Per household and month (waste collection) |
 | `transfers` | From higher government by formula: `base_per_year` plus `per_resident_per_year` (Portugal: FEF and FSM) |
-| `grants` | `amount`, `co_funding` share, `deadline_months`, `requires` (a project tag), `min_population` |
+| `grants` | `amount`, `co_funding` share, `deadline_months`, `requires` (a project tag), `min_population`, `again_after_years` (years from the day the city got it until it may apply again; 5 when left out, 0 for no wait) |
 | `bank` | `base_interest`, `risk_premium`, `max_years`, `overdraft_interest` |
 | `minimum_wage_month`, `starting_cash`, `state_income_tax` | A scenario's `start.money` replaces `starting_cash`. The shipped profiles start a town with 15 million (7.5 million on Hard, the same in every region; issue #882): enough for a first small neighbourhood before taxes come in (about 2 km of local street with its water main and 400 V cable, the sewer, a kiosk, the 15 kV and water feeders, and a reserve). The new-game **Start money** slider scales it |
 | `recovery` | The state's help after a disaster (issue #360): `min_loss` for a calamity, `public_share` of the city's repairs refunded (income `recovery:<id>`), `private_aid` to owners, `delay_days`. See "Recovery funds" in [design/DISASTERS.md](design/DISASTERS.md); disaster repairs are paid on `damage:buildings`, `damage:roads` and `damage:networks` |
@@ -1137,7 +1137,11 @@ the bank's rate is the base rate plus what the credit rating costs, and no
 loan may take debt over the limit.
 **Grants** are decided about two months after applying, paid at once, and
 clawed back unless the whole project (grant plus co-funding) is reported spent
-on the required tag by the deadline. The state's co-funding the mayor
+on the required tag by the deadline. What is undone or removed for a refund
+counts no more (`MunicipalBudget.Refund`), so a grant is kept only at a month
+end a whole month after the last of it was spent (#1786). A grant the city
+had, kept or paid back, cannot be applied for again until
+`again_after_years` have passed. The state's co-funding the mayor
 lobbied for (issue #325, [POLITICS.md](POLITICS.md)) is paid the same way
 once the state grants it (`MunicipalBudget.AwardGrant`, line
 `grant:state_<tag>`, 24 months); the city's share of state works it
@@ -1194,7 +1198,7 @@ The tags a finished project reports (`ProjectTags`), and so what a grant's
 | `school` | Schools: every `education.*` category but day care and higher education, as promises count them (issue #577) |
 
 A project's cost counts once, towards the first approved grant that requires
-any of its tags. Every shipped grant must name one of the fixed tags
+any of its tags and is not all spent yet. Every shipped grant must name one of the fixed tags
 (`ProjectTags.All`) or a tag a shipped service building reports; the test
 `EconomyContentTests.EveryShippedGrantCanBeMet` checks it.
 

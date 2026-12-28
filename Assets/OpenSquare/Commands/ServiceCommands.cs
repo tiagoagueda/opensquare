@@ -365,7 +365,7 @@ namespace OpenSquare.Commands
             if (Done && budget != null && refund > 0)
             {
                 RefundCents = refund;
-                budget.Receive("refund:services", refund);
+                budget.Refund("refund:services", refund, ProjectTags.ForService(type.CategoryId));
             }
         }
     }

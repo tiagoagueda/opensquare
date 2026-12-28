@@ -441,6 +441,7 @@ namespace OpenSquare.Tests
             b2.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
             b2.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
             b2.ReportProject("transit", 3_400_000_00);
+            for (int m = 0; m < 2; m++) b2.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true); // spent, then a month in which it could still be undone (#1786)
             Assert.That(b2.Grants.Single().Status, Is.EqualTo(GrantStatus.Completed));
             Assert.That(cash, Is.GreaterThan(0));
         }
@@ -472,14 +473,64 @@ namespace OpenSquare.Tests
             // A bus depot and tram track are transit; a treatment works and a main are water.
             b.ReportProject(2_000_000_00, ProjectTags.ForTransport(TransportFacilityKind.BusDepot));
             b.ReportProject(1_400_000_00, ProjectTags.ForRoad(true));
-            Assert.That(transit.Status, Is.EqualTo(GrantStatus.Completed));
             b.ReportProject(3_000_000_00, ProjectTags.ForUtility(UtilityLayer.WaterSources));
             b.ReportProject(1_000_000_00, ProjectTags.ForUtility(UtilityLayer.WaterDistribution));
+            for (int m = 0; m < 2; m++) b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true); // spent, then a month in which it could still be undone (#1786)
+            Assert.That(transit.Status, Is.EqualTo(GrantStatus.Completed));
             Assert.That(water.Status, Is.EqualTo(GrantStatus.Completed));
             Assert.That(water.SpentCents, Is.EqualTo(4_000_000_00), "each cost counts once");
 
             for (int m = 0; m < 50; m++) b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
             Assert.That(b.Grants.Count(g => g.Status == GrantStatus.ClawedBack), Is.Zero, "nothing paid back");
+        }
+
+        /// <summary>Issue #1786: a project undone gives the money back, so the grant is not earned; and a grant won waits for years.</summary>
+        [Test]
+        public void AGrantIsForWhatStands()
+        {
+            var rules = new FixedFiscalRules();
+            rules.GrantList.Add(new GrantRule { Id = "water_network", Name = "Water and sanitation fund", AmountCents = 3_000_000_00, CoFundingBp = 2500, DeadlineMonths = 48, Requires = "water", AgainAfterYears = 5 });
+            var b = new MunicipalBudget(rules, Start);
+            long now = Start;
+            void Months(int n)
+            {
+                for (int m = 0; m < n; m++) b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
+            }
+
+            Assert.That(b.ApplyForGrant("water_network", 10_000, now), Is.Null);
+            Months(2);
+            Grant g = b.Grants.Single();
+
+            // Built and undone within the minute: nothing counts, and nothing is kept.
+            string[] mains = ProjectTags.ForUtility(UtilityLayer.WaterDistribution);
+            b.ReportProject(4_000_000_00, mains);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Approved), "it may still be undone");
+            b.Refund("refund:utilities", 4_000_000_00, mains);
+            Assert.That(b.Current.Income["refund:utilities"], Is.EqualTo(4_000_000_00));
+            Assert.That(g.SpentCents, Is.Zero);
+
+            // Undone just after the month closed on it: the same.
+            b.ReportProject(4_000_000_00, mains);
+            Months(1);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Met));
+            Assert.That(b.ApplyForGrant("water_network", 10_000, now), Is.Not.Null, "still open");
+            b.Refund("refund:utilities", 1_000_000_00, ProjectTags.ForUtility(UtilityLayer.PowerMediumVoltage));
+            Assert.That(g.SpentCents, Is.EqualTo(4_000_000_00), "a power line taken back is not the water grant's");
+            b.Refund("refund:utilities", 1_000_000_00, mains);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Approved));
+            Months(2);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Approved));
+
+            // Built for good: kept, and not to be had again for five years.
+            b.ReportProject(1_000_000_00, mains);
+            Months(2);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Completed));
+            b.Refund("refund:utilities", 4_000_000_00, mains);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Completed));
+            Assert.That(b.ApplyForGrant("water_network", 10_000, now), Is.Not.Null);
+            Assert.That(b.GrantAgainMs(rules.Grants.Single(r => r.Id == "water_network")), Is.EqualTo(g.DecisionMs + 5 * 365L * EconomyMath.MsPerDay));
+            now = g.DecisionMs + 5 * 365L * EconomyMath.MsPerDay;
+            Assert.That(b.ApplyForGrant("water_network", 10_000, now), Is.Null, "years later");
         }
 
         [Test]
