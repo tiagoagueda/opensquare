@@ -93,7 +93,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>Months in a row the firm made a loss.</summary>
         public int LossMonths { get; internal set; }
 
-        /// <summary>Months in a row it could not find workers or sell.</summary>
+        /// <summary>Months in a row it could not find workers or sell; without premises, the month ends since it lost them.</summary>
         public int IdleMonths { get; internal set; }
 
         /// <summary>

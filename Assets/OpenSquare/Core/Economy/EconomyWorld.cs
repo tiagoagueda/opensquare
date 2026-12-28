@@ -2303,13 +2303,23 @@ namespace OpenSquare.Core.Economy
             return true;
         }
 
-        /// <summary>The firm leaves the premises it has, if any, for these, pays for the move and tells its staff.</summary>
-        void MoveInto(Firm f, FirmSite site)
+        /// <summary>
+        /// The firm leaves the premises it has, if any, for these, pays for the move and tells its staff. A move it was
+        /// <paramref name="forced"/> into costs at most a month's wages and never more than it has: finding premises does not bankrupt it.
+        /// </summary>
+        void MoveInto(Firm f, FirmSite site, bool forced = false)
         {
             if (f.HasPremises) Services.Sites.Vacate(f.SiteId);
             Services.Sites.Occupy(site.Id, f.Id);
             Budget.Programmes.EndLease(f.Id); // it leaves the cheap land it was founded on (issue #312)
             long moving =(long)f.FloorAreaM2 * 50_00; // about 50 per square metre to move
+            if (forced)
+            {
+                long wages = 0;
+                foreach (Employee e in f.Employees) wages += e.MonthlyWageCents;
+                moving = Math.Min(moving, Math.Max(0, Math.Min(wages, f.Cash)));
+            }
+
             f.Cash -= moving;
             f.ThisMonth.Rent += moving;
             f.SiteId = site.Id;

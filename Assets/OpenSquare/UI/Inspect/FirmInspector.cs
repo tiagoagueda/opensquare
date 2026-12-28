@@ -92,10 +92,11 @@ namespace OpenSquare.UI
             view.Row(IconKind.Calendar, FirmFacts.HoursText(hours),
                 f.Industry.CustomerFacing ? Translations.T("Its staff come half an hour before it opens") : Translations.T("Its staff start within an hour and a half of opening"));
 
-            Fact outlook = FirmFacts.Outlook(f.State, f.LossMonths, f.IdleMonths, f.Cash, f.LastMonth.Wages);
-            string why = f.IdleMonths > 0
+            int idle = f.HasPremises ? f.IdleMonths : 0; // without premises they count something else, said below
+            Fact outlook = FirmFacts.Outlook(f.State, f.LossMonths, idle, f.Cash, f.LastMonth.Wages);
+            string why = idle > 0
                 // TRANSLATORS: A text in the firm inspector. {0} is the count
-                ? Translations.N(f.IdleMonths, "Idle {0} month in a row; a firm closes after four", "Idle {0} months in a row; a firm closes after four")
+                ? Translations.N(idle, "Idle {0} month in a row; a firm closes after four", "Idle {0} months in a row; a firm closes after four")
                 : f.LossMonths > 0
                     // TRANSLATORS: A text in the firm inspector. {0} is the count
                     ? Translations.N(f.LossMonths, "Lost money {0} month in a row; three months of losses with no cash close it", "Lost money {0} months in a row; three months of losses with no cash close it")
