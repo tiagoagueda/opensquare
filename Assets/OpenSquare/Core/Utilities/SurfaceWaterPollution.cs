@@ -144,6 +144,7 @@ namespace OpenSquare.Core.Utilities
         readonly Dictionary<int, LinePlace> m_Lines = new Dictionary<int, LinePlace>();
         readonly Dictionary<int, RiverCell> m_Rivers = new Dictionary<int, RiverCell>();
         readonly Dictionary<int, bool> m_Still = new Dictionary<int, bool>();
+        readonly Dictionary<int, Feed> m_Feeds = new Dictionary<int, Feed>();
 
         /// <summary>The cells: parts per million of raw sewage. Saved with the game (<c>core.number-layers</c>).</summary>
         public NumberLayer Layer { get; }
@@ -174,6 +175,7 @@ namespace OpenSquare.Core.Utilities
             m_Down.Clear();
             m_Rivers.Clear();
             m_Still.Clear();
+            m_Feeds.Clear();
         }
 
         // ---- Where the water is ---------------------------------------------
@@ -302,6 +304,18 @@ namespace OpenSquare.Core.Utilities
         }
 
         /// <summary>
+        /// Whether a river cell on the way from a place lies further down: less river is left below it, or as much where both
+        /// are nearest to the same point of the line (behind its start, outside a bend) and it runs alike.
+        /// </summary>
+        bool IsAhead(in LinePlace from, int i, int j)
+        {
+            float there = MetresLeft(i, j);
+            if (there != from.MetresLeft) return there < from.MetresLeft;
+            LinePlace line = LineOf(i, j);
+            return line.Stretch == from.Stretch && line.WayX == from.WayX && line.WayZ == from.WayZ;
+        }
+
+        /// <summary>
         /// How a river cell passes its water on: to the neighbours ahead of it
         /// along the river's line, east or west and north or south, as much to
         /// each as the river goes that way, so the dirt keeps its place across
@@ -325,7 +339,7 @@ namespace OpenSquare.Core.Utilities
                 LinePlace line = LineOf(i, j);
                 int di0 = Math.Sign(line.WayX), dj0 = Math.Sign(line.WayZ);
                 float across = Math.Abs(line.WayX) * hop / size, along = Math.Abs(line.WayZ) * hop / size;
-                bool east = di0 != 0 && MetresLeft(i + di0, j) < here, north = dj0 != 0 && MetresLeft(i, j + dj0) < here;
+                bool east = di0 != 0 && IsAhead(line, i + di0, j), north = dj0 != 0 && IsAhead(line, i, j + dj0);
                 if (east || north)
                 {
                     cell.Down = east ? Index(i + di0, j) : Index(i, j + dj0);
@@ -422,6 +436,92 @@ namespace OpenSquare.Core.Utilities
             return false;
         }
 
+        /// <summary>
+        /// Where other water feeds a river: the river cells (or <see cref="NotRiver"/>) that start from it and the share
+        /// of their water it brings with each hop. <see cref="Alone"/>: the cell gets all its water so, from as many
+        /// cells as feed it.
+        /// </summary>
+        struct Feed
+        {
+            public int To, To2;
+            public float Share, Share2;
+            public bool Alone;
+        }
+
+        /// <summary>
+        /// The river a cell of other water feeds: out of a lake or reservoir on the river's line, as a river cell in its
+        /// place would pass it on, or over the dam below it; and a stream without a line at the head of a river's line.
+        /// </summary>
+        Feed FeedOf(int key)
+        {
+            if (m_Feeds.TryGetValue(key, out Feed feed)) return feed;
+            int i = key % Layer.CellsX, j = key / Layer.CellsX;
+            float size = Layer.CellSize, hop = RiverSpeedMPerS * IterationSeconds / Hops;
+            feed.To = feed.To2 = NotRiver;
+            if (StillWater(i, j))
+            {
+                LinePlace line = LineOf(i, j);
+                if (line.On)
+                {
+                    int di = Math.Sign(line.WayX), dj = Math.Sign(line.WayZ);
+                    float across = Math.Abs(line.WayX) * hop / size, along = Math.Abs(line.WayZ) * hop / size;
+                    bool Fed(int ni, int nj) => IsAhead(line, ni, nj) && IsRiver(Index(ni, nj));
+                    bool east = di != 0 && Fed(i + di, j), north = dj != 0 && Fed(i, j + dj);
+                    if (east)
+                    {
+                        feed.To = Index(i + di, j);
+                        feed.Share = dj != 0 && IsWater(i, j + dj) ? across : across + along;
+                    }
+
+                    if (north)
+                    {
+                        feed.To2 = Index(i, j + dj);
+                        feed.Share2 = di != 0 && IsWater(i + di, j) ? along : across + along;
+                    }
+
+                    // Dry ahead: a dam. The river below it, each cell from the water straight behind it.
+                    for (float gap = size; !east && !north && gap <= GapM; gap += size * 0.5f)
+                    {
+                        float x = Layer.CellX(i) + line.WayX * gap, z = Layer.CellZ(j) + line.WayZ * gap;
+                        Layer.CellOf(x, z, out int ni, out int nj);
+                        if ((ni == i && nj == j) || !IsWater(ni, nj)) continue;
+                        if (Fed(ni, nj)) FeedAlone(Index(ni, nj), ref feed);
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                int down = Downstream(i, j);
+                if (down >= 0 && IsRiver(down) && IsHead(down)) FeedAlone(down, ref feed);
+            }
+
+            m_Feeds[key] = feed;
+            return feed;
+        }
+
+        void FeedAlone(int to, ref Feed feed)
+        {
+            RiverCell c = RiverAt(to);
+            feed.To = to;
+            feed.Share = c.Share + c.Share2;
+            feed.Alone = true;
+        }
+
+        /// <summary>Whether a river cell is where its line's water starts: no river beside it with more left below.</summary>
+        bool IsHead(int key)
+        {
+            int i = key % Layer.CellsX, j = key / Layer.CellsX;
+            float here = MetresLeft(i, j) + Layer.CellSize * 0.5f;
+            for (int dj = -1; dj <= 1; dj++)
+            for (int di = -1; di <= 1; di++)
+            {
+                if (MetresLeft(i + di, j + dj) > here) return false;
+            }
+
+            return true;
+        }
+
         bool IsRiver(int key) => m_Course != null && RiverAt(key).Down != NotRiver;
 
         /// <summary>
@@ -430,8 +530,10 @@ namespace OpenSquare.Core.Utilities
         /// <paramref name="next"/>, the cells after the other water moved.
         /// What a spill puts in is what keeps its cell at the spill over the
         /// river's flow, so the whole river below settles there and fades.
+        /// <paramref name="feeds"/>: what lakes, reservoirs and streams bring
+        /// the rivers that start from them with each hop.
         /// </summary>
-        void RunRivers(List<(int cell, float ppm)> spills, Dictionary<int, float> next, List<int> nextOrder)
+        void RunRivers(List<(int cell, float ppm)> spills, List<(int cell, float ppm)> feeds, Dictionary<int, float> next, List<int> nextOrder)
         {
             var slots = new Dictionary<int, int>();
             var cells = new List<int>();
@@ -465,6 +567,7 @@ namespace OpenSquare.Core.Utilities
                 inject.Add((slot, ppm * (1f - keep * (1f - c.Share - c.Share2 - c.Sides * RiverSpread))));
             }
 
+            foreach ((int cell, float ppm) in feeds) inject.Add((Slot(cell), ppm));
             if (cells.Count == 0) return;
             // The sea or a lake is far more water than a cell of river: it takes in what a slowly flowing cell would give it, not a whole river's worth.
             float intoStill = MoveShare * Layer.CellSize / (RiverSpeedMPerS * IterationSeconds);
@@ -639,6 +742,8 @@ namespace OpenSquare.Core.Utilities
                 }
             }
 
+            var feeds = new List<(int cell, float ppm)>();
+            var alone = new Dictionary<int, (int slot, int count, float sum)>();
             var next = new Dictionary<int, float>();
             var nextOrder = new List<int>();
             void Put(int cell, float amount)
@@ -659,6 +764,28 @@ namespace OpenSquare.Core.Utilities
                 {
                     Put(key, current[key]); // carried on below
                     continue;
+                }
+
+                if (m_Course != null)
+                {
+                    // The river takes the water as it is: its dirt is as strong as here, and here no weaker for it.
+                    Feed f = FeedOf(key);
+                    if (f.Alone)
+                    {
+                        if (!alone.TryGetValue(f.To, out (int slot, int count, float sum) had))
+                        {
+                            had.slot = feeds.Count;
+                            feeds.Add(default);
+                        }
+
+                        alone[f.To] = (had.slot, had.count + 1, had.sum + current[key] * f.Share);
+                        feeds[had.slot] = (f.To, (had.sum + current[key] * f.Share) / (had.count + 1));
+                    }
+                    else
+                    {
+                        if (f.To >= 0) feeds.Add((f.To, current[key] * f.Share));
+                        if (f.To2 >= 0) feeds.Add((f.To2, current[key] * f.Share2));
+                    }
                 }
 
                 int down = Downstream(i, j);
@@ -689,7 +816,7 @@ namespace OpenSquare.Core.Utilities
                 Put(key, stay);
             }
 
-            if (m_Course != null) RunRivers(rivers, next, nextOrder);
+            if (m_Course != null) RunRivers(rivers, feeds, next, nextOrder);
             foreach (int key in order)
             {
                 if (!next.ContainsKey(key)) Layer.Set(key % cellsX, key / cellsX, 0f);

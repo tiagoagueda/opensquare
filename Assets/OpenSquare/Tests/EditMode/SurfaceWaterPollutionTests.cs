@@ -260,6 +260,34 @@ namespace OpenSquare.Tests
             Assert.That(below, Is.GreaterThan(outfall * 0.3f), "and goes on below it");
         }
 
+        [TestCase(0f)]
+        [TestCase(100f)]
+        public void ARiverOutOfADirtyReservoirIsAsDirty(float dam)
+        {
+            // A reservoir over the river from x = 2500 to 4500, the works by it, and a dam (dry cells) at its end.
+            SurfaceWaterPollution m = FlatModel((x, z) => x > 4500f && x < 4500f + dam ? float.NaN : FlatRiver(x, z), (x, z) => x > 2500f && x <= 4500f);
+            Run(m, 72, new WaterSpill(4300f, 1560f, 50_000, 5f));
+            float lake = m.ConcentrationNear(4470f, 1500f), river = m.ConcentrationNear(4600f + dam, 1500f);
+            Assert.That(lake, Is.GreaterThan(SurfaceWaterPollution.BathingLimitPpm));
+            Assert.That(river, Is.InRange(lake * 0.5f, lake * 1.5f), "the river below is the reservoir's water");
+            Assert.That(m.ConcentrationNear(7000f, BendZ(7000f)), Is.GreaterThan(lake * 0.3f), "and carries it on");
+            Assert.That(m.ConcentrationNear(2000f, 1500f), Is.LessThan(1f), "none goes up the river above it");
+        }
+
+        [Test]
+        public void ARiverThatStartsFromADirtyStreamIsAsDirty()
+        {
+            // The line starts at x = 4000; above it the same water falls 1 m a km without a line.
+            float Water(float x, float z) => float.IsNaN(FlatRiver(x, z)) ? float.NaN : x < 4000f ? 7f - x * 0.001f : 2.9f;
+            var line = new OpenSquare.Core.Terrain.RiverLine(20f, new[] { 4000f, Bend, Long }, new[] { BendZ(4000f), BendZ(Bend), BendZ(Long) });
+            var flow = new OpenSquare.Core.Terrain.RiverFlow(new[] { line }, 0f, 0f, Long, Side, -100f, (x, z) => 3f);
+            var m = new SurfaceWaterPollution(SurfaceWaterPollution.LayerOf(new NumberLayerSet(0f, 0f, Long, Side, MapCell)), Water, new RiverCourse(flow));
+            Run(m, 48, new WaterSpill(3000f, 1560f, 50_000, 5f));
+            float stream = m.ConcentrationNear(3500f, 1500f), river = m.ConcentrationNear(4300f, 1500f);
+            Assert.That(stream, Is.GreaterThan(SurfaceWaterPollution.BathingLimitPpm));
+            Assert.That(river, Is.InRange(stream * 0.4f, stream * 1.5f));
+        }
+
         [Test]
         public void EffectsFollowTheThresholds()
         {

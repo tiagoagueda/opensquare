@@ -765,7 +765,9 @@ the steps in `UtilitySystem.cs` / `UtilitySystem.Drainage.cs` (`WaterSpills`,
   keeps 96 % each 300 m, so half is left after about 5 km. At its end, and
   where a lake or reservoir stands over its line, it goes into that water (scaled to how slowly it moves), or off
   the map. Up to 400 m of dry line (a dam, a culvert, a wide bridge) does not stop it. Lakes and reservoirs over a
-  line stay still water.
+  line stay still water. A river that leaves one, over a dam too, starts as dirty as the water it comes from,
+  and so does a river whose line starts from a stream without one. Such a stream that joins a river further down
+  only adds a little, as its flow is not known.
 - **Other water.** Every 5 game minutes, a cell whose neighbour's water
   surface is at least 2 cm lower (a stream without a line) carries half of what it holds to the
   lowest such neighbour and spreads 4 % to each water neighbour; still water
