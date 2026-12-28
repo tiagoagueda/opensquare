@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Geology;
 using OpenSquare.Core.Terrain;
 
 namespace OpenSquare.Tests
