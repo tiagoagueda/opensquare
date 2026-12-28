@@ -36,6 +36,9 @@ namespace OpenSquare.Commands
         public int PiecesRefused { get; private set; }
         public long CostCents { get; private set; }
 
+        /// <summary>Its bridges and walls, cents, on top of <see cref="CostCents"/> (#1765).</summary>
+        public long StructureCents { get; private set; }
+
         /// <summary>Why it was not built, or not all of it (marked for translation, or translated), or null.</summary>
         public string Reason { get; private set; }
 
@@ -106,6 +109,7 @@ namespace OpenSquare.Commands
                 road.Apply(entityManager, tick);
                 SegmentsCreated += road.SegmentsCreated;
                 CostCents += road.CostCents;
+                StructureCents += road.StructureCents;
                 points.AddRange(road.UndoPoints);
                 splits.AddRange(road.UndoSplits);
                 if (road.SegmentsCreated > 0) continue;

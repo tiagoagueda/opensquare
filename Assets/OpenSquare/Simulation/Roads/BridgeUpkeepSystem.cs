@@ -9,6 +9,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transport;
 using Unity.Collections;
@@ -47,7 +48,17 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>Deck area of every bridge, square metres (last day checked).</summary>
         public static double DeckArea { get; set; }
 
+        /// <summary>A save from before spans were kept, or before #1765, was opened: its bridges are looked at once (<see cref="BridgeOperations.KeepSpansOfOldSaves"/>).</summary>
+        public static bool CheckOldSpans { get; set; }
+
+        /// <summary>Counts up whenever a limit or closure of a bridge changes (tests, the card).</summary>
+        public static uint Version { get; set; }
+
         public static bool TryGet(Entity segment, out BridgeCell cell) => s_Cells.TryGetValue(segment, out cell);
+
+        public static void Put(Entity segment, in BridgeCell cell) => s_Cells[segment] = cell;
+
+        public static void Remove(Entity segment) => s_Cells.Remove(segment);
 
         public static void Set(Dictionary<Entity, BridgeCell> cells)
         {
@@ -76,6 +87,7 @@ namespace OpenSquare.Simulation.Roads
             MunicipalUpkeepPerYearCents = 0;
             WaitingForMoney = 0;
             DeckArea = 0.0;
+            CheckOldSpans = false;
             s_Map = MapSession.HasMap ? MapSession.Current : null;
         }
 
@@ -84,18 +96,18 @@ namespace OpenSquare.Simulation.Roads
     }
 
     /// <summary>
-    /// Keeps the bridges and viaducts up (#153, <see cref="BridgeUpkeep"/>),
-    /// once a calendar day: ages each bridged segment (faster with the roads
-    /// department's maintenance put off), sets the city's bridges' upkeep as
-    /// the monthly cost <c>roads.bridges</c> (by deck area, type and age),
-    /// starts principal inspections when due and structural repairs when an
+    /// Keeps the bridges and viaducts up (#153, #1765, <see cref="BridgeUpkeep"/>),
+    /// once a calendar day and a bridge as a whole (<see cref="BridgeOperations.Bridge"/>): ages each of its segments
+    /// (faster with the roads department's maintenance put off, or under worn joints and decks), sets the city's
+    /// bridges' upkeep as the monthly cost <c>roads.bridges</c> (by deck area, type and age),
+    /// keeps off what a worn bridge may no longer carry, starts the renewals the player planned,
+    /// principal inspections when due and structural repairs when an
     /// inspection called for them, as phased road works
-    /// (<see cref="RoadWorksSystem.Start"/>, <see cref="RoadWorksKind.BridgeInspection"/>,
-    /// <see cref="RoadWorksKind.BridgeRepair"/>) paid up front on
+    /// (<see cref="RoadWorksSystem.Start"/>) paid up front on
     /// <c>repairs:bridges</c>. The city's bridges wait while it cannot pay
     /// (repairs also while the department has a backlog); the state's are
     /// kept at the state's expense. A bridge being built is not counted
-    /// until it opens. Deterministic: segments in persistent-id order.
+    /// until it opens. Deterministic: bridges and segments in persistent-id order.
     /// </summary>
     [UpdateInGroup(typeof(SimulationTickGroup))]
     [UpdateAfter(typeof(LaneNetworkSystem))]
@@ -104,7 +116,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>The monthly cost (paid by the roads department).</summary>
         public const string UpkeepId = "roads.bridges";
 
-        /// <summary>The budget line inspections and repairs are paid on.</summary>
+        /// <summary>The budget line inspections, repairs and renewals are paid on.</summary>
         public const string RepairsLine = "repairs:bridges";
 
         /// <summary>Most days aged at once (a jump of the calendar beyond is not aged).</summary>
@@ -118,7 +130,22 @@ namespace OpenSquare.Simulation.Roads
         protected override void OnUpdate()
         {
             BridgeUpkeepSession.FollowMap();
-            long nowMs = SystemAPI.GetSingleton<SimClock>().CalendarMs;
+            SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            long nowMs = clock.CalendarMs;
+            long hour = nowMs / GameCalendar.MsPerHour;
+            if (hour != m_WindHour)
+            {
+                m_WindHour = hour;
+                CompleteDependency();
+                BridgeOperations.WindHour(EntityManager, nowMs, BridgeUpkeep.Current); // before the last hour's closures end
+            }
+
+            if (clock.Tick % SimConstants.TicksPerSecond == 0)
+            {
+                CompleteDependency();
+                BridgeOperations.Reopen(EntityManager, nowMs);
+            }
+
             long day = nowMs / GameCalendar.MsPerDay;
             long last = BridgeUpkeepSession.LastDay;
             if (last != long.MinValue && day == last)
@@ -130,22 +157,14 @@ namespace OpenSquare.Simulation.Roads
             BridgeUpkeepSession.LastDay = day;
             CompleteDependency();
             Step(EntityManager, nowMs, days, EconomySession.Current?.Budget, BridgeUpkeep.Current);
+            if (days <= 0) return;
+            List<BridgeOperations.Bridge> bridges = BridgeOperations.Bridges(EntityManager);
+            BridgeOperations.FloodDay(EntityManager, bridges, clock.WorldSeed, nowMs, BridgeUpkeep.Current);
+            BridgeOperations.ShipDay(EntityManager, bridges, clock.WorldSeed, nowMs, BridgeUpkeep.Current);
         }
 
-        /// <summary>One bridged segment as the step sees it.</summary>
-        struct Bridged
-        {
-            public Entity Segment;
-            public double DeckArea;
-            public double LongSpanDeckArea;
-            public BridgeType Top;
-            public bool Municipal;
-            public bool UnderWorks;
-            public float3 At;
-
-            /// <summary>Deck by span type, square metres.</summary>
-            public double[] ByType;
-        }
+        /// <summary>The game hour the wind was last looked at; looking twice in one changes nothing.</summary>
+        long m_WindHour = long.MinValue;
 
         /// <summary>
         /// One day's step after <paramref name="days"/> days (0 the first day:
@@ -154,211 +173,104 @@ namespace OpenSquare.Simulation.Roads
         public static void Step(EntityManager em, long nowMs, int days, MunicipalBudget budget, BridgeUpkeep rules)
         {
             long day = nowMs / GameCalendar.MsPerDay;
-            List<Bridged> bridges = Inventory(em);
+            BridgeOperations.KeepSpansOfOldSaves(em);
+            List<BridgeOperations.Bridge> bridges = BridgeOperations.Bridges(em);
+            BridgeOperations.Forget(em);
             float backlog = BacklogFactor(budget);
             int d = Departments.IndexOf(Departments.Roads);
             bool behind = budget != null && d >= 0 && d < budget.Spending.Count && budget.Spending[d].BacklogCents > 0;
 
-            var cells = new Dictionary<Entity, BridgeCell>(bridges.Count);
             long municipalYearly = 0;
             double deck = 0.0;
-            int repairing = 0;
-            var repairsFound = new List<int>();
-            var inspectionsDue = new List<int>();
+            int repairing = 0, waiting = 0;
+            var repairs = new List<(int bridge, float decay)>();
+            var inspections = new List<int>();
+            Entity touched = Entity.Null;
             for (int i = 0; i < bridges.Count; i++)
             {
-                Bridged b = bridges[i];
-                if (!BridgeUpkeepSession.TryGet(b.Segment, out BridgeCell c))
+                BridgeOperations.Bridge b = bridges[i];
+                bool found = false;
+                BridgeOperations.Each(b, day, (ref BridgeCell c, BridgeOperations.Piece p) =>
                 {
-                    c = new BridgeCell { BuiltDay = day, InspectedDay = day };   // just opened (or from a save from before)
-                }
-                else
-                {
-                    if (c.Works != BridgeWorksKind.None && !b.UnderWorks)
+                    if (c.Works != BridgeWorksKind.None && !p.UnderWorks) found |= BridgeOperations.WorksDone(ref c, day, rules);
+                    deck += p.DeckArea;
+                    if (c.Frozen)
                     {
-                        // The works are done.
-                        if (c.Works == BridgeWorksKind.Repair)
-                        {
-                            BridgeUpkeep.Repaired(ref c, day);
-                        }
-                        else
-                        {
-                            c.Works = BridgeWorksKind.None;
-                            bool before = c.RepairFound;
-                            rules.Inspect(ref c, day);
-                            if (c.RepairFound && !before)
-                            {
-                                NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info, Translations.T("Bridge needs repairs"),
-                                    Translations.T("An inspection found a bridge in need of structural repairs."), b.At);
-                            }
-                        }
+                        c.Pass(days);
+                        return;
                     }
 
-                    rules.Age(ref c, days, backlog);
-                }
-
-                deck += b.DeckArea;
-                double age = (day - c.BuiltDay) / BridgeUpkeep.DaysPerYear;
-                if (b.Municipal)
-                {
-                    for (int t = 0; t < b.ByType.Length; t++)
+                    rules.Age(ref c, days, backlog * rules.WornAgeing(rules.Worn(c, day, false)));
+                    if (p.Municipal)
                     {
-                        if (b.ByType[t] > 0.0) municipalYearly += rules.UpkeepPerYearCents((BridgeType)t, b.ByType[t], age);
+                        // Counted from its deck: one renewed costs as little to keep as a new one.
+                        double age = (day - c.DeckDay) / BridgeUpkeep.DaysPerYear;
+                        for (int t = 0; t < p.ByType.Length; t++)
+                        {
+                            if (p.ByType[t] > 0.0) municipalYearly += rules.UpkeepPerYearCents((BridgeType)t, p.ByType[t], age);
+                        }
                     }
+                });
+
+                BridgeCell state = BridgeOperations.StateOf(b, day);
+                if (found)
+                {
+                    NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info, Translations.T("Bridge needs repairs"),
+                        // TRANSLATORS: A notice. {0} is a number from 0 to 9 that rates a bridge's condition, 9 as new; {1} is an amount of money
+                        Translations.T("An inspection found a bridge in need of structural repairs. Its condition is {0} of 9, and repairs cost {1}.",
+                            BridgeUpkeep.Rating(BridgeUpkeep.Condition(state)), DisplayUnits.Money(BridgeOperations.RepairCents(b, rules).Total / 100.0)), b.At);
                 }
 
-                if (c.Works == BridgeWorksKind.Repair) repairing++;
-                if (c.RepairFound && c.Works == BridgeWorksKind.None && !b.UnderWorks) repairsFound.Add(i);
-                else if (rules.InspectionDue(c, day) && !b.UnderWorks) inspectionsDue.Add(i);
-                cells[b.Segment] = c;
+                if (BridgeOperations.FollowCondition(em, b, state, nowMs, day, rules)) touched = b.First;
+                if (state.Works == BridgeWorksKind.Repair) repairing++;
+                if (b.UnderWorks || state.Works != BridgeWorksKind.None) continue;
+                if (BridgeOperations.StartPlanned(em, b, state, nowMs, day, budget, rules, out bool cannotPay)) touched = b.First;
+                else if (state.RepairFound) repairs.Add((i, state.Decay));
+                else if (rules.InspectionDue(state, day)) inspections.Add(i);
+                if (cannotPay) waiting++;
             }
 
-            int waiting = 0;
-            Entity started = Entity.Null;
+            BridgeOperations.TellWorn(bridges, nowMs, day - days, day, rules);
 
             // Repairs first (worst first), as the crews allow.
-            repairsFound.Sort((x, y) =>
-            {
-                int byDecay = cells[bridges[y].Segment].Decay.CompareTo(cells[bridges[x].Segment].Decay);
-                return byDecay != 0 ? byDecay : x.CompareTo(y);
-            });
+            repairs.Sort((x, y) => x.decay != y.decay ? y.decay.CompareTo(x.decay) : x.bridge.CompareTo(y.bridge));
             int slots = BridgeUpkeep.MaxConcurrentRepairs(bridges.Count) - repairing;
-            foreach (int i in repairsFound)
+            foreach ((int i, float _) in repairs)
             {
-                if (slots <= 0)
+                BridgeOperations.Cents cost = BridgeOperations.RepairCents(bridges[i], rules);
+                if (cost.City > 0 && budget != null && (behind || !budget.CanAfford(cost.City)))
                 {
-                    break;
+                    waiting++;
+                    continue;
                 }
 
-                Bridged b = bridges[i];
-                long cost = 0;
-                for (int t = 0; t < b.ByType.Length; t++)
-                {
-                    cost += rules.RepairCostCents((BridgeType)t, b.ByType[t], BridgeRules.Current);
-                }
-
-                if (b.Municipal && budget != null)
-                {
-                    if (behind || !budget.CanAfford(cost))
-                    {
-                        waiting++;
-                        continue;
-                    }
-
-                    budget.Pay(RepairsLine, cost);
-                    BridgeUpkeepSession.PaidCents += cost;
-                }
-
-                BridgeCell c = cells[b.Segment];
-                int repairDays = rules.RepairDays(b.DeckArea, b.LongSpanDeckArea);
-                if (RoadWorksSystem.Start(em, b.Segment, RoadWorksKind.BridgeRepair, repairDays, phased: true, TerraformContext.Game))
-                {
-                    c.Works = BridgeWorksKind.Repair;
-                    started = b.Segment;
-                }
-                else
-                {
-                    BridgeUpkeep.Repaired(ref c, day);   // done at once (instant construction, no calendar)
-                }
-
-                cells[b.Segment] = c;
-                slots--;
+                if (slots-- <= 0) break;
+                BridgeOperations.Pay(cost, budget);
+                if (BridgeOperations.StartWorks(em, bridges[i], BridgeWorksKind.Repair, rules.RepairDays(bridges[i].DeckArea, bridges[i].LongSpanDeckArea), BridgeWorksWay.Half, day, rules)) touched = bridges[i].First;
             }
 
-            foreach (int i in inspectionsDue)
+            foreach (int i in inspections)
             {
-                Bridged b = bridges[i];
-                long cost = rules.InspectionCostCents(b.DeckArea);
-                if (b.Municipal && budget != null)
+                BridgeOperations.Cents cost = BridgeOperations.InspectionCents(bridges[i], rules);
+                if (cost.City > 0 && budget != null && !budget.CanAfford(cost.City))
                 {
-                    if (!budget.CanAfford(cost))
-                    {
-                        waiting++;
-                        continue;
-                    }
-
-                    budget.Pay(RepairsLine, cost);
-                    BridgeUpkeepSession.PaidCents += cost;
+                    waiting++;
+                    continue;
                 }
 
-                BridgeCell c = cells[b.Segment];
-                if (RoadWorksSystem.Start(em, b.Segment, RoadWorksKind.BridgeInspection, rules.InspectionDays(b.DeckArea), phased: true, TerraformContext.Game))
-                {
-                    c.Works = BridgeWorksKind.Inspection;
-                    started = b.Segment;
-                }
-                else
-                {
-                    rules.Inspect(ref c, day);
-                }
-
-                cells[b.Segment] = c;
+                BridgeOperations.Pay(cost, budget);
+                if (BridgeOperations.StartWorks(em, bridges[i], BridgeWorksKind.Inspection, rules.InspectionDays(bridges[i].DeckArea), BridgeWorksWay.Half, day, rules)) touched = bridges[i].First;
             }
 
-            BridgeUpkeepSession.Set(cells);
             BridgeUpkeepSession.MunicipalUpkeepPerYearCents = municipalYearly;
             BridgeUpkeepSession.WaitingForMoney = waiting;
             BridgeUpkeepSession.DeckArea = deck;
             budget?.SetRecurring(UpkeepId, Translations.Mark("Bridges and viaducts"), municipalYearly / 12);
-            if (started != Entity.Null)
+            if (touched != Entity.Null && em.Exists(touched))
             {
-                // Bumps the road network's version: the lanes are rebuilt with the works' closures.
-                RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(started).Start);
+                // Bumps the road network's version: the lanes are rebuilt with the works' closures and the new limits.
+                RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(touched).Start);
             }
-        }
-
-        /// <summary>
-        /// Every segment carried on bridges and open (not being built), in
-        /// persistent-id order, with its deck by span type.
-        /// </summary>
-        static List<Bridged> Inventory(EntityManager em)
-        {
-            var list = new List<(ulong id, Bridged b)>();
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBridgeSpan>());
-            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            int types = Enum.GetValues(typeof(BridgeType)).Length;
-            foreach (Entity e in entities)
-            {
-                bool underWorks = em.HasComponent<RoadWorks>(e);
-                if (underWorks && em.GetComponentData<RoadWorks>(e).Kind == RoadWorksKind.Construction)
-                {
-                    continue; // counted once it opens
-                }
-
-                DynamicBuffer<RoadBridgeSpan> spans = em.GetBuffer<RoadBridgeSpan>(e, isReadOnly: true);
-                if (spans.Length == 0)
-                {
-                    continue;
-                }
-
-                RoadSegment segment = em.GetComponentData<RoadSegment>(e);
-                CrossSection section = SegmentCrossSection.Read(em, e);
-                double width = section?.TotalWidth ?? SegmentCrossSection.HalfWidth(em, e) * 2.0;
-                var b = new Bridged
-                {
-                    Segment = e,
-                    ByType = new double[types],
-                    Municipal = section == null || RoadCosts.OwnerOf(section) == TransportOwner.Municipal,
-                    UnderWorks = underWorks,
-                    At = segment.Curve.Position(0.5f),
-                };
-                for (int i = 0; i < spans.Length; i++)
-                {
-                    double area = math.max(0f, spans[i].T1 - spans[i].T0) * (double)segment.Length * width;
-                    int t = math.clamp((int)spans[i].Type, 0, types - 1);
-                    b.ByType[t] += area;
-                    b.DeckArea += area;
-                    if (spans[i].Type != BridgeType.Viaduct) b.LongSpanDeckArea += area;
-                    if (spans[i].Type > b.Top) b.Top = spans[i].Type;
-                }
-
-                list.Add((PersistentIds.Of(em, e), b));
-            }
-
-            list.Sort((x, y) => x.id != y.id ? x.id.CompareTo(y.id) : x.b.Segment.Index.CompareTo(y.b.Segment.Index));
-            var sorted = new List<Bridged>(list.Count);
-            foreach ((ulong _, Bridged b) in list) sorted.Add(b);
-            return sorted;
         }
 
         /// <summary>How much faster bridges decay with the roads department's maintenance put off (as roads wear, <see cref="RoadWear.BacklogFactor"/>).</summary>

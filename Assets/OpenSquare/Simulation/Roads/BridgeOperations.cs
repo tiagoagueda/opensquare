@@ -1,0 +1,447 @@
+using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Networks;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transport;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Roads
+{
+    /// <summary>
+    /// Bridges as wholes (#1765, docs/ROADS.md "Bridge upkeep"): the bridged segments that run into each other end to end
+    /// and the decks they carry (<see cref="BridgeStretches"/>), as <c>TunnelOperationsSystem.Tunnel</c> is for tunnels.
+    /// Upkeep, works, limits, the card and the console all go by these. The state is kept by segment
+    /// (<see cref="BridgeUpkeepSession"/>), so that splitting or joining roads needs no numbering of bridges.
+    /// Deterministic: everything in persistent-id order.
+    /// </summary>
+    public static partial class BridgeOperations
+    {
+        /// <summary>One segment's part of a bridge.</summary>
+        public sealed class Piece
+        {
+            public Entity Segment;
+            public ulong Id;
+            public CrossSection Section;
+
+            /// <summary>Metres of it on spans, and across it.</summary>
+            public float Length, Width;
+
+            /// <summary>Its deck, square metres; of it, on spans longer than a plain viaduct's.</summary>
+            public double DeckArea, LongSpanDeckArea;
+
+            /// <summary>
+            /// Its deck by the type whose rates it pays. A second deck pays a plain deck's: the structure that carries it,
+            /// its cables, towers and machinery, is kept with the deck it was built for.
+            /// </summary>
+            public double[] ByType;
+
+            /// <summary>The city pays for it, not the state.</summary>
+            public bool Municipal;
+
+            /// <summary>There are road works on it; and it is still being built.</summary>
+            public bool UnderWorks, Building;
+
+            /// <summary>It is a second deck carried by another piece.</summary>
+            public bool Carried;
+
+            /// <summary>Its spans, as kept on the segment.</summary>
+            public List<RoadBridgeSpan> Spans;
+
+            /// <summary>One of them opens for boats.</summary>
+            public bool MovableSpan => Spans.Exists(s => s.Type.IsMovable());
+
+            public float3 At;
+        }
+
+        /// <summary>A bridge: its pieces, and what they add up to.</summary>
+        public sealed class Bridge
+        {
+            /// <summary>In persistent-id order.</summary>
+            public readonly List<Piece> Pieces = new List<Piece>();
+
+            /// <summary>The least persistent id of its pieces: tells it apart, in rolls and in order.</summary>
+            public ulong Key;
+
+            /// <summary>Metres on spans, second decks not counted.</summary>
+            public float Length;
+
+            public double DeckArea, LongSpanDeckArea;
+
+            /// <summary>Metres of joint across each end: the widest of its own decks and every deck it carries.</summary>
+            public double JointWidth;
+
+            /// <summary>Its main span and that span's type: the longest that is not a plain viaduct's, else the longest.</summary>
+            public float MainSpan;
+            public BridgeType Type;
+
+            /// <summary>Bascule, swing and lift spans.</summary>
+            public int MovableSpans;
+
+            /// <summary>Some of it is still being built; some of it has road works.</summary>
+            public bool Building, UnderWorks;
+
+            /// <summary>Some of it is the city's to pay for.</summary>
+            public bool Municipal;
+
+            /// <summary>It carries a deck on or beside its own.</summary>
+            public bool Carries;
+
+            /// <summary>Its middle piece's middle, for notices.</summary>
+            public float3 At;
+
+            public Entity First => Pieces[0].Segment;
+
+            public bool Has(Entity segment)
+            {
+                foreach (Piece p in Pieces)
+                {
+                    if (p.Segment == segment) return true;
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>Every bridge, in key order. Those still being built are left out unless <paramref name="building"/>.</summary>
+        public static List<Bridge> Bridges(EntityManager em, bool building = false)
+        {
+            List<Piece> pieces = Pieces(em, building);
+            var index = new Dictionary<Entity, int>(pieces.Count);
+            for (int i = 0; i < pieces.Count; i++) index[pieces[i].Segment] = i;
+            var nodes = new Dictionary<Entity, int>();
+            int Node(Entity n)
+            {
+                if (!nodes.TryGetValue(n, out int number)) nodes[n] = number = nodes.Count;
+                return number;
+            }
+
+            var plain = new List<BridgePiece>(pieces.Count);
+            foreach (Piece p in pieces)
+            {
+                RoadSegment s = em.GetComponentData<RoadSegment>(p.Segment);
+                float near = math.min(0.5f, 1f / math.max(1f, s.Length)); // a metre short of the junction is still up to it
+                bool start = false, end = false;
+                foreach (RoadBridgeSpan span in p.Spans)
+                {
+                    start |= span.T0 <= near;
+                    end |= span.T1 >= 1f - near;
+                }
+
+                float2 out0 = math.normalizesafe(s.Curve.Direction(0f).xz), out1 = -math.normalizesafe(s.Curve.Direction(1f).xz);
+                int carrier = -1;
+                if (p.Carried && index.TryGetValue(em.GetComponentData<SharedStructure>(p.Segment).Host, out int host)) carrier = host;
+                plain.Add(new BridgePiece
+                {
+                    Start = Node(s.Start), End = Node(s.End), ReachesStart = start, ReachesEnd = end,
+                    StartX = out0.x, StartZ = out0.y, EndX = out1.x, EndZ = out1.y, Carrier = carrier,
+                });
+            }
+
+            int[] of = BridgeStretches.Group(plain);
+            var bridges = new List<Bridge>();
+            var at = new Dictionary<int, Bridge>();
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                if (!at.TryGetValue(of[i], out Bridge b))
+                {
+                    at[of[i]] = b = new Bridge { Key = pieces[i].Id };
+                    bridges.Add(b);
+                }
+
+                b.Pieces.Add(pieces[i]);
+            }
+
+            foreach (Bridge b in bridges) Sum(em, b);
+            return bridges;
+        }
+
+        /// <summary>The bridge a segment is part of, still being built or not; null when it is on none.</summary>
+        public static Bridge BridgeOf(EntityManager em, Entity segment)
+        {
+            if (segment == Entity.Null || !em.Exists(segment) || !em.HasBuffer<RoadBridgeSpan>(segment)) return null;
+            foreach (Bridge b in Bridges(em, building: true))
+            {
+                if (b.Has(segment)) return b;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The bridge with a span nearest <paramref name="point"/> on the map within <paramref name="radius"/>, or null; of
+        /// decks as near as each other, the one nearest the point's height.
+        /// </summary>
+        public static Bridge Find(EntityManager em, float3 point, float radius)
+        {
+            Piece best = null;
+            float bestAway = radius, bestOver = 0f;
+            foreach (Piece p in Pieces(em, building: true))
+            {
+                Bezier3 curve = em.GetComponentData<RoadSegment>(p.Segment).Curve;
+                float4 box = curve.BoundsXZ();
+                if (point.x < box.x - radius || point.z < box.y - radius || point.x > box.z + radius || point.z > box.w + radius) continue;
+                float t = curve.ClosestT(point);
+                bool on = false;
+                foreach (RoadBridgeSpan s in p.Spans) on |= t >= s.T0 - 1e-3f && t <= s.T1 + 1e-3f;
+                if (!on) continue;
+                float3 there = curve.Position(t);
+                float away = math.max(0f, math.distance(there.xz, point.xz) - p.Width * 0.5f), over = math.abs(there.y - point.y);
+                if (away > radius || (best != null && (away > bestAway + 0.01f || (away > bestAway - 0.01f && over >= bestOver)))) continue;
+                (best, bestAway, bestOver) = (p, away, over);
+            }
+
+            return best == null ? null : BridgeOf(em, best.Segment);
+        }
+
+        /// <summary>Whether a segment is on spans kept on it.</summary>
+        public static bool IsBridged(EntityManager em, Entity segment) =>
+            em.HasBuffer<RoadBridgeSpan>(segment) && em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true).Length > 0;
+
+        /// <summary>Whether a segment's structure carries a second deck.</summary>
+        public static bool CarriesDeck(EntityManager em, Entity segment)
+        {
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SharedStructure>());
+            using NativeArray<SharedStructure> shares = query.ToComponentDataArray<SharedStructure>(Allocator.Temp);
+            foreach (SharedStructure s in shares)
+            {
+                if (s.Host == segment) return true;
+            }
+
+            return false;
+        }
+
+        // ------------------------------------------------------------------ state
+
+        /// <summary>The state of a bridge as a whole: the worst of its pieces (<see cref="BridgeCell.Worse"/>).</summary>
+        public static BridgeCell StateOf(Bridge b, long day)
+        {
+            BridgeCell all = default;
+            bool any = false;
+            foreach (Piece p in b.Pieces)
+            {
+                if (!BridgeUpkeepSession.TryGet(p.Segment, out BridgeCell c)) c = BridgeCell.New(day);
+                all = any ? BridgeCell.Worse(all, c) : c;
+                any = true;
+            }
+
+            return all;
+        }
+
+        /// <summary>Changes the state of every piece of a bridge.</summary>
+        public delegate void Change(ref BridgeCell cell, Piece piece);
+
+        public static void Each(Bridge b, long day, Change change)
+        {
+            foreach (Piece p in b.Pieces)
+            {
+                if (!BridgeUpkeepSession.TryGet(p.Segment, out BridgeCell c)) c = BridgeCell.New(day);
+                change(ref c, p);
+                BridgeUpkeepSession.Put(p.Segment, c);
+            }
+        }
+
+        /// <summary>The pieces of a split or cut segment keep its bridges' age, inspections, limits and works (#1765).</summary>
+        public static void CarryOver(Entity old, Entity piece)
+        {
+            if (BridgeUpkeepSession.TryGet(old, out BridgeCell c)) BridgeUpkeepSession.Put(piece, c);
+        }
+
+        /// <summary>Two pieces joined again keep the worse of their states.</summary>
+        public static void Join(Entity first, Entity second, Entity joined)
+        {
+            bool a = BridgeUpkeepSession.TryGet(first, out BridgeCell x), b = BridgeUpkeepSession.TryGet(second, out BridgeCell y);
+            if (a || b) BridgeUpkeepSession.Put(joined, a && b ? BridgeCell.Worse(x, y) : a ? x : y);
+        }
+
+        /// <summary>The calendar day it is; 0 without a clock.</summary>
+        public static long Today(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Core.SimClock>());
+            return q.CalculateEntityCount() == 1 ? q.GetSingleton<Core.SimClock>().CalendarMs / Core.Calendar.GameCalendar.MsPerDay : 0;
+        }
+
+        // ------------------------------------------------------------------ measures
+
+        /// <summary>How a bridge stands over what is under it, metres: the highest its deck gets over the ground or water, and over each.</summary>
+        public struct Measures
+        {
+            /// <summary>The deck's greatest height over the ground, or the water where there is any.</summary>
+            public float Height;
+
+            /// <summary>The least room under the main span's middle, from the ground or water to the underside.</summary>
+            public float Clearance;
+
+            /// <summary>Piers in water.</summary>
+            public int WetPiers;
+        }
+
+        /// <summary>Measures a bridge against the map as it is now.</summary>
+        public static Measures Measure(EntityManager em, Bridge b)
+        {
+            var m = new Measures();
+            if (!MapSession.HasMap) return m;
+            TerrainMap map = MapSession.Current;
+            BridgeRules rules = BridgeRules.Current;
+            float longest = 0f;
+            foreach (Piece p in b.Pieces)
+            {
+                RoadSegment s = em.GetComponentData<RoadSegment>(p.Segment);
+                for (int k = 0; k < p.Spans.Count; k++)
+                {
+                    RoadBridgeSpan span = p.Spans[k];
+                    float length = (span.T1 - span.T0) * s.Length;
+                    int steps = math.clamp((int)math.ceil(length / 10f), 2, 200);
+                    for (int i = 0; i <= steps; i++)
+                    {
+                        float3 at = s.Curve.Position(math.lerp(span.T0, span.T1, i / (float)steps));
+                        float under = Under(map, at.xz);
+                        if (!p.Carried) m.Height = math.max(m.Height, at.y - under);
+                    }
+
+                    if (p.Carried) continue;
+                    if (k > 0 && math.abs(span.T0 - p.Spans[k - 1].T1) < 1e-4f && map.IsWater(s.Curve.Position(span.T0).xz)) m.WetPiers++;
+                    bool main = span.Type == b.Type;
+                    if (main && length > longest)
+                    {
+                        longest = length;
+                        float3 middle = s.Curve.Position((span.T0 + span.T1) * 0.5f);
+                        m.Clearance = math.max(0f, middle.y - Under(map, middle.xz) - rules.DepthAt(span.Type, length));
+                    }
+                }
+            }
+
+            return m;
+        }
+
+        /// <summary>How much of a piece's deck is over water, square metres.</summary>
+        public static double OverWater(EntityManager em, Piece p)
+        {
+            if (!MapSession.HasMap) return 0.0;
+            RoadSegment s = em.GetComponentData<RoadSegment>(p.Segment);
+            double area = 0.0;
+            foreach (RoadBridgeSpan span in p.Spans)
+            {
+                float length = (span.T1 - span.T0) * s.Length;
+                int steps = math.clamp((int)math.ceil(length / 10f), 2, 200), wet = 0;
+                for (int i = 0; i <= steps; i++) wet += MapSession.Current.IsWater(s.Curve.Position(math.lerp(span.T0, span.T1, i / (float)steps)).xz) ? 1 : 0;
+                area += length * (double)p.Width * wet / (steps + 1);
+            }
+
+            return area;
+        }
+
+        /// <summary>The height of the ground at a point, or of the water over it.</summary>
+        static float Under(TerrainMap map, float2 p)
+        {
+            float ground = map.HeightAt(p);
+            return map.IsWater(p) ? math.max(ground, map.WaterSurfaceAt(p)) : ground;
+        }
+
+        // ------------------------------------------------------------------ gathering
+
+        static List<Piece> Pieces(EntityManager em, bool building)
+        {
+            var list = new List<Piece>();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBridgeSpan>());
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            int types = Enum.GetValues(typeof(BridgeType)).Length;
+            foreach (Entity e in entities)
+            {
+                bool underWorks = em.HasComponent<RoadWorks>(e);
+                bool built = !underWorks || em.GetComponentData<RoadWorks>(e).Kind != RoadWorksKind.Construction;
+                DynamicBuffer<RoadBridgeSpan> spans = em.GetBuffer<RoadBridgeSpan>(e, isReadOnly: true);
+                if (spans.Length == 0 || (!built && !building)) continue;
+
+                RoadSegment segment = em.GetComponentData<RoadSegment>(e);
+                CrossSection section = SegmentCrossSection.Read(em, e);
+                bool carried = RoadNetworkEditor.IsCarriedDeck(em, e, out _);
+                var p = new Piece
+                {
+                    Segment = e,
+                    Id = PersistentIds.Of(em, e),
+                    Section = section,
+                    Width = section?.TotalWidth ?? SegmentCrossSection.HalfWidth(em, e) * 2f,
+                    ByType = new double[types],
+                    Municipal = section == null || RoadCosts.OwnerOf(section) == TransportOwner.Municipal,
+                    UnderWorks = underWorks,
+                    Building = !built,
+                    Carried = carried,
+                    Spans = new List<RoadBridgeSpan>(spans.Length),
+                    At = segment.Curve.Position(0.5f),
+                };
+                for (int i = 0; i < spans.Length; i++)
+                {
+                    float length = math.max(0f, spans[i].T1 - spans[i].T0) * segment.Length;
+                    double area = length * (double)p.Width;
+                    p.Spans.Add(spans[i]);
+                    p.Length += length;
+                    p.DeckArea += area;
+                    p.ByType[carried ? (int)BridgeType.Viaduct : math.clamp((int)spans[i].Type, 0, types - 1)] += area;
+                    if (spans[i].Type != BridgeType.Viaduct) p.LongSpanDeckArea += area;
+                }
+
+                list.Add(p);
+            }
+
+            list.Sort((x, y) => x.Id != y.Id ? x.Id.CompareTo(y.Id) : x.Segment.Index.CompareTo(y.Segment.Index));
+            return list;
+        }
+
+        static void Sum(EntityManager em, Bridge b)
+        {
+            float own = 0f, plain = 0f;
+            var decks = new Dictionary<int, float>();
+            foreach (Piece p in b.Pieces)
+            {
+                b.DeckArea += p.DeckArea;
+                b.LongSpanDeckArea += p.LongSpanDeckArea;
+                b.Building |= p.Building;
+                b.UnderWorks |= p.UnderWorks;
+                b.Municipal |= p.Municipal;
+                if (p.Carried)
+                {
+                    b.Carries = true;
+                    SharedStructure share = em.GetComponentData<SharedStructure>(p.Segment);
+                    int place = (int)share.Level * 2 + (share.Offset < 0f ? 1 : 0);
+                    decks.TryGetValue(place, out float widest);
+                    decks[place] = math.max(widest, p.Width);
+                    continue;
+                }
+
+                own = math.max(own, p.Width);
+                b.Length += p.Length;
+                float length = em.GetComponentData<RoadSegment>(p.Segment).Length;
+                for (int i = 0; i < p.Spans.Count; i++)
+                {
+                    RoadBridgeSpan span = p.Spans[i];
+                    float metres = (span.T1 - span.T0) * length;
+                    if (span.Type.IsMovable()) b.MovableSpans++;
+                    if (span.Type == BridgeType.Viaduct)
+                    {
+                        plain = math.max(plain, metres);
+                    }
+                    else if (metres > b.MainSpan)
+                    {
+                        b.MainSpan = metres;
+                        b.Type = span.Type;
+                    }
+                }
+            }
+
+            if (b.MainSpan <= 0f) b.MainSpan = plain;
+            b.JointWidth = own;
+            for (int place = 0; place < 6; place++)
+            {
+                if (decks.TryGetValue(place, out float width)) b.JointWidth += width;
+            }
+
+            b.At = b.Pieces[b.Pieces.Count / 2].At;
+        }
+    }
+}

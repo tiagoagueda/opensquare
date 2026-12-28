@@ -335,7 +335,7 @@ namespace OpenSquare.Commands
                 CrossSection now = SegmentCrossSection.Read(em, segment);
                 if (!SameBuilt(now, BecameSections[i])) continue; // changed since: it stays
                 float length = em.GetComponentData<RoadSegment>(segment).Length;
-                long road = Free ? 0 : math.min(math.max(0L, RoadPaid[i]), RoadCosts.Upgrade(WasSections[i], now, length).Total);
+                long road = Free ? 0 : math.min(math.max(0L, RoadPaid[i]), RoadCosts.Upgrade(WasSections[i], now, length).Total + RoadNetworkEditor.WiderDeckCents(em, segment, WasSections[i], now)); // #1765: its bridge's wider deck too
                 long utility = Free ? 0 : math.min(math.max(0L, UtilityPaid[i]), AddedLinesCents(em, segment, WasSections[i], now));
                 if (Simulation.Transport.TransportEditor.StopSectionRefusal(em, segment, WasSections[i]) is string stop)
                 {
@@ -363,6 +363,7 @@ namespace OpenSquare.Commands
                 lines |= !SameModules(WasSections[i], now);
                 if (road > 0)
                 {
+                    BridgeOperations.ForgetWidth(segment); // #1765: what was paid for the wider deck is back
                     long before = RoadCharges.PaidCents(em, segment);
                     if (before >= 0) RoadCharges.RecordPaid(em, segment, math.max(0L, before - road));
                     RoadCharges.Pay(RoadCosts.OwnerOf(now), -road);

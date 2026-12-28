@@ -120,7 +120,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Building and rebuilding go at the game's construction speed (#633); repairs and inspections keep their time.
-            if (kind == RoadWorksKind.Construction || kind == RoadWorksKind.Rebuild)
+            if (kind == RoadWorksKind.Construction || kind == RoadWorksKind.Rebuild || kind == RoadWorksKind.BridgeWidening) // the rest a player orders on bridges is scaled as it is ordered (#1765)
             {
                 days = ConstructionSpeeds.Days(days, GameSetup.Current.ConstructionSpeed);
             }
@@ -174,6 +174,7 @@ namespace OpenSquare.Simulation.Roads
         {
             List<Entity> sorted = Sorted(em);
             int built = 0, ended = 0;
+            var down = new List<Entity>();
             bool changed = false;
             float3? at = null;
             Entity node = Entity.Null;
@@ -182,6 +183,12 @@ namespace OpenSquare.Simulation.Roads
                 RoadWorks w = em.GetComponentData<RoadWorks>(e);
                 if (nowMs >= w.EndMs)
                 {
+                    if (w.Kind == RoadWorksKind.BridgeDemolition) // #1765: its road goes with it, below
+                    {
+                        down.Add(e);
+                        continue;
+                    }
+
                     RoadSegment s = em.GetComponentData<RoadSegment>(e);
                     at ??= s.Curve.Position(0.5f);
                     node = s.Start;
@@ -210,6 +217,7 @@ namespace OpenSquare.Simulation.Roads
                 RoadNetworkEditor.Touch(em, node);
             }
 
+            BridgeOperations.TakeDown(em, down, nowMs);
             if (built > 0)
             {
                 // TRANSLATORS: A text in the road works system. Short text: keep the translation short too
@@ -223,7 +231,7 @@ namespace OpenSquare.Simulation.Roads
                     Translations.T("The road is open again."), at);
             }
 
-            return built + ended;
+            return built + ended + down.Count;
         }
 
         /// <summary>Ends every works at once (the instant-construction cheat, tests). Returns how many there were.</summary>
@@ -235,13 +243,22 @@ namespace OpenSquare.Simulation.Roads
                 return 0;
             }
 
-            Entity node = em.GetComponentData<RoadSegment>(sorted[0]).Start;
+            Entity node = Entity.Null;
+            var down = new List<Entity>();
             foreach (Entity e in sorted)
             {
+                if (em.GetComponentData<RoadWorks>(e).Kind == RoadWorksKind.BridgeDemolition)
+                {
+                    down.Add(e);
+                    continue;
+                }
+
                 em.RemoveComponent<RoadWorks>(e);
+                node = em.GetComponentData<RoadSegment>(e).Start;
             }
 
-            RoadNetworkEditor.Touch(em, node);
+            if (node != Entity.Null) RoadNetworkEditor.Touch(em, node);
+            BridgeOperations.TakeDown(em, down, 0);
             return sorted.Count;
         }
 
@@ -288,6 +305,8 @@ namespace OpenSquare.Simulation.Roads
 
                 closures[e] = w.Phased ? ClosedStrips(SegmentCrossSection.Read(em, e), w.Phase) : null;
             }
+
+            BridgeOperations.AddClosures(em, closures); // bridges closed by a limit, wind or a stuck span (#1765)
 
             // Streets shut to vehicles for a city event (issue #761); on foot they stay open.
             foreach (Entity e in OpenSquare.Simulation.Services.CityEventSystem.ClosedRoads(em))

@@ -170,7 +170,7 @@ namespace OpenSquare.Commands
         /// </summary>
         public static bool CanGoWith(EntityManager em, Entity track, ICollection<Entity> going)
         {
-            if (RoadNetworkEditor.IsLandmarkDeck(em, track)) return false;
+            if (RoadNetworkEditor.IsLandmarkDeck(em, track) || BridgeOperations.IsBridged(em, track)) return false; // a bridge is taken down by works (#1765)
             foreach (Entity p in StationQueries.PlatformsOn(em, track))
             {
                 if (!going.Contains(p)) return false;

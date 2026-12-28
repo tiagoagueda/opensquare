@@ -98,7 +98,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// Joins the two roads that meet at <paramref name="node"/> into the one they were before it split them (#1604), for the
         /// undo of the road that did. False, with nothing changed, when something needs the node or tells the two apart: another
-        /// road, a junction setting, a utility point, a stop drawn on the road, platform or loading place on either, a bridge,
+        /// road, a junction setting, a utility point, a stop drawn on the road, platform or loading place on either, a
         /// tunnel or walls, another cross-section, street, height, lorry rule or price paid.
         /// </summary>
         public static bool JoinAgain(EntityManager em, Entity node)
@@ -121,6 +121,10 @@ namespace OpenSquare.Simulation.Roads
             Core.Setup.TrafficSides sides = SegmentSides.Of(em, first);   // #1729
             string name = StreetNameEditor.Get(em, first);
             uint street = StreetEditor.StreetOf(em, first);
+            bool carried = em.HasComponent<SharedStructure>(first);
+            SharedStructure share = carried ? em.GetComponentData<SharedStructure>(first) : default;
+            Bezier3.TryJoin(a.Curve, b.Curve, JoinTolerance, out _, out float joint);
+            List<RoadBridgeSpan> spans = JoinSpans(ReadBridgeSpans(em, first), ReadBridgeSpans(em, second), joint, a.Length + b.Length); // #1765
 
             RelaidJunctions junctions = RelaidJunctions.Of(em, new[] { first, second });   // the junctions at the far ends keep what was set there
             var touched = new HashSet<Entity>();
@@ -134,6 +138,8 @@ namespace OpenSquare.Simulation.Roads
             if (dated) em.AddComponentData(joined, built);   // as old as it was, and paid for as it was
             else if (em.HasComponent<RoadBuilt>(joined)) em.RemoveComponent<RoadBuilt>(joined);
             if (underWorks) em.AddComponentData(joined, works);
+            JoinBridges(em, first, second, joined, spans);
+            if (carried) em.AddComponentData(joined, share);
             SegmentSides.Set(em, joined, sides);
             StreetNameEditor.Carry(em, name, street, joined);
             if (lorries != LorryBan.None) MapSession.Current.LorryBans.SetRoad(LaneNetworkSystem.SegmentKey(em, joined), lorries);
@@ -151,7 +157,7 @@ namespace OpenSquare.Simulation.Roads
         static readonly HashSet<Type> s_PlainRoad = new HashSet<Type>
         {
             typeof(RoadSegment), typeof(PersistentId), typeof(RoadBuilt), typeof(RoadCrossSectionInfo), typeof(SegmentLane), typeof(Core.Networks.SegmentUndergroundModule),
-            typeof(RoadStreet), typeof(RoadName), typeof(RoadWorks), typeof(RoadBridgeSpan), typeof(LaneControlEntry), typeof(SegmentSides),
+            typeof(RoadStreet), typeof(RoadName), typeof(RoadWorks), typeof(RoadBridgeSpan), typeof(LaneControlEntry), typeof(SegmentSides), typeof(SharedStructure),
         };
 
         /// <summary>Whether an entity has nothing of the game's beyond <paramref name="plain"/>: a kind of thing nobody thought of here keeps the road split.</summary>
@@ -174,12 +180,11 @@ namespace OpenSquare.Simulation.Roads
             var water = OpenSquare.Simulation.Utilities.WaterworksSession.Current;
             foreach (Entity e in new[] { first, second })
             {
-                if (em.HasBuffer<RoadBridgeSpan>(e) && em.GetBuffer<RoadBridgeSpan>(e, isReadOnly: true).Length > 0) return false;
                 if (em.HasBuffer<LaneControlEntry>(e) && em.GetBuffer<LaneControlEntry>(e, isReadOnly: true).Length > 0) return false;
                 if (water != null && (water.IsWalledRoad(RoadId(em, e)) || water.RoadWallsOf(RoadId(em, e)).Count > 0)) return false;
             }
 
-            return SameOn<RoadCrossSectionInfo>(em, first, second) && SameOn<RoadBuilt>(em, first, second) && SameOn<RoadWorks>(em, first, second)
+            return SameOn<RoadCrossSectionInfo>(em, first, second) && SameOn<RoadBuilt>(em, first, second) && SameOn<RoadWorks>(em, first, second) && SameOn<SharedStructure>(em, first, second)
                 && SegmentSides.Of(em, first).Equals(SegmentSides.Of(em, second))
                 && LaneDraft.Same(SegmentCrossSection.Read(em, first), SegmentCrossSection.Read(em, second))
                 && StreetEditor.StreetOf(em, first) == StreetEditor.StreetOf(em, second) && StreetNameEditor.Get(em, first) == StreetNameEditor.Get(em, second)
@@ -208,15 +213,6 @@ namespace OpenSquare.Simulation.Roads
                 foreach (UtilityPoint p in points)
                 {
                     if (p.RoadNode == node) return true;
-                }
-            }
-
-            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SharedStructure>()))
-            using (NativeArray<SharedStructure> shared = query.ToComponentDataArray<SharedStructure>(Allocator.Temp))
-            {
-                foreach (SharedStructure s in shared)
-                {
-                    if (s.Host == first || s.Host == second) return true;
                 }
             }
 

@@ -474,14 +474,20 @@ layout), whether
 the cut lines and closed services are worked out again on reading. A
 save without it has no damage.
 
+Bridges (#1765, `BridgeDamage`): a damaged bridge is worth its road and its
+structure, takes the days of its own structure to rebuild, and decays by the
+damage's severity. Repairing the damage puts its condition back as it was, with an
+inspection due; a bridge rebuilt whole is new. A tsunami washes a deck away only
+when the water reaches its girders; a landslide or lava counts at its supports.
+
 ### Not yet
 
 - Building fires (#288) and flood water in buildings (#241) keep their
   own charging and repair paths; a disaster that floods uses the flood
   curves for the water inside and this model for what the water breaks
   (roads washed away, buildings destroyed).
-- Pipes and cables in road modules (only drawn lines are cut), and
-  bridges' own condition (#153), are not hurt through it.
+- Pipes and cables in road modules (only drawn lines are cut; those on a
+  bridge out of use do stop, #1765) are not hurt through it.
 - The player cannot order single things or places first (only a kind,
   "Repair priority" above), nor pay to speed repairs up, nor see the damage
   events in a panel: notices, the Repairs panel's backlog and the budget

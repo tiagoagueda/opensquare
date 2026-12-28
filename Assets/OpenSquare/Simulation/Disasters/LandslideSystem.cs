@@ -283,7 +283,8 @@ namespace OpenSquare.Simulation.Disasters
             // under debris by its thickness (2.5 m buries a house).
             DamageSummary summary = s_HasEm
                 ? DisasterDamage.Where(s_Em, (x, z) => IntensityPermille(hazard, change, x, z), DisasterHazard.Ground, d?.Id ?? 0,
-                    DamageTargets.All, area.x, area.y, area.z, area.w)
+                    DamageTargets.All, area.x, area.y, area.z, area.w,
+                    e => BridgeDamage.AtSupports(s_Em, e, (x, z) => IntensityPermille(hazard, change, x, z), (x, z) => Blend(hazard, change, x, z))) // #1765
                 : default;
             losses.Toll = summary.Toll;
             losses.Roads = summary.Roads;

@@ -646,7 +646,7 @@ namespace OpenSquare.Simulation.Utilities
             for (int i = 0; i < segmentEntities.Length; i++)
             {
                 RoadSegment seg = segments[i];
-                if (!em.Exists(seg.Start) || !em.Exists(seg.End))
+                if (!em.Exists(seg.Start) || !em.Exists(seg.End) || OpenSquare.Simulation.Disasters.DisasterDamage.IsCut(segmentEntities[i])) // a bridge that is down takes its lines with it (#1765)
                 {
                     continue;
                 }

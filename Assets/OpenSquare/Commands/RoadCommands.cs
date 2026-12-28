@@ -101,6 +101,9 @@ namespace OpenSquare.Commands
         /// <summary>What the road itself cost its owner (paving and supplements), in cents.</summary>
         public long CostCents { get; private set; }
 
+        /// <summary>Its bridges, tunnels and walls, cents (#1765): paid on top of <see cref="CostCents"/>, and given back with it.</summary>
+        public long StructureCents { get; private set; }
+
         /// <summary>Why it was not built, or null: marked English, or for a refused plan the translated sentence the road tool shows (#1181).</summary>
         public string Reason { get; private set; }
 
@@ -274,6 +277,8 @@ namespace OpenSquare.Commands
                 }
             }
 
+            if (!free && !StatePays) RoadCharges.RecordStructures(entityManager, created, structures); // #1765
+            StructureCents = (long)math.round(structures.Cost * 100.0);
             RoadCharges.PayGrading(owner, grading.Cost);
             RoadCharges.PayStructures(owner, structures.Cost, section, RoadCharges.SiteAt((Curve.A + Curve.D) * 0.5f));
 
@@ -290,7 +295,7 @@ namespace OpenSquare.Commands
     /// running total for everyone else's, the state's above all (the state's
     /// own budget is not modelled).
     /// </summary>
-    static class RoadCharges
+    static partial class RoadCharges
     {
         public static bool CanAfford(TransportOwner owner, long cents)
         {
@@ -500,6 +505,9 @@ namespace OpenSquare.Commands
         /// <summary>What rebuilding the road cost its owner (paving and supplements, and the works of its tunnel), in cents.</summary>
         public long CostCents { get; private set; }
 
+        /// <summary>The wider deck of its bridge, cents (#1765): paid on top of <see cref="CostCents"/>.</summary>
+        public long StructureCents { get; private set; }
+
         /// <summary>Of <see cref="CostCents"/>, the works of the tunnel the road runs in (#1758), and the days they close it; 0 for none.</summary>
         public long TunnelWorksCents { get; private set; }
         public int TunnelWorksDays { get; private set; }
@@ -591,6 +599,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // On a bridge (#1765): a movable or worn one is not made wider, and its second deck keeps its room.
+            if (RoadNetworkEditor.BridgeSectionRefusal(entityManager, segment, old, becomes) is string bridge)
+            {
+                Reason = bridge;
+                return;
+            }
+
             // Track under a drawn platform (#1388, A8, X2): the edit that would break it is refused; remove the platform first.
             if ((OpenSquare.Simulation.Stations.PlatformGuard.SectionRefusal(entityManager, segment, becomes) ??
                  OpenSquare.Simulation.Freight.FreightGuard.SectionRefusal(entityManager, segment, becomes) ??  // #1363: or beside a loading place
@@ -631,14 +646,15 @@ namespace OpenSquare.Commands
                 TunnelWorksCents = works;
                 TunnelWorksDays = tunnel.Works ? tunnel.Days : 0;
                 // The traffic management is spent on the works, not part of the road: no refund gives it back. Nor the tunnel's works.
-                RoadCharges.RecordPaid(entityManager, segment, StatePays ? 0 : cents, add: true); // a recent road's rebuild comes back with it (issue #543)
+                StructureCents = (long)math.round((structures.Cost - structures.Walls) * 100.0);
+                RoadCharges.RecordPaid(entityManager, segment, StatePays ? 0 : cents + StructureCents, add: true); // a recent road's rebuild comes back with it (issue #543)
                 RoadCharges.Pay(owner, cents + traffic + works, becomes, RoadCharges.SiteAt(Point));
                 RoadCharges.PayGrading(owner, grading.Cost);
                 RoadCharges.PayStructures(owner, structures.Cost, becomes, RoadCharges.SiteAt(Point));
             }
             else
             {
-                // RoadNetworkEditor.SetCrossSection refuses only these two (issue #632); what a tunnel refuses was told above.
+                // RoadNetworkEditor.SetCrossSection refuses only these two (issue #632); what a tunnel or bridge refuses was told above.
                 Reason = becomes.Validate().Count > 0
                     ? Translations.Mark("This cross-section is not valid.")
                     : Translations.Mark("A railway of another kind cannot join the lines at this road's ends.");
@@ -941,6 +957,9 @@ namespace OpenSquare.Commands
         /// <summary>The landmark whose deck the road is (issue #591), when it was refused: remove the landmark instead; null otherwise.</summary>
         public string RefusedLandmark { get; private set; }
 
+        /// <summary>A bridge that is taken down over some days (#1765): its road goes when the works end. 0 when it went at once.</summary>
+        public int WorksDays { get; private set; }
+
         /// <summary>Why nothing was removed (translatable), or null.</summary>
         public string Reason { get; private set; }
 
@@ -968,6 +987,7 @@ namespace OpenSquare.Commands
             CrossSection section = SegmentCrossSection.Read(entityManager, segment);
             long price = RoadCosts.Build(section, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
             long refund = RoadCostRules.Current.DemolitionCents(price, RoadCharges.AgeMs(entityManager, segment), RoadCharges.PaidCents(entityManager, segment));
+            refund -= RoadCharges.BridgeRemoval(entityManager, segment, out _); // #1765
             if (entityManager.HasComponent<Core.Saving.PersistentId>(segment))
             {
                 refund += OpenSquare.Simulation.Utilities.WaterworksSession.RoadWallDemolitionCents(
@@ -1010,6 +1030,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // The structure under another deck, and a bridge that is being taken down already (#1765).
+            if (BridgeOperations.RemovalRefusal(entityManager, segment) is string carries)
+            {
+                Reason = carries;
+                return;
+            }
+
             long price = RoadCosts.Build(section, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
             long refund = Editor ? 0 : RoadCostRules.Current.DemolitionCents(price, RoadCharges.AgeMs(entityManager, segment), RoadCharges.PaidCents(entityManager, segment));
 
@@ -1020,8 +1047,19 @@ namespace OpenSquare.Commands
                     entityManager.GetComponentData<Core.Saving.PersistentId>(segment).Value, WaterworksCommandRules.NowMs(entityManager));
             }
 
-            Removed = RoadNetworkEditor.Bulldoze(entityManager, Point, Radius);
-            if (Removed)
+            // A bridge past its days of refund is taken down by works, priced and timed by its deck (#1765).
+            int days = 0;
+            long bridge = Editor ? 0 : RoadCharges.BridgeRemoval(entityManager, segment, out days);
+            refund -= bridge;
+            if (bridge > 0 && refund < 0 && !RoadCharges.CanAfford(RoadCosts.OwnerOf(section), -refund))
+            {
+                Reason = Translations.Mark("The city cannot afford to take this bridge down.");
+                return;
+            }
+
+            if (BridgeOperations.StartDemolition(entityManager, segment, days)) WorksDays = days;
+            else Removed = RoadNetworkEditor.Bulldoze(entityManager, Point, Radius);
+            if (Removed || WorksDays > 0)
             {
                 RefundCents = refund;
                 RoadCharges.Pay(RoadCosts.OwnerOf(section), -refund);
@@ -1092,8 +1130,9 @@ namespace OpenSquare.Commands
         /// <summary>Streets of the grid that could not be built.</summary>
         public int StreetsRefused { get; private set; }
 
-        /// <summary>What the roads cost their owners, cents.</summary>
+        /// <summary>What the roads cost their owners, cents; and their bridges and walls on top (#1765).</summary>
         public long CostCents { get; private set; }
+        public long StructureCents { get; private set; }
 
         /// <summary>Why it was not built, or not all of it (translatable or translated), or null.</summary>
         public string Reason { get; private set; }
@@ -1188,6 +1227,7 @@ namespace OpenSquare.Commands
                 road.Apply(entityManager, tick);
                 SegmentsCreated += road.SegmentsCreated;
                 CostCents += road.CostCents;
+                StructureCents += road.StructureCents;
                 undoPoints.AddRange(road.UndoPoints);
                 undoSplits.AddRange(road.UndoSplits);
                 if (road.SegmentsCreated == 0) StreetsRefused++;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
@@ -37,6 +38,12 @@ namespace OpenSquare.Commands
 
         public string Reason { get; private set; }
 
+        /// <summary>What it cost its owner, cents (#1765).</summary>
+        public long CostCents { get; private set; }
+
+        /// <summary>Where the deck lies, for its undo (#1765).</summary>
+        [Net.NotSent] public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
+
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
         public string PermissionIn(EntityManager em) =>
@@ -75,17 +82,19 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            long paving = 0;
-            if (!free)
+            // Planned first, for the whole price: its paving, track and fittings, and its share of the structure (#1765).
+            RoadNetworkEditor.ShareOutcome plan = RoadNetworkEditor.PlanDeck(entityManager, host, Section, Level, Left);
+            if (plan.Problem != ShareProblem.None)
             {
-                // The deck's own paving, track and fittings, as for any road of its length.
-                RoadSegment data = entityManager.GetComponentData<RoadSegment>(host);
-                paving = RoadCosts.Build(Section, data.Length).Total;
-                if (!RoadCharges.CanAfford(owner, paving))
-                {
-                    Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this deck."));
-                    return;
-                }
+                Outcome = plan;
+                Reason = Why(plan.Problem) is string cannot ? RoadCharges.Refuse(entityManager, Issuer, cannot) : null;
+                return;
+            }
+
+            if (!free && !RoadCharges.CanAfford(owner, PriceCents(Section, plan)))
+            {
+                Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this deck."));
+                return;
             }
 
             Outcome = RoadNetworkEditor.AddToStructure(entityManager, host, Section, Level, Left, Context);
@@ -97,11 +106,19 @@ namespace OpenSquare.Commands
 
             if (!free)
             {
-                paving = RoadCosts.Build(Section, Outcome.Length).Total;
+                long paving = RoadCosts.Build(Section, Outcome.Length).Total;
+                CostCents = PriceCents(Section, Outcome);
+                RoadCharges.RecordPaid(entityManager, Outcome.Deck, CostCents);
                 RoadCharges.Pay(owner, paving, Section, RoadCharges.SiteAt(Point));
                 RoadCharges.PayStructures(owner, Outcome.Cost, Section, RoadCharges.SiteAt(Point));
             }
+
+            UndoPoints = UndoCapture.LinesOn(entityManager, new List<Entity> { Outcome.Deck });
         }
+
+        /// <summary>What a planned deck costs in all, cents: its paving and its share of the structure.</summary>
+        public static long PriceCents(CrossSection section, in RoadNetworkEditor.ShareOutcome plan) =>
+            RoadCosts.Build(section, plan.Length).Total + (long)math.round(plan.Cost * 100.0);
 
         /// <summary>Why a deck could not be added, in English (translated when shown).</summary>
         public static string Why(ShareProblem problem) => problem switch
@@ -114,6 +131,7 @@ namespace OpenSquare.Commands
             ShareProblem.TooLow => Translations.Mark("The deck would pass too low over what is under it."),
             ShareProblem.Taken => Translations.Mark("The structure already carries a deck there."),
             ShareProblem.BadSection => Translations.Mark("That cross-section cannot be built."),
+            ShareProblem.UnderWorks => Translations.Mark("The bridge is being taken down or replaced."),
             ShareProblem.NearDanger => Core.Freight.FreightPlaceRules.TooNearDanger,
             _ => null,
         };

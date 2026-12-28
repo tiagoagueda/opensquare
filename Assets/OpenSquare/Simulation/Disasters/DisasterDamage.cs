@@ -62,9 +62,6 @@ namespace OpenSquare.Simulation.Disasters
         /// <summary>The budget income line of the state's refunds is this plus the rule's id.</summary>
         public const string RefundLinePrefix = "recovery:";
 
-        /// <summary>A viaduct's or bridge's metre costs this many times a road's on the ground.</summary>
-        public const int StructureFactor = 5;
-
         static readonly CityDamage s_City = new CityDamage();
         static readonly HashSet<Entity> s_Cut = new HashSet<Entity>();
         static TerrainMap s_Map;
@@ -156,11 +153,13 @@ namespace OpenSquare.Simulation.Disasters
         /// building's centre, a segment's or line's middle), times its
         /// vulnerability to the cause. Things in persistent-id order, so the
         /// same blow does the same everywhere. A bounding box, when given,
-        /// skips what lies outside it without asking.
+        /// skips what lies outside it without asking. <paramref name="bridges"/>, when
+        /// given, says how much of a road on a bridge the blow ruins (thousandths, #1765):
+        /// its middle on the ground says little of its deck and piers.
         /// </summary>
         public static DamageSummary Where(EntityManager em, Func<float, float, int> intensityAt, DisasterHazard cause, int disasterId = 0,
             DamageTargets targets = DamageTargets.All, float minX = float.NegativeInfinity, float minZ = float.NegativeInfinity,
-            float maxX = float.PositiveInfinity, float maxZ = float.PositiveInfinity)
+            float maxX = float.PositiveInfinity, float maxZ = float.PositiveInfinity, Func<Entity, int> bridges = null)
         {
             var summary = new DamageSummary();
             if (intensityAt == null) return summary;
@@ -168,9 +167,10 @@ namespace OpenSquare.Simulation.Disasters
             {
                 DamageHit hit = described;
                 if (hit.X < minX || hit.X > maxX || hit.Z < minZ || hit.Z > maxZ) continue;
-                int intensity = intensityAt(hit.X, hit.Z);
+                bool bridge = bridges != null && hit.Target == DamageTarget.Road && BridgeOperations.IsBridged(em, e);
+                int intensity = bridge ? bridges(e) : intensityAt(hit.X, hit.Z);
                 if (intensity <= 0) continue;
-                hit.SeverityPermille = (int)Math.Min(1000L, (long)intensity * DamageRules.VulnerabilityPermille(hit.Target, cause) / 1000);
+                hit.SeverityPermille = bridge ? Math.Min(1000, intensity) : (int)Math.Min(1000L, (long)intensity * DamageRules.VulnerabilityPermille(hit.Target, cause) / 1000);
                 if (hit.SeverityPermille <= 0) continue;
                 hit.Cause = cause;
                 hit.DisasterId = disasterId;
@@ -291,9 +291,7 @@ namespace OpenSquare.Simulation.Disasters
                     hit.X = mid.x;
                     hit.Z = mid.z;
                     hit.Size = math.max(1f, s.Length);
-                    long value = DamageRules.ValueCents(DamageTarget.Road, hit.Size);
-                    hit.ValueCents = s.Vertical.Elevates() ? value * StructureFactor : value;
-                    hit.CityPays = true;
+                    BridgeDamage.Describe(em, e, ref hit); // its price, and who pays it (#1765)
                     break;
                 }
                 case DamageTarget.Line:
@@ -376,6 +374,7 @@ namespace OpenSquare.Simulation.Disasters
             if (!o.Worse) return o;
             DamageRecord r = o.Record;
             if (r.Before < 0 && conditionBefore >= 0) r.Before = conditionBefore;
+            if (r.Target == DamageTarget.Road) BridgeDamage.Hurt(em, e, r); // #1765
             Effects(em, e, r, day);
             Mark(em, e, r);
             if (o.NowUnusable && r.Target == DamageTarget.Building) BuildingPlacement.Bump(em);
@@ -423,6 +422,7 @@ namespace OpenSquare.Simulation.Disasters
                     break;
                 }
                 case DamageTarget.Road:
+                    if (outOfUse && BridgeOperations.IsBridged(em, e)) s_Cut.Add(e); // the lines on a bridge go with it (#1765)
                     StartRoadWorks(em, e, r, day);
                     break;
                 case DamageTarget.Line:
@@ -493,6 +493,8 @@ namespace OpenSquare.Simulation.Disasters
                     s_Cut.Remove(e);
                     break;
                 case DamageTarget.Road:
+                    s_Cut.Remove(e);
+                    BridgeDamage.Mended(em, e, r); // #1765
                     break;
                 default:
                     s_Cut.Remove(e);
@@ -574,7 +576,7 @@ namespace OpenSquare.Simulation.Disasters
                 }
 
                 live.Add(e);
-                if (r.Target != DamageTarget.Building && r.Target != DamageTarget.Service && r.Target != DamageTarget.Road && r.State >= DamageState.Unusable) s_Cut.Add(e);
+                if (r.Target != DamageTarget.Building && r.Target != DamageTarget.Service && (r.Target != DamageTarget.Road || BridgeOperations.IsBridged(em, e)) && r.State >= DamageState.Unusable) s_Cut.Add(e);
                 Mark(em, e, r);
             }
 

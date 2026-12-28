@@ -339,6 +339,7 @@ namespace OpenSquare.Commands
                     }
 
                     RoadCharges.Pay(owner, cents, section, RoadCharges.SiteAt((curve.A + curve.D) * 0.5f));
+                    RoadCharges.RecordStructures(em, created, s); // #1765
                 }
 
                 RoadCharges.PayGrading(owner, g.Cost);

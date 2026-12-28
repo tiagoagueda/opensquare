@@ -222,8 +222,10 @@ namespace OpenSquare.Commands
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
             bool guarded = Simulation.Stations.StationQueries.Any(em);
-            for (int i = 0; i < entities.Length; i++)
+            for (int n = 0; n < entities.Length * 2; n++)
             {
+                int i = n % entities.Length;
+                if (em.HasComponent<SharedStructure>(entities[i]) != n < entities.Length) continue; // second decks before what carries them (#1765)
                 Bezier3 curve = segments[i].Curve;
                 if (tracks.Contains(entities[i]) || !AllOf(area, curve) || RoadNetworkEditor.IsLandmarkDeck(em, entities[i])) continue;
 

@@ -1624,6 +1624,11 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
+            if (!paint && BridgeSectionRefusal(em, segment, old, section) != null)
+            {
+                return false; // #1765
+            }
+
             SegmentCrossSection.Write(em, segment, section);
             if (paint)
             {
@@ -1641,11 +1646,13 @@ namespace OpenSquare.Simulation.Roads
 
             // Rebuilding the strips takes roadworks (#152), half the road at a time so the rest stays open unless it is closed.
             float reworked = RoadWorksSystem.ReworkedWidth(old, section);
-            if (!closed && reworked > 0f && context == TerraformContext.Game)
+            bool wider = structures.Bridges.DeckArea > 0.0; // #1765: its bridge gets a wider structure first
+            if (!closed && (reworked > 0f || wider) && context == TerraformContext.Game)
             {
                 bool phased = !closeRoad && section.Lanes.Count >= 2;
                 int days = RoadWorksRules.Current.RebuildDays(section.Class, data.Length, reworked, phased);
-                RoadWorksSystem.Start(em, segment, RoadWorksKind.Rebuild, days, phased, context);
+                if (wider) days += RoadWorksRules.Current.WideningDays(structures.Bridges, phased);
+                RoadWorksSystem.Start(em, segment, wider ? RoadWorksKind.BridgeWidening : RoadWorksKind.Rebuild, days, phased, context);
             }
 
             Commit(em, new HashSet<Entity> { data.Start, data.End });
@@ -1679,6 +1686,11 @@ namespace OpenSquare.Simulation.Roads
                 return false;   // #1401: likewise
             }
 
+            if (BridgeSectionRefusal(em, segment, SegmentCrossSection.Read(em, segment), section) != null)
+            {
+                return false;   // #1765: likewise
+            }
+
             Regrade(em, segment, SegmentCrossSection.HalfWidth(em, segment), section.HalfWidth, context, ref grading, ref structures, apply: false);
             return true;
         }
@@ -1693,10 +1705,12 @@ namespace OpenSquare.Simulation.Roads
             ref TerraformResult grading, ref RoadGrading.StructureResult structures, bool apply)
         {
             bool walled = IsWalled(em, segment);
+            float extraDeck = ExtraDeck(segment, oldHalfWidth, newHalfWidth); // #1765: none on a deck built that wide before
+            if (apply) NoteWidth(em, segment, oldHalfWidth, newHalfWidth);
             if (newHalfWidth > oldHalfWidth + 0.01f)
             {
                 if (walled && apply) OpenSquare.Simulation.Utilities.WaterworksSession.Current?.RemoveRoadWalls(RoadId(em, segment), forget: false);
-                GradeSegment(em, segment, newHalfWidth, (newHalfWidth - oldHalfWidth) * 2f, context, ref grading, ref structures, walls: walled, apply: apply);
+                GradeSegment(em, segment, newHalfWidth, extraDeck, context, ref grading, ref structures, walls: walled, apply: apply);
             }
             else if (walled && newHalfWidth < oldHalfWidth - 0.01f)
             {
@@ -1923,7 +1937,7 @@ namespace OpenSquare.Simulation.Roads
             ulong id = RoadId(em, segment);
             long cents = RoadGrading.RoadWalls(map, profile, structure, tunnel, halfWidth, context, now, apply: true, roadId: id, groundAt: groundAt);
             OpenSquare.Simulation.Utilities.WaterworksSession.Current?.MarkWalledRoad(id, true);
-            return new RoadGrading.StructureResult { Cost = cents / 100.0 };
+            return new RoadGrading.StructureResult { Cost = cents / 100.0, Walls = cents / 100.0 };
         }
 
         /// <summary>A segment's persistent id, which its walls (#571) are kept under; 0 for none.</summary>
@@ -2452,6 +2466,8 @@ namespace OpenSquare.Simulation.Roads
                 SplitRoadWalls(em, oldId, leftSegment, rightSegment);
             }
             SplitBridges(em, bridges, t, leftSegment, rightSegment);
+            BridgeOperations.CarryOver(segment, leftSegment);   // #1765: a new junction does not make a bridge new
+            BridgeOperations.CarryOver(segment, rightSegment);
             if (platforms.Count > 0)
             {
                 // Drawn platforms (#1388): their stretches move onto the pieces, as bridge spans do.

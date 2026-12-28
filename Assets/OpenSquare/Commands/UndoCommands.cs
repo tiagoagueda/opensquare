@@ -342,14 +342,25 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
+                // A bridge another deck was put on since (#1765): remove that deck first.
+                if (BridgeOperations.RemovalRefusal(em, segment) is string carries)
+                {
+                    Reason ??= carries;
+                    continue;
+                }
+
                 // What its owner paid comes back in full (issue #543: nothing for a road built free), not the demolition rules;
                 // nothing when it is not known (issue #1070: never the list price of a road nobody paid for).
                 long paid = BuildRecords.Refund(RoadCharges.PaidCents(em, segment), Editor);
+                if (!Editor) paid += RoadCharges.WallRefund(em, segment); // #1765
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+                Entity carrier = RoadNetworkEditor.IsCarriedDeck(em, segment, out SharedStructure share) ? share.Host : Entity.Null;
                 if (!RoadNetworkEditor.Bulldoze(em, segment))
                 {
                     continue;
                 }
+
+                BridgeOperations.EndDeckWorks(em, carrier, BuiltMs); // #1765
 
                 if (!ends.Contains(data.Start)) ends.Add(data.Start);
                 if (!ends.Contains(data.End)) ends.Add(data.End);

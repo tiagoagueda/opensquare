@@ -541,6 +541,7 @@ namespace OpenSquare.Simulation.Roads
                     Entity kept = CreateSegment(em, start, end, piece, cut.Section, cut.Data.Vertical);
                     SegmentSides.Set(em, kept, SegmentSides.Of(em, cut.Segment));   // #1729: an arm keeps its road's sides
                     CopyBridges(em, bridges, cut.Own(t0), cut.Own(t1), kept);
+                    BridgeOperations.CarryOver(cut.Segment, kept);   // #1765: nor does a roundabout
                     LaneControlEditor.CarryOverSplit(em, controls, kept, Entity.Null);
                     if (t0 <= 0f || (cut.StartOnRing && firstPiece == Entity.Null)) firstPiece = kept;
                     if (t1 >= 1f || cut.EndOnRing) lastPiece = kept;
