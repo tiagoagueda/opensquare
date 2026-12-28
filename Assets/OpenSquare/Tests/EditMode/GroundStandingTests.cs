@@ -164,6 +164,65 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheGroundThatFollowsAnEvenRoadKeepsTheCoverOfWhatLiesBelow()
+        {
+            // The road's middle, a hundred metres from the brush, goes half as far as its end.
+            GroundStanding Over(float roof)
+            {
+                GroundStanding s = With(Road(0.08f, curve: true));
+                s.AddBelow(new UndergroundVolume(new UndergroundOwner(UndergroundKind.Tunnel, 1), new Vector3(0f, 97f - roof, -50f), new Vector3(0f, 97f - roof, 50f), 3f, 3f), Metro);
+                return s;
+            }
+
+            MovedGround end = Brush(-100f, 0f, 60f, -3f);
+            Assert.That(Over(2.5f).Judge(end, Flat).Reason, Is.EqualTo(Metro), "2.5 m of cover, and 1.5 m of it would go");
+            Assert.That(Over(6f).Judge(end, Flat).Allowed, Is.True, "4.5 m left");
+            Assert.That(Over(2.5f).Judge(Brush(-100f, 0f, 60f, 3f), Flat).Allowed, Is.True, "raised, it is better covered");
+            Assert.That(Over(2.5f).FollowingArea(end, out float minX, out _, out float maxX, out _), Is.True);
+            Assert.That(minX, Is.LessThanOrEqualTo(-100f));
+            Assert.That(maxX, Is.GreaterThan(90f), "what stands all along the road is asked about");
+        }
+
+        [Test]
+        public void TheGroundThatFollowsAnEvenRoadMayNotRiseIntoABridge()
+        {
+            GroundStanding Under(float deck)
+            {
+                GroundStanding s = With(Road(0.08f, curve: true));
+                RoadOnGround bridge = Road(0.08f, isFixed: true);
+                for (int k = 0; k < bridge.Xs.Length; k++)
+                {
+                    (bridge.Xs[k], bridge.Zs[k]) = (0f, -100f + 4f * k);
+                    bridge.Ys[k] = 100f + deck;
+                    bridge.Beds[k] = RoadOnGround.Bed.Deck;
+                }
+
+                s.AddRoad(bridge);
+                return s;
+            }
+
+            MovedGround end = Brush(-100f, 0f, 60f, 4f);
+            Assert.That(Under(3f).Judge(end, Flat).Reason, Is.EqualTo(GroundStanding.BuriesBridge));
+            Assert.That(Under(8f).Judge(end, Flat).Allowed, Is.True);
+        }
+
+        [Test]
+        public void TheGroundBesideARoadIsGradedOnlyAsFarAsItMust()
+        {
+            RoadOnGround road = Road(0.08f, curve: true);
+            var ys = new float[road.Xs.Length];
+            for (int k = 0; k < ys.Length; k++) ys[k] = 96.5f;
+            var moved = MovedGround.Shaped(-120f, -20f, 120f, 20f, 4f, (x, z) => -3.5f);
+            RoadBed.Piece piece = RoadBed.Pieces(road, moved, 16f).First();
+            Assert.That(RoadBed.Height(road, ys, piece, -90f, 2f, 100f, 16f), Is.EqualTo(96.5f), "the bed");
+            Assert.That(RoadBed.Height(road, ys, piece, -90f, 8f, 100f, 16f), Is.EqualTo(96.5f + 4f / 1.5f).Within(1e-3f), "four metres from the kerb: a slope of 1 in 1.5");
+            Assert.That(RoadBed.Height(road, ys, piece, -90f, 10f, 100f, 16f), Is.EqualTo(100f), "and beyond it stays");
+            GroundStanding house = WithHouse(-95f, 6f, -85f, 16f);
+            Assert.That(house.StandsNear(-90f, 4.5f, 2f), Is.True, "a sample there moves some of the house's ground");
+            Assert.That(house.StandsNear(-90f, 3.5f, 2f), Is.False);
+        }
+
+        [Test]
         public void ACanalAsksForABridgeAndABridgeLetsItPass()
         {
             float[] xs = { 0f, 0f }, zs = { -80f, 80f };

@@ -25,16 +25,15 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>A tree is uprooted or buried where one step moves its ground further than this, metres.</summary>
         const float TreeTakesM = GroundMoveRules.TreeM;
 
-        /// <summary>How uneven a road's bed may lie before it is levelled again, metres.</summary>
-        const float BedM = 0.05f;
-
         /// <param name="standing">What <see cref="Near"/> gathered before the ground moved.</param>
         /// <param name="slopes">Whether ground beside a road is graded down to it; false for works whose own shape begins there (a canal's bank).</param>
         public static void Follow(EntityManager em, GroundStanding standing, MovedGround moved, bool slopes = true)
         {
             if (moved == null || moved.None) return;
+            // A pole goes as far as its ground really does: by the works, and by what is then graded back to a road.
+            List<(Entity e, float ground)> poles = PolesNear(em, standing, moved);
             FollowRoads(em, standing, moved, slopes);
-            FollowPoles(em, moved);
+            FollowPoles(em, poles, moved);
             FollowForest(moved);
         }
 
@@ -92,25 +91,10 @@ namespace OpenSquare.Simulation.Utilities
         {
             for (int k = 0; k < r.Xs.Length; k++)
             {
-                if (Moved(r, k, moved)) return true;
+                if (RoadBed.Moved(r, k, moved)) return true;
             }
 
             return false;
-        }
-
-        static bool Moved(RoadOnGround r, int k, MovedGround moved)
-        {
-            float2 side = Side(r, k) * r.HalfWidth;
-            float x = r.Xs[k], z = r.Zs[k];
-            return math.abs(moved.At(x, z)) > GroundStanding.MovesM || math.abs(moved.At(x + side.x, z + side.y)) > GroundStanding.MovesM ||
-                   math.abs(moved.At(x - side.x, z - side.y)) > GroundStanding.MovesM || math.abs(GroundStanding.RoadMove(r, k, moved)) > GroundStanding.MovesM;
-        }
-
-        static float2 Side(RoadOnGround r, int k)
-        {
-            int p = math.max(0, k - 1), q = math.min(r.Xs.Length - 1, k + 1);
-            float2 d = math.normalizesafe(new float2(r.Xs[q] - r.Xs[p], r.Zs[q] - r.Zs[p]), new float2(0f, 1f));
-            return new float2(-d.y, d.x);
         }
 
         /// <summary>
@@ -120,65 +104,65 @@ namespace OpenSquare.Simulation.Utilities
         /// </summary>
         static void Level(GroundStanding standing, RoadOnGround r, MovedGround moved, bool slopes)
         {
-            const int stretch = 8;
-            const float besideM = 12f;
             TerrainMap map = MapSession.Current;
             int spacing = map != null ? Terraformer.GradingSpacing(map) : 0;
             if (spacing <= 0) return; // the map's own cells are as fine as a road is graded: it lies on them as they are
-            int last = r.Xs.Length - 1;
-            var ys = new float[last + 1];
-            for (int k = 0; k <= last; k++) ys[k] = r.EvenGrade ? r.Ys[k] + GroundStanding.RoadMove(r, k, moved) : map.HeightAt(new float2(r.Xs[k], r.Zs[k]));
-            float reach = r.HalfWidth + (slopes ? besideM : 0f);
-            for (int from = 0; from < last; from += stretch)
+            var ys = new float[r.Xs.Length];
+            for (int k = 0; k < ys.Length; k++) ys[k] = r.EvenGrade ? r.Ys[k] + GroundStanding.RoadMove(r, k, moved) : map.HeightAt(new float2(r.Xs[k], r.Zs[k]));
+            float reach = r.HalfWidth + (slopes ? RoadBed.BesideM : 0f), margin = TerrainDetail.Metres(spacing);
+            foreach (RoadBed.Piece piece in RoadBed.Pieces(r, moved, reach))
             {
-                int to = math.min(last, from + stretch);
-                bool any = false;
-                var area = new float4(r.Xs[from], r.Zs[from], r.Xs[from], r.Zs[from]);
-                for (int k = from; k <= to; k++)
+                RoadBed.Piece at = piece;
+                Terraformer.GradeDetail(map, new float4(at.MinX, at.MinZ, at.MaxX, at.MaxZ), spacing, (p, ground) =>
                 {
-                    any |= Moved(r, k, moved);
-                    area.xy = math.min(area.xy, new float2(r.Xs[k], r.Zs[k]));
-                    area.zw = math.max(area.zw, new float2(r.Xs[k], r.Zs[k]));
-                }
-
-                if (!any) continue;
-                area += new float4(-reach, -reach, reach, reach);
-                int first = from, end = to;
-                Terraformer.GradeDetail(map, area, spacing, (p, ground) =>
-                {
-                    float best = float.MaxValue, level = 0f, past = 0f;
-                    for (int k = first + 1; k <= end; k++)
-                    {
-                        float d = CorridorShape.Locate(p.x, p.y, r.Xs[k - 1], r.Zs[k - 1], r.Xs[k], r.Zs[k], k == 1, k == last, out float t, out float beyond, out _);
-                        if (d >= best) continue;
-                        best = d;
-                        past = beyond;
-                        level = math.lerp(ys[k - 1], ys[k], t);
-                    }
-
-                    if (best > reach || past > 0f) return ground;
-                    float slack = BedM + CorridorShape.Slack(best, best, 0f, r.HalfWidth);
-                    return math.abs(ground - level) <= slack || standing.StandsAt(p.x, p.y) ? ground : CorridorShape.Height(ground, level, slack - BedM, false, 0f);
+                    float height = RoadBed.Height(r, ys, at, p.x, p.y, ground, reach);
+                    return height == ground || standing.StandsNear(p.x, p.y, margin) ? ground : height; // a sample beside a house moves some of its ground too
                 }, TerraformContext.ScenarioEditor); // the price of the works was asked for the ground they move
             }
         }
 
-        static void FollowPoles(EntityManager em, MovedGround moved)
+        /// <summary>The poles and pipe ends where ground may move, with the ground's height once the works are done and no road is graded yet.</summary>
+        static List<(Entity e, float ground)> PolesNear(EntityManager em, GroundStanding standing, MovedGround moved)
+        {
+            var poles = new List<(Entity, float)>();
+            TerrainMap map = MapSession.Current;
+            if (map == null) return poles;
+            float4 area = Bounds(moved);
+            foreach (RoadOnGround r in standing.Roads)
+            {
+                if (r.Fixed) continue;
+                foreach (RoadBed.Piece p in RoadBed.Pieces(r, moved, r.HalfWidth + RoadBed.BesideM))
+                {
+                    area.xy = math.min(area.xy, new float2(p.MinX, p.MinZ));
+                    area.zw = math.max(area.zw, new float2(p.MaxX, p.MaxZ));
+                }
+            }
+
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadWrite<UtilityPoint>());
+            using NativeArray<Entity> points = q.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in points) // each by itself, so in any order
+            {
+                UtilityPoint p = em.GetComponentData<UtilityPoint>(e);
+                float2 at = p.Position.xz;
+                if (at.x < area.x || at.y < area.y || at.x > area.z || at.y > area.w) continue;
+                if (p.Facility != Entity.Null && em.Exists(p.Facility)) continue; // stands on its facility's ground, which stays
+                poles.Add((e, map.HeightAt(at)));
+            }
+
+            return poles;
+        }
+
+        static void FollowPoles(EntityManager em, List<(Entity e, float ground)> poles, MovedGround moved)
         {
             bool any = false;
-            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadWrite<UtilityPoint>()))
-            using (NativeArray<Entity> points = q.ToEntityArray(Allocator.Temp))
+            foreach ((Entity e, float ground) in poles)
             {
-                foreach (Entity e in points) // each by itself, so in any order
-                {
-                    UtilityPoint p = em.GetComponentData<UtilityPoint>(e);
-                    if (p.Facility != Entity.Null && em.Exists(p.Facility)) continue; // stands on its facility's ground, which stays
-                    float m = moved.At(p.Position.x, p.Position.z);
-                    if (math.abs(m) <= GroundStanding.MovesM) continue;
-                    p.Position.y += m;
-                    em.SetComponentData(e, p);
-                    any = true;
-                }
+                UtilityPoint p = em.GetComponentData<UtilityPoint>(e);
+                float m = moved.At(p.Position.x, p.Position.z) + MapSession.Current.HeightAt(p.Position.xz) - ground;
+                if (math.abs(m) <= GroundStanding.MovesM) continue;
+                p.Position.y += m;
+                em.SetComponentData(e, p);
+                any = true;
             }
 
             if (any) GroundSettling.BumpUtilities(em);

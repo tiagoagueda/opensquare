@@ -28,7 +28,7 @@ namespace OpenSquare.Simulation.Utilities
 
         static Asked Ask(EntityManager em, TerrainMap map, MovedGround moved)
         {
-            GroundStanding standing = moved.None ? new GroundStanding() : Near(em, Bounds(moved));
+            GroundStanding standing = moved.None ? new GroundStanding() : Gathered(Bounds(moved), moved, area => Near(em, area));
             return new Asked { Moved = moved, Standing = standing, Verdict = standing.Judge(moved, HeightOf(map)) };
         }
 
@@ -55,10 +55,19 @@ namespace OpenSquare.Simulation.Utilities
                 bounds.zw = math.max(bounds.zw, new float2(xs[k], zs[k]) + half + 1f);
             }
 
-            GroundStanding standing = Near(em, bounds, works: false, roads: !rebuilt);
+            GroundStanding standing = Gathered(bounds, moved, area => Near(em, area, works: false, roads: !rebuilt));
             GroundVerdict verdict = standing.JudgeStrip(xs, zs, half, depthM, gates, HeightOf(map), roadReason);
             if (verdict.Allowed) verdict = standing.Judge(moved, HeightOf(map));
             return new Asked { Moved = moved, Standing = standing, Verdict = verdict };
+        }
+
+        /// <summary>What stands in the works' own area and, where a road of even grade goes along, all along that road: its ground follows it.</summary>
+        static GroundStanding Gathered(float4 area, MovedGround moved, System.Func<float4, GroundStanding> near)
+        {
+            GroundStanding standing = near(area);
+            if (!standing.FollowingArea(moved, out float minX, out float minZ, out float maxX, out float maxZ)) return standing;
+            var wide = new float4(math.min(area.xy, new float2(minX, minZ)), math.max(area.zw, new float2(maxX, maxZ)));
+            return math.all(wide == area) ? standing : near(wide);
         }
 
         static float4 Bounds(MovedGround moved) => new float4(moved.MinX, moved.MinZ, moved.MaxX, moved.MaxZ);

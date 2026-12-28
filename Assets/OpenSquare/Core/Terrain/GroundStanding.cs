@@ -215,6 +215,7 @@ namespace OpenSquare.Core.Terrain
                 RoadMoved(r, moved, groundAt, verdict);
             }
 
+            Following(moved, groundAt, verdict);
             return verdict;
         }
 
@@ -322,6 +323,18 @@ namespace OpenSquare.Core.Terrain
             return null;
         }
 
+        /// <summary>Whether something stands within <paramref name="marginM"/> of a point, each way: moving the ground there would move some of its own.</summary>
+        public bool StandsNear(float x, float z, float marginM)
+        {
+            for (int j = -1; j <= 1; j++)
+            for (int i = -1; i <= 1; i++)
+            {
+                if (StandsAt(x + i * marginM, z + j * marginM)) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Whether something stands at a point (sites only).</summary>
         public bool StandsAt(float x, float z)
         {
@@ -426,6 +439,96 @@ namespace OpenSquare.Core.Terrain
             if (along < 0f || along > len || Math.Abs(across) > v.HalfWidth) return false;
             roof = v.A.Y + (len > 1e-3f ? (v.B.Y - v.A.Y) * along / len : 0f) + v.RoofAt(across);
             return true;
+        }
+
+        // ------------------------------------------------------------------ the ground that follows a road
+
+        /// <summary>
+        /// The area in which ground follows the roads of even grade that would
+        /// move: far beyond <paramref name="moved"/> where such a road is long.
+        /// What stands there must be gathered too. False when there is none.
+        /// </summary>
+        public bool FollowingArea(MovedGround moved, out float minX, out float minZ, out float maxX, out float maxZ)
+        {
+            minX = minZ = float.MaxValue;
+            maxX = maxZ = float.MinValue;
+            if (moved == null || moved.None) return false;
+            foreach (RoadOnGround r in m_Roads)
+            {
+                if (r.Fixed || !r.EvenGrade) continue;
+                foreach (RoadBed.Piece p in RoadBed.Pieces(r, moved, r.HalfWidth + RoadBed.BesideM))
+                {
+                    minX = Math.Min(minX, p.MinX);
+                    minZ = Math.Min(minZ, p.MinZ);
+                    maxX = Math.Max(maxX, p.MaxX);
+                    maxZ = Math.Max(maxZ, p.MaxZ);
+                }
+            }
+
+            return minX < maxX;
+        }
+
+        /// <summary>
+        /// A road of even grade goes along by its ends, and the ground all along
+        /// it is graded to it, also where the works themselves move none: what
+        /// lies below keeps its cover there too, and a bridge its room. Ground
+        /// under a building stays as it is, so nothing is asked about those.
+        /// </summary>
+        void Following(MovedGround moved, Func<float, float, float> groundAt, GroundVerdict verdict)
+        {
+            foreach (RoadOnGround r in m_Roads)
+            {
+                if (r.Fixed || !r.EvenGrade) continue;
+                float reach = r.HalfWidth + RoadBed.BesideM;
+                float[] ys = null;
+                var told = new HashSet<int>();
+                foreach (RoadBed.Piece piece in RoadBed.Pieces(r, moved, reach))
+                {
+                    if (ys == null)
+                    {
+                        ys = new float[r.Xs.Length];
+                        for (int k = 0; k < ys.Length; k++) ys[k] = r.Ys[k] + RoadMove(r, k, moved);
+                    }
+
+                    RoadBed.Piece p = piece;
+                    float Move(float x, float z)
+                    {
+                        if (StandsAt(x, z)) return 0f;
+                        float ground = groundAt(x, z);
+                        return RoadBed.Height(r, ys, p, x, z, ground + moved.At(x, z), reach) - ground;
+                    }
+
+                    for (int b = 0; b < m_Below.Count; b++)
+                    {
+                        if (verdict.Things.Count >= MostListed) return;
+                        if (told.Contains(b)) continue;
+                        int before = verdict.Things.Count;
+                        Below(m_Below[b].volume, m_Below[b].reason, p.MinX, p.MinZ, p.MaxX, p.MaxZ, 2f, (x, z, roof) =>
+                        {
+                            float move = Move(x, z);
+                            if (Math.Abs(move) <= MovesM) return false;
+                            float cover = groundAt(x, z) - roof;
+                            return cover < AtSurfaceM || move < 0f && cover + move < MinCoverM;
+                        }, verdict);
+                        if (verdict.Things.Count > before) told.Add(b);
+                    }
+
+                    foreach (RoadOnGround over in m_Roads)
+                    {
+                        if (verdict.Things.Count >= MostListed) return;
+                        if (over == r) continue;
+                        for (int k = 0; k < over.Xs.Length; k++)
+                        {
+                            float x = over.Xs[k], z = over.Zs[k];
+                            if (over.Beds[k] != RoadOnGround.Bed.Deck || x < p.MinX || x > p.MaxX || z < p.MinZ || z > p.MaxZ) continue;
+                            float up = Move(x, z);
+                            if (up <= MovesM || groundAt(x, z) + up <= over.Ys[k] - over.ClearM) continue;
+                            verdict.Add(new InTheWay(x, z, over.HalfWidth + 2f, BuriesBridge));
+                            break;
+                        }
+                    }
+                }
+            }
         }
 
         // ------------------------------------------------------------------ roads
