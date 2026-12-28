@@ -67,6 +67,9 @@ namespace OpenSquare.Core.Politics
         /// "service:garbage.landfill" or "utility:power.coal".
         /// </summary>
         IReadOnlyList<string> ContestedProjects { get; }
+
+        /// <summary>Whether the state's yearly transfers follow the national government's line (issue #1794), rather than a formula fixed by law.</summary>
+        bool GovernmentSetsTransfers { get; }
     }
 
     // ---------------- People and households ----------------

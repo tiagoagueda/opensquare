@@ -77,11 +77,15 @@ namespace OpenSquare.Core.Politics
     // 18 adds nothing here: a road asked of the state keeps, at the end of its
     // own payload (state.works, #1679), what is asked of its tunnels; a payload
     // from before ends without it and leaves its tunnels to the game.
+    // 19 adds, at the very end, the factor of this budget year's state
+    // transfers and the year it is for (issue #1794): a year of 0 in a game
+    // already begun (a save brought up from before 19) is the plain formula
+    // until the next year.
 
     public sealed partial class PoliticsWorld
     {
         /// <summary>The layout version of <see cref="Write"/>; bump it when the layout changes.</summary>
-        public const int SaveVersion = 18;
+        public const int SaveVersion = 19;
 
         readonly List<string> m_LoadWarnings = new List<string>();
 
@@ -171,6 +175,8 @@ namespace OpenSquare.Core.Politics
             WriteLobbyAnswerers(o); // version 15: who answers the town's requests for the state (#1413)
             WriteGroups(o); // version 16: the interest groups (#756)
             WriteLegacy(o); // version 17: the mayors' terms (#656) and the term under way (#764)
+            o.Write(National.BudgetTransferFactorBp); // version 19: this budget year's state transfers (#1794)
+            o.Write(National.BudgetTransferYear);
         }
 
         void WriteReferendumReasons(BinaryWriter o)
@@ -554,6 +560,18 @@ namespace OpenSquare.Core.Politics
             else
             {
                 w.RebuildTerms();
+            }
+
+            if (version >= 19)
+            {
+                w.National.BudgetTransferFactorBp = i.ReadInt32();
+                w.National.BudgetTransferYear = i.ReadInt32();
+            }
+
+            if (w.m_Started && w.National.BudgetTransferYear == 0)
+            {
+                w.National.BudgetTransferFactorBp = 10_000; // paid the plain formula so far: the government's from next year
+                w.National.BudgetTransferYear = GameCalendar.YearOf(w.Day * GameCalendar.MsPerDay);
             }
 
             // The open index, and (a save from before version 6) proposals settled long ago into the history.

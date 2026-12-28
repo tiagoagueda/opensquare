@@ -237,6 +237,17 @@ contested. Dams decide it themselves (a large dam, or one drowning homes
 or much farmland, see [design/DAMS.md](design/DAMS.md)), and quarries and
 mines need an `environmental_permit` instead.
 
+#### State transfers and the national government
+
+`government_sets_transfers = true` (issue #1794) lets the national
+government's economic line move the state's yearly transfers
+(the economy's fiscal profile) by up to 9 % either way: a government of the left pays
+more, one of the right less. It is one government for the player's town,
+its neighbours and the region, and a new one's figure counts from its first
+budget year, the January after it takes office. Left out, or `false`, the
+transfers are the plain formula, as where a law fixes them (Portugal's and
+France's rules). The default rules have it on.
+
 #### Public works
 
 The `works` tiers apply to what the municipality builds and pays for

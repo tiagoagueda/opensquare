@@ -200,6 +200,13 @@ namespace OpenSquare.Scripting
         /// </summary>
         public IReadOnlyList<string> ContestedProjects { get; private set; } = Core.Politics.ContestedProjects.Defaults;
 
+        /// <summary>
+        /// Whether the state's transfers to municipalities and the region rise and fall with the national
+        /// government's line (issue #1794), from <c>government_sets_transfers</c>; false when the ruleset says
+        /// nothing: a formula fixed by law.
+        /// </summary>
+        public bool GovernmentSetsTransfers { get; private set; }
+
         /// <summary>Loads every ruleset the packages declare, in load order.</summary>
         public static List<Ruleset> LoadAll(IEnumerable<ModPackage> loadOrder, in SimClock clock, List<string> errors = null)
         {
@@ -301,6 +308,7 @@ namespace OpenSquare.Scripting
                 r.Construction = ZoneRulesReader.ReadConstruction(reader);
                 r.ReadApprovals(reader);
                 r.ContestedProjects = ReadContestedProjects(reader);
+                r.GovernmentSetsTransfers = reader.Bool("government_sets_transfers", false);
                 r.Services = ReadServices(reader);
                 r.ReadNetworks(reader);
                 r.Concessions = ReadConcessions(reader);

@@ -22,15 +22,18 @@ namespace OpenSquare.Tests
             return (int)bytes.Length + Legacy(w);
         }
 
-        /// <summary>The version 17 block alone, the last one.</summary>
+        /// <summary>The blocks of versions 17 and 19 (<see cref="Transfers"/>), the last ones.</summary>
         internal static int Legacy(PoliticsWorld w)
         {
             using var bytes = new MemoryStream();
             using var o = new BinaryWriter(bytes);
             w.WriteLegacy(o);
             o.Flush();
-            return (int)bytes.Length;
+            return (int)bytes.Length + Transfers;
         }
+
+        /// <summary>The version 19 block: this budget year's state transfers and the year (#1794). All zeros in a save brought up from before it.</summary>
+        internal const int Transfers = 8;
     }
 
     /// <summary>Interest groups (issue #756): who belongs, what they ask, their mood, the sides they take and whom they endorse.</summary>
@@ -436,7 +439,7 @@ namespace OpenSquare.Tests
             PoliticsWorld old = Load(v15, Services(new City(), new Places()), 15);
             Assert.That(old.Groups, Is.Empty);
             // As the save section upgrades it.
-            PoliticsWorld upgraded = Load(v15.Concat(new byte[4 + 1]).ToArray(), Services(new City(), new Places())); // with the flag of the terms (#656)
+            PoliticsWorld upgraded = Load(v15.Concat(new byte[4 + 1 + PoliticsSaveBytes.Transfers]).ToArray(), Services(new City(), new Places())); // with the flag of the terms (#656)
             Assert.That(upgraded.Groups, Is.Empty);
             RunDays(upgraded, 1);
             Assert.That(upgraded.Groups.Count, Is.EqualTo(a.Groups.Count));

@@ -531,6 +531,16 @@ namespace OpenSquare.Core.Economy
         // ---------- Month end ----------
 
         /// <summary>
+        /// The state's transfers this year in basis points of the ruleset's formula: one national government for the
+        /// main town, its neighbours and the region (issue #1794). 10 000 without politics.
+        /// </summary>
+        public static int StateTransferFactorBp => Politics.PoliticsSession.Home?.StateTransferFactorBp ?? EconomyMath.BasisPoints;
+
+        /// <summary>A transfer's yearly sum for so many residents, as this year's state budget pays it.</summary>
+        static long TransferCents(in TransferRule t, long residents) =>
+            EconomyMath.MulDiv(t.BasePerYearCents + t.PerResidentPerYearCents * residents, StateTransferFactorBp, EconomyMath.BasisPoints);
+
+        /// <summary>
         /// Closes the month: transfers, recurring costs, loan instalments,
         /// overdraft interest, grant decisions and deadlines, the debt limit.
         /// <paramref name="decide"/> draws whether a grant application succeeds (bp).
@@ -539,8 +549,7 @@ namespace OpenSquare.Core.Economy
         {
             foreach (TransferRule t in Rules.Transfers)
             {
-                long yearly = t.BasePerYearCents + t.PerResidentPerYearCents * population;
-                Receive("transfer:" + t.Id, yearly / 12);
+                Receive("transfer:" + t.Id, TransferCents(t, population) / 12);
             }
 
             // Each department within its budget share, when the budget is shared out (BudgetDepartments.cs).

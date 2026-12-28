@@ -86,6 +86,11 @@ return {
     "utility:sewage.treatment_large",
   },
 
+  -- The state's yearly transfers rise and fall with the national
+  -- government's economic line, 9 % either way at most, from January after
+  -- it takes office. Leave it out where a law fixes them by a formula.
+  government_sets_transfers = true,
+
   -- Taxes ------------------------------------------------------------------
   -- Every tax is local. The municipality picks the rate inside the range.
   taxes = {

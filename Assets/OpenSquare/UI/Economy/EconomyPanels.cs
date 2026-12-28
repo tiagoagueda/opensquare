@@ -404,7 +404,14 @@ namespace OpenSquare.UI.Economy
                 case "concession": return id == "rent" ? Translations.T("Utility concessions: rent") : id == "penalties" ? Translations.T("Utility concessions: penalties")
                     : id == "compensation" ? Translations.T("Utility concessions bought out")
                     : id == "fees" ? Translations.T("Utility concessions: fees for projects") : line;
-                case "transfer": return Translations.T(rules.Transfers.FirstOrDefault(t => t.Id == id).Name ?? id);
+                case "transfer":
+                {
+                    string transfer = Translations.T(rules.Transfers.FirstOrDefault(t => t.Id == id).Name ?? id);
+                    int factor = MunicipalBudget.StateTransferFactorBp;
+                    // TRANSLATORS: A line of the budget. {0} is the name of a transfer from the state, {1} this year's share of its usual amount with the percent sign, as the national government sets it ("State transfer · 104 %")
+                    return factor == EconomyMath.BasisPoints ? transfer : Translations.T("{0} · {1}", transfer, Percent(factor));
+                }
+
                 // The state's co-funding the mayor lobbied for (issue #325) is a grant the rules do not list.
                 case "grant" when id.StartsWith(ChallengeCommandUtil.LinePrefix.Substring(6), StringComparison.Ordinal):
                     // TRANSLATORS: A text in the economy panels. {0} is the words

@@ -42,8 +42,12 @@ namespace OpenSquare.Core.Politics
         public Ideology Ideology;
         public long NextElectionDay;
 
-        /// <summary>How generous state transfers to municipalities are, in basis points of normal (the economy reads this).</summary>
+        /// <summary>How generous this government's transfers to municipalities are, in basis points of normal: paid from its next budget year (<see cref="PoliticsWorld.StateTransferFactorBp"/>).</summary>
         public int TransferFactorBp = 10_000;
+
+        /// <summary>The factor of the state's budget year now, and that year (0 before the first): this year's transfers, whoever takes office meanwhile (issue #1794).</summary>
+        public int BudgetTransferFactorBp = 10_000;
+        public int BudgetTransferYear;
 
         /// <summary>What the state sets aside for the municipality this year, and what it has granted (issue #325, Lobbying.cs).</summary>
         public StateBudget Budget { get; } = new StateBudget();
@@ -364,6 +368,7 @@ namespace OpenSquare.Core.Politics
             CheckPromises(false);
             JudgeOutages();
             StepLobbying(year, month, dom);
+            StepTransfers(year, month, dom);
 
             if (dom == 1)
             {
@@ -395,6 +400,20 @@ namespace OpenSquare.Core.Politics
             {
                 NationalElection();
             }
+        }
+
+        /// <summary>
+        /// The state's transfers for a town, in basis points of the ruleset's formula: the national government's
+        /// (<see cref="NationalGovernment.BudgetTransferFactorBp"/>) where the ruleset lets it decide, else the plain formula.
+        /// </summary>
+        public int StateTransferFactorBp => m_Rules.GovernmentSetsTransfers ? National.BudgetTransferFactorBp : 10_000;
+
+        /// <summary>A new budget year takes the government's factor on 2 January: December's transfers, paid as the month closes on the 1st, are still the old year's.</summary>
+        void StepTransfers(int year, int month, int dom)
+        {
+            if (year == National.BudgetTransferYear || (National.BudgetTransferYear != 0 && month == 1 && dom == 1)) return;
+            National.BudgetTransferYear = year;
+            National.BudgetTransferFactorBp = National.TransferFactorBp;
         }
 
         /// <summary>The assembly the game starts with: the player's party governs, often without a majority.</summary>
@@ -1805,7 +1824,17 @@ namespace OpenSquare.Core.Politics
             National.Ideology = new Ideology(Shift(0, (int)k), Shift(1, (int)k), Shift(2, (int)k), Shift(3, (int)k));
             National.TransferFactorBp = 10_000 - National.Ideology.Economy * 10;
             National.NextElectionDay += 4 * 365 + 1;
-            Publish(NewsKind.National, "A new national government takes office", -1, 0, 1);
+            if (m_Rules.GovernmentSetsTransfers && National.TransferFactorBp != National.BudgetTransferFactorBp)
+            {
+                // TRANSLATORS: A headline. {0} and {1} are whole numbers: the state's yearly money for the town as a share of the usual amount, now and from next January
+                Publish(NewsKind.National, "A new national government takes office: from January state transfers go from {0} % to {1} % of the usual", -1, 0, 1,
+                    args: new object[] { (National.BudgetTransferFactorBp + 50) / 100, (National.TransferFactorBp + 50) / 100 });
+            }
+            else
+            {
+                Publish(NewsKind.National, "A new national government takes office", -1, 0, 1);
+            }
+
             if (National.Budget.Year != 0)
             {
                 SetStateBudget(National.Budget.Year); // the new government's own line for the rest of the year

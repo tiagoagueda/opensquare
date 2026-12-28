@@ -481,7 +481,13 @@ unserved by it, one request a month and one waiting per category
 
 **The national government** has its own position and elections every four
 years. It gives the state's opinion, decides `by = "state"` matters, and
-its economic line sets `TransferFactorBp` for state transfers.
+its economic line moves the state's transfers to the town, its neighbours
+and the region by up to 9 % either way where the ruleset says so
+(`government_sets_transfers`, on in the default rules, issue #1794). Each
+2 January the year takes the government's `TransferFactorBp` as its own
+(`BudgetTransferFactorBp`, saved), so a government elected in the year
+changes nothing before January; the news of its taking office gives both
+figures, and the transfer's line in the budget shows the year's.
 
 **Lobbying the state and the state's budget** (issue #325,
 `Core/Politics/Lobbying.cs`). The state's roads, railways and co-funding
