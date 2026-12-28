@@ -111,6 +111,15 @@ namespace OpenSquare.Commands
         /// <summary>What moving the pipes and cables in the way below ground cost the city, cents (#1688); 0 for none, and in the scenario editor.</summary>
         public long LineCents { get; private set; }
 
+        /// <summary>What of <see cref="LineCents"/> each copy cost, by its id, for those that moved any: undoing it gives that back (<see cref="UndoLedger"/>).</summary>
+        [Net.NotSent] public System.Collections.Generic.List<(int Id, long Cents)> LinesPaid { get; private set; } = new System.Collections.Generic.List<(int, long)>();
+
+        /// <summary>
+        /// It goes back where it stood a moment ago, proved (<see cref="RestoreAreaPropsCommand"/>): the lines there were moved
+        /// for it already and are not paid again. Never sent, so a peer cannot claim it.
+        /// </summary>
+        [Net.NotSent] public bool LinesMoved { get; set; }
+
         /// <summary>How many copies were left out for a reason (<see cref="Reason"/> is the last one's); points off the map are not counted.</summary>
         public int Skipped { get; private set; }
 
@@ -220,8 +229,7 @@ namespace OpenSquare.Commands
             }
 
             // A landmark in one piece brings the ground it stands on (#1656). A real map's own come through their blueprint.
-            Core.Blueprints.BlueprintEntry own = Frames == null && MapSession.HasMap ? Core.Blueprints.BlueprintCatalog.Current?.OnePieceOf(AssetId) : null;
-            if (own?.Blueprint == null || own.Blueprint.Ground.Count == 0 || own.Blueprint.TiedToItsPlace || !PlacedBlueprints.KeyFits(own.Key)) own = null;
+            Core.Blueprints.BlueprintEntry own = Frames == null ? WithItsGround(AssetId) : null;
 
             float2 min = new float2(float.MinValue), max = new float2(float.MaxValue);
             if (MapSession.HasMap)
@@ -235,11 +243,11 @@ namespace OpenSquare.Commands
             string[] blocked = unique ? null : PropSiting.Refusals(entityManager, asset.Definition, Positions, Yaws);
 
             // What it keeps below ground meets nothing there (#1688): asked of every copy, whoever places it. The city pays
-            // for the lines moved out of its way, but for what a new game or an undo puts back where it stood.
+            // for the lines moved out of its way, but for what a new game places or an undo puts back where it stood.
             bool dug = AssetUnderground.TakesRoom(asset.Definition);
             var below = new PlacingUnderground(entityManager);
             var rooms = new System.Collections.Generic.List<UndergroundVolume>();
-            Core.Economy.MunicipalBudget budget = Editor || AsBuilt || Simulation.Freight.FreightZones.PuttingBack ? null : Core.Economy.EconomySession.Current?.Budget;
+            Core.Economy.MunicipalBudget budget = Editor || AsBuilt || LinesMoved ? null : Core.Economy.EconomySession.Current?.Budget;
 
             for (int i = 0; i < Positions.Length; i++)
             {
@@ -325,6 +333,7 @@ namespace OpenSquare.Commands
                 {
                     budget.Pay(PlaceBlueprintCommand.BuildLine, lines);
                     LineCents += lines;
+                    LinesPaid.Add((id, lines));
                 }
 
                 if (Placed == 0) FirstId = id;
@@ -339,6 +348,13 @@ namespace OpenSquare.Commands
             long earth = ground == null ? 0 : (long)math.round(ground.Cost(context) * 100.0);
             long pending = em.World?.GetExistingSystemManaged<Simulation.Economy.EconomySystem>()?.UnchargedConstructionCents ?? 0;
             return budget.CanAfford(lines + earth + pending);
+        }
+
+        /// <summary>The blueprint that brings the ground of an asset put down by hand (a landmark in one piece, #1656), or null: it stands on the ground as it lies.</summary>
+        internal static Core.Blueprints.BlueprintEntry WithItsGround(string assetId)
+        {
+            Core.Blueprints.BlueprintEntry own = MapSession.HasMap ? Core.Blueprints.BlueprintCatalog.Current?.OnePieceOf(assetId) : null;
+            return own?.Blueprint == null || own.Blueprint.Ground.Count == 0 || own.Blueprint.TiedToItsPlace || !PlacedBlueprints.KeyFits(own.Key) ? null : own;
         }
 
         /// <summary>The ground of a landmark in one piece put down by hand at a place (#1656).</summary>
@@ -549,6 +565,12 @@ namespace OpenSquare.Commands
 
         public int Removed { get; private set; }
 
+        /// <summary>
+        /// What would put back each building it took that keeps room below ground (#1688): its player's proof that the lines
+        /// there were moved for it already, when the undo of an area bulldoze stands it again (<see cref="UndoLedger"/>).
+        /// </summary>
+        [Net.NotSent] public System.Collections.Generic.List<PlaceAssetsCommand> Remakes { get; private set; } = new System.Collections.Generic.List<PlaceAssetsCommand>();
+
         public RemovePlacedAssetsCommand(float2 centre, float radius)
         {
             Centre = PlacedAssets.Snap(centre);
@@ -586,6 +608,15 @@ namespace OpenSquare.Commands
                 ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, ids)) != null)
             {
                 return;
+            }
+
+            if (ids.Count > 0)
+            {
+                foreach (PlacedAsset a in PlacedAssets.All(entityManager))
+                {
+                    if (!ids.Contains(a.Id) || !(AssetCatalog.Current?.Find(a.AssetKey) is CatalogAsset asset) || !AssetUnderground.TakesRoom(asset.Definition)) continue;
+                    Remakes.Add(new PlaceAssetsCommand(asset.FullId, a.Position, a.Yaw));
+                }
             }
 
             Removed = PlacedAssets.Remove(entityManager, ids);

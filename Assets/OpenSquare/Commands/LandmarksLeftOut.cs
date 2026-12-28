@@ -108,6 +108,24 @@ namespace OpenSquare.Commands
             return ids.ToArray();
         }
 
+        /// <summary>
+        /// Those of <paramref name="ids"/> that nothing below ground is in the way of now, in their order: what a finished
+        /// import goes on looking at once it has looked at its streets (UI/CityImport.Resume.cs). One that clashes by then
+        /// stands over what the player dug since, or was told of, and stays.
+        /// </summary>
+        public static int[] Unclashing(EntityManager em, int[] ids)
+        {
+            if (ids == null || ids.Length == 0) return System.Array.Empty<int>();
+            var clash = new HashSet<int>(); // looked up, never walked
+            var below = new PlacingUnderground(em);
+            foreach (Whole whole in Wholes(em, ids))
+            {
+                if (below.CheckStanding(whole.Rooms, whole.Units)?.Blocked == true) clash.UnionWith(whole.Units);
+            }
+
+            return clash.Count == 0 ? ids : System.Array.FindAll(ids, id => !clash.Contains(id));
+        }
+
         /// <summary>The look before the first street: with the tunnels among the map's pieces that come near a landmark with decks; null when none does.</summary>
         public static LeaveOutClashingLandmarksCommand Ahead(EntityManager em, int[] ids, IReadOnlyList<OsmStreetPiece> pieces)
         {

@@ -77,6 +77,12 @@ namespace OpenSquare.Core.Saving
         /// </summary>
         public int[] ImportLandmarks = Array.Empty<int>();
 
+        /// <summary>
+        /// While <see cref="ImportStage"/> is not 0, which of the import's looks over those landmarks were done (#1688,
+        /// extension version 5): finishing it does the others, and none twice.
+        /// </summary>
+        public Terrain.Import.LandmarkLooks ImportLooks;
+
         /// <summary>The most <see cref="ImportLandmarks"/> a header holds; none are kept of more.</summary>
         public const int MaxImportLandmarks = 4096;
 
@@ -121,6 +127,7 @@ namespace OpenSquare.Core.Saving
             int landmarks = ImportStage == 0 || ImportLandmarks == null || ImportLandmarks.Length > MaxImportLandmarks ? 0 : ImportLandmarks.Length;
             w.Write(landmarks);
             for (int i = 0; i < landmarks; i++) w.Write(ImportLandmarks[i]);
+            w.Write(ImportStage == 0 ? (byte)0 : (byte)ImportLooks);
         }
 
         internal static SaveHeader Read(BinaryReader r)
@@ -189,6 +196,8 @@ namespace OpenSquare.Core.Saving
                                 var landmarks = new int[BoundedRead.Count(r, sizeof(int), MaxImportLandmarks, "landmarks")];
                                 for (int i = 0; i < landmarks.Length; i++) landmarks[i] = r.ReadInt32();
                                 if (ImportStage != 0) ImportLandmarks = landmarks;
+                                byte looks = r.ReadByte();
+                                if (ImportStage != 0) ImportLooks = (Terrain.Import.LandmarkLooks)looks & Terrain.Import.LandmarkLooks.All;
                             }
                         }
                     }

@@ -57,12 +57,18 @@ namespace OpenSquare.Core.Underground
         public static readonly uint Relevant = ClashCheck.AllKinds & ~ClashCheck.Mask(UndergroundKind.Foundation);
 
         /// <summary>
+        /// Metres round a room that was there before which still count as its place in an upgrade: the newer model of the
+        /// same landmark is measured a little differently. An estimate.
+        /// </summary>
+        public const float SamePlace = 1f;
+
+        /// <summary>
         /// Checks the rooms of what is being placed, all together, against what is below ground.
         /// </summary>
         /// <param name="rooms">The boxes it keeps below ground, of whatever owner.</param>
         /// <param name="existing">What is there; its own decks' tunnels and lines left out.</param>
         /// <param name="held">The rooms it takes the place of (the landmark it is built over, the place it is moved from), or null: the lines through them were moved already.</param>
-        /// <param name="heldPasses">Whether what already runs through <paramref name="held"/> does not refuse it either: for an upgrade, of which only the new rooms count.</param>
+        /// <param name="heldPasses">Whether what already runs through <paramref name="held"/> does not refuse it either, where it did so: for an upgrade, of which only the new rooms count. A new room elsewhere on the same station or car park is refused.</param>
         /// <param name="passes">Whether an existing volume may run into a room all the same (a tunnel whose mouth is at a bridge's end), or null for none.</param>
         public static SitingVerdict Judge(IReadOnlyList<UndergroundVolume> rooms, IReadOnlyList<UndergroundVolume> existing,
             IReadOnlyList<UndergroundVolume> held = null, bool heldPasses = false, Func<UndergroundVolume, UndergroundVolume, bool> passes = null)
@@ -76,6 +82,7 @@ namespace OpenSquare.Core.Underground
             {
                 ClashAction action = Action(c.Owner.Kind);
                 if (action == ClashAction.Ignore) continue;
+                bool stood = false;
                 if (held != null && held.Count > 0 && (action == ClashAction.Relocate || heldPasses))
                 {
                     if (before == null)
@@ -84,11 +91,12 @@ namespace OpenSquare.Core.Underground
                         foreach (Clash h in ClashCheck.Find(held, existing)) before.Add(h.Index);
                     }
 
-                    if (before.Contains(c.Index)) continue;
+                    stood = before.Contains(c.Index);
                 }
 
                 if (action == ClashAction.Relocate)
                 {
+                    if (stood) continue;
                     verdict.Relocated++;
                     verdict.RelocateLength += c.Length + 2f * ClashCheck.RelocateTransition;
                     continue;
@@ -100,6 +108,7 @@ namespace OpenSquare.Core.Underground
                 {
                     if (passes != null && passes(there, rooms[r])) continue;
                     if (ClashCheck.Find(rooms[r], one).Count == 0) continue;
+                    if (stood && OnlyWhereItStood(there, rooms[r], held)) continue;
                     InTheWay entry = verdict.Blocking.Find(w => w.Room == r && w.Owner.Kind == there.Owner.Kind && w.Owner.Id == there.Owner.Id);
                     if (entry == null) verdict.Blocking.Add(entry = new InTheWay { Owner = there.Owner, Room = r });
                     entry.Volumes.Add(there);
@@ -109,6 +118,102 @@ namespace OpenSquare.Core.Underground
             foreach (InTheWay w in verdict.Blocking) w.At = Meeting(rooms[w.Room], w.Volumes[w.Volumes.Count / 2]);
             verdict.RelocateCents = (long)Math.Round(verdict.RelocateLength) * ClashCheck.RelocatePerMetreCents;
             return verdict;
+        }
+
+        /// <summary>
+        /// Whether a volume runs into a new room only over the places of the rooms it ran through before (seen from above,
+        /// <see cref="SamePlace"/> round them): one station box is one volume, so a pile it touched before does not let
+        /// another through its far end.
+        /// </summary>
+        static bool OnlyWhereItStood(in UndergroundVolume there, in UndergroundVolume room, IReadOnlyList<UndergroundVolume> held)
+        {
+            var one = new[] { there };
+            var places = new List<Vector2[]>();
+            foreach (UndergroundVolume h in held)
+            {
+                if (ClashCheck.Find(h, one).Count > 0) places.Add(Plan(h, SamePlace));
+            }
+
+            // Piece by piece, as the check cuts it: a volume that slopes is in the room's way only where it is as high.
+            int pieces = Math.Max(1, (int)Math.Ceiling(there.Length / ClashCheck.PieceLength));
+            for (int s = 0; s < pieces; s++)
+            {
+                var piece = new UndergroundVolume(there.Owner, Vector3.Lerp(there.A, there.B, s / (float)pieces), Vector3.Lerp(there.A, there.B, (s + 1) / (float)pieces),
+                    there.HalfWidth, there.HalfHeight, there.CrownRise);
+                one[0] = piece;
+                if (ClashCheck.Find(room, one).Count == 0) continue;
+                var shared = new List<Vector2>(Plan(piece, 0f));
+                Vector2[] over = Plan(room, 0f);
+                for (int k = 0; k < 4; k++) shared = Side(shared, over[k], over[(k + 1) & 3], inside: true);
+                var left = new List<List<Vector2>> { shared };
+                foreach (Vector2[] place in places)
+                {
+                    var rest = new List<List<Vector2>>();
+                    foreach (List<Vector2> part in left)
+                    {
+                        List<Vector2> within = part;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            List<Vector2> beyond = Side(within, place[k], place[(k + 1) & 3], inside: false);
+                            if (Area(beyond) > Sliver) rest.Add(beyond);
+                            within = Side(within, place[k], place[(k + 1) & 3], inside: true);
+                        }
+                    }
+
+                    left = rest;
+                }
+
+                foreach (List<Vector2> part in left)
+                {
+                    if (Area(part) > Sliver) return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Square metres that are rounding, not ground.</summary>
+        const float Sliver = 0.01f;
+
+        /// <summary>A volume from above: its four corners in turn, <paramref name="margin"/> metres wider on every side.</summary>
+        static Vector2[] Plan(in UndergroundVolume v, float margin)
+        {
+            Vector2 a = Flat(v.A), along = Flat(v.B) - a;
+            float length = along.Length();
+            along = length > 1e-4f ? along / length : Vector2.UnitY;
+            Vector2 across = new Vector2(along.Y, -along.X) * (v.HalfWidth + margin), from = a - along * margin, to = a + along * (length + margin);
+            return new[] { from - across, from + across, to + across, to - across };
+        }
+
+        /// <summary>The part of a convex outline on one side of the line through an edge of a <see cref="Plan"/>: the plan's own side, or the other.</summary>
+        static List<Vector2> Side(List<Vector2> outline, Vector2 a, Vector2 b, bool inside)
+        {
+            var part = new List<Vector2>(outline.Count + 1);
+            Vector2 edge = b - a;
+            float Beside(Vector2 p) => (edge.X * (p.Y - a.Y) - edge.Y * (p.X - a.X)) * (inside ? 1f : -1f);
+            for (int i = 0; i < outline.Count; i++)
+            {
+                Vector2 p = outline[i], q = outline[(i + 1) % outline.Count];
+                float d = Beside(p), e = Beside(q);
+                if (d >= 0f) part.Add(p);
+                if (d > 0f && e < 0f || d < 0f && e > 0f) part.Add(p + (q - p) * (d / (d - e)));
+            }
+
+            return part;
+        }
+
+        static float Area(List<Vector2> outline)
+        {
+            float twice = 0f;
+            if (outline.Count < 3) return 0f;
+            Vector2 o = outline[0]; // from a corner of it: far from the map's middle the sums keep their digits
+            for (int i = 1; i + 1 < outline.Count; i++)
+            {
+                Vector2 p = outline[i] - o, q = outline[i + 1] - o;
+                twice += p.X * q.Y - p.Y * q.X;
+            }
+
+            return Math.Abs(twice) * 0.5f;
         }
 
         /// <summary>

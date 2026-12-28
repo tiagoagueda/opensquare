@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core.Underground;
@@ -100,6 +101,31 @@ namespace OpenSquare.Tests
             SitingVerdict moved = SitingCheck.Judge(deeper, old, held);
             Assert.That(moved.Blocked, Is.True);
             Assert.That(moved.RelocateCents, Is.Zero);
+        }
+
+        [Test]
+        public void AnUpgradesNewRoomElsewhereOnTheSameStationIsRefused()
+        {
+            // One station box 200 m long is one volume; the old foundation reaches 2 m into its near end.
+            UndergroundVolume box = UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Station, 9), 0f, 0f, Vector2.UnitX, 200f, 20f, -4f, -12f);
+            var station = new List<UndergroundVolume> { box };
+            var held = new[] { Room(-80, 18) };
+            bool Refused(params UndergroundVolume[] rooms) => SitingCheck.Judge(rooms, station, held, heldPasses: true).Blocked;
+
+            Assert.That(Refused(Room(-80, 18)), Is.False, "as it stood");
+            Assert.That(Refused(Room(-80, 18, bottom: -30f)), Is.False, "deeper in the same place");
+            Assert.That(Refused(Room(-80, 17.5f)), Is.False, "the newer model is measured half a metre off");
+            Assert.That(Refused(Room(80, 18)), Is.True, "a new one at its far end");
+            Assert.That(Refused(Room(-80, 10)), Is.True, "8 m further into it");
+            Assert.That(Refused(Room(-80, 18), Room(80, 18)), Is.True, "the old one does not let the new one through");
+            Assert.That(SitingCheck.Judge(new[] { Room(-80, 18), Room(80, 18) }, station, held, heldPasses: true).Blocking.Single().Room, Is.EqualTo(1), "the new one is named");
+
+            // Two old foundations side by side are one place; either way round.
+            var two = new[] { Room(-90, 0), Room(-70, 0) };
+            Assert.That(SitingCheck.Judge(new[] { Room(-80, 0) }, station, two, heldPasses: true).Blocked, Is.False);
+            var turned = new List<UndergroundVolume> { new UndergroundVolume(box.Owner, box.B, box.A, box.HalfWidth, box.HalfHeight) };
+            Assert.That(SitingCheck.Judge(new[] { Room(-80, 0) }, turned, two, heldPasses: true).Blocked, Is.False);
+            Assert.That(SitingCheck.Judge(new[] { Room(-50, 0) }, turned, two, heldPasses: true).Blocked, Is.True);
         }
 
         [Test]

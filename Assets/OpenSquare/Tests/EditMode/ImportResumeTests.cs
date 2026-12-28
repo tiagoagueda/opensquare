@@ -83,6 +83,32 @@ namespace OpenSquare.Tests.EditMode
             ImportResume.PlanFor(1, buildings, new ImportResume.Standing());
 
         [Test]
+        public void TheLandmarksAreLookedAtOnlyAsFarAsTheyWereNot()
+        {
+            const LandmarkLooks before = LandmarkLooks.BeforeStreets, all = LandmarkLooks.All, none = LandmarkLooks.None;
+            // A new game's import looks before its first street, and after them when any was built.
+            Assert.That(ImportResume.LooksBeforeStreets(0, none), Is.True);
+            Assert.That(ImportResume.LooksAfterStreets(0, before, 12), Is.True);
+            Assert.That(ImportResume.LooksAfterStreets(0, before, 0), Is.False, "nothing was dug");
+
+            // Saved before the first look was applied (while the files were read, or with it still queued in a paused game):
+            // no street is in yet, so it is looked at now.
+            Assert.That(ImportResume.LooksBeforeStreets(1, none), Is.True);
+            Assert.That(ImportResume.LooksBeforeStreets(1, before), Is.False, "some streets join the decks already");
+            Assert.That(ImportResume.LooksBeforeStreets(2, none), Is.False, "they are all in");
+
+            // The streets were in, and the look after them was or was not applied.
+            Assert.That(ImportResume.LooksAfterStreets(1, before, 0), Is.True, "all were built before the save");
+            Assert.That(ImportResume.LooksAfterStreets(2, before, 0), Is.True, "it was still queued");
+            for (byte stage = 2; stage <= ImportResume.LastStage; stage++)
+            {
+                Assert.That(ImportResume.LooksAfterStreets(stage, all, 0), Is.False, "what is below ground since is the player's");
+            }
+
+            Assert.That(ImportResume.LooksAfterStreets(1, all, 3), Is.True, "more were built");
+        }
+
+        [Test]
         public void OnlyStagesOneToFourCanBeFinished()
         {
             Assert.That(ImportResume.Resumable(0), Is.False);

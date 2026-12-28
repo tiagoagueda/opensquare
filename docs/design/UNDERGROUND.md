@@ -137,7 +137,7 @@ moved, and the length and price of the lines that can):
 | Building basement (growth) | ignored: the developer diverts it | ignored: plots keep neighbours apart | the building does not grow there |
 | Road tunnel | moved at a price | refused (deeper suggested) | refused (deeper suggested) |
 | Utility gallery | moved at a price | refused | refused; galleries joined end to end are one run |
-| Landmark or building put down by hand (`SitingCheck`) | moved at a price | ignored: kept apart above ground | refused, in god mode, the scenario editor and a new game too |
+| Landmark, building or public service put down by hand (`SitingCheck`) | moved at a price | ignored: kept apart above ground | refused, in god mode, the scenario editor and a new game too |
 
 - **Lines.** `UtilityEditor.CheckLine` (the tool's preview and the build)
   lays the line where its ends will snap and checks it. Overhead lines pass.
@@ -164,7 +164,8 @@ moved, and the length and price of the lines that can):
   building stands over its own tracks and its own station below ground),
   and a structure that carries a road or a railway and does not list its
   foundations (a bridge's outline is its whole deck; only its piers reach
-  the ground). Two may still pass:
+  the ground). Public service buildings are checked where they are put up
+  (below), but later works do not see them yet. Two may still pass:
   the scenario editor and god mode (the underground view and the
   `underground` console command show the volume all the same), and a real map's
   import, whose streets and lines are built as mapped under a landmark
@@ -173,25 +174,38 @@ moved, and the length and price of the lines that can):
   stays. Placing a landmark over a tunnel is the other direction, below.
 - **Placing over what is below ground (issue #1688, 28 December 2026).** The
   same boxes are checked the other way round when a landmark or a building is
-  put down by hand, proposed, built as an upgrade or moved, and when a new game
-  places its real landmarks (`PlacingUnderground` asks, `SitingCheck` is the
-  rule). A tunnel of any kind (road, railway, path, funicular, monorail,
+  put down by hand, pasted, proposed, built as an upgrade or moved, when a
+  public service building is put up (by the player, the state or the mayor's
+  office: `PlaceServiceBuildingCommand.Below`), and when a new game places its
+  real landmarks (`PlacingUnderground` asks, `SitingCheck` is the rule). A tunnel of any kind (road, railway, path, funicular, monorail,
   canal, at its dug size), a station, a car park, a mall or a gallery that a
   box cuts into refuses it, with no exceptions: in god mode and in the
   scenario editor as well. A refusal costs nothing.
   - *What and where.* The refusal names what is in the way ("A metro tunnel is
-    in the way below ground."). The tool shows it before the click: a red ring
+    in the way below ground."). A widened stretch of a railway tunnel where a
+    burning train stops is called its rescue platforms, not a station. The tool shows it before the click: a red ring
     on the ground over each place where they meet and, in the underground view,
-    the pieces in the way in red (`InTheWayMarks`). A landmark's card has an
-    eye button that goes there.
+    the pieces in the way in red (`InTheWayMarks`): the props menu's tools, a
+    copy or a blueprint held, and the service tool with its rows. A landmark's
+    card has an eye button that goes there.
   - *Landmarks in several units* are checked as one: a clash of any unit
-    refuses the whole. The ground is taken as the landmark will have made it.
+    refuses the whole. The ground is taken as the landmark will have made it,
+    by the tool as by the command.
   - *Pipes and cables* are moved at a car park's price
     (`ClashCheck.RelocatePerMetreCents`). The price is on the cursor's card and
-    in the landmark's price before it is built, and whoever builds pays it, on
-    `construction:landmarks`. Free in the scenario editor and in a new game.
+    in the landmark's price before it is built (a refused one's price leaves it
+    out), and whoever builds pays it, on `construction:landmarks`, for a public
+    service on `construction:services`: the city's share, as of the building.
+    Free in the scenario editor and in a new game. Undoing the building gives
+    it back (`refund:landmarks`, `refund:services`): each machine keeps what
+    was paid for which building with the undo's proof (`UndoLedger`). Putting
+    back what an area bulldoze took does not charge it again, with the
+    player's proof of having taken it; without one it is paid as by hand.
   - *Upgrades* answer only for the rooms the standing landmark does not have:
-    what runs through those stays and is not paid for again. A moved building
+    what runs through those stays and is not paid for again. A station box or a
+    car park is one volume however long, so it stays only over the places of
+    the old rooms it ran into (and `SitingCheck.SamePlace`, a metre, round
+    them): a new foundation elsewhere on it is refused. A moved building
     is checked anew where it goes, and pays only for lines it did not stand on.
   - *Bridges.* A tunnel whose mouth is at a foundation, or a gallery that ends
     there, passes, as when it is built after the bridge.
@@ -204,8 +218,10 @@ moved, and the length and price of the lines that can):
     the map's own bridges; once the streets and the lines are in, any other
     goes that what was dug cuts into. The plan is made before the approaches
     stand, so one with decks may still show up only then: it stays, and a
-    message names it and the place. An interrupted import finished later looks
-    too, at the landmarks its save lists.
+    message names it and the place. An interrupted import finished later does
+    the looks its save says were not done, at the landmarks the save lists
+    (`ImportResume`). One that clashes by then although the import had looked
+    after its streets stands over what the player dug since, and stays.
   - *Older saves* load as they are: what stands is never asked.
 - **Bridges (issue #1686, 26 December 2026).** A bridge keeps the ground
   under its piers, towers, anchorages and abutments clear, and a tunnel may

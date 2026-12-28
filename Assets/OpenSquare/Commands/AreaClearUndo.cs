@@ -163,11 +163,17 @@ namespace OpenSquare.Commands
     /// Puts back the props and trees an area bulldoze took (issue #828), each
     /// as placing it by hand does (<see cref="PlaceAssetsCommand"/>: its own
     /// rules apply), except where one of the same asset already stands there.
+    /// The pipes and cables in the way of a building it puts back were moved
+    /// when that was built (#1688): not paid again with its sender's proof of
+    /// having removed it (<see cref="UndoLedger"/>), else as by hand.
     /// Checked on the simulation's tick, as <see cref="UndoBuildCommand"/>;
     /// the real minute is the player's machine's to keep (<see cref="BuildUndo"/>).
     /// </summary>
-    public sealed class RestoreAreaPropsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand
+    public sealed class RestoreAreaPropsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
+        /// <summary>Who sent it: what they removed themselves comes back without paying for its lines again (#1688).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         /// <summary>How near an asset of the same kind counts as the one already put back, metres.</summary>
         const float SameSpot = 0.05f;
 
@@ -232,33 +238,39 @@ namespace OpenSquare.Commands
             foreach (string id in order)
             {
                 uint key = AssetCatalog.KeyOf(id);
-                var positions = new List<float2>();
-                var yaws = new List<float>();
+                bool dug = Core.Underground.AssetUnderground.TakesRoom(AssetCatalog.Current?.Find(id)?.Definition);
+                var again = new List<int>();
+                var proved = new List<int>(); // only what keeps room below ground has a proof
                 foreach (int i in groups[id])
                 {
                     if (Stands(standing, key, Positions[i])) continue;
-                    positions.Add(Positions[i]);
-                    yaws.Add(Yaws[i]);
+                    (dug && UndoLedger.Take(entityManager, Issuer, tick, new PlaceAssetsCommand(id, Positions[i], Yaws[i])) ? proved : again).Add(i);
                 }
 
-                if (positions.Count == 0) continue;
-                var place = new PlaceAssetsCommand(id, positions.ToArray(), yaws.ToArray());
-                bool before = Simulation.Freight.FreightZones.PuttingBack;
-                try
-                {
-                    Simulation.Freight.FreightZones.PuttingBack = true;   // it stood beside a converted yard before (#1363)
-                    place.Apply(entityManager, tick);
-                }
-                finally
-                {
-                    Simulation.Freight.FreightZones.PuttingBack = before;
-                }
-
-                if (place.Placed > 0) Undone += place.Placed;
-                Reason ??= place.Reason;
+                PutBack(entityManager, tick, id, proved, linesMoved: true);
+                PutBack(entityManager, tick, id, again, linesMoved: false);
             }
 
             if (Undone == 0) Reason ??= Translations.Mark("Nothing of it is left to undo.");
+        }
+
+        void PutBack(EntityManager entityManager, ulong tick, string id, List<int> which, bool linesMoved)
+        {
+            if (which.Count == 0) return;
+            var place = new PlaceAssetsCommand(id, which.ConvertAll(i => Positions[i]).ToArray(), which.ConvertAll(i => Yaws[i]).ToArray()) { LinesMoved = linesMoved };
+            bool before = Simulation.Freight.FreightZones.PuttingBack;
+            try
+            {
+                Simulation.Freight.FreightZones.PuttingBack = true;   // it stood beside a converted yard before (#1363)
+                place.Apply(entityManager, tick);
+            }
+            finally
+            {
+                Simulation.Freight.FreightZones.PuttingBack = before;
+            }
+
+            if (place.Placed > 0) Undone += place.Placed;
+            Reason ??= place.Reason;
         }
 
         static bool Stands(List<PlacedAsset> standing, uint key, float2 at)

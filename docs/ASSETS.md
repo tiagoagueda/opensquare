@@ -1520,7 +1520,9 @@ under a bridge where it does not fit, or of a port facility to where it
 could not be placed, is refused and the tool says why. So is placing or moving
 a landmark or a building onto a tunnel, a station, a car park or a gallery
 that its rooms below ground would cut into; pipes and cables there are moved
-at a price (#1688, [UNDERGROUND.md](design/UNDERGROUND.md)). Nothing is placed on a
+at a price, which undoing it gives back (#1688,
+[UNDERGROUND.md](design/UNDERGROUND.md)). A copy or a blueprint held shows the
+same before the click. Nothing is placed on a
 carriageway, a track, a junction, a building or a facility (`PropSiting`,
 `PropObstacles`); pavements and verges stay free, so street trees and lamps
 work. A tall prop such as a tree stands on its trunk (its underground foot, at

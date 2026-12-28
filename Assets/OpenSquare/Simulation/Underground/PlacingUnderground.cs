@@ -188,6 +188,9 @@ namespace OpenSquare.Simulation.Underground
                 case UndergroundKind.Station when owner.Detail == UndergroundMalls.OwnerDetail:
                     // TRANSLATORS: Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
                     return Translations.Mark("An underground shopping level is in the way below ground.");
+                case UndergroundKind.Station when IsRescue(em, owner):
+                    // TRANSLATORS: Why a landmark or building cannot be placed here (#1688): the platforms in a very long railway tunnel where a burning train stops and people leave it are where its foundations or cellars would be
+                    return Translations.Mark("The rescue platforms of a railway tunnel are in the way below ground.");
                 case UndergroundKind.Station:
                     // TRANSLATORS: Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
                     return Translations.Mark("An underground station is in the way below ground.");
@@ -201,6 +204,18 @@ namespace OpenSquare.Simulation.Underground
                     // TRANSLATORS: Why a landmark or building cannot be placed here (#1688): something is where its foundations or cellars would be
                     return Translations.Mark("Something is in the way below ground.");
             }
+        }
+
+        /// <summary>Whether a station's volume is that of rescue platforms in a railway tunnel, or of the ways out of them: no train stops there otherwise.</summary>
+        static bool IsRescue(EntityManager em, UndergroundOwner owner)
+        {
+            if (owner.Detail != TunnelHalls.Detail && owner.Detail != TunnelHalls.WayOutDetail) return false;
+            foreach (Entity e in TunnelHallEditor.All(em))
+            {
+                if (UndergroundIndex.OwnerId(em, e) == owner.Id) return em.GetComponentData<TunnelHall>(e).Shape.Kind == TunnelHallKind.Rescue;
+            }
+
+            return false;
         }
 
         /// <summary>The same for a tunnel by what runs in it; null when that is not known.</summary>

@@ -116,8 +116,8 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Whether the landmark picked would be built over the one it stands in for, which stands: an upgrade, for its upgrade price (#1677).</summary>
         public bool LandmarkIsAnUpgrade => m_LandmarkUpgrade;
 
-        /// <summary>What of <see cref="LandmarkCents"/> is for moving the pipes and cables in the landmark's way, cents (#1688).</summary>
-        public long LandmarkLineCents => m_LandmarkBelow?.RelocateCents ?? 0;
+        /// <summary>What of <see cref="LandmarkCents"/> is for moving the pipes and cables in the landmark's way, cents (#1688); 0 while something there refuses it, since the price then leaves them out.</summary>
+        public long LandmarkLineCents => m_LandmarkBelow == null || m_LandmarkBelow.Blocked ? 0 : m_LandmarkBelow.RelocateCents;
 
         /// <summary>Whether something below ground is in the way of the landmark picked (#1688): <see cref="ShowWhatIsInTheWay"/> goes there.</summary>
         public bool LandmarkIsBlockedBelow => m_LandmarkBelow != null && m_LandmarkBelow.Blocked;
@@ -409,6 +409,9 @@ namespace OpenSquare.Presentation.Tools
             m_Refused = null;
             SkippedCount = 0;
             m_SitingKey = 0;
+            m_InTheWay.Clear();
+            m_LineCents = 0;
+            m_CopyNote = m_CopyRefusal = null;
             m_LastDab = null;
             m_StrokeTrunks.Clear();
             m_CopyMissed = false;
@@ -872,9 +875,11 @@ namespace OpenSquare.Presentation.Tools
             CommandQueue.Enqueue(CopyPieces.Paste(Held, centre));
         }
 
-        // TRANSLATORS: A text in the prop tool. {0} is the count
         /// <summary>How many points of the row are skipped, as the player reads it (issue #841).</summary>
-        string SkippedText() => Translations.N(SkippedCount, "{0} skipped: something is in the way", "{0} skipped: something is in the way", SkippedCount);
+        string SkippedText() => SkippedText(SkippedCount);
+
+        // TRANSLATORS: A text in the prop tool. {0} is the count
+        static string SkippedText(int count) => Translations.N(count, "{0} skipped: something is in the way", "{0} skipped: something is in the way", count);
 
         /// <summary>
         /// Asks what stands where each point would go (issue #841), as the place command will: not more than twice a second,
@@ -915,6 +920,56 @@ namespace OpenSquare.Presentation.Tools
             {
                 if (r != null) SkippedCount++;
             }
+        }
+
+        // What the card says of a held copy's buildings below ground (#1688), translated; null for nothing.
+        string m_CopyNote, m_CopyRefusal;
+
+        /// <summary>
+        /// What is below ground in the way of the buildings of the copy or blueprint held (#1688), as their commands will find
+        /// it: asked again twice a second, and sooner when it moves or turns. Not asked for a copy of trees or roads.
+        /// </summary>
+        void RefreshCopySiting()
+        {
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            bool digs = false;
+            foreach (CatalogAsset a in m_HeldAssets.Values) digs |= OpenSquare.Core.Underground.AssetUnderground.TakesRoom(a?.Definition);
+            if (!digs || Held == null || world == null || !world.IsCreated)
+            {
+                m_InTheWay.Clear();
+                m_LineCents = 0;
+                m_CopyNote = m_CopyRefusal = null;
+                return;
+            }
+
+            var hash = new System.HashCode();
+            hash.Add(Hover);
+            hash.Add(Held.Turned);
+            hash.Add(Held.Mirrored);
+            hash.Add(Held.Items.Count);
+            int key = hash.ToHashCode();
+            float age = Time.unscaledTime - m_SitingAt;
+            if (m_SitingKey != 0 && age < (key == m_SitingKey ? 0.5f : 0.1f)) return;
+            m_SitingKey = key == 0 ? 1 : key;
+            m_SitingAt = Time.unscaledTime;
+
+            bool preset = PresetPlacement.IsPreset(HeldBlueprint?.Blueprint);
+            PasteBlueprintCommand paste = preset
+                ? PresetPlacement.Command(world.EntityManager, HeldBlueprint, Hover, Held.Turned, Held.Mirrored)?.Pieces
+                : CopyPieces.Paste(Held, Hover);
+            PropSiting.PasteBelow below = PropSiting.Below(world.EntityManager, paste);
+            m_InTheWay.Clear();
+            m_InTheWay.AddRange(below.InTheWay);
+            m_LineCents = below.LineCents;
+            m_CopyNote = m_CopyRefusal = null;
+            if (below.Refused > 0)
+            {
+                string why = Translations.T(below.Reason);
+                if (!preset && Held.Count + Held.PieceCount == below.Refused) m_CopyRefusal = why; // nothing of it would be built
+                else m_CopyNote = SkippedText(below.Refused) + "\n" + why;
+            }
+
+            if (LineNote(m_LineCents) is string moved) m_CopyNote = m_CopyNote == null ? moved : m_CopyNote + "\n" + moved;
         }
 
         /// <summary>Whether the point at this index of the ghost would be left out.</summary>
@@ -995,6 +1050,12 @@ namespace OpenSquare.Presentation.Tools
                     long cents = (GroundCents() ?? 0) + m_LineCents; // the ground it levels (#1656) and the lines it moves (#1688)
                     if (cents > 0) CostPreview.Show(new CostQuote { CostCents = cents, Note = LineNote(m_LineCents) }, Time.frameCount);
                 }
+            }
+            else if (CurrentMode == Mode.Copy && Held != null)
+            {
+                // What its buildings meet below ground, before the click (#1688); a station preset's price joins it as it is drawn.
+                RefreshCopySiting();
+                if (m_CopyNote != null || m_CopyRefusal != null) CostPreview.Show(new CostQuote { Note = m_CopyNote, Refusal = m_CopyRefusal }, Time.frameCount);
             }
             else if (CurrentMode == Mode.Remove && RemovalRefusal() is string refused)
             {
@@ -1250,7 +1311,7 @@ namespace OpenSquare.Presentation.Tools
                 RefreshLandmark();
                 if (!m_LandmarkStands) m_InTheWayMarks.Draw(m_LandmarkBelow?.Blocking);
             }
-            else if (HasHover && (CurrentMode == Mode.Single || CurrentMode == Mode.Move && MovingId != 0 || CurrentMode == Mode.Line && LineStart.HasValue))
+            else if (HasHover && (CurrentMode == Mode.Single || CurrentMode == Mode.Move && MovingId != 0 || CurrentMode == Mode.Line && LineStart.HasValue || CurrentMode == Mode.Copy && Held != null))
             {
                 m_InTheWayMarks.Draw(m_InTheWay);
             }
@@ -1302,7 +1363,14 @@ namespace OpenSquare.Presentation.Tools
                     if (world == null || !world.IsCreated) return;
                     OpenSquare.Core.Blueprints.Blueprint preset = HeldBlueprint.Blueprint;
                     OpenSquare.Core.Transit.PresetPose pose = PresetPlacement.Pose(world.EntityManager, preset, Hover, Held.Turned, Held.Mirrored);
-                    if (PresetPlacement.TryQuote(world.EntityManager, HeldBlueprint, pose, out CostQuote quote)) CostPreview.Show(quote, Time.frameCount); // #1537
+                    if (PresetPlacement.TryQuote(world.EntityManager, HeldBlueprint, pose, out CostQuote quote)) // #1537
+                    {
+                        // The lines its own buildings move are part of its price (#1688).
+                        if (quote.Refusal == null) quote.CostCents += m_LineCents;
+                        if (m_CopyNote != null) quote.Note = string.IsNullOrEmpty(quote.Note) ? m_CopyNote : quote.Note + "\n" + m_CopyNote;
+                        CostPreview.Show(quote, Time.frameCount);
+                    }
+
                     m_Ring.Clear();
                     foreach (OpenSquare.Simulation.Stations.PresetPlatformOrder p in OpenSquare.Simulation.Stations.StationPresets.Platforms(preset, pose))
                     {

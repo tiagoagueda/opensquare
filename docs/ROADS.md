@@ -1673,7 +1673,8 @@ neighbours mind it all the same.
 
 **Undo.** What an area bulldoze takes can be put back with Ctrl+Z for a
 minute (`AreaClearUndo`): the props and trees (undo kind 13; #828) stand again
-where they did, for nothing, unless one of the same kind is there already. The
+where they did, for nothing, unless one of the same kind is there already (a
+building whose basements a tunnel now crosses is refused, #1688). The
 stops, stations, depots and car parks (kind 14), the walls (15) and the canals
 (16) are built again as by hand, where they stood and as they were drawn, for
 nothing: undo is free within the minute, like every undo. Taking them down gave

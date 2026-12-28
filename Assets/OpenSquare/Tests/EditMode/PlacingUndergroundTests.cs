@@ -11,11 +11,17 @@ using OpenSquare.Core.Modding;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Osm;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
+using OpenSquare.Core.Undo;
+using OpenSquare.Presentation.Tools;
 using OpenSquare.Simulation.Assets;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Services;
+using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -27,7 +33,8 @@ namespace OpenSquare.Tests
     /// <summary>
     /// Placing a landmark or a building over what is below ground already (issue #1688, <see cref="PlacingUnderground"/>):
     /// refused by hand, proposed, moved, in god mode, in the scenario editor and in a new game, at no cost, naming what is
-    /// in the way and where; pipes and cables are moved at a price; what stands already is not asked.
+    /// in the way and where; pipes and cables are moved at a price, which undoing gives back; what stands already is not
+    /// asked. Public service buildings and copies answer as the rest does.
     /// </summary>
     public class PlacingUndergroundTests
     {
@@ -102,6 +109,7 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
         ModPackage m_Package;
         AssetCatalog m_Catalog;
         GameSetup m_OldSetup;
+        ServiceRegistry m_OldServices;
         EntityManager Em => m_World.EntityManager;
 
         /// <summary>Stands for works of the city below ground, wherever a test wants them; the index lists it as any other source.</summary>
@@ -113,6 +121,10 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
             m_World = new World("Placing Underground Test World");
             m_OldSetup = GameSetup.Current;
             GameSetup.Current = new GameSetup();
+            m_OldServices = ServiceRegistry.Current;
+            ServiceRegistry.Current = new ServiceRegistry();
+            ServiceRegistry.Current.Register(new ServiceCategory("education", "Education"));
+            ServiceRegistry.Current.Register(new ServiceType { Id = "test.school", Name = "School", CategoryId = "education", BuildCostCents = SchoolCents, AssetIds = { "test.below/school" } });
             GameSession.IsScenarioEditor = false;
             NotificationFeed.Clear();
             MapDefinition d = MapDefinition.Create(2048f, 2048f, 8f);
@@ -124,6 +136,8 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
             {
                 ["assets/hall/asset.toml"] = Asset("hall", "utility", 55.0), // from the hill top at 60 m, the tunnel at about 20 m
                 ["assets/cellar/asset.toml"] = Asset("cellar", "utility", 8.0),
+                ["assets/school/asset.toml"] = Asset("school", "service", 8.0),
+                ["assets/fort/asset.toml"] = Asset("fort", "landmark", 8.0),
                 ["assets/bench/asset.toml"] = Asset("bench", "prop", 55.0),
                 ["assets/crypt/asset.toml"] = Asset("crypt", "landmark", 8.0, Real(600)),
                 ["assets/bridge/asset.toml"] = Asset("bridge", "landmark", 55.0, Real(-600) + Deck, "foundations = [[0.0, 0.0, 10.0, 5.0, 55.0]]"),
@@ -167,6 +181,7 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
             NotificationFeed.Clear();
             GameSession.IsScenarioEditor = false;
             GameSetup.Current = m_OldSetup;
+            ServiceRegistry.Current = m_OldServices;
             BlueprintCatalog.Current = null;
             EconomySession.Reset();
             AssetCatalog.Use(null);
@@ -203,6 +218,8 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
         /// <summary>A pipe a metre and a half down; seven of its 5 m pieces lie under a room 30 m wide at the point.</summary>
         void Pipe(long id, float2 at) => m_There.Add(new UndergroundVolume(new UndergroundOwner(UndergroundKind.UtilityLine, id, 1),
             new Vector3(at.x - 47f, Ground(at) - 1.5f, at.y), new Vector3(at.x + 53f, Ground(at) - 1.5f, at.y), 0.4f, 0.4f));
+
+        const long SchoolCents = 1_000_000_00;
 
         const long PipeCents = (7 * 5 + 20) * ClashCheck.RelocatePerMetreCents;
 
@@ -286,6 +303,262 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
                 Lies(kind, 900, new float2(200f, 200f), 5f, detail);
                 Assert.That(ByHand("cellar", new float2(200f, 200f)).Reason, Is.EqualTo(text));
             }
+        }
+
+        [Test]
+        public void RescuePlatformsAreNotCalledAStation()
+        {
+            var at = new float2(200f, 200f);
+            float y = Ground(at) - 8f;
+            Entity hall = Em.CreateEntity(typeof(TunnelHall), typeof(PersistentId));
+            Em.SetComponentData(hall, new PersistentId { Value = PersistentIds.Take(Em) });
+            DynamicBuffer<TunnelHallPoint> way = Em.AddBuffer<TunnelHallPoint>(hall);
+            way.Add(new TunnelHallPoint { Position = new float3(at.x, y, at.y - 20f) });
+            way.Add(new TunnelHallPoint { Position = new float3(at.x, y, at.y + 20f) });
+            Em.AddBuffer<StationEntrance>(hall);
+            string Refused(TunnelHallKind kind)
+            {
+                Em.SetComponentData(hall, new TunnelHall
+                {
+                    Shape = new TunnelHallShape { Kind = kind, Length = 40f, WayHalf = 5f, BoreHalf = 5.5f, Bottom = -1.5f, Top = 6f, PlatformLeft = true, PlatformRight = true },
+                });
+                return ByHand("cellar", at).Reason;
+            }
+
+            Assert.That(Refused(TunnelHallKind.Rescue), Is.EqualTo("The rescue platforms of a railway tunnel are in the way below ground."));
+            Assert.That(Refused(TunnelHallKind.StopLanes), Is.EqualTo("An underground station is in the way below ground."), "buses stop there");
+        }
+
+        [Test]
+        public void APublicServicesBasementsAnswerAsAnyBuildings()
+        {
+            var at = new float2(200f, 200f);
+            Lies(UndergroundKind.Tunnel, 900, at, 5f);
+            Pipe(901, at);
+            MunicipalBudget budget = City(10_000_000_00);
+            ServiceType type = ServiceRegistry.Current.Find("test.school");
+            CatalogAsset school = AssetCatalog.Current.Find("test.below/school");
+            void Refused(string who, bool editor)
+            {
+                var place = new PlaceServiceBuildingCommand("test.school", at, 0f, editor);
+                place.Apply(Em, 1);
+                Assert.That(place.Placed, Is.Zero, who);
+                Assert.That(place.Reason, Is.EqualTo("A tunnel is in the way below ground."), who);
+                Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00), who);
+                Assert.That(ServiceBuildings.All(Em), Is.Empty, who);
+
+                // The tool says it before the click, and where.
+                var where = new List<InTheWay>();
+                Assert.That(ServiceTool.Check(Em, type, school, at, 0f, editor, out _, out long none, null, where), Is.EqualTo("A tunnel is in the way below ground."), who);
+                Assert.That(where.Single().At.Z, Is.EqualTo(200f).Within(1f), who);
+                Assert.That(none, Is.Zero, who);
+            }
+
+            Refused("in a game", false);
+            GameSetup.Current = new GameSetup { Cheats = Cheats.GodModeGovernment };
+            Refused("in god mode", false);
+            GameSetup.Current = new GameSetup();
+            Refused("in the scenario editor", true);
+
+            // Over the pipe alone it is built, at a price that holds moving it.
+            m_There.RemoveAll(v => v.Owner.Id == 900);
+            Assert.That(PlaceServiceBuildingCommand.LineCost(type, PlaceServiceBuildingCommand.Below(Em, school, at, 0f)), Is.EqualTo(PipeCents));
+            budget.Pay("test:spent", budget.BalanceCents - (SchoolCents + PipeCents - 1));
+            var poor = new PlaceServiceBuildingCommand("test.school", at, 0f, false);
+            poor.Apply(Em, 2);
+            Assert.That(poor.Placed, Is.Zero);
+            Assert.That(WaysOut.IsMoneyRefusal(poor.Reason), Is.True, poor.Reason);
+            budget.Receive("grants:test", 1);
+            var built = new PlaceServiceBuildingCommand("test.school", at, 0f, false);
+            built.Apply(Em, 3);
+            Assert.That(built.Placed, Is.GreaterThan(0), built.Reason);
+            Assert.That(built.LineCents, Is.EqualTo(PipeCents));
+            Assert.That(built.CostCents, Is.EqualTo(SchoolCents + PipeCents));
+            Assert.That(budget.BalanceCents, Is.Zero);
+
+            // Undone, all of it comes back.
+            UndoLedger.Note(Em, built, Me);
+            UndoBuildCommand undo = UndoOf(built, out UndoEntry<ISimCommand> entry);
+            Assert.That(entry.CostCents, Is.EqualTo(SchoolCents + PipeCents), "as the button says");
+            undo.Apply(Em, 4);
+            Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
+            Assert.That(undo.RefundCents, Is.EqualTo(SchoolCents + PipeCents));
+            Assert.That(budget.BalanceCents, Is.EqualTo(SchoolCents + PipeCents));
+        }
+
+        const int Me = 0, Other = 1;
+
+        /// <summary>The undo the player's machine keeps of a command just applied.</summary>
+        UndoBuildCommand UndoOf(ISimCommand command, out UndoEntry<ISimCommand> entry)
+        {
+            using EntityQuery q = Em.CreateEntityQuery(typeof(SimClock));
+            SimClock clock = q.GetSingleton<SimClock>();
+            entry = BuildUndo.EntryOf(command, clock.CalendarMs, clock.Tick, 0.0);
+            return entry.Inverse as UndoBuildCommand;
+        }
+
+        [Test]
+        public void UndoingABuildingGivesBackWhatMovingTheLinesCostOnceAndOnlyToItsPlayer()
+        {
+            var at = new float2(200f, 200f);
+            Pipe(901, at);
+            MunicipalBudget budget = City(10_000_000_00);
+            PlaceAssetsCommand place = ByHand("cellar", at);
+            UndoLedger.Note(Em, place, Me);
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00 - PipeCents));
+
+            UndoBuildCommand undo = UndoOf(place, out UndoEntry<ISimCommand> entry);
+            Assert.That(entry.CostCents, Is.EqualTo(PipeCents), "as the button says");
+            undo.Apply(Em, 2);
+            Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
+            Assert.That(undo.RefundCents, Is.EqualTo(PipeCents));
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00));
+
+            // The same undo sent again, and one of a building whose player it was not: nothing more comes back.
+            UndoOf(place, out _).Apply(Em, 3);
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00));
+            place = ByHand("cellar", at);
+            UndoLedger.Note(Em, place, Me);
+            UndoBuildCommand theirs = UndoOf(place, out _);
+            theirs.Issuer = Other;
+            theirs.Apply(Em, 4);
+            Assert.That(theirs.RefundCents, Is.Zero);
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00 - PipeCents));
+
+            // One the bulldozer took since gives nothing back: its undo finds it gone.
+            budget.Receive("grants:test", PipeCents);
+            place = ByHand("cellar", at);
+            UndoLedger.Note(Em, place, Me);
+            new RemovePlacedAssetsCommand(at, 1f).Apply(Em, 5);
+            UndoBuildCommand late = UndoOf(place, out _);
+            late.Apply(Em, 6);
+            Assert.That(late.Undone, Is.Zero);
+            Assert.That(late.RefundCents, Is.Zero);
+
+            // One that moved no line costs and refunds nothing, as before.
+            Assert.That(UndoOf(ByHand("cellar", new float2(300f, -200f)), out entry), Is.Not.Null);
+            Assert.That(entry.CostCents, Is.Zero);
+        }
+
+        [Test]
+        public void PuttingABulldozedBuildingBackIsFreeOfItsLinesOnlyWithItsPlayersProof()
+        {
+            var at = new float2(200f, 200f);
+            Pipe(901, at);
+            MunicipalBudget budget = City(10_000_000_00);
+            RestoreAreaPropsCommand Restore(int issuer, ulong tick)
+            {
+                var restore = new RestoreAreaPropsCommand(0, new[] { "test.below/cellar" }, new[] { at }, new[] { 0f }) { Issuer = issuer };
+                restore.Apply(Em, tick);
+                return restore;
+            }
+
+            // Made up: nothing was bulldozed, so it is built and paid as by hand.
+            Assert.That(Restore(Me, 1).Undone, Is.EqualTo(1));
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00 - PipeCents));
+
+            var remove = new RemovePlacedAssetsCommand(at, 1f);
+            remove.Apply(Em, 2);
+            Assert.That(remove.Removed, Is.EqualTo(1));
+            UndoLedger.Note(Em, remove, Me);
+            RestoreAreaPropsCommand back = Restore(Me, 3);
+            Assert.That(back.Undone, Is.EqualTo(1), back.Reason);
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00 - PipeCents), "its lines were moved when it was built");
+
+            // Another player's removal is no proof, nor is one used up.
+            remove = new RemovePlacedAssetsCommand(at, 1f);
+            remove.Apply(Em, 4);
+            UndoLedger.Note(Em, remove, Me);
+            Assert.That(Restore(Other, 5).Undone, Is.EqualTo(1));
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00 - 2 * PipeCents));
+        }
+
+        [Test]
+        public void ACopySaysWhatItWouldMeetBeforeItIsPutDown()
+        {
+            float2 tunnel = new float2(200f, 200f), pipe = new float2(-300f, 200f), school = new float2(300f, -200f);
+            Lies(UndergroundKind.CarPark, 900, tunnel, 5f);
+            Pipe(901, pipe);
+            Lies(UndergroundKind.Station, 902, school, 5f, UndergroundStations.BoxDetail);
+            MunicipalBudget budget = City(10_000_000_00);
+            var paste = new PasteBlueprintCommand(null, null, null, new[] { new PlaceServiceBuildingCommand("test.school", school, 0f, false) },
+                new[] { new PlaceAssetsCommand("test.below/cellar", new[] { tunnel, pipe }, new[] { 0f, 0f }), new PlaceAssetsCommand("test.below/bench", tunnel + 40f, 0f) });
+            PropSiting.PasteBelow below = PropSiting.Below(Em, paste);
+            Assert.That(below.Refused, Is.EqualTo(2));
+            Assert.That(below.Reason, Is.EqualTo("An underground station is in the way below ground."), "the first left out, in the order they are built");
+            Assert.That(below.InTheWay.Select(w => w.Owner.Id), Is.EquivalentTo(new long[] { 900, 902 }));
+            Assert.That(below.LineCents, Is.EqualTo(PipeCents));
+            Assert.That(PropSiting.Below(Em, (PasteBlueprintCommand)null).Refused, Is.Zero);
+
+            paste.Apply(Em, 1);
+            Assert.That(PlacedAssets.All(Em).Count(a => a.AssetKey == AssetCatalog.KeyOf("test.below/cellar")), Is.EqualTo(1), "as it said");
+            Assert.That(ServiceBuildings.All(Em), Is.Empty);
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00 - PipeCents));
+
+            // Its undo gives the lines' price back too.
+            UndoLedger.Note(Em, paste, Me);
+            UndoOf(paste, out UndoEntry<ISimCommand> entry);
+            Assert.That(entry.CostCents, Is.EqualTo(PipeCents));
+            var undo = (UndoBlueprintCommand)entry.Inverse;
+            undo.Apply(Em, 2);
+            Assert.That(undo.RefundCents, Is.EqualTo(PipeCents));
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00));
+        }
+
+        [Test]
+        public void TheToolTakesTheGroundAsTheLandmarkLevelsIt()
+        {
+            var problems = new List<string>();
+            Blueprint fort = Blueprint.Parse(@"{
+  ""format"": 3, ""requires"": [""landmark"", ""units"", ""ground""], ""name"": ""Fort"", ""landmark"": {""real_name"": ""Fort""},
+  ""units"": [{""id"": ""fort"", ""asset"": ""test.below/fort"", ""x"": 0, ""z"": 0, ""yaw"": 0}],
+  ""ground"": [{""id"": ""pad"", ""mode"": ""level"", ""outline"": [[-20, -20], [20, -20], [20, 20], [-20, 20]], ""blend_m"": 15}]
+}", problems, fromPackage: true);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            BlueprintEntry entry = BlueprintCatalog.Entry("test.below", "blueprints/fort.json", fort, null);
+            entry.PackageVersion = "1.0.0";
+            BlueprintCatalog.Current.Put(entry);
+
+            CatalogAsset asset = AssetCatalog.Current.Find("test.below/fort");
+            var at = new float2(170f, 0f); // on the side of the hill, which falls some 4 m across the fort
+            void TunnelAt(float top)
+            {
+                m_There.Clear();
+                m_There.Add(new UndergroundVolume(new UndergroundOwner(UndergroundKind.Tunnel, 900), new Vector3(at.x - 50f, top - 2f, at.y), new Vector3(at.x + 50f, top - 2f, at.y), 2f, 2f));
+            }
+
+            string Shown() => PropSiting.First(PropSiting.Below(Em, asset, new[] { at }, new[] { 0f }, 0, null, new List<InTheWay>(), out _));
+
+            // The lowest tunnel, by the height of its roof, that the ghost shows as in the way.
+            float lowest = Ground(at);
+            for (float top = lowest; top > lowest - 20f; top -= 0.25f)
+            {
+                TunnelAt(top);
+                if (Shown() == null) break;
+                lowest = top;
+            }
+
+            float corner = math.min(Ground(at + new float2(15f, 15f)), Ground(at + new float2(15f, -15f)));
+            Assert.That(lowest, Is.GreaterThan(corner - 8f + 1f), "not from its lowest corner as the hill lies now");
+
+            TunnelAt(lowest);
+            PlaceAssetsCommand refused = ByHand("fort", at);
+            Assert.That(refused.Placed, Is.Zero);
+            Assert.That(refused.Reason, Is.EqualTo("A tunnel is in the way below ground."), "as shown");
+            TunnelAt(lowest - 0.25f);
+            PlaceAssetsCommand placed = ByHand("fort", at);
+            Assert.That(placed.Placed, Is.EqualTo(1), placed.Reason);
+            Assert.That(placed.Earth.Applied, Is.True, "it levelled its ground");
+
+            // The same for a move of it.
+            int id = placed.FirstId;
+            at = new float2(-170f, 0f);
+            TunnelAt(Ground(at) - 6f);
+            string shown = PropSiting.First(PropSiting.Below(Em, asset, new[] { at }, new[] { 0f }, id, null, new List<InTheWay>(), out _));
+            var move = new MovePlacedAssetCommand(id, at, 0f);
+            move.Apply(Em, 5);
+            Assert.That(move.Reason, Is.EqualTo(shown));
+            Assert.That(shown, Is.EqualTo("A tunnel is in the way below ground."));
         }
 
         [Test]
@@ -490,6 +763,26 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
             look = new LeaveOutClashingLandmarksCommand(landmarks.Where(id => !look.KeptIds.Contains(id)).ToArray());
             look.Apply(Em, 4);
             Assert.That(NotificationFeed.Items.Count, Is.EqualTo(2), "each said once");
+        }
+
+        [Test]
+        public void AFinishedImportGoesOnWithTheLandmarksNothingIsUnder()
+        {
+            int crypt = ByHand("crypt", new float2(0f, 600f), asBuilt: true).FirstId, bridge = ByHand("bridge", new float2(0f, -600f), asBuilt: true).FirstId;
+            int[] landmarks = LeaveOutClashingLandmarksCommand.Standing(Em);
+            Assert.That(LeaveOutClashingLandmarksCommand.Unclashing(Em, landmarks), Is.EqualTo(landmarks));
+
+            // The player's own tunnel, dug in god mode after the import had looked at its streets and was left unfinished.
+            Lies(UndergroundKind.Tunnel, 900, new float2(0f, 600f), 5f);
+            Pipe(901, new float2(0f, -600f));
+            int[] rest = LeaveOutClashingLandmarksCommand.Unclashing(Em, landmarks);
+            Assert.That(rest, Is.EqualTo(new[] { bridge }), "a pipe is no clash");
+            var look = new LeaveOutClashingLandmarksCommand(rest);
+            look.Apply(Em, 3);
+            Assert.That(look.Removed, Is.Zero);
+            Assert.That(PlacedAssets.All(Em).Exists(a => a.Id == crypt), Is.True, "what stands stays");
+            Assert.That(NotificationFeed.Items, Is.Empty);
+            Assert.That(LeaveOutClashingLandmarksCommand.Unclashing(Em, null), Is.Empty);
         }
 
         static OsmStreetProfile Way(params string[] tags)

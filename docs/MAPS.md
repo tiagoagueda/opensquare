@@ -1361,9 +1361,16 @@ only what the city does not hold (`ImportResume`, tested in .NET):
 
 The panel is the same bar as a new game's, and a save made while it runs
 records the stage it has reached. The header also keeps which landmarks the
-new game had placed (`SaveHeader.ImportLandmarks`, issue #1688), so finishing
-looks at them once the streets and the lines are in, as above. A save from
-before does not know them, and its landmarks are left alone.
+new game had placed (`SaveHeader.ImportLandmarks`, issue #1688; also when the
+map's files were still being read) and which looks over them the simulation had
+applied (`SaveHeader.ImportLooks`), so finishing does the others, as above: the
+one before the first street when it was not (a game saved while paused may have
+had it waiting still), and the one after the streets when it was not or more
+streets are built. Once the import has looked after its streets, a landmark that
+clashes when it is finished stands over something the player dug since: it is
+not looked at again, and stays. Of an import stopped among its streets that
+cannot be told. A save from before does not know the landmarks, and they are
+left alone.
 
 ### Plots
 

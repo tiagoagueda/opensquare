@@ -92,7 +92,13 @@ namespace OpenSquare.UI
         public static int[] InterruptedLandmarks { get; set; } = Array.Empty<int>();
 
         /// <summary>What a save made now records of them: the running import's, else the loaded save's.</summary>
-        public static int[] SavedLandmarks => (Active ? s_Running.m_Landmarks : InterruptedLandmarks) ?? Array.Empty<int>();
+        public static int[] SavedLandmarks => (Active ? s_Running.LandmarksNow() : InterruptedLandmarks) ?? Array.Empty<int>();
+
+        /// <summary>Which looks over them the loaded save's import had done (<see cref="Core.Saving.SaveHeader.ImportLooks"/>), carried with them.</summary>
+        public static LandmarkLooks InterruptedLooks { get; set; }
+
+        /// <summary>What a save made now records of those.</summary>
+        public static LandmarkLooks SavedLooks => Active ? s_Running.m_Looks : InterruptedLooks;
 
         static byte StageOf(Phase phase) => phase switch
         {
@@ -142,10 +148,11 @@ namespace OpenSquare.UI
         float m_DoneAt;
         readonly List<string> m_Problems = new List<string>();
 
-        // The landmarks the new game placed before the import, less those the player was told of: null until they stand, and
-        // when an import is finished whose save did not know them. And whether those in a mapped tunnel's way were looked
-        // for before the first street, and those on a mapped line's (#1688).
+        // The landmarks the new game placed before the import, less those the player was told of: null until the first street
+        // is sent. Which looks over them the simulation has applied, whether the one before the first street was asked for,
+        // and whether those on a mapped line's way were (#1688).
         int[] m_Landmarks;
+        LandmarkLooks m_Looks;
         bool m_LookedAhead, m_LinesLookedOver;
 
         // The batch the simulation has not applied yet, and its size.
@@ -207,6 +214,7 @@ namespace OpenSquare.UI
             s_Running = null;
             Interrupted = 0;
             InterruptedLandmarks = Array.Empty<int>();
+            InterruptedLooks = LandmarkLooks.None;
         }
 
         void StartReading(string folder, MapDefinition map, TrafficSide side)
@@ -343,6 +351,7 @@ namespace OpenSquare.UI
                     m_LinesLeftOut.AddRange(lines.LeftOut);   // named in the closing notice (#1327)
                     break;
                 case LeaveOutClashingLandmarksCommand look:
+                    m_Looks |= look.ToCome != null ? LandmarkLooks.BeforeStreets : LandmarkLooks.AfterStreets;
                     if (m_Landmarks != null && look.KeptIds.Count > 0) m_Landmarks = Array.FindAll(m_Landmarks, id => !look.KeptIds.Contains(id)); // told once
                     break;
                 case SettleCensusCommand census:
@@ -374,9 +383,15 @@ namespace OpenSquare.UI
         /// <summary>The landmarks standing before anything is imported: those a mapped tunnel may prove to be under (#1688).</summary>
         void NoteLandmarks()
         {
-            if (m_Landmarks != null || m_ResumeStage != 0) return;
+            if (m_Landmarks == null) m_Landmarks = LandmarksNow();
+        }
+
+        /// <summary>Those noted; while the map's files are still being read, those that stand now, so that a save made then knows them.</summary>
+        int[] LandmarksNow()
+        {
+            if (m_Landmarks != null || m_ResumeStage != 0) return m_Landmarks;
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
-            if (world != null && world.IsCreated) m_Landmarks = LeaveOutClashingLandmarksCommand.Standing(world.EntityManager);
+            return world != null && world.IsCreated ? LeaveOutClashingLandmarksCommand.Standing(world.EntityManager) : null;
         }
 
         /// <summary>
@@ -385,7 +400,7 @@ namespace OpenSquare.UI
         /// </summary>
         bool LookAhead()
         {
-            if (m_LookedAhead || m_ResumeStage != 0) return false; // one being finished did it before its first street
+            if (m_LookedAhead || !ImportResume.LooksBeforeStreets(m_ResumeStage, m_Looks)) return false;
             m_LookedAhead = true;
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
             if (m_Landmarks == null || m_Landmarks.Length == 0 || world == null || !world.IsCreated) return false;
@@ -407,13 +422,16 @@ namespace OpenSquare.UI
         {
             NoteLandmarks();
             if (LookAhead()) return;
+            m_Looks |= LandmarkLooks.BeforeStreets; // applied, or there was none to ask about
             int count = OsmStreetNetwork.NextBatch(m_Pieces, m_Next, m_StreetBatch);
             if (count == 0)
             {
                 Progress.Finish(CityImportProgress.Stage.Streets);
                 m_Next = 0;
                 m_Phase = Phase.Buildings;
-                if ((m_StreetsBuilt == 0 && m_ResumeStage == 0) || !LookOverLandmarks()) NextBuildings(); // before the buildings, which then have its place
+                if (ImportResume.LooksAfterStreets(m_ResumeStage, m_Looks, m_StreetsBuilt) && LookOverLandmarks()) return; // before the buildings, which then have its place
+                m_Looks |= LandmarkLooks.AfterStreets;
+                NextBuildings();
                 return;
             }
 
