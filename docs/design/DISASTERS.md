@@ -503,6 +503,8 @@ The city may put a share of each month's taxes aside against disasters: 0 to
   `relief:payout`, and the bill is booked in full, so the state's refund is
   worked out on all of it. What the fund cannot cover, the treasury pays; when
   it cannot, the work waits as before.
+- It pays the city's part of flood damage (`flood:buildings`, `flood:roads`)
+  first too (#1642); that is charged at once, so it never waits.
 - With unlimited money nothing goes in or out.
 - Saved as `disasters.relief`.
 

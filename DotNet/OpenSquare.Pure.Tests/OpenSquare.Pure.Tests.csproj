@@ -289,6 +289,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\DrainageModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FloodingModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FloodDamageTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FloodSparesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TelecomModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BroadbandDemandTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EconomyModelTests.cs" />

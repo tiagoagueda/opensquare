@@ -237,6 +237,12 @@ namespace OpenSquare.UI
                 text.Append('\n').Append(Translations.T("Being repaired: {0} buildings and {1} streets.", FloodDamageSession.Buildings.Count, FloodDamageSession.Roads.Count));
             }
 
+            if (total.Facilities > 0 || total.Fields > 0)
+            {
+                // TRANSLATORS: Console output in the utility console. {0} and {1} are numbers of power stations and waterworks; {2} is a number of farm fields
+                text.Append('\n').Append(Translations.T("Utility sites stopped by floods: {0} so far, {1} now. Fields that lost crops: {2}.", total.Facilities, FloodDamageSession.Facilities.Count, total.Fields));
+            }
+
             return text.ToString();
         }
 

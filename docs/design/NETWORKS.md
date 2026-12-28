@@ -2038,6 +2038,31 @@ basin outlets in `UtilitySystem.Drainage.cs`; Unity tests in
   the building inspect panel's utilities say how deep the water got in and
   what it did, or how long the repairs still take; `flood` lists the flood
   under way (or the last), every flood since the game began and who paid.
+  The disaster relief fund pays the city's part first, as far as it goes
+  (#1642, `ReliefFund.Pay`).
+- **Power stations, substations and waterworks (#1815).** `FacilityFlood`,
+  `UtilitySystem.FloodSpares.cs`. The flood depth raster (or a dam break's
+  wave) 1.2 m or more over a site's ground stops it: the network solve leaves
+  it out (`FloodDamageSession.IsStopped`). Its damage goes through the shared
+  disaster damage (`DisasterDamage.Hit`, cause water, raised to the depth's
+  share and never added twice): 7 % at 1.2 m, 15 % at 3 m, straight on above,
+  the HAZUS substation figures quoted in arXiv 2504.20056 (2025), used for the
+  other works too. It runs again 3 days after the water has gone plus one for
+  each per cent ruined (a game figure); the rest of the repair is paid and
+  finished meanwhile. Not harmed: outfalls, basins, tanks and towers, pipes
+  from outside the map, wind turbines and hydropower stations. A tsunami's
+  blow is its own, and the worse of the two counts.
+- **Crops (#1815).** `CropFlood`, after the USDA's Economics Technical Note
+  200-ECN-7 (2023): fully under water (50 cm) a crop loses 75 % in four days
+  from 21 °C and half in four cooler days; waterlogged ground (from 5 cm)
+  takes a third of that. In the cold (under 5 °C) a quarter of the cool rate,
+  and grass and clover a third (game figures). The loss runs with the clock
+  while water stands (`FarmFields.Spoil`), so nothing is saved for it; bare
+  fields lose nothing.
+- Flood walls and raised ground keep sites and fields dry, as the raster is
+  the water over the ground where they stand. A notice says which sites
+  stopped and why, another when they run again; the flood's report adds the
+  sites stopped and the fields that lost crops.
 - **Basins drain somewhere.** A retention basin lets out what it holds
   through its throttle, up to 150 L/s (as much as would empty it within a
   solve): straight into the river, lake or sea when it stands within 80 m

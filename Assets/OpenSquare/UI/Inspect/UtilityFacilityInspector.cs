@@ -89,6 +89,7 @@ namespace OpenSquare.UI
                 view.Row(IconKind.Warning, Translations.T("Tripped: more passed through it than it can carry."), null, FactTone.Warning);
             }
 
+            FloodRow(target.Entity, view);
             RiverRows(type, status, view);
             if (status.PumpsInCircle)
             {
@@ -99,6 +100,18 @@ namespace OpenSquare.UI
             NeedsChecklist.Facility(em, target.Entity, facility, type, view);
             ConcessionRows(em, target.Entity, view);
             WindFarmInspector.PullDownRow(em, facility.Position, view);
+        }
+
+        /// <summary>A facility a flood stopped (issue #1815): the water still in it, or the days until it runs again.</summary>
+        static void FloodRow(Entity facility, InspectView view)
+        {
+            if (!FloodDamageSession.Facilities.TryGetValue(facility, out Core.Utilities.FloodDamageRecord flood)) return;
+            int days = (int)Math.Max(1, (flood.RepairUntilMs - UtilityStatus.SolvedAtMs + Core.Calendar.GameCalendar.MsPerDay - 1) / Core.Calendar.GameCalendar.MsPerDay);
+            view.Row(IconKind.Warning, flood.Wet
+                    ? Translations.T("Stopped: deep flood water stands in it.")
+                    // TRANSLATORS: A row in a power station's or waterworks' panel. {0} is a number of days
+                    : Translations.N(days, "Stopped by a flood: drying out, {0} day left.", "Stopped by a flood: drying out, {0} days left."),
+                null, FactTone.Warning);
         }
 
         /// <summary>A power station stopped for want of a dam, river works stopped on sea water, and what a river intake or small hydro plant shares its river with (issue #1813).</summary>

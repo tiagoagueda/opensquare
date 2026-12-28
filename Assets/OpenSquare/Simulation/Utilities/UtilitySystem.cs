@@ -578,7 +578,8 @@ namespace OpenSquare.Simulation.Utilities
             {
                 FacilityType type = UtilityCatalog.Facility(facilityData[i].Type.ToString());
                 // Out of use after a disaster (#839): it neither makes nor takes anything until repaired.
-                if (type != null && !OpenSquare.Simulation.Disasters.DisasterDamage.IsCut(facilityEntities[i]))
+                if (type != null && !OpenSquare.Simulation.Disasters.DisasterDamage.IsCut(facilityEntities[i]) &&
+                    !FloodDamageSession.IsStopped(facilityEntities[i]))   // under flood water, or drying out after it (#1815)
                 {
                     facilities.Add(new FacilityRef { Entity = facilityEntities[i], Data = facilityData[i], Type = type });
                 }
@@ -1387,7 +1388,7 @@ namespace OpenSquare.Simulation.Utilities
             SetStreetFlood(em, drainage, streetDepths);   // the flood depth raster and the streets, both ways (issue #123)
 
             // What the water did to buildings and streets, charged to who owns them (issue #241).
-            StepFloodDamage(em, now, consumerEntities, consumers, drainage, streetDepths);
+            StepFloodDamage(em, now, elapsedMs, weather, consumerEntities, consumers, facilityEntities, facilityData, drainage, streetDepths);
 
             // ---- write back: consumers
             int tripped = 0, shed = 0, dry = 0, low = 0, high = 0, shortWater = 0;

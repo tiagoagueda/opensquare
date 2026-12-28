@@ -1186,6 +1186,10 @@ long overMm = FloodDepthSession.DepthOverMm(layer, at);  // over a floor or a ca
   (`StreetWater.DepthMmOf`), so lanes slow and close (`StreetFlooding`'s
   wading limits) under a river or the sea as under a cloudburst. A bridge's
   deck above the water stays dry.
+- **Utility sites and farm fields** (#1815, `UtilitySystem.FloodSpares`):
+  1.2 m over a power station, substation or waterworks stops and damages it;
+  crops are lost by depth, time and warmth. See
+  [NETWORKS.md](NETWORKS.md), "Flood damage and where basins drain".
 - **Disasters**: the river flood's `IntensityAt` is the depth (2 m is 1).
 
 Map mode: Overlays › Flood depth, pale blue at a few centimetres through
