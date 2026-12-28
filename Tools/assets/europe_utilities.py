@@ -322,6 +322,9 @@ def substation_400_150(m, h):
 
 
 # Direct-current links (issue #1756): a converter station at either end of the cable, and where the cable leaves the map.
+# The game takes a station's overhead line on its middle line 0.4 of its size behind the centre (-Z), where the line's last
+# pylon, 14 m wide, stands between the gantries, and its cable 0.38 of its size before it (+Z), at the terminations
+# (UtilityEditor.PlaceFacility): keep both clear and in place.
 
 def hall(m, cx, cz, w, d, h, wall="concrete_light"):
     """A converter hall: a tall windowless shed, ribbed, with a flat roof, vents along it and a gate in front."""
@@ -369,7 +372,8 @@ def terminations(m, x0, z, n=2, gap=5.0, h=5.5):
 def converter_vsc(m, h):
     yard(m, h, gate=8.0)
     for z in (-58.0, -42.0):
-        gantry(m, -56.0, 56.0, z, 28.0)
+        gantry(m, -56.0, -9.0, z, 28.0)
+        gantry(m, 9.0, 56.0, z, 28.0)
     for k in range(6):
         breaker(m, -47.0 + 18.8 * k, -50.0)
     for k in range(6):
@@ -385,9 +389,10 @@ def converter_vsc(m, h):
 def converter_lcc(m, h):
     yard(m, h, gate=8.0)
     for z in (-78.0, -62.0):
-        gantry(m, -76.0, 76.0, z, 28.0)
-    for k in range(7):
-        breaker(m, -66.0 + 22.0 * k, -70.0)
+        gantry(m, -76.0, -9.0, z, 28.0)
+        gantry(m, 9.0, 76.0, z, 28.0)
+    for x in (-66.0, -40.0, -14.0, 14.0, 40.0, 66.0):
+        breaker(m, x, -70.0)
     for k in range(6):
         filter_bank(m, -62.0 + 25.0 * k, -48.0)
     for x in (-36.0, 36.0):
@@ -401,7 +406,7 @@ def converter_lcc(m, h):
         for sx in (-6.0, 6.0):
             m.frustum("concrete_light", x + sx, 58.0, 2.2, 2.2, 3.0, 7.0, seg=12)   # smoothing reactors
             m.frustum("insulator", x + sx, 58.0, 0.6, 0.6, 0.0, 3.0, seg=8)
-    terminations(m, -20.0, 72.0, gap=8.0)
+    terminations(m, -6.0, 66.0, gap=8.0)
     building(m, 54.0, 56.0, 36.0, 16.0, 8.0, rows=[1.2, 4.8])
 
 
