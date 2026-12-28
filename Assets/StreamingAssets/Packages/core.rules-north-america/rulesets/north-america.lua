@@ -555,6 +555,9 @@ return {
     motorcycle_parking = "car_bays",
     motorcycle_filtering = "none",
     novice_blood_alcohol_limit = 0.2,
+    -- Share of a day's trips on the road in its busiest hour (#1949, #1783; see core.rules). No source read yet for either figure:
+    -- cars, one in ten, are a round guess the game does not read yet; lorries, all of them until wear, noise and tolls count what a vehicle stands for.
+    busy_hour_share = { cars = 0.1, lorries = 1.0 },
     -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
     -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot
     -- before a stop; Germany's BOStrab F signals, France's R17, most of Europe), "bars_north_america"

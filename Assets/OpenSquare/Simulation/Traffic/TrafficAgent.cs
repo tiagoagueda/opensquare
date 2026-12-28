@@ -275,6 +275,15 @@ namespace OpenSquare.Simulation.Traffic
         public bool Arrived { get; internal set; }
         public bool IsVehicle => Mode != TravelMode.Walk;
 
+        /// <summary>
+        /// How many real vehicles make this trip for the one drawn (issues #1783, #1949), at least 1: whoever sends it says so
+        /// (<see cref="TrafficSim.AddTrip"/>), and it stays so to the end of the trip. What counts vehicles over calendar time
+        /// (wear, noise, tolls, a road's traffic a day) adds this for each that enters a road. It is not for the number of
+        /// vehicles there at a moment, which is a busy hour's as drawn, nor for the goods aboard
+        /// (<see cref="OpenSquare.Core.Transport.DeliveryLoad.StandsFor"/>). Saved (traffic.agents version 16).
+        /// </summary>
+        public int StandsFor { get; internal set; } = 1;
+
         public int EndLane { get; internal set; }
         public float EndDistance { get; internal set; }
         public ulong DepartTick { get; internal set; }
