@@ -103,6 +103,16 @@ namespace OpenSquare.Core.Roads.Bridges
         public float StraightWithin = 0.5f;
 
         /// <summary>
+        /// A cable of the national grid is laid only over a large bridge (<see cref="BridgeLines"/>): one this long from
+        /// abutment to abutment, or with a span this long, metres. A large bridge in China's design code for highway
+        /// bridges (JTG D60-2004, table 1.0.11).
+        /// </summary>
+        public float TransmissionLength = 100f, TransmissionSpan = 40f;
+
+        /// <summary>A gas main may also hang under or beside a closed box and lie in a masonry bridge's fill, as some countries let it (docs/RULESETS.md, "Bridges").</summary>
+        public bool GasUnderClosedDecks;
+
+        /// <summary>
         /// Movable bridges (#39): the least gap between still water and a closed
         /// movable span's underside. Boats taller than that ask it to open; the
         /// channel's own headroom is not needed under it, so it can stay low and cheap.

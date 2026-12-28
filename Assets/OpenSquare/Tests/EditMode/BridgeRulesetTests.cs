@@ -71,6 +71,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhatABridgeMayCarryIsTheRulesets()
+        {
+            using Ruleset r = Read("lines = { transmission_length = 250, transmission_span = 60, gas_under_closed_decks = true }, forms = { girder = { deck_space = 'open' } }");
+            Assert.That(r.Bridges.TransmissionLength, Is.EqualTo(250f));
+            Assert.That(r.Bridges.TransmissionSpan, Is.EqualTo(60f));
+            Assert.That(r.Bridges.GasUnderClosedDecks, Is.True);
+            Assert.That(r.Bridges.FormOf(BridgeType.Girder, BridgeForm.Standard).Space, Is.EqualTo(BridgeDeckSpace.Open));
+            using Ruleset none = Read("rail_factor = 1.5");
+            Assert.That(none.Bridges.TransmissionLength, Is.EqualTo(BridgeRules.Default().TransmissionLength), "what the ruleset leaves out");
+            Assert.That(none.Bridges.FormOf(BridgeType.Girder, BridgeForm.Standard).Space, Is.EqualTo(BridgeDeckSpace.Box));
+            Assert.Throws<ScriptException>(() => Read("forms = { girder = { deck_space = 'cellar' } }").Dispose());
+            Assert.Throws<ScriptException>(() => Read("lines = { transmission_length = -1 }").Dispose());
+        }
+
+        [Test]
         public void AnUnknownDesignAndPierHeightsOutOfOrderAreErrors()
         {
             Assert.Throws<ScriptException>(() => Read("forms = { rope = { max_span = 20 } }").Dispose());

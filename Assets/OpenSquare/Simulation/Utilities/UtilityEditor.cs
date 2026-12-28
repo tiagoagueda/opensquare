@@ -438,6 +438,8 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     return card;
                 }
+
+                if (BridgeOperations.LineToolRefusal(em, inTunnel, new UndergroundModule(kind, rating, 0f, 0f)) is string bridge) return bridge; // #1765
             }
 
             // Under a road or track in a tunnel it lies in the bore (#1745): there must be room, and some lines may not lie beside the traffic.
@@ -448,6 +450,12 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     CrossSection section = SegmentCrossSection.Read(em, segment);
                     return OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(em, segment, section, section.WithModule(kind, true, rating));
+                }
+
+                if (segment != Entity.Null && BridgeOperations.IsBridged(em, segment))
+                {
+                    CrossSection section = SegmentCrossSection.Read(em, segment);
+                    return BridgeOperations.LinesRefusal(em, segment, section, section.WithModule(kind, true, rating));
                 }
             }
 

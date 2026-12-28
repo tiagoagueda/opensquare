@@ -211,14 +211,22 @@ namespace OpenSquare.Commands
             }
 
             // The lines its tunnels are to carry need room in the bores, and some may not lie beside the traffic
-            // (#1745): refused as the road tool says before the click. Planned once more, only for a tunnel with lines.
-            if (Vertical.Tunnels() && Section != null && Section.Modules.Count > 0)
+            // (#1745); nor may a bridge carry every line (#1765): refused as the road tool says before the click. Planned
+            // once more, only for a road with lines that may have a tunnel or a bridge.
+            if (Vertical.Elevates() && Section != null && Section.Modules.Count > 0)
             {
                 RoadPlan carrying = RoadNetworkEditor.Plan(entityManager, Curve, Section, Vertical, Context, Dig, Layout, Shape);
                 if (carrying.Issue == RoadPlan.Problem.Tunnel && OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(carrying, Section) != null)
                 {
                     Reason = RoadPlanText.Why(carrying, Section);
                     Problem = RoadPlan.Problem.Tunnel;
+                    return;
+                }
+
+                if (carrying.Issue == RoadPlan.Problem.Bridge && carrying.BridgeIssue.Kind == OpenSquare.Core.Roads.Bridges.BridgeIssueKind.Lines)
+                {
+                    Reason = RoadPlanText.Why(carrying, Section);
+                    Problem = RoadPlan.Problem.Bridge;
                     return;
                 }
             }
@@ -579,6 +587,18 @@ namespace OpenSquare.Commands
                 if (otherLines && RoadWorksSystem.ReworkedWidth(old, becomes) <= 0f && RoadWorksSystem.ReworkedWidth(old, asked) <= 0f)
                 {
                     Reason = OpenSquare.Core.Underground.TunnelLaneChanges.LinesOnCard;
+                    return;
+                }
+            }
+
+            // On a bridge the same: its lines are laid and taken out from its card (#1765).
+            if (!free && BridgeOperations.IsBridged(entityManager, segment))
+            {
+                CrossSection asked = becomes;
+                becomes = BridgeOperations.KeepLines(entityManager, segment, old, becomes, out bool otherLines);
+                if (otherLines && RoadWorksSystem.ReworkedWidth(old, becomes) <= 0f && RoadWorksSystem.ReworkedWidth(old, asked) <= 0f)
+                {
+                    Reason = OpenSquare.Core.Roads.Bridges.BridgeLines.OnCard;
                     return;
                 }
             }

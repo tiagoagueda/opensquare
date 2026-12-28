@@ -109,6 +109,7 @@ namespace OpenSquare.Simulation.Roads
             BridgeWorksKind.Replacement => RoadWorksKind.BridgeReplacement,
             BridgeWorksKind.Demolition => RoadWorksKind.BridgeDemolition,
             BridgeWorksKind.Closure => RoadWorksKind.BridgeClosure,
+            BridgeWorksKind.Lines => RoadWorksKind.BridgeLines,
             _ => RoadWorksKind.BridgeRepair,
         };
 
@@ -180,7 +181,7 @@ namespace OpenSquare.Simulation.Roads
                     return false;
                 case BridgeWorksKind.Replacement:
                     // A new bridge: only what was put up around it stays.
-                    c = new BridgeCell { BuiltDay = day, InspectedDay = day, DeckDay = day, JointsDay = day, MachineryDay = day, Posted = c.Posted, GuardsDay = c.GuardsDay };
+                    c = new BridgeCell { BuiltDay = day, InspectedDay = day, DeckDay = day, JointsDay = day, MachineryDay = day, Posted = c.Posted, GuardsDay = c.GuardsDay, LinesPending = c.LinesPending };
                     return false;
                 default:
                     return false;

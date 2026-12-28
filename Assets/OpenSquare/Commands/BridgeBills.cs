@@ -32,6 +32,7 @@ namespace OpenSquare.Commands
         {
             var plan = new WideningPlan();
             if (section == null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return plan;
+            if (context != TerraformContext.ScenarioEditor) section = BridgeOperations.KeepLines(em, segment, SegmentCrossSection.Read(em, segment), section, out _);
             plan.Refusal = RoadNetworkEditor.BridgeSectionRefusal(em, segment, section);
             if (plan.Refusal != null || context == TerraformContext.ScenarioEditor || RoadCosts.OwnerOf(section) != TransportOwner.Municipal) return plan;
             if (!RoadNetworkEditor.PlanCrossSection(em, segment, section, context, out TerraformResult ground, out RoadGrading.StructureResult works)) return plan;

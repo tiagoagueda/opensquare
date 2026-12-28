@@ -330,7 +330,7 @@ namespace OpenSquare.Simulation.Roads
                     continue;
                 }
 
-                closures[e] = w.Phased ? ClosedStrips(SegmentCrossSection.Read(em, e), w.Phase) : null;
+                closures[e] = w.Phased ? ClosedStrips(SegmentCrossSection.Read(em, e), w) : null;
             }
 
             BridgeOperations.AddClosures(em, closures); // bridges closed by a limit, wind or a stuck span (#1765)
@@ -357,6 +357,15 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>The strips of a cross-section phased works close in a phase.</summary>
+        public static bool[] ClosedStrips(CrossSection section, in RoadWorks works)
+        {
+            if (works.Kind != RoadWorksKind.BridgeLines) return ClosedStrips(section, works.Phase);
+            var types = new LaneType[section?.Lanes.Count ?? 0];
+            for (int i = 0; i < types.Length; i++) types[i] = section.Lanes[i].Type;
+            return RoadWorksRules.OneClosedLane(types, works.Phase);   // #1765
+        }
+
+        /// <summary>The half of a cross-section closed in a phase of works that leave the other half open.</summary>
         public static bool[] ClosedStrips(CrossSection section, int phase)
         {
             int n = section.Lanes.Count;

@@ -626,6 +626,8 @@ namespace OpenSquare.Presentation.Roads
                     }
 
                     if (!carried && m_Guarded.Contains(entities[i])) m_Builder.AddPierGuards(path, spans, section.HalfWidth); // #1765
+                    int beside = EdgesStamp(em, entities[i]);
+                    m_Builder.AddBridgeLines(path, spans, section, (beside & 5) == 0, (beside & 6) == 0); // the pipes and cables under it (#1765)
                     m_Builder.ClearPiers();
                     AddEdges(em, entities[i], s, section, path, spans);
                     m_Builder.Stages = null;

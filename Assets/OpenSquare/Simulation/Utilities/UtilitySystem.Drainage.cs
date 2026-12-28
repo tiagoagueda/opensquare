@@ -319,7 +319,8 @@ namespace OpenSquare.Simulation.Utilities
                 bool hasSewer = false, hasStorm = false;
                 int stormA = -1, stormB = -1, sewerA = -1, sewerB = -1, stormPipe = -1, sewerPipe = -1;
                 DynamicBuffer<SegmentUndergroundModule> modules = em.GetBuffer<SegmentUndergroundModule>(segmentEntities[i], true);
-                for (int m = 0; m < modules.Length; m++)
+                bool cut = Roads.BridgeOperations.LinesCut(em, segmentEntities[i]); // a bridge that is down, or not there yet, has no drains (#1765)
+                for (int m = 0; m < modules.Length && !cut; m++)
                 {
                     UndergroundModule module = modules[m].Module;
                     if (!UtilityCatalog.IsGravity(module.Kind))
@@ -343,7 +344,7 @@ namespace OpenSquare.Simulation.Utilities
                         b.Edges.Add(new DrainEdge
                         {
                             NodeA = na, NodeB = nb, PosA = a, PosB = pb, TA = ta, TB = tb,
-                            Service = true,   // under a street, every size takes gullies and house drains
+                            Service = !Roads.BridgeOperations.OnSpan(em, segmentEntities[i], (ta + tb) * 0.5f),   // under a street, every size takes gullies and house drains; under a deck only its gullies (#1765)
                         });
                     }
 

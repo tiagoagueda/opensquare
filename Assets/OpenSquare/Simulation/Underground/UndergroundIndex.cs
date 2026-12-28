@@ -315,7 +315,8 @@ namespace OpenSquare.Simulation.Underground
                     for (int s = 1; s <= steps; s++)
                     {
                         float3 p = curve.Position(s / (float)steps) - new float3(0f, drop, 0f);
-                        into.Add(UndergroundVolume.Line(owner, V(previous), V(p), radius));
+                        // Under a bridge's deck they are not in the ground (#1765).
+                        if (!Roads.BridgeOperations.OnSpan(em, e, (s - 0.5f) / steps)) into.Add(UndergroundVolume.Line(owner, V(previous), V(p), radius));
                         previous = p;
                     }
                 }

@@ -62,10 +62,21 @@ namespace OpenSquare.Commands
         public string Validate() => CommandLimits.Range("Line", (long)Line, 0, BoreLines.All.Length - 1);
 
         /// <summary>The pipe or cable a line is in the utility catalogue, or null.</summary>
-        static LineType TypeOf(BoreLine line)
+        internal static LineType TypeOf(BoreLine line)
         {
             (UtilityKind kind, ushort rating) = BoreLines.Module(line);
             return UtilityCatalog.ForModule(kind, rating);
+        }
+
+        /// <summary>
+        /// Why a line is not the sender's to lay or take out, in a tunnel or on a bridge, in English for the UI to translate,
+        /// or null. What holds under a road: unlocked in the scenario, and the municipality's to build or asked of the state;
+        /// another level's line is not the municipality's to take out either.
+        /// </summary>
+        internal static string NotOurs(EntityManager em, BoreLine line, bool on, bool editor, bool asState)
+        {
+            LineType type = TypeOf(line);
+            return type != null && (on || Transmission.StateOwns(UtilityRules.Current, type)) ? UtilityEditor.ModuleTypeRefusal(em, type, editor, asState) : null;
         }
 
         /// <summary><c>state.grid</c> for the state's line asked of the state; else the permission of the road or railway in the tunnel.</summary>
@@ -88,17 +99,9 @@ namespace OpenSquare.Commands
             // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the game's data has no pipe or cable of that kind. On the tunnel's card and in the console
             if (!System.Enum.IsDefined(typeof(BoreLine), line)) return Translations.Mark("No such pipe or cable can be laid in this game.");
 
-            // Who may lay it is what holds under a road: unlocked in the scenario, and the municipality's to build or
-            // asked of the state. Another level's line is not the municipality's to take out either.
-            LineType type = TypeOf(line);
-            if (type != null && (on || Transmission.StateOwns(UtilityRules.Current, type)) &&
-                UtilityEditor.ModuleTypeRefusal(em, type, editor, asState) is string notOurs)
-            {
-                return notOurs;
-            }
-
+            if (NotOurs(em, line, on, editor, asState) is string notOurs) return notOurs;
             string refusal = TunnelOperationsSystem.PriceLine(em, tunnel, line, on, TunnelRules.Current, out cents, out days, out works);
-            if (editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type)) cents = 0;
+            if (editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, TypeOf(line))) cents = 0;
             if (editor) days = 0;
             return refusal;
         }

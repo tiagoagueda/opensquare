@@ -53,6 +53,7 @@ namespace OpenSquare.Commands
             CrossSection becomes = asState ? section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, section);
             // In a tunnel its lines stay, and lanes that need wider bores are tunnel works (#1758), as the command has it.
             Simulation.Underground.TunnelLanePlan tunnel = TunnelPlan(em, segment, ref becomes, context);
+            becomes = BridgeOperations.KeepLines(em, segment, old, becomes, out _); // and on a bridge (#1765)
             long bill = RoadCosts.Upgrade(old, becomes, em.GetComponentData<RoadSegment>(segment).Length).Total;
             bill += tunnel.Works ? tunnel.Cents : TrafficManagementCents(em, old, becomes, bill, context, closeRoad);
             if (RoadNetworkEditor.PlanCrossSection(em, segment, becomes, context, out TerraformResult planned, out RoadGrading.StructureResult works))

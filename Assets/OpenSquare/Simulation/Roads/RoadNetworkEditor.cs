@@ -449,6 +449,13 @@ namespace OpenSquare.Simulation.Roads
                 plan.Issue = RoadPlan.Problem.Tunnel;
             }
 
+            // And those its bridges are to carry need room under the deck, some an open or a large one (#1765).
+            if (plan.Valid && BridgeOperations.LinesProblem(em, plan, section) is BridgeLineProblem under && under != BridgeLineProblem.None)
+            {
+                plan.BridgeIssue = new BridgeIssue { Kind = BridgeIssueKind.Lines, Lines = under };
+                plan.Issue = RoadPlan.Problem.Bridge;
+            }
+
             if (plan.Valid && context != TerraformContext.ScenarioEditor)
             {
                 Bezier3 flat = curve;

@@ -180,7 +180,7 @@ namespace OpenSquare.Presentation.Roads
                 RoadWorksLayout layout = RoadWorksLayout.Of(new RoadWorksLayout.Stretch
                 {
                     Widths = widths, Types = types, Directions = directions, Length = length, SpeedLimit = section.SpeedLimit, LeftHand = leftHand,
-                    Closed = works.Phased ? RoadWorksSystem.ClosedStrips(section, works.Phase) : null,
+                    Closed = works.Phased ? RoadWorksSystem.ClosedStrips(section, works) : null,
                 });
                 if (layout.Props.Count == 0) continue;
                 StretchCount++;

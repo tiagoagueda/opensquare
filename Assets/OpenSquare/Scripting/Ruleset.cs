@@ -2167,6 +2167,7 @@ namespace OpenSquare.Scripting
             rules.Freeboard = Metres(t, "freeboard", rules.Freeboard, 0f, 20f);
             rules.PerMetreHigh = t.Integer("per_metre_high", (long)rules.PerMetreHigh, 0, 100_000);
             rules.StraightWithin = Metres(t, "straight_within", rules.StraightWithin, 0f, 20f);
+            ReadBridgeLines(t.Table("lines"), rules);
             rules.RailFactor = t.Fixed("rail_factor", 100, (long)Math.Round(rules.RailFactor * 100.0), 1, 10_000) / 100.0;
             rules.FootFactor = t.Fixed("foot_factor", 100, (long)Math.Round(rules.FootFactor * 100.0), 1, 10_000) / 100.0;
             rules.WaterPierCost = t.Integer("water_pier", (long)rules.WaterPierCost, 0, 1_000_000_000);
@@ -2265,6 +2266,7 @@ namespace OpenSquare.Scripting
             form.Pick.LeastSpan = Hundredths("pick_least_span", form.Pick.LeastSpan, 0f, 5_000f);
             form.Pick.MostSpan = Hundredths("pick_most_span", form.Pick.MostSpan, 0f, 5_000f);
             if (form.Pick.Until > 0 && form.Pick.Until < form.Pick.From) throw t.Error("'pick_until' must not be before 'pick_from'");
+            if (t.Has("deck_space")) form.Space = t.Enum<Core.Roads.Bridges.BridgeDeckSpace>("deck_space");
             if (form.DepthMost < form.DepthLeast) throw t.Error("'depth_most' must be at least 'depth_least'");
             Core.Roads.Bridges.BridgeLoads Loads(string key, Core.Roads.Bridges.BridgeLoads fallback)
             {

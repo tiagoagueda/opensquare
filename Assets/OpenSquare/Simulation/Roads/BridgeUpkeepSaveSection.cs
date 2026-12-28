@@ -14,7 +14,7 @@ namespace OpenSquare.Simulation.Roads
     /// it is loaded. Version 2 (#1765) adds whether old spans are still to be looked at, the
     /// hour the wind was last looked at, and for each bridge the days its parts were renewed, the
     /// renewal planned and how it closes the bridge, the limits on it, hours it is shut for, the widths it was built,
-    /// pier guards, scour, and whether it is of an older save, and then the orders paid for and not begun; a bridge of
+    /// pier guards, scour, whether it is of an older save and the utility lines being laid over it, and then the orders paid for and not begun; a bridge of
     /// version 1 has parts as old as itself and none of the rest, and is of an older save.
     /// </summary>
     [SaveSection]
@@ -72,6 +72,7 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(c.Scour);
                 w.Out.Write(c.Frozen);
                 w.Out.Write(c.Old);
+                w.Out.Write((ushort)c.LinesPending);
             }
 
             w.Out.Write(BridgeUpkeepSession.Waiting.Count);
@@ -134,6 +135,7 @@ namespace OpenSquare.Simulation.Roads
                     c.Scour = r.In.ReadSingle();
                     c.Frozen = r.In.ReadBoolean();
                     c.Old = r.In.ReadBoolean();
+                    c.LinesPending = BridgeOperations.Known((Core.Underground.BoreLineSet)r.In.ReadUInt16());
                 }
 
                 if (e != Entity.Null)

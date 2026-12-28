@@ -433,9 +433,9 @@ namespace OpenSquare.Presentation.Tools
         public static TunnelLayout Layout { get; set; }
 
         /// <summary>
-        /// The utility lines a tunnel of the road or track in hand carries besides its own, each chosen on its own
-        /// (#1745): water, power by voltage, gas, heating, fibre, drains. Set by the roads menu and the
-        /// <c>road lines</c> console command; used in tunnel mode only.
+        /// The utility lines a tunnel or a bridge (#1765) of the road or track in hand carries besides its own, each chosen
+        /// on its own (#1745): water, power by voltage, gas, heating, fibre, drains. Set by the roads menu and the
+        /// <c>road lines</c> console command; used when drawing in tunnel mode or in the air only.
         /// </summary>
         public static BoreLineSet Lines { get; set; }
 
@@ -449,12 +449,13 @@ namespace OpenSquare.Presentation.Tools
             set => Lines = TunnelServicePresets.Lines(value);
         }
 
-        /// <summary>The cross-section new roads are built with: <see cref="Section"/>, with the tunnel's lines in tunnel mode.</summary>
-        public static CrossSection BuildSection => Vertical.Tunnels() && Lines != BoreLineSet.None ? BoreLines.Apply(Section, AllowedLines()) : Section;
+        /// <summary>The cross-section new roads are built with: <see cref="Section"/>, with the lines chosen for tunnels and bridges when drawing one.</summary>
+        public static CrossSection BuildSection => (Vertical.Tunnels() || Vertical.Elevates()) && Lines != BoreLineSet.None ? BoreLines.Apply(Section, AllowedLines()) : Section;
 
         /// <summary>
-        /// Why the player may not lay this line in a tunnel now (marked English), or null: the catalogue has no such pipe
-        /// or cable, a scenario locks its utility, or another level owns it, as for a line under a road.
+        /// Why the player may not lay this line in a tunnel or over a bridge now (for the UI to translate), or null: the
+        /// catalogue has no such pipe or cable, a scenario locks its utility, or another level owns it, as for a line under
+        /// a road; over a bridge, also what the design in hand can never carry.
         /// </summary>
         public static string LineRefusal(BoreLine line)
         {
@@ -462,30 +463,36 @@ namespace OpenSquare.Presentation.Tools
             Core.Utilities.LineType type = Core.Utilities.UtilityCatalog.ForModule(kind, rating);
             // TRANSLATORS: Why a utility line cannot be chosen for a tunnel: the game's data has no pipe or cable of that kind. Tooltip of a greyed button in the roads menu
             if (type == null) return Translations.Mark("No such pipe or cable can be laid in this game.");
+            if (Vertical.Elevates() && !Vertical.Tunnels() && BridgeLines.ProblemInHand(line, Section, BridgeInHand) is BridgeLineProblem problem && problem != BridgeLineProblem.None) return BridgeLines.Why(problem);
             World world = World.DefaultGameObjectInjectionWorld;
             return world == null || !world.IsCreated
                 ? null
                 : Simulation.Utilities.UtilityEditor.ModuleTypeRefusal(world.EntityManager, type, GameSession.IsScenarioEditor, ActsAsState);
         }
 
-        static BoreLineSet s_AllowedOf, s_Allowed;
+        /// <summary>The design chosen for new bridges, or null: the game picks one by the span.</summary>
+        static BridgeFormSpec BridgeInHand => Bridge.Type() is BridgeType type ? BridgeRules.Current.FormOf(type, BridgeForm) : null;
+
+        static (BoreLineSet lines, RoadVerticalMode vertical, BridgeStyle bridge, BridgeForm form, CrossSection section) s_AllowedOf;
+        static BoreLineSet s_Allowed;
         static int s_AllowedFrame = -1;
 
         /// <summary>The chosen lines the player may lay now (<see cref="LineRefusal"/>); worked out once a frame.</summary>
         static BoreLineSet AllowedLines()
         {
-            if (s_AllowedFrame == Time.frameCount && s_AllowedOf == Lines) return s_Allowed;
+            var now = (Lines, Vertical, Bridge, BridgeForm, Section);
+            if (s_AllowedFrame == Time.frameCount && s_AllowedOf.Equals(now)) return s_Allowed;
             BoreLineSet allowed = Lines;
             foreach (BoreLine line in BoreLines.In(Lines))
             {
                 if (LineRefusal(line) != null) allowed = allowed.With(line, false);
             }
 
-            (s_AllowedFrame, s_AllowedOf, s_Allowed) = (Time.frameCount, Lines, allowed);
+            (s_AllowedFrame, s_AllowedOf, s_Allowed) = (Time.frameCount, now, allowed);
             return allowed;
         }
 
-        /// <summary>The lines a tunnel drawn now would carry: the chosen ones and those of the road or track in hand, as a list of names; empty for none.</summary>
+        /// <summary>The lines a tunnel or bridge drawn now would carry: the chosen ones and those of the road or track in hand, as a list of names; empty for none.</summary>
         public static string LinesText()
         {
             var names = new System.Collections.Generic.List<string>();
@@ -1588,6 +1595,9 @@ namespace OpenSquare.Presentation.Tools
                         DisplayUnits.Length(main.Length), BridgeTypeName(main.Type).ToLowerInvariant())
                     // TRANSLATORS: A text in the road tool. {0} is a length
                     : " " + Translations.T("Viaduct {0}.", DisplayUnits.Length((float)plan.Structures.Length));
+                string under = plan.Tunnel.Length <= 0.0 ? LinesText() : string.Empty; // with a tunnel too, said once below
+                // TRANSLATORS: A text in the road tool, about the tunnel or bridge being drawn. {0} is a list of utility lines, such as "Water main, Fibre"
+                if (under.Length > 0) line += " " + Translations.T("Carries: {0}.", under);
             }
 
             if (plan.BuildDays > 0 && !GameSetup.Current.Has(Cheats.InstantConstruction))
