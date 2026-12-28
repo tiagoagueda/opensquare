@@ -390,10 +390,11 @@ namespace OpenSquare.Simulation.Zoning
                 padDig = works.PadDigCostBp;
             }
 
+            var walls = new List<Core.Terrain.WaterWall>();
             if (map != null)
             {
                 // The pad's retaining walls, from the ground before it is graded: a developer's, saved and drawn with the waterworks (#571).
-                if (padWalls) OpenSquare.Simulation.Utilities.WaterworksSession.PadWalls(PadWallEdges(map, plot.Area, building.Footprint, building.GroundLevel), clock.CalendarMs, true);
+                if (padWalls) OpenSquare.Simulation.Utilities.WaterworksSession.PadWalls(PadWallEdges(map, plot.Area, building.Footprint, building.GroundLevel), clock.CalendarMs, true, walls);
                 TerraformResult pad = Terraformer.GradePad(map, plot.Area, building.Footprint, building.GroundLevel, TerraformContext.Game, walls: padWalls);
                 building.BuildDays += SlopedSite.EarthworksDays(pad.Volume, padDig);
 
@@ -416,7 +417,8 @@ namespace OpenSquare.Simulation.Zoning
             building.BuiltYear = (short)math.clamp(Core.Calendar.GameCalendar.YearOf(clock.CalendarMs), 1, short.MaxValue);
             Entity e = em.CreateEntity(typeof(Building), typeof(UnderConstruction));
             // A stable id from the saved counter, so saves (and households' homes) refer to it the same on every replay.
-            Core.Saving.PersistentIds.Assign(em, e);
+            ulong buildingId = Core.Saving.PersistentIds.Assign(em, e);
+            foreach (Core.Terrain.WaterWall wall in walls) wall.BuildingId = buildingId; // they come down with it (#1810)
             em.SetComponentData(e, building);
             BuildingOutlines.Attach(em, e, outline);
             // The instant-construction cheat: the site finishes on the next check.
@@ -494,8 +496,7 @@ namespace OpenSquare.Simulation.Zoning
             using EntityQuery clockQuery = em.CreateEntityQuery(typeof(SimClock));
             if (GameSetup.Current.Has(Cheats.InstantConstruction) || !clockQuery.TryGetSingleton(out SimClock clock))
             {
-                em.DestroyEntity(e);
-                Bump(em);
+                Cleared(em, e);
                 return true;
             }
 
@@ -633,6 +634,7 @@ namespace OpenSquare.Simulation.Zoning
         /// <summary>Removes a building whose demolition is done, freeing its plot.</summary>
         internal static void Cleared(EntityManager em, Entity e)
         {
+            Utilities.WaterworksSession.Current?.RemoveBuildingWalls(Core.Saving.PersistentIds.Of(em, e)); // its pad's walls (#1810)
             em.DestroyEntity(e);
             Bump(em);
         }

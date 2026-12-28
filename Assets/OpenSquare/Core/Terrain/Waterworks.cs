@@ -172,6 +172,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The road segment (its persistent id) whose cutting or embankment this wall holds (issue #571); 0 for none. It comes down with the road.</summary>
         public ulong RoadId;
 
+        /// <summary>The building (its persistent id) whose pad a developer's wall holds (issue #1810); 0 for none, or one from before it was kept. It comes down with the building.</summary>
+        public ulong BuildingId;
+
         /// <summary>The top at point <paramref name="k"/> of the line.</summary>
         public float TopAt(int k) => Tops != null && k >= 0 && k < Tops.Length ? Tops[k] : TopY;
 
@@ -712,7 +715,8 @@ namespace OpenSquare.Core.Terrain
         // 5: canals' gates, breach and overtopping (#569).
         // 6: each lock's chambers (staircases), damage and flood time (#842).
         // 10: fine terrain restoration records by detail block, in half-metres (#1084).
-        const byte FormatVersion = 10;
+        // 11: the building each pad wall holds (#1810).
+        const byte FormatVersion = 11;
 
         readonly List<WaterWall> m_Walls = new List<WaterWall>();
         readonly List<WaterCanal> m_Canals = new List<WaterCanal>();
@@ -1403,6 +1407,29 @@ namespace OpenSquare.Core.Terrain
         {
             if (forget) MarkWalledRoad(roadId, false);
             return roadId == 0 ? 0 : m_Walls.RemoveAll(w => w.RoadId == roadId);
+        }
+
+        /// <summary>Takes the walls of a building's pad away with the building (issue #1810). Returns how many went.</summary>
+        public int RemoveBuildingWalls(ulong buildingId) =>
+            buildingId == 0 ? 0 : m_Walls.RemoveAll(w => w.Private && w.BuildingId == buildingId);
+
+        /// <summary>
+        /// Keeps the developers' walls to the buildings that stand (issue
+        /// #1810): one with no building noted (an older save's) goes to the one
+        /// whose plot's edge it runs along (<paramref name="ownerAt"/>, from the
+        /// wall's first and last point; 0 for none), and those whose building
+        /// is gone (<paramref name="stands"/>) are taken away. Returns how many went.
+        /// </summary>
+        public int KeepBuildingWalls(Func<ulong, bool> stands, Func<(float x, float z), (float x, float z), ulong> ownerAt)
+        {
+            foreach (WaterWall w in m_Walls)
+            {
+                if (!w.Private || w.BuildingId != 0) continue;
+                int last = Math.Min(w.Xs.Length, w.Zs.Length) - 1;
+                if (last >= 1) w.BuildingId = ownerAt((w.Xs[0], w.Zs[0]), (w.Xs[last], w.Zs[last]));
+            }
+
+            return m_Walls.RemoveAll(w => w.Private && (w.BuildingId == 0 || !stands(w.BuildingId)));
         }
 
         /// <summary>
@@ -2655,6 +2682,7 @@ namespace OpenSquare.Core.Terrain
                 if (x.Feet != null) WriteFloats(w, x.Feet);
                 w.Write(x.Private);
                 w.Write(x.RoadId);
+                w.Write(x.BuildingId);
             }
 
             w.Write(m_Canals.Count);
@@ -2808,6 +2836,7 @@ namespace OpenSquare.Core.Terrain
                     if (r.ReadBoolean()) x.Feet = ReadFloats(r);
                     x.Private = r.ReadBoolean();
                     if (version >= 3) x.RoadId = r.ReadUInt64();
+                    if (version >= 11) x.BuildingId = r.ReadUInt64();
                 }
 
                 m_Walls.Add(x);

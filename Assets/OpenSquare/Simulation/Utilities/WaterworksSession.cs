@@ -160,7 +160,8 @@ namespace OpenSquare.Simulation.Utilities
         /// left when <c>outerLeft</c>). Cuttings only; returns what they cost
         /// the developer (the city neither pays nor keeps them).
         /// </summary>
-        public static long PadWalls(IEnumerable<(float[] xs, float[] zs, float[] inner, float[] outer, bool outerLeft)> edges, long nowMs, bool apply)
+        public static long PadWalls(IEnumerable<(float[] xs, float[] zs, float[] inner, float[] outer, bool outerLeft)> edges, long nowMs, bool apply,
+            List<WaterWall> built = null)
         {
             Waterworks works = Current;
             if (works == null || edges == null) return 0;
@@ -170,7 +171,9 @@ namespace OpenSquare.Simulation.Utilities
                 foreach (WallPlan plan in Waterworks.PlanStepWalls(xs, zs, inner, outer, outerLeft, GroundModel.Current, cutsOnly: true))
                 {
                     cents += plan.CostCents;
-                    if (apply) works.BuildWall(plan, null, nowMs, false, true);
+                    if (!apply) continue;
+                    WaterWall wall = works.BuildWall(plan, null, nowMs, false, true);
+                    built?.Add(wall); // the caller notes the building they hold (#1810)
                 }
             }
 
