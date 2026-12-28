@@ -216,6 +216,7 @@
     <Compile Include="$(OsDir)Core\Terrain\Landforms.cs" />
     <Compile Include="$(OsDir)Core\Terrain\LandformField.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundLook.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\DryLand.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WoodsLayout.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ContourLabelPlaces.cs" />
     <Compile Include="$(OsDir)Core\People\NeighbourMigration.cs" />
@@ -288,10 +289,10 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealPlots.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmDams.cs" />
-    <Compile Include="$(OsDir)Core\Terrain\Import\LithologyMap.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\WaterLevels.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\InlandSea.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ElevationTiles.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\LithologyMap.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDetail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundRecord.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ShoreDetail.cs" />

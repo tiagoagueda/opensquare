@@ -77,11 +77,12 @@ namespace OpenSquare.Core.Terrain
         /// <summary>
         /// The ground's tone at a point. <paramref name="height"/> is above the sea, metres; <paramref name="lava"/> how
         /// far it lies on young lava, 0 to 1 (<see cref="LandformField.LavaAt"/>; 0 on maps with no landforms).
-        /// <paramref name="seed"/> breaks its edges up.
+        /// <paramref name="seed"/> breaks its edges up. <paramref name="dry"/> is false for a bed below the sea, which has no tone;
+        /// dry land below the sea (a polder, a desert basin, issue #1820) has its own like any other.
         /// </summary>
-        public static Tone At(float x, float z, uint seed, in CoverClimate climate, GeologyUnit unit, float height, float lava)
+        public static Tone At(float x, float z, uint seed, in CoverClimate climate, GeologyUnit unit, float height, float lava, bool dry = true)
         {
-            if (height < 0f) return default;
+            if (!dry) return default;
             float patch = LandCover.Value(x / 260f, z / 260f, seed ^ 0x6A0D1u) * 0.6f + LandCover.Value(x / 60f, z / 60f, seed ^ 0x6A0D2u) * 0.4f;
             float bare = Bareness(climate, height);
             if (unit == GeologyUnit.SaltFlat) return Salt.Shown(0.9f + 0.1f * patch);

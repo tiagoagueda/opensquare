@@ -640,6 +640,7 @@ namespace OpenSquare.Presentation.Terrain
             m_Indices.Clear();
             m_Bank.Clear();
             bool banks = m_Map.PlayWater.Count > 0;
+            float sea = m_Map.Definition.SeaLevel;
 
             for (int j = 0; j <= cellsZ; j++)
             {
@@ -649,6 +650,13 @@ namespace OpenSquare.Presentation.Terrain
                     float height = m_Heights[(j + 1) * w + i + 1];
                     m_Vertices.Add(new Vector3(p.x, height, p.y));
                     float surface = WaterAt(level, i0 + i, j0 + j);
+                    if (level < 0 && float.IsNaN(surface) && height < sea)
+                    {
+                        // Between a dry sample and the sea the ground dips under it before the nearest sample is wet: a bed, not dry land (#1820).
+                        float round = m_Map.WaterSurfaceRound(LevelPosition(level, i0 + i, j0 + j));
+                        if (m_Map.Definition.IsTidal(round)) surface = round;
+                    }
+
                     float waterDepth = float.IsNaN(surface) ? 0f : Mathf.Max(0f, surface - height);
                     m_Bank.Add(new Vector2(banks ? BankAt(level, i0 + i, j0 + j) : 0f, waterDepth));
 

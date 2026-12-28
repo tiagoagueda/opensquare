@@ -380,7 +380,7 @@ namespace OpenSquare.Presentation.Terrain
                     uint[] keys = m_Keys[(int)plant.Role];
                     if (keys == null || keys.Length == 0 || m_Clearing.Covers(plant.X, plant.Z)) continue;
                     float y = map.HeightAt(new float2(plant.X, plant.Z));
-                    if (y < d.SeaLevel + 0.3f) continue;
+                    if (y < d.SeaLevel + DryLand.ClearOfShore && !DryLand.PlantsGrow(y - d.SeaLevel, map.WaterSurfaceRound(new float2(plant.X, plant.Z)) - d.SeaLevel)) continue;
                     uint key = keys[plant.Pick % keys.Length];
                     Matrix4x4 m = Matrix4x4.TRS(new Vector3(plant.X, y - 0.15f, plant.Z), Quaternion.Euler(0f, plant.Yaw, 0f), Vector3.one * plant.Scale);
                     (plant.Far ? block.Far : block.Near).Add(key, m);

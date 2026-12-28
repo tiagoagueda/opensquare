@@ -539,6 +539,11 @@ first seconds, of the bare ground that shows through the grass:
 - **salt** on salt flats, **lava** where it is young, **red earth** over
   laterite.
 
+**Ground below sea level** is painted as a sea bed only where water stands over
+it (`DryLand`, issue #1820): a polder, the Dead Sea shore and Death Valley have
+their grass, bare ground, woods and winter snow. The depth is measured from the
+mean sea level, so what the tide lays bare keeps the bed's colour.
+
 **Lasting snow** lies above the height where the year's mean is under
 -4 °C, from the map's own climate rather than at a fixed 1,800 m: about
 3,000 m in Porto's, 1,000 m in Lapland's, 5,000 m in the tropics'. Winter's
@@ -917,12 +922,12 @@ project is; it never names a person.
 | OpenStreetMap tiles, `tile.openstreetmap.org` | the place picker's map; tiles cached for 7 days, attribution shown | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) | `TileServer` |
 | Nominatim, `nominatim.openstreetmap.org` | place search; Enter or the button only, one search a second, answers cached for the session and on disk for 3 days (`Cache/place-search/`) | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) | `SearchServer` |
 | Copernicus GLO-30 on AWS, `copernicus-dem-30m.s3.amazonaws.com` | elevation tiles; cached, open sea remembered for 30 days | [Copernicus DEM licence](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) | `ElevationServer` (with `{0}` for the tile) |
+| Copernicus GLO-90 on AWS, `copernicus-dem-90m.s3.amazonaws.com` | elevation of the 25 squares with no public 30 m tile, and whether any other square without one is the sea (issue #1820); cached the same way | the same licence | none |
 | NOAA NCEI DEM global mosaic, `gis.ngdc.noaa.gov` | sea-floor depths everywhere: ETOPO 2022, NOAA's coastal models where finer; one GeoTIFF of the map's box, cached ("The sea floor" below) | public domain; NOAA asks for credit | `SeaFloorServer` (with `{west}`, `{south}`, `{east}`, `{north}`, optionally `{width}`, `{height}`) |
 | EMODnet Bathymetry WCS, `ows.emodnet-bathymetry.eu` | finer sea-floor depths over European seas, only where it covers the map; cached | [CC BY 4.0](https://emodnet.ec.europa.eu/en/bathymetry) | `EuropeanSeaFloorServer` (the same placeholders) |
 | Geofabrik, `download.geofabrik.de` | water, land use, boundaries, buildings, streets, rails, transit and plots from OpenStreetMap: one extract per region, downloaded once and cut on this computer ("OpenStreetMap from Geofabrik" below) | [Geofabrik downloads](https://download.geofabrik.de/) (data: ODbL) | `ExtractIndex` |
 | Overpass: `overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee` | off by default (issue #1099); with `OverpassForRealMaps` on, the same data by query: status read before a batch, one query at a time per server, 1 to 4 random seconds between requests, busy answers waited for ("Busy servers" below), every answer cached | [Overpass commons](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) | `OverpassServers` (a list), `OverpassForRealMaps` |
 | Geological surveys (EGDI, LNEG) and cadastres (IGN, DGT) | geology and plots where they exist ([GEOLOGY.md](GEOLOGY.md), "Plots" below); cached | each source's terms | none yet |
-| Copernicus GLO-90 on AWS, `copernicus-dem-90m.s3.amazonaws.com` | elevation of the 25 squares with no public 30 m tile, and whether any other square without one is the sea (issue #1820); cached the same way | the same licence | none |
 
 The player can change the tile, search, elevation and Overpass addresses
 on the Settings page (General, "Map data servers"); `ExtractIndex`,
@@ -1496,6 +1501,15 @@ each way) sharpen the shore: within 40 m of a coastline, the sea side is kept
 just under high water and the land side just above it, so the shore lies
 where OSM draws it rather than on the elevation data's 30 m steps.
 
+That holds only for the sea. OpenStreetMap draws the Caspian's shore as a
+coastline too, 28 m below sea level. A piece of coastline whose sea side the sea
+does not reach and lies mostly more than 2 m below it is an inland sea's
+(`InlandSea`, issue #1820): it raises no bank, and the flat ground at the level
+found beside it, joined to it on a 32 m grid, becomes water at that level.
+Nor is a slope that passes 0 m at the map's edge the sea (`SeaRule.Flood`): what
+reaches only the edge must hold level water, or the tide would fill the whole
+basin from there.
+
 The sea level is not a constant. Each map has a `Tide`: on real maps the five
 main harmonic constituents (M2, S2, N2, K1, O1) of the nearest coast within
 150 km, from the table shipped in `Resources/Data/tides_eot20.bytes`; on
@@ -1513,15 +1527,6 @@ water is not buildable. `-ostide 1.5` pins the drawn tide for checks.
 
 The tide table is derived from EOT20 (Hart-Davis et al. 2021, DGFI-TUM,
 doi:10.17882/79489, CC BY 4.0) by `Tools/tides/build_tide_table.py`: ocean
-That holds only for the sea. OpenStreetMap draws the Caspian's shore as a
-coastline too, 28 m below sea level. A piece of coastline whose sea side the sea
-does not reach and lies mostly more than 2 m below it is an inland sea's
-(`InlandSea`, issue #1820): it raises no bank, and the flat ground at the level
-found beside it, joined to it on a 32 m grid, becomes water at that level.
-Nor is a slope that passes 0 m at the map's edge the sea (`SeaRule.Flood`): what
-reaches only the edge must hold level water, or the tide would fill the whole
-basin from there.
-
 points next to land every 0.25 degrees, 31,777 points, 0.6 MB. See
 `Assets/ThirdParty/CREDITS.md`.
 

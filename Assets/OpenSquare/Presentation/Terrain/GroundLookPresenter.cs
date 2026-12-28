@@ -119,8 +119,10 @@ namespace OpenSquare.Presentation.Terrain
                     float x = d.Min.x + (i + 0.5f) * m_Cell;
                     byte cell = generated ? (byte)0 : geology.At(new float2(x, z));
                     GeologyUnit unit = GeologyUnits.IsKnown(cell) ? (GeologyUnit)cell : m_Map.GeologyGenerator.UnitAt(x, z);
-                    GroundLook.Tone t = GroundLook.At(x, z, m_Seed, m_Climate, unit, m_Map.BaseHeightAt(new float2(x, z)) - d.SeaLevel,
-                        landforms == null ? 0f : landforms.LavaAt(x, z));
+                    float ground = m_Map.BaseHeightAt(new float2(x, z));
+                    bool dry = ground >= d.SeaLevel || DryLand.IsDry(ground, m_Map.WaterSurfaceRound(new float2(x, z)));
+                    GroundLook.Tone t = GroundLook.At(x, z, m_Seed, m_Climate, unit, ground - d.SeaLevel,
+                        landforms == null ? 0f : landforms.LavaAt(x, z), dry);
                     m_Pixels[m_Row * w + i] = new Color32(t.R, t.G, t.B, t.A);
                 }
 
