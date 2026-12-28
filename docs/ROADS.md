@@ -1041,10 +1041,47 @@ half; a double deck's sides are the same. A **through truss** has one each side
 of the deck, a tenth of the span and at least 7.6 m high over the road, with
 sloping end posts, a curved upper chord over 51 m and cut bays over 67 m, floor
 beams from side to side, and struts, crosses and portals overhead, 5.7 m and
-more over the road. A **deck truss** has two under the road, three under a
+more over the road. A **pony truss** is low and open above, its upper chords
+held by braces outside. A **glulam truss** is a through truss of few, heavy
+timbers under a curved chord. A **panel bridge** has walls of 3.05 m panels, side
+by side and in storeys by the span (`BridgePanels`), on cross beams with braces
+outside. A **covered bridge** has timber trusses behind boards, open under the
+eaves, and a roof 2.4 m high. A **double-deck truss** has its trusses at the
+deck's edges and a floor at both levels: a second deck added below
+(`StructureLevel.Below`) lies on the lower one, no wider than the upper road,
+and is refused where the spans are too shallow for it
+(`SharedStructures.LowerRoad`); at its ends two posts and a beam leave room for
+the lower road to go on. A **cantilever truss** is built with the side
+spans that hold it, of the same design; it is tallest over the two piers between them
+and as low as an ordinary truss in the middle (`BridgeRules.TrussTop`, which
+height limits ask too). A **deck truss** has two under the road, three under a
 wide one, a tenth of the span deep, braced against each other. Bays are as long
 as makes the diagonals lean 55 degrees. Far off, only chords and diagonals are
 drawn.
+
+Trolleybus, tram and railway wires inside trusses joined overhead hang from
+their struts, at the joints, and lower where a strut is low; no mast stands
+between the trusses (`BridgeWires`, `OverheadWirePresenter.Trusses.cs`).
+
+**Slabs, girders and trestles** (`RoadMeshBuilder.BridgeBeams.cs`) are one
+cross-section swept along the road (`AddSweep`), as deep at each point as the
+span is checked: a **concrete slab** as wide as the road; a **rigid frame**,
+thicker towards legs as wide as the deck, which it is one with; **integral
+beams**, I-shaped and cast into a wall at both ends of each span; **plate
+girders** about 3.5 m apart with stiffeners and cross frames; the two girders
+of a **half-through girder** beside a railway, with a floor of cross beams;
+**box girders**, one box for each 16 m of deck, cast in one, or in pieces with
+their joints seen from near by (segmental, and the haunched cantilevered box);
+**timber beams** close together with boards along the edges and a timber
+railing. A **timber trestle** is the same on short spans and timber bents. A
+**green bridge** is a path in the middle of a planted slab at least 20 m wide,
+with a screen along each edge; it is drawn but not offered yet, because
+clearances, foundations and prices still go by the width of its path. A
+**steel trestle** has a short span over each tower between two long ones
+(`BridgeFormSpec.TowerSpan`, laid by `BridgeDesigner`), its towers braced along
+the road too (`BridgeRules.IsTowerSpan`): nothing new may pass under a tower. The piers' heads
+are as wide as what they carry (`BridgePiers.Seat`): narrower under a box, wider
+under trusses and girders beside the deck.
 
 **The menu** (`Hud.Bridges.cs`, #1765) is the same for roads and tracks, shown
 while drawing with a slope that elevates: a row of families (`BridgeGroup`:

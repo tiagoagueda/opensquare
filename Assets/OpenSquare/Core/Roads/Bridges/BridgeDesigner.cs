@@ -340,6 +340,12 @@ namespace OpenSquare.Core.Roads.Bridges
                 }
 
                 float up = MeanHeight(stations, s.From, s.To);
+                if (forced != null && forced.TowerSpan > 0f && AddTowerSpans(s.From, s.To, forced, spans))
+                {
+                    while (rows.Count < spans.Count) rows.Add(default);
+                    continue;
+                }
+
                 BridgeFormSpec first = forced != null ? null : BridgeChoice.Row(rules, s.Length, width, up, wish, Straight(stations, s.From, s.To, rules), to - from,
                     (form, n) => RowFits(stations, obstacles, s, form, n, up, rules));
                 float spacing = first != null ? first.Spacing(rules, up) : SpacingOf(forced, up, rules);
@@ -390,7 +396,8 @@ namespace OpenSquare.Core.Roads.Bridges
                 (float a, float b) = spans[i];
                 float length = b - a;
                 float height = MeanHeight(stations, a, b);
-                bool chosen = forced != null && (forced.Fill == BridgeFill.EverySpan || mains[i]), straight = Straight(stations, a, b, rules);
+                bool straight = Straight(stations, a, b, rules);
+                bool chosen = forced != null && (forced.Fill == BridgeFill.EverySpan || mains[i] || (straight && IsAnchorArm(spans, mains, i, forced)));
                 BridgeWhy why = BridgeWhy.Asked;
                 BridgeFormSpec design = chosen ? forced : null;
                 if (forced == null) (design, why) = rows[i];
@@ -665,6 +672,35 @@ namespace OpenSquare.Core.Roads.Bridges
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// The free ground of a trestle (#1765): usual spans with a short one over a tower between each two, all as much
+        /// shorter or longer as it takes to fill it. False where that would make them less than three quarters as long: evenly spaced then.
+        /// </summary>
+        static bool AddTowerSpans(float from, float to, BridgeFormSpec form, List<(float from, float to)> spans)
+        {
+            float length = to - from, longSpan = Math.Min(form.MainSpan, form.MaxSpan), most = form.MaxSpan / longSpan;
+            int towers = Math.Max(0, (int)Math.Ceiling((length / most - longSpan) / (longSpan + form.TowerSpan) - 1e-3f));
+            float scale = length / (longSpan + towers * (longSpan + form.TowerSpan));
+            if (towers == 0 || scale < 0.75f) return false;
+            float at = from;
+            for (int k = 0; k < 2 * towers + 1; k++)
+            {
+                float end = k == 2 * towers ? to : from + scale * ((k / 2 + 1) * longSpan + (k + 1) / 2 * form.TowerSpan);
+                spans.Add((at, end));
+                at = end;
+            }
+
+            return true;
+        }
+
+        /// <summary>Whether a span beside the main one is the arm that holds a cantilever truss's main span (#1765): of the same design, at least a fifth as long.</summary>
+        static bool IsAnchorArm(List<(float from, float to)> spans, List<bool> mains, int i, BridgeFormSpec form)
+        {
+            if (form.Form != BridgeForm.CantileverTruss) return false;
+            int main = i > 0 && mains[i - 1] ? i - 1 : i < mains.Count - 1 && mains[i + 1] ? i + 1 : -1;
+            return main >= 0 && spans[i].to - spans[i].from >= 0.2f * (spans[main].to - spans[main].from);
         }
 
         /// <summary>

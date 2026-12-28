@@ -184,7 +184,7 @@ namespace OpenSquare.Simulation.Underground
                 if (f.Support == BridgeSupport.Pier && BridgePiers.SpansAt(s_Spans, f.Along, out BridgeSpan span, out BridgeSpan other))
                 {
                     // As large as the feet of the pier's form (#1765).
-                    size = BridgePiers.Foundation(BridgePiers.Between(span, other, half, s_Stands[i].Height, BridgeRules.Current, out PierBrief brief), brief, size);
+                    size = BridgePiers.Foundation(BridgePiers.Between(span, other, half, s_Stands[i].Height, BridgeRules.Current, out PierBrief brief, BridgePiers.TowerAt(s_Spans, f.Along)), brief, size);
                 }
 
                 float3 along = path.DirectionAt(f.Along);

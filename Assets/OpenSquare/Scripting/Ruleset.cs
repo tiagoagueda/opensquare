@@ -2245,6 +2245,9 @@ namespace OpenSquare.Scripting
             form.TowerShare = Hundredths("tower_share", form.TowerShare, 0f, 2f);
             form.HeightRatio = Hundredths("height_ratio", form.HeightRatio, 0f, 100f);
             form.HeightLeast = Hundredths("height_least", form.HeightLeast, 0f, 100f);
+            form.HeightFromUnder = t.Bool("height_from_under", form.HeightFromUnder);
+            form.TowerSpan = Hundredths("tower_span", form.TowerSpan, 0f, 100f);
+            form.LeastWidth = Hundredths("least_width", form.LeastWidth, 0f, 200f);
             form.MostWidth = Hundredths("most_width", form.MostWidth, 0f, 200f);
             form.MostLength = Hundredths("most_length", form.MostLength, 0f, 100_000f);
             form.SetupDays = (int)t.Integer("setup_days", form.SetupDays, 0, 3_650);

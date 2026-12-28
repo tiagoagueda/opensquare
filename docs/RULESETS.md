@@ -1580,7 +1580,10 @@ name the game does not have is an error. Both take the same keys:
 | `depth_least`, `depth_most` | Its least and greatest depth, metres |
 | `rise_ratio`, `sag_ratio` | An arch's rise and a main cable's sag: the span divided by this |
 | `tower_share` | The height of pylons and towers over the deck, as a share of the span |
-| `height_ratio`, `height_least` | The height of trusses beside the deck over the road: the span divided by this, and the least, metres; 0: none |
+| `height_ratio`, `height_least` | The height of trusses or girders beside the deck over the road: the span divided by this, and the least, metres; 0: none. For the panel bridge `height_least` is the height of one storey of panels |
+| `height_from_under` | The span divided by `height_ratio` counts from the deck's underside, not from the road |
+| `tower_span` | The short span over each tower of a trestle, between two of the usual span, metres; 0: spans of one length |
+| `least_width` | The least width of its deck, metres, however narrow the way on it; so far only the drawing asks; 0: as wide as its way |
 | `most_width`, `most_length` | The widest road it carries and the longest bridge from end to end, metres; 0: any |
 | `setup_days` | Set-up of its site in days; 0: as its type |
 | `upkeep_per_m2`, `upkeep_percent` | Yearly upkeep in EUR per square metre of deck, or, where that is 0, per cent of its price; both 0: as its type |
@@ -1635,7 +1638,9 @@ from another design, and is used only where there is nothing better.
   [3]); the same site gave 1.03 to 1.13 ([13]). Spans to 122 m ([4]), usual 55, the middle of 18 to 91 ([14]). Depth
   1/40, over piers 1/20 ([4]). Upkeep 1.2 %, 70 years ([5]). From 1846 ([15]).
 - `half_through_girder`: No price by this name: the plate girder's, times the railway factor (weak). Spans 6 to 50 m
-  ([16]), usual 28, the middle. Floor 1.3 m deep from the rail ([16]). Upkeep 1.5 %, 100 years ([5]).
+  ([16]), usual 28, the middle. Floor 1.3 m deep from the rail ([16]). Girders 1/12 of the span deep from the floor's
+  underside, the deeper end of the 1/12 to 1/15 of railway girders under a deck ([16]; weak, a stand-in), and at least
+  0.3 m over the rail, where they hold a train that left it ([16]). Upkeep 1.5 %, 100 years ([5]).
 - `box_girder`: Price 1.143: 400 against 350 USD/sq ft, Washington State, April 2025 ([3]). Spans 30 to 76 m ([14]),
   usual 53, the middle. Depth 1/25 ([4]). Upkeep 1.3 %, 70 years ([5]).
 - `cantilever_box`: Price 2.25: the middle of 750 to 1,500 against the middle of 400 to 600 USD/sq ft, Alaska 2023
@@ -1644,7 +1649,7 @@ from another design, and is used only where there is nothing better.
 - `segmental_box`: No ratio in one table: the cast box girder's price (weak). Spans 24 to 38 m ([21]), usual 31, the
   middle. Depth 1/21, between 1/18 and 1/25 ([22]). Upkeep as the box girder ([5]).
 - `steel_trestle`: Price 1.73: 2.31 times a timber trestle, per metre of track ([23]), times its 0.75. Girders of 24.4
-  m between towers ([24]), at most 30.1 ([25]). Depth 1/8.9 ([24]). Upkeep as a steel deck, 1.5 %, 100 years ([5]).
+  m between towers 12.2 m long ([24]), at most 30.1 ([25]). Depth 1/8.9, legs leaning 1 in 8 ([24]). Upkeep as a steel deck, 1.5 %, 100 years ([5]).
   From 1882.
 - `timber_trestle`: Price 0.75: the middle of 250 to 500 against the middle of 400 to 600 USD/sq ft, Alaska 2023
   ([17], [17]). Posts 3.7 to 4.9 m apart under a railway ([26]), 6 to 9 under a road ([27]); usual 6. Depth as timber
@@ -1653,7 +1658,8 @@ from another design, and is used only where there is nothing better.
   sawn ones ([27]). Depth 1/18.8 ([27]). Upkeep 1.3 % for planning ([28]), 50 years ([29]).
 - `green_bridge`: Price 0.381: 915 EUR/m² on average for 66 in Germany, December 2014 ([30]), against 2,400 for a
   concrete bridge of 500 m² or more there in the same year ([BBSR]). Two spans of 25.25 m ([31]). Set-up 470 days: 18
-  months ([32]) less 77 for 2,964 m². Upkeep 0.6 %, 70 years ([5]). From the 1950s.
+  months ([32]) less 77 for 2,964 m². Upkeep 0.6 %, 70 years ([5]). From the 1950s. At least
+  20 m wide, better 40 to 50 ([129]).
 - `canal_bridge_concrete`: Price 1.28: 1,266 EUR/m² ([33]) against 989 for a prestressed box girder of about the same
   years ([34] weak). Piers 36 m apart ([33]), at most 40, depth 1/9 ([35], [35]). Set-up 1,400 days: 60 months ([33])
   less 420 for 22,908 m². Upkeep as a prestressed deck, 1.3 %, 70 years ([5]). From 1914. Nothing in the game carries
@@ -1680,13 +1686,16 @@ from another design, and is used only where there is nothing better.
   Depth 1/11, between 1/10 and 1/11.8 ([58], [59]). Upkeep as above ([5]).
 - `cantilever_truss`: No present price: a steel truss's 1.286 ([48]), which stops at 213 m (weak); half as much again
   at the longest span, as the game's other long bridges. Spans to 549 m ([60]), usual 440, the middle from 334 ([61]).
-  Towers 0.195 of the span, between 0.18 and 0.21 ([62], [63]); arms 0.36, between 0.32 and 0.40 ([64], [62]). Upkeep
-  as above ([5]). From 1890, the oldest in the source.
+  Towers 0.195 of the span, between 0.18 and 0.21 ([62], [63]); arms 0.36, between 0.32 and 0.40 ([64], [62]). The
+  part hung between them 195 of 549 m ([64]), as high as a through truss of that length. Upkeep as above ([5]). From 1890, the oldest in the source.
 - `panel_bridge`: Price 0.959: 5.23 against 7.01 million CAD for a steel truss at the same place ([65]), times its
-  1.286. Spans to 61 m ([66]), usual 35, the middle from 9 ([67]). Panels 3.05 by 1.5 m ([67], [66]). At most 9.15 m
+  1.286. Spans to 61 m ([66]), usual 35, the middle from 9 ([67]). Panels 3.05 by 1.5 m ([67], [66]): one on each side
+  to 9 m, two side by side to 24, three to 34, two by two storeys to 40, three by two to 46, over it three by three,
+  the most for load class 40 ([67]). At most 9.15 m
   wide. Set-up 45 days: 2.5 months ([68]) less 30. 75 years ([65]); upkeep as a steel deck, 1.5 % ([5]).
 - `covered_bridge`: Price 1.10 times a modern bridge ([69]). Spans 36 to 51 m ([69]), usual 43, the middle. Height
-  1/5.5, at least 6.1 m ([70]). Set-up 585 days: 24 months ([71]) less 145 for 2,904 m². Upkeep 2.0 %, 60 years ([5]).
+  of the trusses from their lower chord 1/5.5, at least 6.1 m ([70]), kept free over the road; the roof is drawn 2.4 m
+  higher. Set-up 585 days: 24 months ([71]) less 145 for 2,904 m². Upkeep 2.0 %, 60 years ([5]).
   From 1820, the year of the Town patent.
 - `glulam_truss`: Price 0.857: two thirds of a steel superstructure ([72]), times the steel truss's 1.286. Spans 28 to
   71 m ([73]), usual 49, the middle. Height 1/10 ([74]), at least 7.6 m as a steel one. Upkeep 1.3 % for planning
@@ -1890,6 +1899,7 @@ Sources:
 126. <https://www.ncdot.gov/initiatives-policies/Transportation/bridges/historic-bridges/bridge-types/Pages/reinforced-slab.aspx>
 127. <https://arch-bridges.fzu.edu.cn/__local/5/63/12/8DC7E0973B3B89AE2112F044692_A410987B_1B0932.pdf?e=.pdf>
 128. <https://en.wikipedia.org/wiki/Str%C3%B6msund_Bridge>
+129. <https://www.eastleigh.gov.uk/media/6728/ed64-necr181_edition_1_greenbridges.pdf>
 
 [ABBV]: https://www.gesetze-im-internet.de/abbv/anlage.html
 [BBSR]: https://www.bbsr.bund.de/BBSR/DE/veroeffentlichungen/ministerien/bmvi/bmvi-online/2016/bmvi-online-01-16-dl.pdf?__blob=publicationFile&v=1

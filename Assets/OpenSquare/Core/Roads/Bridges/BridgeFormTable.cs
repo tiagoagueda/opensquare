@@ -54,64 +54,64 @@ namespace OpenSquare.Core.Roads.Bridges
             new BridgeFormSpec("concrete_slab", BridgeType.Viaduct, BridgeForm.ConcreteSlab)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 18f, MainSpan = 12f, PriceRatio = 1.12, LongSpanShare = 0.0, UpkeepPercent = 0.8, LifeYears = 70,
-                Carries = Slow, DepthRatio = 25f, DepthLeast = 0.5f,
+                Carries = Slow, DepthRatio = 25f, DepthLeast = 0.5f, Drawn = true,
             },
             new BridgeFormSpec("rigid_frame", BridgeType.Viaduct, BridgeForm.RigidFrame)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 21f, MainSpan = 16f, PriceRatio = 1.085, LongSpanShare = 0.0, UpkeepPercent = 0.6, LifeYears = 70,
-                Carries = Slow, DepthRatio = 28f, PierDepthRatio = 15f, DepthLeast = 0.5f, FirstYear = 1922, SetupDays = 230,
+                Carries = Slow, DepthRatio = 28f, PierDepthRatio = 15f, DepthLeast = 0.5f, FirstYear = 1922, SetupDays = 230, Pier = BridgePierForm.Wall, Drawn = true,
             },
             new BridgeFormSpec("integral_beam", BridgeType.Viaduct, BridgeForm.IntegralBeam)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 50f, MainSpan = 30f, PriceRatio = 0.835, LongSpanShare = 0.0, UpkeepPercent = 0.6, LifeYears = 70,
-                Carries = Light, ViaductSpacing = true, MostLength = 183f,
+                Carries = Light, ViaductSpacing = true, MostLength = 183f, Drawn = true,
             },
             new BridgeFormSpec("plate_girder", BridgeType.Girder, BridgeForm.PlateGirder)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 122f, MainSpan = 55f, PriceRatio = 1.143, LongSpanShare = 0.0, UpkeepPercent = 1.2, LifeYears = 70,
-                Carries = BridgeLoads.Ground, DepthRatio = 40f, PierDepthRatio = 20f, FirstYear = 1846, Material = BridgeMaterial.PaintedSteel,
+                Carries = BridgeLoads.Ground, DepthRatio = 40f, PierDepthRatio = 20f, FirstYear = 1846, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("half_through_girder", BridgeType.Girder, BridgeForm.HalfThroughGirder)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 50f, MainSpan = 28f, PriceRatio = 1.143, LongSpanShare = 0.0, UpkeepPercent = 1.5, LifeYears = 100,
-                Carries = BridgeLoads.Rail, DepthLeast = 1.3f, Material = BridgeMaterial.PaintedSteel,
+                Carries = BridgeLoads.Rail, DepthLeast = 1.3f, HeightRatio = 12f, HeightLeast = 0.3f, HeightFromUnder = true, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("box_girder", BridgeType.Girder, BridgeForm.BoxGirder)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 76f, MainSpan = 53f, PriceRatio = 1.143, LongSpanShare = 0.0, UpkeepPercent = 1.3, LifeYears = 70,
-                Carries = BridgeLoads.Ground, DepthRatio = 25f,
+                Carries = BridgeLoads.Ground, DepthRatio = 25f, Drawn = true,
             },
             new BridgeFormSpec("cantilever_box", BridgeType.Girder, BridgeForm.CantileverBox)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 213f, MainSpan = 137f, PriceRatio = 2.25, LongSpanShare = 0.0, UpkeepPercent = 1.3, LifeYears = 70,
-                DepthRatio = 50f, PierDepthRatio = 20f, FirstYear = 1952,
+                DepthRatio = 50f, PierDepthRatio = 20f, FirstYear = 1952, Drawn = true,
             },
             new BridgeFormSpec("segmental_box", BridgeType.Girder, BridgeForm.SegmentalBox)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 38f, MainSpan = 31f, PriceRatio = 1.143, LongSpanShare = 0.0, UpkeepPercent = 1.3, LifeYears = 70,
-                Carries = BridgeLoads.Ground, DepthRatio = 21f,
+                Carries = BridgeLoads.Ground, DepthRatio = 21f, Drawn = true,
             },
             new BridgeFormSpec("steel_trestle", BridgeType.Girder, BridgeForm.SteelTrestle)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 30.12f, MainSpan = 24.4f, PriceRatio = 1.73, LongSpanShare = 0.0, UpkeepPercent = 1.5, LifeYears = 100,
-                Carries = BridgeLoads.Foot | BridgeLoads.Rail, FixedSpacing = true, DepthRatio = 8.9f, FirstYear = 1882, Material = BridgeMaterial.PaintedSteel,
-                PierMaterial = BridgeMaterial.PaintedSteel, Pier = BridgePierForm.SteelTower,
+                Carries = BridgeLoads.Foot | BridgeLoads.Rail, FixedSpacing = true, TowerSpan = 12.2f, DepthRatio = 8.9f, FirstYear = 1882, Material = BridgeMaterial.PaintedSteel,
+                PierMaterial = BridgeMaterial.PaintedSteel, Pier = BridgePierForm.SteelTower, Drawn = true,
             },
             new BridgeFormSpec("timber_trestle", BridgeType.Viaduct, BridgeForm.TimberTrestle)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 9f, MainSpan = 6f, PriceRatio = 0.75, LongSpanShare = 0.0, UpkeepPercent = 1.3, LifeYears = 40,
                 Carries = Light | BridgeLoads.Rail, FixedSpacing = true, DepthRatio = 18.8f, DepthLeast = 0.5f, Material = BridgeMaterial.Timber,
-                PierMaterial = BridgeMaterial.Timber, Pier = BridgePierForm.TimberBent,
+                PierMaterial = BridgeMaterial.Timber, Pier = BridgePierForm.TimberBent, Drawn = true,
             },
             new BridgeFormSpec("timber_beam", BridgeType.Viaduct, BridgeForm.TimberBeam)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 24f, MainSpan = 14f, PriceRatio = 0.75, LongSpanShare = 0.0, UpkeepPercent = 1.3, LifeYears = 50,
-                Carries = Light, DepthRatio = 18.8f, DepthLeast = 0.5f, Material = BridgeMaterial.Timber,
+                Carries = Light, DepthRatio = 18.8f, DepthLeast = 0.5f, Material = BridgeMaterial.Timber, Drawn = true,
             },
             new BridgeFormSpec("green_bridge", BridgeType.Viaduct, BridgeForm.GreenBridge)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 25.25f, MainSpan = 25f, PriceRatio = 0.381, LongSpanShare = 0.0, UpkeepPercent = 0.6, LifeYears = 70,
-                Carries = BridgeLoads.Foot, PricedForItsUse = true, FirstYear = 1950, SetupDays = 470,
+                Carries = BridgeLoads.Foot, PricedForItsUse = true, LeastWidth = 20f, FirstYear = 1950, SetupDays = 470,
             },
             new BridgeFormSpec("canal_bridge_concrete", BridgeType.Girder, BridgeForm.CanalBridgeConcrete)
             {
@@ -143,7 +143,7 @@ namespace OpenSquare.Core.Roads.Bridges
             new BridgeFormSpec("pony_truss", BridgeType.Girder, BridgeForm.PonyTruss)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 30f, MainSpan = 22f, PriceRatio = 1.31, LongSpanShare = 0.0, UpkeepPercent = 1.2, LifeYears = 75,
-                Group = BridgeGroup.Truss, Carries = Light | BridgeLoads.Rail, HeightRatio = 9f, MostWidth = 15f, StraightOnly = true, Material = BridgeMaterial.PaintedSteel,
+                Group = BridgeGroup.Truss, Carries = Light | BridgeLoads.Rail, HeightRatio = 9f, MostWidth = 15f, StraightOnly = true, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("through_truss", BridgeType.Girder, BridgeForm.ThroughTruss)
             {
@@ -154,29 +154,29 @@ namespace OpenSquare.Core.Roads.Bridges
             new BridgeFormSpec("double_deck_truss", BridgeType.Girder, BridgeForm.DoubleDeckTruss)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 150f, MainSpan = 137f, PriceRatio = 1.286, LongSpanShare = 0.0, UpkeepPercent = 1.2, LifeYears = 70,
-                Group = BridgeGroup.Truss, Carries = Slow, DepthRatio = 11f, StraightOnly = true, Material = BridgeMaterial.PaintedSteel,
+                Group = BridgeGroup.Truss, Carries = Slow, DepthRatio = 11f, StraightOnly = true, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("cantilever_truss", BridgeType.Girder, BridgeForm.CantileverTruss)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 549f, MainSpan = 440f, PriceRatio = 1.286, UpkeepPercent = 1.2, LifeYears = 70,
                 Group = BridgeGroup.Truss, Carries = Slow, LongSpanShare = 0.5, HeightRatio = 5.1f, HeightLeast = 7.6f, SideShare = 0.36f, FirstYear = 1890,
-                StraightOnly = true, Material = BridgeMaterial.PaintedSteel,
+                StraightOnly = true, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("panel_bridge", BridgeType.Girder, BridgeForm.PanelBridge)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 61f, MainSpan = 35f, PriceRatio = 0.959, LongSpanShare = 0.0, UpkeepPercent = 1.5, LifeYears = 75,
-                Group = BridgeGroup.Truss, Carries = Light, HeightLeast = 1.5f, MostWidth = 9.15f, StraightOnly = true, SetupDays = 45, Material = BridgeMaterial.PaintedSteel,
+                Group = BridgeGroup.Truss, Carries = Light, HeightLeast = 1.5f, MostWidth = 9.15f, StraightOnly = true, SetupDays = 45, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("covered_bridge", BridgeType.Girder, BridgeForm.CoveredBridge)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 51f, MainSpan = 43f, PriceRatio = 1.1, LongSpanShare = 0.0, UpkeepPercent = 2.0, LifeYears = 60,
-                Group = BridgeGroup.Truss, Carries = Light, HeightRatio = 5.5f, HeightLeast = 6.1f, FirstYear = 1820, StraightOnly = true, SetupDays = 585,
-                Material = BridgeMaterial.Timber, PierMaterial = BridgeMaterial.Stone,
+                Group = BridgeGroup.Truss, Carries = Light, HeightRatio = 5.5f, HeightLeast = 6.1f, HeightFromUnder = true, FirstYear = 1820, StraightOnly = true, SetupDays = 585,
+                Material = BridgeMaterial.Timber, PierMaterial = BridgeMaterial.Stone, Drawn = true,
             },
             new BridgeFormSpec("glulam_truss", BridgeType.Girder, BridgeForm.GlulamTruss)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 71f, MainSpan = 49f, PriceRatio = 0.857, LongSpanShare = 0.0, UpkeepPercent = 1.3, LifeYears = 80,
-                Group = BridgeGroup.Truss, Carries = Light, HeightRatio = 10f, HeightLeast = 7.6f, FirstYear = 1995, StraightOnly = true, Material = BridgeMaterial.Timber,
+                Group = BridgeGroup.Truss, Carries = Light, HeightRatio = 10f, HeightLeast = 7.6f, FirstYear = 1995, StraightOnly = true, Material = BridgeMaterial.Timber, Drawn = true,
             },
 
             // Arches.

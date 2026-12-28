@@ -33,9 +33,13 @@ namespace OpenSquare.Presentation.Roads
             float from = float.MaxValue, to = float.MinValue;
             foreach (BridgeSpan s in spans)
             {
+                // The lower road of a double-deck truss lies on the beams between its trusses (#1765): nothing more to draw.
+                if (level == StructureLevel.Below && s.Type == BridgeType.Girder && s.Form == BridgeForm.DoubleDeckTruss) continue;
                 from = math.min(from, s.From);
                 to = math.max(to, s.To);
             }
+
+            if (from >= to) return;
 
             int steps = math.max(1, (int)math.ceil((to - from) / TrussPanel));
             if (level == StructureLevel.Beside)

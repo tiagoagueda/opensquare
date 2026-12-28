@@ -139,9 +139,10 @@ namespace OpenSquare.Simulation.Roads
             foreach (BridgeStructure structure in design.Structures)
             {
                 if (along < structure.From || along > structure.To) continue;
-                foreach (BridgeSpan span in structure.Spans)
+                for (int i = 0; i < structure.Spans.Count; i++)
                 {
-                    if (along >= span.From && along <= span.To) top = math.max(top, rules.SuperstructureAt(span, along - span.From));
+                    BridgeSpan span = structure.Spans[i];
+                    if (along >= span.From && along <= span.To) top = math.max(top, rules.SuperstructureAt(structure.Spans, i, along - span.From));
                 }
             }
 

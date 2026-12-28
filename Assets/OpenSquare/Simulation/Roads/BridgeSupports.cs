@@ -69,6 +69,10 @@ namespace OpenSquare.Simulation.Roads
             public BridgeSpan Span, Other;
             public bool Joined;
 
+            /// <summary>One of its spans is the short one over a trestle's tower (<see cref="BridgeRules.IsTowerSpan"/>), and, where that is the later one, how long it is, else 0.</summary>
+            public bool Trestle;
+            public float TowerSpan;
+
             public readonly float Tower => math.max(TowerOf(Span), TowerOf(Other));
 
             static float TowerOf(in BridgeSpan span) => HasTowers(span.Type) ? BridgeRules.Current.TowerHeight(span.Type, span.Length, span.Form) : 0f;
@@ -77,12 +81,22 @@ namespace OpenSquare.Simulation.Roads
         static IEnumerable<Joint> Joints(DynamicBuffer<RoadBridgeSpan> kept, RoadSegment data, bool carried, float half)
         {
             var spans = new List<RoadBridgeSpan>(kept.Length);
-            foreach (RoadBridgeSpan s in kept) spans.Add(s);
+            var metres = new List<BridgeSpan>(kept.Length);
+            foreach (RoadBridgeSpan s in kept)
+            {
+                spans.Add(s);
+                metres.Add(InMetres(s, data.Length, carried, half));
+            }
+
             for (int k = 0; k < spans.Count; k++)
             {
-                BridgeSpan span = InMetres(spans[k], data.Length, carried, half);
+                BridgeSpan span = metres[k];
                 bool joined = k > 0 && math.abs(spans[k].T0 - spans[k - 1].T1) <= KeptBridges.Tolerance;
-                yield return At(data, spans[k].T0, span, joined ? InMetres(spans[k - 1], data.Length, carried, half) : span, joined);
+                Joint start = At(data, spans[k].T0, span, joined ? metres[k - 1] : span, joined);
+                bool tower = BridgeRules.IsTowerSpan(metres, k);
+                start.Trestle = tower || (k > 0 && BridgeRules.IsTowerSpan(metres, k - 1));
+                start.TowerSpan = tower ? span.Length : 0f;
+                yield return start;
                 bool ends = k == spans.Count - 1 || math.abs(spans[k + 1].T0 - spans[k].T1) > KeptBridges.Tolerance;
                 if (ends) yield return At(data, spans[k].T1, span, span, false);
             }
@@ -130,8 +144,15 @@ namespace OpenSquare.Simulation.Roads
             bool plain = joint.Span.Type == BridgeType.Viaduct && joint.Other.Type == BridgeType.Viaduct;
             if (tower <= 0f && !(guideway && plain) && (joint.Joined || ViaductRamps.Aloft(at.y, joint.Ground, rules)))
             {
-                BridgePierForm form = BridgePiers.Between(joint.Span, joint.Other, half, at.y - joint.Ground, rules, out PierBrief brief);
+                BridgePierForm form = BridgePiers.Between(joint.Span, joint.Other, half, at.y - joint.Ground, rules, out PierBrief brief, joint.Trestle);
                 BridgePiers.Solids(form, brief, s_Feet);
+                if (form == BridgePierForm.SteelTower && joint.TowerSpan > 0f && s_Feet.Count > 0)
+                {
+                    // The braces of a trestle's tower close the whole of its short span (#1765).
+                    PierFoot legs = s_Feet[0];
+                    s_Feet[0] = new PierFoot(legs.Across, joint.TowerSpan * 0.5f, legs.HalfAcross, joint.TowerSpan * 0.5f + legs.HalfAlong);
+                }
+
                 foreach (PierFoot foot in s_Feet) into.Add(Foot(at, along, foot, at.y));
                 if (s_Feet.Count > 0) return;
             }
@@ -181,7 +202,7 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 if ((guideway && joint.Span.Type == BridgeType.Viaduct) || (!joint.Joined && !ViaductRamps.Aloft(joint.At.y, joint.Ground, rules))) continue;
-                BridgePiers.Shape(BridgePiers.Between(joint.Span, joint.Other, half, joint.At.y - joint.Ground, rules, out PierBrief brief), brief, s_Shape);
+                BridgePiers.Shape(BridgePiers.Between(joint.Span, joint.Other, half, joint.At.y - joint.Ground, rules, out PierBrief brief, joint.Trestle), brief, s_Shape);
                 foreach (PierPart part in s_Shape.Parts)
                 {
                     if (part.Bottom.Y <= 1e-3f) continue;

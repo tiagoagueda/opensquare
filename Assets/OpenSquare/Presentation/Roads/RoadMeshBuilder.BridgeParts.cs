@@ -114,7 +114,10 @@ namespace OpenSquare.Presentation.Roads
                 for (int i = 0; i < spans.Count; i++)
                 {
                     if (OpenSpans.Contains(i) || (Stages is { } stages && !stages.Stands(i))) continue;
-                    AddDeckEdges(path, section, math.max(from, spans[i].From), math.min(to, spans[i].To), left, right);
+                    BridgeFormSpec design = BridgeRules.Current.FormOf(spans[i].Type, spans[i].Form);
+                    if (design.HalfOf(section.HalfWidth) > section.HalfWidth) continue; // the deck goes on beside the way
+                    bool timber = design.Material == BridgeMaterial.Timber;
+                    AddDeckEdges(path, section, math.max(from, spans[i].From), math.min(to, spans[i].To), left, right, timber);
                 }
             }
             finally
@@ -123,17 +126,23 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        void AddDeckEdges(BridgePath path, CrossSection section, float from, float to, bool left, bool right)
+        void AddDeckEdges(BridgePath path, CrossSection section, float from, float to, bool left, bool right, bool timber = false)
         {
             if (to - from < 0.5f) return;
-            if (left) AddDeckEdge(path, BridgeEdges.Of(section, right: false), -(section.HalfWidth - EdgeInset), from, to);
-            if (right) AddDeckEdge(path, BridgeEdges.Of(section, right: true), section.HalfWidth - EdgeInset, from, to);
+            if (left) AddDeckEdge(path, BridgeEdges.Of(section, right: false), -(section.HalfWidth - EdgeInset), from, to, timber);
+            if (right) AddDeckEdge(path, BridgeEdges.Of(section, right: true), section.HalfWidth - EdgeInset, from, to, timber);
         }
 
-        /// <summary>One edge of a deck, <paramref name="across"/> metres right of the road's middle.</summary>
-        void AddDeckEdge(BridgePath path, BridgeEdge edge, float across, float from, float to)
+        /// <summary>One edge of a deck, <paramref name="across"/> metres right of the road's middle; on a timber bridge posts and rails of timber.</summary>
+        void AddDeckEdge(BridgePath path, BridgeEdge edge, float across, float from, float to, bool timber = false)
         {
             if (edge == BridgeEdge.None) return;
+            if (timber)
+            {
+                AddTimberRail(path, across, from, to);
+                return;
+            }
+
             int posts = math.max(1, (int)math.round((to - from) / EdgePosts));
             float height = edge == BridgeEdge.Walkway ? OpenSquare.Core.Rail.ThirdRailLayout.FenceHeight : RailingHeight;
             float foot = edge == BridgeEdge.Parapet ? ParapetWall : edge == BridgeEdge.Walkway ? WalkwayUpstand : 0f;
@@ -174,13 +183,13 @@ namespace OpenSquare.Presentation.Roads
         readonly PierShape m_PierShape = new PierShape();
 
         /// <summary>A pier of any form from the ground (or the bed) to <paramref name="depth"/> under the road, its feet a little in the ground.</summary>
-        void AddPier(BridgePath path, float along, float depth, float halfWidth, int subMesh, float half, BridgePierForm form)
+        void AddPier(BridgePath path, float along, float depth, int subMesh, BridgePierForm form, in PierBrief brief)
         {
             float3 p = path.PositionAt(along);
             float ground = MapSession.GroundHeight(p.x, p.z), height = p.y - depth - ground;
             if (height < 0.5f) return;
             float3 dir = path.DirectionAt(along), right = Bezier3.RightOf(dir);
-            BridgePiers.Shape(form, new PierBrief(halfWidth, height, half), m_PierShape);
+            BridgePiers.Shape(form, new PierBrief(brief.HalfWidth, height, brief.HalfAlong, brief.Clear, brief.Whole, brief.Bent), m_PierShape);
             float built = PierTop(0f, height); // as far as it is (#1765)
             if (built <= 0.01f) return;
             foreach (PierPart whole in m_PierShape.Parts)

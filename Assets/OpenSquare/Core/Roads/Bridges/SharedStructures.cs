@@ -131,6 +131,26 @@ namespace OpenSquare.Core.Roads.Bridges
         /// </summary>
         public static float DeckGap(float lowerClearance, float upperDeckDepth) => Math.Max(0f, lowerClearance) + Math.Max(0f, upperDeckDepth);
 
+        /// <summary>How deep the floor under the upper road of a double-deck truss is, from the road down, metres (#1765).</summary>
+        public const float UpperFloor = 1.4f;
+
+        /// <summary>
+        /// How far under its own road the lower road of a double-deck truss lies (<see cref="BridgeForm.DoubleDeckTruss"/>,
+        /// #1765): on the beams between the lower chords of the shallowest span. 0 where the spans are of other designs too,
+        /// and where that leaves less than <paramref name="clearance"/> under the upper floor.
+        /// </summary>
+        public static float LowerRoad(IReadOnlyList<BridgeSpan> spans, BridgeRules rules, float clearance, float deckDepth)
+        {
+            float depth = float.PositiveInfinity;
+            for (int i = 0; i < spans.Count; i++)
+            {
+                if (spans[i].Type != BridgeType.Girder || spans[i].Form != BridgeForm.DoubleDeckTruss) return 0f;
+                depth = Math.Min(depth, rules.DepthAt(spans[i].Type, spans[i].Length, spans[i].Form));
+            }
+
+            return spans.Count > 0 && depth - deckDepth >= DeckGap(clearance, Math.Max(deckDepth, UpperFloor)) ? depth - deckDepth : 0f;
+        }
+
         /// <summary>
         /// How far the new deck's running surface stands above (positive) or
         /// below (negative) the structure's own: 0 beside it.

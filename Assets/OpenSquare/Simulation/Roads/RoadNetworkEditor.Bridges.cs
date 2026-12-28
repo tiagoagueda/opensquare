@@ -600,6 +600,15 @@ namespace OpenSquare.Simulation.Roads
             return math.max(0f, -RoomUnder(em, segment, existing, tOnSegment, mine, section, along));
         }
 
+        /// <summary>Whether one of a segment's spans is the short one over a trestle's tower (<see cref="BridgeRules.IsTowerSpan"/>), and stands on one.</summary>
+        internal static bool IsTowerSpan(DynamicBuffer<RoadBridgeSpan> spans, int i, float length)
+        {
+            if (spans[i].Form != BridgeForm.SteelTrestle || (spans[i].Pier != BridgePierForm.Auto && spans[i].Pier != BridgePierForm.SteelTower) || i == 0 || i == spans.Length - 1) return false;
+            var three = new BridgeSpan[3];
+            for (int k = 0; k < 3; k++) three[k] = spans[i - 1 + k].Along(spans[i - 1 + k].T0 * length, spans[i - 1 + k].T1 * length);
+            return BridgeRules.IsTowerSpan(three, 1);
+        }
+
         /// <summary>
         /// Whether a pier of an existing bridge stands where a road
         /// <paramref name="halfWidth"/> metres wide would pass under it.
@@ -617,6 +626,12 @@ namespace OpenSquare.Simulation.Roads
             float room = halfWidth + 1f + BridgeRules.Current.PierMargin;
             for (int i = 1; i < spans.Length; i++)
             {
+                // A trestle's tower stands under the whole of its short span (#1765).
+                if (tOnSegment > spans[i].T0 && tOnSegment < spans[i].T1 && IsTowerSpan(spans, i, data.Length))
+                {
+                    return true;
+                }
+
                 if (math.abs(spans[i].T0 - spans[i - 1].T1) > 1e-4f)
                 {
                     continue; // An abutment: the end of one bridge, the start of the next.

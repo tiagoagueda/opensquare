@@ -210,7 +210,7 @@ namespace OpenSquare.Presentation.Roads
 
             if (!joined && !ViaductRamps.Aloft(p.y, MapSession.GroundHeight(p.x, p.z), f.Rules))
             {
-                AddAbutment(f.Path, along, own, f.HalfWidth, f.Solid);
+                AddAbutment(f.Path, along, own, math.max(f.HalfWidth, BridgePiers.HeadShare * BridgePiers.Seat(f.Spec, f.HalfWidth)), f.Solid);
                 return;
             }
 
@@ -219,9 +219,12 @@ namespace OpenSquare.Presentation.Roads
                 return; // the deck rests on the tower's cross beam
             }
 
-            float half = BridgePiers.HalfAlong(span, other, f.Rules);
-            AddPier(f.Path, along, math.max(own, beyond), f.HalfWidth, f.Solid, half, BridgePiers.Resolve(span.Pier, f.Spec, f.HalfWidth));
-            if (math.abs(before - after) > 0.05f) AddBearing(f, along, before, after, half);
+            // A frame's legs are one with it, up into its corners; a trestle's tower stands on both ends of its short span.
+            BridgePierForm form = BridgePiers.Between(span, other, f.HalfWidth, 0f, f.Rules, out PierBrief brief, BridgePiers.TowerAt(f.Spans, along));
+            AddPier(f.Path, along, math.max(own, beyond) - (brief.Whole ? 0.15f : 0f), f.Solid, form, brief);
+            if (math.abs(before - after) <= 0.05f) return;
+            if (span.Form == BridgeForm.DoubleDeckTruss || other.Form == BridgeForm.DoubleDeckTruss) AddOpenBearing(f, along, before, after, brief.HalfAlong);
+            else AddBearing(f, along, before, after, brief.HalfAlong);
         }
 
         /// <summary>The submesh of the tower at one end of a span: the material of the span it belongs to, this one or the one beyond.</summary>
@@ -239,6 +242,17 @@ namespace OpenSquare.Presentation.Roads
             if (!PiersWhole) return;
             float3 at = p + dir * (before < after ? -half * 0.5f : half * 0.5f);
             AddBox(f.Solid, new float3(at.x, 0f, at.z), dir * (half * 0.5f), right * (f.HalfWidth * 0.6f), p.y - math.max(before, after), p.y - math.min(before, after));
+        }
+
+        /// <summary>The same at an end of a double-deck truss: two posts beside the lower road and a beam over it, so that it may go on.</summary>
+        void AddOpenBearing(SpanFrame f, float along, float before, float after, float half)
+        {
+            if (!PiersWhole) return;
+            float3 p = f.Path.PositionAt(along), dir = f.Path.DirectionAt(along), right = Bezier3.RightOf(dir);
+            float3 at = p + dir * (before < after ? -half * 0.5f : half * 0.5f);
+            float low = p.y - math.max(before, after), high = p.y - math.min(before, after), beam = math.min(0.5f, 0.5f * (high - low));
+            foreach (float side in new[] { -1f, 1f }) AddBox(f.Solid, new float3(at.x, 0f, at.z) + right * (side * (f.HalfWidth + 0.6f)), dir * (half * 0.5f), right * 0.5f, low, high);
+            AddSolid(f.Solid, new float3(at.x, 0f, at.z), dir * (half * 0.5f), right * (f.HalfWidth + 0.1f), high - beam, high);
         }
 
         /// <summary>A plain block from below the ground up to <paramref name="top"/>, where there is room for one.</summary>

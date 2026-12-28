@@ -237,7 +237,9 @@ namespace OpenSquare.Simulation.Roads
             List<RoadBridgeSpan> hostSpans = tunnel ? new List<RoadBridgeSpan>() : BridgeSpans(em, host);
             // A deck hung below keeps under the structure's girder where it is deepest, by its piers (#1765).
             float rise = SharedStructures.Rise(hostUse, guestUse, level, level == StructureLevel.Below ? DeepestDeck(hostSpans, hostData.Length, t0, t1) : RoadEngineering.DeckDepth);
-            float needs = math.abs(rise) + RoadEngineering.DeckDepth, inside = float.PositiveInfinity;   // #1765: what the design of each span allows
+            float needs = math.abs(rise) + RoadEngineering.DeckDepth;   // #1765: what the design of each span allows
+            var over = new List<BridgeSpan>();
+            bool inside = false;
             foreach (RoadBridgeSpan s in hostSpans)
             {
                 if (s.T1 <= t0 + 1e-5f || s.T0 >= t1 - 1e-5f) continue;
@@ -249,11 +251,22 @@ namespace OpenSquare.Simulation.Roads
                     return outcome;
                 }
 
-                if (design.TwoDecks) inside = math.min(inside, design.DepthAt(spanLength) - RoadEngineering.DeckDepth);
+                over.Add(KeptBridges.InMetres(s, hostData.Length));
+                inside |= design.TwoDecks;
             }
 
-            // Inside a design with two decks it lies on the bottom chords of the shallowest trusses.
-            if (level == StructureLevel.Below && !float.IsInfinity(inside)) rise = -math.max(-rise, inside);
+            if (level == StructureLevel.Below && inside)
+            {
+                // Inside a design with two decks it lies on the bottom chords of the shallowest trusses, no wider than the upper road; nowhere on spans of another design.
+                float lower = SharedStructures.LowerRoad(over, BridgeRules.Current, guestUse.Clearance, RoadEngineering.DeckDepth);
+                if (lower <= 0f || guestUse.Width > hostUse.Width + 1e-3f)
+                {
+                    outcome.Problem = ShareProblem.CannotCarryDeck;
+                    return outcome;
+                }
+
+                rise = -lower;
+            }
 
             // The new deck's line, and the part of the host's curve it runs along (g0 to g1).
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
