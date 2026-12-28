@@ -1927,7 +1927,8 @@ with `-osscenariotown <id>` ([COMMANDS.md](COMMANDS.md)). It
    (`ScenarioTowns.Capacity`) against it;
 4. plays the twist (the river flood the week before; the works pulled
    down the month before, right after the town is built), then runs the
-   month to the scenario's start, 1 January 2026, flat out: each frame
+   month to the scenario's start (1 January 2026; 1 May for After the
+   flood, whose French town votes in March), flat out: each frame
    runs ticks for half a second, so the calendar goes as fast as the
    machine can take it. Nothing pauses it: an alert the settings pause for
    is logged and the game runs on;

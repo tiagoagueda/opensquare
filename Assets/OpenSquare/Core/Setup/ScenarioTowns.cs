@@ -144,12 +144,14 @@ namespace OpenSquare.Core.Setup
                 Layout = "rlsl,land,0.35,40,0", Residents = 6000, Columns = 7, Rows = 6, SecondColumns = 6, SecondRows = 5,
                 DenseShare = 0.9, Twist = TownTwist.OneBridge, MoneyCents = 400_000_000,
             },
-            // A river valley between two ranges; 4 000 residents, the low town flooded the week before.
+            // A river valley between two ranges; 4 000 residents, the low town flooded the week before. Built in April 2026,
+            // after France's municipal elections of March: the player has a whole term to rebuild it (#1793).
             new ScenarioTownPlan
             {
                 Id = "after-the-flood", MapName = "After the flood", RulesetId = "core.rules-france/france", Seed = 652_201,
                 Layout = "mrmr,land,0.5,30,350", Residents = 4000, Columns = 11, Rows = 9, BlockSize = 100f,
                 DenseShare = 0.9, Twist = TownTwist.Flood, TwistDaysBefore = 7, MoneyCents = 250_000_000,
+                BuildYear = 2026, BuildMonth = 4, SaveYear = 2026, SaveMonth = 5,
             },
             // A flat plain crossed by a main line; a halt and 300 residents.
             new ScenarioTownPlan

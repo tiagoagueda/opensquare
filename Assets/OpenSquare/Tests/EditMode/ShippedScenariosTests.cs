@@ -123,7 +123,7 @@ namespace OpenSquare.Tests
                 var unlocked = new HashSet<string>();
                 RulesQueries.IsUnlocked = unlocked.Contains;
                 using Scenario s = Load(plan.Id);
-                long start = GameCalendar.ToMilliseconds(2026, 1, 1);
+                long start = GameCalendar.ToMilliseconds(plan.SaveYear, plan.SaveMonth, 1);
                 for (int day = 0; day < 30; day++)
                 {
                     CalendarDate d = GameCalendar.ToDate(start + day * GameCalendar.MsPerDay);

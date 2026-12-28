@@ -237,6 +237,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheFloodedTownBeginsAfterItsElection()
+        {
+            // France's towns vote in March 2026, on the 8th at the earliest and the 31st at the latest (#1793).
+            ScenarioTownPlan flood = ScenarioTowns.Find("after-the-flood");
+            Assert.That(GameCalendar.ToMilliseconds(flood.BuildYear, flood.BuildMonth, 1), Is.GreaterThan(GameCalendar.ToMilliseconds(2026, 3, 31)),
+                "the builder's own game must not hold it either: it could lose the player the town");
+        }
+
+        [Test]
         public void ALineIsOverWaterIfAnyPointOfItIs()
         {
             // A strait 10 m wide between x = 50 and x = 60, a line from x = 0 to x = 100.
