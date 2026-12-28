@@ -29,7 +29,7 @@ namespace OpenSquare.Core.Freight
             Span<long> otherLies = stackalloc long[FlaggedGoods.Kinds], otherComes = stackalloc long[FlaggedGoods.Kinds];
             ByKind(work.Key, stock, goods, lies, comes);
             ByKind(work.Key, other, goods, otherLies, otherComes);
-            int own = 1 << FlaggedGoods.KindOf(needs);
+            int own = 1 << FlaggedGoods.KindOf(needs), turns = TurnsOf(work.Key);
             long room = long.MaxValue;
             foreach (int kinds in SetsOf(stock))
             {
@@ -37,7 +37,7 @@ namespace OpenSquare.Core.Freight
                 foreach (int otherKinds in SetsOf(other))
                 {
                     long there = Sum(lies, kinds) + Sum(otherLies, otherKinds), onTheWay = Sum(comes, kinds) + Sum(otherComes, otherKinds);
-                    long cap = work.CapKgShared(stock, kinds, other, otherKinds);
+                    long cap = work.CapKgShared(stock, kinds, other, otherKinds) * turns;
                     room = Math.Min(room, lying ? cap - there : Room(cap, there, onTheWay));
                 }
             }
@@ -47,11 +47,11 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>
         /// The most of a class a terminal keeps while what lies there of the class that shares its stores stays: its whole room
-        /// (<see cref="TerminalModel.CapKg"/>) when none does, and as much as lies there of it once the stores are full.
+        /// (<see cref="TerminalModel.CapKg"/>) when none does, and as much as lies there of it once the stores are full. Both count by the terminal's turns (<see cref="TurnsOf"/>).
         /// </summary>
         public long CapBesideKg(TerminalModel work, StockClass stock)
         {
-            long cap = work.CapKg(stock, null);
+            long cap = work.CapKg(stock, null) * TurnsOf(work.Key);
             long room = SharedRoomKg(work, stock, FlaggedGoods.NeedsOf(null, stock), null, true);
             return room == long.MaxValue ? cap : Math.Max(0, Math.Min(cap, Kg(work.Key, stock) + room));
         }

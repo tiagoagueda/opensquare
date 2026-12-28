@@ -832,6 +832,7 @@ namespace OpenSquare.UI
                     // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the shipments; {2} is the loadings; {3} is the kg carried; {4} is the waiting kg; {5} is the splits; {6} is the released
                     return road + "\n" + Translations.T("Freight trains: {0} services · {1} shipments by train · {2} loadings, {3:0} t carried · {4:0} t waiting · {5} loads split between trains · {6} handed on when their service went",
                         carrier.Rail.Routes.Count, rail.Shipments, rail.Loadings, rail.KgCarried / 1000.0, waitingKg / 1000.0, rail.Splits, rail.Released)
+                        + "\n" + FreightSupplyFacts.Lines(carrier)
                         + "\n" + FreightYardsLine(carrier)
                         + "\n" + CargoShipsLine(carrier);
                 }

@@ -261,7 +261,7 @@ namespace OpenSquare.Presentation.Traffic
             for (; m_Next < stop; m_Next++)
             {
                 CargoLorry lorry = lorries[m_Next];
-                if (traffic.Freight == null || !traffic.Freight.TryOnBoard(lorry.Agent, out TrafficFreightCarrier.OnBoard load) || load.Shipment != lorry.Shipment)
+                if (traffic.Freight == null || !traffic.Freight.Carries(lorry.Agent, lorry.Shipment))
                 {
                     m_Known.Add(lorry.Shipment); // it has arrived since the map was made
                     continue;
