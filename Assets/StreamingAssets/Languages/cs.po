@@ -1289,6 +1289,7 @@ msgstr "Dohoda s tímto číslem neexistuje."
 #. On a greyed button in a card, on mouse-over: the city has not enough money for what it does.
 #: Assets/OpenSquare/Commands/AirTourCommands.cs
 #: Assets/OpenSquare/Commands/AirportCommands.cs
+#: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/AtcCommands.cs
 #: Assets/OpenSquare/Commands/BlueprintEarth.cs
 #: Assets/OpenSquare/Commands/CanalTunnelCommands.cs
@@ -1395,6 +1396,7 @@ msgstr "Cheaty, ukázky a vlastní události scénáře vyžadují zapnutý chea
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
 #: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+#: Assets/OpenSquare/Commands/MoveUndo.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
 #: Assets/OpenSquare/Commands/StationPresetCommands.cs
 #: Assets/OpenSquare/Commands/TunnelJunctionCommands.cs
@@ -1410,6 +1412,7 @@ msgstr "Na vrácení je pozdě: bylo postaveno příliš dávno."
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
 #: Assets/OpenSquare/Commands/ClearPlatformsCommand.cs
 #: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+#: Assets/OpenSquare/Commands/MoveUndo.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
 #: Assets/OpenSquare/Commands/TunnelHallCommands.cs
 #: Assets/OpenSquare/Commands/TunnelJunctionCommands.cs
@@ -2364,6 +2367,100 @@ msgstr "Stavbu tam nebylo možné postavit."
 msgid "a landmark"
 msgstr ""
 
+#. A line of the message that names the real landmarks a new game left out (#1688). {0} is the landmark's name; {1} is a whole sentence saying what is in its way
+#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "To {0} (private)": A text in the chat message. {0} is the to name
+#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1}, private)": A text in the chat message. {0} is a name; {1} is the role
+#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1})": A text in the chat message. {0} is a name; {1} is the role
+#. A text in the loading tips. {0} is the t; {1} is the t
+#. A text in the real lines. {0} is the names of; {1} is the t
+#. A text in the chart. {0} is the t; {1} is the format
+#. Console output in the tunnel console commands. {0} is the t; {1} is the value
+#. Console output in the warning console. {0} is the kind name; {1} is the any
+#. Tooltip on a button that cuts the list of firms in need to one kind of need. {0} is the kind ("Few customers"...); {1} is how many needs of that kind there are.
+#. A heading in the treasury view. {0} is a name; {1} is the month and year
+#. A text in the why card. {0} is a name; {1} is the amount
+#. Mouse-over on a picture in the "Replace in an area" panel. {0} is the name; {1} is how many the rectangle holds
+#. A text in the district compare hud. {0} is the t; {1} is a percentage
+#. A policy that goes well with a district's focus. {0} is the policy's name; {1} is its value, such as "30 km/h"
+#. Legend row of the goods map that shows or hides one carrier's flows. {0} is the carrier (lorries, freight trains, ships...); {1} is a mass of goods already with its unit.
+#. A row in a panel in the emergency panel, beside the info icon. {0} is the kind name; {1} is the text
+#. A tooltip in the junction hud. {0} is the t; {1} is the t
+#. A text in the land value overlay. {0} is the factor name; {1} is a value
+#. On the card by the cursor of the tool that adds rooms to an airport's cargo shed: the room and the floor it will have. {0} is its name (as "cold room"), {1} an area
+#. A text in the path tools hud: a processor of a terminal hall and how many it will have; {0} is its name, {1} a number
+#. A factor of preparedness on mouse-over. {0} is its name; {1} is a percentage
+#. A text in the repairs hud (element os-problem-title). {0} is a name; {1} is a number
+#. A text in the scenario debrief page. {0} is the day; {1} is the text
+#. A mouse-over on a bar of the score's chart. {0} is a year; {1} is a number of points
+#. A text in the since last played panel. {0} is the day; {1} is the describe
+#. "{0}: {1}": A text in the wellbeing overlay. {0} is a name; {1} is the grade | "{0}: {1} ({2})": A text in the wellbeing overlay. {0} is a name; {1} is the grade; {2} is the detail
+#. A text in the year in review panel. {0} is the month name; {1} is the describe
+#. A kind of air cargo and how much of it, on mouse-over. {0} is its name (as "mail"), {1} a mass
+#. A row in a panel in the building inspector. {0} is the t; {1} is an area
+#. A row in a panel in the building inspector, beside the fibre icon. {0} is the t; {1} is the t
+#. A tooltip in the deposit inspector. {0} is a name; {1} is an amount of money
+#. Goods and their weight, on a card. {0} is the goods, such as "Fuel"; {1} a weight.
+#. A row in a panel in the household inspector, beside the home icon. {0} is the t; {1} is the ages
+#. On a junction card. {0} is what is suggested, such as "Rebuild the junction as a roundabout"; {1} which one, such as "Compact roundabout".
+#. A tooltip in the piece features page. {0} is a name; {1} is the t
+#. A row in a panel in the placed asset inspector, beside the radio tower icon. {0} is the what; {1} is the kilometres
+#. A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
+#. A button label in the new game page (element os-side-choice). {0} is the t; {1} is the t
+#: Assets/OpenSquare/Commands/LandmarksLeftOut.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs
+#: Assets/OpenSquare/Core/Setup/LoadingTips.cs
+#: Assets/OpenSquare/Core/Transit/RealLines.cs
+#: Assets/OpenSquare/UI/Common/Chart.cs
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/WarningConsole.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#: Assets/OpenSquare/UI/Explain/WhyCard.cs
+#: Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs
+#: Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs
+#: Assets/OpenSquare/UI/Hud/DistrictFocusHud.cs
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+#: Assets/OpenSquare/UI/Hud/LandValueOverlay.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+#: Assets/OpenSquare/UI/Hud/PreparednessHud.cs
+#: Assets/OpenSquare/UI/Hud/RepairsHud.cs
+#: Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs
+#: Assets/OpenSquare/UI/Hud/ScoreView.cs
+#: Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs
+#: Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs
+#: Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#: Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
+#: Assets/OpenSquare/UI/Inspect/DepositInspector.cs
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+#: Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs
+#: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
+#: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#. Title of a message in a new game on a real map (#1688): these real landmarks are not placed, since something below ground is in their way. {0} is the count
+#: Assets/OpenSquare/Commands/LandmarksLeftOut.cs
+#, csharp-format
+msgid "{0} landmark left out"
+msgid_plural "{0} landmarks left out"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. Title of a message in a new game on a real map (#1688): this real landmark, a bridge, is kept although something below ground is in its way, since the city's streets or railways already run over it. {0} is its name. The text under it says what is in the way
+#: Assets/OpenSquare/Commands/LandmarksLeftOut.cs
+#, csharp-format
+msgid "{0} stays, as streets run over it"
+msgstr ""
+
 #: Assets/OpenSquare/Commands/LaneConnectorCommands.cs
 msgid "That lane is not at this junction."
 msgstr "Tento jízdní pruh na této křižovatce není."
@@ -2868,6 +2965,11 @@ msgstr "Tady nejsou žádné volné byty ani pracovní místa."
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 msgid "Every road has its lamps as its kind's default already."
 msgstr "Každá silnice už má lampy výchozí pro svůj druh."
+
+#. Why a real landmark (a famous bridge, tower or church) was not placed for free in a normal game (#1688); "propose" is what the player does from the menu of landmarks, and the city then pays for it
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "A landmark can only be put down by hand in the scenario editor or in god mode. Propose it from the props menu."
+msgstr ""
 
 #. Why a piece of a landmark was not placed (#1665): the landmark is the state's. {0} is the landmark's name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
@@ -11399,83 +11501,6 @@ msgstr "Můj obsah"
 #: Assets/OpenSquare/Core/Modding/PlayerContent.cs
 msgid "the git client shipped with the game could not start"
 msgstr "klient git dodávaný se hrou nelze spustit"
-
-#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "To {0} (private)": A text in the chat message. {0} is the to name
-#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1}, private)": A text in the chat message. {0} is a name; {1} is the role
-#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1})": A text in the chat message. {0} is a name; {1} is the role
-#. A text in the loading tips. {0} is the t; {1} is the t
-#. A text in the real lines. {0} is the names of; {1} is the t
-#. A text in the chart. {0} is the t; {1} is the format
-#. Console output in the tunnel console commands. {0} is the t; {1} is the value
-#. Console output in the warning console. {0} is the kind name; {1} is the any
-#. Tooltip on a button that cuts the list of firms in need to one kind of need. {0} is the kind ("Few customers"...); {1} is how many needs of that kind there are.
-#. A heading in the treasury view. {0} is a name; {1} is the month and year
-#. A text in the why card. {0} is a name; {1} is the amount
-#. Mouse-over on a picture in the "Replace in an area" panel. {0} is the name; {1} is how many the rectangle holds
-#. A text in the district compare hud. {0} is the t; {1} is a percentage
-#. A policy that goes well with a district's focus. {0} is the policy's name; {1} is its value, such as "30 km/h"
-#. Legend row of the goods map that shows or hides one carrier's flows. {0} is the carrier (lorries, freight trains, ships...); {1} is a mass of goods already with its unit.
-#. A row in a panel in the emergency panel, beside the info icon. {0} is the kind name; {1} is the text
-#. A tooltip in the junction hud. {0} is the t; {1} is the t
-#. A text in the land value overlay. {0} is the factor name; {1} is a value
-#. On the card by the cursor of the tool that adds rooms to an airport's cargo shed: the room and the floor it will have. {0} is its name (as "cold room"), {1} an area
-#. A text in the path tools hud: a processor of a terminal hall and how many it will have; {0} is its name, {1} a number
-#. A factor of preparedness on mouse-over. {0} is its name; {1} is a percentage
-#. A text in the repairs hud (element os-problem-title). {0} is a name; {1} is a number
-#. A text in the scenario debrief page. {0} is the day; {1} is the text
-#. A mouse-over on a bar of the score's chart. {0} is a year; {1} is a number of points
-#. A text in the since last played panel. {0} is the day; {1} is the describe
-#. "{0}: {1}": A text in the wellbeing overlay. {0} is a name; {1} is the grade | "{0}: {1} ({2})": A text in the wellbeing overlay. {0} is a name; {1} is the grade; {2} is the detail
-#. A text in the year in review panel. {0} is the month name; {1} is the describe
-#. A kind of air cargo and how much of it, on mouse-over. {0} is its name (as "mail"), {1} a mass
-#. A row in a panel in the building inspector. {0} is the t; {1} is an area
-#. A row in a panel in the building inspector, beside the fibre icon. {0} is the t; {1} is the t
-#. A tooltip in the deposit inspector. {0} is a name; {1} is an amount of money
-#. Goods and their weight, on a card. {0} is the goods, such as "Fuel"; {1} a weight.
-#. A row in a panel in the household inspector, beside the home icon. {0} is the t; {1} is the ages
-#. On a junction card. {0} is what is suggested, such as "Rebuild the junction as a roundabout"; {1} which one, such as "Compact roundabout".
-#. A tooltip in the piece features page. {0} is a name; {1} is the t
-#. A row in a panel in the placed asset inspector, beside the radio tower icon. {0} is the what; {1} is the kilometres
-#. A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
-#. A button label in the new game page (element os-side-choice). {0} is the t; {1} is the t
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs
-#: Assets/OpenSquare/Core/Setup/LoadingTips.cs
-#: Assets/OpenSquare/Core/Transit/RealLines.cs
-#: Assets/OpenSquare/UI/Common/Chart.cs
-#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
-#: Assets/OpenSquare/UI/Console/WarningConsole.cs
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
-#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
-#: Assets/OpenSquare/UI/Explain/WhyCard.cs
-#: Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs
-#: Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs
-#: Assets/OpenSquare/UI/Hud/DistrictFocusHud.cs
-#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
-#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
-#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
-#: Assets/OpenSquare/UI/Hud/LandValueOverlay.cs
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-#: Assets/OpenSquare/UI/Hud/PreparednessHud.cs
-#: Assets/OpenSquare/UI/Hud/RepairsHud.cs
-#: Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs
-#: Assets/OpenSquare/UI/Hud/ScoreView.cs
-#: Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs
-#: Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs
-#: Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs
-#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
-#: Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
-#: Assets/OpenSquare/UI/Inspect/DepositInspector.cs
-#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
-#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
-#: Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs
-#: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
-#: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
-#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-#, csharp-format
-msgid "{0}: {1}"
-msgstr "{0}: {1}"
 
 #. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "To {0} (private)": A text in the chat message. {0} is the to name
 #: Assets/OpenSquare/Core/Multiplayer/Chat.cs
@@ -21858,6 +21883,11 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
+#. A text in the undo button's mouse-over: what undo takes back, that a building or a tree was moved to another place (#1688). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the move"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
 msgstr "poslední stavba"
@@ -23885,6 +23915,12 @@ msgid_plural "{0} in the row"
 msgstr[0] "{0} v řadě"
 msgstr[1] "{0} v řadě"
 msgstr[2] "{0} v řadě"
+
+#. Part of the price of a landmark or building, shown before it is placed (#1688): the pipes and cables under it have to be moved. {0} is an amount of money
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "Moving pipes and cables: {0}"
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/ProtectedViewTool.cs
 msgid "Draw a protected view: click the viewpoint, then the landmark."
@@ -28443,6 +28479,103 @@ msgstr ""
 #. Message: the tunnel of a funicular, monorail or canal is finished and the line starts running.
 #: Assets/OpenSquare/Simulation/Underground/LineTunnels.cs
 msgid "The line through it is open."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "An underground shopping level is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): the platforms in a very long railway tunnel where a burning train stops and people leave it are where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "The rescue platforms of a railway tunnel are in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "An underground station is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "An underground car park is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): a walk-through tunnel for pipes and cables is where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A utility gallery is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): something is where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "Something is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A road tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A tram tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A metro tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A railway tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): the tunnel of a magnetic levitation train is where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A maglev tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): the tunnel of a line whose trains run in an airless tube is where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A vacuum tube's tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A monorail tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A funicular tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): a tunnel for walking and cycling is where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A path's tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A canal tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A tunnel is in the way below ground."
+msgstr ""
+
+#. Why a tunnel, a station, a car park or a pipe cannot be dug here (#1688). {0} is a public building ("Hospital"), {1} the street it stands on
+#: Assets/OpenSquare/Simulation/Underground/ServiceUnderground.cs
+#, csharp-format
+msgid "Runs into the basement of a public building: {0}, {1}."
+msgstr ""
+
+#. Why a tunnel, a station, a car park or a pipe cannot be dug here (#1688). {0} is a public building ("Hospital")
+#: Assets/OpenSquare/Simulation/Underground/ServiceUnderground.cs
+#, csharp-format
+msgid "Runs into the basement of a public building: {0}."
 msgstr ""
 
 #. A text in the tunnel construction system. Short text: keep the translation short too
@@ -44519,6 +44652,11 @@ msgstr "Hlavní faktory do vzdálenosti {0} v současném stavu:"
 #: Assets/OpenSquare/UI/Hud/LandValueOverlay.cs
 msgid "Nothing near raises or lowers it much."
 msgstr "Nic v okolí ji výrazně nezvyšuje ani nesnižuje."
+
+#. Mouse-over of an eye button on a real landmark's card (#1688): it moves the camera to what is below ground where the landmark would stand
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Show what is in the way"
+msgstr ""
 
 #. The button of a real landmark's card that builds it at its real place for the price shown (#1665). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
