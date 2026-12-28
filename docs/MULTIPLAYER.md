@@ -149,7 +149,9 @@ Multiplayer page and the "Could not connect" notice say so in short.
   connect out, from behind any router. On the VPS: open TCP 47625 in its
   firewall, then run the game headless, for example
   `OpenSquare -batchmode -nographics -osserver 47625 -osnewmap 4000,4000 -ospassword WORD -osadmin SECRET -osroles roles.txt`
-  (or `-osload city.ossave`). Players join at the VPS's address with the
+  (or `-osload city.ossave`). The new map starts with its road to the outside and
+  the grid and water connections, as from the menu; give a seed and a grid after the
+  size, or the code of a map copied on the New game page ([COMMANDS.md](COMMANDS.md)). Players join at the VPS's address with the
   password; whoever also gives the admin secret may be its mayor ("Who may
   join"). The game
   needs the same content on the server as on the players' machines ("Same

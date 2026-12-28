@@ -48,6 +48,14 @@ namespace OpenSquare.Presentation.Terrain
         /// </summary>
         public static event System.Action CommandLineMapOpened;
 
+        /// <summary>
+        /// An invented map was opened from the command line as a whole new game (issue #1822): with -osnewmap for a
+        /// server (-osserver), or with -osoutsideroad. The UI lays its road to the outside, as <c>GameFlow</c> does.
+        /// </summary>
+        public static event System.Action CommandLineMapInvented;
+
+        static bool s_WholeMap;
+
         static bool s_SwitchesWrong;
 
         /// <summary>
@@ -78,6 +86,12 @@ namespace OpenSquare.Presentation.Terrain
             if (!MapSession.HasMap && OpenFromCommandLine())
             {
                 CommandLineMapOpened?.Invoke();
+            }
+
+            if (s_WholeMap)
+            {
+                s_WholeMap = false;
+                CommandLineMapInvented?.Invoke();
             }
 
             if (!MapSession.HasMap)
@@ -186,8 +200,10 @@ namespace OpenSquare.Presentation.Terrain
             ground.Reserves = ReserveAmount.None; // and without reserves unless the reserves part asks
             ground.Landforms = LandformsChoice.Off; // and without landforms unless the landforms part asks (#961)
             string climate = null;
+            float grid = 8f;
             string[] layout = spec?.Split(',');
-            if (layout != null && layout.Length > 3 && !(MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError) && MapLayoutSpec.TryParseClimate(layout, 3, out climate, out layoutError)))
+            if (layout != null && layout.Length > 3 && !(MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError) && MapLayoutSpec.TryParseClimate(layout, 3, out climate, out layoutError)
+                && MapLayoutSpec.TryParseCell(layout, 3, ref grid, out layoutError)))
             {
                 Debug.LogWarning($"OpenSquare: -osnewmap layout ignored: {layoutError}");
                 ground = ProceduralSettings.Fresh(seed);
@@ -196,12 +212,14 @@ namespace OpenSquare.Presentation.Terrain
                 ground.Landforms = LandformsChoice.Off;
             }
 
-            MapDefinition definition = MapDefinition.Create(width, length);
+            MapDefinition definition = MapDefinition.Create(width, length, grid);
             definition.Tide = Tide.WithRange(2f);
             // With landforms (#961) the map is made as the menu makes it, with its water and shores; the scripted maps
-            // made before stay as they were.
-            TerrainMap map = ground.Landforms == LandformsChoice.On
-                ? ProceduralHeightSource.NewMap(definition, ground, LandformSet.ForNewMap(ground, climate))
+            // made before stay as they were. So is a server's (#1822): players are sent the map's description, and open it
+            // with its water and shores.
+            s_WholeMap = spec != null && (DevCommandLine.Has("-osserver") || DevCommandLine.Has("-osoutsideroad"));
+            TerrainMap map = s_WholeMap || ground.Landforms == LandformsChoice.On
+                ? ProceduralHeightSource.NewMap(definition, ground, LandformSet.ForNewMap(ground, climate), climate)
                 : new TerrainMap(definition, new ProceduralHeightSource(ground));
             map.ClimateName = climate;
             map.Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length);
