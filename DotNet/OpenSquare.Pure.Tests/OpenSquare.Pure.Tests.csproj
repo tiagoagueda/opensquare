@@ -184,6 +184,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\NoticePlacementTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetworkAuditTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionGridChecksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\JunctionGridRidgesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionAuditTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DriveAuditTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RouteBreaksTests.cs" />

@@ -3645,7 +3645,34 @@ state road is not refused for want of permission.
   starts, so each arm has a tunnel mouth; with 3 arms or more the junction
   is underground. The arms are as long as 80 % of the kind's grade limit
   needs (5 % for roads, the rail rules for track), and the cells stand that
-  much further apart.
+  much further apart. `tunnels` stands for a tunnel of every built-in road
+  and path and of each kind of railway (#1763).
+- `ridge:<kind>` (#1763): a hill raised across the cell, and the road,
+  path or railway level through it from end to end in one piece, in the
+  tunnel slope mode with both ends on the ground, as the road tool draws
+  it. The first entrance (towards -x) goes straight into the hillside and
+  the second is reached by a cutting; `/straight`, `/cutting` or `/auto`
+  after the kind asks for both alike (`auto`: what the ground suggests).
+  The hill's faces are twice as steep as the least slope the game goes
+  straight into (`straight_from` of the ruleset's `tunnels.mouths`, so one
+  in one), steeper for a bore so deep that the box before it would come
+  near `built_out`; its top is 30 m over the least depth the kind's bore
+  needs, too deep to be dug from the surface, and more over a wide road. A ridge cell is one straight
+  shape whatever the arms and the step. Its line has 60 m in the open at
+  each end; the cells stand as far apart along x as the longest needs (a
+  monorail, about 530 m) and, from row to row, 300 m, or up to about
+  365 m for the widest roads.
+- `ridge:monorail:<type>`: a line between two stations that goes straight
+  on through the hill at its beam's height, so its entrances are up on the
+  faces. `ridge:funicular:<type>`: the ground climbs at 20 % with the line
+  under the hill, from a station at the foot to one on a terrace beyond the
+  top, so the lower entrance is at the foot and the upper one comes out
+  over the terrace; a street funicular follows its street and is refused.
+  `ridge:canal:<class>` (1 to 5, the waterway classes): a canal dug up to
+  8 m from the hill on each side and, once both are full, the tunnel
+  between them, one way and without a towpath. `ridges` stands for one of
+  each: every kind `tunnels` has, the monorails, the funiculars that may
+  have a tunnel and the canals.
 - `viaduct:<kind>`: the same upwards, in the elevated slope mode: the arms
   climb to a node 12 m above the centre and go onto a viaduct where they are
   6 m up; with 3 arms or more, a junction in the air. The arms are as long
@@ -3726,12 +3753,13 @@ state road is not refused for want of permission.
   slope keeps past each end (the terraformer grades by the distance to the
   line between the ends, so the flat strip runs on as wide again at each
   end's height): closer, a cell's uphill cap raised the downhill arms of
-  the cell before it, and its sewers showed no fall. Bridges and movers shape their own ground and
+  the cell before it, and its sewers showed no fall. Bridges, ridges and movers shape their own ground and
   are built on level ground only, as are kinds whose arms reach more than
   400 m (a tunnel or viaduct of track): the log says which. Cell names end
   in `-g<grade>` when the switch is given.
 - `-osjunctioncolumns n`: each kind's shapes wrap onto rows of so many
-  cells (36 by default). The log says how many cells, how far apart, the
+  cells (36 by default). Asked for more columns than any kind has shapes,
+  kinds share rows (#1763). The log says how many cells, how far apart, the
   grid's columns and rows, and how big a map they need; if they do not fit
   the map, it stops there.
 - `-osjunctionshots 0` takes no pictures; `-osjunctionquit` quits when done.
@@ -3747,7 +3775,11 @@ joined, counted and logged as a failure like a refused arm), `parts`,
 `fall`, `network`, why any arm was refused, `road_m`, `lit_m`, and for
 trams (#1257) `tram_turns`, how many tram turns through the centre node
 turn by 10° or more, and `tram_r`, the least radius of those turns' curves
-in metres (`-` for none).
+in metres (`-` for none). For ridge and tunnel cells (#1763) the last three
+columns are read back from what was built: `tunnel`, its design (how it is
+dug, its form and layout, how many bores, their width and height inside and
+their shape), `tunnel_m`, its length, and `entrances`, for each one
+`straight` or `cutting` and the entrance built there.
 
 The network check (#1129), for utility lines, oil pipelines and road
 supplements that are utility lines (water, gas, sewer, storm drain,
@@ -3782,21 +3814,36 @@ refused or unjoined, and the rules' least curve radius for the line's speed
 refused. And a `tram:` line for each kind with tram track at each grade
 (#1257): its gauge, how many cells turn a tram at the centre, the tightest
 such turn, and how many are tighter than the least radius the rules allow
-light rail of that gauge on the open line and on depot track. And `shots/NNNN-<kind>-<gaps>[-g<grade>]-<view>.png`, in photo
+light rail of that gauge on the open line and on depot track. A `ridge:` line for each ridge cell (#1763) says what was
+built or why it was refused, as a warning where an entrance is not as it
+was asked for, and a `ridges:` line counts them. And `shots/NNNN-<kind>-<gaps>[-g<grade>]-<view>.png`, in photo
 mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
 away at 32 degrees, looking into the widest gap), `near` (45 m), for a
 buried line or a tunnel `xray` (the underground view), and for each tunnel
 arm `mouthN` (60 m away, looking along the arm into its mouth), for each
+tunnel that was built also `mouthN-eye` (from the eyes of one standing 35 m
+before that entrance) and `inside` (out of the first entrance, from inside
+the bore), for each
 viaduct arm `endN` (where it goes onto the viaduct), for a bridge `side`
 (from down the valley or river, nearly level; its `top` is taken from as
 high as the bridge is long). For a crossing, the
 centre node should have 4 arms; for an underpass or an overpass only the 2
-of the line off the ground; a bridge's nodes are not checked. The log lines begin
-`OpenSquare: junction grid:`.
+of the line off the ground; a bridge's and a ridge's nodes are not checked. No wild trees stand
+round tunnel and ridge cells: that land is planned as transport land, on
+which none are drawn (a bare map has a lone tree now and then on land that
+is not planned). The log lines begin `OpenSquare: junction grid:`.
 
 ```
 OpenSquare.exe -osnewmap 12000,9000,1,llll,land,0,0,0 -osjunctiongrid D:/grid/arms2 ^
   -osjunctionarms 2 -osjunctionstep 5 -osjunctionkinds all -osnetaudit D:/grid/arms2/audit -osnetauditquit
+```
+
+Every type of tunnel (#1763), down from open ground and through a hill; the
+first needs about 29 by 16 km and the second about 6 by 2 km:
+
+```
+-osnewmap 32768,32768,7,llll,land,0,0,0 -osjunctiongrid D:/grid/tunnels -osjunctionkinds tunnels -osjunctionstep 180 -osjunctioncolumns 10 -osjunctionquit
+-osnewmap 8192,4096,7,llll,land,0,0,0 -osjunctiongrid D:/grid/ridges -osjunctionkinds ridges -osjunctionstep 180 -osjunctioncolumns 10 -osjunctionquit
 ```
 
 The other networks (#1129), each on a flat map with `-osjunctionquit`:
@@ -3811,7 +3858,8 @@ The other networks (#1129), each on a flat map with `-osjunctionquit`:
 
 `JunctionGrid.Shapes` is tested without Unity (`JunctionGridTests`); the
 network parts, the fall, the grades and the least angles too
-(`JunctionGridChecks`, `JunctionGridChecksTests`).
+(`JunctionGridChecks`, `JunctionGridChecksTests`), and the ridges against
+the rule for tunnel entrances itself (`RidgeShape`, `JunctionGridRidgesTests`).
 
 ## Road markings
 

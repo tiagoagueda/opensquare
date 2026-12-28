@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads.Audit;
@@ -140,6 +141,26 @@ namespace OpenSquare.Tests
             Assert.That(nextCapReach, Is.GreaterThan(2f * half + bank));
             // The old spacing, the same both ways, let the cap reach 54 m from this cell's centre: inside its 120 m arms.
             Assert.That(across - (2f * half + bank), Is.LessThan(120f));
+        }
+
+        [Test]
+        public void Place_KindsWithFewShapes_ShareRowsWhenAsked()
+        {
+            var blocks = new[] { 2, 2, 1, 2, 6 };
+            // A row (or more) for each kind, as before.
+            Assert.That(JunctionGridChecks.Rows(blocks, 5, false), Is.EqualTo(6));
+            // Shared: 2 + 2 + 1 fill the first row, 2 stand alone since 6 do not fit after them.
+            Assert.That(JunctionGridChecks.Rows(blocks, 6, true), Is.EqualTo(3));
+            int row = 0, column = 0;
+            var starts = new List<(int, int)>();
+            foreach (int cells in blocks)
+            {
+                JunctionGridChecks.Place(cells, 6, true, ref row, ref column, out int firstRow, out int firstColumn);
+                starts.Add((firstRow, firstColumn));
+            }
+
+            Assert.That(starts, Is.EqualTo(new[] { (0, 0), (0, 2), (0, 4), (1, 0), (2, 0) }));
+            Assert.That(JunctionGridChecks.Rows(Enumerable.Repeat(1, 44), 7, true), Is.EqualTo(7));
         }
 
         [Test]
