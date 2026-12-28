@@ -769,7 +769,8 @@ the steps in `UtilitySystem.cs` / `UtilitySystem.Drainage.cs` (`WaterSpills`,
   and so does a river whose line starts from a stream without one. Such a stream that joins a river further down
   only adds a little, as its flow is not known. From one stretch of the river flow (`RiverFlow`) into the next the
   dirt thins by the flow of the first over the second's now, so a tributary's dirt mixes into the river it joins
-  (`RiverCourse.MixInto`).
+  (`RiverCourse.MixInto`). Lakes are known from the generator on invented maps, from OpenStreetMap's outlines on
+  imported ones (`water/lakes.bin`, see [MAPS.md](../MAPS.md)), and dams' reservoirs everywhere.
 - **Other water.** Every 5 game minutes, a cell whose neighbour's water
   surface is at least 2 cm lower (a stream without a line) carries half of what it holds to the
   lowest such neighbour and spreads 4 % to each water neighbour; still water

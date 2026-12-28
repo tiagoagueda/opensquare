@@ -46,6 +46,12 @@ namespace OpenSquare.Core.Terrain.Import
         public string Kind;
         public List<float2[]> Rings = new List<float2[]>();
         public bool Flowing;
+
+        /// <summary>
+        /// Tagged as a lake, a reservoir or the like. Untagged water (natural=water alone) is not: rivers are still
+        /// drawn so in places.
+        /// </summary>
+        public bool Lake;
         public float Surface;
         public float4 Bounds;
     }
@@ -248,6 +254,13 @@ namespace OpenSquare.Core.Terrain.Import
                    (tags.TryGetValue("landuse", out string landuse) && (landuse == "reservoir" || landuse == "basin"));
         }
 
+        /// <summary>The water=* values of still water, beside landuse=reservoir and basin.</summary>
+        static readonly HashSet<string> s_LakeWater = new HashSet<string> { "lake", "reservoir", "basin", "pond", "lagoon", "oxbow" };
+
+        static bool IsLakeTag(Dictionary<string, string> tags) => tags.TryGetValue("water", out string water)
+            ? s_LakeWater.Contains(water)
+            : tags.TryGetValue("landuse", out string landuse) && (landuse == "reservoir" || landuse == "basin");
+
         void AddWay(in MapDefinition map, Dictionary<string, string> tags, List<double2> nodes)
         {
             if (nodes.Count < 2 || Underground(tags))
@@ -258,7 +271,7 @@ namespace OpenSquare.Core.Terrain.Import
             bool closed = nodes.Count > 3 && nodes[0].Equals(nodes[nodes.Count - 1]);
             if (closed && IsAreaTag(tags, out bool flowing))
             {
-                var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing };
+                var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing, Lake = IsLakeTag(tags) };
                 area.Rings.Add(ProjectAll(map, nodes));
                 AddArea(area, map);
                 return;
@@ -297,7 +310,7 @@ namespace OpenSquare.Core.Terrain.Import
                 return;
             }
 
-            var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing };
+            var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing, Lake = IsLakeTag(tags) };
             foreach (List<double2> ring in JoinRings(members))
             {
                 area.Rings.Add(ProjectAll(map, ring));
@@ -434,12 +447,17 @@ namespace OpenSquare.Core.Terrain.Import
         /// The ponds with their outlines and levels (call after <see cref="ComputeLevels"/>), to be kept with the map
         /// and drawn to their outline instead of as squares of the water grid (issue #1117).
         /// </summary>
-        public List<WaterPond> Ponds()
+        public List<WaterPond> Ponds() => Outlines(IsPond);
+
+        /// <summary>The outlines of the lakes and reservoirs wider than a pond (issue #1814), which a river's line runs through but not its current.</summary>
+        public List<WaterPond> Lakes() => Outlines(area => area.Lake && !area.Flowing && !IsPond(area));
+
+        List<WaterPond> Outlines(Func<WaterArea, bool> which)
         {
             var ponds = new List<WaterPond>();
             foreach (WaterArea area in Areas)
             {
-                if (!IsPond(area)) continue;
+                if (!which(area)) continue;
                 var pond = new WaterPond { Surface = area.Surface };
                 foreach (float2[] ring in area.Rings)
                 {

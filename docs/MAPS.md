@@ -1441,6 +1441,13 @@ ring of the pond) is cut out: it is not drawn as water and the grid leaves it
 dry. A map imported before this has no `ponds.bin` and keeps
 the grid's squares until it is imported again.
 
+The outlines of wider lakes and reservoirs are kept in `water/lakes.bin`, in the
+same form (issue #1814), so that sewage on a river's line stands still where the
+line crosses a lake; nothing is drawn from them. Only water that OpenStreetMap
+tags as a lake, reservoir, basin, pond, lagoon or oxbow counts: `natural=water`
+alone is used for rivers too. A map imported before this has no `lakes.bin`, and
+rivers there run through their lakes until it is imported again.
+
 Where the grid's water meets dry ground, the dry sample beside it takes a
 water level too, so the surface runs a little under the bank instead of
 stopping short of it. That level never stands above the sample's own ground
