@@ -84,6 +84,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>The bridge's arches, trusses or girders stand at the edge a deck would be built onto (#1765).</summary>
         EdgeTaken,
+
+        /// <summary>The first pier of the bridge beyond stands where the lower road of a double-deck truss goes on (#1765).</summary>
+        PierBeyond,
     }
 
     /// <summary>

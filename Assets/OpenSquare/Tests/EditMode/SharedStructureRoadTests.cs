@@ -155,6 +155,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheLowerRoadOfADoubleDeckIsRefusedWhereAPierBeyondStandsInItsWay()
+        {
+            Viaduct();
+            Entity node = RoadNetworkEditor.NodeAt(Em, new float3(0f, 0f, 0f), 2f);
+            Assume.That(node, Is.Not.EqualTo(Entity.Null));
+            Entity truss = Entity.Null, beyond = Entity.Null;
+            foreach (NodeSegment s in Em.GetBuffer<NodeSegment>(node))
+            {
+                if (Em.GetComponentData<RoadSegment>(s.Segment).End == node) truss = s.Segment;
+                else beyond = s.Segment;
+            }
+
+            Assume.That(truss != Entity.Null && beyond != Entity.Null);
+            float length = Em.GetComponentData<RoadSegment>(truss).Length;
+            DynamicBuffer<RoadBridgeSpan> spans = Em.GetBuffer<RoadBridgeSpan>(truss);
+            spans.Clear();
+            for (int i = 0; i < 2; i++) spans.Add(new RoadBridgeSpan(0.5f + i * 0.25f, 0.75f + i * 0.25f, new BridgeSpan(0f, length * 0.25f, BridgeType.Girder, form: BridgeForm.DoubleDeckTruss)));
+            CrossSection same = SegmentCrossSection.Read(Em, truss);
+            Assume.That(BridgeSupports.SpanMeets(Em, beyond, node));
+            Assert.That(RoadNetworkEditor.AddToStructure(Em, truss, same, StructureLevel.Below, false, TerraformContext.ScenarioEditor).Problem, Is.EqualTo(ShareProblem.PierBeyond));
+
+            // One long span beyond leaves it room.
+            spans = Em.GetBuffer<RoadBridgeSpan>(beyond);
+            spans.Clear();
+            spans.Add(new RoadBridgeSpan(0f, 0.3f, new BridgeSpan(0f, length * 0.3f, BridgeType.Girder)));
+            Assert.That(RoadNetworkEditor.AddToStructure(Em, truss, same, StructureLevel.Below, false, TerraformContext.ScenarioEditor).Problem, Is.Not.EqualTo(ShareProblem.PierBeyond));
+        }
+
+        [Test]
         public void SplittingTheStructureHandsItsDecksOn()
         {
             Entity road = Viaduct();

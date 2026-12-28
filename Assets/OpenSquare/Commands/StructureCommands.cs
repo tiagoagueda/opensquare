@@ -134,6 +134,8 @@ namespace OpenSquare.Commands
             ShareProblem.UnderWorks => Translations.Mark("The bridge is being taken down or replaced."),
             // TRANSLATORS: why a second deck cannot be built beside a bridge
             ShareProblem.EdgeTaken => Translations.Mark("The bridge's arches or trusses stand at its edge: no deck can be built onto it there."),
+            // TRANSLATORS: why the lower road of a double-deck bridge cannot be built: it would run into a pier of the bridge that goes on from there; a portal pier has a leg on each side of the road
+            ShareProblem.PierBeyond => Translations.Mark("The next pier beyond this bridge stands in the lower road's way. Give the bridge there portal piers wide enough for it."),
             ShareProblem.NearDanger => Core.Freight.FreightPlaceRules.TooNearDanger,
             _ => null,
         };

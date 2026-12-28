@@ -1051,7 +1051,10 @@ deck's edges and a floor at both levels: a second deck added below
 (`StructureLevel.Below`) lies on the lower one, no wider than the upper road,
 and is refused where the spans are too shallow for it
 (`SharedStructures.LowerRoad`); at its ends two posts and a beam leave room for
-the lower road to go on. A **cantilever truss** is built with the side
+the lower road to go on. Where a bridge goes straight on from there, its first
+pier (up to 60 m on) must leave that way free too, or the second deck is refused
+with the reason: a portal pier leaves 0.7 of the deck's half width on each side
+of the middle. A **cantilever truss** is built with the side
 spans that hold it, of the same design; it is tallest over the two piers between them
 and as low as an ordinary truss in the middle (`BridgeRules.TrussTop`, which
 height limits ask too). A **deck truss** has two under the road, three under a

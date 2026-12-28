@@ -294,6 +294,13 @@ namespace OpenSquare.Simulation.Roads
                 g1 = math.lerp(t0, t1, path.TAt(b));
             }
 
+            if (level == StructureLevel.Below && inside
+                && ((g0 <= 1e-3f && PierBeyond(em, host, hostData, true, section, rise)) || (g1 >= 1f - 1e-3f && PierBeyond(em, host, hostData, false, section, rise))))
+            {
+                outcome.Problem = ShareProblem.PierBeyond;
+                return outcome;
+            }
+
             Bezier3 deck = hostData.Curve.Sub(g0, g1);
             deck = level == StructureLevel.Beside ? deck.Offset(offset) : Raised(deck, rise);
             outcome.Line = deck;      // a preview shows it, refused (too low) or not (#569)
@@ -404,6 +411,56 @@ namespace OpenSquare.Simulation.Roads
             Commit(em, touched);
             outcome.Deck = segment;
             return outcome;
+        }
+
+        /// <summary>How far past a double-deck truss its lower road is looked after: a bridge whose first span is longer leaves it room to turn away.</summary>
+        const float WayOutReach = 60f;
+
+        /// <summary>The cosine of the bend up to which a bridge beyond goes straight on (30 degrees).</summary>
+        const float StraightOn = 0.87f;
+
+        /// <summary>
+        /// Whether the first pier of the bridge that goes straight on from one end of a structure stands in the way of a road
+        /// that leaves it <paramref name="rise"/> metres off its deck, inside its trusses (#1765).
+        /// </summary>
+        static bool PierBeyond(EntityManager em, Entity host, in RoadSegment data, bool atStart, CrossSection section, float rise)
+        {
+            Entity node = atStart ? data.Start : data.End;
+            if (node == Entity.Null || !em.Exists(node) || !em.HasBuffer<NodeSegment>(node)) return false;
+            float2 outward = math.normalizesafe(data.Curve.Direction(atStart ? 0f : 1f).xz) * (atStart ? -1f : 1f);
+            float3 end = data.Curve.Position(atStart ? 0f : 1f);
+            var strips = new List<PierRoom.Strip>();
+            PierRoom.Strips(section, PlacedPier.HalfAcross, strips);
+            var supports = new List<SupportBox>();
+            foreach (NodeSegment n in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
+            {
+                if (n.Segment == host || !em.Exists(n.Segment) || !BridgeSupports.SpanMeets(em, n.Segment, node) || IsCarriedDeck(em, n.Segment, out _)) continue;
+                RoadSegment other = em.GetComponentData<RoadSegment>(n.Segment);
+                bool starts = other.Start == node;
+                if (math.dot(outward, math.normalizesafe(other.Curve.Direction(starts ? 0f : 1f).xz) * (starts ? 1f : -1f)) < StraightOn) continue;
+                DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, n.Segment);
+                RoadBridgeSpan span = spans[starts ? 0 : spans.Length - 1];
+                float first = (span.T1 - span.T0) * other.Length;
+                if (first > WayOutReach) continue;
+
+                // The pier at the node is the truss's own, which leaves the way free: only what stands farther on counts.
+                supports.Clear();
+                BridgeSupports.Of(em, n.Segment, other, KeptBridges.DeckHalf(em, n.Segment, SegmentCrossSection.HalfWidth(em, n.Segment)), supports);
+                supports.RemoveAll(s => math.distance(new float2(s.Plan.Centre.X, s.Plan.Centre.Y), end.xz) < first * 0.5f);
+                int steps = (int)math.ceil((first + UnderStep) / UnderStep);
+                for (int k = 0; k <= steps; k++)
+                {
+                    float along = math.min(1f, k * UnderStep / math.max(1f, other.Length)), t = starts ? along : 1f - along;
+                    float3 p = other.Curve.Position(t), dir = math.normalizesafe(new float3(1f, 0f, 1f) * other.Curve.Direction(t));
+                    p.y += rise;
+                    foreach (SupportBox s in supports)
+                    {
+                        if (p.y < s.Top - LandmarkDeckJoinHeight && Meets(s, p, dir, section.HalfWidth, strips, 0f)) return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
