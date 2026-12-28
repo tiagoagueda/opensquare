@@ -348,7 +348,7 @@ namespace OpenSquare.Presentation.Traffic
         {
             if (onSurface) return (Vector3)TrafficPresenter.OnGround(p, true) + Vector3.up * Lift; // #1329
             float ground = MapSession.GroundHeight(p.x, p.z);
-            float y = p.y - ground > RoadEngineering.ViaductFrom * 0.5f ? p.y : ground;
+            float y = p.y - ground > TrafficPresenter.AboveGroundFrom ? p.y : ground;
             return new Vector3(p.x, y + Lift, p.z);
         }
 

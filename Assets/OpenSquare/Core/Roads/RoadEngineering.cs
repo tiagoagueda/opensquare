@@ -22,9 +22,11 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>
         /// A road at least this high above the ground goes on a viaduct; below it
-        /// an embankment is cheaper, so the ground is filled as usual.
+        /// an embankment is cheaper, so the ground is filled as usual, unless it has
+        /// water or a road to pass over. The ruleset's <c>viaduct_from</c>. Whether a built
+        /// road is on a bridge at a point is asked of <see cref="KeptBridges"/>, not of this.
         /// </summary>
-        public const float ViaductFrom = 6f;
+        public static float ViaductFrom => Bridges.BridgeRules.Current.ViaductFrom;
 
         /// <summary>Distance between piers along a viaduct, in metres.</summary>
         public const float PierSpacing = 30f;
@@ -58,6 +60,7 @@ namespace OpenSquare.Core.Roads
 
         static readonly float[] s_MaxGrade = new float[8];
         static readonly float[] s_Clearance = new float[8];
+        static readonly bool[] s_Named = new bool[8];
         static bool s_Set;
 
         /// <summary>Each class's slip-road grade from the ruleset (issue #1244); 0 where it names none.</summary>
@@ -82,6 +85,7 @@ namespace OpenSquare.Core.Roads
             {
                 var c = (RoadClass)i;
                 (float grade, float clearance)? l = limits(c);
+                s_Named[i] = l != null;
                 if (l == null && (c == RoadClass.Collector || c == RoadClass.Footway))
                 {
                     l = local;
@@ -113,6 +117,9 @@ namespace OpenSquare.Core.Roads
                 s_LinkMaxGrade[i] = g is float v && v > 0f ? v : 0f;
             }
         }
+
+        /// <summary>Whether the ruleset in force gives this class limits of its own, not the local street's or the defaults.</summary>
+        public static bool Names(RoadClass roadClass) => s_Set && (int)roadClass < s_Named.Length && s_Named[(int)roadClass];
 
         /// <summary>Steepest grade a road of this class may have, as a fraction (0.08 = 8 %).</summary>
         public static float MaxGrade(RoadClass roadClass) =>

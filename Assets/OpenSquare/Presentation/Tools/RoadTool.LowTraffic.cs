@@ -236,7 +236,7 @@ namespace OpenSquare.Presentation.Tools
                 {
                     if (!s.Inner || !plan.Streets.ByKey.TryGetValue(s.Key, out Entity e) || !em.Exists(e)) continue;
                     RoadSegment data = em.GetComponentData<RoadSegment>(e);
-                    m_LowTrafficStrips.Road(0, data, SegmentCrossSection.HalfWidth(em, e) * 0.6f, PreviewY + 0.5f);
+                    m_LowTrafficStrips.Road(0, em, e, data, SegmentCrossSection.HalfWidth(em, e) * 0.6f, PreviewY + 0.5f);
                 }
 
                 foreach (PolicyFilter f in plan.Filters)

@@ -159,12 +159,13 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>
         /// Whether a span can carry a deck at this level: beside, any span (the
         /// deck is widened); under it, any but an arch under the deck, whose
-        /// ribs and columns fill the space; over it, only spans with nothing
+        /// ribs and columns fill the space, and a span that opens (its deck, machinery
+        /// and counterweight move, #1765); over it, only spans with nothing
         /// above their deck (no cables, stays or tied arch).
         /// </summary>
         public static bool CanCarry(BridgeType type, bool archAbove, StructureLevel level) => level switch
         {
-            StructureLevel.Below => type != BridgeType.Arch || archAbove,
+            StructureLevel.Below => (type != BridgeType.Arch || archAbove) && !type.IsMovable(),
             StructureLevel.Above => type == BridgeType.Viaduct || type == BridgeType.Girder || (type == BridgeType.Arch && !archAbove),
             _ => true,
         };

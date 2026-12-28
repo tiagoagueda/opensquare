@@ -2,6 +2,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -42,10 +43,11 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>A strip the length of a road, <paramref name="lift"/> above the ground, or above its deck where it is on a viaduct.</summary>
-        public void Road(int tone, in RoadSegment road, float halfWidth, float lift) => Lay(m_Builders[tone], road, halfWidth, lift);
+        public void Road(int tone, EntityManager em, Entity segment, in RoadSegment road, float halfWidth, float lift) =>
+            Lay(m_Builders[tone], em, segment, road, halfWidth, lift);
 
         /// <summary>As <see cref="Road"/>, on a mesh of the caller's.</summary>
-        public static void Lay(RoadMeshBuilder builder, in RoadSegment road, float halfWidth, float lift)
+        public static void Lay(RoadMeshBuilder builder, EntityManager em, Entity segment, in RoadSegment road, float halfWidth, float lift)
         {
             if (!road.Vertical.Elevates())
             {
@@ -53,13 +55,15 @@ namespace OpenSquare.Presentation.Roads
                 return;
             }
 
+            DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, segment);
             int pieces = math.max(1, (int)math.ceil(road.Length / 3f));
             for (int i = 0; i < pieces; i++)
             {
                 float a = i / (float)pieces, b = (i + 1) / (float)pieces, mid = (a + b) * 0.5f;
                 float3 m = road.Curve.Position(mid), pa = road.Curve.Position(a), pb = road.Curve.Position(b);
                 float3 ra = road.Curve.Right(a) * halfWidth, rb = road.Curve.Right(b) * halfWidth;
-                builder.AddPatch(RoadMeshBuilder.AsphaltSubMesh, pa - ra, pa + ra, pb + rb, pb - rb, lift, road.OnStructureAt(mid, MapSession.GroundHeight(m.x, m.z)));
+                builder.AddPatch(RoadMeshBuilder.AsphaltSubMesh, pa - ra, pa + ra, pb + rb, pb - rb, lift,
+                    KeptBridges.OnStructure(road, spans, mid, MapSession.GroundHeight(m.x, m.z)));
             }
         }
 

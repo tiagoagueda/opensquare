@@ -346,7 +346,7 @@ namespace OpenSquare.Presentation.Roads
             {
                 float ground = MapSession.GroundHeight(end.x, end.z);
                 if (s.InTunnelAt(t, ground, OpenSquare.Simulation.Underground.UndergroundTunnels.TunnelFrom(em, segment))) return false;
-                if (s.OnStructureAt(t, ground)) lift = end.y - ground;
+                if (KeptBridges.OnStructure(em, segment, s, t, ground)) lift = end.y - ground;
             }
 
             return true;
@@ -449,7 +449,7 @@ namespace OpenSquare.Presentation.Roads
             {
                 float ground = MapSession.GroundHeight(ap.End.x, ap.End.z);
                 if (s.InTunnelAt(t, ground, OpenSquare.Simulation.Underground.UndergroundTunnels.TunnelFrom(em, segment))) return false;
-                if (s.OnStructureAt(t, ground)) ap.Lift = ap.End.y - ground;
+                if (KeptBridges.OnStructure(em, segment, s, t, ground)) ap.Lift = ap.End.y - ground;
             }
 
             // Looking away from the junction, a segment's right side is its left at its End.

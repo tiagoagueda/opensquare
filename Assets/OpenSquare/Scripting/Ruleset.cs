@@ -2157,6 +2157,7 @@ namespace OpenSquare.Scripting
             rules.ViaductSpacing = Metres(t, "viaduct_spacing", rules.ViaductSpacing, 8f, 100f);
             rules.PierMargin = Metres(t, "pier_margin", rules.PierMargin, 0f, 20f);
             rules.BuildingClearance = Metres(t, "building_clearance", rules.BuildingClearance, 0f, 20f);
+            rules.PathClearance = Metres(t, "path_clearance", rules.PathClearance, 1.8f, 20f);
             rules.Freeboard = Metres(t, "freeboard", rules.Freeboard, 0f, 20f);
             rules.PerMetreHigh = t.Integer("per_metre_high", (long)rules.PerMetreHigh, 0, 100_000);
             rules.WaterPierCost = t.Integer("water_pier", (long)rules.WaterPierCost, 0, 1_000_000_000);

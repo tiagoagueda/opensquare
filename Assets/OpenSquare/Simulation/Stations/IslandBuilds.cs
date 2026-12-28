@@ -229,7 +229,7 @@ namespace OpenSquare.Simulation.Stations
                 float t = road.Curve.ClosestT(p);
                 float3 on = road.Curve.Position(t);
                 float ground = MapSession.HasMap ? MapSession.GroundHeight(on.x, on.z) : on.y;
-                if (road.OnStructureAt(t, ground) || road.InTunnelAt(t, ground, UndergroundTunnels.TunnelFrom(em, nearest)))
+                if (KeptBridges.OnStructure(em, nearest, road, t, ground) || road.InTunnelAt(t, ground, UndergroundTunnels.TunnelFrom(em, nearest)))
                 {
                     spread.Refuse(TrackSpread.OnStructure);
                     return;
@@ -336,7 +336,7 @@ namespace OpenSquare.Simulation.Stations
                 if (PlatformGeometry.Gap(box, s.Curve.BoundsXZ()) > 0f) continue;
                 float3 middle = s.Curve.Position(0.5f);
                 float ground = MapSession.HasMap ? MapSession.GroundHeight(middle.x, middle.z) : middle.y;
-                if (s.OnStructureAt(0.5f, ground) || s.InTunnelAt(0.5f, ground, UndergroundTunnels.TunnelFrom(em, e))) continue;
+                if (KeptBridges.OnStructure(em, e, s, 0.5f, ground) || s.InTunnelAt(0.5f, ground, UndergroundTunnels.TunnelFrom(em, e))) continue;
                 if (PlatformGeometry.FirstCrossing(s.Curve, corridor, 2f) >= 0f) continue;   // over or under the line already
 
                 CrossSection section = SegmentCrossSection.Read(em, e);

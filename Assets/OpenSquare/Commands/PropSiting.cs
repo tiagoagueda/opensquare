@@ -175,7 +175,7 @@ namespace OpenSquare.Commands
                 float tunnelFrom = OpenSquare.Simulation.Underground.UndergroundTunnels.TunnelFrom(em, e);
                 float2 edges = section.CarriagewayEdges();
                 if (edges.y <= edges.x) continue;
-                DynamicBuffer<RoadBridgeSpan> spans = em.HasBuffer<RoadBridgeSpan>(e) ? em.GetBuffer<RoadBridgeSpan>(e, isReadOnly: true) : default;
+                DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, e);
                 float t0 = s.StartT, t1 = s.EndT;
                 int pieces = math.max(1, (int)math.ceil(math.max(0f, t1 - t0) * s.Length / PropObstacles.StripStep));
                 run.Clear();
@@ -184,8 +184,8 @@ namespace OpenSquare.Commands
                     float t = math.lerp(t0, t1, k / (float)pieces);
                     float3 p = s.Curve.Position(t);
                     // Where the road is carried over the ground, or runs under it, nothing stands on it.
-                    bool onGround = !OnBridge(spans, t) &&
-                                    (!hasMap || !(s.OnStructureAt(t, MapSession.GroundHeight(p.x, p.z)) || s.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), tunnelFrom)));
+                    bool onGround = !KeptBridges.Covers(spans, t) &&
+                                    (!hasMap || !(KeptBridges.OnStructure(s, spans, t, MapSession.GroundHeight(p.x, p.z)) || s.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), tunnelFrom)));
                     if (onGround)
                     {
                         run.Add(p.x);
@@ -199,17 +199,6 @@ namespace OpenSquare.Commands
 
                 Flush(run, edges, obstacles);
             }
-        }
-
-        static bool OnBridge(DynamicBuffer<RoadBridgeSpan> spans, float t)
-        {
-            if (!spans.IsCreated) return false;
-            for (int i = 0; i < spans.Length; i++)
-            {
-                if (t >= spans[i].T0 && t <= spans[i].T1) return true;
-            }
-
-            return false;
         }
 
         static void Flush(List<float> run, float2 edges, PropObstacles obstacles)

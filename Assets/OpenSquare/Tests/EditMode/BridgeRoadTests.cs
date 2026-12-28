@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Roads;
@@ -85,6 +87,73 @@ namespace OpenSquare.Tests
             if (!Em.HasBuffer<RoadBridgeSpan>(segment)) return list;
             foreach (RoadBridgeSpan s in Em.GetBuffer<RoadBridgeSpan>(segment)) list.Add(s);
             return list;
+        }
+
+        /// <summary>The segment whose curve passes nearest a point.</summary>
+        (Entity entity, RoadSegment segment) At(float x, float z)
+        {
+            (Entity, RoadSegment) best = default;
+            float least = float.MaxValue;
+            foreach ((Entity e, RoadSegment s) in Segments())
+            {
+                float d = s.Curve.DistanceXZ(new float3(x, 0f, z));
+                if (d < least) (least, best) = (d, (e, s));
+            }
+
+            return best;
+        }
+
+        static CrossSection Preset(string id) => RoadPresets.Get(id);
+
+        [Test]
+        public void ALowBridgeIsABridgeToWhatStandsOnItAndPassesUnderIt()
+        {
+            Open(50f, 0f);
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 0, -300), new float3(0, 0, 300)), Preset(RoadPresets.Footpath),
+                RoadVerticalMode.FollowTerrain, TerraformContext.Game, out _, out _);
+
+            // 4.5 m up: below the 6 m a viaduct starts at, but over a path, which needs 2.7 m and the deck.
+            Assert.That(Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, new RoadShape(BridgeStyle.Auto, 4.5f, 4.5f)), Is.EqualTo(1));
+            (Entity e, RoadSegment road) = At(200f, 0f);
+            Assert.That(Spans(e).Count, Is.GreaterThan(0));
+            Assert.That(KeptBridges.OnStructure(Em, e, road, road.Curve.ClosestT(float3.zero), 50f), Is.True, "over the path");
+            Assert.That(KeptBridges.OnStructure(Em, e, road, 0.1f, 50f), Is.False, "on its bank");
+
+            // A second path fits beside the first; a street does not, and would join neither the path's bridge nor pass it.
+            var beside = Bezier3.Line(new float3(-60, 0, -300), new float3(60, 0, 300));
+            Assert.That(RoadNetworkEditor.Plan(Em, beside, Preset(RoadPresets.LocalStreet), RoadVerticalMode.FollowTerrain, TerraformContext.Game).Issue,
+                Is.EqualTo(RoadPlan.Problem.CrossingHeight));
+        }
+
+        [Test]
+        public void ABridgeOverARailwayClearsItsWires()
+        {
+            Open(50f, 0f);
+            CrossSection rail = Preset(RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current));
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 0, -300), new float3(0, 0, 300)), rail,
+                RoadVerticalMode.ConstantSlopeGraded, TerraformContext.Game, out _, out _);
+            float least = SectionClearance.Over(rail) + RoadEngineering.DeckDepth;
+            Assert.That(least, Is.GreaterThan(RoadEngineering.MinClearance(rail.Class) + RoadEngineering.DeckDepth));
+            RoadPlan Plan(float up) => RoadNetworkEditor.Plan(Em, AcrossTheMiddle, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game,
+                shape: new RoadShape(BridgeStyle.Auto, math.ceil(least) + up, math.ceil(least) + up));
+            Assert.That(Plan(-1.5f).Valid, Is.False, "through the wires");
+            Assert.That(Plan(0.5f).Valid, Is.True);
+        }
+
+        [Test]
+        public void ARoadUnderAGirderKeepsClearOfItsDeepEnds()
+        {
+            Open(60f, -40f);
+            Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, new RoadShape(BridgeStyle.Girder));
+            (Entity e, RoadSegment road) = Segments()[0];
+            List<RoadBridgeSpan> spans = Spans(e);
+            RoadBridgeSpan long_ = spans[0];
+            foreach (RoadBridgeSpan s in spans) if (s.T1 - s.T0 > long_.T1 - long_.T0) long_ = s;
+            Assert.That(long_.Type, Is.EqualTo(BridgeType.Girder));
+            float mid = (long_.T0 + long_.T1) * 0.5f, by = math.lerp(long_.T0, long_.T1, 0.05f);
+            float DepthOf(float t) => road.Curve.Position(t).y - KeptBridges.LowestUnderside(Em, e, road, t, 0f);
+            Assert.That(DepthOf(by), Is.GreaterThan(DepthOf(mid) + 0.5f), "deeper by the pier");
+            Assert.That(road.Curve.Position(mid).y - KeptBridges.LowestUnderside(Em, e, road, mid, 20f), Is.GreaterThan(DepthOf(mid)), "the worst of a wide road's width");
         }
 
         [Test]

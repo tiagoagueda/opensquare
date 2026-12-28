@@ -668,7 +668,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 (float startY, float endY) = UnderpassEnds(plan, crossing.tOnRoad, start.y, end.y);
                 switch (DecideCrossing(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                            startY, endY, section, mode, out float height))
+                            startY, endY, section, mode, out float height, curve.Direction(crossing.tOnRoad)))
                 {
                     case CrossingKind.Junction when KeepsApart(em, section, crossing.segment, plan):
                         plan.Issue = RoadPlan.Problem.SystemsApart;
@@ -704,7 +704,7 @@ namespace OpenSquare.Simulation.Roads
                     default:
                         plan.Issue = RoadPlan.Problem.CrossingHeight;
                         plan.ClearanceShort = UnderDeckShort(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                            start.y, end.y, section, mode);
+                            start.y, end.y, section, mode, curve.Direction(crossing.tOnRoad));
                         break;
                 }
             }
@@ -890,7 +890,7 @@ namespace OpenSquare.Simulation.Roads
             // Under a landmark bridge's deck (issue #571): its towers and piers, and the room under its underside.
             if (plan.Valid)
             {
-                CheckUnderLandmarks(em, plan, section.HalfWidth, RoadEngineering.MinClearance(section.Class));
+                CheckUnderLandmarks(em, plan, section.HalfWidth, SectionClearance.Over(section));
             }
 
             // On the ground not over what an airport uses (issue #1703).
@@ -1017,15 +1017,18 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Whether a new road meets an existing one where they cross, or passes
-        /// over or under it: a viaduct passes over a road it clears by that road's
-        /// clearance plus the deck, and any road passes under a viaduct that clears
-        /// it. Level roads join (the junction takes the existing road's height),
+        /// over or under it: a viaduct passes over a road it clears by what that road
+        /// needs (<see cref="SectionClearance"/>) plus the thinnest deck (the bridge
+        /// designer then asks the real one), and any road passes under a bridge,
+        /// however low, whose deck, girder or arch clears it from one edge of the road to the
+        /// other (#1765). Level roads join (the junction takes the existing road's height),
         /// on a viaduct only when the new road is carried on structures too (a
-        /// junction in the air, #164); any other road meeting a viaduct, or a
+        /// junction in the air, #164); any other road meeting a bridge, or a
         /// crossing too close to pass and too far apart to join, is refused.
+        /// <paramref name="along"/>: the new road's direction there, for a slanted crossing.
         /// </summary>
         static CrossingKind DecideCrossing(EntityManager em, Entity segment, float tOnSegment, float tOnRoad, float3 point,
-            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, out float height)
+            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, out float height, float3 along = default)
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
@@ -1033,10 +1036,8 @@ namespace OpenSquare.Simulation.Roads
             float mine = mode == RoadVerticalMode.FollowTerrain ? ground : math.lerp(startHeight, endHeight, tOnRoad);
             float over = mine - height;
 
-            RoadClass below = em.HasComponent<RoadCrossSectionInfo>(segment)
-                ? em.GetComponentData<RoadCrossSectionInfo>(segment).Class
-                : RoadClass.Local;
-            if (mode.Elevates() && over >= RoadEngineering.MinClearance(below) + RoadEngineering.DeckDepth)
+            CrossSection other = SegmentCrossSection.Read(em, segment);
+            if (mode.Elevates() && over >= ClearanceUnderNew(em, segment, other) + RoadEngineering.DeckDepth)
             {
                 return CrossingKind.Separate;
             }
@@ -1049,19 +1050,27 @@ namespace OpenSquare.Simulation.Roads
             }
 
             if (existing.InTunnelAt(tOnSegment, ground, UndergroundTunnels.TunnelFrom(em, segment))
-                && over >= UndergroundTunnels.PassesUnder(SegmentCrossSection.Read(em, segment)))
+                && over >= UndergroundTunnels.PassesUnder(other))
             {
                 return CrossingKind.Separate;
             }
 
-            bool existingOnStructure = existing.OnStructureAt(tOnSegment, ground);
-            if (existingOnStructure && -over >= RoadEngineering.MinClearance(section.Class) + RoadEngineering.DeckDepth)
+            bool existingOnStructure = KeptBridges.OnStructure(em, segment, existing, tOnSegment, ground);
+            if (existingOnStructure && over < 0f && RoomUnder(em, segment, existing, tOnSegment, mine, section, along) >= 0f)
             {
                 return CrossingKind.Separate;
+            }
+
+            // On a low bridge (#1765) a road level with it still joins it, as at its ends on the banks; one well below has no
+            // room to pass and would bury what the bridge is over. The import joins its low bridges as OSM's nodes say.
+            bool high = height - ground >= RoadEngineering.ViaductFrom;
+            if (existingOnStructure && !high && !ImportsAsMapped && -over > RoadEngineering.JoinTolerance)
+            {
+                return CrossingKind.Refused;
             }
 
             // On the viaduct only a road carried on structures too, level with it there, joins it: in the air (#164).
-            if (existingOnStructure && !ViaductRamps.JoinsAtHeight(mode.Elevates(), over, RoadEngineering.JoinTolerance))
+            if (existingOnStructure && high && !ViaductRamps.JoinsAtHeight(mode.Elevates(), over, RoadEngineering.JoinTolerance))
             {
                 return CrossingKind.Refused;
             }
@@ -1075,7 +1084,6 @@ namespace OpenSquare.Simulation.Roads
 
             // High-speed lines, metros and third-rail lines never cross a street on the level;
             // motorways and expressways never meet a railway or tram track on it.
-            CrossSection other = SegmentCrossSection.Read(em, segment);
             if (RailSections.LevelCrossingForbidden(section, other))
             {
                 return RailSections.GradeSeparatedRoadForbids(section, other) ? CrossingKind.NoGradeSeparatedCrossing : CrossingKind.NoLevelCrossing;
@@ -1407,7 +1415,7 @@ namespace OpenSquare.Simulation.Roads
                 (float startY, float endY) = UnderpassEnds(checkedPlan, crossing.tOnRoad, startHeight, endHeight);
                 if (crossed != Entity.Null &&
                     DecideCrossing(em, crossed, tCrossed, crossing.tOnRoad, crossing.point,
-                        startY, endY, section, mode, out _) == CrossingKind.Separate)
+                        startY, endY, section, mode, out _, curve.Direction(crossing.tOnRoad)) == CrossingKind.Separate)
                 {
                     continue;
                 }

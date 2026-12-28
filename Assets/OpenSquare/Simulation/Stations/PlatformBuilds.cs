@@ -56,7 +56,7 @@ namespace OpenSquare.Simulation.Stations
                 float3 p = road.Curve.Position(t);
                 float ground = MapSession.GroundHeight(p.x, p.z);
                 tunnel |= road.InTunnelAt(t, ground, tunnelFrom);
-                structure |= road.OnStructureAt(t, ground);
+                structure |= KeptBridges.OnStructure(em, segment, road, t, ground);
             }
 
             return PlatformDrawing.LevelOf(tunnel, structure);

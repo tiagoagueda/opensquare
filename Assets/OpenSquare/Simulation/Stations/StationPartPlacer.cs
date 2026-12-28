@@ -126,7 +126,7 @@ namespace OpenSquare.Simulation.Stations
             railLevel = at.y;
             railDepth = ground - at.y;
             if (s.InTunnelAt(t, ground, UndergroundTunnels.TunnelFrom(em, segment))) return StationLevel.Underground;
-            return s.OnStructureAt(t, ground) ? StationLevel.Elevated : StationLevel.Surface;
+            return KeptBridges.OnStructure(em, segment, s, t, ground) ? StationLevel.Elevated : StationLevel.Surface;
         }
 
         public static StationLevel LevelOf(EntityManager em, Entity platform) => LevelOf(em, platform, out _, out _);

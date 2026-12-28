@@ -184,13 +184,14 @@ namespace OpenSquare.Presentation.Roads
                 StretchCount++;
                 var along = new AlongCurve(road.Curve, t0, t1);
                 float tunnelFrom = UndergroundTunnels.TunnelFrom(em, e);
+                DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, e);
                 float2 kerbs = section.CarriagewayEdges();
                 foreach (RoadWorksProp prop in layout.Props)
                 {
                     uint key = keys[(int)prop.Kind];
                     if (key == 0) continue;
                     float t = along.At(prop.Along);
-                    if (!Surface(road, t, tunnelFrom, out bool deck)) continue;
+                    if (!Surface(road, spans, t, tunnelFrom, out bool deck)) continue;
                     float3 right = road.Curve.Right(t), at = road.Curve.Position(t);
                     float y = at.y;
                     at += right * prop.Across;
@@ -204,14 +205,14 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 if (!Digs(works, now)) continue;
-                foreach (RoadWorksBand band in layout.Bands) Bed(road, along, length, tunnelFrom, band);
+                foreach (RoadWorksBand band in layout.Bands) Bed(road, spans, along, length, tunnelFrom, band);
             }
 
             m_Beds.ToMesh(m_BedMesh);
         }
 
         /// <summary>The gravel bed of a closed band, between the ends of the works.</summary>
-        void Bed(in RoadSegment road, AlongCurve along, float length, float tunnelFrom, in RoadWorksBand band)
+        void Bed(in RoadSegment road, DynamicBuffer<RoadBridgeSpan> spans, AlongCurve along, float length, float tunnelFrom, in RoadWorksBand band)
         {
             float y = (band.Pavement ? RoadMeshBuilder.PavementY : RoadMeshBuilder.AsphaltY) + BedLift;
             float from = RoadWorksLayout.EndSpace, to = length - RoadWorksLayout.EndSpace;
@@ -219,18 +220,18 @@ namespace OpenSquare.Presentation.Roads
             for (int i = 0; i < pieces; i++)
             {
                 float a = along.At(math.lerp(from, to, i / (float)pieces)), b = along.At(math.lerp(from, to, (i + 1) / (float)pieces));
-                if (!Surface(road, (a + b) * 0.5f, tunnelFrom, out bool deck)) continue;
+                if (!Surface(road, spans, (a + b) * 0.5f, tunnelFrom, out bool deck)) continue;
                 float3 pa = road.Curve.Position(a), pb = road.Curve.Position(b), ra = road.Curve.Right(a), rb = road.Curve.Right(b);
                 m_Beds.AddPatch(RoadMeshBuilder.GravelSubMesh, pa + ra * band.Left, pa + ra * band.Right, pb + rb * band.Right, pb + rb * band.Left, y, deck);
             }
         }
 
         /// <summary>Whether a road is in the open at <paramref name="t"/>, and whether it is on a structure there.</summary>
-        static bool Surface(in RoadSegment road, float t, float tunnelFrom, out bool deck)
+        static bool Surface(in RoadSegment road, DynamicBuffer<RoadBridgeSpan> spans, float t, float tunnelFrom, out bool deck)
         {
             float3 p = road.Curve.Position(t);
             float ground = MapSession.GroundHeight(p.x, p.z);
-            deck = road.OnStructureAt(t, ground);
+            deck = KeptBridges.OnStructure(road, spans, t, ground);
             return !road.InTunnelAt(t, ground, tunnelFrom);
         }
 

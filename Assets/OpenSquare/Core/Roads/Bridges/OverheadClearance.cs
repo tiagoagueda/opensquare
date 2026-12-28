@@ -191,6 +191,13 @@ namespace OpenSquare.Core.Roads.Bridges
         }
 
         /// <summary>
+        /// Depth from the road surface to the underside of a span at <paramref name="u"/> (0 at one support, 1 at
+        /// the next), from everything the span says of itself: what every check of something under or over a bridge
+        /// asks, so a design with a depth of its own is answered here.
+        /// </summary>
+        public static float DepthUnder(in BridgeSpan span, float u, BridgeRules rules) => DepthUnder(span.Type, span.Length, u, span.Above, rules);
+
+        /// <summary>
         /// Depth from the road surface to the underside of a span's deck at
         /// <paramref name="u"/> (0 at one support, 1 at the next): haunched
         /// girders are deeper over their piers, and an arch under the deck

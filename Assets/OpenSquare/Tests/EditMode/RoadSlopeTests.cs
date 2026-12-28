@@ -146,8 +146,8 @@ namespace OpenSquare.Tests
             Assert.That(Map.HeightAt(float2.zero), Is.EqualTo(Map.BaseHeightAt(float2.zero)).Within(0.01f));
             RoadSegment road = Segments()[0];
             Assert.That(road.Vertical, Is.EqualTo(RoadVerticalMode.ConstantSlopeElevated));
-            Assert.That(road.OnStructureAt(0.5f, Map.HeightAt(float2.zero)), Is.True);
-            Assert.That(road.OnStructureAt(0.01f, Map.HeightAt(road.Curve.Position(0.01f).xz)), Is.False);
+            Assert.That(KeptBridges.OnStructure(road, default, 0.5f, Map.HeightAt(float2.zero)), Is.True);
+            Assert.That(KeptBridges.OnStructure(road, default, 0.01f, Map.HeightAt(road.Curve.Position(0.01f).xz)), Is.False);
 
             // Cheaper than an embankment there, and earthworks are only the approaches.
             RoadPlan graded = RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-400, 0, 50), new float3(400, 0, 50)), null,

@@ -35,6 +35,13 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Headroom over a roof, so a deck never rests on a building.</summary>
         public float BuildingClearance = 2.5f;
 
+        /// <summary>
+        /// Clear height over a path for walking and cycling under a bridge, metres, where the ruleset names no
+        /// footway class of its own: what the United Kingdom's design manual asks over a cycle track in an
+        /// underbridge 23 m long or more (CD 195, table E/4.35, desirable minimum; walkers need 2.6 m there, CD 143).
+        /// </summary>
+        public float PathClearance = 2.7f;
+
         /// <summary>Least gap between still water and the deck's underside where boats do not pass.</summary>
         public float Freeboard = 1f;
 

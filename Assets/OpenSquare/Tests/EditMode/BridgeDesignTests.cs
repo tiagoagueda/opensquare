@@ -155,6 +155,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnArchUnderTheDeckKeepsOffARoadBesideItsSpringing()
+        {
+            // A gorge with an arch from side to side, then a road high up just inside the arch's end.
+            BridgeDesign clear = Design(Profile(240f, x => 40f, x => x > 50f && x < 190f ? 0f : 40f), BridgeStyle.Arch);
+            BridgeSpan arch = clear.Structures.SelectMany(s => s.Spans).Single(s => s.Type == BridgeType.Arch);
+            Assert.That(arch.Above, Is.False, "it has the gorge to itself");
+            var blocked = new BridgeObstacle(ObstacleKind.Road, arch.From + 2f, arch.From + 10f, 35f, noPiers: true);
+            BridgeDesign over = Design(Profile(240f, x => 40f, x => x > 50f && x < 190f ? 0f : 40f), BridgeStyle.Arch, blocked);
+            Assert.That(over.Structures.SelectMany(s => s.Spans).Where(s => s.Type == BridgeType.Arch).All(s => s.Above), Is.True, "over the deck, off the road");
+            Assert.That(over.Valid, Is.True);
+        }
+
+        [Test]
         public void AnElevatedRoadOverBuildingsClearsTheirRoofs()
         {
             // Two buildings 20 m tall under the road: the deck must clear 22.5 m and no pier stands on them.

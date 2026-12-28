@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using System.Numerics;
 using NUnit.Framework;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
 
 namespace OpenSquare.Tests
 {
@@ -27,6 +30,36 @@ namespace OpenSquare.Tests
         }
 
         static PlanBox Square(float x, float z, float half) => new PlanBox(new Vector2(x, z), new Vector2(0f, 1f), half, half);
+
+        [Test]
+        public void ASpanSaysHowDeepItReachesAnywhereAlongIt()
+        {
+            BridgeRules rules = Rules;
+            var girder = new BridgeSpan(0f, 120f, BridgeType.Girder);
+            Assert.That(OverheadClearance.DepthUnder(girder, 0.5f, rules), Is.EqualTo(3f).Within(1e-4f));
+            Assert.That(OverheadClearance.DepthUnder(girder, 0f, rules), Is.EqualTo(6f).Within(1e-4f));
+
+            var under = new BridgeSpan(0f, 120f, BridgeType.Arch);
+            Assert.That(OverheadClearance.DepthUnder(under, 0f, rules), Is.EqualTo(1.5f + rules.ArchRise(120f)).Within(1e-4f), "down to its springing");
+            var over = new BridgeSpan(0f, 120f, BridgeType.Arch, above: true);
+            Assert.That(OverheadClearance.DepthUnder(over, 0f, rules), Is.EqualTo(1.5f).Within(1e-4f));
+        }
+
+        [Test]
+        public void WhatPassesUnderABridgeAsksItsOwnClearHeight()
+        {
+            CrossSection street = RoadPresets.Get(RoadPresets.LocalStreet), path = RoadPresets.Get(RoadPresets.Footpath);
+            Assert.That(SectionClearance.Over(street), Is.EqualTo(RoadEngineering.MinClearance(RoadClass.Local)));
+            Assert.That(SectionClearance.Over(path), Is.EqualTo(BridgeRules.Current.PathClearance));
+            CrossSection rail = RoadPresets.Get(RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current));
+            Assert.That(SectionClearance.Over(rail), Is.GreaterThan(SectionClearance.Over(street)), "room for the overhead line");
+            CrossSection wired = street.Clone();
+            wired.Overhead |= OverheadWires.Trolleybus;
+            Assert.That(SectionClearance.Over(wired), Is.GreaterThan(SectionClearance.Over(street)));
+            RoadEngineering.Set(c => c == RoadClass.Footway ? (0.05f, 3.2f) : ((float, float)?)null);
+            Assert.That(SectionClearance.Over(path), Is.EqualTo(3.2f), "a ruleset that names the footway class has the last word");
+            RoadEngineering.Reset();
+        }
 
         [Test]
         public void BoxesOverlapOnlyWhenTheyMeet()

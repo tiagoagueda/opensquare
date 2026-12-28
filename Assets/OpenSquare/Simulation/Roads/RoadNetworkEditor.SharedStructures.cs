@@ -59,22 +59,32 @@ namespace OpenSquare.Simulation.Roads
             RailCrossSection rail = RailSections.RailOf(section);
             if (rail != null)
             {
-                RailKindRules kind = RailRules.Current.Kind(rail.Kind);
-                float clearance = rail.Clearance > 0f ? rail.Clearance
-                    : rail.Electrification == Electrification.Overhead ? kind.OverheadClearance : kind.Clearance;
-                return new DeckUse(true, section.TotalWidth, clearance, RailRules.Current.MaxGradeOf(rail), RailRules.Current.MinCurveRadius(rail.Kind, 0f, rail.GaugeMm));
+                return new DeckUse(true, section.TotalWidth, SectionClearance.Over(section), RailRules.Current.MaxGradeOf(rail), RailRules.Current.MinCurveRadius(rail.Kind, 0f, rail.GaugeMm));
             }
 
             if (section.Network == TrackNetwork.Rail)
             {
                 // Track that is not a preset (a gauge changer): a main line's limits.
                 RailKindRules heavy = RailRules.Current.Kind(RailKind.Heavy);
-                return new DeckUse(true, section.TotalWidth, heavy.OverheadClearance, heavy.MaxGrade, RailRules.Current.MinCurveRadius(RailKind.Heavy, 0f));
+                return new DeckUse(true, section.TotalWidth, SectionClearance.Over(section), heavy.MaxGrade, RailRules.Current.MinCurveRadius(RailKind.Heavy, 0f));
             }
 
-            float road = TunnelProfiles.WiredClearance(RoadEngineering.MinClearance(section.Class),
-                (section.Overhead & OverheadWires.Trolleybus) != 0, (section.Overhead & OverheadWires.TramCatenary) != 0);
-            return new DeckUse(false, section.TotalWidth, road, RoadEngineering.MaxGrade(section.Class, section.Link));
+            return new DeckUse(false, section.TotalWidth, SectionClearance.Over(section), RoadEngineering.MaxGrade(section.Class, section.Link));
+        }
+
+        /// <summary>The deepest a structure's own deck or girder reaches below its road between two points of it, metres.</summary>
+        static float DeepestDeck(List<RoadBridgeSpan> spans, float length, float t0, float t1)
+        {
+            float deepest = RoadEngineering.DeckDepth;
+            BridgeRules rules = BridgeRules.Current;
+            foreach (RoadBridgeSpan s in spans)
+            {
+                if (s.T1 <= t0 + 1e-5f || s.T0 >= t1 - 1e-5f) continue;
+                BridgeSpan span = KeptBridges.InMetres(s, length);
+                deepest = math.max(deepest, math.max(OverheadClearance.DepthUnder(span, 0f, rules), OverheadClearance.DepthUnder(span, 0.5f, rules)));
+            }
+
+            return deepest;
         }
 
         /// <summary>Whether a segment is a deck carried by a structure that still stands.</summary>
@@ -225,7 +235,9 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // The new deck's line, and the part of the host's curve it runs along (g0 to g1).
-            float rise = SharedStructures.Rise(hostUse, guestUse, level, RoadEngineering.DeckDepth);
+            // A deck hung below keeps under the structure's girder where it is deepest, by its piers (#1765).
+            float rise = SharedStructures.Rise(hostUse, guestUse, level,
+                level == StructureLevel.Below ? DeepestDeck(hostSpans, hostData.Length, t0, t1) : RoadEngineering.DeckDepth);
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             float g0 = t0, g1 = t1;
             if (level == StructureLevel.Below && map != null)
@@ -339,13 +351,9 @@ namespace OpenSquare.Simulation.Roads
                         continue;
                     }
 
-                    var span = new RoadBridgeSpan
-                    {
-                        T0 = math.saturate((math.max(s.T0, g0) - g0) / range),
-                        T1 = math.saturate((math.min(s.T1, g1) - g0) / range),
-                        Type = s.Type,
-                        Above = s.Above,
-                    };
+                    RoadBridgeSpan span = s;
+                    span.T0 = math.saturate((math.max(s.T0, g0) - g0) / range);
+                    span.T1 = math.saturate((math.min(s.T1, g1) - g0) / range);
                     spans.Add(span);
                     if (game)
                     {

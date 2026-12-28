@@ -1463,7 +1463,8 @@ own kind of road the class governs (`local`, `collector`, `arterial`,
 `rural`, `motorway` or `footway`): roads of that kind are held to its
 `max_grade` and `min_clearance` when built (see [ROADS.md](ROADS.md),
 "Heights and slopes"). The first class naming a kind wins; collectors and
-footways no class names take the local street's limits.
+footways no class names take the local street's limits, but a footway keeps
+its own height under a bridge (`path_clearance` of the `bridges` table).
 
 New roads of that kind get the class's `speed_limit`: a preset signed at
 its kind's usual limit (50 km/h in town, 90 on rural and trunk roads, 120
@@ -1511,6 +1512,7 @@ gives every road its kind's lamps ([ROADS.md](ROADS.md), "Automatic street lamps
 ```lua
 bridges = {
   viaduct_from = 6.0,        -- metres above the ground from which a road goes on a bridge
+  path_clearance = 2.7,      -- clear metres over a path for walking and cycling under a bridge
   min_span = 12, viaduct_spacing = 30, pier_margin = 2.0,   -- metres
   building_clearance = 2.5, freeboard = 1.0,                -- metres over roofs and still water
   per_metre_high = 60,       -- EUR per square metre of deck for each metre of pier height
@@ -1535,6 +1537,11 @@ bridges = {
 ```
 
 Every key is optional; the values above are the defaults (`BridgeRules.Default`).
+`path_clearance` holds where no road class names `game_class = "footway"` (that
+class's `min_clearance` holds then). Its default is the United Kingdom's: National
+Highways CD 195, table E/4.35, asks 2.7 m over a cycle track in an underbridge
+23 m long or more (2.4 m in a shorter one, 2.2 m at the very least); walkers alone
+need 2.6 m there (CD 143, table E/1.3).
 `navigation` replaces the whole list when given. How bridges use them is in
 [ROADS.md](ROADS.md), "Bridges".
 

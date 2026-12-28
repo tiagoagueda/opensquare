@@ -409,8 +409,8 @@ namespace OpenSquare.Presentation.Roads
                 bool start = wiredNodes.Contains(segments[i].Start), end = wiredNodes.Contains(segments[i].End);
                 if (!start && !end) continue;
                 float tunnelFrom = UndergroundTunnels.TunnelFrom(em, entities[i]);
-                if (start) AddCorners(segments[i].Start, segments[i], curve, section, tunnelFrom, atEnd: false);
-                if (end) AddCorners(segments[i].End, segments[i], curve, section, tunnelFrom, atEnd: true);
+                if (start) AddCorners(em, entities[i], segments[i].Start, segments[i], curve, section, tunnelFrom, atEnd: false);
+                if (end) AddCorners(em, entities[i], segments[i].End, segments[i], curve, section, tunnelFrom, atEnd: true);
             }
 
             foreach (WireLine line in wireLines)
@@ -835,7 +835,7 @@ namespace OpenSquare.Presentation.Roads
         /// <paramref name="tunnelFrom"/> under the ground, <see cref="UndergroundTunnels.TunnelFrom(EntityManager, Entity)"/>),
         /// a deck's parapet where on a structure.
         /// </summary>
-        static Mount MountAt(in RoadSegment segment, float tunnelFrom, float3 p)
+        static Mount MountAt(EntityManager em, Entity entity, in RoadSegment segment, float tunnelFrom, float3 p)
         {
             float ground = MapSession.GroundHeight(p.x, p.z);
             if (segment.Vertical.Tunnels() && ground - p.y >= tunnelFrom)
@@ -843,7 +843,7 @@ namespace OpenSquare.Presentation.Roads
                 return Mount.Tunnel;
             }
 
-            return segment.Vertical.Elevates() && p.y - ground >= RoadEngineering.ViaductFrom ? Mount.Deck : Mount.Ground;
+            return segment.Vertical.Elevates() && KeptBridges.OnStructure(em, entity, segment, segment.Curve.ClosestT(p), ground) ? Mount.Deck : Mount.Ground;
         }
 
         /// <summary>
@@ -917,7 +917,7 @@ namespace OpenSquare.Presentation.Roads
                 float3 centre = F(path.PositionAt(along));
                 float3 right = Flat(path.RightAt(along));
                 int tunnel = TunnelAt(tunnels, along);
-                Mount mount = tunnel >= 0 ? Mount.Tunnel : MountAt(segments[i], tunnelFrom[p], centre);
+                Mount mount = tunnel >= 0 ? Mount.Tunnel : MountAt(em, entities[i], segments[i], tunnelFrom[p], centre);
                 hangs[k] = mount != Mount.Tunnel ? mount
                     : TunnelHang(tunnel >= 0 ? tunnelWires[tunnel] : TunnelWiresOf(em, entities[i], sections[i]), centre, right, wires);
                 if (path.InJunction(along))
@@ -1621,14 +1621,14 @@ namespace OpenSquare.Presentation.Roads
         /// the carriageway's edges on both sides of its mouth (on a railway, a
         /// cantilever's reach beyond its outer tracks), on a deck's parapets.
         /// </summary>
-        void AddCorners(Entity node, in RoadSegment segment, in Bezier3 curve, CrossSection section, float tunnelFrom, bool atEnd)
+        void AddCorners(EntityManager em, Entity entity, Entity node, in RoadSegment segment, in Bezier3 curve, CrossSection section, float tunnelFrom, bool atEnd)
         {
             if (node == Entity.Null) return;
             // A railway crossing a street on the level puts no pole at its mouth, in the road (#1141).
             if (section.Network == TrackNetwork.Rail && m_LevelCrossings.Contains(node)) return;
             float t = atEnd ? 1f : 0f;
             float3 mouth = curve.Position(t), right = curve.Right(t);
-            Mount mount = MountAt(segment, tunnelFrom, mouth);
+            Mount mount = MountAt(em, entity, segment, tunnelFrom, mouth);
             if (mount == Mount.Tunnel || !Reach(section, mount, out float2 reach)) return;
             if (!m_Corners.TryGetValue(node, out List<float3> corners)) m_Corners[node] = corners = new List<float3>();
             // On a pavement too narrow for a pole the corner is on the building's front, for a wall rosette (#1264).
@@ -1959,7 +1959,7 @@ namespace OpenSquare.Presentation.Roads
                     if ((from.Overhead & need) == 0 || (to.Overhead & need) == 0) continue;
                     int seg = SegmentOf(from);
                     if (seg < 0 || SegmentOf(to) < 0 || Drawn(drawn, net, turn)) continue;
-                    Mount mount = MountAt(segments[seg], UndergroundTunnels.TunnelFrom(em, entities[seg]), turn.Curve.Position(0.5f));
+                    Mount mount = MountAt(em, entities[seg], segments[seg], UndergroundTunnels.TunnelFrom(em, entities[seg]), turn.Curve.Position(0.5f));
                     drawn.Add(new TrackTurn
                     {
                         Turn = t, Path = Sample(turn.Curve, false), Rail = rail, Mount = mount,

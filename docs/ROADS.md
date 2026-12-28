@@ -832,10 +832,17 @@ kind: a bus lane never takes cars.
   `NetLane.Key` while the lane network runs).
 
 **Crossings.** Where a new road crosses an existing one, it passes over it on
-a viaduct that clears the lower road's `min_clearance` plus the deck, or under
-a viaduct that clears its own; otherwise roads at the same height (within
+a bridge that clears what the lower one needs, or under a bridge, however low,
+that clears its own. What a road or railway needs above it is one figure
+everywhere (#1765, `SectionClearance`): a railway its kind's, with its overhead
+line's room where it has one; a street its class's `min_clearance`, or its
+trolleybus or tram wires' where that is more; a path for walking and cycling
+`path_clearance`, 2.7 m. It is held from the real underside of the deck, girder or
+arch over the whole width of what passes below, slanted crossings included
+(`KeptBridges.LowestUnderside`, `OverheadClearance.DepthUnder`): a girder
+is deeper by its piers, and an arch comes down to its springings. Otherwise roads at the same height (within
 1.5 m for a constant slope) meet at a junction at the existing road's height,
-and anything else is refused. On a viaduct only a road carried on
+and anything else is refused. On a viaduct (6 m up or more) only a road carried on
 structures too (elevated where high) joins it, level with it there: a
 junction in the air (#164).
 
@@ -877,10 +884,13 @@ Elevated roads are carried on bridges designed from the road's profile by
 1. **Where.** A stretch is on structures where the road is 6 m or more above
    the ground (`BridgeRules.ViaductFrom`), over water, or over something it
    passes over; each bridge runs one profile step further at both ends, onto
-   its abutments.
+   its abutments. Once built, "is this point on a bridge" is asked of the kept spans
+   (`KeptBridges.OnStructure`, #1765), so on a bridge lower than 6 m too the
+   lamps, wires, furniture and vehicles stand on the deck, a station is priced as raised,
+   and a path may pass below; a road that high with no spans (a landmark's deck, an old save) counts as well.
 2. **What it passes over** (`BridgeObstacle`): water, from the map, with its
-   highest tide where the sea comes in; roads it crosses above (they keep their
-   class's `min_clearance`, no pier on them); buildings, public services,
+   highest tide where the sea comes in; roads and railways it crosses above (they keep
+   the height they need, "Crossings" above, no pier on them); buildings, public services,
    car parks, depots, stations and utility works under the deck (their roof
    plus 2.5 m, `building_clearance`, no pier on them). Where a road that
    tunnels is deep enough to be in its tunnel, what stands on the ground over
@@ -1033,7 +1043,7 @@ stands where each span starts and where a run of spans ends, as wide as the
 deck and 2 m thick, kept 2 m clear (`pier_margin`).
 
 - **Roads and railways** under a bridge are checked where they cross it: they
-  pass where the deck clears their class's `min_clearance` and no pier stands
+  pass where the deck clears the height they need ("Crossings" above) and no pier stands
   (`RoadPlan.Problem.Pier`); too close under it, the tool says by how much
   (`RoadPlan.ClearanceShort`).
 - **Transport facilities** (car parks, depots, stations, lay-bys),
@@ -1053,7 +1063,7 @@ deck and 2 m thick, kept 2 m clear (`pier_margin`).
   the building as shaped is checked again on its graded ground.
 
 Over what is there: a new bridge keeps its clearance over roads and viaducts
-below (their class's clearance over their deck, no pier on them) and over
+below (the height they need over their deck, no pier on them) and over
 buildings, services, transport facilities and utility works (their roofs plus
 `building_clearance`).
 

@@ -583,17 +583,17 @@ namespace OpenSquare.Core.Roads.Bridges
                 float u = (x - from) / length;
                 float v = 2f * u - 1f;
                 float arch = DeckAt(stations, x) - depth - rise * v * v;
-                float under = GroundAt(stations, x);
+                float under = GroundAt(stations, x), over = float.MinValue;
                 foreach (BridgeObstacle o in obstacles)
                 {
-                    if (x >= o.From && x <= o.To)
-                    {
-                        under = Math.Max(under, o.Top);
-                    }
+                    if (x < o.From || x > o.To) continue;
+                    if (o.Kind == ObstacleKind.Water) under = Math.Max(under, o.Top);
+                    else over = Math.Max(over, o.Top);
                 }
 
-                // The springings stand on the ground: allow them to sit a little into it.
-                return under <= arch + (Math.Abs(v) > 0.9f ? rise * 0.15f : 0.05f);
+                // The springings stand on the ground or in the water: allow them to sit a little into it, but not
+                // into the room of a road, a railway or the boats beside them (#1765).
+                return under <= arch + (Math.Abs(v) > 0.9f ? rise * 0.15f : 0.05f) && over <= arch + 0.05f;
             }
 
             if (!Clear(from) || !Clear(to))
@@ -633,7 +633,11 @@ namespace OpenSquare.Core.Roads.Bridges
                         return;
                     }
 
-                    float shortBy = o.Top - Underside(stations, span, x, rules);
+                    // An arch may stand in the water it crosses: only its deck keeps the freeboard there.
+                    float under = o.Kind == ObstacleKind.Water && span.Type == BridgeType.Arch
+                        ? DeckAt(stations, x) - rules.DepthAt(span.Type, span.Length)
+                        : Underside(stations, span, x, rules);
+                    float shortBy = o.Top - under;
                     if (shortBy > worst)
                     {
                         worst = shortBy;
@@ -659,13 +663,11 @@ namespace OpenSquare.Core.Roads.Bridges
             }
         }
 
-        /// <summary>Height of the deck's underside over a point of a span: haunched girders are deeper near their piers.</summary>
+        /// <summary>Height of the underside over a point of a span: girders are deeper near their piers, and an arch comes down to its springings (<see cref="OverheadClearance.DepthUnder(in BridgeSpan, float, BridgeRules)"/>).</summary>
         public static float Underside(IReadOnlyList<BridgeStation> stations, in BridgeSpan span, float x, BridgeRules rules)
         {
-            float mid = rules.DepthAt(span.Type, span.Length), pier = rules.DepthOverPier(span.Type, span.Length);
-            float v = span.Length > 1e-3f ? 2f * (x - span.From) / span.Length - 1f : 0f;
-            float depth = mid + (pier - mid) * v * v;
-            return DeckAt(stations, x) - depth;
+            float u = span.Length > 1e-3f ? (x - span.From) / span.Length : 0.5f;
+            return DeckAt(stations, x) - OverheadClearance.DepthUnder(span, u, rules);
         }
 
         static bool SpanAt(BridgeDesign design, float x, out BridgeSpan span)

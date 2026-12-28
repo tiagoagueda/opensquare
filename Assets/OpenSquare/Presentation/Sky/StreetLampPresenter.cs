@@ -307,7 +307,7 @@ namespace OpenSquare.Presentation.Sky
                     IReadOnlyList<LampCoverage.LitSpan> spans = section.LampsAuto ? Simulation.Roads.StreetLighting.LitSpans(em, entity) : null;
                     if (spans == null || spans.Count > 0)
                     {
-                        AddLamps(entity, segment, section, hasMap, tunnelled ? tunnelFrom : float.PositiveInfinity, spans);
+                        AddLamps(em, entity, segment, section, hasMap, tunnelled ? tunnelFrom : float.PositiveInfinity, spans);
                     }
                 }
             }
@@ -320,7 +320,7 @@ namespace OpenSquare.Presentation.Sky
         /// and on a viaduct they stand on the deck. With <paramref name="spans"/> (an automatic road's lit
         /// stretches, fractions of its whole curve), only within them.
         /// </summary>
-        void AddLamps(Entity road, in RoadSegment segment, CrossSection section, bool hasMap, float tunnelFrom, IReadOnlyList<LampCoverage.LitSpan> spans)
+        void AddLamps(EntityManager em, Entity road, in RoadSegment segment, CrossSection section, bool hasMap, float tunnelFrom, IReadOnlyList<LampCoverage.LitSpan> spans)
         {
             Bezier3 curve = segment.TrimmedCurve;
             float length = curve.Length();
@@ -358,8 +358,8 @@ namespace OpenSquare.Presentation.Sky
                 float3 right = Bezier3.RightOf(direction) * side;
                 float3 pole = centre + right * (side > 0f ? rightOffset : leftOffset);
                 float ground = MapSession.GroundHeight(pole.x, pole.z);
-                // On a viaduct the lamp stands on the deck, not on the ground far below it.
-                bool onDeck = hasMap && segment.Vertical.Elevates() && centre.y - MapSession.GroundHeight(centre.x, centre.z) >= RoadEngineering.ViaductFrom;
+                // On a bridge the lamp stands on the deck, not on the ground or the river bed below it, however low the bridge (#1765).
+                bool onDeck = hasMap && KeptBridges.OnStructure(em, road, segment, segment.StartT + t * (segment.EndT - segment.StartT), MapSession.GroundHeight(centre.x, centre.z));
                 if (onDeck)
                 {
                     ground = centre.y;

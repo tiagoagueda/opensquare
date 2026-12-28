@@ -343,7 +343,7 @@ namespace OpenSquare.UI
             m_SegSpeed[s] = info.SpeedLimit;
             m_SegRail[s] = rail;
             m_SegPreset[s] = preset;
-            m_SegClearance[s] = rail != null ? rail.Clearance : RoadEngineering.MinClearance(info.Class);
+            m_SegClearance[s] = SectionClearance.Over(SegmentCrossSection.Read(m_Em, e));
 
             // Its ends.
             int a = NodeOf(seg.Start), b = NodeOf(seg.End);
@@ -502,7 +502,7 @@ namespace OpenSquare.UI
                 float ground = m_Map.HeightAt(xz);
                 bool inSpan = false;
                 for (int i = 0; i < spans.Count && !inSpan; i++) inSpan = t >= spans[i].x - 1e-3f && t <= spans[i].y + 1e-3f;
-                bool high = seg.OnStructureAt(t, ground);
+                bool high = seg.Vertical.Elevates() && p.Y - ground >= RoadEngineering.ViaductFrom;
                 bool deep = seg.InTunnelAt(t, ground, tunnelFrom);
                 inTunnel |= deep;
                 bool isCarried = inSpan || high || deep || shared || landmarkDeck;
@@ -854,6 +854,10 @@ namespace OpenSquare.UI
             }
         }
 
+        /// <summary>How deep the bridge, if any, of the road above reaches below it where it is crossed (#1765).</summary>
+        float DeckDepthAt(int upper, float x, float z) =>
+            KeptBridges.DepthAt(KeptBridges.Of(m_Em, m_SegEntity[upper]), m_Seg[upper].Length, m_Seg[upper].Curve.ClosestT(new float3(x, 0f, z)), Core.Roads.Bridges.BridgeRules.Current);
+
         IEnumerator CheckCrossings()
         {
             var finder = new CrossingFinder(m_Lines, CrossingCell);
@@ -867,7 +871,8 @@ namespace OpenSquare.UI
                 foreach (AuditCrossing c in found)
                 {
                     int lower = c.YA <= c.YB ? c.A : c.B;
-                    CrossingVerdict verdict = CrossingFinder.Judge(c, LevelGap, m_SegClearance[lower] + RoadEngineering.DeckDepth);
+                    float needs = m_SegClearance[lower] + DeckDepthAt(lower == c.A ? c.B : c.A, c.X, c.Z);
+                    CrossingVerdict verdict = CrossingFinder.Judge(c, LevelGap, needs);
                     if (verdict == CrossingVerdict.Fine) continue;
                     string detail = $"segments {m_SegEntity[c.A].Index} ({Describe(c.A)}{(c.CarriedA ? ", carried" : string.Empty)}) at {F(c.YA)} m and " +
                                     $"{m_SegEntity[c.B].Index} ({Describe(c.B)}{(c.CarriedB ? ", carried" : string.Empty)}) at {F(c.YB)} m";
@@ -884,7 +889,7 @@ namespace OpenSquare.UI
                     {
                         tight++;
                         Report("crossing-too-close", AuditSeverity.Warning, m_SegEntity[c.A].Index, c.X, y, c.Z,
-                            $"{F(c.Gap)} m apart, the lower needs {F(m_SegClearance[lower] + RoadEngineering.DeckDepth)} m: " + detail);
+                            $"{F(c.Gap)} m apart, the lower needs {F(needs)} m: " + detail);
                     }
                 }
 

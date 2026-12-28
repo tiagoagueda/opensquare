@@ -164,7 +164,7 @@ namespace OpenSquare.Presentation.Sky
             {
                 float t = i / (float)halves;
                 float3 at = curve.Position(t), along = curve.Direction(t);
-                bool onDeck = segment.Vertical.Elevates() && at.y - MapSession.GroundHeight(at.x, at.z) >= RoadEngineering.ViaductFrom;
+                bool onDeck = KeptBridges.OnStructure(em, road, segment, segment.StartT + t * (segment.EndT - segment.StartT), MapSession.GroundHeight(at.x, at.z));
                 if (onDeck) continue;
                 float3 post = Bezier3.RightOf(along) * (span * 0.5f);
                 // Level across the street: on a cross slope its foot on the higher side is in the ground.

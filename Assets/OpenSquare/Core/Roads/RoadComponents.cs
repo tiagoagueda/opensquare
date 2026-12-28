@@ -94,16 +94,12 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>
         /// How the road meets the ground. For constant-slope roads the curve's
-        /// heights are the road's heights; an elevated one is on a viaduct
-        /// wherever it is <see cref="RoadEngineering.ViaductFrom"/> or more above the ground,
+        /// heights are the road's heights; an elevated one is on a bridge
+        /// wherever its kept spans say so (<see cref="KeptBridges.OnStructure(EntityManager, Entity, in RoadSegment, float, float)"/>),
         /// and a tunnelled one in a tunnel wherever it is deep enough below it for its
         /// cross-section (UndergroundTunnels.TunnelFrom, #1096).
         /// </summary>
         public RoadVerticalMode Vertical;
-
-        /// <summary>True where this road is carried on a structure, given the ground height under it.</summary>
-        public readonly bool OnStructureAt(float t, float ground) =>
-            Vertical.Elevates() && Curve.Position(t).y - ground >= RoadEngineering.ViaductFrom;
 
         /// <summary>
         /// True where this road runs in a tunnel, given the ground height above it and how deep

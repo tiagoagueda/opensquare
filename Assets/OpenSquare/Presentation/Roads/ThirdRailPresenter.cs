@@ -128,7 +128,7 @@ namespace OpenSquare.Presentation.Roads
                 float gapStart = HalfGap(em, segments[i].Start, entities[i], powered, switches, nodes);
                 float gapEnd = HalfGap(em, segments[i].End, entities[i], powered, switches, nodes);
                 AddSegment(sections[i], segments[i].TrimmedCurve, gapStart, gapEnd);
-                AddFence(sections[i], segments[i], UndergroundTunnels.TunnelFrom(em, entities[i]), gapStart, gapEnd);
+                AddFence(sections[i], segments[i], KeptBridges.Of(em, entities[i]), UndergroundTunnels.TunnelFrom(em, entities[i]), gapStart, gapEnd);
             }
 
             m_Builder.ToMesh(m_Mesh);
@@ -404,7 +404,7 @@ namespace OpenSquare.Presentation.Roads
         /// Fences along open third-rail track (#1150): a post and two rails each side, just inside the section's edge,
         /// stopping short of junction nodes. None in a tunnel (its walls fence it) or on a viaduct (its parapets do).
         /// </summary>
-        void AddFence(CrossSection section, in RoadSegment segment, float tunnelFrom, float gapStart, float gapEnd)
+        void AddFence(CrossSection section, in RoadSegment segment, DynamicBuffer<RoadBridgeSpan> spans, float tunnelFrom, float gapStart, float gapEnd)
         {
             Bezier3 curve = segment.TrimmedCurve;
             float length = curve.Length();
@@ -422,7 +422,7 @@ namespace OpenSquare.Presentation.Roads
                     float3 p = Point(curve, t, side * offset);
                     float ground = MapSession.GroundHeight(p.x, p.z);
                     bool covered = (segment.Vertical.Tunnels() && ground - p.y >= tunnelFrom)
-                        || (segment.Vertical.Elevates() && p.y - ground >= RoadEngineering.ViaductFrom);
+                        || KeptBridges.OnStructure(segment, spans, segment.StartT + t * (segment.EndT - segment.StartT), ground);
                     if (covered)
                     {
                         havePrevious = false;

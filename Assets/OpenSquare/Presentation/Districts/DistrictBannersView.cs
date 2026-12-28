@@ -181,7 +181,7 @@ namespace OpenSquare.Presentation.Districts
 
                 float under = MapSession.GroundHeight(centre.x, centre.z);
                 if (under - centre.y >= tunnelFrom) continue;
-                bool onDeck = segment.Vertical.Elevates() && centre.y - under >= RoadEngineering.ViaductFrom;
+                bool onDeck = KeptBridges.OnStructure(em, entity, segment, segment.StartT + t * (segment.EndT - segment.StartT), under);
                 float ground = onDeck ? centre.y : MapSession.GroundHeight(pole.x, pole.z);
                 if (!m_Building.TryGetValue(district, out PropMesh props)) m_Building[district] = props = new PropMesh(2);
                 Banner(props, new float3(pole.x, ground, pole.z), -right, focus);

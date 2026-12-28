@@ -120,8 +120,8 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>
-        /// What the road passes over besides water: roads it crosses above (their
-        /// clearance, no pier on them) and buildings under it (their roofs, no
+        /// What the road passes over besides water: roads and railways it crosses above (the
+        /// clearance each needs, no pier on them) and buildings under it (their roofs, no
         /// pier on them). Crossings at the road's own ends are junctions, not obstacles.
         /// Where the road is in a tunnel (<paramref name="inTunnel"/>, per profile point;
         /// null for none) what stands on the ground over it is not in its way (issue #1001):
@@ -183,14 +183,10 @@ namespace OpenSquare.Simulation.Roads
                         continue; // A junction, or this road passes under that one.
                     }
 
-                    float otherHalf = SegmentCrossSection.HalfWidth(em, other);
-                    RoadClass otherClass = em.HasComponent<RoadCrossSectionInfo>(other)
-                        ? em.GetComponentData<RoadCrossSectionInfo>(other).Class
-                        : RoadClass.Local;
-                    float sine = math.abs(math.cross(path.DirectionAt(along), data.Curve.Direction(c.TB)).y);
-                    float half = otherHalf / math.max(0.3f, sine);
-                    obstacles.Add(new BridgeObstacle(ObstacleKind.Road, along - half, along + half,
-                        below + RoadEngineering.MinClearance(otherClass), noPiers: true));
+                    CrossSection section = SegmentCrossSection.Read(em, other);
+                    float half = KeptBridges.HalfAlong(SegmentCrossSection.HalfWidth(em, other), Sine(path.DirectionAt(along), data.Curve.Direction(c.TB)));
+                    obstacles.Add(new BridgeObstacle(section?.Network == TrackNetwork.Rail ? ObstacleKind.Rail : ObstacleKind.Road, along - half, along + half,
+                        below + ClearanceUnderNew(em, other, section), noPiers: true));
                 }
             }
 
@@ -336,9 +332,8 @@ namespace OpenSquare.Simulation.Roads
                         continue;
                     }
 
-                    float sine = math.abs(math.cross(path.DirectionAt(along), line.Direction(c.TB)).y);
                     // The metre PierInTheWay asks, and one for the curve the road is built on, fitted to the OSM line.
-                    float half = (road.halfWidth + 2f) / math.max(0.3f, sine);
+                    float half = KeptBridges.HalfAlong(road.halfWidth + 2f, Sine(path.DirectionAt(along), line.Direction(c.TB)));
                     obstacles.Add(new BridgeObstacle(ObstacleKind.Road, along - half, along + half, float.MinValue, noPiers: true));
                 }
             }
@@ -398,6 +393,28 @@ namespace OpenSquare.Simulation.Roads
             float2 d = p - footprint.Centre;
             float across = math.abs(math.dot(d, footprint.Right)), along = math.abs(math.dot(d, footprint.Forward));
             return across <= footprint.HalfSize.x + reach && along <= footprint.HalfSize.y + reach;
+        }
+
+        /// <summary>The sine of the angle two roads cross at.</summary>
+        static float Sine(float3 a, float3 b) => math.abs(math.cross(a, b).y);
+
+        /// <summary>
+        /// The clear height a built road or railway needs under a new bridge over it (<see cref="SectionClearance"/>).
+        /// A city import's bridges ask the road class's alone: their heights are planned before what is below is known.
+        /// </summary>
+        static float ClearanceUnderNew(EntityManager em, Entity segment, CrossSection section) =>
+            !ImportsAsMapped ? SectionClearance.Over(section)
+            : RoadEngineering.MinClearance(em.HasComponent<RoadCrossSectionInfo>(segment) ? em.GetComponentData<RoadCrossSectionInfo>(segment).Class : RoadClass.Local);
+
+        /// <summary>
+        /// The room left over a road <paramref name="section"/> wide passing at height <paramref name="mine"/> under a
+        /// built bridge at <paramref name="t"/>, metres: from the lowest point of the deck, girder or arch over any part of the
+        /// road's width down to the clearance the road needs; negative when it is short.
+        /// </summary>
+        static float RoomUnder(EntityManager em, Entity bridge, in RoadSegment data, float t, float mine, CrossSection section, float3 along)
+        {
+            float sine = math.lengthsq(along) > 0f ? Sine(math.normalizesafe(new float3(along.x, 0f, along.z)), data.Curve.Direction(t)) : 1f;
+            return KeptBridges.LowestUnderside(em, bridge, data, t, KeptBridges.HalfAlong(section.HalfWidth, sine)) - mine - SectionClearance.Over(section);
         }
 
         // ------------------------------------------------------------------ built segments
@@ -462,7 +479,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 foreach (BridgeSpan span in structure.Spans)
                 {
-                    buffer.Add(new RoadBridgeSpan { T0 = path.TAt(span.From), T1 = path.TAt(span.To), Type = span.Type, Above = (byte)(span.Above ? 1 : 0) });
+                    buffer.Add(KeptBridges.Keep(span, path.TAt(span.From), path.TAt(span.To)));
                 }
             }
         }
@@ -494,7 +511,10 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (s.T0 < t - 1e-5f)
                 {
-                    l.Add(new RoadBridgeSpan { T0 = s.T0 / t, T1 = math.min(s.T1, t) / t, Type = s.Type, Above = s.Above });
+                    RoadBridgeSpan part = s;
+                    part.T0 = s.T0 / t;
+                    part.T1 = math.min(s.T1, t) / t;
+                    l.Add(part);
                 }
             }
 
@@ -503,7 +523,10 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (s.T1 > t + 1e-5f)
                 {
-                    r.Add(new RoadBridgeSpan { T0 = (math.max(s.T0, t) - t) / (1f - t), T1 = (s.T1 - t) / (1f - t), Type = s.Type, Above = s.Above });
+                    RoadBridgeSpan part = s;
+                    part.T0 = (math.max(s.T0, t) - t) / (1f - t);
+                    part.T1 = (s.T1 - t) / (1f - t);
+                    r.Add(part);
                 }
             }
         }
@@ -525,22 +548,22 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// How much lower a new road passing under an existing bridge where they
-        /// cross would have to go to keep its class's clearance under the deck,
+        /// cross would have to go to keep the clearance it needs under the deck,
         /// metres (issue #35); 0 when it does not pass under one.
         /// </summary>
         static float UnderDeckShort(EntityManager em, Entity segment, float tOnSegment, float tOnRoad, float3 point,
-            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode)
+            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, float3 along)
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
             float mine = mode == RoadVerticalMode.FollowTerrain ? ground : math.lerp(startHeight, endHeight, tOnRoad);
             float over = mine - existing.Curve.Position(tOnSegment).y;
-            if (over >= 0f || !existing.OnStructureAt(tOnSegment, ground))
+            if (over >= 0f || !KeptBridges.OnStructure(em, segment, existing, tOnSegment, ground))
             {
                 return 0f;
             }
 
-            return math.max(0f, RoadEngineering.MinClearance(section.Class) + RoadEngineering.DeckDepth + over);
+            return math.max(0f, -RoomUnder(em, segment, existing, tOnSegment, mine, section, along));
         }
 
         /// <summary>
@@ -608,7 +631,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 foreach (BridgeSpan span in structure.Spans)
                 {
-                    list.Add(new RoadBridgeSpan { T0 = path.TAt(span.From), T1 = path.TAt(span.To), Type = span.Type, Above = (byte)(span.Above ? 1 : 0) });
+                    list.Add(KeptBridges.Keep(span, path.TAt(span.From), path.TAt(span.To)));
                 }
             }
 

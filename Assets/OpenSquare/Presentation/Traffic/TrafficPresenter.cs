@@ -771,6 +771,9 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>How far below the ground a lane must run to be drawn at its own height (a tunnel or deep cutting), metres.</summary>
         public const float BelowGroundFrom = 3f;
 
+        /// <summary>How far above the ground a lane must run to be drawn at its own height: a deck cannot stand lower than it is deep, so every bridge, however low, is higher (#1765).</summary>
+        public const float AboveGroundFrom = RoadEngineering.DeckDepth;
+
         /// <summary>
         /// On the ground, or at the lane's own height up on a viaduct or down
         /// in a tunnel (a metro train in its tunnel and at an underground
@@ -786,7 +789,7 @@ namespace OpenSquare.Presentation.Traffic
         public static float3 OnGround(float3 p, bool onSurface)
         {
             float ground = MapSession.GroundHeight(p.x, p.z);
-            bool off = p.y - ground > RoadEngineering.ViaductFrom * 0.5f || ground - p.y > BelowGroundFrom;
+            bool off = p.y - ground > AboveGroundFrom || ground - p.y > BelowGroundFrom;
             // In a tunnel near its mouth the ground over it is still low (#1679): the road, not the ground, is what it runs on.
             off |= InBoreNearMouth(p);
             bool lies = !off || (onSurface && MapSession.HasMap && !MapSession.Current.IsWater(p.xz));

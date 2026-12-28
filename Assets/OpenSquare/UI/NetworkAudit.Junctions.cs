@@ -422,7 +422,7 @@ namespace OpenSquare.UI
                 if (s < 0) continue;
                 float t = arm.AtStart ? 0f : 1f;
                 if (m_Seg[s].InTunnelAt(t, ground, UndergroundTunnels.TunnelFrom(m_Em, m_SegEntity[s]))) tunnel = true;
-                else if (m_Seg[s].OnStructureAt(t, ground)) bridge = true;
+                else if (KeptBridges.OnStructure(m_Em, m_SegEntity[s], m_Seg[s], t, ground)) bridge = true;
                 else onGround = true;
             }
 
