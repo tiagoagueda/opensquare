@@ -1644,7 +1644,8 @@ slowest, what hoods cost, the lines' names. No hood is given.
 
 Each month a segment's upkeep is worked out again from its bores, traffic (`NoiseSession.Average`), water, equipment, entrances and
 age (`TunnelUpkeep`), and `RoadUpkeepSystem` adds the roads up again. The first check sets the equipment's day; an older save's equipment is
-priced once from the rules, and nothing is charged.
+priced once from the rules, and nothing is charged. A tunnel built where nothing is charged (the scenario editor, a city import) knows from the start
+what its equipment and entrances are worth.
 
 When the equipment reaches its life (`RenewalYears`) one notice says so for all such tunnels, again every five years. The player plans the
 renewal; its owner pays when it starts (put off 30 days when the city cannot). Works are `RoadWorksKind.TunnelRenewal`: 10 days a
