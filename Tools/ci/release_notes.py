@@ -322,7 +322,7 @@ def count_issues(n):
 
 def format_notes(version, tag, groups, previous=None, previous_date=None, support=(),
                  server=FORGEJO_SERVER, repo=FORGEJO_REPO, github_repo=GITHUB_REPO,
-                 max_per_group=MAX_PER_GROUP):
+                 max_per_group=MAX_PER_GROUP, known_problems=""):
     """The release notes, in Markdown, the same on GitHub and Forgejo."""
     parsed = parse_version(version)
     repo_url = "%s/%s" % (server.rstrip("/"), repo)
@@ -345,6 +345,10 @@ def format_notes(version, tag, groups, previous=None, previous_date=None, suppor
         % (linux_name(version), linux_download_url(tag, version, github_repo)),
         "",
     ]
+
+    if known_problems.strip():
+        lines += ["## Known problems", "", known_problems.strip(), "",
+                  "More of them: [open issues on Forgejo](%s/issues)." % repo_url, ""]
 
     total = sum(len(items) for _, items in groups)
     if previous:
@@ -404,6 +408,16 @@ def format_notes(version, tag, groups, previous=None, previous_date=None, suppor
 
 
 # ---- git and network (not unit-tested) ----
+
+def known_problems(version, folder=None):
+    """What docs/releases/<version>.md says players will run into, in Markdown; "" without such a file."""
+    folder = folder or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "releases")
+    path = os.path.join(folder, version + ".md")
+    if parse_version(version) is None or not os.path.isfile(path):
+        return ""
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
 
 def git(*args):
     return subprocess.run(["git"] + list(args), cwd=REPO_ROOT, check=True,
@@ -537,7 +551,7 @@ def main(argv=None):
     issues = closed_since(fetch_closed_issues(args.server, args.repo, token, since), since)
     support = read_funding(os.path.join(REPO_ROOT, ".forgejo", "FUNDING.yml"))
     notes = format_notes(args.version, args.tag, group_issues(issues), previous, since, support,
-                         args.server, args.repo, args.github_repo)
+                         args.server, args.repo, args.github_repo, known_problems=known_problems(args.version))
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(notes)
     print("Notes for %s: %d issues closed since %s, written to %s"

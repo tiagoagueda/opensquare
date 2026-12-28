@@ -42,6 +42,18 @@ class VersionTests(unittest.TestCase):
                                 "publish": "true", "zip": "OpenSquare-0.1.0-alpha-windows-x64.zip"})
         self.assertEqual(rn.release_plan("push", "refs/tags/v1.2.3")["prerelease"], "false")
 
+    def test_known_problems_come_from_the_versions_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "0.2.0.md"), "w", encoding="utf-8") as f:
+                f.write("- It breaks (#1).\n")
+            self.assertEqual(rn.known_problems("0.2.0", folder), "- It breaks (#1).\n")
+            self.assertEqual(rn.known_problems("0.2.1", folder), "")
+            self.assertEqual(rn.known_problems("../0.2.0", folder), "")
+        text = rn.format_notes("0.2.0", "v0.2.0", [], "v0.1.0", None, [], known_problems="- It breaks (#1).\n")
+        self.assertIn("## Known problems\n\n- It breaks (#1).\n\nMore of them:", text)
+        self.assertLess(text.index("## Known problems"), text.index("## Changes since"))
+        self.assertNotIn("Known problems", rn.format_notes("0.2.0", "v0.2.0", [], "v0.1.0", None, []))
+
     def test_a_release_candidate_is_a_prerelease(self):
         for tag, want in (("v0.1.0-rc.1", "true"), ("v0.1.0-rc1", "true"), ("v0.1.0-rc", "true"),
                           ("v0.1.0-arc.1", "false"), ("v0.1.0-rcx", "false"), ("v0.1.0", "false")):

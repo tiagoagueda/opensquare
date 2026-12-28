@@ -692,7 +692,9 @@ items 3 and 4):
    (`type/bug`), Documentation (`type/docs`) and Other changes; questions and
    tracking issues are left out. The notes also carry the download, a
    thank-you line, the Support links from `.forgejo/FUNDING.yml` and the
-   not-affiliated notice. For the first release, with no tag before it, they
+   not-affiliated notice. When `docs/releases/<version>.md` is there (plain
+   Markdown points, on `main` before the tag), they carry it as "Known
+   problems", before the list of changes. For the first release, with no tag before it, they
    give only how many issues of each kind. Issue links point at Forgejo.
 2. *Windows player* (label `unity`): the same clone, build, shortcut-launch
    check and 40-second smoke test as `unity.yml`, with `OPENSQUARE_VERSION` and
