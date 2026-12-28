@@ -1,15 +1,16 @@
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Underground;
 
 namespace OpenSquare.Core.Roads.Lanes
 {
     /// <summary>
-    /// What a road tunnel carries besides traffic: utility lines run through it
+    /// What a tunnel carries besides traffic: utility lines run through it
     /// in cable troughs under the walkways and pipes in the invert, as they do
-    /// through real tunnels under rivers and hills. Each preset switches on a
-    /// set of the road's utility lines (<see cref="RoadSupplements"/>) for the
-    /// whole road; nothing is taken off. Part of the road tool's settings:
-    /// append only.
+    /// through real tunnels under rivers and hills. The lines are chosen one by
+    /// one (<see cref="BoreLines"/>, #1745); each preset here is a shortcut for a
+    /// set of them, kept for the console's <c>road services</c> and the menu's
+    /// first row. Part of the road tool's settings: append only.
     /// </summary>
     public enum TunnelServices : byte
     {
@@ -36,6 +37,30 @@ namespace OpenSquare.Core.Roads.Lanes
         public const ushort HighVoltage = 600;
 
         public static readonly TunnelServices[] All = (TunnelServices[])System.Enum.GetValues(typeof(TunnelServices));
+
+        /// <summary>No preset: the lines in hand were chosen one by one and match none (#1745). Never kept or sent.</summary>
+        public const TunnelServices Mixed = (TunnelServices)255;
+
+        /// <summary>The lines a preset stands for, to lay beside the road's own.</summary>
+        public static BoreLineSet Lines(TunnelServices services) => services switch
+        {
+            TunnelServices.Own => BoreLineSet.LowVoltage | BoreLineSet.Fibre,
+            TunnelServices.Utilities => BoreLineSet.MediumVoltage | BoreLineSet.LowVoltage | BoreLineSet.Fibre | BoreLineSet.Water,
+            TunnelServices.Energy => BoreLineSet.HighVoltage | BoreLineSet.MediumVoltage | BoreLineSet.Fibre | BoreLineSet.Gas | BoreLineSet.Heating,
+            TunnelServices.All => BoreLineSet.HighVoltage | BoreLineSet.MediumVoltage | BoreLineSet.Fibre | BoreLineSet.Water | BoreLineSet.Gas | BoreLineSet.Heating,
+            _ => BoreLineSet.None,
+        };
+
+        /// <summary>The preset that stands for exactly these lines, or <see cref="Mixed"/>.</summary>
+        public static TunnelServices Of(BoreLineSet lines)
+        {
+            foreach (TunnelServices services in All)
+            {
+                if (Lines(services) == lines) return services;
+            }
+
+            return Mixed;
+        }
 
         /// <summary>The cross-section with the preset's lines laid as well (power lines replace the road's own).</summary>
         public static CrossSection Apply(CrossSection section, TunnelServices services)

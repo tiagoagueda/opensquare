@@ -416,6 +416,8 @@ namespace OpenSquare.Simulation.Roads
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
                 CrossSection section = WithSpeedPolicy(SegmentCrossSection.Read(em, segment), data); // issue #319
                 section = LaneControlEditor.WithAppliedDirections(em, segment, section); // issue #926: reversible lanes run their way now
+                if (Underground.UndergroundTunnels.SidewalksClosed(em, segment, section)) section = Core.Underground.TunnelSidewalkRules.Closed(section); // issue #1744: nobody walks through
+                section = Underground.UndergroundTunnels.WithOverheadLimit(em, segment, section); // issue #1757: no faster than the tunnel's overhead line allows
                 (VehicleMask filterAtStart, VehicleMask filterAtEnd) = ModalFilterEditor.ReadInput(em, segment); // issue #168
                 bool works = closed.TryGetValue(segment, out bool[] strips);
                 input.Segments.Add(new NetworkInput.Segment

@@ -255,9 +255,9 @@ namespace OpenSquare.UI
 
             // What it is.
             var types = Ui.Box("os-row", "os-lane-row");
-            foreach (LaneType type in LaneStripChoices.Palette)
+            foreach (LaneType type in LaneStripChoices.PaletteFor(section))   // a path's own strips on a path (#1759)
             {
-                types.Add(LaneEditorHud.LaneButton(LaneStripChoices.Icon(type), LaneStripChoices.Name(type), lane.Type == type, true,
+                types.Add(LaneEditorHud.LaneButton(LaneStripChoices.Icon(type), LaneStripChoices.Name(type), lane.Type == type, lane.Type == type || LaneStripChoices.OfferedOn(section, type),
                     () => Edit(s => s.SetLaneType(at, type))));
             }
 
@@ -331,7 +331,7 @@ namespace OpenSquare.UI
             arrange.Add(LaneEditorHud.LaneButton("chevron-right", Translations.Mark("Move it right"), false, at < count - 1,
                 () => Edit(s => s.MoveLane(at, 1), at + 1)));
             arrange.Add(Ui.Box("os-lane-gap"));
-            LaneType like = LaneStripChoices.Offered(lane.Type) ? lane.Type : LaneType.Driving;
+            LaneType like = LaneStripChoices.OfferedOn(section, lane.Type) ? lane.Type : LaneStripChoices.IsPath(section) ? LaneType.Sidewalk : LaneType.Driving;
             arrange.Add(LaneEditorHud.LaneButton("arrow-down-left", Translations.Mark("Add a strip like it on its left"), false, true,
                 () => Edit(s => s.InsertLane(at, like), at)));
             arrange.Add(LaneEditorHud.LaneButton("arrow-up-right", Translations.Mark("Add a strip like it on its right"), false, true,
@@ -797,10 +797,21 @@ namespace OpenSquare.UI
             bool changed = m_Draft.Changed;
             long cents = street && changed ? RoadCosts.Upgrade(m_Draft.Built, m_Draft.Draft, m_StreetMetres).Total : m_Draft.PriceCents;
             World worksWorld = World.DefaultGameObjectInjectionWorld;
+            var tunnel = new RoadBills.TunnelRebuild();
             if (changed && worksWorld != null && worksWorld.IsCreated)
             {
-                body.Add(WorksRow(worksWorld.EntityManager, cents, out long traffic)); // a lane open, or the road closed (#730)
-                cents += traffic;
+                // In a tunnel (#1758): lanes that need wider bores are tunnel works, which close it, at their own price.
+                tunnel = TunnelLanesOf(worksWorld.EntityManager, street);
+                // A lane is kept open, at a price, only on the pieces that are not tunnel works: the commands charge none for those.
+                bool allWorks = street ? tunnel.Works && tunnel.WorksMetres >= m_StreetMetres - 0.005 : tunnel.Works;
+                if (!allWorks)
+                {
+                    long open = street ? RoadWorksRules.OpenRoadCents(cents, m_StreetMetres, tunnel.WorksMetres) : cents;
+                    body.Add(WorksRow(worksWorld.EntityManager, open, out long traffic)); // a lane open, or the road closed (#730)
+                    cents += traffic;
+                }
+
+                cents += tunnel.Cents;
             }
 
             var rebuild = new Button(Rebuild);
@@ -810,9 +821,25 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the lane editor hud. Short text: keep the translation short too
             rebuild.Add(Ui.Raw(changed ? DisplayUnits.Money(cents / 100.0) : Translations.T("As built")));
             Ui.LocaliseTooltip(rebuild, "Rebuild the road with these lanes, priced and phased like any rebuild");
-            rebuild.SetEnabled(changed && m_BuiltMay && m_Pending == null);
+            rebuild.SetEnabled(changed && m_BuiltMay && m_Pending == null && tunnel.Problem == null);
             row.Add(rebuild);
             body.Add(row);
+
+            if (tunnel.Problem != null)
+            {
+                body.Add(Ui.Raw(Translations.T(tunnel.Problem), "os-note", "os-lane-refusal"));
+            }
+            else if (tunnel.Works)
+            {
+                // TRANSLATORS: A note under the lane editor's price when the road runs in a tunnel that must be made wider for the new lanes. {0} is an amount of money (already in the price above); {1} is a number of days
+                body.Add(Ui.Raw(Translations.T("Tunnel works: {0}, {1} days.", DisplayUnits.Money(tunnel.Cents / 100.0), tunnel.Days)
+                    + " " + (tunnel.HalfOpen ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile.")), "os-note"));
+            }
+            else if (tunnel.Keeps)
+            {
+                // TRANSLATORS: A note under the lane editor's price when the road runs in a tunnel and the new lanes are narrower than the tunnel. Nothing is paid back for the spare room
+                body.Add(Ui.Text("The tunnel stays as wide as it was dug.", "os-note"));
+            }
 
             if (changed && m_Draft.Widens)
             {
@@ -823,6 +850,31 @@ namespace OpenSquare.UI
             {
                 body.Add(Ui.Raw(Translations.T(m_PendingRefusal), "os-note", "os-lane-refusal"));
             }
+        }
+
+        /// <summary>
+        /// The tunnels' side of the rebuild, as the commands will find it (#1758, <see cref="RoadBills.TunnelRebuild"/>):
+        /// each piece planned as <see cref="Rebuild"/> sends it and in that order, the method set up once in each
+        /// tunnel the street runs through, the days of a tunnel's pieces one after another.
+        /// </summary>
+        RoadBills.TunnelRebuild TunnelLanesOf(EntityManager em, bool street)
+        {
+            var sum = new RoadBills.TunnelRebuild();
+            TerraformContext context = GameSession.TerraformContext;
+            bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
+            sum.Add(em, m_Segment, m_Draft.Draft, context, asState);
+            if (street)
+            {
+                foreach (Entity piece in m_StreetPieces)
+                {
+                    if (piece != m_Segment && em.Exists(piece) && em.HasComponent<RoadSegment>(piece))
+                    {
+                        sum.Add(em, piece, RoadNetworkEditor.ForSegment(em, piece, RoadNetworkEditor.InHand(em, m_Segment, m_Draft.Draft)), context, asState);
+                    }
+                }
+            }
+
+            return sum;
         }
 
         /// <summary>

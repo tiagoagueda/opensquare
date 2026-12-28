@@ -95,6 +95,64 @@ namespace OpenSquare.Simulation.Underground
         public TunnelMooring Mooring;
         public TunnelFittings Fittings;
 
+        // ---- core.tunnels v7 (#1744) ---------------------------------------
+
+        /// <summary>
+        /// Whether the road's sidewalks go on through the tunnel: as the road, in a bore wide enough for them, or
+        /// none, so nobody walks through. <see cref="TunnelSidewalks.Unchosen"/> in saves from before: people walk
+        /// through as they did, and the bore stays as it was dug. The same on every segment of a tunnel.
+        /// </summary>
+        public TunnelSidewalks Sidewalks;
+
+        // ---- core.tunnels v8 (#1745) ---------------------------------------
+
+        /// <summary>
+        /// The utility lines being laid through the tunnel (<see cref="TunnelOperationsSystem.SetLine"/>): paid for, and
+        /// carrying nothing yet. They join the road's or track's own lines when the works that close the tunnel for
+        /// them end (<see cref="TunnelOperationsSystem.FinishLines"/>). None in saves from before.
+        /// </summary>
+        public BoreLineSet LinesPending;
+
+        // ---- core.tunnels v9 (#1757) ---------------------------------------
+
+        /// <summary>
+        /// How the overhead line is fixed to the roof now, and the design the bores were dug for: a railway's bore
+        /// is as tall as that one needs, and can be fitted with any that needs no more. Both
+        /// <see cref="TunnelOverhead.Unchosen"/> in saves from before, on a line without overhead wires and in works
+        /// that have no choice: the bores stay as they were dug, a wired line is drawn with what fits them, and its
+        /// trains keep their speed. The same on every segment of a tunnel.
+        /// </summary>
+        public TunnelOverhead Overhead, OverheadBore;
+
+        // ---- core.tunnels v10 (#1745) --------------------------------------
+
+        /// <summary>
+        /// Those of <see cref="LinesPending"/> that are being laid in the service bore or in a box's gallery, apart
+        /// from the traffic: their works close nothing, and they join the road's or track's own lines at
+        /// <see cref="LinesApartDoneMs"/>, whatever works close the tunnel meanwhile. None in saves from before:
+        /// there every line being laid waits for the tunnel to open.
+        /// </summary>
+        public BoreLineSet LinesPendingApart;
+
+        /// <summary>
+        /// The calendar time the works on lines in the service bore or the gallery end; 0 when there are none. Lines
+        /// laid there or taken out of it one after another follow each other: each adds its days. The same on every
+        /// segment of a tunnel.
+        /// </summary>
+        public long LinesApartDoneMs;
+
+        // ---- core.tunnel-bores (#1758) -------------------------------------
+
+        /// <summary>
+        /// The bores as they were dug, where the road or track now needs less (<see cref="TunnelLaneChanges"/>): a
+        /// change of lanes that makes it narrower leaves them, and one that needs more widens them as works. Unset on
+        /// a tunnel whose bores are the ones its lanes need, which is every tunnel until its lanes are changed. Also
+        /// the mark of a tunnel from a city saved before a bore was dug for every strip it carries (#1744,
+        /// <see cref="TunnelDugBore.Pinned"/>): it stays as it was dug. Saved in a section of its own
+        /// (<see cref="TunnelBoresSaveSection"/>), not in <c>core.tunnels</c>.
+        /// </summary>
+        public TunnelDugBore Dug;
+
         /// <summary>
         /// The part of this tunnel between two shares of its length (0 to 1), for a segment that is cut:
         /// upkeep, load and prices by length, so that neighbouring parts add up to the whole, and an

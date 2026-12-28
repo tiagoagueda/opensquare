@@ -146,6 +146,45 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void UndoLeavesTheWorksALineBeingLaidWaitsFor()
+        {
+            Entity road = Tunnel(RoadPresets.Get(RoadPresets.LocalStreet), TunnelLayout.SingleBore);
+            TunnelHallEditor.Site site = TunnelHallEditor.PlanStop(Em, new float3(0, 40, 0), TunnelHallKind.StopLanes, 0f, null, true);
+            Entity hall = TunnelHallEditor.Build(Em, site, TerraformContext.Game);
+            RoadWorks own = Em.GetComponentData<RoadWorks>(road);
+            Assert.That((own.Kind, own.StartMs), Is.EqualTo((RoadWorksKind.Rebuild, Start)));
+            Assert.That(TunnelOperationsSystem.WorksOnLines(Em, road), Is.False, "the hall's works alone");
+
+            // A line is ordered while the hall is dug: its works join the hall's on this segment and follow them.
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.TunnelOf(Em, road);
+            BoreLine line = default;
+            int days = 0;
+            bool found = false;
+            foreach (BoreLine each in BoreLines.All)
+            {
+                if (TunnelOperationsSystem.PriceLine(Em, tunnel, each, true, TunnelRules.Current, out _, out days, out BoreLineWorks how) != null) continue;
+                if (how != BoreLineWorks.Closed || days <= 0) continue;
+                (line, found) = (each, true);
+                break;
+            }
+
+            Assert.That(found, Is.True, "a line the tunnel can still be given, beside its traffic");
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, line, true, days, TerraformContext.Game), Is.True);
+            RoadWorks merged = Em.GetComponentData<RoadWorks>(road);
+            Assert.That((merged.Kind, merged.StartMs), Is.EqualTo((RoadWorksKind.Rebuild, Start)), "still the works the hall began");
+            Assert.That(merged.Days, Is.GreaterThan(own.Days));
+            Assert.That(TunnelOperationsSystem.WorksOnLines(Em, road), Is.True);
+
+            // The hall is undone: the works stay, and the line does not join its network before they end.
+            TunnelHallEditor.TakeBack(Em, hall, TunnelHallEditor.SegmentOf(Em, hall), site.Plan.UpkeepPerYearCents, site.Plan.LoadKw, Start);
+            Assert.That(TunnelHallEditor.All(Em), Is.Empty);
+            Assert.That(Em.HasComponent<RoadWorks>(road), Is.True, "the line's works go on");
+            Assert.That(TunnelOperationsSystem.FinishLines(Em, Start), Is.EqualTo(0));
+            Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel).Has(line), Is.True);
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel).Has(line), Is.False);
+        }
+
+        [Test]
         public void HallsAreSaved()
         {
             Tunnel(RoadPresets.Get(RoadPresets.LocalStreet), TunnelLayout.SingleBore);
