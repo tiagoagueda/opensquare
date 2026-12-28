@@ -434,6 +434,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\WaterworksDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WorksLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PadWallTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WorksJoinsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundStrokeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundStandingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RestoreMovesTests.cs" />

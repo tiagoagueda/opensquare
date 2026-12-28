@@ -230,13 +230,14 @@ namespace OpenSquare.Commands
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
             foreach (BuildWallCommand build in Builds())
             {
-                if (!UndoLedger.Take(entityManager, Issuer, tick, build))
+                if (!UndoLedger.Take(entityManager, Issuer, tick, build, out byte[] stood))
                 {
                     Reason ??= UndoLedger.NotYours;
                     continue;
                 }
 
                 build.Free = true;
+                build.Before = Simulation.Utilities.StoodBefore.Read(stood); // what was built there since is asked about (#1808)
                 build.Apply(entityManager, tick);
                 if (build.Built > 0) Undone++;
                 else Reason ??= build.Reason;
@@ -338,13 +339,14 @@ namespace OpenSquare.Commands
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
             foreach (DigCanalCommand dig in Digs())
             {
-                if (!UndoLedger.Take(entityManager, Issuer, tick, dig))
+                if (!UndoLedger.Take(entityManager, Issuer, tick, dig, out byte[] stood))
                 {
                     Reason ??= UndoLedger.NotYours;
                     continue;
                 }
 
                 dig.Free = true;
+                dig.Before = Simulation.Utilities.StoodBefore.Read(stood); // what was built there since is asked about (#1808)
                 dig.Apply(entityManager, tick);
                 if (dig.Built > 0) Undone++;
                 else Reason ??= dig.Reason;

@@ -146,13 +146,13 @@ namespace OpenSquare.Commands
             AddOilPipelines(area, found);
             AddTransport(em, area, found);
             AddFreight(em, area, found);   // before the roads: a track stays while goods are loaded beside it
-            AddWaterworks(em, area, found);
             var platforms = new HashSet<Entity>();
             var tracks = new HashSet<Entity>();
             AreaBulldozePlatforms.Add(em, area, found, ActsAsState, platforms, tracks); // before the roads: track goes once its platforms have (#1580)
             AddRoads(em, area, found, platforms, tracks);
             AddBuildings(em, area, found);
             AddPlacedAssets(em, area, found);
+            AddWaterworks(em, area, found); // after what stands on the ground they hold (#1808)
             AddGalleries(em, area, found); // after the lines: a gallery goes once empty
             AddMalls(em, area, found);
             AddWoodland(area, found);

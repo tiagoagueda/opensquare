@@ -26,27 +26,58 @@ namespace OpenSquare.Simulation.Utilities
 
         public static Asked Slope(EntityManager em, TerrainMap map, float2 from, float2 to, float halfWidth) => Ask(em, map, GroundMoves.Slope(map, from, to, halfWidth));
 
-        static Asked Ask(EntityManager em, TerrainMap map, MovedGround moved)
+        static Asked Ask(EntityManager em, TerrainMap map, MovedGround moved) => Ask(em, map, moved, false, new Asking());
+
+        static Asked Ask(EntityManager em, TerrainMap map, MovedGround moved, bool keepsShape, Asking asking)
         {
-            GroundStanding standing = moved.None ? new GroundStanding() : Gathered(Bounds(moved), moved, area => Near(em, area));
-            return new Asked { Moved = moved, Standing = standing, Verdict = standing.Judge(moved, HeightOf(map)) };
+            GroundStanding standing = moved.None ? new GroundStanding() : Gathered(Bounds(moved), moved, area => Near(em, area, asking));
+            return new Asked { Moved = moved, Standing = standing, Verdict = standing.Judge(moved, HeightOf(map), keepsShape) };
         }
 
-        /// <summary>A wall, levee or quay: its line and foundation, and the ground it levels.</summary>
-        /// <param name="rebuilt">An undo puts it back among roads that stood there with it.</param>
-        public static Asked Wall(EntityManager em, TerrainMap map, WallPlan plan, bool rebuilt = false)
+        /// <summary>A wall, levee or quay: its line and foundation, and the ground it levels or raises.</summary>
+        /// <param name="before">An undo puts it back among what stood there with it (<see cref="StoodBefore"/>).</param>
+        public static Asked Wall(EntityManager em, TerrainMap map, WallPlan plan, StoodBefore before = null)
         {
-            // A road goes through a flood wall or a levee by a gate.
+            // A road goes through a flood wall by a gate, and over a levee where it is not too steep for it.
             bool gates = plan.Kind == WallKind.FloodWall || plan.Kind == WallKind.Levee;
+            bool moves = plan.Kind != WallKind.FloodWall; // that one stands on the ground as it is: across a canal too, with a gate
             float half = plan.Kind == WallKind.Levee ? LeveeHalfWidth(plan.MaxHeightM) : 0.5f;
-            return Strip(em, map, Waterworks.MovesOf(plan, WaterworksSession.Ground(map)), plan.Xs, plan.Zs, half, plan.FoundationDepthM, gates, GroundStanding.AlongRoad, rebuilt);
+            var asking = new Asking
+            {
+                Walls = moves, Canals = moves && plan.Kind != WallKind.Quay, Before = before, // a quay is built at a canal's edge
+                Xs = plan.Xs, Zs = plan.Zs, ReachM = math.max(half, plan.EarthBandM) + map.Definition.CellSize,
+            };
+            return Strip(em, map, Waterworks.MovesOf(plan, WaterworksSession.Ground(map)), plan.Xs, plan.Zs, half, plan.FoundationDepthM, gates, GroundStanding.AlongRoad, asking);
         }
 
         /// <summary>A new canal: its channel, and the banks and bed it digs.</summary>
-        public static Asked Canal(EntityManager em, TerrainMap map, CanalPlan plan, bool rebuilt = false) =>
-            Strip(em, map, Waterworks.MovesOf(plan, WaterworksSession.Ground(map)), plan.Xs, plan.Zs, HalfWidth(plan.Widths, plan.MinWidthM), 0f, false, GroundStanding.BridgeFirst, rebuilt);
+        public static Asked Canal(EntityManager em, TerrainMap map, CanalPlan plan, StoodBefore before = null)
+        {
+            float half = HalfWidth(plan.Widths, plan.MinWidthM);
+            var asking = new Asking { Before = before, Xs = plan.Xs, Zs = plan.Zs, ReachM = half + 2f * map.Definition.CellSize };
+            return Strip(em, map, Waterworks.MovesOf(plan, WaterworksSession.Ground(map)), plan.Xs, plan.Zs, half, 0f, false, GroundStanding.BridgeFirst, asking);
+        }
 
-        static Asked Strip(EntityManager em, TerrainMap map, MovedGround moved, float[] xs, float[] zs, float half, float depthM, bool gates, string roadReason, bool rebuilt)
+        /// <summary>A dug canal given another shape, or a lock: only the ground that moves for it is asked about.</summary>
+        public static Asked CanalReshaped(EntityManager em, TerrainMap map, WaterCanal canal, CanalPlan plan) =>
+            Ask(em, map, Waterworks.MovesOf(plan, WaterworksSession.Ground(map), canal.Widths), keepsShape: true, new Asking
+            {
+                Work = canal.Id, Xs = canal.Xs, Zs = canal.Zs, ReachM = math.max(HalfWidth(plan.Widths, 0f), HalfWidth(canal.Widths, 0f)) + 2f * map.Definition.CellSize,
+            });
+
+        /// <summary>A wall taken away: the ground it held goes back, if nothing was built on it.</summary>
+        public static Asked WallGone(EntityManager em, TerrainMap map, Waterworks works, WaterWall wall) =>
+            Gone(em, map, works, wall.Id, wall.Xs, wall.Zs, math.max(WaterworksDesign.DefaultBerthWidthM, LeveeHalfWidth(wall.Kind == WallKind.Levee ? wall.MaxHeightM : 0f)));
+
+        /// <summary>A canal filled in.</summary>
+        public static Asked CanalGone(EntityManager em, TerrainMap map, Waterworks works, WaterCanal canal) =>
+            Gone(em, map, works, canal.Id, canal.Xs, canal.Zs, HalfWidth(canal.Widths, canal.MinWidthM));
+
+        static Asked Gone(EntityManager em, TerrainMap map, Waterworks works, int id, float[] xs, float[] zs, float reach) =>
+            Ask(em, map, works.MovesOfRemoval(id, WaterworksSession.Ground(map)), keepsShape: false,
+                new Asking { Work = id, Xs = xs, Zs = zs, ReachM = reach + 2f * map.Definition.CellSize });
+
+        static Asked Strip(EntityManager em, TerrainMap map, MovedGround moved, float[] xs, float[] zs, float half, float depthM, bool gates, string roadReason, Asking asking)
         {
             float4 bounds = moved.None ? new float4(xs[0], zs[0], xs[0], zs[0]) : Bounds(moved);
             for (int k = 0; k < xs.Length; k++)
@@ -55,7 +86,7 @@ namespace OpenSquare.Simulation.Utilities
                 bounds.zw = math.max(bounds.zw, new float2(xs[k], zs[k]) + half + 1f);
             }
 
-            GroundStanding standing = Gathered(bounds, moved, area => Near(em, area, works: false, roads: !rebuilt));
+            GroundStanding standing = Gathered(bounds, moved, area => Near(em, area, asking));
             GroundVerdict verdict = standing.JudgeStrip(xs, zs, half, depthM, gates, HeightOf(map), roadReason);
             if (verdict.Allowed) verdict = standing.Judge(moved, HeightOf(map), keepsShape: true);
             return new Asked { Moved = moved, Standing = standing, Verdict = verdict };

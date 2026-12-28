@@ -13,6 +13,7 @@ using OpenSquare.Simulation;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Underground;
 using OpenSquare.Simulation.Utilities;
+using OpenSquare.Simulation.Zoning;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -161,6 +162,115 @@ namespace OpenSquare.Tests
             var wall = new BuildWallCommand(WallKind.FloodWall, Line(40f, -100f, 40f, 100f), Ground + 2f, float.NaN, null, true, float.NaN, true);
             wall.Apply(Em, 1);
             Assert.That(wall.Reason, Is.Null, "a flood wall crosses it, with a gate");
+        }
+
+        BuildWallCommand Wall(WallKind kind, float2[] line, float top, bool highSideLeft = true)
+        {
+            var c = new BuildWallCommand(kind, line, top, float.NaN, null, highSideLeft, float.NaN, true);
+            c.Apply(Em, 1);
+            return c;
+        }
+
+        DigCanalCommand Dig(float2[] line, StoodBefore before = null)
+        {
+            var c = new DigCanalCommand(line, new[] { 10f }, new[] { 2f }, CanalBank.Earth, CanalUse.Drainage, true) { Before = before };
+            c.Apply(Em, 1);
+            return c;
+        }
+
+        [Test]
+        public void ALeveeDoesNotBuryAStreetNorAHouseAtItsFoot()
+        {
+            Road();
+            BuildWallCommand levee = Wall(WallKind.Levee, Line(0f, -100f, 0f, 100f), Ground + 3f);
+            Assert.That(levee.Reason, Is.Not.Null);
+            Assert.That(levee.Built, Is.EqualTo(0));
+            Assert.That(At(0f, 0f), Is.EqualTo(Ground).Within(0.05f));
+
+            House(410f, 0f); // 4 m past the crest's edge: under its slope
+            Assert.That(Wall(WallKind.Levee, Line(400f, -100f, 400f, 100f), Ground + 3f).Reason, Is.Not.Null);
+            Assert.That(Wall(WallKind.Levee, Line(300f, -100f, 300f, 100f), Ground + 3f).Reason, Is.Null, "where nothing stands");
+        }
+
+        [Test]
+        public void ATerracesWallStaysWhileAHouseStandsOnIt()
+        {
+            BuildWallCommand wall = Wall(WallKind.Retaining, Line(0f, -60f, 0f, 60f), Ground + 3f);
+            Assert.That(wall.Reason, Is.Null);
+            Assert.That(At(-10f, 0f), Is.EqualTo(Ground + 3f).Within(0.05f), "the terrace");
+            Entity pole = Em.CreateEntity(typeof(UtilityPoint));
+            PersistentIds.Assign(Em, pole);
+            Em.SetComponentData(pole, new UtilityPoint { Position = new float3(-10f, Ground + 3f, 30f), Kind = UtilityKind.Power, Rating = 100 });
+            House(-10f, 0f);
+
+            var remove = new RemoveWallCommand(wall.Built);
+            remove.Apply(Em, 2);
+            Assert.That(remove.Removed, Is.False);
+            Assert.That(remove.Reason, Is.EqualTo(Brush(-10f, 0f, -1f).Reason));
+            Assert.That(At(-10f, 0f), Is.EqualTo(Ground + 3f).Within(0.05f));
+
+            using (EntityQuery houses = Em.CreateEntityQuery(typeof(Building))) Em.DestroyEntity(houses);
+            remove = new RemoveWallCommand(wall.Built);
+            remove.Apply(Em, 3);
+            Assert.That(remove.Reason, Is.Null);
+            Assert.That(At(-10f, 0f), Is.EqualTo(Ground).Within(0.05f));
+            Assert.That(Em.GetComponentData<UtilityPoint>(pole).Position.y, Is.EqualTo(Ground).Within(0.05f), "its pole goes down with it");
+        }
+
+        [Test]
+        public void AnUndoneCanalComesBackUnlessARoadWasBuiltSince()
+        {
+            int id = Dig(Line(0f, -100f, 0f, 100f)).Built;
+            Assert.That(id, Is.GreaterThan(0));
+            var remove = new RemoveCanalCommand(id);
+            remove.Apply(Em, 2);
+            Assert.That(remove.Removed, Is.True);
+
+            Road();
+            DigCanalCommand since = Dig(Line(0f, -100f, 0f, 100f), StoodBefore.Read(remove.Stood));
+            Assert.That(since.Built, Is.EqualTo(0));
+            Assert.That(since.Reason, Is.EqualTo(GroundStanding.BridgeFirst));
+
+            // The same road, had it been there already.
+            StoodBefore before = StoodBefore.Read(StoodBefore.Now(Em, WaterworksSession.Current, id).Write());
+            Assert.That(Dig(Line(0f, -100f, 0f, 100f), before).Built, Is.EqualTo(id));
+        }
+
+        [Test]
+        public void NewWorksSpareTheStandingOnesButMayJoinThem()
+        {
+            Assert.That(Wall(WallKind.Retaining, Line(0f, -60f, 0f, 60f), Ground + 3f).Reason, Is.Null);
+            Assert.That(Dig(Line(-100f, 0f, 100f, 0f)).Built, Is.EqualTo(0), "not through it");
+            Assert.That(Wall(WallKind.Levee, Line(4f, -60f, 4f, 60f), Ground + 3f).Built, Is.EqualTo(0), "nor along its foot");
+            Assert.That(Wall(WallKind.Retaining, Line(0f, 60f, 0f, 160f), Ground + 3f).Reason, Is.Null, "end to end");
+        }
+
+        [Test]
+        public void TheGroundBesideARoadOfEvenGradeKeepsItsHouseAndItsPole()
+        {
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-150f, Ground, 0f), new float3(150f, Ground, 0f)), RoadNetworkEditor.DefaultCrossSection(),
+                RoadVerticalMode.ConstantSlopeGraded, TerraformContext.ScenarioEditor, out _, out _);
+            Entity pole = Em.CreateEntity(typeof(UtilityPoint));
+            PersistentIds.Assign(Em, pole);
+            Em.SetComponentData(pole, new UtilityPoint { Position = new float3(-40f, At(-40f, 14f), 14f), Kind = UtilityKind.Power, Rating = 100 });
+            House(40f, 20f);
+            float house = At(40f, 15f);
+
+            Assert.That(Brush(-150f, 0f, -1f).Reason, Is.Null);
+            Assert.That(At(40f, 15f), Is.EqualTo(house).Within(1e-3f), "no ground moves under a house, away from the brush either");
+            Assert.That(Em.GetComponentData<UtilityPoint>(pole).Position.y, Is.EqualTo(At(-40f, 14f)).Within(0.05f), "its pole stands on the ground");
+        }
+
+        [Test]
+        public void AWallOnASharedEdgeIsThePlotsOnItsRight()
+        {
+            var left = new Rect2(new float2(-10f, 0f), new float2(0f, 1f), new float2(10f, 15f));
+            var right = new Rect2(new float2(10f, 0f), new float2(0f, 1f), new float2(10f, 15f));
+            float2 south = new float2(0f, -15f), north = new float2(0f, 15f);
+            Assert.That(PadWallSystem.AlongEdge(right, south, north), Is.True);
+            Assert.That(PadWallSystem.AlongEdge(left, south, north), Is.False);
+            Assert.That(PadWallSystem.AlongEdge(left, north, south), Is.True);
+            Assert.That(PadWallSystem.AlongEdge(right, north, south), Is.False);
         }
 
         [Test]

@@ -7,6 +7,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
@@ -75,7 +76,25 @@ namespace OpenSquare.Simulation.Utilities
         /// </summary>
         /// <param name="works">Whether walls, levees, quays and canals count: not for a new one of those, which may join them.</param>
         /// <param name="roads">Whether roads and tracks count: not when an undo puts back what stood among them.</param>
-        public static GroundStanding Near(EntityManager em, float4 bounds, bool works = true, bool roads = true)
+        public static GroundStanding Near(EntityManager em, float4 bounds, bool works = true, bool roads = true) =>
+            Near(em, bounds, new Asking { Walls = works, Canals = works, Roads = roads });
+
+        /// <summary>What works being planned leave out of what stands: themselves, what they join, and what stood with them before an undo.</summary>
+        sealed class Asking
+        {
+            public bool Walls = true, Canals = true, Roads = true;
+
+            /// <summary>The wall or canal being reshaped or taken away, 0 for none.</summary>
+            public int Work;
+
+            /// <summary>The works' line and how far their earth reaches from it: they may join others there (<see cref="WorksJoins"/>).</summary>
+            public float[] Xs, Zs;
+            public float ReachM;
+
+            public StoodBefore Before;
+        }
+
+        static GroundStanding Near(EntityManager em, float4 bounds, Asking asking)
         {
             var standing = new GroundStanding();
             var near = new Gathering { Into = standing, Bounds = bounds };
@@ -83,9 +102,9 @@ namespace OpenSquare.Simulation.Utilities
             AddTransport(em, near);
             AddAirports(em, near);
             AddLines(em, near);
-            AddWaterworks(near, works);
+            AddWaterworks(near, asking);
             AddBelow(em, near);
-            if (roads) AddRoads(em, near);
+            if (asking.Roads) AddRoads(em, near, asking.Before);
             return standing;
         }
 
@@ -334,7 +353,7 @@ namespace OpenSquare.Simulation.Utilities
             }
         }
 
-        static void AddWaterworks(Gathering near, bool works)
+        static void AddWaterworks(Gathering near, Asking asking)
         {
             DamWorks dams = DamSession.Current;
             if (dams != null)
@@ -342,10 +361,28 @@ namespace OpenSquare.Simulation.Utilities
                 foreach (Dam d in dams.Dams) near.AddLine(DamThere, d.Xs, d.Zs, 3f);
             }
 
-            Waterworks built = works ? WaterworksSession.Current : null;
+            Waterworks built = WaterworksSession.Current;
             if (built == null) return;
-            foreach (WaterWall w in built.Walls) near.AddLine(WallThere, w.Xs, w.Zs, w.Kind == WallKind.Levee ? LeveeHalfWidth(w.MaxHeightM) : 0.5f);
-            foreach (WaterCanal c in built.Canals) near.AddLine(CanalThere, c.Xs, c.Zs, HalfWidth(c.Widths, c.MinWidthM));
+            bool Asked(int id) => id != asking.Work && !(id < asking.Before?.NextWork);
+            void Add(string reason, float[] xs, float[] zs, float half)
+            {
+                if (asking.Xs == null) near.AddLine(reason, xs, zs, half);
+                else foreach ((float[] px, float[] pz) in WorksJoins.Apart(xs, zs, half, asking.Xs, asking.Zs, asking.ReachM)) near.AddLine(reason, px, pz, half);
+            }
+
+            if (asking.Walls)
+            {
+                foreach (WaterWall w in built.Walls)
+                {
+                    if (Asked(w.Id)) Add(WallThere, w.Xs, w.Zs, w.Kind == WallKind.Levee ? LeveeHalfWidth(w.MaxHeightM) : 0.5f);
+                }
+            }
+
+            if (!asking.Canals) return;
+            foreach (WaterCanal c in built.Canals)
+            {
+                if (Asked(c.Id)) Add(CanalThere, c.Xs, c.Zs, HalfWidth(c.Widths, c.MinWidthM));
+            }
         }
 
         /// <summary>Half a levee's foot at its highest, metres: its crest and both slopes.</summary>
@@ -396,7 +433,7 @@ namespace OpenSquare.Simulation.Utilities
 
         // ------------------------------------------------------------------ roads and tracks
 
-        static void AddRoads(EntityManager em, Gathering near)
+        static void AddRoads(EntityManager em, Gathering near, StoodBefore before)
         {
             TerrainMap map = MapSession.Current;
             if (map == null) return;
@@ -429,6 +466,7 @@ namespace OpenSquare.Simulation.Utilities
             foreach (Entity p in StationQueries.Platforms(em)) platforms.Add(em.GetComponentData<Platform>(p).Segment);
             foreach ((RoadSegment s, RoadOnGround road) in roads)
             {
+                road.Stood = PersistentIds.Of(em, (Entity)road.Owner) is ulong id && id != 0 && id < before?.NextRoad;
                 road.Fixed |= held.Contains(s.Start) || held.Contains(s.End) || platforms.Contains((Entity)road.Owner);
                 near.Into.AddRoad(road);
             }

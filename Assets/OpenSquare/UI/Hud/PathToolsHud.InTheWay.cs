@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using OpenSquare.Commands;
+using OpenSquare.Core;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Utilities;
 using Unity.Mathematics;
@@ -14,9 +17,38 @@ namespace OpenSquare.UI
         static string InTheWay(StandingOnGround.Asked asked)
         {
             s_InTheWay.Clear();
+            if (asked == null) s_AskedOf = null;
             if (asked == null || asked.Verdict.Allowed) return null;
             s_InTheWay.AddRange(asked.Verdict.Things);
             return asked.Verdict.Reason;
+        }
+
+        static string s_AskedOf;
+        static float s_AskedTime;
+
+        /// <summary>
+        /// The same for a tool that points at one work (reshaping a canal, taking a
+        /// wall away): it asks every frame, so the city is only looked at again for
+        /// another <paramref name="work"/> or after half a second.
+        /// </summary>
+        static string InTheWay(string work, Func<StandingOnGround.Asked> ask)
+        {
+            if (work != s_AskedOf || UnityEngine.Time.unscaledTime > s_AskedTime + 0.5f || UnityEngine.Time.unscaledTime < s_AskedTime)
+            {
+                s_AskedOf = work;
+                s_AskedTime = UnityEngine.Time.unscaledTime;
+                return InTheWay(ask());
+            }
+
+            return s_InTheWay.Count > 0 ? s_InTheWay[0].Reason : null;
+        }
+
+        /// <summary>Points at none: nothing is in the way.</summary>
+        static (string, ISimCommand) NoWork()
+        {
+            s_AskedOf = null;
+            s_InTheWay.Clear();
+            return (null, null);
         }
 
         static IReadOnlyList<(float2 a, float2 b)> InTheWayOutlines()

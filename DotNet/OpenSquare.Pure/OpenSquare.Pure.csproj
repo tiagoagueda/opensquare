@@ -306,6 +306,7 @@
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.LockWater.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.HandLocks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WorksLimits.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\WorksJoins.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundStroke.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundStanding.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MovedGround.cs" />

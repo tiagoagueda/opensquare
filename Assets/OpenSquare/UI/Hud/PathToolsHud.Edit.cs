@@ -138,33 +138,49 @@ namespace OpenSquare.UI
 
         static WaterWall WallNear(float3 p) => WaterworksSession.Current?.WallAt(p.x, p.z, 15f);
 
-        static PathToolSpec RemoveWall() => PickSpec("waterworks.remove.wall", Translations.Mark("Click a wall, levee or quay to remove it; the ground it held goes back to a slope."),
-            (em, p) => WallNear(p) is WaterWall w
+        /// <summary>As <see cref="PickSpec"/>, with a ring round what is in the way (issue #1808).</summary>
+        static PathToolSpec GroundPickSpec(string id, [Localised] string instructions, Func<EntityManager, float3, (string, ISimCommand)> pick, Func<ISimCommand, string> result)
+        {
+            PathToolSpec spec = PickSpec(id, instructions, pick, result);
+            spec.Overlay = (em, points) => InTheWayOutlines();
+            spec.Precise = true; // the rings change with what is pointed at
+            return spec;
+        }
+
+        static PathToolSpec RemoveWall() => GroundPickSpec("waterworks.remove.wall", Translations.Mark("Click a wall, levee or quay to remove it; the ground it held goes back to a slope."),
+            (em, p) =>
+            {
+                if (!(WallNear(p) is WaterWall w)) return NoWork();
+                if (InTheWay("-" + w.Id, () => StandingOnGround.WallGone(em, MapSession.Current, WaterworksSession.Current, w)) is string stands) return (Translations.T(stands), null);
                 // TRANSLATORS: A text in the path tools hud. {0} is the t; {1} is a value
-                ? (Translations.T("Remove {0} {1}.", Translations.T(WaterworksSession.KindName(w.Kind)), w.Id), new RemoveWallCommand(w.Id))
-                : (null, null),
+                return (Translations.T("Remove {0} {1}.", Translations.T(WaterworksSession.KindName(w.Kind)), w.Id), new RemoveWallCommand(w.Id));
+            },
             // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveWallCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
 
-        static PathToolSpec RemoveCanal() => PickSpec("waterworks.remove.canal", Translations.Mark("Click a canal to fill it in."),
-            (em, p) => WaterworksSession.Current?.CanalAt(p.x, p.z, 15f) is WaterCanal c
+        static PathToolSpec RemoveCanal() => GroundPickSpec("waterworks.remove.canal", Translations.Mark("Click a canal to fill it in."),
+            (em, p) =>
+            {
+                if (!(WaterworksSession.Current?.CanalAt(p.x, p.z, 15f) is WaterCanal c)) return NoWork();
+                if (InTheWay("-" + c.Id, () => StandingOnGround.CanalGone(em, MapSession.Current, WaterworksSession.Current, c)) is string stands) return (Translations.T(stands), null);
                 // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a length
-                ? (Translations.T("Fill in canal {0}, {1} long.", c.Id, DisplayUnits.Length(c.LengthM)), new RemoveCanalCommand(c.Id))
-                : (null, null),
+                return (Translations.T("Fill in canal {0}, {1} long.", c.Id, DisplayUnits.Length(c.LengthM)), new RemoveCanalCommand(c.Id));
+            },
             // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveCanalCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
 
         /// <summary>The canal tool's reshaping click (issue #571): the point of a dug canal's line nearest the click takes the sizes row's width and depth.</summary>
-        static PathToolSpec ReshapeCanal() => PickSpec("waterworks.canal.reshape",
+        static PathToolSpec ReshapeCanal() => GroundPickSpec("waterworks.canal.reshape",
             Translations.Mark("Click a canal: the width and depth of the sizes row there, the rest of it as it is; dug wider or deeper, or filled in at the edge."),
             (em, p) =>
             {
-                if (!(WaterworksSession.Current?.CanalAt(p.x, p.z, 15f) is WaterCanal c)) return (null, null);
+                if (!(WaterworksSession.Current?.CanalAt(p.x, p.z, 15f) is WaterCanal c)) return NoWork();
                 (float[] widths, float[] depths) = Waterworks.WithPointProfile(c, p.x, p.z, s_CanalWidthM, s_CanalDepthM);
                 CanalPlan plan = WaterworksSession.PlanReprofile(c.Id, widths, depths, Editor);
                 if (plan == null) return (Translations.T("No map is open."), null);
                 if (plan.Reason != null) return (Translations.T(plan.Reason), null);
-                if (StandingOnGround.Canal(em, MapSession.Current, plan).Verdict.Reason is string inTheWay) return (Translations.T(inTheWay), null);
+                string shape = c.Id + "|" + string.Join("|", widths) + "|" + string.Join("|", depths);
+                if (InTheWay(shape, () => StandingOnGround.CanalReshaped(em, MapSession.Current, c, plan)) is string stands) return (Translations.T(stands), null);
                 // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a length; {2} is a height; {3} is an amount of money
                 return (Translations.T("Canal {0} {1} wide and {2} deep here, {3}.", c.Id, DisplayUnits.Length(s_CanalWidthM), DisplayUnits.Height(s_CanalDepthM),
                     Money(plan.CostCents)), new ReprofileCanalCommand(c.Id, widths, depths));

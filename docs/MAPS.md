@@ -59,12 +59,25 @@ the scenario editor and a new game.
   stays within the steepest slope of its type (a railway its own), along it and across its
   width; one that is already too steep may be eased. A road that leads to a bridge,
   into a tunnel or past a platform stays, and the ground under a bridge may be
-  lowered but not raised into it. A canal needs the road bridged first; a flood
-  wall or levee may cross it, where a gate goes, but not run along it.
+  lowered but not raised into it. A canal needs the road bridged first. A flood
+  wall may cross it, where a gate goes, but not run along it; a levee may cross only where
+  the road can go over it within its steepest slope, so seldom a street.
+- **Standing walls, levees and canals** keep their ground too. New works may meet one
+  with an end, or go over its end (`WorksJoins`, 4 m): there the two share their earth. A
+  flood wall moves no ground and may cross any of them, and a quay may stand at a canal.
+- **Taking a wall or canal away**, by hand or with the area bulldozer, gives its ground back,
+  so it asks the same first: a terrace's wall stays while a house stands on the terrace. The
+  bulldozer clears buildings first. Undoing it within the minute asks only about what was built since
+  (`StoodBefore`).
+
+Works are judged by the ground they really dig: they are tried on a copy of the ground
+first (`TrialGround`), at the detail they are dug in, and what the copy then shows is what is
+asked about. A canal given another shape is judged only where its ground changes.
 
 When it is allowed the roads, tracks and poles go along, at no cost: a road that
 follows the ground lies on it as before, one of even grade moves by its ends and the
-ground between is graded back to it, and the bed is levelled across. A step of more than
+ground between is graded back to it (all along that road the ground is asked about, and it stays under a
+house beside it), and the bed is levelled across. A step of more than
 1.5 m uproots the trees of the forest there. Refused works move nothing and cost nothing; the
 tool turns to the colour of what cannot be built, rings what is in the way and says why.
 

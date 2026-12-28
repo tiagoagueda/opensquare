@@ -300,6 +300,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OnePutBackGetsItsNumberAndPlaceAgain()
+        {
+            var ground = new Ground(); var works = new Waterworks();
+            WallPlan Wall(float x) => Waterworks.PlanWall(ground, null, WallKind.FloodWall, null, new[] { x, x }, new[] { 48f, 208f }, 6f, float.NaN);
+            int first = works.BuildWall(Wall(100f), ground, 0, false).Id;
+            int second = works.BuildWall(Wall(110f), ground, 0, false).Id;
+            works.RemoveWall(first, null, ground);
+            Assert.That(works.BuildWall(Wall(100f), ground, 0, false, false, first).Id, Is.EqualTo(first));
+            Assert.That(works.Walls[0].Id, Is.EqualTo(first), "in the order a loaded game has them");
+            Assert.That(works.Walls[1].Id, Is.EqualTo(second));
+
+            int next = works.NextWorkId;
+            Assert.That(works.BuildWall(Wall(120f), ground, 0, false, false, second).Id, Is.EqualTo(next), "a number in use is not given twice");
+            Assert.That(works.BuildWall(Wall(130f), ground, 0, false, false, 1000).Id, Is.EqualTo(next + 1), "nor one never given out");
+        }
+
+        [Test]
         public void ReversedQuayLineKeepsTheWaterOnTheSameSide()
         {
             var ground = new Ground(); var works = new Waterworks();

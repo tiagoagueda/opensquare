@@ -85,6 +85,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>It cannot move with the ground: it goes on to a bridge or into a tunnel, or a platform stands along it.</summary>
         public bool Fixed;
+
+        /// <summary>It stood there with works that an undo puts back: it goes along with the ground and is not in their way.</summary>
+        public bool Stood;
     }
 
     /// <summary>
@@ -220,6 +223,7 @@ namespace OpenSquare.Core.Terrain
             foreach (RoadOnGround r in m_Roads)
             {
                 if (verdict.Things.Count >= MostListed) return verdict;
+                if (r.Stood) continue;
                 RoadMoved(r, moved, groundAt, keepsShape, verdict);
             }
 
@@ -274,6 +278,7 @@ namespace OpenSquare.Core.Terrain
             foreach (RoadOnGround r in m_Roads)
             {
                 if (verdict.Things.Count >= MostListed) return verdict;
+                if (r.Stood) continue;
                 float along = 0f, most = 0f;
                 int at = -1;
                 for (int k = 0; k < r.Xs.Length; k++)
@@ -486,7 +491,7 @@ namespace OpenSquare.Core.Terrain
         {
             foreach (RoadOnGround r in m_Roads)
             {
-                if (r.Fixed || !r.EvenGrade) continue;
+                if (r.Fixed || r.Stood || !r.EvenGrade) continue;
                 float reach = r.HalfWidth + RoadBed.BesideM;
                 float[] ys = null;
                 var told = new HashSet<int>();
@@ -524,7 +529,7 @@ namespace OpenSquare.Core.Terrain
                     foreach (RoadOnGround over in m_Roads)
                     {
                         if (verdict.Things.Count >= MostListed) return;
-                        if (over == r) continue;
+                        if (over == r || over.Stood) continue;
                         for (int k = 0; k < over.Xs.Length; k++)
                         {
                             float x = over.Xs[k], z = over.Zs[k];

@@ -133,8 +133,11 @@ namespace OpenSquare.Commands
             bool free = canal.StateOwned || Editor;
             if (!free && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
 
+            StandingOnGround.Asked asked = StandingOnGround.CanalReshaped(entityManager, map, canal, plan.Plan); // issue #1808: its pounds' banks may rise
+            if ((Reason = asked.Verdict.Reason) != null) return;
             plan.Lock.PaidCents = free ? 0 : plan.CostCents;
             works.ApplyLockPlacement(plan, ground);
+            asked.Follow(entityManager, slopes: false);
             CanalLockSession.Renumber(entityManager, CanalId, plan.Index, true);
             CostCents = free ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
             Index = plan.Index;
@@ -238,8 +241,11 @@ namespace OpenSquare.Commands
             if ((Reason = plan.Reason) != null) return;
             if (!free && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
 
+            StandingOnGround.Asked asked = StandingOnGround.CanalReshaped(entityManager, map, canal, plan.Plan); // issue #1808
+            if ((Reason = asked.Verdict.Reason) != null) return;
             long paid = canal.Locks[k].PaidCents;
             works.ApplyLockPlacement(plan, ground);
+            asked.Follow(entityManager, slopes: false);
             CanalLockSession.Renumber(entityManager, CanalId, k, false);
             Removed = true;
             CostCents = free ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);

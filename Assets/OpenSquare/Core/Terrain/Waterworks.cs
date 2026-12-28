@@ -724,6 +724,12 @@ namespace OpenSquare.Core.Terrain
         readonly List<WaterworksEvent> m_Events = new List<WaterworksEvent>();
         int m_NextId = 1, m_NextHighWater = 1;
 
+        /// <summary>The number the next wall or canal gets: those there now have lower ones.</summary>
+        public int NextWorkId => m_NextId;
+
+        // One put back by an undo gets the number it had, when nothing else has it.
+        int IdFor(int had) => had > 0 && had < m_NextId && Wall(had) == null && Canal(had) == null ? had : m_NextId++;
+
         // Road segments (persistent ids) built with retaining walls instead of slopes (#571): widened, they get walls again.
         readonly SortedSet<ulong> m_WalledRoads = new SortedSet<ulong>();
 
@@ -1171,12 +1177,12 @@ namespace OpenSquare.Core.Terrain
         /// graded already (a road's or a pad's, #571), and
         /// <paramref name="privateWall"/> marks a developer's wall.
         /// </summary>
-        public WaterWall BuildWall(WallPlan plan, IPitGround g, long nowMs, bool stateOwned, bool privateWall)
+        public WaterWall BuildWall(WallPlan plan, IPitGround g, long nowMs, bool stateOwned, bool privateWall, int had = 0)
         {
             if (plan == null || plan.Reason != null) throw new ArgumentException("The wall's plan was refused", nameof(plan));
             var wall = new WaterWall
             {
-                Id = m_NextId++,
+                Id = IdFor(had),
                 Kind = plan.Kind,
                 Type = plan.Type,
                 Xs = plan.Xs,
@@ -1202,6 +1208,7 @@ namespace OpenSquare.Core.Terrain
 
             if (g != null) GradeWall(wall.Id, plan, g);
             m_Walls.Add(wall);
+            if (had > 0) m_Walls.Sort((a, b) => a.Id.CompareTo(b.Id)); // in the order a loaded game has them
             if (wall.HoldsWater) RefreshCrests(g?.Water);
             return wall;
         }
@@ -1877,12 +1884,12 @@ namespace OpenSquare.Core.Terrain
         /// writes the ground, then fills each pound as a <see cref="WaterBodyKind.Canal"/>
         /// body held in by its banks and gates. Returns it.
         /// </summary>
-        public WaterCanal BuildCanal(CanalPlan plan, IPitGround g, long nowMs, bool stateOwned)
+        public WaterCanal BuildCanal(CanalPlan plan, IPitGround g, long nowMs, bool stateOwned, int had = 0)
         {
             if (plan == null || plan.Reason != null) throw new ArgumentException("The canal's plan was refused", nameof(plan));
             var canal = new WaterCanal
             {
-                Id = m_NextId++,
+                Id = IdFor(had),
                 Xs = plan.Xs,
                 Zs = plan.Zs,
                 Widths = plan.Widths,
@@ -1901,6 +1908,7 @@ namespace OpenSquare.Core.Terrain
             GradeCanal(canal.Id, plan, g);
             FillPounds(canal, plan, g.Water);
             m_Canals.Add(canal);
+            if (had > 0) m_Canals.Sort((a, b) => a.Id.CompareTo(b.Id));
             return canal;
         }
 
@@ -1968,6 +1976,13 @@ namespace OpenSquare.Core.Terrain
                 return plan;
             }
 
+            // As a new canal (issue #1810), but one already that wide may always be made narrower or deeper.
+            if (Max(plan.Widths) > Max(canal.Widths) && !WorksLimits.FitsCells(plan.LengthM, Max(plan.Widths) * 0.5f, g.CellSize))
+            {
+                plan.Reason = Translations.Mark("That canal would move too much ground at once: dig it in shorter pieces.");
+                return plan;
+            }
+
             foreach (CanalPound p in canal.Pounds) plan.Pounds.Add(new CanalPound { Level = p.Level, FromAlong = p.FromAlong, ToAlong = p.ToAlong });
             foreach (CanalLock l in canal.Locks) plan.Locks.Add(l.Copy());
 
@@ -1976,13 +1991,6 @@ namespace OpenSquare.Core.Terrain
             foreach (CanalPound p in canal.Pounds) own.Add(p.BodyId);
             PlayWater water = g.Water;
             Func<int, int, float> outside = waterAt == null ? null : (i, j) => water != null && own.Contains(water.BodyAt(i, j)) ? float.NaN : waterAt(i, j);
-            // As a new canal (issue #1810), but one already that wide may always be made narrower or deeper.
-            if (Max(plan.Widths) > Max(canal.Widths) && !WorksLimits.FitsCells(plan.LengthM, Max(plan.Widths) * 0.5f, g.CellSize))
-            {
-                plan.Reason = Translations.Mark("That canal would move too much ground at once: dig it in shorter pieces.");
-                return plan;
-            }
-
             float[] along = WorksLine.Cumulative(plan.Xs, plan.Zs);
             double digCents = DigChannel(g, geology, plan, along, outside);
 
