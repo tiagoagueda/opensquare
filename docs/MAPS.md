@@ -393,8 +393,8 @@ a code shared before, which did not, means none, as it always has.
 `UI/Menu/MapPreview` draws the generator's ground with no tiles: every pixel
 of the relief, and for each four pixels the land cover and reserves by the
 same rules as the map's plan (`GeneratedLandUseSource`, whose rock is here
-reckoned from the cover's coarse grid, so single pixels at the edge of a rock
-can differ). Rivers come from their lines (`PictureLines`). `MapSurvey` reads
+reckoned from the cover's coarse grid, with the map's base elevation and
+landforms, so single pixels at the edge of a rock can differ). Rivers come from their lines (`PictureLines`). `MapSurvey` reads
 the same ground for the figures under the picture, the note on a poor map and
 the dice ([UI.md](UI.md) "Main menu").
 

@@ -34,7 +34,8 @@ namespace OpenSquare.Core.Terrain.Layers
 
         /// <summary>
         /// The cover of a map not made yet, for its picture on the New game page (issue #1822): it needs no tiles, so it
-        /// may be read on any thread. The rock is reckoned from the cover's own coarse ground.
+        /// may be read on any thread. The rock is the map's (<see cref="TerrainMap.GeologyGenerator"/>), reckoned from the
+        /// cover's own coarse ground.
         /// </summary>
         public GeneratedLandUseSource(in MapDefinition definition, ProceduralHeightSource source, string climateName)
         {
@@ -77,7 +78,12 @@ namespace OpenSquare.Core.Terrain.Layers
                 if (m_Map == null)
                 {
                     LandCoverGround coarse = ground;
-                    m_Geology = new GeologyGenerator(GeologyLayer.SeedFor(source.Settings), sea, (x, z) => coarse.HeightAt(x, z) + sea);
+                    m_Geology = new GeologyGenerator(GeologyLayer.SeedFor(source.Settings), sea, (x, z) => coarse.HeightAt(x, z) + sea)
+                    {
+                        // As TerrainMap.GeologyGenerator has them: the uplands reckoned from the base elevation, and the landforms' rock.
+                        Base = source.Settings.Shape >= 3 ? Math.Max(0f, source.Settings.BaseElevation) : 0f,
+                        Landforms = m_Landforms == null ? null : (Func<float, float, float, GeologyUnit, GeologyUnit>)m_Landforms.UnitAt,
+                    };
                 }
 
                 m_Ground = ground;

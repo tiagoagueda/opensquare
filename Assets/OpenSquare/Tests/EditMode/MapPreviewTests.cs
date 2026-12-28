@@ -1,8 +1,10 @@
 using System.Linq;
 using System.Threading;
 using NUnit.Framework;
+using OpenSquare.Core.Goals;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.UI;
 using UnityEngine.UIElements;
 
@@ -56,6 +58,39 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(same / (float)all, Is.GreaterThan(0.97f), "but for the rock at its edges, reckoned from coarser ground");
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void ThePictureHasTheMapsRockOnHighLandAndRedEarth()
+        {
+            // The rock decides bogs, heath and woods: its uplands are reckoned from the base elevation, and red earth is a landform.
+            // Without the two, 95, 82 and 74 % of these points agreed.
+            var redEarth = new LandformSet
+            {
+                Forms = new[] { new Landform { Id = "red-earth", Form = LandformForm.Weathering, Share = 0.6f, Size = 5000f } },
+                Annual = 26f, Warmest = 28f, Rain = 1500f,
+            };
+            foreach ((uint seed, float based, LandformSet set, string climate) in new[]
+            {
+                (7u, 600f, (LandformSet)null, "temperate"), (7u, 1000f, null, "temperate"), (7u, 0f, redEarth, "tropical"),
+            })
+            {
+                ProceduralSettings s = ProceduralSettings.Fresh(seed);
+                s.BaseElevation = based;
+                MapDefinition d = MapDefinition.Create(8000f, 8000f);
+                using TerrainMap map = ProceduralHeightSource.NewMap(d, s, set, climate);
+                var pictured = new GeneratedLandUseSource(d, new ProceduralHeightSource(s, set), climate);
+                int same = 0, all = 0;
+                for (float z = -3950f; z < 4000f; z += 130f)
+                for (float x = -3950f; x < 4000f; x += 130f)
+                {
+                    all++;
+                    if (pictured.CoverAt(x, z) == map.GeneratedCover.CoverAt(x, z)) same++;
+                }
+
+                Assert.That(same / (float)all, Is.GreaterThan(0.98f), $"seed {seed}, base {based} m, {climate}");
+            }
         }
 
         [Test]
