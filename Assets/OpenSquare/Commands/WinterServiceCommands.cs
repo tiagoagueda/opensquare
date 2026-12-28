@@ -52,7 +52,7 @@ namespace OpenSquare.Commands
             RoadSnowSession.Level = Level;
         }
 
-        public SetWinterServiceCommand AsApproved() => new SetWinterServiceCommand(Level, approved: true);
+        public SetWinterServiceCommand AsApproved() => new SetWinterServiceCommand(Level, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.WinterService).
         public string PayloadId => "services.winter";

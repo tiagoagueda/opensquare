@@ -45,7 +45,7 @@ namespace OpenSquare.Commands
             Value = value;
         }
 
-        public EnactPolicyCommand AsApproved() => new EnactPolicyCommand(PolicyId, District, Value, approved: true);
+        public EnactPolicyCommand AsApproved() => new EnactPolicyCommand(PolicyId, District, Value, approved: true) { Issuer = Issuer };
 
         /// <summary>A policy still locked by a Career step or a scenario cannot be enacted (issue #647); one already in force stays in force, and repealing is never locked.</summary>
         protected override string Locked(EntityManager em, PolicyDefinition policy) =>
@@ -109,7 +109,7 @@ namespace OpenSquare.Commands
         {
         }
 
-        public RepealPolicyCommand AsApproved() => new RepealPolicyCommand(PolicyId, District, approved: true);
+        public RepealPolicyCommand AsApproved() => new RepealPolicyCommand(PolicyId, District, approved: true) { Issuer = Issuer };
 
         protected override string Check(PolicyDefinition policy, PolicyBook book) =>
             book.IsInForce(PolicyId, District) ? null : Translations.Mark("That policy is not in force there.");

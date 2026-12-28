@@ -100,7 +100,7 @@ namespace OpenSquare.Commands
             return false;
         }
 
-        public SetFeeCommand AsApproved() => new SetFeeCommand(FeeId, AmountCents, approved: true);
+        public SetFeeCommand AsApproved() => new SetFeeCommand(FeeId, AmountCents, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.Fee).
         public string PayloadId => "economy.fee";
@@ -182,7 +182,7 @@ namespace OpenSquare.Commands
             return budget.TakeLoan(AmountCents, Years, world.NowMs);
         }
 
-        public TakeLoanCommand AsApproved() => new TakeLoanCommand(AmountCents, Years, approved: true);
+        public TakeLoanCommand AsApproved() => new TakeLoanCommand(AmountCents, Years, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.Loan).
         public string PayloadId => "economy.loan";
@@ -384,7 +384,7 @@ namespace OpenSquare.Commands
             return true;
         }
 
-        public SetBudgetSharesCommand AsApproved() => new SetBudgetSharesCommand(SharesBp, approved: true);
+        public SetBudgetSharesCommand AsApproved() => new SetBudgetSharesCommand(SharesBp, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.BudgetShares).
         public string PayloadId => "economy.budget_shares";

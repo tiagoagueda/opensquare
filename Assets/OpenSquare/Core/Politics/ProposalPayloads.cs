@@ -25,6 +25,16 @@ namespace OpenSquare.Core.Politics
     }
 
     /// <summary>
+    /// A payload that knows which player asked (<see cref="GovernanceActors"/>):
+    /// saved beside it, so that whoever asked still hears what became of the
+    /// approved order after a load (issue #1796).
+    /// </summary>
+    public interface IIssuedPayload
+    {
+        int Issuer { get; set; }
+    }
+
+    /// <summary>
     /// Marks a static method <c>object Name(BinaryReader)</c> as the reader of
     /// the payloads saved under <see cref="PayloadId"/>. Found in every loaded
     /// assembly that references this one, so C# mods can add their own.

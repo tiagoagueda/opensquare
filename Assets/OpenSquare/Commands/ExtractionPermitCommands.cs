@@ -115,7 +115,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>The copy politics carries out once it approves the permit.</summary>
-        public RequestExtractionPermitCommand AsApproved() => new RequestExtractionPermitCommand(Resource, Centre, RadiusM, Editor, approved: true);
+        public RequestExtractionPermitCommand AsApproved() => new RequestExtractionPermitCommand(Resource, Centre, RadiusM, Editor, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open.
         public string PayloadId => "geology.extraction_permit";

@@ -213,7 +213,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>The copy politics carries out once enacted.</summary>
-        public AnnexTerritoryCommand AsApproved() => new AnnexTerritoryCommand(Neighbour, Centre, Radius, approved: true);
+        public AnnexTerritoryCommand AsApproved() => new AnnexTerritoryCommand(Neighbour, Centre, Radius, approved: true) { Issuer = Issuer };
 
         public void Apply(EntityManager em, ulong tick)
         {
@@ -363,7 +363,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>The copy politics carries out once enacted.</summary>
-        public MergeNeighbourCommand AsApproved() => new MergeNeighbourCommand(Neighbour, approved: true);
+        public MergeNeighbourCommand AsApproved() => new MergeNeighbourCommand(Neighbour, approved: true) { Issuer = Issuer };
 
         public void Apply(EntityManager em, ulong tick)
         {

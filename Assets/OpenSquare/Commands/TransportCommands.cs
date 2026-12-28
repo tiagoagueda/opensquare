@@ -427,8 +427,8 @@ namespace OpenSquare.Commands
         }
 
         public AddBusLineCommand AsApproved() => ThereAndBack
-            ? new AddBusLineCommand(Depot, Stops, Return, NewStopType, NewStops, NewStopAt, Buses, Radius, Editor, approved: true, kind: Kind)
-            : new AddBusLineCommand(Depot, Stops, Buses, Radius, Editor, approved: true, kind: Kind);
+            ? new AddBusLineCommand(Depot, Stops, Return, NewStopType, NewStops, NewStopAt, Buses, Radius, Editor, approved: true, kind: Kind) { Issuer = Issuer }
+            : new AddBusLineCommand(Depot, Stops, Buses, Radius, Editor, approved: true, kind: Kind) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.TransitLine): bus, tram and train lines alike.
         public string PayloadId => "transport.line";

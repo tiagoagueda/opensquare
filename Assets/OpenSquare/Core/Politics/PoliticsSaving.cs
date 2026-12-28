@@ -80,7 +80,9 @@ namespace OpenSquare.Core.Politics
     // 19 adds, at the very end, the factor of this budget year's state
     // transfers and the year it is for (issue #1794): a year of 0 in a game
     // already begun (a save brought up from before 19) is the plain formula
-    // until the next year.
+    // until the next year. And who asked, after each open proposal's payload
+    // (issue #1796): a player's number; older saves have none, and the first
+    // player hears what became of the order.
 
     public sealed partial class PoliticsWorld
     {
@@ -467,7 +469,7 @@ namespace OpenSquare.Core.Politics
             w.Electorate.Read(i);
             if (version >= 2)
             {
-                w.ReadPayloads(i);
+                w.ReadPayloads(i, version);
             }
 
             if (version >= 3)
@@ -589,16 +591,19 @@ namespace OpenSquare.Core.Politics
             {
                 o.Write(p.Id);
                 ProposalPayloads.Write(o, (IProposalPayload)p.Payload);
+                o.Write((p.Payload as IIssuedPayload)?.Issuer ?? GovernanceActors.LocalPlayer); // version 19: who asked (#1796)
             }
         }
 
-        void ReadPayloads(BinaryReader i)
+        void ReadPayloads(BinaryReader i, int version)
         {
             int count = i.ReadInt32();
             for (int k = 0; k < count; k++)
             {
                 int id = i.ReadInt32();
                 object payload = ProposalPayloads.Read(i, out string warning);
+                int issuer = version >= 19 ? i.ReadInt32() : GovernanceActors.LocalPlayer;
+                if (version >= 19 && payload is IIssuedPayload asked) asked.Issuer = issuer;
                 if (warning != null)
                 {
                     m_LoadWarnings.Add(warning);

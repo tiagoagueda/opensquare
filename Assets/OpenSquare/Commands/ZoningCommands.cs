@@ -494,7 +494,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>The copy politics carries out once it approves the change.</summary>
-        public ChangeLandUsePlanCommand AsApproved() => new ChangeLandUsePlanCommand(Centres, Radius, Use, PlanAuthority.Politics, InScenarioEditor);
+        public ChangeLandUsePlanCommand AsApproved() => new ChangeLandUsePlanCommand(Centres, Radius, Use, PlanAuthority.Politics, InScenarioEditor) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.LandUsePlanChange).
         public string PayloadId => "landuse.change";
@@ -588,7 +588,7 @@ namespace OpenSquare.Commands
             }
         }
 
-        public RestoreLandUsePlanCommand AsApproved() => new RestoreLandUsePlanCommand(Cells, PlanAuthority.Politics, InScenarioEditor);
+        public RestoreLandUsePlanCommand AsApproved() => new RestoreLandUsePlanCommand(Cells, PlanAuthority.Politics, InScenarioEditor) { Issuer = Issuer };
 
         public string PayloadId => "landuse.restore";
 
@@ -822,7 +822,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>The copy politics carries out once it approves pulling down the protected building <paramref name="buildingId"/>.</summary>
-        public DemolishBuildingCommand AsApproved(ulong buildingId) => new DemolishBuildingCommand(Point, Editor, approved: true, buildingId: buildingId);
+        public DemolishBuildingCommand AsApproved(ulong buildingId) => new DemolishBuildingCommand(Point, Editor, approved: true, buildingId: buildingId) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (heritage demolition).
         public string PayloadId => "buildings.demolish";
