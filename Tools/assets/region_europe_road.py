@@ -8,7 +8,7 @@ real firm. Figures are estimates for the kind of vehicle; dates are those of the
 
 import country_vehicles as cv
 from country_vehicles import add, both_sides, city_bus, tram, tram_car
-from europe_vehicles import bus_body, car, cab, door, spin_wheel, wheels, semi_trailer, TRACTOR_AXLES, TRAILER_AXLES
+from europe_vehicles import bus_body, car, cab, door, livestock_artic, spin_wheel, wheels, semi_trailer, TRACTOR_AXLES, TRAILER_AXLES
 from region_europe_rail import EU, STANDARD, METRE
 
 cv.MATERIALS.update({"livery_sand": (0.76, 0.66, 0.46, 0.2, 0.5), "livery_olive": (0.40, 0.45, 0.22, 0.2, 0.5)})
@@ -408,6 +408,14 @@ road("car-transporter", "Car transporter lorry", "An articulated lorry with two 
 road("dump-truck", "Cab-over dump truck", "A rugged cab-over three-axle dump truck for quarries, building sites and bad roads, 25 tonnes.", "lorry", 80, dump_truck,
      (1, 0, 0, 1, 14.0, "bulk", 1, 5, False, 20, 1), (0.9, 2.0, 6.0, 240, 12.0, 25.0, 3, 10.5, 25), ("diesel", 0.38, 800, 1000, 0.5, 14, 82),
      (95_000, 15, 700_000, 5, 0.16, 3500, 6, 50_000, 0.4), "1969", cargo_t=13.0)
+# Livestock (#1365): a three-axle trailer 14.0 m long and 2.55 m wide of 11.8 to 13.0 t with two decks for cattle, as sold
+# today (companjen-bedrijfswagens.nl, "SBA 31"), behind a tractor of 7.6 t (an estimate): under 40 t they carry 20 t. The
+# year, the height and the other figures are estimates. A real one's front is rounded to keep within 2.04 m of the kingpin
+# (Directive 96/53/EC); drawn square, its corners clear the cab.
+road("livestock-artic-14m", "Livestock lorry with 14 m trailer", "A tractor and a 14 m aluminium semi-trailer with two decks of cattle in ten pens and a ramp at its back, 40 tonnes, 20 of them animals.", "other", 90,
+     livestock_artic(paint="livery_dark_green", pens=5, kingpin=12.0, front=2.5, cab_length=2.1, liv=dict(body="aluminium", frame="paint_silver", roof="paint_white", ramp="paint_grey")),
+     (1, 0, 0, 1, 90.0, "livestock", 1, 5, False, 45, 1), (0.8, 1.8, 6.0, 340, 20.0, 40.0, 6, 12.5, 15), ("diesel", 0.33, 3000, 860, 0.5, 15, 80),
+     (210_000, 10, 1_200_000, 8, 0.12, 4500, 5, 90_000, 0.3), "1995", cargo_t=20.0)
 road("ladder-fire-engine", "Turntable ladder fire engine", "A three-axle fire engine with a 30 m turntable ladder on its back, for tall buildings.", "fire", 100, ladder_fire_engine,
      (3, 0, 0, 1, 1.0, "water", 2, 3, False, 10, 1), (1.4, 2.5, 6.5, 260, 16.0, 26.0, 3, 11.0, 20), ("diesel", 0.45, 500, 1150, 0.6, 15, 80),
      (700_000, 20, 150_000, 5, 1.1, 9000, 4, 15_000, 0.7), "1930")
