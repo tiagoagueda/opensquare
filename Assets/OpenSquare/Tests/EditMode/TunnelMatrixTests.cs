@@ -19,8 +19,8 @@ namespace OpenSquare.Tests
     /// <summary>
     /// What the tunnel matrix (#1763) goes through: every road, path, tram, busway, railway, maglev and vacuum tube the
     /// game ships, read from the registries so that a new preset is in it by itself, roads made with the street's
-    /// supplements, and a path the player made. And the ground it digs them through: a long ridge across the map, 60 m
-    /// high to the south (bored or blasted) and 20 m high to the north (dug from the surface).
+    /// supplements, and a path the player made. And the ground it digs them through: a long ridge across the map, 100 m
+    /// high to the south (bored or blasted, with cover for the widest single bore) and 20 m high to the north (dug from the surface).
     /// </summary>
     static class TunnelMatrix
     {
@@ -40,7 +40,7 @@ namespace OpenSquare.Tests
         {
             float north = math.smoothstep(-400f, 400f, z);
             float width = math.lerp(400f, 500f, north);
-            return Foot + math.lerp(60f, 20f, north) * math.exp(-(x * x) / (width * width));
+            return Foot + math.lerp(100f, 20f, north) * math.exp(-(x * x) / (width * width));
         }
 
         public sealed class Source : IHeightSource

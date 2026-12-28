@@ -160,7 +160,7 @@ namespace OpenSquare.Simulation.Underground
         /// </summary>
         public static string LineRefusal(CrossSection section, BoreLineSet carried, BoreLine line, DigMethod? dig, TunnelLayout layout, in TunnelWish wish)
         {
-            if (section == null) return null;
+            if (section == null || carried.Has(line)) return null;
             string first = null;
             foreach (DigMethod method in dig.HasValue ? new[] { dig.Value } : s_OnLand)
             {
@@ -169,7 +169,8 @@ namespace OpenSquare.Simulation.Underground
                 bool walks = HasSidewalks(section), kept = walks && !wish.NoSidewalks;
                 TunnelSection bores = SectionOf(section, method, layout, 0f, DigClass.Soil, form, kept, OverheadOf(section, wish), wide: WideOf(section, wish));
                 BoreLineSite site = LineSite(section, TunnelSidewalkRules.Built(walks, wish.NoSidewalks, bores.Decks > 1), bores);
-                string why = BoreLines.RefusalToAdd(carried, line, site, TunnelRules.Current.Lines);
+                // All of them are judged, as the planner does: a big cable can take the place that another chosen line needs.
+                string why = BoreLines.Refusal(carried.With(line), site, TunnelRules.Current.Lines);
                 if (why == null) return null;
                 first ??= why;
             }

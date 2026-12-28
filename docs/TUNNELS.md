@@ -17,8 +17,8 @@ cutting (`UndergroundTunnels.TunnelFrom`, #1096). The box is sized for what
 runs inside (see "Bore sizes"), one bore or twin bores, whichever is taller:
 a road's clear height, its equipment space and roof (8 m down for an ordinary
 road, 8.6 m with tram wires), a railway's overhead line (8.6 m for a double-track main
-line under its wire, 6.9 m for a third-rail metro, 12.6 m for a high-speed line,
-whose twin boxes are tall for the air its trains push). Jet fans, which hang
+line under its wire, 6.9 m for a third-rail metro, 11.6 m for a double-track high-speed line,
+whose box is tall for the air its trains push). Jet fans, which hang
 further in, do not count. Every check of whether a point of a road is in its
 tunnel (lane rules, noise, wires, utilities, picking, bulldozing, the network
 audit) uses that depth; a tunnel stretch is in its tunnel end to end.
@@ -86,6 +86,10 @@ with a conductor rail, as tunnels were dug before there was the choice.
 | Metro, 1 track, third rail | 6.2 m | 5.5-6.3 m |
 | Metro, 2 tracks | 9.6 m | 8.5-9.5 m |
 | Main line, 2 tracks, overhead | 10.2 m | 9.5-11 m |
+| Main line, 4 tracks | twin bores of 10.2 m, two tracks in each | |
+| Main line, 2 tracks, Russian loading gauge | 10.95 m | |
+| Main line, 1 track, North American loading gauge | 8.05 m | |
+| Main line, 1 track, wide for car shuttles | 8.15 m | 7.6 m (Channel Tunnel) |
 | High speed (300 km/h), 1 track | 9.4 m (55 m² free) | 8.5-9.5 m |
 
 Rail: the kinematic envelope is the gauge plus 1.7 m wide (3.15 m standard,
