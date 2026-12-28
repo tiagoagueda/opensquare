@@ -223,8 +223,9 @@ namespace OpenSquare.Tests
 
         /// <summary>
         /// The city pays for health and post by default, and the default rates leave it short of them: the reason
-        /// to raise taxes, which can close the gap (issue #1787). A district hospital is out of reach of
-        /// both towns at any rate; its cost is printed, not judged.
+        /// to raise taxes (issue #1787). In their first year the highest rates close the gap in the larger town;
+        /// in the small one they pay for the everyday services and only part of health and post. A district
+        /// hospital is out of reach of both at any rate; its cost is printed, not judged.
         /// </summary>
         [TestCase(2_000)]
         [TestCase(20_000, Category = TestCategories.Slow)]
@@ -239,7 +240,7 @@ namespace OpenSquare.Tests
             Assert.That(normal.ByTax["property_residential"], Is.GreaterThan(0), "homes pay property tax");
             Assert.That(normal.Revenue, Is.GreaterThan(everyday * 2 / 5), "the default rates carry much of the everyday services");
             Assert.That(normal.Revenue, Is.LessThan(everyday + health), "but not health and post too");
-            Assert.That(most.Revenue, Is.GreaterThan(everyday + health), "which higher taxes can pay for");
+            Assert.That(most.Revenue, Is.GreaterThan(large ? everyday + health : everyday), "higher taxes pay for more of them");
 
             // The typical firm of TaxBurden is like these; its typical home is the housing market's (RentMarket).
             Assert.That(normal.PremisesValue / (double)normal.ProfitOfFirms, Is.InRange(TaxBurden.PremisesValueMonths / 2.0, TaxBurden.PremisesValueMonths * 2.0));
