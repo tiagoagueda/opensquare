@@ -55494,7 +55494,6 @@ msgstr ""
 msgid "{0}: being laid, {1} days left. It carries nothing until the works are done."
 msgstr ""
 
-#. A tooltip on the card of a funicular's or a monorail's tunnel, on the pipes and cables through it. {0} is a distance
 #. A row on a tunnel's card, above the pictograms of the utility lines that run through it. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/LineTunnelInspector.cs Assets/OpenSquare/UI/Inspect/RoadInspector.TunnelLines.cs
 msgid "Lines through the tunnel"
