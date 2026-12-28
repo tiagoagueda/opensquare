@@ -1240,11 +1240,11 @@ msgstr ""
 msgid "Cheats, demos and the scenario's own events need the cheat turned on, or the host."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/DrivingSideCommands.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/TunnelJunctionCommands.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
+#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/DrivingSideCommands.cs Assets/OpenSquare/Commands/MoveUndo.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/TunnelJunctionCommands.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "Too late to undo: it was built too long ago."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaFreightRestore.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/ClearPlatformsCommand.cs Assets/OpenSquare/Commands/DrivingSideCommands.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/TunnelHallCommands.cs Assets/OpenSquare/Commands/TunnelJunctionCommands.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
+#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaFreightRestore.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/ClearPlatformsCommand.cs Assets/OpenSquare/Commands/DrivingSideCommands.cs Assets/OpenSquare/Commands/MoveUndo.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/TunnelHallCommands.cs Assets/OpenSquare/Commands/TunnelJunctionCommands.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "Nothing of it is left to undo."
 msgstr ""
 
@@ -2578,6 +2578,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 msgid "Every road has its lamps as its kind's default already."
+msgstr ""
+
+#. Why a real landmark (a famous bridge, tower or church) was not placed for free in a normal game (#1688); "propose" is what the player does from the menu of landmarks, and the city then pays for it
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "A landmark can only be put down by hand in the scenario editor or in god mode. Propose it from the props menu."
 msgstr ""
 
 #. Why a piece of a landmark was not placed (#1665): the landmark is the state's. {0} is the landmark's name
@@ -20776,6 +20781,11 @@ msgid_plural "the driving side of {0} stretches"
 msgstr[0] ""
 msgstr[1] ""
 
+#. A text in the undo button's mouse-over: what undo takes back, that a building or a tree was moved to another place (#1688). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the move"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
 msgstr ""
@@ -27109,6 +27119,11 @@ msgstr ""
 msgid "An underground shopping level is in the way below ground."
 msgstr ""
 
+#. Why a landmark or building cannot be placed here (#1688): the platforms in a very long railway tunnel where a burning train stops and people leave it are where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "The rescue platforms of a railway tunnel are in the way below ground."
+msgstr ""
+
 #. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
 #: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
 msgid "An underground station is in the way below ground."
@@ -27182,6 +27197,18 @@ msgstr ""
 #. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
 #: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
 msgid "A tunnel is in the way below ground."
+msgstr ""
+
+#. Why a tunnel, a station, a car park or a pipe cannot be dug here (#1688). {0} is a public building ("Hospital"), {1} the street it stands on
+#: Assets/OpenSquare/Simulation/Underground/ServiceUnderground.cs
+#, csharp-format
+msgid "Runs into the basement of a public building: {0}, {1}."
+msgstr ""
+
+#. Why a tunnel, a station, a car park or a pipe cannot be dug here (#1688). {0} is a public building ("Hospital")
+#: Assets/OpenSquare/Simulation/Underground/ServiceUnderground.cs
+#, csharp-format
+msgid "Runs into the basement of a public building: {0}."
 msgstr ""
 
 #. A text in the tunnel construction system. Short text: keep the translation short too
