@@ -23,8 +23,11 @@ further in, do not count. Every check of whether a point of a road is in its
 tunnel (lane rules, noise, wires, utilities, picking, bulldozing, the network
 audit) uses that depth; a tunnel stretch is in its tunnel end to end.
 
+That depth is where a cutting ends. Into a steep hillside there is none: the mouth stands at the hill's foot
+("Where a mouth stands" below, #1763).
+
 Each tunnel is a stretch of road of its own: the build puts a node at each
-portal (where the road is exactly deep enough), so the tunnel's segments
+portal (where the road is exactly deep enough, or at the foot of a steep hillside), so the tunnel's segments
 carry `RoadTunnel` and the tunnel's limits, and the approaches are ordinary
 open roads (elevated where high, in a cutting where low; built as
 `ConstantSlopeElevated`). A portal closer than 8 m to a junction or an end
@@ -815,7 +818,37 @@ A road drawn across deep water with this method dives to the depth ships need, n
 
 ### Entrances
 
-Each end gets its own entrance, by the slope of the ground 20 m inwards, the ground there, and whether the first 50 m are dug from the surface. `road portals` sets the player's own. An end that goes on into another tunnel has no entrance and costs nothing. Neither has a dead end 2 m or more below the ground (a tunnel drawn with its end down there and not built on yet, `UndergroundTunnels.PortalAtEnd`): the bore ends in a wall there, and no entrance is drawn, kept up or lit. Roads from 80 km/h in tunnels from 1 km get daylight screens.
+Each end gets its own entrance, by the slope of the ground (over the 20 m inwards, or of the face the mouth stands in where that is steeper, so a low cliff counts as one), the ground there, and whether the first 50 m are dug from the surface. `road portals` sets the player's own. An end that goes on into another tunnel has no entrance and costs nothing. Neither has a dead end 2 m or more below the ground (a tunnel drawn with its end down there and not built on yet, `UndergroundTunnels.PortalAtEnd`): the bore ends in a wall there, and no entrance is drawn, kept up or lit. Roads from 80 km/h in tunnels from 1 km get daylight screens.
+
+A vacuum tube gets a sealed collar, and in a steep rock face entered straight the bare face; the player may also give it a sloped
+entrance or a box and ramp. Each has the steel ring that seals the tube. It has no hood, screens or arch: no air is pushed out, no
+driver looks out, and its collar is its plain wall. The ramp in the street is offered to every street and road, not only to trams
+and bus roads; the game picks it by itself only for a tram whose track runs in the street.
+
+### Where a mouth stands
+
+`TunnelMouthPlacing` (Core, Unity-free, #1763) says for each mouth how the line comes to it:
+
+- **Down a cutting**: the mouth is where the whole bore has its cover (`TunnelFrom`). The first metres of a tunnel are dug as a box
+  whatever the method, since a machine or a blast needs more ground over it than there is, so this depth is the box's for all methods.
+- **Straight into the hillside**: the mouth is at the hill's foot, where the road or rails are 1 m under the ground, and nothing is cut
+  before it. From there to where the bore has its cover the tunnel is a box standing out of the slope with earth laid over it
+  (`MouthPlace.BuiltOut`): priced as one, and no reason against a boring machine or blasting for the rest.
+
+**The game picks** straight where the hillside's face rises at least 1:2 along the line, no more steeply across the line than along
+it, and the box would stand out at most 40 m (60 m before a tunnel that is a box all the way). The face is judged from the point with full
+cover down to the foot, metre by metre, so a cliff of 12 m with a flat top is as much a cliff as one of 30 m. What the ground is made of
+does not matter for this; it decides which entrance is built. Elsewhere there is a cutting. On a slope of 1:1 that saves a level cutting
+as long as the mouth would be deep: 8.6 m for a main line, 12.6 m for a high-speed line, 20.4 m for a maglev.
+
+**The player may switch it** at each mouth, from 1:4 and up to twice as steep across the line: the row of pictures over the entrances
+in the road tool (`road mouths`), and the pair of buttons over the entrances on the tunnel's card (`tunnel mouth`). An entrance asked for as
+a box and ramp or a ramp in the street comes with its cutting unless the player says otherwise. What the ground cannot give is refused with the reason: it is
+too flat, the line runs along the hillside, too much would stand out, a junction or another tunnel is nearer than 9 m, or water lies before
+it. The numbers are `tunnels.mouths` in the ruleset ([RULESETS.md](RULESETS.md)).
+
+Any line with tunnels can use it: `PlaceAll` takes the route, where it is deep enough for a tunnel, that depth, the method and the
+ground, and gives back each tunnel from mouth to mouth.
 
 ### Two decks in traffic
 
@@ -1313,6 +1346,21 @@ a day through a bore times its kilometres gets hot without cooling: a quarter mo
 
 `TunnelOperationsSystem.FindEntrance`, `PriceEntrance` and `ChangeEntrance` build another entrance or a hood on a finished tunnel; `PriceFittings`
 and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when the works end (20 days and one a metre of hood).
+
+`RoadNetworkEditor.PlanMouthChange`, `TunnelOperationsSystem.ChangeApproach` and `SetTunnelMouthCommand` change how the line comes to a built mouth (#1763).
+Towards the hillside, the tunnel is built on through the cutting to the hill's foot and the earth is put back over it; the hillside
+is taken as the map's own ground, moved by what was moved beside the cutting. The other way, its first metres are taken down and a cutting is dug to
+where the bore has its cover. The entrance goes along where it can stand there; a box, a ramp or a sloped one becomes a straight wall or
+the rock face. Paid at once by the owner: the box (or 0.3 of it to take it down), its equipment, the earth and the entrance, and a quarter
+more for working beside the traffic. It takes 60 days and 2 for each metre at realistic construction speed, less at the game's faster ones;
+traffic runs on over the old way until then. When the works end it is planned again on the ground as it is: other works in the way put it off a day at a time, and
+what cannot be any more is given up with a notice, without the money back. Refused besides for the ground's reasons: a tunnel from
+before stretches were split (#224), one that shares its box with another line or has two decks, platforms or loading places in the way, a road or
+track that crosses over the works, and less than 12 m of tunnel left. The road before the mouth must be the same line: the same lanes, on its own slope.
+
+**Saved** in `core.tunnel-mouths`, only when there is a straight mouth or works on one. Tunnels from older saves keep their mouths where they
+were built, in their cuttings, and nothing is billed.
+
 `PriceLine` and `SetLine` lay a utility line through a standing tunnel or take it out (#1745, "Services" above): paid at once, laid at once, nothing closes.
 
 ## How tunnels are drawn (#1679)
@@ -1323,7 +1371,8 @@ and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when 
   ground behind a mouth is lower than the bore (the approach's cutting does that), earth is laid over the crown.
   An open box and a street ramp have walls on both sides for as long as the road lies more than 0.5 m under the ground
   beside it (followed up to 250 m, to the next junction), 1 m over that ground, with earth behind them where the
-  cutting's slope was dug away. While an entrance or hood is being built, scaffolding stands beside the mouth, and a
+  cutting's slope was dug away. A mouth straight in a hillside has no wings; its wall goes on to both sides, falling with
+  the earth laid over the bores until that meets the ground. While an entrance or hood is being built, scaffolding stands beside the mouth, and a
   new hood's ribs stand over the track.
 - **The opening** (`GroundHoles`, `TunnelHoles.hlsl`): within 800 m of the camera the ground is cut in the bore's own
   outline, from the road's surface up (from the bore's floor where that lies well below: a canal's bed, under a hanging train), until the hill covers the crown: colour, shadow and depth passes of

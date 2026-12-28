@@ -80,6 +80,10 @@ namespace OpenSquare.Simulation.Underground
             public TunnelPortalKind PortalStart, PortalEnd;
             public float HoodStart, HoodEnd;
 
+            /// <summary>How the line comes to the mouth at each end of the longest tunnel (#1763); Auto where it does not open. And the metres of all tunnels that stand out of a hillside.</summary>
+            public MouthApproach ApproachStart, ApproachEnd;
+            public float BuiltOut;
+
             /// <summary>What the slowest entrance holds trains to and the hood it lacks, km/h and metres (#1679); 0 where none slows them.</summary>
             public float SlowKmh, NeedsHood;
 
@@ -144,6 +148,9 @@ namespace OpenSquare.Simulation.Underground
                     PortalEnd = bLonger ? b.PortalEnd : a.PortalEnd,
                     HoodStart = bLonger ? b.HoodStart : a.HoodStart,
                     HoodEnd = bLonger ? b.HoodEnd : a.HoodEnd,
+                    ApproachStart = bLonger ? b.ApproachStart : a.ApproachStart,
+                    ApproachEnd = bLonger ? b.ApproachEnd : a.ApproachEnd,
+                    BuiltOut = a.BuiltOut + b.BuiltOut,
                     SlowKmh = a.SlowKmh <= 0f ? b.SlowKmh : b.SlowKmh <= 0f ? a.SlowKmh : math.min(a.SlowKmh, b.SlowKmh),
                     NeedsHood = math.max(a.NeedsHood, b.NeedsHood),
                     Form = bLonger ? b.Form : a.Form,
@@ -213,6 +220,18 @@ namespace OpenSquare.Simulation.Underground
             }
 
             return IsStretch(em, segment) ? float.NegativeInfinity : TunnelFrom(SegmentCrossSection.Read(em, segment));
+        }
+
+        /// <summary>
+        /// Depth from which nothing on the ground over a built segment is in its way (#1763): as <see cref="TunnelFrom(EntityManager, Entity)"/>,
+        /// but a stretch with a mouth straight in a hillside stands out of the ground there, and what is on the ground would be in its bore.
+        /// </summary>
+        public static float ClearFrom(EntityManager em, Entity segment)
+        {
+            float from = TunnelFrom(em, segment);
+            if (!float.IsNegativeInfinity(from)) return from;
+            TunnelRunning running = TunnelRunning.Of(em, segment);
+            return running.ApproachStart == MouthApproach.Straight || running.ApproachEnd == MouthApproach.Straight ? TunnelFrom(SegmentCrossSection.Read(em, segment)) : from;
         }
 
         /// <summary>How far a floating tunnel's top is above its road or rails (#1679), the taller of one bore and twin bores, with room for fans.</summary>
@@ -1113,11 +1132,12 @@ namespace OpenSquare.Simulation.Underground
         /// are moved at a price; anything else stops it. Each tunnel's own
         /// result goes into <paramref name="perRun"/> when given, in the order of
         /// <see cref="Runs"/>. <paramref name="wish"/> is what the player asks for besides (#1679);
-        /// the entrances asked for go to the ends of the road, not to those between its tunnels.
+        /// the entrances asked for go to the ends of the road, not to those between its tunnels. <paramref name="mouths"/>: where
+        /// its mouths were put (#1763); without them all are in cuttings.
         /// </summary>
         public static Result Assess(float3[] profile, bool[] inTunnel, CrossSection section, DigMethod? method, TunnelLayout layout,
             IReadOnlyList<UndergroundVolume> existing, HashSet<long> exempt, bool priced, List<Result> perRun = null,
-            in TunnelWish wish = default)
+            in TunnelWish wish = default, TunnelMouthPlan mouths = null)
         {
             var total = new Result { Deeper = float.NaN };
             List<(int first, int last)> runs = Runs(inTunnel);
@@ -1171,10 +1191,12 @@ namespace OpenSquare.Simulation.Underground
                 TunnelForm form = asked.Form;
                 bool joinedStart = first == 0 && JoinsBore(profile[0], existing, exempt);
                 bool joinedEnd = last == profile.Length - 1 && JoinsBore(profile[last], existing, exempt);
+                MouthPlace mouthStart = mouths?.StartAt(first) ?? default, mouthEnd = mouths?.EndAt(last) ?? default;
                 TunnelDesign design = TunnelDesigner.Design(route,
                     (shape, ground) => Bores(section, runNeeds, shape, layout, length, ground, form, overhead),
                     method, rail: IsRailway(section), twoWayBore: !needs.OneWay, hardShoulder, GroundModel.Current, Surface, WaterAt, use: UseOf(section), speedKmh: SpeedOf(section),
-                    wish: asked, joinedStart: joinedStart, joinedEnd: joinedEnd);
+                    wish: asked, joinedStart: joinedStart, joinedEnd: joinedEnd, mouthStart: mouthStart, mouthEnd: mouthEnd);
+                design.Problem ??= mouthStart.Problem ?? mouthEnd.Problem;   // what the ground does not give the player (#1763)
 
                 if (form == TunnelForm.DoubleDeck && design.Problem == null)
                 {
@@ -1210,6 +1232,9 @@ namespace OpenSquare.Simulation.Underground
                     PortalEnd = design.Equipment.PortalEnd,
                     HoodStart = design.Equipment.HoodStart,
                     HoodEnd = design.Equipment.HoodEnd,
+                    ApproachStart = mouthStart.Approach,
+                    ApproachEnd = mouthEnd.Approach,
+                    BuiltOut = mouthStart.BuiltOut + mouthEnd.BuiltOut,
                     Form = design.Form,
                     Mooring = design.Mooring,
                     Fittings = design.Equipment.Fittings,

@@ -337,7 +337,7 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>
         /// What new roads' tunnels are asked for besides their method and bores (#1679): form, mooring, equipment and
-        /// entrances. Set by <c>road form</c>, <c>road mooring</c>, <c>road fittings</c> and <c>road portals</c>.
+        /// entrances. Set by <c>road form</c>, <c>road mooring</c>, <c>road fittings</c>, <c>road mouths</c> and <c>road portals</c>.
         /// </summary>
         public static TunnelWish Tunnel { get; set; }
 
@@ -1683,6 +1683,8 @@ namespace OpenSquare.Presentation.Tools
                     : Translations.T("Entrances: {0} and {1}.", first, last));
             }
 
+            // TRANSLATORS: A text in the road tool: at least one of the tunnel's entrances goes level into the slope, and no trench is dug before it
+            if (t.ApproachStart == MouthApproach.Straight || t.ApproachEnd == MouthApproach.Straight) line += " " + Translations.T("Straight into the hillside, without a cutting.");
             if (t.SlowKmh > 0f)
             {
                 // TRANSLATORS: A warning in the road tool before a railway tunnel is built. A hood is a long roof before the entrance. {0} is a speed; {1} is a length

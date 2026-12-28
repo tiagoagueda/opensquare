@@ -27,7 +27,7 @@ namespace OpenSquare.UI
                 Name = "tunnel",
                 Usage = "[road <lanes> [oneway] [tbm|box|blast] [one|twin] | rail <kind> <1|2> [overhead|third|none] [gauge] [tbm|box|blast] [one|twin] | rules"
                     + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major|train|leak|breakdown] | hours <from> <to>|always | crossover [build]"
-                    + " | renew [now|<days>|cancel] | hoods | entrance [<kind> [metres]] | fit <ducts|cooling> | lines [<line> [on|off]]"
+                    + " | renew [now|<days>|cancel] | hoods | entrance [<kind> [metres]] | mouth [auto|cutting|straight] | fit <ducts|cooling> | lines [<line> [on|off]]"
                     + " | sidewalks [road|none] | overhead [auto|rail|catenary|wire]"
                     + " | stop [lanes|bays] [metres] [build] | rescue [build]]",
                 Help = "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. "
@@ -35,6 +35,7 @@ namespace OpenSquare.UI
                     + "hours sets when the foot or cycle tunnel there is shut at night. "
                     + "crossover shows where trains can change tracks in the railway tunnel where the camera looks, or what a crossover there would cost, and builds it. "
                     + "renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at. "
+                    + "mouth shows how the road or track comes to the tunnel's entrance there, and what the other way would cost; with cutting, straight or auto (what the ground suggests) it changes it. "
                     + "sidewalks shows whether people walk through the tunnel there on its road's sidewalks, and what changing that would cost; with road or none it changes it. "
                     + "overhead shows how the overhead line is fixed to the roof of the tunnel there, what that holds trains to, and what fitting each other design would cost; with a design it fits it, and auto is what the game picks for the line. "
                     + "lines lists the utility lines that run through the tunnel there; with a line it shows what laying it or taking it out would cost, how many days of works it takes and what they do to the traffic, and with on or off it does it. "
@@ -60,6 +61,7 @@ namespace OpenSquare.UI
                 "renew" => Renew(args),
                 "hoods" => Hoods(),
                 "entrance" => EntranceHere(args),
+                "mouth" => MouthHere(args),
                 "fit" => Fit(args),
                 "sidewalks" => Sidewalks(args),
                 "overhead" => Overhead(args),
@@ -342,11 +344,12 @@ namespace OpenSquare.UI
                     "hood" => TunnelPortalKind.Hood,
                     "ramp" => TunnelPortalKind.StreetRamp,
                     "arch" => TunnelPortalKind.Arch,
+                    "collar" => TunnelPortalKind.TubeCollar,
                     _ => TunnelPortalKind.Auto,
                 };
                 if (kind == TunnelPortalKind.Auto || args.Length > 2 && !float.TryParse(args[2], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out hood))
                 {
-                    return Translations.T("Entrances: headwall, sloped, cliff, box, screens, hood [metres], ramp, arch.");
+                    return Translations.T("Entrances: headwall, sloped, cliff, box, screens, hood [metres], ramp, arch, collar.");
                 }
             }
 
@@ -366,6 +369,35 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new SetTunnelEntranceCommand(e.At, kind, hood));
             // TRANSLATORS: Console output. {0} is an amount of money; {1} is a number of days
             return Translations.T("Building the entrance for {0}, in {1} days.", Money(cents), days);
+        }
+
+        /// <summary>How the line comes to the entrance where the camera looks, or the works that change it (#1763).</summary>
+        static string MouthHere(string[] args)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return Translations.T("No city is open.");
+            EntityManager em = world.EntityManager;
+            TunnelRules rules = TunnelRules.Current;
+            if (!TunnelOperationsSystem.FindEntrance(em, ViewCentre(), 100f, rules, out TunnelOperationsSystem.Entrance e)) return Translations.T("Look at a tunnel's entrance first.");
+            MouthApproach now = TunnelOperationsSystem.ApproachOf(em, e), asked = now == MouthApproach.Straight ? MouthApproach.Cutting : MouthApproach.Straight;
+            if (args.Length > 1 && (!System.Enum.TryParse(args[1], true, out asked) || !System.Enum.IsDefined(typeof(MouthApproach), asked)))
+            {
+                // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+                return Translations.T("Ways to a tunnel's entrance: auto, cutting, straight.");
+            }
+
+            TunnelMouthChange change = RoadNetworkEditor.PlanMouthChange(em, e.Segment, e.AtEnd, asked, rules);
+            if (args.Length < 2)
+            {
+                string built = Translations.T(TunnelMouthPlacing.Name(now)) + ". ";
+                return built + (change.Problem != null ? Translations.T(change.Problem)
+                    : Translations.T("{0}: {1}, {2} days.", Translations.T(TunnelMouthPlacing.Name(change.To)), Money(change.Cents), change.Days));
+            }
+
+            if (change.Problem != null) return Translations.T(change.Problem);
+            CommandQueue.Enqueue(new SetTunnelMouthCommand(e.At, asked));
+            // TRANSLATORS: Console output. {0} is an amount of money; {1} is a number of days
+            return Translations.T("Building the entrance for {0}, in {1} days.", Money(change.Cents), change.Days);
         }
 
         /// <summary>What platforms in the tunnel where the camera looks would take; with "build", builds them (#1679).</summary>

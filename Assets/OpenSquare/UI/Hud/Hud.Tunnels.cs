@@ -35,6 +35,14 @@ namespace OpenSquare.UI
             _ => "sparkles",
         };
 
+        /// <summary>The glyph for how a line comes to a tunnel's mouth (#1763): down a cutting, or straight into the hillside; the card uses it too.</summary>
+        internal static string ApproachIcon(MouthApproach approach) => approach switch
+        {
+            MouthApproach.Cutting => "trending-down",
+            MouthApproach.Straight => "move-right",
+            _ => "sparkles",
+        };
+
         internal static string FittingIcon(TunnelFittings fitting) => fitting == TunnelFittings.Cooling ? "thermometer" : "arrow-left-right";
 
         /// <summary>The glyph for a tunnel with its road's sidewalks, or without any (#1744); the card uses it too.</summary>
@@ -149,6 +157,36 @@ namespace OpenSquare.UI
             Fitting("road.tunnel.fit.cooling", "Cooling, for long and busy railway tunnels", TunnelFittings.Cooling,
                 () => TunnelTraffic.Trains(UseInHand()) && UseInHand() != TunnelUse.VacuumTube);
 
+            // How the line comes to each mouth (#1763), set for the ends chosen beside it, as the entrances are.
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "road.tunnel.mouth.end", Group = "Roads", Row = "tunnel-mouth", Order = 317, LucideIcon = "arrow-left-right",
+                Name = "Which entrances the choices beside set: both, the first or the last. Click for the next",
+                // TRANSLATORS: Beside the choice of tunnel entrances: they are set at both ends. Short text: keep the translation short too
+                Value = () => s_TunnelEnd == 0 ? Translations.T("both") : s_TunnelEnd.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Select = () => s_TunnelEnd = (s_TunnelEnd + 1) % 3, Shown = () => TunnelRowShown(road, "tunnel-entrance"),
+            });
+            void Mouth(string id, [Localised] string name, MouthApproach approach) =>
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = id, Group = "Roads", Row = "tunnel-mouth", Order = 317, Name = name, LucideIcon = ApproachIcon(approach),
+                    IsSelected = () => (s_TunnelEnd == 2 || RoadTool.Tunnel.ApproachStart == approach) && (s_TunnelEnd == 1 || RoadTool.Tunnel.ApproachEnd == approach),
+                    Select = () =>
+                    {
+                        TunnelWish wish = RoadTool.Tunnel;
+                        if (s_TunnelEnd != 2) wish.ApproachStart = approach;
+                        if (s_TunnelEnd != 1) wish.ApproachEnd = approach;
+                        RoadTool.Tunnel = wish;
+                    },
+                    Shown = () => TunnelRowShown(road, "tunnel-entrance"),
+                });
+            // TRANSLATORS: A choice of the road tool for a new tunnel, shown on mouse-over: the game picks a cutting or an entrance straight in the slope
+            Mouth("road.tunnel.mouth.auto", "Way to the tunnel entrance: as the ground suggests", MouthApproach.Auto);
+            // TRANSLATORS: A choice of the road tool for a new tunnel, shown on mouse-over. A cutting is a trench dug into the ground for the road or track
+            Mouth("road.tunnel.mouth.cutting", "Way to the tunnel entrance: down a cutting", MouthApproach.Cutting);
+            // TRANSLATORS: A choice of the road tool for a new tunnel, shown on mouse-over: on the level into the slope of a hill or a cliff
+            Mouth("road.tunnel.mouth.straight", "Way to the tunnel entrance: straight into the hillside, without a cutting", MouthApproach.Straight);
+
             HudRegistry.Register(new HudMenuOption
             {
                 Id = "road.tunnel.end", Group = "Roads", Row = "tunnel-entrance", Order = 318, LucideIcon = "arrow-left-right",
@@ -162,6 +200,7 @@ namespace OpenSquare.UI
             {
                 TunnelPortalKind.Auto, TunnelPortalKind.Headwall, TunnelPortalKind.Sloped, TunnelPortalKind.CliffFace, TunnelPortalKind.OpenBox,
                 TunnelPortalKind.DaylightScreens, TunnelPortalKind.Hood, TunnelPortalKind.StreetRamp, TunnelPortalKind.Arch,
+                TunnelPortalKind.TubeCollar,
             };
             foreach (TunnelPortalKind each in kinds)
             {

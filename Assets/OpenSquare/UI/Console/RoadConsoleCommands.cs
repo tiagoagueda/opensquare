@@ -30,7 +30,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "road",
-                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | tunnel-sidewalks [road|none] | tunnel-overhead [auto|rail|catenary|wire] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | lines [<line> on|off | none] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
+                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | tunnel-sidewalks [road|none] | tunnel-overhead [auto|rail|catenary|wire] | mouths [auto|cutting|straight [<end>]] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | lines [<line> on|off | none] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
                 Help = "Chooses and composes the cross-section the road tool builds, how it meets the ground (slope), the bridge type of elevated roads, and how high new road ends stand; roundabout picks the roundabout size, or places one where the camera looks (here). cost prices it (default 100 m) and shows the network's upkeep. Supplements: water, gas, fibre, lv, mv, sewer, storm, heating, bus, wide, narrow-pavements, trees, tram, trolleybus. Without arguments, shows it.",
                 Run = Road,
             });
@@ -186,6 +186,11 @@ namespace OpenSquare.UI
             if (word == "tunnel-overhead")
             {
                 return TunnelOverhead(args.Length > 1 ? args[1].ToLowerInvariant() : null);
+            }
+
+            if (word == "mouths")
+            {
+                return Mouths(args.Skip(1).Select(a => a.ToLowerInvariant()).ToArray());
             }
 
             if (word is "fittings" or "portals")
@@ -566,6 +571,28 @@ namespace OpenSquare.UI
 
             return wish.Fittings.ToString();
         }
+
+        /// <summary>Shows or sets how new roads come to their tunnels' mouths, one way for both ends or one for each (#1763).</summary>
+        static string Mouths(string[] words)
+        {
+            Core.Underground.TunnelWish wish = RoadTool.Tunnel;
+            if (words.Length > 0)
+            {
+                if (!Approach(words[0], out Core.Underground.MouthApproach start) || !Approach(words[words.Length > 1 ? 1 : 0], out Core.Underground.MouthApproach end))
+                {
+                    // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+                    return Translations.T("Ways to a tunnel's entrances, one for both ends or one for each: auto, cutting, straight.");
+                }
+
+                (wish.ApproachStart, wish.ApproachEnd) = (start, end);
+                RoadTool.Tunnel = wish;
+            }
+
+            return $"{wish.ApproachStart} · {wish.ApproachEnd}";
+        }
+
+        static bool Approach(string word, out Core.Underground.MouthApproach approach) =>
+            Enum.TryParse(word, true, out approach) && Enum.IsDefined(typeof(Core.Underground.MouthApproach), approach);
 
         /// <summary>Shows or sets the entrances of the road tool's tunnels, where the road starts and ends, each with a hood's length if wanted (#1679).</summary>
         static string Portals(string[] words)

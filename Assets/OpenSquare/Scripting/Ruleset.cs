@@ -2332,6 +2332,7 @@ namespace OpenSquare.Scripting
             ReadTunnelLines(t.Table(K("lines")), rules.Lines);
             rules.OverheadReductionInTunnel = Metres(K("overhead_reduction"), rules.OverheadReductionInTunnel, 3f);
             ReadTunnelOverhead(t.Table(K("overhead")), rules.Overhead);
+            ReadTunnelMouths(t.Table(K("mouths")), rules.Mouths);
 
             foreach (var (key, _) in t.Entries())
             {
@@ -2388,6 +2389,21 @@ namespace OpenSquare.Scripting
                 if (Core.Underground.TunnelOverheadRules.IndexOf(key) < 0)
                 {
                     throw t.Error($"unknown entry '{key}' (expected {string.Join(", ", Core.Underground.TunnelOverheadRules.Keys)})");
+                }
+
+                rules.Set(key, t.Fixed(key, 1000, 0, 0, 1_000_000_000) / 1000.0);
+            }
+        }
+
+        /// <summary>The <c>tunnels.mouths</c> table (#1763): every number of <see cref="Core.Underground.TunnelMouthRules"/> by its key; what is left out keeps the game's default.</summary>
+        static void ReadTunnelMouths(LuaTableReader t, Core.Underground.TunnelMouthRules rules)
+        {
+            if (t == null) return;
+            foreach (var (key, _) in t.Entries())
+            {
+                if (Core.Underground.TunnelMouthRules.IndexOf(key) < 0)
+                {
+                    throw t.Error($"unknown entry '{key}' (expected {string.Join(", ", Core.Underground.TunnelMouthRules.Keys)})");
                 }
 
                 rules.Set(key, t.Fixed(key, 1000, 0, 0, 1_000_000_000) / 1000.0);
