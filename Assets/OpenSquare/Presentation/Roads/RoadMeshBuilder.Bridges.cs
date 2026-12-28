@@ -67,6 +67,13 @@ namespace OpenSquare.Presentation.Roads
                         AddEnd(path, span.To, rules.DepthOverPier(span.Type, span.Length), halfWidth, solidSubMesh, rules);
                     }
 
+                    if (Stages is { } stages && !stages.Stands(i))
+                    {
+                        // Not laid yet, or fallen (#1765).
+                        if (i == stages.Fallen) AddFallen(path, span, halfWidth, solidSubMesh);
+                        continue;
+                    }
+
                     switch (span.Type)
                     {
                         case BridgeType.Girder:
@@ -106,6 +113,7 @@ namespace OpenSquare.Presentation.Roads
             float3 p = path.PositionAt(along);
             float top = p.y - depth;
             float ground = MapSession.GroundHeight(p.x, p.z);
+            top = PierTop(ground, top); // as far as it is built (#1765)
             if (top - ground < 0.5f)
             {
                 return;

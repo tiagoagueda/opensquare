@@ -270,6 +270,12 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltVersion = 0;
             }
 
+            // A bridge built a stage further, or one of its spans fallen or up again (#1765, RoadMeshPresenter.BridgeStages.cs).
+            if (StagesChanged(em))
+            {
+                m_BuiltVersion = 0;
+            }
+
             // A vacuum tube station built or gone (#1179): its tube is drawn again, glazed beside the platform.
             if (TubeDocksChanged(em))
             {
@@ -444,6 +450,7 @@ namespace OpenSquare.Presentation.Roads
                 View view = GetOrCreate(m_Segments, entities[i]);
                 view.Seen = true;
                 int pockets = PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i]);
+                pockets = unchecked(pockets * 31 + StageGaps(em, entities[i], segments[i])); // a bridge not whole (#1765)
                 pockets = pockets * 31 + DocksOf(entities[i]); // the tube's glazed docks (#1179)
                 // The tram stops its lanes run round (#1286): drawn again when one comes, goes or moves.
                 m_StopShapes.TryGetValue(entities[i], out OpenSquare.Core.Transit.TramStopShape stops);
@@ -567,7 +574,9 @@ namespace OpenSquare.Presentation.Roads
                     }
                     else
                     {
+                        m_Builder.Stages = m_Stages.TryGetValue(entities[i], out BridgeStages stages) ? stages : (BridgeStages?)null;
                         m_Builder.AddBridges(path, spans, section.HalfWidth);
+                        m_Builder.Stages = null;
                     }
                 }
 
