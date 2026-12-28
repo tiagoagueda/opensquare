@@ -888,7 +888,10 @@ for all the tunnel carries inside, not for its traffic lanes alone (`TunnelStrip
   each bore is taken as half of it all.
 - A path's underpass is as wide as its strips for walking and cycling and what lies between them.
 - The upkeep grows by the share the inside is wider than the traffic lanes alone would need (`UpkeepExtraCents`
-  against `UndergroundTunnels.LanesOnly`), for every such strip and for the sidewalks alike.
+  against `UndergroundTunnels.LanesOnly`), for every such strip and for the sidewalks alike. The share is taken
+  bore by bore (`WidthShare`: one bore's inside against one bore's for the lanes alone) and charged for every bore
+  the tunnel has. The base upkeep counts each bore already, so a second bore kept as dug where the lanes alone
+  would have one (#1758) is paid for once, not once more here.
 
 So the envelope of a local street with kerb parking and sidewalks (2.5 + 2.2 + 3.25 + 3.25 + 2.2 + 2.5 m) is
 16.9 m across (6.5 m of lanes, 0.5 m at each edge, 4.7 m on each side) where its lanes and sidewalks alone had
@@ -942,6 +945,18 @@ changed.
   half stays open.
 - An immersed tube and a floating tunnel cannot be made wider, and a tunnel with two decks has no room. An old
   tunnel that is one piece with its approaches (from a save before #224) is refused: build it again.
+- Bores that must grow are checked below ground as bores that grow for wider lanes are (#1758,
+  `TunnelOperationsSystem.WideningProblem`, the table under "Lanes in a tunnel that stands"): not into a
+  basement, a car park, another tunnel or a station ("Runs into an underground car park."), not where the tunnel
+  meets others below ground, shares its box with the line beside it or has a hall for platforms. Utility lines of
+  others in the way are moved, at their price, which is in the price shown. A refusal shows no price or days.
+- Bores kept as dug that hold the sidewalks already (`RoadTunnel.Dug`: sidewalks taken out of a tunnel built
+  with them and then the lanes changed, or bores dug for a wider road) are not widened: putting the sidewalks
+  back is the rebuild of the strips alone, in a rebuild's days, with no dig and no set-up. So an immersed tube
+  gets its sidewalks back where its bores hold them, and only there.
+- Works that widen the bores are road works of the kind a widening for lanes is (`RoadWorksKind.TunnelWidening`):
+  the dig method they set up serves lanes widened in the tunnel meanwhile. Taking sidewalks out, or putting them
+  into bores that hold them, is `TunnelMaintenance` as before.
 - The sidewalks cannot be taken out while a gas main or a transmission cable lies in the trench under them (#1745,
   "Under a sidewalk" above): the price preview says "A gas main lies under the sidewalks. Take it out of the tunnel
   first." and the command refuses. The player takes the line out, then the sidewalks.

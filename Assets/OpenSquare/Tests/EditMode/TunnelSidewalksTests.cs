@@ -340,5 +340,29 @@ namespace OpenSquare.Tests
             Assert.That(TunnelSidewalkRules.UpkeepExtraCents(narrow, narrow, 500f, 40_000), Is.EqualTo(0), "the same bore, the same upkeep");
             Assert.That(TunnelSidewalkRules.UpkeepExtraCents(wide, narrow, 500f, 40_000), Is.EqualTo(0));
         }
+
+        [Test]
+        public void ASecondBoreKeptAsDugIsNotPaidForTwiceInTheUpkeep()
+        {
+            // Four lanes dug as twin bores, narrowed to two: both bores stay as dug (#1758).
+            TunnelSection twin = Bores(Road(4), TunnelShape.Circular, TunnelLayout.TwinBore);
+            TunnelSection lanes = Bores(Road(2), TunnelShape.Circular);
+            Assert.That(twin.Bores, Is.EqualTo(2));
+            Assert.That(lanes.Bores, Is.EqualTo(1), "what two lanes alone would have");
+            TunnelSection kept = TunnelDugBore.Of(twin).Over(lanes);
+            Assert.That(kept.Bores, Is.EqualTo(2));
+            Assert.That(kept.InnerWidth, Is.EqualTo(lanes.InnerWidth).Within(0.01f), "each bore as wide as the one bore two lanes need");
+
+            // The tunnel's upkeep counts every bore it has. Each is no wider than the lanes need: nothing on top.
+            Assert.That(TunnelSidewalkRules.WidthShare(lanes, kept), Is.EqualTo(0.0));
+            Assert.That(TunnelSidewalkRules.UpkeepExtraCents(lanes, kept, 500f, 40_000), Is.EqualTo(0), "the second bore is not counted once more");
+
+            // Wider bores still cost their share more, for each bore there is.
+            TunnelSection wide = TunnelDugBore.Of(Bores(Road(4, 2.5f, 2.5f), TunnelShape.Circular, TunnelLayout.TwinBore)).Over(lanes);
+            double share = wide.InnerWidth / (double)lanes.InnerWidth - 1.0;
+            Assert.That(share, Is.GreaterThan(0.05));
+            Assert.That(TunnelSidewalkRules.WidthShare(lanes, wide), Is.EqualTo(share).Within(1e-9));
+            Assert.That(TunnelSidewalkRules.UpkeepExtraCents(lanes, wide, 500f, 40_000), Is.EqualTo((long)Math.Round(500.0 * 2 * 40_000 * share)));
+        }
     }
 }
