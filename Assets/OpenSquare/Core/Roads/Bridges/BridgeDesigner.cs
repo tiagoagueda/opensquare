@@ -32,6 +32,46 @@ namespace OpenSquare.Core.Roads.Bridges
             in BridgeWish wish, BridgeRules rules = null)
         {
             rules ??= BridgeRules.Current;
+            BridgeDesign design = Once(stations, obstacles, width, wish, rules);
+            return wish.Style == BridgeStyle.Auto && wish.MayOpen && !wish.AsBefore ? Opening(stations, obstacles, width, wish, rules, design) : design;
+        }
+
+        /// <summary>
+        /// Where a bridge that stands still would be too low for the ships of one channel, and nothing else is wrong with it:
+        /// the cheapest with a span that opens over that channel (#1765), if one of them can be built. Else the design as it was.
+        /// </summary>
+        static BridgeDesign Opening(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float width, in BridgeWish wish,
+            BridgeRules rules, BridgeDesign design)
+        {
+            if (design.Issues.Count != 1 || design.Issues[0].Kind != BridgeIssueKind.LowClearance || design.Issues[0].Over != ObstacleKind.Channel) return design;
+            float at = design.Issues[0].At;
+            BridgeDesign best = null;
+            foreach (BridgeFormSpec form in rules.Forms)
+            {
+                if (!BridgeChoice.MayOpen(form, wish)) continue;
+                BridgeWish opens = wish;
+                (opens.Style, opens.Form) = (form.Family.Style(), form.Form);
+                BridgeDesign one = Once(stations, obstacles, width, opens, rules);
+                if (one.Valid && SpanAt(one, at, out BridgeSpan over) && over.Type.IsMovable() && (best == null || one.Cost < best.Cost)) best = one;
+            }
+
+            if (best == null) return design;
+            foreach (BridgeStructure structure in best.Structures)
+            {
+                for (int i = 0; i < structure.Spans.Count; i++)
+                {
+                    BridgeSpan span = structure.Spans[i];
+                    if (!span.Type.IsMovable()) continue;
+                    span.Why = BridgeWhy.Ships;
+                    structure.Spans[i] = span;
+                }
+            }
+
+            return best;
+        }
+
+        static BridgeDesign Once(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float width, in BridgeWish wish, BridgeRules rules)
+        {
             var design = new BridgeDesign();
             int n = stations?.Count ?? 0;
             if (n < 2)
@@ -262,17 +302,30 @@ namespace OpenSquare.Core.Roads.Bridges
 
             // Free stretches get evenly spaced piers; gaps are one span each.
             var spans = new List<(float from, float to)>();
+            var rows = new List<(BridgeFormSpec form, BridgeWhy why)>(); // where the game picks every span: one design for a whole stretch
             foreach (Stretch s in stretches)
             {
                 if (s.Gap)
                 {
                     spans.Add((s.From, s.To));
+                    rows.Add(default);
                     continue;
                 }
 
                 float up = MeanHeight(stations, s.From, s.To);
-                float spacing = forced != null && forced.Fill == BridgeFill.EverySpan ? forced.Spacing(rules, up) : rules.SpacingAt(up);
-                int count = Math.Max(1, (int)Math.Ceiling(s.Length / spacing - 1e-3f));
+                BridgeFormSpec first = forced != null ? null : BridgeChoice.Row(rules, s.Length, width, up, wish, Straight(stations, s.From, s.To, rules), to - from,
+                    (form, n) => RowFits(stations, obstacles, s, form, n, up, rules));
+                float spacing = first != null ? first.Spacing(rules, up)
+                    : forced != null && forced.Fill == BridgeFill.EverySpan ? forced.Spacing(rules, up) : rules.SpacingAt(up);
+                int count = BridgeChoice.SpansOf(s.Length, spacing);
+                (BridgeFormSpec form, BridgeWhy why) row = (first, BridgeWhy.Usual);
+                if (first == null && forced == null && !wish.AsBefore)
+                {
+                    row.form = BridgeChoice.Best(rules, s.Length / count, width, up, wish, RowStraight(stations, s, count, rules), to - from,
+                        form => RowFits(stations, obstacles, s, form, count, up, rules), form => RowClears(stations, obstacles, s, form, count, rules), out row.why, row: true);
+                }
+
+                for (int k = 0; k < count; k++) rows.Add(row);
                 for (int k = 0; k < count; k++)
                 {
                     spans.Add((s.From + s.Length * k / count, k == count - 1 ? s.To : s.From + s.Length * (k + 1) / count));
@@ -312,8 +365,11 @@ namespace OpenSquare.Core.Roads.Bridges
                 float length = b - a;
                 float height = MeanHeight(stations, a, b);
                 bool chosen = forced != null && (forced.Fill == BridgeFill.EverySpan || mains[i]), straight = Straight(stations, a, b, rules);
-                BridgeFormSpec design = chosen ? forced : BridgeChoice.Cheapest(rules, length, width, height, wish, straight,
-                    arch => ArchFitsUnder(stations, obstacles, a, b, rules, arch.Form));
+                BridgeWhy why = BridgeWhy.Asked;
+                BridgeFormSpec design = chosen ? forced : null;
+                if (forced == null) (design, why) = rows[i];
+                design ??= BridgeChoice.Best(rules, length, width, height, wish, straight, to - from,
+                    arch => ArchFitsUnder(stations, obstacles, a, b, rules, arch.Form), form => Clears(stations, obstacles, a, b, form, rules), out why);
                 BridgeType type = design.Family;
                 if (length > design.MaxSpan + 1e-3f)
                 {
@@ -327,8 +383,8 @@ namespace OpenSquare.Core.Roads.Bridges
                     issues.Add(new BridgeIssue { Kind = BridgeIssueKind.NotStraight, At = (a + b) * 0.5f, Type = type, Form = design.Form });
                 }
 
-                bool above = chosen && type == BridgeType.Arch && design.Place != BridgeArchPlace.Under
-                    && (design.Place == BridgeArchPlace.Over || !ArchFitsUnder(stations, obstacles, a, b, rules, design.Form));
+                bool above = type == BridgeType.Arch && design.Place != BridgeArchPlace.Under
+                    && (design.Place == BridgeArchPlace.Over || chosen && !ArchFitsUnder(stations, obstacles, a, b, rules, design.Form));
 
                 // A row of arches may run into the banks at its ends; one arch needs its whole rise, and none may come down on what it crosses.
                 if (chosen && type == BridgeType.Arch && design.Place == BridgeArchPlace.Under
@@ -337,7 +393,7 @@ namespace OpenSquare.Core.Roads.Bridges
                     issues.Add(new BridgeIssue { Kind = BridgeIssueKind.NoRoomUnder, At = (a + b) * 0.5f, Type = type, Form = design.Form });
                 }
 
-                structure.Spans.Add(new BridgeSpan(a, b, type, above, design.Form, wish.Pier));
+                structure.Spans.Add(new BridgeSpan(a, b, type, above, design.Form, wish.Pier) { Why = why });
                 structure.Cost += rules.SpanCost(type, length, width, height, design.Form, wish.Loads);
                 if (type.IsMovable())
                 {
@@ -361,6 +417,70 @@ namespace OpenSquare.Core.Roads.Bridges
 
             structure.Cost += structure.PiersInWater * rules.WaterPierCost;
             return structure;
+        }
+
+        /// <summary>Whether the deck of a design between two piers clears everything under it, as <see cref="CheckClearances"/> asks.</summary>
+        static bool Clears(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, float a, float b, BridgeFormSpec form, BridgeRules rules)
+        {
+            var span = new BridgeSpan(a, b, form.Family, form: form.Form);
+            foreach (BridgeObstacle o in obstacles)
+            {
+                float from = Math.Max(a, o.From), to = Math.Min(b, o.To);
+                if (from > to) continue;
+                bool Low(float x) => o.Top - Underside(stations, span, x, rules) > ClearanceSlack;
+                if (Low(from) || Low(to) || Low((from + to) * 0.5f)) return false;
+                foreach (BridgeStation s in stations)
+                {
+                    if (s.Along > from && s.Along < to && Low(s.Along)) return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>One of the equal spans a free stretch is cut into.</summary>
+        static (float a, float b) RowSpan(in Stretch s, int k, int count) => (s.From + s.Length * k / count, k == count - 1 ? s.To : s.From + s.Length * (k + 1) / count);
+
+        static bool RowClears(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, in Stretch s, BridgeFormSpec form, int count, BridgeRules rules)
+        {
+            for (int k = 0; k < count; k++)
+            {
+                (float a, float b) = RowSpan(s, k, count);
+                if (!Clears(stations, obstacles, a, b, form, rules)) return false;
+            }
+
+            return true;
+        }
+
+        static bool RowStraight(IReadOnlyList<BridgeStation> stations, in Stretch s, int count, BridgeRules rules)
+        {
+            for (int k = 0; k < count; k++)
+            {
+                (float a, float b) = RowSpan(s, k, count);
+                if (!Straight(stations, a, b, rules)) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Whether a row of spans of a design has room under the deck, <paramref name="up"/> metres high on average. Arches
+        /// need their rise there, and none may come down on what the road crosses. The rest always have; one that goes first
+        /// must clear what is under it too.
+        /// </summary>
+        static bool RowFits(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, in Stretch s, BridgeFormSpec form, int count, float up, BridgeRules rules)
+        {
+            if (form.Pick.First && !RowClears(stations, obstacles, s, form, count, rules)) return false;
+            if (form.Family != BridgeType.Arch) return true;
+            float length = s.Length / count;
+            if (up < form.RiseAt(length) + form.DepthAt(length)) return false;
+            for (int k = 0; k < count; k++)
+            {
+                (float a, float b) = RowSpan(s, k, count);
+                if (!ArchFitsUnder(stations, obstacles, a, b, rules, form.Form, overObstaclesOnly: true)) return false;
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -672,12 +792,15 @@ namespace OpenSquare.Core.Roads.Bridges
 
         // ------------------------------------------------------------------ clearance
 
+        /// <summary>How much too low a deck may be before it counts, metres.</summary>
+        const float ClearanceSlack = 0.05f;
+
         /// <summary>Every obstacle must be cleared by the deck's underside; each shortfall is an issue.</summary>
         static void CheckClearances(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, BridgeDesign design, BridgeRules rules)
         {
             foreach (BridgeObstacle o in obstacles)
             {
-                float worst = 0.05f, at = float.NaN;
+                float worst = ClearanceSlack, at = float.NaN;
                 void Check(float x)
                 {
                     if (!SpanAt(design, x, out BridgeSpan span))

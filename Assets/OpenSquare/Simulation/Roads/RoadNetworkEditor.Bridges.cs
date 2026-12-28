@@ -54,10 +54,10 @@ namespace OpenSquare.Simulation.Roads
             return Flags(path, design);
         }
 
-        /// <summary>What a new road asks of its bridges (#1765): the shape's design and piers, what the section carries, and the game's year (none in the editor, where anything can be built).</summary>
+        /// <summary>What a new road asks of its bridges (#1765): the shape's design and piers, what the section carries, and the game's year (none in the editor, where anything can be built). An imported road keeps its height, so no bridge of it opens unless the map says so.</summary>
         static BridgeWish WishOf(EntityManager em, in RoadShape shape, CrossSection section, TerraformContext context) =>
             new BridgeWish(shape.Bridge, shape.BridgeForm, shape.Piers, BridgeTraffic.Of(section),
-                context == TerraformContext.Game ? Utilities.UtilityEditor.GameYear(em) ?? 0 : 0);
+                context == TerraformContext.Game ? Utilities.UtilityEditor.GameYear(em) ?? 0 : 0) { MayOpen = !ImportsAsMapped };
 
         /// <summary>The issue to tell the player about: the biggest shortfall.</summary>
         static BridgeIssue Worst(BridgeDesign design)
@@ -422,10 +422,34 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>
-        /// Prices <paramref name="extraWidth"/> metres more deck on a segment's
-        /// existing spans (a road widened in place), and returns its structure flags.
+        /// Why a road or track may not become another section on the bridges it has (#1765): a span's design is too narrow for
+        /// it, or may not carry what is new on it. Null where it may; a section no wider that carries nothing new always may.
         /// </summary>
-        static bool[] WidenBridges(EntityManager em, Entity segment, TerrainMap map, float3[] profile, float extraWidth,
+        internal static string BridgeSectionRefusal(EntityManager em, Entity segment, CrossSection to)
+        {
+            if (to == null || !em.Exists(segment) || !em.HasBuffer<RoadBridgeSpan>(segment) || IsCarriedDeck(em, segment, out _)) return null;
+            CrossSection now = SegmentCrossSection.Read(em, segment);
+            float width = to.HalfWidth > now.HalfWidth + 0.01f ? to.HalfWidth * 2f : 0f;
+            BridgeLoads added = BridgeTraffic.Of(to) & ~BridgeTraffic.Of(now);
+            DynamicBuffer<RoadBridgeSpan> spans = em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true);
+            for (int i = 0; i < spans.Length; i++)
+            {
+                BridgeFormSpec design = BridgeRules.Current.FormOf(spans[i].Type, spans[i].Form);
+                if (BridgeChoice.Refusal(design, 0f, added, 0, true, width) is BridgeIssue issue)
+                {
+                    return BuildProblemText.BridgeSentence(issue, to.Network != TrackNetwork.Road, null);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Prices <paramref name="extraWidth"/> metres more deck on a segment's
+        /// existing spans (a road widened in place), each at its design's price for
+        /// what the road then carries, and returns its structure flags.
+        /// </summary>
+        static bool[] WidenBridges(EntityManager em, Entity segment, TerrainMap map, float3[] profile, float extraWidth, BridgeLoads loads,
             TerraformContext context, out RoadGrading.StructureResult price)
         {
             var path = new BridgePath(profile);
@@ -445,7 +469,7 @@ namespace OpenSquare.Simulation.Roads
                 price.Length += b - a;
                 if (context == TerraformContext.Game)
                 {
-                    price.Cost += rules.SpanCost(spans[i].Type, b - a, extraWidth, BridgeDesigner.MeanHeight(stations, a, b), spans[i].Form);
+                    price.Cost += rules.SpanCost(spans[i].Type, b - a, extraWidth, BridgeDesigner.MeanHeight(stations, a, b), spans[i].Form, loads);
                 }
 
                 for (int k = 0; k < flags.Length; k++)

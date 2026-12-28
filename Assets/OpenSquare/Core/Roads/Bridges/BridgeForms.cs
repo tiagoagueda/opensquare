@@ -379,7 +379,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>It carries only a road that is straight over its span (<see cref="BridgeRules.StraightWithin"/>).</summary>
         public bool StraightOnly;
 
-        /// <summary>The game may pick it by itself, where it is the cheapest that fits.</summary>
+        /// <summary>The game may pick it by itself, where it is the cheapest that fits and <see cref="Pick"/> holds.</summary>
         public bool Auto;
 
         /// <summary>It has a drawing of its own. Without one it looks as its family's first design does, and neither the menu nor the game's own pick offers it.</summary>
@@ -390,6 +390,7 @@ namespace OpenSquare.Core.Roads.Bridges
             Key = key;
             Family = family;
             Form = form;
+            Auto = PickOf(key, out Pick);
             Group = family.IsMovable() ? BridgeGroup.Movable : family switch
             {
                 BridgeType.Arch => BridgeGroup.Arch,
@@ -450,6 +451,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// </summary>
         public bool AsBefore;
 
+        /// <summary>The game may take a span that opens by itself, where no other clears the ships: for a road the player draws.</summary>
+        public bool MayOpen;
+
         public BridgeWish(BridgeStyle style, BridgeForm form = BridgeForm.Standard, BridgePierForm pier = BridgePierForm.Auto,
             BridgeLoads loads = BridgeLoads.None, int year = 0)
         {
@@ -459,6 +463,7 @@ namespace OpenSquare.Core.Roads.Bridges
             Loads = loads;
             Year = year;
             AsBefore = false;
+            MayOpen = false;
         }
 
         /// <summary>The design asked for, null where the game picks.</summary>

@@ -61,6 +61,9 @@ namespace OpenSquare.Presentation.Roads
                 return;
             }
 
+            // Inside a design made for two decks, whose own trusses join them (#1765).
+            if (BridgeRules.Current.FormOf(spans[0].Type, spans[0].Form).TwoDecks) return;
+
             // Two levels: the lower deck's underside to the upper deck's underside, a truss each side.
             float lower = level == StructureLevel.Below ? 0f : -offset;
             float upper = level == StructureLevel.Below ? -offset : 0f;

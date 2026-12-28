@@ -2248,12 +2248,23 @@ namespace OpenSquare.Scripting
             form.FirstYear = (int)t.Integer("first_year", form.FirstYear, 0, 3_000);
             form.StraightOnly = t.Bool("straight_only", form.StraightOnly);
             form.Auto = t.Bool("auto", form.Auto);
+            form.Pick.First = t.Bool("pick_first", form.Pick.First);
+            form.Pick.From = (int)t.Integer("pick_from", form.Pick.From, 0, 3_000);
+            form.Pick.Until = (int)t.Integer("pick_until", form.Pick.Until, 0, 3_000);
+            form.Pick.LeastSpan = Hundredths("pick_least_span", form.Pick.LeastSpan, 0f, 5_000f);
+            form.Pick.MostSpan = Hundredths("pick_most_span", form.Pick.MostSpan, 0f, 5_000f);
+            if (form.Pick.Until > 0 && form.Pick.Until < form.Pick.From) throw t.Error("'pick_until' must not be before 'pick_from'");
             if (form.DepthMost < form.DepthLeast) throw t.Error("'depth_most' must be at least 'depth_least'");
-            if (!t.Has("carries")) return;
-            var carries = Core.Roads.Bridges.BridgeLoads.None;
-            foreach (string load in t.Strings("carries")) carries |= t.ParseEnum<Core.Roads.Bridges.BridgeLoads>(load, "carries");
-            if (carries == Core.Roads.Bridges.BridgeLoads.None) throw t.Error("'carries' must name at least one load");
-            form.Carries = carries;
+            Core.Roads.Bridges.BridgeLoads Loads(string key, Core.Roads.Bridges.BridgeLoads fallback)
+            {
+                if (!t.Has(key)) return fallback;
+                var loads = Core.Roads.Bridges.BridgeLoads.None;
+                foreach (string load in t.Strings(key)) loads |= t.ParseEnum<Core.Roads.Bridges.BridgeLoads>(load, key);
+                return loads != Core.Roads.Bridges.BridgeLoads.None ? loads : throw t.Error($"'{key}' must name at least one load");
+            }
+
+            form.Pick.For = Loads("pick_for", form.Pick.For);
+            form.Carries = Loads("carries", form.Carries);
         }
 
         /// <summary>

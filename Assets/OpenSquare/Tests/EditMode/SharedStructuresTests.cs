@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core.Roads.Bridges;
@@ -65,6 +66,48 @@ namespace OpenSquare.Tests
             Assert.That(SharedStructures.CanCarry(BridgeType.Girder, false, StructureLevel.Above), Is.True);
             Assert.That(SharedStructures.CanCarry(BridgeType.CableStayed, false, StructureLevel.Above), Is.False);
             Assert.That(SharedStructures.CanCarry(BridgeType.Arch, true, StructureLevel.Above), Is.False);
+        }
+
+        [Test]
+        public void ASecondLevelGoesByTheDesignOfTheBridge()
+        {
+            bool Can(string key, StructureLevel level, float span = 120f, float needs = 8f, float width = 20f) =>
+                SharedStructures.CanCarry(Rules.FormByKey(key), false, level, span, needs, width);
+
+            // Nothing over trusses or girders beside the deck; under them there is room.
+            foreach (string key in new[] { "through_truss", "pony_truss", "cantilever_truss", "covered_bridge", "panel_bridge", "glulam_truss" })
+            {
+                Assert.That(Can(key, StructureLevel.Above), Is.False, key);
+                Assert.That(Can(key, StructureLevel.Below), Is.True, key);
+            }
+
+            // Under the deck of a deck truss the trusses fill the space; its road is open above.
+            Assert.That((Can("deck_truss", StructureLevel.Below), Can("deck_truss", StructureLevel.Above)), Is.EqualTo((false, true)));
+            Assert.That((Can("steel_trestle", StructureLevel.Below), Can("steel_trestle", StructureLevel.Above)), Is.EqualTo((false, true)));
+
+            // Two decks: the second goes inside, where the trusses are deep enough for it, and nowhere else.
+            Assert.That(Can("double_deck_truss", StructureLevel.Below), Is.True);
+            Assert.That(Can("double_deck_truss", StructureLevel.Below, span: 60f), Is.False, "5.5 m deep trusses do not hold two decks 8 m high");
+            Assert.That(Can("double_deck_truss", StructureLevel.Above), Is.False);
+
+            foreach (string key in new[] { "stress_ribbon", "floating", "stone_arch" }) Assert.That(Can(key, StructureLevel.Below), Is.False, key);
+            Assert.That((Can("stress_ribbon", StructureLevel.Above), Can("floating", StructureLevel.Above)), Is.EqualTo((false, false)));
+
+            // Beside: no wider in all than the design carries.
+            Assert.That((Can("pony_truss", StructureLevel.Beside, width: 15f), Can("pony_truss", StructureLevel.Beside, width: 16f)), Is.EqualTo((true, false)));
+            Assert.That(Can("viaduct", StructureLevel.Beside, width: 60f), Is.True);
+
+            // The types' first designs, which every older bridge has, take what they took.
+            foreach (BridgeType type in (BridgeType[])Enum.GetValues(typeof(BridgeType)))
+            {
+                foreach (StructureLevel level in (StructureLevel[])Enum.GetValues(typeof(StructureLevel)))
+                {
+                    foreach (bool above in new[] { false, true })
+                    {
+                        Assert.That(SharedStructures.CanCarry(Rules.FormOf(type), above, level, 40f, 8f, 60f), Is.EqualTo(SharedStructures.CanCarry(type, above, level)), $"{type} {level}");
+                    }
+                }
+            }
         }
 
         [Test]

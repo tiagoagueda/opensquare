@@ -291,6 +291,27 @@ namespace OpenSquare.Presentation.Tools
             return (metres, straight);
         }
 
+        /// <summary>The longest span of the road being drawn, or one that opens for ships, where the game picks its bridges; none (length 0) else: what the bridge menu explains.</summary>
+        public BridgeSpan PickedSpan()
+        {
+            BridgeSpan longest = default;
+            if (Bridge != BridgeStyle.Auto || m_Plan == null || !m_HasPreviewCurve) return longest;
+            foreach (BridgeDesign d in m_Plan.Bridges)
+            {
+                BridgeSpan main = d.Main;
+                if (main.Length > longest.Length) longest = main;
+                foreach (BridgeStructure structure in d.Structures)
+                {
+                    foreach (BridgeSpan span in structure.Spans)
+                    {
+                        if (span.Why == BridgeWhy.Ships) return span;
+                    }
+                }
+            }
+
+            return longest;
+        }
+
         /// <summary>The next bridge type, for the bridge key.</summary>
         public static BridgeStyle NextBridge(BridgeStyle style) =>
             style == BridgeStyle.VerticalLift ? BridgeStyle.Auto : style + 1;

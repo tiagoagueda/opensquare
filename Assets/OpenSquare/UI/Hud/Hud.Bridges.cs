@@ -115,7 +115,7 @@ namespace OpenSquare.UI
             public HudPrice[] FormPrice = Array.Empty<HudPrice>();
 
             int m_Frame = -1;
-            (BridgeRules rules, Core.Roads.Lanes.CrossSection section, int gap, bool straight, int year, string language, string key, UnitSystem units) m_For;
+            (BridgeRules rules, Core.Roads.Lanes.CrossSection section, int gap, bool straight, int year, string language, string key, UnitSystem units, BridgeType type, BridgeForm form, BridgeWhy why) m_For;
 
             /// <summary>This, up to date: looked at once a frame however many options ask.</summary>
             public BridgeMenu Fresh(RoadTool road)
@@ -125,7 +125,9 @@ namespace OpenSquare.UI
                 World world = World.DefaultGameObjectInjectionWorld;
                 int year = GameSession.TerraformContext == TerraformContext.Game && world != null && world.IsCreated ? UtilityEditor.GameYear(world.EntityManager) ?? 0 : 0;
                 (float gap, bool straight) = road.BridgeGap();
-                var now = (BridgeRules.Current, RoadTool.Section, (int)Math.Ceiling(gap), straight, year, Translations.Language, KeyInput.Display(KeyIds.RoadBridge), DisplayUnits.System);
+                BridgeSpan picked = road.PickedSpan();
+                var now = (BridgeRules.Current, RoadTool.Section, (int)Math.Ceiling(gap), straight, year, Translations.Language, KeyInput.Display(KeyIds.RoadBridge), DisplayUnits.System,
+                    picked.Type, picked.Form, picked.Why);
                 if (now.Equals(m_For) && AutoText != null) return this;
                 m_For = now;
                 Write(gap);
@@ -134,12 +136,12 @@ namespace OpenSquare.UI
 
             void Write(float gap)
             {
-                (BridgeRules rules, Core.Roads.Lanes.CrossSection section, _, bool straight, int year, _, string key, _) = m_For;
+                (BridgeRules rules, Core.Roads.Lanes.CrossSection section, _, bool straight, int year, _, string key, _, BridgeType picked, BridgeForm pickedForm, BridgeWhy reason) = m_For;
                 BridgeLoads loads = BridgeTraffic.Of(section);
                 bool track = section != null && section.Network != TrackNetwork.Road;
                 int count = rules.Forms.Length;
                 if (FormText.Length != count) (FormText, FormRefusal, FormPrice) = (new string[count], new string[count], new HudPrice[count]);
-                AutoText = Ui.WithKey(Translations.T("Bridge type chosen by span"), key);
+                AutoText = Ui.WithKey(reason == BridgeWhy.Asked ? Translations.T("Bridge type chosen by span") : BuildProblemText.BridgePickText(picked, pickedForm, reason), key);
                 for (int i = 0; i < PierText.Length; i++) PierText[i] = BuildProblemText.BridgePierName((BridgePierForm)i);
                 for (int i = 0; i < count; i++)
                 {
