@@ -8677,7 +8677,9 @@ msgid "Steel hall"
 msgstr "Aula baja"
 
 #. a place in a railway goods terminal: a ramp for live animals.
+#. name of the asset core.freight-parts/freight-livestock-ramp.
 #: Assets/OpenSquare/Core/Freight/LoadingPlaceKinds.cs
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-livestock-ramp/asset.toml
 msgid "Livestock ramp"
 msgstr "Ramp ternak"
 
@@ -8735,6 +8737,11 @@ msgstr "Terlalu dekat dengan wesel"
 #: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
 msgid "The ramp must stand at the end of a track"
 msgstr "Ramp harus berada di ujung rel"
+
+#. warning while drawing a loading place beside a railway line that has no way round it, and on the terminal's card: a train that is being loaded stands on the line.
+#: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
+msgid "Other trains wait while one is loaded here: this track is the only way through"
+msgstr ""
 
 #. warning while drawing a loading place: cranes and lifting vehicles work under the railway's electric wires.
 #: Assets/OpenSquare/Core/Freight/LoadingPlacePlan.cs
@@ -8841,7 +8848,9 @@ msgid "Logs and timber"
 msgstr "Kayu gelondongan dan kayu gergajian"
 
 #. a kind of freight at a railway goods terminal: live animals.
+#. A name or label in the vehicle facts. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Freight/StockClasses.cs
+#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
 msgid "Live animals"
 msgstr "Hewan hidup"
 
@@ -17254,6 +17263,12 @@ msgstr "m"
 #: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
 #, csharp-format
 msgctxt "unit"
+msgid "{0} ft²"
+msgstr "{0} ft²"
+
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgctxt "unit"
 msgid "{0} ac"
 msgstr "{0} ac"
 
@@ -17274,12 +17289,6 @@ msgstr "{0} ha"
 msgctxt "unit"
 msgid "{0} km²"
 msgstr "{0} km²"
-
-#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
-#, csharp-format
-msgctxt "unit"
-msgid "{0} ft²"
-msgstr "{0} ft²"
 
 #: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
 #, csharp-format
@@ -21657,6 +21666,13 @@ msgid "{0} cleared part of a freight terminal"
 msgid_plural "{0} cleared parts of freight terminals"
 msgstr[0] "{0} bagian terminal barang yang dihapus"
 
+#. A text in the undo button's mouse-over: what undo takes back, whether parts of a railway goods terminal (loading places, stores) take dangerous goods (#1695). {0} is the count of parts
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the dangerous goods mark of {0} part"
+msgid_plural "the dangerous goods mark of {0} parts"
+msgstr[0] ""
+
 #. A text in the undo button's mouse-over: what undo takes back, a part of an airport's cargo: a shed, a cold room, truck docks, a stand for cargo planes (#1421). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the air cargo part"
@@ -25156,10 +25172,6 @@ msgstr "Halte berdiri di samping jalan."
 msgid "Click a depot."
 msgstr "Klik depo."
 
-#: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
-msgid "Click a stop or station."
-msgstr "Klik halte atau stasiun."
-
 #. A text in the transport tool. {0} is the number
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
 #, csharp-format
@@ -26638,6 +26650,11 @@ msgstr "Tidak ada rel di sana"
 msgid "A loading place stands beside this track: remove it first"
 msgstr "Ada tempat bongkar muat di samping rel ini: hapus dulu"
 
+#. why a railway goods terminal cannot be set to take dangerous goods: none of its loading places and stores is of a kind that can hold packed ones (containers, trailers, a shed).
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Marks.cs
+msgid "Nothing at this goods terminal can take dangerous goods in containers, trailers or packages"
+msgstr ""
+
 #. why parcels are not loaded at a railway station any more: the platform they were loaded at has been removed.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
 msgid "Its platform is gone"
@@ -27087,8 +27104,7 @@ msgstr "Rel di samping peron-peron itu sudah berubah."
 msgid "This is not an island platform."
 msgstr "Ini bukan peron pulau."
 
-#. A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why its station is not open.
-#. A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why no platform there takes the line's trains.
+#. A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why its station is not open, or why no platform there takes the line's trains.
 #: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
 #, csharp-format
 msgid "Stop {0}: {1}"
@@ -27741,6 +27757,24 @@ msgstr "Lift jalan: biaya operasional"
 msgid "This line's vehicles keep their own times: they are not held to spread out."
 msgstr "Kendaraan jalur ini mengikuti waktunya sendiri: tidak ditahan untuk menjaga jarak."
 
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.LineStops.cs
+msgid "Click a stop or station."
+msgstr "Klik halte atau stasiun."
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.LineStops.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+#: Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "No vehicle for this kind of line is made yet."
+msgstr "Belum ada kendaraan yang dibuat untuk jenis jalur ini."
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.LineStops.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "Every point of a line must be a bus stop."
+msgstr "Setiap titik jalur harus berupa halte bus."
+
 #. Why a bus or tram cannot run a line: some of its stops are on the vehicle's right and some on its left, and its doors are on one side only.
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Sides.cs
 msgid "This line has stops on both sides of the vehicle: it needs doors on both sides."
@@ -27757,13 +27791,6 @@ msgstr "Operator nasional hanya menjalankan jalur yang disetujui pemerintah pusa
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
 msgid "The state runs no such line."
 msgstr "Pemerintah pusat tidak menjalankan jalur seperti itu."
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-#: Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "No vehicle for this kind of line is made yet."
-msgstr "Belum ada kendaraan yang dibuat untuk jenis jalur ini."
 
 #. Why a tram line cannot call at a stop: it was drawn along a bus lane or kerb lane, for buses.
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StopChanges.cs
@@ -27787,11 +27814,6 @@ msgstr "Hanya jalur kereta yang memiliki kecepatan maksimum sendiri."
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs
 msgid "Only bus and tram lines in town have their own stops for the way back."
 msgstr "Hanya jalur bus dan trem dalam kota yang memiliki halte sendiri untuk arah balik."
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "Every point of a line must be a bus stop."
-msgstr "Setiap titik jalur harus berupa halte bus."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.Wizard.cs
@@ -32450,6 +32472,25 @@ msgstr ""
 msgid "Places and stores drawn next take no chilled goods."
 msgstr ""
 
+#. console answer when no goods terminal has the number typed. {0} is what was typed; "freight list" is typed as it is.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+#, csharp-format
+msgid "There is no freight terminal {0}: see freight list."
+msgstr "Tidak ada terminal barang {0}: lihat freight list."
+
+#. Console output of freight dangerous on. {0} is a railway goods terminal's name, {1} how many of its loading places and stores can take dangerous goods, {2} how many it has whose kind could.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+#, csharp-format
+msgid "{0}: {1} of {2} places and stores can take dangerous goods"
+msgstr ""
+
+#. Console output of freight dangerous off. {0} is a railway goods terminal's name.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+#, csharp-format
+msgid "{0} takes no dangerous goods"
+msgstr ""
+
 #. console answer when the freight product command is not understood; everything after "Use:" is typed as it is, one of the words in the brackets.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
 msgid "Use: freight product <oil|chemicals|food>."
@@ -32462,12 +32503,12 @@ msgid "Tanks and tank wagon racks drawn next: {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them; freight flags <dangerous|chilled> <on|off> sets the marks of the loading places and stores drawn next, and freight product <oil|chemicals|food> what the tanks and racks drawn next are for."
+msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them; freight dangerous <number> <on|off> says whether a terminal takes dangerous goods, at each part that can and stands far enough from others; freight flags <dangerous|chilled> <on|off> sets the marks of the loading places and stores drawn next, and freight product <oil|chemicals|food> what the tanks and racks drawn next are for."
 msgstr ""
 
 #. console answer when the freight command is not understood; list, sidings, stock, convert, all, zones, flags, dangerous, chilled, on, off, product, oil, chemicals and food are typed as they are.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all>, freight zones, freight flags <dangerous|chilled> <on|off> or freight product <oil|chemicals|food>."
+msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all>, freight zones, freight dangerous <number> <on|off>, freight flags <dangerous|chilled> <on|off> or freight product <oil|chemicals|food>."
 msgstr ""
 
 #. console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).
@@ -32491,12 +32532,6 @@ msgstr "Emplasemen barang lama, untuk freight convert:"
 msgid "No firm has a siding of its own."
 msgstr "Tidak ada perusahaan yang memiliki sepur simpang sendiri."
 
-#. console answer when no goods terminal has the number typed. {0} is what was typed; "freight list" is typed as it is.
-#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-#, csharp-format
-msgid "There is no freight terminal {0}: see freight list."
-msgstr "Tidak ada terminal barang {0}: lihat freight list."
-
 #. console answer of the freight convert command when no old freight yard can become a freight terminal.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 msgid "There is no freight yard to convert."
@@ -32514,6 +32549,19 @@ msgstr "Tidak ada emplasemen barang lama {0}: lihat freight list."
 msgid "Converting {0} freight yard."
 msgid_plural "Converting {0} freight yards."
 msgstr[0] "Mengubah {0} emplasemen barang."
+
+#. Console output of transit freight. {0} is how many times as fast as the trains and lorries the calendar runs; {1} is how many real vans and lorries those drawn on the road stand for.
+#: Assets/OpenSquare/UI/Console/FreightSupplyFacts.cs
+#, csharp-format
+msgid "Calendar {0} times as fast as the traffic · those on the road stand for {1} vans and lorries"
+msgstr ""
+
+#. Console output of transit freight, a line for each freight train service. {0} is its number; {1} is how many trains it has; {2} is how many calendar days goods need from the order to the yard.
+#: Assets/OpenSquare/UI/Console/FreightSupplyFacts.cs
+#, csharp-format
+msgid "Service {0}: {1} train · days from the order to the yard: {2}"
+msgid_plural "Service {0}: {1} trains · days from the order to the yard: {2}"
+msgstr[0] ""
 
 #. the funicular console command's help, in the console's list of commands.
 #: Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
@@ -42100,7 +42148,9 @@ msgid "Takes chilled goods"
 msgstr "Menerima barang berpendingin"
 
 #. Tooltip of a switch for places and stores at a goods terminal: dangerous goods can go there, and need room around them.
+#. Tooltip of a switch on a railway goods terminal's card: whether dangerous goods can go through it.
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Hazards.cs
 msgid "Takes dangerous goods"
 msgstr "Menerima barang berbahaya"
 
@@ -55086,6 +55136,11 @@ msgstr "{0} dalam perjalanan"
 msgid "More than there is room for: it takes no more until some has gone"
 msgstr "Melebihi daya tampung: tidak menerima lagi sampai sebagian diangkut"
 
+#. On a railway goods terminal's card: its sheds, where general goods and chilled goods lie side by side, have no room left.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+msgid "Full: general and chilled goods share the sheds, and it takes no more until some has gone"
+msgstr ""
+
 #. On the card of a railway terminal where parcels are loaded at a station platform. {0} is a length, such as "120 m".
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 #, csharp-format
@@ -55104,6 +55159,21 @@ msgstr[0] "Jalur {1} berhenti di peron yang sama: keretanya menunggu selama pake
 #, csharp-format
 msgid "{0}: no wagon for them on this track"
 msgstr "{0}: tidak ada gerbong untuknya di rel ini"
+
+#. On a railway goods terminal's card: why live animals do not go by train from there.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+msgid "Live animals go by road: there are no pens here for them to wait in"
+msgstr ""
+
+#. On a railway goods terminal's card: why live animals do not go by train from there. The livestock ramp is a loading place beside the track.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+msgid "Live animals go by road: there is no livestock ramp here to load them"
+msgstr ""
+
+#. On a railway goods terminal's card: why live animals do not go by train from there. The livestock ramp is a loading place beside the track.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+msgid "Live animals go by road: they need a livestock ramp and pens, not a goods dock"
+msgstr ""
 
 #. A choice on a railway goods terminal's card: the points where its track leaves the line are worked by the signaller, with signals, so trains leave the line quickly.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
@@ -55131,6 +55201,12 @@ msgstr "Tidak lagi diterima di sana: {0}"
 #, csharp-format
 msgid "Upkeep a year: {0} now, {1} after"
 msgstr "Biaya pemeliharaan per tahun: {0} sekarang, {1} sesudahnya"
+
+#. On a railway goods terminal's card, under "Takes dangerous goods". {0} is how many of its loading places and stores take them, {1} how many could by their kind.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Hazards.cs
+#, csharp-format
+msgid "{0} of {1} places and stores do"
+msgstr ""
 
 #. Heading on a railway goods terminal's card: how full it is.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
@@ -55446,10 +55522,22 @@ msgstr ""
 msgid "At the terminal now: {0}"
 msgstr ""
 
+#. On the card of a railway goods terminal, for a ramp where animals are loaded. {0} is a list of goods.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Not taken: {0}. There are no pens here for them to wait in"
+msgstr ""
+
 #. On the card of a railway goods terminal, for a place whose goods the terminal has nowhere to keep. {0} is a list of goods. The marks are the switches "Takes dangerous goods" and "Takes chilled goods".
 #: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
 #, csharp-format
-msgid "Not taken: {0}. The stores for them here were built without the marks they need"
+msgid "Not taken: {0}. The stores for them here do not have the marks they need"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a dock where goods on pallets are loaded. {0} is a list of goods that are live animals.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Not taken: {0}. Animals need a livestock ramp and pens"
 msgstr ""
 
 #. On the card of a railway goods terminal, for a tank or a rack for tank wagons. {0} is a list of goods.
@@ -55458,9 +55546,9 @@ msgstr ""
 msgid "Not taken: {0}. It is built for one sort of goods, which never share pipes"
 msgstr ""
 
-#. On the card of a railway goods terminal, for a place or store built without the switch "Takes dangerous goods".
+#. On the card of a railway goods terminal, for a place or store without the mark that the switch "Takes dangerous goods" gives it, as it was built or since.
 #: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
-msgid "No dangerous goods: it was built without the mark for them"
+msgid "No dangerous goods: it does not have the mark for them"
 msgstr ""
 
 #. On the card of a railway goods terminal, for a kind of place or store that never takes dangerous goods.
@@ -55490,7 +55578,7 @@ msgstr ""
 
 #. On the card of a railway terminal where lorries drive onto trains, under "Lorries with dangerous goods go by road": why. The mark is the switch "Takes dangerous goods".
 #: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
-msgid "Its lorry ramp was built without the mark for dangerous goods"
+msgid "Its lorry ramp does not have the mark for dangerous goods"
 msgstr ""
 
 #. On the card of a railway terminal where lorries drive onto trains, under "Lorries with dangerous goods go by road": why.
@@ -55500,7 +55588,7 @@ msgstr ""
 
 #. On the card of a railway terminal where lorries drive onto trains, under "Lorries with dangerous goods go by road": why. The mark is the switch "Takes dangerous goods".
 #: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
-msgid "Its lorry waiting area was built without the mark for dangerous goods"
+msgid "Its lorry waiting area does not have the mark for dangerous goods"
 msgstr ""
 
 #. On the card of a firm's own railway siding. {0} is a list of dangerous goods, such as "Fuel (UN 1203)".
@@ -55524,7 +55612,7 @@ msgstr ""
 #. On the card of a firm's own railway siding. {0} is a list of dangerous goods. The marks are the switches "Takes dangerous goods" and "Takes chilled goods".
 #: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
 #, csharp-format
-msgid "Dangerous goods by lorry, for the stores here were built without the marks they need: {0}"
+msgid "Dangerous goods by lorry, for the stores here do not have the marks they need: {0}"
 msgstr ""
 
 #. Under dangerous goods on a card: their number in the UN's list. {0} is the number.
@@ -59171,6 +59259,18 @@ msgstr "{0} gerbong peti kemas; berjalan antara stasiun barangnya di kota dan ja
 msgid "{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map"
 msgstr "{0} gerbong di belakang lokomotifnya; berjalan antara stasiun barangnya di kota dan jalur kereta api ke luar peta"
 
+#. A row in the vehicle inspector, for a freight train: at a fast game pace one train is drawn for many. {0} is how many real ones it is drawn for, with their goods together.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "Drawn for {0} train"
+msgid_plural "Drawn for {0} trains"
+msgstr[0] ""
+
+#. On mouse-over of how many real freight trains the one drawn stands for. The goods come in kinds (such as "Bulk goods"), each in wagons of its own.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+msgid "The calendar runs faster than the trains; each kind of goods has trains of its own"
+msgstr ""
+
 #. A row in the vehicle inspector, for a freight train, below the kind of goods it carries (such as "Bulk goods")
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 msgid "Its wagons take only these goods; it is made up afresh at each end for what waits"
@@ -59237,6 +59337,13 @@ msgstr "Pengiriman"
 #, csharp-format
 msgid "{0}, up to {1}"
 msgstr "{0}, hingga {1}"
+
+#. On mouse-over of a lorry's load: at a fast game pace one lorry is drawn for many. {0} is how many real ones it is drawn for, with their loads together.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "Drawn for {0} vehicle"
+msgid_plural "Drawn for {0} vehicles"
+msgstr[0] ""
 
 #. "For: {0}": A row in a panel in the vehicle inspector, beside the briefcase icon. {0} is the null | "a firm": A row in a panel in the vehicle inspector, beside the briefcase icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
@@ -71922,6 +72029,28 @@ msgstr "Pesawat latih"
 msgid "A low-wing single-engine two-seat trainer, for the circuits of flying schools: ICAO code A, 10 m span, off a 450 m runway."
 msgstr "Pesawat latih dua kursi bermesin tunggal bersayap rendah, untuk latihan sirkuit sekolah penerbangan: kode ICAO A, bentang sayap 10 m, dari landasan pacu 450 m."
 
+#. name of the asset core.europe-vehicles/livestock-lorry.
+#. name of the asset core.region-africa/af-livestock-lorry.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/livestock-lorry/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-livestock-lorry/asset.toml
+msgid "Livestock lorry"
+msgstr ""
+
+#. description of the asset core.europe-vehicles/livestock-lorry.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/livestock-lorry/asset.toml
+msgid "A two-axle lorry with a slatted body for cattle in three pens and a ramp at its back, 9 tonnes of animals."
+msgstr ""
+
+#. name of the asset core.europe-vehicles/livestock-lorry-artic.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/livestock-lorry-artic/asset.toml
+msgid "Livestock lorry with trailer"
+msgstr ""
+
+#. description of the asset core.europe-vehicles/livestock-lorry-artic.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/livestock-lorry-artic/asset.toml
+msgid "A tractor and a slatted semi-trailer with two decks of cattle and a ramp at its back, at the 16.5 m limit, 25 tonnes of animals."
+msgstr ""
+
 #. name of the asset core.europe-vehicles/lng-carrier.
 #. name of the transport type tanker.lng (tankers).
 #: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/lng-carrier/asset.toml
@@ -73189,6 +73318,16 @@ msgstr ""
 msgid "A vault in a cargo shed for gold, banknotes, art and other valuables: a strongroom of thick concrete with a round steel door, behind a caged and watched entrance."
 msgstr ""
 
+#. name of the asset core.freight-parts/animal-cattle.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/animal-cattle/asset.toml
+msgid "Cattle"
+msgstr ""
+
+#. description of the asset core.freight-parts/animal-cattle.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/animal-cattle/asset.toml
+msgid "Eight cattle standing together in a pen. The game sets as many groups as the pens are full."
+msgstr ""
+
 #. description of the asset core.freight-parts/freight-buffer-stop.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-buffer-stop/asset.toml
 msgid "A steel buffer stop at the end of a siding: a braced frame with a red beam, two buffers and a red lamp. The train comes from -Z."
@@ -73398,6 +73537,21 @@ msgstr "Menara kendali punuk langsir"
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-hump-tower/asset.toml
 msgid "The tower the sorting of wagons is worked from, 15 m high, glazed all round over the hump and its tracks."
 msgstr "Menara tempat pemilahan gerbong dikendalikan, setinggi 15 m, berkaca di semua sisi menghadap punuk langsir dan jalur-jalurnya."
+
+#. name of the asset core.freight-parts/freight-livestock-pen.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-livestock-pen/asset.toml
+msgid "Animal pen"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-livestock-pen.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-livestock-pen/asset.toml
+msgid "A pen for 25 cattle waiting for their train, 8 by 5 m between steel rails, with a gate, a water trough and straw on its concrete floor. The game sets one beside another."
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-livestock-ramp.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-livestock-ramp/asset.toml
+msgid "A loading ramp for live animals: from the back of the place it climbs 14 degrees between boarded sides to a landing at the height of a wagon's floor, where two gates lead to the wagon's door. A small holding pen on each side of it, and steps for the drovers."
+msgstr ""
 
 #. name of the asset core.freight-parts/freight-log-stack.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-log-stack/asset.toml
@@ -73627,6 +73781,16 @@ msgstr "Gerbong tangki gas, sepur Cape"
 msgid "Gas tank wagon, Russian gauge"
 msgstr "Gerbong tangki gas, sepur Rusia"
 
+#. name of the asset core.freight-parts/gas-tank-wagon-1600.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1600/asset.toml
+msgid "Gas tank wagon, Irish gauge"
+msgstr ""
+
+#. description of the asset core.freight-parts/gas-tank-wagon-1600.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1600/asset.toml
+msgid "A four-axle pressure tank wagon for liquefied gas, 104 m³, white with an orange band."
+msgstr ""
+
 #. name of the asset core.freight-parts/gas-tank-wagon-1668.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1668/asset.toml
 msgid "Gas tank wagon, Iberian gauge"
@@ -73636,6 +73800,65 @@ msgstr "Gerbong tangki gas, sepur Iberia"
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/gas-tank-wagon-1676/asset.toml
 msgid "Gas tank wagon, Indian gauge"
 msgstr "Gerbong tangki gas, sepur India"
+
+#. name of the asset core.freight-parts/livestock-wagon.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon/asset.toml
+msgid "Livestock wagon"
+msgstr ""
+
+#. description of the asset core.freight-parts/livestock-wagon.
+#. description of the asset core.freight-parts/livestock-wagon-1520.
+#. description of the asset core.freight-parts/livestock-wagon-1600.
+#. description of the asset core.freight-parts/livestock-wagon-1668.
+#. description of the asset core.freight-parts/livestock-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon/asset.toml
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1520/asset.toml
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1600/asset.toml
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1668/asset.toml
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1676/asset.toml
+msgid "A covered four-axle wagon for live animals, boarded below and slatted above so that air blows through, with a sliding door a side: 27 cattle, 16 tonnes."
+msgstr ""
+
+#. name of the asset core.freight-parts/livestock-wagon-1000.
+#. name of the asset core.region-africa/af-livestock-wagon-metre.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1000/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-livestock-wagon-metre/asset.toml
+msgid "Livestock wagon, metre gauge"
+msgstr ""
+
+#. description of the asset core.freight-parts/livestock-wagon-1000.
+#. description of the asset core.freight-parts/livestock-wagon-1067.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1000/asset.toml
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1067/asset.toml
+msgid "A covered four-axle wagon for live animals, boarded below and slatted above so that air blows through, with a sliding door a side: 17 cattle, 10 tonnes."
+msgstr ""
+
+#. name of the asset core.freight-parts/livestock-wagon-1067.
+#. name of the asset core.region-africa/af-livestock-wagon.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1067/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-livestock-wagon/asset.toml
+msgid "Livestock wagon, Cape gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/livestock-wagon-1520.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1520/asset.toml
+msgid "Livestock wagon, Russian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/livestock-wagon-1600.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1600/asset.toml
+msgid "Livestock wagon, Irish gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/livestock-wagon-1668.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1668/asset.toml
+msgid "Livestock wagon, Iberian gauge"
+msgstr ""
+
+#. name of the asset core.freight-parts/livestock-wagon-1676.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/livestock-wagon-1676/asset.toml
+msgid "Livestock wagon, Indian gauge"
+msgstr ""
 
 #. name of the asset core.freight-parts/milk-tank-lorry.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-lorry/asset.toml
@@ -73654,10 +73877,12 @@ msgstr "Gerbong tangki susu"
 
 #. description of the asset core.freight-parts/milk-tank-wagon.
 #. description of the asset core.freight-parts/milk-tank-wagon-1520.
+#. description of the asset core.freight-parts/milk-tank-wagon-1600.
 #. description of the asset core.freight-parts/milk-tank-wagon-1668.
 #. description of the asset core.freight-parts/milk-tank-wagon-1676.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon/asset.toml
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1520/asset.toml
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1600/asset.toml
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1668/asset.toml
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1676/asset.toml
 msgid "A four-axle insulated stainless steel tank wagon for milk, juice and other food liquids only, 63 m³."
@@ -73685,6 +73910,11 @@ msgstr "Gerbong tangki susu, sepur Cape"
 msgid "Milk tank wagon, Russian gauge"
 msgstr "Gerbong tangki susu, sepur Rusia"
 
+#. name of the asset core.freight-parts/milk-tank-wagon-1600.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1600/asset.toml
+msgid "Milk tank wagon, Irish gauge"
+msgstr ""
+
 #. name of the asset core.freight-parts/milk-tank-wagon-1668.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/milk-tank-wagon-1668/asset.toml
 msgid "Milk tank wagon, Iberian gauge"
@@ -73704,12 +73934,14 @@ msgstr "Gerbong paket"
 #. description of the asset core.freight-parts/parcel-wagon-1000.
 #. description of the asset core.freight-parts/parcel-wagon-1067.
 #. description of the asset core.freight-parts/parcel-wagon-1520.
+#. description of the asset core.freight-parts/parcel-wagon-1600.
 #. description of the asset core.freight-parts/parcel-wagon-1668.
 #. description of the asset core.freight-parts/parcel-wagon-1676.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon/asset.toml
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1000/asset.toml
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1067/asset.toml
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1520/asset.toml
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1600/asset.toml
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1668/asset.toml
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1676/asset.toml
 msgid "A closed four-axle van for parcels and post, 20 m long, with two wide sliding doors a side: 60 roll cages, 13 tonnes."
@@ -73729,6 +73961,11 @@ msgstr "Gerbong paket, sepur Cape"
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1520/asset.toml
 msgid "Parcel wagon, Russian gauge"
 msgstr "Gerbong paket, sepur Rusia"
+
+#. name of the asset core.freight-parts/parcel-wagon-1600.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1600/asset.toml
+msgid "Parcel wagon, Irish gauge"
+msgstr ""
 
 #. name of the asset core.freight-parts/parcel-wagon-1668.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/parcel-wagon-1668/asset.toml
@@ -80016,6 +80253,21 @@ msgstr "Kendaraan LRT, sepur standar"
 msgid "A 22 m three-door light rail vehicle running in sets of two or three under 750 V wire, after the elevated and street lines of the West and East African capitals."
 msgstr "Kendaraan LRT tiga pintu 22 m yang berjalan dalam rangkaian dua atau tiga di bawah kabel 750 V, meniru jalur layang dan jalur jalan di ibu kota Afrika Barat dan Timur."
 
+#. description of the asset core.region-africa/af-livestock-lorry.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-livestock-lorry/asset.toml
+msgid "A two-axle lorry with a slatted timber body open to the sky for 15 cattle, 6 tonnes, loaded from a bank at the market."
+msgstr ""
+
+#. description of the asset core.region-africa/af-livestock-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-livestock-wagon/asset.toml
+msgid "A four-axle wagon with slatted sides and a door each side for 17 cattle, 10 tonnes, on 1067 mm gauge."
+msgstr ""
+
+#. description of the asset core.region-africa/af-livestock-wagon-metre.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-livestock-wagon-metre/asset.toml
+msgid "A four-axle wagon with slatted sides and two compartments for up to 30 of the region's smaller cattle, 10 tonnes, on metre gauge."
+msgstr ""
+
 #. name of the asset core.region-africa/af-lockup-shops.
 #: Assets/StreamingAssets/Packages/core.region-africa/assets/af-lockup-shops/asset.toml
 msgid "Lock-up shops"
@@ -80753,6 +81005,26 @@ msgstr "Becak barang listrik"
 msgid "A battery three-wheeler with a small cab and a drop-side bed, which carries half a tonne of produce, parcels and building materials through Chinese towns."
 msgstr "Kendaraan roda tiga bertenaga baterai dengan kabin kecil dan bak berdinding lipat, yang mengangkut setengah ton hasil bumi, paket, dan bahan bangunan di kota-kota Tiongkok."
 
+#. name of the asset core.region-east-asia/ea-cattle-wagon.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cattle-wagon/asset.toml
+msgid "Double-deck cattle wagon"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-cattle-wagon.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cattle-wagon/asset.toml
+msgid "A four-axle wagon with two slatted decks for 27 cattle, 17 tonnes, and a room at one end for the attendants who ride with them."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-cattle-wagon-1067.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cattle-wagon-1067/asset.toml
+msgid "Cattle wagon, narrow gauge"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-cattle-wagon-1067.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cattle-wagon-1067/asset.toml
+msgid "A short black four-wheeled wagon with slatted sides for 15 beef cattle, 9 tonnes, on 1067 mm track, the last of its kind in Japan."
+msgstr ""
+
 #. name of the asset core.region-east-asia/ea-cement-hopper.
 #: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cement-hopper/asset.toml
 msgid "Cement hopper wagon"
@@ -81143,6 +81415,26 @@ msgstr "Truk bak satu ton"
 #: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-light-truck/asset.toml
 msgid "A one-tonne cab-over light truck with a steel drop-side bed, everywhere in Korean and Japanese towns."
 msgstr "Truk ringan cab-over satu ton dengan bak baja berdinding lipat, ada di mana-mana di kota-kota Korea dan Jepang."
+
+#. name of the asset core.region-east-asia/ea-livestock-artic.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-livestock-artic/asset.toml
+msgid "Livestock semi-trailer, East Asia"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-livestock-artic.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-livestock-artic/asset.toml
+msgid "A cab-over 6x4 tractor with a 13 m cage semi-trailer of two decks for 38 cattle, 23 tonnes, on the long roads from the grasslands to the cities."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-livestock-lorry.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-livestock-lorry/asset.toml
+msgid "Livestock lorry, East Asia"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-livestock-lorry.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-livestock-lorry/asset.toml
+msgid "A two-axle cab-over lorry with a cage body for 10 cattle, 6 tonnes, and a ramp at its back, between the farms and the slaughterhouse."
+msgstr ""
 
 #. name of the asset core.region-east-asia/ea-logistics-centre.
 #: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-logistics-centre/asset.toml
@@ -82298,6 +82590,16 @@ msgstr "Mobil pemadam bertangga putar"
 msgid "A three-axle fire engine with a 30 m turntable ladder on its back, for tall buildings."
 msgstr "Mobil pemadam kebakaran tiga gandar dengan tangga putar 30 m di belakangnya, untuk gedung tinggi."
 
+#. name of the asset core.region-europe-extra/livestock-artic-14m.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/livestock-artic-14m/asset.toml
+msgid "Livestock lorry with 14 m trailer"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/livestock-artic-14m.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/livestock-artic-14m/asset.toml
+msgid "A tractor and a 14 m aluminium semi-trailer with two decks of cattle in ten pens and a ramp at its back, 40 tonnes, 20 of them animals."
+msgstr ""
+
 #. name of the asset core.region-europe-extra/loaf-van.
 #: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/loaf-van/asset.toml
 msgid "Loaf-shaped utility van"
@@ -82659,6 +82961,26 @@ msgstr "Lokomotif penumpang 3 kV DC enam gandar, 1520 mm"
 msgid "A six-axle 3 kV DC locomotive for long-distance trains on 1520 mm lines, 160 km/h."
 msgstr "Lokomotif 3 kV DC enam gandar untuk kereta jarak jauh di jalur 1520 mm, 160 km/jam."
 
+#. name of the asset core.region-europe-extra/ru-livestock-wagon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-livestock-wagon/asset.toml
+msgid "Double-deck livestock wagon, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-livestock-wagon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-livestock-wagon/asset.toml
+msgid "A four-axle wagon with two slatted decks for sheep and pigs and stores for feed and water at its ends, on 1520 mm track: 220 sheep, 14 tonnes."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-livestock-wagon-long.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-livestock-wagon-long/asset.toml
+msgid "Long cattle wagon, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-livestock-wagon-long.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-livestock-wagon-long/asset.toml
+msgid "A 24.7 m four-axle wagon with one slatted deck for 29 cattle, on 1520 mm track, 17 tonnes."
+msgstr ""
+
 #. name of the asset core.region-europe-extra/ru-log-wagon.
 #: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-log-wagon/asset.toml
 msgid "Stanchion wagon for logs, 1520 mm"
@@ -82976,6 +83298,16 @@ msgstr "Station wagon kecil dua tak"
 #: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/two-stroke-estate/asset.toml
 msgid "A tiny plastic-bodied estate car with a two-stroke engine that smokes, once everyone's first car in the east."
 msgstr "Station wagon mungil berbodi plastik dengan mesin dua tak yang berasap, dahulu mobil pertama semua orang di timur."
+
+#. name of the asset core.region-europe-extra/uk-cattle-wagon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/uk-cattle-wagon/asset.toml
+msgid "Cattle wagon, four-wheeled"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/uk-cattle-wagon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/uk-cattle-wagon/asset.toml
+msgid "A short four-wheeled wagon with slatted sides for seven cattle, 4 tonnes, once at the dock of every market town in Britain."
+msgstr ""
 
 #. name of the asset core.region-europe-extra/wayside-cross.
 #: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/wayside-cross/asset.toml
@@ -83385,6 +83717,48 @@ msgstr "Gerbong tebu, sepur meter"
 #: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-cane-wagon/asset.toml
 msgid "A high-sided open wagon of slats for cut sugar cane, hauled to the mills on metre-gauge lines in Brazil, Cuba and Colombia."
 msgstr "Gerbong terbuka bersisi tinggi dari bilah kayu untuk tebu potong, ditarik ke pabrik gula di jalur sepur meter di Brasil, Kuba, dan Kolombia."
+
+#. name of the asset core.region-latin-america/lat-cattle-semi.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-cattle-semi/asset.toml
+msgid "Cattle semi-trailer"
+msgstr ""
+
+#. description of the asset core.region-latin-america/lat-cattle-semi.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-cattle-semi/asset.toml
+msgid "A tractor and a long open-topped semi-trailer of slats on two axles, one deck of 30 fat cattle, on the way from the ranch to the frigorífico."
+msgstr ""
+
+#. name of the asset core.region-latin-america/lat-cattle-truck.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-cattle-truck/asset.toml
+msgid "Cattle truck"
+msgstr ""
+
+#. description of the asset core.region-latin-america/lat-cattle-truck.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-cattle-truck/asset.toml
+msgid "A three-axle truck with an open-topped body of timber slats and a ramp at its back, the boiadeiro of Brazil's cattle country, 18 head."
+msgstr ""
+
+#. name of the asset core.region-latin-america/lat-cattle-wagon.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-cattle-wagon/asset.toml
+msgid "Cattle wagon, 1676 mm"
+msgstr ""
+
+#. description of the asset core.region-latin-america/lat-cattle-wagon.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-cattle-wagon/asset.toml
+msgid "A slatted cattle wagon with a sliding door each side, 21 steers from the pampas to the markets of the coast."
+msgstr ""
+
+#. name of the asset core.region-latin-america/lat-cattle-wagon-metre.
+#. name of the asset core.region-south-east-asia/sea-cattle-wagon.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-cattle-wagon-metre/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-cattle-wagon/asset.toml
+msgid "Cattle wagon, metre gauge"
+msgstr ""
+
+#. description of the asset core.region-latin-america/lat-cattle-wagon-metre.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-cattle-wagon-metre/asset.toml
+msgid "An open-topped wagon of timber slats for 15 cattle on the metre-gauge lines of the interior, as in Brazil, Bolivia and northern Argentina."
+msgstr ""
 
 #. name of the asset core.region-latin-america/lat-chiva.
 #: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-chiva/asset.toml
@@ -84627,6 +85001,26 @@ msgstr "Lokomotif antarkota diesel-elektrik, Timur Tengah"
 msgid "A six-axle diesel-electric locomotive for passenger trains on the long standard-gauge lines of Egypt, Iran and Saudi Arabia, 160 km/h."
 msgstr "Lokomotif diesel-elektrik enam gandar untuk kereta penumpang di jalur sepur standar yang panjang di Mesir, Iran, dan Arab Saudi, 160 km/jam."
 
+#. name of the asset core.region-middle-east/me-livestock-artic.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-livestock-artic/asset.toml
+msgid "Livestock lorry with trailer, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-livestock-artic.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-livestock-artic/asset.toml
+msgid "A tractor and a slatted semi-trailer with three decks for 380 sheep, 19 tonnes, with a ramp at its back, 16.5 m, for the long roads between the pastures and the cities."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-livestock-lorry.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-livestock-lorry/asset.toml
+msgid "Livestock lorry, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-livestock-lorry.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-livestock-lorry/asset.toml
+msgid "A three-axle lorry with a slatted body open to the sky and two decks for 130 sheep, 6.5 tonnes, with a ramp at its back."
+msgstr ""
+
 #. name of the asset core.region-middle-east/me-metro-car.
 #: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-metro-car/asset.toml
 msgid "Metro car, Middle East"
@@ -85857,6 +86251,26 @@ msgstr "Mobil tangga tarikan traktor"
 msgid "A tractor-drawn 100 ft aerial ladder, steered at the back from its tiller cab, for the tight streets of old downtowns."
 msgstr "Mobil tangga pemadam 100 kaki yang ditarik traktor, dikemudikan juga dari kabin kemudi belakang, untuk jalan sempit di pusat kota tua."
 
+#. name of the asset core.region-north-america/na-livestock-semi.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-livestock-semi/asset.toml
+msgid "Livestock semi, 40 ft"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-livestock-semi.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-livestock-semi/asset.toml
+msgid "A day-cab tractor and a 40 ft slatted aluminium trailer with two decks of cattle, 18 tonnes, as ran from the feedlots from about 1960."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-livestock-semi-53.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-livestock-semi-53/asset.toml
+msgid "Livestock semi, 53 ft"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-livestock-semi-53.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-livestock-semi-53/asset.toml
+msgid "A sleeper tractor and a 53 ft aluminium trailer whose floor drops into a belly between its axles, two decks all along, 55 000 lb of fat cattle."
+msgstr ""
+
 #. name of the asset core.region-north-america/na-low-floor-lrv.
 #: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-low-floor-lrv/asset.toml
 msgid "Low-floor light rail vehicle"
@@ -86601,6 +87015,38 @@ msgstr "Van paket walk-in"
 msgid "A walk-in parcel van, the driver standing at the wheel, shelves inside and a roll-up door at the back."
 msgstr "Van paket yang dapat dimasuki, dengan pengemudi berdiri di balik kemudi, rak di dalam, dan pintu gulung di belakang."
 
+#. name of the asset core.region-north-america/na-stock-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-stock-car/asset.toml
+msgid "Stock car, 40 ft"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-stock-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-stock-car/asset.toml
+msgid "A 40 ft wooden stock car with slatted sides and a sliding door each side, 35 fat cattle a car to the packing houses, until the trucks took them."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-stock-car-86.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-stock-car-86/asset.toml
+msgid "Two-deck stock car, 86 ft"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-stock-car-86.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-stock-car-86/asset.toml
+msgid "An 86 ft high stock car of the 1960s with two decks of cattle, the railways' last answer to the cattle truck."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-stock-truck.
+#. name of the asset core.region-oceania/oc-stock-truck.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-stock-truck/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-stock-truck/asset.toml
+msgid "Stock truck"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-stock-truck.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-stock-truck/asset.toml
+msgid "A straight truck with a slatted stock rack and a ramp at its back, taking a farm's cattle to the sale barn, 5 tonnes."
+msgstr ""
+
 #. name of the asset core.region-north-america/na-streamliner-coach.
 #: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-streamliner-coach/asset.toml
 msgid "Streamliner coach"
@@ -87090,6 +87536,26 @@ msgstr "Kereta rel diesel regional, sepur Cape"
 msgid "A 20 m diesel railcar for 1067 mm country lines in Queensland and New Zealand, 110 km/h."
 msgstr "Kereta rel diesel 20 m untuk jalur pedesaan 1067 mm di Queensland dan Selandia Baru, 110 km/jam."
 
+#. name of the asset core.region-oceania/oc-cattle-wagon.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cattle-wagon/asset.toml
+msgid "Cattle wagon, cape gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-cattle-wagon.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cattle-wagon/asset.toml
+msgid "A bogie wagon with an open-topped cage of steel bars for 20 cattle, from Queensland's western railheads to the meatworks on the coast."
+msgstr ""
+
+#. name of the asset core.region-oceania/oc-cattle-wagon-1600.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cattle-wagon-1600/asset.toml
+msgid "Cattle wagon, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-cattle-wagon-1600.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-cattle-wagon-1600/asset.toml
+msgid "A four-wheeled wagon of timber slats under a roof, 6 tonnes of cattle, once a common sight on Victoria's 1600 mm lines."
+msgstr ""
+
 #. name of the asset core.region-oceania/oc-city-bus.
 #: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-city-bus/asset.toml
 msgid "City bus, Oceania"
@@ -87279,6 +87745,16 @@ msgstr "Kereta LRT, Oseania"
 msgid "A 40 m seven-section light rail vehicle under 750 V wires, for the long city lines with their own corridors."
 msgstr "Kereta LRT tujuh seksi 40 m di bawah kabel 750 V, untuk jalur kota yang panjang dengan koridornya sendiri."
 
+#. name of the asset core.region-oceania/oc-livestock-semi.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-livestock-semi/asset.toml
+msgid "Livestock semi-trailer"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-livestock-semi.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-livestock-semi/asset.toml
+msgid "A prime mover with a bull bar and a slatted aluminium crate of 12.5 m, two decks of cattle or 24 tonnes, between the stations, the saleyards and the abattoir."
+msgstr ""
+
 #. name of the asset core.region-oceania/oc-log-wagon.
 #: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-log-wagon/asset.toml
 msgid "Log wagon, cape gauge"
@@ -87420,8 +87896,8 @@ msgstr "Truk road train"
 
 #. description of the asset core.region-oceania/oc-road-train.
 #: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-road-train/asset.toml
-msgid "A prime mover with three trailers, 53.5 m and 115 tonnes, hauling cattle and ore along the outback highways where no other lorry may."
-msgstr "Traktor dengan tiga trailer, 53,5 m dan 115 ton, mengangkut sapi dan bijih di sepanjang jalan raya pedalaman yang terlarang bagi truk lain."
+msgid "A prime mover with three slatted trailers of two decks, 53.5 m and 115 tonnes, hauling cattle along the outback highways where no other lorry may."
+msgstr ""
 
 #. name of the asset core.region-oceania/oc-scenic-coach.
 #: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-scenic-coach/asset.toml
@@ -87457,6 +87933,21 @@ msgstr "Bus sekolah 10 m dengan kursi bersandaran tinggi dan satu pintu di sisi 
 #: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-scooter/asset.toml
 msgid "A 50 cc scooter for the town centre."
 msgstr "Skuter 50 cc untuk pusat kota."
+
+#. name of the asset core.region-oceania/oc-sheep-wagon.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-sheep-wagon/asset.toml
+msgid "Sheep wagon, cape gauge"
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-sheep-wagon.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-sheep-wagon/asset.toml
+msgid "A four-wheeled wagon with two decks of slats for 60 sheep, from New Zealand's country yards to the freezing works."
+msgstr ""
+
+#. description of the asset core.region-oceania/oc-stock-truck.
+#: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-stock-truck/asset.toml
+msgid "A four-axle truck with a two-deck aluminium stock crate, collecting cattle from New Zealand's farms for the works, 11 tonnes."
+msgstr ""
 
 #. name of the asset core.region-oceania/oc-suv.
 #: Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-suv/asset.toml
@@ -87972,6 +88463,18 @@ msgstr "Kendaraan roda tiga barang"
 #: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-cargo-auto/asset.toml
 msgid "A three-wheeled goods carrier with a driver's cab and an open bed, for markets and short hauls."
 msgstr "Pengangkut barang roda tiga dengan kabin pengemudi dan bak terbuka, untuk pasar dan jarak pendek."
+
+#. name of the asset core.region-south-asia/in-cattle-lorry.
+#. name of the asset core.region-south-east-asia/sea-cattle-lorry.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-cattle-lorry/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-cattle-lorry/asset.toml
+msgid "Cattle lorry"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-cattle-lorry.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-cattle-lorry/asset.toml
+msgid "A two-axle lorry with a painted wooden body open to the sky for 12 cattle, 4 tonnes, and a ramp at its back, on the way to the cattle fair."
+msgstr ""
 
 #. name of the asset core.region-south-asia/in-chai-stall.
 #: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-chai-stall/asset.toml
@@ -88943,6 +89446,16 @@ msgstr "Bangku di bawah atap seng gelombang bertiang baja, terbuka di depan, den
 #: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-business-hotel/asset.toml
 msgid "A six-storey hotel with a drive-in porte-cochere, a long glazed lobby, balconied rooms and a rooftop pool, for city centres and airports."
 msgstr "Hotel enam lantai dengan teras kedatangan beratap untuk mobil, lobi panjang berkaca, kamar berbalkon, dan kolam renang di atap, untuk pusat kota dan bandara."
+
+#. description of the asset core.region-south-east-asia/sea-cattle-lorry.
+#: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-cattle-lorry/asset.toml
+msgid "A three-axle lorry with a tall teak cage open to the sky for 14 cattle, 6 tonnes, a fodder rack over its cab and a ramp at its back."
+msgstr ""
+
+#. description of the asset core.region-south-east-asia/sea-cattle-wagon.
+#: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-cattle-wagon/asset.toml
+msgid "A four-axle metre-gauge wagon with slatted teak sides under a roof for 16 cattle, 7 tonnes, from the plains to the city's market."
+msgstr ""
 
 #. name of the asset core.region-south-east-asia/sea-church.
 #: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-church/asset.toml
@@ -97230,6 +97743,9 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "A prime mover with three trailers, 53.5 m and 115 tonnes, hauling cattle and ore along the outback highways where no other lorry may."
+#~ msgstr "Traktor dengan tiga trailer, 53,5 m dan 115 ton, mengangkut sapi dan bijih di sepanjang jalan raya pedalaman yang terlarang bagi truk lain."
 
 #~ msgid "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there."
 #~ msgstr "Menampilkan daftar funikular, membangun funikular dari titik yang dilihat kamera (arah dalam derajat dan panjang dalam meter di peta, atau dua titik dengan tikungan di antaranya), atau membongkar funikular di sana."
