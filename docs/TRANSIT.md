@@ -5197,7 +5197,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   class with the most goods, as full as each of those is (`TerminalVisits.DrawnKg`).
   Its card has all the goods and how many trains it is drawn for. How many is set
   when it is loaded empty and is saved with the train, so a change of pace leaves a loaded
-  one as it is. Trains of old yards do the same. Rolling roads and ships do not.
+  one as it is. Trains of old yards do the same, and one given another locomotive or
+  wagon still stands for as many while it has their goods. Rolling roads and ships do not.
 - **Lorries that stand for several** (issue #1694): where the calendar runs faster
   than the traffic, a lorry between a yard and a firm is drawn for up to as many
   real ones (`TrafficFreightCarrier.Pace`; 720 at a month an hour) and carries what
