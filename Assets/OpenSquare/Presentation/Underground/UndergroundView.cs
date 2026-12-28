@@ -457,8 +457,16 @@ namespace OpenSquare.Presentation.Underground
                         int cars = Mathf.Max(1, line.Profile.Cars);
                         float car = line.Profile.Length / cars;
                         (float3 at, float3 dir) Standing(float back) => (path.PointAt(Mathf.Clamp(d - back, 0f, path.Length)), path.DirectionAt(Mathf.Clamp(d - back, 0f, path.Length)));
+                        System.Func<float, (float3 at, float3 dir, bool onSurface)> stand = buses.StandingPose(line, run); // on its own tracks at a terminal (#1760)
                         for (int k = 0; k < cars; k++)
                         {
+                            if (stand != null)
+                            {
+                                (float3 p, float3 way, bool _) = stand(k * car);
+                                AddCar(p, way, car);
+                                continue;
+                            }
+
                             (float3 at, float3 dir) = Core.Assets.TrainWay.Straight(Standing, d, k * car);
                             AddCar(at, dir, car);
                         }

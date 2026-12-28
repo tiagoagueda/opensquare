@@ -20,8 +20,10 @@ namespace OpenSquare.Simulation.Transport
         float StartAheadOf(Line line, Run run, Route route)
         {
             if (line.Travel != TravelMode.Train || route == null || route.Steps.Count == 0) return 0f;
-            if (CoachLinks.IsEdgeKey(run.At >= 0 && run.At < line.Round.Count ? line.Round[run.At].Key : line.Depot.Key)) return 0f;
+            // Held on its way in (a short leg), it is on the map, though the edge is the last place it called at.
+            if (!(run.ShortLeg && run.Lane >= 0) && CoachLinks.IsEdgeKey(run.At >= 0 && run.At < line.Round.Count ? line.Round[run.At].Key : line.Depot.Key)) return 0f;
             float missing = line.ProfileFor(run).Length - route.StartOffset;
+            if (missing > 0f && run.At == 0 && !run.ShortLeg && Divided(run)) return missing; // whole again, it is longer than the track it leaves (#1760)
             return missing <= 0f ? 0f : math.max(0f, missing - TrackBehind(route.Steps[0].Traversable, missing));
         }
 

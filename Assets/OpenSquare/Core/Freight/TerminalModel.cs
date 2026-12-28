@@ -17,6 +17,25 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>A place that works trains stands beside it; the lorry ramp stands at its end.</summary>
         public bool HasPlace, HasRamp;
+
+        /// <summary>The whole track it is a piece of (<see cref="YardTracks.TrackOf"/>); 0: it is one by itself.</summary>
+        public long Track;
+
+        /// <summary>The nodes at its start and end, for the order of a track's pieces; both 0 when not known.</summary>
+        public long Start, End;
+
+        /// <summary>Metres its lorry ramp takes up at its dead end, and the ramp's foot on its centre line: trains stand in line with it, up to there. 0 without one.</summary>
+        public float RampMetres, FootX, FootZ;
+
+        /// <summary>The middle of its places on its centre line; false without one.</summary>
+        public bool HasSpot;
+        public float SpotX, SpotZ;
+
+        /// <summary>The classes of goods its places work, as <see cref="TerminalModel.Wagons"/> has them.</summary>
+        public uint Classes;
+
+        /// <summary>It is part of a running line with no way round it (<see cref="YardTracks.CutsLine"/>): a train that is worked there keeps the others waiting.</summary>
+        public bool OnLine;
     }
 
     public struct TerminalPlace
@@ -327,18 +346,21 @@ namespace OpenSquare.Core.Freight
 
         // ---- trains --------------------------------------------------------------
 
-        /// <summary>Trains of a length its standing tracks hold together, buffer stops off, as <see cref="FreightYard.Hold"/> counts an old yard's.</summary>
-        public int Holds(FreightTrackRules rules, float trainMetres)
-        {
-            if (!(trainMetres > 0f)) return 0;
-            rules ??= FreightTrackRules.Current;
-            double usable = 0;
-            foreach (TerminalTrack t in Tracks)
-            {
-                if (Stands(t.Role)) usable += Math.Max(0f, t.Length - rules.BufferClearance);
-            }
+        /// <summary>Trains of a length that find a place on its tracks at once, each on tracks of its own (<see cref="TerminalStands.Count"/>).</summary>
+        public int Holds(FreightTrackRules rules, float trainMetres, bool rolling = false) => TerminalStands.Count(TerminalStands.Tracks(this, rules), trainMetres, rolling);
 
-            return (int)Math.Floor(usable / trainMetres);
+        /// <summary>Whether a train worked at one of its tracks keeps the trains of the line waiting (<see cref="TerminalTrack.OnLine"/>).</summary>
+        public bool BlocksLine
+        {
+            get
+            {
+                foreach (TerminalTrack t in Tracks)
+                {
+                    if (t.OnLine && (WorkedAt(t, false) || WorkedAt(t, true))) return true;
+                }
+
+                return false;
+            }
         }
 
         /// <summary>
@@ -354,25 +376,29 @@ namespace OpenSquare.Core.Freight
         {
             rules ??= FreightTrackRules.Current;
             var usable = new List<float>();
-            float standing = 0f, longest = 0f;
+            float longest = 0f;
             int arrivals = 0, sorting = 0, bowls = 0;
             bool hump = false;
             foreach (TerminalTrack t in Tracks)
             {
-                float metres = Math.Max(0f, t.Length - (Parcels ? 0f : rules.BufferClearance));
-                if (WorkedAt(t, rolling))
-                {
-                    usable.Add(metres);
-                    longest = Math.Max(longest, metres);
-                }
-
-                if (Stands(t.Role)) standing += metres;
+                if (Parcels && WorkedAt(t, rolling)) usable.Add(Math.Max(0f, t.Length));
                 if (t.Role == FreightTrackRole.Arrival) arrivals++;
                 if (t.Role == FreightTrackRole.Departure || t.Role == FreightTrackRole.Bowl) sorting++;
                 if (t.Role == FreightTrackRole.Bowl) bowls++;
                 hump |= t.Role == FreightTrackRole.Hump;
             }
 
+            List<StandTrack> stands = null;
+            if (!Parcels)
+            {
+                stands = TerminalStands.Tracks(this, rules);
+                foreach (StandTrack t in stands)
+                {
+                    if (t.Works(rolling)) usable.Add(t.Metres);
+                }
+            }
+
+            foreach (float metres in usable) longest = Math.Max(longest, metres);
             var f = new TerminalFigures { WagonsSortedPerDay = arrivals > 0 && sorting > 0 ? rules.WagonsSorted(arrivals + sorting, bowls, hump) : 0 };
             float usual = rolling ? Math.Min(rules.TrainLength, FreightPlaceRules.Current.RollingRoad.TrainLength) : rules.TrainLength;
             // The longest first: the fewest tracks a train is cut over.
@@ -390,7 +416,7 @@ namespace OpenSquare.Core.Freight
             else
             {
                 f.Cuts = CutsOver(usable, f.TrainMetres);
-                f.TrainsHeld = (int)Math.Floor(standing / f.TrainMetres + 1e-4f);
+                f.TrainsHeld = TerminalStands.Count(stands, f.TrainMetres, rolling);
             }
 
             f.Missing = MissingOf(rolling);
@@ -401,11 +427,10 @@ namespace OpenSquare.Core.Freight
         public int CutsOf(FreightTrackRules rules, float trainMetres)
         {
             if (Parcels) return 0;
-            rules ??= FreightTrackRules.Current;
             var usable = new List<float>();
-            foreach (TerminalTrack t in Tracks)
+            foreach (StandTrack t in TerminalStands.Tracks(this, rules))
             {
-                if (WorkedAt(t, false)) usable.Add(Math.Max(0f, t.Length - rules.BufferClearance));
+                if (t.Works(false)) usable.Add(t.Metres);
             }
 
             usable.Sort((a, b) => b.CompareTo(a));
@@ -424,11 +449,11 @@ namespace OpenSquare.Core.Freight
         /// <summary>Whether it is the own siding of the firm at some premises (<see cref="Core.Economy.Firm.SiteId"/>, never the building's id); below 0: no firm in particular.</summary>
         public bool IsOwnOf(long site) => Firm != 0 && site >= 0 && FirmSite == site;
 
-        // Whether its trains stand on a track of a role: a firm's own on its siding too.
-        bool Stands(FreightTrackRole role) => FreightTrackRoles.HoldsTrains(role) || (Firm != 0 && role == FreightTrackRole.Siding);
+        /// <summary>Whether its trains stand on a track of a role: a firm's own on its siding too.</summary>
+        internal bool Stands(FreightTrackRole role) => FreightTrackRoles.HoldsTrains(role) || (Firm != 0 && role == FreightTrackRole.Siding);
 
-        // Whether trains are worked at a track: the rolling road's at its ramp, the others at their places.
-        bool WorkedAt(in TerminalTrack t, bool rolling) =>
+        /// <summary>Whether trains are worked at a track: the rolling road's at its ramp, the others at their places.</summary>
+        internal bool WorkedAt(in TerminalTrack t, bool rolling) =>
             (rolling ? t.HasRamp : t.HasPlace) && (Parcels || t.Role == FreightTrackRole.Loading || (Firm != 0 && t.Role == FreightTrackRole.Siding));
 
         string MissingOf(bool rolling)
@@ -475,6 +500,14 @@ namespace OpenSquare.Core.Freight
                     Add(track.Segment);
                     Add(((int)track.Role << 2) | (track.HasPlace ? 1 : 0) | (track.HasRamp ? 2 : 0));
                     AddMetres(track.Length);
+                    Add(track.Track);
+                    AddMetres(track.SpotX);
+                    AddMetres(track.SpotZ);
+                    AddMetres(track.RampMetres);
+                    Add(track.Classes);
+                    AddMetres(track.FootX);
+                    AddMetres(track.FootZ);
+                    Add(track.OnLine ? 1 : 0);
                 }
             }
 

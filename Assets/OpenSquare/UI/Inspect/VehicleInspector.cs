@@ -128,13 +128,20 @@ namespace OpenSquare.UI
                         Polyline path = sim.Network.Lanes[run.Lane].Path;
                         bool onSurface = sim.Network.Lanes[run.Lane].OnSurface;
                         float front = math.clamp(run.Distance, 0f, path.Length);
+                        Func<float, (float3 at, float3 dir, bool onSurface)> stand = buses.StandingPose(line, run); // on its own tracks at a terminal (#1760)
                         (float3, float3) Standing(float back)
                         {
+                            if (stand != null)
+                            {
+                                (float3 at, float3 dir, bool ground) = stand(back);
+                                return (OnGround(at, ground), dir);
+                            }
+
                             float b = math.clamp(front - back, 0f, path.Length);
                             return (OnGround(path.PointAt(b), onSurface), path.DirectionAt(b));
                         }
 
-                        float t = Hit(ray, line.Profile, line.Travel, back => Core.Assets.TrainWay.Straight(Standing, front, back));
+                        float t = Hit(ray, line.Profile, line.Travel, back => stand != null ? Standing(back) : Core.Assets.TrainWay.Straight(Standing, front, back));
 
                         if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
                         {
