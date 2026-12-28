@@ -1387,8 +1387,9 @@ namespace OpenSquare.Simulation.Utilities
             StreetWater.Set(streetDepths, drainage.JunctionDepths);
             SetStreetFlood(em, drainage, streetDepths);   // the flood depth raster and the streets, both ways (issue #123)
 
-            // What the water did to buildings and streets, charged to who owns them (issue #241).
-            StepFloodDamage(em, now, elapsedMs, weather, consumerEntities, consumers, facilityEntities, facilityData, drainage, streetDepths);
+            // What the water did to buildings and streets, charged to who owns them (issue #241). All of it is saved, so a
+            // repeat of the last solve (results only) leaves it as the saved game had it.
+            if (!m_ResultsOnly) StepFloodDamage(em, now, elapsedMs, weather, consumerEntities, consumers, facilityEntities, facilityData, drainage, streetDepths);
 
             // ---- write back: consumers
             int tripped = 0, shed = 0, dry = 0, low = 0, high = 0, shortWater = 0;

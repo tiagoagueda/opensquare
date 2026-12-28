@@ -119,7 +119,8 @@ namespace OpenSquare.Simulation.Utilities
         static bool FloodFields(long now, long elapsedMs, WeatherSample weather, NumberLayer floodDepth, ref FloodLosses step, ref float3? where)
         {
             FarmFields fields = FarmingSession.Current;
-            if (floodDepth == null || floodDepth.IsEmpty || fields == null || fields.Count == 0 || elapsedMs <= 0) return false;
+            if (floodDepth == null || floodDepth.IsEmpty || fields == null || fields.Count == 0) return false;
+            // With no time gone by (a solve while the game is paused) nothing is lost, but fields under water still are.
             int fresh = 0;
             bool losing = false;
             float3? first = null;
