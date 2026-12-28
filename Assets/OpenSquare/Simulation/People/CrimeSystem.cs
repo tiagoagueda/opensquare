@@ -169,6 +169,12 @@ namespace OpenSquare.Simulation.People
             }
         }
 
+        /// <summary>
+        /// Whether a firm with these hours draws night crime: a bar or club (<see cref="TripVenues.IsNightVenue"/>), not a
+        /// restaurant that closes at 23:00 (#1868: the lit-window test of <see cref="OpeningHours.Nightlife"/> counted it).
+        /// </summary>
+        public static bool IsNightlifeSource(in OpeningHours hours) => TripVenues.IsNightVenue(hours);
+
         /// <summary>Bars and clubs open late (issue #272): the economy's active firms whose hours are a night venue's.</summary>
         static void Nightlife(List<CrimeSource> list)
         {
@@ -176,7 +182,7 @@ namespace OpenSquare.Simulation.People
             if (economy == null) return;
             foreach (Firm f in economy.Firms)
             {
-                if (f.State != FirmState.Active || !f.Hours.Nightlife) continue;
+                if (f.State != FirmState.Active || !IsNightlifeSource(f.Hours)) continue;
                 list.Add(new CrimeSource(CrimeCause.Nightlife, (ulong)f.Id, f.Position.X, f.Position.Z, Crime.NightlifeRadius, Crime.NightlifePoints));
             }
         }
