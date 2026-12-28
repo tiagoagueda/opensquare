@@ -511,7 +511,8 @@ namespace OpenSquare.UI.Economy
         /// <summary>A movement's name: the budget panel's own wording for its line (<see cref="EconomyPanels.LineName"/>), else its category's.</summary>
         static string MovementName(EconomyWorld world, MunicipalBudget b, LargeMovement m)
         {
-            string name = EconomyPanels.LineName(world, m.Line);
+            // A month's transfers are paid on the 1st of the next: they are the day before's.
+            string name = EconomyPanels.LineName(world, m.Line, GameCalendar.YearOf((m.Day - 1) * GameCalendar.MsPerDay));
             return name == m.Line ? LineText(b, m.Line, m.Cents > 0) : name;
         }
 
