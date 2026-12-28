@@ -185,6 +185,17 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>A referendum's minimum turnout is off unless a ruleset asks for it, and is a share (issue #1796).</summary>
+        [Test]
+        public void ARulesetMayAskForAReferendumTurnout()
+        {
+            using Ruleset def = LoadShipped("core.rules");
+            Assert.That(def.ReferendumMinTurnoutBp, Is.Zero);
+            using Ruleset half = Ruleset.FromSource("a.mod", "return { id = 'x', referendum_min_turnout = 0.5 }", "r.lua", Clock());
+            Assert.That(half.ReferendumMinTurnoutBp, Is.EqualTo(5_000));
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', referendum_min_turnout = 50 }", "r.lua", Clock()));
+        }
+
         [Test]
         public void ARulesetReadsRestDaysByCountry()
         {

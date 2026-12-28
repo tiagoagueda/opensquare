@@ -407,6 +407,9 @@ namespace OpenSquare.Core.Politics
 
         public bool Passed;
 
+        /// <summary>A referendum most voted yes in, but too few of the electors voted for it to count (issue #1796, <see cref="IPoliticalRules.ReferendumMinTurnoutBp"/>).</summary>
+        public bool TooFewVoted => Referendum && !Passed && For > Against;
+
         /// <summary>How each party voted, by party id (elected bodies only).</summary>
         public Vote[] ByParty = Array.Empty<Vote>();
 
@@ -447,6 +450,7 @@ namespace OpenSquare.Core.Politics
         public static string Why(VoteRecord v)
         {
             ReferendumReasons r = v?.Reasons;
+            if (v != null && v.TooFewVoted) return Translations.T("Most voted yes, but too few residents voted for it to count.");
             if (r == null) return null;
             int sign = v.Passed ? 1 : -1;
             string topic = r.Topic >= 0 && r.Topic < Topics.Count ? Translations.T(Topics.Name(Topics.All[r.Topic])) : null;

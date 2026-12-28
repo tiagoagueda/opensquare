@@ -1150,11 +1150,13 @@ namespace OpenSquare.Core.Politics
 
             var record = new VoteRecord
             {
-                Day = Day, Referendum = true, For = yes, Against = no, Abstain = electors - yes - no, Total = electors, Passed = yes > no, Reasons = reasons,
+                Day = Day, Referendum = true, For = yes, Against = no, Abstain = electors - yes - no, Total = electors, Reasons = reasons,
+                Passed = yes > no && (yes + no) * 10_000 >= electors * m_Rules.ReferendumMinTurnoutBp,
             };
             p.Vote = record;
+            // TRANSLATORS: "Referendum: too few voted on {0}": A heading: most said yes, but not enough people voted for it to count. {0} is the proposal
             // TRANSLATORS: "Referendum: yes to {0}": A heading in the politics world. {0} is a value | "Referendum: no to {0}": A heading in the politics world. {0} is a value
-            Publish(NewsKind.Referendum, record.Passed ? "Referendum: yes to {0}" : "Referendum: no to {0}", Sponsor(p), record.Passed ? 1_500 : -1_500, 2, p, args: p.Title);
+            Publish(NewsKind.Referendum, record.Passed ? "Referendum: yes to {0}" : record.TooFewVoted ? "Referendum: too few voted on {0}" : "Referendum: no to {0}", Sponsor(p), record.Passed ? 1_500 : -1_500, 2, p, args: p.Title);
             Decided(p, record.Passed, announce: false);
         }
 

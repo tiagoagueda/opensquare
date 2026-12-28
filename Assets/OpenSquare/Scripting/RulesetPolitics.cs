@@ -37,6 +37,7 @@ namespace OpenSquare.Scripting
         public IReadOnlyList<TaxView> MunicipalTaxes => m_Taxes;
         public IReadOnlyList<string> ContestedProjects => m_Ruleset.ContestedProjects;
         public bool GovernmentSetsTransfers => m_Ruleset.GovernmentSetsTransfers;
+        public int ReferendumMinTurnoutBp => m_Ruleset.ReferendumMinTurnoutBp;
 
         public CalendarDate NextElection(CalendarDate from, int gameStartYear) => m_Ruleset.Elections.NextElection(from, gameStartYear);
 

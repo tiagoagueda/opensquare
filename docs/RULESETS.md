@@ -248,6 +248,13 @@ budget year, the January after it takes office. Left out, or `false`, the
 transfers are the plain formula, as where a law fixes them (Portugal's and
 France's rules). The default rules have it on.
 
+#### Referendum turnout
+
+`referendum_min_turnout = 0.5` (issue #1796) makes a local referendum's yes
+count only when at least that share of the electors voted (0 to 1). Left out,
+there is no minimum, and more yes than no is enough. No shipped ruleset
+sets it.
+
 #### Public works
 
 The `works` tiers apply to what the municipality builds and pays for

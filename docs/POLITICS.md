@@ -186,7 +186,9 @@ living near it voted. Its card says the two parts that weighed most for the
 winning side ("What weighed most: what it would do to the whole town, above
 all to pollution; those living near it were against it",
 `ReferendumExplanation`) and the share near it that voted for it. A
-referendum saved before this shows its result only. Not yet: votes of
+referendum saved before this shows its result only. Where the ruleset sets a
+`referendum_min_turnout` (issue #1796, none by default), a yes from too few
+voters does not count, and the card says so (`VoteRecord.TooFewVoted`). Not yet: votes of
 proposals older than the tab lists (120 days).
 
 **Contested projects** (issue #315). The ruleset's `contested_projects`

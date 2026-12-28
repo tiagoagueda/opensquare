@@ -180,6 +180,7 @@ namespace OpenSquare.Tests
             public IReadOnlyList<TaxView> MunicipalTaxes => Inner.MunicipalTaxes;
             public IReadOnlyList<string> ContestedProjects => Inner.ContestedProjects;
             public bool GovernmentSetsTransfers => Inner.GovernmentSetsTransfers;
+            public int ReferendumMinTurnoutBp => Inner.ReferendumMinTurnoutBp;
             public CalendarDate NextElection(CalendarDate from, int gameStartYear) => Inner.NextElection(from, gameStartYear);
             public int SeatsFor(string bodyId, long electors) => Inner.SeatsFor(bodyId, electors);
             public int[] AllocateSeats(string bodyId, long[] votes, int seats, uint seed) => Inner.AllocateSeats(bodyId, votes, seats, seed);
@@ -533,6 +534,38 @@ namespace OpenSquare.Tests
             Assert.AreEqual(p.Vote.Total, p.Vote.For + p.Vote.Against + p.Vote.Abstain);
         }
 
+        /// <summary>A ruleset may ask for a minimum turnout (issue #1796): below it a yes does not count; without one, it does.</summary>
+        [Test]
+        public void AReferendumsYesNeedsTheTurnoutTheRulesAskFor()
+        {
+            VoteRecord Held(int minTurnoutBp)
+            {
+                var w = new PoliticsWorld(new SimpleRules { ReferendumMinTurnoutBp = minTurnoutBp }, CampaignServices(), 3, Start);
+                w.StepDay(Start);
+                var good = new int[Topics.Count];
+                for (int t = 0; t < good.Length; t++) good[t] = 5_000;
+                Proposal p = w.Submit(new ProposalRequest { Kind = Decisions.ContestedProject, Title = "A park", SponsorParty = w.PlayerPartyId, CityImpactBp = good });
+                Assert.IsTrue(w.CallReferendum(p.Id));
+                for (int i = 0; i < 300 && p.Vote == null; i++) RunDays(w, 1);
+                Assert.IsNotNull(p.Vote);
+                Assert.AreEqual(p.Vote.Passed, p.Stage != ProposalStage.Rejected);
+                return p.Vote;
+            }
+
+            VoteRecord free = Held(0);
+            Assert.Greater(free.For, free.Against, "most want it");
+            Assert.IsTrue(free.Passed);
+            Assert.IsFalse(free.TooFewVoted);
+            int turnout = (int)((free.For + free.Against) * 10_000 / free.Total);
+            Assert.Less(turnout, 10_000, "not everybody votes");
+            Assert.IsTrue(Held(turnout).Passed, "enough");
+            VoteRecord few = Held(turnout + 1);
+            Assert.AreEqual((free.For, free.Against), (few.For, few.Against));
+            Assert.IsFalse(few.Passed);
+            Assert.IsTrue(few.TooFewVoted);
+            StringAssert.StartsWith("Most voted yes, but too few", ReferendumExplanation.Why(few));
+        }
+
         [Test]
         public void AReferendumSaysWhatMovedItsVoters()
         {
@@ -610,6 +643,7 @@ namespace OpenSquare.Tests
             public IReadOnlyList<TaxView> MunicipalTaxes => m_Inner.MunicipalTaxes;
             public IReadOnlyList<string> ContestedProjects => m_Inner.ContestedProjects;
             public bool GovernmentSetsTransfers => m_Inner.GovernmentSetsTransfers;
+            public int ReferendumMinTurnoutBp => m_Inner.ReferendumMinTurnoutBp;
             public int SeatsFor(string bodyId, long electors) => m_Inner.SeatsFor(bodyId, electors);
             public int[] AllocateSeats(string bodyId, long[] votes, int seats, uint seed) => m_Inner.AllocateSeats(bodyId, votes, seats, seed);
             public ApprovalRule ApprovalFor(string kind, long cents) => m_Inner.ApprovalFor(kind, cents);

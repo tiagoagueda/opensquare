@@ -91,6 +91,10 @@ return {
   -- it takes office. Leave it out where a law fixes them by a formula.
   government_sets_transfers = true,
 
+  -- The share of the electors who must vote for a local referendum's yes to
+  -- count, such as 0.5. Left out: no minimum.
+  -- referendum_min_turnout = 0.5,
+
   -- Taxes ------------------------------------------------------------------
   -- Every tax is local. The municipality picks the rate inside the range.
   taxes = {
