@@ -209,7 +209,7 @@ sections, migrations), `Simulation/Roads/RoadSaveSection.cs`, `UI/Saves`
 | `utilities.sanitation` | The water standing on each street (by the road's persistent id, micrometres), the sanitation field's cells and levels, and (version 2, issue #240) the water standing in each junction (by the road node's persistent id); a version 1 save has dry junctions until the next utility solve (`Simulation/Utilities/SanitationSaveSection.cs`, Order 156). A save without it opens with dry streets and a clean field |
 | Flood damage | `utilities.flooddamage` | Each building and street a flood damaged while the water stands or the repair goes on (by its persistent id: the deepest water charged for, the damage, what it cost, when the repair ends, whether it is under water, whether its basement cars were charged), the flood under way and every flood since the game began (buildings, streets and cars damaged; what the city, households, firms and owners not in the game paid), and whether a flood is being charged (issue #241; `Simulation/Utilities/FloodDamageSession.cs`, Order 415, after the buildings). A save without it opens with nothing damaged |
 | ECS entities | one section per system | Roads (`core.roads`, with the cables and mains under them; version 6 ends with whether the road network exists at all, so a city that never built a road loads without one, and without lanes or traffic, as it ran; older saves always get one; version 7 keeps what each new segment's owner paid for it, so a demolition refunds that and a road built free refunds nothing, issue #543; version 8 keeps each lane's lane-change ban, OSM's `change:lanes`, issue #566, older lanes ban none; version 9 keeps each lane's own speed limit, issue #923, and the road users it is signed for, issue #926, older lanes have neither and keep their road's limit and their kind's users; version 10 keeps, after those, how the lane editor laid each tram strip that runs both ways, issue #1280: a byte, 0 as its preset has it, 1 gauntlet, 2 plain single track, older lanes are 0), utilities (`utilities.networks`: points, lines, facilities, reservoir levels, operators); every new system adds its own |
-| Undo proofs | `commands.undo-proofs` | The undos each player may still send (issue #1070, `UndoLedger`; `Commands/UndoLedger.cs`, version 2): their count, then each one's player, tick and a 128-bit fingerprint of the undo (or, for an area bulldoze's stops, walls and canals, of what builds each again). Every machine notes them as builds, edits and removals apply, so a joiner gets the same. The undo of an old street stop drawn again needs one too (#1401; the same kind of fingerprint). Version 2 (#1552) then writes how many bytes are kept with each proof, and those bytes, in the proofs' order: the drawing of a removed street stop (`StreetStopDrawings`), none for the rest and in version 1. A save without it opens with none: an undo sent across the load is refused |
+| Undo proofs | `commands.undo-proofs` | The undos each player may still send (issue #1070, `UndoLedger`; `Commands/UndoLedger.cs`, version 2): their count, then each one's player, tick and a 128-bit fingerprint of the undo (or, for an area bulldoze's stops, walls, canals and buildings with rooms below ground, of what builds each again). Every machine notes them as builds, edits and removals apply, so a joiner gets the same. The undo of an old street stop drawn again needs one too (#1401; the same kind of fingerprint). Version 2 (#1552) then writes how many bytes are kept with each proof, and those bytes, in the proofs' order: the drawing of a removed street stop (`StreetStopDrawings`), what moving the pipes and cables under a placed, a moved or a service building cost, by building (#1688, `UndoLedger.CentsFor`), none for the rest and in version 1. A save without it opens with none: an undo sent across the load is refused |
 
 Not saved: commands queued but not yet applied (a save is taken between
 ticks, after the last one; a multiplayer snapshot waits for a tick boundary
@@ -237,7 +237,7 @@ deflate:
 
 The header ends with fields added later, without a new format version: older
 builds stop before them and older saves end before them. A byte (their version,
-3), the city's id, the residents (int64, -1 unknown), the city's picture (int32
+5), the city's id, the residents (int64, -1 unknown), the city's picture (int32
 length and bytes) and, since version 2, the city's own name (#626; the load page
 and the saves by city show it, or the map's name when it is empty) and, since
 version 3, the build that wrote it (`SaveHeader.Build`, issue #1008: its
@@ -246,7 +246,13 @@ saves; `GameVersion` stays the version packages are matched against) and, since
 version 4, how far the import of the existing city had got (`SaveHeader.ImportStage`,
 #1023: 0 none or done, 1 streets, 2 buildings, 3 population, 4 public transport
 lines; loading such a save says what is missing, and the stage stays in the saves
-made from it). The picture
+made from it) and, since version 5, the landmarks that import has still to look
+at (`SaveHeader.ImportLandmarks`, #1688: a count and the placed assets' ids, at
+most 4096; none when the stage is 0) and which of its looks over them were done
+(`SaveHeader.ImportLooks`, a byte of flags: 1 before the first street, 2 after
+the streets, 4 when transit lines were open whose tunnels had not been looked
+at yet; with 4 the list holds only the landmarks that clash with something as
+the game is saved). The picture
 is a JPEG of 320x180 from the city camera, without the interface, taken when
 the game saves to a file (a snapshot kept in memory has none). They are
 read as untrusted, like the rest (a header is at most 1 MiB): an id that is not

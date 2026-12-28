@@ -2434,6 +2434,10 @@ is paused: a minute is a minute. What undo covers:
 - zoning painted or laid over an area: the cells go back to what they were,
   except those zoned again since;
 - props and trees placed by hand;
+- a move of something placed by hand (#1688, `MoveUndo`): it goes back to where
+  it stood and heading, if nothing was built or dug there since, and what moving
+  pipes and cables cost comes back. Ground the move levelled stays level, and a
+  real landmark moved from its own place on a real map is not put back;
 - a public service building, with the city's share of its price;
 - a utility line (a power line, cable or main), with the poles and joints
   only it held, and a utility building (a plant, substation, pump or

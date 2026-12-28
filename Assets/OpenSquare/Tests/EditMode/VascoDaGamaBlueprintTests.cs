@@ -103,7 +103,7 @@ namespace OpenSquare.Tests
 
         PlaceBlueprintCommand Place()
         {
-            var place = new PlaceBlueprintCommand(Key);
+            var place = new PlaceBlueprintCommand(Key, TerraformContext.ScenarioEditor); // as a new game places it, by hand only in god mode (#1688)
             place.Apply(Em, 1);
             return place;
         }
