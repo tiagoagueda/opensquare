@@ -22,7 +22,7 @@ namespace OpenSquare.Core.Geology
         {
             "metal_ore" or "coal" or "salt" => 400f,
             "oil_gas" => 1_000f,
-            "geothermal" => 500f,
+            "geothermal" => 1_000f,
             _ => 0f,
         };
 

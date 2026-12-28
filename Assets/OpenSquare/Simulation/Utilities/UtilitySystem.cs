@@ -731,6 +731,8 @@ namespace OpenSquare.Simulation.Utilities
                         if (solarPlants.TryGetValue(f.Entity, out long solarWatts)) cap = solarWatts;
                         // A dispatched plant (issue #247): as far as its ramp, fuel or reservoir allow, at its place in the merit order.
                         if (PowerPlants.IsDispatched(f.Type)) cap = DispatchedCapacity(em, f, elapsedMs, river);
+                        // A geothermal plant (issue #1812): as far as the heat left in its reach allows.
+                        if (GeothermalWells.IsWell(f.Type)) cap = GeothermalCapacity(em, f);
                         powerSource[f.Entity] = power.Graph.AddSource(na, cap, 0, f.Entity.Index);
                         power.Graph.SetMerit(powerSource[f.Entity], PowerPlants.MeritCentsPerMwh(f.Type, RoadCostRules.Current, OilPiped(f)));
                         // Large hydro at a dam (issue #396): its water is worth more as the reservoir falls below its target.
@@ -768,6 +770,7 @@ namespace OpenSquare.Simulation.Utilities
                 long cap = f.Data.CapacityOverride > 0 ? f.Data.CapacityOverride : f.Type.Capacity;
                 // A gas well (issue #256): as far as the gas left in its reach allows.
                 if (GasWells.IsWell(f.Type)) cap = GasWellCapacity(em, f);
+                if (GeothermalWells.IsWell(f.Type)) cap = GeothermalCapacity(em, f);
                 // An LNG regasification terminal (issue #428): only with an LNG jetty in reach.
                 if (Regasification.IsTerminal(f.Type)) cap = RegasCapacity(f);
                 flowSource[f.Entity] = (f.Type.Kind, b.Graph.AddSource(FlowSourceNode(b, f, points[pa], cap), cap, 0, f.Entity.Index));
@@ -1627,6 +1630,7 @@ namespace OpenSquare.Simulation.Utilities
             KeepStorageStates(em, facilities, powerSource, pr, elapsedMs);
             // What each gas well gave comes out of the deposits in its reach (issue #256).
             KeepGasWells(em, facilities, flowSource, flowResult[UtilityKind.Gas], elapsedMs);
+            KeepGeothermal(em, facilities, powerSource, pr, flowSource, flowResult[UtilityKind.Heating], elapsedMs);
             // The LNG sent out comes in by tanker, and piped fuel oil takes its share of the pipeline's day (issue #428).
             KeepTankerFuel(facilities, powerSource, pr, flowSource, flowResult[UtilityKind.Gas], elapsedMs, now);
         }

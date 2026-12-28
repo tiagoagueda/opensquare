@@ -40,6 +40,7 @@ road by a stop) is not listed.
 | Small modular reactor, 60 MW (`power.nuclear`) | A 60 kV power line joined to it |
 | Biomass power plant, 10 MW (`power.biomass`) | A 15 kV power line joined to it |
 | Oil-fired power plant, 40 MW (`power.oil`) | A 60 kV power line joined to it |
+| Geothermal power plant, 5 MW (`power.geothermal`) | A 15 kV power line joined to it |
 | Hydroelectric power station, 40 MW (`power.large_hydro`) | A 60 kV power line joined to it; A dam's reservoir to draw from |
 | Battery storage, 20 MW / 40 MWh (`power.battery`) | A 15 kV power line joined to it |
 | Pumped-storage hydro station, 40 MW / 320 MWh (`power.pumped_storage`) | A 60 kV power line joined to it |
@@ -98,6 +99,7 @@ road by a stop) is not listed.
 | --- | --- |
 | District heating boiler plant, 30 MW (`heat.boiler_plant`) | A district heating pipe joined to it; Gas to burn: a gas main running past it, with gas in it |
 | Biomass heating plant, 10 MW (`heat.biomass_plant`) | A district heating pipe joined to it |
+| Geothermal heating plant, 10 MW (`heat.geothermal_plant`) | A district heating pipe joined to it |
 | Waste heat exchanger, 20 MW (`heat.waste_heat_exchanger`) | A district heating pipe joined to it |
 
 ## Fibre

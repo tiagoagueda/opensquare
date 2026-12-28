@@ -326,8 +326,10 @@ namespace OpenSquare.Core.Economy
                     Population = r.ReadInt32(),
                 };
                 region.Price = ReadLongs(r, goodMap, Catalog.Goods.Select(g => g.WorldPriceCents).ToArray());
-                region.DemandMuPerDay = ReadLongs(r, goodMap);
-                region.SupplyMuPerDay = ReadLongs(r, goodMap);
+                // The world trades goods new since the save without a limit too; the neighbours' figures are worked out again.
+                long[] trade = Enumerable.Repeat(region.Kind == RegionKind.OutsideWorld ? long.MaxValue : 0L, Catalog.Goods.Count).ToArray();
+                region.DemandMuPerDay = ReadLongs(r, goodMap, trade);
+                region.SupplyMuPerDay = ReadLongs(r, goodMap, trade);
                 region.BoughtToday = ReadLongs(r, goodMap);
                 region.SoldToday = ReadLongs(r, goodMap);
                 for (int s = 0; s < GoodDef.SkillCount; s++)
@@ -382,6 +384,15 @@ namespace OpenSquare.Core.Economy
                         MonthlyWageCents = r.ReadInt64(),
                         RegionId = r.ReadInt32(),
                     });
+                }
+
+                // An input new since the save (coal for steel, salt for food; issue #1812): enough to work while the first order comes.
+                if (industry != null)
+                {
+                    foreach (GoodRate input in industry.Inputs)
+                    {
+                        if (Array.IndexOf(goodMap, input.Good) < 0) f.Stock[input.Good] = input.MuPerWorkerDay * f.Workers * Tuning.InputStockDays;
+                    }
                 }
 
                 f.ThisMonth = ReadAccounts(r);

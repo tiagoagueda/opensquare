@@ -1084,7 +1084,8 @@ and `OutputProfile.Reservoir`). Sized for a town's 60 kV and 15 kV networks:
   solve. Their gas is bought at the city gate with the town's; they pay
   only their allowances. Coal, uranium (1.5 and 0.2 cents a kWh) and chips
   (3 cents) are bought in, with the allowances, as fuel costs
-  (`PowerPlants.MonthFuelCents`). Fuel oil (279 g of CO₂ a kWh) comes by
+  (`PowerPlants.MonthFuelCents`); the town's own coal mines sell the plants
+  what they have first (issue #1812, see [ECONOMY.md](../ECONOMY.md)). Fuel oil (279 g of CO₂ a kWh) comes by
   road tanker at 4.6 cents a kWh, or at 4.0 through an oil products
   pipeline from a tanker jetty's tank farm (issue #428,
   `TankFarmPipelines.PlantNetwork`: a network reaching the plant and a
@@ -1102,8 +1103,8 @@ and `OutputProfile.Reservoir`). Sized for a town's 60 kV and 15 kV networks:
 - **State.** Each plant's output at the last solve and whether its gas was
   short (`PowerPlantState`), saved in `utilities.power-plants`.
 
-Not yet: coal and chips delivered by rail and road as goods (they are
-bought in), plants run below their minimum load (unit commitment), start-up
+Not yet: coal and chips delivered by rail and road as goods (a mine's
+coal is only paid for), plants run below their minimum load (unit commitment), start-up
 costs and times, plants derated when their cooling river runs low or warm,
 thermal discharges into rivers, CO₂ shown in a panel, and selling plant
 output to neighbours (#245).

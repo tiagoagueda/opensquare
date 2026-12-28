@@ -24,6 +24,10 @@ return {
       role = "producer", capacity = 30000000, size = 40, cost = 6000000, fuel = "gas", efficiency_permille = 920 },
     { id = "heat.biomass_plant", name = "Biomass heating plant, 10 MW", kind = "heating", layer = "heating_production", family = "heat.plant",
       role = "producer", capacity = 10000000, size = 50, cost = 12000000 },
+    -- A pair of deep wells (issue #1812, GeothermalWells): two of about €5 million each (European Commission, state aid
+    -- SA.101109) and an exchanger house. Drawn as the waste heat exchanger until it has a model of its own.
+    { id = "heat.geothermal_plant", name = "Geothermal heating plant, 10 MW", kind = "heating", layer = "heating_production", family = "heat.plant",
+      role = "producer", capacity = 10000000, size = 20, cost = 12500000, model = "core.europe-utilities/heat-waste-heat-exchanger" },
     -- Waste heat (issue #250): plate exchangers and pumps taking the heat of the plants and industry around it.
     { id = "heat.waste_heat_exchanger", name = "Waste heat exchanger, 20 MW", kind = "heating", layer = "heating_production", family = "heat.plant",
       role = "producer", capacity = 20000000, size = 20, cost = 2500000, heat_recovery = true },

@@ -103,13 +103,21 @@ Content, not code: package `core.economy` lists `economy = ["economy/goods.lua"]
 in its manifest, and mods add goods and industries the same way (their own
 `economy` files, loaded in package order; an id defined twice is an error).
 The format is documented at the top of that file and in
-`GoodsContentReader`. The base game has 34 goods (11 primary, 15
+`GoodsContentReader`. The base game has 36 goods (13 primary, 15
 manufactured, 8 services, 3 of them private alternatives to public services)
-and 38 industries:
+and 41 industries:
 
 - **Producers** turn inputs into outputs at a rate per worker and day;
   primary producers need a natural **resource** at their site (aggregates,
-  clay, metal ore, oil and gas, forest, fish).
+  clay, metal ore, coal, salt, oil and gas, forest, fish).
+  **Coal** goes to steel mills and power plants, **salt** to chemical plants
+  and food factories (issue #1812). Once a day `PlantCoalSystem` buys the
+  coal the plants burn from the town's own mines first
+  (`EconomyWorld.BuyPlantFuel`, 8.1 kWh a kilogram, at most the €121.50 a
+  tonne the plants' fuel bill already pays, haul included); the rest counts
+  as bought in, which makes room for a mine. A firm of a save from before a
+  good gets four days' stock of it, so nothing stops while the first order
+  comes.
 - **Retail** buys goods in and sells them to households with a markup, up to
   what its staff can handle in a day.
 - **Services** (restaurants, salons) make hours of service households come in

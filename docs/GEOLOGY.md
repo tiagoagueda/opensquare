@@ -309,7 +309,7 @@ Issue #134, `ExtractionSites` and `ExtractionReach`
 `ExtractionSitesTests`): the economy's `INaturalResources`
 (`EconomyServices.Resources`, set by `FirmSitesHookupSystem` to the open
 map's deposits). An extraction industry (goods.lua `resource`: quarry,
-clay pit, mine, oil and gas field) reaches the 32 m cells whose centres
+clay pit, metal, coal and salt mine, oil and gas field) reaches the 32 m cells whose centres
 lie within its radius, down to a floor below the original ground at the
 site's centre:
 
@@ -319,7 +319,7 @@ site's centre:
 | clay (clay pit) | the whole permit area | 20 m |
 | metal_ore, coal, salt (mine) | the premises + 400 m of galleries | 1,000 m (coal, salt 800 m) |
 | oil_gas (wells) | the premises + 1 km | any |
-| geothermal | the premises + 500 m | any |
+| geothermal | the premises + 1 km | any |
 
 - **Opening.** `FirmSites.TryFindSite` offers an extraction industry only
   industrial premises where surveys (#133) show at least five years of its
@@ -394,6 +394,37 @@ gate.
 Not yet: a notification and an info-panel line when a well is worked out,
 the well's reach drawn while placing it, royalties to the state, and gas
 sold out of town when the wells give more than it uses.
+
+### Geothermal plants
+
+Issue #1812, `GeothermalWells` (`Core/Utilities/GeothermalWells.cs`, pure,
+tested by `CoalSaltAndHeatTests`): two plants draw on the map's underground
+heat, like the gas well on its gas.
+
+| Plant | Gives | Draws | Cost |
+| --- | --- | --- | --- |
+| Geothermal heating plant (`heat.geothermal_plant`) | 10 MW to the district heating | as much heat | €12.5 million: two deep wells of about €5 million (European Commission, state aid SA.101109) and the exchangers |
+| Geothermal power plant (`power.geothermal`) | 5 MW at 15 kV | 42 MW of heat, 12 % of it made electricity (Zarrouk and Moon, *Geothermics* 51, 2014) | €16.5 million (US$3,478 a kW, IRENA, *Renewable Power Generation Costs in 2022*) |
+
+- **Size.** The doublets of the Paris basin give 11 to 18 MW from 1,500 to
+  2,000 m down at 55 to 80 °C (Champigny-sur-Marne: 350 m³/h, 68 °C, 11 MW;
+  opinion of the Île-de-France environmental authority, 2020).
+- **Where.** Both reach 1 km beyond their site, about as far as a doublet's
+  wells stand apart below ground, and need a permit for `geothermal` and
+  surveys that show the heat for half their rate over five years. The power
+  plant counts only heat that begins less than 1,000 m down (`HotDepthM`),
+  which only volcanic ground has: Pico Vermelho in the Azores draws on 240 to
+  300 °C from 1 km down. The scenario editor and the unlimited-resources
+  cheat put them anywhere.
+- **Rate and depletion.** As for a gas well: full rate while the heat left
+  would last five years at it, then in proportion, nothing below 5 %. What a
+  plant drew is taken out of `resource-extracted-geothermal` every 200 MWh.
+- **Merit.** Heat from the ground is drawn after waste heat and before any
+  fuel; the power runs like sun and rivers, before all that burns.
+- **Saving.** In `utilities.gas-wells` with the gas wells.
+
+Not yet: models of their own, the pumps' electricity, waste heat of the power
+plant for district heating, and the ground warming up again.
 
 ### Environmental permits
 

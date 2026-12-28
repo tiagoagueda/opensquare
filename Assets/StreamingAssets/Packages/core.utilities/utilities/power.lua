@@ -119,6 +119,10 @@ return {
       role = "producer", rating = 600, capacity = 40000000, output = "dispatched", fuel = "oil",
       efficiency_permille = 380, min_load_permille = 300, ramp_permille_per_minute = 50, waste_heat_permille = 1200,
       size = 160, cost = 32000000 },
+    -- On volcanic ground, hot close to the surface (issue #1812, GeothermalWells). US$3,478 a kW (IRENA, Renewable Power
+    -- Generation Costs in 2022). Drawn as the gas turbine plant until it has a model of its own.
+    { id = "power.geothermal", name = "Geothermal power plant, 5 MW", kind = "power", layer = "power_generation", family = "power.plant",
+      role = "producer", rating = 150, capacity = 5000000, size = 60, cost = 16500000, model = "core.europe-utilities/power-gas-peaker" },
     -- The powerhouse of a large hydro scheme, at a dam's reservoir (issues #394 to #396).
     { id = "power.large_hydro", name = "Hydroelectric power station, 40 MW", kind = "power", layer = "power_generation", family = "power.plant",
       role = "producer", rating = 600, capacity = 40000000, output = "reservoir", fuel = "water", site = "fresh_water",
