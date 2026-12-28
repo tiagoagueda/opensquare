@@ -86,7 +86,7 @@ namespace OpenSquare.Tests
                 r.Ts[k] = k / (n - 1f);
             }
 
-            if (curve) r.Curve = new[] { (-100f, z), (-33.333f, z), (33.333f, z), (100f, z) };
+            r.EvenGrade = curve;
             return r;
         }
 
@@ -152,13 +152,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ARoadOnItsCurveFollowsItsControlPoints()
+        public void ARoadOfEvenGradeFollowsItsEnds()
         {
             RoadOnGround road = Road(0.08f, curve: true);
             var all = MovedGround.Shaped(-120f, -20f, 120f, 20f, 4f, (x, z) => 2f);
             Assert.That(GroundStanding.RoadMove(road, 25, all), Is.EqualTo(2f).Within(1e-4f));
             MovedGround middle = Brush(0f, 0f, 20f, 2f);
-            Assert.That(GroundStanding.RoadMove(road, 25, middle), Is.EqualTo(0f), "its curve does not bend there");
+            Assert.That(GroundStanding.RoadMove(road, 25, middle), Is.EqualTo(0f), "its ends stay, and the ground between them is graded back to it");
+            MovedGround end = Brush(-100f, 0f, 40f, 2f);
+            Assert.That(GroundStanding.RoadMove(road, 25, end), Is.EqualTo(1f).Within(1e-4f), "half way between an end that rises and one that stays");
         }
 
         [Test]

@@ -66,11 +66,17 @@ namespace OpenSquare.Core.Terrain
         public float[] Ts;
 
         /// <summary>
-        /// The curve's four control points (x, z), for a road that keeps to its
-        /// curve's heights: moved ground moves those, and the road between them
-        /// follows. Null for a road that lies on the ground wherever that goes.
+        /// It keeps one even grade from end to end: moved ground takes its ends
+        /// along, and the ground between them is graded back to it. False for a
+        /// road that lies on the ground wherever that goes.
         /// </summary>
-        public (float x, float z)[] Curve;
+        public bool EvenGrade;
+
+        /// <summary>Room to keep between raised ground and the road where it is on a deck, metres.</summary>
+        public float ClearM = GroundStanding.DeckM;
+
+        /// <summary>Whose road it is, for who gathered it; the check does not look at it.</summary>
+        public object Owner;
 
         public float HalfWidth;
 
@@ -218,9 +224,10 @@ namespace OpenSquare.Core.Terrain
         /// canal's channel, a wall with its foundation. A road on a bridge may
         /// pass over a canal, one on the ground may not; with
         /// <paramref name="mayCross"/> (a flood wall, which has a gate there) a
-        /// road may go through the line, not along it.
+        /// road may go through the line, not along it. <paramref name="roadReason"/>
+        /// is what a road in the way is refused with, when not the usual one.
         /// </summary>
-        public GroundVerdict JudgeStrip(float[] xs, float[] zs, float halfWidth, float depthM, bool mayCross, Func<float, float, float> groundAt)
+        public GroundVerdict JudgeStrip(float[] xs, float[] zs, float halfWidth, float depthM, bool mayCross, Func<float, float, float> groundAt, string roadReason = null)
         {
             var verdict = new GroundVerdict();
             if (xs == null || zs == null || xs.Length < 2 || xs.Length != zs.Length) return verdict;
@@ -276,7 +283,7 @@ namespace OpenSquare.Core.Terrain
 
                 // Square across, the line is in the road for its width; far longer, and it runs along it.
                 if (at < 0 || mayCross && most <= 2.5f * 2f * (r.HalfWidth + halfWidth)) continue;
-                verdict.Add(new InTheWay(r.Xs[at], r.Zs[at], r.HalfWidth + 2f, mayCross ? AlongRoad : BridgeFirst));
+                verdict.Add(new InTheWay(r.Xs[at], r.Zs[at], r.HalfWidth + 2f, roadReason ?? (mayCross ? AlongRoad : BridgeFirst)));
             }
 
             return verdict;
@@ -313,6 +320,17 @@ namespace OpenSquare.Core.Terrain
             }
 
             return null;
+        }
+
+        /// <summary>Whether something stands at a point (sites only).</summary>
+        public bool StandsAt(float x, float z)
+        {
+            foreach (Site s in m_Sites)
+            {
+                if (x >= s.MinX && x <= s.MaxX && z >= s.MinZ && z <= s.MaxZ && Inside(s, x, z)) return true;
+            }
+
+            return false;
         }
 
         // ------------------------------------------------------------------ sites
@@ -420,15 +438,16 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// How far a road's point rises with moved ground: a road that lies on
-        /// the ground as far as that does, one on its curve as its control
-        /// points take it.
+        /// the ground as far as that does, one of even grade as its ends take
+        /// it, one that is fixed not at all.
         /// </summary>
         public static float RoadMove(RoadOnGround r, int k, MovedGround moved)
         {
-            if (r.Curve == null) return moved.At(r.Xs[k], r.Zs[k]);
-            float t = r.Ts[k], s = 1f - t;
-            float M(int c) => moved.At(r.Curve[c].x, r.Curve[c].z);
-            return s * s * s * M(0) + 3f * s * s * t * M(1) + 3f * s * t * t * M(2) + t * t * t * M(3);
+            if (r.Fixed) return 0f;
+            if (!r.EvenGrade) return moved.At(r.Xs[k], r.Zs[k]);
+            int last = r.Xs.Length - 1;
+            float a = moved.At(r.Xs[0], r.Zs[0]), d = moved.At(r.Xs[last], r.Zs[last]);
+            return a + (d - a) * r.Ts[k];
         }
 
         static void RoadMoved(RoadOnGround r, MovedGround moved, Func<float, float, float> groundAt, GroundVerdict verdict)
@@ -447,7 +466,7 @@ namespace OpenSquare.Core.Terrain
                 if (r.Beds[k] == RoadOnGround.Bed.Deck)
                 {
                     float up = Math.Max(middle, Math.Max(left, right));
-                    if (up > MovesM && groundAt(x, z) + up > r.Ys[k] - DeckM) why = BuriesBridge;
+                    if (up > MovesM && groundAt(x, z) + up > r.Ys[k] - r.ClearM) why = BuriesBridge;
                     wasGround = false;
                 }
                 else if (r.Beds[k] == RoadOnGround.Bed.Below)
@@ -459,6 +478,7 @@ namespace OpenSquare.Core.Terrain
                     if (here && r.Fixed) why = RoadFixed;
                     float now = r.Ys[k], after = now + RoadMove(r, k, moved);
                     if (Math.Abs(left - right) > r.MaxGrade * 2f * r.HalfWidth) why ??= TooSteep;
+                    here |= Math.Abs(after - now) > MovesM;
                     if (wasGround && (here || wasMoved))
                     {
                         // Steeper than its type may be, and steeper than it was: a road already too steep may be eased.

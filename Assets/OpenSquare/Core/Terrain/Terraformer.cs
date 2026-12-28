@@ -98,6 +98,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The largest change one application may make now: the usual step, or the cheat's.</summary>
         static float MaxStep => FreeEarthworks ? FreeStepPerApplication : MaxStepPerApplication;
 
+        /// <summary>The same, for who works out beforehand what a brush would move (issue #1808).</summary>
+        internal static float MostPerStep => MaxStep;
+
         public static TerraformResult Estimate(TerrainMap map, in TerraformBrush brush, TerraformContext context) =>
             Run(map, brush, context, double.PositiveInfinity, apply: false);
 
