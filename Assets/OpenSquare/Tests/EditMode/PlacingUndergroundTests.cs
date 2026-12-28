@@ -677,7 +677,7 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
             Blueprint fort = Blueprint.Parse(@"{
   ""format"": 3, ""requires"": [""landmark"", ""units"", ""ground""], ""name"": ""Fort"", ""landmark"": {""real_name"": ""Fort""},
   ""units"": [{""id"": ""fort"", ""asset"": ""test.below/fort"", ""x"": 0, ""z"": 0, ""yaw"": 0}],
-  ""ground"": [{""id"": ""pad"", ""mode"": ""level"", ""outline"": [[-20, -20], [20, -20], [20, 20], [-20, 20]], ""blend_m"": 15}]
+  ""ground"": [{""id"": ""pad"", ""mode"": ""level"", ""outline"": [[-22, -22], [22, -22], [22, 22], [-22, 22]], ""blend_m"": 5}]
 }", problems, fromPackage: true);
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
             BlueprintEntry entry = BlueprintCatalog.Entry("test.below", "blueprints/fort.json", fort, null);
@@ -685,7 +685,7 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
             BlueprintCatalog.Current.Put(entry);
 
             CatalogAsset asset = AssetCatalog.Current.Find("test.below/fort");
-            var at = new float2(170f, 0f); // on the side of the hill, which falls some 4 m across the fort
+            var at = new float2(170f, 0f); // on the side of the hill, which falls some 4 m across the fort; it stands wholly on the flat part of its pad
             void TunnelAt(float top)
             {
                 m_There.Clear();
