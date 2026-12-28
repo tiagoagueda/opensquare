@@ -119,6 +119,23 @@ namespace OpenSquare.Tests
         public void AFunicularGoesInByACuttingAndComesOutOfACliff() => OpensBothWays(Funicular(Picked), Climb);
 
         [Test]
+        public void TheEstimateOfAFunicularHasItsCuttingsAndWallsInIt([Values(false, true)] bool walls)
+        {
+            FunicularType type = Funiculars.Type("funicular.hill");
+            var dig = new FunicularDig { Tunnel = true, BottomDepth = 5f, TopDepth = 5f };
+            var wish = new LineTunnelWish { Walls = walls };
+            var from = new float3(-150, 0, 0);
+            var to = new float3(150, 0, 0);
+            Open(x => 100f + 0.3f * x);
+            long estimate = FunicularLines.CostCents(Em, type, from, to, null, dig, wish);
+            Assert.That(FunicularLines.Check(Em, type, from, to, null, dig, wish, true, out FunicularProfile p, out _, out _, out _, out _), Is.Null);
+            Assert.That(p.CuttingCents, Is.GreaterThan(0), "priced as in the game, also where the editor builds for nothing");
+            Entity line = FunicularLines.Place(Em, type, from, to, null, dig, wish, 0, false, out string reason, out long billed);
+            Assert.That((line == Entity.Null, reason), Is.EqualTo((false, (string)null)));
+            Assert.That(estimate, Is.EqualTo(billed), "what the city is asked whether it can afford is what it pays");
+        }
+
+        [Test]
         public void AFunicularNamedFromItsTopHasItsEntrancesWhereTheyWereAskedFor()
         {
             Open(Climb);

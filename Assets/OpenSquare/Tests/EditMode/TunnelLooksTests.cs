@@ -340,6 +340,12 @@ namespace OpenSquare.Tests
             Assert.That(TunnelOverheads.Hung(TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail, tall, 5.6f, out tooLow, Tunnels), Is.EqualTo(5.57f).Within(1e-4f));
             Assert.IsTrue(tooLow);
 
+            // From an older save it keeps its wire even where the bore has room for a taller one.
+            Assert.That(TunnelOverheads.Hung(TunnelOverhead.ConductorRail, TunnelOverhead.Catenary, dug, 5.3f, out tooLow, Tunnels, stays: true), Is.EqualTo(5.1f).Within(1e-4f));
+            Assert.IsTrue(tooLow);
+            TunnelOverheads.Hung(TunnelOverhead.ConductorRail, TunnelOverhead.Catenary, dug, 4.7f, out tooLow, Tunnels, stays: true);
+            Assert.IsFalse(tooLow, "nothing to say of trains that fit");
+
             // A street's wires and a line without wires have no such height.
             TunnelOverheads.Hung(TunnelOverhead.SingleWire, TunnelOverhead.Unchosen, new OverheadLine { Wired = true, Street = true }, 5.3f, out tooLow, Tunnels);
             Assert.IsFalse(tooLow);

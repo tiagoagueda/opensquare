@@ -193,7 +193,7 @@ namespace OpenSquare.Simulation.Underground
             if (!UndergroundTunnels.CarriesStrips(section)) return 0;
             TunnelSection bores = Bores(section, how, whole);
             if (bores.Decks > 1) return 0;
-            return TunnelSidewalkRules.UpkeepExtraCents(UndergroundTunnels.LanesOnly(section, how.Method, how.Layout, whole, DigClass.Soil, how.Form), bores, length,
+            return TunnelSidewalkRules.UpkeepExtraCents(UndergroundTunnels.LanesOnly(section, how.Method, how.Layout, whole, DigClass.Soil, how.Form, how.Dug.Rule), bores, length,
                 TunnelUpkeep.PerMetreYearCents(rules, UndergroundTunnels.UseOf(section)));
         }
     }

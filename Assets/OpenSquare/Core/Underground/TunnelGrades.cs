@@ -80,7 +80,7 @@ namespace OpenSquare.Core.Underground
                 steep = OnRails(use) ? Math.Min(steep, line * Math.Max(1f, rules.RailShortRampTimes)) : Math.Min(steep, line);
             }
 
-            if (rubberTyred && OnRails(use)) steep = Math.Max(steep, rules.RubberShortMaxGrade);   // tyres grip where wheels slip
+            if (rubberTyred && OnRails(use) && r.ShortMaxGrade > 0f) steep = Math.Max(steep, rules.RubberShortMaxGrade);   // tyres grip where wheels slip
             return new GradeLimits(normal, steep, r.ShortRampLength, r.GentleGrade);
         }
 
@@ -131,6 +131,43 @@ namespace OpenSquare.Core.Underground
             foreach ((float s, float height) in bends) route.Add(new Vector3(s, height, 0f));
             route.Add(new Vector3(length, end, 0f));
             return Allows(limits, TunnelDesigner.SteepestGrade(route), LongestSteeper(route, limits.Normal));
+        }
+
+        /// <summary>
+        /// Whether every stretch of a line steeper than <paramref name="line"/> allows at any length is a short ramp to
+        /// a tunnel: no steeper than one may be, some of it in a tunnel (<paramref name="inTunnel"/>, by point), and no
+        /// longer than one may be. The points from <paramref name="first"/> to <paramref name="last"/> are drawn now;
+        /// those before and after stand already. A stretch that goes on into them is as long as it is with them, so a
+        /// ramp does not get a new length with each piece drawn; one that is all theirs stays as it is.
+        /// </summary>
+        public static bool OnlyShortRampsSteeper(in GradeLimits line, IReadOnlyList<Vector3> route, IReadOnlyList<bool> inTunnel, int first, int last)
+        {
+            float normal = line.Normal, steepest = line.Short, longest = line.ShortLength;
+            int way = 0;
+            float length = 0f;
+            bool drawn = false, reaches = false, tooSteep = false;
+            bool Keeps() => !drawn || (!tooSteep && reaches && length <= longest + LengthSlack);
+            for (int i = 1; i < route.Count; i++)
+            {
+                float run = new Vector2(route[i].X - route[i - 1].X, route[i].Z - route[i - 1].Z).Length();
+                if (run <= 1e-3f) continue;
+                float grade = (route[i].Y - route[i - 1].Y) / run;
+                int now = Math.Abs(grade) <= normal + Slack ? 0 : Math.Sign(grade);
+                if (now != way)
+                {
+                    if (!Keeps()) return false;
+                    (way, length, drawn, reaches, tooSteep) = (now, 0f, false, false, false);
+                }
+
+                if (now == 0) continue;
+                length += run;
+                reaches |= inTunnel[i - 1] || inTunnel[i];
+                if (i <= first || i > last) continue;
+                drawn = true;
+                tooSteep |= Math.Abs(grade) > steepest + Slack;
+            }
+
+            return Keeps();
         }
 
         /// <summary>The slopes to try for a ramp, in order: the first that fits is built.</summary>

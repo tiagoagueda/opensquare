@@ -182,6 +182,9 @@ namespace OpenSquare.Core.Transit
         readonly List<Section> m_Sections = new List<Section>();
         float m_Grade;
 
+        // TRANSLATORS: Why a monorail cannot run between two stations, one or both of which may lie below ground: one lies too far below the other.
+        static readonly string TooFarBelow = Translations.Mark("Too steep for the trains between these stations: one lies too far below the other.");
+
         /// <summary>Why it cannot go down, and between which stations; null when it can.</summary>
         public string Problem;
         public int ProblemSection = -1;
@@ -239,20 +242,27 @@ namespace OpenSquare.Core.Transit
                 }
 
                 float deepest = float.MinValue;
-                if (climbs)
+                if (climbs || c.Straight)
                 {
                     for (float s = c.A; s <= c.B; s += step) deepest = Math.Max(deepest, ground(s) - dive.At(c, s));
                 }
 
-                if (station ? climbs : deepest >= tunnelFrom)
+                bool hill = deepest >= tunnelFrom;
+                if (climbs && (station || hill))
                 {
                     dive.m_Sections.Add(c);
                 }
-                else if ((station || depth > 0f) && dive.Problem == null)
+                else if ((station || depth > 0f || hill) && dive.Problem == null)
                 {
-                    dive.Problem = station
-                        // TRANSLATORS: Why a monorail cannot run between two stations of which one or both lie below ground: one lies too far below the other.
-                        ? Translations.Mark("Too steep for the trains between these stations: one lies too far below the other.")
+                    // Straight on through the hill, at a slope the trains climb but not the one picked (#1763).
+                    bool picked = !climbs && Math.Abs(c.YB - c.YA) <= type.MaxGradient * GradeShare * (c.B - c.A);
+                    dive.Problem = !station && !(depth > 0f)
+                        ? picked
+                            // TRANSLATORS: Why a monorail cannot go into a tunnel between two of its stations: the player picked a gentle slope for its tunnels, and one station lies too high above the other for it.
+                            ? Translations.Mark("The way through the hill is steeper than the slope you picked. Pick a steeper one.")
+                            : TooFarBelow
+                        : station
+                        ? TooFarBelow
                         // TRANSLATORS: Why a monorail cannot go into a tunnel between two of its stations.
                         : Translations.Mark("The stations are too close together to get down into a tunnel between them.");
                     dive.ProblemSection = k;

@@ -326,9 +326,10 @@ namespace OpenSquare.Core.Underground
         /// for, 0 before that counted), <paramref name="tallest"/> the tallest train the line is for now. A tunnel
         /// keeps its bore: the wire hangs where that train needs it wherever the bore, dug for <paramref name="bore"/>,
         /// has the room for it under the design fitted. One that has not keeps the wire where it hung, and
-        /// <paramref name="tooLow"/> says so for the tunnel's card (<see cref="WireTooLow"/>).
+        /// <paramref name="tooLow"/> says so for the tunnel's card (<see cref="WireTooLow"/>); so does one from an older
+        /// save (<paramref name="stays"/>), whatever its room: what stands there stays as it was.
         /// </summary>
-        public static float Hung(TunnelOverhead fitted, TunnelOverhead bore, in OverheadLine dug, float tallest, out bool tooLow, TunnelRules rules = null)
+        public static float Hung(TunnelOverhead fitted, TunnelOverhead bore, in OverheadLine dug, float tallest, out bool tooLow, TunnelRules rules = null, bool stays = false)
         {
             rules ??= TunnelRules.Current;
             tooLow = false;
@@ -338,7 +339,7 @@ namespace OpenSquare.Core.Underground
             now.Tallest = tallest;
             float wanted = WireHeight(now, rules);
             if (wanted <= kept + Same) return kept;
-            if (wanted + Room(Drawn(fitted, dug, rules), dug.Volts, rules) <= ClearHeight(bore, dug, rules) + Same) return wanted;
+            if (!stays && wanted + Room(Drawn(fitted, dug, rules), dug.Volts, rules) <= ClearHeight(bore, dug, rules) + Same) return wanted;
             tooLow = true;
             return kept;
         }

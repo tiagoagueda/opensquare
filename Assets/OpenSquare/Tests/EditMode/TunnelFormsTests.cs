@@ -216,6 +216,40 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AChoiceForOneRoadLeavesTheChoicesKeptForAnother()
+        {
+            // Kept for a motorway: two decks, daylight screens, shuttles from the railway before it.
+            var kept = new TunnelWish
+            {
+                Form = TunnelForm.DoubleDeck, Fittings = TunnelFittings.WideShuttles | TunnelFittings.Cooling, PortalStart = TunnelPortalKind.Hood, HoodStart = 120f,
+                PortalEnd = TunnelPortalKind.DaylightScreens, NoSidewalks = true,
+            };
+            // A footpath can have none of it, and its ramps are set gentle.
+            var shown = new TunnelWish { NoSidewalks = true };
+            TunnelWish chosen = shown;
+            chosen.Ramps = RampSlope.Gentle;
+            TunnelWish after = kept.With(shown, chosen);
+            Assert.That(after.Ramps, Is.EqualTo(RampSlope.Gentle));
+            after.Ramps = kept.Ramps;
+            Assert.That(after.Same(kept), Is.True, "all the rest is as it was");
+
+            // One fitting turned on, the other shown and turned off, a third not shown.
+            shown.Fittings = TunnelFittings.Cooling;
+            chosen = shown;
+            chosen.Fittings = TunnelFittings.ReliefDucts;
+            Assert.That(kept.With(shown, chosen).Fittings, Is.EqualTo(TunnelFittings.WideShuttles | TunnelFittings.ReliefDucts));
+
+            // An entrance picked takes the place of the one kept, with its hood.
+            chosen = shown;
+            chosen.PortalStart = TunnelPortalKind.Arch;
+            after = kept.With(shown, chosen);
+            Assert.That((after.PortalStart, after.HoodStart, after.PortalEnd), Is.EqualTo((TunnelPortalKind.Arch, 0f, TunnelPortalKind.DaylightScreens)));
+
+            // What is shown as kept is set as chosen.
+            Assert.That(kept.With(kept, default).Same(default), Is.True);
+        }
+
+        [Test]
         public void ARoadAcrossAFjordDivesOnlyAsDeepAsShipsNeed()
         {
             var samples = new List<TunnelDive.Sample>();

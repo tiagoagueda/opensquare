@@ -504,6 +504,7 @@ namespace OpenSquare.Simulation.Roads
             plan.MaxGrade = LineGrade(section);
             plan.Grades = UndergroundTunnels.GradesOf(section); // in a tunnel, and on a short ramp to it (#1763)
             plan.NoGradeLimits = s_AsItStood || IgnoreDesignRules;
+            plan.AsMapped = ImportsAsMapped;
             if (section.Validate().Count > 0)
             {
                 plan.Issue = RoadPlan.Problem.BadCrossSection;
@@ -757,7 +758,8 @@ namespace OpenSquare.Simulation.Roads
                 for (int i = 1; i < stops.Count; i++)
                 {
                     TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.Grades, shape.Tunnel.Ramps, bends, dig, shape.Tunnel.Form,
-                        UndergroundTunnels.OverheadOf(section, shape.Tunnel), UndergroundTunnels.WideOf(section, shape.Tunnel)); // #1757: a bore dug for its overhead line; #1763: for car shuttles
+                        UndergroundTunnels.OverheadOf(section, shape.Tunnel), UndergroundTunnels.WideOf(section, shape.Tunnel), // #1757: a bore dug for its overhead line; #1763: for car shuttles
+                        plan.AsMapped || s_AllowSystemLinks);
                 }
 
                 foreach ((float t, float height) bend in bends)
@@ -869,7 +871,7 @@ namespace OpenSquare.Simulation.Roads
             // even on the ground: a train cannot climb what a road may, so a railway over steep ground is graded or bridged.
             // A ramp up or down to a deck too steep for its viaduct or tunnel is told it is too steep, the cause (#925).
             bool rampFails = (plan.Ramp || plan.TunnelRamp) && (plan.Issue == RoadPlan.Problem.Bridge || plan.Issue == RoadPlan.Problem.Tunnel);
-            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && TooSteep(plan, mode))
+            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && TooSteep(em, plan, mode, curve, section, startNode, startSplit, endNode, endSplit))
             {
                 // An imported piece built as mapped over its limit (#1245) keeps a ramp's real clash (a bridge, a tunnel) as its reason.
                 if (s_ImportOverLimit && plan.Valid && plan.OverLimit == RoadPlan.Problem.None) plan.OverLimit = RoadPlan.Problem.TooSteep;

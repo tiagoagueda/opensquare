@@ -109,8 +109,9 @@ namespace OpenSquare.Simulation.Underground
                         return Translations.Mark("Relief ducts join two bores; a box has only a wall between its halves.");
                     }
 
-                    // Left to the game a short line of two tracks gets one bore, and there is nothing to join.
-                    return Bores(section, NeedsOf(section), TunnelShape.Circular, layout, 0f, DigClass.Soil).Bores < 2
+                    // Left to the game a short line of two tracks gets one bore, and there is nothing to join; but one for car
+                    // shuttles that cannot pass each other has a bore for each.
+                    return Bores(section, NeedsOf(section), TunnelShape.Circular, layout, 0f, DigClass.Soil, wide: WideOf(section, wish)).Bores < 2
                         ? Translations.Mark("Relief ducts join the twin bores of a fast railway.") : null;
 
                 case TunnelFittings.WideShuttles:
@@ -138,7 +139,8 @@ namespace OpenSquare.Simulation.Underground
             if (!CanHave(section, wish.Form) || FormRefusal(section, wish.Form, dig, layout, wish) != null) wish.Form = TunnelForm.Auto;
             if (wish.Fittings != TunnelFittings.None)
             {
-                foreach (TunnelFittings each in new[] { TunnelFittings.ReliefDucts, TunnelFittings.Cooling, TunnelFittings.WideShuttles })
+                // The shuttles before the ducts, which may join the twin bores that shuttles ask for.
+                foreach (TunnelFittings each in new[] { TunnelFittings.WideShuttles, TunnelFittings.ReliefDucts, TunnelFittings.Cooling })
                 {
                     if ((wish.Fittings & each) != 0 && (!CanHave(section, each) || FittingRefusal(section, each, dig, layout, wish) != null)) wish.Fittings &= ~each;
                 }

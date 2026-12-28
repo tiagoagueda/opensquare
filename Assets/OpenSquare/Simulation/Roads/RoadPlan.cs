@@ -203,6 +203,12 @@ namespace OpenSquare.Simulation.Roads
         public bool NoGradeLimits;
 
         /// <summary>
+        /// A city import's piece (#1763): its tunnels have no limits of their own, as a map's tunnel may be steeper than
+        /// a new one. Steeper than its class allows it is built over its limit, as any other piece (#1245).
+        /// </summary>
+        public bool AsMapped;
+
+        /// <summary>
         /// Whether the roads and railways it meets are passed under (#1763): what the ramps would need where they have no
         /// room, and it meets them on the level.
         /// </summary>

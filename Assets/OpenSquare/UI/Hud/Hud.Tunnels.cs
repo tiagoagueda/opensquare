@@ -69,7 +69,7 @@ namespace OpenSquare.UI
         static Presentation.Cameras.RtsCameraController s_TunnelCamera;
 
         /// <summary>A reason worked out a few times a second, not each frame for each button.</summary>
-        static string Kept(string key, System.Func<string> why)
+        internal static string Kept(string key, System.Func<string> why)
         {
             int now = UnityEngine.Time.frameCount;
             if (s_Kept.TryGetValue(key, out (int frame, string why) kept) && now >= kept.frame && now - kept.frame < KeptFrames) return kept.why;
@@ -79,7 +79,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>Why a dig method cannot be chosen here (#1763): a tube sunk or floated needs open water near what the player looks at.</summary>
-        static string DigRefusal(DigMethod? dig)
+        internal static string DigRefusal(DigMethod? dig)
         {
             if (dig != DigMethod.ImmersedTube && dig != DigMethod.Floating) return null;
             return Kept("dig." + dig, () =>

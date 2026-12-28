@@ -75,6 +75,68 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OnlyARampToATunnelMayBeSteeperThanTheLineAndItsLengthCountsOnce()
+        {
+            // A commuter line: 2.5 % at any length, 4 % for up to 1,000 m of ramp.
+            GradeLimits line = For(TunnelUse.MainLine, 0.025f);
+            Vector3 At(float s, float y) => new Vector3(s, y, 0f);
+            bool Ok(Vector3[] route, bool[] tunnel, int first = 0, int last = 100) => TunnelGrades.OnlyShortRampsSteeper(line, route, tunnel, first, last);
+            var down = new[] { At(0, 0), At(200, 0), At(500, -12), At(700, -12) };
+            Assert.That(Ok(down, new[] { false, false, true, true }), Is.True, "down into a tunnel");
+            Assert.That(Ok(down, new bool[4]), Is.False, "the same in the open");
+            Assert.That(Ok(new[] { At(0, 0), At(300, 7.5f) }, new bool[2]), Is.True, "within the line's own limit nothing is asked");
+            Assert.That(Ok(new[] { At(0, 0), At(300, -15) }, new[] { false, true }), Is.False, "5 %");
+            Assert.That(Ok(new[] { At(0, 0), At(1100, -44) }, new[] { false, true }), Is.False, "too long");
+
+            // Over a hill in the open, then down into a tunnel: two ramps, and the first leads to none.
+            Assert.That(Ok(new[] { At(0, 0), At(300, 12), At(900, -12) }, new[] { false, false, true }), Is.False);
+
+            // Drawn on from a ramp that stands: 600 m and 600 m are 1,200 m of it.
+            var on = new[] { At(0, 0), At(600, -24), At(1200, -48) };
+            Assert.That(Ok(on, new[] { false, true, true }, 1, 2), Is.False);
+            Assert.That(Ok(new[] { At(0, 0), At(600, -24), At(900, -36) }, new[] { false, true, true }, 1, 2), Is.True);
+            Assert.That(Ok(new[] { At(0, 0), At(1100, -44), At(1300, -44) }, new[] { false, true, true }, 1, 2), Is.True, "what stands is not judged");
+            Assert.That(Ok(new[] { At(0, 0), At(300, -12), At(400, -16) }, new[] { false, false, true }, 0, 1), Is.True, "drawn down to a tunnel that stands");
+        }
+
+        [Test]
+        public void WithoutAShortLimitOfItsOwnAMetroOnTyresHasNoneEither()
+        {
+            var strict = new TunnelRules();
+            strict.For(TunnelUse.Metro).MaxGrade = 0.03f;
+            strict.For(TunnelUse.Metro).ShortMaxGrade = 0f;
+            Check(TunnelGrades.For(TunnelUse.Metro, 0.04f, strict, true), 0.03f, 0.03f, 0f);
+        }
+
+        [Test]
+        public void ADiveUnderWaterIsAsGentleAsThereIsRoomFor()
+        {
+            GradeLimits road = For(TunnelUse.Road, 0.12f);
+            // A river 400 m wide in the middle, its bed 10 m under the banks: the road goes 18.5 m down.
+            float Ramp(float length, RampSlope slope, bool asMapped = false)
+            {
+                var samples = new List<TunnelDive.Sample>();
+                for (float s = 0f; s <= length + 0.01f; s += 4f)
+                {
+                    bool wet = Math.Abs(s - length * 0.5f) <= 200f;
+                    samples.Add(new TunnelDive.Sample { S = s, Road = 10f, Ground = wet ? 0f : 10f, Wet = wet, Surface = 9f });
+                }
+
+                var bends = new List<(float s, float height)>();
+                return TunnelDive.Fit(samples, 10f, 10f, 7.5f, 6f, road, slope, 1f, 8f, bends, asMapped: asMapped) ? (10f - bends[0].height) / bends[0].s : 0f;
+            }
+
+            const float share = TunnelDive.GradeShare;
+            Assert.That(Ramp(2400f, RampSlope.Auto), Is.EqualTo(road.Gentle * share).Within(1e-4f), "with room, gentle");
+            Assert.That(Ramp(1300f, RampSlope.Auto), Is.GreaterThan(road.Gentle * share + 1e-3f).And.LessThanOrEqualTo(road.Normal * share + 1e-4f), "with less, no steeper than it needs");
+            Assert.That(Ramp(1050f, RampSlope.Auto), Is.GreaterThan(road.Normal * share).And.LessThanOrEqualTo(road.Short * share + 1e-4f), "a short steep ramp only where nothing else fits");
+            Assert.That(Ramp(700f, RampSlope.Auto), Is.Zero, "no room at all");
+            Assert.That(Ramp(2400f, RampSlope.Normal), Is.EqualTo(road.Normal * share).Within(1e-4f));
+            Assert.That(Ramp(2400f, RampSlope.Steep), Is.EqualTo(road.Short * share).Within(1e-4f));
+            Assert.That(Ramp(2400f, RampSlope.Auto, asMapped: true), Is.EqualTo(road.Normal * share).Within(1e-4f), "a map's road as before");
+        }
+
+        [Test]
         public void TheSlopesToTryGoFromGentleToSteepAndNoFurther()
         {
             foreach (TunnelUse use in (TunnelUse[])Enum.GetValues(typeof(TunnelUse)))

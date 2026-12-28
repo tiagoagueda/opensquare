@@ -340,12 +340,13 @@ namespace OpenSquare.Presentation.Tools
         /// What new roads' tunnels are asked for besides their method and bores (#1679): form, mooring, equipment and
         /// entrances. Set by <c>road form</c>, <c>road mooring</c>, <c>road fittings</c>, <c>road mouths</c> and <c>road portals</c>.
         /// Read back as the road or track in hand can have it (#1763, <see cref="UndergroundTunnels.Fitting(CrossSection, DigMethod?, TunnelLayout, TunnelWish)"/>):
-        /// a form chosen for an avenue is not asked of a path, and is there again when the avenue is.
+        /// a form chosen for an avenue is not asked of a path, and is there again when the avenue is. Setting it keeps what
+        /// was changed against what it read as (<see cref="TunnelWish.With"/>), so another choice made for the path leaves that form.
         /// </summary>
         public static TunnelWish Tunnel
         {
             get => UndergroundTunnels.Fitting(s_Section, Dig, Layout, s_Tunnel);
-            set => s_Tunnel = value;
+            set => s_Tunnel = s_Tunnel.With(Tunnel, value);
         }
 
         static TunnelWish s_Tunnel;

@@ -4,6 +4,27 @@ using OpenSquare.Core.Localization;
 namespace OpenSquare.Core.Underground
 {
     /// <summary>
+    /// The rules a standing tunnel is measured by. A tunnel's bores, equipment and upkeep are worked out from its road
+    /// or track, not kept, so one from an older save stays as it was built only while the rules of then are asked.
+    /// Part of the save format (<c>core.tunnel-bores</c>): append only. The numbers are not in order of age.
+    /// </summary>
+    public enum TunnelDugRule : byte
+    {
+        /// <summary>Today's rules: every tunnel built since they are the game's.</summary>
+        Today = 0,
+
+        /// <summary>From before a bore was dug for every strip it carries (#1744), and so from before <see cref="BeforeLoadingGauge"/> too: the oldest.</summary>
+        BeforeStrips = 1,
+
+        /// <summary>
+        /// From before #1763, dug for every strip. A railway's bores are not sized for its loading gauge nor for more
+        /// than two tracks, a hard shoulder saves a road its lay-bys, a road without cars counts as one of two ways, and
+        /// two decks climb as steeply as any road tunnel may.
+        /// </summary>
+        BeforeLoadingGauge = 2,
+    }
+
+    /// <summary>
     /// The bores of a tunnel as they were dug, kept where the road or track in them now needs less (#1758): a change
     /// of lanes that makes it narrower leaves the bores as they are, and nothing is paid back. Unset (no bores) on
     /// every other tunnel, whose bores are the ones its lanes need. Saved in <c>core.tunnel-bores</c>.
@@ -11,13 +32,16 @@ namespace OpenSquare.Core.Underground
     public struct TunnelDugBore
     {
         /// <summary>
-        /// The tunnel comes from a city saved before a bore was dug for every strip it carries (#1744): it stays as it
-        /// was dug. What its lanes need is told by the rule of then (<see cref="TunnelStrips.Before"/>: the traffic
-        /// lanes alone, with its sidewalks where it has room for them), so its bores, upkeep and room below ground are
-        /// what they were, and nothing is billed. Until a change of its lanes that needs more than it has is built
-        /// as tunnel works: from then on it is as any tunnel (<see cref="TunnelLaneChanges.ChangePinned"/>).
+        /// The rules the tunnel was dug by, where it comes from a city saved before today's: it stays as it was dug.
+        /// What its lanes need is told by the rules of then (<see cref="TunnelStrips.Before"/>: the traffic
+        /// lanes alone, with its sidewalks where it has room for them), so its bores, equipment, upkeep and room below
+        /// ground are what they were, and nothing is billed. Until a change of its lanes that needs more than it has is
+        /// built as tunnel works: from then on it is as any tunnel (<see cref="TunnelLaneChanges.ChangePinned"/>).
         /// </summary>
-        public bool Pinned;
+        public TunnelDugRule Rule;
+
+        /// <summary>Whether it stays as it was dug by rules older than today's (<see cref="Rule"/>).</summary>
+        public readonly bool Pinned => Rule != TunnelDugRule.Today;
 
         /// <summary>Bores side by side as dug; 0 when nothing is kept.</summary>
         public byte Bores;
@@ -195,9 +219,10 @@ namespace OpenSquare.Core.Underground
         /// it), is an ordinary rebuild that leaves the bores and the tunnel as they are. A change that needs more
         /// is tunnel works, from the bores as they stand to the ones the new lanes need by today's rule
         /// (<paramref name="needed"/>): after them it is as any other tunnel. It is that also once its bores hold
-        /// its lanes by today's rule.
+        /// its lanes by today's rule. <paramref name="rule"/>: the rule of then it keeps while it stays so.
         /// </summary>
-        public static TunnelBoreChange ChangePinned(in TunnelSection dug, in TunnelSection neededBefore, in TunnelSection needed, in TunnelSection asBefore)
+        public static TunnelBoreChange ChangePinned(in TunnelSection dug, in TunnelSection neededBefore, in TunnelSection needed, in TunnelSection asBefore,
+            TunnelDugRule rule = TunnelDugRule.BeforeStrips)
         {
             var change = new TunnelBoreChange { Held = Cover(dug, neededBefore) };
             change.Grows = !Same(Cover(change.Held, needed), change.Held) || !Same(Cover(dug, asBefore), dug);
@@ -216,8 +241,23 @@ namespace OpenSquare.Core.Underground
             }
 
             change.Keep = Same(dug, asBefore) ? default : TunnelDugBore.Of(dug);
-            change.Keep.Pinned = true;
+            change.Keep.Rule = rule;
             return change;
+        }
+
+        /// <summary>
+        /// A tunnel from before whose bores hold its new lanes by today's rule, and in which no works were done
+        /// (<see cref="ChangePinned"/>): it would be as any other, but where today's rules ask lay-bys of its road or
+        /// count its ways otherwise (<see cref="TunnelStrips.AsksOtherwise"/>) it keeps the rules of then, or it would
+        /// have works nobody paid for. <paramref name="byThen"/>: what the lanes need by those
+        /// (<see cref="TunnelDugRule.BeforeLoadingGauge"/>). Where the bores do not hold that, today's rules it is.
+        /// </summary>
+        public static TunnelDugBore Stays(in TunnelBoreChange change, in TunnelSection byThen)
+        {
+            if (change.Grows || change.Keep.Pinned || !Same(Cover(change.After, byThen), change.After)) return change.Keep;
+            TunnelDugBore keep = Kept(change.After, byThen);
+            keep.Rule = TunnelDugRule.BeforeLoadingGauge;
+            return keep;
         }
 
         /// <summary>

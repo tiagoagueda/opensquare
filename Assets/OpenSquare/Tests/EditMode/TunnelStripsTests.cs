@@ -25,6 +25,27 @@ namespace OpenSquare.Tests
         static readonly LaneDirection F = LaneDirection.Forward, B = LaneDirection.Backward, N = LaneDirection.Both;
 
         [Test]
+        public void AnOlderSavesTunnelIsEquippedByTheRulesOfThen()
+        {
+            // A hard shoulder saved the lay-bys until #1763; it ends at the mouths, so a new tunnel has them.
+            CrossSection trunk = Section((LaneType.Shoulder, 2.5f, N), (LaneType.Driving, 3.5f, B), (LaneType.Driving, 3.5f, F), (LaneType.Shoulder, 2.5f, N));
+            Assert.That(TunnelStrips.ShoulderSavesLayBys(trunk, TunnelDugRule.Today), Is.False);
+            Assert.That(TunnelStrips.ShoulderSavesLayBys(trunk, TunnelDugRule.BeforeLoadingGauge), Is.True);
+            Assert.That(TunnelStrips.ShoulderSavesLayBys(trunk, TunnelDugRule.BeforeStrips), Is.True);
+            Assert.That(TunnelStrips.AsksOtherwise(trunk), Is.True);
+
+            // Buses one way alone: a road of two ways by the rules of then.
+            CrossSection buses = Section((LaneType.Bus, 3.5f, F));
+            Assert.That(TunnelStrips.IsOneWay(buses), Is.True);
+            Assert.That(TunnelStrips.IsOneWay(buses, TunnelDugRule.BeforeLoadingGauge), Is.EqualTo(buses.IsOneWay));
+            Assert.That(TunnelStrips.AsksOtherwise(buses), Is.EqualTo(!buses.IsOneWay));
+
+            CrossSection street = Section((LaneType.Driving, 3.5f, B), (LaneType.Driving, 3.5f, F));
+            Assert.That(TunnelStrips.IsOneWay(street), Is.False);
+            Assert.That(TunnelStrips.AsksOtherwise(street), Is.False, "nothing of it changed");
+        }
+
+        [Test]
         public void TheLanesAloneAreAsWideAsTheLanes()
         {
             TunnelCarried c = TunnelStrips.Of(Section((LaneType.Driving, 3.5f, B), (LaneType.Driving, 3.5f, F)), false);

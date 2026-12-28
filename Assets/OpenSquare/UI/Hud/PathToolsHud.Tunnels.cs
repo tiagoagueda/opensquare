@@ -39,14 +39,19 @@ namespace OpenSquare.UI
 
         static PathTool s_LineTool;
 
-        /// <summary>The choices the line in hand can have: only a monorail has twin or service bores, and a canal carries no lines.</summary>
-        static LineTunnelWish WishFor(TunnelUse use)
+        /// <summary>The choices the line in hand can have (<see cref="LineTunnelOffers.Fitting"/>): only a monorail has twin or service bores, a flat arch is blasted, and a canal carries no lines.</summary>
+        static LineTunnelWish WishFor(TunnelUse use) => LineTunnelOffers.Fitting(use, s_LineWish, layout => LineBores(use, layout));
+
+        /// <summary>The same for the tool in hand; all of them while it digs no tunnel.</summary>
+        static LineTunnelWish WishInHand(PathTool tool) => LineUse(tool) is TunnelUse use ? WishFor(use) : s_LineWish;
+
+        /// <summary>The bores of the line in hand, or null while there is none.</summary>
+        static TunnelDesigner.SectionFor LineBores(TunnelUse use, TunnelLayout layout)
         {
-            LineTunnelWish wish = s_LineWish;
-            if (use != TunnelUse.Monorail && wish.Layout == TunnelLayout.TwinBore) wish.Layout = TunnelLayout.Auto;
-            if (!LineTunnelWish.Allows(use, wish.Form)) wish.Form = TunnelForm.Auto;
-            if (!LineTunnelLines.Carries(use)) wish.Lines = BoreLineSet.None;
-            return wish;
+            if (use == TunnelUse.Canal) return CanalTunnels.Bore(s_TunnelBoat, s_TunnelTwoWay, s_TunnelTowpath);
+            if (s_LineTool?.Spec == null) return null;
+            if (use == TunnelUse.Funicular) return Funiculars.Type(LineType(s_LineTool)) is FunicularType funicular ? FunicularTunnels.Bore(funicular) : null;
+            return MonorailCatalog.Type(LineType(s_LineTool)) is MonorailType monorail ? MonorailTunnels.Bore(monorail, layout) : null;
         }
 
         /// <summary>What a click on the map keeps (<see cref="PathToolSpec.Value"/>): how deep the line runs to it, and how deep a station there lies; NaN above ground.</summary>
@@ -191,10 +196,10 @@ namespace OpenSquare.UI
         static void TunnelChoices(string prefix, string group, int order, PathTool tool, System.Func<bool> shown, bool canal)
         {
             void Option(string id, string row, int at, [Localised] string name, string lucide, System.Func<bool> selected, System.Action select, System.Func<bool> fits = null,
-                System.Func<string> value = null) =>
+                System.Func<string> value = null, System.Func<string> refusal = null) =>
                 HudRegistry.Register(new HudMenuOption
                 {
-                    Id = prefix + id, Group = group, Row = prefix + row, Order = order + at, Name = name, LucideIcon = lucide, Value = value,
+                    Id = prefix + id, Group = group, Row = prefix + row, Refusal = refusal, Order = order + at, Name = name, LucideIcon = lucide, Value = value,
                     IsSelected = selected, Select = () => Change(tool, select), Shown = () => shown() && (fits == null || fits()),
                 });
             bool Monorail() => LineUse(tool) == TunnelUse.Monorail;
@@ -205,12 +210,14 @@ namespace OpenSquare.UI
             {
                 DigMethod method = each;
                 Option("dig." + method.ToString().ToLowerInvariant(), "dig", 1, DigPlanner.Name(method), MethodIcon(method),
-                    () => s_LineWish.Method == method, () => s_LineWish.Dig = LineTunnelWish.DigOf(method));
+                    () => s_LineWish.Method == method, () => s_LineWish.Dig = LineTunnelWish.DigOf(method), refusal: () => Hud.DigRefusal(method));
             }
 
+            // A form the method picked cannot dig is grey, saying why; one picked before the method waits for one that can.
             void Form(string id, [Localised] string name, string lucide, TunnelLayout layout, TunnelForm form, System.Func<bool> fits, string count = null) =>
-                Option("bores." + id, "bores", 2, name, lucide, () => s_LineWish.Layout == layout && s_LineWish.Form == form, () => (s_LineWish.Layout, s_LineWish.Form) = (layout, form),
-                    fits, count == null ? (System.Func<string>)null : () => count);
+                Option("bores." + id, "bores", 2, name, lucide, () => WishInHand(tool).Layout == layout && WishInHand(tool).Form == form,
+                    () => (s_LineWish.Layout, s_LineWish.Form) = (layout, form), fits, count == null ? (System.Func<string>)null : () => count,
+                    () => LineUse(tool) is TunnelUse use ? Hud.Kept(prefix + "bores." + id + tool.Spec.Id, () => LineTunnelOffers.FormRefusal(use, form, s_LineWish.Method, LineBores(use, layout))) : null);
             // TRANSLATORS: A choice for the tunnels of a monorail, a funicular or a canal, shown on mouse-over: how many bores, and of what shape
             Form("auto", "Bores as the tunnel rules suggest", "sparkles", TunnelLayout.Auto, TunnelForm.Auto, null);
             Form("arch", "Tunnel form: one wide flat arch, blasted in rock", "unfold-horizontal", TunnelLayout.SingleBore, TunnelForm.FlatArch, null);
@@ -270,7 +277,14 @@ namespace OpenSquare.UI
                     Refusal = () =>
                     {
                         World world = World.DefaultGameObjectInjectionWorld;
-                        return world == null || !world.IsCreated ? null : LineTunnels.LineRefusal(world.EntityManager, line, Editor, false);
+                        if (world == null || !world.IsCreated) return null;
+                        if (LineTunnels.LineRefusal(world.EntityManager, line, Editor, false) is string kept) return kept;
+                        // One without a place in these bores is grey too, by the planner's own rule (#1763).
+                        return LineUse(tool) is TunnelUse use ? Hud.Kept(prefix + "carry." + line + tool.Spec.Id, () =>
+                        {
+                            LineTunnelWish wish = WishFor(use);
+                            return LineTunnelOffers.LineRefusal(use, wish, line, LineBores(use, wish.Layout));
+                        }) : null;
                     },
                     Shown = () => shown() && BoreLines.Offered(line),
                 });

@@ -95,7 +95,7 @@ namespace OpenSquare.Tests
 
         public static Bezier3 Line(bool high) => Bezier3.Line(new float3(-Reach, 0f, high ? HighZ : LowZ), new float3(Reach, 0f, high ? HighZ : LowZ));
 
-        /// <summary>Every road and path preset, and a path of the player's own.</summary>
+        /// <summary>Every road and path preset, and a path of the player's own, its strips as narrow as the lane editor lets them be or wider.</summary>
         public static List<(string name, CrossSection section)> Roads()
         {
             var all = new List<(string, CrossSection)>();
@@ -103,7 +103,7 @@ namespace OpenSquare.Tests
             all.Add(("a path of the player's own", new CrossSection("test.my-path", "My path", RoadClass.Footway, 20f / 3.6f, new[]
             {
                 new LaneSpec(LaneType.Sidewalk, LaneDirection.Both, 1.8f), new LaneSpec(LaneType.Biking, LaneDirection.Backward, 1.6f),
-                new LaneSpec(LaneType.Biking, LaneDirection.Forward, 1.6f), new LaneSpec(LaneType.Planting, LaneDirection.Both, 0.6f),
+                new LaneSpec(LaneType.Biking, LaneDirection.Forward, 1.6f), new LaneSpec(LaneType.Planting, LaneDirection.Both, LaneType.Planting.MinWidth()),
             })));
             return all;
         }
@@ -135,9 +135,26 @@ namespace OpenSquare.Tests
         /// <summary>Every railway, metro, light rail, rack, maglev and tube preset.</summary>
         public static List<(string name, CrossSection section)> Rails() => RailPresets.Ids.Select(id => (id, RoadPresets.Get(id))).ToList();
 
-        /// <summary>One of each set of presets whose tunnels are the same in kind, tracks, wires and size: they differ in what a tunnel does not see.</summary>
-        public static List<(string name, CrossSection section)> Distinct(IEnumerable<(string name, CrossSection section)> all)
+        /// <summary>The roads and paths, then each kind of railway: a case each for the tests that build them, so that none runs too long and a new kind has its own.</summary>
+        public static IEnumerable<string> Families()
         {
+            yield return "roads";
+            foreach (RailKind kind in (RailKind[])Enum.GetValues(typeof(RailKind))) yield return kind.ToString();
+        }
+
+        /// <summary>What is built of a family (<see cref="Families"/>): all its roads, or one of each of its railways that differ in more than half a metre of bore (<see cref="Distinct"/>).</summary>
+        public static List<(string name, CrossSection section)> Family(string family) =>
+            family == "roads" ? Roads() : Distinct(Rails().Where(r => RailSections.RailOf(r.section).Kind.ToString() == family), 0.5f);
+
+        /// <summary>
+        /// One of each set of presets whose tunnels are the same in kind, tracks, power, tyres, rack and slopes, and whose
+        /// bores are the same size, to <paramref name="step"/> metres: they differ in what a tunnel does not see. Those that are
+        /// built, which takes seconds each, are told apart to half a metre, so not by every gauge; designed is each preset by
+        /// itself (<see cref="TunnelMatrixDesignTests"/>).
+        /// </summary>
+        public static List<(string name, CrossSection section)> Distinct(IEnumerable<(string name, CrossSection section)> all, float step = 0.01f)
+        {
+            int Size(float metres) => (int)math.round(metres / step);
             var seen = new HashSet<string>();
             var distinct = new List<(string, CrossSection)>();
             foreach ((string name, CrossSection section) in all)
@@ -145,7 +162,8 @@ namespace OpenSquare.Tests
                 RailCrossSection rail = RailSections.RailOf(section);
                 TunnelSection round = UndergroundTunnels.SectionOf(section, DigMethod.TunnelBoring, TunnelLayout.TwinBore, 0f, DigClass.Soil);
                 TunnelSection box = UndergroundTunnels.SectionOf(section, DigMethod.CutAndCover, TunnelLayout.SingleBore, 0f, DigClass.Soil);
-                if (seen.Add($"{rail?.Kind} {rail?.TrackCount} {rail?.Electrification} {rail?.Glazed} {round.InnerWidth:0.00} {box.InnerWidth:0.00} {box.InnerHeight:0.00}")) distinct.Add((name, section));
+                if (seen.Add($"{rail?.Kind} {rail?.TrackCount} {rail?.Electrification} {rail?.Glazed} {rail?.RubberTyred} {rail?.RackSystem} {rail?.SecondGaugeMm > 0} {UndergroundTunnels.GradesOf(section)} " +
+                    $"{Size(round.InnerWidth)} {Size(box.InnerWidth)} {Size(box.InnerHeight)}")) distinct.Add((name, section));
             }
 
             return distinct;
@@ -370,7 +388,11 @@ namespace OpenSquare.Tests
             Assert.That(had.Count, Is.EqualTo(Enum.GetValues(typeof(TunnelPortalKind)).Length - 2), "each is for something");
         }
 
-        /// <summary>What a tunnel says that goes down from open ground at one slope, <paramref name="run"/> metres of it below its mouth.</summary>
+        /// <summary>
+        /// What a tunnel says that goes down from open ground at one slope, <paramref name="run"/> metres of it below its mouth.
+        /// A railway's slope is no matter of its tunnel's design: the road editor holds the line to it, with the rule asked here
+        /// (<see cref="TunnelGrades.OnlyShortRampsSteeper"/>); <see cref="TunnelMatrixEcsTests"/> asks the editor itself.
+        /// </summary>
         static string Down(CrossSection section, float grade, float run)
         {
             const float Ground = 20f;
@@ -379,7 +401,17 @@ namespace OpenSquare.Tests
             var profile = new float3[steps + 1];
             for (int i = 0; i <= steps; i++) profile[i] = new float3(-length * 0.5f + length * i / steps, Ground - deep * i / steps, 0f);
             bool[] inTunnel = UndergroundTunnels.InTunnel(MapSession.Current, profile, section);
-            return UndergroundTunnels.Assess(profile, inTunnel, section, null, TunnelLayout.Auto, null, null, true, limits: UndergroundTunnels.GradesOf(section)).Problem;
+            GradeLimits limits = UndergroundTunnels.GradesOf(section);
+            string said = UndergroundTunnels.Assess(profile, inTunnel, section, null, TunnelLayout.Auto, null, null, true, limits: limits).Problem;
+            if (said != null || section.Network != TrackNetwork.Rail) return said;
+            var below = new List<System.Numerics.Vector3>();
+            for (int i = 0; i <= steps; i++)
+            {
+                if (inTunnel[i]) below.Add(new System.Numerics.Vector3(profile[i].x, profile[i].y, profile[i].z));
+            }
+
+            Assert.That(below.Count, Is.GreaterThan(2), "it reaches a tunnel");
+            return TunnelGrades.OnlyShortRampsSteeper(limits, below, below.Select(_ => true).ToList(), 0, below.Count - 1) ? null : TunnelSafety.TooSteep;
         }
 
         [Test]
@@ -538,6 +570,18 @@ namespace OpenSquare.Tests
             Assert.That(UndergroundTunnels.WaterRefusal(null, MapSession.Current, float2.zero, 1500f), Is.Null);
         }
 
+        [Test]
+        public void TwinBoresDugForShuttlesMayHaveReliefDucts()
+        {
+            // Two tracks 4.0 m apart: ordinary trains share a bore, car shuttles cannot pass each other in one.
+            CrossSection line = RoadPresets.Get(RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current));
+            var both = new TunnelWish { Fittings = TunnelFittings.ReliefDucts | TunnelFittings.WideShuttles };
+            Assert.That(UndergroundTunnels.FittingRefusal(line, TunnelFittings.ReliefDucts, null, TunnelLayout.Auto, default), Is.Not.Null, "one bore");
+            Assert.That(UndergroundTunnels.FittingRefusal(line, TunnelFittings.ReliefDucts, null, TunnelLayout.Auto, both), Is.Null);
+            Assert.That(UndergroundTunnels.Fitting(line, null, TunnelLayout.Auto, both).Fittings, Is.EqualTo(both.Fittings), "and the tool keeps them");
+            Assert.That(UndergroundTunnels.Fitting(line, null, TunnelLayout.Auto, new TunnelWish { Fittings = TunnelFittings.ReliefDucts }).Fittings, Is.EqualTo(TunnelFittings.None));
+        }
+
         // ---- roads for buses ----------------------------------------------
 
         [Test]
@@ -552,7 +596,7 @@ namespace OpenSquare.Tests
             CrossSection oneWay = busway.Clone();
             oneWay.Lanes.RemoveAll(l => l.Type == LaneType.Bus && l.Direction == LaneDirection.Backward);
             Assert.That(UndergroundTunnels.IsOneWay(oneWay), Is.True);
-            Assert.That(UndergroundTunnels.IsOneWay(oneWay, before: true), Is.EqualTo(oneWay.IsOneWay), "a tunnel dug before keeps what it was dug by");
+            Assert.That(UndergroundTunnels.IsOneWay(oneWay, TunnelDugRule.BeforeLoadingGauge), Is.EqualTo(oneWay.IsOneWay), "a tunnel dug before keeps what it was dug by");
             Assert.That(UndergroundTunnels.CanHaveTwinBores(oneWay), Is.False);
             Assert.That(UndergroundTunnels.IsOneWay(RoadPresets.Get(RoadPresets.OneWayStreet)), Is.True);
             Assert.That(UndergroundTunnels.IsOneWay(RoadPresets.Get(RoadPresets.LocalStreet)), Is.False);
@@ -657,7 +701,7 @@ namespace OpenSquare.Tests
             return tunnels == 0 ? "no tunnel was built" : mouths != 2 ? $"{mouths} entrances" : null;
         }
 
-        [Test, Category(TestCategories.Slow)]
+        [Test, Category(TestCategories.Slow), Timeout(TestTimeouts.Slow)]
         public void EveryRoadPathTramAndBuswayIsBuiltAsATunnel()
         {
             var wrong = new List<string>();
@@ -668,48 +712,49 @@ namespace OpenSquare.Tests
                 foreach (bool high in new[] { true, false })
                 {
                     built++;
-                    if (Wrong(section, high) is string why) wrong.Add($"{name}, {(high ? "bored" : "from the surface")}: {why}");
+                    // The high ridge rises gently at its foot: there the ground's own pick is a cutting.
+                    if (Wrong(section, high, comes: high ? MouthApproach.Cutting : MouthApproach.Auto) is string why) wrong.Add($"{name}, {(high ? "bored" : "from the surface")}: {why}");
                 }
             }
 
             TunnelMatrix.AssertNone(wrong, $"{built} tunnels");
         }
 
-        [Test, Category(TestCategories.Slow)]
-        public void EveryRailwayMetroMaglevAndVacuumTubeIsBuiltAsATunnel()
+        [Test, Category(TestCategories.Slow), Timeout(TestTimeouts.Slow)]
+        public void EveryRailwayMetroMaglevAndVacuumTubeIsBuiltAsATunnel([Values] RailKind kind)
         {
             var wrong = new List<string>();
-            var kinds = new HashSet<RailKind>();
-            List<(string name, CrossSection section)> all = TunnelMatrix.Distinct(TunnelMatrix.Rails());
+            int built = 0;
+            List<(string name, CrossSection section)> all = TunnelMatrix.Family(kind.ToString());
             foreach ((string name, CrossSection section) in all)
             {
                 string left = TunnelMatrix.Excluded(section);
-                string why = Wrong(section);
+                string why = Wrong(section, comes: MouthApproach.Cutting);
                 if (left != null)
                 {
                     if (why == null) wrong.Add($"{name}: built, although: {left}");
                     continue;
                 }
 
-                kinds.Add(RailSections.RailOf(section).Kind);
+                built++;
                 if (why != null) wrong.Add($"{name}: {why}");
             }
 
             TunnelMatrix.AssertNone(wrong, $"{all.Count} railways");
-            Assert.That(kinds, Is.EquivalentTo((RailKind[])Enum.GetValues(typeof(RailKind))), "every kind of railway");
+            Assert.That(built, Is.GreaterThan(0), "every kind of railway");
         }
 
-        [Test, Category(TestCategories.Slow)]
-        public void EveryTypeIsBuiltStraightIntoAHillsideAndDownACutting()
+        /// <summary>Down a cutting on a gentle rise, the ground's own pick, is what the two tests above build.</summary>
+        [Category(TestCategories.Slow), Timeout(TestTimeouts.Slow), TestCaseSource(typeof(TunnelMatrix), nameof(TunnelMatrix.Families))]
+        public void EveryTypeIsBuiltStraightIntoAHillsideAndDownACutting(string family)
         {
             var wrong = new List<string>();
-            foreach ((string name, CrossSection section) in TunnelMatrix.Roads().Concat(TunnelMatrix.Distinct(TunnelMatrix.Rails())))
+            foreach ((string name, CrossSection section) in TunnelMatrix.Family(family))
             {
                 if (TunnelMatrix.Excluded(section) != null) continue;
                 if (Wrong(section, ground: TunnelMatrix.Mesa, comes: MouthApproach.Straight) is string cliff) wrong.Add($"{name}, the ground's pick at a hillside: {cliff}");
                 var asked = new TunnelWish { ApproachStart = MouthApproach.Cutting, ApproachEnd = MouthApproach.Cutting };
                 if (Wrong(section, wish: asked, ground: TunnelMatrix.Mesa, comes: MouthApproach.Cutting) is string cutting) wrong.Add($"{name}, a cutting asked for there: {cutting}");
-                if (Wrong(section, comes: MouthApproach.Cutting) is string open) wrong.Add($"{name}, the ground's pick on a gentle rise: {open}");
             }
 
             TunnelMatrix.AssertNone(wrong, "the entrances");
@@ -729,11 +774,11 @@ namespace OpenSquare.Tests
                 ? null : "planned, then not built: " + RoadNetworkEditor.LastRefusal;
         }
 
-        [Test, Category(TestCategories.Slow)]
-        public void EveryTypeIsBuiltAtItsLimitAndRefusedWithTheReasonBeyond()
+        [Category(TestCategories.Slow), Timeout(TestTimeouts.Slow), TestCaseSource(typeof(TunnelMatrix), nameof(TunnelMatrix.Families))]
+        public void EveryTypeIsBuiltAtItsLimitAndRefusedWithTheReasonBeyond(string family)
         {
             var wrong = new List<string>();
-            foreach ((string name, CrossSection section) in TunnelMatrix.Roads().Concat(TunnelMatrix.Distinct(TunnelMatrix.Rails())))
+            foreach ((string name, CrossSection section) in TunnelMatrix.Family(family))
             {
                 if (TunnelMatrix.Excluded(section) != null) continue;
                 GradeLimits l = UndergroundTunnels.GradesOf(section);
@@ -812,22 +857,22 @@ namespace OpenSquare.Tests
             Assert.That(wire, Is.InRange(5.849f, 5.871f));
             Assert.That(UndergroundTunnels.SectionOf(line, how, 3000f).InnerHeight, Is.GreaterThan(wire));
 
-            how.Dug.Pinned = true;
+            how.Dug.Rule = TunnelDugRule.BeforeLoadingGauge;
             Assert.That(UndergroundTunnels.WireHeight(line, how, out _, out tooLow), Is.EqualTo(5.1f).Within(1e-3f), "a bore from before the rule keeps its wire");
             Assert.That(tooLow, Is.True);
 
-            how.Dug.Pinned = false;
+            how.Dug.Rule = TunnelDugRule.Today;
             how.Fittings = TunnelFittings.None;
             Assert.That(UndergroundTunnels.WireHeight(line, how, out _, out tooLow), Is.EqualTo(5.1f).Within(1e-3f), "an ordinary main line");
             Assert.That(tooLow, Is.False);
         }
 
         [Test]
-        public void ARailwaysTunnelFromBeforeStaysAsItWasDugAndARoadsIsNotTouched()
+        public void ARailwaysTunnelFromBeforeStaysAsItWasDug()
         {
             string four = RailPresets.DefaultId(RailKind.Heavy, 4, Electrification.Overhead, RailRules.Current);
             Assert.That(Wrong(RoadPresets.Get(four)), Is.Null);
-            int pinned = UndergroundTunnels.PinAsDugBefore(Em, railwaysOnly: true);
+            int pinned = UndergroundTunnels.PinAsDugBefore(Em, TunnelDugRule.BeforeLoadingGauge);
             Assert.That(pinned, Is.GreaterThan(0));
             using (EntityQuery q = Em.CreateEntityQuery(typeof(RoadTunnel)))
             using (NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp))
@@ -844,16 +889,13 @@ namespace OpenSquare.Tests
                     Assert.That(UndergroundTunnels.SectionOf(section, how, length).PerBore * UndergroundTunnels.SectionOf(section, how, length).Bores, Is.EqualTo(4), "a new one for all four");
                 }
             }
-
-            Assert.That(Wrong(RoadPresets.Get(RoadPresets.Avenue)), Is.Null);
-            Assert.That(UndergroundTunnels.PinAsDugBefore(Em, railwaysOnly: true), Is.Zero);
         }
 
         [Test]
-        public void ASaveOfTheFirstVersionMarksItsRailwayTunnels()
+        public void TunnelsOfAFirstVersionSaveKeepTheirBoresAndEquipment()
         {
             var sections = new Core.Saving.SaveSection[] { new RoadSaveSection(), new TunnelSaveSection(), new TunnelBoresSaveSection() };
-            foreach ((string id, bool rail) in new[] { (RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current), true), (RoadPresets.Avenue, false) })
+            foreach (string id in new[] { RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current), RoadPresets.Avenue, RoadPresets.TrunkRoad, RoadPresets.LocalStreetParking })
             {
                 Assert.That(Wrong(RoadPresets.Get(id)), Is.Null, id);
                 List<Core.Saving.SaveChunk> saved = Core.Saving.WorldSaver.Capture(Em, sections, new List<string>());
@@ -861,7 +903,7 @@ namespace OpenSquare.Tests
                 {
                     foreach (Core.Saving.SaveChunk chunk in saved)
                     {
-                        if (chunk.Id == "core.tunnel-bores") chunk.Version = version;   // the two versions are written alike
+                        if (chunk.Id == "core.tunnel-bores") chunk.Version = version;   // both versions say as much of a tunnel without a mark
                     }
 
                     using var other = new World("Tunnel Matrix Load World");
@@ -869,9 +911,45 @@ namespace OpenSquare.Tests
                     using EntityQuery q = other.EntityManager.CreateEntityQuery(typeof(RoadTunnel));
                     using NativeArray<RoadTunnel> hows = q.ToComponentDataArray<RoadTunnel>(Allocator.Temp);
                     Assert.That(hows.Length, Is.GreaterThan(0));
-                    foreach (RoadTunnel how in hows) Assert.That(how.Dug.Pinned, Is.EqualTo(rail && version == 1), $"{id}, version {version}");
+                    CrossSection section = RoadPresets.Get(id);
+                    foreach (RoadTunnel how in hows)
+                    {
+                        Assert.That(how.Dug.Rule, Is.EqualTo(version == 1 ? TunnelDugRule.BeforeLoadingGauge : TunnelDugRule.Today), $"{id}, version {version}");
+                        if (section.Network == TrackNetwork.Rail) continue;
+                        // A road's bores were dug for every strip already: they are the same by both rules.
+                        RoadTunnel built = how;
+                        built.Dug = default;
+                        TunnelSection bores = UndergroundTunnels.SectionOf(section, how, 3000f);
+                        Assert.That(TunnelLaneChanges.Same(bores, UndergroundTunnels.SectionOf(section, built, 3000f)), Is.True, id);
+                        // Of its equipment the lay-bys differ, in one bore for both ways beside a hard shoulder.
+                        bores.Bores = 1;
+                        int LayBys(in RoadTunnel t) => TunnelSafety.Equip(UndergroundTunnels.BriefOf(section, bores, t, 3000f, 0f, 30f, 0.02f), TunnelRules.Current).LayBys;
+                        bool spared = version == 1 && section.Has(LaneType.Shoulder);
+                        Assert.That(LayBys(how), Is.EqualTo(spared ? 0 : LayBys(built)), $"{id}, version {version}");
+                        if (section.Has(LaneType.Shoulder)) Assert.That(LayBys(built), Is.GreaterThan(0));
+                    }
                 }
             }
+        }
+
+        [Test]
+        public void AFirstVersionSaveTellsTheOlderTunnelsApart()
+        {
+            var sections = new Core.Saving.SaveSection[] { new RoadSaveSection(), new TunnelSaveSection(), new TunnelBoresSaveSection() };
+            Assert.That(Wrong(RoadPresets.Get(RoadPresets.LocalStreetParking)), Is.Null);
+            Assert.That(UndergroundTunnels.PinAsDugBefore(Em), Is.GreaterThan(0));
+            List<Core.Saving.SaveChunk> saved = Core.Saving.WorldSaver.Capture(Em, sections, new List<string>());
+            foreach (Core.Saving.SaveChunk chunk in saved)
+            {
+                if (chunk.Id == "core.tunnel-bores") chunk.Version = 1;   // a mark of 1 is the first version's "yes"
+            }
+
+            using var other = new World("Tunnel Matrix Older Load World");
+            Core.Saving.WorldSaver.Restore(other.EntityManager, saved, sections, new List<string>());
+            using EntityQuery q = other.EntityManager.CreateEntityQuery(typeof(RoadTunnel));
+            using NativeArray<RoadTunnel> hows = q.ToComponentDataArray<RoadTunnel>(Allocator.Temp);
+            Assert.That(hows.Length, Is.GreaterThan(0));
+            foreach (RoadTunnel how in hows) Assert.That(how.Dug.Rule, Is.EqualTo(TunnelDugRule.BeforeStrips));
         }
     }
 }

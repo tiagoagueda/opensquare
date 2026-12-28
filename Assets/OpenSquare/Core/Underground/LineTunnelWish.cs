@@ -128,6 +128,72 @@ namespace OpenSquare.Core.Underground
         }
     }
 
+    /// <summary>
+    /// What the tools of funiculars, monorails and canals offer for their tunnels (#1763), judged as
+    /// <see cref="LineTunnelPlanner"/> judges it, so that what is offered is accepted and what is not says why.
+    /// </summary>
+    public static class LineTunnelOffers
+    {
+        static readonly DigMethod[] s_OnLand = { DigMethod.CutAndCover, DigMethod.TunnelBoring, DigMethod.DrillAndBlast };
+        static readonly DigMethod[] s_InRock = { DigMethod.DrillAndBlast };
+
+        /// <summary>
+        /// Why a line's tunnels cannot have a form dug by a method, in English (translated when shown), or null. With the
+        /// method left to the ground, null when one method on land can. <paramref name="bores"/>: the line's, with the
+        /// form's layout.
+        /// </summary>
+        public static string FormRefusal(TunnelUse use, TunnelForm form, DigMethod? method, TunnelDesigner.SectionFor bores, TunnelRules rules = null)
+        {
+            if (bores == null || form == TunnelForm.Auto || form == TunnelForm.Plain) return null;
+            string first = null;
+            foreach (DigMethod each in method.HasValue ? new[] { method.Value } : form == TunnelForm.FlatArch ? s_InRock : s_OnLand)
+            {
+                string why = TunnelForms.Problem(form, new FormSite { Use = use, Method = each, Section = bores(TunnelForms.ShapeOf(each, form), DigClass.Soil) }, rules);
+                if (why == null) return null;
+                first ??= why;
+            }
+
+            return first;
+        }
+
+        /// <summary>
+        /// What of the choices kept by the tools a line of this use is asked for: each it can have with the others, and the
+        /// game's own pick for the rest. A form its method cannot dig waits until the method can.
+        /// </summary>
+        public static LineTunnelWish Fitting(TunnelUse use, LineTunnelWish wish, Func<TunnelLayout, TunnelDesigner.SectionFor> bores, TunnelRules rules = null)
+        {
+            // Bores for each way, one bore for both and a service bore are choices of a monorail; other lines have one bore.
+            bool fits = LineTunnelWish.Allows(use, wish.Form) && (use == TunnelUse.Monorail || wish.Form == TunnelForm.FlatArch);
+            if (!fits || FormRefusal(use, wish.Form, wish.Method, bores?.Invoke(wish.Layout), rules) != null) (wish.Layout, wish.Form) = (TunnelLayout.Auto, TunnelForm.Auto);
+            if (!LineTunnelLines.Carries(use)) wish.Lines = BoreLineSet.None;
+            return wish;
+        }
+
+        /// <summary>
+        /// Why a line's tunnels, with these wishes (<see cref="Fitting"/>), cannot carry one more pipe or cable, in English
+        /// (translated when shown), or null: no room, or no place apart from what runs in it. With the method left to the
+        /// ground, null when one method on land can.
+        /// </summary>
+        public static string LineRefusal(TunnelUse use, in LineTunnelWish wish, BoreLine line, TunnelDesigner.SectionFor bores, TunnelRules rules = null)
+        {
+            if (bores == null || wish.Lines.Has(line)) return null;
+            rules ??= TunnelRules.Current;
+            TunnelForm form = TunnelForms.Built(wish.Form);
+            string first = null;
+            foreach (DigMethod each in wish.Method.HasValue ? new[] { wish.Method.Value } : s_OnLand)
+            {
+                TunnelSection section = bores(TunnelForms.ShapeOf(each, form), DigClass.Soil);
+                if (TunnelForms.Problem(form, new FormSite { Use = use, Method = each, Section = section }, rules) != null) continue;
+                // All of them are judged, as the planner does: a big cable can take the place that another chosen line needs.
+                string why = BoreLines.Refusal(wish.Lines.With(line), LineTunnelLines.Site(use, TunnelForms.Dress(section, form, DigClass.Soil, rules)), rules.Lines);
+                if (why == null) return null;
+                first ??= why;
+            }
+
+            return first;
+        }
+    }
+
     /// <summary>The utility lines in the tunnel of a funicular or a monorail (#1763), by the rules of every tunnel (<see cref="BoreLines"/>).</summary>
     public static class LineTunnelLines
     {

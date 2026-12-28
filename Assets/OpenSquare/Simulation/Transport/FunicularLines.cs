@@ -411,7 +411,7 @@ namespace OpenSquare.Simulation.Transport
                 profile.TunnelCents = tunnels.CostCents + FunicularTunnels.AccessCents(bottomDepth, TunnelRules.Current) + FunicularTunnels.AccessCents(topDepth, TunnelRules.Current);
                 // The ground really dug for its cuttings, not a share of the track's price (#1763).
                 profile.CuttingsPriced = true;
-                profile.CuttingCents = LineCuttings.Dig(track.Route(5f), tunnels, CuttingUnderM, CuttingHalfWidth(type), editor, apply: false, tunnels.Wish.Walls);
+                profile.CuttingCents = LineCuttings.Dig(track.Route(5f), tunnels, CuttingUnderM, CuttingHalfWidth(type), editor: false, apply: false, tunnels.Wish.Walls);   // the price in the game, also where the editor builds for nothing
             }
 
             if (MapSession.HasMap)

@@ -81,7 +81,7 @@ namespace OpenSquare.Core.Underground
         /// The rule tunnels were dug by before every strip counted (#1744, 27 Dec 2026): the bore was for the traffic
         /// lanes alone, so nothing is carried beyond them (<see cref="TunnelCarried.Width"/> 0), and with the
         /// sidewalks each side had its sidewalks' own width, without the strips between them and the lanes. Kept for
-        /// tunnels from cities saved before the change, which stay as they were dug (<see cref="TunnelDugBore.Pinned"/>);
+        /// tunnels from cities saved before the change, which stay as they were dug (<see cref="TunnelDugRule.BeforeStrips"/>);
         /// nothing new is sized by it.
         /// </summary>
         public static TunnelCarried Before(CrossSection section, bool sidewalks)
@@ -90,6 +90,34 @@ namespace OpenSquare.Core.Underground
             if (sidewalks) TunnelSidewalkRules.Widths(section, out carried.Left, out carried.Right);
             return carried;
         }
+
+        /// <summary>
+        /// Whether all that runs in a road's tunnel runs one way: its cars, or on a road without cars its buses and
+        /// trams (#1763). By the rules of before, a road without cars had two ways.
+        /// </summary>
+        public static bool IsOneWay(CrossSection section, TunnelDugRule rule = TunnelDugRule.Today)
+        {
+            if (rule != TunnelDugRule.Today || section.Has(LaneType.Driving)) return section.IsOneWay;
+            bool forward = false, back = false;
+            foreach (LaneSpec lane in section.Lanes)
+            {
+                if (lane.Type != LaneType.Bus && lane.Type != LaneType.LightRail) continue;
+                forward |= lane.Direction != LaneDirection.Backward;
+                back |= lane.Direction != LaneDirection.Forward;
+            }
+
+            return forward != back;
+        }
+
+        /// <summary>
+        /// Whether a road's hard shoulder saves its tunnel the lay-bys. It ends at the mouths, so only a tunnel that
+        /// stays as it was built before that counted goes without them (#1763).
+        /// </summary>
+        public static bool ShoulderSavesLayBys(CrossSection section, TunnelDugRule rule) => rule != TunnelDugRule.Today && section.Has(LaneType.Shoulder);
+
+        /// <summary>Whether today's rules equip a tunnel of this road otherwise than those of before #1763 did, whatever its bores: lay-bys beside a hard shoulder, or a road without cars that runs one way.</summary>
+        public static bool AsksOtherwise(CrossSection section) =>
+            ShoulderSavesLayBys(section, TunnelDugRule.BeforeLoadingGauge) || IsOneWay(section) != IsOneWay(section, TunnelDugRule.BeforeLoadingGauge);
 
         /// <summary>The same for a path's underpass (<see cref="Path"/>): its strips for walking and its cycle strips added up, without what lies between them.</summary>
         public static void PathBefore(CrossSection section, out float walk, out float cycle)
