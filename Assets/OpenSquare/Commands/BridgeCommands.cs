@@ -39,7 +39,7 @@ namespace OpenSquare.Commands
         /// <summary>Why the command did nothing, in English for the UI to translate; null when applied.</summary>
         public string Refusal { get; private set; }
 
-        /// <summary>What it cost the city and the state, cents, and the days its works take.</summary>
+        /// <summary>What it cost the city and the state, cents, below 0 when it gave money back, and the days its works take.</summary>
         public long CostCents { get; private set; }
         public int WorksDays { get; private set; }
 
@@ -58,7 +58,7 @@ namespace OpenSquare.Commands
 
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.First(
-            CommandLimits.Range("Kind", (int)Kind, 0, (int)BridgeOrderKind.Replace),
+            CommandLimits.Range("Kind", (int)Kind, 0, (int)BridgeOrderKind.Cancel),
             CommandLimits.Range("Way", (int)Way, 0, (int)BridgeWorksWay.Nights),
             CommandLimits.Range("Days", Days, -1, MaxDays),
             CommandLimits.Range("Parts", (int)Parts, 0, (int)BridgeParts.All),

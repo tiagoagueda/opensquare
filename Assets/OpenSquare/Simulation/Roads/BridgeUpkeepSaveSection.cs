@@ -13,7 +13,8 @@ namespace OpenSquare.Simulation.Roads
     /// works, saved with them. A save from before has bridges as new as the day
     /// it is loaded. Version 2 (#1765) adds the days its parts were renewed, the
     /// renewal planned, the limits on it, hours it is shut for, the width it was built,
-    /// pier guards, scour, and whether it is of a save from before upkeep; a bridge of version 1 has parts as old as itself and none of the rest.
+    /// pier guards, scour, and whether it is of an older save, and then the orders paid for and not begun; a bridge of
+    /// version 1 has parts as old as itself and none of the rest, and is of an older save.
     /// </summary>
     [SaveSection]
     public sealed class BridgeUpkeepSaveSection : SaveSection
@@ -64,6 +65,23 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(c.GuardsDay);
                 w.Out.Write(c.Scour);
                 w.Out.Write(c.Frozen);
+                w.Out.Write(c.Old);
+            }
+
+            w.Out.Write(BridgeUpkeepSession.Waiting.Count);
+            foreach (WaitingBridgeOrder o in BridgeUpkeepSession.Waiting)
+            {
+                w.WriteEntity(em.Exists(o.Segment) ? o.Segment : Entity.Null);
+                w.Out.Write(o.At.x);
+                w.Out.Write(o.At.y);
+                w.Out.Write(o.At.z);
+                w.Out.Write((byte)o.Order.Kind);
+                w.Out.Write((byte)o.Order.Way);
+                w.Out.Write((byte)o.Order.Parts);
+                w.Out.Write((byte)o.Order.Style);
+                w.Out.Write(o.Paid.City);
+                w.Out.Write(o.Paid.State);
+                w.Out.Write(o.Day);
             }
         }
 
@@ -102,6 +120,7 @@ namespace OpenSquare.Simulation.Roads
                     c.GuardsDay = r.In.ReadInt64();
                     c.Scour = r.In.ReadSingle();
                     c.Frozen = r.In.ReadBoolean();
+                    c.Old = r.In.ReadBoolean();
                 }
 
                 if (e != Entity.Null)
@@ -113,13 +132,38 @@ namespace OpenSquare.Simulation.Roads
             BridgeUpkeepSession.Set(cells);
             BridgeUpkeepSession.LastDay = lastDay;
             BridgeUpkeepSession.PaidCents = paid;
-            BridgeUpkeepSession.CheckOldSpans = r.Version < 2;
+            if (r.Version < 2)
+            {
+                BridgeUpkeepSession.CheckOldSpans = true;
+                BridgeOperations.KeepRulesOfOldSaves(r.EntityManager);
+                return;
+            }
+
+            int waiting = r.ReadCount(8 + 3 * 4 + 4 + 3 * 8, what: "the orders for bridges");
+            for (int i = 0; i < waiting; i++)
+            {
+                BridgeUpkeepSession.Waiting.Add(new WaitingBridgeOrder
+                {
+                    Segment = r.ReadEntity(),
+                    At = new Unity.Mathematics.float3(r.In.ReadSingle(), r.In.ReadSingle(), r.In.ReadSingle()),
+                    Order = new BridgeOrder
+                    {
+                        Kind = (BridgeOrderKind)r.In.ReadByte(),
+                        Way = (BridgeWorksWay)r.In.ReadByte(),
+                        Parts = (BridgeParts)r.In.ReadByte() & BridgeParts.All,
+                        Style = (BridgeStyle)r.In.ReadByte(),
+                    },
+                    Paid = new BridgeOperations.Cents { City = r.In.ReadInt64(), State = r.In.ReadInt64() },
+                    Day = r.In.ReadInt64(),
+                });
+            }
         }
 
         public override void ReadMissing(SaveReader r)
         {
             BridgeUpkeepSession.Reset();
             BridgeUpkeepSession.CheckOldSpans = true;
+            BridgeOperations.KeepRulesOfOldSaves(r.EntityManager);
         }
 
         /// <summary>A limit as saved; one of a newer game counts as closed.</summary>

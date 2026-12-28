@@ -97,6 +97,42 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABridgeOfAnOlderSaveKeepsItsRulesUntilWorksAreOrdered()
+        {
+            var rules = new BridgeUpkeep();
+            BridgeCell c = BridgeCell.New(0), young = BridgeCell.New(0);
+            c.Decay = 0.7f;
+            c.Old = true;
+            Assert.That(rules.InspectionYearsOf(c), Is.EqualTo(6));
+            Assert.That(BridgeCell.Worse(c, young).AsBefore, Is.True, "a piece built on to it does not change its rules");
+            c.RenewalDay = 100;
+            Assert.That(rules.InspectionYearsOf(c), Is.EqualTo(1), "a renewal is ordered");
+            c.RenewalDay = 0;
+            Assert.That(c.AsBefore, Is.True, "and cancelled");
+            c.Ordered();
+            Assert.That(rules.InspectionYearsOf(c), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void GuardsStandClearOfTheDeckOfOneAnotherAndOfShortSpans()
+        {
+            foreach (float span in new[] { 30f, 100f, 600f })
+            {
+                float radius = BridgeGuards.RadiusAt(span);
+                Assert.That(radius, Is.LessThanOrEqualTo(BridgeGuards.Radius));
+                for (int i = 0; i < BridgeGuards.PerPier; i++)
+                {
+                    (float along, float across) = BridgeGuards.At(i, radius, 10f);
+                    Assert.That(System.Math.Abs(across) - radius, Is.GreaterThan(10f), "beside the deck");
+                    Assert.That(System.Math.Abs(along), Is.GreaterThan(radius), "two do not touch");
+                    Assert.That(System.Math.Abs(along) + radius, Is.LessThan(span * 0.3f), "a way through is left");
+                }
+            }
+
+            Assert.That(BridgeGuards.RadiusAt(600f), Is.EqualTo(BridgeGuards.Radius));
+        }
+
+        [Test]
         public void TheWorseOfTwoPiecesSpeaksForTheBridge()
         {
             BridgeCell a = BridgeCell.New(100), b = BridgeCell.New(50);

@@ -33,6 +33,9 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>Every built bridged segment's state.</summary>
         public static IReadOnlyDictionary<Entity, BridgeCell> Cells => s_Cells;
 
+        /// <summary>The player's orders paid for and not begun, in the order they were given (<see cref="BridgeOperations.StartWaiting"/>).</summary>
+        public static readonly List<WaitingBridgeOrder> Waiting = new List<WaitingBridgeOrder>();
+
         /// <summary>Calendar day last stepped (long.MinValue before the first).</summary>
         public static long LastDay { get; set; } = long.MinValue;
 
@@ -51,7 +54,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>A save from before spans were kept, or before #1765, was opened: its bridges are looked at once (<see cref="BridgeOperations.KeepSpansOfOldSaves"/>).</summary>
         public static bool CheckOldSpans { get; set; }
 
-        /// <summary>Counts up whenever a limit or closure of a bridge changes (tests, the card).</summary>
+        /// <summary>Counts up whenever a limit, a closure, an order or the guards of a bridge change (tests, the card, the drawing).</summary>
         public static uint Version { get; set; }
 
         public static bool TryGet(Entity segment, out BridgeCell cell) => s_Cells.TryGetValue(segment, out cell);
@@ -67,6 +70,8 @@ namespace OpenSquare.Simulation.Roads
             {
                 s_Cells[kv.Key] = kv.Value;
             }
+
+            Version++;
         }
 
         /// <summary>Starts afresh when another map opened (a new game); a loaded game's section has set the bridges already.</summary>
@@ -82,6 +87,8 @@ namespace OpenSquare.Simulation.Roads
         public static void Reset()
         {
             s_Cells.Clear();
+            Waiting.Clear();
+            Version++;
             LastDay = long.MinValue;
             PaidCents = 0;
             MunicipalUpkeepPerYearCents = 0;
@@ -174,6 +181,7 @@ namespace OpenSquare.Simulation.Roads
         {
             long day = nowMs / GameCalendar.MsPerDay;
             BridgeOperations.KeepSpansOfOldSaves(em);
+            BridgeOperations.StartWaiting(em, nowMs, budget);
             List<BridgeOperations.Bridge> bridges = BridgeOperations.Bridges(em);
             BridgeOperations.Forget(em);
             float backlog = BacklogFactor(budget);
@@ -194,13 +202,13 @@ namespace OpenSquare.Simulation.Roads
                 {
                     if (c.Works != BridgeWorksKind.None && !p.UnderWorks) found |= BridgeOperations.WorksDone(ref c, day, rules);
                     deck += p.DeckArea;
-                    if (c.Frozen)
+                    if (c.Rests)
                     {
                         c.Pass(days);
                         return;
                     }
 
-                    rules.Age(ref c, days, backlog * rules.WornAgeing(rules.Worn(c, day, false)));
+                    rules.Age(ref c, days, backlog * (c.AsBefore ? 1f : rules.WornAgeing(rules.Worn(c, day, false))));
                     if (p.Municipal)
                     {
                         // Counted from its deck: one renewed costs as little to keep as a new one.
@@ -237,7 +245,7 @@ namespace OpenSquare.Simulation.Roads
             int slots = BridgeUpkeep.MaxConcurrentRepairs(bridges.Count) - repairing;
             foreach ((int i, float _) in repairs)
             {
-                BridgeOperations.Cents cost = BridgeOperations.RepairCents(bridges[i], rules);
+                BridgeOperations.Cents cost = BridgeOperations.RepairCents(bridges[i], rules, ordered: false);
                 if (cost.City > 0 && budget != null && (behind || !budget.CanAfford(cost.City)))
                 {
                     waiting++;
@@ -251,7 +259,7 @@ namespace OpenSquare.Simulation.Roads
 
             foreach (int i in inspections)
             {
-                BridgeOperations.Cents cost = BridgeOperations.InspectionCents(bridges[i], rules);
+                BridgeOperations.Cents cost = BridgeOperations.InspectionCents(bridges[i], rules, ordered: false);
                 if (cost.City > 0 && budget != null && !budget.CanAfford(cost.City))
                 {
                     waiting++;

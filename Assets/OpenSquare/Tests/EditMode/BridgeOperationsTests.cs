@@ -3,6 +3,7 @@ using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
@@ -114,6 +115,9 @@ namespace OpenSquare.Tests
             return command;
         }
 
+        /// <summary>The day after the orders: their works begin.</summary>
+        void NextDay() => BridgeUpkeepSystem.Step(Em, Start + GameCalendar.MsPerDay, 1, null, BridgeUpkeep.Current);
+
         [Test]
         public void ABridgeCutInTwoIsStillOneBridgeOfTheSameAge()
         {
@@ -183,6 +187,9 @@ namespace OpenSquare.Tests
             Assert.That(repair.Applied, Is.True, repair.Refusal);
             Assert.That(repair.CostCents, Is.EqualTo(quote.Cost.Total));
             Assert.That(repair.WorksDays, Is.EqualTo(quote.Days));
+            Assert.That(Em.HasComponent<RoadWorks>(road), Is.False, "from tomorrow");
+            Assert.That(Order(new BridgeOrder { Kind = BridgeOrderKind.Inspect, Way = BridgeWorksWay.Full }).Applied, Is.False, "one order at a time");
+            NextDay();
             RoadWorks works = Em.GetComponentData<RoadWorks>(road);
             Assert.That(works.Kind, Is.EqualTo(RoadWorksKind.BridgeRepair));
             Assert.That(works.Phased, Is.False);
@@ -191,6 +198,58 @@ namespace OpenSquare.Tests
             Em.RemoveComponent<RoadWorks>(road);
             BridgeUpkeepSystem.Step(Em, Start, 0, null, BridgeUpkeep.Current);
             Assert.That(State(road).Decay, Is.Zero);
+        }
+
+        [Test]
+        public void AnOrderIsCancelledWithItsMoneyBackUntilItsWorksBegin()
+        {
+            Entity road = Viaduct();
+            MunicipalBudget budget = new MunicipalBudget(new FixedFiscalRules(), Start);
+            budget.Receive("grants:test", 1_000_000_000_00);
+            long had = budget.BalanceCents;
+            Assert.That(Order(new BridgeOrder { Kind = BridgeOrderKind.Cancel }).Applied, Is.False);
+            BridgeOperations.Bridge bridge = BridgeOperations.BridgeOf(Em, road);
+            Assume.That(BridgeOperations.Place(Em, bridge, new BridgeOrder { Kind = BridgeOrderKind.Replace, Style = BridgeStyle.Arch }, budget, out BridgeQuote replace), Is.Null);
+            Assert.That(budget.BalanceCents, Is.LessThan(had), "paid when it is ordered");
+            Assert.That(BridgeOperations.Place(Em, bridge, new BridgeOrder { Kind = BridgeOrderKind.Cancel }, budget, out BridgeQuote cancel), Is.Null);
+            Assert.That(cancel.Cost.Total, Is.EqualTo(-replace.Cost.Total));
+            Assert.That(budget.BalanceCents, Is.EqualTo(had));
+            NextDay();
+            Assert.That(Em.HasComponent<RoadWorks>(road), Is.False);
+            Assert.That(BridgeOperations.BridgeOf(Em, road).Type, Is.EqualTo(BridgeType.Viaduct));
+            Assert.That(BridgeUpkeepSession.PaidCents, Is.Zero);
+
+            Assert.That(Order(new BridgeOrder { Kind = BridgeOrderKind.Replace, Style = BridgeStyle.Arch }).Applied, Is.True);
+            NextDay();
+            Assert.That(Order(new BridgeOrder { Kind = BridgeOrderKind.Cancel }).Applied, Is.False, "works under way are not undone");
+        }
+
+        [Test]
+        public void AnOrderWhoseBridgeIsUnderOtherWorksByThenIsGivenBack()
+        {
+            Entity road = Viaduct();
+            Assert.That(Order(new BridgeOrder { Kind = BridgeOrderKind.Inspect, Way = BridgeWorksWay.Full }).Applied, Is.True);
+            Assert.That(RoadNetworkEditor.NodeAt(Em, new float3(20f, 0f, 0f), 2f), Is.Not.EqualTo(Entity.Null));
+            BridgeOperations.Bridge bridge = BridgeOperations.Bridges(Em)[0];
+            Assert.That(BridgeOperations.WaitingAt(Em, bridge), Is.Zero, "it follows the bridge through a split");
+            RoadWorksSystem.Start(Em, bridge.First, RoadWorksKind.Rebuild, 30, false, TerraformContext.Game);
+            NextDay();
+            Assert.That(BridgeUpkeepSession.Waiting, Is.Empty);
+            Assert.That(State(bridge.First).Works, Is.EqualTo(BridgeWorksKind.None));
+        }
+
+        [Test]
+        public void ABridgeOfAnOlderSaveHasNoLimitUntilWorksAreOrdered()
+        {
+            Entity road = Viaduct();
+            BridgeOperations.KeepRulesOfOldSaves(Em);
+            SetDecay(road, 0.62f);
+            NextDay();
+            Assert.That(BridgeOperations.LimitOn(road), Is.EqualTo(BridgeLimit.None));
+            Assert.That(Order(new BridgeOrder { Kind = BridgeOrderKind.Inspect, Way = BridgeWorksWay.Full }).Applied, Is.True);
+            BridgeUpkeepSystem.Step(Em, Start + 2 * GameCalendar.MsPerDay, 1, null, BridgeUpkeep.Current);
+            Assert.That(State(road).AsBefore, Is.False);
+            Assert.That(BridgeOperations.LimitOn(road), Is.EqualTo(BridgeLimit.NoLorries));
         }
 
         [Test]
@@ -243,6 +302,7 @@ namespace OpenSquare.Tests
             Assert.That(BridgeOperations.BridgeOf(Em, road).Type, Is.EqualTo(BridgeType.Viaduct), "a quote changes nothing");
 
             Assert.That(Order(new BridgeOrder { Kind = BridgeOrderKind.Replace, Style = BridgeStyle.Arch }).Applied, Is.True);
+            NextDay();
             Assert.That(BridgeOperations.BridgeOf(Em, road).Type, Is.EqualTo(BridgeType.Arch));
             Assert.That(Em.GetComponentData<RoadWorks>(road).Kind, Is.EqualTo(RoadWorksKind.BridgeReplacement));
             Em.RemoveComponent<RoadWorks>(road);
@@ -325,14 +385,19 @@ namespace OpenSquare.Tests
         {
             Entity road = Viaduct();
             BridgeCell c = State(road);
-            c.Frozen = true;
+            c.Old = c.Frozen = true;
             (c.Decay, c.DeckDay, c.Planned, c.RenewalDay, c.Posted, c.BuiltWidth, c.GuardsDay, c.Scour) = (0.4f, Today - 9, BridgeParts.Deck, Today + 90, BridgeLimit.NoLorries, 21.5f, Today + 3, 1.25f);
             BridgeUpkeepSession.Put(road, c);
             var sections = new SaveSection[] { new RoadSaveSection(), new BridgeUpkeepSaveSection() };
+            BridgeUpkeepSession.Waiting.Add(new WaitingBridgeOrder { Segment = road, At = Middle, Order = new BridgeOrder { Kind = BridgeOrderKind.Replace, Style = BridgeStyle.Arch }, Paid = new BridgeOperations.Cents { City = 7, State = 5 }, Day = Today });
             List<SaveChunk> saved = WorldSaver.Capture(Em, sections, new List<string>());
             using var other = new World("Bridge Operations Loaded World");
             WorldSaver.Restore(other.EntityManager, saved, sections, new List<string>());
             Assert.That(BridgeUpkeepSession.Cells.Count, Is.EqualTo(1));
+            Assert.That(BridgeUpkeepSession.Waiting.Count, Is.EqualTo(1));
+            WaitingBridgeOrder order = BridgeUpkeepSession.Waiting[0];
+            Assert.That((order.Order.Kind, order.Order.Style, order.Paid.City, order.Paid.State, order.Day), Is.EqualTo((BridgeOrderKind.Replace, BridgeStyle.Arch, 7L, 5L, Today)));
+            Assert.That(other.EntityManager.Exists(order.Segment), Is.True);
             foreach (BridgeCell read in BridgeUpkeepSession.Cells.Values) Assert.That(read, Is.EqualTo(c));
         }
 
@@ -342,7 +407,7 @@ namespace OpenSquare.Tests
             Entity road = Viaduct();
             List<BridgeOperations.Bridge> bridges = BridgeOperations.Bridges(Em);
             BridgeCell c = BridgeCell.New(Today);
-            c.Frozen = true;
+            c.Old = c.Frozen = true;
             BridgeUpkeepSession.Put(road, c);
             long later = Today + 31;
             BridgeUpkeepSystem.Step(Em, later * GameCalendar.MsPerDay, 31, null, BridgeUpkeep.Current);
@@ -352,10 +417,9 @@ namespace OpenSquare.Tests
             Assert.That(after.InspectedDay, Is.EqualTo(later));
             Assert.That(bridges.Count, Is.EqualTo(1));
 
-            after.Works = BridgeWorksKind.Inspection;
-            BridgeOperations.WorksDone(ref after, later, BridgeUpkeep.Current);
-            BridgeUpkeepSession.Put(road, after);
-            BridgeUpkeepSystem.Step(Em, later * GameCalendar.MsPerDay, 0, null, BridgeUpkeep.Current);
+            Assert.That(Order(new BridgeOrder { Kind = BridgeOrderKind.Inspect, Way = BridgeWorksWay.Full }).Applied, Is.True);
+            BridgeUpkeepSystem.Step(Em, (later + 1) * GameCalendar.MsPerDay, 1, null, BridgeUpkeep.Current);
+            Assert.That(State(road).Frozen, Is.False);
             Assert.That(BridgeUpkeepSession.MunicipalUpkeepPerYearCents, Is.GreaterThan(0));
         }
 

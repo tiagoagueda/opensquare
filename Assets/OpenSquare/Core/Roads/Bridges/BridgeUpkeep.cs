@@ -195,14 +195,26 @@ namespace OpenSquare.Core.Roads.Bridges
         public float Scour;
 
         /// <summary>
-        /// Of a save from before bridges had upkeep: it costs nothing and does not age, as in that save, until works ordered
-        /// on it are done (<see cref="Takes"/>). Its days move on with the calendar (<see cref="Pass"/>).
+        /// Of a save from before #1765: it stays under the rules it was built under, inspected every
+        /// <see cref="BridgeUpkeep.InspectionYearsBefore"/> years and with no limit for its condition, until the player
+        /// orders works on it (<see cref="Ordered"/>).
+        /// </summary>
+        public bool Old;
+
+        /// <summary>
+        /// Of a save from before bridges had upkeep, and so <see cref="Old"/> too: it costs nothing and does not age, as in
+        /// that save. Its days move on with the calendar (<see cref="Pass"/>).
         /// </summary>
         public bool Frozen;
 
-        /// <summary>Whether works of a kind bring a bridge of such a save into the upkeep: those that look after its structure.</summary>
-        public static bool Takes(BridgeWorksKind done) =>
-            done == BridgeWorksKind.Inspection || done == BridgeWorksKind.Repair || done == BridgeWorksKind.Renewal || done == BridgeWorksKind.Replacement;
+        /// <summary>Whether the rules of its old save hold for it now. A renewal planned is an order; cancelled, they hold again.</summary>
+        public readonly bool AsBefore => Old && RenewalDay == 0;
+
+        /// <summary>Whether it costs nothing and does not age now (<see cref="Frozen"/>).</summary>
+        public readonly bool Rests => Frozen && RenewalDay == 0;
+
+        /// <summary>The player's works on it begin: the country's rules hold from now on.</summary>
+        public void Ordered() => Old = Frozen = false;
 
         /// <summary>Lets days go by without making it older.</summary>
         public void Pass(int days)
@@ -244,6 +256,7 @@ namespace OpenSquare.Core.Roads.Bridges
             c.BuiltWidth = Math.Max(a.BuiltWidth, b.BuiltWidth);
             c.GuardsDay = a.GuardsDay == 0 ? b.GuardsDay : b.GuardsDay == 0 ? a.GuardsDay : Math.Max(a.GuardsDay, b.GuardsDay);
             c.Scour = Math.Max(a.Scour, b.Scour);
+            c.Old = a.Old || b.Old;
             c.Frozen = a.Frozen && b.Frozen;
             return c;
         }

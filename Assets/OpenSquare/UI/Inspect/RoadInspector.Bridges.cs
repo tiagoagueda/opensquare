@@ -109,18 +109,20 @@ namespace OpenSquare.UI
                 return;
             }
 
-            FillBridgeWorks(em, bridge, state, nowMs, view);
+            FillBridgeWorks(em, bridge, state, nowMs, at, view, shown);
             FillBridgeCondition(bridge, state, day, rules, view);
             long upkeep = 0;
             foreach (BridgeOperations.Piece p in bridge.Pieces)
             {
-                if (BridgeUpkeepSession.TryGet(p.Segment, out BridgeCell own) && own.Frozen) continue;
+                if (BridgeUpkeepSession.TryGet(p.Segment, out BridgeCell own) && own.Rests) continue;
                 for (int t = 0; t < p.ByType.Length; t++) upkeep += rules.UpkeepPerYearCents((BridgeType)t, p.ByType[t], BridgeUpkeep.PartYears(state, BridgeParts.Deck, day));
             }
 
             // TRANSLATORS: A row on a bridge's card, beside the money icon. {0} is an amount of money
             view.Row(IconKind.Money, Translations.T("Upkeep of the bridge {0} a year", Cents(Difficulty.Upkeep(upkeep))));
-            if (state.Frozen) view.Note(Translations.T("Of an older save: no upkeep or ageing until it is inspected or repaired."));
+            if (state.Rests) view.Note(Translations.T("Of an older save: no upkeep or ageing until you order works on it."));
+            // TRANSLATORS: A note on a bridge's card. {0} is a number of years
+            else if (state.AsBefore) view.Note(Translations.T("Of an older save: inspected every {0} years and never limited, until you order works on it.", BridgeUpkeep.InspectionYearsBefore));
             FillBridgeLimit(em, bridge, state, at, view, shown, rules);
             if (state.Works != BridgeWorksKind.Demolition)
             {
@@ -141,7 +143,17 @@ namespace OpenSquare.UI
             return em.GetComponentData<RoadSegment>(segment).Curve.Position((span.T0 + span.T1) * 0.5f);
         }
 
-        static void FillBridgeWorks(EntityManager em, BridgeOperations.Bridge bridge, in BridgeCell state, long nowMs, InspectView view)
+        /// <summary>What an order that waits is called.</summary>
+        static string OrderName(BridgeOrderKind kind) => kind switch
+        {
+            BridgeOrderKind.Guards => Translations.T("Guards to keep ships off its piers"),
+            BridgeOrderKind.Inspect => Translations.T(ProblemFacts.RoadWorks(RoadWorksKind.BridgeInspection)),
+            BridgeOrderKind.Renew => Translations.T(ProblemFacts.RoadWorks(RoadWorksKind.BridgeRenewal)),
+            BridgeOrderKind.Replace => Translations.T(ProblemFacts.RoadWorks(RoadWorksKind.BridgeReplacement)),
+            _ => Translations.T(ProblemFacts.RoadWorks(RoadWorksKind.BridgeRepair)),
+        };
+
+        void FillBridgeWorks(EntityManager em, BridgeOperations.Bridge bridge, in BridgeCell state, long nowMs, float3 at, InspectView view, InspectTarget shown)
         {
             int daysLeft = 0;
             bool phased = false, night = false;
@@ -159,6 +171,18 @@ namespace OpenSquare.UI
                 string how = night ? Translations.T("Night works: closed at night") : phased ? Translations.T("Half the road is closed at a time") : Translations.T("Closed to traffic");
                 // TRANSLATORS: A row on a bridge's card, beside the construction icon. {0} is the works under way, such as "Bridge repairs"; {1} is a number of days
                 view.Row(IconKind.Construction, Translations.T("{0}: {1} days left", Translations.T(ProblemFacts.RoadWorks(kind)), daysLeft), how, FactTone.Warning);
+            }
+
+            int waits = BridgeOperations.WaitingAt(em, bridge);
+            if (waits >= 0)
+            {
+                WaitingBridgeOrder order = BridgeUpkeepSession.Waiting[waits];
+                // TRANSLATORS: A row on a bridge's card, beside the calendar icon. {0} is works that were ordered, such as "Bridge repairs"
+                VisualElement row = view.Row(IconKind.Calendar, Translations.T("{0}: from tomorrow", OrderName(order.Order.Kind)));
+                Button cancel = Ui.IconButton(IconKind.Close, "Cancel the works", () => SendTunnel(shown, new OrderBridgeWorksCommand(at, new BridgeOrder { Kind = BridgeOrderKind.Cancel })));
+                // TRANSLATORS: A tooltip on a bridge's card, on the button that cancels works that have not begun. {0} is an amount of money
+                cancel.tooltip = Translations.T("Cancel the works: {0} comes back", Cents(order.Paid.City));
+                row.Add(cancel);
             }
 
             if (state.Shut == BridgeShut.None) return;

@@ -3300,7 +3300,15 @@ Everything is ordered there, price and days on mouse-over, through
 - close it for works of the player's own, and open it again;
 - another design in its place: a new bridge on the same line at full price,
   the old one taken down first, closed for the days of both;
-- guards against ships at the piers in water.
+- guards against ships at the piers in water, drawn as four stone-filled cells
+  round each (`BridgeGuards`).
+
+What costs money is paid when it is ordered and begins the next day
+(`BridgeOperations.StartWaiting`). Until then the card shows it with a button
+that cancels it, and all that was paid comes back; so it does when the bridge
+changed meanwhile and the works cannot begin. A renewal planned for later is
+cancelled in its part's row, and is paid only when it starts. Works under way
+are not undone.
 
 Inspections and repairs the department starts keep their time; what the player
 orders follows the game's construction speed.
@@ -3343,8 +3351,11 @@ half done.
 Saved in `roads.bridges` (see SAVES.md). Bridges of older saves stay as they
 are built, with parts as old as themselves; elevated roads of saves from
 before spans were kept are designed once and keep those spans. They cost no
-upkeep and do not age, as before, until an inspection, repair, renewal or
-replacement ordered on the card brings them into the upkeep.
+upkeep and do not age. The other bridges of a save from before #1765 are
+inspected every 6 years and get no limit for their condition, as before. Both
+last until the player orders an inspection, repair, renewal or replacement on
+the bridge; then the country's rules hold (`BridgeCell.AsBefore`). The card
+says so.
 
 Not yet: paint, stay cables, hangers and suspender ropes have no life or price
 of their own, and fire and ice do nothing to a bridge: no open source gives

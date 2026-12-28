@@ -128,7 +128,7 @@ namespace OpenSquare.Simulation.Roads
                     if (hole > c.Scour)
                     {
                         c.Scour = (float)hole;
-                        c.InspectedDay = math.min(c.InspectedDay, day - rules.InspectionYearsHere * (long)BridgeUpkeep.DaysPerYear);
+                        if (!c.AsBefore) c.InspectedDay = math.min(c.InspectedDay, day - rules.InspectionYearsHere * (long)BridgeUpkeep.DaysPerYear);
                         BridgeUpkeepSession.Put(p.Segment, c);
                     }
 
