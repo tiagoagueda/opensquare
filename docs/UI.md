@@ -433,6 +433,13 @@ own); their keys work either way:
 
 A row the table does not name (a package's) is always shown.
 
+Track is drawn with the road tool, so with track in hand the road tool can
+count as the one in hand, and the roads menu's options come into the card
+beside the open tab's own. The slopes would then be there twice, each
+setting the same choice, so an option of the roads menu is left out where
+its twin of the tracks menu is shown (`DockTray.HasTrackTwin`: `road.x` and
+`track.x`, `DockTrayTests`). Retaining walls have no twin and stay.
+
 The settings of the airport, heliport, seaplane, robotaxi, wall and canal
 tools show only while a tool that reads them is in hand (issue #1719): the
 side of the runway with a ready-made airport, the number of approach paths

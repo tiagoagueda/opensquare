@@ -376,8 +376,13 @@ namespace OpenSquare.UI
             body.Add(BuildTiles(category, tab));
 
             // The options card (#462): the tab's settings and the tool in hand's, rarer rows under More.
-            List<List<HudMenuOption>> rows = HudRegistry.Options
+            List<HudMenuOption> card = HudRegistry.Options
                 .Where(o => !DockTray.IsTileRow(o.Row) && InTray(o, tab) && (o.Shown == null || o.Shown()))
+                .ToList();
+            // Track in hand can bring the roads menu's slopes beside the tracks menu's own: one of each is shown.
+            var inCard = new HashSet<string>(card.Where(o => o.Id != null).Select(o => o.Id));
+            List<List<HudMenuOption>> rows = card
+                .Where(o => !DockTray.HasTrackTwin(o.Id, inCard))
                 .GroupBy(o => (o.Group ?? string.Empty) + "\n" + (o.Row ?? string.Empty))
                 .OrderBy(g => g.Min(o => o.Order))
                 .Select(g => g.OrderBy(o => o.Order).ToList())
