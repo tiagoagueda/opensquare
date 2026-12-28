@@ -92,7 +92,7 @@ the buyer uses the goods. By rail, the economy reckons with that:
 - **Terminals take more.** Between two drawn trains many real ones would come and go,
   so the caps of a drawn terminal count once for each day on the way and once more
   (`TerminalStock.SetTurns`), as the airports' sheds do.
-- **A lorry at a yard stands for several** (docs/TRANSIT.md, "Freight trains").
+- **A drawn train and a lorry at a yard stand for several** (docs/TRANSIT.md, "Freight trains").
 
 Exports need no more than the room: a firm sells what is over 6 days' output
 whenever a terminal has room for it. Goods by road, sea and pipeline are as they were.
