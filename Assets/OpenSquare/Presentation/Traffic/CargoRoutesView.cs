@@ -578,7 +578,7 @@ namespace OpenSquare.Presentation.Traffic
                 float t = math.lerp(from, to, i / (float)steps);
                 float3 p = segment.Curve.Position(t);
                 float ground = MapSession.GroundHeight(p.x, p.z);
-                m_Line.Add(new float3(p.x, segment.OnStructureAt(t, ground) ? p.y : ground, p.z));
+                m_Line.Add(new float3(p.x, KeptBridges.OnStructure(em, road, segment, t, ground) ? p.y : ground, p.z));
             }
         }
 
