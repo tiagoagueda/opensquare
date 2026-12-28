@@ -370,7 +370,8 @@ namespace OpenSquare.Core.Politics
                 Monthly(year, month);
             }
 
-            if (Day == CampaignStartDay)
+            // On its first day, or late: a game may begin, or a save from before #1793 be opened, inside those weeks.
+            if (InCampaign && !CampaignBegun)
             {
                 StartCampaign();
             }
@@ -1414,6 +1415,13 @@ namespace OpenSquare.Core.Politics
                 default: return 0;
             }
         }
+
+        /// <summary>
+        /// Whether the other parties have begun the campaign under way (<see cref="StartCampaign"/>):
+        /// they have set money aside for it or made their promises. Worked out, not saved, so that a
+        /// game that begins inside the campaign's weeks begins it on its first day (issue #1793).
+        /// </summary>
+        bool CampaignBegun => m_Parties.Any(p => !p.IsPlayer && (p.CampaignCents > 0 || CampaignPromisesMade(p.Id) > 0));
 
         void StartCampaign()
         {

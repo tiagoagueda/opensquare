@@ -597,6 +597,83 @@ namespace OpenSquare.Tests
             Assert.IsTrue(w.Coalition.Contains(w.MayorPartyId));
         }
 
+        /// <summary>SimpleRules with elections in March every six years from 2026, as France's towns have them.</summary>
+        sealed class MarchElections : IPoliticalRules
+        {
+            readonly SimpleRules m_Inner = new SimpleRules();
+            public string Id => m_Inner.Id;
+            public IReadOnlyList<BodyView> Bodies => m_Inner.Bodies;
+            public string MayorFrom => m_Inner.MayorFrom;
+            public int MaxConsecutiveTerms => m_Inner.MaxConsecutiveTerms;
+            public int TermYears => 6;
+            public IReadOnlyList<TaxView> MunicipalTaxes => m_Inner.MunicipalTaxes;
+            public IReadOnlyList<string> ContestedProjects => m_Inner.ContestedProjects;
+            public int SeatsFor(string bodyId, long electors) => m_Inner.SeatsFor(bodyId, electors);
+            public int[] AllocateSeats(string bodyId, long[] votes, int seats, uint seed) => m_Inner.AllocateSeats(bodyId, votes, seats, seed);
+            public ApprovalRule ApprovalFor(string kind, long cents) => m_Inner.ApprovalFor(kind, cents);
+
+            public CalendarDate NextElection(CalendarDate from, int gameStartYear)
+            {
+                int year = 2026;
+                while (GameCalendar.DaysFromCivil(year, 3, 8) < GameCalendar.DaysFromCivil(from.Year, from.Month, from.Day)) year += TermYears;
+                return new CalendarDate(year, 3, 8);
+            }
+        }
+
+        static PoliticsServices CampaignServices() =>
+            new PoliticsServices { Voters = new StubVoters { Count = () => 600, Seed = 3 }, City = new Taxes() };
+
+        static int CampaignNotices(PoliticsWorld w) => w.News.Items.Count(n => n.Headline.Contains("election campaign begins"));
+
+        [Test]
+        public void AGameThatBeginsInsideTheCampaignHasOne()
+        {
+            // 1 January, the vote on 8 March: the campaign's own first day was in December (#1793).
+            var w = new PoliticsWorld(new MarchElections(), CampaignServices(), 3, Start);
+            Assert.AreEqual(GameCalendar.DaysFromCivil(2026, 3, 8), w.NextElectionDay);
+            w.StepDay(Start);
+            Assert.IsTrue(w.InCampaign);
+            Assert.AreEqual(1, CampaignNotices(w), "the player is told on the first day");
+            foreach (Party p in w.Parties.Where(p => !p.IsPlayer))
+            {
+                Assert.AreEqual(System.Math.Min(2, p.Goals.Count), w.CampaignPromisesMade(p.Id), p.Name + " makes its promises");
+                Assert.Greater(p.CampaignCents, 0, p.Name + " spends on it");
+            }
+
+            int promises = w.Promises.Count;
+            Assert.IsTrue(w.MakePromise(w.PromiseOptions()[0], out string reason), reason);
+            RunUntil(w, w.NextElectionDay - 1);
+            Assert.AreEqual(1, CampaignNotices(w), "it begins once");
+            Assert.AreEqual(promises + 1, w.Promises.Count);
+
+            // The next campaign begins on its own day.
+            RunUntil(w, w.NextElectionDay);
+            Assert.AreEqual(1, w.Elections.Count);
+            int before = w.Promises.Count(p => !p.CoalitionTerm);
+            RunUntil(w, w.CampaignStartDay - 1);
+            Assert.IsTrue(w.Parties.Where(p => !p.IsPlayer).All(p => w.CampaignPromisesMade(p.Id) == 0));
+            RunDays(w, 1);
+            Assert.Greater(w.Promises.Count(p => !p.CoalitionTerm), before);
+        }
+
+        [Test]
+        public void ACampaignUnderWayDoesNotBeginAgainAfterALoad()
+        {
+            var a = new PoliticsWorld(new MarchElections(), CampaignServices(), 3, Start);
+            a.StepDay(Start);
+            RunDays(a, 10);
+            PoliticsWorld b;
+            using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(Save(a))))
+            {
+                b = PoliticsWorld.Read(reader, new MarchElections(), CampaignServices());
+            }
+
+            RunDays(a, 5);
+            RunDays(b, 5);
+            Assert.AreEqual(1, CampaignNotices(b));
+            CollectionAssert.AreEqual(Save(a), Save(b));
+        }
+
         [Test]
         public void LosingIsNotGameOverAndTheAiMayorGovernsByItsLine()
         {

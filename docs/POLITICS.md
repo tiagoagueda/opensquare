@@ -281,7 +281,8 @@ decides nothing, the election does. Winning it back is a comeback in the
 legacy. Not yet: goals of a ruleset's own.
 
 **Campaigns and promises.** The campaign opens 90 days before the
-election. The player picks up to three promises from the list (freeze or
+election. A game that begins inside those days begins with it, on its
+first day (issue #1793). The player picks up to three promises from the list (freeze or
 cut a tax, build a park, a transit line, social housing, a school or a
 road, shorter commutes, cleaner air, safer streets, affordable homes,
 quieter streets, more jobs, no new debt) and spends party funds for reach
