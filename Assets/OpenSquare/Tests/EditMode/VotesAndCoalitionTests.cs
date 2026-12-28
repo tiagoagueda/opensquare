@@ -360,20 +360,17 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ChangingWhatIsOpenDoesNotWaitAndIsAboutTheNewValue()
+        public void ChangingWhatIsOpenIsAboutTheNewValueAndSkipsNoWait()
         {
             PoliticsWorld w = World(rules: AllToTheBody());
             PolicyDefinition speed = PolicyCatalog.WithDefaults().Find(PolicyDefaults.SpeedLimit);
             var place = new PolicyPlace { District = 3, Name = "Harbour", Centre = new MapPoint(500, 500), RadiusM = 400 };
             ProposalRequest Limit(int kmh) => PolicyRequests.Enact(speed, place, kmh, 40, w.PlayerPartyId, null);
-            TurnedDown(w, Limit(30));
             Proposal open = w.Submit(Limit(50));
             Assert.That(open.IsOpen, Is.True);
             Assert.That(w.Submit(Limit(50)), Is.SameAs(open), "asked already");
 
-            // The lower limit was refused, but a proposal is open: it is changed, whatever was refused before.
-            MayBePut(w, Limit(20), "a change of the open one");
-            Assert.That(w.Preview(Limit(20)).RetryDay, Is.EqualTo(0));
+            // Nothing refused: the open proposal is changed, and is about the new value.
             Proposal changed = w.Submit(Limit(20));
             Assert.That(changed.IsOpen, Is.True);
             Assert.That(changed.Id, Is.EqualTo(open.Id));
@@ -385,6 +382,14 @@ namespace OpenSquare.Tests
             Assert.That(w.Submit(Limit(20)).Stage, Is.EqualTo(ProposalStage.Rejected));
             Assert.That(w.Proposals.Count(p => p.Id == changed.Id), Is.EqualTo(1));
             Assert.That(w.Submit(Limit(50)).Id, Is.EqualTo(changed.Id + 1), "the higher one was never refused");
+
+            // With the higher one open, it is not changed into the lower one, which waits; it stays as it was.
+            Proposal higher = w.Submit(Limit(50));
+            Waits(w, Limit(20), "a change into what was refused");
+            Assert.That(w.Preview(Limit(20)).RetryDay, Is.EqualTo(w.RetryDay(Limit(20))));
+            Assert.That(w.Submit(Limit(20)).Stage, Is.EqualTo(ProposalStage.Rejected));
+            Assert.That(higher.IsOpen, Is.True);
+            Assert.That(w.Proposal(higher.Id), Is.SameAs(higher));
         }
 
         [Test]

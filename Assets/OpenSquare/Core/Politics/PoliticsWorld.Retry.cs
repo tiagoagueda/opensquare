@@ -14,9 +14,10 @@ namespace OpenSquare.Core.Politics
         /// <summary>
         /// The day a proposal may be put to a decision again, when the same one by the same side was turned down (or
         /// annulled by a court) not long ago; 0 when it may be now. What the mayor or the state's own hand decides
-        /// alone at once never waits, nor does a change of the proposal already open for it (issue #1791).
+        /// alone at once never waits, nor does asking again for just what is already open (issue #1791). A change of an
+        /// open proposal into something that waits, waits too.
         /// </summary>
-        public long RetryDay(ProposalRequest r) => OpenLike(r, out _) != null ? 0 : RetryDay(Draft(r));
+        public long RetryDay(ProposalRequest r) => OpenLike(r, out bool same) != null && same ? 0 : RetryDay(Draft(r));
 
         long RetryDay(Proposal p)
         {

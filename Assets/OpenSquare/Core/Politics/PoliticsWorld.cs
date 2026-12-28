@@ -520,7 +520,8 @@ namespace OpenSquare.Core.Politics
         /// </summary>
         /// <remarks>
         /// What was turned down recently comes back refused (<see cref="ProposalStage.Rejected"/>, never on the
-        /// agenda) until <see cref="RetryDay(ProposalRequest)"/> (issue #1789).
+        /// agenda) until <see cref="RetryDay(ProposalRequest)"/> (issue #1789), also as a change of an open
+        /// proposal, which then stays as it was.
         /// </remarks>
         public Proposal Submit(ProposalRequest r)
         {
@@ -532,6 +533,17 @@ namespace OpenSquare.Core.Politics
                 return open; // asked already; only who may now decide it alone has something new to say
             }
 
+            // What waits is turned away as a change of an open proposal too, which stays as it was: otherwise the wait
+            // is skipped by asking for something else and changing it into what was refused.
+            if (!atOnce && p.Kind != Decisions.NoConfidence && RetryDay(p) is long until && until > 0)
+            {
+                p.Id = -1; // no number: it never was on the agenda
+                p.Stage = ProposalStage.Rejected;
+                p.SettledDay = Day;
+                TellRetry(p, until);
+                return p;
+            }
+
             if (open != null)
             {
                 p.Id = open.Id;
@@ -539,16 +551,6 @@ namespace OpenSquare.Core.Politics
             }
             else
             {
-                // A change of what is on the agenda is no new proposal: the wait is for what comes back after a refusal.
-                if (!atOnce && p.Kind != Decisions.NoConfidence && RetryDay(p) is long until && until > 0)
-                {
-                    p.Id = -1; // no number: it never was on the agenda
-                    p.Stage = ProposalStage.Rejected;
-                    p.SettledDay = Day;
-                    TellRetry(p, until);
-                    return p;
-                }
-
                 p.Id = m_NextProposalId++;
                 m_Proposals.Add(p);
                 m_Open[p.Id] = p;
