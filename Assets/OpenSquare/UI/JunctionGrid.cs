@@ -198,7 +198,7 @@ namespace OpenSquare.UI
         List<Cell> Plan()
         {
             int arms = math.clamp(Number("-osjunctionarms", 2), 2, 8);
-            int step = math.clamp(Number("-osjunctionstep", 5), 1, 90);
+            int step = math.clamp(Number("-osjunctionstep", 5), 1, 180);
             if (360 % step != 0)
             {
                 Debug.LogError(LogPrefix + $"a step of {step}° does not divide 360°");
@@ -302,8 +302,12 @@ namespace OpenSquare.UI
             MapDefinition map = MapSession.Current.Definition;
             // Each kind's shapes wrap onto rows of so many cells (-osjunctioncolumns): 432 shapes of 3 arms in one row would run 130 km.
             int most = kinds.Max(k => ShapesOf(k).Count);
-            int columns = math.clamp(Number("-osjunctioncolumns", 36), 1, most);
-            int rows = kinds.Sum(k => GradesOf(k).Count * ((ShapesOf(k).Count + columns - 1) / columns));
+            // Asked for more columns than any kind has shapes, kinds with few shapes share rows: 44 kinds of tunnel, a shape each
+            // and 2.6 km apart, would otherwise stand in a line 114 km long.
+            int asked = Number("-osjunctioncolumns", 0);
+            bool shared = asked > most;
+            int columns = shared ? math.min(asked, kinds.Sum(k => GradesOf(k).Count * ShapesOf(k).Count)) : math.clamp(asked > 0 ? asked : 36, 1, most);
+            int rows = JunctionGridChecks.Rows(kinds.SelectMany(k => GradesOf(k).Select(_ => ShapesOf(k).Count)), columns, shared);
             float width = columns * pitch, length = rows * spacing;
             Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture,
                 "{0} arms, {1}° steps, grades {2} %: {3} cells of {4} kinds, {5:0} m apart ({10:0} m along x), {6} × {7}: the map needs to be {8:0} × {9:0} m",
@@ -319,16 +323,17 @@ namespace OpenSquare.UI
 
             float2 origin = (map.Min + map.Max) * 0.5f - new float2(width, length) * 0.5f + new float2(pitch, spacing) * 0.5f;
             var cells = new List<Cell>();
-            int row = 0;
+            int row = 0, column = 0;
             bool named = DevCommandLine.Has("-osjunctiontilt");
             foreach (string kind in kinds)
             {
                 List<int[]> its = ShapesOf(kind);
                 foreach (int grade in GradesOf(kind))
                 {
+                    JunctionGridChecks.Place(its.Count, columns, shared, ref row, ref column, out int firstRow, out int firstColumn);
                     for (int i = 0; i < its.Count; i++)
                     {
-                        int r = row + i / columns, c = i % columns;
+                        int r = firstRow + i / columns, c = firstColumn + i % columns;
                         float2 xz = origin + new float2(c * pitch, r * spacing);
                         bool underpass = kind.Contains('*') && kind.Split('*').Any(side => LevelOf(side, out _) != Level.Ground);
                         cells.Add(new Cell
@@ -340,8 +345,6 @@ namespace OpenSquare.UI
                             Grade = grade, TiltHalf = grade > 0 ? tiltHalf[kind] : 0f, NamedGrade = named,
                         });
                     }
-
-                    row += (its.Count + columns - 1) / columns;
                 }
             }
 
