@@ -20284,7 +20284,7 @@ msgid "That hood is too short or too long."
 msgstr ""
 
 #. Why a tunnel's overhead line cannot be chosen: the railway or street has no wires above it
-#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Overhead.cs Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
 msgid "This line has no overhead wires."
 msgstr ""
 
@@ -20316,6 +20316,19 @@ msgstr ""
 #. How the overhead line is fixed in a tunnel is left to the game. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
 msgid "Overhead line as the rules suggest"
+msgstr ""
+
+#. Why a tunnel's overhead line cannot be changed: it is fixed that way already
+#. Why a tunnel's sidewalks cannot be changed: it has them, or has none, already
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Sidewalks.cs
+msgid "The tunnel is like that already."
+msgstr ""
+
+#. Why a tunnel's overhead line cannot be changed: it comes from an old saved city, where a tunnel and the roads leading to it were one piece
+#. Why the lanes of a road or track cannot be changed in its tunnel: the change needs a wider tunnel, and this one comes from an old saved city, where a tunnel and the roads leading to it were one piece
+#. Why a tunnel's sidewalks cannot be changed: it comes from an old saved city, where a tunnel and the roads leading to it were one piece
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lanes.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Sidewalks.cs
+msgid "This old tunnel is one piece with its approaches: build it again for that."
 msgstr ""
 
 #. Why a tunnel's overhead line cannot be changed: the design needs more height than the tunnel was dug with
@@ -27133,13 +27146,6 @@ msgstr ""
 msgid "Its entrances have no room."
 msgstr ""
 
-#. Why the lanes of a road or track cannot be changed in its tunnel: the change needs a wider tunnel, and this one comes from an old saved city, where a tunnel and the roads leading to it were one piece
-#. Why a tunnel's overhead line cannot be changed: it comes from an old saved city, where a tunnel and the roads leading to it were one piece
-#. Why a tunnel's sidewalks cannot be changed: it comes from an old saved city, where a tunnel and the roads leading to it were one piece
-#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lanes.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Overhead.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Sidewalks.cs
-msgid "This old tunnel is one piece with its approaches: build it again for that."
-msgstr ""
-
 #. Why a utility line is not laid through a tunnel: works to lay it are under way. On the tunnel's card and in the console
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lines.cs
 msgid "That line is being laid in the tunnel already."
@@ -27163,12 +27169,6 @@ msgstr ""
 #. Why a tunnel's overhead line cannot be changed now
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Overhead.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Sidewalks.cs
 msgid "Works are under way in the tunnel."
-msgstr ""
-
-#. Why a tunnel's overhead line cannot be changed: it is fixed that way already
-#. Why a tunnel's sidewalks cannot be changed: it has them, or has none, already
-#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Overhead.cs Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Sidewalks.cs
-msgid "The tunnel is like that already."
 msgstr ""
 
 #. A notice after opening an older game. A hood is a long concrete roof built in front of a railway tunnel. {0} is a number of entrances; {1} is a speed; {2} is an amount of money
