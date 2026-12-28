@@ -174,7 +174,7 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
 
   Days are rounded up, never below one. It scales building permits, private
   building and demolition (redevelopment too), road building and
-  rebuilding, tunnels, dams' building stages (not the filling) and
+  rebuilding, bridges made wider, replaced or taken down, tunnels, dams' building stages (not the filling) and
   airports. It does not change the calendar, permit fees, building prices,
   repairs, inspections and maintenance closures, disaster repairs or
   political and environmental approvals. A building keeps its realistic

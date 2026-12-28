@@ -117,6 +117,20 @@ namespace OpenSquare.Tests
             Assert.That(new Commands.SetConstructionSpeedCommand((ConstructionSpeed)9).Validate(), Is.Not.Null);
         }
 
+        [TestCase(RoadWorksKind.BridgeWidening, 50)]
+        [TestCase(RoadWorksKind.BridgeReplacement, 50)]
+        [TestCase(RoadWorksKind.BridgeLines, 50)]
+        [TestCase(RoadWorksKind.BridgeInspection, 1)]
+        [TestCase(RoadWorksKind.BridgeRenewal, 1)]
+        public void WorksThatBuildOnABridgeFollowAChangeOfTheConstructionSpeed(RoadWorksKind kind, int times)
+        {
+            GameSetup.Current = new GameSetup { ConstructionSpeed = ConstructionSpeed.Fast };
+            Entity road = Street(TerraformContext.ScenarioEditor);
+            Em.AddComponentData(road, new RoadWorks { Kind = kind, StartMs = Start, Days = 4 });
+            new Commands.SetConstructionSpeedCommand(ConstructionSpeed.Realistic).Apply(Em, 0);
+            Assert.That(Em.GetComponentData<RoadWorks>(road).Days, Is.EqualTo(4 * times));
+        }
+
         [Test]
         public void TheConstructionSpeedIsSavedAndOlderSavesAreRealistic()
         {

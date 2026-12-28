@@ -86,7 +86,8 @@ namespace OpenSquare.Commands
     /// #714) from the pause menu. What is being built takes the new speed too:
     /// the share done stays and what is left gets shorter or longer
     /// (permits and private sites, demolitions, new and rebuilt roads,
-    /// tunnels, dams and airports; not repairs or maintenance). Only saved
+    /// tunnels, dams, airports, and a bridge made wider, replaced, taken down
+    /// or given lines; not repairs or maintenance). Only saved
     /// times change, by integer arithmetic, so every machine and every replay
     /// ends the same.
     /// </summary>
@@ -154,11 +155,12 @@ namespace OpenSquare.Commands
                 foreach (Entity e in roads)
                 {
                     RoadWorks works = em.GetComponentData<RoadWorks>(e);
-                    if (works.Kind != Core.Roads.RoadWorksKind.Construction && works.Kind != Core.Roads.RoadWorksKind.Rebuild) continue;
+                    if (!Core.Roads.RoadWorksRules.Builds(works.Kind) && !works.Widened) continue;
                     if (works.EndMs <= now) continue;
                     // RoadWorksSystem moves a phased road on to its other half, and rebuilds the lanes, on its next check.
                     ConstructionSpeeds.Rescale(ref works.StartMs, ref works.Days, now, from, to);
-                    if (works.Before.Days > 0) ConstructionSpeeds.Rescale(ref works.Before.StartMs, ref works.Before.Days, now, from, to);
+                    if (works.DayUntilMs > now) works.DayUntilMs = ConstructionSpeeds.Rescale(works.DayUntilMs, now, from, to);
+                    if (works.Before.Days > 0 && Core.Roads.RoadWorksRules.Builds(works.Before.Kind)) ConstructionSpeeds.Rescale(ref works.Before.StartMs, ref works.Before.Days, now, from, to);
                     em.SetComponentData(e, works);
                 }
             }

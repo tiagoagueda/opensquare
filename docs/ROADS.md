@@ -3719,7 +3719,9 @@ A click finds the junctions, road ends, stops and stations on a deck as it finds
 the deck (`RoadInspector.PickSurface`), not what lies under them.
 
 Inspections and repairs the department starts keep their time; what the player
-orders follows the game's construction speed.
+orders follows the game's construction speed. When that is changed, what is left
+of a widening, a replacement, a demolition or works on lines takes the new time
+(`RoadWorksRules.Builds`).
 
 **Made wider.** A wider road on a bridge is works on the structure: its extra
 deck costs 1.45 times the same deck on a new bridge and takes as long as

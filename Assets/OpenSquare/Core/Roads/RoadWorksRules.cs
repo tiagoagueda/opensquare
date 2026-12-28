@@ -106,6 +106,13 @@ namespace OpenSquare.Core.Roads
     /// </summary>
     public sealed class RoadWorksRules
     {
+        /// <summary>
+        /// Whether works build something, so that what is left of them takes the new time when the construction speed changes
+        /// (#714, #1765): roads, and on bridges what the player orders beside upkeep. Repairs, inspections and renewals keep their days.
+        /// </summary>
+        public static bool Builds(RoadWorksKind kind) => kind == RoadWorksKind.Construction || kind == RoadWorksKind.Rebuild || kind == RoadWorksKind.BridgeWidening
+            || kind == RoadWorksKind.BridgeReplacement || kind == RoadWorksKind.BridgeDemolition || kind == RoadWorksKind.BridgeLines;
+
         /// <summary>Finished road (sub-base, base, surface, kerbs and drains) a site lays a day, square metres.</summary>
         public double PavedSquareMetresPerDay = 400.0;
 
