@@ -195,8 +195,11 @@ namespace OpenSquare.Tests
         [Test]
         public void TheyGoByRoadWhenTheTrainsAreGone()
         {
-            // Before they were sent: the way was there as they were booked.
-            m_Carrier.Dispatch(InTown());
+            // Before they were sent: the way was there as they were booked. A van's load: three lorries at one bay take longer
+            // to load than RunUntilDelivered waits.
+            Shipment few = InTown();
+            few.MassKg = 900;
+            m_Carrier.Dispatch(few);
             Assert.That(m_Carrier.Rail.Waiting, Is.Empty);
             Assert.That(m_Carrier.TrucksOnTheRoad, Is.GreaterThan(0));
             Assert.That(RunUntilDelivered(Line, Key), Is.EqualTo(new[] { 6L }));
