@@ -44,8 +44,12 @@ namespace OpenSquare.UI
             return depths;
         }
 
-        static FunicularDig FunicularDepth() =>
-            s_LineTunnel ? new FunicularDig { Tunnel = true, BottomDepth = s_LineDepthM, TopDepth = s_LineDepthM } : default;
+        static FunicularDig FunicularDepth(string typeId)
+        {
+            FunicularDig dig = s_LineTunnel ? new FunicularDig { Tunnel = true, BottomDepth = s_LineDepthM, TopDepth = s_LineDepthM } : default;
+            if (Funiculars.Type(typeId) is FunicularType type && !type.Street) dig.Bridges = s_LineBridge; // #1765
+            return dig;
+        }
 
         /// <summary>What a line's tunnels add to the sentence with its price, or nothing.</summary>
         static string TunnelQuote(LineTunnelPlan plan, long cents) => plan == null || plan.Length <= 0f ? string.Empty

@@ -12,14 +12,15 @@ namespace OpenSquare.Simulation.Transport
     /// what it cost, and today's and yesterday's riders, fares and costs, from
     /// version 2 its colour (#828), and from version 3 its track's points in
     /// plan round its bends (#1144; none for a straight line), from version 4
-    /// where its grade changes and its tunnels (#1679; none on the ground). A save without
+    /// where its grade changes and its tunnels (#1679; none on the ground), and from version 5 its bridges (#1765,
+    /// <see cref="LineBridges.Write"/>; none before: an older line stays on its bank as built). A save without
     /// it opens with no funiculars.
     /// </summary>
     [SaveSection]
     public sealed class FunicularSaveSection : SaveSection
     {
         public override string Id => "transport.funiculars";
-        public override int Version => 4;
+        public override int Version => 5;
 
         /// <summary>After the transport facilities (160) and the malls (165).</summary>
         public override int Order => 166;
@@ -70,6 +71,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 Underground.LineTunnels.Write(w, e);
+                LineBridges.Write(w, e);
             }
         }
 
@@ -119,9 +121,11 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 Underground.LineTunnels.Read(r, e);
+                if (r.Version >= 5) LineBridges.Read(r, e);
             }
 
             Underground.LineTunnels.Loaded();
+            LineBridges.Touch();
             FunicularLines.Version++;
             r.EntityManager.World.GetExistingSystemManaged<FunicularSystem>()?.Invalidate();
         }

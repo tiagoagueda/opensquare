@@ -181,8 +181,35 @@ namespace OpenSquare.Simulation.Roads
         static void Add(in RoadSegment data, DynamicBuffer<RoadBridgePier> piers, in Joint joint, float half, bool guideway, List<SupportBox> into)
         {
             float3 at = joint.At;
-            BridgeRules rules = BridgeRules.Current;
             float2 along = Along(data, joint.T);
+            float tower = joint.Tower;
+            if (tower <= 0f && !joint.Afloat(2f * half) && KeptBridges.TryPier(piers, joint.T, out RoadBridgePier pier))
+            {
+                into.Add(Leg(at, along, pier.Left));
+                if (pier.Form == PierForm.Portal) into.Add(Leg(at, along, pier.Right));
+                return;
+            }
+
+            AddUnplaced(joint, along, half, guideway, into);
+        }
+
+        /// <summary>Adds the piers and towers of a bridge that carries a funicular or a monorail (#1765): where its spans meet, not its two ends.</summary>
+        public static void OfLine(BridgePath path, IReadOnlyList<BridgeSpan> spans, float half, List<SupportBox> into)
+        {
+            for (int i = 1; i < spans.Count; i++)
+            {
+                bool tower = BridgeRules.IsTowerSpan(spans, i);
+                float3 at = path.PositionAt(spans[i].From);
+                float2 along = math.normalizesafe(path.DirectionAt(spans[i].From).xz, new float2(1f, 0f));
+                var joint = new Joint { At = at, Ground = MapSession.HasMap ? MapSession.GroundHeight(at.x, at.z) : 0f, Span = spans[i], Other = spans[i - 1], Joined = true, Trestle = tower || BridgeRules.IsTowerSpan(spans, i - 1), TowerSpan = tower ? spans[i].Length : 0f };
+                AddUnplaced(joint, along, half, false, into);
+            }
+        }
+
+        /// <summary>Adds the support at a joint where no pier was placed for the street below.</summary>
+        static void AddUnplaced(in Joint joint, float2 along, float half, bool guideway, List<SupportBox> into)
+        {
+            float3 at = joint.At;
             float tower = joint.Tower;
             if (joint.Afloat(2f * half))
             {
@@ -191,13 +218,7 @@ namespace OpenSquare.Simulation.Roads
                 return;
             }
 
-            if (tower <= 0f && KeptBridges.TryPier(piers, joint.T, out RoadBridgePier pier))
-            {
-                into.Add(Leg(at, along, pier.Left));
-                if (pier.Form == PierForm.Portal) into.Add(Leg(at, along, pier.Right));
-                return;
-            }
-
+            BridgeRules rules = BridgeRules.Current;
             if (BridgePiers.ArchBlock(joint.Span, joint.Other, half, rules, out PierFoot block, out float under, at.y - joint.Ground))
             {
                 // Vaults stand on masonry up to the road, with no other pier in it.

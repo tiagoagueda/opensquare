@@ -132,31 +132,47 @@ namespace OpenSquare.UI
                     picked.Type, picked.Form, picked.Why);
                 if (now.Equals(m_For) && AutoText != null) return this;
                 m_For = now;
-                Write(gap);
+                string auto = picked.Why == BridgeWhy.Asked ? Translations.T("Bridge type chosen by span") : BuildProblemText.BridgePickText(picked.Type, picked.Form, picked.Why);
+                Write(BridgeTraffic.Of(RoadTool.Section), RoadTool.Section == null ? 0f : RoadTool.Section.HalfWidth * 2f, gap, straight, year,
+                    RoadTool.Section != null && RoadTool.Section.Network != TrackNetwork.Road, KeyInput.Display(KeyIds.RoadBridge), auto);
                 return this;
             }
 
-            void Write(float gap)
+            (BridgeRules rules, BridgeLoads loads, float width, int gap, bool straight, int year, string language, UnitSystem units) m_ForLine;
+
+            /// <summary>The same for a line that is not a road or track, or a drawn path: what it carries, how wide its deck is and the gap it crosses.</summary>
+            public BridgeMenu Fresh(BridgeLoads loads, float width, float gap, bool straight)
             {
-                (BridgeRules rules, Core.Roads.Lanes.CrossSection section, _, bool straight, int year, _, string key, _, BridgeType picked, BridgeForm pickedForm, BridgeWhy reason) = m_For;
-                BridgeLoads loads = BridgeTraffic.Of(section);
-                bool track = section != null && section.Network != TrackNetwork.Road;
+                if (m_Frame == UnityEngine.Time.frameCount) return this;
+                m_Frame = UnityEngine.Time.frameCount;
+                World world = World.DefaultGameObjectInjectionWorld;
+                int year = GameSession.TerraformContext == TerraformContext.Game && world != null && world.IsCreated ? UtilityEditor.GameYear(world.EntityManager) ?? 0 : 0;
+                var now = (BridgeRules.Current, loads, width, (int)Math.Ceiling(gap), straight, year, Translations.Language, DisplayUnits.System);
+                if (now.Equals(m_ForLine) && AutoText != null) return this;
+                m_ForLine = now;
+                Write(loads, width, gap, straight, year, (loads & (BridgeLoads.Foot | BridgeLoads.Road)) == 0, null, Translations.T("Bridge type chosen by span"));
+                return this;
+            }
+
+            void Write(BridgeLoads loads, float width, float gap, bool straight, int year, bool track, string key, string auto)
+            {
+                BridgeRules rules = BridgeRules.Current;
                 int count = rules.Forms.Length;
                 if (FormText.Length != count) (FormText, FormRefusal, FormPrice) = (new string[count], new string[count], new HudPrice[count]);
-                AutoText = Ui.WithKey(reason == BridgeWhy.Asked ? Translations.T("Bridge type chosen by span") : BuildProblemText.BridgePickText(picked, pickedForm, reason), key);
+                AutoText = WithKey(auto, key);
                 for (int i = 0; i < PierText.Length; i++) PierText[i] = BuildProblemText.BridgePierName((BridgePierForm)i);
                 for (int i = 0; i < count; i++)
                 {
                     BridgeFormSpec form = rules.Forms[i];
                     // TRANSLATORS: a bridge design in the bridge menu, on mouse-over. {0} is its name (Viaduct, Arch, Bascule), {1} the longest span it can have, a length
                     FormText[i] = Translations.T("{0}, spans up to {1}", BuildProblemText.BridgeFormName(form.Family, form.Form), DisplayUnits.Length(form.MaxSpan));
-                    FormPrice[i] = section == null ? HudPrice.None : HudPrice.PerKm((long)Math.Round(rules.CostOf(form) * rules.LoadFactor(form, loads) * section.HalfWidth * 2.0 * 1000.0 * 100.0));
-                    FormRefusal[i] = BridgeChoice.Refusal(form, gap, loads, year, straight, section == null ? 0f : section.HalfWidth * 2f) is BridgeIssue issue ? BuildProblemText.BridgeSentence(issue, track, null) : null;
+                    FormPrice[i] = width <= 0f ? HudPrice.None : HudPrice.PerKm((long)Math.Round(rules.CostOf(form) * rules.LoadFactor(form, loads) * width * 1000.0 * 100.0));
+                    FormRefusal[i] = BridgeChoice.Refusal(form, gap, loads, year, gap > 0f ? straight : !form.BentOnly, width) is BridgeIssue issue ? BuildProblemText.BridgeSentence(issue, track, null) : null;
                 }
 
                 for (int g = 0; g < FamilyText.Length; g++)
                 {
-                    FamilyText[g] = Ui.WithKey(BuildProblemText.BridgeGroupName((BridgeGroup)g), key);
+                    FamilyText[g] = WithKey(BuildProblemText.BridgeGroupName((BridgeGroup)g), key);
                     string why = null;
                     bool any = false;
                     for (int i = 0; i < count && !any; i++)
@@ -170,10 +186,14 @@ namespace OpenSquare.UI
                 }
             }
 
+            static string WithKey(string text, string key) => key == null ? text : Ui.WithKey(text, key);
+
             /// <summary>The design a click on a family takes: the one in hand where it is of that family, else its first that can be had.</summary>
-            public BridgeFormSpec Pick(BridgeGroup group)
+            public BridgeFormSpec Pick(BridgeGroup group) => Pick(group, InHand());
+
+            public BridgeFormSpec Pick(BridgeGroup group, BridgeFormSpec inHand)
             {
-                if (InHand() is BridgeFormSpec now && now.Group == group) return now;
+                if (inHand != null && inHand.Group == group) return inHand;
                 IReadOnlyList<BridgeFormSpec> forms = BridgeRules.Current.Forms;
                 for (int i = 0; i < forms.Count; i++)
                 {

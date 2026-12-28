@@ -20,7 +20,7 @@ namespace OpenSquare.Commands
     /// sharing the platforms, or at a switch on its beam, sharing the beam
     /// back to the station behind (<see cref="MonorailEditor.FindJoin"/>).
     /// </summary>
-    public sealed class AddMonorailLineCommand : ISimCommand
+    public sealed class AddMonorailLineCommand : ISimCommand, IValidatedCommand
     {
         public readonly string Type;
         public readonly float3[] Points;
@@ -42,6 +42,13 @@ namespace OpenSquare.Commands
         /// <summary>For each station (#1679), the last for the rest: NaN above ground, else metres below it. Empty for all above ground.</summary>
         public readonly float[] StationDepths;
 
+        /// <summary>The design and piers of the bridges it needs (#1765); <see cref="Core.Roads.Bridges.BridgeStyle.Auto"/> for the game's own pick.</summary>
+        public readonly Core.Roads.Bridges.BridgeStyle BridgeStyle;
+        public readonly Core.Roads.Bridges.BridgeForm BridgeForm;
+        public readonly Core.Roads.Bridges.BridgePierForm BridgePiers;
+
+        Core.Roads.Bridges.BridgeAsk Bridges => new Core.Roads.Bridges.BridgeAsk(BridgeStyle, BridgeForm, BridgePiers);
+
         public Entity Line { get; private set; }
         public int Number { get; private set; }
         public string Reason { get; private set; }
@@ -59,8 +66,11 @@ namespace OpenSquare.Commands
 
         /// <summary>A line that may go into the ground (#1679).</summary>
         public AddMonorailLineCommand(string type, IEnumerable<float3> points, IEnumerable<bool> stations, IEnumerable<float> depths, int trains, bool editor,
-            IEnumerable<float> stationDepths = null)
+            IEnumerable<float> stationDepths = null, Core.Roads.Bridges.BridgeAsk bridges = default)
         {
+            BridgeStyle = bridges.Style;
+            BridgeForm = bridges.Form;
+            BridgePiers = bridges.Pier;
             StationDepths = stationDepths == null ? new float[0] : new List<float>(stationDepths).ToArray();
             Depths = depths == null ? new float[0] : new List<float>(depths).ToArray();
             Type = type;
@@ -70,13 +80,15 @@ namespace OpenSquare.Commands
             Editor = editor;
         }
 
+        public string Validate() => Bridges.Wrong();
+
         public void Apply(EntityManager entityManager, ulong tick)
         {
             MonorailType type = MonorailCatalog.Type(Type);
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (type != null && !Editor && budget != null)
             {
-                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations, Depths, StationDepths);
+                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations, Depths, StationDepths, Bridges, Editor);
                 if (layout.Ok && !budget.CanAfford(layout.BuildCents(type, MonorailEditor.TrainsFor(entityManager, type, layout, Trains))))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
@@ -84,7 +96,7 @@ namespace OpenSquare.Commands
                 }
             }
 
-            Line = MonorailEditor.AddLine(entityManager, Type, Points, Stations, Depths, Trains, Editor, out string reason, out long cost, StationDepths);
+            Line = MonorailEditor.AddLine(entityManager, Type, Points, Stations, Depths, Trains, Editor, out string reason, out long cost, StationDepths, Bridges);
             Reason = reason;
             if (Line == Entity.Null)
             {

@@ -126,6 +126,30 @@ out and turned into smooth pieces of 16 to 60 m that share their direction at
 each join (`FreePaths`, plain .NET); a release builds them all with one
 `BuildFreePathCommand`, each priced and joined to the streets it meets like a
 road drawn by hand, and one undo takes them back. A stroke is at most 1 km.
+Where the stroke crosses water, or a railway, motorway or other road it cannot meet
+on the level, the path goes over it on a bridge (#1765, `FreePathOver`,
+`RoadNetworkEditor.PlanFreePath`): it leaves the ground as late as a path on a
+bridge may climb (`path_max_grade`; steps as steep as steps go), crosses on one
+level piece with the clearance of any bridge, and comes down as soon; crossings
+too close to come down between are passed over together. A motorway or expressway it
+could meet on the level is passed over too where there is room. The menu's first
+button takes it over every road and railway it crosses; footpaths it still meets. The
+bridge rows are those of the roads. Refused, with the metres missing, where there is no room for a
+ramp.
+
+**A bridge in place of a level crossing (#1765).** The card of a junction where one path
+crosses a road, tram track or railway on the level offers a bridge instead
+(`CrossingBridgeRow`, `BuildCrossingBridgeCommand`,
+`RoadNetworkEditor.PlanCrossingBridge`): with ramps, for cycles too; with
+stairs, not for a cycle path; or with stairs and a street lift at each end, the
+cheapest type of that year that reaches ([TRANSIT.md](TRANSIT.md), "Street lifts"). Pictures only,
+the design, spans, length and price on mouse-over, or why not; the bridge's
+design is picked under them. The path itself is raised, up to 200 m to
+each side of the crossing as its grade asks, over a second crossing within 40 m
+too; the old path between is taken away for nothing, what it crossed is one road
+or track again, and people and cycles go over the bridge. Refused where a ramp has no
+room before the next junction, or the path turns more than 60 degrees at
+the crossing. There is no undo; the bridge and the lifts are removed like any others.
 
 **Presets** (`RoadPresets`) are written for right-hand traffic and mirrored for
 left-hand traffic (`CrossSection.Mirrored`, strip order reversed); which side
@@ -1147,7 +1171,11 @@ section's width are on mouse-over. A design that may not carry the road or track
 is not built yet, or cannot span the longest gap of what is being drawn
 (`BridgeDesign.LongestGap`) is greyed and says why, in the words the build
 command refuses with (`BridgeChoice.Refusal`); a family is greyed when all of
-its designs are.
+its designs are. Funiculars, monorails and freehand paths have the same rows
+(`PathToolsHud.Bridges.cs`): their bridges come from the same designer, designs, clearances and
+prices (`LineBridgePlanner`; [TRANSIT.md](TRANSIT.md), "Funiculars" and "Monorails"). A
+maglev's or a tube's bridge is laid with the track tool: every design that may carry it is
+drawn under its guideway, and none that opens is offered.
 
 The spans are kept on the segment (`RoadBridgeSpan`, curve parameters, saved
 since `core.roads` version 4, their designs and pier forms since version 12), so piers stay put: splitting a road maps them

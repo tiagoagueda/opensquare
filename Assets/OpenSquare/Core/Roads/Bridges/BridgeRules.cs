@@ -63,6 +63,16 @@ namespace OpenSquare.Core.Roads.Bridges
         /// Kingdom's design manual permits no footbridge ramp (CD 353). Steps are not held to it.</summary>
         public float PathMaxGrade = 1f / 12f;
 
+        /// <summary>
+        /// The steel track beam that carries a straddled monorail over what its concrete beam is too short for: its longest
+        /// span, its depth (that much at its longest span, never less than the least) and the width of each track's beam,
+        /// metres. Osaka Monorail: up to 48 m as single spans, 2.25 to 3.3 m deep, on beams 0.85 m wide.
+        /// </summary>
+        public float TrackBeamSpan = 48f, TrackBeamDepth = 3.3f, TrackBeamDepthLeast = 2.25f, TrackBeamWidth = 0.85f;
+
+        /// <summary>How deep a steel track beam of this span is, metres.</summary>
+        public float TrackBeamDepthAt(float span) => Math.Max(TrackBeamDepthLeast, TrackBeamDepth * Math.Min(1f, span / Math.Max(1f, TrackBeamSpan)));
+
         /// <summary>Least gap between still water and the deck's underside where boats do not pass.</summary>
         public float Freeboard = 1f;
 
@@ -211,7 +221,7 @@ namespace OpenSquare.Core.Roads.Bridges
         public double LoadFactor(BridgeFormSpec form, BridgeLoads loads)
         {
             if (form.PricedForItsUse) return 1.0;
-            if ((loads & (BridgeLoads.Rail | BridgeLoads.HighSpeed)) != 0) return RailFactor;
+            if ((loads & (BridgeLoads.Rail | BridgeLoads.HighSpeed | BridgeLoads.Funicular)) != 0) return RailFactor;
             return loads == BridgeLoads.Foot ? FootFactor : 1.0;
         }
 

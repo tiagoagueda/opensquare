@@ -105,6 +105,8 @@ namespace OpenSquare.UI
 
             if (rail && road) view.Row(IconKind.Train, Translations.T("A level crossing: road and railway cross here."));
 
+            CrossingBridgeRow.Fill(em, node, at, view);   // a path's level crossing taken over on a bridge (#1765)
+
             // How long it holds the traffic up (#411): the mean wait since the roads last changed.
             if (arms.Count > 1 && MeanWait(em, node, out float wait, out int vehicles) && vehicles > 0)
             {

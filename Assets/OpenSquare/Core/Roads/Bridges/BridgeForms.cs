@@ -256,11 +256,17 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>The water of a canal, on a bridge of its own (<c>CanalBridges</c>).</summary>
         Canal = 128,
 
+        /// <summary>The beams of a monorail, laid on the bridge's deck (<see cref="LineBridgePlanner"/>).</summary>
+        Monorail = 256,
+
+        /// <summary>A funicular's rails and cable. A design for trains carries it too, unless it opens (<see cref="BridgeFormSpec.MayCarry"/>).</summary>
+        Funicular = 512,
+
         /// <summary>Everything that runs on the ground.</summary>
         Ground = Foot | Road | Tram | Rail | HighSpeed,
 
-        /// <summary>Everything the game's roads and tracks carry.</summary>
-        All = Foot | Road | Tram | Rail | HighSpeed | Maglev | Tube,
+        /// <summary>Everything the game's roads, tracks and lines carry.</summary>
+        All = Foot | Road | Tram | Rail | HighSpeed | Maglev | Tube | Monorail | Funicular,
     }
 
     /// <summary>Where the ribs of an arch may be.</summary>
@@ -483,7 +489,12 @@ namespace OpenSquare.Core.Roads.Bridges
         }
 
         /// <summary>Whether it may carry this traffic (<see cref="BridgeLoads.None"/>: not known, yes).</summary>
-        public bool MayCarry(BridgeLoads loads) => (loads & ~Carries) == 0;
+        public bool MayCarry(BridgeLoads loads)
+        {
+            BridgeLoads carries = Carries;
+            if ((carries & BridgeLoads.Rail) != 0 && !Family.IsMovable()) carries |= BridgeLoads.Funicular; // rails are rails; its cable cannot part
+            return (loads & ~carries) == 0;
+        }
 
         /// <summary>Whether arches, trusses, girders or a planted verge stand beside its way at the edge, so that no second deck can be built onto it there. <paramref name="above"/>: an arch over the deck.</summary>
         public bool HoldsEdge(bool above) => (Family == BridgeType.Arch && above) || HeightRatio > 0f || HeightLeast > 0f || LeastWidth > 0f || Form == BridgeForm.HalfThroughGirder;

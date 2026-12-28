@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Rules;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
@@ -10,6 +11,7 @@ using OpenSquare.Simulation.Underground;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
+using BridgePath = OpenSquare.Simulation.Roads.BridgePath;
 
 namespace OpenSquare.Simulation.Transport
 {
@@ -363,8 +365,10 @@ namespace OpenSquare.Simulation.Transport
         /// <see cref="MonorailLayout.Plan(MonorailType, IReadOnlyList{MonorailWaypoint}, System.Func{float, float, float}, IReadOnlyList{float})"/>,
         /// null or empty for none; the layout then has its tunnels and their price.
         /// </summary>
+        /// <param name="bridges">The design of the bridges it needs (#1765); the game's own pick when left out.</param>
+        /// <param name="editor">The scenario editor builds of any year.</param>
         public static MonorailLayout Plan(EntityManager em, MonorailType type, IReadOnlyList<float3> points, IReadOnlyList<bool> stations, IReadOnlyList<float> depths,
-            IReadOnlyList<float> stationDepths = null)
+            IReadOnlyList<float> stationDepths = null, BridgeAsk bridges = default, bool editor = false)
         {
             List<List<(double X, double Y, double Z)>> decks = MonorailDecks.All(em);
             System.Func<float, float, float> ground = decks.Count == 0 || type == null ? (System.Func<float, float, float>)Ground : (x, z) => MonorailDecks.Ground(decks, type, x, z);
@@ -381,6 +385,8 @@ namespace OpenSquare.Simulation.Transport
                 return new MonorailLayout { Problem = Translations.Mark("A monorail with a tunnel needs stations of its own at both ends.") };
             }
 
+            if (bridges.Chosen && (start != null || JoinAtEnd(em, type, waypoints, true, out int _) != null)) return new MonorailLayout { Problem = MonorailBridges.OwnEnds };
+
             if (start != null && finish != null)
             {
                 MonorailLayout linked = MonorailLayout.Plan(type, start, finish, waypoints, ground);
@@ -392,10 +398,10 @@ namespace OpenSquare.Simulation.Transport
             MonorailJoin join = FindJoin(em, type, waypoints, out int host, out bool reversed);
             if (join == null)
             {
-                if (!dives) return MonorailLayout.Plan(type, waypoints, ground);
-                MonorailLayout deep = MonorailLayout.Plan(type, waypoints, ground, depths, stationDepths);
-                PlanTunnels(em, type, deep);
-                return deep;
+                MonorailLayout own = MonorailLayout.Plan(type, waypoints, ground, dives ? depths : null, dives ? stationDepths : null);
+                own = LineBridges.Span(em, type, own, gaps => MonorailLayout.Plan(type, waypoints, ground, dives ? depths : null, dives ? stationDepths : null, gaps), bridges, editor);
+                if (dives) PlanTunnels(em, type, own);
+                return own;
             }
 
             if (reversed)
@@ -480,7 +486,7 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>The same for a line that may go into the ground (#1679): where it is in a tunnel only what lies below is in its way.</summary>
         public static string Check(EntityManager em, MonorailType type, IReadOnlyList<float3> points, IReadOnlyList<bool> stations, IReadOnlyList<float> depths, bool editor, out MonorailLayout layout,
-            IReadOnlyList<float> stationDepths = null)
+            IReadOnlyList<float> stationDepths = null, BridgeAsk bridges = default)
         {
             layout = null;
             if (type == null)
@@ -493,7 +499,7 @@ namespace OpenSquare.Simulation.Transport
                 return locked;
             }
 
-            layout = Plan(em, type, points, stations, depths, stationDepths);
+            layout = Plan(em, type, points, stations, depths, stationDepths, bridges, editor);
             if (!layout.Ok)
             {
                 return layout.Problem;
@@ -582,7 +588,15 @@ namespace OpenSquare.Simulation.Transport
 
             // Roads and bridges (#1765): over or under them with room to spare; its piers may stand in a street. What it shares with another line stands already.
             List<MonorailSupport> beams = layout.Shared > 0 || layout.EndShared > 0 ? s.GetRange(layout.Shared, layout.OwnLast + 1 - layout.Shared) : s;
-            if ((Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.Of(type, beams, layout.Tunnels)) ?? Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.StationsOf(type, s, layout.Shared > 0 ? layout.Shared + 1 : 0, layout.EndShared > 0 ? layout.OwnLast - 1 : layout.OwnLast))) is string road) return road;
+            if ((Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.Of(type, beams, layout.Tunnels, layout.Bridges)) ?? Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.StationsOf(type, s, layout.Shared > 0 ? layout.Shared + 1 : 0, layout.EndShared > 0 ? layout.OwnLast - 1 : layout.OwnLast))) is string road) return road;
+
+            if (LineBridges.LineRefusal(em, Roads.OtherLines.Of(type, beams, layout.Tunnels, layout.Bridges)) is string line) return line;
+            if (layout.Bridges != null)
+            {
+                BridgePath deck = LineBridges.Lower(LineBridges.PathOf(s), MonorailBridges.BeamDepth);
+                if (LineBridges.PierRefusal(em, deck, layout.Bridges) is string pier) return pier;
+                if (LineBridges.HeightRefusal(deck, layout.Bridges) is string limit) return limit;
+            }
 
             // Buildings under the beam, the stations or the piers (only those near the line are looked at).
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>());
@@ -754,11 +768,11 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Builds a line that may go into the ground (#1679); its trains run once its tunnels are dug.</summary>
         public static Entity AddLine(EntityManager em, string typeId, IReadOnlyList<float3> points, IReadOnlyList<bool> stations, IReadOnlyList<float> depths, int trains, bool editor,
-            out string reason, out long costCents, IReadOnlyList<float> stationDepths = null)
+            out string reason, out long costCents, IReadOnlyList<float> stationDepths = null, BridgeAsk bridges = default)
         {
             costCents = 0;
             MonorailType type = MonorailCatalog.Type(typeId);
-            reason = Check(em, type, points, stations, depths, editor, out MonorailLayout layout, stationDepths);
+            reason = Check(em, type, points, stations, depths, editor, out MonorailLayout layout, stationDepths, bridges);
             if (reason != null)
             {
                 return Entity.Null;
@@ -786,6 +800,7 @@ namespace OpenSquare.Simulation.Transport
                 beam.Add(new MonorailBeamPoint { Position = new float3(s.X, s.Y, s.Z), Station = s.Station, Pier = s.Pier });
             }
 
+            LineBridges.Build(em, e, layout.Bridges, editor);
             if (layout.Tunnels != null)
             {
                 LineTunnels.Build(em, e, layout.Tunnels, editor);
@@ -892,9 +907,10 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Stations.MonorailStations.LineRemoved(em, e);   // #1400: its stations and their platforms go with it
-            bool tunnelled = LineTunnels.Has(em, e);
+            bool tunnelled = LineTunnels.Has(em, e), bridged = LineBridges.Has(em, e);
             em.DestroyEntity(e);
             if (tunnelled) LineTunnels.Touch();
+            if (bridged) LineBridges.Touch();
             Bump(em);
             return true;
         }
@@ -959,6 +975,7 @@ namespace OpenSquare.Simulation.Transport
                     total += LineTunnels.YearCents(em, e, perDay) / 12;
                 }
 
+                total += LineBridges.YearCents(em, e) / 12; // #1765
                 total += (Built(em, e).UpkeepYearCents(type) + Monorails.TrainsYearCents(type, line.Trains)
                     + MoverFares.YearlyCents(em, e, TransitMode.Monorail, line.Trains, type.CarsPerTrain)) / 12; // validators on board (#1554)
             }

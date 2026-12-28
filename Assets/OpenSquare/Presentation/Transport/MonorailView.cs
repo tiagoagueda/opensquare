@@ -205,7 +205,7 @@ namespace OpenSquare.Presentation.Transport
                 }
 
                 List<MonorailSupport> supports = MonorailEditor.Supports(em, e);
-                AddLine(type, supports, decks, line.Shared, line.EndShared);
+                AddLine(type, supports, decks, LineBridges.Of(em, e), line.Shared, line.EndShared);
                 MonorailLayout built = MonorailEditor.Built(em, e);
                 foreach (MonorailSwitch w in built.Switches(type))
                 {
@@ -419,8 +419,10 @@ namespace OpenSquare.Presentation.Transport
             Matrix4x4.TRS(new Vector3(at.x, y, at.z), Quaternion.Euler(0f, math.degrees(yaw), 0f), Vector3.one);
 
         // shared: the first supports are another line's (#1145), drawn by it; the span after them too. endShared: so are the last, and the span before them.
-        void AddLine(MonorailType type, List<MonorailSupport> s, List<List<(double X, double Y, double Z)>> decks, int shared, int endShared = 0)
+        void AddLine(MonorailType type, List<MonorailSupport> s, List<List<(double X, double Y, double Z)>> decks, List<LineBridgeSpan> bridges, int shared, int endShared = 0)
         {
+            float covered = 0f;   // the first support drawn, along the line
+            for (int i = 1; i <= shared && i < s.Count; i++) covered += math.distance(new float2(s[i - 1].X, s[i - 1].Z), new float2(s[i].X, s[i].Z));
             float half = type.BeamGaugeM * 0.5f;
             uint stationKey = KeyOf(type.StationAsset), pierKey = KeyOf(type.PierAsset);
             bool carriedBefore = false;
@@ -428,6 +430,8 @@ namespace OpenSquare.Presentation.Transport
             {
                 // On a landmark's monorail deck its model carries the beams: no piers or beams of the game's own there (#592).
                 bool carried = MonorailDecks.OnDeck(decks, s[i].X, s[i].Y, s[i].Z);
+                if (i > shared) covered += math.distance(new float2(s[i - 1].X, s[i - 1].Z), new float2(s[i].X, s[i].Z));
+                bool bridged = LineBridges.OnDeck(bridges, covered, 0.6f); // the bridge's own piers hold it there (#1765)
                 MonorailSupport before = s[math.max(0, i - 1)], after = s[math.min(s.Count - 1, i + 1)];
                 float yaw = Heading(before, after);
                 var at = new float3(s[i].X, s[i].Y, s[i].Z);
@@ -450,7 +454,7 @@ namespace OpenSquare.Presentation.Transport
                     m_Models.Add((stationKey, Place(at, origin, yaw)));
                     AddFeet(StationBucket, type.StationAsset, at, origin, ground, yaw);
                 }
-                else if (s[i].Pier && !carried && Ready(pierKey))
+                else if (s[i].Pier && !carried && !bridged && Ready(pierKey))
                 {
                     // The model, its running surface (beam_height_m above its foot) at the line's: seats under straddle beams, a portal over suspended ones.
                     float foot = s[i].Y - type.BeamHeightM;
@@ -474,7 +478,7 @@ namespace OpenSquare.Presentation.Transport
                         }
                     }
                 }
-                else if ((s[i].Pier || low) && !carried)
+                else if ((s[i].Pier || low) && !carried && !bridged)
                 {
                     if (type.Suspended)
                     {
@@ -508,13 +512,14 @@ namespace OpenSquare.Presentation.Transport
                 MonorailSupport a = s[i - 1], b = s[i];
                 float2 dir = math.normalizesafe(new float2(b.X - a.X, b.Z - a.Z));
                 float3 right = new float3(dir.y, 0f, -dir.x) * half;
+                float depth = LineBridges.BeamDepthAt(bridges, covered - math.distance(new float2(a.X, a.Z), new float2(b.X, b.Z)) * 0.5f, BeamDepth); // a longer steel beam is deeper (#1765)
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float3 p0 = new float3(a.X, a.Y, a.Z) + right * side;
                     float3 p1 = new float3(b.X, b.Y, b.Z) + right * side;
-                    var down = new float3(0f, BeamDepth * 0.5f, 0f);
+                    var down = new float3(0f, depth * 0.5f, 0f);
                     m_Builder.AddSpan(BeamBucket, p0, p1, 0.45f, false);
-                    m_Builder.AddSpan(BeamBucket, p0 - down, p1 - down, BeamDepth * 0.5f, true);
+                    m_Builder.AddSpan(BeamBucket, p0 - down, p1 - down, depth * 0.5f, true);
                 }
             }
         }

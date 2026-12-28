@@ -2164,6 +2164,10 @@ namespace OpenSquare.Scripting
             rules.PortalBeam = t.Fixed("portal_beam", 1000, (long)Math.Round(rules.PortalBeam * 1000f), 0, 500) / 1000f;
             rules.PathClearance = Metres(t, "path_clearance", rules.PathClearance, 1.8f, 20f);
             rules.PathMaxGrade = t.Fixed("path_max_grade", 10_000, (long)Math.Round(rules.PathMaxGrade * 10_000f), 100, 5_000) / 10_000f;
+            rules.TrackBeamSpan = Metres(t, "track_beam_span", rules.TrackBeamSpan, 10f, 500f);
+            rules.TrackBeamDepth = Metres(t, "track_beam_depth", rules.TrackBeamDepth, 0.5f, 20f);
+            rules.TrackBeamDepthLeast = Metres(t, "track_beam_depth_least", rules.TrackBeamDepthLeast, 0.5f, 20f);
+            rules.TrackBeamWidth = Metres(t, "track_beam_width", rules.TrackBeamWidth, 0.3f, 5f);
             rules.Freeboard = Metres(t, "freeboard", rules.Freeboard, 0f, 20f);
             rules.PerMetreHigh = t.Integer("per_metre_high", (long)rules.PerMetreHigh, 0, 100_000);
             rules.StraightWithin = Metres(t, "straight_within", rules.StraightWithin, 0f, 20f);

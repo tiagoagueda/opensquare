@@ -254,6 +254,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Total height of the piers between the stations, metres (as planned; 0 for a layout read back with <see cref="Of"/>).</summary>
         public float PierMetres;
 
+        /// <summary>Its bridges as planned (#1765), whoever plans it on the map sets them; null for none or for a layout read back.</summary>
+        public Roads.Bridges.LineBridgePlan Bridges;
+
         /// <summary>Its tunnels as planned (#1679), whoever plans it on the map sets them; null for none or for a layout read back.</summary>
         public Underground.LineTunnelPlan Tunnels;
 
@@ -396,7 +399,7 @@ namespace OpenSquare.Core.Transit
             CountSwitches(type, out int switches, out int loops);
             return (long)Math.Round(OwnBeamMetres) * type.BeamCentsPerMetre + OwnPiers * type.PierCents + (long)Math.Round(PierMetres) * type.PierCentsPerMetre
                 + OwnStations * type.StationCents + switches * type.SwitchCents + loops * MonorailJunctions.TerminusCents(type)
-                + Math.Max(0, trains) * type.TrainCents + (Tunnels?.CostCents ?? 0) + CuttingCents + AccessCents;
+                + Math.Max(0, trains) * type.TrainCents + (Tunnels?.CostCents ?? 0) + CuttingCents + AccessCents + (Bridges?.CostCents ?? 0);
         }
 
         /// <summary>What it costs to keep a year, cents (the trains' running costs come on top, by the hour).</summary>
@@ -455,6 +458,49 @@ namespace OpenSquare.Core.Transit
         {
             Problem = problem;
             ProblemSection = section;
+        }
+
+        /// <summary>
+        /// Where piers stand between two stations: evenly, no further apart than the beam reaches; with
+        /// <paramref name="gaps"/> at both ends of each, none inside, and evenly between them.
+        /// </summary>
+        static List<float> PierPlaces(float s0, float s1, float most, IReadOnlyList<Roads.Bridges.LineGap> gaps)
+        {
+            var places = new List<float>();
+            void Evenly(float a, float b)
+            {
+                int count = Math.Max(1, (int)Math.Ceiling((b - a) / most - 1e-4f));
+                for (int j = 1; j < count; j++) places.Add(a + (b - a) * j / count);
+            }
+
+            float at = s0;
+            for (int i = 0; gaps != null && i < gaps.Count; i++)
+            {
+                float from = Math.Max(at, gaps[i].From), to = Math.Min(s1, gaps[i].To);
+                if (to - from < 1f) continue;
+                if (from > at + 0.01f)
+                {
+                    Evenly(at, from);
+                    places.Add(from);
+                }
+
+                if (to < s1 - 0.01f) places.Add(to);
+                at = to;
+            }
+
+            if (at < s1 - 0.01f) Evenly(at, s1);
+            return places;
+        }
+
+        /// <summary>Whether a pier holds the end of a bridge under the beams, which has piers as tall as it needs.</summary>
+        static bool AtBridge(IReadOnlyList<Roads.Bridges.LineGap> gaps, float s)
+        {
+            for (int i = 0; gaps != null && i < gaps.Count; i++)
+            {
+                if (gaps[i].Deck && s >= gaps[i].From - 0.6f && s <= gaps[i].To + 0.6f) return true;
+            }
+
+            return false;
         }
 
         // A point of the centre line on the map, s metres along it.
@@ -623,8 +669,13 @@ namespace OpenSquare.Core.Transit
             IReadOnlyList<float> stationDepths = null) =>
             Plan(type, points, ground, float.NaN, float.NaN, depths, stationDepths);
 
+        /// <summary>The same with stretches no pier may stand in (#1765, <see cref="MonorailBridges"/>), in order along the line.</summary>
+        public static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, IReadOnlyList<float> depths,
+            IReadOnlyList<float> stationDepths, IReadOnlyList<Roads.Bridges.LineGap> gaps) =>
+            Plan(type, points, ground, float.NaN, float.NaN, depths, stationDepths, gaps);
+
         static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, float startY, float endY, IReadOnlyList<float> depths = null,
-            IReadOnlyList<float> stationDepths = null)
+            IReadOnlyList<float> stationDepths = null, IReadOnlyList<Roads.Bridges.LineGap> gaps = null)
         {
             var layout = new MonorailLayout();
             if (type == null)
@@ -873,10 +924,8 @@ namespace OpenSquare.Core.Transit
             for (int k = 0; k + 1 < anchors.Count; k++)
             {
                 float s0 = path[anchors[k]].S, s1 = path[anchors[k + 1]].S;
-                int count = Math.Max(1, (int)Math.Ceiling((s1 - s0) / type.MaxSpanM - 1e-4f));
-                for (int j = 1; j < count; j++)
+                foreach (float s in PierPlaces(s0, s1, type.MaxSpanM, gaps))
                 {
-                    float s = s0 + (s1 - s0) * j / count;
                     int near = -1;
                     for (int e = 0; e < entries.Count; e++)
                     {
@@ -935,7 +984,16 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
-            float Under(float s, float x, float z) => dive == null ? ground(x, z) : Math.Min(ground(x, z), dive.At(s) - type.BeamHeightM);
+            float Under(float s, float x, float z)
+            {
+                float under = dive == null ? ground(x, z) : Math.Min(ground(x, z), dive.At(s) - type.BeamHeightM);
+                for (int i = 0; gaps != null && i < gaps.Count; i++)
+                {
+                    if (s >= gaps[i].From - 0.01f && s <= gaps[i].To + 0.01f) under = Math.Max(under, gaps[i].Least - type.BeamHeightM);
+                }
+
+                return under;
+            }
 
             var y = new float[piers.Count];
             for (int j = 0; j < piers.Count; j++)
@@ -1077,7 +1135,7 @@ namespace OpenSquare.Core.Transit
                 }
 
                 float height = y[j] - ground(e.X, e.Z);
-                if (height > type.MaxPierHeightM + 0.01f)
+                if (height > type.MaxPierHeightM + 0.01f && !AtBridge(gaps, e.S))
                 {
                     layout.Fail(Translations.Mark("The beam would stand too high here: the ground falls away too far or too steeply."), e.Section);
                     return layout;

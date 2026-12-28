@@ -110,6 +110,10 @@ namespace OpenSquare.Core.Transit
         public float TunnelM;
         public long TunnelCents;
         public int TunnelDays;
+
+        /// <summary>Metres of it on bridges and viaducts, along the ground plane, and what they cost, cents (#1765).</summary>
+        public float BridgeM;
+        public long BridgeCents;
     }
 
     /// <summary>
@@ -127,10 +131,13 @@ namespace OpenSquare.Core.Transit
         /// <summary>Metres below the ground at each bend, from the bottom; NaN or left out keeps one even grade past it.</summary>
         public float[] BendDepths;
 
+        /// <summary>The design of its bridges (#1765); the game's own pick when left out. It counts for a line on the ground too.</summary>
+        public Roads.Bridges.BridgeAsk Bridges;
+
         /// <summary>The same line named from its other end.</summary>
         public readonly FunicularDig Turned()
         {
-            var d = new FunicularDig { Tunnel = Tunnel, BottomDepth = TopDepth, TopDepth = BottomDepth };
+            var d = new FunicularDig { Tunnel = Tunnel, BottomDepth = TopDepth, TopDepth = BottomDepth, Bridges = Bridges };
             if (BendDepths != null)
             {
                 d.BendDepths = (float[])BendDepths.Clone();
@@ -618,6 +625,30 @@ namespace OpenSquare.Core.Transit
             return p;
         }
 
+        /// <summary>
+        /// Counts a line's earthworks again without what stands on its bridges (#1765): <paramref name="ground"/> as surveyed at
+        /// evenly spaced points, <paramref name="heightAt"/> the rails' height at a distance along the ground plane, and
+        /// <paramref name="off"/> whether it is on a bridge or in a tunnel there.
+        /// </summary>
+        public static void OnlyEarthworks(ref FunicularProfile p, IReadOnlyList<float> ground, Func<float, float> heightAt, Func<float, bool> off)
+        {
+            double sum = 0;
+            p.MaxEarthworksM = 0f;
+            for (int i = 0; i < ground.Count; i++)
+            {
+                float s = p.HorizontalM * i / (ground.Count - 1);
+                if (off(s)) continue;
+                float by = Math.Abs(ground[i] - heightAt(s));
+                p.MaxEarthworksM = Math.Max(p.MaxEarthworksM, by);
+                sum += by;
+            }
+
+            p.MeanEarthworksM = (float)(sum / ground.Count);
+        }
+
+        /// <summary>The width of a bridge for its one track, metres: a car and a walkway each side as wide as its cuttings leave.</summary>
+        public static float BridgeWidth(FunicularType type) => CarWidth(type) + 2f * 1.5f;
+
         /// <summary>Metres between the two tracks of a passing loop: room for two cars side by side.</summary>
         public static float LoopSpacing(FunicularType type) => Math.Max(type.GaugeMm / 1000f + 1f, CarWidth(type) + 0.4f);
 
@@ -681,7 +712,7 @@ namespace OpenSquare.Core.Transit
 
             double earthworks = type.Street ? 1.0 : 1.0 + 0.15 * p.MeanEarthworksM;
             long track = (long)Math.Round(type.TrackCentsPerMetre * (double)p.LengthM * earthworks);
-            return track + 2 * type.StationCents + 2 * type.CarCents + p.TunnelCents;
+            return track + 2 * type.StationCents + 2 * type.CarCents + p.TunnelCents + p.BridgeCents;
         }
 
         // ------------------------------------------------------------ motion
