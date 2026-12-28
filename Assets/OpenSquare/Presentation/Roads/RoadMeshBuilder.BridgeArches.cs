@@ -1,5 +1,6 @@
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Terrain;
 using Unity.Mathematics;
 
@@ -541,11 +542,18 @@ namespace OpenSquare.Presentation.Roads
 
         // ------------------------------------------------------------------ canals
 
+        /// <summary>How high a canal bridge's walls stand over the water, as a canal's banks do (docs/MAPS.md), metres.</summary>
+        const float TroughFreeboard = 0.5f;
+
         /// <summary>
-        /// How much of a canal bridge's depth, from the water's surface to its underside, is water (Magdeburg: 4.25 m of
-        /// 8.15), and how high its walls stand over the water, as a canal's banks do (docs/MAPS.md), metres.
+        /// The trough of the canal bridges drawn next (#1765): the size of their water and paths (null: as wide as the deck
+        /// leaves), and whether they are empty: being built, drained or broken. Whoever sets them sets them back.
         /// </summary>
-        const float TroughWater = 0.52f, TroughFreeboard = 0.5f;
+        public TroughSection? Trough;
+        public bool TroughEmpty;
+
+        /// <summary>The rules the next bridges are drawn by; null for those in force. A canal bridge has its class's (<see cref="CanalBridges.Rules"/>).</summary>
+        public BridgeRules BridgeRulesUsed;
 
         /// <summary>
         /// A trough that carries a canal, whose water lies at the path's height: walls and floor, a towpath along both
@@ -556,15 +564,16 @@ namespace OpenSquare.Presentation.Roads
         {
             BridgeSpan span = f.Span;
             bool steel = span.Form == BridgeForm.CanalBridgeSteel;
-            float length = span.Length, depth = f.Rules.DepthAt(span.Type, length, span.Form), bed = depth * TroughWater;
-            float path = math.clamp(f.HalfWidth * 0.25f, 0.8f, 2.5f), wall = steel ? 0.15f : 0.4f, water = f.HalfWidth - path - wall, floor = bed + (steel ? 0.2f : 0.45f);
+            float length = span.Length, depth = f.Rules.DepthAt(span.Type, length, span.Form), bed = Trough?.Depth ?? depth * CanalBridges.WaterShare;
+            float path = Trough?.Path ?? math.clamp(f.HalfWidth * 0.25f, 0.8f, 2.5f), wall = steel ? CanalBridges.SteelWall : CanalBridges.ConcreteWall, water = f.HalfWidth - path - wall, floor = bed + (steel ? 0.2f : 0.45f);
             int concrete = f.One >= 0 ? f.One : ConcreteSubMesh, sheet = f.One >= 0 ? f.One : WaterSubMesh;
             int steps = math.max(1, (int)math.ceil(length / 8f));
             for (int k = 1; k <= steps; k++)
             {
                 (float3 a, float3 ra) = At((k - 1) / (float)steps);
                 (float3 b, float3 rb) = At(k / (float)steps);
-                Face(sheet, -water, 0f, water, 0f, Up(1f));
+                if (!TroughEmpty) Face(sheet, -water, 0f, water, 0f, Up(1f));
+                else Face(f.Deck, -water, -bed, water, -bed, Up(1f)); // its floor
                 Face(f.Deck, -(water + wall), -floor, water + wall, -floor, Up(-1f));
                 foreach (float side in new[] { -1f, 1f })
                 {

@@ -150,6 +150,10 @@ namespace OpenSquare.UI
             AddPathTool(CanalTunnel(), waterworks, 71, "Canal tunnel", IconKind.Ferry);
             // TRANSLATORS: The name of a tool, shown on mouse-over (#1679). Short text: keep the translation short too
             AddPathTool(RemoveCanalTunnel(), waterworks, 73, "Fill in a canal tunnel", IconKind.Remove);
+            // TRANSLATORS: The name of a tool, shown on mouse-over: carries a canal over a valley, a road or a river (#1765). Short text: keep the translation short too
+            AddPathTool(CanalBridge(), waterworks, 71, "Canal bridge", IconKind.Ferry);
+            // TRANSLATORS: The name of a tool, shown on mouse-over (#1765). Short text: keep the translation short too
+            AddPathTool(RemoveCanalBridge(), waterworks, 73, "Take down a canal bridge", IconKind.Remove);
             AddPathTool(ReshapeCanal(), waterworks, 71, "Reshape a canal: its width and depth at a point", IconKind.Ruler);
             AddPathTool(PlaceLock(), waterworks, 71, "Canal lock or weir, placed by hand", IconKind.Ferry);   // #842, M13 wave 6
             AddPathTool(AddGate(), waterworks, 72, "Add a flood gate to a wall", IconKind.Link);
@@ -160,6 +164,7 @@ namespace OpenSquare.UI
             AddPathTool(RemoveLock(), waterworks, 73, "Take out a lock placed by hand", IconKind.Remove);
             WaterworksOptions(waterworks);
             CanalTunnelOptions(waterworks, tool);
+            CanalBridgeOptions(waterworks, tool);
 
             // A second deck on a bridge or tunnel (issue #34), in the road tool's cross-section.
             AddPathTool(Deck(Core.Roads.Bridges.StructureLevel.Beside, false), "Roads", 20, "Second deck: beside, on the right", IconKind.RoadModule);

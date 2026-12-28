@@ -125,6 +125,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<CanalLockView>(city);   // canal locks and weirs, and the canal tool's preview of them (#842)
             AddIfMissing<MonorailView>(city);   // monorails (#199)
             AddIfMissing<CanalTunnelView>(city);   // the water in canal tunnels (#1679)
+            AddIfMissing<CanalBridgeView>(city);   // canal bridges and their water (#1765)
             AddIfMissing<ZoningTool>(city);
             AddIfMissing<AreaBulldozeTool>(city); // rectangle demolition with filters (#689)
             AddIfMissing<FreePathTool>(city); // a path drawn freehand (#701)

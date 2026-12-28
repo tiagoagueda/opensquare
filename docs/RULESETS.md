@@ -1654,8 +1654,8 @@ from another design, and is used only where there is nothing better.
   months ([32]) less 77 for 2,964 m². Upkeep 0.6 %, 70 years ([5]). From the 1950s.
 - `canal_bridge_concrete`: Price 1.28: 1,266 EUR/m² ([33]) against 989 for a prestressed box girder of about the same
   years ([34] weak). Piers 36 m apart ([33]), at most 40, depth 1/9 ([35], [35]). Set-up 1,400 days: 60 months ([33])
-  less 420 for 22,908 m². Upkeep as a prestressed deck, 1.3 %, 70 years ([5]). From 1914. Nothing in the game carries
-  a canal yet. Cross beams 4.5 m apart, round columns ([33]).
+  less 420 for 22,908 m². Upkeep as a prestressed deck, 1.3 %, 70 years ([5]). From 1914. Both canal bridges are never
+  shallower than the water of their class of boats divided by 0.52, whatever `depth_least` says. Cross beams 4.5 m apart, round columns ([33]).
 - `canal_bridge_steel`: Price 3.33: 3,293 EUR/m² ([36]) against the same 989 ([34] weak). Spans of 36.5 to 54.4 m
   ([37]), usual 45, at most 106.2 ([36]). Depth 1/13 ([38] weak). Set-up 310 days: 63 months ([36]) less 1,614 for
   39,474 m². Upkeep as a steel deck, 1.5 %, 100 years ([5]).

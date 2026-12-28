@@ -1044,9 +1044,8 @@ always was; the others count their ribs too (`rib_ratio`).
   the one with upright hangers, the other with hangers that cross.
 - **Canal bridges** are troughs: the water is level with the path the bridge is
   given, in its own submesh (`WaterSubMesh`), with a towpath and a railing each
-  side, on girders and cross beams. Nothing in the game carries a canal over a
-  bridge yet, so no menu offers them (`BridgeFormSpec.Offered`) and only a look
-  at the drawing shows them.
+  side, on girders and cross beams. They are no road's: the road tools do not
+  offer them (`BridgeFormSpec.Offered`); see "Canal bridges" below.
 
 **The menu** (`Hud.Bridges.cs`, #1765) is the same for roads and tracks, shown
 while drawing with a slope that elevates: a row of families (`BridgeGroup`:
@@ -1118,6 +1117,61 @@ where viaduct spans meet; a girder, an arch or cables carry its beams on a
 slab (`AddMaglevBridges`), as they do a vacuum tube's (`AddTubeBridges`).
 
 Rulesets can change all of it in a `bridges` table (see [RULESETS.md](RULESETS.md)).
+
+### Canal bridges
+
+A canal crosses a valley, a road or a river in a trough on a bridge (#1765,
+`Core/Shipping/CanalBridges.cs`, `Simulation/Shipping/CanalBridgeLines.cs`):
+the "Canal bridge" tool of the "Walls and canals" menu, or `canalbridge`. Two
+clicks in still water at one height, 30 cm apart at most and not tidal, on both
+sides; the bridge runs straight and level between them, at most 150 m of open
+cutting from the water to its first span at each end.
+
+- **For whom.** Like a canal tunnel it is made for a class of boats
+  (`TunnelLineProfiles.CanalBoats`), one way at a time or wide enough for two
+  to pass, with or without towpaths; the width and depth of its water are the
+  canal tunnel's for that class. A long one-way bridge is refused as a long
+  one-way tunnel is.
+- **How deep.** At most 0.52 of a trough's depth is water (Magdeburg: 4.25 m of
+  8.15), so a design is never shallower than its boats need, whatever its span
+  (`CanalBridges.Rules`: a copy of the bridge rules for each class). It is on
+  spans wherever the ground lies lower than the canal's bed.
+- **Planned** by `BridgeDesigner` over the same obstacles as a road's bridge,
+  in the design chosen (concrete or steel) or the cheaper one that can cross.
+  Refused with a reason: too low over a road, a railway, water with its
+  shipping, a building or a line; a design nobody builds yet; a gap too long.
+- **In each other's way.** To roads, railways, monorails, funiculars and cable
+  cars it is one more line (`OtherLineKind.CanalBridge`,
+  `OtherLines.CanalBridges.cs`), its boats' height over the water counted; a
+  new canal bridge is held against all of them, against height limits, and its
+  foundations and cuttings against tunnels, stations, basements and other
+  foundations (`UndergroundIndex`). New buildings keep clear of its trough and
+  piers (`OverheadStructures`), new works below ground of its foundations.
+- **Boats.** Its water is a lane of its own on the boats' network
+  (`CanalBridges.Link`), slow as in a tunnel, under the open sky. What crosses
+  the river below is not over it (`WaterwayNetwork.SameWater`), and its trough
+  is one more bridge to the boats underneath.
+- **Price** as any bridge's by its design, with the digging of its cuttings and
+  a stop gate at each end at a canal's own price for one; its **building time**
+  is a bridge's (`RoadWorksRules.StructureDays`), its **upkeep** its design's
+  by area and age, on the budget line "Canal bridges".
+- **Drawn** (`CanalBridgeView`) by the road bridges' own functions, its trough
+  sized for its boats; its piers and spans rise as the works go on, its water
+  comes in when they end, and a span lies in the valley when it is destroyed.
+- **Stop gates** at its two ends keep the canal's water when the trough has
+  none. The card (or `canalbridge drain`) shuts them and drains it, and opens
+  them again; no boat crosses meanwhile.
+- **Damage** (`CanalBridgeDamage`): an earthquake, a landslide and a tsunami
+  treat it as a road's bridge. Too damaged to use, the trough runs dry and the
+  boats go another way until the city's repairs are done; the canal keeps its
+  water. A tornado leaves it alone: there is no figure for one.
+
+A canal on the ground is still refused where its bank would stand more than
+10 m high, and says that a canal bridge is the way over.
+
+In a blueprint a canal's part on a bridge is a `stretches` entry of the kind
+`aqueduct` ([design/BLUEPRINTS.md](design/BLUEPRINTS.md)); `CanalStretch` reads
+and writes it. Blueprints do not place canals yet (#1591).
 
 ### Movable bridges
 

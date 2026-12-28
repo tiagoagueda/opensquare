@@ -99,7 +99,7 @@ namespace OpenSquare.Presentation.Roads
                 return;
             }
 
-            BridgeRules rules = BridgeRules.Current;
+            BridgeRules rules = BridgeRulesUsed ?? BridgeRules.Current; // a canal bridge's own (#1765)
             var f = new SpanFrame
             {
                 Path = path, Spans = spans, HalfWidth = halfWidth, Rules = rules, One = oneSubMesh, Slab = DeckEdgeDepth,

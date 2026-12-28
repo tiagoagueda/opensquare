@@ -154,7 +154,7 @@ namespace OpenSquare.Simulation.Disasters
         /// vulnerability to the cause. Things in persistent-id order, so the
         /// same blow does the same everywhere. A bounding box, when given,
         /// skips what lies outside it without asking. <paramref name="bridges"/>, when
-        /// given, says how much of a road on a bridge the blow ruins (thousandths, #1765):
+        /// given, says how much of a road on a bridge, or a canal bridge, the blow ruins (thousandths, #1765):
         /// its middle on the ground says little of its deck and piers.
         /// </summary>
         public static DamageSummary Where(EntityManager em, Func<float, float, int> intensityAt, DisasterHazard cause, int disasterId = 0,
@@ -167,7 +167,7 @@ namespace OpenSquare.Simulation.Disasters
             {
                 DamageHit hit = described;
                 if (hit.X < minX || hit.X > maxX || hit.Z < minZ || hit.Z > maxZ) continue;
-                bool bridge = bridges != null && hit.Target == DamageTarget.Road && BridgeOperations.IsBridged(em, e);
+                bool bridge = bridges != null && (hit.Target == DamageTarget.CanalBridge || (hit.Target == DamageTarget.Road && BridgeOperations.IsBridged(em, e)));
                 int intensity = bridge ? bridges(e) : intensityAt(hit.X, hit.Z);
                 if (intensity <= 0) continue;
                 hit.SeverityPermille = bridge ? Math.Min(1000, intensity) : (int)Math.Min(1000L, (long)intensity * DamageRules.VulnerabilityPermille(hit.Target, cause) / 1000);

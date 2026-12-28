@@ -207,7 +207,7 @@ namespace OpenSquare.Simulation.Disasters
 
         /// <summary>
         /// Utility and transport facilities, placed assets, and other things on a site (#839): built to a first code, as a
-        /// public building of unknown age; counted with the services.
+        /// public building of unknown age; counted with the services. A canal bridge breaks as a bridge does (#1765).
         /// </summary>
         static void Structures(EntityManager em, Earthquake q, EarthquakeRules rules, uint seed, int disasterId, EarthquakeLosses losses)
         {
@@ -216,7 +216,8 @@ namespace OpenSquare.Simulation.Disasters
                 EarthquakeShaking s = q.At(hit.X, hit.Z);
                 if (s.PgaG < IgnoreBelowG) continue;
                 DisasterRandom random = Draw(seed, q, id, 5);
-                QuakeDamage damage = SeismicFragility.Building(rules.CodeFor(0), 2, 1000, s, random.NextDouble());
+                QuakeDamage damage = hit.Target == DamageTarget.CanalBridge ? SeismicFragility.Bridge(rules.CodeFor(Shipping.CanalBridgeDamage.BuiltYear(em, e)), 1000, s, random.NextDouble()) // #1765
+                    : SeismicFragility.Building(rules.CodeFor(0), 2, 1000, s, random.NextDouble());
                 if (damage == QuakeDamage.None) continue;
                 DamageOutcome o = DisasterDamage.Hit(em, e, SeismicFragility.SeverityPermille(damage), DisasterHazard.Shaking, disasterId);
                 if (!o.Worse) continue;

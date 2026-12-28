@@ -119,7 +119,7 @@ namespace OpenSquare.Tests
             Assert.That(plan.Reason, Is.EqualTo("The ground climbs too steeply for a canal there."));
 
             var fall = new Grid(192, (i, j) => i < 60 ? 110f : 10f);
-            Assert.That(Plan(fall).Reason, Is.EqualTo("The ground falls too steeply for a canal there."));
+            Assert.That(Plan(fall).Reason, Does.StartWith("The ground falls too steeply for a canal there"));
         }
 
         [Test]

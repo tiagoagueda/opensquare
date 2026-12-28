@@ -40,7 +40,7 @@ namespace OpenSquare.Simulation.Shipping
         static WaterwayNetwork s_Network;
         static byte[] s_PendingAdded;
         static uint s_RoadVersion = uint.MaxValue;
-        static (uint monorails, uint funiculars, uint cableCars) s_LineVersions;
+        static (uint monorails, uint funiculars, uint cableCars, uint canalBridges) s_LineVersions;
 
         /// <summary>Longest stretch of a bridge's deck one crossing stands for, metres.</summary>
         public const float MergeLength = 40f;
@@ -132,8 +132,8 @@ namespace OpenSquare.Simulation.Shipping
 
             uint version = roadVersion ?? RoadNetworkEditor.GetVersion(em);
             // Every segment is looked at: that waits for a city import's last batch of streets (issue #1100).
-            // #1765: boats pass under the monorails' beams, the funiculars and the cable cars too
-            (uint, uint, uint) lines = (Transport.MonorailEditor.Version(em), Transport.FunicularLines.Version, Transport.RopewayEditor.Version(em));
+            // #1765: boats pass under the monorails' beams, the funiculars, the cable cars and the canal bridges too
+            (uint, uint, uint, uint) lines = (Transport.MonorailEditor.Version(em), Transport.FunicularLines.Version, Transport.RopewayEditor.Version(em), CanalBridgeLines.Version);
             if (!force && ((version == s_RoadVersion && lines == s_LineVersions) || (s_RoadVersion != uint.MaxValue && RoadImport.Holding(em))))
             {
                 return;

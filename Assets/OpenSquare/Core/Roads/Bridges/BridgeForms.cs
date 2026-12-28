@@ -253,7 +253,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>A vacuum tube.</summary>
         Tube = 64,
 
-        /// <summary>The water of a canal. Nothing in the game runs in one yet.</summary>
+        /// <summary>The water of a canal, on a bridge of its own (<c>CanalBridges</c>).</summary>
         Canal = 128,
 
         /// <summary>Everything that runs on the ground.</summary>

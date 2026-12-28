@@ -4,6 +4,7 @@ using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Shipping;
 using OpenSquare.Presentation.Roads;
 using OpenSquare.Simulation.Roads;
 using Unity.Mathematics;
@@ -244,6 +245,27 @@ namespace OpenSquare.Tests
 
             Assert.That(water, Is.GreaterThan(0));
             Assert.That(Lowest(Built(mesh, 5f, length - 5f)), Is.EqualTo(height - BridgeRules.Current.DepthAt(BridgeType.Girder, length, form)).Within(0.05f));
+        }
+
+        [Test]
+        public void ACanalBridgeIsDrawnForItsOwnBoatsAndWithoutWaterWhenItIsEmpty()
+        {
+            const float height = 25f, length = 36f;
+            const int boat = 5;
+            TroughSection section = CanalBridges.Section(boat, true, true, BridgeForm.CanalBridgeConcrete);
+            BridgeRules rules = CanalBridges.Rules(boat);
+            RoadMeshBuilder Bridge(bool empty)
+            {
+                var mesh = new RoadMeshBuilder { DeckEdgeDepth = RoadMeshBuilder.SlabDepth, BridgeRulesUsed = rules, Trough = section, TroughEmpty = empty };
+                mesh.AddBridges(Straight(height, length), new[] { new BridgeSpan(0f, length, BridgeType.Girder, form: BridgeForm.CanalBridgeConcrete) }, section.HalfWidth);
+                return mesh;
+            }
+
+            float widest = 0f;
+            foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(Bridge(false), 0f, length, RoadMeshBuilder.WaterSubMesh)) widest = math.max(widest, math.max(math.abs(a.x), math.max(math.abs(b.x), math.abs(c.x))));
+            Assert.That(widest, Is.EqualTo(section.HalfWater).Within(0.01f), "as wide as its boats need");
+            Assert.That(Lowest(Built(Bridge(false), 5f, length - 5f)), Is.EqualTo(height - rules.DepthAt(BridgeType.Girder, length, BridgeForm.CanalBridgeConcrete)).Within(0.05f));
+            Assert.That(Solid(Bridge(true), 0f, length, RoadMeshBuilder.WaterSubMesh), Is.Empty);
         }
 
         [Test]

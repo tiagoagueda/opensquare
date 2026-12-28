@@ -38,7 +38,8 @@ namespace OpenSquare.Simulation.Roads
         public static readonly string RoadMeetsCableCarTower = Translations.Mark("A cable car's station or tower is in the way.");
 
         /// <summary>What a new road is told that runs into a station, depot or tower of a line of this kind.</summary>
-        public static string RoadMeetsSolid(OtherLineKind kind) => kind == OtherLineKind.CableCar ? RoadMeetsCableCarTower : RoadMeetsMonorailStation;
+        public static string RoadMeetsSolid(OtherLineKind kind) => kind == OtherLineKind.CanalBridge ? RoadMeetsCanalBridgePier
+            : kind == OtherLineKind.CableCar ? RoadMeetsCableCarTower : RoadMeetsMonorailStation;
 
         // ------------------------------------------------------------------ what there is
 
@@ -88,6 +89,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            AddCanalBridgePiers(em, box, solids);
             return solids;
         }
 
@@ -185,7 +187,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            return null;
+            return CanalBridgeRefusal(em, null, solids);
         }
 
         // ------------------------------------------------------------------ boats
@@ -193,7 +195,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>Under what keys the lines are on the boats' network: far from the segments' and with no gate.</summary>
         const long BeamKeys = long.MinValue / 2;
 
-        /// <summary>The monorails (the depots' own beams too), funiculars and cable cars over water, as what boats pass under (#1765): the room under the beam or track, or under the cars and cabins that hang from it.</summary>
+        /// <summary>The monorails (the depots' own beams too), funiculars, cable cars and canal bridges over water, as what boats pass under (#1765): the room under the beam or track, or under the cars and cabins that hang from it.</summary>
         public static void AddBeams(EntityManager em, TerrainMap map, List<WaterwayCrossing> into) => AddBeams(Near(em, s_Everywhere), map, into);
 
         /// <summary>As <see cref="AddBeams(EntityManager, TerrainMap, List{WaterwayCrossing})"/>, for these parts of lines.</summary>
@@ -207,6 +209,8 @@ namespace OpenSquare.Simulation.Roads
                 {
                     float2 p = math.lerp(part.A.xz, part.B.xz, k * 0.25f);
                     float surface = map.WaterSurfaceAt(p);
+                    // A canal bridge's cutting reaches the canal's own water: that is not under it.
+                    if (part.Kind == OtherLineKind.CanalBridge && math.abs(surface - part.A.y) <= Core.Shipping.CanalTunnels.LevelApart) continue;
                     if (!float.IsNaN(surface) && map.WaterDepthAt(p) > 0.05f) room = math.min(room, part.Low - surface);
                 }
 

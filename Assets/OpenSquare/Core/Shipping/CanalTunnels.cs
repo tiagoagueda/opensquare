@@ -142,10 +142,13 @@ namespace OpenSquare.Core.Shipping
         /// Puts a tunnel on the boats' network: a slow canal lane between its ends, each joined to the water nodes within
         /// <paramref name="reach"/>, and the bore's roof over it so that taller boats go another way. Returns the lane, or -1.
         /// </summary>
-        public static int Link(WaterwayNetwork net, int number, IReadOnlyList<Vector2> line, int boat, bool twoWay, float reach = 300f)
+        public static int Link(WaterwayNetwork net, int number, IReadOnlyList<Vector2> line, int boat, bool twoWay, float reach = 300f) =>
+            LinkAs(net, ShippingKey(number), line, boat, twoWay, reach);
+
+        /// <summary>The same for any narrow stretch with water of its own, under <paramref name="key"/>: a canal bridge's (<see cref="CanalBridges"/>) too.</summary>
+        internal static int LinkAs(WaterwayNetwork net, long key, IReadOnlyList<Vector2> line, int boat, bool twoWay, float reach)
         {
             if (net == null || line == null || line.Count < 2 || !IsClass(boat)) return -1;
-            long key = ShippingKey(number);
             net.RemoveAdded(key);
             float width = LaneWidth(boat, twoWay, net.Rules), depth = TunnelLineProfiles.CanalDepth(TunnelLineProfiles.CanalBoats[boat]) + 0.01f;
             int a = Join(net, line[0], depth, key, reach, width), b = Join(net, line[line.Count - 1], depth, key, reach, width);
@@ -158,6 +161,14 @@ namespace OpenSquare.Core.Shipping
         static int Join(WaterwayNetwork net, Vector2 at, float depth, long key, float reach, float width)
         {
             int node = net.AddNode(at, depth, key);
+            foreach ((int id, float least) in Near(net, at, depth, key, reach)) net.AddLane(node, id, WaterwayKind.Fairway, width, least, float.PositiveInfinity, null, key);
+            return node;
+        }
+
+        /// <summary>The nodes of other waters an end is joined to, the two nearest there is water to, and the least depth on the way.</summary>
+        internal static List<(int id, float least)> Near(WaterwayNetwork net, Vector2 at, float depth, long key, float reach)
+        {
+            var found = new List<(int, float)>();
             var near = new List<(float d, int id)>();
             foreach (WaterwayNode n in net.Nodes)
             {
@@ -167,10 +178,9 @@ namespace OpenSquare.Core.Shipping
             }
 
             near.Sort((x, y) => x.d != y.d ? x.d.CompareTo(y.d) : x.id.CompareTo(y.id));
-            int made = 0;
             foreach ((float d, int id) in near)
             {
-                if (made >= 2) break;
+                if (found.Count >= 2) break;
                 WaterwayNode other = net.Node(id);
                 float least = Math.Min(depth, other.Depth);
                 if (net.Grid != null)
@@ -180,17 +190,17 @@ namespace OpenSquare.Core.Shipping
                     least = Math.Min(least, between);
                 }
 
-                net.AddLane(node, id, WaterwayKind.Fairway, width, least, float.PositiveInfinity, null, key);
-                made++;
+                found.Add((id, least));
             }
 
-            return node;
+            return found;
         }
 
         /// <summary>Whether both ends of a tunnel on the network are still joined to other water (a canal dug again loses its nodes).</summary>
-        public static bool Joined(WaterwayNetwork net, int number)
+        public static bool Joined(WaterwayNetwork net, int number) => JoinedAs(net, ShippingKey(number));
+
+        internal static bool JoinedAs(WaterwayNetwork net, long key)
         {
-            long key = ShippingKey(number);
             int ends = 0, joined = 0;
             foreach (WaterwayNode n in net.Nodes)
             {

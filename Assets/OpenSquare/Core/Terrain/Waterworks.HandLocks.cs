@@ -297,7 +297,7 @@ namespace OpenSquare.Core.Terrain
                 if (s < from || s > to) continue;
                 float ground = GroundBeside(g, c, sx, sz, dx, dz, s);
                 if (ground - level > WaterworksDesign.RefuseCuttingM) return Translations.Mark("The ground climbs too steeply for a canal there.");
-                if (level - ground > WaterworksDesign.RefuseEmbankmentM) return Translations.Mark("The ground falls too steeply for a canal there.");
+                if (level - ground > WaterworksDesign.RefuseEmbankmentM) return Translations.Mark("The ground falls too steeply for a canal there: end it at the valley's edge and carry it over on a canal bridge.");
             }
 
             return null;

@@ -1699,7 +1699,7 @@ namespace OpenSquare.Core.Terrain
 
                 if (level - ground > WaterworksDesign.RefuseEmbankmentM)
                 {
-                    plan.Reason = Translations.Mark("The ground falls too steeply for a canal there.");
+                    plan.Reason = Translations.Mark("The ground falls too steeply for a canal there: end it at the valley's edge and carry it over on a canal bridge.");
                     return plan;
                 }
             }

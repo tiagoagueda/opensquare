@@ -554,13 +554,26 @@ namespace OpenSquare.Core.Shipping
                         if (!buckets.TryGetValue(Bucket(bx, bz), out List<int> list)) continue;
                         foreach (int c in list)
                         {
-                            if (seen.Add(c) && CrossAlong(lane.Points, m_Crossings[c], out _)) lane.Crossings.Add(c);
+                            if (seen.Add(c) && SameWater(lane, m_Crossings[c]) && CrossAlong(lane.Points, m_Crossings[c], out _)) lane.Crossings.Add(c);
                         }
                     }
                 }
 
                 lane.Crossings.Sort();
             }
+        }
+
+        /// <summary>Whether a key is that of a canal in a tunnel or on a bridge (<see cref="CanalTunnels"/>, <see cref="CanalBridges"/>), whose water lies under or over the map's.</summary>
+        static bool OwnWater(long key) => key > 0 && (key >> 40 == CanalTunnels.ShippingKey(0) >> 40 || key >> 40 == CanalBridges.ShippingKey(0) >> 40);
+
+        /// <summary>
+        /// Whether a crossing can be over a lane at all: a tunnel's roof is over its own boats only, and a bridge over the
+        /// river below a canal bridge, or above a canal tunnel, is not over the canal's.
+        /// </summary>
+        static bool SameWater(WaterwayLane lane, in WaterwayCrossing c)
+        {
+            bool own = lane.Kind == WaterwayKind.Canal && OwnWater(lane.Key);
+            return own ? lane.Key == c.Key : lane.Key == c.Key || !OwnWater(c.Key);
         }
 
         /// <summary>The crossings over a lane (indices into <see cref="Crossings"/>).</summary>

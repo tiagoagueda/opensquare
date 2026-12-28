@@ -57,6 +57,37 @@ namespace OpenSquare.Simulation.Roads
             }
         }
 
+        /// <summary>
+        /// Adds the supports of a bridge that carries no road, a canal's (<c>CanalBridgeShape</c>): its spans in metres along
+        /// its path, piers where one meets the next and an abutment at each end.
+        /// </summary>
+        public static void Of(IReadOnlyList<BridgeSpan> spans, BridgePath path, float half, BridgeRules rules, List<SupportBox> into)
+        {
+            for (int k = 0; k <= spans.Count; k++)
+            {
+                bool joined = k > 0 && k < spans.Count && math.abs(spans[k].From - spans[k - 1].To) < 0.01f;
+                if (k > 0 && !joined) End(spans[k - 1].To);
+                if (k == spans.Count) break;
+                if (!joined)
+                {
+                    End(spans[k].From);
+                    continue;
+                }
+
+                float3 at = path.PositionAt(spans[k].From);
+                BridgePierForm form = BridgePiers.Between(spans[k], spans[k - 1], half, at.y - (MapSession.HasMap ? MapSession.GroundHeight(at.x, at.z) : 0f), rules, out PierBrief brief);
+                BridgePiers.Solids(form, brief, s_Feet);
+                foreach (PierFoot foot in s_Feet) into.Add(Foot(at, path.DirectionAt(spans[k].From).xz, foot, at.y));
+                if (s_Feet.Count == 0) End(spans[k].From);
+            }
+
+            void End(float along)
+            {
+                float3 at = path.PositionAt(along);
+                into.Add(Foot(at, path.DirectionAt(along).xz, new PierFoot(0f, 0f, half, OverheadStructures.PierHalfThickness), at.y));
+            }
+        }
+
         /// <summary>One place where a segment's bridge stands on the ground.</summary>
         struct Joint
         {

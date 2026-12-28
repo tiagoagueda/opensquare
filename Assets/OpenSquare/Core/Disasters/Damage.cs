@@ -44,6 +44,9 @@ namespace OpenSquare.Core.Disasters
         /// <summary>A navigable canal lock (#842), its entity kept by the canal locks' session.</summary>
         Lock = 7,
 
+        /// <summary>A canal bridge (#1765): broken, its trough runs dry.</summary>
+        CanalBridge = 8,
+
         // Kinds added later take the next number and a DamageTargetKind of their own (DisasterDamage.cs).
     }
 
@@ -663,7 +666,7 @@ namespace OpenSquare.Core.Disasters
             switch (priority)
             {
                 case RepairPriority.Roads: return r.Target == DamageTarget.Road;
-                case RepairPriority.Lines: return r.Target == DamageTarget.Line || r.Target == DamageTarget.Facility || r.Target == DamageTarget.Lock;
+                case RepairPriority.Lines: return r.Target == DamageTarget.Line || r.Target == DamageTarget.Facility || r.Target == DamageTarget.Lock || r.Target == DamageTarget.CanalBridge;
                 case RepairPriority.PublicBuildings: return r.Target == DamageTarget.Service || r.Target == DamageTarget.Transport || r.Target == DamageTarget.Asset;
                 case RepairPriority.CityHousing: return r.Target == DamageTarget.Building;
                 default: return false;

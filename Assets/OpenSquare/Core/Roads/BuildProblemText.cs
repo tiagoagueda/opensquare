@@ -332,7 +332,7 @@ namespace OpenSquare.Core.Roads
             // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             ObstacleKind.Building => Translations.T("a building"),
             // TRANSLATORS: what a bridge would be too low over, inside a sentence such as "Too low over {0}: raise the road 2 m."
-            ObstacleKind.Line => Translations.T("a monorail, funicular or cable car"),
+            ObstacleKind.Line => Translations.T("a monorail, funicular, cable car or canal bridge"),
             // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             _ => Translations.T("a structure"),
         };
