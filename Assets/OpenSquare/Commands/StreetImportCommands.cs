@@ -462,19 +462,22 @@ namespace OpenSquare.Commands
         /// <summary>The segments the piece being built made (the road editor adds them).</summary>
         static readonly List<Entity> s_Created = new List<Entity>();
 
+        /// <summary>The heights of the ends of a bridge's or tunnel's street, the same for all its pieces.</summary>
+        static float2 HeightsOf(EntityManager em, OsmStreetPiece piece, CrossSection section, Dictionary<int, float2> edgeHeights)
+        {
+            if (!edgeHeights.TryGetValue(piece.Edge, out float2 heights))
+            {
+                heights = new float2(EndHeight(em, piece.EdgeStart, piece.EdgeStartLevel, section), EndHeight(em, piece.EdgeEnd, piece.EdgeEndLevel, section));
+                edgeHeights[piece.Edge] = heights;
+            }
+
+            return heights;
+        }
+
         static int BuildPieceSegments(EntityManager em, OsmStreetPiece piece, CrossSection section, Dictionary<int, float2> edgeHeights)
         {
             RoadVerticalMode mode = ModeOf(piece);
-            float2 heights = default;
-            if (mode != RoadVerticalMode.FollowTerrain)
-            {
-                if (!edgeHeights.TryGetValue(piece.Edge, out heights))
-                {
-                    heights = new float2(EndHeight(em, piece.EdgeStart, piece.EdgeStartLevel, section), EndHeight(em, piece.EdgeEnd, piece.EdgeEndLevel, section));
-                    edgeHeights[piece.Edge] = heights;
-                }
-            }
-
+            float2 heights = mode == RoadVerticalMode.FollowTerrain ? default : HeightsOf(em, piece, section, edgeHeights);
             var curve = new Bezier3(At(piece.A), At(piece.B), At(piece.C), At(piece.D));
             long phase = ImportPhases.Start();
             int created = Build(em, curve, section, mode, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);

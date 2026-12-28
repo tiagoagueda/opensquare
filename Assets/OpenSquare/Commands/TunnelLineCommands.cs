@@ -101,17 +101,28 @@ namespace OpenSquare.Commands
             // In a company's tunnel the state does no works of its own (#1414).
             asState &= !TunnelOwner.Of(em, tunnel).IsCompanys;
             LineType type = TypeOf(line);
-            if (type != null && (on || Transmission.StateOwns(UtilityRules.Current, type)) &&
-                UtilityEditor.ModuleTypeRefusal(em, type, editor, asState) is string notOurs)
+            if (OwnersOwnLink(em, tunnel, line))
+            {
+                if (on && !editor && PowerLinkCompanies.TypeRefusal(em, type) is string notYet) return notYet;   // the year and the scenario's locks bind a company too
+            }
+            else if (type != null && (on || Transmission.StateOwns(UtilityRules.Current, type)) &&
+                UtilityEditor.ModuleTypeRefusal(em, type, editor, asState, laying: on) is string notOurs)
             {
                 return notOurs;
             }
 
             string refusal = TunnelOperationsSystem.PriceLine(em, tunnel, line, on, TunnelRules.Current, out cents, out days, out works);
-            if (editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type)) cents = 0;
+            if (editor || BoreLines.StatePays(line, asState, editor)) cents = 0;   // the state's own work: the card and the console say who pays
             if (editor) days = 0;
             return refusal;
         }
+
+        /// <summary>
+        /// Whether the line is a direct-current link the company that owns the tunnel may order in it itself (#1756, the
+        /// Channel Tunnel's way of working, #1414), whoever builds the national grid. No tunnel has a company for its owner
+        /// yet: the rule that gives it one answers here, and in <see cref="PermissionIn"/> asks for that company's permission.
+        /// </summary>
+        static bool OwnersOwnLink(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line) => false;
 
         /// <summary>As <see cref="Check(EntityManager, TunnelOperationsSystem.Tunnel, BoreLine, bool, bool, bool, out long, out int, out BoreLineWorks)"/>, for a caller that does not ask how the works go.</summary>
         public static string Check(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line, bool on, bool editor, bool asState, out long cents, out int days) =>

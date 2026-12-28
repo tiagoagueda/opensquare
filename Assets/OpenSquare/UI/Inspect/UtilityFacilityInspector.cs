@@ -21,7 +21,7 @@ namespace OpenSquare.UI
     /// it needs to work, ticked (issue #609), whether a district hangs on it
     /// alone (issue #738), and a button to pull it down.
     /// </summary>
-    public sealed class UtilityFacilityInspector : IInspector
+    public sealed partial class UtilityFacilityInspector : IInspector
     {
         public static readonly UtilityFacilityInspector Instance = new UtilityFacilityInspector();
 
@@ -73,7 +73,11 @@ namespace OpenSquare.UI
             view.GoTo(facility.Position);
 
             UtilityStatus.Facilities.TryGetValue(target.Entity, out FacilityStatus status);
-            if (type.Role != FacilityRole.Reservoir && type.Kind == UtilityKind.Power)
+            if (PowerLinkCompanies.Builds(type))
+            {
+                DirectCurrentRows(em, target.Entity, type, view);
+            }
+            else if (type.Role != FacilityRole.Reservoir && type.Kind == UtilityKind.Power)
             {
                 // TRANSLATORS: A row in a panel in the utility facility inspector, beside the power line icon. {0} is a number
                 view.Row(IconKind.PowerLine, Translations.T("Now: {0}", DisplayUnits.Number(Math.Abs(status.Output) / 1_000_000.0, "0.0") + " MW"));

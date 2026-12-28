@@ -52,7 +52,7 @@ namespace OpenSquare.Simulation.Underground
 
             CrossSection road = SegmentCrossSection.Read(em, first);
             if (!TunnelDecks.TryCarriageways(road, out Carriageways lanes)) return;
-            DeckRuns runs = TunnelDecks.Runs(pieces, bores.DeckRise, lanes, TunnelDecks.SpeedKmh(road, TunnelRules.Current.DoubleDeckSpeedLimitKmh), TunnelRules.Current.RoadMaxGrade);
+            DeckRuns runs = TunnelDecks.Runs(pieces, bores.DeckRise, lanes, TunnelDecks.SpeedKmh(road, TunnelRules.Current.DoubleDeckSpeedLimitKmh), GradesOf(road, RuleOf(em, first)));
             float before = 0f;
             for (int i = 0; i < chain.Count; i++)
             {
@@ -86,7 +86,7 @@ namespace OpenSquare.Simulation.Underground
             if (!IsStretch(em, segment)) return false;
             RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
             if (how.Form != TunnelForm.DoubleDeck) return false;
-            bores = SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, 0f, DigClass.Soil, how.Form, before: how.Dug.Pinned);   // as dug (#1744)
+            bores = SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, 0f, DigClass.Soil, how.Form, rule: how.Dug.Rule);   // as dug (#1744)
             return bores.Decks > 1;
         }
 
@@ -114,10 +114,10 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// The room a two-deck tunnel takes by its mouths, where the carriageways are still side by side (#1679): the
         /// envelopes of the pieces of <paramref name="profile"/> there go into <paramref name="into"/> (null: none are
-        /// wanted), over the tunnel's own. Returns the metres of tunnel of the usual width that dig as much ground more.
+        /// wanted), over the tunnel's own; <paramref name="rule"/>: the rules a built one was dug by. Returns the metres of tunnel of the usual width that dig as much ground more.
         /// </summary>
         static float WideMouths(UndergroundOwner owner, float3[] profile, int first, int last, CrossSection road, in TunnelSection bores,
-            bool opensAtStart, bool opensAtEnd, List<UndergroundVolume> into)
+            bool opensAtStart, bool opensAtEnd, List<UndergroundVolume> into, TunnelDugRule rule = TunnelDugRule.Today)
         {
             if (bores.Decks < 2 || !opensAtStart && !opensAtEnd || !TunnelDecks.TryCarriageways(road, out Carriageways c)) return 0f;
             var pieces = new List<(float Length, float Grade)>();
@@ -128,7 +128,7 @@ namespace OpenSquare.Simulation.Underground
             }
 
             TunnelRules rules = TunnelRules.Current;
-            DeckRuns runs = TunnelDecks.Runs(pieces, bores.DeckRise, c, TunnelDecks.SpeedKmh(road, rules.DoubleDeckSpeedLimitKmh), rules.RoadMaxGrade);
+            DeckRuns runs = TunnelDecks.Runs(pieces, bores.DeckRise, c, TunnelDecks.SpeedKmh(road, rules.DoubleDeckSpeedLimitKmh), GradesOf(road, rule));
             float left = math.min(road.LaneEdges(c.LowerFirst).x, road.LaneEdges(c.UpperFirst).x), right = math.max(road.LaneEdges(c.LowerLast).y, road.LaneEdges(c.UpperLast).y);
             float wide = right - left + 2f * bores.Lining, usual = bores.TotalWidth, middle = (left + right) * 0.5f;
             if (wide <= usual) return 0f;

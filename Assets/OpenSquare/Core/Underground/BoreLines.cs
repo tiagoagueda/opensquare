@@ -29,6 +29,13 @@ namespace OpenSquare.Core.Underground
         Fibre,
         Telephone,
         CableTv,
+        /// <summary>
+        /// The cable of a direct-current link (±320 kV, both poles in one shield, #1756): beside the trains in a railway's
+        /// bore, one link a bore.
+        /// </summary>
+        DirectCurrent,
+        /// <summary>The cable of a second such link in the same tunnel: in the other bore, or in a service bore.</summary>
+        SecondDirectCurrent,
     }
 
     /// <summary>Some of the lines a tunnel can carry: one bit for each <see cref="BoreLine"/>.</summary>
@@ -48,6 +55,8 @@ namespace OpenSquare.Core.Underground
         Fibre = 1 << (int)BoreLine.Fibre,
         Telephone = 1 << (int)BoreLine.Telephone,
         CableTv = 1 << (int)BoreLine.CableTv,
+        DirectCurrent = 1 << (int)BoreLine.DirectCurrent,
+        SecondDirectCurrent = 1 << (int)BoreLine.SecondDirectCurrent,
     }
 
     /// <summary>What a line may lie beside in a bore.</summary>
@@ -59,6 +68,11 @@ namespace OpenSquare.Core.Underground
         FromTrains,
         /// <summary>Not beside traffic of any kind: it needs a service bore, a gallery, or the trench under a road tunnel's sidewalk.</summary>
         FromTraffic,
+        /// <summary>
+        /// Not beside a road's traffic or people on foot, as <see cref="FromTraffic"/>; beside a railway's track it may lie,
+        /// in its own shield on the wall (#1756).
+        /// </summary>
+        FromRoad,
     }
 
     /// <summary>The tunnel a set of lines is to lie in: what runs in it, its bores and its sidewalks.</summary>
@@ -142,6 +156,7 @@ namespace OpenSquare.Core.Underground
             "sidewalk_trench_share", "sidewalk_gas_factor", "sidewalk_gas_risk",
             "cable_metres_per_day", "pipe_metres_per_day", "removal_days_share",
             "night_works_factor", "night_works_from", "night_works_to",
+            "join_reach",
         };
 
         /// <summary>The keys of the table: the general ones, then each line's <c>_width</c> and <c>_apart</c>.</summary>
@@ -153,12 +168,16 @@ namespace OpenSquare.Core.Underground
             var keys = new List<string>(s_General);
             for (int i = 0; i < BoreLines.All.Length; i++)
             {
+                if (Of((BoreLine)i) != (BoreLine)i) continue;
                 keys.Add(BoreLines.Key((BoreLine)i) + "_width");
                 keys.Add(BoreLines.Key((BoreLine)i) + "_apart");
             }
 
             return keys.ToArray();
         }
+
+        /// <summary>The line whose numbers a line has: a second direct-current cable is as wide as the first and lies by the same rule.</summary>
+        static BoreLine Of(BoreLine line) => line == BoreLine.SecondDirectCurrent ? BoreLine.DirectCurrent : line;
 
         readonly double[] m_Values = Defaults();
 
@@ -183,10 +202,12 @@ namespace OpenSquare.Core.Underground
                 3.0,    // night works take this many times the days: a few hours' work a night between closing the bore and clearing it; 0: no night works
                 22.0,   // the hour of the day night works close the tunnel from, and
                 5.0,    // the hour they open it again: the usual window of night closures of road tunnels
+                60.0,   // a funicular's or a monorail's tunnel: metres from its ends within which its lines join the network's (an estimate: its cutting and a street beside it)
             };
             Array.Copy(general, values, general.Length);
             foreach (BoreLine line in BoreLines.All)
             {
+                if (Of(line) != line) continue;
                 int i = s_General.Length + 2 * (int)line;
                 values[i] = line switch
                 {
@@ -197,6 +218,7 @@ namespace OpenSquare.Core.Underground
                     BoreLine.MediumVoltage => 0.25, // three cores in trefoil
                     BoreLine.HighVoltage => 0.45,
                     BoreLine.Transmission => 0.9,   // three cables laid flat, apart from one another for their heat
+                    BoreLine.DirectCurrent => 0.5,  // two cables, one for each pole, in their shield
                     BoreLine.Gas => 0.4,            // 110 mm
                     BoreLine.Heating => 1.0,        // flow and return, each 200 mm in its insulation
                     _ => 0.1,                       // a duct of fibre, telephone or television cable
@@ -207,6 +229,8 @@ namespace OpenSquare.Core.Underground
                     // (heat, and what a fault lets loose). A 60 kV cable beside a track disturbs its signalling.
                     BoreLine.Gas or BoreLine.Transmission => (double)BoreLineApart.FromTraffic,
                     BoreLine.HighVoltage => (double)BoreLineApart.FromTrains,
+                    // Direct current induces nothing in the track, and a link of two such cables lies in a real railway tunnel, shielded.
+                    BoreLine.DirectCurrent => (double)BoreLineApart.FromRoad,
                     _ => (double)BoreLineApart.No,
                 };
             }
@@ -221,7 +245,7 @@ namespace OpenSquare.Core.Underground
         {
             int i = IndexOf(key);
             if (i < 0 || double.IsNaN(value) || double.IsInfinity(value) || value < 0.0) return false;
-            if (key.EndsWith("_apart", StringComparison.Ordinal) && value != 0.0 && value != 1.0 && value != 2.0) return false;
+            if (key.EndsWith("_apart", StringComparison.Ordinal) && value != 0.0 && value != 1.0 && value != 2.0 && value != 3.0) return false;
             if ((key == "night_works_from" || key == "night_works_to") && value > 24.0) return false;
             m_Values[i] = value;
             return true;
@@ -255,13 +279,19 @@ namespace OpenSquare.Core.Underground
         /// <summary>Whether the rules have night works at all: a factor, and hours that are not the whole day or none of it.</summary>
         public bool NightWorks => NightWorksFactor > 0.0 && NightWorksFromMinute != NightWorksToMinute;
 
+        /// <summary>
+        /// How far from an end of a funicular's or a monorail's tunnel its lines join the nearest of their kind, metres
+        /// (#1763): the line has no streets with pipes under them at its ends, as a road's tunnel does.
+        /// </summary>
+        public float JoinReach => (float)m_Values[18];
+
         static int Minute(double hour) => (int)Math.Round(hour * 60.0) % (24 * 60);
 
         /// <summary>Metres of trough or invert the line takes.</summary>
-        public float Width(BoreLine line) => (float)m_Values[s_General.Length + 2 * (int)line];
+        public float Width(BoreLine line) => (float)m_Values[s_General.Length + 2 * (int)Of(line)];
 
         /// <summary>What the line may lie beside.</summary>
-        public BoreLineApart Apart(BoreLine line) => (BoreLineApart)(int)m_Values[s_General.Length + 2 * (int)line + 1];
+        public BoreLineApart Apart(BoreLine line) => (BoreLineApart)(int)m_Values[s_General.Length + 2 * (int)Of(line) + 1];
 
         public BoreLineRules Clone()
         {
@@ -284,6 +314,7 @@ namespace OpenSquare.Core.Underground
         {
             BoreLine.Water, BoreLine.Sewer, BoreLine.StormDrain, BoreLine.Gas, BoreLine.Heating,
             BoreLine.LowVoltage, BoreLine.MediumVoltage, BoreLine.HighVoltage, BoreLine.Transmission,
+            BoreLine.DirectCurrent, BoreLine.SecondDirectCurrent,
             BoreLine.Fibre, BoreLine.Telephone, BoreLine.CableTv,
         };
 
@@ -296,6 +327,13 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>The set with the line in it, or out of it.</summary>
         public static BoreLineSet With(this BoreLineSet set, BoreLine line, bool on = true) => on ? set | Bit(line) : set & ~Bit(line);
+
+        /// <summary>
+        /// The set with a line chosen for a tunnel to be built, or no longer: a second direct-current cable goes with the
+        /// first when that one is no longer wanted, since it never lies alone.
+        /// </summary>
+        public static BoreLineSet Chosen(this BoreLineSet set, BoreLine line, bool on) =>
+            line == BoreLine.DirectCurrent && !on ? set.With(line, false).With(BoreLine.SecondDirectCurrent, false) : set.With(line, on);
 
         /// <summary>A pipe (laid in the invert), not a cable (laid in a trough).</summary>
         public static bool IsPipe(BoreLine line) =>
@@ -322,10 +360,17 @@ namespace OpenSquare.Core.Underground
         {
             BoreLine.HighVoltage => (UtilityKind.Power, HighVoltage),
             BoreLine.Transmission => (UtilityKind.Power, Utilities.Transmission.Kv220),
+            BoreLine.DirectCurrent or BoreLine.SecondDirectCurrent => (UtilityKind.Power, Utilities.Transmission.Dc320),
             _ => RoadSupplements.Module(Supplement(line).Value),
         };
 
-        /// <summary>The line a utility module is, or null for one no tunnel line stands for.</summary>
+        /// <summary>A cable of a direct-current link, the first or the second.</summary>
+        public static bool IsDirectCurrent(BoreLine line) => line == BoreLine.DirectCurrent || line == BoreLine.SecondDirectCurrent;
+
+        /// <summary>
+        /// The line a utility module is, or null for one no tunnel line stands for. A direct-current cable is
+        /// <see cref="BoreLine.DirectCurrent"/>, whichever of the two it is: <see cref="Of"/> counts them.
+        /// </summary>
         public static BoreLine? LineOf(in UndergroundModule module) => module.Kind switch
         {
             UtilityKind.Water => BoreLine.Water,
@@ -338,6 +383,7 @@ namespace OpenSquare.Core.Underground
             UtilityKind.Coax => BoreLine.CableTv,
             UtilityKind.Power => module.Rating < 10 ? BoreLine.LowVoltage
                 : module.Rating < HighVoltageFrom ? BoreLine.MediumVoltage
+                : UtilityCatalog.IsDirectCurrent(module.Rating) ? BoreLine.DirectCurrent
                 : module.Rating < Utilities.Transmission.TransmissionFrom ? BoreLine.HighVoltage : BoreLine.Transmission,
             _ => (BoreLine?)null,
         };
@@ -356,7 +402,7 @@ namespace OpenSquare.Core.Underground
             if (section == null) return set;
             foreach (UndergroundModule m in section.Modules)
             {
-                if (LineOf(m) is BoreLine line) set |= Bit(line);
+                if (LineOf(m) is BoreLine line) set |= Bit(set.Has(line) && line == BoreLine.DirectCurrent ? BoreLine.SecondDirectCurrent : line);
             }
 
             return set;
@@ -380,7 +426,9 @@ namespace OpenSquare.Core.Underground
             if (!on)
             {
                 CrossSection without = section.Clone();
-                without.Modules.RemoveAll(m => LineOf(m) == line);
+                if (!IsDirectCurrent(line)) without.Modules.RemoveAll(m => LineOf(m) == line);
+                // The last one laid: the first is taken out only when it is alone (OrderRefusal).
+                else if (Of(section).Has(line)) without.Modules.RemoveAt(without.Modules.FindLastIndex(m => LineOf(m) == BoreLine.DirectCurrent));
                 return without;
             }
 
@@ -465,7 +513,7 @@ namespace OpenSquare.Core.Underground
             var apart = new List<BoreLine>();
             foreach (BoreLine line in In(carried))
             {
-                if (!MustBeApart(line, site.Use, rules)) continue;
+                if (!MustBeApart(line, site, rules)) continue;
                 int at = apart.Count;
                 while (at > 0 && rules.Width(apart[at - 1]) < rules.Width(line)) at--;
                 apart.Insert(at, line);
@@ -506,8 +554,29 @@ namespace OpenSquare.Core.Underground
         {
             rules ??= TunnelRules.Current.Lines;
             BoreLineApart apart = rules.Apart(line);
-            return apart == BoreLineApart.FromTraffic || (apart == BoreLineApart.FromTrains && TunnelTraffic.Trains(use));
+            return apart == BoreLineApart.FromTraffic || (apart == BoreLineApart.FromTrains && TunnelTraffic.Trains(use)) ||
+                   (apart == BoreLineApart.FromRoad && !TunnelTraffic.Trains(use));
         }
+
+        /// <summary>The same in a tunnel of so many bores: beside the trains a bore takes one direct-current link, so a second one needs a bore of its own.</summary>
+        public static bool MustBeApart(BoreLine line, in BoreLineSite site, BoreLineRules rules = null) =>
+            MustBeApart(line, site.Use, rules) || (line == BoreLine.SecondDirectCurrent && site.Bores.Bores < 2);
+
+        /// <summary>
+        /// Why a line is not laid, or not taken out, for the order the two direct-current cables go in, in English for the UI
+        /// to translate, or null: the second is laid when the first lies there, and taken out before it.
+        /// <paramref name="carried"/> are the lines that lie in the tunnel, <paramref name="pending"/> those being laid.
+        /// </summary>
+        public static string OrderRefusal(BoreLineSet carried, BoreLineSet pending, BoreLine line, bool on)
+        {
+            if (on && line == BoreLine.SecondDirectCurrent && !carried.Has(BoreLine.DirectCurrent)) return FirstLink;
+            // TRANSLATORS: Why a tunnel's direct-current cable (HVDC) is not taken out: a second one lies there too. On the tunnel's card and in the console
+            if (!on && line == BoreLine.DirectCurrent && (carried | pending).Has(BoreLine.SecondDirectCurrent)) return Translations.Mark("Take the second direct-current cable out first.");
+            return null;
+        }
+
+        // TRANSLATORS: Why a tunnel is not given a second direct-current cable (HVDC): it has none yet, or the first is still being laid. On the tunnel's card and in the console
+        static readonly string FirstLink = Translations.Mark("The tunnel's first direct-current cable must lie there before a second one.");
 
         /// <summary>
         /// Why a new tunnel cannot carry these lines, in English for the UI to translate, or null: a line that may not lie
@@ -537,6 +606,7 @@ namespace OpenSquare.Core.Underground
         static string Refusal(BoreLineSet lines, BoreLineSet judged, BoreLineSet kept, in BoreLineSite site, BoreLineRules rules)
         {
             rules ??= TunnelRules.Current.Lines;
+            if (judged.Has(BoreLine.SecondDirectCurrent) && !lines.Has(BoreLine.DirectCurrent)) return FirstLink;
             BoreLineRoom room = Room(site, rules);
             BoreLinePlaces places = Places(lines, site, rules);
             BoreLineSet placed = places.Apart | places.Under;
@@ -551,9 +621,9 @@ namespace OpenSquare.Core.Underground
             bool cableWithoutPlace = false, pipeWithoutPlace = false;
             foreach (BoreLine line in In(lines))
             {
-                if (judged.Has(line) && !placed.Has(line) && MustBeApart(line, site.Use, rules))
+                if (judged.Has(line) && !placed.Has(line) && MustBeApart(line, site, rules))
                 {
-                    if (!room.Apart && !room.Under) return ApartText(line, rules.Apart(line));
+                    if (!room.Apart && !room.Under) return ApartText(line, rules.Apart(line), TunnelTraffic.Trains(site.Use));
                     cableWithoutPlace |= !IsPipe(line);
                     pipeWithoutPlace |= IsPipe(line);
                 }
@@ -592,12 +662,16 @@ namespace OpenSquare.Core.Underground
             return null;
         }
 
-        static string ApartText(BoreLine line, BoreLineApart apart) => line switch
+        static string ApartText(BoreLine line, BoreLineApart apart, bool trains) => line switch
         {
             // TRANSLATORS: Why a tunnel cannot carry a gas main: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
             BoreLine.Gas => Translations.Mark("A gas main may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."),
-            // TRANSLATORS: Why a tunnel cannot carry a cable of the national grid: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
-            BoreLine.Transmission => Translations.Mark("A transmission cable may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."),
+            // TRANSLATORS: Why a tunnel cannot carry a cable of the national grid: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. The plain gallery of a box is too narrow for it; the service passage is a wider one, a form of tunnel the player chooses. Shown in the road tool's hint and on the tunnel's card
+            BoreLine.Transmission => Translations.Mark("A transmission cable may not lie beside the traffic. It needs a service bore, a box with a service passage between its two cells, or a road tunnel with sidewalks."),
+            // TRANSLATORS: Why a railway tunnel of one bore cannot carry a second direct-current cable (HVDC). Shown in the road tool's hint and on the tunnel's card
+            BoreLine.SecondDirectCurrent when trains => Translations.Mark("A bore takes one direct-current link beside its trains. A second one needs twin bores or a service bore."),
+            // TRANSLATORS: Why a road or foot tunnel cannot carry a direct-current cable (HVDC): a railway tunnel can, and three other kinds. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
+            BoreLine.DirectCurrent or BoreLine.SecondDirectCurrent => Translations.Mark("A direct-current cable may lie beside trains, but not beside other traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."),
             // TRANSLATORS: Why a railway tunnel cannot carry a 60 kV cable. Shown in the road tool's hint and on the tunnel's card
             BoreLine.HighVoltage => Translations.Mark("A high-voltage cable may not lie beside a railway's track. The tunnel needs a service bore, or a box with a gallery between its two cells."),
             _ => apart == BoreLineApart.FromTrains
@@ -634,6 +708,21 @@ namespace OpenSquare.Core.Underground
             : Translations.Mark("It lies under the sidewalk.");
 
         /// <summary>
+        /// Whether laying a line through a tunnel, or taking it out, is the state's own work, which the state pays for
+        /// and the tunnel's owner does not: a line the state builds (a transmission cable where the ruleset gives that
+        /// layer to the state), asked of the state, outside the scenario editor (<see cref="Transmission.IsStateWork(UtilityRules, bool, bool, LineType)"/>).
+        /// The price shown for it is 0, and <see cref="StatePaysNote"/> says why.
+        /// </summary>
+        public static bool StatePays(BoreLine line, bool asState, bool editor, UtilityRules rules = null)
+        {
+            (UtilityKind kind, ushort rating) = Module(line);
+            return Transmission.IsStateWork(rules ?? UtilityRules.Current, asState, editor, UtilityCatalog.ForModule(kind, rating));
+        }
+
+        // TRANSLATORS: On a tunnel's card and in the console, after the price of laying a utility line through a tunnel or taking it out, when that price is 0 because the line is the state's own work (a transmission cable): the state pays, not the city
+        public static readonly string StatePaysNote = Translations.Mark("The state pays for it.");
+
+        /// <summary>
         /// How many times as often a lorry's fire in a road tunnel becomes a major one for the lines it carries: a
         /// little more while a gas main lies under a sidewalk (<see cref="BoreLineRules.SidewalkGasRisk"/>), else 1.
         /// </summary>
@@ -645,7 +734,7 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>
         /// The lines drawn in one bore of a tunnel: those that lie apart from the traffic in its service bore, the rest
-        /// in the first of the bores with traffic. In a box's gallery they lie behind the wall, and in the trench
+        /// in the first of the bores with traffic, a second direct-current link in the other. In a box's gallery they lie behind the wall, and in the trench
         /// under a sidewalk below the paving: neither is drawn.
         /// </summary>
         public static BoreLineSet DrawnIn(BoreLineSet carried, in BoreLineSite site, bool serviceBore, bool firstTrafficBore, BoreLineRules rules = null)
@@ -657,7 +746,9 @@ namespace OpenSquare.Core.Underground
             {
                 if (places.Under.Has(line)) continue;
                 bool apart = places.Apart.Has(line);
-                if (serviceBore ? apart : !apart && firstTrafficBore) drawn |= Bit(line);
+                // The second direct-current link lies in the other bore.
+                bool here = line == BoreLine.SecondDirectCurrent ? !firstTrafficBore : firstTrafficBore;
+                if (serviceBore ? apart : !apart && here) drawn |= Bit(line);
             }
 
             return drawn;
@@ -671,7 +762,9 @@ namespace OpenSquare.Core.Underground
         /// </summary>
         public static long LayCents(CrossSection section, BoreLine line, double metres)
         {
-            CrossSection without = With(section, line, false), with = With(without, line, true);
+            CrossSection without = With(section, line, false);
+            if (IsDirectCurrent(line)) without.Modules.RemoveAll(m => LineOf(m) == BoreLine.DirectCurrent); // either is one cable's price
+            CrossSection with = With(without, line, true);
             return Math.Max(0, RoadCosts.Build(with, metres)[RoadCostItem.Utilities] - RoadCosts.Build(without, metres)[RoadCostItem.Utilities]);
         }
 
@@ -767,6 +860,10 @@ namespace OpenSquare.Core.Underground
             BoreLine.HighVoltage => Translations.Mark("High-voltage cable"),
             // TRANSLATORS: A utility line a tunnel can carry: a cable of the national grid. On a button's tooltip and on the tunnel's card. Short text: keep the translation short too
             BoreLine.Transmission => Translations.Mark("Transmission cable"),
+            // TRANSLATORS: A utility line a tunnel can carry: the cable of a direct-current (HVDC) link. On a button's tooltip and on the tunnel's card. Short text: keep the translation short too
+            BoreLine.DirectCurrent => Translations.Mark("Direct-current cable"),
+            // TRANSLATORS: A utility line a tunnel can carry: the cable of a second direct-current (HVDC) link beside the first. On a button's tooltip and on the tunnel's card. Short text: keep the translation short too
+            BoreLine.SecondDirectCurrent => Translations.Mark("Second direct-current cable"),
             _ => RoadSupplements.Name(Supplement(line).Value),
         };
 
@@ -775,6 +872,7 @@ namespace OpenSquare.Core.Underground
         {
             BoreLine.HighVoltage => "utility-pole",
             BoreLine.Transmission => "plug-zap",
+            BoreLine.DirectCurrent or BoreLine.SecondDirectCurrent => "arrow-left-right",
             _ => RoadSupplements.Icon(Supplement(line).Value),
         };
 
@@ -788,6 +886,8 @@ namespace OpenSquare.Core.Underground
             BoreLine.MediumVoltage => "medium_voltage",
             BoreLine.HighVoltage => "high_voltage",
             BoreLine.Transmission => "transmission",
+            BoreLine.DirectCurrent => "direct_current",
+            BoreLine.SecondDirectCurrent => "second_direct_current",
             BoreLine.Gas => "gas",
             BoreLine.Heating => "heating",
             BoreLine.Fibre => "fibre",
@@ -802,6 +902,8 @@ namespace OpenSquare.Core.Underground
             BoreLine.MediumVoltage => "mv",
             BoreLine.HighVoltage => "hv",
             BoreLine.CableTv => "cable-tv",
+            BoreLine.DirectCurrent => "dc",
+            BoreLine.SecondDirectCurrent => "dc2",
             _ => Key(line),
         };
 
@@ -813,6 +915,8 @@ namespace OpenSquare.Core.Underground
             {
                 case "hv": case "high-voltage": line = BoreLine.HighVoltage; return true;
                 case "transmission": case "link": line = BoreLine.Transmission; return true;
+                case "dc": case "hvdc": case "direct-current": line = BoreLine.DirectCurrent; return true;
+                case "dc2": case "hvdc2": case "second-direct-current": line = BoreLine.SecondDirectCurrent; return true;
             }
 
             if (RoadSupplements.TryParse(word, out RoadSupplement supplement))

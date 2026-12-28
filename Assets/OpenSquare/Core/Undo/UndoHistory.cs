@@ -118,6 +118,12 @@ namespace OpenSquare.Core.Undo
         /// <summary>A stop or a pair of rescue platforms dug at a tunnel (#1679).</summary>
         TunnelPlatforms = 95,
 
+        /// <summary>A converter station a private company built (issue #1756).</summary>
+        PowerLinkStation = 100,
+
+        /// <summary>A direct-current cable a private company laid (issue #1756).</summary>
+        PowerLinkCable = 101,
+
         /// <summary>Something painted or paved: an area, a strip, a stamp, a plaza (issues #701 and #702).</summary>
         SurfacePaint = 26,
 
@@ -129,6 +135,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>The side traffic keeps to, painted over roads and tracks (issue #1729).</summary>
         DrivingSides = 90,
+
+        /// <summary>A placed building, prop or tree moved with the props menu's move tool (issue #1688).</summary>
+        Move = 96,
     }
 
     /// <summary>
@@ -323,6 +332,10 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomMast: return Translations.T("the phone mast");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
                 case UndoKind.TelecomCable: return Translations.T("the fibre cable");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1756), a station between alternating and direct current. Short text: keep the translation short too
+                case UndoKind.PowerLinkStation: return Translations.T("the converter station");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1756). Short text: keep the translation short too
+                case UndoKind.PowerLinkCable: return Translations.T("the direct-current cable");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1580). {0} is the count of platforms, which come back with their track
                 case UndoKind.AreaClearPlatforms: return Translations.N(count, "{0} cleared platform", "{0} cleared platforms");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
@@ -343,6 +356,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaReplace: return Translations.N(count, "{0} replacement", "{0} replacements");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, whether traffic drives on the left or the right of some roads and tracks (#1729). {0} is the count of stretches of road
                 case UndoKind.DrivingSides: return Translations.N(count, "the driving side of {0} stretch", "the driving side of {0} stretches");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, that a building or a tree was moved to another place (#1688). Short text: keep the translation short too
+                case UndoKind.Move: return Translations.T("the move");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -383,6 +398,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.DangerousGoodsMark: return "container";
                 case UndoKind.TelecomMast: return "radio-tower";
                 case UndoKind.TelecomCable: return "cable";
+                case UndoKind.PowerLinkStation: return "factory";
+                case UndoKind.PowerLinkCable: return "cable";
                 case UndoKind.AreaClearPlatforms: return "rows-3";
                 case UndoKind.StreetStopValidators: return "nfc";
                 case UndoKind.TunnelPlatforms: return "rows-3";
@@ -393,6 +410,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TransitLine: return "waypoints";
                 case UndoKind.AreaReplace: return "repeat";
                 case UndoKind.DrivingSides: return "arrow-left-right";
+                case UndoKind.Move: return "move-right";
                 default: return "undo-2";
             }
         }

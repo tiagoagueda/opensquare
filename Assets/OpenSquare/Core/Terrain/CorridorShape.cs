@@ -3,6 +3,46 @@ using System;
 namespace OpenSquare.Core.Terrain
 {
     /// <summary>
+    /// The hillside over a tunnel's mouth that goes straight into it (#1763), on the ground plane. A road's grading holds the ground past
+    /// its ends near its own level, which before such a mouth would cut the hill away over the tunnel: what lies past an end and
+    /// in here is left as it is. The first metres behind the mouth are not in here, so that the ground's samples do not rise across the opening.
+    /// </summary>
+    public readonly struct HillOverMouth
+    {
+        /// <summary>It begins this far behind the mouth, over the length between two samples of a road's ground; and how far in and to each side it goes, further than a grading reaches, metres.</summary>
+        public const float Begins = 2.5f, Reach = 75f;
+
+        readonly float m_X, m_Z, m_InX, m_InZ;
+
+        /// <param name="x">The middle of the mouth.</param>
+        /// <param name="inX">The way into the tunnel, a unit vector.</param>
+        public HillOverMouth(float x, float z, float inX, float inZ)
+        {
+            m_X = x;
+            m_Z = z;
+            m_InX = inX;
+            m_InZ = inZ;
+        }
+
+        public bool Holds(float x, float z)
+        {
+            float dx = x - m_X, dz = z - m_Z, inside = dx * m_InX + dz * m_InZ;
+            return inside >= Begins && inside <= Reach && Math.Abs(dx * m_InZ - dz * m_InX) <= Reach;
+        }
+
+        public static bool Holds(HillOverMouth[] hills, float x, float z)
+        {
+            if (hills == null) return false;
+            foreach (HillOverMouth h in hills)
+            {
+                if (h.Holds(x, z)) return true;
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>
     /// The cross-section a road's grading gives the ground (issues #129, #1207): flat across the road's bed at the
     /// level of its centre line, then 1:1.5 cuttings and embankments that only move the ground as far as they must.
     ///
@@ -59,6 +99,17 @@ namespace OpenSquare.Core.Terrain
             return structure
                 ? Math.Min(ground, level - structureDepth + slack)
                 : Math.Min(Math.Max(ground, level - slack), level + slack);
+        }
+
+        /// <summary>
+        /// Whether ground stands as a road's grading left it past an end (#1763): cut down to the slope that rises from the end's
+        /// <paramref name="level"/>. The distances are <see cref="Slack"/>'s; a sample's kink or two is let pass.
+        /// </summary>
+        public static bool CutPastEnd(float ground, float level, float across, float past, float flatHalfWidth)
+        {
+            const float Near = 0.4f;
+            float distance = (float)Math.Sqrt(across * across + past * past);
+            return Math.Abs(ground - level - Slack(distance, across, past, flatHalfWidth)) <= Near;
         }
 
         /// <summary>

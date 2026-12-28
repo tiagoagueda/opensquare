@@ -150,11 +150,16 @@ namespace OpenSquare.Presentation.Utilities
         /// <summary>The telecom operator the local player's company builds masts and fibre for, or null: then the town (or the state) builds them.</summary>
         static string TelecomOperator => TelecomCompanies.OperatorPlayedBy(Core.Politics.GovernanceSession.LocalPlayer, Core.Politics.Permissions.UtilitiesBuild);
 
-        /// <summary>The operator a line in hand is laid for, or null.</summary>
-        public static string CompanyFor(LineType type) => TelecomCompanies.Builds(type) ? TelecomOperator : null;
+        /// <summary>The company of the local player that builds direct-current links (issue #1756), or null.</summary>
+        static string PowerLinkOperator => PowerLinkCompanies.OperatorPlayedBy(Core.Politics.GovernanceSession.LocalPlayer, Core.Politics.Permissions.UtilitiesBuild);
+
+        /// <summary>The company a line in hand is laid for, or null.</summary>
+        public static string CompanyFor(LineType type) =>
+            TelecomCompanies.Builds(type) ? TelecomOperator : PowerLinkCompanies.Builds(type) ? PowerLinkOperator : null;
 
         /// <inheritdoc cref="CompanyFor(LineType)"/>
-        public static string CompanyFor(FacilityType type) => TelecomCompanies.Builds(type) ? TelecomOperator : null;
+        public static string CompanyFor(FacilityType type) =>
+            TelecomCompanies.Builds(type) ? TelecomOperator : PowerLinkCompanies.Builds(type) ? PowerLinkOperator : null;
 
         // ------------------------------------------------------------------ asking the state (issue #608)
 
@@ -485,7 +490,7 @@ namespace OpenSquare.Presentation.Utilities
                     // Asked of the state, it is checked as the state will build it (issue #608).
                     m_Reason = Following ? m_FollowReason
                         : !m_HasStart ? null
-                        : company != null ? TelecomCompanies.CheckLine(em, type, m_Start, m_Hover)
+                        : company != null ? CompanyUtilities.CheckLine(em, type, m_Start, m_Hover)
                         : UtilityEditor.PreviewLine(em, type, m_Start, m_Hover, editor, AsState || asks);
                     m_Valid = m_Reason == null;
                     bool dragged = DragReleased(mouse);
@@ -509,7 +514,8 @@ namespace OpenSquare.Presentation.Utilities
                         }
                         else if (m_Valid)
                         {
-                            if (company != null) Send(new BuildTelecomLineCommand(company, TypeId, m_Start, m_Hover));
+                            if (company != null && type.DirectCurrent) Send(new BuildPowerLinkCableCommand(company, TypeId, m_Start, m_Hover));
+                            else if (company != null) Send(new BuildTelecomLineCommand(company, TypeId, m_Start, m_Hover));
                             else if (asks) OfferLine(TypeId, m_Start, m_Hover);
                             else Send(new BuildUtilityLineCommand(TypeId, m_Start, m_Hover) { AsState = AsState });
                             ChainFrom(m_Hover);
@@ -527,11 +533,12 @@ namespace OpenSquare.Presentation.Utilities
                     FacilityType type = UtilityCatalog.Facility(TypeId);
                     bool asks = Asks(type);
                     string company = CompanyFor(type);
-                    m_Reason = company != null ? TelecomCompanies.CheckFacility(em, type, ground) : UtilityEditor.PreviewFacility(em, type, ground, editor, AsStateFor(type) || asks);
+                    m_Reason = company != null ? CompanyUtilities.CheckFacility(em, type, ground) : UtilityEditor.PreviewFacility(em, type, ground, editor, AsStateFor(type) || asks);
                     m_Valid = m_Reason == null;
                     if (mouse.leftButton.wasPressedThisFrame && m_Valid)
                     {
-                        if (company != null) Send(new PlaceTelecomFacilityCommand(company, TypeId, ground, m_Yaw));
+                        if (company != null && PowerLinkCompanies.Builds(type)) Send(new PlacePowerLinkStationCommand(company, TypeId, ground, m_Yaw));
+                        else if (company != null) Send(new PlaceTelecomFacilityCommand(company, TypeId, ground, m_Yaw));
                         else if (asks) OfferFacility(TypeId, ground, m_Yaw);
                         else Send(new PlaceUtilityFacilityCommand(TypeId, ground, m_Yaw) { AsState = AsStateFor(type) });
                     }
@@ -828,6 +835,14 @@ namespace OpenSquare.Presentation.Utilities
                     break;
                 case PlaceTelecomFacilityCommand mast when mast.Placed != Entity.Null || mast.Reason != null:
                     LastMessage = mast.Reason != null ? Translations.T(mast.Reason) : DisplayUnits.Money(mast.CostCents / 100.0);
+                    m_Pending = null;
+                    break;
+                case BuildPowerLinkCableCommand link when link.Built != Entity.Null || link.Reason != null:
+                    LastMessage = link.Reason != null ? Translations.T(link.Reason) : DisplayUnits.Money(link.CostCents / 100.0);
+                    m_Pending = null;
+                    break;
+                case PlacePowerLinkStationCommand station when station.Placed != Entity.Null || station.Reason != null:
+                    LastMessage = station.Reason != null ? Translations.T(station.Reason) : DisplayUnits.Money(station.CostCents / 100.0);
                     m_Pending = null;
                     break;
                 case BuildParallelCommand followed when followed.LineSpans > 0 || followed.Reason != null:

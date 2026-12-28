@@ -28,6 +28,22 @@ namespace OpenSquare.Core.Utilities
         public long[] SourceOutput;
         /// <summary>Watts each storage source takes in to charge (issue #248); 0 for every other source.</summary>
         public long[] SourceCharge;
+
+        /// <summary>What each direct-current link carries, in the order of <see cref="UtilityGraph.Direct"/> (issue #1756).</summary>
+        public DirectCurrentFlow[] Direct = Array.Empty<DirectCurrentFlow>();
+
+        /// <summary>
+        /// Watts each national-grid connection sends (positive) or takes (negative) only to trade across a direct-current
+        /// link (issue #1756): it passes through, nobody here buys it, and it is not in <see cref="SourceOutput"/>. A
+        /// connection that takes from one link and sends over another has the difference here.
+        /// </summary>
+        public long[] SourceTransit;
+
+        /// <summary>
+        /// Of <see cref="SourceOutput"/>, what direct-current links lost on the way to those it serves, watts (issue #1756).
+        /// The city buys what arrives: the owners of a link pay for its losses (<see cref="DirectCurrent.RentCentsPerHour"/>).
+        /// </summary>
+        public long[] SourceLinkLoss;
         public long TotalDemand;
         public long TotalServed;
         public long TotalCapacity;
@@ -69,8 +85,12 @@ namespace OpenSquare.Core.Utilities
     /// their own place in the order, like any source; once every consumer is
     /// served (and nobody is in a rota cut) they charge from what the sources
     /// cheaper than their threshold have spare (<see cref="PowerResult.SourceCharge"/>).
+    ///
+    /// Direct-current links (issue #1756) are not lines the flow finds its way
+    /// through: their converters are set to a transfer. PowerSolver.DirectCurrent.cs
+    /// says how.
     /// </summary>
-    public static class PowerSolver
+    public static partial class PowerSolver
     {
         public static PowerResult Solve(UtilityGraph graph, int rotation = 0)
         {
@@ -83,6 +103,8 @@ namespace OpenSquare.Core.Utilities
                 Consumer = new PowerService[consumers],
                 SourceOutput = new long[graph.Sources.Count],
                 SourceCharge = new long[graph.Sources.Count],
+                SourceTransit = new long[graph.Sources.Count],
+                SourceLinkLoss = new long[graph.Sources.Count],
                 TotalDemand = graph.Consumers.Sum(c => c.Demand),
                 TotalCapacity = graph.Sources.Sum(s => s.Capacity),
             };
@@ -100,7 +122,6 @@ namespace OpenSquare.Core.Utilities
             for (int round = 0; round <= links + consumers + 1; round++)
             {
                 Built b = Build(graph, active, result.LinkTripped);
-                long served = Supply(graph, b);
                 long wanted = 0;
                 for (int i = 0; i < consumers; i++)
                 {
@@ -110,40 +131,26 @@ namespace OpenSquare.Core.Utilities
                     }
                 }
 
+                long served = graph.Direct.Count == 0 ? Supply(graph, b) : SupplyAcross(graph, b, wanted, result.LinkTripped);
+
                 if (served >= wanted)
                 {
                     // Storage charges from what cheap sources have spare, never while a rota cut is on.
-                    if (Array.IndexOf(result.Consumer, PowerService.Shed) < 0)
-                    {
-                        Charge(graph, b, result);
-                    }
-
+                    if (Array.IndexOf(result.Consumer, PowerService.Shed) < 0) Charge(graph, b, result);
+                    if (graph.Direct.Count > 0) TradeAcross(graph, b, result);
                     Finish(graph, b, active, result);
                     return result;
                 }
 
-                bool[] sourceSide = b.Net.ReachableFrom(b.S);
-                bool[] starved = StarvedNodes(graph, b, active, sourceSide);
-                var trip = new List<int>();
-                for (int l = 0; l < links; l++)
+                // A direct-current link with room left is a way to more supply, so what is overloaded behind it is seen
+                // as it would be behind a line. Where that names nothing (a rest smaller than the losses), the links are
+                // read as shut: then an area is short, and the round sheds.
+                if (graph.Direct.Count > 0) OpenDirect(graph, b, result.LinkTripped);
+                List<int> trip = Overloaded(graph, b, active, out bool[] starved);
+                if (graph.Direct.Count > 0 && Array.IndexOf(starved, true) < 0)
                 {
-                    if (b.LinkArc[l] < 0)
-                    {
-                        continue;
-                    }
-
-                    UtilityGraphLink link = graph.Links[l];
-                    bool aIn = sourceSide[b.Node[link.A]];
-                    bool bIn = sourceSide[b.Node[link.B]];
-
-                    // Crossing the cut means no capacity is left in the direction
-                    // away from the supply. It is overloaded only if the area
-                    // beyond it still lacks power; a line exactly at its rating
-                    // feeding a fully served area stays on.
-                    if (aIn != bIn && starved[aIn ? link.B : link.A])
-                    {
-                        trip.Add(l);
-                    }
+                    ShutDirect(b);
+                    trip = Overloaded(graph, b, active, out starved);
                 }
 
                 if (trip.Count > 0)
@@ -199,6 +206,39 @@ namespace OpenSquare.Core.Utilities
             }
 
             throw new InvalidOperationException("power solver did not settle");
+        }
+
+        /// <summary>
+        /// The links the minimum cut nearest the supply crosses towards an area
+        /// that still lacks power (<paramref name="starved"/>): they are overloaded.
+        /// </summary>
+        static List<int> Overloaded(UtilityGraph graph, Built b, bool[] active, out bool[] starved)
+        {
+            bool[] sourceSide = b.Net.ReachableFrom(b.S);
+            starved = StarvedNodes(graph, b, active, sourceSide);
+            var trip = new List<int>();
+            for (int l = 0; l < graph.Links.Count; l++)
+            {
+                if (b.LinkArc[l] < 0)
+                {
+                    continue;
+                }
+
+                UtilityGraphLink link = graph.Links[l];
+                bool aIn = sourceSide[b.Node[link.A]];
+                bool bIn = sourceSide[b.Node[link.B]];
+
+                // Crossing the cut means no capacity is left in the direction
+                // away from the supply. It is overloaded only if the area
+                // beyond it still lacks power; a line exactly at its rating
+                // feeding a fully served area stays on.
+                if (aIn != bIn && starved[aIn ? link.B : link.A])
+                {
+                    trip.Add(l);
+                }
+            }
+
+            return trip;
         }
 
         /// <summary>
@@ -297,6 +337,13 @@ namespace OpenSquare.Core.Utilities
             public int[] LinkArc;
             public int[] SourceArc;
             public int[] ConsumerArc;
+
+            /// <summary>Direct-current links: each one's arc, the arcs its losses leave by at either end, and the losses taken so far.</summary>
+            public int[] DirectArc, LossArcA, LossArcB;
+            public long[] DirectLoss;
+
+            /// <summary>With direct-current links, of each source: what it sent and took only to trade, and what the links lost of the rest.</summary>
+            public long[] TransitSent, TransitTaken, LinkLoss;
         }
 
         static Built Build(UtilityGraph graph, bool[] active, bool[] tripped)
@@ -321,10 +368,11 @@ namespace OpenSquare.Core.Utilities
             for (int i = 0; i < graph.Links.Count; i++)
             {
                 UtilityGraphLink l = graph.Links[i];
-                b.LinkArc[i] = tripped[i] ? -1 : net.AddArc(b.Node[l.A], b.Node[l.B], l.Capacity, l.Capacity);
+                b.LinkArc[i] = tripped[i] || l.Kind == UtilityLinkKind.DirectCurrent ? -1 : net.AddArc(b.Node[l.A], b.Node[l.B], l.Capacity, l.Capacity);
             }
 
-            // The cheapest sources now, the others in merit order by Supply.
+            // The cheapest sources now, the others in merit order by Supply. With direct-current links SupplyAcross adds
+            // every one in its place: national grids cost the city the same, but the cheaper of two goes first.
             long first = long.MaxValue;
             foreach (UtilitySource s in graph.Sources)
             {
@@ -333,13 +381,15 @@ namespace OpenSquare.Core.Utilities
 
             for (int i = 0; i < graph.Sources.Count; i++)
             {
-                b.SourceArc[i] = graph.Sources[i].Merit == first ? net.AddArc(b.S, b.Node[graph.Sources[i].Node], graph.Sources[i].Capacity) : -1;
+                b.SourceArc[i] = graph.Direct.Count == 0 && graph.Sources[i].Merit == first ? net.AddArc(b.S, b.Node[graph.Sources[i].Node], graph.Sources[i].Capacity) : -1;
             }
 
             for (int i = 0; i < graph.Consumers.Count; i++)
             {
                 b.ConsumerArc[i] = active[i] ? net.AddArc(b.Node[graph.Consumers[i].Node], b.T, graph.Consumers[i].Demand) : -1;
             }
+
+            if (graph.Direct.Count > 0) AddDirect(graph, ref b);
 
             return b;
         }
@@ -462,6 +512,7 @@ namespace OpenSquare.Core.Utilities
             foreach (int s in storage)
             {
                 result.SourceCharge[s] = b.Net.Flow(chargeArc[s]);
+                b.Net.SetResidual(chargeArc[s], 0, 0); // full enough: nothing sent after this charges it
             }
         }
 
@@ -475,7 +526,13 @@ namespace OpenSquare.Core.Utilities
             for (int i = 0; i < graph.Sources.Count; i++)
             {
                 result.SourceOutput[i] = b.Net.Flow(b.SourceArc[i]);
+                if (graph.Direct.Count == 0) continue;
+                result.SourceOutput[i] -= b.TransitSent[i];
+                result.SourceTransit[i] = b.TransitSent[i] - b.TransitTaken[i];
+                result.SourceLinkLoss[i] = b.LinkLoss[i];
             }
+
+            if (graph.Direct.Count > 0) FinishDirect(graph, b, result);
 
             for (int i = 0; i < graph.Consumers.Count; i++)
             {

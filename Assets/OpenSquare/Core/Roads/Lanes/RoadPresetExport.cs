@@ -91,6 +91,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 TrackGaugeMm = right.TrackGaugeMm,
                 BusStops = right.BusStops,
                 Steps = right.IsStairs, // #701
+                Link = right.Link, // #1763
                 Kerb = Tidy(right.Kerb),
             };
 

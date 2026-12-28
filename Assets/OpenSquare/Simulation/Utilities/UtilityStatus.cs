@@ -47,6 +47,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>The most it could have given now (after sun, river flow and power).</summary>
         public long Available;
 
+        /// <summary>Of <see cref="Output"/>, what direct-current links lost on the way to those it serves, watts (issue #1756).</summary>
+        public long LinkLoss;
+
         /// <summary>For facilities that need electricity (pumps, treatment, desalination).</summary>
         public bool NeedsPower;
         public bool Powered;
@@ -141,6 +144,12 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <summary>The wind the turbines were solved with: the hour's mean wind, or the stand-in without a sky.</summary>
         public static OpenSquare.Core.Sky.WeatherState Wind;
+
+        /// <summary>Every working direct-current link (issue #1756), and what it carried at the last solve.</summary>
+        public static readonly List<DirectLinkStatus> DirectLinks = new List<DirectLinkStatus>();
+
+        /// <summary>Every converter station and landing: whether it is one end of a link, and which (its place in <see cref="DirectLinks"/>, or -1).</summary>
+        public static readonly Dictionary<Entity, (ConverterState state, int link)> Converters = new Dictionary<Entity, (ConverterState, int)>();
 
         public static UtilityTotals Power;
         public static UtilityTotals Water;
@@ -242,6 +251,8 @@ namespace OpenSquare.Simulation.Utilities
             Facilities.Clear();
             WindFarms.Clear();
             WindTurbines.Clear();
+            DirectLinks.Clear();
+            Converters.Clear();
             Wind = default;
             Power = default;
             Water = default;

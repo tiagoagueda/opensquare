@@ -328,14 +328,16 @@ return {
       russian = { width = 3.75, height = 5.3 },
       indian = { width = 3.66, height = 4.27 },
       irish = { width = 3.2, height = 4.3 },   -- an estimate: Irish Rail's coaches are 2.9 m wide, its freight about 3.2 m
-      iberian = { width = 3.2, height = 5.2 },   -- Spanish and Portuguese bodies are 3.0 to 3.1 m wide (#966)
+      -- Spanish and Portuguese bodies are 3.0 to 3.1 m wide (#966). 'body_height' is the tallest train with its pantograph
+      -- down, where 'height' counts a raised one (#1763): 4.7 m in Spain's GEC16 (Orden FOM/1630/2015) and Portugal's PTc.
+      iberian = { width = 3.2, height = 5.2, body_height = 4.7 },
       -- Standard gauge has one loading gauge in each of these regions (#966): none elsewhere, where any body runs. Heights
       -- count a raised pantograph, as the models' do. Britain's is the smaller (W6 to W12 stock is 2.8 m wide), North
       -- America's the larger (AAR Plate H and above), and Japan's cape gauge narrower than its Shinkansen.
       ["standard@british"] = { width = 2.9, height = 4.7 },
       ["standard@north_american"] = { width = 3.4, height = 6.1 },
       ["standard@japanese"] = { width = 3.4, height = 4.5 },
-      ["cape@japanese"] = { width = 3.0, height = 4.9 },
+      ["cape@japanese"] = { width = 3.0, height = 4.9, body_height = 4.3 },   -- Japan's rolling stock gauge, the pantograph down
       -- The narrow gauges offered everywhere (#966), estimates: 600 mm stock is about 2 m wide (the Ffestiniog's
       -- coaches, Decauville wagons), 762 mm stock up to 2.5 m (India's and Austria's 760 mm coaches).
       ["600mm"] = { width = 2.1, height = 2.9 },
@@ -466,7 +468,7 @@ return {
   -- euros, power in kW, speeds in km/h. Defaults follow the EU road tunnel
   -- directive 2004/54/EC and the rail tunnel TSI; left out keeps the default.
   tunnels = {
-    road_max_grade = 0.05,
+    road_max_grade = 0.05, road_short_max_grade = 0.07, road_short_ramp_length = 300,   -- a short ramp, as of a city underpass, may be steeper (#1763)
     single_bore_two_way_max_length = 10000,   -- longer two-way roads need twin bores
     single_bore_max_lanes_each_way = 1,
     lighting_from = 100,

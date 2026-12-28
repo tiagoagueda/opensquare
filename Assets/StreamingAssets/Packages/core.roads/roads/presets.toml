@@ -146,6 +146,30 @@ lanes = [
   "shoulder both 2.2",
 ]
 
+# A motorway's slip roads (#1763): as steep and as slow as the ruleset lets the class's links be.
+["core.slip-road"]
+name = "Slip road"
+class = "motorway"
+speed = 60
+lanes = [
+  "shoulder both 1",
+  "driving forward 4",
+  "shoulder both 2.5",
+]
+link = true
+
+["core.slip-road-two-lanes"]
+name = "Slip road, two lanes"
+class = "motorway"
+speed = 60
+lanes = [
+  "shoulder both 1",
+  "driving forward 3.5",
+  "driving forward 3.5",
+  "shoulder both 2.5",
+]
+link = true
+
 ["core.pedestrian-street"]
 name = "Pedestrian street"
 class = "footway"
@@ -263,6 +287,33 @@ lanes = [
   "buffer both 0.6",
   "driving forward 3.25",
   "driving forward 3.25",
+  "sidewalk both 3",
+]
+
+# 8 m: a road for buses alone (#1763), one concrete lane each way.
+["core.busway"]
+name = "Busway"
+class = "arterial"
+speed = 70
+lanes = [
+  "buffer both 0.5",
+  "bus backward 3.5 concrete",
+  "bus forward 3.5 concrete",
+  "buffer both 0.5",
+]
+
+# 22 m: the busway at its stops (#1763), a platform each side and a second lane to pass the buses that stand.
+["core.busway-passing"]
+name = "Busway with passing lanes"
+class = "arterial"
+speed = 50
+lanes = [
+  "sidewalk both 3",
+  "bus backward 3.5 concrete",
+  "bus backward 3.5 concrete",
+  "median both 2",
+  "bus forward 3.5 concrete",
+  "bus forward 3.5 concrete",
   "sidewalk both 3",
 ]
 

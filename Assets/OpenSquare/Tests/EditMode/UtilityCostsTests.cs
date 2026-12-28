@@ -29,6 +29,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheCityBuysWhatArrivesOverALinkNotItsLosses()
+        {
+            FacilityRun landing = Run("power.dc_320_landing", output: 306_000_000), own = Run("power.grid_400", output: 300_000_000);
+            landing.LostOnLinks = 6_000_000;
+            UtilityMonthlyCosts link = UtilityCosts.BoughtMonth(landing, Roads), line = UtilityCosts.BoughtMonth(own, Roads);
+            Assert.That(link.PowerBoughtKwh, Is.EqualTo(line.PowerBoughtKwh));
+            Assert.That(link.PowerBoughtCents, Is.EqualTo(line.PowerBoughtCents), "the same electricity costs the same, whichever way it comes");
+        }
+
+        [Test]
         public void WorksPayStaffAndTheElectricityTheyDraw()
         {
             UtilityMonthlyCosts pump = UtilityCosts.FacilityMonth(Run("water.pump", draw: 100_000));

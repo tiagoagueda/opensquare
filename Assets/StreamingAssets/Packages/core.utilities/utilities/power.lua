@@ -37,6 +37,14 @@ return {
     { id = "power.vhv_400_overhead", name = "Transmission line, 400 kV", kind = "power", layer = "power_transmission", family = "power.overhead",
       rating = 4000, capacity = 1500000000, overhead = true, cost_per_km = 800000, service_connections = false },
 
+    -- Direct current (issue #1756): both poles of a link of 1,000 MW, on land,
+    -- under the sea and through tunnels, between converter stations only.
+    -- Figures and their sources: docs/RULESETS.md "Direct-current links".
+    { id = "power.dc_320_cable", name = "Direct-current cable, ±320 kV", kind = "power", layer = "power_transmission", family = "power.dc.cable",
+      rating = 3200, capacity = 1000000000, loss = 50, direct_current = true, available_from = 2015, cost_per_km = 1310000, service_connections = false },
+    { id = "power.dc_270_cable", name = "Direct-current cable, ±270 kV", kind = "power", layer = "power_transmission", family = "power.dc.cable",
+      rating = 2700, capacity = 1000000000, loss = 50, direct_current = true, available_from = 1986, cost_per_km = 1310000, service_connections = false },
+
     -- A wind farm's array cable (issue #43): buried on land, laid on the sea bed
     -- offshore, joining the turbines to the farm's substation only.
     { id = "power.wind_array_cable", name = "Wind farm array cable, 30 kV", kind = "power", layer = "power_generation", family = "power.wind.cable",
@@ -64,6 +72,21 @@ return {
       role = "transformer", rating = 4000, low_rating = 2200, capacity = 450000000, size = 120, cost = 30000000 },
     { id = "power.substation_400_150", name = "Autotransformer substation, 400/150 kV, 450 MVA", kind = "power", layer = "power_transmission", family = "power.transformer", order = 90,
       role = "transformer", rating = 4000, low_rating = 1500, capacity = 450000000, size = 120, cost = 28000000 },
+    -- Direct-current links (issue #1756): a converter station at each end of the
+    -- cable, or a landing where the cable leaves the map for a station outside
+    -- it. Line-commutated converters first, voltage-source ones since 2015.
+    { id = "power.converter_lcc", name = "Converter station, 400 kV to ±270 kV direct current, 1,000 MW, line-commutated", kind = "power", layer = "power_transmission",
+      family = "power.dc.converter", order = 20, role = "converter", rating = 4000, low_rating = 2700, capacity = 1000000000, loss = 7500, line_commutated = true,
+      available_from = 1986, size = 170, cost = 164000000 },
+    { id = "power.converter_vsc", name = "Converter station, 400 kV to ±320 kV direct current, 1,000 MW, voltage-source", kind = "power", layer = "power_transmission",
+      family = "power.dc.converter", order = 10, role = "converter", rating = 4000, low_rating = 3200, capacity = 1000000000, loss = 9000,
+      available_from = 2015, size = 130, cost = 210000000 },
+    { id = "power.dc_270_landing", name = "Direct-current link to a grid outside the map, ±270 kV", kind = "power", layer = "power_transmission",
+      family = "power.dc.landing", order = 20, role = "outside_connection", direct_current = true, rating = 2700, capacity = 1000000000, loss = 7500, line_commutated = true,
+      available_from = 1986, size = 12 },
+    { id = "power.dc_320_landing", name = "Direct-current link to a grid outside the map, ±320 kV", kind = "power", layer = "power_transmission",
+      family = "power.dc.landing", order = 10, role = "outside_connection", direct_current = true, rating = 3200, capacity = 1000000000, loss = 9000,
+      available_from = 2015, size = 12 },
     { id = "power.grid_mv", name = "Distribution feeder connection, 15 kV", kind = "power", layer = "power_medium_voltage", family = "power.connection", order = 10,
       role = "outside_connection", rating = 150, capacity = 10000000, size = 12 },
     { id = "power.substation", name = "Substation, 60/15 kV, 2 × 20 MVA", kind = "power", layer = "power_high_voltage", family = "power.transformer", order = 30,

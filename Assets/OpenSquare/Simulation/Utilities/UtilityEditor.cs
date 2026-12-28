@@ -372,11 +372,22 @@ namespace OpenSquare.Simulation.Utilities
         /// state's work skips the municipality's checks (<see cref="Transmission.IsStateWork(UtilityRules, bool, bool, FacilityType)"/>).
         /// </summary>
         public static string PreviewFacility(EntityManager em, FacilityType type, float3 position, bool editor, bool asState) =>
-            CheckFacility(em, type, position, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type));
+            NotYet(em, type, editor) ?? CheckFacility(em, type, position, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type));
 
         /// <summary>The utility tool's check of a line (see <see cref="PreviewFacility"/>).</summary>
         public static string PreviewLine(EntityManager em, LineType type, float3 a, float3 b, bool editor, bool asState) =>
-            CheckLine(em, type, a, b, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type));
+            NotYet(em, type, editor) ?? CheckLine(em, type, a, b, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type));
+
+        /// <summary>
+        /// Why nobody can build a type yet, or null: its technology comes in a later year, for the state as for a town or a
+        /// company (issue #1756). Only the scenario editor is free of it.
+        /// </summary>
+        public static string NotYet(EntityManager em, FacilityType type, bool editor) => type == null ? null : NotYet(em, type.AvailableFrom, editor);
+
+        /// <inheritdoc cref="NotYet(EntityManager, FacilityType, bool)"/>
+        public static string NotYet(EntityManager em, LineType type, bool editor) => type == null ? null : NotYet(em, type.AvailableFrom, editor);
+
+        static string NotYet(EntityManager em, int from, bool editor) => !editor && from > 0 && GameYear(em) is int year && year < from ? NotInService : null;
 
         /// <summary>
         /// The types an edit of the road module nearest <paramref name="point"/>
@@ -429,6 +440,11 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            if (add && ModuleNotYet(em, UtilityCatalog.ForModule(kind, rating), editor) is string year)
+            {
+                return year;
+            }
+
             // In a tunnel a line is laid, or taken out, from the tunnel's card: works that close it (#1745, #1758), not the
             // utility tools' at a road's price. The scenario editor lays what the bores have room for.
             if (!editor)
@@ -454,9 +470,15 @@ namespace OpenSquare.Simulation.Utilities
             return null;
         }
 
-        /// <summary>Why a size cannot be laid under roads now (the variant row, issue #601), or null: as <see cref="CheckRoadModule"/> would say of its type.</summary>
-        public static string ModuleTypeRefusal(EntityManager em, LineType type, bool editor, bool asState) =>
-            CheckModuleType(em, type, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type));
+        /// <summary>
+        /// Why a size cannot be laid under roads now (the variant row, issue #601), or null: as <see cref="CheckRoadModule"/> would
+        /// say of its type. Its year does not matter to one taken out (<paramref name="laying"/> false).
+        /// </summary>
+        public static string ModuleTypeRefusal(EntityManager em, LineType type, bool editor, bool asState, bool laying = true) =>
+            CheckModuleType(em, type, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type)) ?? (laying ? ModuleNotYet(em, type, editor) : null);
+
+        /// <summary>The year of a cable laid under a road or through a tunnel: only the direct-current ones have one there.</summary>
+        static string ModuleNotYet(EntityManager em, LineType type, bool editor) => type != null && type.DirectCurrent ? NotYet(em, type, editor) : null;
 
         static string CheckModuleType(EntityManager em, LineType type, bool editor)
         {
@@ -483,12 +505,13 @@ namespace OpenSquare.Simulation.Utilities
         /// this; <see cref="CheckFacility"/> still checks the place clicked.
         /// </summary>
         public static string TypeRefusal(EntityManager em, FacilityType type, bool editor, bool asState) =>
-            OfferRefusal(em, type, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type))
+            NotYet(em, type, editor)
+            ?? OfferRefusal(em, type, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type))
             ?? (MapSession.HasMap && !MapOffers(MapSession.Current, type.Site) ? NoWater(type.Site) : null);
 
         /// <summary>Why a line type cannot be built anywhere now (see <see cref="TypeRefusal(EntityManager, FacilityType, bool, bool)"/>).</summary>
         public static string TypeRefusal(EntityManager em, LineType type, bool editor, bool asState) =>
-            OfferRefusal(em, type, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type));
+            NotYet(em, type, editor) ?? OfferRefusal(em, type, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type));
 
         static string OfferRefusal(EntityManager em, FacilityType type, bool editor)
         {
@@ -1056,6 +1079,9 @@ namespace OpenSquare.Simulation.Utilities
             return e;
         }
 
+        /// <summary>How far a converter station takes its overhead line behind its middle, and its cable before it, parts of its size.</summary>
+        const float ConverterGridSide = 0.4f, ConverterCableSide = 0.38f;
+
         /// <summary>Places a facility; returns it, or Entity.Null with the reason.</summary>
         public static Entity PlaceFacility(EntityManager em, FacilityType type, float3 position, float yaw, bool editor, long capacityOverride, out string reason, out long costCents)
         {
@@ -1082,6 +1108,13 @@ namespace OpenSquare.Simulation.Utilities
             float3 along = new float3(cos, 0f, -sin) * (type.Size * 0.3f);
             switch (type.Role)
             {
+                case FacilityRole.Converter:
+                    // Its grid at A, in the 400 kV yard at its back, its direct-current cable at B, where the cables come up
+                    // in front of its halls (issue #1756): where the models have them (Tools/assets/europe_utilities.py).
+                    float3 ahead = new float3(sin, 0f, cos) * type.Size;
+                    data.PointA = CreatePoint(em, position - ahead * ConverterGridSide, type.Kind, type.Rating, facility, 0);
+                    data.PointB = CreatePoint(em, position + ahead * ConverterCableSide, type.Kind, type.LowRating, facility, 1);
+                    break;
                 case FacilityRole.Transformer:
                     data.PointA = CreatePoint(em, position - along, type.Kind, type.Rating, facility, 0);
                     data.PointB = CreatePoint(em, position + along, type.Kind, type.LowRating, facility, 1);
@@ -1183,7 +1216,10 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     if (pt.Kind == UtilityKind.Power && pt.Rating != type.Rating && pt.Facility != Entity.Null && math.distance(pt.Position.xz, p.xz) <= SnapRadius * 0.5f)
                     {
-                        reason = Translations.Mark("Lines of different voltages join only through a transformer.");
+                        reason = UtilityCatalog.IsDirectCurrent(type.Rating) || UtilityCatalog.IsDirectCurrent(pt.Rating)
+                            // TRANSLATORS: Why a power line cannot join what is at its end: one of the two is direct current
+                            ? Translations.Mark("A direct-current cable joins only a converter station for its own voltage.")
+                            : Translations.Mark("Lines of different voltages join only through a transformer.");
                         return Entity.Null;
                     }
                 }
@@ -1197,8 +1233,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>
         /// Removes the facility at p, or else the line nearest p, with whatever only it held. Returns what was removed.
         /// With <paramref name="takeStateLines"/> false (a town taking out its own facility), another level's lines
-        /// joined to it stay, their ends left as plain joints (issue #818). So do a private telecom operator's cables on
-        /// what is not its own (issue #1412), unless <paramref name="takeCompanyLines"/> (the scenario editor).
+        /// joined to it stay, their ends left as plain joints (issue #818). So do a private company's cables on
+        /// what is not its own (issue #1412), and anyone else's on what is a company's (issue #1756), unless
+        /// <paramref name="takeCompanyLines"/> (the scenario editor).
         /// </summary>
         public static string Remove(EntityManager em, float3 p, float radius, bool takeStateLines = true, bool takeCompanyLines = true)
         {
@@ -1206,7 +1243,7 @@ namespace OpenSquare.Simulation.Utilities
             if (facility != Entity.Null)
             {
                 UtilityFacility f = em.GetComponentData<UtilityFacility>(facility);
-                string owner = TelecomCompanies.OwnerOf(em, facility);
+                string owner = CompanyUtilities.OwnerKeyOf(em, facility);
                 foreach (Entity point in new[] { f.PointA, f.PointB })
                 {
                     // Only the facility's own points: a gas regulator placed on an older save's joint (issue #254) leaves the joint and its lines.
@@ -1340,10 +1377,11 @@ namespace OpenSquare.Simulation.Utilities
             {
                 if (lines[i].A == point || lines[i].B == point)
                 {
-                    string company = TelecomCompanies.OwnerOf(em, entities[i]);
+                    // A company taking out its own station (owner) takes only its own lines with it: the town's or the state's stay.
+                    string company = CompanyUtilities.OwnerKeyOf(em, entities[i]);
                     if (company != null
                             ? !takeCompanyLines && company != owner
-                            : !takeStateLines && Transmission.StateOwns(UtilityRules.Current, UtilityCatalog.Line(lines[i].Type.ToString())))
+                            : (owner != null && !takeCompanyLines) || !takeStateLines && Transmission.StateOwns(UtilityRules.Current, UtilityCatalog.Line(lines[i].Type.ToString())))
                     {
                         all = false;
                         continue;
@@ -1379,9 +1417,9 @@ namespace OpenSquare.Simulation.Utilities
             {
                 UtilityFacility f = em.GetComponentData<UtilityFacility>(facility);
                 FacilityType type = UtilityCatalog.Facility(f.Type.ToString());
-                if (TelecomCompanies.OwnerOf(em, facility) != null)
+                if (CompanyUtilities.NotTheStates(em, facility))
                 {
-                    return false; // a private telecom operator's mast, whoever has the layer (issue #1412)
+                    return false; // a private telecom operator's mast (issue #1412) or a played company's power link (#1756), whoever has the layer
                 }
 
                 if (Transmission.StateOwns(rules, type))
@@ -1409,7 +1447,7 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             Entity line = FindLine(em, p, radius);
-            if (line == Entity.Null || em.HasComponent<Roads.LandmarkUtilityRun>(line) || TelecomCompanies.OwnerOf(em, line) != null)
+            if (line == Entity.Null || em.HasComponent<Roads.LandmarkUtilityRun>(line) || CompanyUtilities.NotTheStates(em, line))
             {
                 return false;
             }

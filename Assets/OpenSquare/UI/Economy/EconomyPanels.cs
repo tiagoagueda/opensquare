@@ -437,6 +437,8 @@ namespace OpenSquare.UI.Economy
                 case "events": return Translations.T("Sports events: tickets and running costs");
                 case "attractions": return Translations.T("Attractions: tickets bought by hotel guests");
                 case "assets": return id == "rents" ? Translations.T("Rents of the shops and restaurants in the city's landmarks") : line;
+                // TRANSLATORS: A line of the city's budget (issue #1756): what its direct-current power cables earn, the difference in the price of electricity between their two ends
+                case "trade" when id == "links": return Translations.T("Direct-current links: the difference in price");
                 case "trade": return Translations.T("Electricity and water sold to neighbours");
                 case "fines": return id == "river_flow" ? Translations.T("Fines: the river below a dam kept under its minimum flow") : line;
                 // TRANSLATORS: A text in the economy panels. {0} is the t

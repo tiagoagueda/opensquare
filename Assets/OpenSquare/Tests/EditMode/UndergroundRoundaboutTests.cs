@@ -260,6 +260,91 @@ namespace OpenSquare.Tests
             Assert.That(UndergroundIndex.Collect(Em).Any(IsRingChamber), Is.False);
         }
 
+        /// <summary>The segments that are no ring, by where their outer end is, and what each says of its running there and at its inner end.</summary>
+        Dictionary<int2, (TunnelRunning running, bool outerAtEnd)> Arms()
+        {
+            var arms = new Dictionary<int2, (TunnelRunning, bool)>();
+            using EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in all)
+            {
+                if (RoundaboutDesign.IsRing(SegmentCrossSection.Read(Em, e))) continue;
+                RoadSegment s = Em.GetComponentData<RoadSegment>(e);
+                bool atEnd = math.length(s.Curve.D.xz) > math.length(s.Curve.A.xz);
+                arms.Add((int2)math.round((atEnd ? s.Curve.D : s.Curve.A).xz), (TunnelRunning.Of(Em, e), atEnd));
+            }
+
+            return arms;
+        }
+
+        [Test]
+        public void TheTunnelsItCutsKeepTheirMouthsAndTheWorksOnThemAndSoDoesItsUndo()
+        {
+            Crossing();
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment)))
+            using (NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp))
+            {
+                foreach (Entity e in all)
+                {
+                    RoadSegment s = Em.GetComponentData<RoadSegment>(e);
+                    var running = new TunnelRunning { ExtraKw = 10f, Fittings = TunnelFittings.Cooling, FittingsUntilMs = 500 };
+                    if (math.length(s.Curve.D.xz) > 1f) (running.ApproachEnd, running.ApproachEndUntilMs, running.ApproachEndPaidCents) = (MouthApproach.Straight, 1000, 77);
+                    else (running.ApproachStart, running.ApproachStartUntilMs, running.ApproachStartPaidCents) = (MouthApproach.Straight, 1000, 77);
+                    TunnelRunning.Put(Em, e, running);
+                }
+            }
+
+            BuildRoundaboutCommand built = Ring(float3.zero, RoundaboutSize.SingleLane);
+            Assert.That(built.Built, Is.True, built.Reason);
+            Kept("cut at the ring");
+
+            var undo = (UndoRoundaboutBelowCommand)BuildUndo.EntryOf(built, 0, 0, 0.0).Inverse;
+            // As another player's machine gets it.
+            undo = (UndoRoundaboutBelowCommand)Commands.Net.CommandCodec.Decode(Commands.Net.CommandCodec.Encode(undo));
+            UndoLedger.Keep(Em, undo.Issuer, 0, undo);
+            undo.Apply(Em, 1);
+            Assert.That(undo.Undone, Is.True, undo.Reason);
+            Kept("laid again");
+
+            void Kept(string when)
+            {
+                Dictionary<int2, (TunnelRunning running, bool outerAtEnd)> arms = Arms();
+                Assert.That(arms.Count, Is.EqualTo(4));
+                foreach ((TunnelRunning now, bool atEnd) in arms.Values)
+                {
+                    Assert.That((atEnd ? now.ApproachEnd : now.ApproachStart, atEnd ? now.ApproachEndUntilMs : now.ApproachStartUntilMs, atEnd ? now.ApproachEndPaidCents : now.ApproachStartPaidCents),
+                        Is.EqualTo((MouthApproach.Straight, 1000L, 77L)), when);
+                    Assert.That((atEnd ? now.ApproachStart : now.ApproachEnd, atEnd ? now.ApproachStartPaidCents : now.ApproachEndPaidCents), Is.EqualTo((MouthApproach.Auto, 0L)), when);
+                    Assert.That((now.Fittings, now.FittingsUntilMs), Is.EqualTo((TunnelFittings.Cooling, 500L)), when);
+                    Assert.That(now.ExtraKw, Is.EqualTo(10f).Within(0.01f), when);
+                }
+            }
+        }
+
+        [Test]
+        public void ItsUndoDoesNotThrowAwayWorksBegunOnAMouthSince()
+        {
+            Crossing();
+            BuildRoundaboutCommand built = Ring(float3.zero, RoundaboutSize.SingleLane);
+            Assert.That(built.Built, Is.True, built.Reason);
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment)))
+            using (NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp))
+            {
+                Entity arm = all.First(e => !RoundaboutDesign.IsRing(SegmentCrossSection.Read(Em, e)));
+                RoadSegment s = Em.GetComponentData<RoadSegment>(arm);
+                TunnelRunning running = default;
+                if (math.length(s.Curve.D.xz) > math.length(s.Curve.A.xz)) (running.ApproachEndUntilMs, running.ApproachEndPaidCents) = (1000, 77);
+                else (running.ApproachStartUntilMs, running.ApproachStartPaidCents) = (1000, 77);
+                TunnelRunning.Put(Em, arm, running);
+            }
+
+            var undo = (UndoRoundaboutBelowCommand)BuildUndo.EntryOf(built, 0, 0, 0.0).Inverse;
+            UndoLedger.Keep(Em, undo.Issuer, 0, undo);
+            undo.Apply(Em, 1);
+            Assert.That(undo.Undone, Is.False);
+            Assert.That(undo.Reason, Is.EqualTo("The roundabout has changed since it was built."));
+        }
+
         [Test]
         public void ASlipRoadLeavingAtASharpAngleHasACavernThatWidensAlongIt()
         {

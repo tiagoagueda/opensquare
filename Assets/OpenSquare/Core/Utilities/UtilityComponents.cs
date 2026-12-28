@@ -110,6 +110,18 @@ namespace OpenSquare.Core.Utilities
     }
 
     /// <summary>
+    /// On a converter station (<see cref="UtilityFacility"/>) or a drawn
+    /// direct-current cable (<see cref="UtilityLine"/>) a private company owns
+    /// (issue #1756). What has none belongs to whoever the ruleset gives the
+    /// national grid. Saved in its own section (<c>utilities.power-links</c>).
+    /// </summary>
+    public struct PowerLinkOwned : IComponentData
+    {
+        /// <summary>The company's id, as after <c>power_link:</c> in an owner key.</summary>
+        public FixedString64Bytes Operator;
+    }
+
+    /// <summary>
     /// Anything that uses power and water: buildings (when zoning arrives) and,
     /// until then, the stand-in demand blocks. The utility system connects it to
     /// the nearest low-voltage line and water main within reach and writes what

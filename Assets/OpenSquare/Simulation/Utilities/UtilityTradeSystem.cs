@@ -26,6 +26,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>The budget line of electricity and water sold to neighbours.</summary>
         public const string ExportLine = "trade:utilities";
 
+        /// <summary>The budget line of what the town's own direct-current links earn (issue #1756, <see cref="PowerLinkCompanies.TownRentMonth"/>).</summary>
+        public const string LinksLine = "trade:links";
+
         protected override void OnCreate()
         {
             RequireForUpdate<SimClock>();
@@ -35,10 +38,11 @@ namespace OpenSquare.Simulation.Utilities
         {
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             if (!clock.StartedNewMonth || !MapSession.HasMap) return;
+            MunicipalBudget budget = GameSession.IsScenarioEditor ? null : EconomySession.Current?.Budget;
+            if (budget != null && PowerLinkCompanies.TownRentMonth(EntityManager) is long rent && rent > 0) budget.Receive(LinksLine, rent);
             UtilityTradeBook book = UtilityTradeSession.Of(MapSession.Current);
             if (book == null || book.Contracts.Count == 0) return;
 
-            MunicipalBudget budget = GameSession.IsScenarioEditor ? null : EconomySession.Current?.Budget;
             budget?.Receive(ExportLine, UtilityCostSystem.LastTrade.ExportCents);
             book.Expire(GameCalendar.MonthNumber(clock.CalendarMs));
         }
@@ -47,7 +51,8 @@ namespace OpenSquare.Simulation.Utilities
         /// The interconnectors the city trades through: its electricity and
         /// water outside connections into networks it runs itself
         /// (<see cref="UtilityCosts.CityBuys"/>), each with the neighbour it
-        /// reaches and its capacity, in entity order.
+        /// reaches and its capacity, in entity order. Not the landings of
+        /// direct-current links: their owners trade over them (issue #1756).
         /// </summary>
         public static List<Interconnector> Interconnectors(EntityManager em)
         {
@@ -61,7 +66,7 @@ namespace OpenSquare.Simulation.Utilities
             foreach (UtilityFacility f in all)
             {
                 FacilityType type = UtilityCatalog.Facility(f.Type.ToString());
-                if (type == null || !UtilityTrade.Tradable(type.Kind) || !UtilityCosts.CityBuys(type, rules, layer => networks.Operator(layer, rules))) continue;
+                if (type == null || type.DirectCurrent || !UtilityTrade.Tradable(type.Kind) || !UtilityCosts.CityBuys(type, rules, layer => networks.Operator(layer, rules))) continue;
                 byte neighbour = UtilityTrade.NeighbourAt(map.Territory, f.Position.x, f.Position.z);
                 if (neighbour == 0) continue;
                 links.Add(new Interconnector { Neighbour = neighbour, Kind = type.Kind, Capacity = f.CapacityOverride > 0 ? f.CapacityOverride : type.Capacity });

@@ -195,6 +195,8 @@ namespace OpenSquare.Commands
                 return Translations.Mark("Only the state's lines are asked of the state.");
             }
 
+            if (UtilityEditor.NotYet(Entities, line, editor: false) is string year) return year;
+
             float3 middle = (From + To) * 0.5f;
             var spec = new LobbySpec
             {
@@ -297,6 +299,8 @@ namespace OpenSquare.Commands
             {
                 return Translations.Mark("Only the state's stations are asked of the state.");
             }
+
+            if (UtilityEditor.NotYet(Entities, facility, editor: false) is string year) return year;
 
             var spec = new LobbySpec
             {

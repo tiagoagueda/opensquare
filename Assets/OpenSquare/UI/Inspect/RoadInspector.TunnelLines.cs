@@ -64,6 +64,8 @@ namespace OpenSquare.UI
                         + " " + Translations.T(BoreLines.WorksNote(works, half));
                 }
 
+                // Its price is 0 where it is the state's own work: said, so the 0 is not read as free for all.
+                if (problem == null && !laying.Has(line) && BoreLines.StatePays(line, asState, editor)) b.tooltip += " " + Translations.T(BoreLines.StatePaysNote);
                 // In the trench under a sidewalk: said for the line that lies there, and for the one that would.
                 if (problem == null && TunnelOperationsSystem.LineUnderSidewalk(em, tunnel, line)) b.tooltip += " " + Translations.T(BoreLines.UnderSidewalkNote(line));
                 row.Add(b);

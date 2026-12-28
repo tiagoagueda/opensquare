@@ -46,6 +46,14 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>A railway's own heights above the rails, metres: its trains, its bore with wires in the open, and its contact wire in the open.</summary>
         public float Clearance, OverheadClearance, ContactWire;
+
+        /// <summary>
+        /// The tallest train the tunnel's bores are for, metres above the rails (<see cref="TunnelOverheads.TallestTrain(RailKind, int, float, RailRules)"/>):
+        /// the contact wire hangs clear of it, however low the kind's own wire runs. 0 where none is counted: a line
+        /// whose trains are its own (a tram's, a metro's), track without a loading gauge, and bores dug before the
+        /// wire followed it. There the wire hangs as the kind's rule has it.
+        /// </summary>
+        public float Tallest;
     }
 
     /// <summary>One segment with overhead wires of a standing tunnel, as fitting it with another design sees it (<see cref="TunnelOverheads.Refit"/>).</summary>
@@ -68,7 +76,8 @@ namespace OpenSquare.Core.Underground
     /// <summary>
     /// The numbers of the overhead line in tunnels (#1757, docs/TUNNELS.md "The overhead line"), each by its key in
     /// the ruleset's <c>tunnels.overhead</c>. The electrical clearances are the game's own defaults, near what
-    /// railways use, not figures quoted from a standard.
+    /// railways use, not figures quoted from a standard; the room between the tallest train and the contact wire
+    /// (<c>body_clearance</c>) is what two real railways leave.
     /// </summary>
     public sealed class TunnelOverheadRules
     {
@@ -83,6 +92,7 @@ namespace OpenSquare.Core.Underground
             "wire_room", "wire_spacing", "wire_speed_limit", "wire_max_volts",
             "rail_price", "catenary_price", "wire_price", "metres_per_day",
             "transition",
+            "body_clearance_1", "body_clearance_2", "body_clearance_3", "body_clearance_4",
         };
 
         readonly double[] m_Values =
@@ -103,6 +113,11 @@ namespace OpenSquare.Core.Underground
             500.0, 400.0, 200.0,          // fitting a standing tunnel with another design, euros a metre of track (estimates)
             150.0,                        // metres of track fitted a day; 0: at once
             30.0,                         // metres before a mouth over which the open line's wires come down to the tunnel's
+            // Metres from the top of the tallest train the bore is for up to the contact wire, by group. Up to 3 kV what
+            // Russia's rules leave in a structure under 3 kV DC (the wire no lower than 5.55 m, over trains of 5.3 m);
+            // above, what the Channel Tunnel leaves at 25 kV (the wire at 5.87 m, over shuttles of 5.6 m). No figure of
+            // their own was found for 1.5 kV and 15 kV: each has its neighbour's.
+            0.25, 0.25, 0.27, 0.27,
         };
 
         public static int IndexOf(string key) => Array.IndexOf(Keys, key);
@@ -149,6 +164,7 @@ namespace OpenSquare.Core.Underground
         public double WirePrice => m_Values[25];
         public double MetresPerDay => m_Values[26];
         public float Transition => (float)m_Values[27];
+        public float BodyClearance(int volts) => (float)m_Values[28 + Group(volts)];
 
         public TunnelOverheadRules Clone()
         {
@@ -270,9 +286,63 @@ namespace OpenSquare.Core.Underground
             return pick == TunnelOverhead.Catenary ? TunnelOverhead.ConductorRail : pick;
         }
 
-        /// <summary>A railway's contact wire above the rails in a tunnel, metres: lower than in the open by the rules' reduction.</summary>
-        public static float WireHeight(in OverheadLine line, TunnelRules rules = null) =>
-            Math.Max(0f, line.ContactWire - (rules ?? TunnelRules.Current).OverheadReductionInTunnel);
+        /// <summary>
+        /// A railway's contact wire above the rails in a tunnel, metres: lower than in the open by the rules'
+        /// reduction, and never closer to the tallest train the bores are for (<see cref="OverheadLine.Tallest"/>)
+        /// than the rules' clearance at the line's voltage. So it follows what runs there: a main line's wire hangs
+        /// higher over broad-gauge trains, stacked containers and car shuttles than over a region's usual trains.
+        /// </summary>
+        public static float WireHeight(in OverheadLine line, TunnelRules rules = null)
+        {
+            rules ??= TunnelRules.Current;
+            float usual = Math.Max(0f, line.ContactWire - rules.OverheadReductionInTunnel);
+            return line.Tallest > 0f ? Math.Max(usual, line.Tallest + rules.Overhead.BodyClearance(line.Volts)) : usual;
+        }
+
+        /// <summary>
+        /// The tallest train a railway's tunnel is for, metres above the rails, its pantograph down (<see cref="LoadingGauge.Body"/>):
+        /// the tallest of its loading gauge (<see cref="TunnelProfiles.LoadingGaugeOf"/>, of dual-gauge track's two the taller) on a
+        /// line that runs those, and where the bores are dug for car shuttles and rolling roads their height
+        /// (<paramref name="shuttle"/>, 0 for none), on a main line. 0 where neither counts: the wire then hangs as the kind's rule has it.
+        /// </summary>
+        public static float TallestTrain(RailKind kind, int gaugeMm, float shuttle = 0f, RailRules railRules = null, int secondGaugeMm = 0)
+        {
+            float tallest = (float)(TunnelProfiles.LoadingGaugeOf(kind, gaugeMm, secondGaugeMm, railRules ?? RailRules.Current)?.Body ?? 0.0);
+            return TunnelProfiles.TakesWideShuttles(kind) ? Math.Max(tallest, shuttle) : tallest;
+        }
+
+        /// <summary>The same for a section: a railway preset's kind and gauges (the taller of dual-gauge track's two), track that is no preset as a main line of its gauge; 0 for a street.</summary>
+        public static float TallestTrain(CrossSection section, float shuttle = 0f, RailRules railRules = null)
+        {
+            if (section == null || section.Network != TrackNetwork.Rail) return 0f;
+            RailCrossSection rail = RailSections.RailOf(section);
+            if (rail == null) return TallestTrain(RailKind.Heavy, section.TrackGaugeMm, shuttle, railRules);
+            return TallestTrain(rail.Kind, rail.GaugeMm, shuttle, railRules, rail.SecondGaugeMm);
+        }
+
+        /// <summary>
+        /// How high the contact wire hangs in a standing tunnel, metres above the rails. <paramref name="dug"/> is the
+        /// line as the bores were dug for it (its <see cref="OverheadLine.Tallest"/> the tallest train they were dug
+        /// for, 0 before that counted), <paramref name="tallest"/> the tallest train the line is for now. A tunnel
+        /// keeps its bore: the wire hangs where that train needs it wherever the bore, dug for <paramref name="bore"/>,
+        /// has the room for it under the design fitted. One that has not keeps the wire where it hung, and
+        /// <paramref name="tooLow"/> says so for the tunnel's card (<see cref="WireTooLow"/>); so does one from an older
+        /// save (<paramref name="stays"/>), whatever its room: what stands there stays as it was.
+        /// </summary>
+        public static float Hung(TunnelOverhead fitted, TunnelOverhead bore, in OverheadLine dug, float tallest, out bool tooLow, TunnelRules rules = null, bool stays = false)
+        {
+            rules ??= TunnelRules.Current;
+            tooLow = false;
+            float kept = WireHeight(dug, rules);
+            if (!dug.Wired || dug.Street || tallest <= dug.Tallest) return kept;
+            OverheadLine now = dug;
+            now.Tallest = tallest;
+            float wanted = WireHeight(now, rules);
+            if (wanted <= kept + Same) return kept;
+            if (!stays && wanted + Room(Drawn(fitted, dug, rules), dug.Volts, rules) <= ClearHeight(bore, dug, rules) + Same) return wanted;
+            tooLow = true;
+            return kept;
+        }
 
         /// <summary>Metres a design needs from the contact wire to the roof, at a voltage.</summary>
         public static float Room(TunnelOverhead design, int volts, TunnelRules rules = null)
@@ -540,6 +610,10 @@ namespace OpenSquare.Core.Underground
         /// <summary>Said when a standing tunnel's bore is too low for a design.</summary>
         // TRANSLATORS: Why a tunnel's overhead line cannot be changed: the design needs more height than the tunnel was dug with
         public static readonly string TooLow = Translations.Mark("The bore is too low for that. Build the tunnel again for it.");
+
+        /// <summary>Said on a standing tunnel's card when its bore keeps the contact wire lower than the line's tallest trains need (<see cref="Hung"/>).</summary>
+        // TRANSLATORS: A warning on a railway tunnel's card. {0} is how high the contact wire (the wire electric trains take power from) hangs above the rails; {1} the height of the tallest trains of this line (heights with their units)
+        public static readonly string WireTooLow = Translations.Mark("The contact wire hangs at {0}: too low for this line's tallest trains ({1}). The tunnel stays as it was dug.");
 
         /// <summary>Said in the tool when the line is faster than its tunnel's overhead line allows.</summary>
         // TRANSLATORS: A warning about a railway tunnel. {0} is the kind of overhead line (for example "Overhead conductor rail"), {1} a speed with its unit

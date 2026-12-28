@@ -174,6 +174,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             TelecomCompanies.BookMonth(EntityManager, d, ended); // subscribers, and what the masts and cables cost to run (#1412)
+            PowerLinkCompanies.BookMonth(EntityManager, d, ended); // what direct-current links earn and cost to keep up (#1756)
 
             InfrastructureOwners.BookMonth(EntityManager, d, ended); // the upkeep of its own terminals and tunnels (#1414)
 
@@ -221,6 +222,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             TelecomCompanies.WindUp(em, org); // its masts and cables to whoever the rules give their layer (#1412)
+            PowerLinkCompanies.WindUp(em, org); // its power links likewise (#1756)
 
             InfrastructureOwners.WindUp(em, org); // its terminals and tunnels to whoever the rules say (#1414)
 

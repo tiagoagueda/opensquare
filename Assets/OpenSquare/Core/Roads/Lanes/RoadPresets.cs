@@ -44,6 +44,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>An avenue with a busway down the middle, kerbed off from the traffic (bus rapid transit, #421).</summary>
         public const string BusRapidTransitAvenue = "core.brt-avenue";
+
+        /// <summary>A road of its own for buses (#1763): one 3.5 m concrete lane each way and no other traffic.</summary>
+        public const string Busway = "core.busway";
+
+        /// <summary>The busway at its stops (#1763): a platform beside a stopping lane, and a second lane each way to pass the buses that stand.</summary>
+        public const string BuswayPassing = "core.busway-passing";
         public const string TrunkRoad = "core.trunk-road";
         public const string Expressway = "core.expressway";
 
@@ -52,6 +58,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// right for stopping in an emergency and a narrow strip by the central barrier, as on the Ponte Vasco da Gama.
         /// </summary>
         public const string MotorwayViaduct = "core.motorway-viaduct";
+
+        /// <summary>
+        /// A motorway's slip road (#1763), one lane or two, one way: it may climb and curve as the ruleset lets its class's
+        /// slip roads (<see cref="CrossSection.Link"/>), steeper and slower than the motorway.
+        /// </summary>
+        public const string SlipRoad = "core.slip-road", SlipRoadTwoLanes = "core.slip-road-two-lanes";
         public const string GravelRoad = "core.gravel-road";
         public const string DirtTrack = "core.dirt-track";
         public const string CycleTrack = "core.cycle-track";
@@ -352,6 +364,18 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Shoulder, Both, 2.2f),
             });
 
+            // A motorway's slip roads (#1763): a lane, or two, with a hard shoulder on the right.
+            // TRANSLATORS: The name of a road preset: a one-lane ramp on to or off a motorway. Short text: keep the translation short too
+            yield return new CrossSection(SlipRoad, Translations.Mark("Slip road"), RoadClass.Motorway, 60f * Kmh, new[]
+            {
+                L(LaneType.Shoulder, Both, 1f), L(LaneType.Driving, F, 4f), L(LaneType.Shoulder, Both, 2.5f),
+            }) { Link = true };
+            // TRANSLATORS: The name of a road preset: a two-lane ramp on to or off a motorway. Short text: keep the translation short too
+            yield return new CrossSection(SlipRoadTwoLanes, Translations.Mark("Slip road, two lanes"), RoadClass.Motorway, 60f * Kmh, new[]
+            {
+                L(LaneType.Shoulder, Both, 1f), L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Shoulder, Both, 2.5f),
+            }) { Link = true };
+
             // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             yield return new CrossSection(PedestrianStreet, Translations.Mark("Pedestrian street"), RoadClass.Footway, 10f * Kmh, new[]
             {
@@ -414,6 +438,20 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Sidewalk, Both, 3f), L(LaneType.Driving, B, 3.25f), L(LaneType.Driving, B, 3.25f), L(LaneType.Buffer, Both, 0.6f),
                 L(LaneType.Bus, B, 3.5f, Surface.Concrete), L(LaneType.Median, Both, 2f), L(LaneType.Bus, F, 3.5f, Surface.Concrete),
                 L(LaneType.Buffer, Both, 0.6f), L(LaneType.Driving, F, 3.25f), L(LaneType.Driving, F, 3.25f), L(LaneType.Sidewalk, Both, 3f),
+            });
+
+            // Roads for buses alone (#1763): 8 m for the way between stops, 22 m where buses stop and others pass them.
+            // TRANSLATORS: The name of a road preset: a road that only buses use, one lane each way (#1763). Short text: keep the translation short too
+            yield return new CrossSection(Busway, Translations.Mark("Busway"), RoadClass.Arterial, 70f * Kmh, new[]
+            {
+                L(LaneType.Buffer, Both, 0.5f), L(LaneType.Bus, B, 3.5f, Surface.Concrete), L(LaneType.Bus, F, 3.5f, Surface.Concrete), L(LaneType.Buffer, Both, 0.5f),
+            });
+            // TRANSLATORS: The name of a road preset: a road that only buses use, with a second lane each way to pass buses at stops (#1763). Short text: keep the translation short too
+            yield return new CrossSection(BuswayPassing, Translations.Mark("Busway with passing lanes"), RoadClass.Arterial, 50f * Kmh, new[]
+            {
+                L(LaneType.Sidewalk, Both, 3f), L(LaneType.Bus, B, 3.5f, Surface.Concrete), L(LaneType.Bus, B, 3.5f, Surface.Concrete),
+                L(LaneType.Median, Both, 2f),
+                L(LaneType.Bus, F, 3.5f, Surface.Concrete), L(LaneType.Bus, F, 3.5f, Surface.Concrete), L(LaneType.Sidewalk, Both, 3f),
             });
 
             // Tram track away from the streets: a reserved right of way, on grass in town, on ballast beyond.

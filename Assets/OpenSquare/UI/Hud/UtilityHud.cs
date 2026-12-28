@@ -35,10 +35,11 @@ namespace OpenSquare.UI
         static IconKind FamilyIcon(string family, UtilityKind kind) => family switch
         {
             UtilityFamilies.OverheadLines => IconKind.PowerLine,
-            UtilityFamilies.Cables or UtilityFamilies.WindArrayCables => IconKind.Cable,
-            UtilityFamilies.Transformers or UtilityFamilies.WindSubstations or UtilityFamilies.WindSubstationsMv or UtilityFamilies.GasRegulators => IconKind.Transformer,
+            UtilityFamilies.Cables or UtilityFamilies.WindArrayCables or UtilityFamilies.DirectCurrentCables => IconKind.Cable,
+            UtilityFamilies.Transformers or UtilityFamilies.WindSubstations or UtilityFamilies.WindSubstationsMv or UtilityFamilies.GasRegulators
+                or UtilityFamilies.ConverterStations => IconKind.Transformer,
             UtilityFamilies.GridConnections or UtilityFamilies.GasConnections or UtilityFamilies.GasLngTerminals or UtilityFamilies.FibreExchanges
-                or UtilityFamilies.CopperExchanges => IconKind.Connection,
+                or UtilityFamilies.CopperExchanges or UtilityFamilies.DirectCurrentLandings => IconKind.Connection,
             UtilityFamilies.PowerPlants => IconKind.Sun,
             UtilityFamilies.PowerStorage => IconKind.Battery,
             UtilityFamilies.WindTurbines => IconKind.Wind,
@@ -113,9 +114,9 @@ namespace OpenSquare.UI
 
         static Func<string> RefusalOf(string typeId) => Refusing((em, editor, asState) =>
             UtilityCatalog.Line(typeId) is LineType line
-                ? UtilityTool.CompanyFor(line) != null ? TelecomCompanies.TypeRefusal(em, line) : UtilityEditor.TypeRefusal(em, line, editor, asState)
+                ? UtilityTool.CompanyFor(line) != null ? CompanyUtilities.TypeRefusal(em, line) : UtilityEditor.TypeRefusal(em, line, editor, asState)
             : UtilityCatalog.Facility(typeId) is FacilityType facility
-                ? UtilityTool.CompanyFor(facility) != null ? TelecomCompanies.TypeRefusal(em, facility) : UtilityEditor.TypeRefusal(em, facility, editor, asState)
+                ? UtilityTool.CompanyFor(facility) != null ? CompanyUtilities.TypeRefusal(em, facility) : UtilityEditor.TypeRefusal(em, facility, editor, asState)
             : null);
 
         static void ListMenus(UtilityTool tool)
@@ -170,6 +171,8 @@ namespace OpenSquare.UI
                 foreach (string variant in UtilityTool.VariantsOf(family))
                 {
                     string typeId = variant;
+                    Func<string> notYet = Refusing((em, editor, _) => UtilityCatalog.Line(typeId) is LineType l
+                        ? UtilityEditor.NotYet(em, l, editor) : UtilityEditor.NotYet(em, UtilityCatalog.Facility(typeId), editor));
                     variants.Add(new HudMenuOption
                     {
                         // The stand-ins need no permission, like their family; the galleries sit in two menus, so the menu is in the id.
@@ -178,9 +181,9 @@ namespace OpenSquare.UI
                         Price = () => PriceOf(typeId), Refusal = RefusalOf(typeId),
                         IsSelected = () => tool.InFamily(family) && tool.TypeId == typeId,
                         Select = () => tool.SelectVariant(typeId),
-                        // The state's grid is greyed, and still taken up to draw what to ask the state for (#608).
-                        AsksState = () => UtilityCatalog.Line(typeId) is LineType line ? UtilityTool.Asks(line)
-                            : UtilityTool.Asks(UtilityCatalog.Facility(typeId)),
+                        // The state's grid is greyed, and still taken up to draw what to ask the state for (#608), once its year has come.
+                        AsksState = () => notYet() == null && (UtilityCatalog.Line(typeId) is LineType line ? UtilityTool.Asks(line)
+                            : UtilityTool.Asks(UtilityCatalog.Facility(typeId))),
                     });
                 }
 

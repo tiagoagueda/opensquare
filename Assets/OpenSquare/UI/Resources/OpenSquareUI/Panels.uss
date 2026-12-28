@@ -182,6 +182,8 @@
 .os-inspect-section { align-items: center; margin-top: 10px; margin-bottom: 2px; }
 .os-inspect-row { align-items: center; margin: 2px 0; }
 .os-inspect-value { white-space: normal; flex-shrink: 1; }
+/* The Features page's pictures (#435): a railway's are a dozen, more than a card is wide, so they go on in a second line. */
+.os-piece-features { flex-wrap: wrap; }
 /* M12 A: a frame in the manage slot (#456). */
 .os-people { width: 400px; }
 .os-people-header { margin-bottom: 6px; }

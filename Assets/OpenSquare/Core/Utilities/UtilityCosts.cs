@@ -16,6 +16,9 @@ namespace OpenSquare.Core.Utilities
         /// <summary>What it gives out: watts of power or heat, millilitres per second of water.</summary>
         public long Output;
 
+        /// <summary>Of <see cref="Output"/>, what direct-current links lost on the way, watts (issue #1756): the city buys what arrives, the link's owners pay for the losses.</summary>
+        public long LostOnLinks;
+
         /// <summary>What it cost to build when that is not its type's cost (a drawn solar plant's panels, issue #42), cents; 0 for the type's.</summary>
         public long BuiltCents;
 
@@ -116,6 +119,7 @@ namespace OpenSquare.Core.Utilities
             FacilityRole.Pump => 250,
             FacilityRole.Transmitter => 300,
             FacilityRole.Transformer => 150,
+            FacilityRole.Converter => 150,             // as a substation's (issue #1756)
             FacilityRole.Reservoir => 100,
             FacilityRole.Basin => 100,
             FacilityRole.Outfall => 100,
@@ -183,7 +187,7 @@ namespace OpenSquare.Core.Utilities
                 return (operatorOf?.Invoke(layer) ?? UtilityOperator.Direct) == UtilityOperator.Direct;
             }
 
-            return rule.MunicipalMayBuild && role != FacilityRole.Transformer;
+            return rule.MunicipalMayBuild && role != FacilityRole.Transformer && role != FacilityRole.Converter;
         }
 
         /// <summary>
@@ -227,7 +231,7 @@ namespace OpenSquare.Core.Utilities
         public static UtilityMonthlyCosts BoughtMonth(in FacilityRun run, RoadCostRules prices)
         {
             var m = new UtilityMonthlyCosts();
-            double rate = Math.Max(0, run.Output);
+            double rate = Math.Max(0, run.Output - run.LostOnLinks);
             switch (run.Type?.Kind)
             {
                 case UtilityKind.Power:

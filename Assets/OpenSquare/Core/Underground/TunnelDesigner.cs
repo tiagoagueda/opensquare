@@ -97,12 +97,15 @@ namespace OpenSquare.Core.Underground
         /// what the player asks of it besides (#1679); for two decks the
         /// <paramref name="sections"/> given have them already
         /// (<see cref="TunnelProfiles.DoubleDeck"/>). <paramref name="joinedStart"/>
-        /// and <paramref name="joinedEnd"/>: that end goes on into a tunnel already there.
+        /// and <paramref name="joinedEnd"/>: that end goes on into a tunnel already there. <paramref name="mouthStart"/> and
+        /// <paramref name="mouthEnd"/>: how its mouths were placed (#1763, <see cref="TunnelMouthPlacing"/>); left out, both are in a cutting.
+        /// <paramref name="limits"/>: how steep it may be (#1763), the rules' for the use when left out.
         /// </summary>
         public static TunnelDesign Design(IReadOnlyList<Vector3> route, SectionFor sections, DigMethod? method, bool rail, bool twoWayBore,
             bool hardShoulder, IGroundModel ground, Func<float, float, float> surface, Func<float, float, float> water,
             DigRates rates = null, TunnelRules rules = null, TunnelUse use = TunnelUse.Road, float speedKmh = 0f,
-            in TunnelWish wish = default, bool joinedStart = false, bool joinedEnd = false)
+            in TunnelWish wish = default, bool joinedStart = false, bool joinedEnd = false, in MouthPlace mouthStart = default, in MouthPlace mouthEnd = default,
+            GradeLimits limits = default)
         {
             rules ??= TunnelRules.Current;
             ground ??= GroundModel.Current;
@@ -127,7 +130,7 @@ namespace OpenSquare.Core.Underground
 
             DigShape[] shapes = Shapes(all);
             if (all[(int)DigMethod.DrillAndBlast].Shape == TunnelShape.FlatArch) shapes[(int)DigMethod.DrillAndBlast].PremiumBp = rules.FlatArchPremiumBp;
-            design.Dig = DigPlanner.Plan(route, shapes, ground, surface, water, rates, rules, wish.Mooring);
+            design.Dig = DigPlanner.Plan(route, shapes, ground, surface, water, rates, rules, wish.Mooring, mouthStart.BuiltOut, mouthEnd.BuiltOut);
             for (int m = 0; m < all.Length; m++)
             {
                 if (refused[m] != null) design.Dig.Refuse((DigMethod)m, refused[m]);
@@ -150,13 +153,16 @@ namespace OpenSquare.Core.Underground
                 TwoWayBore = twoWayBore && design.Section.Bores < 2 && design.Section.Decks < 2,
                 HardShoulder = hardShoulder,
                 Grade = SteepestGrade(route),
+                Limits = limits.Known ? limits : TunnelGrades.For(inside, 0f, rules),
                 Fittings = wish.Fittings,
                 Afloat = design.Method == DigMethod.Floating ? design.Dig.LengthAfloat : 0f,
                 HasEnds = true,
             };
+            if (brief.Limits.Known) brief.SteeperLength = TunnelGrades.LongestSteeper(route, brief.Limits.Normal);
             int by = (int)(design.Method ?? DigMethod.TunnelBoring);
-            brief.Start = End(route, false, design.Dig.BoxFromStart[by], ground, surface);
-            brief.End = End(route, true, design.Dig.BoxFromEnd[by], ground, surface);
+            float crown = ShapeOf(design.Section).Top;
+            brief.Start = End(route, false, design.Dig.BoxFromStart[by], crown, mouthStart, ground, surface);
+            brief.End = End(route, true, design.Dig.BoxFromEnd[by], crown, mouthEnd, ground, surface);
             brief.Start.Joined = joinedStart;
             brief.End.Joined = joinedEnd;
             brief.Start.InStreet = wish.InStreetStart;
@@ -184,7 +190,7 @@ namespace OpenSquare.Core.Underground
         }
 
         /// <summary>The ground, the slope and the digging at one end of a route.</summary>
-        static TunnelEnd End(IReadOnlyList<Vector3> route, bool atEnd, float box, IGroundModel ground, Func<float, float, float> surface)
+        static TunnelEnd End(IReadOnlyList<Vector3> route, bool atEnd, float box, float crown, in MouthPlace mouthPlace, IGroundModel ground, Func<float, float, float> surface)
         {
             var end = new TunnelEnd();
             if (route.Count < 2) return end;
@@ -201,6 +207,19 @@ namespace OpenSquare.Core.Underground
             float top = surface != null ? surface(mouth.X, mouth.Z) : 0f;
             float run = SlopeReach - left;
             if (run > 1f && surface != null) end.GroundSlope = (surface(inward.X, inward.Z) - top) / run;
+            // The face the mouth stands in counts as much as the ground beyond it: a cliff is one however low it is and however flat its top (#1763).
+            bool placed = mouthPlace.Approach != MouthApproach.Auto;
+            if (surface != null) end.GroundSlope = Math.Max(end.GroundSlope, placed ? mouthPlace.FaceSlope : TunnelMouthPlacing.FaceSlope(route, atEnd, crown, surface));
+            end.Straight = mouthPlace.Approach == MouthApproach.Straight;
+            // At the foot of the hill the face is judged by what it is made of a little further in.
+            if (end.Straight && surface != null)
+            {
+                float deep = Math.Max(0f, surface(inward.X, inward.Z) - inward.Y) * 0.5f;
+                end.Ground = ground.DigClassAt(inward.X, inward.Z, deep);
+                end.Box = box >= Math.Min(BoxMouth, FlatLength(route) * 0.5f);
+                return end;
+            }
+
             end.Ground = ground.DigClassAt(mouth.X, mouth.Z, Math.Max(0f, top - mouth.Y));
             end.Box = box >= Math.Min(BoxMouth, FlatLength(route) * 0.5f);
             return end;

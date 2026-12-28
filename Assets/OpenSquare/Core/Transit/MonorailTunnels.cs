@@ -86,6 +86,25 @@ namespace OpenSquare.Core.Transit
             return route;
         }
 
+        /// <summary>The stations above ground, metres along the route that begins <paramref name="before"/> metres before the line: the line stays in the open there (#1763).</summary>
+        public static List<(float from, float to)> InTheOpen(MonorailType type, IReadOnlyList<MonorailSupport> s, float before, Func<float, float, float> ground)
+        {
+            var open = new List<(float from, float to)>();
+            float half = type.StationLength * 0.5f + StationEnd, along = before;
+            for (int i = 0; i < s.Count; i++)
+            {
+                if (i > 0)
+                {
+                    float dx = s[i].X - s[i - 1].X, dz = s[i].Z - s[i - 1].Z;
+                    along += (float)Math.Sqrt(dx * dx + dz * dz);
+                }
+
+                if (s[i].Station && !IsBelow(s[i].Y, ground(s[i].X, s[i].Z))) open.Add((along - half, along + half));
+            }
+
+            return open;
+        }
+
         // On past b, level, the way it came from a.
         static Vector3 On(Vector3 a, Vector3 b, float metres)
         {
@@ -116,8 +135,9 @@ namespace OpenSquare.Core.Transit
             return cents;
         }
 
-        public static TunnelDesigner.SectionFor Bore(MonorailType type) =>
-            (shape, ground) => TunnelLineProfiles.Monorail(type.Suspended, type.BeamGaugeM, shape, TunnelLayout.SingleBore, ground);
+        /// <summary>Both beams in one bore, or a bore for each with <see cref="TunnelLayout.TwinBore"/> (#1763).</summary>
+        public static TunnelDesigner.SectionFor Bore(MonorailType type, TunnelLayout layout = TunnelLayout.SingleBore) =>
+            (shape, ground) => TunnelLineProfiles.Monorail(type.Suspended, type.BeamGaugeM, shape, layout == TunnelLayout.TwinBore ? layout : TunnelLayout.SingleBore, ground);
 
         /// <summary>Metres the running surface must lie below the ground for the beam to be in a tunnel.</summary>
         public static float TunnelFrom(MonorailType type) => TunnelDesigner.TunnelFrom(RoadEngineering.TunnelMinCover, Bore(type));
@@ -162,6 +182,9 @@ namespace OpenSquare.Core.Transit
         readonly List<Section> m_Sections = new List<Section>();
         float m_Grade;
 
+        // TRANSLATORS: Why a monorail cannot run between two stations, one or both of which may lie below ground: one lies too far below the other.
+        static readonly string TooFarBelow = Translations.Mark("Too steep for the trains between these stations: one lies too far below the other.");
+
         /// <summary>Why it cannot go down, and between which stations; null when it can.</summary>
         public string Problem;
         public int ProblemSection = -1;
@@ -169,10 +192,11 @@ namespace OpenSquare.Core.Transit
         /// <param name="depths">For each pair of stations: NaN stays above ground, 0 straight on through a hill, more dives so far under the lowest ground between them. The last counts for the rest.</param>
         /// <param name="stations">Metres along the line of each station.</param>
         /// <param name="stationDepths">For each station: NaN stands above ground, else metres below it (<see cref="MonorailTunnels.StationDepth"/>).</param>
+        /// <param name="ramp">How steep the ways down are, of the steepest the type climbs.</param>
         public static MonorailDive Of(MonorailType type, IReadOnlyList<float> depths, IReadOnlyList<float> stations, Func<float, float> ground, float tunnelFrom,
-            IReadOnlyList<float> stationDepths = null)
+            IReadOnlyList<float> stationDepths = null, float ramp = 1f)
         {
-            var dive = new MonorailDive { m_Grade = type.MaxGradient * GradeShare };
+            var dive = new MonorailDive { m_Grade = type.MaxGradient * Math.Min(GradeShare, ramp) };
             const float step = 5f;
             var level0 = new float[stations.Count];
             var below = new bool[stations.Count];
@@ -218,20 +242,27 @@ namespace OpenSquare.Core.Transit
                 }
 
                 float deepest = float.MinValue;
-                if (climbs)
+                if (climbs || c.Straight)
                 {
                     for (float s = c.A; s <= c.B; s += step) deepest = Math.Max(deepest, ground(s) - dive.At(c, s));
                 }
 
-                if (station ? climbs : deepest >= tunnelFrom)
+                bool hill = deepest >= tunnelFrom;
+                if (climbs && (station || hill))
                 {
                     dive.m_Sections.Add(c);
                 }
-                else if ((station || depth > 0f) && dive.Problem == null)
+                else if ((station || depth > 0f || hill) && dive.Problem == null)
                 {
-                    dive.Problem = station
-                        // TRANSLATORS: Why a monorail cannot run between two stations of which one or both lie below ground: one lies too far below the other.
-                        ? Translations.Mark("Too steep for the trains between these stations: one lies too far below the other.")
+                    // Straight on through the hill, at a slope the trains climb but not the one picked (#1763).
+                    bool picked = !climbs && Math.Abs(c.YB - c.YA) <= type.MaxGradient * GradeShare * (c.B - c.A);
+                    dive.Problem = !station && !(depth > 0f)
+                        ? picked
+                            // TRANSLATORS: Why a monorail cannot go into a tunnel between two of its stations: the player picked a gentle slope for its tunnels, and one station lies too high above the other for it.
+                            ? Translations.Mark("The way through the hill is steeper than the slope you picked. Pick a steeper one.")
+                            : TooFarBelow
+                        : station
+                        ? TooFarBelow
                         // TRANSLATORS: Why a monorail cannot go into a tunnel between two of its stations.
                         : Translations.Mark("The stations are too close together to get down into a tunnel between them.");
                     dive.ProblemSection = k;

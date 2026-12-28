@@ -31,11 +31,14 @@ namespace OpenSquare.Core.Utilities
         /// <summary>
         /// Whether a power line of <paramref name="from"/> may become
         /// <paramref name="to"/>, of another voltage, where it lies: overhead
-        /// or buried as before, and not a landmark's own run (checked by the caller).
+        /// or buried as before, and not a landmark's own run (checked by the
+        /// caller). A direct-current cable changes neither to alternating
+        /// current nor to another direct voltage: no transformer joins it
+        /// again, and its converter stations are built for the one it has.
         /// </summary>
         public static bool MayChangeVoltage(LineType from, LineType to) =>
             from != null && to != null && from.Kind == UtilityKind.Power && to.Kind == UtilityKind.Power &&
-            from.Rating != to.Rating && from.Overhead == to.Overhead && !from.RisingMain && !to.RisingMain;
+            from.Rating != to.Rating && from.Overhead == to.Overhead && !from.DirectCurrent && !to.DirectCurrent && !from.RisingMain && !to.RisingMain;
 
         /// <summary>
         /// One type for each other voltage a line of <paramref name="current"/>

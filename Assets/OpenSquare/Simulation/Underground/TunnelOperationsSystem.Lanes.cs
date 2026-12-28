@@ -113,12 +113,20 @@ namespace OpenSquare.Simulation.Underground
 
             // A road's tunnel that became a street for people keeps its bores (#1758): they hold a road's lanes again.
             plan.Problem = TunnelLaneChanges.UseProblem(from, to, how.Dug.Kept && TunnelLaneChanges.Holds(dug, needed));
+            // A railway's slope is held to its line's limits, which another kind of railway may not have (#1763).
+            plan.Problem ??= RoadNetworkEditor.RetrackRefusal(em, segment, old, becomes);
             if (plan.Problem != null) return plan;
-            // A tunnel that stays as it was dug before every strip counted (#1744) holds the lanes it has, and its bores
-            // are measured by the rule of then until works make them wider.
+            // A tunnel that stays as it was dug by older rules (#1744, #1763) holds the lanes it has, and its bores
+            // are measured by the rules of then until works make them wider.
             TunnelBoreChange change = how.Dug.Pinned
-                ? TunnelLaneChanges.ChangePinned(dug, neededBefore, needed, UndergroundTunnels.NeededBores(becomes, how, whole.Length, before: true))
+                ? TunnelLaneChanges.ChangePinned(dug, neededBefore, needed, UndergroundTunnels.NeededBores(becomes, how, whole.Length, how.Dug.Rule), how.Dug.Rule)
                 : TunnelLaneChanges.Change(dug, needed);
+            // Nothing dug: it gets no lay-bys nobody paid for either (#1763).
+            if (how.Dug.Pinned && TunnelStrips.AsksOtherwise(becomes))
+            {
+                change.Keep = TunnelLaneChanges.Stays(change, UndergroundTunnels.NeededBores(becomes, how, whole.Length, TunnelDugRule.BeforeLoadingGauge));
+            }
+
             TunnelSection after = change.After;
             bool grows = change.Grows;
             TunnelSection dugAll = TunnelForms.Dress(dug, form, DigClass.Soil), afterAll = TunnelForms.Dress(after, form, DigClass.Soil);
@@ -139,8 +147,10 @@ namespace OpenSquare.Simulation.Underground
 
             metres = math.max(1f, metres);
             double share = math.saturate(here / metres);
+            RoadTunnel then = how;
+            then.Dug = plan.Dug;   // after works it is equipped by today's rules, at their price
             TunnelEquipment before = TunnelSafety.Equip(UndergroundTunnels.BriefOf(old, dugAll, how, metres, water, depth / metres, grade), rules);
-            TunnelEquipment equipped = TunnelSafety.Equip(UndergroundTunnels.BriefOf(becomes, afterAll, how, metres, water, depth / metres, grade), rules);
+            TunnelEquipment equipped = TunnelSafety.Equip(UndergroundTunnels.BriefOf(becomes, afterAll, then, metres, water, depth / metres, grade), rules);
             if (equipped.Problem != null && equipped.Problem != before.Problem)
             {
                 plan.Problem = equipped.Problem;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Underground
@@ -16,6 +17,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>The first stretch is dug from the surface as a box.</summary>
         public bool Box;
         public bool InStreet;
+
+        /// <summary>The line goes straight into the hillside, without a cutting (#1763).</summary>
+        public bool Straight;
 
         /// <summary>The player's entrance and hood; Auto and 0 for the game's.</summary>
         public TunnelPortalKind Asked;
@@ -37,6 +41,10 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Steepest grade inside.</summary>
         public float Grade;
+
+        /// <summary>The limits its grade is held to (#1763), the rules' for its use when left out, and the longest stretch over the normal one, metres (0 when not known: all of it).</summary>
+        public GradeLimits Limits;
+        public float SteeperLength;
 
         public TunnelSection Section;
 
@@ -141,6 +149,32 @@ namespace OpenSquare.Core.Underground
         /// <summary>Upkeep of a metre of service bore, as a share of a metre of running bore: an estimate by its size.</summary>
         public const float ServiceBoreUpkeep = TunnelUpkeep.ServiceBoreShare;
 
+        // TRANSLATORS: Why a tunnel cannot be built
+        public static readonly string TooSteepRoad = Translations.Mark("Too steep for a road tunnel.");
+        // TRANSLATORS: Why a tunnel cannot be built: one of trams, buses, or people on foot and bicycles
+        public static readonly string TooSteep = Translations.Mark("Too steep inside the tunnel.");
+        // TRANSLATORS: Why a tunnel cannot be built: a short ramp may be this steep, but this one is too long
+        public static readonly string TooLongRamp = Translations.Mark("Too steep for so long a ramp in the tunnel: only a short one may be this steep.");
+
+        /// <summary>Whether a tunnel's problem is its slope.</summary>
+        public static bool IsGrade(string problem) => problem != null && (problem == TooSteepRoad || problem == TooSteep || problem == TooLongRamp);
+
+        /// <summary>
+        /// Why a tunnel cannot be built on along a road or track that stands (#1763), by its slope, or null: <paramref name="route"/>
+        /// is the line through the whole tunnel as it will be, new from its point <paramref name="first"/> on. A steep stretch counts as
+        /// long as it is with what the tunnel has of it already; one the new part has no share in stays as it is.
+        /// </summary>
+        public static string BuiltOnProblem(in GradeLimits limits, IReadOnlyList<System.Numerics.Vector3> route, int first, bool road)
+        {
+            if (!limits.Known || route.Count < 2) return null;
+            var inside = new bool[route.Count];
+            for (int i = 0; i < inside.Length; i++) inside[i] = true;
+            if (TunnelGrades.OnlyShortRampsSteeper(limits, route, inside, first, route.Count - 1)) return null;
+            var added = new List<System.Numerics.Vector3>();
+            for (int i = Math.Max(0, first); i < route.Count; i++) added.Add(route[i]);
+            return TunnelDesigner.SteepestGrade(added) <= limits.Short + TunnelGrades.Slack ? TooLongRamp : road ? TooSteepRoad : TooSteep;
+        }
+
         public static TunnelEquipment Equip(in TunnelBrief t, TunnelRules rules = null)
         {
             rules ??= TunnelRules.Current;
@@ -166,10 +200,15 @@ namespace OpenSquare.Core.Underground
                 {
                     e.Problem = Translations.Mark("Too long for traffic both ways in one bore; build twin bores.");
                 }
-                else if (t.Grade > (road ? rules.RoadMaxGrade : inside.MaxGrade > 0f ? inside.MaxGrade : float.PositiveInfinity) + 0.0005f)
+            }
+
+            // Slopes (#1763): a railway's are checked with its line, unless the rules give its tunnels a limit of their own.
+            if (e.Problem == null && (!t.Rail || inside.MaxGrade > 0f))
+            {
+                GradeLimits limits = t.Limits.Known ? t.Limits : TunnelGrades.For(use, 0f, rules);
+                if (limits.Known && !TunnelGrades.Allows(limits, t.Grade, t.SteeperLength > 0f ? t.SteeperLength : length))
                 {
-                    // TRANSLATORS: Why a tunnel cannot be built; the second is for one of trams, buses, or people on foot and bicycles.
-                    e.Problem = road ? Translations.Mark("Too steep for a road tunnel.") : Translations.Mark("Too steep inside the tunnel.");
+                    e.Problem = t.Grade <= limits.Short + TunnelGrades.Slack ? TooLongRamp : road ? TooSteepRoad : TooSteep;
                 }
             }
 
@@ -181,6 +220,9 @@ namespace OpenSquare.Core.Underground
                 // TRANSLATORS: Why a tunnel cannot be built. Relief ducts let the air pushed by trains across from one bore to the other
                 else e.Problem ??= Translations.Mark("Relief ducts join the twin bores of a fast railway.");
             }
+
+            // Room, not equipment (#1763): the bores are already sized for it. Kept with the tunnel, so its bores stay as dug.
+            if ((t.Fittings & TunnelFittings.WideShuttles) != 0 && (use == TunnelUse.MainLine || use == TunnelUse.HighSpeed)) e.Fittings |= TunnelFittings.WideShuttles;
 
             if ((t.Fittings & TunnelFittings.Cooling) != 0)
             {
@@ -283,7 +325,7 @@ namespace OpenSquare.Core.Underground
                 var site = new PortalSite
                 {
                     Use = use, Length = length, SpeedKmh = t.SpeedKmh, FreeArea = t.Section.FreeArea,
-                    GroundSlope = end.GroundSlope, Ground = end.Ground, Box = end.Box, InStreet = end.InStreet,
+                    GroundSlope = end.GroundSlope, Ground = end.Ground, Box = end.Box, InStreet = end.InStreet, Straight = end.Straight,
                 };
                 if (!TunnelPortals.Choose(site, end.Asked, end.AskedHood, out TunnelPortalKind kind, out float hood))
                 {

@@ -78,6 +78,12 @@ namespace OpenSquare.Core.Utilities
         /// at its head, up to its capacity (see <see cref="UtilityGraph.AddTreatment"/>).
         /// </summary>
         WaterTreatment,
+        /// <summary>
+        /// A converter station (issue #1756): joins an alternating-current grid at <see cref="FacilityType.Rating"/> to a
+        /// direct-current cable at <see cref="FacilityType.LowRating"/>. Two of them and the cable between make a link
+        /// (<see cref="DirectCurrentLink"/>).
+        /// </summary>
+        Converter,
     }
 
     /// <summary>How a producer's output varies.</summary>
@@ -176,6 +182,12 @@ namespace OpenSquare.Core.Utilities
         /// <summary>Telecom: the technology it needs; it can be built only while that is in service (see <see cref="TelecomEras"/>). None for any year.</summary>
         public TelecomTechnology Technology;
 
+        /// <summary>Power: a direct-current cable (issue #1756), both poles; it joins only converter stations of its own voltage.</summary>
+        public bool DirectCurrent;
+
+        /// <summary>The first year it can be built in; 0 for any year.</summary>
+        public int AvailableFrom;
+
         /// <summary>The menu family it is a variant of (<see cref="UtilityFamilies"/>); null: from what it is. "retired": no menu offers it.</summary>
         public string Family;
 
@@ -248,6 +260,24 @@ namespace OpenSquare.Core.Utilities
 
         /// <summary>Transformer: voltage of the low side, units of 100 V.</summary>
         public ushort LowRating;
+
+        /// <summary>
+        /// A direct-current landing (issue #1756): an outside connection where a direct-current cable leaves the map for a
+        /// converter station beyond it. Its <see cref="Rating"/> is the cable's.
+        /// </summary>
+        public bool DirectCurrent;
+
+        /// <summary>Converter stations and landings: what the station loses of the power through it, parts per million.</summary>
+        public long LossPpm;
+
+        /// <summary>
+        /// Converter stations and landings: line-commutated (thyristor) converters, which run only between two grids that
+        /// both have a supply of their own; else voltage-source ones, which can feed a dead grid.
+        /// </summary>
+        public bool LineCommutated;
+
+        /// <summary>The first year it can be built in; 0 for any year.</summary>
+        public int AvailableFrom;
 
         /// <summary>Watts, or millilitres per second: output, throughput or rating.</summary>
         public long Capacity;
@@ -493,6 +523,9 @@ namespace OpenSquare.Core.Utilities
                 VhvLine("power.vhv_220_overhead", Translations.Mark("Transmission line, 220 kV"), Transmission.Kv220, 400_000_000, true, 45_000_000),
                 VhvLine("power.vhv_220_cable", Translations.Mark("Transmission cable, 220 kV"), Transmission.Kv220, 350_000_000, false, 300_000_000),
                 VhvLine("power.vhv_400_overhead", Translations.Mark("Transmission line, 400 kV"), Transmission.Kv400, 1_500_000_000, true, 80_000_000),
+                // Direct current (issue #1756): both poles, on land, under the sea and through tunnels. Figures and sources: docs/RULESETS.md "Direct-current links".
+                DcCable("power.dc_320_cable", Translations.Mark("Direct-current cable, ±320 kV"), Transmission.Dc320, 2015),
+                DcCable("power.dc_270_cable", Translations.Mark("Direct-current cable, ±270 kV"), Transmission.Dc270, 1986),
                 // A wind farm's array cable (issue #43): buried on land, laid on the sea bed offshore, joining the turbines to the farm's substation only.
                 WindArray(),
             };
@@ -589,6 +622,20 @@ namespace OpenSquare.Core.Utilities
                     Role = FacilityRole.Transformer, Rating = Transmission.Kv400, LowRating = Transmission.Kv220, Capacity = 450_000_000, Size = 120, CostCents = 3_000_000_000 },
                 new FacilityType { Id = "power.substation_400_150", Name = Translations.Mark("Autotransformer substation, 400/150 kV, 450 MVA"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerTransmission,
                     Role = FacilityRole.Transformer, Rating = Transmission.Kv400, LowRating = Transmission.Kv150, Capacity = 450_000_000, Size = 120, CostCents = 2_800_000_000 },
+                // Direct-current links (issue #1756): a converter station at each end of the cable, or a landing where the cable
+                // leaves the map for a station outside it. Line-commutated converters first, voltage-source ones since 2015.
+                new FacilityType { Id = "power.converter_lcc", Name = Translations.Mark("Converter station, 400 kV to ±270 kV direct current, 1,000 MW, line-commutated"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerTransmission,
+                    Role = FacilityRole.Converter, Rating = Transmission.Kv400, LowRating = Transmission.Dc270, Capacity = 1_000_000_000, LossPpm = 7_500, LineCommutated = true,
+                    AvailableFrom = 1986, Size = 170, CostCents = 16_400_000_000 },
+                new FacilityType { Id = "power.converter_vsc", Name = Translations.Mark("Converter station, 400 kV to ±320 kV direct current, 1,000 MW, voltage-source"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerTransmission,
+                    Role = FacilityRole.Converter, Rating = Transmission.Kv400, LowRating = Transmission.Dc320, Capacity = 1_000_000_000, LossPpm = 9_000,
+                    AvailableFrom = 2015, Size = 130, CostCents = 21_000_000_000 },
+                new FacilityType { Id = "power.dc_270_landing", Name = Translations.Mark("Direct-current link to a grid outside the map, ±270 kV"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerTransmission,
+                    Role = FacilityRole.OutsideConnection, Rating = Transmission.Dc270, DirectCurrent = true, Capacity = 1_000_000_000, LossPpm = 7_500, LineCommutated = true,
+                    AvailableFrom = 1986, Size = 12 },
+                new FacilityType { Id = "power.dc_320_landing", Name = Translations.Mark("Direct-current link to a grid outside the map, ±320 kV"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerTransmission,
+                    Role = FacilityRole.OutsideConnection, Rating = Transmission.Dc320, DirectCurrent = true, Capacity = 1_000_000_000, LossPpm = 9_000,
+                    AvailableFrom = 2015, Size = 12 },
                 new FacilityType { Id = "power.grid_mv", Name = Translations.Mark("Distribution feeder connection, 15 kV"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerMediumVoltage,
                     Role = FacilityRole.OutsideConnection, Rating = 150, Capacity = 10_000_000, Size = 12 },
                 new FacilityType { Id = "power.substation", Name = Translations.Mark("Substation, 60/15 kV, 2 × 20 MVA"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerHighVoltage,
@@ -798,6 +845,9 @@ namespace OpenSquare.Core.Utilities
                 new[] { "power.transformer", "power.transformer_compact", "power.substation", "power.substation_compact",
                     "power.substation_150", "power.substation_220", "power.substation_400", "power.substation_400_220", "power.substation_400_150" },
                 new[] { "power.grid_mv", "power.grid_hv", "power.grid_150", "power.grid_220", "power.grid_400" },
+                // Direct current: the newer first, as the one to build today.
+                new[] { "power.converter_vsc", "power.converter_lcc" },
+                new[] { "power.dc_320_landing", "power.dc_270_landing" },
                 new[] { "sewage.treatment_small", "sewage.treatment_large", "sewage.connection" },
             })
             {
@@ -823,6 +873,19 @@ namespace OpenSquare.Core.Utilities
         {
             LineType l = Power(id, name, UtilityLayer.PowerTransmission, rating, watts, overhead, centsPerKm);
             l.ServiceConnections = false;
+            return l;
+        }
+
+        /// <summary>
+        /// A direct-current cable of the national grid (issue #1756): 1,000 MW on two poles, losing 25 W a metre each at full
+        /// load (0.005 % a km of what it carries), for €1.31 million a km.
+        /// </summary>
+        static LineType DcCable(string id, string name, ushort rating, int from)
+        {
+            LineType l = VhvLine(id, name, rating, 1_000_000_000, false, 131_000_000);
+            l.LossMmPerKmAtCapacity = Transmission.DirectCurrentLossPpmPerKm;
+            l.DirectCurrent = true;
+            l.AvailableFrom = from;
             return l;
         }
 
@@ -862,13 +925,18 @@ namespace OpenSquare.Core.Utilities
         public static bool IsFlow(UtilityKind kind) =>
             kind == UtilityKind.Gas || kind == UtilityKind.Fibre || kind == UtilityKind.Copper || kind == UtilityKind.Coax || kind == UtilityKind.Heating;
 
-        /// <summary>Whether a line can be built in a year: its telecom technology is in service then.</summary>
+        /// <summary>Whether a line can be built in a year: it exists by then, and its telecom technology is in service.</summary>
         public static bool Available(LineType type, int year, TelecomEras eras = null) =>
-            type.Technology == TelecomTechnology.None || (eras ?? TelecomEras.Current).Available(type.Technology, year);
+            year >= type.AvailableFrom && (type.Technology == TelecomTechnology.None || (eras ?? TelecomEras.Current).Available(type.Technology, year));
 
-        /// <summary>Whether a facility can be built in a year: one of its telecom technologies is in service then.</summary>
+        /// <summary>Whether a facility can be built in a year: it exists by then, and one of its telecom technologies is in service.</summary>
         public static bool Available(FacilityType type, int year, TelecomEras eras = null)
         {
+            if (year < type.AvailableFrom)
+            {
+                return false;
+            }
+
             if (type.Technologies == null || type.Technologies.Length == 0)
             {
                 return true;
@@ -978,6 +1046,17 @@ namespace OpenSquare.Core.Utilities
             OutputProfile.LakeLevel => Math.Min(1000, 700 + Math.Max(0, riverPermille) * 3 / 10),
             _ => 1000,
         };
+
+        /// <summary>Whether a power rating is a direct-current cable's (issue #1756), which joins no alternating-current line.</summary>
+        public static bool IsDirectCurrent(ushort rating)
+        {
+            foreach (LineType l in Lines)
+            {
+                if (l.DirectCurrent && l.Rating == rating) return true;
+            }
+
+            return false;
+        }
 
         /// <summary>The smallest line of a kind and rating, for road modules that only give a rating.</summary>
         public static LineType ForModule(UtilityKind kind, ushort rating)

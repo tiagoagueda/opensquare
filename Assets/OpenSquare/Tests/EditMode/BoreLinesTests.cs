@@ -52,15 +52,17 @@ namespace OpenSquare.Tests
             foreach (BoreLine line in BoreLines.All)
             {
                 (UtilityKind kind, ushort rating) = BoreLines.Module(line);
-                Assert.That(BoreLines.LineOf(new UndergroundModule(kind, rating, 0f, 1f)), Is.EqualTo(line), line.ToString());
+                // A second direct-current cable is another of the same: the section counts them.
+                BoreLine first = line == BoreLine.SecondDirectCurrent ? BoreLine.DirectCurrent : line;
+                Assert.That(BoreLines.LineOf(new UndergroundModule(kind, rating, 0f, 1f)), Is.EqualTo(first), line.ToString());
                 Assert.That(BoreLines.Offered(line), Is.True, line + " has a pipe or cable in the catalogue");
                 Assert.That(BoreLines.Name(line), Is.Not.Empty, line.ToString());
                 Assert.That(BoreLines.Icon(line), Is.Not.Empty, line.ToString());
                 Assert.That(BoreLines.TryParse(BoreLines.Word(line), out BoreLine read) && read == line, Is.True, BoreLines.Word(line));
-                Assert.That(BoreLineRules.IndexOf(BoreLines.Key(line) + "_width"), Is.GreaterThanOrEqualTo(0), line.ToString());
+                Assert.That(BoreLineRules.IndexOf(BoreLines.Key(first) + "_width"), Is.GreaterThanOrEqualTo(0), line.ToString());
                 Assert.That(Rules.Width(line), Is.GreaterThan(0f), line.ToString());
-                Assert.That(Rules.Get(BoreLines.Key(line) + "_width"), Is.EqualTo(Rules.Width(line)).Within(1e-6), line + " by its key");
-                Assert.That(Rules.Get(BoreLines.Key(line) + "_apart"), Is.EqualTo((double)(int)Rules.Apart(line)), line + " by its key");
+                Assert.That(Rules.Get(BoreLines.Key(first) + "_width"), Is.EqualTo(Rules.Width(line)).Within(1e-6), line + " by its key");
+                Assert.That(Rules.Get(BoreLines.Key(first) + "_apart"), Is.EqualTo((double)(int)Rules.Apart(line)), line + " by its key");
                 Assert.That(BoreLineSet.None.With(line).Has(line), Is.True);
                 Assert.That(System.Enum.IsDefined(typeof(BoreLineSet), BoreLineSet.None.With(line)), Is.True, line + " has its named bit");
             }
@@ -172,7 +174,8 @@ namespace OpenSquare.Tests
             Assert.That(BoreLines.Refusal(Set(BoreLine.Water, BoreLine.Sewer, BoreLine.Heating), foot, Rules), Does.Contain("pipes"));
 
             // A two-lane road's bore takes everything that may lie beside its traffic.
-            BoreLineSet beside = Set(BoreLines.All).With(BoreLine.Gas, false).With(BoreLine.Transmission, false);
+            BoreLineSet beside = Set(BoreLines.All).With(BoreLine.Gas, false).With(BoreLine.Transmission, false)
+                .With(BoreLine.DirectCurrent, false).With(BoreLine.SecondDirectCurrent, false);
             Assert.That(BoreLines.Refusal(beside, Site(TunnelUse.Road), Rules), Is.Null);
             Assert.That(BoreLines.Refusal(beside, Site(TunnelUse.Metro, 1, 5f), Rules), Is.Not.Null, "a single-track metro bore does not");
             Assert.That(BoreLines.Refusal(BoreLineSet.None, foot, Rules), Is.Null);
@@ -204,6 +207,73 @@ namespace OpenSquare.Tests
             Assert.That(BoreLines.Refusal(Set(BoreLine.Water, BoreLine.Fibre, BoreLine.MediumVoltage, BoreLine.LowVoltage, BoreLine.Telephone), metro, Rules), Is.Null);
             Assert.That(BoreLines.MustBeApart(BoreLine.HighVoltage, TunnelUse.Tram, Rules), Is.True);
             Assert.That(BoreLines.MustBeApart(BoreLine.HighVoltage, TunnelUse.BusRoad, Rules), Is.False);
+        }
+
+        [Test]
+        public void ADirectCurrentLinkLiesBesideTheTrainsOneABore()
+        {
+            BoreLineSet first = Set(BoreLine.DirectCurrent), both = first.With(BoreLine.SecondDirectCurrent);
+            BoreLineSite single = Site(TunnelUse.MainLine, 1, 8f), twin = Site(TunnelUse.MainLine, 2, 8f), road = Site(TunnelUse.Road);
+
+            // Beside the trains though the tunnel has a service bore, as the real one lies (#1756).
+            Assert.That(BoreLines.Refusal(first, single, Rules), Is.Null);
+            Assert.That(BoreLines.Refusal(both, twin, Rules), Is.Null);
+            BoreLineSite channel = WithServiceBore(twin);
+            Assert.That(BoreLines.Places(both, channel, Rules).Apart, Is.EqualTo(BoreLineSet.None));
+            Assert.That(BoreLines.DrawnIn(both, channel, false, true, Rules), Is.EqualTo(first), "the first in the first bore");
+            Assert.That(BoreLines.DrawnIn(both, channel, false, false, Rules), Is.EqualTo(Set(BoreLine.SecondDirectCurrent)), "the second in the other");
+            Assert.That(BoreLines.DrawnIn(both, channel, true, false, Rules), Is.EqualTo(BoreLineSet.None));
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.DirectCurrent, twin, Rules), Is.EqualTo(BoreLineWorks.Night), "works beside the trains are night works");
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.DirectCurrent, single, Rules), Is.EqualTo(BoreLineWorks.Closed));
+
+            // One bore takes one link; a service bore takes the second.
+            Assert.That(BoreLines.Refusal(both, single, Rules), Does.Contain("one direct-current link"));
+            Assert.That(BoreLines.RefusalToAdd(first, BoreLine.SecondDirectCurrent, single, Rules), Does.Contain("twin bores"));
+            Assert.That(BoreLines.Refusal(both, WithServiceBore(single), Rules), Is.Null);
+            Assert.That(BoreLines.Places(both, WithServiceBore(single), Rules).Apart, Is.EqualTo(Set(BoreLine.SecondDirectCurrent)));
+
+            // Apart from a road's traffic and from people on foot.
+            Assert.That(BoreLines.Refusal(first, road, Rules), Does.Contain("beside trains"));
+            Assert.That(BoreLines.Refusal(first, Site(TunnelUse.FootCycle, 1, 4f), Rules), Does.Contain("beside trains"));
+            Assert.That(BoreLines.Refusal(both, WithServiceBore(road), Rules), Is.Null, "two of 0.5 m in 1 m");
+            Assert.That(BoreLines.Refusal(first, Site(TunnelUse.Road, 2, 9f, TunnelShape.Box), Rules), Is.Null, "in the gallery");
+            Assert.That(BoreLines.Refusal(first, WithSidewalks(road, 2f, 2f), Rules), Is.Null, "under a sidewalk");
+
+            // The first before the second, and out after it.
+            Assert.That(BoreLines.RefusalToAdd(BoreLineSet.None, BoreLine.SecondDirectCurrent, twin, Rules), Does.Contain("first"));
+            Assert.That(BoreLines.OrderRefusal(BoreLineSet.None, first, BoreLine.SecondDirectCurrent, true), Does.Contain("first"), "still being laid");
+            Assert.That(BoreLines.OrderRefusal(first, BoreLineSet.None, BoreLine.SecondDirectCurrent, true), Is.Null);
+            Assert.That(BoreLines.OrderRefusal(both, BoreLineSet.None, BoreLine.DirectCurrent, false), Does.Contain("second"));
+            Assert.That(BoreLines.OrderRefusal(both, BoreLineSet.None, BoreLine.SecondDirectCurrent, false), Is.Null);
+        }
+
+        [Test]
+        public void TwoDirectCurrentCablesAreTwoModulesOfOneKind()
+        {
+            CrossSection bare = Street;
+            bare.Modules.Clear();
+            CrossSection one = BoreLines.With(bare, BoreLine.DirectCurrent, true), two = BoreLines.With(one, BoreLine.SecondDirectCurrent, true);
+            Assert.That(BoreLines.Of(one), Is.EqualTo(BoreLineSet.DirectCurrent));
+            Assert.That(BoreLines.Of(two), Is.EqualTo(BoreLineSet.DirectCurrent | BoreLineSet.SecondDirectCurrent));
+            Assert.That(two.Modules.Count, Is.EqualTo(2));
+            Assert.That(two.Validate(), Is.Empty);
+            Assert.That(BoreLines.Of(BoreLines.With(two, BoreLine.SecondDirectCurrent, false)), Is.EqualTo(BoreLineSet.DirectCurrent));
+            Assert.That(BoreLines.With(one, BoreLine.SecondDirectCurrent, false).Modules.Count, Is.EqualTo(1), "there is no second to take out");
+            Assert.That(BoreLines.With(one, BoreLine.DirectCurrent, false).Modules, Is.Empty);
+            long price = BoreLines.LayCents(bare, BoreLine.DirectCurrent, 1000.0);
+            Assert.That(price, Is.EqualTo(UtilityCatalog.ForModule(UtilityKind.Power, Transmission.Dc320).CostCentsPerKm));
+            Assert.That(BoreLines.LayCents(two, BoreLine.DirectCurrent, 1000.0), Is.EqualTo(price));
+            Assert.That(BoreLines.LayCents(two, BoreLine.SecondDirectCurrent, 1000.0), Is.EqualTo(price));
+        }
+
+        [Test]
+        public void ASecondDirectCurrentCableIsNoLongerWantedWithoutTheFirst()
+        {
+            BoreLineSet both = BoreLineSet.Fibre | BoreLineSet.DirectCurrent | BoreLineSet.SecondDirectCurrent;
+            Assert.That(both.Chosen(BoreLine.DirectCurrent, false), Is.EqualTo(BoreLineSet.Fibre));
+            Assert.That(both.Chosen(BoreLine.SecondDirectCurrent, false), Is.EqualTo(BoreLineSet.Fibre | BoreLineSet.DirectCurrent));
+            Assert.That(both.Chosen(BoreLine.Fibre, false), Is.EqualTo(BoreLineSet.DirectCurrent | BoreLineSet.SecondDirectCurrent));
+            Assert.That(BoreLineSet.None.Chosen(BoreLine.DirectCurrent, true), Is.EqualTo(BoreLineSet.DirectCurrent));
         }
 
         [Test]
@@ -246,7 +316,7 @@ namespace OpenSquare.Tests
             foreach (BoreLine line in new[] { BoreLine.Gas, BoreLine.Transmission })
             {
                 string why = BoreLines.Refusal(Set(line), plain, Rules);
-                Assert.That(why, Does.Contain("service bore").And.Contain("gallery").And.Contain("road tunnel with sidewalks"), line.ToString());
+                Assert.That(why, Does.Contain("service bore").And.Contain(line == BoreLine.Transmission ? "service passage" : "gallery").And.Contain("road tunnel with sidewalks"), line.ToString());
             }
 
             // Only a road's or a bus road's tunnel: a tram's, a railway's, a footpath's and a canal's have no such trench.
@@ -573,7 +643,7 @@ namespace OpenSquare.Tests
             Assert.That(rules.Set("gas_apart", 0), Is.True);
             Assert.That(BoreLines.Refusal(Set(BoreLine.Gas), Site(TunnelUse.Road), rules), Is.Null);
             Assert.That(BoreLines.Refusal(Set(BoreLine.Gas), Site(TunnelUse.Road), Rules), Is.Not.Null, "the game's own rules are not touched");
-            Assert.That(rules.Set("gas_apart", 3), Is.False);
+            Assert.That(rules.Set("gas_apart", 4), Is.False);
             Assert.That(rules.Set("water_apart", 1), Is.True);
             Assert.That(rules.Apart(BoreLine.Water), Is.EqualTo(BoreLineApart.FromTrains));
             Assert.That(BoreLines.Refusal(Set(BoreLine.Water), Site(TunnelUse.Metro), rules), Does.Contain("railway"));

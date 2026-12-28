@@ -395,7 +395,15 @@ namespace OpenSquare.Simulation.Utilities
             /// <summary>The same, saying whose the edge is (<see cref="Edge.Operator"/>; 0 when nothing is in reach).</summary>
             public int Attach(float3 position, float reach, Func<Edge, bool> suitable, out int owner)
             {
-                owner = 0;
+                int node = AttachTo(position, reach, suitable, out Edge edge);
+                owner = node < 0 ? 0 : edge.Operator;
+                return node;
+            }
+
+            /// <summary>The same, giving the edge it joined.</summary>
+            public int AttachTo(float3 position, float reach, Func<Edge, bool> suitable, out Edge edge)
+            {
+                edge = default;
                 int best = -1;
                 float bestDistance = reach;
                 float bestT = 0f;
@@ -423,8 +431,7 @@ namespace OpenSquare.Simulation.Utilities
 
                 // The service connection leaves the line at its nearest point and runs, inside the line,
                 // to the nearer end node: as long as the way along the line plus the way across to the building.
-                Edge edge = Edges[best];
-                owner = edge.Operator;
+                edge = Edges[best];
                 float along = math.lerp(edge.TA, edge.TB, bestT);
                 int end = along < 0.5f ? edge.NodeA : edge.NodeB;
                 float alongM = (along < 0.5f ? along : 1f - along) * math.max(0f, edge.Length);
@@ -634,6 +641,7 @@ namespace OpenSquare.Simulation.Utilities
                 int nb = type.Kind == UtilityKind.Gas ? b.NodeOf(line.B, points[ib], GasPressure.TierOf(type)) : b.NodeOf(line.B, points[ib]);
                 int link = b.Graph.AddLine(na, nb, type.Capacity, (long)math.max(1f, line.Length), type.LossMmPerKmAtCapacity, lineEntities[i].Index);
                 lineLink[lineEntities[i]] = (type.Kind, link);
+                if (type.DirectCurrent && OverWater(points[ia].Position, points[ib].Position)) b.Graph.SetCrossing(link);
                 b.Edges.Add(new Edge
                 {
                     NodeA = na, NodeB = nb, PosA = points[ia].Position, PosB = points[ib].Position, Rating = type.Rating, Service = type.ServiceConnections,
@@ -677,6 +685,11 @@ namespace OpenSquare.Simulation.Utilities
                     int nb = b.RoadNodeOf(seg.End, nodeKey);
                     int link = b.Graph.AddLine(na, nb, type.Capacity, (long)math.max(1f, seg.Length), type.LossMmPerKmAtCapacity, segmentEntities[i].Index);
                     moduleLink.Add(((segmentEntities[i], module.Kind, module.Kind == UtilityKind.Power ? module.Rating : (ushort)0), module.Kind, link));
+                    if (type.DirectCurrent && (enclosed != null || UndergroundTunnels.IsInTunnel(em, segmentEntities[i]) || OverWater(seg)))
+                    {
+                        b.Graph.SetCrossing(link);
+                    }
+
                     // Along the street's curve: a building fronting the street connects wherever it stands on it.
                     int piece = 0;
                     foreach ((float3 a, float3 pb, float ta, float tb) in Pieces(seg.Curve, seg.Length))
@@ -697,12 +710,15 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            AddTunnelLines(em, BuilderOf);   // through the tunnels of funiculars and monorails (#1763)
+
             // Wind turbines (issue #43): each one's share of its rating this hour, from the wind at its hub and the wakes upwind.
             Dictionary<Entity, int> windPermille = WindOutputs(facilities);
 
             // Power facilities: connections, plants, transformers.
             var powerSource = new Dictionary<Entity, int>();
             var transformerLink = new Dictionary<Entity, int>();
+            var direct = new DirectLinks(power.Graph);   // converter stations and their cables (issue #1756)
             foreach (FacilityRef f in facilities)
             {
                 if (f.Type.Kind != UtilityKind.Power || !Point(f.Data.PointA, pointIndex, out int pa))
@@ -713,10 +729,17 @@ namespace OpenSquare.Simulation.Utilities
                 int na = power.NodeOf(f.Data.PointA, points[pa]);
                 switch (f.Type.Role)
                 {
+                    case FacilityRole.OutsideConnection when f.Type.DirectCurrent:
+                        direct.AddLanding(f, na);
+                        break;
+                    case FacilityRole.Converter when Point(f.Data.PointB, pointIndex, out int cable):
+                        direct.AddStation(f, na, power.NodeOf(f.Data.PointB, points[cable]));
+                        break;
                     case FacilityRole.OutsideConnection:
                         powerSource[f.Entity] = power.Graph.AddSource(na, f.Data.CapacityOverride > 0 ? f.Data.CapacityOverride : f.Type.Capacity, 0, f.Entity.Index);
                         // In the merit order at the bulk price (issue #247): plants cheaper than buying in run first.
                         power.Graph.SetMerit(powerSource[f.Entity], PowerPlants.ImportMeritCentsPerMwh(RoadCostRules.Current));
+                        direct.AddConnection(f, powerSource[f.Entity]);
                         break;
                     case FacilityRole.Producer:
                         int permille = f.Type.Output switch
@@ -1023,6 +1046,7 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            direct.Join(powerSource);   // once all that makes and wants power is known: it says which stations are of use to each other
             PowerResult pr = PowerSolver.Solve(power.Graph, (int)GameCalendar.FloorDiv(now, RotaMs));
 
             // Gas plants burn their gas from the gas network (issue #247).
@@ -1475,6 +1499,8 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            direct.Keep(pr, lineLink);
+
             // ---- write back: facilities (reservoir levels, plant flows)
             UtilityStatus.Facilities.Clear();
             foreach (FacilityRef f in facilities)
@@ -1488,10 +1514,16 @@ namespace OpenSquare.Simulation.Utilities
                     st.Output = flowResult[fs.kind].SourceOutput[fs.source];
                     st.Available = flows[fs.kind].Graph.Sources[fs.source].Capacity;
                 }
+                else if (DirectLinks.Through(f, out long through, out long most))
+                {
+                    st.Output = through;
+                    st.Available = most;
+                }
                 else if (powerSource.TryGetValue(f.Entity, out int ps))
                 {
                     st.Output = pr.SourceOutput[ps];
                     st.Available = power.Graph.Sources[ps].Capacity;
+                    st.LinkLoss = pr.SourceLinkLoss[ps];
                 }
                 else if (transformerLink.TryGetValue(f.Entity, out int tl))
                 {
@@ -1554,7 +1586,10 @@ namespace OpenSquare.Simulation.Utilities
             UtilityStatus.Modules.Clear();
             foreach (((Entity, UtilityKind, ushort) key, UtilityKind kind, int link) in moduleLink)
             {
-                UtilityStatus.Modules[key] = LinkStatus(BuilderOf(kind).Graph, link, flowResult.TryGetValue(kind, out PowerResult fr) ? fr : pr, wr);
+                LineStatus status = LinkStatus(BuilderOf(kind).Graph, link, flowResult.TryGetValue(kind, out PowerResult fr) ? fr : pr, wr);
+                // Two direct-current cables side by side (#1756) are one entry: the busier.
+                if (UtilityStatus.Modules.TryGetValue(key, out LineStatus other) && other.LoadPermille > status.LoadPermille) continue;
+                UtilityStatus.Modules[key] = status;
             }
 
             WriteDrainageStatus(drainage);

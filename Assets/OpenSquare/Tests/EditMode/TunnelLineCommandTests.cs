@@ -3,6 +3,7 @@ using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
@@ -524,6 +525,43 @@ namespace OpenSquare.Tests
             nowhere.Apply(Em, 2);
             Assert.That(nowhere.Applied, Is.False);
             Assert.That(nowhere.Refusal, Is.Not.Null);
+        }
+
+        [Test]
+        public void ADirectCurrentLinkIsLaidBesideTheTrainsAndASecondOneNeedsABoreMore()
+        {
+            CrossSection railway = RailSections.FromRail(RailPresets.Compose(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current, 1435));
+            float3 at = BuildTunnel(railway, out TunnelOperationsSystem.Tunnel tunnel);
+            var second = new SetTunnelLineCommand(at, BoreLine.SecondDirectCurrent, true);
+            second.Apply(Em, 1);
+            Assert.That(second.Applied, Is.False, "the first must lie there");
+            Assert.That(second.Refusal, Is.EqualTo("The tunnel's first direct-current cable must lie there before a second one."));
+
+            var first = new SetTunnelLineCommand(at, BoreLine.DirectCurrent, true);
+            first.Apply(Em, 2);
+            Assert.That(first.Applied, Is.True, first.Refusal);
+            Assert.That(Everywhere(tunnel, BoreLine.DirectCurrent), Is.True, "from end to end");
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel).Has(BoreLine.Transmission), Is.False, "no alternating-current cable");
+
+            BoreLineSite site = TunnelOperationsSystem.LineSite(Em, tunnel);
+            string rule = BoreLines.RefusalToAdd(BoreLineSet.DirectCurrent, BoreLine.SecondDirectCurrent, site, TunnelRules.Current.Lines);
+            var again = new SetTunnelLineCommand(at, BoreLine.SecondDirectCurrent, true);
+            again.Apply(Em, 3);
+            Assert.That(again.Applied, Is.EqualTo(rule == null), "one link a bore");
+            if (rule != null)
+            {
+                tunnel = WithServiceBore(at);
+                again = new SetTunnelLineCommand(at, BoreLine.SecondDirectCurrent, true);
+                again.Apply(Em, 4);
+                Assert.That(again.Applied, Is.True, again.Refusal);
+            }
+
+            Assert.That(Everywhere(tunnel, BoreLine.SecondDirectCurrent), Is.True);
+            var firstOut = new SetTunnelLineCommand(at, BoreLine.DirectCurrent, false);
+            firstOut.Apply(Em, 5);
+            Assert.That(firstOut.Applied, Is.False, "the second is taken out first");
+            new SetTunnelLineCommand(at, BoreLine.SecondDirectCurrent, false).Apply(Em, 6);
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel) & (BoreLineSet.DirectCurrent | BoreLineSet.SecondDirectCurrent), Is.EqualTo(BoreLineSet.DirectCurrent));
         }
 
         [Test]

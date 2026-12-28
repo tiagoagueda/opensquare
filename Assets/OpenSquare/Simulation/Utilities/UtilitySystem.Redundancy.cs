@@ -144,6 +144,7 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             foreach (KeyValuePair<Entity, int> kv in transformerLink) powerElements[kv.Value] = (SinglePointKind.Substation, kv.Key);
+            foreach (DirectLinkStatus link in UtilityStatus.DirectLinks) powerElements[link.GraphLink] = (SinglePointKind.Substation, link.StationA);
             foreach (KeyValuePair<Entity, int> kv in pumpLink)
             {
                 waterElements[kv.Value] = (water.Graph.Links[kv.Value].Treats ? SinglePointKind.TreatmentWorks : SinglePointKind.Pump, kv.Key);

@@ -109,8 +109,11 @@ namespace OpenSquare.UI
                 view.Row(type.Overhead ? IconKind.PowerLine : IconKind.Underground,
                     // TRANSLATORS: A row in a panel in the utility line inspector, beside the power line icon. Short text: keep the translation short too
                     type.Overhead ? Translations.T("Overhead, on poles or pylons") : Translations.T("Buried"));
-                NetworkPieceCard.OwnerRow(view, Transmission.StateOwns(UtilityRules.Current, type),
-                    Translations.T("Part of the state's network: the state builds and runs it."));
+                if (!UtilityFacilityInspector.LinkCompanyRow(em, line, view))
+                {
+                    NetworkPieceCard.OwnerRow(view, Transmission.StateOwns(UtilityRules.Current, type),
+                        Translations.T("Part of the state's network: the state builds and runs it."));
+                }
             }
 
             // What flows through it now, at the last solve.

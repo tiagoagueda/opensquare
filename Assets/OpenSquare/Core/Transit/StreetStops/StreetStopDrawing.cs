@@ -126,7 +126,7 @@ namespace OpenSquare.Core.Transit
     public static class StreetStopDrawing
     {
         /// <summary>The pavement over the road, m (<c>RoadMeshBuilder.PavementY</c> less <c>AsphaltY</c>).</summary>
-        public const float PavementRise = 0.15f;
+        public const float PavementRise = RoadSurfaceLevels.Kerb;
 
         /// <summary>A ramp's foot stands this far over what it comes down to, m, so the two never flicker.</summary>
         public const float Lip = 0.02f;
@@ -149,8 +149,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>How far before the raised stretch the stop signal stands, and its mast in from the kerb, m.</summary>
         public const float SignalBefore = 1f, MastFromKerb = 0.5f;
 
-        /// <summary>The road's surface over the ground its models and vehicles stand on, m (<c>RoadMeshBuilder.AsphaltY</c>).</summary>
-        public const float RoadRise = 0.25f;
+        /// <summary>The road's surface over the ground a stop's models stand on, m (<c>RoadMeshBuilder.AsphaltY</c>).</summary>
+        public const float RoadRise = RoadSurfaceLevels.Carriageway;
 
         /// <summary>
         /// How far a stop's model is lifted so that its own platform, <paramref name="modelTop"/> m high, lies just under the

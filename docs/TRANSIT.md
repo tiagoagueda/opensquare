@@ -180,6 +180,13 @@ vehicles, stops and roads are, all content, so no new switch (see #434).
 - **Busways**: the `core.brt-avenue` road preset, a busway down the middle on
   concrete, kerbed off from two traffic lanes each way (bus lanes are
   `LaneType.Bus`: buses cross the general lanes only at junctions).
+  Away from the avenues a **busway** is a road of its own (#1763):
+  `core.busway`, one 3.5 m concrete lane each way at 70 km/h and no
+  pavement, between stops; and `core.busway-passing`, with a platform each
+  side and a second lane each way, where buses stop and others pass them.
+  Both go through tunnels and over bridges like any road. As in any bus
+  lane, taxis and motorcycles may use them where the rules let them.
+  Not made: a guided busway (kerbs that steer the bus).
 
 Transit signal priority (#430, `TransitPriority`) serves bi-articulated
 buses on the busway like any bus on a bus lane (`LaneKind.Bus`), below
@@ -245,7 +252,9 @@ Russian 3.75 by 5.3, Indian 3.66 by 4.27, Irish 3.2 by 4.3 and Iberian 3.2 by 5.
 (Spanish and Portuguese bodies are 3.0 to 3.1 m wide), whatever the map, and on
 standard gauge by region, where the game's country has one (`core.rules`: Britain
 2.9 by 4.7, North America 3.4 by 6.1, Japan 3.4 by 4.5, and 3.0 by 4.9 on cape
-gauge). The heights count a raised pantograph, as the models'. A train whose model
+gauge). The heights count a raised pantograph where the trains have one, as the models';
+`body_height` is the train with its pantograph down where that is less (Iberian 4.7 m,
+Japan's cape gauge 4.3 m), and tunnels are dug for it (#1763). A train whose model
 is wider or taller than the loading gauge of its own gauge is **refused** on that
 track (`TransitVehicleCatalog.LoadingGaugeRefusal`, checked where a line's train
 is checked, so a new line passes over it to the next vehicle and the automatic
@@ -3443,7 +3452,8 @@ tested by `StreetStopDrawingTests` in .NET; laid along the street by `RoadMeshBu
 `StreetStopMeshTests`). At the kerb: the pavement brought out over the parking lane taken; the strip along the kerb, as
 wide as the region's ramp (`ramp_width`), raised to the stop's height behind light kerbstones and a tactile strip, with a
 ramp down to the pavement beyond each end; the road raised from the kerb to the track in paving with a ramp for the
-traffic at each end (what drives over it is drawn on top of it: `RaisedRoads`); and the tram stop signal, a mast on the
+traffic at each end (what drives over it is drawn on top of it, and who walks over a raised kerb, platform or ramp
+stands on it: `RaisedRoads.RiseAt` and `PavingAt`, #1746); and the tram stop signal, a mast on the
 pavement before the raised stretch with a head over each held lane, red while the lanes are held and green otherwise.
 A cape, island or median with a height of its own is drawn at that height with its ramps, and its model's shelter stands
 on it; a cape's ramps end at the pavement, an island's at the road. A new crossing drops its kerbs as every crossing
@@ -5260,7 +5270,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   class with the most goods, as full as each of those is (`TerminalVisits.DrawnKg`).
   Its card has all the goods and how many trains it is drawn for. How many is set
   when it is loaded empty and is saved with the train, so a change of pace leaves a loaded
-  one as it is. Trains of old yards do the same. Rolling roads and ships do not.
+  one as it is. Trains of old yards do the same, and one given another locomotive or
+  wagon still stands for as many while it has their goods. Rolling roads and ships do not.
 - **Lorries that stand for several** (issue #1694): where the calendar runs faster
   than the traffic, a lorry between a yard and a firm is drawn for up to as many
   real ones (`TrafficFreightCarrier.Pace`; 720 at a month an hour) and carries what
@@ -5545,7 +5556,9 @@ it is: a terminal holds as many trains as it has loading tracks that take one.
 - **Its track is held** (`BusService.KeepStand`) from when the train sets out for it
   until it has left, by the blocks saved in `transport.runs`. After an edit of the
   tracks each train keeps the track it is on where that still exists, else takes a
-  free one, else goes beyond the map with its goods. A train that leaves the map
+  free one, else goes beyond the map with its goods. One on its way to a track that is
+  gone ends its trip and lets go of the way it came by, at a ground frame too, so the
+  others get out past it (`BusService.Settle`). A train that leaves the map
   claims nothing for its way back until it has a track to come to.
 - **A loading place beside a through track** (`FreightQueries.KeepsLineWaiting`):
   where both ends of the track lead on and no other way joins them, the other trains

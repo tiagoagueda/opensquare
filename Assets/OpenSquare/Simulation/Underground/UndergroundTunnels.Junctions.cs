@@ -56,18 +56,18 @@ namespace OpenSquare.Simulation.Underground
             centre.y = em.GetComponentData<RoadNode>(node).Position.y;
             RoadTunnel how = em.GetComponentData<RoadTunnel>(first);
             bool box = how.Method == DigMethod.CutAndCover;
-            chamber = RoundaboutCaverns.Shape(RingBriefOf(ring.Size, ring.Section, centre, how.Dug.Pinned), box ? ChamberKind.Box : ChamberKind.Cavern);
+            chamber = RoundaboutCaverns.Shape(RingBriefOf(ring.Size, ring.Section, centre, how.Dug.Rule), box ? ChamberKind.Box : ChamberKind.Cavern);
             return true;
         }
 
         /// <summary>
-        /// What a roundabout's cavern is planned from, but for the tunnels round it. <paramref name="before"/>: one that
-        /// stands from before every strip counted (#1744), as it was dug.
+        /// What a roundabout's cavern is planned from, but for the tunnels round it. <paramref name="rule"/>: the
+        /// rules one that stands from an older save was dug by (#1744).
         /// </summary>
-        public static RingBrief RingBriefOf(RoundaboutSize size, CrossSection section, float3 centre, bool before = false)
+        public static RingBrief RingBriefOf(RoundaboutSize size, CrossSection section, float3 centre, TunnelDugRule rule = TunnelDugRule.Today)
         {
             RoundaboutSpec spec = RoundaboutDesign.Spec(size);
-            RoadTunnelNeeds needs = NeedsOf(section, before: before);
+            RoadTunnelNeeds needs = NeedsOf(section, rule: rule);
             needs.JetFans = true;   // room for them always, so it does not grow with the tunnels round it
             TunnelSection box = TunnelProfiles.Road(needs, TunnelShape.Box, TunnelLayout.SingleBore, 0f, DigClass.Soil);
             return new RingBrief
@@ -168,8 +168,9 @@ namespace OpenSquare.Simulation.Underground
             RoadTunnel how = em.HasComponent<RoadTunnel>(segment)
                 ? em.GetComponentData<RoadTunnel>(segment)
                 : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
-            TunnelSection needed = SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, em.GetComponentData<RoadSegment>(segment).Length, DigClass.Soil,
-                overhead: how.OverheadBore, before: how.Dug.Pinned);
+            CrossSection section = SegmentCrossSection.Read(em, segment);
+            TunnelSection needed = SectionOf(section, how.Method, how.Layout, em.GetComponentData<RoadSegment>(segment).Length, DigClass.Soil,
+                overhead: how.OverheadBore, rule: how.Dug.Rule, wide: WideOf(section, how.Fittings));
             return TunnelLaneChanges.Cover(how.Dug, needed);
         }
 

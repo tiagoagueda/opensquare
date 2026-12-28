@@ -212,6 +212,15 @@ namespace OpenSquare.Core.Utilities
         }
 
         /// <summary>
+        /// What electricity costs at a national grid's connection, cents a MWh (issue #1756): the bulk price leaning as that
+        /// neighbour's own prices do. A grid <paramref name="beyond"/> the map's edge, at the far end of a direct-current
+        /// link, is another country's or region's and leans its own way. It decides which way such a link carries power and
+        /// what it earns; the city still buys at the bulk price.
+        /// </summary>
+        public static long GridCentsPerMwh(byte neighbour, bool beyond, RoadCostRules prices) =>
+            BulkMillicents(UtilityKind.Power, prices) * (1000 + Lean((byte)(beyond ? neighbour ^ 0x80 : neighbour), UtilityKind.Power)) / 1000;
+
+        /// <summary>
         /// What <paramref name="neighbour"/> offers now for a contract of
         /// <paramref name="months"/>: the price, and the most it takes on top
         /// of the contracts <paramref name="book"/> already has with it running
@@ -252,9 +261,13 @@ namespace OpenSquare.Core.Utilities
         /// the interconnectors the city trades through; <paramref name="powerSpare"/>
         /// and <paramref name="waterSpare"/> what its own plants and works could
         /// still give.
+        /// <para>With direct-current links (issue #1756) the solver chooses which connection the city's electricity comes
+        /// by, so <paramref name="powerBought"/> is all it bought in: a contract then has its share of that, up to what its
+        /// neighbour's interconnectors carry, whichever way it came. So a link never costs the city a cheaper contract.
+        /// Null without links: a contract carries what came through its neighbour's own interconnectors.</para>
         /// </summary>
         public static long[] Dispatch(IReadOnlyList<TradeContract> contracts, IEnumerable<Interconnector> links, long month,
-            long powerSpare, long waterSpare)
+            long powerSpare, long waterSpare, long? powerBought = null)
         {
             var came = new Dictionary<(byte, UtilityKind), long>();
             var room = new Dictionary<(byte, UtilityKind), long>();
@@ -263,12 +276,13 @@ namespace OpenSquare.Core.Utilities
                 if (l.Neighbour == 0 || !Tradable(l.Kind)) continue;
                 var key = (l.Neighbour, l.Kind);
                 came.TryGetValue(key, out long c);
-                came[key] = c + Math.Max(0, l.Output);
+                came[key] = c + Math.Max(0, powerBought.HasValue && l.Kind == UtilityKind.Power ? l.Capacity : l.Output);
                 room.TryGetValue(key, out long r);
                 room[key] = r + Math.Max(0, l.Capacity - Math.Max(0, l.Output));
             }
 
             var spare = new Dictionary<UtilityKind, long> { [UtilityKind.Power] = Math.Max(0, powerSpare), [UtilityKind.Water] = Math.Max(0, waterSpare) };
+            long bought = Math.Max(0, powerBought ?? long.MaxValue);
             var flows = new long[contracts.Count];
             for (int i = 0; i < contracts.Count; i++)
             {
@@ -280,6 +294,7 @@ namespace OpenSquare.Core.Utilities
                 {
                     came.TryGetValue(key, out long left);
                     flow = Math.Min(c.Capacity, left);
+                    if (c.Kind == UtilityKind.Power) bought -= flow = Math.Min(flow, bought);
                     came[key] = left - flow;
                 }
                 else

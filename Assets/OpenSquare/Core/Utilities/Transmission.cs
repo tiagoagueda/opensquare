@@ -35,6 +35,13 @@ namespace OpenSquare.Core.Utilities
         public const ushort Kv220 = 2200;
         public const ushort Kv400 = 4000;
 
+        /// <summary>Direct-current cables (issue #1756): ±270 kV and ±320 kV, between converter stations only.</summary>
+        public const ushort Dc270 = 2700;
+        public const ushort Dc320 = 3200;
+
+        /// <summary>What a direct-current cable of 1,000 MW loses a kilometre at full load, parts per million: 25 W a metre in each of its two poles (docs/RULESETS.md).</summary>
+        public const long DirectCurrentLossPpmPerKm = 50;
+
         /// <summary>Lowest rating of the national transmission grid (150 kV).</summary>
         public const ushort TransmissionFrom = Kv150;
 
@@ -76,7 +83,7 @@ namespace OpenSquare.Core.Utilities
             return squared * link.LossMmPerKmAtCapacity / 1_000 * Math.Max(1, link.LengthM) / 1_000_000;
         }
 
-        /// <summary>What the lines of a solved power network lose, watts.</summary>
+        /// <summary>What the lines and converter stations of a solved power network lose, watts.</summary>
         public static long LossWatts(UtilityGraph graph, PowerResult result)
         {
             if (graph == null || result?.LinkFlow == null)
@@ -88,6 +95,11 @@ namespace OpenSquare.Core.Utilities
             for (int i = 0; i < graph.Links.Count && i < result.LinkFlow.Length; i++)
             {
                 total += LinkLossWatts(graph.Links[i], result.LinkFlow[i]);
+            }
+
+            for (int d = 0; d < result.Direct.Length; d++)
+            {
+                total += graph.Direct[d].StationLoss(result.Direct[d].Sent);
             }
 
             return total;

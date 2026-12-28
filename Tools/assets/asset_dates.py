@@ -519,6 +519,10 @@ DATES = {
     "power-substation-400": ("1975", None),
     "power-substation-400-220": ("1975", None),
     "power-substation-400-150": ("1975", None),
+    "power-converter-lcc": ("1986", None),       # direct-current links (issue #1756)
+    "power-converter-vsc": ("2015", None),
+    "power-dc-270-landing": ("1986", None),
+    "power-dc-320-landing": ("2015", None),
     "power-transformer": ("1950", None),
     "power-waste-to-energy": ("1970", None),
     "power-wind-substation": ("1995", None),

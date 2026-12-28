@@ -134,6 +134,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ADirectCurrentLinkTakesNoContractFromTheCity()
+        {
+            // The solver brings what the city buys over a link instead of its neighbour's connection (issue #1756).
+            var contracts = new List<TradeContract>
+            {
+                Contract(1, 2, UtilityKind.Power, TradeDirection.Import, 3_000_000),
+                Contract(2, 3, UtilityKind.Power, TradeDirection.Import, 3_000_000),
+                Contract(3, 2, UtilityKind.Water, TradeDirection.Import, 10_000),
+            };
+            var links = new[]
+            {
+                new Interconnector { Neighbour = 2, Kind = UtilityKind.Power, Capacity = 2_000_000, Output = 0 },
+                new Interconnector { Neighbour = 3, Kind = UtilityKind.Power, Capacity = 10_000_000, Output = 1_000_000 },
+                new Interconnector { Neighbour = 2, Kind = UtilityKind.Water, Capacity = 300_000, Output = 4_000 },
+            };
+
+            Assert.That(UtilityTrade.Dispatch(contracts, links, 5, 0, 0), Is.EqualTo(new long[] { 0, 1_000_000, 4_000 }), "without links: what came through each connection");
+            Assert.That(UtilityTrade.Dispatch(contracts, links, 5, 0, 0, powerBought: 9_000_000), Is.EqualTo(new long[] { 2_000_000, 3_000_000, 4_000 }), "as far as its own connections carry");
+            Assert.That(UtilityTrade.Dispatch(contracts, links, 5, 0, 0, powerBought: 2_500_000), Is.EqualTo(new long[] { 2_000_000, 500_000, 4_000 }), "no more than the city bought");
+        }
+
+        [Test]
         public void AMonthOfTradeIsPricedByContract()
         {
             var contracts = new List<TradeContract>

@@ -157,14 +157,14 @@ namespace OpenSquare.Simulation.Utilities
         static void Gather(EntityManager em, EntityQuery linesQuery, EntityQuery facilitiesQuery, out List<(LineType, double)> lines, out List<FacilityRun> runs,
             out List<Unity.Mathematics.float3> positions, out Dictionary<int, long> capacities)
         {
-            // A private telecom operator's cables and masts are on its own books (issue #1412, TelecomCompanies).
+            // A private telecom operator's cables and masts are on its own books (issue #1412, TelecomCompanies), and so is a company's power link (issue #1756).
             lines = new List<(LineType, double)>();
             using (NativeArray<Entity> entities = linesQuery.ToEntityArray(Allocator.Temp))
             using (NativeArray<UtilityLine> all = linesQuery.ToComponentDataArray<UtilityLine>(Allocator.Temp))
             {
                 for (int i = 0; i < all.Length; i++)
                 {
-                    if (em.HasComponent<TelecomOwned>(entities[i])) continue;
+                    if (em.HasComponent<TelecomOwned>(entities[i]) || em.HasComponent<PowerLinkOwned>(entities[i])) continue;
                     lines.Add((UtilityCatalog.Line(all[i].Type.ToString()), all[i].Length));
                 }
             }
@@ -178,13 +178,13 @@ namespace OpenSquare.Simulation.Utilities
             {
                 for (int i = 0; i < all.Length; i++)
                 {
-                    if (em.HasComponent<TelecomOwned>(entities[i])) continue;
+                    if (em.HasComponent<TelecomOwned>(entities[i]) || em.HasComponent<PowerLinkOwned>(entities[i])) continue;
                     UtilityStatus.Facilities.TryGetValue(entities[i], out FacilityStatus status);
                     FacilityType runType = UtilityCatalog.Facility(all[i].Type.ToString());
                     runs.Add(new FacilityRun
                     {
                         Type = runType, PowerDrawW = status.PowerDraw, Output = status.Output,
-                        Available = status.Available,
+                        Available = status.Available, LostOnLinks = status.LinkLoss,
                         // An oil-fired plant fed through a pipeline from a tank farm (issue #428) pays the pipeline price for its fuel.
                         FuelPiped = runType != null && runType.Fuel == PlantFuel.Oil
                             && Transport.TankerSession.OilPlantNetwork(all[i].Position.x, all[i].Position.z, runType) >= 0,
@@ -216,12 +216,14 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             var links = new List<Interconnector>();
-            long powerSpare = 0, waterSpare = 0;
+            long powerSpare = 0, waterSpare = 0, powerBought = 0;
             for (int i = 0; i < runs.Count; i++)
             {
                 FacilityRun run = runs[i];
                 if (run.Type == null) continue;
-                if (UtilityTrade.Tradable(run.Type.Kind) && UtilityCosts.CityBuys(run.Type, rules, operatorOf))
+                bool buys = UtilityCosts.CityBuys(run.Type, rules, operatorOf);
+                if (buys && run.Type.Kind == UtilityKind.Power) powerBought += System.Math.Max(0, run.Output - run.LostOnLinks);
+                if (UtilityTrade.Tradable(run.Type.Kind) && !run.Type.DirectCurrent && buys)
                 {
                     links.Add(new Interconnector
                     {
@@ -240,7 +242,8 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             long monthNumber = Core.Calendar.GameCalendar.MonthNumber(UtilityStatus.SolvedAtMs);
-            long[] flows = UtilityTrade.Dispatch(book.Contracts, links, monthNumber, powerSpare, waterSpare);
+            long[] flows = UtilityTrade.Dispatch(book.Contracts, links, monthNumber, powerSpare, waterSpare,
+                UtilityStatus.DirectLinks.Count > 0 ? powerBought : (long?)null);
             return UtilityTrade.Month(book.Contracts, flows, RoadCostRules.Current);
         }
     }

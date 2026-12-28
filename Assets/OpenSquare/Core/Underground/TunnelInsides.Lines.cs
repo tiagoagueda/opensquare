@@ -33,6 +33,7 @@ namespace OpenSquare.Core.Underground
             BoreLine.MediumVoltage => 0.07f,
             BoreLine.HighVoltage => 0.11f,
             BoreLine.Transmission => 0.14f,
+            BoreLine.DirectCurrent or BoreLine.SecondDirectCurrent => 0.30f,   // both cables behind their shield
             _ => 0.04f,
         };
 
@@ -51,6 +52,7 @@ namespace OpenSquare.Core.Underground
             BoreLine.MediumVoltage => new Vector4(0.66f, 0.14f, 0.12f, 0f),
             BoreLine.HighVoltage => new Vector4(0.20f, 0.20f, 0.22f, 0f),
             BoreLine.Transmission => new Vector4(0.12f, 0.12f, 0.13f, 0f),
+            BoreLine.DirectCurrent or BoreLine.SecondDirectCurrent => new Vector4(0.62f, 0.64f, 0.66f, 0f),
             BoreLine.Fibre => new Vector4(0.90f, 0.48f, 0.12f, 0f),
             BoreLine.Telephone => new Vector4(0.55f, 0.55f, 0.56f, 0f),
             _ => new Vector4(0.22f, 0.22f, 0.24f, 0f),

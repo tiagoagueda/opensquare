@@ -34,6 +34,8 @@ namespace OpenSquare.Core.Utilities
         Dam,
         /// <summary>An LNG jetty near it.</summary>
         LngJetty,
+        /// <summary>A direct-current cable to a converter station at its other end, in the map or outside it (issue #1756).</summary>
+        FarStation,
     }
 
     /// <summary>A need as a type declares it: what, and optionally the type whose tool provides it (else <see cref="UtilityNeeds.Tool"/> works it out).</summary>
@@ -78,6 +80,10 @@ namespace OpenSquare.Core.Utilities
             ["power.grid_220"] = "line",
             ["power.grid_400"] = "line",
             ["power.grid_mv"] = "line",
+            ["power.converter_lcc"] = "line far_station",
+            ["power.converter_vsc"] = "line far_station",
+            ["power.dc_270_landing"] = "far_station",
+            ["power.dc_320_landing"] = "far_station",
             ["power.substation_150"] = "line second_line supply",
             ["power.substation_220"] = "line second_line supply",
             ["power.substation_400"] = "line second_line supply",
@@ -227,6 +233,10 @@ namespace OpenSquare.Core.Utilities
                     return Translations.T("Wind turbines cabled to it");
                 case FacilityNeed.Dam:
                     return Translations.T("A dam's reservoir to draw from");
+                case FacilityNeed.FarStation:
+                    // TRANSLATORS: A text in the utility needs, of a converter station: what must be at the other end of its cable. {0} is the voltage
+                    return Translations.T("A ±{0} direct-current cable to a converter station at its other end",
+                        UtilityCatalog.Voltage(type.Role == FacilityRole.Converter ? type.LowRating : type.Rating));
                 default:
                     return Translations.T("An LNG jetty near it");
             }
@@ -280,6 +290,8 @@ namespace OpenSquare.Core.Utilities
                     return DamToolId;
                 case FacilityNeed.LngJetty:
                     return Regasification.JettyAssetId;
+                case FacilityNeed.FarStation:
+                    return LineFor(type, type.Role == FacilityRole.Converter ? type.LowRating : type.Rating, lines);
                 default:
                     return null;
             }
