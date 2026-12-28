@@ -141,6 +141,44 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EachTerminalsBranchIsATrackTheToolLays([Values("uk-terminal", "fr-terminal")] string branch)
+        {
+            // As the track tool asks it (#1414): the line's two pieces at the junction, and the branch drawn from there.
+            // Read against the piece it leaves alongside, each branch is a hairpin of over 170°, which was once refused.
+            CrossSection section = RoadPresets.Get(RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current)); // the builder's
+            float half = section.HalfWidth, radius = TrackJunctionRoom.RadiusOf(section);
+            Assert.That(radius, Is.GreaterThan(0f));
+            IntersectionGeometry.Arm Arm(Bezier3 curve, bool fromEnd) => new IntersectionGeometry.Arm
+            {
+                Centre = IntersectionGeometry.Sample(curve, fromEnd), LeftHalfWidth = half, RightHalfWidth = half, TrackRadius = radius,
+            };
+
+            TunnelRoute terminal = Plan.Route(branch);
+            float2 at = terminal.Curve(0).A.xz;
+            var arms = new List<IntersectionGeometry.Arm>();
+            foreach (TunnelRoute r in Of(TunnelRouteKind.Railway, TunnelRouteKind.Tunnel).Where(r => r != terminal))
+            {
+                for (int i = 0; i < r.Pieces; i++)
+                {
+                    Bezier3 c = r.Curve(i);
+                    if (math.distance(c.A.xz, at) < 0.2f) arms.Add(Arm(c, false));
+                    if (math.distance(c.D.xz, at) < 0.2f) arms.Add(Arm(c, true));
+                }
+            }
+
+            Assert.That(arms.Count, Is.EqualTo(2), "the line runs through the junction");
+            arms.Add(Arm(terminal.Curve(0), false));
+            Assert.That(arms.Take(2).Max(a => TrackJunctionRoom.TurnDegrees(a.Direction, arms[2].Direction)), Is.GreaterThan(170f));
+            Assert.That(TrackJunctionRoom.NoRoom(arms, 2, out float turn, out float need, out float have), Is.False, $"a turn of {turn}° needs {need} m and has {have}");
+
+            // And its switch, of the size for the line's speed, fits before the next piece.
+            Assert.That(TrackJunctionRoom.Branches(arms, 2, out _, out float room), Is.True);
+            RailCrossSection rail = RailSections.RailOf(section);
+            byte wanted = RailSwitches.ForLine(rail.Kind, section.SpeedLimit);
+            Assert.That(RailSwitches.Fitting(wanted, room, rail.Kind, out _), Is.EqualTo(wanted), $"{room} m");
+        }
+
+        [Test]
         public void GradesAndCurvesKeepToTheRules()
         {
             RailRules rail = RailRules.Default();
