@@ -94,7 +94,12 @@ namespace OpenSquare.Simulation.Utilities
             public StoodBefore Before;
         }
 
-        static GroundStanding Near(EntityManager em, float4 bounds, Asking asking)
+        // The brush asks at every step while it is held: the road editor's index of where
+        // roads lie is kept in between, so only those near are read, not the whole city's.
+        static GroundStanding Near(EntityManager em, float4 bounds, Asking asking) =>
+            RoadNetworkEditor.WithSpatialIndex(em, () => Gather(em, bounds, asking), keep: true);
+
+        static GroundStanding Gather(EntityManager em, float4 bounds, Asking asking)
         {
             var standing = new GroundStanding();
             var near = new Gathering { Into = standing, Bounds = bounds };
@@ -402,12 +407,15 @@ namespace OpenSquare.Simulation.Utilities
 
         // ------------------------------------------------------------------ below the ground
 
+        /// <summary>How far from its road's bounds what a road has below the ground can lie, metres, as the road editor has it.</summary>
+        const float BelowReachM = 300f;
+
         static void AddBelow(EntityManager em, Gathering near)
         {
             // Everything there is, also where new works may be exempt (god mode, the editor, a map being imported).
             using (PlacedUnderground.Shown())
             {
-                foreach (UndergroundVolume v in UndergroundIndex.Collect(em, null, ClashCheck.AllKinds & ~ClashCheck.Mask(UndergroundKind.UtilityLine)))
+                foreach (UndergroundVolume v in UndergroundIndex.CollectNear(em, near.Bounds, BelowReachM, ClashCheck.AllKinds & ~ClashCheck.Mask(UndergroundKind.UtilityLine)))
                 {
                     if (v.Kind == UndergroundKind.UtilityLine) continue; // pipes and cables follow the ground, as their poles do
                     if (near.Meets(new float4(math.min(v.A.X, v.B.X), math.min(v.A.Z, v.B.Z), math.max(v.A.X, v.B.X), math.max(v.A.Z, v.B.Z)), v.HalfWidth)) near.Into.AddBelow(v, WhyBelow(v.Owner));
@@ -439,15 +447,8 @@ namespace OpenSquare.Simulation.Utilities
             if (map == null) return;
             var segments = new List<Entity>();
             var held = new HashSet<Entity>(); // nodes where a bridge or a tunnel begins
-            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>()))
-            using (NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp))
-            {
-                foreach (Entity e in all)
-                {
-                    if (near.Meets(em.GetComponentData<RoadSegment>(e).Curve.BoundsXZ(), WidestM)) segments.Add(e);
-                }
-            }
-
+            RoadNetworkEditor.NearSegments(em, near.Bounds + new float4(-WidestM, -WidestM, WidestM, WidestM), segments); // under the index of Near
+            segments.RemoveAll(e => !near.Meets(em.GetComponentData<RoadSegment>(e).Curve.BoundsXZ(), WidestM));
             if (segments.Count == 0) return;
             segments.Sort((a, b) => RoadNetworkEditor.CompareOrder(em, a, b));
             var roads = new List<(RoadSegment s, RoadOnGround road)>();

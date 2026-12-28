@@ -71,7 +71,14 @@ namespace OpenSquare.Simulation.Utilities
 
             touched.Remove(Entity.Null);
             foreach (RoadOnGround road in beds) Level(standing, road, moved, slopes);
-            if (touched.Count > 0) RoadNetworkEditor.Touch(em, touched);
+            if (touched.Count == 0) return;
+
+            // Only heights changed: the kept index of where roads lie is still right for the brush's next step.
+            RoadNetworkEditor.WithSpatialIndex(em, () =>
+            {
+                RoadNetworkEditor.Touch(em, touched);
+                return true;
+            }, keep: true);
         }
 
         /// <summary>Moves a node with its ground, once; true when it moved.</summary>
