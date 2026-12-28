@@ -103,6 +103,11 @@ namespace OpenSquare.Core.Politics.Policies
             permits.Value = Choice(1, 1, Translations.Mark("Residents park free"), Translations.Mark("Residents only"));
             Feel(permits.ResidentImpactBp, (Topic.Commute, 500), (Topic.Noise, 200));
             Feel(permits.TownImpactBp, (Topic.Commute, -200));
+            // Residents only: a bay is easier to find, and visitors and shops lose theirs.
+            permits.ResidentChoiceBp = ByChoice(permits);
+            Feel(permits.ResidentChoiceBp[1], (Topic.Commute, 200), (Topic.Noise, 200), (Topic.Jobs, -200));
+            permits.TownChoiceBp = ByChoice(permits);
+            Feel(permits.TownChoiceBp[1], (Topic.Commute, -300), (Topic.Jobs, -100));
             all.Add(permits);
 
             PolicyDefinition tax = Make(DistrictPropertyTax, Translations.Mark("Property tax by district"),
@@ -122,6 +127,11 @@ namespace OpenSquare.Core.Politics.Policies
             lorries.Value = Choice(1, 1, Translations.Mark("No through lorries"), Translations.Mark("No lorries"));
             Feel(lorries.ResidentImpactBp, (Topic.Noise, 1_000), (Topic.Pollution, 500), (Topic.Safety, 500), (Topic.Jobs, -300));
             Feel(lorries.TownImpactBp, (Topic.Jobs, -300), (Topic.Commute, -100));
+            // No lorries at all: quieter still, and its shops and works wait for vans.
+            lorries.ResidentChoiceBp = ByChoice(lorries);
+            Feel(lorries.ResidentChoiceBp[1], (Topic.Noise, 300), (Topic.Pollution, 200), (Topic.Jobs, -500));
+            lorries.TownChoiceBp = ByChoice(lorries);
+            Feel(lorries.TownChoiceBp[1], (Topic.Jobs, -300));
             all.Add(lorries);
 
             // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
@@ -132,6 +142,11 @@ namespace OpenSquare.Core.Politics.Policies
             ltn.Value = Choice(1, 1, Translations.Mark("Bollards"), Translations.Mark("Bus gates"));
             Feel(ltn.ResidentImpactBp, (Topic.Noise, 1_200), (Topic.Safety, 1_200), (Topic.Pollution, 600), (Topic.Commute, -800));
             Feel(ltn.TownImpactBp, (Topic.Commute, -400));
+            // Bus gates: buses keep their way, and are heard.
+            ltn.ResidentChoiceBp = ByChoice(ltn);
+            Feel(ltn.ResidentChoiceBp[1], (Topic.Commute, 300), (Topic.Noise, -300), (Topic.Safety, -200));
+            ltn.TownChoiceBp = ByChoice(ltn);
+            Feel(ltn.TownChoiceBp[1], (Topic.Commute, 200));
             all.Add(ltn);
 
             // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
@@ -160,7 +175,7 @@ namespace OpenSquare.Core.Politics.Policies
                 "transport", PolicyScopes.Both, PolicyMechanism.AutonomousVehicles, new Ideology(10, -10, 20, 0));
             // TRANSLATORS: "Banned": A name or label in the policy defaults. Short text: keep the translation short too | "Driverless": A name or label in the policy defaults. Short text: keep the translation short too
             av.Value = Choice(2, 0, Translations.Mark("Banned"), Translations.Mark("With a safety operator"), Translations.Mark("Driverless"));
-            av.Value.Neutral = 1;
+            av.Value.Neutral = 1; // with an operator aboard is how it is without a policy: a ban is felt the other way from driverless
             Feel(av.ResidentImpactBp, (Topic.Commute, 400), (Topic.Safety, -300), (Topic.Jobs, -300));
             Feel(av.TownImpactBp, (Topic.Commute, 200), (Topic.Jobs, -200));
             all.Add(av);
@@ -190,6 +205,13 @@ namespace OpenSquare.Core.Politics.Policies
             curfew.Value = Choice(1, 1, Translations.Mark("Night ban"), Translations.Mark("Night ban, shoulder quota"), Translations.Mark("Long night ban"));
             Feel(curfew.ResidentImpactBp, (Topic.Noise, 1_500), (Topic.Jobs, -500), (Topic.Commute, -200));
             Feel(curfew.TownImpactBp, (Topic.Jobs, -400), (Topic.Commute, -200));
+            // A quota in the hours either side, or a longer night: more sleep, fewer flights and jobs.
+            curfew.ResidentChoiceBp = ByChoice(curfew);
+            Feel(curfew.ResidentChoiceBp[1], (Topic.Noise, 200), (Topic.Jobs, -100));
+            Feel(curfew.ResidentChoiceBp[2], (Topic.Noise, 500), (Topic.Jobs, -400), (Topic.Commute, -200));
+            curfew.TownChoiceBp = ByChoice(curfew);
+            Feel(curfew.TownChoiceBp[1], (Topic.Jobs, -100));
+            Feel(curfew.TownChoiceBp[2], (Topic.Jobs, -400), (Topic.Commute, -200));
             all.Add(curfew);
 
             // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
@@ -219,7 +241,7 @@ namespace OpenSquare.Core.Politics.Policies
                 Districts.DistrictFocus.NameOf(Districts.DistrictFocusKind.Port), Districts.DistrictFocus.NameOf(Districts.DistrictFocusKind.Farming));
             Feel(focus.ResidentImpactBp, (Topic.Jobs, 300));
             Feel(focus.TownImpactBp, (Topic.Jobs, 200));
-            focus.ResidentChoiceBp = new[] { new int[Topics.Count], new int[Topics.Count], new int[Topics.Count], new int[Topics.Count] };
+            focus.ResidentChoiceBp = ByChoice(focus);
             Feel(focus.ResidentChoiceBp[0], (Topic.Noise, -400), (Topic.Housing, -300));
             Feel(focus.ResidentChoiceBp[1], (Topic.Housing, -400), (Topic.Jobs, 200));
             Feel(focus.ResidentChoiceBp[2], (Topic.Noise, -500), (Topic.Pollution, -500), (Topic.Jobs, 400));
@@ -246,6 +268,14 @@ namespace OpenSquare.Core.Politics.Policies
 
         static PolicyValue Choice(int def, int min, params string[] names) =>
             new PolicyValue { Has = true, Default = def, Min = min, Max = min + names.Length - 1, Step = 1, Neutral = def, Unit = string.Empty, Choices = names };
+
+        /// <summary>A row of topics for each of its choices, all 0.</summary>
+        internal static int[][] ByChoice(PolicyDefinition d)
+        {
+            var rows = new int[d.Value.Choices.Count][];
+            for (int i = 0; i < rows.Length; i++) rows[i] = new int[Topics.Count];
+            return rows;
+        }
 
         static void Feel(int[] into, params (Topic topic, int bp)[] effects)
         {

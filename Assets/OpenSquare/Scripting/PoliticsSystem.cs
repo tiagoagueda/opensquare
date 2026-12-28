@@ -113,7 +113,7 @@ namespace OpenSquare.Scripting
                 if (!MapSession.HasMap) return 0;
                 byte d = OpenSquare.Core.Terrain.Layers.DistrictLayer.At(MapSession.Current, new Unity.Mathematics.float2(at.X, at.Z));
                 return MapSession.Current.Districts.Contains(d) ? d : (byte)0;
-            });
+            }, inAirportNoise: at => MapSession.HasMap && OpenSquare.Core.Air.AirportNoise.InContour(MapSession.Current.NumberLayers, at.X, at.Z));
 
             // Its districts and streets name the neighbourhood associations and the consultations' areas (issues #756 and #757).
             if (services.Areas == null || (services.Areas is OpenSquare.Simulation.People.PoliticalAreas areas && areas.World != World))

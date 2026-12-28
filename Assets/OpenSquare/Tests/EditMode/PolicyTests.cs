@@ -94,7 +94,91 @@ namespace OpenSquare.Tests
             PolicyDefinition tax = Catalog.Find(PolicyDefaults.DistrictPropertyTax); // default +10, neutral 0
             Assert.That(tax.EffectScaleBp(-10), Is.EqualTo(-10_000), "a cut is felt the other way");
             Assert.That(tax.EffectScaleBp(50), Is.EqualTo(20_000), "at most twice as strong");
-            Assert.That(Catalog.Find(PolicyDefaults.LorryBan).EffectScaleBp(2), Is.EqualTo(10_000), "choices are felt as given");
+            Assert.That(Catalog.Find(PolicyDefaults.LorryBan).EffectScaleBp(2), Is.EqualTo(10_000), "a choice whose default is neutral is felt as given, and what it adds");
+            PolicyDefinition av = Catalog.Find(PolicyDefaults.AutonomousVehicles); // neutral: with an operator aboard
+            Assert.That(av.EffectScaleBp(0), Is.EqualTo(-10_000), "a ban is felt the other way from a permission (issue #1789)");
+            Assert.That(av.EffectScaleBp(1), Is.EqualTo(0));
+            Assert.That(av.EffectScaleBp(2), Is.EqualTo(10_000));
+        }
+
+        [Test]
+        public void ABanIsNotFeltLikeAPermission()
+        {
+            PolicyDefinition av = Catalog.Find(PolicyDefaults.AutonomousVehicles);
+            ProposalRequest ban = PolicyRequests.Enact(av, PolicyPlace.City, 0, null, 0, payload: null);
+            ProposalRequest allow = PolicyRequests.Enact(av, PolicyPlace.City, 2, null, 0, payload: null);
+            Assert.That(ban.CityImpactBp[(int)Topic.Safety], Is.GreaterThan(0));
+            Assert.That(allow.CityImpactBp[(int)Topic.Safety], Is.LessThan(0));
+            Assert.That(ban.Stance.Growth, Is.EqualTo(-allow.Stance.Growth), "and it pushes the other way");
+            Assert.That(PolicyRequests.Enact(av, PolicyPlace.City, 1, null, 0, payload: null).Stance.Growth, Is.EqualTo(0), "as it is without a policy");
+            Assert.That(PolicyRequests.Enact(av, PolicyPlace.City, 0, 2, 0, payload: null).CityImpactBp[(int)Topic.Jobs], Is.EqualTo(600), "from driverless to banned: all of the way");
+            var book = new PolicyBook();
+            book.Enact(PolicyDefaults.AutonomousVehicles, 0, 0, 1);
+            Assert.That(PolicyEffects.TopicShiftBp(book, Catalog, 0, Topic.Commute), Is.EqualTo(-400));
+        }
+
+        [Test]
+        public void EachChoiceHasEffectsOfItsOwn()
+        {
+            foreach (string id in new[] { PolicyDefaults.LorryBan, PolicyDefaults.ResidentsParking, PolicyDefaults.LowTraffic, PolicyDefaults.AirportCurfew, PolicyDefaults.AutonomousVehicles, PolicyDefaults.DistrictFocus })
+            {
+                PolicyDefinition d = Catalog.Find(id);
+                var felt = new HashSet<string>();
+                for (int value = d.Value.Min; value <= d.Value.Max; value++)
+                {
+                    int at = value;
+                    felt.Add(string.Join(",", Topics.All.Select(t => d.ResidentImpactBp[(int)t] * d.EffectScaleBp(at) / 10_000 + d.ResidentChoice(at, t))));
+                }
+
+                Assert.That(felt.Count, Is.EqualTo(d.Value.Choices.Count), id);
+            }
+
+            PolicyDefinition lorries = Catalog.Find(PolicyDefaults.LorryBan);
+            var place = new PolicyPlace { District = 3, Name = "Harbour", Centre = new MapPoint(0, 0), RadiusM = 400 };
+            ProposalRequest through = PolicyRequests.Enact(lorries, place, 1, null, 0, payload: null), none = PolicyRequests.Enact(lorries, place, 2, null, 0, payload: null);
+            Assert.That(none.LocalImpactBp[(int)Topic.Jobs], Is.LessThan(through.LocalImpactBp[(int)Topic.Jobs]));
+            Assert.That(none.CityImpactBp[(int)Topic.Jobs], Is.LessThan(through.CityImpactBp[(int)Topic.Jobs]));
+            ProposalRequest stricter = PolicyRequests.Enact(lorries, place, 2, 1, 0, payload: null);
+            Assert.That(stricter.LocalImpactBp[(int)Topic.Noise], Is.EqualTo(none.LocalImpactBp[(int)Topic.Noise] - through.LocalImpactBp[(int)Topic.Noise]), "a change is felt as the difference");
+        }
+
+        [Test]
+        public void AnAirportsRulesPleaseOnlyThoseUnderItsFlightPaths()
+        {
+            var book = new PolicyBook();
+            book.Enact(PolicyDefaults.AirportCurfew, 0, 1, 0);
+            var policies = new PolicyOpinion(_ => 0, () => book, () => Catalog, at => at.X > 0);
+            Assert.That(policies.TopicShiftBp(Household(1, 100), Topic.Noise), Is.EqualTo(1_500));
+            Assert.That(policies.TopicShiftBp(Household(2, -100), Topic.Noise), Is.EqualTo(0));
+            Assert.That(policies.TopicShiftBp(Household(2, -100), Topic.Jobs), Is.EqualTo(-400), "the jobs are the whole town's");
+
+            PolicyDefinition curfew = Catalog.Find(PolicyDefaults.AirportCurfew);
+            var contours = new PolicyPlace { Centre = new MapPoint(500, 200), RadiusM = 3_000 };
+            ProposalRequest r = PolicyRequests.Enact(curfew, contours, 1, null, 0, payload: null);
+            Assert.That(r.HasLocation, Is.True);
+            Assert.That(r.LocalImpactBp[(int)Topic.Noise], Is.EqualTo(1_500));
+            Assert.That(r.CityImpactBp[(int)Topic.Noise], Is.EqualTo(0));
+            Assert.That(r.Title, Does.Contain("across the town"));
+            Assert.That(PolicyRequests.Enact(curfew, PolicyPlace.City, 1, null, 0, payload: null).HasLocation, Is.False, "nobody hears it");
+        }
+
+        [Test]
+        public void APackageGivesEachChoiceItsEffects()
+        {
+            Dictionary<string, object> Permits(params object[] rows) => new Dictionary<string, object>
+            {
+                ["id"] = "permits", ["name"] = "Permits", ["mechanism"] = "residents_parking",
+                ["value"] = new Dictionary<string, object> { ["choices"] = new List<object> { "Free for residents", "Residents only" } },
+                ["residents_by_choice"] = new List<object>(rows),
+            };
+            var nothing = new Dictionary<string, object>();
+            var fewer = new Dictionary<string, object> { ["jobs"] = -3.0 };
+            PolicyDefinition d = PolicyReader.Read(Table(Permits(nothing, fewer)), "p");
+            Assert.That(d.ResidentChoice(1, Topic.Jobs), Is.EqualTo(0));
+            Assert.That(d.ResidentChoice(2, Topic.Jobs), Is.EqualTo(-300));
+            Assert.That(d.TownChoice(2, Topic.Jobs), Is.EqualTo(0));
+            Assert.Throws<GovernanceException>(() => PolicyReader.Read(Table(Permits(fewer)), "p"), "a table for each choice");
+            Assert.Throws<GovernanceException>(() => PolicyReader.Read(Table(new Dictionary<string, object>(QuietStreets()) { ["town_by_choice"] = new List<object> { fewer } }), "p"), "no choices");
         }
 
         // ---------------------------------------------------------------- what is in force

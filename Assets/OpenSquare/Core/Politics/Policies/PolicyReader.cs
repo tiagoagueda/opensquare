@@ -14,7 +14,7 @@ namespace OpenSquare.Core.Politics.Policies
         static readonly HashSet<string> s_Keys = new HashSet<string>(StringComparer.Ordinal)
         {
             "id", "name", "description", "category", "scopes", "decision", "mechanism", "value",
-            "stance", "residents", "town", "asset_dates",
+            "stance", "residents", "town", "residents_by_choice", "town_by_choice", "asset_dates",
         };
 
         static readonly HashSet<string> s_ValueKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -82,6 +82,8 @@ namespace OpenSquare.Core.Politics.Policies
             d.Stance = ReadStance(t);
             ReadImpacts(t, "residents", d.ResidentImpactBp);
             ReadImpacts(t, "town", d.TownImpactBp);
+            d.ResidentChoiceBp = ReadByChoice(t, "residents_by_choice", d);
+            d.TownChoiceBp = ReadByChoice(t, "town_by_choice", d);
             d.AssetDates = t.Strings("asset_dates");
             if (d.AssetDates.Count > 0 && (d.Scopes & PolicyScopes.District) != 0)
             {
@@ -217,7 +219,23 @@ namespace OpenSquare.Core.Politics.Policies
                 return;
             }
 
-            var table = new DataTable(raw, $"{t.Where}: {key}");
+            ReadTopics(new DataTable(raw, $"{t.Where}: {key}"), into);
+        }
+
+        /// <summary>What each choice adds of its own (issue #1789): a table of topics for each, in the choices' order; null when not given.</summary>
+        static int[][] ReadByChoice(DataTable t, string key, PolicyDefinition d)
+        {
+            if (!t.Has(key)) return null;
+            List<DataTable> rows = t.List(key);
+            if (!d.Value.IsChoice) throw t.Error($"'{key}' needs a value with 'choices'");
+            if (rows.Count != d.Value.Choices.Count) throw t.Error($"'{key}' must hold a table of topics for each of the {d.Value.Choices.Count} choices, {{}} for one that adds nothing");
+            int[][] all = PolicyDefaults.ByChoice(d);
+            for (int i = 0; i < rows.Count; i++) ReadTopics(rows[i], all[i]);
+            return all;
+        }
+
+        static void ReadTopics(DataTable table, int[] into)
+        {
             foreach (string topic in table.Keys)
             {
                 int index = Array.FindIndex(Topics.All, x => DataTable.SnakeCase(x.ToString()) == topic);
