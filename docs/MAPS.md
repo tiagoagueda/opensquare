@@ -1451,7 +1451,9 @@ the sea, land it floods at high water and the mouths of rivers that run into it
 are held at sea level or above. Water stored at exactly sea level is the tidal
 sea (`MapDefinition.IsTidal`), so inland water within 0.1 m of it is put 0.1 m
 under it. A canal that comes from more than 2 m below the sea to ground above it
-starts again from that ground: a pump or a lock lifts it there.
+starts again from that ground: a pump or a lock lifts it there. One that runs on
+into the sea does so from any depth, and a river that comes from above the sea
+crosses a dip of up to 2 m at sea level.
 
 The
 ground is only ever lowered: a U-shaped bed under each line, a bank sloping

@@ -64,6 +64,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARiverCrossesAShallowPitBeforeItsMouthAtSeaLevel()
+        {
+            // At +1 m, a pit of 1.5 m under the sea, more ground at +1 m, then the sea.
+            var reached = new bool[100];
+            for (int i = 90; i < 100; i++) reached[i] = true;
+            float[] s = Flow(Ground(100, i => i >= 90 ? 0f : i >= 30 && i < 33 ? -1.5f : 1f), reached);
+            Assert.That(s[0], Is.EqualTo(0.5f));
+            for (int i = 1; i < 100; i++)
+            {
+                Assert.That(s[i], Is.GreaterThanOrEqualTo(0f), "point " + i);
+                Assert.That(s[i], Is.LessThanOrEqualTo(s[i - 1]), "point " + i);
+            }
+
+            // Low land all the way to the mouth: no step there either.
+            s = Flow(Ground(100, i => i >= 90 ? 0f : i < 30 ? 1f : -1.5f), reached);
+            for (int i = 30; i < 100; i++) Assert.That(s[i], Is.EqualTo(0f), "point " + i);
+        }
+
+        [Test]
+        public void ADitchOfAShallowPolderIsLiftedAtItsDyke()
+        {
+            // A polder at -1.5 m, its dyke, land at +1 m, the sea.
+            var reached = new bool[100];
+            for (int i = 90; i < 100; i++) reached[i] = true;
+            float[] s = Flow(Ground(100, i => i >= 90 ? 0f : i < 30 ? -1.5f : i < 45 ? 5f : 1f), reached);
+            for (int i = 0; i < 30; i++) Assert.That(s[i], Is.EqualTo(-2f), "point " + i);
+            for (int i = 34; i < 100; i++) Assert.That(s[i], Is.GreaterThanOrEqualTo(0f), "point " + i);
+        }
+
+        [Test]
         public void InlandWaterIsNeverSoNearSeaLevelThatItCountsAsTheSea()
         {
             for (float ground = -1f; ground <= 1.5f; ground += 0.05f)

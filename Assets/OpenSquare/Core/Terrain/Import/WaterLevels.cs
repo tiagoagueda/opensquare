@@ -34,7 +34,9 @@ namespace OpenSquare.Core.Terrain.Import
         /// The surface along a river, canal or ditch from the ground along it (NaN where nothing is known).
         /// <paramref name="reached"/> says where the sea reaches the line; <paramref name="drop"/> is how far the water
         /// stands under its banks. The surface never rises downstream, but where the sea reaches it and where the line
-        /// is lifted out of ground below the sea (<see cref="LiftedAbove"/>).
+        /// is lifted out of ground below the sea: more than <see cref="LiftedAbove"/> inland, any depth where it runs on into
+        /// the sea. A river from above the sea that runs into it crosses a shallower dip at sea level: a pit in the data, or
+        /// low land it passes between its banks.
         /// </summary>
         public static void Flowing(float[] ground, bool[] reached, float drop, float seaLevel, float[] surface)
         {
@@ -73,9 +75,11 @@ namespace OpenSquare.Core.Terrain.Import
             float running = float.MaxValue;
             for (int i = 0; i < n; i++)
             {
+                bool toSea = i < lastReached;
+                if (toSea && i > 0 && !reached[i] && running >= seaLevel - NearSea && low[i] < seaLevel - NearSea) CrossDip(low, reached, i, seaLevel);
                 running = Math.Min(running, low[i]);
                 if (reached[i]) running = Math.Max(running, seaLevel);
-                else if (running < seaLevel - LiftedAbove && low[i] >= seaLevel) running = low[i];
+                else if (low[i] >= seaLevel && running < seaLevel - (toSea ? NearSea : LiftedAbove)) running = low[i];
 
                 // Above the sea its water is no lower than the sea; below it, it sinks under its banks step by step, with no jump between.
                 float level = running >= seaLevel
@@ -84,6 +88,18 @@ namespace OpenSquare.Core.Terrain.Import
                 bool mouth = reached[i] || (i < lastReached && running >= seaLevel - NearSea);
                 surface[i] = mouth ? Math.Max(seaLevel, level) : Inland(level, seaLevel);
             }
+        }
+
+        /// <summary>Raises a dip that starts at a point to sea level, unless it is deeper than <see cref="LiftedAbove"/> (a polder the line drops into).</summary>
+        static void CrossDip(float[] low, bool[] reached, int from, float seaLevel)
+        {
+            int end = from;
+            for (; end < low.Length && !reached[end] && low[end] < seaLevel; end++)
+            {
+                if (low[end] < seaLevel - LiftedAbove) return;
+            }
+
+            for (int k = from; k < end; k++) low[k] = seaLevel;
         }
 
         /// <summary>An <c>ele</c> tag in metres above the sea ("176", "-430.5 m", "577 ft"), or NaN.</summary>
