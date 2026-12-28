@@ -411,7 +411,9 @@ body has not agreed). Below -25 it warns; still below a quarter later, it leaves
 colleague leaves the office. A coalition that ends before the election,
 whoever ends it, costs the mayor's party 6 points of trust, and that party
 does not talk about another for a year; one that left another mayor's
-government has nothing against the player. An AI mayor's partners judge alike.
+government has nothing against the player. An AI mayor's partners judge alike,
+but for the player's own party when it backed the motion that made the new
+mayor: it never warns or leaves by itself.
 
 **Scandals.** There is no corruption to exploit. Scandals come only from
 real failures other systems report with `ReportFailure`: a cost overrun of

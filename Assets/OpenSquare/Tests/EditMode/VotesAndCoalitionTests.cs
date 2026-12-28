@@ -712,6 +712,50 @@ namespace OpenSquare.Tests
             Assert.That(w.ProposeCoalition(partner.Id, out reason), Is.True, reason);
         }
 
+        /// <summary>The mayor's side carries something by vote that suits <paramref name="stance"/>.</summary>
+        static void Carry(PoliticsWorld w, Ideology stance, long value)
+        {
+            Proposal p = w.Submit(new ProposalRequest
+            {
+                Kind = Decisions.Fees, Title = "Change a fee", SponsorParty = w.MayorPartyId, Stance = stance, Effect = new ProposalEffect { Kind = Decisions.Fees, Target = "waste", Value = value },
+            });
+            Assert.That(p.Stage, Is.EqualTo(ProposalStage.Enacted), "the mayor's own under these rules");
+            p.Vote = new VoteRecord { Day = w.Day, Passed = true };
+        }
+
+        /// <summary>Nobody but the player decides what the player's party does in another mayor's government.</summary>
+        [Test]
+        public void ThePlayersPartyNeverLeavesAGovernmentByItself()
+        {
+            PoliticsWorld w = World();
+            int me = w.PlayerPartyId;
+            w.PlayerParty.Ideology = new Ideology(100, 0, 0, 0);
+            Party old = w.Parties.Where(p => !p.IsPlayer).ElementAt(0), next = w.Parties.Where(p => !p.IsPlayer).ElementAt(1);
+            typeof(PoliticsWorld).GetProperty(nameof(PoliticsWorld.MayorPartyId)).SetValue(w, old.Id);
+            var seats = (int[])w.SeatsIn("assembly");
+            Array.Clear(seats, 0, seats.Length);
+            seats[old.Id] = 4;
+            seats[next.Id] = 12;
+            seats[me] = 5;
+            Proposal motion = w.TableNoConfidence(next.Id);
+            Assert.That(motion, Is.Not.Null);
+            Assert.That(w.SetPlayerVote(motion.Id, Vote.For), Is.True);
+            for (int i = 0; i < 200 && motion.IsOpen; i++) RunDays(w, 1);
+            Assert.That(w.MayorPartyId, Is.EqualTo(next.Id), "the motion passes");
+            Assert.That(w.InCoalition(me), Is.True, "with those who backed it");
+
+            // A year against the player's line.
+            long year = w.Day + 365;
+            for (long n = 1_000; w.Day < year; n++)
+            {
+                if (n % 20 == 0) Carry(w, new Ideology(-100, 0, 0, 0), n);
+                RunDays(w, 1);
+            }
+
+            Assert.That(w.PartnerOf(me), Is.Null);
+            Assert.That(w.InCoalition(me), Is.True);
+        }
+
         [Test]
         public void AColleagueTheAssemblyRefusesIsNotTheMayorsFault()
         {

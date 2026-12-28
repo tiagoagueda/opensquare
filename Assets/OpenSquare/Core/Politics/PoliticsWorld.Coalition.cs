@@ -262,12 +262,15 @@ namespace OpenSquare.Core.Politics
             NotePartners();
         }
 
-        /// <summary>Partners with no record (an AI mayor's, or from a save before version 19) get one from today.</summary>
+        /// <summary>
+        /// Partners with no record (an AI mayor's, or from a save before version 19) get one from today. The player's
+        /// party, in another mayor's government since it backed a motion, gets none: it neither warns nor leaves by itself.
+        /// </summary>
         void NotePartners()
         {
             foreach (int id in m_Coalition)
             {
-                if (id != MayorPartyId && !m_Partners.ContainsKey(id)) m_Partners[id] = new CoalitionPartner { PartyId = id, SinceDay = Day };
+                if (id != MayorPartyId && id != PlayerPartyId && !m_Partners.ContainsKey(id)) m_Partners[id] = new CoalitionPartner { PartyId = id, SinceDay = Day };
             }
         }
 
