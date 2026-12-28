@@ -5482,7 +5482,9 @@ it is: a terminal holds as many trains as it has loading tracks that take one.
 - **Its track is held** (`BusService.KeepStand`) from when the train sets out for it
   until it has left, by the blocks saved in `transport.runs`. After an edit of the
   tracks each train keeps the track it is on where that still exists, else takes a
-  free one, else goes beyond the map with its goods. A train that leaves the map
+  free one, else goes beyond the map with its goods. One on its way to a track that is
+  gone ends its trip and lets go of the way it came by, at a ground frame too, so the
+  others get out past it (`BusService.Settle`). A train that leaves the map
   claims nothing for its way back until it has a track to come to.
 - **A loading place beside a through track** (`FreightQueries.KeepsLineWaiting`):
   where both ends of the track lead on and no other way joins them, the other trains
