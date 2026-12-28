@@ -64,9 +64,10 @@ namespace OpenSquare.UI
                        DisplayUnits.Length(length), DisplayUnits.Length(terraform.Radius * 2f),
                        DisplayUnits.Elevation(terraform.Hover.y - rise), DisplayUnits.Elevation(terraform.Hover.y),
                        DisplayUnits.Number(SlopeRun.Percent(rise, length), "+0.#;-0.#;0"))
-                   // TRANSLATORS: A text in the ground hud. {0} is a volume; {1} is an amount of money
-                   + " " + Translations.T("Moves {0} for {1}.",
-                       DisplayUnits.Volume(terraform.Estimate.Volume), DisplayUnits.Money(terraform.Estimate.Cost));
+                   // TRANSLATORS: A text in the ground hud. {0} is a volume of earth; {1} is a volume of earth; {2} is an amount of money
+                   + " " + Translations.T("Digs {0} and fills {1} for {2}.",
+                       DisplayUnits.Volume(terraform.Estimate.Cut), DisplayUnits.Volume(terraform.Estimate.Fill), DisplayUnits.Money(terraform.Estimate.Cost))
+                   + Refusal(terraform);
         }
 
         static string LevelHint(TerraformTool terraform)
@@ -80,13 +81,27 @@ namespace OpenSquare.UI
             string ground = Ground(terraform);
             if (terraform.LevelHeight is float)
             {
-                // TRANSLATORS: A text in the ground hud. {0} is a length; {1} is a volume; {2} is an amount of money
-                ground += " " + Translations.T("Brush {0}: each step moves {1} for {2}.",
-                    DisplayUnits.Length(terraform.Radius), DisplayUnits.Volume(terraform.Estimate.Volume), DisplayUnits.Money(terraform.Estimate.Cost));
+                ground += " " + Step(terraform) + Stroke(terraform) + Refusal(terraform);
             }
 
             return how + "\n" + ground;
         }
+
+        /// <summary>What one step of the brush digs, fills and costs, and a second of holding the button (issue #1810).</summary>
+        public static string Step(TerraformTool terraform) =>
+            // TRANSLATORS: A text in the ground hud, for a tool that works in steps while the mouse button is held. {0} is a length; {1} and {2} are volumes of earth; {3} and {4} are amounts of money
+            Translations.T("Brush {0}: a step digs {1} and fills {2} for {3}, a second costs {4}.",
+                DisplayUnits.Length(terraform.Radius), DisplayUnits.Volume(terraform.Estimate.Cut), DisplayUnits.Volume(terraform.Estimate.Fill),
+                DisplayUnits.Money(terraform.Estimate.Cost), DisplayUnits.Money(terraform.CostPerSecond));
+
+        /// <summary>What the stroke has come to so far, on a line of its own; empty before the first.</summary>
+        public static string Stroke(TerraformTool terraform) => !terraform.Stroke.Any ? string.Empty
+            // TRANSLATORS: A text in the ground hud: the earth moved since the mouse button went down. {0} and {1} are volumes of earth; {2} is an amount of money
+            : "\n" + Translations.T("This stroke: {0} dug, {1} filled, {2}.",
+                DisplayUnits.Volume(terraform.Stroke.Cut), DisplayUnits.Volume(terraform.Stroke.Fill), DisplayUnits.Money(terraform.Stroke.Cost));
+
+        /// <summary>Why the ground here may not be moved, on a line of its own; empty when it may (issue #1808).</summary>
+        public static string Refusal(TerraformTool terraform) => terraform.Refusal is string reason ? "\n" + Translations.T(reason) : string.Empty;
 
         static string Ground(TerraformTool terraform) =>
             // TRANSLATORS: A text in the ground hud. {0} is the elevation

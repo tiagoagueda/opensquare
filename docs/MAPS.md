@@ -31,11 +31,55 @@ game, refused when over budget. Each application moves a sample by at most 5 m.
 In play, the terraform tool (keys 4 to 8: raise, lower, flatten, smooth,
 restore; `[` and `]` for brush size) reshapes the ground through
 `TerraformCommand`, ten applications a second while the button is held. Its
-panel shows what each step moves and costs, the running total, and how fine a
-small brush works. The brush's radius runs from 16 to 400 m; a command
+panel shows what each step digs and fills, what it costs, what a second of
+holding the button costs, what the stroke has come to so far (`GroundStroke`,
+issue #1810), and how fine a small brush works. Before the button goes down,
+Flatten is priced for the height under the pointer, where the stroke would start. The brush's radius runs from 16 to 400 m; a command
 with a larger brush, a strength over 10 m, a detail spacing other than 0, 2,
 4 or 8 half-metres (0, 1, 2 or 4 m) or an operation the game does not name is refused on every machine
 (`TerraformCommand.Validate`, issue #1050).
+
+**What stands there** (issue #1808, decided 28 Dec 2026). Every tool that moves
+ground asks one check first (`GroundStanding`, filled from the city by
+`StandingOnGround.Near`): the brush, the slope tool, walls, levees, quays and
+canals; `WhyNotDig` answers point by point, for open pits. It holds for everybody: a game, god mode,
+the scenario editor and a new game.
+
+- **Under a building or structure** no ground moves, however little: grown and
+  service buildings, placed landmarks, plants and solar sites, stations, stops and
+  depots, goods yards, airports with their paving, dams, walls, levees and canals,
+  and the masts and stations of cable cars, lifts, funiculars and ferries. Trees and props
+  that were placed stand wherever the ground is.
+- **Below ground** tunnels, stations, cellars, car parks, galleries, foundations and what a
+  landmark keeps there hold 2 m of ground over them (`MinCoverM`, the
+  least cover of a road tunnel); where less than 1 m lies over them they reach the surface,
+  and the ground stays as it is. Filling over a deeper one is allowed. Pipes and
+  cables follow the ground.
+- **Under a road or track** it may move, with no fixed height, while the road
+  stays within the steepest slope of its type (a railway its own), along it and across its
+  width; one that is already too steep may be eased. A road that leads to a bridge,
+  into a tunnel or past a platform stays, and the ground under a bridge may be
+  lowered but not raised into it. A canal needs the road bridged first. A flood
+  wall may cross it, where a gate goes, but not run along it; a levee may cross only where
+  the road can go over it within its steepest slope, so seldom a street.
+- **Standing walls, levees and canals** keep their ground too. New works may meet one
+  with an end, or go over its end (`WorksJoins`, 4 m): there the two share their earth. A
+  flood wall moves no ground and may cross any of them, and a quay may stand at a canal.
+- **Taking a wall or canal away**, by hand or with the area bulldozer, gives its ground back,
+  so it asks the same first: a terrace's wall stays while a house stands on the terrace. The
+  bulldozer clears buildings first. Undoing it within the minute asks only about what was built since
+  (`StoodBefore`).
+
+Works are judged by the ground they really dig: they are tried on a copy of the ground
+first (`TrialGround`), at the detail they are dug in, and what the copy then shows is what is
+asked about. A canal given another shape is judged only where its ground changes.
+
+When it is allowed the roads, tracks and poles go along, at no cost: a road that
+follows the ground lies on it as before, one of even grade moves by its ends and the
+ground between is graded back to it (all along that road the ground is asked about, and it stays under a
+house beside it), and the bed is levelled across. A step of more than
+1.5 m uproots the trees of the forest there. Refused works move nothing and cost nothing; the
+tool turns to the colour of what cannot be built, rings what is in the way and says why.
 
 Two more tools in the terraforming menu (issue #699, no keys):
 
@@ -75,8 +119,11 @@ editor** opens a city in the editor (see "Scenario editor" in
 [UI.md](UI.md)); its Export scenario writes the map with layer 1 folded
 into layer 0 and the painted layers kept, as an ordinary map folder in a
 scenario package (`MapStorage.WriteEdited`; see "Exporting from the
-scenario editor" in [RULESETS.md](RULESETS.md)). F9 (or `-oseditor`) stays as a developer shortcut that
-switches between editor and game pricing in any city. Until the city budget
+scenario editor" in [RULESETS.md](RULESETS.md)). For developers, the start switch
+`-oseditor` turns editor pricing on, and F9 then switches between editor and
+game pricing; the key does nothing without the switch, and a city it was used
+in keeps a small mark by its score, which still counts, and earns no
+achievements (#1809). Until the city budget
 exists, nothing is refused for lack of money.
 
 Roads grade the ground under them the same way. Each new segment gets a
@@ -2275,7 +2322,7 @@ rule, and protected areas still apply. In a **scenario** only planned land
 is zoned, so its author's plan decides.
 
 In play, L shows the plan over the terrain with a legend. In the scenario
-editor (start menu › Scenario editor, or F9) a class picked in the legend can be painted with the
+editor (start menu › Scenario editor) a class picked in the legend can be painted with the
 mouse; in a game each stroke is a proposal politics decides as the ruleset
 says (`land_use_plan_change`).
 

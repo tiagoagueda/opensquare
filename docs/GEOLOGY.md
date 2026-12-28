@@ -155,7 +155,7 @@ words its descriptions use).
 
 The Geology tool (the gem in the Terrain menu, or the Geology map mode)
 shows the units with a legend (`UI/Hud/GeologyLegend.cs`) and the unit
-under the pointer. In the scenario editor (F9) the legend's rows are
+under the pointer. In the scenario editor the legend's rows are
 brushes: pick a unit and paint; [ and ] (or the minus and plus under the
 rows) size the brush from 32 m to 2 km (`GeologyBrush`, 200 m to start);
 right click or Esc drops it; Ctrl+Z (or the undo button) puts back the

@@ -85,7 +85,7 @@ namespace OpenSquare.Tests
             using var world = new World("restore works");
             var walls = (RestoreAreaWallsCommand)AreaClearUndo.EntriesFor(new List<AreaBulldoze.Item> { Wall(10f) }, 1, 5.0)[0].Inverse;
             Assert.That(walls.PermissionsIn(world.EntityManager).ToArray(), Is.Not.Empty);
-            Assert.That(walls.PlacesIn(world.EntityManager).Count(), Is.EqualTo(2));
+            Assert.That(walls.PlacesIn(world.EntityManager).Count(), Is.GreaterThanOrEqualTo(2), "its ends, and its edges");
             var stops = new RestoreAreaStopsCommand(1, new[] { "bus-stop" }, new[] { new float3(5f, 0f, 6f) }, new[] { 0f }, new[] { 0 }, new[] { 0 });
             Assert.That(stops.PermissionsIn(world.EntityManager).ToArray(), Is.EqualTo(new[] { Permissions.TransportFacilities }));
             Assert.That(stops.PlacesIn(world.EntityManager).ToArray(), Is.EqualTo(new[] { new float2(5f, 6f) }));

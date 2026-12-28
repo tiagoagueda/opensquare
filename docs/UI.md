@@ -3549,9 +3549,13 @@ opening it again in the editor opens its own map and city. A scenario
 that brings its own map ignores the map tabs: the card says "Own map" (or
 "Own map and city") and Start / Open in the editor goes straight to it.
 
-F9 (or `-oseditor`) stays as a developer shortcut that switches editor
-pricing on and off in any city; without `-oseditor` the city keeps the mode
-it was opened or loaded in.
+For developers, `-oseditor` starts with editor pricing on, and F9 then
+switches it off and on (`SwitchEditorPricingCommand`). Without the switch the
+key does nothing, it is not in the player's key list, and the city keeps the
+mode it was opened or loaded in. A city the key was used in keeps a mark of its
+own (`GameSetup.UsedScenarioEditor`, saved): a small icon beside the score,
+explained on mouse-over. The score still counts; achievements do not, as
+after a console tool (#1809).
 
 ### Saved games, Continue and Content
 

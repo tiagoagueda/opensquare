@@ -46,6 +46,105 @@ namespace OpenSquare.Tests
         static WallPlan Quay(Ground ground, float x = 128.25f) => Waterworks.PlanWall(ground, null, WallKind.Quay, null,
             new[] { x, x }, new[] { 48f, 208f }, 6f, 4f, waterAt: (i, j) => i * 8 < x ? 2f : float.NaN);
 
+        // ---- issue #1808: what is asked about beforehand is what the works then move ----
+
+        static float[] Heights(Ground ground)
+        {
+            var h = new float[200 * 90];
+            for (int k = 0; k < h.Length; k++) h[k] = ground.Height(80.3f + .5f * (k % 200), 39.7f + 2f * (k / 200));
+            return h;
+        }
+
+        static void AssertMoves(MovedGround moved, float[] before, Ground after, string what)
+        {
+            float[] now = Heights(after);
+            float most = 0f;
+            for (int k = 0; k < now.Length; k++)
+            {
+                float x = 80.3f + .5f * (k % 200), z = 39.7f + 2f * (k / 200);
+                Assert.That(moved.At(x, z), Is.EqualTo(now[k] - before[k]).Within(.003f), $"{what} at {x}, {z}");
+                most = Math.Max(most, Math.Abs(now[k] - before[k]));
+            }
+
+            Assert.That(most, Is.GreaterThan(.5f), what + " moves the ground");
+        }
+
+        [TestCase(WallKind.Retaining)]
+        [TestCase(WallKind.Levee)]
+        [TestCase(WallKind.Quay)]
+        public void AWallsForecastIsTheGroundItThenMovesAndSoIsItsRemovals(WallKind kind)
+        {
+            var ground = new Ground(); var works = new Waterworks();
+            ground.Detail.SetResidual(TerrainDetail.TwoMetres, 65, 60, .75f);
+            ground.Detail.Commit();
+            byte[] untouched = Bytes(ground);
+            WallPlan plan = kind == WallKind.Quay ? Quay(ground) : Waterworks.PlanWall(ground, null, kind, null, new[] { 128.25f, 128.25f }, new[] { 64f, 192f }, 6f, 2f);
+            Assert.That(plan.Reason, Is.Null);
+            float[] before = Heights(ground);
+            MovedGround moved = Waterworks.MovesOf(plan, ground);
+            Assert.That(Bytes(ground), Is.EqualTo(untouched), "only asked: the ground is as it was, to the byte");
+            int id = works.BuildWall(plan, ground, 0, false).Id;
+            AssertMoves(moved, before, ground, "building");
+
+            byte[] records = Save(works);
+            before = Heights(ground);
+            moved = works.MovesOfRemoval(id, ground);
+            Assert.That(Save(works), Is.EqualTo(records), "only asked: the records are as they were");
+            works.RemoveWall(id, null, ground);
+            AssertMoves(moved, before, ground, "removing");
+        }
+
+        [Test]
+        public void ANarrowCanalIsForecastAtItsFullDepth()
+        {
+            // Ten metres wide along a row of the map's samples: between them the coarse cells know half its depth.
+            var ground = new Ground(); var works = new Waterworks();
+            CanalPlan plan = Waterworks.PlanCanal(ground, null, new[] { 128f, 128f }, new[] { 64f, 192f }, new[] { 10f }, new[] { 6f }, CanalBank.Earth, CanalUse.Drainage);
+            Assert.That(plan.Reason, Is.Null);
+            float[] before = Heights(ground);
+            MovedGround moved = Waterworks.MovesOf(plan, ground);
+            Assert.That(moved.At(132f, 128f), Is.LessThan(-6f));
+            Assert.That(MovedGround.Of(ground, plan.Changes).At(132f, 128f), Is.GreaterThan(-4.5f), "what it was judged by before");
+            WaterCanal canal = works.BuildCanal(plan, ground, 0, false);
+            AssertMoves(moved, before, ground, "digging");
+
+            CanalPlan wider = works.PlanReprofile(ground, null, canal.Id, new[] { 24f }, new[] { 3f });
+            Assert.That(wider.Reason, Is.Null);
+            before = Heights(ground);
+            moved = Waterworks.MovesOf(wider, ground, canal.Widths);
+            works.Reprofile(canal.Id, wider, ground);
+            AssertMoves(moved, before, ground, "reshaping");
+
+            before = Heights(ground);
+            moved = works.MovesOfRemoval(canal.Id, ground);
+            works.RemoveCanal(canal.Id, null, ground);
+            AssertMoves(moved, before, ground, "filling in what was graded twice");
+        }
+
+        [Test]
+        public void TakingAwayTheLowerOfTwoWorksIsForecastToo()
+        {
+            var ground = new Ground(); var works = new Waterworks();
+            int first = works.BuildWall(Quay(ground), ground, 0, false).Id;
+            WallPlan higher = Quay(ground, 132.25f);
+            higher.TopY = 8f;
+            works.BuildWall(higher, ground, 0, false);
+            float[] before = Heights(ground);
+            MovedGround moved = works.MovesOfRemoval(first, ground);
+            works.RemoveWall(first, null, ground);
+            AssertMoves(moved, before, ground, "removing the first");
+        }
+
+        static byte[] Bytes(Ground ground)
+        {
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            ground.Detail.Write(writer);
+            for (int j = 0; j < 33; j++)
+            for (int i = 0; i < 33; i++) writer.Write(ground.Delta(i, j));
+            return stream.ToArray();
+        }
+
         static byte[] Save(Waterworks works)
         {
             using var stream = new MemoryStream();
@@ -198,6 +297,23 @@ namespace OpenSquare.Tests
             Assert.That(ground.Height(141, 120), Is.EqualTo(6f).Within(.0001));
             works.RemoveWall(second, null, ground);
             Assert.That(ground.Detail.TileCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void OnePutBackGetsItsNumberAndPlaceAgain()
+        {
+            var ground = new Ground(); var works = new Waterworks();
+            WallPlan Wall(float x) => Waterworks.PlanWall(ground, null, WallKind.FloodWall, null, new[] { x, x }, new[] { 48f, 208f }, 6f, float.NaN);
+            int first = works.BuildWall(Wall(100f), ground, 0, false).Id;
+            int second = works.BuildWall(Wall(110f), ground, 0, false).Id;
+            works.RemoveWall(first, null, ground);
+            Assert.That(works.BuildWall(Wall(100f), ground, 0, false, false, first).Id, Is.EqualTo(first));
+            Assert.That(works.Walls[0].Id, Is.EqualTo(first), "in the order a loaded game has them");
+            Assert.That(works.Walls[1].Id, Is.EqualTo(second));
+
+            int next = works.NextWorkId;
+            Assert.That(works.BuildWall(Wall(120f), ground, 0, false, false, second).Id, Is.EqualTo(next), "a number in use is not given twice");
+            Assert.That(works.BuildWall(Wall(130f), ground, 0, false, false, 1000).Id, Is.EqualTo(next + 1), "nor one never given out");
         }
 
         [Test]

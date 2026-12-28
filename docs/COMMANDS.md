@@ -441,7 +441,7 @@ rules (no two actions share a key while both can be listening).
 | Shift+1 to Shift+7 | Open the dock's category (roads, transport, zones, utilities, services, landscape, more), again to close it; Tab and Shift+Tab step through its tabs |
 | Shift (held, drawing a road, rail or path) | Snap the line's angle to the step set in Settings, Keys (5°, 15° or 45°), from the line before or, with none, from north |
 | Alt (held, drawing a road, rail or path) | Keep the line straight on from the line before |
-| F9 | Switch between scenario-editor and game pricing (developer shortcut; players open the editor from the start menu's Scenario editor) |
+| F9 | Only in a game started with `-oseditor` (#1809): switch between scenario-editor and game pricing. Not a player's key: it is not in Settings, Keys. The city keeps a small mark by its score (saved); the score still counts, achievements do not. Players open the editor from the start menu's Scenario editor |
 | Ctrl+F3 | Shows or hides the developer overlay: frame time, tick, map and terrain streaming (hidden at start; console `debug`) |
 | U | Underground view: see through the ground, then cut it away to a depth, then back to normal (also the underground menu on the toolbar, and the overlays) |
 | I, K (underground view) | Cut the ground away less deep or deeper (0 to 100 m below the surface, in steps); hover anything below ground to see what it is, how deep and in what ground |
@@ -515,7 +515,7 @@ Given to the game's executable, for scripted checks.
 | `-osnoautosave` | The game writes no save of its own (#975): no autosave, no quicksave, no save from the pause menu, the console or a script (`NoSaves`). For a scripted run on a machine whose profile is somebody else's: `-osfreshsettings` keeps the settings out of it, and this keeps the Saves folder (and so the Continue button) as it was. Used by `Tools/hudrun/alpha-bar.ps1` and `tick-figures.ps1` |
 | `-osmachinepreset` | With `-osfreshsettings` or any switch that implies it (#1013): the graphics a real first launch on this machine would choose (preset, MSAA, shadows, render scale from its graphics memory and screen, `FirstLaunchGraphics`) instead of the strong defaults a scripted launch has, still reading and writing no settings file. For measuring the preset from a script: `Tools/hudrun/tick-figures.ps1 -MachinePreset` |
 | `-osticklog` | Measure and log (#1031, #1013, #816): every 10 s of real time the player log gets one `OpenSquare tick log:` line with the speed asked for and reached, the median, 95th percentile and worst time of the simulation ticks, how many took over 33 ms, and the frames' median, 95th percentile, worst and mean rate. Works in a batch-mode player too. `Tools/hudrun/tick-figures.ps1` plays a run of speeds and simulation details with it, in the demo town or with `-Save` in a saved city (such as a shipped scenario town) opened by the console's `load <file>` through `-osuiconsole` |
-| `-oseditor` | Scenario-editor pricing (terraforming is free); without it the city keeps the mode it was opened or loaded in |
+| `-oseditor` | Scenario-editor pricing (terraforming is free), and F9 switches it off and on (which marks the city, #1809); without it F9 does nothing and the city keeps the mode it was opened or loaded in |
 | `-oslanduse` | Start with the land-use plan shown |
 | `-osuioverlays` | Open the overlay list once the city runs (for a screenshot) |
 | `-osterraformdemo` | Raise a mound and dig a terrace by the start point |

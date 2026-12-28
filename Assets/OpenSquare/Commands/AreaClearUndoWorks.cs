@@ -219,20 +219,25 @@ namespace OpenSquare.Commands
             }
         }
 
-        public IEnumerable<float2> PlacesIn(EntityManager em) => Points;
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            foreach (BuildWallCommand build in Builds())
+            foreach (float2 at in build.PlacesIn(em)) yield return at;
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
             foreach (BuildWallCommand build in Builds())
             {
-                if (!UndoLedger.Take(entityManager, Issuer, tick, build))
+                if (!UndoLedger.Take(entityManager, Issuer, tick, build, out byte[] stood))
                 {
                     Reason ??= UndoLedger.NotYours;
                     continue;
                 }
 
                 build.Free = true;
+                build.Before = Simulation.Utilities.StoodBefore.Read(stood); // what was built there since is asked about (#1808)
                 build.Apply(entityManager, tick);
                 if (build.Built > 0) Undone++;
                 else Reason ??= build.Reason;
@@ -323,20 +328,25 @@ namespace OpenSquare.Commands
             }
         }
 
-        public IEnumerable<float2> PlacesIn(EntityManager em) => Points;
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            foreach (DigCanalCommand dig in Digs())
+            foreach (float2 at in dig.PlacesIn(em)) yield return at;
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
             foreach (DigCanalCommand dig in Digs())
             {
-                if (!UndoLedger.Take(entityManager, Issuer, tick, dig))
+                if (!UndoLedger.Take(entityManager, Issuer, tick, dig, out byte[] stood))
                 {
                     Reason ??= UndoLedger.NotYours;
                     continue;
                 }
 
                 dig.Free = true;
+                dig.Before = Simulation.Utilities.StoodBefore.Read(stood); // what was built there since is asked about (#1808)
                 dig.Apply(entityManager, tick);
                 if (dig.Built > 0) Undone++;
                 else Reason ??= dig.Reason;

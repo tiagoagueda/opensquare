@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -71,6 +72,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            StandingOnGround.Asked ground = StandingOnGround.Slope(entityManager, MapSession.Current, From, To, HalfWidth); // as the brush (issue #1808)
+            if ((Reason = ground.Verdict.Reason) != null) return;
+
             MunicipalBudget budget = Context == TerraformContext.Game ? EconomySession.Current?.Budget : null;
             if (budget != null)
             {
@@ -89,6 +93,7 @@ namespace OpenSquare.Commands
             if (Result.Applied)
             {
                 GameSession.TerraformSpent += Result.Cost;
+                ground.Follow(entityManager);
             }
         }
     }

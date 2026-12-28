@@ -72,10 +72,10 @@ namespace OpenSquare.Commands
                     if (stop.Remake != null) Keep(em, issuer, clock.Tick, stop.Remake, stop.Drawing);
                     return;
                 case RemoveWallCommand wall:
-                    if (wall.Remake != null) Keep(em, issuer, clock.Tick, wall.Remake);
+                    if (wall.Remake != null) Keep(em, issuer, clock.Tick, wall.Remake, wall.Stood);
                     return;
                 case RemoveCanalCommand canal:
-                    if (canal.Remake != null) Keep(em, issuer, clock.Tick, canal.Remake);
+                    if (canal.Remake != null) Keep(em, issuer, clock.Tick, canal.Remake, canal.Stood);
                     return;
                 case RemoveLoadingPlaceCommand place:
                     if (place.Remake != null) Keep(em, issuer, clock.Tick, place.Remake);

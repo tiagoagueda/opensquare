@@ -43,10 +43,45 @@ namespace OpenSquare.Commands
             return cents;
         }
 
-        public static IEnumerable<float2> Points(float2[] line)
+        /// <summary>A command's line as the pure limits read it (<see cref="WorksLimits"/>); null stays null.</summary>
+        public static (float x, float z)[] Pairs(float2[] line)
         {
-            if (line == null) yield break;
-            foreach (float2 p in line) yield return p;
+            if (line == null) return null;
+            var pairs = new (float x, float z)[line.Length];
+            for (int k = 0; k < line.Length; k++) pairs[k] = (line[k].x, line[k].y);
+            return pairs;
+        }
+
+        /// <summary>The places works along a line touch, out to their edges either side (issue #1810).</summary>
+        public static IEnumerable<float2> Places(float2[] line, System.Func<float, float, float> left, System.Func<float, float, float> right)
+        {
+            foreach ((float x, float z) in WorksLimits.Places(Pairs(line), left, right)) yield return new float2(x, z);
+        }
+
+        /// <summary>A canal's line and all the ground it moves either side, for the widest of its widths (issue #1810).</summary>
+        public static IEnumerable<float2> CanalPlaces(float2[] line, params float[][] widths)
+        {
+            float half = 0f;
+            foreach (float[] some in widths)
+            {
+                if (some == null || some.Length == 0) half = math.max(half, 5f); // the usual width's
+                else foreach (float w in some) half = math.max(half, w * 0.5f);
+            }
+
+            float reach = WorksLimits.CanalReachM(half, Cell);
+            return Places(line, (x, z) => reach, (x, z) => reach);
+        }
+
+        /// <summary>Metres between the open map's samples; 0 with none open.</summary>
+        public static float Cell => MapSession.Current?.Definition.CellSize ?? 0f;
+
+        /// <summary>A canal's widths or depths within their limits, as the plan takes them (a missing one stays missing).</summary>
+        public static float[] Clamped(float[] values, float min, float max)
+        {
+            if (values == null) return null;
+            var r = new float[values.Length];
+            for (int k = 0; k < r.Length; k++) r[k] = float.IsNaN(values[k]) ? min : math.clamp(values[k], min, max);
+            return r;
         }
     }
 
@@ -62,7 +97,7 @@ namespace OpenSquare.Commands
     /// <c>terrain.shape</c>; the others <c>utilities.build</c>, or
     /// <c>state.grid</c> where the ruleset gives them to the state.
     /// </summary>
-    public sealed class BuildWallCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand
+    public sealed class BuildWallCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IValidatedCommand
     {
         public readonly WallKind Kind;
         public readonly RetainingType? Type;
@@ -78,6 +113,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Set by an undo that puts back what a bulldoze took: it is built for nothing, as undo is free within the minute (M13 wave 2). Never sent.</summary>
         [Net.NotSent] public bool Free { get; set; }
+
+        /// <summary>What stood there when it was taken away, for that undo (issue #1808). Never sent.</summary>
+        [Net.NotSent] public StoodBefore Before { get; set; }
 
         public BuildWallCommand(WallKind kind, float2[] line, float top, float foot = float.NaN, RetainingType? type = null,
             bool highSideLeft = true, float bandM = float.NaN)
@@ -99,7 +137,30 @@ namespace OpenSquare.Commands
 
         public string PermissionIn(EntityManager em) => WaterworksCommandRules.BuildPermission(Kind, WaterworksSession.StateOwned(Kind));
 
-        public IEnumerable<float2> PlacesIn(EntityManager em) => WaterworksCommandRules.Points(Line);
+        /// <summary>The wall a tool can draw (issue #1810): a peer's copy is made without one, and a band as wide as the map would level all of it.</summary>
+        public string Validate() => CommandLimits.First(
+            Kind == WallKind.Retaining || Kind == WallKind.FloodWall || Kind == WallKind.Levee || Kind == WallKind.Quay ? null : $"Kind {(int)Kind} is not a kind of wall",
+            WorksLimits.Wall(WaterworksCommandRules.Pairs(Line), Top, Foot, BandM));
+
+        /// <summary>The line and the edges of the ground it moves: the levelled band, the berth, or the levee's slopes.</summary>
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            if (Validate() != null) return System.Array.Empty<float2>(); // refused before it is asked
+            if (Kind == WallKind.Levee)
+            {
+                TerrainMap map = MapSession.Current;
+                float top = Top;
+                float Slope(float x, float z) => WaterworksDesign.LeveeCrestWidthM * 0.5f + WaterworksDesign.LeveeSlope *
+                    math.clamp(map == null || float.IsNaN(top) ? 0f : top - map.HeightAt(new float2(x, z)), 0f, WaterworksDesign.MaxLeveeHeightM);
+                return WaterworksCommandRules.Places(Line, Slope, Slope);
+            }
+
+            if (Kind == WallKind.FloodWall) return WaterworksCommandRules.Places(Line, null, null);
+            float band = !float.IsNaN(BandM) ? BandM : Kind == WallKind.Quay ? WaterworksDesign.DefaultBerthWidthM : WaterworksDesign.DefaultBandM;
+            band = WorksLimits.BandReachM(band, WaterworksCommandRules.Cell);
+            float high = band, low = Kind == WallKind.Retaining && float.IsNaN(Foot) ? 0f : band; // a low side left as it is asks nobody
+            return WaterworksCommandRules.Places(Line, (x, z) => HighSideLeft ? high : low, (x, z) => HighSideLeft ? low : high);
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -113,15 +174,18 @@ namespace OpenSquare.Commands
             }
 
             if ((Reason = plan.Reason) != null) return;
+            StandingOnGround.Asked ground = StandingOnGround.Wall(entityManager, MapSession.Current, plan, Before); // issue #1808
+            if ((Reason = ground.Verdict.Reason) != null) return;
             bool state = WaterworksSession.StateOwned(Kind);
             if (!state && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor || Free)) != null) return;
-            WaterWall wall = works.BuildWall(plan, WaterworksSession.Ground(MapSession.Current), WaterworksCommandRules.NowMs(entityManager), state);
+            WaterWall wall = works.BuildWall(plan, WaterworksSession.Ground(MapSession.Current), WaterworksCommandRules.NowMs(entityManager), state, false, Before?.WorkId ?? 0);
             Built = wall.Id;
+            ground.Follow(entityManager, slopes: false);
             CostCents = state ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor || Free);
         }
     }
 
-    /// <summary>Takes a wall away (issue #38); the ground it levelled stays as it is, the water it held may spread.</summary>
+    /// <summary>Takes a wall away (issue #38); the ground it moved goes back with what is on it, or, where it may not (a house stands on the terrace), the wall stays (issue #1808). The water it held may spread.</summary>
     public sealed class RemoveWallCommand : ISimCommand, IWorldGovernedCommand
     {
         public readonly int WallId;
@@ -130,6 +194,9 @@ namespace OpenSquare.Commands
 
         /// <summary>What builds it again as it stood, as the area bulldoze's undo does, or null: the proof that undo needs (issue #1070, <see cref="UndoLedger"/>).</summary>
         public ISimCommand Remake { get; private set; }
+
+        /// <summary>What stood there as it was taken away, kept with that proof (<see cref="StoodBefore"/>).</summary>
+        public byte[] Stood { get; private set; }
 
         public RemoveWallCommand(int wallId) => WallId = wallId;
 
@@ -144,12 +211,17 @@ namespace OpenSquare.Commands
             Waterworks works = WaterworksSession.Current;
             WaterWall wall = works?.Wall(WallId);
             ISimCommand remake = wall != null && !wall.Private && wall.RoadId == 0 ? AreaBulldoze.RemakeWall(wall) : null; // what an area bulldoze offers back
-            if (works == null || !works.RemoveWall(WallId, MapSession.Current.PlayWater, WaterworksSession.Ground(MapSession.Current)))
+            if (wall == null)
             {
                 Reason = Translations.Mark("No such wall.");
                 return;
             }
 
+            StandingOnGround.Asked ground = StandingOnGround.WallGone(entityManager, MapSession.Current, works, wall);
+            if ((Reason = ground.Verdict.Reason) != null) return;
+            Stood = StoodBefore.Now(entityManager, works, WallId).Write();
+            works.RemoveWall(WallId, MapSession.Current.PlayWater, WaterworksSession.Ground(MapSession.Current));
+            ground.Follow(entityManager);
             Removed = true;
             Remake = remake;
         }
@@ -270,7 +342,7 @@ namespace OpenSquare.Commands
     /// scenario editor); <c>utilities.build</c>, or <c>state.grid</c> where the
     /// ruleset gives water sources to the state.
     /// </summary>
-    public sealed class DigCanalCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand
+    public sealed class DigCanalCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IValidatedCommand
     {
         public readonly float2[] Line;
         public readonly float[] Widths, Depths;
@@ -286,6 +358,9 @@ namespace OpenSquare.Commands
         /// <summary>Set by an undo that puts back what a bulldoze took: it is dug for nothing, as undo is free within the minute (M13 wave 2). Never sent.</summary>
         [Net.NotSent] public bool Free { get; set; }
 
+        /// <summary>What stood there when it was taken away, for that undo (issue #1808). Never sent.</summary>
+        [Net.NotSent] public StoodBefore Before { get; set; }
+
         public DigCanalCommand(float2[] line, float[] widths, float[] depths, CanalBank bank, CanalUse use)
             : this(line, widths, depths, bank, use, GameSession.IsScenarioEditor)
         {
@@ -294,8 +369,8 @@ namespace OpenSquare.Commands
         public DigCanalCommand(float2[] line, float[] widths, float[] depths, CanalBank bank, CanalUse use, bool editor)
         {
             Line = line != null ? (float2[])line.Clone() : null;
-            Widths = widths != null ? (float[])widths.Clone() : null;
-            Depths = depths != null ? (float[])depths.Clone() : null;
+            Widths = WaterworksCommandRules.Clamped(widths, WaterworksDesign.MinCanalWidthM, WaterworksDesign.MaxCanalWidthM);
+            Depths = WaterworksCommandRules.Clamped(depths, WaterworksDesign.MinCanalDepthM, WaterworksDesign.MaxCanalDepthM);
             Bank = bank;
             Use = use;
             Editor = editor;
@@ -303,7 +378,17 @@ namespace OpenSquare.Commands
 
         public string PermissionIn(EntityManager em) => WaterworksCommandRules.BuildPermission(null, WaterworksSession.StateOwned(null));
 
-        public IEnumerable<float2> PlacesIn(EntityManager em) => WaterworksCommandRules.Points(Line);
+        /// <summary>The canal a tool can draw (issue #1810).</summary>
+        public string Validate() => CommandLimits.First(
+            Bank == CanalBank.Earth || Bank == CanalBank.Walled ? null : $"Bank {(int)Bank} is not a canal's bank",
+            WorksLimits.Canal(WaterworksCommandRules.Pairs(Line), Widths, Depths));
+
+        /// <summary>The line and both banks.</summary>
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            if (Validate() != null) return System.Array.Empty<float2>(); // refused before it is asked
+            return WaterworksCommandRules.CanalPlaces(Line, Widths);
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -317,10 +402,13 @@ namespace OpenSquare.Commands
             }
 
             if ((Reason = plan.Reason) != null) return;
+            StandingOnGround.Asked ground = StandingOnGround.Canal(entityManager, MapSession.Current, plan, Before); // issue #1808
+            if ((Reason = ground.Verdict.Reason) != null) return;
             bool state = WaterworksSession.StateOwned(null);
             if (!state && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor || Free)) != null) return;
-            WaterCanal canal = works.BuildCanal(plan, WaterworksSession.Ground(MapSession.Current), WaterworksCommandRules.NowMs(entityManager), state);
+            WaterCanal canal = works.BuildCanal(plan, WaterworksSession.Ground(MapSession.Current), WaterworksCommandRules.NowMs(entityManager), state, Before?.WorkId ?? 0);
             Built = canal.Id;
+            ground.Follow(entityManager, slopes: false);
             CostCents = state ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor || Free);
 
             // Boats (#214) sail a navigable canal: it joins the water network, which saves it.
@@ -336,7 +424,7 @@ namespace OpenSquare.Commands
     /// cost the city nothing); as digging it, <c>utilities.build</c> or
     /// <c>state.grid</c>.
     /// </summary>
-    public sealed class ReprofileCanalCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand
+    public sealed class ReprofileCanalCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IValidatedCommand
     {
         /// <summary>The limits a peer's copy is checked against (issue #500): a width and depth per point at most, each within the canal's limits.</summary>
         public string Validate()
@@ -364,6 +452,15 @@ namespace OpenSquare.Commands
         public long CostCents { get; private set; }
         public CanalPlan Plan { get; private set; }
         public string Reason { get; private set; }
+
+        /// <summary>The canal's line and all it moves either side, as it is or as it will be (issue #1810).</summary>
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            if (Validate() != null || !(WaterworksSession.Current?.Canal(CanalId) is WaterCanal canal)) return System.Array.Empty<float2>(); // refused before it is asked
+            var line = new float2[math.min(canal.Xs.Length, canal.Zs.Length)];
+            for (int k = 0; k < line.Length; k++) line[k] = new float2(canal.Xs[k], canal.Zs[k]);
+            return WaterworksCommandRules.CanalPlaces(line, canal.Widths, Widths);
+        }
 
         public ReprofileCanalCommand(int canalId, float[] widths, float[] depths)
             : this(canalId, widths, depths, GameSession.IsScenarioEditor)
@@ -411,8 +508,11 @@ namespace OpenSquare.Commands
             }
 
             if ((Reason = plan.Reason) != null) return;
+            StandingOnGround.Asked ground = StandingOnGround.CanalReshaped(entityManager, MapSession.Current, canal, plan); // issue #1808
+            if ((Reason = ground.Verdict.Reason) != null) return;
             if (!canal.StateOwned && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
             works.Reprofile(CanalId, plan, WaterworksSession.Ground(MapSession.Current));
+            ground.Follow(entityManager, slopes: false);
             CostCents = canal.StateOwned ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
 
             // Boats sail its new narrowest width and shallowest depth.
@@ -430,6 +530,9 @@ namespace OpenSquare.Commands
         /// <summary>What digs it again as it was, as the area bulldoze's undo does, or null: the proof that undo needs (issue #1070, <see cref="UndoLedger"/>).</summary>
         public ISimCommand Remake { get; private set; }
 
+        /// <summary>What stood there as it was taken away, kept with that proof (<see cref="StoodBefore"/>).</summary>
+        public byte[] Stood { get; private set; }
+
         public RemoveCanalCommand(int canalId) => CanalId = canalId;
 
         public string PermissionIn(EntityManager em)
@@ -443,12 +546,17 @@ namespace OpenSquare.Commands
             Waterworks works = WaterworksSession.Current;
             WaterCanal canal = works?.Canal(CanalId);
             ISimCommand remake = canal != null ? AreaBulldoze.RemakeCanal(canal) : null;
-            if (works == null || !works.RemoveCanal(CanalId, MapSession.Current.PlayWater, WaterworksSession.Ground(MapSession.Current)))
+            if (canal == null)
             {
                 Reason = Translations.Mark("No such canal.");
                 return;
             }
 
+            StandingOnGround.Asked ground = StandingOnGround.CanalGone(entityManager, MapSession.Current, works, canal); // as a wall
+            if ((Reason = ground.Verdict.Reason) != null) return;
+            Stood = StoodBefore.Now(entityManager, works, CanalId).Write();
+            works.RemoveCanal(CanalId, MapSession.Current.PlayWater, WaterworksSession.Ground(MapSession.Current));
+            ground.Follow(entityManager);
             Waterworks.UnlinkFromShipping(Simulation.Shipping.ShippingSession.Network, CanalId);
             Removed = true;
             Remake = remake;

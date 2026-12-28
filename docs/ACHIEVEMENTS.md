@@ -149,7 +149,9 @@ listens.
 ## Which games count
 
 Cheats and community packages are chosen when a game starts and stay for that
-game. Cheats and mods turn off some achievements, not all: each achievement
+game. A console tool that changes the game, or the developer's scenario-editor
+pricing in a running city (#1809), turns off every achievement of that game for
+good (`GameSetup.TurnsOffAchievements`). Cheats and mods turn off some achievements, not all: each achievement
 declares which it still counts with, and any other cheat, or any loaded
 package of a kind it does not allow (beyond the game's own,
 `ModResolution.ModdedKinds`), turns it off for that game.
