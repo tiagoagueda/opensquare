@@ -321,6 +321,111 @@ def substation_400_150(m, h):
     vhv_yard(m, h, 28.0, 5, 3, 1.7, 20.0, 12.0)
 
 
+# Direct-current links (issue #1756): a converter station at either end of the cable, and where the cable leaves the map.
+
+def hall(m, cx, cz, w, d, h, wall="concrete_light"):
+    """A converter hall: a tall windowless shed, ribbed, with a flat roof, vents along it and a gate in front."""
+    building(m, cx, cz, w, d, h, wall=wall, door_side=None)
+    ribs = int(w // 6)
+    for k in range(1, ribs):
+        x = cx - w / 2 + w * k / ribs
+        for z0, z1 in ((cz - d / 2 - 0.12, cz - d / 2), (cz + d / 2, cz + d / 2 + 0.12)):
+            m.box("steel", x - 0.15, x + 0.15, 0.0, h, z0, z1)
+    for k in range(3):
+        m.cbox("steel", cx - w / 3 + k * w / 3, cz, 3.0, 2.0, h + 0.4, h + 1.6)
+    m.box("door", cx - 2.5, cx + 2.5, 0.0, 5.5, cz + d / 2, cz + d / 2 + 0.1)
+
+
+def coolers(m, cx, cz, n):
+    """A row of dry coolers for the converters: fan boxes on legs."""
+    for k in range(n):
+        x = cx + (k - (n - 1) / 2) * 4.0
+        for sx in (-1.2, 1.2):
+            m.box("steel", x + sx - 0.1, x + sx + 0.1, 0.0, 1.6, cz - 1.0, cz + 1.0)
+        m.cbox("concrete_light", x, cz, 3.4, 2.6, 1.6, 2.8)
+        m.frustum("concrete_dark", x, cz, 1.1, 1.1, 2.8, 3.1, seg=10)
+
+
+def filter_bank(m, cx, cz):
+    """A bay of harmonic filters: capacitor racks on insulators and a reactor."""
+    for k in range(3):
+        x = cx + (k - 1) * 5.0
+        for sx in (-0.8, 0.8):
+            m.frustum("insulator", x + sx, cz, 0.12, 0.12, 0.0, 2.2, seg=6)
+        m.cbox("steel", x, cz, 2.4, 1.6, 2.2, 6.0)
+        m.frustum("concrete_light", x, cz + 5.0, 1.1, 1.1, 1.8, 4.2, seg=10)
+        m.frustum("insulator", x, cz + 5.0, 0.3, 0.3, 0.0, 1.8, seg=6)
+
+
+def terminations(m, x0, z, n=2, gap=5.0, h=5.5):
+    """Where the two cables of a link come up: a post insulator each, on a footing."""
+    for k in range(n):
+        x = x0 + (k - (n - 1) / 2) * gap
+        m.cbox("concrete", x, z, 1.0, 1.0, 0.0, 0.5)
+        m.frustum("insulator", x, z, 0.28, 0.16, 0.5, h, seg=8)
+
+
+@works("power.converter_vsc", "Converter station, voltage-source", "A converter station of a 1,000 MW direct-current link: a 400 kV switchyard, a row of single-phase transformers, two tall converter halls, their coolers and a control building, fenced.", 130.0, jobs=6, basement_levels=1, depth_m=4.5, icon="zap")
+def converter_vsc(m, h):
+    yard(m, h, gate=8.0)
+    for z in (-58.0, -42.0):
+        gantry(m, -56.0, 56.0, z, 28.0)
+    for k in range(6):
+        breaker(m, -47.0 + 18.8 * k, -50.0)
+    for k in range(6):
+        transformer(m, -50.0 + 20.0 * k, -25.0, 1.6)
+    for x in (-32.0, 32.0):
+        hall(m, x, 9.0, 56.0, 40.0, 20.0)
+    coolers(m, -40.0, 40.0, 9)
+    terminations(m, 5.0, 42.0)
+    building(m, 42.0, 48.0, 28.0, 14.0, 8.0, rows=[1.2, 4.8])
+
+
+@works("power.converter_lcc", "Converter station, line-commutated", "A converter station of a 1,000 MW direct-current link with thyristor valves: a 400 kV switchyard, banks of harmonic filters, large converter transformers against two valve halls, a yard for the direct-current side and a control building, fenced.", 170.0, jobs=8, basement_levels=1, depth_m=4.5, icon="zap")
+def converter_lcc(m, h):
+    yard(m, h, gate=8.0)
+    for z in (-78.0, -62.0):
+        gantry(m, -76.0, 76.0, z, 28.0)
+    for k in range(7):
+        breaker(m, -66.0 + 22.0 * k, -70.0)
+    for k in range(6):
+        filter_bank(m, -62.0 + 25.0 * k, -48.0)
+    for x in (-36.0, 36.0):
+        for k in range(3):
+            transformer(m, x + (k - 1) * 17.0, -20.0, 1.9)
+        hall(m, x, 6.0, 54.0, 28.0, 20.0)
+    building(m, 0.0, 6.0, 14.0, 22.0, 10.0, rows=[1.2, 5.2])
+    coolers(m, -52.0, 32.0, 10)
+    for x in (-40.0, 0.0):
+        gantry(m, x - 14.0, x + 14.0, 48.0, 14.0)
+        for sx in (-6.0, 6.0):
+            m.frustum("concrete_light", x + sx, 58.0, 2.2, 2.2, 3.0, 7.0, seg=12)   # smoothing reactors
+            m.frustum("insulator", x + sx, 58.0, 0.6, 0.6, 0.0, 3.0, seg=8)
+    terminations(m, -20.0, 72.0, gap=8.0)
+    building(m, 54.0, 56.0, 36.0, 16.0, 8.0, rows=[1.2, 4.8])
+
+
+def landing(m, h):
+    yard(m, h, gate=3.0)
+    kiosk(m, 2.6, -2.6, 4.0, 3.0, 2.8, doors=1)
+    m.box("concrete", -4.6, -0.6, 0.0, 0.5, -1.0, 4.0)      # the joint bay's lid
+    m.box("concrete_dark", -4.3, -0.9, 0.5, 0.58, -0.7, 3.7)
+    for z in (0.0, 3.0):
+        m.box("steel", -2.8, -2.4, 0.58, 0.7, z - 0.2, z + 0.2)
+    m.box("steel", 3.0, 3.1, 0.0, 2.2, 3.0, 3.1)            # the marker of the cable's way
+    m.box("steel", 2.6, 3.5, 1.5, 2.2, 3.1, 3.14)
+
+
+@works("power.dc_270_landing", "Direct-current link out of the map, Â±270 kV", "Where a direct-current cable leaves for a converter station elsewhere: a fenced joint bay with a hut and a marker.", 12.0, depth_m=2.5, icon="zap")
+def dc_270_landing(m, h):
+    landing(m, h)
+
+
+@works("power.dc_320_landing", "Direct-current link out of the map, Â±320 kV", "Where a direct-current cable leaves for a converter station elsewhere: a fenced joint bay with a hut and a marker.", 12.0, depth_m=2.5, icon="zap")
+def dc_320_landing(m, h):
+    landing(m, h)
+
+
 # The pylons of the 150 and 220 kV lines (issue #249), in the style of core.europe-starter's 132 and 400 kV ones
 # (europe_starter.lattice_tower): the line runs along Z, the crossarms reach along X, a double circuit of three
 # conductors hanging from the insulators at the arms' ends, 3 m below each arm. As tall as
