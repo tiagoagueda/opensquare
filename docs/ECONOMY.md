@@ -105,9 +105,13 @@ as parcels (`air`, `cargo_aircraft_only`). `goods.lua` explains each.
 Each good that is shipped has a **cargo** class (`CargoClass`), which decides
 how it travels and how fast it is loaded: `bulk` (grain, sand and gravel,
 clay, ore, building materials), `liquid` (milk, crude oil, fuel), `gas`,
-`general` (pallets and parcels), `refrigerated` (fresh food, fish), `vehicles`
-and `timber` (logs and lumber, #939: stanchion wagons by rail, loaded by
-grapple at about 2 t a minute, an estimate). Freight trains are worked by the
+`general` (pallets and parcels), `refrigerated` (fresh food, fish), `vehicles`,
+`timber` (logs and lumber, #939: stanchion wagons by rail, loaded by
+grapple at about 2 t a minute, an estimate) and `livestock` (live animals,
+#1365: by rail only from pens up a livestock ramp, docs/TRANSIT.md "Live
+animals"; onto a lorry at 1.3 t a minute, the ramp's 80 t an hour, and half
+that from the kerb, an estimate). The class is saved as a number, so a new one
+goes last. Freight trains are worked by the
 cargo kind of their wagons (docs/TRANSIT.md, "Freight yards");
 `FreightTrains.WagonFor` gives the wagon of a kind on a yard's gauge (the
 stanchion wagon for timber). A yard sends the player's train, or its timber

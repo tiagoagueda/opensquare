@@ -241,6 +241,8 @@ namespace OpenSquare.UI
         {
             TerminalPlace at = place;
             List<GoodDef> lacking = terminal.Parcels ? new List<GoodDef>() : Of(goods, g => terminal.LacksStoreFor(at, g));
+            // TRANSLATORS: On the card of a railway goods terminal, for a ramp where animals are loaded. {0} is a list of goods.
+            if (place.Kind == LoadingPlaceKind.LivestockRamp && lacking.Count > 0) return Translations.T("Not taken: {0}. There are no pens here for them to wait in", Names(lacking));
             // TRANSLATORS: On the card of a railway goods terminal, for a place whose goods the terminal has nowhere to keep. {0} is a list of goods. The marks are the switches "Takes dangerous goods" and "Takes chilled goods".
             return lacking.Count == 0 ? null : Translations.T("Not taken: {0}. The stores for them here were built without the marks they need", Names(lacking));
         }
@@ -266,6 +268,13 @@ namespace OpenSquare.UI
             // One mark at a time, so that dangerous goods that are chilled are said once for each they lack.
             Lacks(PlaceFlags.DangerousGoods, FreightPlaceRules.Current.FlagsOf(place.Kind), flags, Of(goods, g => g.IsDangerous && rule.Takes(g, flags | PlaceFlags.DangerousGoods | PlaceFlags.Reefer, product)), list);
             Lacks(PlaceFlags.Reefer, FreightPlaceRules.Current.FlagsOf(place.Kind), flags, Of(goods, g => g.Cargo == CargoClass.Refrigerated && rule.Takes(g, flags | PlaceFlags.DangerousGoods | PlaceFlags.Reefer, product)), list);
+            if (place.Kind == LoadingPlaceKind.GoodsDockRail)
+            {
+                List<GoodDef> animals = Of(goods, g => g.Cargo == CargoClass.Livestock);
+                // TRANSLATORS: On the card of a railway goods terminal, for a dock where goods on pallets are loaded. {0} is a list of goods that are live animals.
+                if (animals.Count > 0) list.Add((FreightGlyphs.Of(FreightStorageKind.Pen), Translations.T("Not taken: {0}. Animals need a livestock ramp and pens", Names(animals))));
+            }
+
             return list;
         }
 

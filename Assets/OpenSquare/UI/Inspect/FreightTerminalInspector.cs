@@ -183,7 +183,7 @@ namespace OpenSquare.UI
 
         // ---- what is shown -------------------------------------------------------------------
 
-        /// <summary>A bar for each kind of goods it keeps, amber when more lies there than there is room for or a shared shed is full, then the kinds nothing hauls.</summary>
+        /// <summary>A bar for each kind of goods it keeps, amber when more lies there than there is room for or a shared shed is full, then the kinds nothing hauls and why animals go by road.</summary>
         void FillUses(EntityManager em, TerminalModel work, InspectView view)
         {
             var traffic = em.World.GetExistingSystemManaged<TrafficSystem>();
@@ -213,9 +213,12 @@ namespace OpenSquare.UI
 
             FillDangerous(view);
             List<StockClass> without = FreightTerminalFacts.WithoutWagon(work);
-            if (without.Count == 0) return;
+            // A firm's siding says it only where the firm has animals (FirmSidingCard).
+            string animals = work.Firm == 0 ? FreightTerminalFacts.NoLivestock(work) : null;
+            if (without.Count == 0 && animals == null) return;
             var tiles = Ui.Box("os-dock-option-row");
             foreach (StockClass s in without) tiles.Add(Shown(FreightTerminalFacts.GlyphOf(s), IconKind.Box, FreightTerminalFacts.NoWagon(s), true));
+            if (animals != null) tiles.Add(TurnedAway(FreightTerminalFacts.GlyphOf(StockClass.Livestock), animals));
             view.Add(tiles);
         }
 

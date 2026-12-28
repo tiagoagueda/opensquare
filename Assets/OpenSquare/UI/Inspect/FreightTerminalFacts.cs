@@ -28,6 +28,7 @@ namespace OpenSquare.UI
             StockClass.Gas => FreightGlyphs.Of(FreightStorageKind.GasTank),
             StockClass.Vehicles => FreightGlyphs.Of(FreightStorageKind.CarPark),
             StockClass.Timber => FreightGlyphs.Of(FreightStorageKind.LogDeck),
+            StockClass.Livestock => FreightGlyphs.Of(FreightStorageKind.Pen),
             StockClass.Trailer => FreightGlyphs.Of(FreightStorageKind.TrailerPark),
             StockClass.Parcels => FreightGlyphs.Of(LoadingPlaceKind.ParcelPlatform),
             _ => string.Empty,
@@ -84,6 +85,37 @@ namespace OpenSquare.UI
             }
 
             return list;
+        }
+
+        /// <summary>
+        /// Why live animals (#1365) do not go by train from a terminal where one might expect it, that has a goods dock, a
+        /// livestock ramp or pens: what is missing there. Null where they do, where only a wagon is missing
+        /// (<see cref="NoWagon"/>), and at any other terminal.
+        /// </summary>
+        public static string NoLivestock(TerminalModel work)
+        {
+            if (work == null || work.Parcels) return null;
+            bool dock = false, ramp = false, pens = work.HasPens;
+            foreach (TerminalPlace p in work.Places)
+            {
+                dock |= p.Kind == LoadingPlaceKind.GoodsDockRail && p.Positions > 0;
+                ramp |= p.Kind == LoadingPlaceKind.LivestockRamp && p.Positions > 0;
+            }
+
+            if (ramp && pens) return null;
+            // TRANSLATORS: On a railway goods terminal's card: why live animals do not go by train from there.
+            if (ramp) return Translations.T("Live animals go by road: there are no pens here for them to wait in");
+            // TRANSLATORS: On a railway goods terminal's card: why live animals do not go by train from there. The livestock ramp is a loading place beside the track.
+            if (pens) return Translations.T("Live animals go by road: there is no livestock ramp here to load them");
+            // TRANSLATORS: On a railway goods terminal's card: why live animals do not go by train from there. The livestock ramp is a loading place beside the track.
+            return dock ? Translations.T("Live animals go by road: they need a livestock ramp and pens, not a goods dock") : null;
+        }
+
+        /// <summary>Whether a firm sends or receives live animals, so that <see cref="NoLivestock"/> matters at its siding.</summary>
+        public static bool TradesLivestock(IndustryDef industry, IReadOnlyList<GoodDef> goods)
+        {
+            bool Animals(int good) => goods != null && good >= 0 && good < goods.Count && goods[good].Cargo == CargoClass.Livestock;
+            return industry != null && (industry.Inputs.Any(r => Animals(r.Good)) || industry.Outputs.Any(r => Animals(r.Good)) || industry.Sells.Any(Animals));
         }
 
         /// <summary>The hours the card offers, each with its days: the usual ones, the same every day, and round the clock.</summary>

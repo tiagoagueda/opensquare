@@ -14,7 +14,7 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// The freight terminals' models (#1363, core.freight-parts, <c>Tools/assets/freight_parts.py</c>): each shipped at the
-    /// size its table says, every kind of place and store drawn but the livestock ones (#1365) and what airports report
+    /// size its table says, every kind of place and store drawn but what airports report
     /// (#1421), its pieces on its footprint, its store drawn as full as it is; the wagons and the milk lorry no other pack
     /// has, on every gauge; and the glyphs. Plain .NET.
     /// </summary>
@@ -44,14 +44,11 @@ namespace OpenSquare.Tests
             return s_Assets = all;
         }
 
-        static IEnumerable<LoadingPlaceKind> Places() => LoadingPlaceKinds.Drawn.Where(k => k != LoadingPlaceKind.LivestockRamp);
+        static IEnumerable<LoadingPlaceKind> Places() => LoadingPlaceKinds.Drawn;
 
         static IEnumerable<FreightStorageKind> Stores()
         {
-            for (int k = 1; k < FreightStorageKinds.Count; k++)
-            {
-                if ((FreightStorageKind)k != FreightStorageKind.Pen) yield return (FreightStorageKind)k;
-            }
+            for (int k = 1; k < FreightStorageKinds.Count; k++) yield return (FreightStorageKind)k;
         }
 
         static List<PartPiece> Of(LoadingPlaceKind kind, float length, float width, int positions, float fill = 1f, PlaceFlags flags = PlaceFlags.None)
@@ -136,7 +133,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void EveryKindIsDrawnButTheLivestockOnesAndTheAirports()
+        public void EveryKindIsDrawnButTheAirports()
         {
             foreach (LoadingPlaceKind kind in Places())
             {
@@ -153,7 +150,7 @@ namespace OpenSquare.Tests
                 }
             }
 
-            foreach (LoadingPlaceKind kind in new[] { LoadingPlaceKind.None, LoadingPlaceKind.LivestockRamp, LoadingPlaceKind.CargoStand, LoadingPlaceKind.UldHall })
+            foreach (LoadingPlaceKind kind in new[] { LoadingPlaceKind.None, LoadingPlaceKind.CargoStand, LoadingPlaceKind.UldHall })
             {
                 Assert.That(Of(kind, 60f, 20f, 2), Is.Empty, kind.ToString());
             }
@@ -164,8 +161,31 @@ namespace OpenSquare.Tests
                 Assert.That(pieces, Is.Not.Empty, kind.ToString());
                 OnItsGround(pieces, 60f, 30f, 0f, kind.ToString());
             }
+        }
 
-            Assert.That(Of(FreightStorageKind.Pen, 60f, 30f), Is.Empty);
+        [Test]
+        public void ARampHasPensBehindItWhereThereIsRoom()
+        {
+            int Count(List<PartPiece> pieces, PartModel m) => pieces.Count(p => p.Id == m.Id);
+            List<PartPiece> narrow = Of(LoadingPlaceKind.LivestockRamp, 20f, 6f, 1), wide = Of(LoadingPlaceKind.LivestockRamp, 20f, 20f, 1);
+            Assert.That(narrow.Select(p => p.Id), Is.EqualTo(new[] { FreightPartModels.LivestockRamp.Id }), "the ramp alone fills it");
+            Assert.That(Count(wide, FreightPartModels.LivestockRamp), Is.EqualTo(1));
+            Assert.That(Count(wide, FreightPartModels.LivestockPen), Is.GreaterThan(0));
+            PartPiece ramp = wide.Single(p => p.Id == FreightPartModels.LivestockRamp.Id);
+            Assert.That(ramp.Across + FreightPartModels.LivestockRamp.Width * 0.5f, Is.EqualTo(10f).Within(0.01f), "at the edge, by the wagons");
+            Assert.That(ramp.Along, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void PensAreAlwaysThereAndTheAnimalsOnlyWhenTheyWait()
+        {
+            int Pens(float fill) => Of(FreightStorageKind.Pen, 40f, 20f, 0, fill).Count(p => p.Id == FreightPartModels.LivestockPen.Id);
+            int Groups(float fill) => Of(FreightStorageKind.Pen, 40f, 20f, 0, fill).Count(p => p.Id == FreightPartModels.Cattle.Id);
+            Assert.That(Pens(0f), Is.GreaterThan(1).And.EqualTo(Pens(1f)));
+            Assert.That(Groups(0f), Is.Zero);
+            Assert.That(Groups(1f), Is.EqualTo(2 * Pens(1f)), "two groups fill a pen");
+            Assert.That(Groups(0.5f), Is.InRange(1, Groups(1f) - 1));
+            Assert.That(Of(FreightStorageKind.Pen, 40f, 20f, 0, 0.5f), Is.EqualTo(Of(FreightStorageKind.Pen, 40f, 20f, 0, 0.5f)), "the same every time");
         }
 
         [Test]
@@ -227,7 +247,7 @@ namespace OpenSquare.Tests
             Assert.That(Boxes(0.5f), Is.InRange((int)(Boxes(1f) * 0.4f), (int)(Boxes(1f) * 0.6f)));
             Assert.That(Of(FreightStorageKind.ContainerStack, 100f, 20f, 0, 0.5f), Is.EqualTo(Of(FreightStorageKind.ContainerStack, 100f, 20f, 0, 0.5f)), "the same every time");
 
-            foreach (FreightStorageKind kind in new[] { FreightStorageKind.CarPark, FreightStorageKind.LogDeck, FreightStorageKind.TrailerPark })
+            foreach (FreightStorageKind kind in new[] { FreightStorageKind.CarPark, FreightStorageKind.LogDeck, FreightStorageKind.TrailerPark, FreightStorageKind.Pen })
             {
                 Assert.That(Of(kind, 100f, 40f, 0, 0.3f).Count, Is.LessThan(Of(kind, 100f, 40f).Count), kind.ToString());
             }
@@ -377,9 +397,6 @@ namespace OpenSquare.Tests
             {
                 foreach (int size in GlyphNames.Sizes) Assert.That(CorePicturesTests.HasGlyph(glyph, size), Is.True, $"{glyph} at {size}");
             }
-
-            Assert.That(FreightGlyphs.Of(LoadingPlaceKind.LivestockRamp), Is.Empty);
-            Assert.That(FreightGlyphs.Of(FreightStorageKind.Pen), Is.Empty);
         }
     }
 }
