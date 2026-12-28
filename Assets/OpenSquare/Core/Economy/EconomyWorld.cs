@@ -723,6 +723,21 @@ namespace OpenSquare.Core.Economy
             return 0;
         }
 
+        /// <summary>
+        /// What a shop's staff can still sell today, cents (issue #1788): each
+        /// handles the industry's sales a worker a day, less in an outage; a
+        /// shop with nobody taken on yet is served by its owner. No limit for
+        /// services: their capacity is what they made today.
+        /// </summary>
+        static long StaffCanSellCents(Firm f)
+        {
+            if (f.Industry.Kind != IndustryKind.Retail) return long.MaxValue;
+            long can = f.Industry.SalesCentsPerWorkerDay * Math.Max(1, f.Workers) * f.WorkPermille / FirmOutages.Full;
+            // Prices change only as the day starts, so what it sold today was sold at these.
+            foreach (int g in f.Industry.Sells) can -= EconomyMath.Value(f.SoldToday[g], f.Price[g]);
+            return Math.Max(0, can);
+        }
+
         long RetailDailyTarget(Firm f, int good)
         {
             // What it sold yesterday, or what its staff could sell if it sold evenly.
@@ -1351,6 +1366,7 @@ namespace OpenSquare.Core.Economy
 
                 // At the shop today's shopping trip goes to, if it sells the good (issue #303); else the best within reach.
                 Firm shop = TripShop(h.Id, g);
+                if (shop != null && StaffCanSellCents(shop) <= 0) shop = null; // its tills are full today: the next one (issue #1788)
                 long bestScore = long.MaxValue;
                 foreach (Firm s in shop != null ? s_NoFirms : m_Offering[g.Index])
                 {
@@ -1359,7 +1375,7 @@ namespace OpenSquare.Core.Economy
                     long d = s.Position.DistanceTo(h.Home);
                     if (d > Tuning.MaxShoppingDistanceM) continue;
                     long score = s.Price[g.Index] * (20_000 + d) / 20_000; // 5 % per km of the way
-                    if (score < bestScore)
+                    if (score < bestScore && StaffCanSellCents(s) > 0)
                     {
                         bestScore = score;
                         shop = s;
@@ -1367,7 +1383,7 @@ namespace OpenSquare.Core.Economy
                 }
 
                 long price = shop != null ? shop.Price[g.Index] : g.WorldPriceCents + EconomyMath.ApplyBp(g.WorldPriceCents, Tuning.OutsideShoppingMarkupBp);
-                if (shop != null) qty = Math.Min(qty, shop.Stock[g.Index]);
+                if (shop != null) qty = Math.Min(Math.Min(qty, shop.Stock[g.Index]), EconomyMath.Affordable(StaffCanSellCents(shop), price));
                 long value = EconomyMath.Value(qty, price);
                 long tax = hasSalesTax && shop != null ? EconomyMath.ApplyBp(value, salesBp) : 0;
                 long allowed = g.Necessity < 20 ? Math.Max(0, h.CashCents) : budget;

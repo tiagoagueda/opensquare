@@ -111,7 +111,8 @@ and 38 industries:
   primary producers need a natural **resource** at their site (aggregates,
   clay, metal ore, oil and gas, forest, fish).
 - **Retail** buys goods in and sells them to households with a markup, up to
-  what its staff can handle in a day.
+  what its staff can handle in a day (`sales_per_worker_day`): customers
+  beyond that go to the next shop in reach, or out of town.
 - **Services** (restaurants, salons) make hours of service households come in
   for; private schools, clinics and security firms are services households
   subscribe to (see "Private services"); **offices** make business services firms buy. Services are never

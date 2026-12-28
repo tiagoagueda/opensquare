@@ -148,6 +148,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AShopSellsNoMoreThanItsStaffCan()
+        {
+            // Issue #1788: 400 households want far more bread a day than three workers at 100 each can sell.
+            GoodsCatalog c = SmallCatalog();
+            c.Industry("shop").SalesCentsPerWorkerDay = 100_00;
+            EconomyWorld w = World(c, links: false);
+            Firm shop = w.Found(c.Industry("shop"), new FirmSite { Id = 100_000, Position = new MapPoint(0, 0), FloorAreaM2 = 1000, LandUse = "commercial" });
+            int bread = c.Good("bread").Index;
+            shop.Stock[bread] = 1_000_000;
+            RunHours(w, 23); // to the evening of the first day
+            long sold = EconomyMath.Value(shop.SoldToday[bread], shop.Price[bread]);
+            Assert.That(sold, Is.InRange(1, 100_00 * System.Math.Max(1, shop.Workers)));
+            Assert.That(w.GoodsThisMonth[bread].ImportCents, Is.GreaterThan(sold), "the others go to the next town");
+        }
+
+        [Test]
         public void TooSmallARateIsRefused()
         {
             var root = new Dictionary<string, object>
