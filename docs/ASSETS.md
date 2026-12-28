@@ -3469,11 +3469,11 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   Australia, Brazil; #1695), `-1000` and `-1067` too. Side buffers on
   1435 and 1668 mm, a centre coupler on the others. The 1600 mm gas wagon's
   barrel is slimmer (104 m³), to pass under Ireland's 4.3 m. The livestock
-  wagons, the ramp and the cattle are available from year 1, the first a
+  wagons and the ramp are available from year 1, the first a
   game can start in: live animals go by rail at any date. The ramp climbs across
   its place, from the back up to a landing 1.1 m high at the track, so it needs no
-  dead end; two groups of eight cattle fill a pen. The cattle are `transport`, not a prop,
-  so that no animal shows in the props menu. Lengths, masses and
+  dead end; two groups of eight cattle fill a pen. The cattle are `animal-cattle`,
+  which keeps them out of the props menu like every `animal-` prop. Lengths, masses and
   prices are estimates of the usual kind of each wagon.
   Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`), and the
   placards of the UN classes `os-hazard-<class>` (`os-hazard-2-1`): our own simple

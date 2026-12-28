@@ -116,9 +116,13 @@ TRACK_TO_EDGE = 1.7                                # PlatformGeometry.TrackToEdg
 
 PROPS = {"rmg-runway", "reach-stacker", "container", "container-red", "container-green", "container-grey", "container-reefer", "open-dock",
          "car-ramp", "conveyor", "stockpile", "log-stack", "hall-crane", "forklift", "floodlight", "buffer-stop", "trailer-module", "trailer", "rolling-ramp",
-         "roll-cage", "parcel-belt", "car", "car-blue", "car-grey", "lorry-bay", "hazard-sign", "tank-level", "livestock-pen"}
-NO_STOREYS = {"cattle"}                            # no building: transport only so that no animal shows in the props menu
+         "roll-cage", "parcel-belt", "car", "car-blue", "car-grey", "lorry-bay", "hazard-sign", "tank-level", "livestock-pen", "cattle"}
+ANIMALS = {"cattle"}                               # named animal-..., which keeps them out of the props menu (AssetCatalog.AnimalPrefix)
 PROP_FOOTING = 0.6
+
+
+def part_id(key):
+    return ("animal-" if key in ANIMALS else "freight-") + key
 
 
 def mirror(m):
@@ -190,9 +194,9 @@ def register_parts(asset, materials):
                 shift(m, -(lo[0] + hi[0]) / 2, -(lo[2] + hi[2]) / 2)
                 size = (hi[2] - lo[2], hi[0] - lo[0], hi[1])
                 if any(abs(a - b) > 0.011 for a, b in zip(size, DESIGN[key])):
-                    problems.append(f"freight-{key}: measures {tuple(round(s, 3) for s in size)}, DESIGN says {DESIGN[key]}")
+                    problems.append(f"{part_id(key)}: measures {tuple(round(s, 3) for s in size)}, DESIGN says {DESIGN[key]}")
                 mirror(m)
-            asset("freight-" + key, name, description, "prop" if prop else "transport", storeys=0 if key in NO_STOREYS else 1,
+            asset(part_id(key), name, description, "prop" if prop else "transport",
                   depth_m=PROP_FOOTING if prop else depth, icon=icon)(build)
             return fn
         return wrap
@@ -1473,7 +1477,7 @@ def collect_parts():
         return wrap
 
     problems = register_parts(asset, MATERIALS)
-    if [a["id"] for a in found] != ["freight-" + k for k in dict.fromkeys(a["id"][len("freight-"):] for a in found)] or len(found) != len(DESIGN):
+    if sorted(a["id"] for a in found) != sorted(part_id(k) for k in DESIGN):
         sys.exit(f"{PACK_ID}: the parts and DESIGN differ")
     air_cargo_parts.register(asset, MATERIALS, problems)                            # the airports' cargo parts (#1421)
     return found, problems
