@@ -142,6 +142,7 @@ namespace OpenSquare.Core.Underground
             "sidewalk_trench_share", "sidewalk_gas_factor", "sidewalk_gas_risk",
             "cable_metres_per_day", "pipe_metres_per_day", "removal_days_share",
             "night_works_factor", "night_works_from", "night_works_to",
+            "join_reach",
         };
 
         /// <summary>The keys of the table: the general ones, then each line's <c>_width</c> and <c>_apart</c>.</summary>
@@ -183,6 +184,7 @@ namespace OpenSquare.Core.Underground
                 3.0,    // night works take this many times the days: a few hours' work a night between closing the bore and clearing it; 0: no night works
                 22.0,   // the hour of the day night works close the tunnel from, and
                 5.0,    // the hour they open it again: the usual window of night closures of road tunnels
+                60.0,   // a funicular's or a monorail's tunnel: metres from its ends within which its lines join the network's (an estimate: its cutting and a street beside it)
             };
             Array.Copy(general, values, general.Length);
             foreach (BoreLine line in BoreLines.All)
@@ -254,6 +256,12 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Whether the rules have night works at all: a factor, and hours that are not the whole day or none of it.</summary>
         public bool NightWorks => NightWorksFactor > 0.0 && NightWorksFromMinute != NightWorksToMinute;
+
+        /// <summary>
+        /// How far from an end of a funicular's or a monorail's tunnel its lines join the nearest of their kind, metres
+        /// (#1763): the line has no streets with pipes under them at its ends, as a road's tunnel does.
+        /// </summary>
+        public float JoinReach => (float)m_Values[18];
 
         static int Minute(double hour) => (int)Math.Round(hour * 60.0) % (24 * 60);
 

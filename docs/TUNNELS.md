@@ -437,8 +437,10 @@ kW a tunnel will draw.
 Tunnels carry utility lines in cable troughs under the walkways and pipes in
 the invert, as real tunnels under rivers and hills do. Every tunnel drawn
 with the road tool can: a road's, a bus road's, a tram's, a metro's, a
-railway's of any kind, and a foot or cycle tunnel (#1745). Funicular,
-monorail and canal tunnels carry none.
+railway's of any kind, and a foot or cycle tunnel (#1745). Tunnels of
+funiculars and monorails do too, by the same rules
+([below](#tunnels-of-other-transport-1679), #1763). A canal's tunnel carries
+none.
 
 ### Line by line
 
@@ -1420,29 +1422,68 @@ A funicular, a monorail and a canal tunnel keep their tunnels on their own entit
 their entrances, price, equipment and works. They use the same ground, water, dig methods, prices, days, clash checks,
 upkeep rules and tunnel view as roads and railways. The approaches are graded as open cuttings down to each entrance; a
 road or railway in the way of a cutting, or water, refuses the line. A line does not run while its tunnels are dug.
-Equipment is renewed when the rules say so. Electricity is booked with the upkeep.
+Equipment is renewed when the rules say so. Electricity is booked with the upkeep. A line laid deep, but nowhere deep
+enough for a tunnel, runs in a cutting all along.
+
+### What can be picked (#1763)
+
+`LineTunnelWish` goes with the command that builds the line; everything left alone is picked by the game.
+
+- **Dig method**: cut and cover, boring machine, drill and blast or immersed tube.
+- **Bores**: a monorail may have one bore for both beams, a bore for each, or a service bore beside them. A funicular and
+  a canal have one bore. All three may have the wide flat arch, which is blasted in rock.
+- **Entrance at each end**, by itself: headwall, sloped, cliff face, open box or arch. "First" is the end where drawing starts.
+- **Grade of a monorail's ways down**: the steepest its type climbs, or three quarters, half or a quarter of that. The
+  console takes any share from 10 per cent. A funicular's grade follows from its depths.
+- **Walls** along the cuttings instead of slopes. They are priced and kept as a road's walls, and go with the line.
+- **Utility lines** (funicular, monorail): the twelve lines of "Services", with the same room, safety rules and prices.
+
+A line may have several tunnels; each is built by the same wish. The tools have a row for each choice while the tunnel
+option is lit, and the console takes the words after `with`.
+
+### Changing a finished one (#1763)
+
+A click over the tunnel opens its card (`LineTunnelInspector`): length, method, works, upkeep, age of the equipment, the
+entrances and the lines. `linetunnel` does the same in the console.
+
+- `SetLineTunnelEntranceCommand` builds another entrance at the end nearer a point, at the prices and days of every
+  tunnel's ("Changing entrances and fittings"). The line runs on.
+- `SetLineTunnelLineCommand` lays a line through or takes it out, as `SetTunnelLineCommand` does. One bore: the line is
+  closed for the works. Twin bores: night works. Service bore, for the lines in it: nothing closes. The closure is of the
+  whole funicular or monorail (`LineTunnelClosure`), not of one tunnel, and not half at a time.
+- Bores, dig method and depth cannot be changed: take the line up and build it again.
+
+These tunnels have no junctions to join the networks at. Each end of a line joins the nearest main, cable or sewer of its
+own kind and voltage or pressure within `tunnels.lines.join_reach` (60 m); with none there it carries nothing. Nothing
+over the tunnel taps it. Two tunnels of one line are not joined to each other in the open between them.
 
 A shift in the bore (a passing loop, a station cavern) is priced by its extra cross-section: an estimate.
 
 ### Funiculars
 
 - Each station and each bend may lie at a depth, so the line can end inside the hill or go right through it.
-- The grade is even between those points; the line must climb all the way, within its type's steepest grade.
+- The grade is even between those points; the line must climb all the way, within its type's steepest grade. The depth
+  chosen in the menu is kept by each click, so it can change from one point to the next; a bend with the same depth on
+  both sides of it does not change the grade.
+- Its cuttings are priced by the ground dug, as a monorail's and a canal's are.
 - The passing loop may be below ground, in a wider bore. A station 5 m down or more has an entrance building, stairs and a
   lift, priced as two exit shafts. 60 m is the deepest.
-- Street funiculars never go into a tunnel.
+- Street funiculars never go into a tunnel: the menu has no such row for them, and the command says why.
 
 ### Monorails
 
 - Between two stations the beam goes straight on through a hill, or dives under the lowest ground between them.
-- Both beams share one bore. No piers stand in the tunnel or in its cuttings.
-- Stations stay above ground. No switch, branch or depot can leave a beam that runs in the ground, and a line with a
-  tunnel has stations of its own at both ends.
+- Each stretch between two stations has its own depth, or none: the one lit in the menu when the second station is clicked.
+- Both beams share one bore unless twin bores are picked. No piers stand in the tunnel or in its cuttings.
+- Stations may lie below ground, one by one ([below](#monorail-stations-below-ground)). No switch, branch or depot can
+  leave a beam that runs in the ground, and a line with a tunnel has stations of its own at both ends.
+- A line too dear for the city can be asked of the state with its tunnels.
 
 ### Canals
 
 - A canal tunnel joins two still waters whose levels differ by 0.3 m at most, for boats up to a waterway class (CEMT I to Va).
 - Boats go one way at a time in turns; a tunnel made for two lets them pass. One way at a time, 3 km is the longest.
+- It carries no utility lines, by decision (#1763). Its water is level by nature, so it has no gradient to choose.
 - Boats sail at 4 km/h inside (an estimate). Boats too wide, deep or tall for the class are routed another way.
 - Its water is a level stretch of its own. It takes no part in the water simulation: nothing flows through it, floods do
   not pass, and it feeds no lock.

@@ -36,9 +36,13 @@ namespace OpenSquare.Core.Underground
         /// <summary>What <see cref="TunnelUpkeep"/> works its yearly upkeep out from.</summary>
         public TunnelUpkeepBrief Upkeep(double perDay, double equipmentAge) => new TunnelUpkeepBrief
         {
-            Use = Use, BoreLength = Length * Math.Max(1, Section.Bores), UnderWaterShare = UnderWaterShare, PerDay = perDay,
+            Use = Use, BoreLength = BoreMetres(Section, Length), UnderWaterShare = UnderWaterShare, PerDay = perDay,
             EquipmentCents = EquipmentCents, PortalsCents = PortalsCents, EquipmentAge = equipmentAge,
         };
+
+        /// <summary>Metres of bore to keep in so many metres of tunnel: each bore, and a service bore's share.</summary>
+        public static float BoreMetres(in TunnelSection section, float length) =>
+            length * (Math.Max(1, section.Bores) + (section.HasService ? TunnelSafety.ServiceBoreUpkeep : 0f));
     }
 
     /// <summary>The tunnels of one line, planned (<see cref="LineTunnelPlanner"/>).</summary>
@@ -50,6 +54,12 @@ namespace OpenSquare.Core.Underground
         public string Problem;
 
         public long CostCents;
+
+        /// <summary>Of <see cref="CostCents"/>, what laying the utility lines asked for costs.</summary>
+        public long LinesCents;
+
+        /// <summary>What was asked of them.</summary>
+        public LineTunnelWish Wish;
 
         /// <summary>Days of works: the longest tunnel's.</summary>
         public int Days;
@@ -101,24 +111,32 @@ namespace OpenSquare.Core.Underground
         /// <param name="route">The running surface, point by point, at most some 10 m apart.</param>
         /// <param name="from">Depth of the running surface under the ground from which it is a tunnel (<see cref="TunnelDesigner.TunnelFrom"/>).</param>
         /// <param name="wides">Where the bore is wider, in order along the line; null for nowhere.</param>
+        /// <param name="method">How they are dug; null for what the <paramref name="wish"/> says, or the ground suggests.</param>
+        /// <param name="wish">What the player asks of them (#1763). The bores of <paramref name="sections"/> have its layout already.</param>
         public static LineTunnelPlan Plan(IReadOnlyList<Vector3> route, TunnelUse use, float speedKmh, float from, TunnelDesigner.SectionFor sections,
             IReadOnlyList<Wide> wides, DigMethod? method, IGroundModel ground, Func<float, float, float> surface, Func<float, float, float> water,
-            DigRates rates = null, TunnelRules rules = null)
+            DigRates rates = null, TunnelRules rules = null, LineTunnelWish wish = default)
         {
-            var plan = new LineTunnelPlan();
+            var plan = new LineTunnelPlan { Wish = wish };
             if (route == null || route.Count < 2) return plan;
+            rules ??= TunnelRules.Current;
+            plan.Problem = wish.Problem(use);
+            if (plan.Problem != null) return plan;
+            method ??= wish.Method;
             float[] along = Along(route);
             foreach ((float a, float b) in Runs(route, along, from, surface))
             {
                 List<Vector3> run = Cut(route, along, a, b);
+                // An end that lies below ground (a station there) has no entrance: it is planned as one that goes on.
+                bool opensAtStart = a > 0.01f, opensAtEnd = b < along[along.Length - 1] - 0.01f;
                 TunnelDesign d = TunnelDesigner.Design(run, sections, method, rail: true, twoWayBore: false, hardShoulder: false,
-                    ground, surface, water, rates, rules, use, speedKmh);
+                    ground, surface, water, rates, rules, use, speedKmh, wish.ForDesigner, joinedStart: !opensAtStart, joinedEnd: !opensAtEnd);
                 plan.Problem ??= d.Problem;
+                if (wish.Lines != BoreLineSet.None) plan.Problem ??= BoreLines.Refusal(wish.Lines, LineTunnelLines.Site(use, d.Section), rules.Lines);
                 plan.Days = Math.Max(plan.Days, d.Days);
                 plan.Length += b - a;
                 foreach (Vector3 p in run) plan.Deepest = Math.Max(plan.Deepest, surface(p.X, p.Z) - p.Y);
-                bool opensAtStart = a > 0.01f, opensAtEnd = b < along[along.Length - 1] - 0.01f;
-                AddPieces(plan, route, along, a, b, d, use, wides, opensAtStart, opensAtEnd);
+                AddPieces(plan, route, along, a, b, d, use, wides, opensAtStart, opensAtEnd, rules);
             }
 
             foreach (LineTunnelPiece p in plan.Pieces) plan.CostCents += p.CostCents;
@@ -126,7 +144,7 @@ namespace OpenSquare.Core.Underground
         }
 
         static void AddPieces(LineTunnelPlan plan, IReadOnlyList<Vector3> route, float[] along, float a, float b, in TunnelDesign d, TunnelUse use,
-            IReadOnlyList<Wide> wides, bool opensAtStart, bool opensAtEnd)
+            IReadOnlyList<Wide> wides, bool opensAtStart, bool opensAtEnd, TunnelRules rules)
         {
             var cuts = new List<(float from, float to, TunnelDesigner.SectionFor wide)>();
             float at = a;
@@ -146,8 +164,12 @@ namespace OpenSquare.Core.Underground
 
             if (b - at > 0.01f) cuts.Add((at, b, null));
             float length = b - a;
-            long portals = d.Equipment.PortalsCents / Math.Max(1, d.Equipment.Portals);   // one entrance's: the designer counts two
-            long rest = d.CostCents - d.Equipment.PortalsCents;                            // all but the entrances, by length
+            // Each end's own entrance at its own price; all but the entrances is shared out by length, with the lines laid through.
+            long atStart = opensAtStart ? TunnelEntranceWorks.PriceCents(rules, use, d.Equipment.PortalStart, d.Equipment.HoodStart, d.Section.TotalWidth) : 0;
+            long atEnd = opensAtEnd ? TunnelEntranceWorks.PriceCents(rules, use, d.Equipment.PortalEnd, d.Equipment.HoodEnd, d.Section.TotalWidth) : 0;
+            long lines = LineTunnelLines.LayCents(plan.Wish.Lines, length);
+            plan.LinesCents += lines;
+            long rest = d.CostCents - d.Equipment.PortalsCents + lines;
             long dig = d.CostCents - d.Equipment.CostCents;
             DigMethod method = d.Method ?? DigMethod.TunnelBoring;
             float under = length > 0f ? d.Dig.LengthUnderWater / length : 0f;
@@ -161,20 +183,20 @@ namespace OpenSquare.Core.Underground
                 var piece = new LineTunnelPiece
                 {
                     From = from, To = to, Route = Cut(route, along, from, to), Use = use, Method = method, Section = d.Section,
-                    PortalStart = first && opensAtStart ? d.Equipment.Portal : TunnelPortalKind.Auto,
-                    PortalEnd = last && opensAtEnd ? d.Equipment.Portal : TunnelPortalKind.Auto,
+                    PortalStart = first && opensAtStart ? d.Equipment.PortalStart : TunnelPortalKind.Auto,
+                    PortalEnd = last && opensAtEnd ? d.Equipment.PortalEnd : TunnelPortalKind.Auto,
                     LoadKw = (float)(d.Equipment.LoadKw * share), UnderWaterShare = under,
                 };
                 long mine = last ? rest - sharedOut : (long)Math.Round(rest * share);
                 piece.EquipmentCents = last ? d.Equipment.EquipmentCents - equipmentOut : (long)Math.Round(d.Equipment.EquipmentCents * share);
                 sharedOut += mine;
                 equipmentOut += piece.EquipmentCents;
-                piece.PortalsCents = portals * ((first && opensAtStart ? 1 : 0) + (last && opensAtEnd ? 1 : 0));
+                piece.PortalsCents = (first ? atStart : 0) + (last ? atEnd : 0);
                 if (wide != null)
                 {
                     // The wider part costs the digging of its extra cross-section (an estimate: caverns are dearer by the cubic metre, but need no second machine).
                     piece.Wide = true;
-                    piece.Section = wide(TunnelProfiles.ShapeOf(method), d.Dig.MainGround);
+                    piece.Section = wide(TunnelForms.ShapeOf(method, d.Form), d.Dig.MainGround);
                     float more = area > 0f ? piece.Section.TotalWidth * piece.Section.OuterHeight / area - 1f : 0f;
                     mine += (long)Math.Round(dig * share * Math.Max(0f, more));
                 }
@@ -182,7 +204,6 @@ namespace OpenSquare.Core.Underground
                 piece.CostCents = mine + piece.PortalsCents;
                 plan.Pieces.Add(piece);
             }
-
         }
 
         /// <summary>Metres along the route to each point, on the ground plane.</summary>

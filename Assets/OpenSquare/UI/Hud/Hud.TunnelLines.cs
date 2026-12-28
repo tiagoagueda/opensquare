@@ -16,7 +16,7 @@ namespace OpenSquare.UI
     public sealed partial class Hud
     {
         /// <summary>The tooltip of a line's button, in English for the HUD to translate.</summary>
-        static string TunnelLineName(BoreLine line) => line switch
+        internal static string TunnelLineName(BoreLine line) => line switch
         {
             // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
             BoreLine.Water => Translations.Mark("Tunnels carry a water main"),

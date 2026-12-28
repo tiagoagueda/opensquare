@@ -618,13 +618,14 @@ namespace OpenSquare.Core.Transit
         /// <paramref name="depths"/>, for each pair of stations (the last counts for the rest): NaN stays above ground, 0 goes
         /// straight on through a hill, more dives so many metres under the lowest ground between them. It stands on beams of its own.
         /// <paramref name="stationDepths"/>, for each station: NaN stands above ground, else metres below it (<see cref="MonorailTunnels.StationDepth"/>).
+        /// <paramref name="ramp"/>: how steep its ways down are, of the steepest the type climbs (#1763).
         /// </summary>
         public static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, IReadOnlyList<float> depths,
-            IReadOnlyList<float> stationDepths = null) =>
-            Plan(type, points, ground, float.NaN, float.NaN, depths, stationDepths);
+            IReadOnlyList<float> stationDepths = null, float ramp = 1f) =>
+            Plan(type, points, ground, float.NaN, float.NaN, depths, stationDepths, ramp);
 
         static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, float startY, float endY, IReadOnlyList<float> depths = null,
-            IReadOnlyList<float> stationDepths = null)
+            IReadOnlyList<float> stationDepths = null, float ramp = 1f)
         {
             var layout = new MonorailLayout();
             if (type == null)
@@ -927,7 +928,7 @@ namespace OpenSquare.Core.Transit
                     }
 
                     return ground(x, z);
-                }, MonorailTunnels.TunnelFrom(type), stationDepths);
+                }, MonorailTunnels.TunnelFrom(type), stationDepths, ramp);
                 if (dive.Problem != null)
                 {
                     layout.Fail(dive.Problem, dive.ProblemSection);

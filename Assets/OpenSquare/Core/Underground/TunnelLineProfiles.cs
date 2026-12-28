@@ -96,6 +96,9 @@ namespace OpenSquare.Core.Underground
         const float SuspendedCarWidth = 2.6f, SuspendedBeamTop = 1.5f, SuspendedFloor = 4.5f, SuspendedUnder = 0.5f, SuspendedSwing = 0.35f;
         const float MonorailGap = 0.15f;
 
+        /// <summary>The wider of the two kinds of monorail car, metres.</summary>
+        public const float MonorailCarWidth = StraddleCarWidth;
+
         /// <summary>The escape walkway beside the train, at its floor.</summary>
         public const float MonorailWalkway = 0.8f;
 

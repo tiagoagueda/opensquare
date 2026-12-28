@@ -1343,6 +1343,7 @@ The table `tunnels.lines` holds the utility lines a tunnel can carry (#1745, [TU
 | `removal_days_share` | 0.33 | Taking a line out takes this share of the days laying it does, one day at least |
 | `night_works_factor` | 3 | In a tunnel with twin bores or a service bore, a line beside the traffic or under a sidewalk is laid in night works: the tunnel is open by day, and the works take this many times the days. 0: no night works, the tunnel is closed for the days |
 | `night_works_from`, `night_works_to` | 22, 5 | The hour of the day night works close the tunnel from, and the hour they open it again, over midnight when that is earlier; 0 to 24, with decimals (22.5 is 22:30). The same hour twice: no night works |
+| `join_reach` | 60 | Metres from the entrance of a funicular's or a monorail's tunnel within which a line through it joins the nearest of its kind (#1763) |
 | `<line>_width` | see TUNNELS.md | Room the line takes, m of trough (cables) or of invert (pipes) |
 | `<line>_apart` | 0; `gas` and `transmission` 2; `high_voltage` 1 | 0: it may lie beside any traffic; 1: not beside a railway's, metro's or tram's track; 2: not beside any traffic. Apart means in a service bore or a box's gallery; a line of 2 may also lie in the trench under a road tunnel's sidewalk |
 
