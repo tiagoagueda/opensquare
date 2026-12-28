@@ -1961,6 +1961,18 @@ twist, or Mill town's and its works) until nothing within 70 m of it is water
 or off the map (`ScenarioTowns.ClearOfWater`), leads the road on to it, and
 logs any streets of a grid it could not build. The rebuild held 8 035.
 
+Whether a scenario's goals can be met from its town in its time is checked
+by playing it: `-osscenariocheck <id>` (`UI/ScenarioCheck.cs`) starts the
+scenario as a player would and runs it to its end or its last deadline. Once a
+month a plain mayor (`Core/Setup/ScenarioGrowth.cs`, without chance, so two
+runs decide alike) adds blocks to the town's grid while three months' spending
+stay in the bank: homes, or work when more than 8 % have none, and the usual
+services as the town grows. Everything is paid, locked and voted on as for a
+player. It is a yardstick: a goal it reaches is within anybody's reach. It
+draws no lines, asks the state for nothing and repairs nothing, so a goal
+about those needs a person. Goals and deadlines are changed from such runs
+or from play, not from a sum on paper.
+
 The island's town has no bridge to the mainland: its scenario locks
 `tool.bridge` until the town has 8 000 people. While `tool.bridge` is
 locked no road, street or track may be drawn over water: the road tool
