@@ -102,6 +102,10 @@ here (Hvaler 10 %, Eiksund 9.6 %); a ruleset may allow it.
   back as it was by undo or by works on it. City imports lay a map's roads as mapped: their
   tunnels have no limit of their own, and one steeper than its class or line allows is built over that limit, as on the
   ground (`RoadPlan.AsMapped`). Under water they keep the slope for any length where it fits.
+- **Track of another kind.** A railway's slope is checked when its line is drawn. Its track in a tunnel does not become
+  that of a kind that climbs less (a metro's a freight line's) where the tunnel is too steep for it: that is refused with
+  the reason (`RoadNetworkEditor.RetrackRefusal`), for the lane editor, the upgrade and all else that changes a built
+  track. Undo puts back what was there.
 
 ### The slope of the ramps
 

@@ -350,7 +350,7 @@ namespace OpenSquare.Commands
                 {
                     string zone = Simulation.Freight.FreightZones.WideningRefusal(em, segment, WasSections[i]) ?? RoadNetworkEditor.AirportWideningRefusal(em, segment, WasSections[i]);   // #1703
                     Reason ??= zone;
-                    set = zone == null && RoadNetworkEditor.SetCrossSection(em, segment, WasSections[i], Context, out _);
+                    set = zone == null && RoadNetworkEditor.AsItStood(() => RoadNetworkEditor.SetCrossSection(em, segment, WasSections[i], Context, out _));   // on the slope it had (#1763)
                 }
                 finally
                 {

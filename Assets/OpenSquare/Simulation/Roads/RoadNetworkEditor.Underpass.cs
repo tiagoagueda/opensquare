@@ -168,17 +168,43 @@ namespace OpenSquare.Simulation.Roads
             if (plan.Grade <= plan.MaxGrade + ImportGores.GradeSlack) return false;
             if (!mode.Tunnels() || plan.Grades.Short <= plan.MaxGrade) return true;
             var limits = new GradeLimits(plan.MaxGrade, plan.Grades.Short, plan.Grades.ShortLength);
-            if (plan.Grade > limits.Short + TunnelGrades.Slack) return true;
-            var line = new List<System.Numerics.Vector3>(plan.Profile.Count);
-            var inside = new List<bool>(plan.Profile.Count);
+            return plan.Grade > limits.Short + TunnelGrades.Slack || LongRamp(em, limits, plan.Profile, plan.InTunnel, curve, section, startNode, startSplit, endNode, endSplit);
+        }
+
+        /// <summary>
+        /// Why a built track in a tunnel is too steep to become track of another section (#1763), in English (translated when
+        /// shown), or null: a railway's slope is checked when its line is drawn, so one drawn for a kind that climbs better is
+        /// checked here. Not where the new section may climb as steeply as the old one, whatever stands there;
+        /// nor for what is put back as it stood, a map's railways, and with the design rules switched off.
+        /// </summary>
+        internal static string RetrackRefusal(EntityManager em, Entity segment, CrossSection old, CrossSection becomes)
+        {
+            if (becomes.Network != TrackNetwork.Rail || !MapSession.HasMap || s_AsItStood || ImportsAsMapped || IgnoreDesignRules) return null;
+            GradeLimits limits = UndergroundTunnels.GradesOf(becomes), had = UndergroundTunnels.GradesOf(old);
+            if (limits.Normal >= had.Normal - TunnelGrades.Slack && limits.Short >= had.Short - TunnelGrades.Slack && limits.ShortLength >= had.ShortLength) return null;
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            float grade = UndergroundTunnels.SteepestGrade(s);
+            if (grade <= limits.Normal + ImportGores.GradeSlack) return null;
+            if (grade > limits.Short + TunnelGrades.Slack) return TunnelSafety.TooSteep;
+            float3[] profile = RoadGrading.CurveProfile(s.Curve);
+            return LongRamp(em, limits, profile, UndergroundTunnels.InTunnel(em, segment, MapSession.Current, profile), s.Curve, becomes, s.Start, Entity.Null, s.End, Entity.Null)
+                ? TunnelSafety.TooLongRamp : null;
+        }
+
+        /// <summary>Whether a line has a stretch steeper than it may be at any length that is no short ramp to a tunnel, counted with what goes on from its ends.</summary>
+        static bool LongRamp(EntityManager em, in GradeLimits limits, IReadOnlyList<float3> profile, IReadOnlyList<bool> inTunnel, in Bezier3 curve, CrossSection section,
+            Entity startNode, Entity startSplit, Entity endNode, Entity endSplit)
+        {
+            var line = new List<System.Numerics.Vector3>(profile.Count);
+            var inside = new List<bool>(profile.Count);
             SteepOn(em, startNode, startSplit, curve.A, -curve.Direction(0f).xz, section, limits, line, inside);
             line.Reverse();
             inside.Reverse();
             int first = line.Count;
-            for (int k = 0; k < plan.Profile.Count; k++)
+            for (int k = 0; k < profile.Count; k++)
             {
-                line.Add(new System.Numerics.Vector3(plan.Profile[k].x, plan.Profile[k].y, plan.Profile[k].z));
-                inside.Add(k < plan.InTunnel.Count && plan.InTunnel[k]);
+                line.Add(new System.Numerics.Vector3(profile[k].x, profile[k].y, profile[k].z));
+                inside.Add(k < inTunnel.Count && inTunnel[k]);
             }
 
             int last = line.Count - 1;

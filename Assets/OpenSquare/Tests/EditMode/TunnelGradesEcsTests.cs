@@ -59,7 +59,8 @@ namespace OpenSquare.Tests
             MapSession.Close();
             GameSetup.Current = m_Setup;
             TunnelRules.Current = m_Rules;
-            m_World.Dispose();
+            m_World?.Dispose();
+            m_World = null;   // one instance runs every test: the next one's Again() disposes what is here
         }
 
         /// <summary>An empty flat map.</summary>
@@ -345,6 +346,36 @@ namespace OpenSquare.Tests
             Assert.That(TunnelGrades.For(TunnelUse.Tram, 0.12f, mod.Tunnels).Short, Is.EqualTo(0.10f), "one that says nothing of the limit keeps the game's");
             using Ruleset both = Ruleset.FromSource("b.mod", "return { id = 'y', tunnels = { road_max_grade = 0.03, road_short_max_grade = 0.04 } }", "r.lua", SimClock.Create(7, 0));
             Assert.That(TunnelGrades.For(TunnelUse.Road, 0.12f, both.Tunnels).Short, Is.EqualTo(0.04f));
+        }
+
+        [Test]
+        public void ATracksTunnelTooSteepForAnotherKindOfRailwayDoesNotBecomeOne()
+        {
+            CrossSection metro = Section("metro"), heavy = Section("heavy");
+            Assert.That(UndergroundTunnels.GradesOf(heavy).Short, Is.LessThan(0.035f), "a main line climbs less");
+            Builds(metro, 0.035f, "a metro's ramp");
+            Entity e = Entity.Null;
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment), typeof(RoadTunnel)))
+            using (NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp)) e = all[0];
+            CrossSection stands = SegmentCrossSection.Read(Em, e);
+            Assert.That(TunnelOperationsSystem.PlanLanes(Em, e, stands, heavy, TerraformContext.Game).Problem, Is.EqualTo(TunnelSafety.TooSteep));
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, e, heavy, TerraformContext.Game, out _), Is.False);
+            Assert.That(RailSections.RailOf(SegmentCrossSection.Read(Em, e)).Kind, Is.EqualTo(RailKind.Metro), "it stays what it is");
+            CrossSection single = RoadPresets.Get(RailPresets.DefaultId(RailKind.Metro, 1, Electrification.ThirdRail, RailRules.Current));
+            Assert.That(TunnelOperationsSystem.PlanLanes(Em, e, stands, single, TerraformContext.Game).Problem, Is.Null, "a metro of one track climbs as well");
+
+            // Rules made stricter since take nothing from the kind of railway that runs there.
+            float was = RailRules.Current.Kind(RailKind.Metro).MaxGrade;
+            RailRules.Current.Kind(RailKind.Metro).MaxGrade = 0.02f;
+            try
+            {
+                TunnelRules.Current.For(TunnelUse.Metro).ShortMaxGrade = 0f;
+                Assert.That(TunnelOperationsSystem.PlanLanes(Em, e, stands, single, TerraformContext.Game).Problem, Is.Null);
+            }
+            finally
+            {
+                RailRules.Current.Kind(RailKind.Metro).MaxGrade = was;
+            }
         }
 
         [Test]

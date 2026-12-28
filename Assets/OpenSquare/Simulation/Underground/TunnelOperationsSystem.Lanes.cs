@@ -113,6 +113,8 @@ namespace OpenSquare.Simulation.Underground
 
             // A road's tunnel that became a street for people keeps its bores (#1758): they hold a road's lanes again.
             plan.Problem = TunnelLaneChanges.UseProblem(from, to, how.Dug.Kept && TunnelLaneChanges.Holds(dug, needed));
+            // A railway's slope is held to its line's limits, which another kind of railway may not have (#1763).
+            plan.Problem ??= RoadNetworkEditor.RetrackRefusal(em, segment, old, becomes);
             if (plan.Problem != null) return plan;
             // A tunnel that stays as it was dug by older rules (#1744, #1763) holds the lanes it has, and its bores
             // are measured by the rules of then until works make them wider.

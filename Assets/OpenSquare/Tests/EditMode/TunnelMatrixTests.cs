@@ -95,7 +95,7 @@ namespace OpenSquare.Tests
 
         public static Bezier3 Line(bool high) => Bezier3.Line(new float3(-Reach, 0f, high ? HighZ : LowZ), new float3(Reach, 0f, high ? HighZ : LowZ));
 
-        /// <summary>Every road and path preset, and a path of the player's own.</summary>
+        /// <summary>Every road and path preset, and a path of the player's own, its strips as narrow as the lane editor lets them be or wider.</summary>
         public static List<(string name, CrossSection section)> Roads()
         {
             var all = new List<(string, CrossSection)>();
@@ -103,7 +103,7 @@ namespace OpenSquare.Tests
             all.Add(("a path of the player's own", new CrossSection("test.my-path", "My path", RoadClass.Footway, 20f / 3.6f, new[]
             {
                 new LaneSpec(LaneType.Sidewalk, LaneDirection.Both, 1.8f), new LaneSpec(LaneType.Biking, LaneDirection.Backward, 1.6f),
-                new LaneSpec(LaneType.Biking, LaneDirection.Forward, 1.6f), new LaneSpec(LaneType.Planting, LaneDirection.Both, 0.6f),
+                new LaneSpec(LaneType.Biking, LaneDirection.Forward, 1.6f), new LaneSpec(LaneType.Planting, LaneDirection.Both, LaneType.Planting.MinWidth()),
             })));
             return all;
         }
@@ -135,9 +135,26 @@ namespace OpenSquare.Tests
         /// <summary>Every railway, metro, light rail, rack, maglev and tube preset.</summary>
         public static List<(string name, CrossSection section)> Rails() => RailPresets.Ids.Select(id => (id, RoadPresets.Get(id))).ToList();
 
-        /// <summary>One of each set of presets whose tunnels are the same in kind, tracks, wires and size: they differ in what a tunnel does not see.</summary>
-        public static List<(string name, CrossSection section)> Distinct(IEnumerable<(string name, CrossSection section)> all)
+        /// <summary>The roads and paths, then each kind of railway: a case each for the tests that build them, so that none runs too long and a new kind has its own.</summary>
+        public static IEnumerable<string> Families()
         {
+            yield return "roads";
+            foreach (RailKind kind in (RailKind[])Enum.GetValues(typeof(RailKind))) yield return kind.ToString();
+        }
+
+        /// <summary>What is built of a family (<see cref="Families"/>): all its roads, or one of each of its railways that differ in more than half a metre of bore (<see cref="Distinct"/>).</summary>
+        public static List<(string name, CrossSection section)> Family(string family) =>
+            family == "roads" ? Roads() : Distinct(Rails().Where(r => RailSections.RailOf(r.section).Kind.ToString() == family), 0.5f);
+
+        /// <summary>
+        /// One of each set of presets whose tunnels are the same in kind, tracks, power, tyres, rack and slopes, and whose
+        /// bores are the same size, to <paramref name="step"/> metres: they differ in what a tunnel does not see. Those that are
+        /// built, which takes seconds each, are told apart to half a metre, so not by every gauge; designed is each preset by
+        /// itself (<see cref="TunnelMatrixDesignTests"/>).
+        /// </summary>
+        public static List<(string name, CrossSection section)> Distinct(IEnumerable<(string name, CrossSection section)> all, float step = 0.01f)
+        {
+            int Size(float metres) => (int)math.round(metres / step);
             var seen = new HashSet<string>();
             var distinct = new List<(string, CrossSection)>();
             foreach ((string name, CrossSection section) in all)
@@ -145,7 +162,8 @@ namespace OpenSquare.Tests
                 RailCrossSection rail = RailSections.RailOf(section);
                 TunnelSection round = UndergroundTunnels.SectionOf(section, DigMethod.TunnelBoring, TunnelLayout.TwinBore, 0f, DigClass.Soil);
                 TunnelSection box = UndergroundTunnels.SectionOf(section, DigMethod.CutAndCover, TunnelLayout.SingleBore, 0f, DigClass.Soil);
-                if (seen.Add($"{rail?.Kind} {rail?.TrackCount} {rail?.Electrification} {rail?.Glazed} {round.InnerWidth:0.00} {box.InnerWidth:0.00} {box.InnerHeight:0.00}")) distinct.Add((name, section));
+                if (seen.Add($"{rail?.Kind} {rail?.TrackCount} {rail?.Electrification} {rail?.Glazed} {rail?.RubberTyred} {rail?.RackSystem} {rail?.SecondGaugeMm > 0} {UndergroundTunnels.GradesOf(section)} " +
+                    $"{Size(round.InnerWidth)} {Size(box.InnerWidth)} {Size(box.InnerHeight)}")) distinct.Add((name, section));
             }
 
             return distinct;
@@ -370,7 +388,11 @@ namespace OpenSquare.Tests
             Assert.That(had.Count, Is.EqualTo(Enum.GetValues(typeof(TunnelPortalKind)).Length - 2), "each is for something");
         }
 
-        /// <summary>What a tunnel says that goes down from open ground at one slope, <paramref name="run"/> metres of it below its mouth.</summary>
+        /// <summary>
+        /// What a tunnel says that goes down from open ground at one slope, <paramref name="run"/> metres of it below its mouth.
+        /// A railway's slope is no matter of its tunnel's design: the road editor holds the line to it, with the rule asked here
+        /// (<see cref="TunnelGrades.OnlyShortRampsSteeper"/>); <see cref="TunnelMatrixEcsTests"/> asks the editor itself.
+        /// </summary>
         static string Down(CrossSection section, float grade, float run)
         {
             const float Ground = 20f;
@@ -379,7 +401,17 @@ namespace OpenSquare.Tests
             var profile = new float3[steps + 1];
             for (int i = 0; i <= steps; i++) profile[i] = new float3(-length * 0.5f + length * i / steps, Ground - deep * i / steps, 0f);
             bool[] inTunnel = UndergroundTunnels.InTunnel(MapSession.Current, profile, section);
-            return UndergroundTunnels.Assess(profile, inTunnel, section, null, TunnelLayout.Auto, null, null, true, limits: UndergroundTunnels.GradesOf(section)).Problem;
+            GradeLimits limits = UndergroundTunnels.GradesOf(section);
+            string said = UndergroundTunnels.Assess(profile, inTunnel, section, null, TunnelLayout.Auto, null, null, true, limits: limits).Problem;
+            if (said != null || section.Network != TrackNetwork.Rail) return said;
+            var below = new List<System.Numerics.Vector3>();
+            for (int i = 0; i <= steps; i++)
+            {
+                if (inTunnel[i]) below.Add(new System.Numerics.Vector3(profile[i].x, profile[i].y, profile[i].z));
+            }
+
+            Assert.That(below.Count, Is.GreaterThan(2), "it reaches a tunnel");
+            return TunnelGrades.OnlyShortRampsSteeper(limits, below, below.Select(_ => true).ToList(), 0, below.Count - 1) ? null : TunnelSafety.TooSteep;
         }
 
         [Test]
@@ -669,7 +701,7 @@ namespace OpenSquare.Tests
             return tunnels == 0 ? "no tunnel was built" : mouths != 2 ? $"{mouths} entrances" : null;
         }
 
-        [Test, Category(TestCategories.Slow)]
+        [Test, Category(TestCategories.Slow), Timeout(TestTimeouts.Slow)]
         public void EveryRoadPathTramAndBuswayIsBuiltAsATunnel()
         {
             var wrong = new List<string>();
@@ -680,48 +712,49 @@ namespace OpenSquare.Tests
                 foreach (bool high in new[] { true, false })
                 {
                     built++;
-                    if (Wrong(section, high) is string why) wrong.Add($"{name}, {(high ? "bored" : "from the surface")}: {why}");
+                    // The high ridge rises gently at its foot: there the ground's own pick is a cutting.
+                    if (Wrong(section, high, comes: high ? MouthApproach.Cutting : MouthApproach.Auto) is string why) wrong.Add($"{name}, {(high ? "bored" : "from the surface")}: {why}");
                 }
             }
 
             TunnelMatrix.AssertNone(wrong, $"{built} tunnels");
         }
 
-        [Test, Category(TestCategories.Slow)]
-        public void EveryRailwayMetroMaglevAndVacuumTubeIsBuiltAsATunnel()
+        [Test, Category(TestCategories.Slow), Timeout(TestTimeouts.Slow)]
+        public void EveryRailwayMetroMaglevAndVacuumTubeIsBuiltAsATunnel([Values] RailKind kind)
         {
             var wrong = new List<string>();
-            var kinds = new HashSet<RailKind>();
-            List<(string name, CrossSection section)> all = TunnelMatrix.Distinct(TunnelMatrix.Rails());
+            int built = 0;
+            List<(string name, CrossSection section)> all = TunnelMatrix.Family(kind.ToString());
             foreach ((string name, CrossSection section) in all)
             {
                 string left = TunnelMatrix.Excluded(section);
-                string why = Wrong(section);
+                string why = Wrong(section, comes: MouthApproach.Cutting);
                 if (left != null)
                 {
                     if (why == null) wrong.Add($"{name}: built, although: {left}");
                     continue;
                 }
 
-                kinds.Add(RailSections.RailOf(section).Kind);
+                built++;
                 if (why != null) wrong.Add($"{name}: {why}");
             }
 
             TunnelMatrix.AssertNone(wrong, $"{all.Count} railways");
-            Assert.That(kinds, Is.EquivalentTo((RailKind[])Enum.GetValues(typeof(RailKind))), "every kind of railway");
+            Assert.That(built, Is.GreaterThan(0), "every kind of railway");
         }
 
-        [Test, Category(TestCategories.Slow)]
-        public void EveryTypeIsBuiltStraightIntoAHillsideAndDownACutting()
+        /// <summary>Down a cutting on a gentle rise, the ground's own pick, is what the two tests above build.</summary>
+        [Category(TestCategories.Slow), Timeout(TestTimeouts.Slow), TestCaseSource(typeof(TunnelMatrix), nameof(TunnelMatrix.Families))]
+        public void EveryTypeIsBuiltStraightIntoAHillsideAndDownACutting(string family)
         {
             var wrong = new List<string>();
-            foreach ((string name, CrossSection section) in TunnelMatrix.Roads().Concat(TunnelMatrix.Distinct(TunnelMatrix.Rails())))
+            foreach ((string name, CrossSection section) in TunnelMatrix.Family(family))
             {
                 if (TunnelMatrix.Excluded(section) != null) continue;
                 if (Wrong(section, ground: TunnelMatrix.Mesa, comes: MouthApproach.Straight) is string cliff) wrong.Add($"{name}, the ground's pick at a hillside: {cliff}");
                 var asked = new TunnelWish { ApproachStart = MouthApproach.Cutting, ApproachEnd = MouthApproach.Cutting };
                 if (Wrong(section, wish: asked, ground: TunnelMatrix.Mesa, comes: MouthApproach.Cutting) is string cutting) wrong.Add($"{name}, a cutting asked for there: {cutting}");
-                if (Wrong(section, comes: MouthApproach.Cutting) is string open) wrong.Add($"{name}, the ground's pick on a gentle rise: {open}");
             }
 
             TunnelMatrix.AssertNone(wrong, "the entrances");
@@ -741,11 +774,11 @@ namespace OpenSquare.Tests
                 ? null : "planned, then not built: " + RoadNetworkEditor.LastRefusal;
         }
 
-        [Test, Category(TestCategories.Slow)]
-        public void EveryTypeIsBuiltAtItsLimitAndRefusedWithTheReasonBeyond()
+        [Category(TestCategories.Slow), Timeout(TestTimeouts.Slow), TestCaseSource(typeof(TunnelMatrix), nameof(TunnelMatrix.Families))]
+        public void EveryTypeIsBuiltAtItsLimitAndRefusedWithTheReasonBeyond(string family)
         {
             var wrong = new List<string>();
-            foreach ((string name, CrossSection section) in TunnelMatrix.Roads().Concat(TunnelMatrix.Distinct(TunnelMatrix.Rails())))
+            foreach ((string name, CrossSection section) in TunnelMatrix.Family(family))
             {
                 if (TunnelMatrix.Excluded(section) != null) continue;
                 GradeLimits l = UndergroundTunnels.GradesOf(section);
