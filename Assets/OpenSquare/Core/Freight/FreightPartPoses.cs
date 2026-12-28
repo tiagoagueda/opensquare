@@ -126,6 +126,23 @@ namespace OpenSquare.Core.Freight
             return atStart != side > 0;
         }
 
+        /// <summary>
+        /// Puts a rolling road's ramp on its track, in line with the train (#1695), for <see cref="Beside"/> with side 0: over the
+        /// middle of the track and rising away from the dead end, so that its head is at the wagons and lorries come from behind the
+        /// end of the track.
+        /// </summary>
+        public static void InLine(PlatformTrack track, float from, float to, List<PartPiece> pieces)
+        {
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                PartPiece p = pieces[i];
+                p.Across = 0f;
+                pieces[i] = p;
+            }
+
+            if (track != null && track.EndDeadEnd && !RampLooksAway(track, from, to, 0)) TurnRound(pieces);
+        }
+
         /// <summary>Turns a place's pieces end for end, each staying as far from the track.</summary>
         public static void TurnRound(List<PartPiece> pieces)
         {

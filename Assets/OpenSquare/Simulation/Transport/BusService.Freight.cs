@@ -176,7 +176,7 @@ namespace OpenSquare.Simulation.Transport
                 if (!line.Freight || line.Round.Count == 0 || line.Round[0].Key != key) continue;
                 foreach (Run run in line.Runs)
                 {
-                    if (run.InSiding) n++;
+                    if (run.InSiding && (line.Stands == null || run.Stand != null)) n++;
                 }
             }
 
@@ -192,7 +192,7 @@ namespace OpenSquare.Simulation.Transport
                 if (!line.Freight) continue;
                 foreach (Run run in line.Runs)
                 {
-                    if (run.InSiding) n++;
+                    if (run.InSiding && (line.Stands == null || run.Stand != null)) n++;
                 }
             }
 
@@ -201,14 +201,14 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Whether a freight train standing at its yard (the first place of its round) may be in the yard's sidings: a yard there with sidings for a whole train.</summary>
         bool YardHasSidings(Line line, int index) =>
-            line.Freight && index == 0 && line.Round.Count > 0 && m_Yards.TryGetValue(line.Round[0].Key, out FreightYard yard) && yard.TrainsHeld > 0;
+            line.Freight && index == 0 && line.Round.Count > 0 && m_Yards.TryGetValue(line.Round[0].Key, out FreightYard yard) && (yard.TrainsHeld > 0 || line.Stands != null);
 
         /// <summary>
         /// Whether a train leaves this place of its round as soon as it is worked, without a rest or its turn in the timetable:
-        /// a parcel train at its platform (#1363), where it would keep the passenger trains off the track. Its trains are spaced
-        /// at the other end instead, beyond the map, where they hold no track.
+        /// a parcel train at its platform (#1363), where it would keep the passenger trains off the track, and any train worked on a
+        /// running line (#1760). Its trains are spaced at the other end instead, beyond the map, where they hold no track.
         /// </summary>
-        static bool LeavesOnceWorked(Line line, int index) => line.Service == TerminalServiceKind.Parcels && index == 0 && line.OutsideIndex > 0;
+        static bool LeavesOnceWorked(Line line, Run run, int index) => index == 0 && line.OutsideIndex > 0 && (line.Service == TerminalServiceKind.Parcels || OnRunningLine(run));
 
         /// <summary>
         /// A freight train that has pulled in at its yard runs into the sidings
@@ -220,6 +220,12 @@ namespace OpenSquare.Simulation.Transport
         void IntoSidings(Line line, Run run, int index)
         {
             if (!YardHasSidings(line, index) || run.InSiding) return;
+            if (line.Stands != null)
+            {
+                if (run.Stand != null) StandThere(line, run); // on tracks of its own (#1760): BusService.Stands.cs
+                return;
+            }
+
             long key = line.Round[0].Key;
             if (TrainsInSidings(key) >= m_Yards[key].TrainsHeld) return;
             run.InSiding = true;
@@ -329,7 +335,8 @@ namespace OpenSquare.Simulation.Transport
             run.DwellSeconds = seconds;
             run.ReadyTick = tick + (ulong)seconds * (ulong)SimConstants.TicksPerSecond;
             run.HeldUntil = 0;
-            if (index == 0 && line.OutsideIndex > 0 && YardHasSidings(line, index) && GroundFrame.Holds(m_Yards[line.Round[0].Key].Work))
+            if (index == 0 && line.Stands != null) FitStand(line, run); // made up afresh, it may be longer (#1760)
+            if (index == 0 && line.OutsideIndex > 0 && !run.InSiding && YardHasSidings(line, index) && GroundFrame.Holds(m_Yards[line.Round[0].Key].Work))
             {
                 run.HeldUntil = tick + GroundFrame.HoldTicks;
                 run.ReadyTick = math.max(run.ReadyTick, run.HeldUntil);
@@ -347,7 +354,7 @@ namespace OpenSquare.Simulation.Transport
         /// room for is worked at once: it would keep the running line shut all night.
         /// </summary>
         int ClosedSeconds(Line line, Run run, in TerminalDuty duty) =>
-            duty.ClosedSeconds > 0 && YardHasSidings(line, 0) && (run.InSiding || TrainsInSidings(line.Round[0].Key) < m_Yards[line.Round[0].Key].TrainsHeld) ? duty.ClosedSeconds : 0;
+            duty.ClosedSeconds > 0 && YardHasSidings(line, 0) && (line.Stands != null ? !OnRunningLine(run) : run.InSiding || TrainsInSidings(line.Round[0].Key) < m_Yards[line.Round[0].Key].TrainsHeld) ? duty.ClosedSeconds : 0;
 
         /// <summary>A drawn terminal's train calls there or at the map's edge (#1363): <see cref="TerminalVisits.Call"/>. The seconds it stands.</summary>
         int ServeTerminal(Line line, Run run, int index, ulong tick)

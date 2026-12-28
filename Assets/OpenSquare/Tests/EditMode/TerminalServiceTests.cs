@@ -119,14 +119,15 @@ namespace OpenSquare.Tests
             Assert.That((lines[0].Number, lines[0].Trains, lines[0].HeadwaySeconds), Is.EqualTo((FreightRouting.LineOf(1, TerminalServiceKind.Goods), 1, 3_600)));
         }
 
-        [TestCase(200f, 2, 1_800)]
-        [TestCase(900f, 3, 1_200)]
-        [TestCase(9_000f, 6, 600)]
-        public void ATerminalRunsTwoToSixTrainsByWhatItHolds(float holding, int trains, int headway)
+        [TestCase(200f, 1, 2, 1_800)]
+        [TestCase(900f, 1, 3, 1_200)]
+        [TestCase(9_000f, 1, 3, 1_200)] // one train on a track (#1760)
+        [TestCase(900f, 9, 6, 600)]
+        public void ATerminalRunsTwoToSixTrainsByWhatItHolds(float holding, int tracks, int trains, int headway)
         {
             TerminalModel t = Pad(1, 100, 100f);
             t.Tracks[0] = new TerminalTrack { Role = FreightTrackRole.Loading, Length = 760f, HasPlace = true };
-            t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Holding, Length = holding });
+            for (int i = 0; i < tracks; i++) t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Holding, Length = holding });
             FreightLinePlan line = Lines(new[] { At(t) }, OneEnd).Single();
             int held = t.Figures(null, RailFreight.LocoMetres, RailFreight.WagonMetres).TrainsHeld;
             Assert.That(line.Trains, Is.EqualTo(System.Math.Max(2, System.Math.Min(6, held + 1))));
@@ -137,7 +138,7 @@ namespace OpenSquare.Tests
         public void TwoRailwaysToOneTerminalShareItsTrains()
         {
             TerminalModel t = Pad(1, 5_000, 200f);
-            t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Holding, Length = 9_000f });
+            for (int i = 0; i < 9; i++) t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Holding, Length = 900f });
             List<FreightLinePlan> lines = Lines(new[] { At(t) }, TwoEnds);
             Assert.That(lines.Select(l => l.End), Is.EqualTo(new[] { West, East }));
             Assert.That(lines.Sum(l => l.Trains), Is.EqualTo(6));
