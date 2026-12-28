@@ -882,7 +882,7 @@ namespace OpenSquare.Tests
                     foreach (RoadTunnel how in hows)
                     {
                         Assert.That(how.Dug.Rule, Is.EqualTo(version == 1 ? TunnelDugRule.BeforeLoadingGauge : TunnelDugRule.Today), $"{id}, version {version}");
-                        if (UndergroundTunnels.IsRailway(section)) continue;
+                        if (section.Network == TrackNetwork.Rail) continue;
                         // A road's bores were dug for every strip already: they are the same by both rules.
                         RoadTunnel built = how;
                         built.Dug = default;
