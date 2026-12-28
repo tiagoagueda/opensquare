@@ -571,7 +571,7 @@ namespace OpenSquare.Core.Politics
             if (w.m_Started && w.National.BudgetTransferYear == 0)
             {
                 w.National.BudgetTransferFactorBp = 10_000; // paid the plain formula so far: the government's from next year
-                w.National.BudgetTransferYear = GameCalendar.YearOf(w.Day * GameCalendar.MsPerDay);
+                w.National.BudgetTransferYear = Calendar.GameCalendar.YearOf(w.Day * Calendar.GameCalendar.MsPerDay);
             }
 
             // The open index, and (a save from before version 6) proposals settled long ago into the history.
