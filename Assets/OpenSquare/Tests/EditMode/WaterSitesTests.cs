@@ -160,6 +160,51 @@ namespace OpenSquare.Tests
             return place.Placed;
         }
 
+        [TestCase("water.river_works", 3f)]
+        [TestCase(HydroPower.SmallTypeId, 30f)]
+        public void SitesOnOneStretchShareItsWater(string type, float width)
+        {
+            MapSession.Current.WaterLines = new[] { new WaterLine { Kind = "river", Width = width, Points = new[] { new float2(RiverX, -1024f), new float2(RiverX, 1024f) } } };
+            RiverFlowSession.Reset();
+            Entity first = Placed(type, RiverX + 90f, -600f);
+            m_System.SolveNow();
+            Assert.That(m_System.TryRiverShare(first, out int alone), Is.True);
+            Assert.That(alone, Is.InRange(20, 990), "the river cannot fill it");
+            Assert.That(UtilityStatus.Facilities[first].RiverSharers, Is.EqualTo(1));
+
+            Entity second = Placed(type, RiverX + 90f, 0f), third = Placed(type, RiverX + 90f, 600f);
+            m_System.SolveNow();
+            m_System.TryRiverShare(first, out int a);
+            m_System.TryRiverShare(second, out int b);
+            m_System.TryRiverShare(third, out int c);
+            Assert.That(a, Is.EqualTo(alone / 3).Within(1), "a third each");
+            Assert.That(b, Is.EqualTo(a));
+            Assert.That(c, Is.EqualTo(a));
+            Assert.That(UtilityStatus.Facilities[first].RiverSharers, Is.EqualTo(3));
+
+            RiverReach r = RiverFlowSession.Current.Reach(0);
+            double taken = (a + b + c) / 1000d * RiverIntakes.NeedMlPerS(UtilityCatalog.Facility(type), UtilityStatus.Facilities[first].RiverHeadM) / 1e6;
+            double most = type == HydroPower.SmallTypeId ? r.FlowM3s * RiverIntakes.HydroTakeShare : (r.InflowM3s + r.TakenM3s) * RiverIntakes.WaterTakeShare;
+            Assert.That(taken, Is.LessThanOrEqualTo(most * 1.001), "all together, not each");
+            Assert.That(UtilityStatus.Facilities[first].RiverHeadM > 0f, Is.EqualTo(type == HydroPower.SmallTypeId));
+        }
+
+        [Test]
+        public void StationsAtOneDamShareItsWater()
+        {
+            DamSession.Current.Add(Plan(), 0);
+            Entity a = Placed(HydroPower.LargeTypeId, RiverX + 80f, -120f);
+            m_System.SolveNow();
+            float3 at = Em.GetComponentData<UtilityFacility>(a).Position;
+            Assert.That(HydroSession.ShareAt(at.x, at.z), Is.EqualTo(1d));
+
+            Entity b = Placed(HydroPower.LargeTypeId, RiverX - 120f, -120f);
+            m_System.SolveNow();
+            float3 bt = Em.GetComponentData<UtilityFacility>(b).Position;
+            Assert.That(HydroSession.ShareAt(at.x, at.z) + HydroSession.ShareAt(bt.x, bt.z), Is.EqualTo(1d).Within(1e-9));
+            Assert.That(HydroSession.ShareAt(at.x, at.z), Is.InRange(0.2, 0.8));
+        }
+
         [Test]
         public void ASmallPlantWithoutARiverStopsAndSaysSoOnce()
         {

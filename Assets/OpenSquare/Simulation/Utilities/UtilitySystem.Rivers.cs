@@ -52,10 +52,18 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>What a river producer shares its stretch with, for its card.</summary>
         struct RiverUse
         {
-            public int Reach, Sharers;
+            public int Reach, Sharers, SharePermille;
             public bool Power;
             public long NeedMl;
             public float HeadM;
+        }
+
+        /// <summary>For tests: a river producer's share of its capacity from its stretch at the last solve, thousandths, before power and dirt.</summary>
+        internal bool TryRiverShare(Entity facility, out int permille)
+        {
+            bool known = m_RiverUse.TryGetValue(facility, out RiverUse use);
+            permille = use.SharePermille;
+            return known;
         }
 
         /// <summary>Small hydro plants with neither a river nor a dam in reach at this solve.</summary>
@@ -111,12 +119,12 @@ namespace OpenSquare.Simulation.Utilities
                 RiverReach r = flow.Reach(use.Reach);
                 (long needMl, int count) all = totals[(use.Reach, use.Power)];
                 use.Sharers = all.count;
-                m_RiverUse[f.Entity] = use;
                 // Hydro plants give the water back, so they use what the intakes leave; intakes read the flow before they took
                 // theirs, so they do not chase themselves down. Below a dam it is what the dam lets out.
                 long available = use.Power ? RiverIntakes.DivertedMlPerS(r.FlowM3s)
                     : RiverIntakes.AllowedMlPerS(r.Regulated ? r.FlowM3s : r.InflowM3s + r.TakenM3s, r.YearlyMeanM3s, minimum);
-                riverAt[f.Entity] = RiverIntakes.SharePermille(available, all.needMl);
+                riverAt[f.Entity] = use.SharePermille = RiverIntakes.SharePermille(available, all.needMl);
+                m_RiverUse[f.Entity] = use;
             }
         }
 
