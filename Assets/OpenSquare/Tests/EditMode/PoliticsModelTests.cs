@@ -203,6 +203,11 @@ namespace OpenSquare.Tests
                 Assert.AreEqual(Decisions.Loan, now.Kind);
                 Assert.AreEqual(ProposalStage.Enacted, now.Stage);
 
+                // Cut in slices, it is judged with what was borrowed over the year (#1786).
+                Assert.IsFalse(PoliticsSession.Gate(PlayerRequests.Loan(PoliticsSession.PlayerSponsor, 50_000_000, 20, small, borrowedThisYearCents: 80_000_000), out Proposal slice));
+                Assert.AreEqual(ProposalStage.AwaitingVote, slice.Stage);
+                Assert.AreEqual(50_000_000, slice.CostCents, "the proposal is for this loan only");
+
                 object big = "big loan";
                 Assert.IsFalse(PoliticsSession.Gate(PlayerRequests.Loan(PoliticsSession.PlayerSponsor, 500_000_000, 20, big), out Proposal vote),
                     "5 000 000 goes to the assembly");

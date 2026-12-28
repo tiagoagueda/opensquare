@@ -1132,7 +1132,10 @@ budget's yearly revenue (taxes, fees, utility tariffs and transfers), with at le
 starting cash, so a new town can borrow to start. **A town's first, small
 loan** (no debt yet, and at most half the debt limit) is put to the vote with
 no stance of its own, so no party opposes it on principle: the opposition
-abstains and it passes with the mayor's side (issue #882). **Loans** are annuities;
+abstains and it passes with the mayor's side (issue #882). Which tier of the
+ruleset's `loan` approval decides a loan goes by its amount together with
+everything borrowed in the month running and the twelve before it, repaid
+since or not (`MunicipalBudget.BorrowedLastYearCents`, #1786). **Loans** are annuities;
 the bank's rate is the base rate plus what the credit rating costs, and no
 loan may take debt over the limit.
 **Grants** are decided about two months after applying, paid at once, and

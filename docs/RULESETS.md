@@ -168,7 +168,9 @@ elections = {
 
 `approvals` maps a kind of decision to who must approve it. A decision can
 have tiers by cost: the first tier whose `up_to` (euros) covers the cost
-applies; the last tier has no `up_to`.
+applies; the last tier has no `up_to`. A loan is judged with what the city
+borrowed over the last twelve months, and an extension or a redrawn site with
+the whole of what it is part of, so neither is cut into slices (#1786).
 
 ```lua
 approvals = {

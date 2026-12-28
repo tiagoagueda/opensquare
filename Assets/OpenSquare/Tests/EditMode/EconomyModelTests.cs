@@ -415,6 +415,23 @@ namespace OpenSquare.Tests
             Assert.That(CreditRating.Letters(CreditGrade.Bbb), Is.EqualTo("BBB"));
         }
 
+        /// <summary>Issue #1786: what a new loan is judged with, repaid or not, until a year has gone by.</summary>
+        [Test]
+        public void ALoanCountsForAYearInWhatIsBorrowed()
+        {
+            var b = new MunicipalBudget(new FixedFiscalRules(), Start) { MinimumDebtLimitCents = 10_000_000_00 };
+            Assert.That(b.BorrowedLastYearCents, Is.Zero, "a new town's first loan is judged alone (#882)");
+            Assert.That(b.TakeLoan(1_000_000_00, 10, Start), Is.Null);
+            Assert.That(b.TakeLoan(500_000_00, 10, Start), Is.Null);
+            Assert.That(b.RepayLoan(b.Loans[0].Id, 0), Is.Null);
+            Assert.That(b.BorrowedLastYearCents, Is.EqualTo(1_500_000_00));
+            long now = Start;
+            for (int m = 0; m < 12; m++) b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
+            Assert.That(b.BorrowedLastYearCents, Is.EqualTo(1_500_000_00));
+            b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
+            Assert.That(b.BorrowedLastYearCents, Is.Zero);
+        }
+
         [Test]
         public void GrantsAreDecidedAndClawedBack()
         {

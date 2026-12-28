@@ -639,6 +639,8 @@ namespace OpenSquare.UI.Economy
                 // A town's first small loan still goes to the vote where the rules want one, but no party opposes it (#882).
                 if (Core.Politics.PoliticsSession.Current != null && Core.Politics.PlayerRequests.IsStartUpLoan(b.DebtCents, b.DebtLimitCents, a))
                     take.tooltip += "\n" + Translations.T("A first small loan: no party opposes it on principle.");
+                // TRANSLATORS: A tooltip on a bank loan the city can take. {0} is an amount of money. The rules say up to what sum the mayor decides alone
+                if (b.BorrowedLastYearCents > 0) take.tooltip += "\n" + Translations.T("Borrowed over the last year: {0}. It counts with this loan when the rules say who decides.", Money(b.BorrowedLastYearCents));
                 if (MunicipalBudget.NoLoans) take.tooltip = MunicipalBudget.NoLoansReason; // #654
                 offers.Add(take);
             }

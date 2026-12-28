@@ -357,7 +357,7 @@ namespace OpenSquare.UI
         {
             PoliticsWorld w = PoliticsSession.Current;
             if (w == null) return false;
-            ApprovalRule rule = w.Rules.ApprovalFor(Decisions.Loan, cents);
+            ApprovalRule rule = w.Rules.ApprovalFor(Decisions.Loan, cents + (EconomySession.Current?.Budget.BorrowedLastYearCents ?? 0));
             return rule.By != Approver.Mayor || rule.ConsultationDays > 0 || rule.StateOpinion || rule.RegionOpinion;
         }
 

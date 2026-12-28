@@ -80,7 +80,7 @@ namespace OpenSquare.Core.Politics
             };
             if (r.LocalImpactBp != null) Array.Copy(r.LocalImpactBp, p.LocalImpactBp, Math.Min(Topics.Count, r.LocalImpactBp.Length));
             if (r.CityImpactBp != null) Array.Copy(r.CityImpactBp, p.CityImpactBp, Math.Min(Topics.Count, r.CityImpactBp.Length));
-            p.Rule = m_Rules.ApprovalFor(p.Kind, p.CostCents);
+            p.Rule = m_Rules.ApprovalFor(p.Kind, Math.Max(0, r.TierCents));
             Count(p);
 
             var preview = new VotePreview

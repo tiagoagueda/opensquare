@@ -431,6 +431,31 @@ namespace OpenSquare.Core.Economy
             return null;
         }
 
+        /// <summary>
+        /// Everything borrowed this month and in the twelve before it, paid back since or not (issue #1786): the ruleset's
+        /// approval tiers judge a new loan together with it, so a big one is not taken in slices.
+        /// </summary>
+        public long BorrowedLastYearCents
+        {
+            get
+            {
+                long sum = Borrowed(Current);
+                for (int i = Math.Max(0, m_History.Count - 12); i < m_History.Count; i++) sum += Borrowed(m_History[i]);
+                return sum;
+            }
+        }
+
+        static long Borrowed(BudgetMonth month)
+        {
+            long sum = 0;
+            foreach (KeyValuePair<string, long> line in month.Income)
+            {
+                if (line.Key.StartsWith("loan:", StringComparison.Ordinal)) sum += line.Value;
+            }
+
+            return sum;
+        }
+
         /// <summary>Pays back part or all of a loan early. Returns an error message, or null.</summary>
         public string RepayLoan(int loanId, long amountCents)
         {
