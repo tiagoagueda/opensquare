@@ -367,35 +367,39 @@ namespace OpenSquare.UI
         static string Bridge(string word)
         {
             if (word == null) return RoadTool.BridgeName(RoadTool.Bridge, RoadTool.BridgeForm);
-            // A design by its name in the ruleset (#1765), with dashes or underscores; then the types' short names.
-            if (BridgeRules.Current.FormByKey(word.Replace('-', '_')) is BridgeFormSpec form)
-            {
-                RoadTool.ChooseBridge(form.Family.Style(), form.Form);
-                return RoadTool.BridgeName(RoadTool.Bridge, RoadTool.BridgeForm);
-            }
-
-            BridgeStyle? style = word switch
-            {
-                "auto" => BridgeStyle.Auto,
-                "viaduct" or "beam" => BridgeStyle.Viaduct,
-                "girder" or "box" => BridgeStyle.Girder,
-                "arch" => BridgeStyle.Arch,
-                "cable" or "cable-stayed" or "stayed" => BridgeStyle.CableStayed,
-                "suspension" => BridgeStyle.Suspension,
-                "bascule" => BridgeStyle.Bascule,
-                "swing" => BridgeStyle.Swing,
-                "lift" or "vertical-lift" => BridgeStyle.VerticalLift,
-                _ => null,
-            };
-
-            if (style == null)
+            if (!TryDesign(word, out BridgeStyle style, out BridgeForm form))
             {
                 // TRANSLATORS: a console answer: the words "road bridge" takes. {0} is a list of them, which stay as they are.
-                return Translations.T("Bridges: {0}.", "auto, " + string.Join(", ", System.Linq.Enumerable.Select(BridgeRules.Current.Forms, f => f.Key.Replace('_', '-'))));
+                return Translations.T("Bridges: {0}.", "auto, " + DesignWords());
             }
 
-            RoadTool.ChooseBridge(style.Value);
-            return RoadTool.BridgeName(style.Value);
+            RoadTool.ChooseBridge(style, form);
+            return RoadTool.BridgeName(style, form);
+        }
+
+        /// <summary>The words of every bridge design, as <see cref="TryDesign"/> takes them.</summary>
+        internal static string DesignWords() => string.Join(", ", System.Linq.Enumerable.Select(BridgeRules.Current.Forms, f => f.Key.Replace('_', '-')));
+
+        /// <summary>A bridge design by its name in the ruleset (#1765), with dashes or underscores, or a type by a short name.</summary>
+        internal static bool TryDesign(string word, out BridgeStyle style, out BridgeForm form)
+        {
+            (style, form) = (BridgeStyle.Auto, BridgeForm.Standard);
+            if (word == null) return false;
+            if (BridgeRules.Current.FormByKey(word.Replace('-', '_')) is BridgeFormSpec design)
+            {
+                (style, form) = (design.Family.Style(), design.Form);
+                return true;
+            }
+
+            style = word switch
+            {
+                "beam" => BridgeStyle.Viaduct,
+                "box" => BridgeStyle.Girder,
+                "cable" or "stayed" => BridgeStyle.CableStayed,
+                "lift" => BridgeStyle.VerticalLift,
+                _ => BridgeStyle.Auto,
+            };
+            return style != BridgeStyle.Auto || word == "auto";
         }
 
         /// <summary>Shows or sets the form of new bridges' piers (#1765).</summary>
@@ -404,7 +408,7 @@ namespace OpenSquare.UI
             var forms = (BridgePierForm[])Enum.GetValues(typeof(BridgePierForm));
             if (word != null)
             {
-                int at = Array.FindIndex(forms, f => BridgePiers.Word(f) == word);
+                int at = PierForm(word);
                 // TRANSLATORS: a console answer: the words "road piers" takes. {0} is a list of them, which stay as they are.
                 if (at < 0) return Translations.T("Piers: {0}.", string.Join(", ", System.Linq.Enumerable.Select(forms, BridgePiers.Word)));
                 RoadTool.Piers = forms[at];
@@ -412,6 +416,9 @@ namespace OpenSquare.UI
 
             return BuildProblemText.BridgePierName(RoadTool.Piers);
         }
+
+        /// <summary>The form of piers a word names; below 0 where none.</summary>
+        internal static int PierForm(string word) => Array.FindIndex((BridgePierForm[])Enum.GetValues(typeof(BridgePierForm)), f => BridgePiers.Word(f) == word);
 
         /// <summary>Shows or sets how high above the ground new road ends stand (constant slopes only).</summary>
         static string Height(string word)

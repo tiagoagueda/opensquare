@@ -23,7 +23,7 @@ namespace OpenSquare.Simulation.Roads
             if (to == null || ImportsAsMapped || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return null;
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             CrossSection from = SegmentCrossSection.Read(em, segment);
-            return UnderRefusal(em, segment, data, from, to) ?? (em.HasBuffer<RoadBridgeSpan>(segment) && em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true).Length > 0
+            return StructureRefusal(em, segment, from, to) ?? UnderRefusal(em, segment, data, from, to) ?? (em.HasBuffer<RoadBridgeSpan>(segment) && em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true).Length > 0
                 ? CarryRefusal(em, segment, data, from, to) : null);
         }
 
@@ -55,9 +55,20 @@ namespace OpenSquare.Simulation.Roads
         static string CarryRefusal(EntityManager em, Entity segment, in RoadSegment data, CrossSection from, CrossSection to)
         {
             DynamicBuffer<RoadBridgeSpan> kept = em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true);
-            bool opens = false;
+            bool opens = false, carried = IsCarriedDeck(em, segment, out _);
             foreach (RoadBridgeSpan s in kept) opens |= s.Type.IsMovable();
             if (opens && !CanOpen(to) && CanOpen(from)) return BridgeRefusals.CannotOpen;
+
+            // Its design may be only for some traffic, or only so wide (a second deck is on its structure's, checked when it was added).
+            for (int i = 0; i < kept.Length && !carried; i++)
+            {
+                BridgeFormSpec design = BridgeRules.Current.FormOf(kept[i].Type, kept[i].Form);
+                if (BridgeChoice.Refusal(design, 0f, BridgeTraffic.Of(to), 0, true, to.HalfWidth * 2f) is BridgeIssue issue
+                    && BridgeChoice.Refusal(design, 0f, BridgeTraffic.Of(from), 0, true, from.HalfWidth * 2f) == null)
+                {
+                    return RoadPlanText.Why(new RoadPlan { Issue = RoadPlan.Problem.Bridge, BridgeIssue = issue }, to);
+                }
+            }
 
             float3[] profile = RoadGrading.CurveProfile(data.Curve);
             if (!IgnoreDesignRules)

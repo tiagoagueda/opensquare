@@ -50,7 +50,7 @@ namespace OpenSquare.Simulation.Roads
                 q.Length += b - a;
                 q.DeckArea += area;
                 if (spans[i].Type != BridgeType.Viaduct) q.LongSpanDeckArea += area;
-                if (spans[i].Type > q.Top) q.Top = spans[i].Type;
+                q.Take(spans[i].Type, spans[i].Form);
                 if (i == 0 || math.abs(spans[i].T0 - spans[i - 1].T1) > 1e-4f)
                 {
                     q.Count++;
@@ -88,13 +88,14 @@ namespace OpenSquare.Simulation.Roads
             BridgeStation[] stations = MapSession.HasMap ? path.Stations(MapSession.Current) : null;
             float width = SegmentCrossSection.HalfWidth(em, segment) * 2f;
             bool carried = IsCarriedDeck(em, segment, out SharedStructure share);
+            BridgeLoads loads = BridgeTraffic.Of(SegmentCrossSection.Read(em, segment));
             BridgeQuantities q = WideningQuantities(spans, path, stations, width);
             if (carried && share.Level != StructureLevel.Beside) (q.Piers, q.PierMetres, q.PiersInWater) = (0, 0.0, 0);
             foreach (RoadBridgeSpan span in spans)
             {
                 float a = path.AlongAt(span.T0), b = path.AlongAt(span.T1), high = stations != null ? BridgeDesigner.MeanHeight(stations, a, b) : 0f;
-                cost += carried ? SharedStructures.SpanCost(BridgeRules.Current, span.Type, b - a, width, high, share.Level)
-                    : BridgeRules.Current.SpanCost(span.Type, b - a, width, high);
+                cost += carried ? SharedStructures.SpanCost(BridgeRules.Current, span.Type, b - a, width, high, share.Level, span.Form, loads)
+                    : BridgeRules.Current.SpanCost(span.Type, b - a, width, high, span.Form, loads);
                 if (span.Type != BridgeType.Viaduct) q.MainSpan = System.Math.Max(q.MainSpan, b - a);
             }
 
@@ -104,11 +105,11 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// Why a bridge cannot take <paramref name="becomes"/> on its deck, in English, or null (#1765): a movable span's leaf
         /// or lift is one machine, a worn structure is repaired first, and a second deck keeps its room, its clearance,
-        /// its grade and its curve.
+        /// its grade and its curve. Only what the change makes worse counts.
         /// </summary>
-        public static string BridgeSectionRefusal(EntityManager em, Entity segment, CrossSection old, CrossSection becomes)
+        static string StructureRefusal(EntityManager em, Entity segment, CrossSection old, CrossSection becomes)
         {
-            if (becomes == null || old == null || !em.Exists(segment) || !BridgeOperations.IsBridged(em, segment)) return null;
+            if (!BridgeOperations.IsBridged(em, segment)) return null;
             if (ExtraDeck(segment, old.HalfWidth, becomes.HalfWidth) > 0.01f)
             {
                 foreach (RoadBridgeSpan s in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))
@@ -122,9 +123,11 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            if (IsCarriedDeck(em, segment, out SharedStructure own) && SharedRefusal(em, own, em.GetComponentData<RoadSegment>(own.Host), SegmentCrossSection.Read(em, own.Host), becomes) is string carried)
+            if (IsCarriedDeck(em, segment, out SharedStructure own))
             {
-                return carried;
+                RoadSegment under = em.GetComponentData<RoadSegment>(own.Host);
+                CrossSection carrier = SegmentCrossSection.Read(em, own.Host);
+                if (SharedRefusal(em, own, under, carrier, becomes) is string carried && SharedRefusal(em, own, under, carrier, old) == null) return carried;
             }
 
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SharedStructure>(), ComponentType.ReadOnly<RoadSegment>());
@@ -132,7 +135,10 @@ namespace OpenSquare.Simulation.Roads
             foreach (Entity deck in decks)
             {
                 SharedStructure share = em.GetComponentData<SharedStructure>(deck);
-                if (share.Host == segment && SharedRefusal(em, share, em.GetComponentData<RoadSegment>(segment), becomes, SegmentCrossSection.Read(em, deck)) is string why) return why;
+                if (share.Host != segment) continue;
+                RoadSegment host = em.GetComponentData<RoadSegment>(segment);
+                CrossSection second = SegmentCrossSection.Read(em, deck);
+                if (SharedRefusal(em, share, host, becomes, second) is string why && SharedRefusal(em, share, host, old, second) == null) return why;
             }
 
             return null;
@@ -175,18 +181,21 @@ namespace OpenSquare.Simulation.Roads
             /// <summary>Realistic days: taking down, then building.</summary>
             public int RemovalDays, BuildDays;
 
-            /// <summary>The new bridge: its main type and span.</summary>
+            /// <summary>The new bridge: its main type, design and span.</summary>
             public BridgeType Type;
+            public BridgeForm Form;
             public float MainSpan;
 
             internal readonly List<(Entity segment, BridgePath path, BridgeDesign design)> Designs = new List<(Entity, BridgePath, BridgeDesign)>();
         }
 
         /// <summary>
-        /// Plans a new bridge of <paramref name="style"/> on the line of one that stands (#1765): designed as for a new road,
-        /// over what is under it now, at the full price of a new bridge and of taking the old one down. Changes nothing.
+        /// Plans a new bridge of <paramref name="style"/>, of a design within it and with piers of a form, on the line of one
+        /// that stands (#1765): designed as for a new road, for what it carries and what is under it now, at the full price of a
+        /// new bridge and of taking the old one down, in the game's year. Changes nothing.
         /// </summary>
-        public static BridgeReplacement PlanReplacement(EntityManager em, BridgeOperations.Bridge bridge, BridgeStyle style)
+        public static BridgeReplacement PlanReplacement(EntityManager em, BridgeOperations.Bridge bridge, BridgeStyle style,
+            BridgeForm form = BridgeForm.Standard, BridgePierForm piers = BridgePierForm.Auto)
         {
             var plan = new BridgeReplacement();
             if (!MapSession.HasMap)
@@ -204,12 +213,27 @@ namespace OpenSquare.Simulation.Roads
             TerrainMap map = MapSession.Current;
             BridgeUpkeep upkeep = BridgeUpkeep.Current;
             var quantities = new BridgeQuantities();
+            var shape = new RoadShape(style) { BridgeForm = form, Piers = piers };
+            var joints = new HashSet<Entity>(); // nodes where an earlier piece pays for the pier
             foreach (BridgeOperations.Piece p in bridge.Pieces)
             {
                 RoadSegment data = em.GetComponentData<RoadSegment>(p.Segment);
                 float3[] profile = RoadGrading.CurveProfile(data.Curve);
                 bool[] inTunnel = data.Vertical.Tunnels() ? UndergroundTunnels.InTunnel(em, p.Segment, map, profile) : null;
-                BridgeDesign design = DesignBridges(em, map, data.Curve, profile, p.Width * 0.5f, new BridgeWish(style), p.Segment, out BridgePath path, inTunnel);
+                BridgeEnds ends = new BridgeEnds(EndOf(data.Start, p.Segment), EndOf(data.End, p.Segment));
+                WaterCrossing was = s_Crossing;
+                BridgeDesign design;
+                BridgePath path;
+                try
+                {
+                    s_Crossing = CrossingOf(em, map, data.Curve, data.Start, Entity.Null, data.End, Entity.Null);
+                    design = DesignBridges(em, map, data.Curve, profile, p.Width * 0.5f, WishOf(em, shape, p.Section, TerraformContext.Game), p.Segment, out path, inTunnel, ends);
+                }
+                finally
+                {
+                    s_Crossing = was;
+                }
+
                 if (!design.Valid)
                 {
                     plan.Refusal = RoadPlanText.Why(new RoadPlan { Issue = RoadPlan.Problem.Bridge, BridgeIssue = Worst(design) }, p.Section);
@@ -219,7 +243,7 @@ namespace OpenSquare.Simulation.Roads
                 plan.Designs.Add((p.Segment, path, design));
                 quantities += design.Quantities;
                 BridgeSpan main = design.Main;
-                if (main.Length > plan.MainSpan) (plan.MainSpan, plan.Type) = (main.Length, main.Type);
+                if (main.Length > plan.MainSpan) (plan.MainSpan, plan.Type, plan.Form) = (main.Length, main.Type, main.Form);
                 plan.Building.Add((long)math.round(design.Cost * 100.0), p.Municipal);
                 plan.Removal.Add(upkeep.RemovalCents(p.DeckArea, BridgeOperations.OverWater(em, p)), p.Municipal);
             }
@@ -229,6 +253,17 @@ namespace OpenSquare.Simulation.Roads
             plan.RemovalDays = upkeep.RemovalDays(bridge.DeckArea);
             plan.BuildDays = (int)math.ceil(RoadWorksRules.Current.StructureDays(quantities));
             return plan;
+
+            // The old bridge's own piers go with it: between two pieces of it one new pier stands, which the first pays for.
+            BridgeEnd EndOf(Entity node, Entity self)
+            {
+                foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
+                {
+                    if (s.Segment != self && bridge.Has(s.Segment) && BridgeSupports.SpanMeets(em, s.Segment, node)) return joints.Add(node) ? BridgeEnd.New : BridgeEnd.Shared;
+                }
+
+                return StandsAt(em, node, self);
+            }
         }
 
         /// <summary>Puts a planned replacement's spans on the roads. The caller starts the works that close them.</summary>
@@ -259,7 +294,8 @@ namespace OpenSquare.Simulation.Roads
                 on.T1 = t + s.T1 * (1f - t);
                 int last = spans.Count - 1;
                 if (last >= 0 && s.T0 <= 1e-4f && math.abs(spans[last].T1 - t) <= 1e-4f && spans[last].Type == s.Type && spans[last].Above == s.Above
-                    && (on.T1 - spans[last].T0) * length <= BridgeRules.Current.MaxSpanOf(s.Type) + 0.5f)
+                    && spans[last].Form == s.Form && spans[last].Pier == s.Pier // the same design on the same piers
+                    && (on.T1 - spans[last].T0) * length <= BridgeRules.Current.MaxSpanOf(s.Type, s.Form) + 0.5f)
                 {
                     RoadBridgeSpan whole = spans[last];
                     whole.T1 = on.T1;
@@ -273,14 +309,40 @@ namespace OpenSquare.Simulation.Roads
             return spans;
         }
 
-        /// <summary>Gives a joined road the bridges of its two pieces, their state and the decks they carry.</summary>
-        static void JoinBridges(EntityManager em, Entity first, Entity second, Entity joined, List<RoadBridgeSpan> spans)
+        /// <summary>
+        /// The placed piers of two pieces on the whole they are joined to at <paramref name="t"/>: each once, and only where
+        /// one of its <paramref name="spans"/> still ends, so not under a span that is one again.
+        /// </summary>
+        static List<RoadBridgePier> JoinPiers(DynamicBuffer<RoadBridgePier> first, DynamicBuffer<RoadBridgePier> second, float t, List<RoadBridgeSpan> spans)
+        {
+            var piers = new List<RoadBridgePier>();
+            void Add(RoadBridgePier p, float at)
+            {
+                p.T = at;
+                if (!spans.Exists(s => math.abs(s.T0 - at) <= KeptBridges.Tolerance || math.abs(s.T1 - at) <= KeptBridges.Tolerance)) return;
+                if (!piers.Exists(o => math.abs(o.T - at) <= KeptBridges.Tolerance)) piers.Add(p);
+            }
+
+            for (int i = 0; first.IsCreated && i < first.Length; i++) Add(first[i], first[i].T * t);
+            for (int i = 0; second.IsCreated && i < second.Length; i++) Add(second[i], t + second[i].T * (1f - t));
+            return piers;
+        }
+
+        /// <summary>Gives a joined road the bridges of its two pieces, their piers, their state and the decks they carry.</summary>
+        static void JoinBridges(EntityManager em, Entity first, Entity second, Entity joined, List<RoadBridgeSpan> spans, List<RoadBridgePier> piers)
         {
             if (spans != null)
             {
                 DynamicBuffer<RoadBridgeSpan> buffer = em.HasBuffer<RoadBridgeSpan>(joined) ? em.GetBuffer<RoadBridgeSpan>(joined) : em.AddBuffer<RoadBridgeSpan>(joined);
                 buffer.Clear();
                 foreach (RoadBridgeSpan s in spans) buffer.Add(s);
+                if (piers != null && piers.Count > 0)
+                {
+                    DynamicBuffer<RoadBridgePier> placed = em.HasBuffer<RoadBridgePier>(joined) ? em.GetBuffer<RoadBridgePier>(joined) : em.AddBuffer<RoadBridgePier>(joined);
+                    placed.Clear();
+                    foreach (RoadBridgePier p in piers) placed.Add(p);
+                }
+
                 BridgeOperations.Join(first, second, joined);
             }
 

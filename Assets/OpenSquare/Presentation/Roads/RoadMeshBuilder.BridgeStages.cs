@@ -15,6 +15,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>The top of a pier as far as it is built.</summary>
         float PierTop(float ground, float top) => Stages is { } s && s.Piers < BridgeStages.PierSteps ? math.lerp(ground, top, s.Piers / (float)BridgeStages.PierSteps) : top;
 
+        /// <summary>Whether the piers are built to their tops.</summary>
+        bool PiersWhole => !(Stages is { } s) || s.Piers >= BridgeStages.PierSteps;
+
         /// <summary>A fallen span: its deck in slabs on the ground or the bed under it, each tipped by the ground it lies on.</summary>
         void AddFallen(BridgePath path, in BridgeSpan span, float halfWidth, int subMesh)
         {

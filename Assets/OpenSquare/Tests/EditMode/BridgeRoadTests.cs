@@ -390,7 +390,7 @@ namespace OpenSquare.Tests
             Open(50f, 0f);
             Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, Up(12f));
             RoadPlan Street(float z) => RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-300, 0, z), new float3(300, 0, z)), null, RoadVerticalMode.FollowTerrain, TerraformContext.Game);
-            Assert.That(Street(10f).Issue, Is.EqualTo(RoadPlan.Problem.Pier), "through every pier on the way");
+            Assert.That(Street(6f).Issue, Is.EqualTo(RoadPlan.Problem.Pier), "through every pier on the way");
             Assert.That(Street(40f).Valid, Is.True, "beside it");
         }
 

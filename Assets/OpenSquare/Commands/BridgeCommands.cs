@@ -33,6 +33,8 @@ namespace OpenSquare.Commands
         public readonly BridgeParts Parts;
         public readonly BridgeLimit Limit;
         public readonly BridgeStyle Style;
+        public readonly BridgeForm Form;
+        public readonly BridgePierForm Piers;
 
         public bool Applied { get; private set; }
 
@@ -54,6 +56,8 @@ namespace OpenSquare.Commands
             Parts = order.Parts;
             Limit = order.Limit;
             Style = order.Style;
+            Form = order.Form;
+            Piers = order.Piers;
         }
 
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
@@ -63,7 +67,9 @@ namespace OpenSquare.Commands
             CommandLimits.Range("Days", Days, -1, MaxDays),
             CommandLimits.Range("Parts", (int)Parts, 0, (int)BridgeParts.All),
             CommandLimits.Range("Limit", (int)Limit, 0, (int)BridgeLimit.Closed),
-            System.Enum.IsDefined(typeof(BridgeStyle), Style) ? null : "Style is not a bridge's");
+            System.Enum.IsDefined(typeof(BridgeStyle), Style) ? null : "Style is not a bridge's",
+            System.Enum.IsDefined(typeof(BridgeForm), Form) ? null : "Form is not a bridge design",
+            System.Enum.IsDefined(typeof(BridgePierForm), Piers) ? null : "Piers is not a form of pier");
 
         /// <summary>The city's permission for its decks, and the state's for each kind of way of the state's on the bridge: it pays for those.</summary>
         public IEnumerable<string> PermissionsIn(EntityManager em)
@@ -91,7 +97,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            var order = new BridgeOrder { Kind = Kind, Way = Way, Days = Days, Parts = Parts, Limit = Limit, Style = Style };
+            var order = new BridgeOrder { Kind = Kind, Way = Way, Days = Days, Parts = Parts, Limit = Limit, Style = Style, Form = Form, Piers = Piers };
             Refusal = BridgeOperations.Place(em, bridge, order, EconomySession.Current?.Budget, out BridgeQuote quote);
             Applied = Refusal == null;
             if (!Applied) return;

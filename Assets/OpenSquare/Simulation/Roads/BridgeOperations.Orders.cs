@@ -43,7 +43,11 @@ namespace OpenSquare.Simulation.Roads
         public int Days;
         public BridgeParts Parts;
         public BridgeLimit Limit;
+
+        /// <summary>Replace: the new bridge's type, the design within it, and the form of its piers.</summary>
         public BridgeStyle Style;
+        public BridgeForm Form;
+        public BridgePierForm Piers;
     }
 
     /// <summary>What an order comes to, before it is given: why it cannot be, or its price and days.</summary>
@@ -144,7 +148,7 @@ namespace OpenSquare.Simulation.Roads
                     quote.Days = ConstructionSpeeds.NowDays(rules.GuardWorksDays(piers));
                     return quote;
                 case BridgeOrderKind.Replace:
-                    quote.Replacement = RoadNetworkEditor.PlanReplacement(em, b, order.Style);
+                    quote.Replacement = RoadNetworkEditor.PlanReplacement(em, b, order.Style, order.Form, order.Piers);
                     quote.Refusal = quote.Replacement.Refusal;
                     quote.Cost = new Cents { City = quote.Replacement.Removal.City + quote.Replacement.Building.City, State = quote.Replacement.Removal.State + quote.Replacement.Building.State };
                     quote.Days = ConstructionSpeeds.NowDays(quote.Replacement.RemovalDays + quote.Replacement.BuildDays);

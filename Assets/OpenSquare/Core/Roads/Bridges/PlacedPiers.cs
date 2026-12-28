@@ -30,10 +30,17 @@ namespace OpenSquare.Core.Roads.Bridges
             Form = form;
             Left = left;
             Right = right;
+            DeckRoom = 0f;
         }
 
         /// <summary>Half a column's or a leg's width across the deck, and along it, metres (as the two columns of a wide pier are drawn).</summary>
         public const float HalfAcross = 1.25f, HalfAlong = 0.8f;
+
+        /// <summary>How far under the deck a pier's beam or head reaches at least, as a share of the deck's half width.</summary>
+        public const float HeadShare = 0.8f;
+
+        /// <summary>For a portal: how deep the deck over it may be before its beam hangs into the room over the street, metres; 0: not known.</summary>
+        public float DeckRoom;
     }
 
     /// <summary>Answers where a pier can stand among the streets and tracks a bridge runs over.</summary>

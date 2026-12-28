@@ -27,10 +27,10 @@ namespace OpenSquare.UI
         public static void Register() => ConsoleCommands.Register(new ConsoleCommand
         {
             Name = "bridges",
-            Usage = "[list | here | inspect|repair [half|nights] | renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights] | close <days> [half|nights] | open | limit <none|lorries|half|closed> | guards | replace <viaduct|girder|arch|cable|suspension|bascule|swing|lift>]",
+            Usage = "[list | here | inspect|repair [half|nights] | renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights] | close <days> [half|nights] | open | limit <none|lorries|half|closed> | guards | replace <design> [<piers>]]",
             Help = "Shows the bridges and viaducts: their deck, upkeep, condition, and the inspections and repairs under way or waiting for money. "
                 + "list names them from the worst condition. The rest act on the bridge where the camera looks: here shows it; inspect, repair, renew, close and replace order works, half of it or the nights only where asked for; "
-                + "open ends a closure; limit keeps lorries, half of the lanes or all traffic off it; guards keep ships off its piers in water.",
+                + "open ends a closure; limit keeps lorries, half of the lanes or all traffic off it; guards keep ships off its piers in water; replace takes the designs of road bridge and the piers of road piers.",
             Run = Run,
         });
 
@@ -48,7 +48,7 @@ namespace OpenSquare.UI
             if (word == "list") return List(em);
             if (!TryOrder(args, out BridgeOrder order) && word != "here")
             {
-                return Translations.T("Use: bridges, bridges list, bridges here, bridges inspect|repair [half|nights], bridges renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights], bridges close <days> [half|nights], bridges open, bridges limit <none|lorries|half|closed>, bridges guards or bridges replace <type>.");
+                return Translations.T("Use: bridges, bridges list, bridges here, bridges inspect|repair [half|nights], bridges renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights], bridges close <days> [half|nights], bridges open, bridges limit <none|lorries|half|closed>, bridges guards or bridges replace <design> [<piers>].");
             }
 
             BridgeOperations.Bridge bridge = BridgeOperations.Find(em, TunnelConsoleCommands.ViewCentre(), Reach);
@@ -112,11 +112,9 @@ namespace OpenSquare.UI
                     return true;
                 case "replace":
                     order.Kind = BridgeOrderKind.Replace;
-                    order.Style = second switch
-                    {
-                        "viaduct" => BridgeStyle.Viaduct, "girder" => BridgeStyle.Girder, "arch" => BridgeStyle.Arch, "cable" => BridgeStyle.CableStayed, "suspension" => BridgeStyle.Suspension,
-                        "bascule" => BridgeStyle.Bascule, "swing" => BridgeStyle.Swing, "lift" => BridgeStyle.VerticalLift, _ => BridgeStyle.Auto,
-                    };
+                    int piers = words.Count > 2 ? RoadConsoleCommands.PierForm(words[2]) : (int)BridgePierForm.Auto;
+                    if (piers < 0 || !RoadConsoleCommands.TryDesign(second, out order.Style, out order.Form)) return false;
+                    order.Piers = (BridgePierForm)piers;
                     return order.Style != BridgeStyle.Auto;
                 default:
                     return false;
@@ -155,7 +153,7 @@ namespace OpenSquare.UI
             }
 
             // TRANSLATORS: What a bridge without a street name is called. {0} is a type of bridge, such as "Girder"
-            return Translations.T("{0} bridge", BuildProblemText.BridgeTypeName(bridge.Type));
+            return Translations.T("{0} bridge", BuildProblemText.BridgeFormName(bridge.Type, bridge.Form));
         }
 
         /// <summary>One bridge in one line.</summary>
@@ -165,7 +163,7 @@ namespace OpenSquare.UI
             BridgeCell c = BridgeOperations.StateOf(b, day);
             // TRANSLATORS: Console output: one bridge. {0} is its name; {1} its type; {2} its length and {3} its main span in metres; {4} its age in years; {5} its condition in per cent; {6} the days since it was inspected; {7}, {8} and {9} the ages in years of its deck, joints and machinery
             string line = Translations.T("{0}: {1}, {2} m, main span {3} m · {4} years old, {5} % condition, inspected {6} days ago · deck {7}, joints {8}, machinery {9} years old",
-                NameOf(em, b), BuildProblemText.BridgeTypeName(b.Type), Math.Round(b.Length), Math.Round(b.MainSpan), (day - c.BuiltDay) / 365, Math.Round(BridgeUpkeep.Condition(c) * 100f), day - c.InspectedDay,
+                NameOf(em, b), BuildProblemText.BridgeFormName(b.Type, b.Form), Math.Round(b.Length), Math.Round(b.MainSpan), (day - c.BuiltDay) / 365, Math.Round(BridgeUpkeep.Condition(c) * 100f), day - c.InspectedDay,
                 Years(BridgeParts.Deck), Years(BridgeParts.Joints), b.MovableSpans > 0 ? Years(BridgeParts.Machinery) : "–");
             if (c.Limit != BridgeLimit.None) line += " · " + RoadInspector.LimitName(c.Limit, BridgeUpkeep.Current);
             if (c.RepairFound) line += " · " + Translations.T("due for repair");

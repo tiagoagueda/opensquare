@@ -92,7 +92,7 @@ namespace OpenSquare.UI
             bar.style.backgroundColor = UiColours.Tone(rating <= BridgeUpkeep.Current.SeriousRating ? UiTone.Bad : condition < BridgeUpkeep.Current.RepairBelow ? UiTone.Warn : UiTone.Good);
             row.Add(bar);
             // TRANSLATORS: A tooltip in the list of bridges. {0} is a type of bridge; {1} is a length; {2} is a percentage; {3} is a word for the condition
-            row.tooltip = Translations.T("{0}, {1} long. Condition {2} ({3}).", BuildProblemText.BridgeTypeName(bridge.Type), DisplayUnits.Length(bridge.Length),
+            row.tooltip = Translations.T("{0}, {1} long. Condition {2} ({3}).", BuildProblemText.BridgeFormName(bridge.Type, bridge.Form), DisplayUnits.Length(bridge.Length),
                 DisplayUnits.Permille((int)UnityEngine.Mathf.Round(condition * 1000f)), RoadInspector.RatingName(rating));
             if (limit != BridgeLimit.None) row.tooltip += " " + RoadInspector.LimitName(limit, BridgeUpkeep.Current) + ".";
             return row;

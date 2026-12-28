@@ -38,10 +38,25 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>The most demanding type among the spans (the site is set up for it).</summary>
         public BridgeType Top;
 
-        /// <summary>Its design (#1765).</summary>
+        /// <summary>Its design (#1765): of several as demanding, the one whose site takes longest to set up.</summary>
         public BridgeForm TopForm;
 
-        public static BridgeQuantities operator +(BridgeQuantities a, BridgeQuantities b) => new BridgeQuantities
+        /// <summary>Counts a span's design, or another bridge's, towards the most demanding one.</summary>
+        public void Take(BridgeType type, BridgeForm form)
+        {
+            int more = type.Demand().CompareTo(Top.Demand());
+            BridgeRules rules = BridgeRules.Current;
+            if (more > 0 || (more == 0 && rules.SetupDaysOf(type, form, 0) > rules.SetupDaysOf(Top, TopForm, 0))) (Top, TopForm) = (type, form);
+        }
+
+        public static BridgeQuantities operator +(BridgeQuantities a, BridgeQuantities b)
+        {
+            BridgeQuantities both = Together(a, b);
+            both.Take(b.Top, b.TopForm);
+            return both;
+        }
+
+        static BridgeQuantities Together(in BridgeQuantities a, in BridgeQuantities b) => new BridgeQuantities
         {
             Count = a.Count + b.Count,
             Length = a.Length + b.Length,
@@ -51,8 +66,8 @@ namespace OpenSquare.Core.Roads.Bridges
             PierMetres = a.PierMetres + b.PierMetres,
             PiersInWater = a.PiersInWater + b.PiersInWater,
             MainSpan = Math.Max(a.MainSpan, b.MainSpan),
-            Top = b.Top.Demand() > a.Top.Demand() ? b.Top : a.Top,
-            TopForm = b.Top.Demand() > a.Top.Demand() ? b.TopForm : a.TopForm,
+            Top = a.Top,
+            TopForm = a.TopForm,
         };
 
         /// <summary>The quantities of one designed bridge.</summary>
@@ -70,7 +85,7 @@ namespace OpenSquare.Core.Roads.Bridges
             };
             foreach (BridgeSpan span in s.Spans)
             {
-                if (span.Type.Demand() > q.Top.Demand()) (q.Top, q.TopForm) = (span.Type, span.Form);
+                q.Take(span.Type, span.Form);
                 if (span.Type != BridgeType.Viaduct) q.MainSpan = Math.Max(q.MainSpan, span.Length);
             }
 
@@ -320,24 +335,27 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Condition, 1 sound, 0 at the end of its life.</summary>
         public static float Condition(in BridgeCell c) => 1f - c.Decay;
 
-        /// <summary>Yearly upkeep of <paramref name="deckArea"/> m² of a type of bridge <paramref name="ageYears"/> old, cents.</summary>
-        public long UpkeepPerYearCents(BridgeType type, double deckArea, double ageYears)
+        /// <summary>
+        /// Yearly upkeep of <paramref name="deckArea"/> m² of a type of bridge <paramref name="ageYears"/> old, cents: its
+        /// design's own (<see cref="BridgeRules.UpkeepCentsOf"/>), or the type's where that has none.
+        /// </summary>
+        public long UpkeepPerYearCents(BridgeType type, double deckArea, double ageYears, BridgeForm form = BridgeForm.Standard)
         {
             int t = Math.Max(0, Math.Min(UpkeepPerSquareMetreYearCents.Length - 1, (int)type));
             double age = Math.Max(0.0, Math.Min(AgeingYears, ageYears)) / Math.Max(1.0, AgeingYears);
             double factor = 1.0 + (OldUpkeepFactor - 1.0) * age;
-            return (long)Math.Round(Math.Max(0.0, deckArea) * UpkeepPerSquareMetreYearCents[t] * factor);
+            return (long)Math.Round(Math.Max(0.0, deckArea) * BridgeRules.Current.UpkeepCentsOf(type, form, UpkeepPerSquareMetreYearCents[t]) * factor);
         }
 
-        /// <summary>Ages a bridge by <paramref name="days"/>, faster by <paramref name="backlog"/> (1 normal) with maintenance put off. Not while it is being repaired.</summary>
-        public void Age(ref BridgeCell c, int days, float backlog)
+        /// <summary>Ages a bridge by <paramref name="days"/>, faster by <paramref name="backlog"/> (1 normal) with maintenance put off. Not while it is being repaired. <paramref name="lifeYears"/>: how long its design lasts; 0 for <see cref="LifeYears"/>.</summary>
+        public void Age(ref BridgeCell c, int days, float backlog, double lifeYears = 0.0)
         {
             if (days <= 0 || c.Works == BridgeWorksKind.Repair)
             {
                 return;
             }
 
-            double rate = days / (Math.Max(1.0, LifeYears) * DaysPerYear) * Math.Max(1f, backlog);
+            double rate = days / (Math.Max(1.0, lifeYears > 0.0 ? lifeYears : LifeYears) * DaysPerYear) * Math.Max(1f, backlog);
             c.Decay = (float)Math.Min(1.0, c.Decay + rate);
         }
 
@@ -366,11 +384,11 @@ namespace OpenSquare.Core.Roads.Bridges
 
         public int InspectionDays(double deckArea) => Math.Max(1, (int)Math.Ceiling(Math.Max(0.0, deckArea) / Math.Max(1.0, InspectedSquareMetresPerDay) - 1e-9));
 
-        /// <summary>Structural repairs of <paramref name="deckArea"/> m² of a type, cents: a share of its price per square metre.</summary>
-        public long RepairCostCents(BridgeType type, double deckArea, BridgeRules rules)
+        /// <summary>Structural repairs of <paramref name="deckArea"/> m² of a type and design, cents: a share of its price per square metre.</summary>
+        public long RepairCostCents(BridgeType type, double deckArea, BridgeRules rules, BridgeForm form = BridgeForm.Standard)
         {
             rules ??= BridgeRules.Current;
-            return (long)Math.Round(Math.Max(0.0, deckArea) * rules.CostOf(type) * 100.0 * RepairSharePercent / 100.0);
+            return (long)Math.Round(Math.Max(0.0, deckArea) * rules.CostOf(type, form) * 100.0 * RepairSharePercent / 100.0);
         }
 
         /// <summary>Days of structural repairs: set-up, then the deck, long spans at half the rate.</summary>

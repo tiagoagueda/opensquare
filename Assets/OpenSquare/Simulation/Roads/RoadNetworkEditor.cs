@@ -1665,11 +1665,6 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
-            if (!paint && BridgeSectionRefusal(em, segment, old, section) != null)
-            {
-                return false; // #1765
-            }
-
             SegmentCrossSection.Write(em, segment, section);
             if (paint)
             {
@@ -1725,11 +1720,6 @@ namespace OpenSquare.Simulation.Roads
             if (Transport.TransportEditor.StopSectionRefusal(em, segment, section) != null)
             {
                 return false;   // #1401: likewise
-            }
-
-            if (BridgeSectionRefusal(em, segment, SegmentCrossSection.Read(em, segment), section) != null)
-            {
-                return false;   // #1765: likewise
             }
 
             Regrade(em, segment, SegmentCrossSection.HalfWidth(em, segment), section.HalfWidth, context, ref grading, ref structures, apply: false);

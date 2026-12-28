@@ -190,6 +190,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 BridgeOperations.Bridge b = bridges[i];
                 bool found = false;
+                double life = b.LifeYears(rules); // its design's (#1765)
                 BridgeOperations.Each(b, day, (ref BridgeCell c, BridgeOperations.Piece p) =>
                 {
                     if (c.Works != BridgeWorksKind.None && !p.UnderWorks) found |= BridgeOperations.WorksDone(ref c, day, rules);
@@ -200,15 +201,12 @@ namespace OpenSquare.Simulation.Roads
                         return;
                     }
 
-                    rules.Age(ref c, days, backlog * rules.WornAgeing(rules.Worn(c, day, false)));
+                    rules.Age(ref c, days, backlog * rules.WornAgeing(rules.Worn(c, day, false)), life);
                     if (p.Municipal)
                     {
                         // Counted from its deck: one renewed costs as little to keep as a new one.
                         double age = (day - c.DeckDay) / BridgeUpkeep.DaysPerYear;
-                        for (int t = 0; t < p.ByType.Length; t++)
-                        {
-                            if (p.ByType[t] > 0.0) municipalYearly += rules.UpkeepPerYearCents((BridgeType)t, p.ByType[t], age);
-                        }
+                        municipalYearly += p.UpkeepPerYearCents(rules, age);
                     }
                 });
 

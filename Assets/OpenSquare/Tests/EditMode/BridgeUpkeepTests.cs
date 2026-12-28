@@ -51,6 +51,55 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ADesignHasItsOwnSetUpUpkeepRepairsAndLife()
+        {
+            BridgeRules bridges = BridgeRules.Current;
+            BridgeFormSpec panel = bridges.FormOf(BridgeType.Girder, BridgeForm.PanelBridge), covered = bridges.FormOf(BridgeType.Girder, BridgeForm.CoveredBridge);
+            var works = new RoadWorksRules();
+            BridgeQuantities girder = Viaduct(), quick = Viaduct();
+            girder.Take(BridgeType.Girder, BridgeForm.Standard);
+            quick.Take(BridgeType.Girder, BridgeForm.PanelBridge);
+            Assert.That(works.StructureDays(girder) - works.StructureDays(quick), Is.EqualTo(works.StructureSetupDays[(int)BridgeType.Girder] - panel.SetupDays).Within(1e-9));
+
+            var upkeep = new BridgeUpkeep();
+            Assert.That(upkeep.UpkeepPerYearCents(BridgeType.Girder, 1_000, 0), Is.EqualTo(1_000 * upkeep.UpkeepPerSquareMetreYearCents[(int)BridgeType.Girder]));
+            Assert.That(upkeep.UpkeepPerYearCents(BridgeType.Girder, 1_000, 0, BridgeForm.CoveredBridge), Is.EqualTo((long)Math.Round(bridges.CostOf(covered) * covered.UpkeepPercent) * 1_000));
+            Assert.That(upkeep.RepairCostCents(BridgeType.Girder, 1_000, bridges, BridgeForm.CoveredBridge) / (double)upkeep.RepairCostCents(BridgeType.Girder, 1_000, bridges),
+                Is.EqualTo(bridges.CostOf(covered) / bridges.CostOf(BridgeType.Girder)).Within(1e-3));
+
+            BridgeCell plain = BridgeCell.New(0), timber = BridgeCell.New(0);
+            upkeep.Age(ref plain, 3650, 1f);
+            upkeep.Age(ref timber, 3650, 1f, bridges.LifeYearsOf(BridgeType.Viaduct, BridgeForm.TimberBeam, upkeep.LifeYears));
+            Assert.That(timber.Decay, Is.EqualTo(10f / bridges.FormOf(BridgeType.Viaduct, BridgeForm.TimberBeam).LifeYears).Within(1e-3f));
+            Assert.That(timber.Decay, Is.GreaterThan(plain.Decay));
+        }
+
+        [Test]
+        public void ThePlainDesignsOfOldSavesCostAndLastAsTheyDid()
+        {
+            BridgeRules bridges = BridgeRules.Current;
+            foreach (BridgeType type in (BridgeType[])Enum.GetValues(typeof(BridgeType)))
+            {
+                Assert.That(bridges.UpkeepCentsOf(type, BridgeForm.Standard, 1_234), Is.EqualTo(1_234), type.ToString());
+                Assert.That(bridges.LifeYearsOf(type, BridgeForm.Standard, 77.0), Is.EqualTo(77.0), type.ToString());
+                Assert.That(bridges.SetupDaysOf(type, BridgeForm.Standard, 55), Is.EqualTo(55), type.ToString());
+            }
+        }
+
+        [Test]
+        public void TheSiteIsSetUpForTheMostDemandingDesignWhicheverComesFirst()
+        {
+            BridgeQuantities frame = Viaduct(), plain = Viaduct();
+            frame.Take(BridgeType.Viaduct, BridgeForm.RigidFrame);
+            Assert.That((frame.Top, frame.TopForm), Is.EqualTo((BridgeType.Viaduct, BridgeForm.RigidFrame)), "a viaduct's design counts too");
+            Assert.That((frame + plain).TopForm, Is.EqualTo(BridgeForm.RigidFrame));
+            Assert.That((plain + frame).TopForm, Is.EqualTo(BridgeForm.RigidFrame));
+            BridgeQuantities arch = Viaduct();
+            arch.Take(BridgeType.Arch, BridgeForm.Standard);
+            Assert.That(((frame + arch).Top, (frame + arch).TopForm), Is.EqualTo((BridgeType.Arch, BridgeForm.Standard)));
+        }
+
+        [Test]
         public void BuildDaysUseTheDesignedBridgesOverThePlainRate()
         {
             var rules = new RoadWorksRules();

@@ -44,7 +44,7 @@ namespace OpenSquare.Simulation.Roads
             var cost = new Cents();
             foreach (Piece p in b.Pieces)
             {
-                for (int t = 0; t < p.ByType.Length; t++) cost.Add(rules.RepairCostCents((BridgeType)t, p.ByType[t], BridgeRules.Current), p.Municipal);
+                foreach ((BridgeType type, BridgeForm form, double area) in p.Decks) cost.Add(rules.RepairCostCents(type, area, BridgeRules.Current, form), p.Municipal);
             }
 
             return cost;

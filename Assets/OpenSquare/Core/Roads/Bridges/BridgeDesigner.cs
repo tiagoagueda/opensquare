@@ -60,7 +60,7 @@ namespace OpenSquare.Core.Roads.Bridges
             {
                 BridgeStructure structure = Structure(stations, all, from, to, width, wish, rules, design.Issues, sites);
                 AddEnds(stations, all, structure, ends ?? BridgeEnds.BothStanding, rules, design.Issues, sites);
-                foreach (Stretch s in Stretches(all, from, to, rules, null))
+                foreach (Stretch s in Stretches(all, from, to, rules, null, rules.PierMargin))
                 {
                     if (s.Gap && s.Length > design.LongestGap) MeasureGap(stations, all, s, rules, sites, design);
                 }
@@ -261,7 +261,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 archRegion = ArchRegion(stations, from, to, forced, rules, out archFrom, out archTo);
             }
 
-            List<Stretch> stretches = Stretches(obstacles, from, to, rules, archRegion ? (archFrom, archTo) : ((float, float)?)null);
+            List<Stretch> stretches = Stretches(obstacles, from, to, rules, archRegion ? (archFrom, archTo) : ((float, float)?)null, PierReach(stations, from, to, width, wish, forced, rules));
             var structure = new BridgeStructure { From = from, To = to };
 
             // Free stretches get evenly spaced piers; gaps are one span each.
@@ -378,7 +378,13 @@ namespace OpenSquare.Core.Roads.Bridges
                 // A main span may have grown over some of the placed piers: only those still standing are kept.
                 foreach (PlacedPier p in placed)
                 {
-                    if (Math.Abs(p.Along - pier) < 1e-3f) structure.Placed.Add(p);
+                    if (Math.Abs(p.Along - pier) >= 1e-3f) continue;
+                    structure.Placed.Add(p);
+
+                    // The spans that came of it may be deeper there than was thought when its beam was found room for.
+                    if (p.DeckRoom <= 0f || !BridgePiers.SpansAt(structure.Spans, pier, out BridgeSpan span, out BridgeSpan other)) continue;
+                    float over = BridgePiers.DepthOver(span, other, rules) - p.DeckRoom;
+                    if (over > OverheadClearance.Tolerance) issues.Add(new BridgeIssue { Kind = BridgeIssueKind.LowClearance, At = pier, Short = over, Over = ObstacleKind.Road });
                 }
 
                 structure.PierMetres += Math.Max(0f, DeckAt(stations, pier) - GroundAt(stations, pier));
@@ -395,6 +401,33 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>How far apart piers stand where they may stand anywhere: as the chosen design has them when every span is of it, else a plain viaduct's.</summary>
         static float SpacingOf(BridgeFormSpec forced, float height, BridgeRules rules) =>
             forced != null && forced.Fill == BridgeFill.EverySpan ? forced.Spacing(rules, height) : rules.SpacingAt(height);
+
+        /// <summary>How deep the deck is over the piers placed for a street below, metres: as the chosen design has it when every span is of it, else a plain viaduct's.</summary>
+        public static float DeckOverPier(in BridgeWish wish, BridgeRules rules)
+        {
+            BridgeFormSpec forced = wish.Chosen(rules);
+            return forced != null && forced.Fill == BridgeFill.EverySpan
+                ? rules.DepthOverPier(forced.Family, PlainReach(forced, rules), forced.Form)
+                : rules.DepthOverPier(BridgeType.Viaduct, rules.MaxSpanOf(BridgeType.Viaduct));
+        }
+
+        /// <summary>
+        /// How far the piers keep their middle from what no pier may stand on: the rules' margin, and as much more as the feet
+        /// of the form asked for, or of the chosen design's, reach further along the road than a wall's (a tall steel tower's legs lean out).
+        /// </summary>
+        static float PierReach(IReadOnlyList<BridgeStation> stations, float from, float to, float width, in BridgeWish wish, BridgeFormSpec forced, BridgeRules rules)
+        {
+            float tallest = 0f, wall = rules.PierMargin * 0.4f, reach = wall;
+            foreach (BridgeStation s in stations)
+            {
+                if (s.Along >= from && s.Along <= to) tallest = Math.Max(tallest, s.Deck - s.Ground);
+            }
+
+            var feet = new List<PierFoot>();
+            BridgePiers.Feet(BridgePiers.Resolve(wish.Pier, forced, width * 0.5f), new PierBrief(width * 0.5f, tallest, wall), feet);
+            foreach (PierFoot f in feet) reach = Math.Max(reach, Math.Abs(f.Along) + f.HalfAlong);
+            return rules.PierMargin + reach - wall;
+        }
 
         /// <summary>The longest gap spanned without looking for places for piers in it: a plain viaduct span, or the chosen design's usual one.</summary>
         static float PlainReach(BridgeFormSpec forced, BridgeRules rules) =>
@@ -516,7 +549,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// (one span each) and free stretches between them. A free stretch shorter
         /// than the shortest span is joined to a gap next to it, or to a neighbour.
         /// </summary>
-        static List<Stretch> Stretches(List<BridgeObstacle> obstacles, float from, float to, BridgeRules rules, (float a, float b)? fixedSpan)
+        static List<Stretch> Stretches(List<BridgeObstacle> obstacles, float from, float to, BridgeRules rules, (float a, float b)? fixedSpan, float margin)
         {
             // Zones no pier may stand in, widened by the margin, clipped and merged.
             var zones = new List<(float a, float b)>();
@@ -527,7 +560,7 @@ namespace OpenSquare.Core.Roads.Bridges
                     continue;
                 }
 
-                float a = Math.Max(from, o.From - rules.PierMargin), b = Math.Min(to, o.To + rules.PierMargin);
+                float a = Math.Max(from, o.From - margin), b = Math.Min(to, o.To + margin);
                 if (b > a)
                 {
                     zones.Add((a, b));

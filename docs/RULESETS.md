@@ -1928,7 +1928,8 @@ the bridge down the Hazus Flood Technical Manual's; the chance a tsunami washes 
 Left out for want of a source, and so not in the game: paint (a price for steel, but no
 painted area), stay cables, hangers and suspender ropes, fire and ice.
 `old_upkeep_factor`, `ageing_years`, `life_years`, the upkeep, inspection and repair prices are the
-game's own from before (#153).
+game's own from before (#153). A design with an `upkeep_per_m2`, `upkeep_percent` or `life_years` of its own in
+`bridges.forms` has that instead, and one with `setup_days` has it for `bridge_setup_days` below.
 
 ### Road works
 

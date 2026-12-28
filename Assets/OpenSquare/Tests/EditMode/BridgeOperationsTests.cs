@@ -259,7 +259,7 @@ namespace OpenSquare.Tests
             Assume.That(wide, Is.Not.Null);
             Assume.That(wide.TotalWidth, Is.GreaterThan(local.TotalWidth));
             SetDecay(road, 0.6f);
-            Assert.That(RoadNetworkEditor.BridgeSectionRefusal(Em, road, local, wide), Is.Not.Null, "too worn");
+            Assert.That(RoadNetworkEditor.BridgeSectionRefusal(Em, road, wide), Is.Not.Null, "too worn");
             SetDecay(road, 0f);
 
             WideningPlan plan = BridgeBills.Widening(Em, road, wide, TerraformContext.Game, false);

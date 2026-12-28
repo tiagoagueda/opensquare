@@ -16,6 +16,12 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>The road's placed piers, metres along it; the others are drawn as its ordinary ones.</summary>
         public readonly List<PlacedPier> PlacedPiers = new List<PlacedPier>();
 
+        /// <summary>
+        /// Under a deck beside another structure: where that one's placed piers stand, metres along the road, how far their
+        /// beam goes on under this deck and how deep it is (<see cref="BridgeSupports.CarriedBeams"/>).
+        /// </summary>
+        public readonly List<(PlacedPier beam, float depth)> CarriedBeams = new List<(PlacedPier beam, float depth)>();
+
         /// <summary>Leaves out the pier at the start or the end of the road, which another piece of the bridge draws.</summary>
         public bool SkipStartPier, SkipEndPier;
 
@@ -23,6 +29,15 @@ namespace OpenSquare.Presentation.Roads
         bool AddPlacedPier(BridgePath path, float along, float depth, float halfWidth, int subMesh)
         {
             if ((SkipStartPier && along < 0.01f) || (SkipEndPier && along > path.Length - 0.01f)) return true;
+            int carried = CarriedBeams.FindIndex(b => math.abs(b.beam.Along - along) < 0.05f);
+            if (carried >= 0)
+            {
+                (PlacedPier beam, float deep) = CarriedBeams[carried];
+                float3 q = path.PositionAt(along), way = path.DirectionAt(along), out1 = Bezier3.RightOf(way), centre = q + out1 * ((beam.Left + beam.Right) * 0.5f);
+                if (beam.Right - beam.Left > 0.05f) AddBox(subMesh, new float3(centre.x, 0f, centre.z), way * (PlacedPier.HalfAlong * 1.2f), out1 * ((beam.Right - beam.Left) * 0.5f), q.y - depth - deep, q.y - depth);
+                return true;
+            }
+
             int at = PlacedPiers.FindIndex(p => math.abs(p.Along - along) < 0.05f);
             if (at < 0) return false;
             PlacedPier pier = PlacedPiers[at];
@@ -34,17 +49,18 @@ namespace OpenSquare.Presentation.Roads
             {
                 float3 c = deck + right * across;
                 float ground = MapSession.GroundHeight(c.x, c.z);
+                to = PierTop(ground, to); // as far as it is built
                 if (to - ground >= 0.5f) AddBox(subMesh, new float3(c.x, 0f, c.z), halfAlong, right * PlacedPier.HalfAcross, ground - 0.5f, to);
             }
 
             // The beam reaches both legs and most of the deck.
-            float from = math.min(-halfWidth * 0.8f, pier.Left - PlacedPier.HalfAcross), until = math.max(halfWidth * 0.8f, pier.Right + PlacedPier.HalfAcross);
+            float from = math.min(-halfWidth * PlacedPier.HeadShare, pier.Left - PlacedPier.HalfAcross), until = math.max(halfWidth * PlacedPier.HeadShare, pier.Right + PlacedPier.HalfAcross);
             float3 middle = deck + right * ((from + until) * 0.5f);
             bool portal = pier.Form == PierForm.Portal;
-            float beam = portal ? BridgeRules.Current.PortalBeamDepth(pier.Right - pier.Left) : PierRoom.BeamDepth * 0.5f;
-            Leg(pier.Left, top - beam);
-            if (portal) Leg(pier.Right, top - beam);
-            AddBox(subMesh, new float3(middle.x, 0f, middle.z), halfAlong * 1.2f, right * ((until - from) * 0.5f), top - beam, top);
+            float hangs = PierRoom.Beam(pier.Form, pier.Left, pier.Right, BridgeRules.Current);
+            Leg(pier.Left, top - hangs);
+            if (portal) Leg(pier.Right, top - hangs);
+            if (PiersWhole) AddBox(subMesh, new float3(middle.x, 0f, middle.z), halfAlong * 1.2f, right * ((until - from) * 0.5f), top - hangs, top);
             return true;
         }
 
@@ -52,6 +68,7 @@ namespace OpenSquare.Presentation.Roads
         public void ClearPiers()
         {
             PlacedPiers.Clear();
+            CarriedBeams.Clear();
             SkipStartPier = SkipEndPier = false;
         }
     }

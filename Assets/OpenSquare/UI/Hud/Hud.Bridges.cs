@@ -106,7 +106,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>The texts, prices and refusals of the bridge rows, written again only when what they hang on changes.</summary>
-        sealed class BridgeMenu
+        internal sealed class BridgeMenu
         {
             public string AutoText;
             public readonly string[] FamilyText = new string[Enum.GetValues(typeof(BridgeGroup)).Length], FamilyRefusal = new string[Enum.GetValues(typeof(BridgeGroup)).Length];

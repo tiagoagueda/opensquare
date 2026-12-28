@@ -599,13 +599,6 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            // On a bridge (#1765): a movable or worn one is not made wider, and its second deck keeps its room.
-            if (RoadNetworkEditor.BridgeSectionRefusal(entityManager, segment, old, becomes) is string bridge)
-            {
-                Reason = bridge;
-                return;
-            }
-
             // Track under a drawn platform (#1388, A8, X2): the edit that would break it is refused; remove the platform first.
             if ((OpenSquare.Simulation.Stations.PlatformGuard.SectionRefusal(entityManager, segment, becomes) ??
                  OpenSquare.Simulation.Freight.FreightGuard.SectionRefusal(entityManager, segment, becomes) ??  // #1363: or beside a loading place

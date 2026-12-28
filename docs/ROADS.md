@@ -1076,6 +1076,16 @@ timber bent. The span keeps the form of the pier where it starts; 0 takes the
 design's own, or a wall, or two columns under decks wider than 18 m. One
 function per form gives its pieces, and from them how it is drawn, where its
 feet stand (`BridgePiers.Feet`) and its foundation (`BridgePiers.Foundation`).
+`BridgePiers.Between` says which pier stands where two spans meet, so drawing,
+clearances (`BridgeSupports`: a box for each foot, one for a braced tower, the
+heads, arms and beams as decks of their own) and foundations never differ, and
+a design keeps its piers as much further from a road below as their feet reach
+out. A portal placed for a street keeps the depth of deck its beam has room for
+(`PlacedPier.DeckRoom`): a design deeper than that over it is too low.
+
+A second deck beside a bridge stands on piers of the bridge's own form. Where the
+bridge has a placed pier for a street below, that pier's beam goes on under the
+second deck, which has no pier there (`BridgeSupports.HostPier`, `CarriedBeams`).
 
 A maglev on planned spans is its deep beams on their own crosshead piers
 where viaduct spans meet; a girder, an arch or cables carry its beams on a
@@ -1222,8 +1232,8 @@ clearance holds, and near its stations its cabins come down over the street
 as before. A monorail's stations and depot yards and a cable car's stations and towers
 (`OtherLines.SolidsNear`) stand in the way as buildings do: a road passes under a
 raised station with the height it needs, or over it on a bridge, and a depot's beam is
-held to the roads as its line's is. Boats pass under a monorail's beam over water
-where they fit, as under a bridge (`OtherLines.AddBeams`).
+held to the roads as its line's is. Boats pass under a monorail's beam, a funicular's
+track and a cable car's cabins over water where they fit, as under a bridge (`OtherLines.AddBeams`).
 
 **Landmark bridges** (issue #571) take part when their asset declares
 `[clearance]` (docs/ASSETS.md): their towers, piers and anchorages are
@@ -3425,20 +3435,22 @@ worse of theirs.
 Once a calendar day, for every bridge that is open:
 
 - **Upkeep** by deck area and span type, EUR 20 a m² a year for a
-  viaduct, 30 girder, 45 arch, 60 cable-stayed, 80 suspension, growing with
+  viaduct, 30 girder, 45 arch, 60 cable-stayed, 80 suspension, or its design's
+  own where it has one (`BridgeRules.UpkeepCentsOf`), growing with
   the age of its deck to twice that at 50 years. A second deck pays a plain
   deck's rate: the structure is kept with the deck it was built for. The
   city's bridges are a monthly cost of the roads department, "Bridges and
   viaducts" (`roads.bridges`); the state's are the state's. The road tool's
   upkeep for a new road includes its bridges.
 - **Decay**: a bridge reaches the end of its life in 60 years without
-  repairs, faster (up to twice) while the roads department has maintenance
+  repairs, or in its design's own life (`BridgeRules.LifeYearsOf`, the shortest of
+  its spans'), faster (up to twice) while the roads department has maintenance
   put off, and twice as fast under a worn deck or worn joints.
 - **Inspections** as often as the map's country asks (1 to 6 years), every
   year once the bridge is in serious condition: phased road works costing
   EUR 3 a m². One that finds the bridge under 60 % condition calls for repairs.
 - **Structural repairs**: phased road works of 14 days set-up plus the deck at
-  60 m² a day (long spans half that), costing 12 % of building the deck anew;
+  60 m² a day (long spans half that), costing 12 % of building that design's deck anew;
   afterwards the bridge is sound again (its age stays). One bridge at a time,
   one more per 20 bridges, the most decayed first.
 - **Parts** that wear out by themselves: the deck with its bearings (40
@@ -3455,7 +3467,7 @@ lanes through the road works' closures. The player can put a stricter limit on
 any bridge, never a laxer one. Trains take the speed limit; buses still cross.
 
 **The card** (`RoadInspector.Bridges.cs`). A click on a deck, not only on the
-ground under it, opens the road's card with the bridge's part: type, length,
+ground under it, opens the road's card with the bridge's part: design, piers, length,
 main span, height, clearance, condition, age, inspections, repairs waiting,
 parts, upkeep and limits. The card by the pointer has its condition in one
 line, and *Bridges* in the City group lists the city's from the worst.
@@ -3466,8 +3478,10 @@ Everything is ordered there, price and days on mouse-over, through
   management to pay) or at night only (the tunnels' night hours and factor);
 - inspect now, repair now, renew a part now or on the day it is due;
 - close it for works of the player's own, and open it again;
-- another design in its place: a new bridge on the same line at full price,
-  the old one taken down first, closed for the days of both;
+- another design in its place, picked from the rows of the bridge menu (family, design,
+  piers): a new bridge on the same line at full price, the old one taken down first,
+  closed for the days of both. One that may not carry this road, or cannot span
+  what lies below, is greyed and says why;
 - guards against ships at the piers in water.
 
 Inspections and repairs the department starts keep their time; what the player
@@ -3476,8 +3490,9 @@ orders follows the game's construction speed.
 **Made wider.** A wider road on a bridge is works on the structure: its extra
 deck costs 1.45 times the same deck on a new bridge and takes as long as
 building that much bridge, half of it open where the rebuild keeps a lane open.
-Refused, with the reason, for a movable span, a bridge rated under 5, or one
-whose second deck would lose its room. A deck made narrower stays as wide as it
+Refused, with the reason, for a movable span, a bridge rated under 5, one
+whose design may not carry the new traffic or width, or one whose second deck
+would lose its room. A deck made narrower stays as wide as it
 was built, so widening it again up to that pays no new deck. The lane editor
 shows the bridge's price and days within its own.
 

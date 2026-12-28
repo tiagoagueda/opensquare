@@ -156,7 +156,9 @@ namespace OpenSquare.Presentation.Roads
 
                 foreach (float along in TubeLineParts.SpanPylons(spans))
                 {
-                    AddTubePylon(path.PositionAt(along), path.DirectionAt(along), reach, middles, radius, underside);
+                    float3 p = path.PositionAt(along), direction = path.DirectionAt(along);
+                    if (!AddPlacedPier(path, along, -AsphaltY, section.HalfWidth, PavementSubMesh)) AddTubePylon(p, direction, reach, middles, radius, underside);
+                    else AddTubeSaddles(p, direction, middles, radius, underside); // on a pier placed for the street below (#1765)
                 }
             }
             finally
@@ -182,11 +184,7 @@ namespace OpenSquare.Presentation.Roads
             TubePylon pylon = TubeLineParts.Pylon(formation, ground);
             float3 along = direction * PylonHalfAlong;
             AddSolid(PavementSubMesh, c, along, right * ((reach.y - reach.x) * 0.5f), pylon.Top, formation);
-            foreach (float m in middles)
-            {
-                AddSolid(PavementSubMesh, p + right * m, along * 0.8f, right * (radius * 0.6f), formation, formation + underside + 0.25f);
-            }
-
+            AddTubeSaddles(p, direction, middles, radius, underside);
             if (reach.y - reach.x < PortalFrom)
             {
                 AddBox(PavementSubMesh, c, along * 0.85f, right * ColumnHalfAcross, pylon.Bottom, pylon.Top);
@@ -199,6 +197,14 @@ namespace OpenSquare.Presentation.Roads
                 TubePylon leg = TubeLineParts.Pylon(formation, Ground(q));
                 if (leg.Stands) AddBox(PavementSubMesh, q, along * 0.85f, right * ColumnHalfAcross, leg.Bottom, leg.Top);
             }
+        }
+
+        /// <summary>The saddle under each tube where a pier or pylon stands.</summary>
+        void AddTubeSaddles(float3 p, float3 direction, List<float> middles, float radius, float underside)
+        {
+            float3 right = Bezier3.RightOf(direction), along = direction * (PylonHalfAlong * 0.8f);
+            float formation = p.y + AsphaltY;
+            foreach (float m in middles) AddSolid(PavementSubMesh, p + right * m, along, right * (radius * 0.6f), formation, formation + underside + 0.25f);
         }
 
         /// <summary>

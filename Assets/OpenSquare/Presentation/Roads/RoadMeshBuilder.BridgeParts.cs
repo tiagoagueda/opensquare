@@ -113,7 +113,7 @@ namespace OpenSquare.Presentation.Roads
             {
                 for (int i = 0; i < spans.Count; i++)
                 {
-                    if (OpenSpans.Contains(i)) continue;
+                    if (OpenSpans.Contains(i) || (Stages is { } stages && !stages.Stands(i))) continue;
                     AddDeckEdges(path, section, math.max(from, spans[i].From), math.min(to, spans[i].To), left, right);
                 }
             }
@@ -181,8 +181,12 @@ namespace OpenSquare.Presentation.Roads
             if (height < 0.5f) return;
             float3 dir = path.DirectionAt(along), right = Bezier3.RightOf(dir);
             BridgePiers.Shape(form, new PierBrief(halfWidth, height, half), m_PierShape);
-            foreach (PierPart part in m_PierShape.Parts)
+            float built = PierTop(0f, height); // as far as it is (#1765)
+            if (built <= 0.01f) return;
+            foreach (PierPart whole in m_PierShape.Parts)
             {
+                if (whole.Bottom.Y > 0f && whole.Bottom.Y >= built) continue;
+                PierPart part = whole.UpTo(built);
                 float3 low = At(part.Bottom), high = At(part.Top);
                 float2 lowHalf = new float2(part.BottomHalf.X, part.BottomHalf.Y);
                 if (part.Bottom.Y <= 1e-3f)
@@ -197,7 +201,11 @@ namespace OpenSquare.Presentation.Roads
 
             if (m_PierShape.Braces.Count == 0) return;
             BeginLevelOfDetail(far: false);
-            foreach (PierBrace brace in m_PierShape.Braces) AddBeam(subMesh, At(brace.A), At(brace.B), brace.Half);
+            foreach (PierBrace brace in m_PierShape.Braces)
+            {
+                if (math.max(brace.A.Y, brace.B.Y) <= built + 0.01f) AddBeam(subMesh, At(brace.A), At(brace.B), brace.Half);
+            }
+
             EndLevelOfDetail();
 
             float3 At(System.Numerics.Vector3 v) => new float3(p.x, ground + v.Y, p.z) + right * v.X + dir * v.Z;

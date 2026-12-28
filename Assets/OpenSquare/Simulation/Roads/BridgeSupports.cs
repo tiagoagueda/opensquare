@@ -1,6 +1,9 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Terrain;
 using Unity.Entities;
 using Unity.Mathematics;
 using Vector2 = System.Numerics.Vector2;
@@ -31,58 +34,223 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>Whether a span hangs from towers at its ends that stand beside the deck.</summary>
         public static bool HasTowers(BridgeType type) => type == BridgeType.CableStayed || type == BridgeType.Suspension || type == BridgeType.VerticalLift;
 
-        /// <summary>Adds the supports of a segment's bridges, <paramref name="half"/> metres wide each side, in order along it.</summary>
+        // Scratch, for one segment at a time.
+        static readonly List<PierFoot> s_Feet = new List<PierFoot>();
+        static readonly PierShape s_Shape = new PierShape();
+
+        /// <summary>
+        /// Adds the supports of a segment's bridges, <paramref name="half"/> metres wide each side, in order along it: each
+        /// foot of a pier in its own form (<see cref="BridgePiers"/>), an arch's springings, towers' legs and abutments. A
+        /// second deck beside a structure has the piers it stands on there; one over or under it stands on the structure's.
+        /// </summary>
         public static void Of(EntityManager em, Entity segment, in RoadSegment data, float half, List<SupportBox> into)
         {
             DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, segment);
-            if (!spans.IsCreated) return;
-            DynamicBuffer<RoadBridgePier> piers = KeptBridges.PiersOf(em, segment);
-            for (int k = 0; k < spans.Length; k++)
+            if (!spans.IsCreated || spans.Length == 0) return;
+            bool carried = RoadNetworkEditor.IsCarriedDeck(em, segment, out SharedStructure share);
+            if (carried && share.Level != StructureLevel.Beside) return;
+            bool guideway = !carried && IsGuideway(em, segment);
+            foreach (Joint joint in Joints(spans, data, carried, half))
             {
-                RoadBridgeSpan span = spans[k];
-                bool joined = k > 0 && math.abs(span.T0 - spans[k - 1].T1) <= KeptBridges.Tolerance;
-                Add(data, piers, span.T0, half, math.max(Tower(span, data.Length), joined ? Tower(spans[k - 1], data.Length) : 0f), into);
-                bool ends = k == spans.Length - 1 || math.abs(spans[k + 1].T0 - span.T1) > KeptBridges.Tolerance;
-                if (ends) Add(data, piers, span.T1, half, Tower(span, data.Length), into);
+                if (carried && HostPier(em, share, joint.At, out _, out _)) continue; // it hangs on that pier's beam
+                Add(data, KeptBridges.PiersOf(em, segment), joint, half, guideway, into);
             }
         }
 
-        static float Tower(in RoadBridgeSpan span, float length) =>
-            HasTowers(span.Type) ? BridgeRules.Current.TowerHeight(span.Type, (span.T1 - span.T0) * length, span.Form) : 0f;
+        /// <summary>One place where a segment's bridge stands on the ground.</summary>
+        struct Joint
+        {
+            /// <summary>The parameter on the curve, the point of the road and the ground under it.</summary>
+            public float T;
+            public float3 At;
+            public float Ground;
 
-        static void Add(in RoadSegment data, DynamicBuffer<RoadBridgePier> piers, float t, float half, float tower, List<SupportBox> into)
+            /// <summary>The spans that meet there, in metres: the later, whose pier it is, and the earlier; the same twice at an end.</summary>
+            public BridgeSpan Span, Other;
+            public bool Joined;
+
+            public readonly float Tower => math.max(TowerOf(Span), TowerOf(Other));
+
+            static float TowerOf(in BridgeSpan span) => HasTowers(span.Type) ? BridgeRules.Current.TowerHeight(span.Type, span.Length, span.Form) : 0f;
+        }
+
+        static IEnumerable<Joint> Joints(DynamicBuffer<RoadBridgeSpan> kept, RoadSegment data, bool carried, float half)
+        {
+            var spans = new List<RoadBridgeSpan>(kept.Length);
+            foreach (RoadBridgeSpan s in kept) spans.Add(s);
+            for (int k = 0; k < spans.Count; k++)
+            {
+                BridgeSpan span = InMetres(spans[k], data.Length, carried, half);
+                bool joined = k > 0 && math.abs(spans[k].T0 - spans[k - 1].T1) <= KeptBridges.Tolerance;
+                yield return At(data, spans[k].T0, span, joined ? InMetres(spans[k - 1], data.Length, carried, half) : span, joined);
+                bool ends = k == spans.Count - 1 || math.abs(spans[k + 1].T0 - spans[k].T1) > KeptBridges.Tolerance;
+                if (ends) yield return At(data, spans[k].T1, span, span, false);
+            }
+        }
+
+        static Joint At(in RoadSegment data, float t, in BridgeSpan span, in BridgeSpan other, bool joined)
         {
             float3 at = data.Curve.Position(t);
-            float2 along = math.normalizesafe(data.Curve.Direction(t).xz, new float2(1f, 0f));
-            var axis = new Vector2(along.x, along.y);
-            if (tower <= 0f && KeptBridges.TryPier(piers, t, out RoadBridgePier pier))
+            return new Joint { T = t, At = at, Ground = MapSession.HasMap ? MapSession.GroundHeight(at.x, at.z) : 0f, Span = span, Other = other, Joined = joined };
+        }
+
+        /// <summary>A kept span as it stands: a second deck's is drawn as a plain viaduct's, on piers of its structure's form.</summary>
+        static BridgeSpan InMetres(in RoadBridgeSpan span, float length, bool carried, float half)
+        {
+            BridgeSpan s = KeptBridges.InMetres(span, length);
+            return carried ? CarriedSpan(s, half) : s;
+        }
+
+        /// <summary>A span of a deck beside another structure's, as it is drawn: a plain one, on piers of the form its structure's have.</summary>
+        public static BridgeSpan CarriedSpan(in BridgeSpan span, float half) =>
+            new BridgeSpan(span.From, span.To, BridgeType.Viaduct, false, BridgeForm.Standard, BridgePiers.Resolve(span.Pier, BridgeRules.Current.FormOf(span.Type, span.Form), half));
+
+        /// <summary>Whether a segment's plain spans are a maglev's beams or a vacuum tube, on piers of their own.</summary>
+        static bool IsGuideway(EntityManager em, Entity segment)
+        {
+            CrossSection section = SegmentCrossSection.Read(em, segment);
+            return section.Network == TrackNetwork.Rail && RailSections.RailOf(section) is RailCrossSection rail && RailRules.Current.LookOf(rail.Kind) != TrackLook.Ballasted;
+        }
+
+        static void Add(in RoadSegment data, DynamicBuffer<RoadBridgePier> piers, in Joint joint, float half, bool guideway, List<SupportBox> into)
+        {
+            float3 at = joint.At;
+            BridgeRules rules = BridgeRules.Current;
+            float2 along = Along(data, joint.T);
+            float tower = joint.Tower;
+            if (tower <= 0f && KeptBridges.TryPier(piers, joint.T, out RoadBridgePier pier))
             {
                 into.Add(Leg(at, along, pier.Left));
                 if (pier.Form == PierForm.Portal) into.Add(Leg(at, along, pier.Right));
                 return;
             }
 
-            into.Add(new SupportBox
+            if (BridgePiers.ArchBlock(joint.Span, joint.Other, half, rules, out PierFoot block, out float under) && at.y - under - joint.Ground >= 0.5f) into.Add(Foot(at, along, block, at.y - under));
+            var whole = new PierFoot(0f, 0f, tower > 0f ? half + TowerOutside : half, OverheadStructures.PierHalfThickness);
+            bool plain = joint.Span.Type == BridgeType.Viaduct && joint.Other.Type == BridgeType.Viaduct;
+            if (tower <= 0f && !(guideway && plain) && (joint.Joined || ViaductRamps.Aloft(at.y, joint.Ground, rules)))
             {
-                Plan = new PlanBox(new Vector2(at.x, at.z), axis, OverheadStructures.PierHalfThickness, tower > 0f ? half + TowerOutside : half),
-                Top = at.y + tower,
-            });
+                BridgePierForm form = BridgePiers.Between(joint.Span, joint.Other, half, at.y - joint.Ground, rules, out PierBrief brief);
+                BridgePiers.Solids(form, brief, s_Feet);
+                foreach (PierFoot foot in s_Feet) into.Add(Foot(at, along, foot, at.y));
+                if (s_Feet.Count > 0) return;
+            }
+
+            into.Add(Foot(at, along, whole, at.y + tower));
         }
 
-        /// <summary>Adds the beams of a segment's portals, <paramref name="half"/> metres of deck each side: they hang under the deck and reach past it to their legs.</summary>
+        static float2 Along(in RoadSegment data, float t) => math.normalizesafe(data.Curve.Direction(t).xz, new float2(1f, 0f));
+
+        static SupportBox Foot(float3 at, float2 along, in PierFoot foot, float top)
+        {
+            float2 p = at.xz + new float2(along.y, -along.x) * foot.Across + along * foot.Along;
+            return new SupportBox { Plan = new PlanBox(new Vector2(p.x, p.y), new Vector2(along.x, along.y), foot.HalfAlong, foot.HalfAcross), Top = top };
+        }
+
+        /// <summary>
+        /// Adds what of a segment's piers hangs over the ground, <paramref name="half"/> metres of deck each side: the beams
+        /// of its portals, which reach past the deck to their legs, those that carry a second deck beside the structure, and
+        /// the heads and arms of its ordinary piers.
+        /// </summary>
         public static void Beams(EntityManager em, Entity segment, in RoadSegment data, float half, List<OverheadDeck> into)
         {
+            DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, segment);
+            if (!spans.IsCreated || spans.Length == 0) return;
+            BridgeRules rules = BridgeRules.Current;
+            bool carried = RoadNetworkEditor.IsCarriedDeck(em, segment, out SharedStructure share);
+            if (carried && share.Level != StructureLevel.Beside) return;
+            bool guideway = !carried && IsGuideway(em, segment);
             DynamicBuffer<RoadBridgePier> piers = KeptBridges.PiersOf(em, segment);
-            if (!piers.IsCreated) return;
-            foreach (RoadBridgePier pier in piers)
+            foreach (Joint joint in Joints(spans, data, carried, half))
             {
-                if (pier.Form != PierForm.Portal) continue;
-                float3 at = data.Curve.Position(pier.T);
-                float2 along = math.normalizesafe(data.Curve.Direction(pier.T).xz, new float2(1f, 0f)), right = new float2(along.y, -along.x);
-                float from = math.min(-half * 0.8f, pier.Left - PlacedPier.HalfAcross), to = math.max(half * 0.8f, pier.Right + PlacedPier.HalfAcross);
-                float2 middle = at.xz + right * ((from + to) * 0.5f);
-                into.Add(new OverheadDeck(new PlanBox(new Vector2(middle.x, middle.y), new Vector2(along.x, along.y), PlacedPier.HalfAlong * 1.2f, (to - from) * 0.5f),
-                    at.y - RoadEngineering.DeckDepth - BridgeRules.Current.PortalBeamDepth(pier.Right - pier.Left)));
+                float2 along = Along(data, joint.T);
+                float deep = BridgePiers.DepthOver(joint.Span, joint.Other, rules);
+                if (carried && HostPier(em, share, joint.At, out RoadBridgePier under, out float hostHalf))
+                {
+                    if (CarriedBeam(under, hostHalf, half, share.Offset, out float lo, out float hi)) into.Add(Beam(joint.At, along, lo, hi, PlacedPier.HalfAlong * 1.2f, joint.At.y - deep - PierRoom.Beam(under.Form, under.Left, under.Right, rules)));
+                    continue;
+                }
+
+                if (joint.Tower > 0f) continue;
+                if (KeptBridges.TryPier(piers, joint.T, out RoadBridgePier pier))
+                {
+                    if (pier.Form != PierForm.Portal) continue; // the head of a column is not held against what it stands beside
+                    float from = math.min(-half * PlacedPier.HeadShare, pier.Left - PlacedPier.HalfAcross), to = math.max(half * PlacedPier.HeadShare, pier.Right + PlacedPier.HalfAcross);
+                    into.Add(Beam(joint.At, along, from, to, PlacedPier.HalfAlong * 1.2f, joint.At.y - deep - PierRoom.Beam(pier.Form, pier.Left, pier.Right, rules)));
+                    continue;
+                }
+
+                if ((guideway && joint.Span.Type == BridgeType.Viaduct) || (!joint.Joined && !ViaductRamps.Aloft(joint.At.y, joint.Ground, rules))) continue;
+                BridgePiers.Shape(BridgePiers.Between(joint.Span, joint.Other, half, joint.At.y - joint.Ground, rules, out PierBrief brief), brief, s_Shape);
+                foreach (PierPart part in s_Shape.Parts)
+                {
+                    if (part.Bottom.Y <= 1e-3f) continue;
+                    into.Add(Beam(joint.At, along, math.min(part.Bottom.X - part.BottomHalf.X, part.Top.X - part.TopHalf.X), math.max(part.Bottom.X + part.BottomHalf.X, part.Top.X + part.TopHalf.X),
+                        math.max(part.BottomHalf.Y, part.TopHalf.Y), joint.Ground + part.Bottom.Y));
+                }
+            }
+        }
+
+        static OverheadDeck Beam(float3 at, float2 along, float from, float to, float halfAlong, float underside)
+        {
+            float2 middle = at.xz + new float2(along.y, -along.x) * ((from + to) * 0.5f);
+            return new OverheadDeck(new PlanBox(new Vector2(middle.x, middle.y), new Vector2(along.x, along.y), halfAlong, (to - from) * 0.5f), underside);
+        }
+
+        /// <summary>How near a joint of a second deck a placed pier of its structure is the one it stands on, metres along it.</summary>
+        const float SamePier = 2f;
+
+        /// <summary>
+        /// The placed pier of the structure that carries a deck beside it, where one stands level with
+        /// <paramref name="at"/> of that deck, and half the structure's own width.
+        /// </summary>
+        public static bool HostPier(EntityManager em, in SharedStructure share, float3 at, out RoadBridgePier pier, out float hostHalf)
+        {
+            pier = default;
+            hostHalf = 0f;
+            DynamicBuffer<RoadBridgePier> piers = KeptBridges.PiersOf(em, share.Host);
+            if (!piers.IsCreated || piers.Length == 0) return false;
+            RoadSegment host = em.GetComponentData<RoadSegment>(share.Host);
+            float t = host.Curve.ClosestT(at), best = SamePier;
+            foreach (RoadBridgePier p in piers)
+            {
+                float off = math.abs(p.T - t) * host.Length;
+                if (off > best) continue;
+                best = off;
+                pier = p;
+            }
+
+            if (pier.Form == PierForm.Ordinary) return false;
+            hostHalf = SegmentCrossSection.HalfWidth(em, share.Host);
+            return true;
+        }
+
+        /// <summary>
+        /// How far a placed pier's beam goes on under a deck beside its structure, metres right of that deck's middle: from
+        /// where the structure's own beam ends; false where that one reaches under the whole of it.
+        /// </summary>
+        public static bool CarriedBeam(in RoadBridgePier pier, float hostHalf, float half, float offset, out float from, out float to)
+        {
+            float left = math.min(-hostHalf * PlacedPier.HeadShare, pier.Left - PlacedPier.HalfAcross) - offset, right = math.max(hostHalf * PlacedPier.HeadShare, pier.Right + PlacedPier.HalfAcross) - offset;
+            from = offset > 0f ? right : -half * PlacedPier.HeadShare;
+            to = offset > 0f ? half * PlacedPier.HeadShare : left;
+            return to - from > 0.05f;
+        }
+
+        /// <summary>
+        /// The beams under a segment's deck that go on from placed piers of the structure beside it, in metres along
+        /// <paramref name="path"/>: a <see cref="PlacedPier"/> of no leg (<see cref="PierForm.Ordinary"/>) from its left to its
+        /// right end. Where the structure's own beam reaches far enough its ends are the same.
+        /// </summary>
+        public static void CarriedBeams(EntityManager em, Entity segment, in SharedStructure share, BridgePath path, float half, List<(PlacedPier beam, float depth)> into)
+        {
+            DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, segment);
+            if (!spans.IsCreated || share.Level != StructureLevel.Beside) return;
+            foreach (Joint joint in Joints(spans, em.GetComponentData<RoadSegment>(segment), true, half))
+            {
+                if (!HostPier(em, share, joint.At, out RoadBridgePier pier, out float hostHalf)) continue;
+                if (!CarriedBeam(pier, hostHalf, half, share.Offset, out float from, out float to)) from = to = 0f;
+                into.Add((new PlacedPier(path.AlongAt(joint.T), PierForm.Ordinary, from, to), PierRoom.Beam(pier.Form, pier.Left, pier.Right, BridgeRules.Current)));
             }
         }
 

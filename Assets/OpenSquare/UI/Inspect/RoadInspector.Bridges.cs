@@ -7,8 +7,11 @@ using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Utilities;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -23,20 +26,16 @@ namespace OpenSquare.UI
     /// </summary>
     public sealed partial class RoadInspector
     {
-        /// <summary>The designs offered in a bridge's place, with the icons of the bridge menu.</summary>
-        static readonly (BridgeStyle style, string icon)[] Designs =
-        {
-            (BridgeStyle.Viaduct, GameIcons.BridgeViaduct), (BridgeStyle.Girder, GameIcons.BridgeGirder), (BridgeStyle.Arch, GameIcons.BridgeArch),
-            (BridgeStyle.CableStayed, GameIcons.BridgeCableStayed), (BridgeStyle.Suspension, GameIcons.BridgeSuspension),
-            (BridgeStyle.Bascule, "chevrons-up"), (BridgeStyle.Swing, "rotate-ccw"), (BridgeStyle.VerticalLift, "arrow-up-from-line"),
-        };
-
         BridgeWorksWay m_BridgeWay = BridgeWorksWay.Full;
 
         /// <summary>The bridge whose other designs are shown, and their prices: planned once, as each is a whole design.</summary>
         ulong m_DesignsFor;
-        (uint roads, uint version, long day) m_DesignsAt;
-        readonly Dictionary<BridgeStyle, BridgeQuote> m_Designs = new Dictionary<BridgeStyle, BridgeQuote>();
+        (ulong bridge, uint roads, uint version, long day) m_DesignsAt;
+        readonly Dictionary<(BridgeType, BridgeForm, BridgePierForm), BridgeQuote> m_Designs = new Dictionary<(BridgeType, BridgeForm, BridgePierForm), BridgeQuote>();
+
+        /// <summary>The family whose designs are shown, and the piers they are planned with.</summary>
+        BridgeGroup m_DesignGroup;
+        BridgePierForm m_DesignPiers;
 
         /// <summary>The bridge deck a ray meets first, before the ground: decks stand above it, so a click on the ground behind would miss them.</summary>
         internal static bool PickDeck(EntityManager em, Ray ray, float groundDistance, out Entity segment, out float distance)
@@ -100,7 +99,8 @@ namespace OpenSquare.UI
             BridgeOperations.Measures measures = BridgeOperations.Measure(em, bridge);
 
             // TRANSLATORS: A heading on a bridge's card. {0} is a type of bridge, such as "Girder" or "Cable-stayed"; {1} is a length
-            view.Section(IconKind.RoadElevated, Translations.T("{0} bridge, {1} long", BuildProblemText.BridgeTypeName(bridge.Type), DisplayUnits.Length(bridge.Length)));
+            view.Section(IconKind.RoadElevated, Translations.T("{0} bridge, {1} long", BuildProblemText.BridgeFormName(bridge.Type, bridge.Form), DisplayUnits.Length(bridge.Length)));
+            view.Add(BridgeLooks(em, bridge));
             // TRANSLATORS: A row on a bridge's card, beside the ruler icon. {0} is the length of its longest span; {1} is how high its deck stands; {2} is the free height under it
             view.Row(IconKind.Ruler, Translations.T("Main span {0}, deck up to {1} high, {2} clear below", DisplayUnits.Length(bridge.MainSpan), DisplayUnits.Height(measures.Height), DisplayUnits.Height(measures.Clearance)));
             if (bridge.Building)
@@ -115,7 +115,7 @@ namespace OpenSquare.UI
             foreach (BridgeOperations.Piece p in bridge.Pieces)
             {
                 if (BridgeUpkeepSession.TryGet(p.Segment, out BridgeCell own) && own.Frozen) continue;
-                for (int t = 0; t < p.ByType.Length; t++) upkeep += rules.UpkeepPerYearCents((BridgeType)t, p.ByType[t], BridgeUpkeep.PartYears(state, BridgeParts.Deck, day));
+                upkeep += p.UpkeepPerYearCents(rules, BridgeUpkeep.PartYears(state, BridgeParts.Deck, day));
             }
 
             // TRANSLATORS: A row on a bridge's card, beside the money icon. {0} is an amount of money
@@ -133,6 +133,24 @@ namespace OpenSquare.UI
                 view.Note(Translations.T(sent.Refusal));
             }
         }
+
+        /// <summary>The pictures of a bridge's design and of the piers it stands on, named on mouse-over.</summary>
+        static VisualElement BridgeLooks(EntityManager em, BridgeOperations.Bridge bridge)
+        {
+            BridgeFormSpec form = BridgeRules.Current.FormOf(bridge.Type, bridge.Form);
+            VisualElement row = ButtonRow();
+            row.Add(new Icon(form.Glyph) { tooltip = BuildProblemText.BridgeFormName(bridge.Type, bridge.Form), pickingMode = PickingMode.Position });
+            if (OwnPiers(em, bridge)) return row;
+            BridgePierForm piers = BridgePiers.Resolve(bridge.Pier, form, SegmentCrossSection.HalfWidth(em, bridge.First));
+            row.Add(new Icon(PierGlyph(piers)) { tooltip = BuildProblemText.BridgePierName(piers), pickingMode = PickingMode.Position });
+            return row;
+        }
+
+        static string PierGlyph(BridgePierForm piers) => piers == BridgePierForm.Auto ? "sparkles" : "os-pier-" + BridgePiers.Word(piers);
+
+        /// <summary>A guideway and a tube stand on piers of their own.</summary>
+        static bool OwnPiers(EntityManager em, BridgeOperations.Bridge bridge) =>
+            (BridgeTraffic.Of(SegmentCrossSection.Read(em, bridge.First)) & (BridgeLoads.Maglev | BridgeLoads.Tube)) != 0;
 
         /// <summary>A point on the spans of a segment, to send orders by.</summary>
         static float3 OnBridge(EntityManager em, Entity segment)
@@ -373,37 +391,89 @@ namespace OpenSquare.UI
             row.Add(later);
         }
 
-        /// <summary>Other designs in its place, each at the full price of a new bridge and of taking this one down. Planned when asked for.</summary>
+        /// <summary>
+        /// Other designs in its place, each at the full price of a new bridge and of taking this one down: the rows of the
+        /// bridge menu, the families, the designs of the one in hand and the piers. Planned when asked for, a family at a time.
+        /// </summary>
         void FillBridgeDesigns(EntityManager em, BridgeOperations.Bridge bridge, long day, float3 at, InspectView view, InspectTarget shown)
         {
             VisualElement row = ButtonRow();
             if (m_DesignsFor != bridge.Key)
             {
                 // TRANSLATORS: A button on a bridge's card: shows other designs, such as an arch, to build in its place. Short text: keep the translation short too
-                row.Add(Ui.Button("Replace the bridge…", () => m_DesignsFor = bridge.Key));
+                row.Add(Ui.Button("Replace the bridge…", () => (m_DesignsFor, m_DesignGroup, m_DesignPiers) = (bridge.Key, BridgeRules.Current.FormOf(bridge.Type, bridge.Form).Group, bridge.Pier)));
                 view.Add(row);
                 return;
             }
 
-            (uint, uint, long) now = (RoadNetworkEditor.GetVersion(em), BridgeUpkeepSession.Version, day);
+            (ulong, uint, uint, long) now = (bridge.Key, RoadNetworkEditor.GetVersion(em), BridgeUpkeepSession.Version, day);
             if (m_DesignsAt != now)
             {
                 m_Designs.Clear();
                 m_DesignsAt = now;
             }
 
-            foreach ((BridgeStyle style, string icon) in Designs)
+            BridgeRules rules = BridgeRules.Current;
+            CrossSection section = SegmentCrossSection.Read(em, bridge.First);
+            BridgeLoads loads = BridgeTraffic.Of(section);
+            bool track = section.Network != TrackNetwork.Road;
+            int year = GameSession.TerraformContext == TerraformContext.Game ? UtilityEditor.GameYear(em) ?? 0 : 0;
+            foreach (BridgeGroup family in (BridgeGroup[])Enum.GetValues(typeof(BridgeGroup)))
             {
-                var order = new BridgeOrder { Kind = BridgeOrderKind.Replace, Style = style };
-                if (!m_Designs.TryGetValue(style, out BridgeQuote quote)) m_Designs[style] = quote = BridgeOperations.Quote(em, bridge, order);
-                Button b = OrderButton(em, bridge, order, new Icon(icon), at, shown, Presentation.Tools.RoadTool.BridgeName(style), quote);
-                // TRANSLATORS: A tooltip on a bridge's card, after the design, price and days of a new bridge in its place. {0} is a length
-                if (quote.Refusal == null) b.tooltip += " " + Translations.T("Main span {0}. The old bridge is taken down first and the road is closed meanwhile.", DisplayUnits.Length(quote.Replacement.MainSpan));
-                row.Add(b);
+                BridgeGroup g = family;
+                if (Hud.BridgeMenu.Count(g) == 0) continue;
+                string why = null;
+                bool any = false;
+                foreach (BridgeFormSpec form in rules.Forms)
+                {
+                    if (form.Group != g || !form.Drawn || any) continue;
+                    // What no gap changes: its traffic, width and year. The rest is known once a design is planned.
+                    if (BridgeChoice.Refusal(form, 0f, loads, year, true, section.HalfWidth * 2f) is BridgeIssue issue) why ??= BuildProblemText.BridgeSentence(issue, track, null);
+                    else any = true;
+                }
+
+                row.Add(PickButton(Hud.BridgeMenu.First(g).Glyph, any ? BuildProblemText.BridgeGroupName(g) : BuildProblemText.BridgeGroupName(g) + ". " + why, m_DesignGroup == g, any, () => m_DesignGroup = g));
             }
 
             row.Add(Ui.IconButton(IconKind.Close, "Keep this bridge", () => m_DesignsFor = 0));
             view.Add(row);
+
+            bool ownPiers = OwnPiers(em, bridge);
+            BridgePierForm piers = ownPiers ? BridgePierForm.Auto : m_DesignPiers;
+            VisualElement designs = ButtonRow();
+            foreach (BridgeFormSpec form in rules.Forms)
+            {
+                if (form.Group != m_DesignGroup || !form.Drawn) continue;
+                var order = new BridgeOrder { Kind = BridgeOrderKind.Replace, Style = form.Family.Style(), Form = form.Form, Piers = piers };
+                if (!m_Designs.TryGetValue((form.Family, form.Form, piers), out BridgeQuote quote)) m_Designs[(form.Family, form.Form, piers)] = quote = BridgeOperations.Quote(em, bridge, order);
+                Button b = OrderButton(em, bridge, order, new Icon(form.Glyph), at, shown, BuildProblemText.BridgeFormName(form.Family, form.Form), quote);
+                // TRANSLATORS: A tooltip on a bridge's card, after the design, price and days of a new bridge in its place. {0} is a length
+                if (quote.Refusal == null) b.tooltip += " " + Translations.T("Main span {0}. The old bridge is taken down first and the road is closed meanwhile.", DisplayUnits.Length(quote.Replacement.MainSpan));
+                designs.Add(b);
+            }
+
+            view.Add(designs);
+            if (ownPiers) return;
+            VisualElement forms = ButtonRow();
+            foreach (BridgePierForm each in (BridgePierForm[])Enum.GetValues(typeof(BridgePierForm)))
+            {
+                BridgePierForm p = each;
+                forms.Add(PickButton(PierGlyph(p), BuildProblemText.BridgePierName(p), piers == p, true, () => m_DesignPiers = p));
+            }
+
+            view.Add(forms);
+        }
+
+        /// <summary>A picture to pick on the card; it orders nothing yet.</summary>
+        static Button PickButton(string glyph, string tooltip, bool selected, bool can, Action pick)
+        {
+            Button b = Ui.Plain(new Button(pick));
+            b.AddToClassList("os-icon-button");
+            b.Add(new Icon(glyph));
+            b.tooltip = tooltip;
+            b.SetEnabled(can);
+            b.SetSelected(selected);
+            return b;
         }
     }
 }

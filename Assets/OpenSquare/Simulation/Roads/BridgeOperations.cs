@@ -36,10 +36,25 @@ namespace OpenSquare.Simulation.Roads
             public double DeckArea, LongSpanDeckArea;
 
             /// <summary>
-            /// Its deck by the type whose rates it pays. A second deck pays a plain deck's: the structure that carries it,
+            /// Its deck by the design whose rates it pays, in order along it, each once. A second deck pays a plain deck's: the structure that carries it,
             /// its cables, towers and machinery, is kept with the deck it was built for.
             /// </summary>
-            public double[] ByType;
+            public readonly List<(BridgeType type, BridgeForm form, double area)> Decks = new List<(BridgeType type, BridgeForm form, double area)>();
+
+            internal void AddDeck(BridgeType type, BridgeForm form, double area)
+            {
+                int i = Decks.FindIndex(d => d.type == type && d.form == form);
+                if (i < 0) Decks.Add((type, form, area));
+                else Decks[i] = (type, form, Decks[i].area + area);
+            }
+
+            /// <summary>What its decks cost to keep a year, cents, <paramref name="ageYears"/> after they were laid.</summary>
+            public long UpkeepPerYearCents(BridgeUpkeep rules, double ageYears)
+            {
+                long cents = 0;
+                foreach ((BridgeType type, BridgeForm form, double area) in Decks) cents += rules.UpkeepPerYearCents(type, area, ageYears, form);
+                return cents;
+            }
 
             /// <summary>The city pays for it, not the state.</summary>
             public bool Municipal;
@@ -76,9 +91,11 @@ namespace OpenSquare.Simulation.Roads
             /// <summary>Metres of joint across each end: the widest of its own decks and every deck it carries.</summary>
             public double JointWidth;
 
-            /// <summary>Its main span and that span's type: the longest that is not a plain viaduct's, else the longest.</summary>
+            /// <summary>Its main span, that span's type and design, and the form of its piers: the longest that is not a plain viaduct's, else the longest.</summary>
             public float MainSpan;
             public BridgeType Type;
+            public BridgeForm Form;
+            public BridgePierForm Pier;
 
             /// <summary>Bascule, swing and lift spans.</summary>
             public int MovableSpans;
@@ -96,6 +113,18 @@ namespace OpenSquare.Simulation.Roads
             public float3 At;
 
             public Entity First => Pieces[0].Segment;
+
+            /// <summary>Years it lasts without repairs: as long as the design of it that lasts least.</summary>
+            public double LifeYears(BridgeUpkeep rules)
+            {
+                double least = double.MaxValue;
+                foreach (Piece p in Pieces)
+                {
+                    foreach ((BridgeType type, BridgeForm form, double _) in p.Decks) least = Math.Min(least, BridgeRules.Current.LifeYearsOf(type, form, rules.LifeYears));
+                }
+
+                return least == double.MaxValue ? rules.LifeYears : least;
+            }
 
             public bool Has(Entity segment)
             {
@@ -306,12 +335,12 @@ namespace OpenSquare.Simulation.Roads
 
                     if (p.Carried) continue;
                     if (k > 0 && math.abs(span.T0 - p.Spans[k - 1].T1) < 1e-4f && map.IsWater(s.Curve.Position(span.T0).xz)) m.WetPiers++;
-                    bool main = span.Type == b.Type;
+                    bool main = span.Type == b.Type && span.Form == b.Form;
                     if (main && length > longest)
                     {
                         longest = length;
                         float3 middle = s.Curve.Position((span.T0 + span.T1) * 0.5f);
-                        m.Clearance = math.max(0f, middle.y - Under(map, middle.xz) - rules.DepthAt(span.Type, length));
+                        m.Clearance = math.max(0f, middle.y - Under(map, middle.xz) - rules.DepthAt(span.Type, length, span.Form));
                     }
                 }
             }
@@ -350,7 +379,6 @@ namespace OpenSquare.Simulation.Roads
             var list = new List<Piece>();
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBridgeSpan>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            int types = Enum.GetValues(typeof(BridgeType)).Length;
             foreach (Entity e in entities)
             {
                 bool underWorks = em.HasComponent<RoadWorks>(e);
@@ -367,7 +395,6 @@ namespace OpenSquare.Simulation.Roads
                     Id = PersistentIds.Of(em, e),
                     Section = section,
                     Width = section?.TotalWidth ?? SegmentCrossSection.HalfWidth(em, e) * 2f,
-                    ByType = new double[types],
                     Municipal = section == null || RoadCosts.OwnerOf(section) == TransportOwner.Municipal,
                     UnderWorks = underWorks,
                     Building = !built,
@@ -382,7 +409,8 @@ namespace OpenSquare.Simulation.Roads
                     p.Spans.Add(spans[i]);
                     p.Length += length;
                     p.DeckArea += area;
-                    p.ByType[carried ? (int)BridgeType.Viaduct : math.clamp((int)spans[i].Type, 0, types - 1)] += area;
+                    if (carried) p.AddDeck(BridgeType.Viaduct, BridgeForm.Standard, area);
+                    else p.AddDeck(spans[i].Type, spans[i].Form, area);
                     if (spans[i].Type != BridgeType.Viaduct) p.LongSpanDeckArea += area;
                 }
 
@@ -396,6 +424,7 @@ namespace OpenSquare.Simulation.Roads
         static void Sum(EntityManager em, Bridge b)
         {
             float own = 0f, plain = 0f;
+            RoadBridgeSpan longest = default;
             var decks = new Dictionary<int, float>();
             foreach (Piece p in b.Pieces)
             {
@@ -424,17 +453,16 @@ namespace OpenSquare.Simulation.Roads
                     if (span.Type.IsMovable()) b.MovableSpans++;
                     if (span.Type == BridgeType.Viaduct)
                     {
-                        plain = math.max(plain, metres);
+                        if (metres > plain) (plain, longest) = (metres, span);
                     }
                     else if (metres > b.MainSpan)
                     {
-                        b.MainSpan = metres;
-                        b.Type = span.Type;
+                        (b.MainSpan, b.Type, b.Form, b.Pier) = (metres, span.Type, span.Form, span.Pier);
                     }
                 }
             }
 
-            if (b.MainSpan <= 0f) b.MainSpan = plain;
+            if (b.MainSpan <= 0f) (b.MainSpan, b.Type, b.Form, b.Pier) = (plain, BridgeType.Viaduct, longest.Form, longest.Pier);
             b.JointWidth = own;
             for (int place = 0; place < 6; place++)
             {

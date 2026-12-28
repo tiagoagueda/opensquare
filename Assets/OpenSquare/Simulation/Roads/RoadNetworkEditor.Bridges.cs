@@ -102,7 +102,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     foreach (BridgeSpan span in structure.Spans)
                     {
-                        cents += BridgeUpkeep.Current.UpkeepPerYearCents(span.Type, span.Length * (double)width, 0.0);
+                        cents += BridgeUpkeep.Current.UpkeepPerYearCents(span.Type, span.Length * (double)width, 0.0, span.Form);
                     }
                 }
             }
@@ -140,7 +140,7 @@ namespace OpenSquare.Simulation.Roads
                 s_Footprints = were;
             }
 
-            var sites = new PierSites(path, map, halfWidth, inTunnel, near, obstacles, footprints);
+            var sites = new PierSites(path, map, halfWidth, BridgeDesigner.DeckOverPier(wish, BridgeRules.Current), inTunnel, near, obstacles, footprints);
             return BridgeDesigner.Design(stations, obstacles, halfWidth * 2f, wish, BridgeRules.Current, sites, ends, WaterUnder(s_Crossing, path));
         }
 

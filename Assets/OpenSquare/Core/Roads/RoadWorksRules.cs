@@ -210,7 +210,7 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>
         /// Days to build designed bridges (#153): the site set up for the most
-        /// demanding span type; the substructure (abutments, each pier's
+        /// demanding span type (its design's own time where it has one, #1765); the substructure (abutments, each pier's
         /// foundation and its height, cofferdams for piers in water); the deck
         /// (viaduct spans faster than long spans, and the longest span built
         /// out from its supports). The deck follows the piers, so part of the
@@ -232,7 +232,7 @@ namespace OpenSquare.Core.Roads
                 + longSpans / Math.Max(1.0, LongSpanDeckSquareMetresPerDay)
                 + Math.Max(0.0, b.MainSpan) / Math.Max(0.01, MainSpanMetresPerDay);
             double overlap = Math.Max(0, Math.Min(100, StructureOverlapPercent)) / 100.0;
-            return SetupDays(b.Top) + Math.Max(piers, deck) + (1.0 - overlap) * Math.Min(piers, deck);
+            return BridgeRules.Current.SetupDaysOf(b.Top, b.TopForm, SetupDays(b.Top)) + Math.Max(piers, deck) + (1.0 - overlap) * Math.Min(piers, deck);
         }
 
         /// <summary>

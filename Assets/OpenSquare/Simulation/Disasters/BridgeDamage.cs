@@ -42,7 +42,7 @@ namespace OpenSquare.Simulation.Disasters
                 float3 a = s.Curve.Position(span.T0), b = s.Curve.Position(span.T1);
                 worst = math.max(worst, math.max(intensityAt(a.x, a.z), intensityAt(b.x, b.z)));
                 if (heightAt == null) continue;
-                float under = BridgeRules.Current.DepthAt(span.Type, (span.T1 - span.T0) * s.Length);
+                float under = BridgeRules.Current.DepthAt(span.Type, (span.T1 - span.T0) * s.Length, span.Form);
                 for (int i = 1; i < 8; i++)
                 {
                     float3 p = s.Curve.Position(math.lerp(span.T0, span.T1, i / 8f));
@@ -63,7 +63,7 @@ namespace OpenSquare.Simulation.Disasters
             double chance = 0.0;
             foreach (RoadBridgeSpan span in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))
             {
-                float under = BridgeRules.Current.DepthAt(span.Type, (span.T1 - span.T0) * s.Length);
+                float under = BridgeRules.Current.DepthAt(span.Type, (span.T1 - span.T0) * s.Length, span.Form);
                 for (int i = 0; i <= 4; i++)
                 {
                     float3 p = s.Curve.Position(math.lerp(span.T0, span.T1, i / 4f));

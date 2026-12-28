@@ -190,16 +190,18 @@ namespace OpenSquare.Simulation.Roads
 
         // ------------------------------------------------------------------ boats
 
-        /// <summary>Under what keys the beams are on the boats' network: far from the segments' and with no gate.</summary>
+        /// <summary>Under what keys the lines are on the boats' network: far from the segments' and with no gate.</summary>
         const long BeamKeys = long.MinValue / 2;
 
-        /// <summary>The monorail beams over water, the depots' own too, as what boats pass under (#1765): the room under the beam, or under the cars that hang from it.</summary>
-        public static void AddBeams(EntityManager em, TerrainMap map, List<WaterwayCrossing> into)
+        /// <summary>The monorails (the depots' own beams too), funiculars and cable cars over water, as what boats pass under (#1765): the room under the beam or track, or under the cars and cabins that hang from it.</summary>
+        public static void AddBeams(EntityManager em, TerrainMap map, List<WaterwayCrossing> into) => AddBeams(Near(em, s_Everywhere), map, into);
+
+        /// <summary>As <see cref="AddBeams(EntityManager, TerrainMap, List{WaterwayCrossing})"/>, for these parts of lines.</summary>
+        public static void AddBeams(List<OtherLinePart> parts, TerrainMap map, List<WaterwayCrossing> into)
         {
             long key = BeamKeys;
-            foreach (OtherLinePart part in Near(em, s_Everywhere))
+            foreach (OtherLinePart part in parts)
             {
-                if (part.Kind != OtherLineKind.Monorail) continue;
                 float room = float.PositiveInfinity;
                 for (int k = 0; k <= 4; k++)
                 {

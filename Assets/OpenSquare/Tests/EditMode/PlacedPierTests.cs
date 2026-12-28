@@ -19,11 +19,14 @@ namespace OpenSquare.Tests
         {
             readonly Func<float, bool> m_At;
 
+            /// <summary>How deep the deck may be over each portal; 0: not known.</summary>
+            public float DeckRoom;
+
             public Sites(Func<float, bool> at) => m_At = at;
 
             public bool At(float along, out PlacedPier pier)
             {
-                pier = new PlacedPier(along, PierForm.Portal, -8f, 8f);
+                pier = new PlacedPier(along, PierForm.Portal, -8f, 8f) { DeckRoom = DeckRoom };
                 return m_At(along);
             }
         }
@@ -123,6 +126,38 @@ namespace OpenSquare.Tests
             Assert.That(s.Placed.Count, Is.GreaterThan(4));
             Assert.That(s.Spans.All(x => x.Length <= Rules.MaxSpanOf(BridgeType.Viaduct) + 1e-3f), Is.True);
             Assert.That(s.Piers.Where(p => p > 45f && p < 355f).All(p => s.Placed.Exists(x => Math.Abs(x.Along - p) < 1e-3f)), Is.True, "every pier over the street");
+        }
+
+        [Test]
+        public void ADeckTooDeepForAPortalsBeamIsTooLow()
+        {
+            var street = new[] { new BridgeObstacle(ObstacleKind.Road, 40f, 360f, 5.5f, noPiers: true) };
+            float deck = BridgeDesigner.DeckOverPier(new BridgeWish(BridgeStyle.Viaduct), Rules);
+            BridgeDesign With(float room) =>
+                BridgeDesigner.Design(Level(400f, 12f), street, 12f, BridgeStyle.Viaduct, Rules, new Sites(x => true) { DeckRoom = room }, BridgeEnds.BothStanding);
+            Assert.That(With(deck).Valid, Is.True, "no span is deeper than was reckoned with");
+            BridgeDesign low = With(0.1f);
+            Assert.That(low.Issues.Any(i => i.Kind == BridgeIssueKind.LowClearance && i.Over == ObstacleKind.Road && i.Short > 0f), Is.True);
+        }
+
+        [Test]
+        public void ATallSteelTowerStandsFurtherFromTheTrackThanAWall()
+        {
+            const float height = 60f;
+            var track = new[] { new BridgeObstacle(ObstacleKind.Rail, 150f, 160f, 7f, noPiers: true) };
+            float Nearest(BridgePierForm form)
+            {
+                BridgeDesign d = BridgeDesigner.Design(Level(400f, height), track, 12f, new BridgeWish(BridgeStyle.Viaduct, pier: form), Rules);
+                Assert.That(d.Valid, Is.True, form.ToString());
+                return d.Structures[0].Piers.Min(p => p < 155f ? 150f - p : p - 160f);
+            }
+
+            var feet = new List<PierFoot>();
+            BridgePiers.Feet(BridgePierForm.SteelTower, new PierBrief(6f, height, Rules.PierMargin * 0.4f), feet);
+            float reach = feet.Max(f => Math.Abs(f.Along) + f.HalfAlong);
+            Assert.That(reach, Is.GreaterThan(Rules.PierMargin), "its legs lean out");
+            Assert.That(Nearest(BridgePierForm.SteelTower), Is.GreaterThanOrEqualTo(reach + Rules.PierMargin * 0.6f - 0.01f));
+            Assert.That(Nearest(BridgePierForm.Wall), Is.GreaterThanOrEqualTo(Rules.PierMargin - 0.01f));
         }
 
         [Test]

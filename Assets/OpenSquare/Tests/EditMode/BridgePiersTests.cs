@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
@@ -77,6 +78,70 @@ namespace OpenSquare.Tests
                     Assert.That(size.Along * 0.5f, Is.GreaterThanOrEqualTo(Math.Abs(f.Along) + f.HalfAlong), form.ToString());
                 }
             }
+        }
+
+        [Test]
+        public void ASteelTowerIsOneBlockToWhatPassesAndOtherFeetStandAlone()
+        {
+            var brief = new PierBrief(6f, 40f, 0.8f, clear: 9f);
+            var feet = new List<PierFoot>();
+            var solids = new List<PierFoot>();
+            foreach (BridgePierForm form in Forms)
+            {
+                BridgePiers.Feet(form, brief, feet);
+                BridgePiers.Solids(form, brief, solids);
+                bool braced = form == BridgePierForm.SteelTower || form == BridgePierForm.TimberBent;
+                Assert.That(solids.Count, Is.EqualTo(braced ? 1 : feet.Count), form.ToString());
+                foreach (PierFoot f in feet)
+                {
+                    Assert.That(solids.Any(s => Math.Abs(f.Across - s.Across) + f.HalfAcross <= s.HalfAcross + 1e-3f && Math.Abs(f.Along - s.Along) + f.HalfAlong <= s.HalfAlong + 1e-3f), Is.True, form.ToString());
+                }
+            }
+        }
+
+        [Test]
+        public void APierBeingBuiltEndsAtTheHeightItHasReached()
+        {
+            var lean = new PierPart(new Vector3(4f, 0f, 0f), new Vector2(2f, 1f), new Vector3(0f, 10f, 0f), new Vector2(1f, 1f));
+            PierPart half = lean.UpTo(5f);
+            Assert.That(half.Bottom, Is.EqualTo(lean.Bottom));
+            Assert.That(half.Top.Y, Is.EqualTo(5f).Within(1e-4f));
+            Assert.That(half.Top.X, Is.EqualTo(2f).Within(1e-4f));
+            Assert.That(half.TopHalf.X, Is.EqualTo(1.5f).Within(1e-4f));
+            Assert.That(lean.UpTo(12f).Top, Is.EqualTo(lean.Top));
+        }
+
+        [Test]
+        public void APierIsTheLaterSpansAndReachesTheDeeperDeck()
+        {
+            BridgeRules rules = BridgeRules.Default();
+            var spans = new[]
+            {
+                new BridgeSpan(0f, 30f, BridgeType.Viaduct, pier: BridgePierForm.Hammerhead), new BridgeSpan(30f, 130f, BridgeType.Girder, pier: BridgePierForm.V),
+            };
+            Assert.That(BridgePiers.SpansAt(spans, 30f, out BridgeSpan span, out BridgeSpan other), Is.True);
+            Assert.That((span.Type, other.Type), Is.EqualTo((BridgeType.Girder, BridgeType.Viaduct)));
+            Assert.That(BridgePiers.Between(span, other, 6f, 20f, rules, out PierBrief brief), Is.EqualTo(BridgePierForm.V));
+            float deep = Math.Max(rules.DepthOverPier(BridgeType.Girder, 100f), rules.DepthOverPier(BridgeType.Viaduct, 30f));
+            Assert.That(brief.Height, Is.EqualTo(20f - deep).Within(1e-3f));
+
+            Assert.That(BridgePiers.SpansAt(spans, 130f, out span, out other), Is.True, "the end of the bridge");
+            Assert.That((span.Type, other.Type), Is.EqualTo((BridgeType.Girder, BridgeType.Girder)));
+            Assert.That(BridgePiers.SpansAt(spans, 60f, out _, out _), Is.False);
+        }
+
+        [Test]
+        public void OnlyAnArchUnderTheDeckSpringsFromABlock()
+        {
+            BridgeRules rules = BridgeRules.Default();
+            var plain = new BridgeSpan(0f, 30f, BridgeType.Viaduct);
+            var arch = new BridgeSpan(30f, 130f, BridgeType.Arch);
+            Assert.That(BridgePiers.ArchBlock(plain, plain, 6f, rules, out _, out _), Is.False);
+            Assert.That(BridgePiers.ArchBlock(new BridgeSpan(30f, 130f, BridgeType.Arch, above: true), plain, 6f, rules, out _, out _), Is.False, "its ribs end at the deck");
+            Assert.That(BridgePiers.ArchBlock(arch, plain, 6f, rules, out PierFoot foot, out float under), Is.True);
+            Assert.That(under, Is.GreaterThan(rules.DepthAt(BridgeType.Arch, 100f)));
+            Assert.That(under, Is.LessThan(rules.DepthAt(BridgeType.Arch, 100f) + rules.ArchRise(100f)), "over the springing of its ribs");
+            Assert.That(foot.HalfAcross, Is.GreaterThan(0.6f * 6f));
         }
 
         [Test]

@@ -583,7 +583,21 @@ namespace OpenSquare.Presentation.Roads
                         spans.Add(b.Along(path.AlongAt(b.T0), path.AlongAt(b.T1)));
                     }
 
-                    if (RoadNetworkEditor.IsCarriedDeck(em, entities[i], out SharedStructure share))
+                    bool carried = RoadNetworkEditor.IsCarriedDeck(em, entities[i], out SharedStructure share);
+                    if (carried)
+                    {
+                        BridgeSupports.CarriedBeams(em, entities[i], share, path, section.HalfWidth, m_Builder.CarriedBeams);
+                    }
+                    else
+                    {
+                        // Piers placed for what is below, those another piece draws, and what stands while it is built or damaged.
+                        m_Builder.PlacedPiers.AddRange(RoadNetworkEditor.PlacedOf(em, entities[i], path));
+                        m_Builder.SkipStartPier = !BridgeSupports.OwnsEnd(em, entities[i], atStart: true);
+                        m_Builder.SkipEndPier = !BridgeSupports.OwnsEnd(em, entities[i], atStart: false);
+                        m_Builder.Stages = m_Stages.TryGetValue(entities[i], out BridgeStages stages) ? stages : (BridgeStages?)null;
+                    }
+
+                    if (carried)
                     {
                         // A deck carried by another structure (#34): the structure's towers, cables and arches are drawn
                         // once, with it. Beside it, only piers widened under it and a barrier; on another level, the truss
@@ -591,7 +605,7 @@ namespace OpenSquare.Presentation.Roads
                         if (share.Level == StructureLevel.Beside)
                         {
                             var plain = new List<BridgeSpan>(spans.Count);
-                            foreach (BridgeSpan b in spans) plain.Add(new BridgeSpan(b.From, b.To, BridgeType.Viaduct));
+                            foreach (BridgeSpan b in spans) plain.Add(BridgeSupports.CarriedSpan(b, section.HalfWidth));
                             m_Builder.AddBridges(path, plain, section.HalfWidth);
                         }
 
@@ -607,16 +621,12 @@ namespace OpenSquare.Presentation.Roads
                     }
                     else
                     {
-                        m_Builder.PlacedPiers.AddRange(RoadNetworkEditor.PlacedOf(em, entities[i], path));
-                        m_Builder.SkipStartPier = !BridgeSupports.OwnsEnd(em, entities[i], atStart: true);
-                        m_Builder.SkipEndPier = !BridgeSupports.OwnsEnd(em, entities[i], atStart: false);
-                        m_Builder.Stages = m_Stages.TryGetValue(entities[i], out BridgeStages stages) ? stages : (BridgeStages?)null;
                         m_Builder.AddBridges(path, spans, section.HalfWidth);
-                        m_Builder.ClearPiers();
-                        m_Builder.Stages = null;
                     }
 
+                    m_Builder.ClearPiers();
                     AddEdges(em, entities[i], s, section, path, spans);
+                    m_Builder.Stages = null;
                     m_Builder.DeckEdgeDepth = RoadEngineering.DeckDepth;
                     BuildLeaves(em, entities[i], s, section, path, spans);
                 }

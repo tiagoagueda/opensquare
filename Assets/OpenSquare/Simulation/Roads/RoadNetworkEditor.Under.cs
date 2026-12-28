@@ -234,6 +234,9 @@ namespace OpenSquare.Simulation.Roads
             readonly BridgePath m_Path;
             readonly TerrainMap m_Map;
             readonly float m_Half;
+
+            /// <summary>How deep the deck is taken to be over the piers looked for, metres.</summary>
+            readonly float m_Deck;
             readonly bool[] m_InTunnel;
             readonly List<RoadNear> m_Near;
             readonly List<BridgeObstacle> m_Obstacles;
@@ -241,11 +244,12 @@ namespace OpenSquare.Simulation.Roads
             readonly List<PierRoom.Strip> m_Strips = new List<PierRoom.Strip>(), m_Own = new List<PierRoom.Strip>();
             readonly List<(float from, float to, float top)> m_Tops = new List<(float from, float to, float top)>();
 
-            public PierSites(BridgePath path, TerrainMap map, float halfWidth, bool[] inTunnel, List<RoadNear> near, List<BridgeObstacle> obstacles, List<Rect2> footprints)
+            public PierSites(BridgePath path, TerrainMap map, float halfWidth, float deckDepth, bool[] inTunnel, List<RoadNear> near, List<BridgeObstacle> obstacles, List<Rect2> footprints)
             {
                 m_Path = path;
                 m_Map = map;
                 m_Half = halfWidth;
+                m_Deck = deckDepth;
                 m_InTunnel = inTunnel;
                 m_Near = near;
                 m_Obstacles = obstacles;
@@ -265,7 +269,7 @@ namespace OpenSquare.Simulation.Roads
                 if (RoadNetworkEditor.InTunnel(m_InTunnel, (int)math.round(m_Path.TAt(along) * (m_Path.Points.Length - 1)))) return false;
                 float3 p = m_Path.PositionAt(along), dir = m_Path.DirectionAt(along), right = Bezier3.RightOf(dir);
                 float reach = rules.PortalClear + 2f * PlacedPier.HalfAcross;
-                float under = p.y - RoadEngineering.DeckDepth;
+                float under = p.y - m_Deck;
                 m_Strips.Clear();
                 m_Tops.Clear();
                 foreach (RoadNear road in m_Near)
@@ -321,6 +325,7 @@ namespace OpenSquare.Simulation.Roads
                 System.Func<float, float, float> beam = under - ground <= rules.PortalHeight ? Room : (System.Func<float, float, float>)null;
                 if (!PierRoom.Find(m_Strips, m_Half, rules, beam, Stands, out PierForm form, out float left, out float rightLeg)) return false;
                 pier = new PlacedPier(along, form, left, rightLeg);
+                if (form == PierForm.Portal) pier.DeckRoom = m_Deck + Room(left, rightLeg) - rules.PortalBeamDepth(rightLeg - left);
                 return true;
             }
         }

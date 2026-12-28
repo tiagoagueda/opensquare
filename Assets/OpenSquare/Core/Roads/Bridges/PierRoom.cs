@@ -31,6 +31,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// </summary>
         public const float BeamDepth = 1.6f;
 
+        /// <summary>How deep a placed pier hangs under the deck: a portal's beam, or the head of a column.</summary>
+        public static float Beam(PierForm form, float left, float right, BridgeRules rules) => form == PierForm.Portal ? rules.PortalBeamDepth(right - left) : BeamDepth * 0.5f;
+
         static bool Used(LaneType type) => type switch
         {
             LaneType.Sidewalk or LaneType.Planting or LaneType.Median or LaneType.Buffer => false,

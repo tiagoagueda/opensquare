@@ -45,6 +45,14 @@ namespace OpenSquare.Core.Roads.Bridges
             TopHalf = topHalf;
         }
 
+        /// <summary>The piece as far as it is built up to <paramref name="height"/> over the ground, which is over its bottom.</summary>
+        public PierPart UpTo(float height)
+        {
+            if (Top.Y <= height) return this;
+            float u = (height - Bottom.Y) / Math.Max(1e-3f, Top.Y - Bottom.Y);
+            return new PierPart(Bottom, BottomHalf, Vector3.Lerp(Bottom, Top, u), Vector2.Lerp(BottomHalf, TopHalf, u));
+        }
+
         /// <summary>An upright block of one size from <paramref name="from"/> to <paramref name="to"/>.</summary>
         public static PierPart Block(float x, float halfAcross, float halfAlong, float from, float to) =>
             new PierPart(new Vector3(x, from, 0f), new Vector2(halfAcross, halfAlong), new Vector3(x, to, 0f), new Vector2(halfAcross, halfAlong));
@@ -128,6 +136,65 @@ namespace OpenSquare.Core.Roads.Bridges
             return halfWidth > WideHalf ? BridgePierForm.TwinColumn : BridgePierForm.Wall;
         }
 
+        /// <summary>
+        /// The spans that meet <paramref name="along"/> metres along the road: <paramref name="span"/>, the later, whose pier
+        /// stands there, and <paramref name="other"/>, the earlier; the same twice at an end of the bridge. False where none does.
+        /// </summary>
+        public static bool SpansAt(IReadOnlyList<BridgeSpan> spans, float along, out BridgeSpan span, out BridgeSpan other)
+        {
+            int after = -1, before = -1;
+            for (int i = 0; i < spans.Count; i++)
+            {
+                if (Math.Abs(spans[i].From - along) < 0.05f) after = i;
+                if (Math.Abs(spans[i].To - along) < 0.05f) before = i;
+            }
+
+            span = after >= 0 ? spans[after] : before >= 0 ? spans[before] : default;
+            other = before >= 0 ? spans[before] : span;
+            return after >= 0 || before >= 0;
+        }
+
+        /// <summary>How deep the decks that meet over a pier are there, metres: the deeper of the two (the same span twice at a bridge's end).</summary>
+        public static float DepthOver(in BridgeSpan span, in BridgeSpan other, BridgeRules rules) =>
+            Math.Max(rules.DepthOverPier(span.Type, span.Length, span.Form), rules.DepthOverPier(other.Type, other.Length, other.Form));
+
+        /// <summary>Half a pier's thickness along the road, metres; the pier beside a span that opens, which holds its hinge or machinery, is thicker.</summary>
+        public static float HalfAlong(in BridgeSpan span, in BridgeSpan other, BridgeRules rules)
+        {
+            float opens = Math.Max(span.Type.IsMovable() ? span.Length : 0f, other.Type.IsMovable() ? other.Length : 0f);
+            return opens > 0f ? Math.Max(1.6f, 0.03f * opens) : rules.PierMargin * 0.4f;
+        }
+
+        /// <summary>
+        /// The ordinary pier where <paramref name="span"/> meets <paramref name="other"/>, with its deck
+        /// <paramref name="above"/> metres over the ground: its form (<paramref name="span"/> is the later of the two, whose
+        /// pier it is) and what it carries. Drawing, clearances and foundations all ask here.
+        /// </summary>
+        public static BridgePierForm Between(in BridgeSpan span, in BridgeSpan other, float halfWidth, float above, BridgeRules rules, out PierBrief brief)
+        {
+            brief = new PierBrief(halfWidth, above - DepthOver(span, other, rules), HalfAlong(span, other, rules));
+            return Resolve(span.Pier, rules.FormOf(span.Type, span.Form), halfWidth);
+        }
+
+        /// <summary>Half the depth of an arch's ribs, metres: by its span, so a long arch is not a wire and a short one not a wall; 0 for any other span.</summary>
+        public static float ArchRibHalf(in BridgeSpan span) => span.Type == BridgeType.Arch ? Clamp(span.Length / 130f, 0.4f, 2.5f) : 0f;
+
+        /// <summary>How far under the road an arch under the deck springs, metres; 0 for any other span.</summary>
+        public static float SpringingDepth(in BridgeSpan span, BridgeRules rules) =>
+            span.Type == BridgeType.Arch && !span.Above ? rules.DepthAt(BridgeType.Arch, span.Length, span.Form) + rules.ArchRise(span.Length, span.Form) : 0f;
+
+        /// <summary>
+        /// The block an arch under the deck springs from, up to <paramref name="under"/> metres under the road; false where
+        /// neither span is one.
+        /// </summary>
+        public static bool ArchBlock(in BridgeSpan span, in BridgeSpan other, float halfWidth, BridgeRules rules, out PierFoot foot, out float under)
+        {
+            float springing = Math.Max(SpringingDepth(span, rules), SpringingDepth(other, rules)), rib = Math.Max(ArchRibHalf(span), ArchRibHalf(other));
+            foot = new PierFoot(0f, 0f, halfWidth * 0.6f + rib * 1.5f, rib * 2f);
+            under = springing - rib;
+            return springing > 0f;
+        }
+
         /// <summary>The pieces of a pier, from the ground (0) to the deck's underside.</summary>
         public static void Shape(BridgePierForm form, in PierBrief b, PierShape into)
         {
@@ -175,6 +242,25 @@ namespace OpenSquare.Core.Roads.Bridges
             {
                 if (p.Bottom.Y <= 1e-3f) into.Add(new PierFoot(p.Bottom.X, p.Bottom.Z, p.BottomHalf.X, p.BottomHalf.Y));
             }
+        }
+
+        /// <summary>
+        /// What of a pier nothing may stand or pass in: its <see cref="Feet"/>, as one block where braces close the room
+        /// between them (a steel tower, a timber bent).
+        /// </summary>
+        public static void Solids(BridgePierForm form, in PierBrief b, List<PierFoot> into)
+        {
+            Feet(form, b, into);
+            if (into.Count < 2 || (form != BridgePierForm.SteelTower && form != BridgePierForm.TimberBent)) return;
+            float across = 0f, along = 0f;
+            foreach (PierFoot f in into)
+            {
+                across = Math.Max(across, Math.Abs(f.Across) + f.HalfAcross);
+                along = Math.Max(along, Math.Abs(f.Along) + f.HalfAlong);
+            }
+
+            into.Clear();
+            into.Add(new PierFoot(0f, 0f, across, along));
         }
 
         /// <summary>

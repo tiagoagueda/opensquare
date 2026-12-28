@@ -112,7 +112,8 @@ namespace OpenSquare.Presentation.Roads
                 foreach (float joint in joints)
                 {
                     float t = (path.TAt(joint) - startT) / range;
-                    if (t >= -1e-3f && t <= 1f + 1e-3f) AddMaglevPier(centre, math.saturate(t), middles, trough);
+                    if (t < -1e-3f || t > 1f + 1e-3f || AddPlacedPier(path, joint, -lift, section.HalfWidth, PavementSubMesh)) continue; // #1765: as the street below needs it
+                    AddMaglevPier(centre, math.saturate(t), middles, trough);
                 }
             }
             finally

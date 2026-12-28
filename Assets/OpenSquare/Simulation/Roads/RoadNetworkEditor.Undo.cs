@@ -125,6 +125,7 @@ namespace OpenSquare.Simulation.Roads
             SharedStructure share = carried ? em.GetComponentData<SharedStructure>(first) : default;
             Bezier3.TryJoin(a.Curve, b.Curve, JoinTolerance, out _, out float joint);
             List<RoadBridgeSpan> spans = JoinSpans(ReadBridgeSpans(em, first), ReadBridgeSpans(em, second), joint, a.Length + b.Length); // #1765
+            List<RoadBridgePier> piers = spans == null ? null : JoinPiers(KeptBridges.PiersOf(em, first), KeptBridges.PiersOf(em, second), joint, spans);
 
             RelaidJunctions junctions = RelaidJunctions.Of(em, new[] { first, second });   // the junctions at the far ends keep what was set there
             var touched = new HashSet<Entity>();
@@ -138,7 +139,7 @@ namespace OpenSquare.Simulation.Roads
             if (dated) em.AddComponentData(joined, built);   // as old as it was, and paid for as it was
             else if (em.HasComponent<RoadBuilt>(joined)) em.RemoveComponent<RoadBuilt>(joined);
             if (underWorks) em.AddComponentData(joined, works);
-            JoinBridges(em, first, second, joined, spans);
+            JoinBridges(em, first, second, joined, spans, piers);
             if (carried) em.AddComponentData(joined, share);
             SegmentSides.Set(em, joined, sides);
             StreetNameEditor.Carry(em, name, street, joined);
