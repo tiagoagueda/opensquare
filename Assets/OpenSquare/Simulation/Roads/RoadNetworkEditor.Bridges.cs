@@ -519,7 +519,7 @@ namespace OpenSquare.Simulation.Roads
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
             float mine = mode == RoadVerticalMode.FollowTerrain ? ground : math.lerp(startHeight, endHeight, tOnRoad);
-            if (mode.Tunnels() && ground - mine >= (dipFrom > 0f ? dipFrom : UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish)))) return false;   // in a tunnel as the plan has it (#1757)
+            if (mode.Tunnels() && ground - mine >= (dipFrom > 0f ? dipFrom : UndergroundTunnels.TunnelFrom(section, wish))) return false;   // in a tunnel as the plan has it (#1757)
             return existing.Curve.Position(tOnSegment).y > mine && PierInTheWay(em, segment, tOnSegment, section.HalfWidth);
         }
 

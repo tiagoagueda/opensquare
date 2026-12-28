@@ -75,6 +75,11 @@ namespace OpenSquare.Core.Underground
         ReliefDucts = 1,
         /// <summary>Chilled water pipes along long, busy railway tunnels.</summary>
         Cooling = 2,
+        /// <summary>
+        /// Not equipment but room (#1763): the bores of a railway are dug for car shuttles and rolling roads, whose
+        /// wagons are wider and taller than any loading gauge. Asked for before it is dug; a tunnel never gets it later.
+        /// </summary>
+        WideShuttles = 4,
     }
 
     /// <summary>
@@ -124,6 +129,9 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Rail tunnels longer than this get twin single-track bores when the layout is left to the game.</summary>
         public float RailTwinBoreFrom = 15_000f;
+
+        /// <summary>Railways with more tracks than this get twin bores when the layout is left to the game, half the tracks in each (#1763). The ruleset's <c>tunnels.rail_single_bore_max_tracks</c>.</summary>
+        public int RailSingleBoreMaxTracks = 2;
 
         // ---- safety and equipment ----------------------------------------
 
@@ -179,6 +187,26 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>A railway's contact wire runs this much lower in a tunnel than in the open. The ruleset's <c>tunnels.overhead_reduction</c>.</summary>
         public float OverheadReductionInTunnel = 0.4f;
+
+        /// <summary>
+        /// What a rail bore leaves round the widest and tallest body of the line's loading gauge (#1763,
+        /// <see cref="Rail.RailRules.LoadingGaugeOf"/>), in all across and above: an estimate, for a train's sway. The
+        /// ruleset's <c>tunnels.loading_gauge_room</c>.
+        /// </summary>
+        public float LoadingGaugeRoom = 0.2f;
+
+        /// <summary>
+        /// The wagons a bore for car shuttles and rolling roads is dug for (#1763), metres: the Channel Tunnel's are
+        /// 4.1 m wide and 5.6 m high. The ruleset's <c>tunnels.wide_shuttle_width</c> and <c>wide_shuttle_height</c>.
+        /// </summary>
+        public float WideShuttleWidth = 4.1f;
+        public float WideShuttleHeight = 5.6f;
+
+        /// <summary>
+        /// Most height of a box or an arch for its width where the air of fast trains asks for more room (#1763): beyond
+        /// it the bore grows wider and taller together, not into a tall slot. The ruleset's <c>tunnels.rail_height_to_width</c>.
+        /// </summary>
+        public float RailHeightToWidth = 1f;
 
         /// <summary>Depth of the track slab or road deck below the running surface.</summary>
         public float RailTrackBed = 0.7f;

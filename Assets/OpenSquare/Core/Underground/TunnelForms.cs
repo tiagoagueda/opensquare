@@ -92,7 +92,7 @@ namespace OpenSquare.Core.Underground
             {
                 Form = Known((TunnelForm)i.ReadInt32()),
                 Mooring = Known((TunnelMooring)i.ReadInt32()),
-                Fittings = (TunnelFittings)i.ReadInt32() & (TunnelFittings.ReliefDucts | TunnelFittings.Cooling),
+                Fittings = (TunnelFittings)i.ReadInt32() & (TunnelFittings.ReliefDucts | TunnelFittings.Cooling | TunnelFittings.WideShuttles),
                 PortalStart = Known((TunnelPortalKind)i.ReadInt32()),
                 PortalEnd = Known((TunnelPortalKind)i.ReadInt32()),
                 HoodStart = Hood(i.ReadSingle()),

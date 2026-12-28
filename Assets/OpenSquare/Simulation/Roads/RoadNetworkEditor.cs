@@ -757,7 +757,7 @@ namespace OpenSquare.Simulation.Roads
                 for (int i = 1; i < stops.Count; i++)
                 {
                     TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.Grades, shape.Tunnel.Ramps, bends, dig, shape.Tunnel.Form,
-                        UndergroundTunnels.OverheadOf(section, shape.Tunnel)); // #1757: a bore dug for its overhead line
+                        UndergroundTunnels.OverheadOf(section, shape.Tunnel), UndergroundTunnels.WideOf(section, shape.Tunnel)); // #1757: a bore dug for its overhead line; #1763: for car shuttles
                 }
 
                 foreach ((float t, float height) bend in bends)
@@ -1044,9 +1044,9 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Tunnels pass under what is above them, and roads pass over tunnels, with the tunnel's roof between.
-            // In a tunnel as the plan has it: from the depth of the bores asked for (their form, and the design a
-            // railway's overhead line is fixed with, #1757), or of its dip. Shallower, the new road is in an open cutting there.
-            if (mode.Tunnels() && ground - mine >= (dipFrom > 0f ? dipFrom : UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish)))
+            // In a tunnel as the plan has it: from the depth of the bores asked for (their form, the design a
+            // railway's overhead line is fixed with, #1757, and car shuttles, #1763), or of its dip. Shallower, the new road is in an open cutting there.
+            if (mode.Tunnels() && ground - mine >= (dipFrom > 0f ? dipFrom : UndergroundTunnels.TunnelFrom(section, wish))
                 && -over >= UndergroundTunnels.PassesUnder(section))
             {
                 return CrossingKind.Separate;

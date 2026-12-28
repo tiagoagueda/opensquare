@@ -290,6 +290,33 @@ lanes = [
   "sidewalk both 3",
 ]
 
+# 8 m: a road for buses alone (#1763), one concrete lane each way.
+["core.busway"]
+name = "Busway"
+class = "arterial"
+speed = 70
+lanes = [
+  "buffer both 0.5",
+  "bus backward 3.5 concrete",
+  "bus forward 3.5 concrete",
+  "buffer both 0.5",
+]
+
+# 22 m: the busway at its stops (#1763), a platform each side and a second lane to pass the buses that stand.
+["core.busway-passing"]
+name = "Busway with passing lanes"
+class = "arterial"
+speed = 50
+lanes = [
+  "sidewalk both 3",
+  "bus backward 3.5 concrete",
+  "bus backward 3.5 concrete",
+  "median both 2",
+  "bus forward 3.5 concrete",
+  "bus forward 3.5 concrete",
+  "sidewalk both 3",
+]
+
 # Tram track away from the streets: a reserved right of way, on grass in town, on ballast beyond.
 ["core.tram-track"]
 name = "Tram track on grass"

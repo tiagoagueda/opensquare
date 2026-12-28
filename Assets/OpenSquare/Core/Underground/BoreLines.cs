@@ -596,8 +596,8 @@ namespace OpenSquare.Core.Underground
         {
             // TRANSLATORS: Why a tunnel cannot carry a gas main: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
             BoreLine.Gas => Translations.Mark("A gas main may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."),
-            // TRANSLATORS: Why a tunnel cannot carry a cable of the national grid: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
-            BoreLine.Transmission => Translations.Mark("A transmission cable may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."),
+            // TRANSLATORS: Why a tunnel cannot carry a cable of the national grid: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. The plain gallery of a box is too narrow for it; the service passage is a wider one, a form of tunnel the player chooses. Shown in the road tool's hint and on the tunnel's card
+            BoreLine.Transmission => Translations.Mark("A transmission cable may not lie beside the traffic. It needs a service bore, a box with a service passage between its two cells, or a road tunnel with sidewalks."),
             // TRANSLATORS: Why a railway tunnel cannot carry a 60 kV cable. Shown in the road tool's hint and on the tunnel's card
             BoreLine.HighVoltage => Translations.Mark("A high-voltage cable may not lie beside a railway's track. The tunnel needs a service bore, or a box with a gallery between its two cells."),
             _ => apart == BoreLineApart.FromTrains

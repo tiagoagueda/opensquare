@@ -308,7 +308,7 @@ namespace OpenSquare.Presentation.Underground
                     AddLights(profile[k - 1], profile[k], bores);
                 }
 
-                AddWorks(cross, profile, first, last, bores, map);
+                AddWorks(cross, profile, first, last, bores, map, how.Dug.Pinned);
                 if (how.Method == DigMethod.Floating) AddFloating(profile, first, last, bores, how.Mooring, map);
             }
         }
@@ -388,10 +388,10 @@ namespace OpenSquare.Presentation.Underground
         /// underground view shows them; lay-bys widen the bore and are left to
         /// the underground view's envelopes.
         /// </summary>
-        void AddWorks(CrossSection cross, float3[] profile, int first, int last, in TunnelSection bores, TerrainMap map)
+        void AddWorks(CrossSection cross, float3[] profile, int first, int last, in TunnelSection bores, TerrainMap map, bool before)
         {
             m_Works.Clear();
-            UndergroundTunnels.Works(cross, profile, first, last, bores, m_Works);
+            UndergroundTunnels.Works(cross, profile, first, last, bores, m_Works, before);
             foreach (TunnelWork w in m_Works)
             {
                 var p = new float3(w.Point.X, w.Point.Y, w.Point.Z);

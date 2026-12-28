@@ -168,8 +168,9 @@ namespace OpenSquare.Simulation.Underground
             RoadTunnel how = em.HasComponent<RoadTunnel>(segment)
                 ? em.GetComponentData<RoadTunnel>(segment)
                 : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
-            TunnelSection needed = SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, em.GetComponentData<RoadSegment>(segment).Length, DigClass.Soil,
-                overhead: how.OverheadBore, before: how.Dug.Pinned);
+            CrossSection section = SegmentCrossSection.Read(em, segment);
+            TunnelSection needed = SectionOf(section, how.Method, how.Layout, em.GetComponentData<RoadSegment>(segment).Length, DigClass.Soil,
+                overhead: how.OverheadBore, before: how.Dug.Pinned, wide: WideOf(section, how.Fittings));
             return TunnelLaneChanges.Cover(how.Dug, needed);
         }
 

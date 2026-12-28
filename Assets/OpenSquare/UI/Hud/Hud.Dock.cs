@@ -289,7 +289,16 @@ namespace OpenSquare.UI
 
         /// <summary>Whether the open tray holds an option: its tab's, or one of the tool in hand's group.</summary>
         bool InTray(HudMenuOption o, string tab) =>
-            (o.Category == m_DockCategory && o.Tab == tab) || (m_DockInHand != null && o.Group == m_DockInHand.Group);
+            (o.Category == m_DockCategory && o.Tab == tab) || (m_DockInHand != null && (o.Group == m_DockInHand.Group || GoesWithTrack(o.Group, o.Row, m_DockInHand.Group)));
+
+        /// <summary>
+        /// Whether a row of the roads menu goes with track in hand too (#1763). Track is drawn with the road tool, so the
+        /// height, the bridge and everything about a tunnel are asked of it in the roads menu's own rows,
+        /// whichever of the two menus' tools counts as the one in hand.
+        /// </summary>
+        public static bool GoesWithTrack(string group, string row, string inHand) => group == "Roads" && inHand == "Tracks"
+            && row is "height" or "bridge" or "dig" or "bores" or "tunnel-form" or "tunnel-sidewalks" or "tunnel-overhead" or "tunnel-mooring"
+                or "tunnel-fittings" or "tunnel-entrance" or "tunnel-services" or "tunnel-lines";
 
         // Which options of the open tray are shown (the variant row of the family in hand, #601), as built.
         int m_ShownOptions;

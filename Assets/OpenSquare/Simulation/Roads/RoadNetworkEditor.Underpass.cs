@@ -57,7 +57,7 @@ namespace OpenSquare.Simulation.Roads
 
             var arc = new ArcLength(curve);
             TunnelWish wish = plan.Shape.Tunnel;
-            float full = UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish));
+            float full = UndergroundTunnels.TunnelFrom(section, wish);
             var bends = new List<(float s, float height)>();
             if (crossings.Count > 0)
             {

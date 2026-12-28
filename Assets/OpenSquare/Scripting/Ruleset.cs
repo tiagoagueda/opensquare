@@ -2244,6 +2244,11 @@ namespace OpenSquare.Scripting
             rules.SingleBoreTwoWayMaxLength = Metres(K("single_bore_two_way_max_length"), rules.SingleBoreTwoWayMaxLength, 200_000f);
             rules.SingleBoreMaxLanesEachWay = (int)t.Integer(K("single_bore_max_lanes_each_way"), rules.SingleBoreMaxLanesEachWay, 1, 6);
             rules.RailTwinBoreFrom = Metres(K("rail_twin_bore_from"), rules.RailTwinBoreFrom, 200_000f);
+            rules.RailSingleBoreMaxTracks = (int)t.Integer(K("rail_single_bore_max_tracks"), rules.RailSingleBoreMaxTracks, 1, 4);
+            rules.LoadingGaugeRoom = Metres(K("loading_gauge_room"), rules.LoadingGaugeRoom, 2f);
+            rules.WideShuttleWidth = Math.Max(1f, Metres(K("wide_shuttle_width"), rules.WideShuttleWidth, 8f));
+            rules.WideShuttleHeight = Math.Max(1f, Metres(K("wide_shuttle_height"), rules.WideShuttleHeight, 10f));
+            rules.RailHeightToWidth = Math.Max(0.6f, Metres(K("rail_height_to_width"), rules.RailHeightToWidth, 4f));
             rules.LightingFrom = Metres(K("lighting_from"), rules.LightingFrom, 10_000f);
             rules.MechanicalVentilationFrom = Metres(K("mechanical_ventilation_from"), rules.MechanicalVentilationFrom, 50_000f);
             rules.JetFanSpacing = Math.Max(10f, Metres(K("jet_fan_spacing"), rules.JetFanSpacing, 2_000f));

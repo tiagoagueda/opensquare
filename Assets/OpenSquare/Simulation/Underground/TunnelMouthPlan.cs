@@ -41,7 +41,7 @@ namespace OpenSquare.Simulation.Underground
             m_Starts.Clear();
             m_Ends.Clear();
             if (map == null || m_Points.Count < 2) return;
-            float from = depth > 0f ? depth : UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish));
+            float from = depth > 0f ? depth : UndergroundTunnels.TunnelFrom(section, wish);
             var route = new List<Vector3>(m_Points.Count);
             foreach (float3 p in m_Points) route.Add(new Vector3(p.x, p.y, p.z));
             m_Along = LineTunnelPlanner.Along(route);

@@ -42,7 +42,7 @@ namespace OpenSquare.UI
     ///
     /// The kinds (issue #1129) are road or rail preset ids; <c>line:&lt;type&gt;</c> for a utility line type drawn on its
     /// own; <c>&lt;road&gt;+&lt;supplement&gt;</c> for a road carrying a supplement (a water main, tram tracks, trolleybus
-    /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>gauges</c> (the metro and main line in every gauge and dual pair of every region, and each gauge changer, #1151), <c>lines</c> (every utility
+    /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>gauges</c> (the metro and main line in every gauge and dual pair of every region, and each gauge changer, #1151), <c>tunnels</c> (a tunnel of every built-in road and path and of each kind of railway, #1763), <c>lines</c> (every utility
     /// line type), <c>supplements@&lt;road&gt;</c> (every supplement on that road).
     ///
     /// <c>&lt;a&gt;*&lt;b&gt;</c> is a crossing: two straight lines through the cell's centre, built the way a player
@@ -365,6 +365,7 @@ namespace OpenSquare.UI
                 else if (IsOil(part)) kinds.Add(FullOil(part));
                 else if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
                 else if (part == "rail") kinds.AddRange(RailPresets.Ids);
+                else if (part == "tunnels") kinds.AddRange(TunnelKinds());
                 else if (part == "gauges") kinds.AddRange(GaugeKinds());
                 else if (part == "tramcorners") kinds.AddRange(JunctionGridChecks.TramCornerKinds);
                 else if (part == "lines") kinds.AddRange(UtilityCatalog.Lines.Select(l => "line:" + l.Id));
@@ -390,6 +391,28 @@ namespace OpenSquare.UI
             }
 
             return kinds;
+        }
+
+        /// <summary>
+        /// What <c>tunnels</c> stands for (#1763): a tunnel of every built-in road and path, and of a line of two tracks of
+        /// every kind of railway, metro, maglev and vacuum tube.
+        /// </summary>
+        static List<string> TunnelKinds()
+        {
+            RailRules rules = RailRules.Current;
+            List<string> ids = RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)).ToList();
+            foreach (RailKind kind in (RailKind[])Enum.GetValues(typeof(RailKind)))
+            {
+                string id = null;
+                foreach (Electrification e in new[] { Electrification.Overhead, Electrification.ThirdRail, Electrification.None })
+                {
+                    if (id == null && RailPresets.Allowed(kind, e, rules)) id = RailPresets.DefaultId(kind, 2, e, rules);
+                }
+
+                if (id != null && RailPresets.Get(id) != null) ids.Add(id);
+            }
+
+            return ids.Select(id => Mark(Level.Tunnel) + id).ToList();
         }
 
         /// <summary>

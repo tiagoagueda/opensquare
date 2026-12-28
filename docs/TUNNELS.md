@@ -17,8 +17,8 @@ cutting (`UndergroundTunnels.TunnelFrom`, #1096). The box is sized for what
 runs inside (see "Bore sizes"), one bore or twin bores, whichever is taller:
 a road's clear height, its equipment space and roof (8 m down for an ordinary
 road, 8.6 m with tram wires), a railway's overhead line (8.6 m for a double-track main
-line under its wire, 6.9 m for a third-rail metro, 12.6 m for a high-speed line,
-whose twin boxes are tall for the air its trains push). Jet fans, which hang
+line under its wire, 6.9 m for a third-rail metro, 11.6 m for a double-track high-speed line,
+whose box is tall for the air its trains push). Jet fans, which hang
 further in, do not count. Every check of whether a point of a road is in its
 tunnel (lane rules, noise, wires, utilities, picking, bulldozing, the network
 audit) uses that depth; a tunnel stretch is in its tunnel end to end.
@@ -160,21 +160,43 @@ with a conductor rail, as tunnels were dug before there was the choice.
 | Metro, 1 track, third rail | 6.2 m | 5.5-6.3 m |
 | Metro, 2 tracks | 9.6 m | 8.5-9.5 m |
 | Main line, 2 tracks, overhead | 10.2 m | 9.5-11 m |
+| Main line, 4 tracks | twin bores of 10.2 m, two tracks in each | |
+| Main line, 2 tracks, Russian loading gauge | 10.95 m | |
+| Main line, 1 track, North American loading gauge | 8.05 m | |
+| Main line, 1 track, wide for car shuttles | 8.15 m | 7.6 m (Channel Tunnel) |
 | High speed (300 km/h), 1 track | 9.4 m (55 m² free) | 8.5-9.5 m |
 
 Rail: the kinematic envelope is the gauge plus 1.7 m wide (3.15 m standard,
 3.38 m Iberian), as high as the kind's clearance, or its overhead clearance
-less 0.4 m (rigid conductor rail) under wire. Fast lines get the free area
-the air pushed by trains needs (`rail_free_area`, by design speed). A
+less 0.4 m (rigid conductor rail) under wire. On commuter, main, fast and
+rack lines it is never less than the line's loading gauge (`loading_gauges`
+of the rail rules: Russian 3.75 by 5.3 m, Indian 3.66 m wide, 6.1 m high for
+containers stacked in two in North America) and 0.2 m of room
+(`loading_gauge_room`, #1763). Fast lines get the free area
+the air pushed by trains needs (`rail_free_area`, by design speed). A round
+bore grows all round for it; a box or an arch grows taller until it is as
+high as wide (`rail_height_to_width`), then wider and taller together. A
 railway laid in tunnel mode (any section on the rail network) is sized by
 `TunnelProfiles.Rail` from its preset: kind, tracks, electrification and
 gauge (the wider one of dual-gauge track), with `RailRules` giving spacing,
 clearances and design speed. Its bore, dig volume, price and clash
 envelopes all come from that profile, and the safety works follow the rail
 rules (no jet fans, lay-bys or road speed limit). A gauge changer, which is
-not a preset, is sized from its own tracks, wire and gauge. Bores hold one
-or two tracks: a three- or four-track railway is sized as two. Road and
-tram-track tunnels keep the road profile.
+not a preset, is sized from its own tracks, wire and gauge. One bore holds
+all the tracks as the line has them, and twin bores half each; left to the
+game, a line of three or four tracks gets twin bores
+(`rail_single_bore_max_tracks`). A vacuum tube's bores leave 0.1 m round the
+tube itself. Road and tram-track tunnels keep the road profile.
+
+**Wide bores for car shuttles** (#1763). Shuttles that carry cars and lorries,
+and rolling roads, are wider and taller than any loading gauge: 4.1 by 5.6 m
+(`wide_shuttle_width`, `wide_shuttle_height`; the Channel Tunnel's bores are
+7.6 m). A commuter, main or fast line can be asked for bores that take them
+(the lorry in the tunnel's additions, `road fittings shuttles`). Two of them
+do not pass at the usual distance between tracks, so the line gets a bore for
+each track and one bore is refused. A train too big for a tunnel on its way
+still runs: the tunnel's card and the lines panel say how big it is and what
+the tunnel takes (`TunnelTrains`).
 
 Twin bores: one per direction for roads with more than one lane each way,
 two-way roads longer than `single_bore_two_way_max_length`, or when asked.
@@ -250,7 +272,8 @@ By the EU road tunnel directive and the rail TSI, adjustable per ruleset
   stairs to the surface from a shallow single bore; an escape gallery from
   a deep one or under water.
 - Emergency stations every 150 m; lay-bys every 1 km in two-way bores
-  without a hard shoulder from 1.5 km.
+  from 1.5 km. A road's hard shoulder ends at the mouths, so a trunk road's
+  tunnel has lay-bys too (#1763); one dug before that rule has none.
 - Two portals with control buildings.
 - Limits: 5 % grade (7 % on a short ramp, see "How steep"), 10 km for two-way traffic in one bore, 25 km overall.
 - Speed limit inside: 80 km/h two-way, 100 km/h one-way; the tunnel stretch
@@ -898,6 +921,35 @@ A tunnel has a form (`TunnelForm`, `Core/Underground/TunnelForms.cs`), picked by
 | Two decks | One bore or box with a carriageway over the other, as the A86 Duplex and the Eurasia Tunnel. 3 m of clear height, vehicles up to 2.8 m, 70 km/h. | Divided roads (four lanes, or a median), bored or as a box |
 | Flat arch | One wide arch, its rise 0.45 of half its width, at most 25 m wide | Blasted in rock |
 
+### What each way can have
+
+The road tool's menus show a choice only for a road, path or track that can have it, and grey it with the reason on mouse-over when it
+cannot be had with what else is chosen (#1763, `UndergroundTunnels.Offers.cs`: `CanHave`, `FormRefusal`, `FittingRefusal`, `LineRefusal`,
+`WaterRefusal`). The reasons are the planner's own.
+
+| Choice | Not shown for | Grey, for example |
+| --- | --- | --- |
+| Twin bores | Paths, one-way roads, single track | |
+| Service bore | Paths | In a box of one cell |
+| Two decks | Undivided roads; roads with buses, trams or wires; paths; railways | With twin bores |
+| Flat arch | | One bore wider than 25 m, or a method that does not blast |
+| Relief ducts | All but fast lines of two tracks or more | In a box, or with one bore |
+| Cooling | Roads, paths, vacuum tubes | |
+| Wide bores for car shuttles | All but commuter, main and fast lines | Two tracks in one bore, too close for two shuttles to pass |
+| Immersed tube, floating tunnel | | No open water within 3 km of the middle of the view |
+| A utility line | | No room or no place for it with the lines chosen before it |
+
+A choice stays with the tool. For a road in hand that cannot have it the game's own pick is built (`UndergroundTunnels.Fitting`), so two
+decks chosen for an avenue do not refuse the path drawn next, and are there again with the next avenue. Track is drawn with the same rows:
+they go with the Rail tab too (`Hud.GoesWithTrack`).
+
+`TunnelMatrixDesignTests` and `TunnelMatrixEcsTests` go through every shipped road, path, tram, busway, railway, maglev and vacuum tube
+preset, roads with the street's supplements and a path of the player's own: each has a tunnel by every method on land, each design offered
+can be dug, and each line offered is carried. New presets are in them by themselves. One thing alone is left out: the glass-topped vacuum
+tube (`TunnelMatrix.Excluded`), which is for the open air; the closed tube is laid below.
+
+### Which form the game picks
+
 Left to the game, main, high-speed and maglev lines from 30 km get a service bore when bored or blasted. Everything else gets plain bores. A method that cannot have the form says why, and the game recommends another.
 
 Tunnels saved before forms were kept have plain bores.
@@ -1032,6 +1084,9 @@ bore going round every strip that moves.
   without that section is from before the rule: every tunnel in it is marked, whatever its sidewalks
   (`Unchosen`, as the road, none), finished or still being built. The mark is saved, so it holds through later
   saves. A tunnel built since is never marked.
+- **Railways, once more** (#1763). The first version of the section is from before a railway's bores were sized for
+  its loading gauge, all its tracks and the air of fast trains across as well as up. Reading one marks its railway
+  tunnels, and no others: they keep the bores, price and room they had. Version 2 is written the same way.
 - **Its lanes later** ("Lanes in a tunnel that stands" below, `TunnelLaneChanges.ChangePinned`). It holds the
   strips it carries: a change that needs no more than they do by today's rule, nor more than its bores by the
   rule of then, is an ordinary rebuild, and the tunnel stays as dug and marked (narrower lanes, the parking made
@@ -1200,7 +1255,7 @@ keeps its bores, and so takes vehicles again: where the bores kept as dug hold t
 undo of the change, is made like any other (nothing is dug; the equipment a road needs more is tunnel works).
 An undo that a tunnel does refuse says why (`UndoNetworkEditCommand.Reason`) and leaves that piece as it is.
 
-**Saved** in a section of its own, `core.tunnel-bores` v1 (`TunnelBoresSaveSection`), by segment: an entry for
+**Saved** in a section of its own, `core.tunnel-bores` v2 (`TunnelBoresSaveSection`), by segment: an entry for
 each tunnel that keeps bores as dug, or is marked as dug before every strip counted (#1744, above). Every city
 with a tunnel writes the section, with no entries when no tunnel has one; a city without tunnels leaves it out
 and saves as before. `core.tunnels` is unchanged.
@@ -1403,6 +1458,10 @@ They may be shut at night; the hours follow the calendar only at paces where a d
 Texts, grades and limits follow the use; the length limits of road tunnels and the fans are for roads. Wires hang from the
 roof as in road tunnels. `StreetEnds.Of` tells whether an end lies in a street, for the ramp entrance.
 
+A road for buses alone is a preset (#1763): the busway (`core.busway`, one lane each way) and the busway with passing lanes
+(`core.busway-passing`, platforms and two lanes each way); see docs/TRANSIT.md. A road without car lanes runs one way when its
+buses and trams do (`UndergroundTunnels.IsOneWay`): its tunnel is then one bore with a one-way road's rules.
+
 ## Platforms in tunnels (#1679)
 
 ### Seen from inside
@@ -1507,7 +1566,10 @@ track that crosses over the works, and less than 12 m of tunnel left. The road b
 **Saved** in `core.tunnel-mouths`, only when there is a straight mouth or works on one. Tunnels from older saves keep their mouths where they
 were built, in their cuttings, and nothing is billed.
 
-`PriceLine` and `SetLine` lay a utility line through a standing tunnel or take it out (#1745, "Services" above): paid at once, laid at once, nothing closes.
+`PriceLine` and `SetLine` lay a utility line through a standing tunnel or take it out (#1745): paid at once, and works of some days that
+close the tunnel, or part of it, or run at night, or close nothing where the line lies apart from the traffic. The rules are in
+"Changing a tunnel that stands" under "Services" above. Only where works take no time is a line laid at once. Wide bores for car shuttles
+("What each way can have") cannot be added later: they are the size the tunnel was dug.
 
 ## How tunnels are drawn (#1679)
 

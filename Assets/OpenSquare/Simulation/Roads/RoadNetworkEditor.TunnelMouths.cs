@@ -80,13 +80,14 @@ namespace OpenSquare.Simulation.Roads
             var plans = new TunnelMouthPlans { Tunnel = new bool[stops.Count][] };
             bool freeStart = startSplit == Entity.Null && ArmsOf(em, startNode) <= 1, freeEnd = endSplit == Entity.Null && ArmsOf(em, endNode) <= 1;
             TunnelOverhead overhead = UndergroundTunnels.OverheadOf(section, wish);
+            bool wide = UndergroundTunnels.WideOf(section, wish);
             TunnelMouthPlan group = null;
             bool first = true;
             for (int i = 1; i < stops.Count; i++)
             {
                 if (stops[i].t - stops[i - 1].t < 1e-4f) continue;
                 float3[] profile = PieceProfile(map, curve.Sub(stops[i - 1].t, stops[i].t), stops[i - 1].height, stops[i].height, mode, maxGrade);
-                bool[] tunnel = UndergroundTunnels.InTunnel(map, profile, section, dig, wish.Form, overhead, depth);
+                bool[] tunnel = UndergroundTunnels.InTunnel(map, profile, section, dig, wish.Form, overhead, wide, depth: depth);
                 plans.Tunnel[i] = tunnel;
                 if (group == null) plans.Groups.Add(group = new TunnelMouthPlan());
                 group.Add(profile, tunnel);
@@ -181,7 +182,7 @@ namespace OpenSquare.Simulation.Roads
 
             TerrainMap map = MapSession.Current;
             CrossSection section = SegmentCrossSection.Read(em, segment);
-            float from = UndergroundTunnels.TunnelFrom(section, how.Form, how.OverheadBore);
+            float from = UndergroundTunnels.TunnelFrom(section, how);
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             Entity node = atEnd ? data.End : data.Start;
             List<MouthLeg> inwards = Walk(em, node, segment, section, atEnd, tunnel: true, 110f, out _);

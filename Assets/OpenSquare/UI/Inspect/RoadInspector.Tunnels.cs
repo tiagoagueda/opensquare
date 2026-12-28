@@ -111,6 +111,8 @@ namespace OpenSquare.UI
 
             // TRANSLATORS: A row on a tunnel's card, beside the money icon. {0} is an amount of money
             if (upkeep > 0) view.Row(IconKind.Money, Translations.T("Upkeep {0} a year", Cents(upkeep)));
+            // A train the bores were not dug for (#1763).
+            if (TunnelTraffic.Trains(tunnel.Use) && TunnelTrains.TooBigFor(em, tunnel.Segments) is string tooBig) view.Row(IconKind.Warning, tooBig, null, FactTone.Warning);
             if (hot) view.Row(IconKind.Temperature, Translations.T("Hot inside: it wears out faster. Cooling would help."), null, FactTone.Warning);
             FillRenewal(em, tunnel, at, view, shown, rules, today);
             FillSidewalks(em, tunnel, at, view, shown, rules);

@@ -137,7 +137,10 @@ with water, sewer, storm drain, low voltage and fibre under it), wide street
 (2+2 with parking), tram street (collector with tram tracks and catenary),
 avenue with tram (`core.tram-avenue`, 26.6 m: two lanes each way with the
 trams' own two tracks down the middle, kerbed off by 0.6 m buffers, under
-tram wire; a road like any other, also the Erasmusbrug's deck), trolleybus avenue (bus lanes and overhead wires), trunk road (90 km/h, wide
+tram wire; a road like any other, also the Erasmusbrug's deck), trolleybus avenue (bus lanes and overhead wires), avenue with
+a median busway (`core.brt-avenue`), busway (`core.busway`, 8 m: a road for buses alone, one concrete lane each way at 70 km/h),
+busway with passing lanes (`core.busway-passing`, 22 m, 50 km/h: a platform each side and two lanes each way, so that buses pass
+those standing at a stop; #1763), trunk road (90 km/h, wide
 shoulders), expressway (dual, 100 km/h), gravel road, unpaved track,
 cycle track (3 m, two ways), footpath (2.4 m, gravel) and shared path
 (`core.shared-path`, 5 m, paved: a 2 m walk beside a two-way cycle lane, for

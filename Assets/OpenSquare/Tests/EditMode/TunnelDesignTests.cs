@@ -500,10 +500,11 @@ namespace OpenSquare.Tests
             Assert.That(rail, Is.EqualTo(box.CentreAbove + box.OuterHeight * 0.5f + 2f).Within(1e-4f));
 
             // A high-speed line's free area for the air pushed by its trains makes its box taller still,
-            // the taller with twin bores, which count.
+            // whichever is taller, one bore for both tracks or twin bores (#1763: each no higher than wide).
             float fast = RailTunnelFrom(RailKind.HighSpeed);
             Assert.That(fast, Is.GreaterThan(rail));
-            Assert.That(fast, Is.EqualTo(TunnelDesigner.TunnelFrom(2f, MainLine(RailKind.HighSpeed, TunnelLayout.TwinBore))));
+            Assert.That(fast, Is.EqualTo(System.Math.Max(TunnelDesigner.TunnelFrom(2f, MainLine(RailKind.HighSpeed, TunnelLayout.SingleBore)),
+                TunnelDesigner.TunnelFrom(2f, MainLine(RailKind.HighSpeed, TunnelLayout.TwinBore)))));
         }
 
         [Test]
