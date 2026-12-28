@@ -485,9 +485,10 @@ namespace OpenSquare.UI
             if (info.Running?.CutReason != null)
             {
                 VisualElement cutCard = CutCard(info.Running);
-                if (TryWorld(out EntityManager cutEm, out _) && TransportSystem.Of(cutEm.World)?.CanSplit(number) == true) // #1816
+                bool fromAnother = false;
+                if (TryWorld(out EntityManager cutEm, out _) && TransportSystem.Of(cutEm.World) is TransportSystem cutTransport && cutTransport.SplitReason(number, out fromAnother) == null) // #1816
                 {
-                    cutCard.Add(Ui.IconButton(IconKind.Split, "Split the line in two until its way is open again", () => CommandQueue.Enqueue(new SplitBusLineCommand(number))));
+                    cutCard.Add(Ui.IconButton(IconKind.Split, TransportSystem.SplitLabel(fromAnother), () => CommandQueue.Enqueue(new SplitBusLineCommand(number))));
                 }
 
                 m_Detail.Add(cutCard);

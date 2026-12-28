@@ -13,12 +13,12 @@ using Unity.Mathematics;
 namespace OpenSquare.Simulation.Transport
 {
     /// <summary>
-    /// On a <see cref="BusLine"/> the player split in two while its way was cut (#1816): the line of its second part, and
-    /// what the whole line was, to join them again. Saved by <see cref="SplitLineSaveSection"/>.
+    /// On a <see cref="BusLine"/> the player split in two while its way was cut (#1816), or runs from another depot while only
+    /// the way to its own is: the line of its second part, and what the whole line was, to join them again. Saved by <see cref="SplitLineSaveSection"/>.
     /// </summary>
     public struct SplitLine : IComponentData
     {
-        /// <summary>The number of the line that runs the second part.</summary>
+        /// <summary>The number of the line that runs the second part; 0 when the whole line runs from another depot.</summary>
         public int Second;
 
         /// <summary>The whole line's depot, shape and way out of the map.</summary>
@@ -54,20 +54,38 @@ namespace OpenSquare.Simulation.Transport
 
             /// <summary>Whether the second part still leaves the map.</summary>
             public bool Leaves;
+
+            /// <summary>The depot the whole line runs from for now, when one reaches all of it: nothing to split.</summary>
+            public Entity WholeDepot;
         }
 
         /// <summary>
         /// Why line <paramref name="number"/> cannot be split in two where its way is cut, in the player's language or marked
-        /// English, or null when it can: every part needs two stops or more and a depot whose vehicles reach them.
+        /// English, or null when it can: every part needs two stops or more and a depot whose vehicles reach them. Where
+        /// another depot reaches the whole line, it runs from there instead (<see cref="WholeFromAnother"/>).
         /// </summary>
-        public static string SplitReason(EntityManager em, int number) => SplitReason(em, number, out _);
+        public static string SplitReason(EntityManager em, int number) => SplitReason(em, number, out SplitPlan _);
+
+        /// <summary>As above; <paramref name="wholeFromAnother"/> tells that the line stays whole and runs from another depot.</summary>
+        public static string SplitReason(EntityManager em, int number, out bool wholeFromAnother)
+        {
+            string why = SplitReason(em, number, out SplitPlan plan);
+            wholeFromAnother = plan != null && plan.WholeDepot != Entity.Null;
+            return why;
+        }
 
         static string SplitReason(EntityManager em, int number, out SplitPlan plan)
         {
             plan = null;
             Entity e = FindLine(em, number);
             if (e == Entity.Null) return Translations.Mark("There is no such line.");
-            if (SplitOf(em, number) != Entity.Null) return Translations.Mark("This line is split in two already.");
+            if (SplitOf(em, number) is Entity already && already != Entity.Null)
+            {
+                return em.GetComponentData<SplitLine>(already).Second == 0
+                    ? Translations.Mark("This line runs from another depot already, until its way is open.")
+                    : Translations.Mark("This line is split in two already.");
+            }
+
             BusLine line = em.GetComponentData<BusLine>(e);
             var stops = new List<Entity>();
             foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
@@ -86,6 +104,15 @@ namespace OpenSquare.Simulation.Transport
             }
 
             List<Entity> depots = SplitDepots(em, e, line, stops, type);
+            int whole = LineSplit.WholeFrom(depots.Count, depot => depots[depot] != line.Depot && RoomFor(em, depots[depot], type, e) >= line.Buses &&
+                CannotReach(em, depots[depot], stops, line.VehicleTypeId, (LineShape)line.Shape, outside) == null);
+            if (whole >= 0)
+            {
+                plan = new SplitPlan { WholeDepot = depots[whole] };
+                return null;
+            }
+
+            if (stops.Count < 2 * LineSplit.FewestStops) return Translations.Mark("The line has too few stops to split it in two: it waits for its way to open.");
             bool Try(bool leaves, out LineSplit.Part first, out LineSplit.Part second) => LineSplit.TryPlan(stops.Count, depots.Count,
                 (depot, from, count) => CannotReach(em, depots[depot], stops.GetRange(from, count), line.VehicleTypeId, LineShape.TwoWay,
                     leaves && from + count == stops.Count ? outside : null) == null,
@@ -122,7 +149,7 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// Splits a line whose way is cut: it keeps its number on the first part, and a new line, its like in everything
-        /// else, runs the second. <see cref="JoinSplitLines"/> makes them one again when the way is whole. Null, or why not.
+        /// else, runs the second. Where another depot reaches all of it, it runs whole from there. <see cref="JoinSplitLines"/> makes them one again when the way is whole. Null, or why not.
         /// </summary>
         public static string SplitLineInTwo(EntityManager em, int number)
         {
@@ -131,6 +158,18 @@ namespace OpenSquare.Simulation.Transport
             BusLine whole = em.GetComponentData<BusLine>(e);
             var stops = new List<Entity>();
             foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) stops.Add(s.Stop);
+            if (plan.WholeDepot != Entity.Null)
+            {
+                BusLine moved = whole;
+                moved.Depot = plan.WholeDepot;
+                em.SetComponentData(e, moved);
+                em.AddComponentData(e, new SplitLine { Depot = whole.Depot, Shape = whole.Shape, OutsideAt = whole.OutsideAt, OutsideKm = whole.OutsideKm, FirstStops = stops.Count });
+                DynamicBuffer<SplitLineStop> all = em.AddBuffer<SplitLineStop>(e);
+                foreach (Entity stop in stops) all.Add(new SplitLineStop { Stop = stop });
+                Bump(em);
+                return null;
+            }
+
             var back = new List<Entity>();
             if (em.HasBuffer<BusLineReturnStop>(e))
             {
@@ -207,6 +246,12 @@ namespace OpenSquare.Simulation.Transport
                     else (s.Back ? back : stops).Add(s.Stop);
                 }
 
+                if (split.Second == 0)
+                {
+                    if (BackToItsDepot(em, e, first, split, stops, lost)) joined.Add(first.Number);
+                    continue;
+                }
+
                 Entity other = FindLine(em, split.Second);
                 if (lost || other == Entity.Null || !em.Exists(split.Depot) || split.FirstStops + split.SecondStops > stops.Count ||
                     !HasStops(em, e, stops, 0, split.FirstStops) || !HasStops(em, other, stops, stops.Count - split.SecondStops, split.SecondStops))
@@ -252,6 +297,29 @@ namespace OpenSquare.Simulation.Transport
             }
 
             return joined;
+        }
+
+        /// <summary>
+        /// A line that ran from another depot goes back to its own once that reaches it again and has room. False while it
+        /// does not, or when the player changed the line's stops or shape or its depot is gone: it stays as it is then.
+        /// </summary>
+        static bool BackToItsDepot(EntityManager em, Entity e, BusLine line, in SplitLine split, List<Entity> stops, bool lost)
+        {
+            bool kept = !lost && em.Exists(split.Depot) && line.Shape == split.Shape && HasStops(em, e, stops, 0, stops.Count);
+            if (kept)
+            {
+                TransitVehicleType type = TransitVehicleCatalog.Type(line.VehicleTypeId);
+                int room = type != null ? RoomFor(em, split.Depot, type, e) : FreeBays(em, split.Depot, e);
+                if (room < line.Buses || Disasters.DisasterDamage.IsCut(split.Depot)) return false;
+                if (CannotReach(em, split.Depot, stops, line.VehicleTypeId, (LineShape)line.Shape, OutsidePoint(em, line)) != null) return false;
+                line.Depot = split.Depot;
+                em.SetComponentData(e, line);
+            }
+
+            em.RemoveComponent<SplitLine>(e);
+            em.RemoveComponent<SplitLineStop>(e);
+            if (kept) Bump(em);
+            return kept;
         }
 
         /// <summary>The first part of the split line <paramref name="number"/> is a part of, or null.</summary>

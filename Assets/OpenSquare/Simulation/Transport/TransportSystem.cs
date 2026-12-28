@@ -933,10 +933,9 @@ namespace OpenSquare.Simulation.Transport
 
         void NotifyCuts(long now)
         {
-            bool damaged = m_NewlyCut.Count > 0 && DamagedWays();
             foreach ((int line, string reason) in m_NewlyCut)
             {
-                if (damaged)
+                if (CutByDamage(line))
                 {
                     NotifyCutByDamage(now, line, reason); // #1816: suspend it, or split it in two
                     continue;

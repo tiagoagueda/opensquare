@@ -286,6 +286,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALineWhoseDepotAloneIsCutOffIsServedWholeByAnother()
+        {
+            Assert.That(LineSplit.WholeFrom(3, depot => depot >= 1), Is.EqualTo(1), "the first that reaches it all");
+            Assert.That(LineSplit.WholeFrom(3, depot => false), Is.EqualTo(-1), "none: split it, or wait");
+            Assert.That(LineSplit.WholeFrom(0, depot => true), Is.EqualTo(-1));
+        }
+
+        // ---------------------------------------------------------------- the news of a cut
+
+        static CutWay.Stretch Way(int a, int b, float metres, bool damaged = false) => new CutWay.Stretch { A = a, B = b, Metres = metres, Damaged = damaged };
+
+        [Test]
+        public void OnlyDamageOnTheLinesOwnWayIsToldAsItsCause()
+        {
+            // 1 -- 2 -- 3 -- 4 along the line; 2 -- 9 a side street; 1 -- 8 -- 4 a long way round.
+            var ways = new List<CutWay.Stretch> { Way(1, 2, 100f), Way(2, 3, 100f, true), Way(3, 4, 100f), Way(2, 9, 50f), Way(1, 8, 900f), Way(8, 4, 900f) };
+            Assert.That(CutWay.ThroughDamage(ways, 0, 2), Is.True, "the piece between its stops is closed");
+            Assert.That(CutWay.ThroughDamage(ways, 1, 2), Is.True, "a stop stands on it");
+
+            ways[1] = Way(2, 3, 100f);
+            ways[3] = Way(2, 9, 50f, true);
+            Assert.That(CutWay.ThroughDamage(ways, 0, 2), Is.False, "damage in a side street is not why");
+            Assert.That(CutWay.ThroughDamage(ways, 0, 0), Is.False);
+
+            ways[1] = Way(20, 21, 100f, true);
+            Assert.That(CutWay.ThroughDamage(ways, 0, 2), Is.False, "the piece was taken away: no repair brings it back");
+            Assert.That(CutWay.ThroughDamage(ways, -1, 2), Is.False, "no way at the stop at all");
+        }
+
+        [Test]
         public void TheVehiclesAreSharedByTheStops()
         {
             Assert.That(LineSplit.Share(8, 3, 5), Is.EqualTo((3, 5)));

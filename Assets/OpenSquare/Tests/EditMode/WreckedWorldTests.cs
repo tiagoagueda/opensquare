@@ -273,6 +273,71 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALineWhoseDepotAloneIsCutOffRunsWholeFromAnother()
+        {
+            City(farDepot: true, out Entity depot, out _);
+            Entity[] stops = new[] { 280f, 340f, 460f, 520f }.Select(x => Place("bus.stop", new float3(x, 0, -15))).ToArray();
+            Step(m_World);
+            var line = new AddBusLineCommand(At(depot), stops.Select(At).ToArray(), 2, 5f, editor: true, kind: TransitMode.Bus);
+            Apply(line);
+            Assert.That(line.Reason, Is.Null);
+            Step(m_World);
+            DisasterDamage.Hit(Em, Middle(), 900, DisasterHazard.Ground, 1);
+            Step(m_World);
+            TransportSystem transport = TransportSystem.Of(m_World);
+            Assert.That(transport.Buses.LineByNumber(line.Number).Suspended, Is.True, "its depot is on the other side");
+            Assert.That(transport.SplitReason(line.Number, out bool fromAnother), Is.Null);
+            Assert.That(fromAnother, Is.True);
+
+            Apply(new SplitBusLineCommand(line.Number));
+            Assert.That(TransportEditor.Lines(Em).Count, Is.EqualTo(2), "no line more");
+            Entity e = TransportEditor.FindLine(Em, line.Number);
+            Assert.That(Em.GetComponentData<BusLine>(e).Depot, Is.Not.EqualTo(depot));
+            Assert.That(Em.GetBuffer<BusLineStop>(e).Length, Is.EqualTo(4));
+            Step(m_World);
+            Assert.That(transport.Buses.LineByNumber(line.Number).Suspended, Is.False);
+            var again = new SplitBusLineCommand(line.Number);
+            Apply(again);
+            Assert.That(again.Reason, Does.Contain("another depot already"));
+            Assert.That(TransportEditor.JoinSplitLines(Em), Is.Empty, "the road is still closed");
+
+            var warnings = new List<string>();
+            List<SaveChunk> chunks = WorldSaver.Capture(Em, SaveRegistry.Sections, warnings);
+            using World loaded = NewWorld("Loaded");
+            WorldSaver.Restore(loaded.EntityManager, chunks, SaveRegistry.Sections, warnings);
+            Assert.That(warnings, Is.Empty);
+            foreach (World world in new[] { m_World, loaded })
+            {
+                EntityManager em = world.EntityManager;
+                RoadWorksSystem.FinishAll(em);
+                Step(world);
+                Assert.That(TransportEditor.JoinSplitLines(em), Is.EqualTo(new[] { line.Number }), world.Name);
+                Entity back = TransportEditor.FindLine(em, line.Number);
+                Assert.That(em.HasComponent<SplitLine>(back), Is.False);
+                Assert.That(em.GetComponentData<TransportFacility>(em.GetComponentData<BusLine>(back).Depot).Position.x, Is.LessThan(0f), "its own depot again");
+            }
+        }
+
+        [Test]
+        public void DamageElsewhereIsNotToldAsTheCauseOfACut()
+        {
+            City(farDepot: true, out _, out _);
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-200, 0, 500), new float3(200, 0, 500)), Lanes.RoadPresets.Get(Lanes.RoadPresets.LocalStreetParking)));
+            RoadWorksSystem.FinishAll(Em);
+            Entity elsewhere = RoadNetworkEditor.FindSegment(Em, new float3(0, 0, 500), 5f, out _);
+            DisasterDamage.Hit(Em, elsewhere, 900, DisasterHazard.Ground, 1);
+            Step(m_World);
+            NotificationFeed.Clear();
+            var bulldoze = new BulldozeRoadCommand(new float3(0, 0, 0));
+            Apply(bulldoze);
+            Assert.That(bulldoze.Removed, Is.True, bulldoze.Reason);
+            Step(m_World);
+            Assert.That(TransportSystem.Of(m_World).Buses.LineByNumber(1).Suspended, Is.True);
+            Notification news = NotificationFeed.Items.Last(n => n.Area == NotificationArea.Transport);
+            Assert.That(news.Body, Does.Not.Contain("repair"), "no repair brings that road back");
+        }
+
+        [Test]
         public void AWreckedCarParkTakesNoCars()
         {
             City(farDepot: false, out _, out _);

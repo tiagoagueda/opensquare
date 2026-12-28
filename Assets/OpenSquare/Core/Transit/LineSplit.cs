@@ -47,6 +47,20 @@ namespace OpenSquare.Core.Transit
             return second.Count > 0;
         }
 
+        /// <summary>
+        /// The first depot whose vehicles serve the whole line, by its place among <paramref name="depots"/>, or -1: then only
+        /// the way to its own depot is cut, and it need not be split at all.
+        /// </summary>
+        public static int WholeFrom(int depots, Func<int, bool> runsWhole)
+        {
+            for (int depot = 0; depot < depots; depot++)
+            {
+                if (runsWhole(depot)) return depot;
+            }
+
+            return -1;
+        }
+
         /// <summary>How the line's vehicles are shared by the parts' stops: at least one each, so a line of one vehicle needs a second.</summary>
         public static (int first, int second) Share(int vehicles, int firstStops, int secondStops)
         {

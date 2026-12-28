@@ -1065,8 +1065,10 @@ never wrecked (#1831).
 ## A line whose way is cut
 
 A line whose vehicles cannot get from one stop to the next is suspended, and
-runs again by itself when the way is open. When roads or track are closed by
-a disaster's damage the notice says that it waits for the repair, and where it
+runs again by itself when the way is open. When its own way goes over a road or
+track closed by a disaster's damage (`CutWay`: the shortest way over everything
+built uses one; damage elsewhere in the city does not count) the notice says that
+it waits for the repair, and where it
 can, offers to **split it in two** (#1816; also a button on the line's card,
 and `bus split <line>`; `SplitBusLineCommand`):
 
@@ -1076,6 +1078,12 @@ and `bus split <line>`; `SplitBusLineCommand`):
   to eleven more of its kind the town may use, in use and with room, nearest
   the line first. Each part has two stops or more; stops between two cuts are
   left out for now. No depot for a part: no split, the line stays suspended.
+- Where another of those depots, with room for all its vehicles, reaches every
+  stop (only the way to its own depot is cut), nothing is split: the notice and
+  the button offer to run the whole line from that depot
+  (`LineSplit.WholeFrom`), and it goes back to its own the morning after the way
+  is open and there is room.
+- A line of fewer than four stops cannot be split, and is told so.
 - The first part keeps the number; the second is a new line with the same
   vehicles, operator, timetable, fares, name and colour, and the way out of
   the map if the line had one. Both run there and back. The vehicles are shared

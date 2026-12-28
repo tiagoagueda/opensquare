@@ -657,8 +657,11 @@ namespace OpenSquare.UI
         static string Split(string[] args)
         {
             if (args.Length != 2 || !int.TryParse(args[1], out int number)) return Translations.T("Use: bus split <line>.");
-            if ((TransportEditor.StateLineReason(Em, number) ?? TransportEditor.SplitReason(Em, number)) is string why) return Translations.T(why);
+            bool fromAnother = false;
+            if ((TransportEditor.StateLineReason(Em, number) ?? TransportEditor.SplitReason(Em, number, out fromAnother)) is string why) return Translations.T(why);
             CommandQueue.Enqueue(new SplitBusLineCommand(number));
+            // TRANSLATORS: Console output in the transport console commands. {0} is a line's number
+            if (fromAnother) return Translations.T("Line {0} will run from another depot until its way is open again.", number);
             // TRANSLATORS: Console output in the transport console commands. {0} is a line's number
             return Translations.T("Line {0} will run as two lines until its way is open again.", number);
         }
