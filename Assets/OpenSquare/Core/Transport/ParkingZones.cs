@@ -257,7 +257,7 @@ namespace OpenSquare.Core.Transport
         public int SkippedPermits;
         public int SkippedTimeLimit;
 
-        /// <summary>Households' cars that left a charged bay in a zone and paid, and what they paid, cents.</summary>
+        /// <summary>Households' cars that parked in a charged bay in a zone and paid for their stay, and what they paid, cents.</summary>
         public int CarsCharged;
         public long ChargesCents;
 

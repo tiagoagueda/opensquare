@@ -570,6 +570,43 @@ namespace OpenSquare.Simulation.People
             }
 
             PayPermits(day, households);
+            PayHomeStays(households);
+        }
+
+        /// <summary>
+        /// Cars kept at home in the town's car parks (#1785): each standing car, one real car, pays the car park's charge
+        /// for the night (<see cref="HomeStayHours"/>, as <see cref="BaysFor"/> reckons), once a calendar day.
+        /// </summary>
+        void PayHomeStays(IReadOnlyList<(uint id, HouseholdCars cars)> households)
+        {
+            ParkingSupply bays = Bays;
+            if (bays == null)
+            {
+                return;
+            }
+
+            long cents = 0;
+            foreach ((uint id, HouseholdCars owner) in households)
+            {
+                if (!m_Home.TryGetValue(id, out List<StandingCar> cars))
+                {
+                    continue;
+                }
+
+                foreach (StandingCar car in cars)
+                {
+                    ParkingPlace place = car.PlaceKey == NoPlace ? null : bays.ByKey(car.PlaceKey);
+                    if (place != null && place.Kind == ParkingPlaceKind.CarPark)
+                    {
+                        cents += place.HomeDayCents(place.IsResident(HomeDistrict(bays, owner.Home)), HomeStayHours, car.Motorcycle);
+                    }
+                }
+            }
+
+            if (cents > 0)
+            {
+                EconomySession.Current?.Budget?.Receive("fee:parking", cents);
+            }
         }
 
         /// <summary>
@@ -867,12 +904,7 @@ namespace OpenSquare.Simulation.People
                 return NoWay(trip.HouseholdId, car, fromAway, noRoad);
             }
 
-            // The car leaves where it stood (paying for its stay on a zoned kerb, issue #183).
-            if (fromAway)
-            {
-                PayForStay(car, trip, owner.Home);
-            }
-
+            // The car leaves where it stood; its stay was paid as it parked (PayForStay).
             TakeStanding(trip.HouseholdId, car, fromAway);
             if (bay != null)
             {
@@ -994,33 +1026,27 @@ namespace OpenSquare.Simulation.People
         static byte HomeDistrict(ParkingSupply bays, float2 home) => bays?.DistrictAt(home.x, home.y) ?? 0;
 
         /// <summary>
-        /// A household's car leaves the public bay it was left in where its driver went: on a zoned kerb it pays the
-        /// district's charge for the time it stood there (calendar hours; nothing on a resident's permit), into the
-        /// municipality's budget, times the trips it stands for (issue #183). In a car park it pays that car park's own
-        /// charge the same way (#1785); a kerb's permit is not for it. Bays of a building are its people's, and free.
+        /// A household's car parks in a public bay where its driver went: it pays the place's charge for the stay planned
+        /// there (<see cref="StayHours"/>, calendar hours, as the choice of bay reckons), into the municipality's budget,
+        /// times the trips it stands for: on a zoned kerb the district's (issue #183; nothing on a resident's permit), in a
+        /// car park that car park's own (#1785). Paid once, here, and not as it leaves: at a fast pace the trip home is
+        /// handed out while the car still drives, and the daily round fetches the car home. A car kept at home pays by the
+        /// day (<see cref="PayPermits"/>, <see cref="PayHomeStays"/>). Bays of a building are its people's, and free.
         /// A charging bay sells energy, not time: no household's car stands in one (<see cref="ParkingPlace.Takes"/>).
         /// Those who park and ride pay as they set off (<c>TransitDemandSystem</c>) and have no car standing here.
         /// </summary>
-        void PayForStay(StandingCar car, in TripRequest trip, float2 home)
+        void PayForStay(ParkingPlace place, in TripRequest trip, float2 home, bool motorcycle)
         {
-            ParkingSupply bays = Bays;
-            ParkingPlace place = car.PlaceKey != NoPlace ? bays?.ByKey(car.PlaceKey) : null;
-            bool carPark = place != null && place.Kind == ParkingPlaceKind.CarPark && place.Use == BayUse.General;
-            if (place == null || !carPark && !place.Zoned && !(car.Motorcycle && place.Use == BayUse.Motorcycle))
-            {
-                return;
-            }
-
-            bool resident = place.IsResident(HomeDistrict(bays, home));
+            bool resident = place.IsResident(HomeDistrict(Bays, home));
+            bool carPark = place.Kind == ParkingPlaceKind.CarPark;
             ParkingRuleStats stats = RuleStats;
-            if (!carPark && place.Zone.Exempt(resident))
+            if (place.Zoned && place.Zone.Exempt(resident))
             {
                 if (stats != null) stats.PermitParkings++;
                 return;
             }
 
-            double hours = System.Math.Max(0L, trip.DepartCalendarMs - car.SinceMs) / 3_600_000.0;
-            long cents = place.Municipal ? place.ChargeFor(resident, hours, car.Motorcycle) * math.max(1, (int)trip.Weight) : 0;
+            long cents = place.StayCents(resident, StayHours(trip), motorcycle, trip.Weight);
             if (cents <= 0)
             {
                 return;
@@ -1469,6 +1495,7 @@ namespace OpenSquare.Simulation.People
             {
                 if (bay.Private) Stats.ParkedInBuildings++;
                 else Stats.ParkedPublic++;
+                if (j.Trip.To.Kind != PlaceKind.Home) PayForStay(bay, j.Trip, j.Home, motorcycle);
             }
 
             // A car from outside that drove back out, or gave up, is gone beyond the map (issue #212).
