@@ -1,0 +1,297 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace OpenSquare.Core.Roads.Bridges
+{
+    /// <summary>What a pier has to carry and leave free, metres.</summary>
+    public readonly struct PierBrief
+    {
+        /// <summary>Half the deck's width.</summary>
+        public readonly float HalfWidth;
+
+        /// <summary>From the ground, or the bed, to the deck's underside.</summary>
+        public readonly float Height;
+
+        /// <summary>Half the pier's thickness along the road.</summary>
+        public readonly float HalfAlong;
+
+        /// <summary>For a portal: half the width it leaves free between its columns; 0: as its deck needs.</summary>
+        public readonly float Clear;
+
+        public PierBrief(float halfWidth, float height, float halfAlong, float clear = 0f)
+        {
+            HalfWidth = halfWidth;
+            Height = height;
+            HalfAlong = halfAlong;
+            Clear = clear;
+        }
+    }
+
+    /// <summary>
+    /// One solid piece of a pier: between two level rectangles, so it may lean and taper. X is across the road, Y up from
+    /// the ground, Z along the road; the halves are across and along.
+    /// </summary>
+    public readonly struct PierPart
+    {
+        public readonly Vector3 Bottom, Top;
+        public readonly Vector2 BottomHalf, TopHalf;
+
+        public PierPart(Vector3 bottom, Vector2 bottomHalf, Vector3 top, Vector2 topHalf)
+        {
+            Bottom = bottom;
+            Top = top;
+            BottomHalf = bottomHalf;
+            TopHalf = topHalf;
+        }
+
+        /// <summary>An upright block of one size from <paramref name="from"/> to <paramref name="to"/>.</summary>
+        public static PierPart Block(float x, float halfAcross, float halfAlong, float from, float to) =>
+            new PierPart(new Vector3(x, from, 0f), new Vector2(halfAcross, halfAlong), new Vector3(x, to, 0f), new Vector2(halfAcross, halfAlong));
+    }
+
+    /// <summary>A square brace between two points of a pier, as <see cref="PierPart"/> places them.</summary>
+    public readonly struct PierBrace
+    {
+        public readonly Vector3 A, B;
+        public readonly float Half;
+
+        public PierBrace(Vector3 a, Vector3 b, float half)
+        {
+            A = a;
+            B = b;
+            Half = half;
+        }
+    }
+
+    /// <summary>The solid pieces and braces of one pier.</summary>
+    public sealed class PierShape
+    {
+        public readonly List<PierPart> Parts = new List<PierPart>();
+        public readonly List<PierBrace> Braces = new List<PierBrace>();
+
+        public void Clear()
+        {
+            Parts.Clear();
+            Braces.Clear();
+        }
+    }
+
+    /// <summary>Where one foot of a pier meets the ground: how far right of the road's middle, and its halves across and along.</summary>
+    public readonly struct PierFoot
+    {
+        public readonly float Across, Along, HalfAcross, HalfAlong;
+
+        public PierFoot(float across, float along, float halfAcross, float halfAlong)
+        {
+            Across = across;
+            Along = along;
+            HalfAcross = halfAcross;
+            HalfAlong = halfAlong;
+        }
+    }
+
+    /// <summary>
+    /// The forms of a pier (#1765, <see cref="BridgePierForm"/>): for each, one function that builds its solid pieces, from
+    /// which it is drawn (<c>RoadMeshBuilder</c>), stands in the way (<see cref="Feet"/>) and gets its foundation
+    /// (<see cref="Foundation"/>). A new form is an entry of the enum and one of these functions. Sizes are proportions for
+    /// how it looks and what it covers, not a check of what it carries. Pure arithmetic: the same on every machine.
+    /// </summary>
+    public static class BridgePiers
+    {
+        /// <summary>A deck wider than this on each side of its middle stands on two columns where no form is asked for, metres.</summary>
+        public const float WideHalf = 9f;
+
+        /// <summary>How far under the deck a pier's head reaches, as a share of the deck's half width: under its outer beams.</summary>
+        public const float HeadShare = 0.85f;
+
+        /// <summary>The form a pier has: the one asked for, else its design's, else a wall, or two columns under a wide deck.</summary>
+        public static BridgePierForm Resolve(BridgePierForm asked, BridgeFormSpec design, float halfWidth)
+        {
+            if (asked != BridgePierForm.Auto) return asked;
+            if (design != null && design.Pier != BridgePierForm.Auto) return design.Pier;
+            return halfWidth > WideHalf ? BridgePierForm.TwinColumn : BridgePierForm.Wall;
+        }
+
+        /// <summary>The pieces of a pier, from the ground (0) to the deck's underside.</summary>
+        public static void Shape(BridgePierForm form, in PierBrief b, PierShape into)
+        {
+            into.Clear();
+            if (b.Height <= 0f) return;
+            switch (form)
+            {
+                case BridgePierForm.TwinColumn:
+                    TwinColumn(b, into);
+                    break;
+                case BridgePierForm.Hammerhead:
+                    Hammerhead(b, into);
+                    break;
+                case BridgePierForm.V:
+                    Arms(b, into, 0.2f);
+                    break;
+                case BridgePierForm.Y:
+                    Arms(b, into, 0.55f);
+                    break;
+                case BridgePierForm.Portal:
+                    Portal(b, into);
+                    break;
+                case BridgePierForm.Tapered:
+                    Tapered(b, into);
+                    break;
+                case BridgePierForm.SteelTower:
+                    SteelTower(b, into);
+                    break;
+                case BridgePierForm.TimberBent:
+                    TimberBent(b, into);
+                    break;
+                default:
+                    Wall(b, into);
+                    break;
+            }
+        }
+
+        /// <summary>Where a pier meets the ground: what building under the bridge and roads there must keep clear of.</summary>
+        public static void Feet(BridgePierForm form, in PierBrief b, List<PierFoot> into)
+        {
+            into.Clear();
+            var shape = new PierShape();
+            Shape(form, b, shape);
+            foreach (PierPart p in shape.Parts)
+            {
+                if (p.Bottom.Y <= 1e-3f) into.Add(new PierFoot(p.Bottom.X, p.Bottom.Z, p.BottomHalf.X, p.BottomHalf.Y));
+            }
+        }
+
+        /// <summary>
+        /// The foundation of a pier: <paramref name="plain"/> (<see cref="BridgeFoundations.Size(BridgeSupport, float, float, BridgeStand, bool, bool)"/>),
+        /// which a wall and two columns have, made as large as the feet of the other forms and a metre round them.
+        /// </summary>
+        public static BridgeFoundationSize Foundation(BridgePierForm form, in PierBrief b, BridgeFoundationSize plain)
+        {
+            if (form == BridgePierForm.Auto || form == BridgePierForm.Wall || form == BridgePierForm.TwinColumn) return plain;
+            var feet = new List<PierFoot>();
+            Feet(form, b, feet);
+            float across = 0f, along = 0f;
+            foreach (PierFoot f in feet)
+            {
+                across = Math.Max(across, Math.Abs(f.Across) + f.HalfAcross);
+                along = Math.Max(along, Math.Abs(f.Along) + f.HalfAlong);
+            }
+
+            return new BridgeFoundationSize(Math.Max(plain.Across, 2f * across + 2f), Math.Max(plain.Along, 2f * along + 2f), plain.Depth);
+        }
+
+        // ------------------------------------------------------------------ the forms
+
+        /// <summary>The head under the deck: how deep, no more than a share of a low pier.</summary>
+        static float HeadDepth(in PierBrief b, float full) => Math.Min(full, 0.4f * b.Height);
+
+        static void Wall(in PierBrief b, PierShape into)
+        {
+            float shaft = 0.6f * b.HalfWidth, head = HeadShare * b.HalfWidth, under = b.Height - HeadDepth(b, Math.Max(0.8f, head - shaft));
+            into.Parts.Add(PierPart.Block(0f, shaft, b.HalfAlong, 0f, under));
+            into.Parts.Add(new PierPart(new Vector3(0f, under, 0f), new Vector2(shaft, b.HalfAlong), new Vector3(0f, b.Height, 0f), new Vector2(head, b.HalfAlong)));
+        }
+
+        static void TwinColumn(in PierBrief b, PierShape into)
+        {
+            float under = b.Height - HeadDepth(b, 1.6f);
+            foreach (float side in new[] { -1f, 1f }) into.Parts.Add(PierPart.Block(side * 0.55f * b.HalfWidth, Math.Min(1.25f, 0.25f * b.HalfWidth), b.HalfAlong, 0f, under));
+            into.Parts.Add(PierPart.Block(0f, HeadShare * b.HalfWidth, 1.2f * b.HalfAlong, under, b.Height));
+        }
+
+        static void Hammerhead(in PierBrief b, PierShape into)
+        {
+            float shaft = Clamp(0.22f * b.HalfWidth, 0.6f, 3f), head = HeadShare * b.HalfWidth;
+            float depth = HeadDepth(b, Math.Max(1.2f, 0.45f * (head - shaft))), lip = 0.35f * depth;
+            into.Parts.Add(PierPart.Block(0f, shaft, b.HalfAlong, 0f, b.Height - depth));
+            into.Parts.Add(new PierPart(new Vector3(0f, b.Height - depth, 0f), new Vector2(shaft, b.HalfAlong), new Vector3(0f, b.Height - lip, 0f), new Vector2(head, b.HalfAlong)));
+            into.Parts.Add(PierPart.Block(0f, head, b.HalfAlong, b.Height - lip, b.Height));
+        }
+
+        /// <summary>Two arms leaning apart over one stem, which takes at least <paramref name="stemShare"/> of the height: a V's is only its foot.</summary>
+        static void Arms(in PierBrief b, PierShape into, float stemShare)
+        {
+            float head = HeadShare * b.HalfWidth, arm = Clamp(0.14f * b.HalfWidth, 0.4f, 1.6f), foot = 1.6f * arm;
+            float top = b.Height - HeadDepth(b, 0.8f), stem = Math.Max(stemShare * b.Height, top - 1.6f * head);
+            into.Parts.Add(PierPart.Block(0f, foot, b.HalfAlong, 0f, stem));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                into.Parts.Add(new PierPart(new Vector3(side * (foot - arm), stem, 0f), new Vector2(arm, b.HalfAlong),
+                    new Vector3(side * (head - arm), top, 0f), new Vector2(arm, b.HalfAlong)));
+            }
+
+            into.Parts.Add(PierPart.Block(0f, head, b.HalfAlong, top, b.Height));
+        }
+
+        static void Portal(in PierBrief b, PierShape into)
+        {
+            float clear = b.Clear > 0f ? b.Clear : 0.7f * b.HalfWidth, column = Clamp(0.12f * clear, 0.6f, 2f);
+            float under = b.Height - HeadDepth(b, Math.Max(1.2f, 0.2f * clear)), reach = Math.Max(HeadShare * b.HalfWidth, clear + 2f * column);
+            foreach (float side in new[] { -1f, 1f }) into.Parts.Add(PierPart.Block(side * (clear + column), column, b.HalfAlong, 0f, under));
+            into.Parts.Add(PierPart.Block(0f, reach, 1.2f * b.HalfAlong, under, b.Height));
+        }
+
+        static void Tapered(in PierBrief b, PierShape into)
+        {
+            float top = 0.45f * b.HalfWidth, spread = b.Height / 40f, head = HeadShare * b.HalfWidth, under = b.Height - HeadDepth(b, Math.Max(1f, head - top));
+            into.Parts.Add(new PierPart(Vector3.Zero, new Vector2(top + spread, b.HalfAlong + spread), new Vector3(0f, under, 0f), new Vector2(top, b.HalfAlong)));
+            into.Parts.Add(new PierPart(new Vector3(0f, under, 0f), new Vector2(top, b.HalfAlong), new Vector3(0f, b.Height, 0f), new Vector2(head, b.HalfAlong)));
+        }
+
+        /// <summary>Four legs leaning in, level struts at every storey and crossed braces between them on all four faces.</summary>
+        static void SteelTower(in PierBrief b, PierShape into)
+        {
+            float cap = HeadDepth(b, 0.8f), under = b.Height - cap, leg = Clamp(0.15f + b.Height / 250f, 0.2f, 0.5f);
+            float across = 0.6f * b.HalfWidth, along = Math.Max(1f, b.HalfAlong), outAcross = across + under / 8f, outAlong = along + under / 16f;
+            Vector3 Corner(float sx, float sz, float y)
+            {
+                float down = 1f - y / Math.Max(0.01f, under);
+                return new Vector3(sx * (across + (outAcross - across) * down), y, sz * (along + (outAlong - along) * down));
+            }
+
+            var corners = new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) };
+            foreach ((float sx, float sz) in corners) into.Parts.Add(new PierPart(Corner(sx, sz, 0f), new Vector2(leg, leg), Corner(sx, sz, under), new Vector2(leg, leg)));
+            into.Parts.Add(PierPart.Block(0f, HeadShare * b.HalfWidth, along + leg, under, b.Height));
+            int storeys = Math.Max(1, (int)Math.Round(under / 9f));
+            for (int k = 0; k < storeys; k++)
+            {
+                float y0 = under * k / storeys, y1 = under * (k + 1) / storeys;
+                for (int c = 0; c < 4; c++)
+                {
+                    (float ax, float az) = corners[c];
+                    (float bx, float bz) = corners[(c + 1) % 4];
+                    if (k > 0) into.Braces.Add(new PierBrace(Corner(ax, az, y0), Corner(bx, bz, y0), 0.6f * leg));
+                    into.Braces.Add(new PierBrace(Corner(ax, az, y0), Corner(bx, bz, y1), 0.45f * leg));
+                    into.Braces.Add(new PierBrace(Corner(bx, bz, y0), Corner(ax, az, y1), 0.45f * leg));
+                }
+            }
+        }
+
+        /// <summary>A row of posts under a cap, the outer two leaning out, with crossed braces in every storey.</summary>
+        static void TimberBent(in PierBrief b, PierShape into)
+        {
+            const float post = 0.17f;
+            float cap = HeadDepth(b, 0.4f), under = b.Height - cap, reach = 0.75f * b.HalfWidth, lean = under / 6f;
+            int posts = Math.Max(4, 2 * (int)Math.Ceiling(reach / 2.5f));
+            for (int i = 0; i < posts; i++)
+            {
+                float x = -reach + 2f * reach * i / (posts - 1), foot = i == 0 ? x - lean : i == posts - 1 ? x + lean : x;
+                into.Parts.Add(new PierPart(new Vector3(foot, 0f, 0f), new Vector2(post, post), new Vector3(x, under, 0f), new Vector2(post, post)));
+            }
+
+            into.Parts.Add(PierPart.Block(0f, HeadShare * b.HalfWidth, 1.2f * post, under, b.Height));
+            int storeys = Math.Max(1, (int)Math.Round(under / 5f));
+            for (int k = 0; k < storeys; k++)
+            {
+                float y0 = under * k / storeys, y1 = under * (k + 1) / storeys;
+                float x0 = reach + lean * (1f - y0 / Math.Max(0.01f, under)), x1 = reach + lean * (1f - y1 / Math.Max(0.01f, under));
+                if (k > 0) into.Braces.Add(new PierBrace(new Vector3(-x0, y0, 0f), new Vector3(x0, y0, 0f), 0.1f));
+                into.Braces.Add(new PierBrace(new Vector3(-x0, y0, 1.5f * post), new Vector3(x1, y1, 1.5f * post), 0.07f));
+                into.Braces.Add(new PierBrace(new Vector3(x0, y0, -1.5f * post), new Vector3(-x1, y1, -1.5f * post), 0.07f));
+            }
+        }
+
+        static float Clamp(float x, float least, float most) => Math.Max(least, Math.Min(most, x));
+    }
+}

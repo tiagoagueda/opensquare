@@ -15,8 +15,8 @@ namespace OpenSquare.Presentation.Roads
     /// their main cables, hangers and anchorages, and the piers and towers of
     /// spans that open. Decks are drawn as deep as they are priced and checked
     /// (<see cref="BridgeRules.DepthAt"/>), and piers reach up to them. Legs,
-    /// ribs and cables are sized by the span and the width (#1765). Concrete
-    /// and steel in one submesh, cables in another.
+    /// ribs and cables are sized by the span and the width (#1765). Each part
+    /// in its design's material (RoadMeshBuilder.BridgeParts.cs).
     /// </summary>
     public sealed partial class RoadMeshBuilder
     {
@@ -32,7 +32,22 @@ namespace OpenSquare.Presentation.Roads
 
             public float HalfWidth;
             public BridgeRules Rules;
-            public int Solid, Cable;
+
+            /// <summary>One submesh for all of it (the road tool's preview), or -1: each part in its design's material.</summary>
+            public int One;
+
+            /// <summary>How deep the deck drawn with the road is; what holds it is drawn under that.</summary>
+            public float Slab;
+
+            public BridgeFormSpec Spec => Rules.FormOf(Span.Type, Span.Form);
+
+            /// <summary>The submesh of what spans: ribs, girders, towers. An arch over the deck is steel.</summary>
+            public int Deck => One >= 0 ? One : SubMeshOf(Span.Above ? BridgeMaterial.PaintedSteel : Spec.Material);
+
+            /// <summary>The submesh of what stands on the ground: piers, abutments, anchorages.</summary>
+            public int Solid => One >= 0 ? One : SubMeshOf(Spec.PierMaterial);
+
+            public int Cable => One >= 0 ? One : CableSubMesh;
 
             /// <summary>How deep the deck of a plain viaduct span is here: a guideway's beam or a tube on its saddles is shallower than a road's deck.</summary>
             public float ViaductDepth;
@@ -74,10 +89,10 @@ namespace OpenSquare.Presentation.Roads
         /// span in metres along it. Piers stand where one span meets the next;
         /// a gap between spans is road on the ground. With <paramref name="carriedOnly"/>
         /// plain viaduct spans are left to the caller (a tube's pylons, a guideway's piers), whose
-        /// deck is <paramref name="viaductDepth"/> deep there.
+        /// deck is <paramref name="viaductDepth"/> deep there. <paramref name="oneSubMesh"/>: all of it in one material.
         /// </summary>
         public void AddBridges(BridgePath path, IReadOnlyList<BridgeSpan> spans, float halfWidth,
-            int solidSubMesh = PavementSubMesh, int cableSubMesh = MarkingSubMesh, bool carriedOnly = false, float viaductDepth = float.NaN)
+            int oneSubMesh = -1, bool carriedOnly = false, float viaductDepth = float.NaN)
         {
             if (spans == null || spans.Count == 0 || path.Points.Length < 2)
             {
@@ -87,7 +102,7 @@ namespace OpenSquare.Presentation.Roads
             BridgeRules rules = BridgeRules.Current;
             var f = new SpanFrame
             {
-                Path = path, Spans = spans, HalfWidth = halfWidth, Rules = rules, Solid = solidSubMesh, Cable = cableSubMesh,
+                Path = path, Spans = spans, HalfWidth = halfWidth, Rules = rules, One = oneSubMesh, Slab = DeckEdgeDepth,
                 ViaductDepth = float.IsNaN(viaductDepth) ? rules.DepthAt(BridgeType.Viaduct, 0f) : viaductDepth,
             };
             bool onDeck = m_OnDeck;
@@ -126,13 +141,18 @@ namespace OpenSquare.Presentation.Roads
             BridgeSpan span = f.Span;
             switch (span.Type)
             {
+                case BridgeType.Viaduct:
+                    AddDeckBeams(f, f.ViaductDepth);
+                    break;
                 case BridgeType.Girder:
                     AddDeckBox(f, 0.7f);
                     break;
                 case BridgeType.Arch when span.Above:
+                    AddDeckBeams(f, f.Rules.DepthAt(span.Type, span.Length, span.Form));
                     AddArchOver(f);
                     break;
                 case BridgeType.Arch:
+                    AddDeckBeams(f, f.Rules.DepthAt(span.Type, span.Length, span.Form));
                     AddArchUnder(f);
                     break;
                 case BridgeType.CableStayed:
@@ -172,7 +192,7 @@ namespace OpenSquare.Presentation.Roads
             float tower = f.TowerAt(end);
             if (tower > 0f)
             {
-                AddTower(f.Path, along, tower, math.max(own, beyond), f.HalfWidth, f.Solid);
+                AddTower(f.Path, along, tower, math.max(own, beyond), f.HalfWidth, TowerSubMesh(f, end));
                 if (math.abs(before - after) > 0.05f) AddBearing(f, along, before, after, 0.9f * TowerLegHalf(tower));
             }
 
@@ -197,8 +217,16 @@ namespace OpenSquare.Presentation.Roads
 
             bool movable = span.Type.IsMovable() || (joined && other.Type.IsMovable());
             float half = movable ? math.max(MovablePierHalf, 0.03f * math.max(span.Type.IsMovable() ? span.Length : 0f, other.Type.IsMovable() ? other.Length : 0f)) : PierHalf(f.Rules);
-            AddPier(f.Path, along, math.max(own, beyond), f.HalfWidth, f.Solid, half);
+            AddPier(f.Path, along, math.max(own, beyond), f.HalfWidth, f.Solid, half, BridgePiers.Resolve(span.Pier, f.Spec, f.HalfWidth));
             if (math.abs(before - after) > 0.05f) AddBearing(f, along, before, after, half);
+        }
+
+        /// <summary>The submesh of the tower at one end of a span: the material of the span it belongs to, this one or the one beyond.</summary>
+        static int TowerSubMesh(SpanFrame f, bool end)
+        {
+            if (f.Rules.TowerHeight(f.Span.Type, f.Length, f.Span.Form) > 0f) return f.Deck;
+            BridgeSpan beyond = f.Spans[f.Index + (end ? 1 : -1)];
+            return f.One >= 0 ? f.One : SubMeshOf(f.Rules.FormOf(beyond.Type, beyond.Form).Material);
         }
 
         /// <summary>Half a pier's thickness along the road, metres; the pier beside a span that opens, which holds its hinge or machinery, is thicker.</summary>
@@ -229,36 +257,6 @@ namespace OpenSquare.Presentation.Roads
             }
 
             AddSolid(f.Solid, new float3(p.x, 0f, p.z), dir * halfAlong, Bezier3.RightOf(dir) * halfAcross, ground - 0.5f, top);
-        }
-
-        /// <summary>A pier from the ground (or river bed) to the deck's underside: one wall, or two columns under a wide deck.</summary>
-        void AddPier(BridgePath path, float along, float depth, float halfWidth, int subMesh, float half)
-        {
-            float3 p = path.PositionAt(along);
-            float top = p.y - depth;
-            float ground = MapSession.GroundHeight(p.x, p.z);
-            if (top - ground < 0.5f)
-            {
-                return;
-            }
-
-            float3 dir = path.DirectionAt(along), right = Bezier3.RightOf(dir);
-            float3 halfAlong = dir * half;
-            if (halfWidth > 9f)
-            {
-                foreach (float side in new[] { -1f, 1f })
-                {
-                    float3 c = p + right * (side * halfWidth * 0.55f);
-                    AddBox(subMesh, new float3(c.x, 0f, c.z), halfAlong, right * 1.25f, ground - 0.5f, top);
-                }
-
-                // A cap beam across the columns.
-                AddBox(subMesh, new float3(p.x, 0f, p.z), halfAlong * 1.2f, right * (halfWidth * 0.8f), top - 1.6f, top);
-            }
-            else
-            {
-                AddBox(subMesh, new float3(p.x, 0f, p.z), halfAlong, right * (halfWidth * 0.6f), ground - 0.5f, top);
-            }
         }
 
         /// <summary>An abutment: a wall where the bridge meets the bank, down to the ground.</summary>
@@ -305,7 +303,7 @@ namespace OpenSquare.Presentation.Roads
         {
             BridgeSpan span = f.Span;
             AddDeckBox(f.Path, span.From, span.To, span.From, span.To, f.Rules.DepthAt(span.Type, span.Length, span.Form), f.Rules.DepthOverPier(span.Type, span.Length, span.Form),
-                f.HalfWidth * share, f.Solid);
+                f.HalfWidth * share, f.Deck, f.Slab);
         }
 
         /// <summary>
@@ -321,13 +319,15 @@ namespace OpenSquare.Presentation.Roads
             try
             {
                 float half = section.HalfWidth, depth = rules.DepthAt(span.Type, span.Length, span.Form);
-                AddDeckBox(path, from, to, span.From, span.To, depth, depth, half * MovableBoxShare, PavementSubMesh);
+                AddDeckBox(path, from, to, span.From, span.To, depth, depth, half * MovableBoxShare, SubMeshOf(rules.FormOf(span.Type, span.Form).Material), DeckEdgeDepth);
+                AddDeckEdges(path, section, from, to, left: section.NoiseWalls != NoiseWallSides.Left && section.NoiseWalls != NoiseWallSides.Both,
+                    right: section.NoiseWalls != NoiseWallSides.Right && section.NoiseWalls != NoiseWallSides.Both);
                 foreach (float end in new[] { from, to })
                 {
                     // The slab's own end, seen when the leaf is up.
                     float3 p = path.PositionAt(end), dir = path.DirectionAt(end), right = Bezier3.RightOf(dir) * half;
-                    AddQuadFacing(PavementSubMesh, p - right + Up(AsphaltY), p + right + Up(AsphaltY), p + right + Up(-RoadEngineering.DeckDepth),
-                        p - right + Up(-RoadEngineering.DeckDepth), end == from ? -dir : dir);
+                    AddQuadFacing(PavementSubMesh, p - right + Up(AsphaltY), p + right + Up(AsphaltY), p + right + Up(-DeckEdgeDepth),
+                        p - right + Up(-DeckEdgeDepth), end == from ? -dir : dir);
                 }
             }
             finally
@@ -337,9 +337,9 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>The box of a span from <paramref name="spanFrom"/> to <paramref name="spanTo"/>, drawn between <paramref name="from"/> and <paramref name="to"/>.</summary>
-        void AddDeckBox(BridgePath path, float from, float to, float spanFrom, float spanTo, float mid, float pier, float half, int subMesh)
+        void AddDeckBox(BridgePath path, float from, float to, float spanFrom, float spanTo, float mid, float pier, float half, int subMesh, float slab)
         {
-            if (math.max(mid, pier) <= RoadEngineering.DeckDepth + 0.1f || to - from < 0.01f)
+            if (math.max(mid, pier) <= slab + 0.1f || to - from < 0.01f)
             {
                 return;
             }
@@ -351,9 +351,9 @@ namespace OpenSquare.Presentation.Roads
             {
                 float along = math.lerp(from, to, k / (float)steps);
                 float v = 2f * (along - spanFrom) / math.max(0.01f, spanTo - spanFrom) - 1f;
-                float depth = math.max(RoadEngineering.DeckDepth, mid + (pier - mid) * v * v);
+                float depth = math.max(slab, mid + (pier - mid) * v * v);
                 float3 dir = path.DirectionAt(along), p = path.PositionAt(along), right = Bezier3.RightOf(dir);
-                float3 l = p - right * half + Up(-RoadEngineering.DeckDepth), r = p + right * half + Up(-RoadEngineering.DeckDepth);
+                float3 l = p - right * half + Up(-slab), r = p + right * half + Up(-slab);
                 float3 lb = p - right * half + Up(-depth), rb = p + right * half + Up(-depth);
                 if (k > 0)
                 {
@@ -395,10 +395,10 @@ namespace OpenSquare.Presentation.Roads
                     float across = math.lerp(-0.6f, 0.6f, n / (float)(ribs - 1)) * f.HalfWidth;
                     float3 deck = p + right * across + Up(-depth);
                     now[n] = deck + Up(-half - rise * v * v);
-                    if (k > 0) AddBar(f.Solid, previous[n], now[n], half * 0.7f, half);
+                    if (k > 0) AddBar(f.Deck, previous[n], now[n], half * 0.7f, half);
                     if (!column) continue;
-                    if (deck.y - now[n].y > half + 0.5f) AddBeam(f.Solid, now[n], deck, math.max(0.3f, half * 0.5f));
-                    if (n > 0 && rise * v * v > half) AddBeam(f.Solid, now[n - 1], now[n], half * 0.4f);
+                    if (deck.y - now[n].y > half + 0.5f) AddBeam(f.Deck, now[n], deck, math.max(0.3f, half * 0.5f));
+                    if (n > 0 && rise * v * v > half) AddBeam(f.Deck, now[n - 1], now[n], half * 0.4f);
                 }
 
                 (previous, now) = (now, previous);
@@ -426,8 +426,8 @@ namespace OpenSquare.Presentation.Roads
                     points[k] = rib;
                     if (k > 0)
                     {
-                        AddBar(f.Solid, previous, rib, half * 0.8f, half);
-                        AddBar(f.Solid, previousTie, tie, half * 0.7f, math.max(0.5f, half * 0.9f));
+                        AddBar(f.Deck, previous, rib, half * 0.8f, half);
+                        AddBar(f.Deck, previousTie, tie, half * 0.7f, math.max(0.5f, half * 0.9f));
                     }
 
                     if (k > 0 && k < steps)
@@ -449,7 +449,7 @@ namespace OpenSquare.Presentation.Roads
                     for (int k = 1; k < steps; k++)
                     {
                         float v = 2f * k / steps - 1f;
-                        if (rise * (1f - v * v) > BracingClearance && (k & 1) == 0) AddBeam(f.Solid, crownLeft[k], points[k], half * 0.45f);
+                        if (rise * (1f - v * v) > BracingClearance && (k & 1) == 0) AddBeam(f.Deck, crownLeft[k], points[k], half * 0.45f);
                     }
                 }
             }

@@ -948,9 +948,9 @@ bridges designed afresh when drawn, from the families' first designs only
 (`BridgeWish.AsBefore`), so they look as they did.
 
 Drawn at true scale (`RoadMeshBuilder.AddBridges`): every deck as deep as it is
-priced and checked, with piers up to it (two columns and a cap beam under
-decks wider than 18 m) and a bearing block where a deep deck meets a shallow
-one; abutments; haunched girders; deck arches with two ribs, three or four
+priced and checked, with piers up to it and a bearing block where a deep deck
+meets a shallow one; a viaduct's deck as a slab on beams about 2.6 m apart
+(one slab on spans under 18 m; one block far off); abutments; haunched girders; deck arches with two ribs, three or four
 under wide decks, on piers of their own from the ground to where the ribs
 spring; tied arches with their ties, hangers and wind bracing over the
 traffic; cable-stayed pylons with fans of stays on both sides; suspension
@@ -961,6 +961,23 @@ that meet at a tower share it. A main span with no side span has its cables
 held in blocks in the ground behind the tower. Ribs, legs and cables are
 sized by the span and the deck's width (#1765). The road tool's preview draws
 the same structures.
+
+**Materials, edges and piers** (#1765, `RoadMeshBuilder.BridgeParts.cs`). Each
+part is drawn in the material its design names (`BridgeMaterial`: concrete,
+painted steel, weathering steel, stone, brick or timber, the last three with
+tiles laid upright, `BridgePatterns`), cables in their own. Along a deck's
+edges stands what the strip next to them needs (`BridgeEdges`): a railing by a
+pavement or a cycle lane, a parapet by a carriageway, an upstand with a rail
+by a track, nothing on a maglev or a tube; past verges and buffers to the next
+strip. It is left out between the junction's trims and the node, across an open
+span (the leaf carries its own), where a noise wall stands and on the side of
+a second deck. A pier has one of nine forms (`BridgePierForm`, `BridgePiers`):
+a wall, two columns with a cap beam, one column with a hammerhead, a V, a Y, a
+portal over what passes below, a tall tapered pier, a braced steel tower or a
+timber bent. The span keeps the form of the pier where it starts; 0 takes the
+design's own, or a wall, or two columns under decks wider than 18 m. One
+function per form gives its pieces, and from them how it is drawn, where its
+feet stand (`BridgePiers.Feet`) and its foundation (`BridgePiers.Foundation`).
 
 A maglev on planned spans is its deep beams on their own crosshead piers
 where viaduct spans meet; a girder, an arch or cables carry its beams on a

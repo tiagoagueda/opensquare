@@ -95,6 +95,12 @@ namespace OpenSquare.Presentation.Roads
             TubeGlass(),                                                // the glass tube's glass (#1179)
             LanePaint(OpenSquare.Core.Roads.Paint.RoadPaints.RedColour), LanePaint(OpenSquare.Core.Roads.Paint.RoadPaints.GreenColour),
             LanePaint(OpenSquare.Core.Roads.Paint.RoadPaints.BlueColour), // coloured lanes (#1406)
+            CityMaterials.Lit(new Color(0.42f, 0.50f, 0.53f), 0.45f),  // a bridge's painted steel (#1765)
+            CityMaterials.Lit(new Color(0.36f, 0.22f, 0.15f), 0.15f),  // weathering steel
+            CityMaterials.Lit(new Color(0.63f, 0.59f, 0.52f)),         // stone
+            CityMaterials.Lit(new Color(0.55f, 0.29f, 0.22f)),         // brick
+            CityMaterials.Lit(new Color(0.43f, 0.32f, 0.21f)),         // timber
+            CityMaterials.Lit(new Color(0.80f, 0.81f, 0.82f), 0.4f),   // cables
         });
 
         static Material LanePaint(float4 c) => CityMaterials.Lit(new Color(c.x, c.y, c.z, c.w), 0.1f);
@@ -152,10 +158,21 @@ namespace OpenSquare.Presentation.Roads
                 PavingPatterns.Pavers.TileMetres, PavingPatterns.Pavers.Mean());
             materials[RoadMeshBuilder.CalcadaSubMesh] = Patterned(materials[RoadMeshBuilder.CalcadaSubMesh], "Lit calcada", s_Calcada,
                 PavingPatterns.Calcada.TileMetres, PavingPatterns.Calcada.Mean());
+
+            // A bridge's stone, brick and boards (#1765).
+            if (s_Stone == null) s_Stone = PatternTexture("Bridge stone", BridgePatterns.Stone.Size, BridgePatterns.Stone.Pixels());
+            if (s_Brick == null) s_Brick = PatternTexture("Bridge brick", BridgePatterns.Brick.Size, BridgePatterns.Brick.Pixels());
+            if (s_Timber == null) s_Timber = PatternTexture("Bridge timber", BridgePatterns.Timber.Size, BridgePatterns.Timber.Pixels());
+            materials[RoadMeshBuilder.StoneSubMesh] = Patterned(materials[RoadMeshBuilder.StoneSubMesh], "Lit bridge stone", s_Stone,
+                BridgePatterns.Stone.TileMetres, BridgePatterns.Stone.Mean());
+            materials[RoadMeshBuilder.BrickSubMesh] = Patterned(materials[RoadMeshBuilder.BrickSubMesh], "Lit bridge brick", s_Brick,
+                BridgePatterns.Brick.TileMetres, BridgePatterns.Brick.Mean());
+            materials[RoadMeshBuilder.TimberSubMesh] = Patterned(materials[RoadMeshBuilder.TimberSubMesh], "Lit bridge timber", s_Timber,
+                BridgePatterns.Timber.TileMetres, BridgePatterns.Timber.Mean());
             return materials;
         }
 
-        static Texture2D s_Pavers, s_Calcada;
+        static Texture2D s_Pavers, s_Calcada, s_Stone, s_Brick, s_Timber;
 
         static Texture2D PatternTexture(string name, int size, byte[] pixels)
         {
@@ -439,6 +456,7 @@ namespace OpenSquare.Presentation.Roads
             CollectTubeDocks(em); // RoadMeshPresenter.TubeDocks.cs (#1179)
             CollectStopLooks(em); // RoadMeshPresenter.StreetStops.cs (#1550)
             CollectDecks(em); // RoadMeshPresenter.Decks.cs (#1679)
+            CollectGuestDecks(em); // RoadMeshPresenter.DeckEdges.cs (#1765)
             for (int i = 0; i < entities.Length; i++)
             {
                 View view = GetOrCreate(m_Segments, entities[i]);
@@ -451,6 +469,7 @@ namespace OpenSquare.Presentation.Roads
                 pockets = unchecked(pockets * 31 + StopLooksStamp(entities[i])); // the drawn stops on it (#1550)
                 pockets = unchecked(pockets * 31 + PaintOf(em, entities[i])); // coloured stretches (#1406)
                 if (m_Decks.TryGetValue(entities[i], out OpenSquare.Core.Underground.DeckLayout decks)) pockets = unchecked(pockets * 31 + decks.Stamp); // #1679
+                pockets = unchecked(pockets * 31 + EdgesStamp(em, entities[i])); // a second deck or a noise wall instead of a parapet (#1765)
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
                 {
                     continue;
@@ -536,6 +555,12 @@ namespace OpenSquare.Presentation.Roads
                 }
                 else if (!guideway)
                 {
+                    // On beams the road is drawn with its slab only (#1765); a deck another structure carries keeps its whole depth.
+                    if (bridges != null && bridges.Count > 0 && !RoadMeshBuilder.IsTube(section) && !RoadNetworkEditor.IsCarriedDeck(em, entities[i], out _))
+                    {
+                        m_Builder.DeckEdgeDepth = RoadMeshBuilder.SlabDepth;
+                    }
+
                     m_Builder.AddSegment(s.TrimmedCurve, trimmedLength, section, deck: elevated, piers: bridges == null || bridges.Count == 0);
                     if (m_StopLooks.TryGetValue(entities[i], out List<OpenSquare.Core.Transit.StreetStopLook> looks)) m_Builder.AddStreetStops(s.Curve, section, looks, elevated); // #1550
                 }
@@ -578,6 +603,8 @@ namespace OpenSquare.Presentation.Roads
                         m_Builder.AddBridges(path, spans, section.HalfWidth);
                     }
 
+                    AddEdges(em, entities[i], s, section, path, spans);
+                    m_Builder.DeckEdgeDepth = RoadEngineering.DeckDepth;
                     BuildLeaves(em, entities[i], s, section, path, spans);
                 }
 

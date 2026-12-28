@@ -1208,7 +1208,7 @@ namespace OpenSquare.Presentation.Tools
                     m_Plan.Profile.CopyTo(from, points, 0, points.Length);
                     var spans = new System.Collections.Generic.List<BridgeSpan>();
                     foreach (BridgeStructure structure in m_Plan.Bridges[piece].Structures) spans.AddRange(structure.Spans);
-                    m_Builder.AddBridges(new BridgePath(points), spans, Section.HalfWidth, RoadMeshBuilder.MarkingSubMesh, RoadMeshBuilder.MarkingSubMesh);
+                    m_Builder.AddBridges(new BridgePath(points), spans, Section.HalfWidth, RoadMeshBuilder.MarkingSubMesh);
                 }
 
                 material = m_PreviewValid ? m_ValidMaterial : m_InvalidMaterial;

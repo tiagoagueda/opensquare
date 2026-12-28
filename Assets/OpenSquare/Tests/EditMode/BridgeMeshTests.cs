@@ -34,8 +34,14 @@ namespace OpenSquare.Tests
             return mesh;
         }
 
-        /// <summary>The solid triangles with their middle between two points along the bridge.</summary>
-        static IEnumerable<(Vector3 A, Vector3 B, Vector3 C)> Solid(RoadMeshBuilder mesh, float from, float to, int subMesh = RoadMeshBuilder.PavementSubMesh)
+        /// <summary>The triangles of concrete and steel with their middle between two points along the bridge.</summary>
+        static IEnumerable<(Vector3 A, Vector3 B, Vector3 C)> Solid(RoadMeshBuilder mesh, float from, float to)
+        {
+            foreach ((Vector3, Vector3, Vector3) t in Solid(mesh, from, to, RoadMeshBuilder.PavementSubMesh)) yield return t;
+            foreach ((Vector3, Vector3, Vector3) t in Solid(mesh, from, to, RoadMeshBuilder.PaintedSteelSubMesh)) yield return t;
+        }
+
+        static IEnumerable<(Vector3 A, Vector3 B, Vector3 C)> Solid(RoadMeshBuilder mesh, float from, float to, int subMesh)
         {
             IReadOnlyList<int> t = mesh.TrianglesOf(subMesh);
             IReadOnlyList<Vector3> v = mesh.Vertices;
@@ -136,6 +142,51 @@ namespace OpenSquare.Tests
             float wide = 0f;
             foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(mesh, -5f, 5f)) wide = math.max(wide, math.max(math.abs(a.x), math.max(math.abs(b.x), math.abs(c.x))));
             Assert.That(wide, Is.GreaterThan(Half + 1f));
+        }
+
+        [Test]
+        public void AViaductsDeckLiesOnBeamsAndAShortSpansIsOneSlab()
+        {
+            RoadMeshBuilder Viaduct(float span)
+            {
+                var mesh = new RoadMeshBuilder { DeckEdgeDepth = RoadMeshBuilder.SlabDepth };
+                mesh.AddBridges(Straight(20f, span * 2f), new[] { new BridgeSpan(0f, span, BridgeType.Viaduct), new BridgeSpan(span, span * 2f, BridgeType.Viaduct) }, Half);
+                return mesh;
+            }
+
+            float depth = BridgeRules.Current.DepthAt(BridgeType.Viaduct, 30f);
+            RoadMeshBuilder beams = Viaduct(30f), slab = Viaduct(14f);
+            Assert.That(Lowest(Solid(beams, 5f, 25f)), Is.EqualTo(20f - depth).Within(0.01f));
+            Assert.That(Lowest(Solid(slab, 3f, 11f)), Is.EqualTo(20f - depth).Within(0.01f));
+            Assert.That(beams.HasLevelsOfDetail, Is.True, "far off, one block");
+            Assert.That(slab.HasLevelsOfDetail, Is.False);
+        }
+
+        [Test]
+        public void ADecksEdgesHaveParapetsButNotAcrossAnOpenSpanNorWhereAnotherDeckIs()
+        {
+            CrossSection section = RoadPresets.Get(RoadPresets.LocalStreet);
+            var spans = new[] { new BridgeSpan(0f, 40f, BridgeType.Viaduct), new BridgeSpan(40f, 80f, BridgeType.Bascule), new BridgeSpan(80f, 120f, BridgeType.Viaduct) };
+            RoadMeshBuilder Edges(bool open, bool left, float to = 120f)
+            {
+                var mesh = new RoadMeshBuilder();
+                if (open) mesh.OpenSpans.Add(1);
+                mesh.AddDeckEdges(Straight(10f, 120f), spans, section, 0f, to, left);
+                return mesh;
+            }
+
+            Assert.That(Solid(Edges(false, true), 45f, 75f), Is.Not.Empty);
+            Assert.That(Solid(Edges(true, true), 41f, 79f), Is.Empty);
+            Assert.That(Solid(Edges(false, true, to: 100f), 100.1f, 120f), Is.Empty, "not into the junction");
+            foreach ((Vector3 a, Vector3 _, Vector3 _) in Solid(Edges(false, false), 0f, 120f)) Assert.That(a.x, Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void EveryMaterialHasASubmeshOfItsOwn()
+        {
+            var seen = new HashSet<int>();
+            foreach (BridgeMaterial material in (BridgeMaterial[])System.Enum.GetValues(typeof(BridgeMaterial))) Assert.That(seen.Add(RoadMeshBuilder.SubMeshOf(material)), Is.True, material.ToString());
+            Assert.That(seen.Contains(RoadMeshBuilder.CableSubMesh), Is.False);
         }
 
         static CrossSection Track(RailKind kind) => RoadPresets.Get(RailPresets.DefaultId(kind, 2, kind == RailKind.Maglev ? Electrification.None : Electrification.Overhead, RailRules.Current));

@@ -77,6 +77,7 @@ namespace OpenSquare.Presentation.Roads
         {
             float t0 = math.clamp(path.TAt(from), s.StartT, s.EndT), t1 = math.clamp(path.TAt(to), s.StartT, s.EndT);
             m_LeafBuilder.Clear();
+            m_LeafBuilder.DeckEdgeDepth = RoadMeshBuilder.SlabDepth;
             if (t1 > t0) m_LeafBuilder.AddMovableLeaf(path, s.Curve.Sub(t0, t1), section, span, from, to);
             var mesh = new Mesh { name = "Movable span" };
             m_LeafBuilder.ToMesh(mesh);
