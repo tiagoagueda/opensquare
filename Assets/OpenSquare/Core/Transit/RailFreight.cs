@@ -394,6 +394,19 @@ namespace OpenSquare.Core.Transit
         public long BoardKey;
         public long AlightKey;
 
+        /// <summary>
+        /// Goods by a sorting yard (#1364): the terminal in town and the railway's end between which they go, by their keys, while
+        /// the two above say only the train they take next, to the yard or from it. 0 both for goods one train takes all the way.
+        /// </summary>
+        public long TerminalKey;
+        public long EndKey;
+
+        /// <summary>Whether they change trains at a sorting yard.</summary>
+        public bool ByYard => TerminalKey != 0;
+
+        /// <summary>Where they leave the railway for good.</summary>
+        public long LastKey => !ByYard ? AlightKey : IsImport ? TerminalKey : EndKey;
+
         /// <summary>Movement-clock tick from which they may be loaded (a lorry still unloading them at the yard).</summary>
         public ulong ReadyTick;
 
@@ -485,6 +498,9 @@ namespace OpenSquare.Core.Transit
         long m_Sequence;
 
         public RailFreightStats Stats { get; } = new RailFreightStats();
+
+        /// <summary>How busy each sorting yard is (#1364), by its key.</summary>
+        public SortingQueue Sorting { get; } = new SortingQueue();
 
         /// <summary>The freight services, by line number.</summary>
         public IReadOnlyList<FreightRoute> Routes => m_Routes;
@@ -994,6 +1010,7 @@ namespace OpenSquare.Core.Transit
             m_Unloaded.Clear();
             m_Splits.Clear();
             m_Lorries.Clear();
+            Sorting.Clear();
             m_Sequence = 0;
             Stats.Shipments = Stats.Consigned = Stats.Loadings = Stats.Splits = Stats.Released = 0;
             Stats.KgCarried = 0;
@@ -1002,10 +1019,11 @@ namespace OpenSquare.Core.Transit
         // ------------------------------------------------------------ saved games
 
         /// <summary>
-        /// The layout of the newest books: 1 as they were first saved, 2 with each good's id and class (#1363). Three save
-        /// sections hold a book, so it has a number of its own, which each knows from its own version.
+        /// The layout of the newest books: 1 as they were first saved, 2 with each good's id and class (#1363), 3 with the way of
+        /// goods by a sorting yard and the yards' queues (#1364). Three save sections hold a book, so it has a number of its own,
+        /// which each knows from its own version; ships and planes, whose goods no yard sorts, keep to layout 2.
         /// </summary>
-        public const byte BookLayout = 2;
+        public const byte BookLayout = 3;
 
         internal const int GoodIdBytes = 256;
 
@@ -1053,6 +1071,8 @@ namespace OpenSquare.Core.Transit
                 w.Write(kv.Key);
                 WriteGoods(w, kv.Value, layout);
             }
+
+            if (layout >= 3) Sorting.Write(w);
         }
 
         static void CheckLayout(byte layout)
@@ -1063,7 +1083,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>Reads what <see cref="Write(BinaryWriter)"/> wrote, layout 1, in place of what there was; goods the services built so far no longer carry are released.</summary>
         public void Read(BinaryReader r) => Read(r, 1);
 
-        /// <summary>The same in a layout. Goods of layout 1 have no id, and their class comes from their cargo.</summary>
+        /// <summary>The same in a layout. Goods of layout 1 have no id, and their class comes from their cargo; before layout 3 none went by a sorting yard.</summary>
         public void Read(BinaryReader r, byte layout)
         {
             CheckLayout(layout);
@@ -1108,6 +1128,7 @@ namespace OpenSquare.Core.Transit
                 m_Lorries[agent] = ReadGoods(r, layout);
             }
 
+            if (layout >= 3) Sorting.Read(r);
             Reconcile(null);
         }
 
@@ -1130,6 +1151,9 @@ namespace OpenSquare.Core.Transit
             if (layout < 2) return;
             w.Write(c.Good ?? string.Empty);
             w.Write((byte)c.Stock);
+            if (layout < 3) return;
+            w.Write(c.TerminalKey);
+            w.Write(c.EndKey);
         }
 
         static Consignment ReadGoods(BinaryReader r, byte layout)
@@ -1154,6 +1178,13 @@ namespace OpenSquare.Core.Transit
             c.Good = layout < 2 ? string.Empty : global::OpenSquare.Core.Saving.BoundedRead.String(r, GoodIdBytes);
             if (layout >= 2) c.Stock = (StockClass)r.ReadByte();
             if (!StockClasses.IsValid(c.Stock)) throw new InvalidDataException("The save is damaged (a load's class).");
+            if (layout >= 3)
+            {
+                c.TerminalKey = r.ReadInt64();
+                c.EndKey = r.ReadInt64();
+                if ((c.TerminalKey == 0) != (c.EndKey == 0)) throw new InvalidDataException("The save is damaged (a load's way by a sorting yard).");
+            }
+
             return Classed(c);
         }
     }
