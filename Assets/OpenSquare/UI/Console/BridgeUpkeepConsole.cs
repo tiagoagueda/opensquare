@@ -27,10 +27,10 @@ namespace OpenSquare.UI
         public static void Register() => ConsoleCommands.Register(new ConsoleCommand
         {
             Name = "bridges",
-            Usage = "[list | here | inspect|repair [half|nights] | renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights] | close <days> [half|nights] | open | limit <none|lorries|half|closed> | guards | replace <design> [<piers>]]",
+            Usage = "[list | here | inspect|repair [half|nights] | renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights] | close <days> [half|nights] | open | limit <none|lorries|half|closed> | guards | replace <design> [<piers>] | cancel]",
             Help = "Shows the bridges and viaducts: their deck, upkeep, condition, and the inspections and repairs under way or waiting for money. "
                 + "list names them from the worst condition. The rest act on the bridge where the camera looks: here shows it; inspect, repair, renew, close and replace order works, half of it or the nights only where asked for; "
-                + "open ends a closure; limit keeps lorries, half of the lanes or all traffic off it; guards keep ships off its piers in water; replace takes the designs of road bridge and the piers of road piers.",
+                + "open ends a closure; limit keeps lorries, half of the lanes or all traffic off it; guards keep ships off its piers in water; replace takes the designs of road bridge and the piers of road piers. Works begin the next day; until then cancel takes them back with their price.",
             Run = Run,
         });
 
@@ -48,7 +48,7 @@ namespace OpenSquare.UI
             if (word == "list") return List(em);
             if (!TryOrder(args, out BridgeOrder order) && word != "here")
             {
-                return Translations.T("Use: bridges, bridges list, bridges here, bridges inspect|repair [half|nights], bridges renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights], bridges close <days> [half|nights], bridges open, bridges limit <none|lorries|half|closed>, bridges guards or bridges replace <design> [<piers>].");
+                return Translations.T("Use: bridges, bridges list, bridges here, bridges inspect|repair [half|nights], bridges renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights], bridges close <days> [half|nights], bridges open, bridges limit <none|lorries|half|closed>, bridges guards, bridges replace <design> [<piers>] or bridges cancel.");
             }
 
             BridgeOperations.Bridge bridge = BridgeOperations.Find(em, TunnelConsoleCommands.ViewCentre(), Reach);
@@ -59,6 +59,7 @@ namespace OpenSquare.UI
             BridgeOperations.Piece first = bridge.Pieces[0];
             RoadBridgeSpan span = first.Spans[0];
             SentCommands.Send(new OrderBridgeWorksCommand(em.GetComponentData<RoadSegment>(first.Segment).Curve.Position((span.T0 + span.T1) * 0.5f), order));
+            if (order.Kind == BridgeOrderKind.Cancel) return Translations.T("Asked for: the works are cancelled and their price comes back.");
             // TRANSLATORS: Console output about works asked for on a bridge. {0} is an amount of money; {1} is a number of days
             return Translations.T("Asked for: {0}, {1} days.", DisplayUnits.Money(quote.Cost.Total / 100.0), quote.Days);
         }
@@ -88,6 +89,9 @@ namespace OpenSquare.UI
                     return true;
                 case "open":
                     order.Kind = BridgeOrderKind.Open;
+                    return true;
+                case "cancel":
+                    order.Kind = BridgeOrderKind.Cancel;
                     return true;
                 case "guards":
                     order.Kind = BridgeOrderKind.Guards;

@@ -227,6 +227,7 @@ namespace OpenSquare.Tests
             BridgeOperations.Bridge bridge = BridgeOperations.BridgeOf(Em, road);
             Assert.That(BridgeOperations.Place(Em, bridge, new BridgeOrder { Kind = BridgeOrderKind.Renew, Parts = BridgeParts.Deck, Days = 90, Way = BridgeWorksWay.Full }, null, out _), Is.Null);
             Assert.That(BridgeOperations.Place(Em, bridge, new BridgeOrder { Kind = BridgeOrderKind.Renew, Parts = BridgeParts.Joints, Way = BridgeWorksWay.Full }, null, out _), Is.Null);
+            BridgeUpkeepSystem.Step(Em, Start + GameCalendar.MsPerDay, 1, null, BridgeUpkeep.Current); // works begin the next day
             Assert.That((State(road).Renewing, State(road).Planned, State(road).RenewalDay), Is.EqualTo((BridgeParts.Joints, BridgeParts.Deck, Today + 90)));
         }
 
@@ -253,6 +254,7 @@ namespace OpenSquare.Tests
             Assert.That(quote.Refusal, Is.Null);
             Assert.That(quote.Cost.Total, Is.EqualTo(BridgeUpkeep.Current.GuardCents(water.UnguardedPiers)).And.LessThan(both));
             Assert.That(BridgeOperations.Place(Em, bridge, guards, null, out _), Is.Null);
+            BridgeUpkeepSystem.Step(Em, Start + GameCalendar.MsPerDay, 1, null, BridgeUpkeep.Current); // works begin the next day
             Assert.That(State(first).GuardsDay, Is.EqualTo(Today - 30), "those that stand stay ready");
             Assert.That(State(second).GuardsDay, Is.GreaterThan(Today));
             Assert.That(BridgeOperations.Quote(Em, bridge, guards).Refusal, Is.Not.Null);

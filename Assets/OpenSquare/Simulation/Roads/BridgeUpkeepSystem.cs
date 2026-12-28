@@ -33,6 +33,9 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>Every built bridged segment's state.</summary>
         public static IReadOnlyDictionary<Entity, BridgeCell> Cells => s_Cells;
 
+        /// <summary>The player's orders paid for and not begun, in the order they were given (<see cref="BridgeOperations.StartWaiting"/>).</summary>
+        public static readonly List<WaitingBridgeOrder> Waiting = new List<WaitingBridgeOrder>();
+
         /// <summary>Calendar day last stepped (long.MinValue before the first).</summary>
         public static long LastDay { get; set; } = long.MinValue;
 
@@ -54,7 +57,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>The game hour the wind was last looked at (long.MinValue before the first); looking twice in one changes nothing.</summary>
         public static long WindHour { get; set; } = long.MinValue;
 
-        /// <summary>Counts up whenever a limit or closure of a bridge changes (tests, the card).</summary>
+        /// <summary>Counts up whenever a limit, a closure, an order or the guards of a bridge change (tests, the card, the drawing).</summary>
         public static uint Version { get; set; }
 
         public static bool TryGet(Entity segment, out BridgeCell cell) => s_Cells.TryGetValue(segment, out cell);
@@ -70,6 +73,8 @@ namespace OpenSquare.Simulation.Roads
             {
                 s_Cells[kv.Key] = kv.Value;
             }
+
+            Version++;
         }
 
         /// <summary>Starts afresh when another map opened (a new game); a loaded game's section has set the bridges already.</summary>
@@ -85,6 +90,8 @@ namespace OpenSquare.Simulation.Roads
         public static void Reset()
         {
             s_Cells.Clear();
+            Waiting.Clear();
+            Version++;
             LastDay = long.MinValue;
             WindHour = long.MinValue;
             PaidCents = 0;
@@ -175,6 +182,7 @@ namespace OpenSquare.Simulation.Roads
         {
             long day = nowMs / GameCalendar.MsPerDay;
             BridgeOperations.KeepSpansOfOldSaves(em);
+            BridgeOperations.StartWaiting(em, nowMs, budget);
             List<BridgeOperations.Bridge> bridges = BridgeOperations.Bridges(em);
             BridgeOperations.Forget(em);
             float backlog = BacklogFactor(budget);

@@ -14,7 +14,7 @@ namespace OpenSquare.Simulation.Roads
     /// it is loaded. Version 2 (#1765) adds whether old spans are still to be looked at, the
     /// hour the wind was last looked at, and for each bridge the days its parts were renewed, the
     /// renewal planned and how it closes the bridge, the limits on it, hours it is shut for, the widths it was built,
-    /// pier guards, scour, and whether it is of an older save; a bridge of
+    /// pier guards, scour, and whether it is of an older save, and then the orders paid for and not begun; a bridge of
     /// version 1 has parts as old as itself and none of the rest, and is of an older save.
     /// </summary>
     [SaveSection]
@@ -73,6 +73,24 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(c.Frozen);
                 w.Out.Write(c.Old);
             }
+
+            w.Out.Write(BridgeUpkeepSession.Waiting.Count);
+            foreach (WaitingBridgeOrder o in BridgeUpkeepSession.Waiting)
+            {
+                w.WriteEntity(em.Exists(o.Segment) ? o.Segment : Entity.Null);
+                w.Out.Write(o.At.x);
+                w.Out.Write(o.At.y);
+                w.Out.Write(o.At.z);
+                w.Out.Write((byte)o.Order.Kind);
+                w.Out.Write((byte)o.Order.Way);
+                w.Out.Write((byte)o.Order.Parts);
+                w.Out.Write((byte)o.Order.Style);
+                w.Out.Write((byte)o.Order.Form);
+                w.Out.Write((byte)o.Order.Piers);
+                w.Out.Write(o.Paid.City);
+                w.Out.Write(o.Paid.State);
+                w.Out.Write(o.Day);
+            }
         }
 
         public override void Read(SaveReader r)
@@ -129,7 +147,32 @@ namespace OpenSquare.Simulation.Roads
             BridgeUpkeepSession.PaidCents = paid;
             BridgeUpkeepSession.CheckOldSpans = check;
             BridgeUpkeepSession.WindHour = wind;
-            if (r.Version < 2) BridgeOperations.KeepRulesOfOldSaves(r.EntityManager);
+            if (r.Version < 2)
+            {
+                BridgeOperations.KeepRulesOfOldSaves(r.EntityManager);
+                return;
+            }
+
+            int waiting = r.ReadCount(8 + 3 * 4 + 6 + 3 * 8, what: "the orders for bridges");
+            for (int i = 0; i < waiting; i++)
+            {
+                BridgeUpkeepSession.Waiting.Add(new WaitingBridgeOrder
+                {
+                    Segment = r.ReadEntity(),
+                    At = new Unity.Mathematics.float3(r.In.ReadSingle(), r.In.ReadSingle(), r.In.ReadSingle()),
+                    Order = new BridgeOrder
+                    {
+                        Kind = (BridgeOrderKind)r.In.ReadByte(),
+                        Way = (BridgeWorksWay)r.In.ReadByte(),
+                        Parts = (BridgeParts)r.In.ReadByte() & BridgeParts.All,
+                        Style = (BridgeStyle)r.In.ReadByte(),
+                        Form = (BridgeForm)r.In.ReadByte(),
+                        Piers = (BridgePierForm)r.In.ReadByte(),
+                    },
+                    Paid = new BridgeOperations.Cents { City = r.In.ReadInt64(), State = r.In.ReadInt64() },
+                    Day = r.In.ReadInt64(),
+                });
+            }
         }
 
         public override void ReadMissing(SaveReader r)

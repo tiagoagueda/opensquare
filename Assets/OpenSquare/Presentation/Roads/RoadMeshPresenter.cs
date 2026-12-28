@@ -624,6 +624,7 @@ namespace OpenSquare.Presentation.Roads
                         m_Builder.AddBridges(path, spans, section.HalfWidth);
                     }
 
+                    if (!carried && m_Guarded.Contains(entities[i])) m_Builder.AddPierGuards(path, spans, section.HalfWidth); // #1765
                     m_Builder.ClearPiers();
                     AddEdges(em, entities[i], s, section, path, spans);
                     m_Builder.Stages = null;

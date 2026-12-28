@@ -90,6 +90,15 @@ namespace OpenSquare.Simulation.Roads
             BridgeUpkeepSession.PaidCents += cost.City;
         }
 
+        /// <summary>Gives back what <see cref="Pay"/> took, for works that never began.</summary>
+        public static void GiveBack(in Cents cost, MunicipalBudget budget)
+        {
+            GameSession.StateRoadSpent -= cost.State / 100.0;
+            if (cost.City <= 0 || budget == null) return;
+            if (!budget.UnlimitedMoney) budget.Receive("refund:roads", cost.City); // with unlimited money it was never taken
+            BridgeUpkeepSession.PaidCents -= cost.City;
+        }
+
         // ------------------------------------------------------------------ works
 
         static RoadWorksKind RoadKindOf(BridgeWorksKind kind) => kind switch

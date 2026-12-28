@@ -3518,8 +3518,16 @@ Everything is ordered there, price and days on mouse-over, through
   piers): a new bridge on the same line at full price, the old one taken down first,
   closed for the days of both. One that may not carry this road, or cannot span
   what lies below, is greyed and says why;
-- guards against ships at the piers in water. Piers built since the others were
-  guarded have none, and until they do ships may bring the bridge down.
+- guards against ships at the piers in water, drawn as four stone-filled cells
+  round each (`BridgeGuards`). Piers built since the others were guarded have
+  none, and until they do ships may bring the bridge down.
+
+What costs money is paid when it is ordered and begins the next day
+(`BridgeOperations.StartWaiting`). Until then the card shows it with a button
+that cancels it, and all that was paid comes back; so it does when the bridge
+changed meanwhile and the works cannot begin. A renewal planned for later is
+cancelled in its part's row, and is paid only when it starts. Works under way
+are not undone.
 
 A click finds the junctions, road ends, stops and stations on a deck as it finds
 the deck (`RoadInspector.PickSurface`), not what lies under them.
