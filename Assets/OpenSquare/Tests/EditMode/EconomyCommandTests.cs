@@ -1,7 +1,12 @@
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Networks;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Utilities;
+using Unity.Entities;
 
 namespace OpenSquare.Tests
 {
@@ -28,6 +33,42 @@ namespace OpenSquare.Tests
         {
             c.Apply(default, 1);
             return c.Error;
+        }
+
+        /// <summary>Leaving a trade contract costs its exit payment, and waits for the money.</summary>
+        [Test]
+        public void EndingATradeContractIsPaidFor()
+        {
+            using var world = new World("trade");
+            EntityManager em = world.EntityManager;
+            em.CreateSingleton(new SimClock { CalendarMs = GameCalendar.DefaultStartMs });
+            long month = GameCalendar.MonthNumber(GameCalendar.DefaultStartMs);
+            MapSession.Open(new TerrainMap(MapDefinition.Create(1024f, 1024f, 8f), new FlatHeightSource(0f)), "Trade");
+            try
+            {
+                UtilityTradeBook book = UtilityTradeSession.For(MapSession.Current);
+                var offer = new TradeOffer { Neighbour = 2, Kind = UtilityKind.Power, Direction = TradeDirection.Export, PriceMillicents = 9_000, MaxCapacity = 10_000_000 };
+                TradeContract c = book.Sign(offer, 1_000_000, 120, month, out string reason);
+                Assert.That(reason, Is.Null);
+                long due = UtilityTrade.ExitCents(c, month), cash = m_Budget.BalanceCents;
+                Assert.That(due, Is.InRange(1, cash));
+
+                m_Budget.Pay("test", cash - due + 1);
+                var poor = new EndTradeContractCommand(c.Id, editor: false);
+                poor.Apply(em, 1);
+                Assert.That(poor.Reason, Is.EqualTo("The city cannot afford to leave the contract."));
+                Assert.That(book.Find(c.Id), Is.Not.Null);
+
+                m_Budget.Receive("test", 1);
+                var end = new EndTradeContractCommand(c.Id, editor: false);
+                end.Apply(em, 2);
+                Assert.That((end.Reason, end.PaidCents, m_Budget.BalanceCents), Is.EqualTo(((string)null, due, 0L)));
+                Assert.That(book.Find(c.Id), Is.Null);
+            }
+            finally
+            {
+                MapSession.Close();
+            }
         }
 
         [Test]

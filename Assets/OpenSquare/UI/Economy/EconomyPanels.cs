@@ -448,7 +448,7 @@ namespace OpenSquare.UI.Economy
                 case "events": return Translations.T("Sports events: tickets and running costs");
                 case "attractions": return Translations.T("Attractions: tickets bought by hotel guests");
                 case "assets": return id == "rents" ? Translations.T("Rents of the shops and restaurants in the city's landmarks") : line;
-                case "trade": return Translations.T("Electricity and water sold to neighbours");
+                case "trade": return id == "exit" ? Translations.T("Electricity and water contracts ended early") : Translations.T("Electricity and water sold to neighbours");
                 case "fines": return id == "river_flow" ? Translations.T("Fines: the river below a dam kept under its minimum flow") : line;
                 // TRANSLATORS: A text in the economy panels. {0} is the t
                 case "backlog": return Translations.T("Maintenance put off, now done: {0}", Translations.T(Departments.All.FirstOrDefault(d => d.Id == id)?.Name ?? id));

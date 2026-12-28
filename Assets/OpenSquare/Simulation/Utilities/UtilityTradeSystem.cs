@@ -26,6 +26,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>The budget line of electricity and water sold to neighbours.</summary>
         public const string ExportLine = "trade:utilities";
 
+        /// <summary>What the city pays to leave a contract early (issue #1786).</summary>
+        public const string ExitLine = "trade:exit";
+
         protected override void OnCreate()
         {
             RequireForUpdate<SimClock>();

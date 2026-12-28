@@ -137,7 +137,7 @@ namespace OpenSquare.Core.Economy
         static readonly string[] s_OneOffLines =
         {
             "property:national_assets", "property:expropriation", "property:heritage_demolition", "transit:vehicles", "transit:vehicle_sales",
-            "concession:compensation", "incentive:training", "incentive:renovation", "social_housing:renovation",
+            "concession:compensation", "trade:exit", "incentive:training", "incentive:renovation", "social_housing:renovation",
             "relief:payout", // the relief fund paying a repair (issue #768)
         };
 
