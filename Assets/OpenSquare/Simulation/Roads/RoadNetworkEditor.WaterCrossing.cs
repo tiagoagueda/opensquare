@@ -174,7 +174,7 @@ namespace OpenSquare.Simulation.Roads
 
                 if (WaterUnder(plan.Water, straight) is List<BridgeObstacle> water) obstacles.AddRange(water);
 
-                List<(float along, float height)> next = BridgeCrest.Plan(stations, obstacles, section.HalfWidth * 2f, plan.Shape.Bridge, grade, least, BridgeRules.Current, joints);
+                List<(float along, float height)> next = BridgeCrest.Plan(stations, obstacles, section.HalfWidth * 2f, plan.BridgeWish, grade, least, BridgeRules.Current, joints);
                 bool same = next.Count == bends.Count;
                 for (int i = 0; same && i < next.Count; i++) same = math.abs(next[i].along - bends[i].along) < 0.05f && math.abs(next[i].height - bends[i].height) < 0.05f;
                 bends = next;

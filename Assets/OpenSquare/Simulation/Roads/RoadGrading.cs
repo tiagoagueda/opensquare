@@ -181,7 +181,7 @@ namespace OpenSquare.Simulation.Roads
                 for (int k = 0; k < depths.Length; k++)
                 {
                     if (along[k] < span.From - 1e-3f || along[k] > span.To + 1e-3f || span.Length <= 0f) continue;
-                    depths[k] = math.max(depths[k], arch ? rules.DepthAt(span.Type, span.Length)
+                    depths[k] = math.max(depths[k], arch ? rules.DepthAt(span.Type, span.Length, span.Form)
                         : Core.Roads.Bridges.OverheadClearance.DepthUnder(span, (along[k] - span.From) / span.Length, rules));
                 }
             }

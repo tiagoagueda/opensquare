@@ -60,17 +60,6 @@ namespace OpenSquare.Presentation.Tools
         }
 
         /// <summary>The bridge choice that builds a span of this type again.</summary>
-        public static BridgeStyle StyleOf(BridgeType type) => type switch
-        {
-            BridgeType.Viaduct => BridgeStyle.Viaduct,
-            BridgeType.Girder => BridgeStyle.Girder,
-            BridgeType.Arch => BridgeStyle.Arch,
-            BridgeType.CableStayed => BridgeStyle.CableStayed,
-            BridgeType.Suspension => BridgeStyle.Suspension,
-            BridgeType.Bascule => BridgeStyle.Bascule,
-            BridgeType.Swing => BridgeStyle.Swing,
-            BridgeType.VerticalLift => BridgeStyle.VerticalLift,
-            _ => BridgeStyle.Auto,
-        };
+        public static BridgeStyle StyleOf(BridgeType type) => type.Style();
     }
 }

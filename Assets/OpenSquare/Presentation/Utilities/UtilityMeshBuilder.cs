@@ -27,6 +27,12 @@ namespace OpenSquare.Presentation.Utilities
 
         public int Buckets => m_Triangles.Length;
 
+        /// <summary>Where nothing is built: boxes that stand there and the parts of spans that cross it are left out (an open movable bridge, #1765); null for nowhere.</summary>
+        public System.Func<float3, bool> LeaveOut;
+
+        /// <summary>How finely a span is cut at the edge of what is left out, metres.</summary>
+        const float CutStep = 1.5f;
+
         public void Clear()
         {
             m_Vertices.Clear();
@@ -90,6 +96,33 @@ namespace OpenSquare.Presentation.Utilities
         public void AddSpan(int bucket, float3 a, float3 b, float halfWidth, bool crossed)
         {
             float3 d = b - a;
+            if (LeaveOut != null)
+            {
+                float length = math.length(d);
+                if (length > CutStep)
+                {
+                    int pieces = math.min(64, (int)math.ceil(length / CutStep));
+                    bool cut = false;
+                    for (int i = 0; i < pieces && !cut; i++) cut = LeaveOut(a + d * ((i + 0.5f) / pieces));
+                    if (cut)
+                    {
+                        System.Func<float3, bool> leaveOut = LeaveOut;
+                        LeaveOut = null;
+                        for (int i = 0; i < pieces; i++)
+                        {
+                            if (!leaveOut(a + d * ((i + 0.5f) / pieces))) AddSpan(bucket, a + d * (i / (float)pieces), a + d * ((i + 1f) / pieces), halfWidth, crossed);
+                        }
+
+                        LeaveOut = leaveOut;
+                        return;
+                    }
+                }
+                else if (LeaveOut(a + d * 0.5f))
+                {
+                    return;
+                }
+            }
+
             float2 flat = d.xz;
             if (math.lengthsq(flat) < 1e-4f)
             {
@@ -178,6 +211,7 @@ namespace OpenSquare.Presentation.Utilities
         /// <summary>A box whose base is at height <paramref name="baseY"/> (a mast on a bridge deck stands on the deck, not the ground).</summary>
         public void AddBoxAt(int bucket, float3 centre, float baseY, float yaw, float3 size)
         {
+            if (LeaveOut != null && LeaveOut(new float3(centre.x, baseY, centre.z))) return;
             float ground = baseY;
             quaternion q = quaternion.RotateY(yaw);
             float3 h = size * 0.5f;

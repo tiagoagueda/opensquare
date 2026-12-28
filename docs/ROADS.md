@@ -954,45 +954,132 @@ Elevated roads are carried on bridges designed from the road's profile by
    narrowed. A joint made in the middle of a built span stands on a support of its own, which the
    new road pays for. Under the deck the ground is cut clear of each span's own depth
    (`RoadGrading.StructureDepths`); an arch springs from it, so there only its crown's.
-4. **Type per span** (`BridgeType`), the cheapest that does it: viaduct (beams,
+4. **Design per span** (`BridgeChoice.Cheapest`), the cheapest that does it, by
+   the price of the span: viaduct (beams,
    up to 50 m), girder (haunched box girder, up to 260 m), arch (up to 550 m,
    only where the valley has room for the arch under the deck), cable-stayed
-   (up to 1,100 m), suspension (up to 2,000 m). Longer gaps are refused.
-5. **Chosen type** (`BridgeStyle`: the B key, the bridge row of the roads
-   menu, `road bridge`). Viaduct and girder apply to every span. Arch,
+   (up to 1,100 m), suspension (up to 2,000 m). It must carry what the road
+   carries (`BridgeTraffic.Of`), be built in that year (the editor has no
+   year) and suit a bend where the road bends. Longer gaps are refused.
+5. **Chosen type** (`BridgeStyle`: Shift+B, the bridge rows of the roads and
+   tracks menus, `road bridge`). Viaduct and girder apply to every span. Arch,
    cable-stayed and suspension make one main span per bridge: an arch springs
    from where the ground lies a sixth of its span under the deck (a tied arch
    over the deck where there is no room under it); cable-stayed and
    suspension take in neighbouring spans up to their preferred main span
-   (300 m, 600 m). A type that cannot span the gap is refused, with by how much.
-   A span that opens carries roads and ballasted track, never a maglev or a
-   vacuum tube (`RoadNetworkEditor.CanOpen`, #1765).
+   (300 m, 600 m). A type that cannot span the gap is refused, with by how much;
+   so is a design that may not carry this road or track (a span that opens carries roads
+   and ballasted track, never a maglev or a vacuum tube), that nobody builds
+   yet, or that must be straight where the road bends.
 6. **Clearance.** The deck's underside (1.5 m for a viaduct; girders span/40
    at mid-span and span/20 over their piers; 2.5 m cable-stayed; span/120,
    3 to 8 m, suspension) must clear every obstacle; the plan says what it is
    too low over and how much higher the road must be.
 7. **Price** per span: deck area times the type's price per square metre
    (EUR 2,500 viaduct, 3,800 girder, 5,500 arch, 7,000 cable-stayed, 9,500
-   suspension; longer spans of the last four up to half as much again), plus
-   EUR 60 per square metre for each metre of pier height, plus water
-   foundations. Free in the scenario editor.
+   suspension; longer spans of the last four up to half as much again; the
+   other designs at a multiple of the viaduct's), 1.23 times that for a railway
+   and 1.57 times for a path (`BridgeRules.LoadFactor`), plus EUR 60 per square
+   metre for each metre of pier height, a metre of a tall pier costing up to
+   1.49 times one of a low pier (`PierCost`), plus water foundations. Free in
+   the scenario editor.
+
+**Designs** (#1765). A `BridgeType` is a structural family: clearance,
+foundations, upkeep and shared decks go by it, and no rule goes by its number
+(`BridgeTypeKinds.Demand` says which of two is the bigger work). Within one,
+a `BridgeForm` is the design (0: the family's first, which every bridge from
+before is), and a `BridgeFormSpec` is its record in `BridgeRules.Forms`: how it
+fills a crossing (`BridgeFill`: every span, one main span, several with side
+spans, the span over the channel), its longest and usual span, depth and
+haunch, rise, sag or tower height as a share of the span, pier form and
+materials, price, set-up days, upkeep, first year, what it may carry
+(`BridgeLoads`), whether it must be straight, and whether the game picks it by
+itself. A swing, bascule or lift span carries neither a maglev nor a vacuum
+tube. An arch may be bound to stand under the deck or over it
+(`BridgeArchPlace`); some designs have a greatest width, or a greatest length
+from end to end. The table is `BridgeFormTable.cs`, and where each figure is
+from is in [RULESETS.md](RULESETS.md).
+
+**A new bridge design** is one entry in `BridgeForm` (append only, it is
+saved), its record in `BridgeFormSpec.Defaults`, its name in
+`BuildProblemText.BridgeFormName`, its glyph (`os-bridge-` and its key with
+dashes, in `Tools/assets/glyph_shapes.py`), and a case with its drawing
+function in `RoadMeshBuilder.BridgeTrusses.cs` (beams, frames, trusses,
+trestles), `.BridgeArches.cs` (arches, canal troughs) or `.BridgeCables.cs`
+(cables, ribbons, pontoons, spans that open). Its `Drawn` is set last: until
+then it looks as its family's first design does, `road bridge` can lay it for a
+look, and neither the menu nor the game's own pick offers it. Then the menu,
+the console, the rulesets, the saves and the pick have it.
+
+**Trusses** (`RoadMeshBuilder.AddTrussSide`) are chords, posts and diagonals
+between two rows of joints: as Warren, Pratt, or Petit with its bays cut in
+half; a double deck's sides are the same. A **through truss** has one each side
+of the deck, a tenth of the span and at least 7.6 m high over the road, with
+sloping end posts, a curved upper chord over 51 m and cut bays over 67 m, floor
+beams from side to side, and struts, crosses and portals overhead, 5.7 m and
+more over the road. A **deck truss** has two under the road, three under a
+wide one, a tenth of the span deep, braced against each other. Bays are as long
+as makes the diagonals lean 55 degrees. Far off, only chords and diagonals are
+drawn.
+
+**The menu** (`Hud.Bridges.cs`, #1765) is the same for roads and tracks, shown
+while drawing with a slope that elevates: a row of families (`BridgeGroup`:
+beams, trusses, arches, cable-stayed, suspension, spans that open), then the designs of
+the one in hand where it has several, then the piers' forms (not for a maglev
+or a tube, which have their own), then the height of new ends. Pictures only:
+the name, the longest span and the price of a kilometre of deck at the
+section's width are on mouse-over. A design that may not carry the road or track in hand,
+is not built yet, or cannot span the longest gap of what is being drawn
+(`BridgeDesign.LongestGap`) is greyed and says why, in the words the build
+command refuses with (`BridgeChoice.Refusal`); a family is greyed when all of
+its designs are.
 
 The spans are kept on the segment (`RoadBridgeSpan`, curve parameters, saved
-since `core.roads` version 4), so piers stay put: splitting a road maps them
+since `core.roads` version 4, their designs and pier forms since version 12), so piers stay put: splitting a road maps them
 onto both pieces, widening a road prices the extra deck on the same spans
 (refused where the wider or heavier-railed section would no longer clear what is
 below, or the road under a bridge would reach a pier or need more height than it has:
 `RoadNetworkEditor.BridgeSectionRefusal`, #1765, for a landmark's deck too; what was already short stays allowed), and a new road may not pass under a bridge where one of its piers stands
 (`RoadPlan.Problem.Pier`); a road tunnel deep enough may, below the piers'
 foundations or between them ([design/UNDERGROUND.md](design/UNDERGROUND.md)). Elevated roads saved before version 4 get their
-bridges designed afresh when drawn.
+bridges designed afresh when drawn, from the families' first designs only
+(`BridgeWish.AsBefore`), so they look as they did.
 
-Drawn at true scale (`RoadMeshBuilder.AddBridges`): piers (two columns and a
-cap beam under decks wider than 18 m), abutments, haunched girders, deck
-arches with columns, tied arches with hangers and wind bracing, cable-stayed
-pylons with fans of stays on both sides, suspension towers with main cables
-sagging a tenth of the span, hangers every 10 m and back stays to anchorages.
-The road tool's preview draws the same structures.
+Drawn at true scale (`RoadMeshBuilder.AddBridges`): every deck as deep as it is
+priced and checked, with piers up to it and a bearing block where a deep deck
+meets a shallow one; a viaduct's deck as a slab on beams about 2.6 m apart
+(one slab on spans under 18 m; one block far off); abutments; haunched girders; deck arches with two ribs, three or four
+under wide decks, on piers of their own from the ground to where the ribs
+spring; tied arches with their ties, hangers and wind bracing over the
+traffic; cable-stayed pylons with fans of stays on both sides; suspension
+towers with main cables sagging a tenth of the span, hangers every 10 m (on
+side spans too, where they are longer than a quarter of the main span) and
+anchorages at the ends of the bridge as large as their foundations. Two spans
+that meet at a tower share it. A main span with no side span has its cables
+held in blocks in the ground behind the tower. Ribs, legs and cables are
+sized by the span and the deck's width (#1765). The road tool's preview draws
+the same structures.
+
+**Materials, edges and piers** (#1765, `RoadMeshBuilder.BridgeParts.cs`). Each
+part is drawn in the material its design names (`BridgeMaterial`: concrete,
+painted steel, weathering steel, stone, brick or timber, the last three with
+tiles laid upright, `BridgePatterns`), cables in their own. Along a deck's
+edges stands what the strip next to them needs (`BridgeEdges`): a railing by a
+pavement or a cycle lane, a parapet by a carriageway, an upstand with a rail
+by a track, nothing on a maglev or a tube; past verges and buffers to the next
+strip. It is left out between the junction's trims and the node, across an open
+span (the leaf carries its own), where a noise wall stands and on the side of
+a second deck. A pier has one of nine forms (`BridgePierForm`, `BridgePiers`):
+a wall, two columns with a cap beam, one column with a hammerhead, a V, a Y, a
+portal over what passes below, a tall tapered pier, a braced steel tower or a
+timber bent. The span keeps the form of the pier where it starts; 0 takes the
+design's own, or a wall, or two columns under decks wider than 18 m. One
+function per form gives its pieces, and from them how it is drawn, where its
+feet stand (`BridgePiers.Feet`) and its foundation (`BridgePiers.Foundation`).
+
+A maglev on planned spans is its deep beams on their own crosshead piers
+where viaduct spans meet; a girder, an arch or cables carry its beams on a
+slab (`AddMaglevBridges`), as they do a vacuum tube's (`AddTubeBridges`).
 
 Rulesets can change all of it in a `bridges` table (see [RULESETS.md](RULESETS.md)).
 
@@ -1000,8 +1087,12 @@ Rulesets can change all of it in a `bridges` table (see [RULESETS.md](RULESETS.m
 
 **Drawn and set** (#564): while a road-built movable span is not shut
 (opening, open, closing), its stretch of the road deck is left out of the
-road mesh (`RoadMeshBuilder.DeckGaps`), so only the moving leaves, swing span
-or lift span drawn by `MovableBridgePresenter` show there. A click on a
+road mesh (`RoadMeshBuilder.DeckGaps`), rails, sleepers and stairs with it, and
+overhead wires with their masts, conductor rails and noise walls are cut there
+(`MovableOpenings.Covers`). The roads' presenter builds the leaves, the swing
+span or the lift span from the road's own cross-section, with its lines, rails
+and pavements and the girders under it (`RoadMeshBuilder.AddMovableLeaf`), and
+`MovableBridgePresenter` moves them (#1765). A click on a
 movable bridge opens its panel (`MovableBridgeInspector`): where it is in its
 cycle, its openings and the traffic stopped, and its opening rules: on a
 boat's request or only at its timetable, whether a waiting train and an
@@ -1014,12 +1105,12 @@ allow; while it is asked for, the card says so.
 Bridges that open for boats (#39), as along the Chicago River. Three more
 types the bridge tool builds (`BridgeStyle` and `BridgeType` `Bascule`,
 `Swing`, `VerticalLift`, after the fixed ones so older saves keep their
-numbers; B key, `road bridge bascule|swing|lift`):
+numbers; Shift+B, `road bridge bascule|swing|lift`):
 
 - **Bascule:** two leaves meeting in the middle, tipping up on counterweights;
   up to 100 m (main span 60 m), EUR 12,000 a square metre.
-- **Swing:** the span turns on its pier (not drawn yet, but its foundation is
-  kept clear of tunnels, #1716) to lie along the channel; up to 160 m,
+- **Swing:** the span turns on the round pier under its middle (its foundation
+  is kept clear of tunnels, #1716) to lie along the channel; up to 160 m,
   EUR 10,000.
 - **Vertical lift:** the span rises level between two towers, 40 m
   (`LiftRise`); up to 170 m, EUR 13,000. Its towers are drawn with the road.
@@ -1077,8 +1168,7 @@ level crossings, the arm stretched to half the deck), and on a road the moving s
 hinges, a swing span turning, a lift span rising). Saved by
 `roads.movable-bridges` (version 1, see [SAVES.md](SAVES.md)).
 
-**Not yet:** the road's own deck under a raised road-built leaf is still drawn
-(the moving slab is drawn over it); the bridge tool's panel shows no opening
+**Not yet:** the bridge tool's panel shows no opening
 rules (the console sets them); retractable, pontoon,
 tilting and rolling bridges.
 

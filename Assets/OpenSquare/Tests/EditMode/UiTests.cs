@@ -809,6 +809,8 @@ namespace OpenSquare.Tests
             }
             Assert.That(Hud.RoadRowShown("bridge", straight, terrain, false), Is.False, "following the terrain builds no viaduct");
             Assert.That(Hud.RoadRowShown("bridge", Presentation.Tools.RoadTool.Mode.CurvedRoad, tunnel, false), Is.True);
+            Assert.That(Hud.RoadRowShown("bridge-form", straight, terrain, false), Is.False, "nor its designs (#1765)");
+            Assert.That(Hud.RoadRowShown("bridge-piers", straight, tunnel, false), Is.True);
             Assert.That(Hud.RoadRowShown("speed", Presentation.Tools.RoadTool.Mode.Upgrade, terrain, false), Is.True, "the upgrade tool signs roads at it");
             Assert.That(Hud.RoadRowShown("works", Presentation.Tools.RoadTool.Mode.Upgrade, terrain, false), Is.True, "a lane open or the road closed, for rebuilds (#730)");
             Assert.That(Hud.RoadRowShown("works", straight, terrain, false), Is.False);

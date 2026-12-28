@@ -69,6 +69,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryBridgeDesignAndPierHasAGlyph()
+        {
+            // The bridge menu (#1765): a design's glyph is named after its key, a pier's after its word.
+            var names = new List<string>();
+            foreach (OpenSquare.Core.Roads.Bridges.BridgeFormSpec form in OpenSquare.Core.Roads.Bridges.BridgeFormSpec.Defaults())
+            {
+                if (form.Drawn) names.Add(form.Glyph); // the menu shows no other
+            }
+
+            foreach (OpenSquare.Core.Roads.Bridges.BridgePierForm pier in Enum.GetValues(typeof(OpenSquare.Core.Roads.Bridges.BridgePierForm)))
+            {
+                if (pier != OpenSquare.Core.Roads.Bridges.BridgePierForm.Auto) names.Add("os-pier-" + OpenSquare.Core.Roads.Bridges.BridgePiers.Word(pier));
+            }
+
+            foreach (string name in names)
+            {
+                foreach (int size in GlyphNames.Sizes) Assert.That(HasGlyph(name, size), Is.True, $"{name} at {size}");
+            }
+        }
+
+        [Test]
         public void EveryFileKeepsThePictureRules()
         {
             Assert.That(ShippedPictures.Problems(new[] { m_Package }), Is.Empty);

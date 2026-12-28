@@ -136,13 +136,13 @@ namespace OpenSquare.Presentation.Roads
             return sum / (255f * size * size);
         }
 
-        static byte Light(float share, byte low, byte high) =>
+        internal static byte Light(float share, byte low, byte high) =>
             (byte)Math.Round(low + (high - low) * Math.Clamp(share, 0f, 1f));
 
-        static int Wrap(int p, int size) => ((p % size) + size) % size;
+        internal static int Wrap(int p, int size) => ((p % size) + size) % size;
 
         /// <summary>0 to 1, the same for a cell every time.</summary>
-        static float Hash(int a, int b, uint salt)
+        internal static float Hash(int a, int b, uint salt)
         {
             uint h = (uint)(a * 73856093) ^ (uint)(b * 19349663) ^ salt ^ 0x9E3779B9u;
             h ^= h >> 16;

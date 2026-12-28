@@ -143,18 +143,17 @@ namespace OpenSquare.Presentation.Roads
             if (spans == null || spans.Count == 0 || middles.Count == 0 || path.Points.Length < 2) return;
             (float radius, float underside) = TubeSize();
             float2 reach = TubeReach(middles, radius);
-            var carried = new List<BridgeSpan>();
-            foreach (BridgeSpan span in spans)
-            {
-                if (span.Type != BridgeType.Viaduct) carried.Add(span);
-            }
-
-            if (carried.Count > 0) AddBridges(path, carried, section.HalfWidth);
+            // Every span is passed on, so cables and towers know what lies beside them; the plain ones are left to the pylons.
+            AddBridges(path, spans, section.HalfWidth, carriedOnly: true, viaductDepth: 0f);
             bool onDeck = m_OnDeck;
             m_OnDeck = true;
             try
             {
-                foreach (BridgeSpan span in carried) AddTubeSlab(path, span.From, span.To, reach);
+                foreach (BridgeSpan span in spans)
+                {
+                    if (span.Type != BridgeType.Viaduct) AddGuidewaySlab(path, span.From, span.To, reach);
+                }
+
                 foreach (float along in TubeLineParts.SpanPylons(spans))
                 {
                     AddTubePylon(path.PositionAt(along), path.DirectionAt(along), reach, middles, radius, underside);
@@ -236,8 +235,11 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>The plinth's foot under a point: a little into the ground (on the ground, as an offset; on a viaduct's segment, absolute).</summary>
         float3 PlinthFoot(float3 p) => m_OnDeck ? new float3(p.x, Ground(p) - 0.3f, p.z) : new float3(p.x, -0.3f, p.z);
 
-        /// <summary>A slab under the tubes along a span that carries them on its own structure (a girder, an arch, cables).</summary>
-        void AddTubeSlab(BridgePath path, float from, float to, float2 reach)
+        /// <summary>
+        /// A slab under tubes or a maglev's beams along a span that carries them on its own structure (a girder, an arch,
+        /// cables): its top is the formation, its underside where a road's deck would have its own.
+        /// </summary>
+        void AddGuidewaySlab(BridgePath path, float from, float to, float2 reach)
         {
             int steps = math.max(1, (int)math.ceil((to - from) / 6f));
             for (int i = 0; i < steps; i++)
@@ -245,7 +247,7 @@ namespace OpenSquare.Presentation.Roads
                 float a = math.lerp(from, to, i / (float)steps), b = math.lerp(from, to, (i + 1) / (float)steps);
                 float3 pa = path.PositionAt(a) + Up(AsphaltY), pb = path.PositionAt(b) + Up(AsphaltY);
                 float3 ra = Bezier3.RightOf(path.DirectionAt(a)), rb = Bezier3.RightOf(path.DirectionAt(b));
-                float3 down = Up(-RoadEngineering.DeckDepth);
+                float3 down = Up(-RoadEngineering.DeckDepth - AsphaltY);
                 AddQuadUp(PavementSubMesh, pa + ra * reach.x, pa + ra * reach.y, pb + rb * reach.y, pb + rb * reach.x);
                 AddQuadDown(PavementSubMesh, pa + ra * reach.x + down, pa + ra * reach.y + down, pb + rb * reach.y + down, pb + rb * reach.x + down);
                 AddQuadFacing(PavementSubMesh, pa + ra * reach.x, pb + rb * reach.x, pb + rb * reach.x + down, pa + ra * reach.x + down, -ra);

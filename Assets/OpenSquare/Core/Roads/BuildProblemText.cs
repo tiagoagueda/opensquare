@@ -288,15 +288,33 @@ namespace OpenSquare.Core.Roads
             BridgeIssueKind.StyleCannotSpan => bridgeKey != null
                 // TRANSLATORS: A text in the build problem text. {0} is the bridge type name; {1} is a length; {2} is the bridge key
                 ? Translations.T("A {0} bridge cannot span this gap: {1} too long ({2} to change).",
-                    BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short), bridgeKey)
+                    BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(), DisplayUnits.Length(issue.Short), bridgeKey)
                 // TRANSLATORS: why a railway or road is refused; {0} is a bridge type in lower case (arch, suspension), {1} a length.
                 : Translations.T("A {0} bridge cannot span this gap: {1} too long.",
-                    BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
+                    BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
             // TRANSLATORS: why a bridge is refused where it ends in the air; {0} is what is below it (the shipping channel, a road, a building).
             BridgeIssueKind.EndOnObstacle => Translations.T("The pier at its end would stand on {0}: end it before or after.", ObstacleName(issue.Over)),
             // TRANSLATORS: why a viaduct along a street or railway is refused
             BridgeIssueKind.NoRoomForPiers => Translations.T("No room for piers along the street or track below: move it to one side, raise it, or give the street a wide median."),
-            BridgeIssueKind.CannotOpen => Translations.T(BridgeRefusals.CannotOpen),
+            BridgeIssueKind.WrongLoad => track
+                // TRANSLATORS: why a railway or tram track is refused; {0} is a bridge design in lower case (bascule, suspension).
+                ? Translations.T("A {0} bridge cannot carry this track.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant())
+                // TRANSLATORS: why a road is refused; {0} is a bridge design in lower case (bascule, suspension).
+                : Translations.T("A {0} bridge cannot carry this road.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant()),
+            // TRANSLATORS: why a road or railway is refused; {0} is a bridge design in lower case (bascule, suspension), {1} a year.
+            BridgeIssueKind.TooEarly => Translations.T("Nobody builds a {0} bridge before {1}.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(),
+                issue.Year.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            // TRANSLATORS: why a road or railway is refused: the design carries only straight ones; {0} is a bridge design in lower case (bascule, suspension).
+            BridgeIssueKind.NotStraight => Translations.T("A {0} bridge must be straight, and this one bends.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant()),
+            BridgeIssueKind.TooWide => track
+                // TRANSLATORS: why a railway or tram track is refused; {0} is a bridge design in lower case (pony truss), {1} a length.
+                ? Translations.T("A {0} bridge is too narrow for this track: {1} too wide.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(), DisplayUnits.Length(issue.Short))
+                // TRANSLATORS: why a road is refused; {0} is a bridge design in lower case (pony truss), {1} a length.
+                : Translations.T("A {0} bridge is too narrow for this road: {1} too wide.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
+            // TRANSLATORS: why a road or railway is refused: the whole bridge, from end to end, is longer than the design allows; {0} is a bridge design in lower case (jointless beam), {1} a length.
+            BridgeIssueKind.TooLongInAll => Translations.T("A {0} bridge cannot be this long from end to end: {1} too long.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
+            // TRANSLATORS: why a road or railway is refused: the arch would stand under the deck and there is no room for it; {0} is a bridge design in lower case (stone arch).
+            BridgeIssueKind.NoRoomUnder => Translations.T("There is no room under the deck for a {0} bridge: go higher.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant()),
             // TRANSLATORS: A text in the build problem text. {0} is a length
             _ => Translations.T("No bridge spans this gap: {0} too long.", DisplayUnits.Length(issue.Short)),
         };
@@ -317,6 +335,141 @@ namespace OpenSquare.Core.Roads
             ObstacleKind.Line => Translations.T("a monorail, funicular or cable car"),
             // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             _ => Translations.T("a structure"),
+        };
+
+        /// <summary>The name of a bridge design, translated: its type's for the type's first design.</summary>
+        public static string BridgeFormName(BridgeType type, BridgeForm form) => form switch
+        {
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a flat slab of concrete without beams
+            BridgeForm.ConcreteSlab => Translations.T("Concrete slab"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: the slab and its legs are one piece
+            BridgeForm.RigidFrame => Translations.T("Concrete frame"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a beam bridge joined to its abutments, without expansion joints
+            BridgeForm.IntegralBeam => Translations.T("Jointless beam"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: steel plate girders under the road
+            BridgeForm.PlateGirder => Translations.T("Steel girder"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a railway between two steel girders
+            BridgeForm.HalfThroughGirder => Translations.T("Half-through girder"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a hollow concrete box of one depth
+            BridgeForm.BoxGirder => Translations.T("Box girder"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a concrete box deeper over its piers, built out from them
+            BridgeForm.CantileverBox => Translations.T("Haunched box girder"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a concrete box put together from precast pieces
+            BridgeForm.SegmentalBox => Translations.T("Segmental box girder"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: the road runs on top of steel trusses
+            BridgeForm.DeckTruss => Translations.T("Deck truss"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: the road runs between two low trusses, open above
+            BridgeForm.PonyTruss => Translations.T("Pony truss"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: the road runs through two trusses joined overhead
+            BridgeForm.ThroughTruss => Translations.T("Through truss"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: trusses with one deck on top and one inside
+            BridgeForm.DoubleDeckTruss => Translations.T("Double-deck truss"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: great trusses deepest over the piers, like the Forth Bridge
+            BridgeForm.CantileverTruss => Translations.T("Cantilever truss"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: short girders on braced steel towers
+            BridgeForm.SteelTrestle => Translations.T("Steel trestle"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: short timber spans on rows of posts
+            BridgeForm.TimberTrestle => Translations.T("Timber trestle"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a Bailey bridge, of steel panels pinned together
+            BridgeForm.PanelBridge => Translations.T("Panel"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: beams of timber
+            BridgeForm.TimberBeam => Translations.T("Timber beam"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a timber bridge under a roof
+            BridgeForm.CoveredBridge => Translations.T("Covered"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: trusses of glued laminated timber
+            BridgeForm.GlulamTruss => Translations.T("Glued timber truss"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: arches of glued laminated timber
+            BridgeForm.GlulamArch => Translations.T("Glued timber arch"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: stone vaults, one or a row
+            BridgeForm.StoneArch => Translations.T("Stone arch"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a row of brick vaults on tall piers
+            BridgeForm.BrickArch => Translations.T("Brick arch"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a slender concrete arch under the road
+            BridgeForm.ConcreteDeckArch => Translations.T("Concrete arch"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: steel ribs under the road
+            BridgeForm.SteelDeckArch => Translations.T("Steel arch"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: an arch that rises through the deck
+            BridgeForm.HalfThroughArch => Translations.T("Half-through arch"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: an arch over the deck, with upright hangers
+            BridgeForm.TiedArch => Translations.T("Tied arch"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a tied arch whose hangers cross each other
+            BridgeForm.NetworkArch => Translations.T("Network arch"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a concrete trough that carries a canal
+            BridgeForm.CanalBridgeConcrete => Translations.T("Concrete canal"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a steel trough that carries a canal
+            BridgeForm.CanalBridgeSteel => Translations.T("Steel canal"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: soil and plants over a road, for animals to cross
+            BridgeForm.GreenBridge => Translations.T("Green"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: low towers with flat stays
+            BridgeForm.Extradosed => Translations.T("Extradosed"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: stays from a single pylon
+            BridgeForm.OnePylon => Translations.T("One-pylon cable-stayed"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a row of pylons with stays
+            BridgeForm.SeveralPylons => Translations.T("Multi-pylon cable-stayed"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a suspension bridge whose cables end on its own deck
+            BridgeForm.SelfAnchored => Translations.T("Self-anchored suspension"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a light footbridge hung from cables
+            BridgeForm.SuspensionFootbridge => Translations.T("Light suspension"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a thin concrete band hung between its ends
+            BridgeForm.StressRibbon => Translations.T("Stress ribbon"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a road on pontoons
+            BridgeForm.Floating => Translations.T("Floating"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a road on pontoons, part of which draws back for boats
+            BridgeForm.FloatingDraw => Translations.T("Floating draw"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: one leaf that tips up
+            BridgeForm.SingleBascule => Translations.T("Single-leaf bascule"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a leaf that rolls back on its rounded heel
+            BridgeForm.RollingBascule => Translations.T("Rolling bascule"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: two arms that turn away from each other
+            BridgeForm.DoubleSwing => Translations.T("Double swing"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a deck that slides back
+            BridgeForm.Retractable => Translations.T("Retractable"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a deck that folds up
+            BridgeForm.Folding => Translations.T("Folding"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a footbridge that rolls up into a ring
+            BridgeForm.Curling => Translations.T("Curling"),
+            // TRANSLATORS: a bridge design; the word "bridge" follows in some texts: a curved footbridge that turns about its banks
+            BridgeForm.Tilt => Translations.T("Tilt"),
+            _ => BridgeTypeName(type),
+        };
+
+        /// <summary>A family of the bridge menu, translated.</summary>
+        public static string BridgeGroupName(BridgeGroup group) => group switch
+        {
+            // TRANSLATORS: a family of the bridge menu, shown on mouse-over: bridges of steel or timber trusses
+            BridgeGroup.Truss => Translations.T("Truss bridges"),
+            BridgeGroup.Arch => Translations.T("Arch bridges"),
+            BridgeGroup.CableStayed => Translations.T("Cable-stayed bridges"),
+            BridgeGroup.Suspension => Translations.T("Suspension bridges"),
+            // TRANSLATORS: a family of the bridge menu, shown on mouse-over: bascule, swing and vertical lift bridges
+            BridgeGroup.Movable => Translations.T("Bridges that open for boats"),
+            // TRANSLATORS: a family of the bridge menu, shown on mouse-over: bridges whose beams carry the road from pier to pier
+            _ => Translations.T("Beam bridges: viaducts and girders"),
+        };
+
+        /// <summary>The form of a bridge's piers, translated.</summary>
+        public static string BridgePierName(BridgePierForm form) => form switch
+        {
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: one solid wall across the road
+            BridgePierForm.Wall => Translations.T("Piers: walls"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: two columns with a beam on top
+            BridgePierForm.TwinColumn => Translations.T("Piers: two columns"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: one column whose head reaches out on both sides like a hammer
+            BridgePierForm.Hammerhead => Translations.T("Piers: one column with a hammerhead"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: two legs leaning apart from one foot
+            BridgePierForm.V => Translations.T("Piers: V-shaped"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: one column that parts into two arms
+            BridgePierForm.Y => Translations.T("Piers: Y-shaped"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: two columns wide apart with a beam across, so a street passes between them
+            BridgePierForm.Portal => Translations.T("Piers: portals"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: tall and slim, wider at the foot
+            BridgePierForm.Tapered => Translations.T("Piers: tall and tapered"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: towers of steel members with braces, as under old railway viaducts
+            BridgePierForm.SteelTower => Translations.T("Piers: braced steel towers"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: a row of timber posts with braces, as under a trestle
+            BridgePierForm.TimberBent => Translations.T("Piers: timber posts"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: the game takes the form that goes with the bridge
+            _ => Translations.T("Piers: as the design has them"),
         };
 
         /// <summary>A bridge type's name, translated.</summary>

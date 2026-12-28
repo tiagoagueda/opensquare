@@ -127,7 +127,7 @@ namespace OpenSquare.Simulation.Roads
             BridgeStructure structure = null;
             foreach (RoadBridgeSpan s in KeptBridges.Of(em, segment))
             {
-                var span = new BridgeSpan(path.AlongAt(s.T0), path.AlongAt(s.T1), s.Type, s.Above != 0);
+                BridgeSpan span = s.Along(path.AlongAt(s.T0), path.AlongAt(s.T1));
                 if (structure == null || span.From - structure.To > 0.05f)
                 {
                     structure = new BridgeStructure { From = span.From };

@@ -292,7 +292,7 @@ namespace OpenSquare.Simulation.Roads
                         float3 p = segment.Curve.Position(tm);
                         float3 d = segment.Curve.Direction(tm);
                         float length = math.max(1f, math.abs(span.T1 - span.T0) * segment.Length);
-                        float underside = p.y - rules.DepthAt(span.Type, length);
+                        float underside = p.y - rules.DepthAt(span.Type, length, span.Form);
                         float water = map != null && map.WaterDepthAt(p.xz) > 0f ? map.WaterSurfaceAt(p.xz) : map?.HeightAt(p.xz) ?? 0f;
                         float closed = math.max(0f, underside - water);
                         string key = $"road:{LaneNetworkSystem.SegmentKey(em, e)}:{k}";

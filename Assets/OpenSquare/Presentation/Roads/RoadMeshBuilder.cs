@@ -60,13 +60,14 @@ namespace OpenSquare.Presentation.Roads
             new List<int>(), new List<int>(), // 11, 12: block pavers and calçada (#1134)
             new List<int>(), // 13: the glass tube's glass (#1179, RoadMeshBuilder.Tubes.cs)
             new List<int>(), new List<int>(), new List<int>(), // 14 to 16: red, green and blue lanes (#1406, RoadMeshBuilder.LanePaint.cs)
+            new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(), // 17 to 22: bridges (#1765, RoadMeshBuilder.BridgeParts.cs)
         };
 
         /// <summary>While true, points carry their own heights (a viaduct deck) instead of being laid on the ground.</summary>
         bool m_OnDeck;
 
         /// <summary>Where the outer edge of a road stops: the ground, or the underside of a deck.</summary>
-        float EdgeBottom => m_OnDeck ? -RoadEngineering.DeckDepth : 0f;
+        float EdgeBottom => m_OnDeck ? -DeckEdgeDepth : 0f;
 
         public void Clear()
         {
@@ -76,6 +77,7 @@ namespace OpenSquare.Presentation.Roads
             m_PatternAlong = new float2(0f, 1f);
             ForkWarps.Clear();
             SurfaceBias = 0f;
+            DeckEdgeDepth = RoadEngineering.DeckDepth;
             m_PlateKind = NoPlate;
             m_TubeRuns.Clear();
             foreach (List<int> list in m_Triangles)
@@ -154,7 +156,7 @@ namespace OpenSquare.Presentation.Roads
                 }
                 else if (deck)
                 {
-                    AddDeckUnderside(centre, length, section.HalfWidth);
+                    AddDeckUnderside(centre, length, section.HalfWidth, DeckEdgeDepth);
                     if (piers)
                     {
                         AddPiers(centre, length, section.HalfWidth);
@@ -536,6 +538,7 @@ namespace OpenSquare.Presentation.Roads
             for (int i = 0; i < steps; i++)
             {
                 float a = math.lerp(t0, t1, i / (float)steps), b = math.lerp(t0, t1, (i + 1) / (float)steps);
+                if (InDeckGap(a, b)) continue; // rails and sleepers part at an open movable span (#1765)
                 float3 pa = centre.Position(a), pb = centre.Position(b);
                 float3 ra = centre.Right(a), rb = centre.Right(b);
                 pa.y = m_OnDeck ? pa.y : 0f;
@@ -1344,6 +1347,13 @@ namespace OpenSquare.Presentation.Roads
             Emit(subMesh, p0 + Up(g0), p1 + Up(g1), p2 + Up(g2), normal);
         }
 
+        /// <summary>Texture coordinates on a wall: metres along it and up it.</summary>
+        static Vector2 WallUv(float3 p, float3 normal)
+        {
+            float2 across = math.normalizesafe(new float2(-normal.z, normal.x), new float2(1f, 0f));
+            return new Vector2(math.dot(p.xz, across), p.y);
+        }
+
         void Emit(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
             // A point that is not a number would leave its whole chunk of roads without bounds, and undrawn (#1202).
@@ -1356,9 +1366,10 @@ namespace OpenSquare.Presentation.Roads
             m_Vertices.Add(p0);
             m_Vertices.Add(p1);
             m_Vertices.Add(p2);
-            m_Uvs.Add(PatternUv(p0));
-            m_Uvs.Add(PatternUv(p1));
-            m_Uvs.Add(PatternUv(p2));
+            bool upright = Upright(subMesh) && math.abs(normal.y) < 0.7f;   // masonry's courses lie level on a wall (#1765)
+            m_Uvs.Add(upright ? WallUv(p0, normal) : PatternUv(p0));
+            m_Uvs.Add(upright ? WallUv(p1, normal) : PatternUv(p1));
+            m_Uvs.Add(upright ? WallUv(p2, normal) : PatternUv(p2));
             m_Normals.Add(normal);
             m_Normals.Add(normal);
             m_Normals.Add(normal);

@@ -38,6 +38,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>The most demanding type among the spans (the site is set up for it).</summary>
         public BridgeType Top;
 
+        /// <summary>Its design (#1765).</summary>
+        public BridgeForm TopForm;
+
         public static BridgeQuantities operator +(BridgeQuantities a, BridgeQuantities b) => new BridgeQuantities
         {
             Count = a.Count + b.Count,
@@ -48,7 +51,8 @@ namespace OpenSquare.Core.Roads.Bridges
             PierMetres = a.PierMetres + b.PierMetres,
             PiersInWater = a.PiersInWater + b.PiersInWater,
             MainSpan = Math.Max(a.MainSpan, b.MainSpan),
-            Top = a.Top > b.Top ? a.Top : b.Top,
+            Top = b.Top.Demand() > a.Top.Demand() ? b.Top : a.Top,
+            TopForm = b.Top.Demand() > a.Top.Demand() ? b.TopForm : a.TopForm,
         };
 
         /// <summary>The quantities of one designed bridge.</summary>
@@ -66,7 +70,7 @@ namespace OpenSquare.Core.Roads.Bridges
             };
             foreach (BridgeSpan span in s.Spans)
             {
-                if (span.Type > q.Top) q.Top = span.Type;
+                if (span.Type.Demand() > q.Top.Demand()) (q.Top, q.TopForm) = (span.Type, span.Form);
                 if (span.Type != BridgeType.Viaduct) q.MainSpan = Math.Max(q.MainSpan, span.Length);
             }
 

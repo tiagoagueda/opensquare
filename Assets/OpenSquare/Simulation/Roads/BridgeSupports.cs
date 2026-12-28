@@ -48,7 +48,7 @@ namespace OpenSquare.Simulation.Roads
         }
 
         static float Tower(in RoadBridgeSpan span, float length) =>
-            HasTowers(span.Type) ? BridgeRules.Current.TowerHeight(span.Type, (span.T1 - span.T0) * length) : 0f;
+            HasTowers(span.Type) ? BridgeRules.Current.TowerHeight(span.Type, (span.T1 - span.T0) * length, span.Form) : 0f;
 
         static void Add(in RoadSegment data, DynamicBuffer<RoadBridgePier> piers, float t, float half, float tower, List<SupportBox> into)
         {

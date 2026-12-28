@@ -69,11 +69,7 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>A kept span in metres along its segment, <paramref name="length"/> long, for the designer's rules.</summary>
         public static BridgeSpan InMetres(in RoadBridgeSpan span, float length) =>
-            new BridgeSpan(span.T0 * length, span.T1 * length, span.Type, span.Above != 0);
-
-        /// <summary>A designed span as kept on its segment, from <paramref name="t0"/> to <paramref name="t1"/> of the curve.</summary>
-        public static RoadBridgeSpan Keep(in BridgeSpan span, float t0, float t1) =>
-            new RoadBridgeSpan { T0 = t0, T1 = t1, Type = span.Type, Above = (byte)(span.Above ? 1 : 0) };
+            span.Along(span.T0 * length, span.T1 * length);
 
         /// <summary>
         /// How deep the deck, girder or arch reaches below the road surface at <paramref name="t"/>, metres:

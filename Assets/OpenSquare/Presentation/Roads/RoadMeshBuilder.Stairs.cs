@@ -35,7 +35,7 @@ namespace OpenSquare.Presentation.Roads
                 for (int i = 0; i < treads.Length; i++)
                 {
                     float from = treads[i].along, to = i + 1 < treads.Length ? treads[i + 1].along : length;
-                    if (i > 0)
+                    if (i > 0 && !InDeckGap(from / length, from / length))
                     {
                         // The riser faces down the slope.
                         float low = math.min(treads[i - 1].height, treads[i].height), high = math.max(treads[i - 1].height, treads[i].height);
@@ -51,9 +51,13 @@ namespace OpenSquare.Presentation.Roads
                     for (int k = 1; k <= pieces; k++)
                     {
                         StairEdge(centre, math.lerp(from, to, k / (float)pieces) / length, half, treads[i].height, out float3 left2, out float3 right2);
-                        AddQuadUp(paving, left + Up(PavementY), right + Up(PavementY), right2 + Up(PavementY), left2 + Up(PavementY));
-                        AddWall(left, left2, -outward, bottom, PavementY);
-                        AddWall(right, right2, outward, bottom, PavementY);
+                        if (!InDeckGap(math.lerp(from, to, (k - 1) / (float)pieces) / length, math.lerp(from, to, k / (float)pieces) / length))
+                        {
+                            AddQuadUp(paving, left + Up(PavementY), right + Up(PavementY), right2 + Up(PavementY), left2 + Up(PavementY));
+                            AddWall(left, left2, -outward, bottom, PavementY);
+                            AddWall(right, right2, outward, bottom, PavementY);
+                        }
+
                         left = left2;
                         right = right2;
                     }

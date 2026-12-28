@@ -383,18 +383,24 @@ namespace OpenSquare.Presentation.Tools
             if (distance > section.HalfWidth + RoadMargin) return;
             // A tunnel is picked only while the underground shows.
             if (UndergroundView.Mode == UndergroundViewMode.Off && segment.InTunnelAt(t, MapSession.GroundHeight(ground.x, ground.z), UndergroundTunnels.TunnelFrom(em, found))) return;
-            BridgeStyle bridge = BridgeStyle.Auto;
+            RoadBridgeSpan main = default;   // the span that makes the bridge what it is, not the approach it starts with
+            bool bridged = false;
             if (em.HasBuffer<RoadBridgeSpan>(found))
             {
                 DynamicBuffer<RoadBridgeSpan> spans = em.GetBuffer<RoadBridgeSpan>(found, true);
-                if (spans.Length > 0) bridge = PickChoice.StyleOf(spans[0].Type);
+                foreach (RoadBridgeSpan span in spans)
+                {
+                    if (!bridged || span.Type.Demand() > main.Type.Demand()) main = span;
+                    bridged = true;
+                }
             }
 
             Add(PickKind.Road, distance, () =>
             {
                 RoadTool.Section = section;
                 RoadTool.SetVertical(segment.Vertical);
-                RoadTool.Bridge = bridge;
+                RoadTool.ChooseBridge(bridged ? PickChoice.StyleOf(main.Type) : BridgeStyle.Auto, main.Form);
+                RoadTool.Piers = main.Pier;
                 // Straight or curved stays as it was; from any other mode, straight.
                 tool.SetMode(tool.CurrentMode == RoadTool.Mode.CurvedRoad ? RoadTool.Mode.CurvedRoad : RoadTool.Mode.StraightRoad);
             });

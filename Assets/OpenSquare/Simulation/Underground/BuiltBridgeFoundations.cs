@@ -135,7 +135,7 @@ namespace OpenSquare.Simulation.Underground
             s_Spans.Clear();
             foreach (RoadBridgeSpan s in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))
             {
-                s_Spans.Add(new BridgeSpan(path.AlongAt(s.T0), path.AlongAt(s.T1), s.Type, s.Above != 0));
+                s_Spans.Add(s.Along(path.AlongAt(s.T0), path.AlongAt(s.T1)));
             }
 
             s_Footings.Clear();

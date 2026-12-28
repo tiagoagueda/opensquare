@@ -3,8 +3,10 @@ using System.Collections.Generic;
 namespace OpenSquare.Core.Roads.Bridges
 {
     /// <summary>
-    /// How a span of a bridge carries its deck. Ordered from the cheapest and
-    /// shortest to the dearest and longest. Part of the save format.
+    /// How a span of a bridge carries its deck: its structural family, which
+    /// clearance, foundations, upkeep and shared decks go by. The designs within
+    /// one are <see cref="BridgeForm"/>s (#1765). Part of the save format: append
+    /// only, and no rule goes by the order (<see cref="BridgeTypeKinds.Demand"/>).
     /// </summary>
     public enum BridgeType : byte
     {
@@ -40,9 +42,54 @@ namespace OpenSquare.Core.Roads.Bridges
         VerticalLift,
     }
 
-    /// <summary>Bridge types that open for boats (#39).</summary>
+    /// <summary>What kind of type a type is, without going by its number (#1765).</summary>
     public static class BridgeTypeKinds
     {
+        /// <summary>
+        /// How demanding a type is to build, for telling which span of a bridge is its main one and what its site is set
+        /// up for: more for the later of viaduct, girder, arch, cable-stayed, suspension and the spans that open.
+        /// </summary>
+        public static int Demand(this BridgeType type) => type switch
+        {
+            BridgeType.Viaduct => 0,
+            BridgeType.Girder => 1,
+            BridgeType.Arch => 2,
+            BridgeType.CableStayed => 3,
+            BridgeType.Suspension => 4,
+            BridgeType.Bascule => 5,
+            BridgeType.Swing => 6,
+            BridgeType.VerticalLift => 7,
+            _ => 0,
+        };
+
+        /// <summary>The type a style asks for; null for <see cref="BridgeStyle.Auto"/>.</summary>
+        public static BridgeType? Type(this BridgeStyle style) => style switch
+        {
+            BridgeStyle.Viaduct => BridgeType.Viaduct,
+            BridgeStyle.Girder => BridgeType.Girder,
+            BridgeStyle.Arch => BridgeType.Arch,
+            BridgeStyle.CableStayed => BridgeType.CableStayed,
+            BridgeStyle.Suspension => BridgeType.Suspension,
+            BridgeStyle.Bascule => BridgeType.Bascule,
+            BridgeStyle.Swing => BridgeType.Swing,
+            BridgeStyle.VerticalLift => BridgeType.VerticalLift,
+            _ => null,
+        };
+
+        /// <summary>The style that asks for a type.</summary>
+        public static BridgeStyle Style(this BridgeType type) => type switch
+        {
+            BridgeType.Viaduct => BridgeStyle.Viaduct,
+            BridgeType.Girder => BridgeStyle.Girder,
+            BridgeType.Arch => BridgeStyle.Arch,
+            BridgeType.CableStayed => BridgeStyle.CableStayed,
+            BridgeType.Suspension => BridgeStyle.Suspension,
+            BridgeType.Bascule => BridgeStyle.Bascule,
+            BridgeType.Swing => BridgeStyle.Swing,
+            BridgeType.VerticalLift => BridgeStyle.VerticalLift,
+            _ => BridgeStyle.Auto,
+        };
+
         /// <summary>Whether a span of this type opens for boats.</summary>
         public static bool IsMovable(this BridgeType type) =>
             type == BridgeType.Bascule || type == BridgeType.Swing || type == BridgeType.VerticalLift;
@@ -133,13 +180,18 @@ namespace OpenSquare.Core.Roads.Bridges
     /// </summary>
     public struct BridgeStation
     {
+        /// <summary>Its place on the map, for designs that carry only straight roads; 0 all along where it is not known.</summary>
+        public float X, Z;
+
         public float Along;
         public float Deck;
         public float Ground;
         public float Water;
 
-        public BridgeStation(float along, float deck, float ground, float water = float.NaN)
+        public BridgeStation(float along, float deck, float ground, float water = float.NaN, float x = 0f, float z = 0f)
         {
+            X = x;
+            Z = z;
             Along = along;
             Deck = deck;
             Ground = ground;
@@ -159,10 +211,21 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>For an arch: the arch rises over the deck (a tied arch) because there is no room under it.</summary>
         public bool Above;
 
+        /// <summary>Its design within the family (#1765).</summary>
+        public BridgeForm Form;
+
+        /// <summary>
+        /// The form of the pier where the span starts, as asked for or as the ground needs it (a portal over a street);
+        /// <see cref="BridgePierForm.Auto"/>: the design's own. The last span's is also that of the pier at its end.
+        /// </summary>
+        public BridgePierForm Pier;
+
         public readonly float Length => To - From;
 
-        public BridgeSpan(float from, float to, BridgeType type, bool above = false)
+        public BridgeSpan(float from, float to, BridgeType type, bool above = false, BridgeForm form = BridgeForm.Standard, BridgePierForm pier = BridgePierForm.Auto)
         {
+            Form = form;
+            Pier = pier;
             From = from;
             To = to;
             Type = type;
@@ -205,7 +268,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 BridgeSpan main = Spans.Count > 0 ? Spans[0] : default;
                 foreach (BridgeSpan s in Spans)
                 {
-                    if (s.Length > main.Length + 1e-3f || (s.Length > main.Length - 1e-3f && s.Type > main.Type))
+                    if (s.Length > main.Length + 1e-3f || (s.Length > main.Length - 1e-3f && s.Type.Demand() > main.Type.Demand()))
                     {
                         main = s;
                     }
@@ -245,8 +308,23 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>It runs along a street or track with no room for a pier beside or between its lanes, further than any span reaches (#1765).</summary>
         NoRoomForPiers,
 
-        /// <summary>The bridge type the player chose opens, and a maglev or a vacuum tube cannot run over a span that opens (#1765).</summary>
-        CannotOpen,
+        /// <summary>The design the player chose may not carry this road or track (<see cref="BridgeFormSpec.Carries"/>).</summary>
+        WrongLoad,
+
+        /// <summary>Nobody builds the design the player chose yet: <see cref="BridgeIssue.Year"/> is its first year.</summary>
+        TooEarly,
+
+        /// <summary>The road bends over a span of a design that only carries straight ones.</summary>
+        NotStraight,
+
+        /// <summary>The road is wider than the design carries (<see cref="BridgeFormSpec.MostWidth"/>).</summary>
+        TooWide,
+
+        /// <summary>The bridge is longer from end to end than the design allows (<see cref="BridgeFormSpec.MostLength"/>).</summary>
+        TooLongInAll,
+
+        /// <summary>The design is an arch under the deck, and there is no room for it there.</summary>
+        NoRoomUnder,
     }
 
     /// <summary>Why a bridge cannot be built as drawn, and by how much.</summary>
@@ -257,14 +335,18 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Metres along the road.</summary>
         public float At;
 
-        /// <summary>LowClearance: metres the deck must rise. Span issues: metres too long.</summary>
+        /// <summary>LowClearance: metres the deck must rise. Span and length issues: metres too long; TooWide: metres too wide.</summary>
         public float Short;
 
         /// <summary>LowClearance: what it is too low over (<see cref="ObstacleKind.Support"/>: what it runs into).</summary>
         public ObstacleKind Over;
 
-        /// <summary>Span issues: the type that fell short.</summary>
+        /// <summary>Span and design issues: the type that fell short, and its design.</summary>
         public BridgeType Type;
+        public BridgeForm Form;
+
+        /// <summary>TooEarly: the first year the design is built in.</summary>
+        public int Year;
     }
 
     /// <summary>Every bridge along a road, what they cost and anything wrong with them.</summary>
@@ -272,6 +354,10 @@ namespace OpenSquare.Core.Roads.Bridges
     {
         public readonly List<BridgeStructure> Structures = new List<BridgeStructure>();
         public readonly List<BridgeIssue> Issues = new List<BridgeIssue>();
+
+        /// <summary>The longest stretch no pier may stand in, metres (0: piers may stand anywhere), and whether the road is straight there: what a design must span, whatever is chosen (#1765).</summary>
+        public float LongestGap;
+        public bool GapStraight = true;
 
         public bool Valid => Issues.Count == 0;
 
@@ -304,7 +390,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 foreach (BridgeStructure s in Structures)
                 {
                     BridgeSpan m = s.Main;
-                    if (m.Length > main.Length + 1e-3f || (m.Length > main.Length - 1e-3f && m.Type > main.Type)) main = m;
+                    if (m.Length > main.Length + 1e-3f || (m.Length > main.Length - 1e-3f && m.Type.Demand() > main.Type.Demand())) main = m;
                 }
 
                 return main;

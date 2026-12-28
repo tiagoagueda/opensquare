@@ -21,7 +21,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// (its refusal then says how much is missing). Bends keep <paramref name="least"/> metres from each other, the ends and the
         /// <paramref name="joints"/>, where it meets other roads on their level.
         /// </summary>
-        public static List<(float along, float height)> Plan(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float width, BridgeStyle style,
+        public static List<(float along, float height)> Plan(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float width, in BridgeWish wish,
             float maxGrade, float least, BridgeRules rules = null, IReadOnlyList<float> joints = null)
         {
             rules ??= BridgeRules.Current;
@@ -39,7 +39,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 bool low = false, was = towers;
                 for (int p = 1; p < line.Count; p++)
                 {
-                    BridgeDesign piece = Piece(stations, obstacles, line[p - 1], line[p], width, style, rules);
+                    BridgeDesign piece = Piece(stations, obstacles, line[p - 1], line[p], width, wish, rules);
                     foreach (BridgeIssue issue in piece.Issues)
                     {
                         if (issue.Kind != BridgeIssueKind.LowClearance) continue;
@@ -74,7 +74,7 @@ namespace OpenSquare.Core.Roads.Bridges
         }
 
         /// <summary>The bridges of a straight piece of the line, designed over what is below it, in metres from the piece's start.</summary>
-        static BridgeDesign Piece(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, (float s, float h) a, (float s, float h) b, float width, BridgeStyle style, BridgeRules rules)
+        static BridgeDesign Piece(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, (float s, float h) a, (float s, float h) b, float width, in BridgeWish wish, BridgeRules rules)
         {
             var piece = new List<BridgeStation>();
             float DeckAt(float s) => a.h + (b.h - a.h) * (s - a.s) / Math.Max(1e-3f, b.s - a.s);
@@ -82,13 +82,13 @@ namespace OpenSquare.Core.Roads.Bridges
             {
                 BridgeStation best = stations[0];
                 foreach (BridgeStation x in stations) if (Math.Abs(x.Along - s) < Math.Abs(best.Along - s)) best = x;
-                return new BridgeStation(s - a.s, DeckAt(s), best.Ground, best.Water);
+                return new BridgeStation(s - a.s, DeckAt(s), best.Ground, best.Water, best.X, best.Z);
             }
 
             piece.Add(Near(a.s));
             foreach (BridgeStation x in stations)
             {
-                if (x.Along > a.s + 0.5f && x.Along < b.s - 0.5f) piece.Add(new BridgeStation(x.Along - a.s, DeckAt(x.Along), x.Ground, x.Water));
+                if (x.Along > a.s + 0.5f && x.Along < b.s - 0.5f) piece.Add(new BridgeStation(x.Along - a.s, DeckAt(x.Along), x.Ground, x.Water, x.X, x.Z));
             }
 
             piece.Add(Near(b.s));
@@ -98,7 +98,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 if (o.To > a.s - rules.PierMargin && o.From < b.s + rules.PierMargin) below.Add(new BridgeObstacle(o.Kind, o.From - a.s, o.To - a.s, o.Top, o.NoPiers));
             }
 
-            return BridgeDesigner.Design(piece, null, width, style, rules, water: below);
+            return BridgeDesigner.Design(piece, null, width, wish, rules, water: below);
         }
 
         static float HeightAt(List<(float s, float h)> line, float s)

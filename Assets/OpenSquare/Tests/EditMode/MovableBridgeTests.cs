@@ -96,9 +96,10 @@ namespace OpenSquare.Tests
             Assert.That(float.IsPositiveInfinity(Rules.OpenClearance(BridgeType.Swing, 5f)), Is.True);
             Assert.That(Rules.OpenClearance(BridgeType.VerticalLift, 5f), Is.EqualTo(5f + Rules.LiftRise));
             Assert.That(Rules.OpenClearance(BridgeType.Girder, 5f), Is.EqualTo(5f));
-            Assert.That(Rules.MaxSpan.Length, Is.EqualTo(Enum.GetValues(typeof(BridgeType)).Length), "every type has its rules");
-            Assert.That(Rules.CostPerSquareMetre.Length, Is.EqualTo(Rules.MaxSpan.Length));
-            Assert.That(Rules.PreferredMain.Length, Is.EqualTo(Rules.MaxSpan.Length));
+            foreach (BridgeType type in (BridgeType[])Enum.GetValues(typeof(BridgeType)))
+            {
+                Assert.That(Rules.FormOf(type).Family, Is.EqualTo(type), "every type has its rules");
+            }
         }
 
         // ------------------------------------------------------------------ the cycle

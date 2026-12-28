@@ -283,6 +283,8 @@ namespace OpenSquare.Commands
             }
 
             o.Write(Shape.Crest);
+            o.Write((byte)Shape.BridgeForm);   // #1765; older payloads end before it
+            o.Write((byte)Shape.Piers);
         }
 
         static float? Skipped(float _) => null;
@@ -317,6 +319,13 @@ namespace OpenSquare.Commands
                 shape.StartLevel = Level();
                 shape.EndLevel = Level();
                 shape.Crest = i.ReadBoolean();
+            }
+
+            if (i.BaseStream.Position < i.BaseStream.Length)   // #1765
+            {
+                int form = i.ReadByte(), piers = i.ReadByte();
+                if (Enum.IsDefined(typeof(Core.Roads.Bridges.BridgeForm), (Core.Roads.Bridges.BridgeForm)form)) shape.BridgeForm = (Core.Roads.Bridges.BridgeForm)form;
+                if (Enum.IsDefined(typeof(Core.Roads.Bridges.BridgePierForm), (Core.Roads.Bridges.BridgePierForm)piers)) shape.Piers = (Core.Roads.Bridges.BridgePierForm)piers;
             }
 
             CrossSection section = string.IsNullOrEmpty(presetId) ? null : RoadPresets.Get(presetId, GameSetup.Current.TrafficSides);

@@ -113,7 +113,7 @@ namespace OpenSquare.Core.Roads.Bridges
         const float Joined = 0.01f;
 
         /// <summary>How far beyond its tower a suspension bridge's cables come down where the bridge goes on, as a share of the main span (as they are drawn).</summary>
-        const float BackStay = 0.35f;
+        public const float BackStay = 0.35f;
 
         /// <summary>Largest deck area on a pier that stands on a spread footing, m², and its tallest height, metres.</summary>
         const float SpreadArea = 360f, SpreadHeight = 15f;

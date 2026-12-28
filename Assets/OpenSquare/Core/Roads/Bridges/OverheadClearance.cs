@@ -195,24 +195,24 @@ namespace OpenSquare.Core.Roads.Bridges
         /// the next), from everything the span says of itself: what every check of something under or over a bridge
         /// asks, so a design with a depth of its own is answered here.
         /// </summary>
-        public static float DepthUnder(in BridgeSpan span, float u, BridgeRules rules) => DepthUnder(span.Type, span.Length, u, span.Above, rules);
+        public static float DepthUnder(in BridgeSpan span, float u, BridgeRules rules) => DepthUnder(span.Type, span.Length, u, span.Above, rules, span.Form);
 
         /// <summary>
         /// Depth from the road surface to the underside of a span's deck at
         /// <paramref name="u"/> (0 at one support, 1 at the next): haunched
         /// girders are deeper over their piers, and an arch under the deck
         /// (<paramref name="archAbove"/> false) fills the room down to its
-        /// springings near the supports. Matches <see cref="BridgeDesigner.Underside"/>
+        /// springings near the supports; both as the design has them (#1765). Matches <see cref="BridgeDesigner.Underside"/>
         /// and <see cref="BridgeDesigner.ArchFitsUnder"/>.
         /// </summary>
-        public static float DepthUnder(BridgeType type, float span, float u, bool archAbove, BridgeRules rules)
+        public static float DepthUnder(BridgeType type, float span, float u, bool archAbove, BridgeRules rules, BridgeForm form = BridgeForm.Standard)
         {
-            float mid = rules.DepthAt(type, span), pier = rules.DepthOverPier(type, span);
+            float mid = rules.DepthAt(type, span, form), pier = rules.DepthOverPier(type, span, form);
             float v = 2f * Math.Max(0f, Math.Min(1f, u)) - 1f;
             float depth = mid + (pier - mid) * v * v;
             if (type == BridgeType.Arch && !archAbove)
             {
-                depth = Math.Max(depth, rules.DepthAt(type, span) + rules.ArchRise(span) * v * v);
+                depth = Math.Max(depth, mid + rules.ArchRise(span, form) * v * v);
             }
 
             return depth;

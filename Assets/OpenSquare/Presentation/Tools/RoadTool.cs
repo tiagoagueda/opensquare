@@ -259,12 +259,39 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>
         /// The bridge type new elevated roads are built with; Auto picks the
-        /// cheapest that does each span. Set by the roads menu, the B key and the
+        /// cheapest that does each span. Set by the roads and tracks menus, the bridge key and the
         /// <c>road bridge</c> console command.
         /// </summary>
-        public static BridgeStyle Bridge { get; set; }
+        public static BridgeStyle Bridge { get; private set; }
 
-        /// <summary>The next bridge type, for the B key.</summary>
+        /// <summary>
+        /// The design within that type (#1765) and the form of the piers; 0 for the type's first design and its own piers.
+        /// Set with <see cref="Bridge"/> by <see cref="ChooseBridge"/>.
+        /// </summary>
+        public static BridgeForm BridgeForm { get; private set; }
+        public static BridgePierForm Piers { get; set; }
+
+        /// <summary>New elevated roads get bridges of this design.</summary>
+        public static void ChooseBridge(BridgeStyle style, BridgeForm form = BridgeForm.Standard)
+        {
+            Bridge = style;
+            BridgeForm = style == BridgeStyle.Auto ? BridgeForm.Standard : form;
+        }
+
+        /// <summary>The longest stretch without piers the road being drawn must cross, metres, and whether it is straight there; 0 with nothing drawn: what the bridge menu greys designs by.</summary>
+        public (float Metres, bool Straight) BridgeGap()
+        {
+            (float metres, bool straight) = (0f, true);
+            if (m_Plan == null || !m_HasPreviewCurve) return (metres, straight);
+            foreach (BridgeDesign d in m_Plan.Bridges)
+            {
+                if (d.LongestGap > metres) (metres, straight) = (d.LongestGap, d.GapStraight);
+            }
+
+            return (metres, straight);
+        }
+
+        /// <summary>The next bridge type, for the bridge key.</summary>
         public static BridgeStyle NextBridge(BridgeStyle style) =>
             style == BridgeStyle.VerticalLift ? BridgeStyle.Auto : style + 1;
 
@@ -331,7 +358,7 @@ namespace OpenSquare.Presentation.Tools
             get
             {
                 (float start, float end) = EndHeights;
-                return new RoadShape(Bridge, start, end) { Walls = Walls, Tunnel = Vertical.Tunnels() ? Tunnel : default };
+                return new RoadShape(Bridge, start, end) { BridgeForm = BridgeForm, Piers = Piers, Walls = Walls, Tunnel = Vertical.Tunnels() ? Tunnel : default };
             }
         }
 
@@ -463,7 +490,8 @@ namespace OpenSquare.Presentation.Tools
             RoundaboutSize = RoundaboutSize.SingleLane;
             RoundaboutDepth = 0f;
             VerticalChanged = null;
-            Bridge = BridgeStyle.Auto;
+            ChooseBridge(BridgeStyle.Auto);
+            Piers = BridgePierForm.Auto;
             Lines = BoreLineSet.None;
             s_AllowedFrame = -1;
             Walls = false;
@@ -701,7 +729,7 @@ namespace OpenSquare.Presentation.Tools
 
             if (KeyInput.Pressed(KeyIds.RoadBridge, keyboard) && drawing)
             {
-                Bridge = NextBridge(Bridge);
+                ChooseBridge(NextBridge(Bridge));
             }
 
             if (KeyInput.Pressed(KeyIds.RoadSwitch, keyboard) && drawing && SwitchKind is Core.Rail.RailKind switchKind)
@@ -1017,7 +1045,7 @@ namespace OpenSquare.Presentation.Tools
             uint version = RoadNetworkEditor.GetVersion(em);
             RoadShape shape = DrawnShape;
             bool same = m_Plan != null && m_PlannedMode == Vertical && m_PlannedVersion == version && m_PlannedDig == Dig && m_PlannedLayout == Layout && m_PlannedLines == Lines && m_PlannedOwnLines == BoreLines.Of(Section) &&
-                        m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.EndElevation == shape.EndElevation && m_PlannedShape.Walls == shape.Walls && m_PlannedShape.StartLevel == shape.StartLevel && m_PlannedShape.EndLevel == shape.EndLevel && m_PlannedShape.Tunnel.Same(shape.Tunnel) &&
+                        m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.BridgeForm == shape.BridgeForm && m_PlannedShape.Piers == shape.Piers && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.EndElevation == shape.EndElevation && m_PlannedShape.Walls == shape.Walls && m_PlannedShape.StartLevel == shape.StartLevel && m_PlannedShape.EndLevel == shape.EndLevel && m_PlannedShape.Tunnel.Same(shape.Tunnel) &&
                         math.abs(m_PlannedHalfWidth - Section.HalfWidth) < 0.01f &&
                         math.distancesq(m_PlannedCurve.A, m_PreviewCurve.A) < 0.01f && math.distancesq(m_PlannedCurve.B, m_PreviewCurve.B) < 0.25f &&
                         math.distancesq(m_PlannedCurve.C, m_PreviewCurve.C) < 0.25f && math.distancesq(m_PlannedCurve.D, m_PreviewCurve.D) < 0.25f;
@@ -1208,7 +1236,7 @@ namespace OpenSquare.Presentation.Tools
                     }
 
                     m_Builder.SkipStartPier = piece > 0; // the piece before it draws the pier they share
-                    m_Builder.AddBridges(new BridgePath(points), spans, Section.HalfWidth, RoadMeshBuilder.MarkingSubMesh, RoadMeshBuilder.MarkingSubMesh);
+                    m_Builder.AddBridges(new BridgePath(points), spans, Section.HalfWidth, RoadMeshBuilder.MarkingSubMesh);
                     m_Builder.ClearPiers();
                 }
 
@@ -1416,6 +1444,12 @@ namespace OpenSquare.Presentation.Tools
             _ => string.Empty,
         };
 
+        /// <summary>The name of a bridge choice with a design of its own (#1765), translated.</summary>
+        public static string BridgeName(BridgeStyle style, BridgeForm form) =>
+            form == BridgeForm.Standard || !(style.Type() is BridgeType type) ? BridgeName(style)
+                // TRANSLATORS: the bridges new roads get, in the road tool's hint and the console; {0} is a bridge design (Suspension, Bascule).
+                : Translations.T("Bridges: {0}", BuildProblemText.BridgeFormName(type, form));
+
         /// <summary>The bridge choice's name, translated.</summary>
         public static string BridgeName(BridgeStyle style) => style switch
         {
@@ -1464,7 +1498,7 @@ namespace OpenSquare.Presentation.Tools
             if (Vertical.Elevates())
             {
                 // TRANSLATORS: A text in the road tool. {0} is the bridge name; {1} is the display
-                mode += " " + Translations.T("{0} ({1} to change).", BridgeName(Bridge), KeyInput.Display(KeyIds.RoadBridge));
+                mode += " " + Translations.T("{0} ({1} to change).", BridgeName(Bridge, BridgeForm), KeyInput.Display(KeyIds.RoadBridge));
             }
 
             if (LevelLine() is string levels) mode += " " + levels;

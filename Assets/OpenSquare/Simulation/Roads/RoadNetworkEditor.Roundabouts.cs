@@ -654,10 +654,7 @@ namespace OpenSquare.Simulation.Roads
                 float from = math.max(s.T0, t0), to = math.min(s.T1, t1);
                 if (to > from + 1e-5f)
                 {
-                    RoadBridgeSpan part = s;
-                    part.T0 = (from - t0) / (t1 - t0);
-                    part.T1 = (to - t0) / (t1 - t0);
-                    kept.Add(part);
+                    kept.Add(s.Over((from - t0) / (t1 - t0), (to - t0) / (t1 - t0)));
                 }
             }
         }

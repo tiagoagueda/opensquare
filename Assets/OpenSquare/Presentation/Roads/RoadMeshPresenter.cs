@@ -95,6 +95,12 @@ namespace OpenSquare.Presentation.Roads
             TubeGlass(),                                                // the glass tube's glass (#1179)
             LanePaint(OpenSquare.Core.Roads.Paint.RoadPaints.RedColour), LanePaint(OpenSquare.Core.Roads.Paint.RoadPaints.GreenColour),
             LanePaint(OpenSquare.Core.Roads.Paint.RoadPaints.BlueColour), // coloured lanes (#1406)
+            CityMaterials.Lit(new Color(0.42f, 0.50f, 0.53f), 0.45f),  // a bridge's painted steel (#1765)
+            CityMaterials.Lit(new Color(0.36f, 0.22f, 0.15f), 0.15f),  // weathering steel
+            CityMaterials.Lit(new Color(0.63f, 0.59f, 0.52f)),         // stone
+            CityMaterials.Lit(new Color(0.55f, 0.29f, 0.22f)),         // brick
+            CityMaterials.Lit(new Color(0.43f, 0.32f, 0.21f)),         // timber
+            CityMaterials.Lit(new Color(0.80f, 0.81f, 0.82f), 0.4f),   // cables
         });
 
         static Material LanePaint(float4 c) => CityMaterials.Lit(new Color(c.x, c.y, c.z, c.w), 0.1f);
@@ -152,10 +158,21 @@ namespace OpenSquare.Presentation.Roads
                 PavingPatterns.Pavers.TileMetres, PavingPatterns.Pavers.Mean());
             materials[RoadMeshBuilder.CalcadaSubMesh] = Patterned(materials[RoadMeshBuilder.CalcadaSubMesh], "Lit calcada", s_Calcada,
                 PavingPatterns.Calcada.TileMetres, PavingPatterns.Calcada.Mean());
+
+            // A bridge's stone, brick and boards (#1765).
+            if (s_Stone == null) s_Stone = PatternTexture("Bridge stone", BridgePatterns.Stone.Size, BridgePatterns.Stone.Pixels());
+            if (s_Brick == null) s_Brick = PatternTexture("Bridge brick", BridgePatterns.Brick.Size, BridgePatterns.Brick.Pixels());
+            if (s_Timber == null) s_Timber = PatternTexture("Bridge timber", BridgePatterns.Timber.Size, BridgePatterns.Timber.Pixels());
+            materials[RoadMeshBuilder.StoneSubMesh] = Patterned(materials[RoadMeshBuilder.StoneSubMesh], "Lit bridge stone", s_Stone,
+                BridgePatterns.Stone.TileMetres, BridgePatterns.Stone.Mean());
+            materials[RoadMeshBuilder.BrickSubMesh] = Patterned(materials[RoadMeshBuilder.BrickSubMesh], "Lit bridge brick", s_Brick,
+                BridgePatterns.Brick.TileMetres, BridgePatterns.Brick.Mean());
+            materials[RoadMeshBuilder.TimberSubMesh] = Patterned(materials[RoadMeshBuilder.TimberSubMesh], "Lit bridge timber", s_Timber,
+                BridgePatterns.Timber.TileMetres, BridgePatterns.Timber.Mean());
             return materials;
         }
 
-        static Texture2D s_Pavers, s_Calcada;
+        static Texture2D s_Pavers, s_Calcada, s_Stone, s_Brick, s_Timber;
 
         static Texture2D PatternTexture(string name, int size, byte[] pixels)
         {
@@ -265,7 +282,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             // A movable span opening or shut again (#564): its segment is drawn again with or without its deck.
-            if (OpenSpansChanged())
+            if (MovableOpenings.Read(MovableBridgeSession.Bridges.All))
             {
                 m_BuiltVersion = 0;
             }
@@ -439,6 +456,7 @@ namespace OpenSquare.Presentation.Roads
             CollectTubeDocks(em); // RoadMeshPresenter.TubeDocks.cs (#1179)
             CollectStopLooks(em); // RoadMeshPresenter.StreetStops.cs (#1550)
             CollectDecks(em); // RoadMeshPresenter.Decks.cs (#1679)
+            CollectGuestDecks(em); // RoadMeshPresenter.DeckEdges.cs (#1765)
             for (int i = 0; i < entities.Length; i++)
             {
                 View view = GetOrCreate(m_Segments, entities[i]);
@@ -451,6 +469,7 @@ namespace OpenSquare.Presentation.Roads
                 pockets = unchecked(pockets * 31 + StopLooksStamp(entities[i])); // the drawn stops on it (#1550)
                 pockets = unchecked(pockets * 31 + PaintOf(em, entities[i])); // coloured stretches (#1406)
                 if (m_Decks.TryGetValue(entities[i], out OpenSquare.Core.Underground.DeckLayout decks)) pockets = unchecked(pockets * 31 + decks.Stamp); // #1679
+                pockets = unchecked(pockets * 31 + EdgesStamp(em, entities[i])); // a second deck or a noise wall instead of a parapet (#1765)
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
                 {
                     continue;
@@ -463,6 +482,8 @@ namespace OpenSquare.Presentation.Roads
                 if (m_PocketCuts.TryGetValue(entities[i], out List<RoadMeshBuilder.PocketCut> cuts)) m_Builder.Pockets.AddRange(cuts);
                 m_Builder.DeckGaps.Clear();
                 m_Builder.DeckGaps.AddRange(m_Gaps);
+                m_Builder.OpenSpans.Clear();
+                m_Builder.OpenSpans.AddRange(m_GapSpans);
                 DocksTo(m_Builder, entities[i]);
                 // Sharp angles drawn as forks (#1125): drawn between the fork's trims, pushed aside near the node.
                 if (m_Forks.Segment(em, entities[i], s, m_Builder.ForkWarps, out float forkStart, out float forkEnd))
@@ -519,6 +540,8 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 List<RoadBridgeSpan> bridges = elevated ? RoadNetworkEditor.BridgeSpans(em, entities[i]) : null;
+                // A maglev on planned spans is its beams on their piers, or on a slab where another structure carries them (#1765).
+                bool guideway = bridges != null && bridges.Count > 0 && RoadMeshBuilder.IsMaglevGuideway(section);
                 // Where pieces still overlap at a node, the main road lies on top (#1203).
                 m_Builder.SurfaceBias = SurfaceBias(section);
                 if (!elevated && RoundaboutDesign.IsRing(section))
@@ -530,8 +553,14 @@ namespace OpenSquare.Presentation.Roads
                     m_Builder.AddRingSegment(back ? s.TrimmedCurve.Reversed() : s.TrimmedCurve, trimmedLength, back ? s.Curve.Reversed() : s.Curve,
                         back ? section.Reversed() : section, roadAtEnd);
                 }
-                else
+                else if (!guideway)
                 {
+                    // On beams the road is drawn with its slab only (#1765); a deck another structure carries keeps its whole depth.
+                    if (bridges != null && bridges.Count > 0 && !RoadMeshBuilder.IsTube(section) && !RoadNetworkEditor.IsCarriedDeck(em, entities[i], out _))
+                    {
+                        m_Builder.DeckEdgeDepth = RoadMeshBuilder.SlabDepth;
+                    }
+
                     m_Builder.AddSegment(s.TrimmedCurve, trimmedLength, section, deck: elevated, piers: bridges == null || bridges.Count == 0);
                     if (m_StopLooks.TryGetValue(entities[i], out List<OpenSquare.Core.Transit.StreetStopLook> looks)) m_Builder.AddStreetStops(s.Curve, section, looks, elevated); // #1550
                 }
@@ -544,7 +573,7 @@ namespace OpenSquare.Presentation.Roads
                     var spans = new List<BridgeSpan>(bridges.Count);
                     foreach (RoadBridgeSpan b in bridges)
                     {
-                        spans.Add(new BridgeSpan(path.AlongAt(b.T0), path.AlongAt(b.T1), b.Type, b.Above != 0));
+                        spans.Add(b.Along(path.AlongAt(b.T0), path.AlongAt(b.T1)));
                     }
 
                     if (RoadNetworkEditor.IsCarriedDeck(em, entities[i], out SharedStructure share))
@@ -565,6 +594,10 @@ namespace OpenSquare.Presentation.Roads
                     {
                         m_Builder.AddTubeBridges(path, spans, section); // a vacuum tube's pylons where piers would stand (#1179)
                     }
+                    else if (guideway)
+                    {
+                        m_Builder.AddMaglevBridges(path, s.TrimmedCurve, trimmedLength, s.StartT, s.EndT, spans, section);
+                    }
                     else
                     {
                         m_Builder.PlacedPiers.AddRange(RoadNetworkEditor.PlacedOf(em, entities[i], path));
@@ -573,6 +606,10 @@ namespace OpenSquare.Presentation.Roads
                         m_Builder.AddBridges(path, spans, section.HalfWidth);
                         m_Builder.ClearPiers();
                     }
+
+                    AddEdges(em, entities[i], s, section, path, spans);
+                    m_Builder.DeckEdgeDepth = RoadEngineering.DeckDepth;
+                    BuildLeaves(em, entities[i], s, section, path, spans);
                 }
 
                 m_Builder.Pockets.Clear();
@@ -627,52 +664,6 @@ namespace OpenSquare.Presentation.Roads
                 if (!m_PocketCuts.TryGetValue(segment, out List<RoadMeshBuilder.PocketCut> list)) m_PocketCuts[segment] = list = new List<RoadMeshBuilder.PocketCut>();
                 list.Add(cut);
             }
-        }
-
-        readonly HashSet<string> m_OpenSpans = new HashSet<string>();
-        readonly List<float2> m_Gaps = new List<float2>();
-        int m_OpenStamp;
-
-        /// <summary>The road-built movable spans not shut now (opening, open or closing), by their site's key; true when that changed.</summary>
-        bool OpenSpansChanged()
-        {
-            int stamp = 17;
-            m_OpenSpans.Clear();
-            foreach (Core.Roads.Bridges.MovableBridge b in MovableBridgeSession.Bridges.All)
-            {
-                if (b.Site.Key == null || !b.Site.Key.StartsWith("road:", System.StringComparison.Ordinal)) continue;
-                if (b.Phase != Core.Roads.Bridges.MovablePhase.Opening && b.Phase != Core.Roads.Bridges.MovablePhase.Open && b.Phase != Core.Roads.Bridges.MovablePhase.Closing) continue;
-                m_OpenSpans.Add(b.Site.Key);
-                stamp = stamp * 31 + b.Site.Key.GetHashCode();
-            }
-
-            bool changed = stamp != m_OpenStamp;
-            m_OpenStamp = stamp;
-            return changed;
-        }
-
-        /// <summary>
-        /// The deck gaps of a segment (<see cref="m_Gaps"/>, along its trimmed curve): each of its
-        /// movable spans that is not shut (<c>MovableBridgeSystem</c>'s site key, <c>road:segment:span</c>),
-        /// and a stamp of them, 0 for none.
-        /// </summary>
-        int GapsOf(EntityManager em, Entity segment, in RoadSegment s)
-        {
-            m_Gaps.Clear();
-            if (m_OpenSpans.Count == 0 || !s.Vertical.Elevates()) return 0;
-            List<RoadBridgeSpan> spans = RoadNetworkEditor.BridgeSpans(em, segment);
-            if (spans == null || spans.Count == 0) return 0;
-            ulong key = LaneNetworkSystem.SegmentKey(em, segment);
-            float t0 = s.StartT, t1 = s.EndT, range = math.max(1e-4f, t1 - t0);
-            int stamp = 0;
-            for (int k = 0; k < spans.Count; k++)
-            {
-                if (!spans[k].Type.IsMovable() || !m_OpenSpans.Contains($"road:{key}:{k}")) continue;
-                m_Gaps.Add(new float2(math.saturate((spans[k].T0 - t0) / range), math.saturate((spans[k].T1 - t0) / range)));
-                stamp = stamp * 31 + k + 1;
-            }
-
-            return stamp;
         }
 
         /// <summary>A stamp of a segment's pockets, 0 for none.</summary>
@@ -1232,6 +1223,7 @@ namespace OpenSquare.Presentation.Roads
             m_Segments.Clear();
             m_Nodes.Clear();
             m_Snowy.Clear();
+            MovableOpenings.Clear();
         }
 
         void OnDestroy()
