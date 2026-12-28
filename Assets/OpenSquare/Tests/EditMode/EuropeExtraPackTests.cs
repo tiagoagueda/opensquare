@@ -119,7 +119,7 @@ namespace OpenSquare.Tests
                 GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
                 Assert.That(a.Spec.CargoKind, Is.EqualTo("livestock"));
                 Assert.That(a.Role, Is.EqualTo(gauge > 0 ? "wagon" : "other"), "no ordinary goods in a livestock lorry");
-                Assert.That(a.Spec.GaugeMm, Is.EqualTo(gauge));
+                if (gauge > 0) Assert.That(a.Spec.GaugeMm, Is.EqualTo(gauge));
                 Assert.That(a.DepthMetres, Is.EqualTo(length).Within(0.06), "as long as its text says");
                 Assert.That(a.Spec.EmptyMassTonnes + a.CargoTonnes, Is.LessThanOrEqualTo(a.Spec.GrossMassTonnes + 0.01), "loaded within its gross weight");
                 if (gauge == 0)

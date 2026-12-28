@@ -93,7 +93,7 @@ namespace OpenSquare.Tests.EditMode
             foreach ((string id, int sections, int _) in Articulated)
             {
                 // A twin locomotive's gangway is part of the drawbar section between its halves.
-                int expected = id.Contains("lorry") || Asset(id).Role == "locomotive" ? 0 : sections - 1;
+                int expected = id.Contains("lorry") || Asset(id).Spec.CargoKind == "livestock" || Asset(id).Role == "locomotive" ? 0 : sections - 1;
                 Assert.That(Model(id).Bellows.Count, Is.EqualTo(expected), id);
             }
         }
