@@ -138,10 +138,10 @@ namespace OpenSquare.Tests
             Assert.That(TerminalVisits.DrawnKg(m_Book, null, Line, 0, RailFreight.Train, 4), Is.EqualTo(RailFreight.TrainKg));
         }
 
-        // The share of its need a firm had, once the first goods could be there.
+        // The share of its need a firm had, once goods of its first long orders were there from every train.
         static Dictionary<string, double> Supplied(TankTown town, string[] goods)
         {
-            const int warm = 60, days = 45;
+            const int warm = 120, days = 90;
             long Used(string id)
             {
                 Firm f = town.Buyer(id);
@@ -162,8 +162,15 @@ namespace OpenSquare.Tests
         {
             string[] goods = { "grain", "textiles" };
             FreightRoute way = FreightCity.Route(1, FreightCity.NearEnd, m_Terminal);
-            int seconds = (int)(FreightCity.NearEnd.DistanceTo(m_Terminal.Gate) * 1.25 / 15) + OutsideLinks.OutsideSeconds(TransitMode.Freight, RailFreight.OutsideKm) / 2;
-            TankTown Town(int pace) => new TankTown(m_Catalog, m_Terminal, new string[0], goods, null, pace) { Way = (ulong)seconds * SimConstants.TicksPerSecond };
+            long metres = FreightCity.NearEnd.DistanceTo(m_Terminal.Gate);
+            int beyond = OutsideLinks.OutsideSeconds(TransitMode.Freight, RailFreight.OutsideKm);
+            TankTown Town(int pace)
+            {
+                var town = new TankTown(m_Catalog, m_Terminal, new string[0], goods, null, pace);
+                town.RunTrains((int)(metres * 1.25 / 15), beyond, RollingRoadLines.HeadwaySeconds(TankTown.Trains, metres, beyond, 40 * 60));
+                return town;
+            }
+
             Dictionary<string, double> asOne = Supplied(Town(1), goods), asMany = Supplied(Town(Month), goods);
             TestContext.WriteLine($"{DeliveryTimes.RailDays(way, way.Yard, Month)} days on the way; as one {string.Join(", ", asOne)}; as many {string.Join(", ", asMany)}");
             foreach (string g in goods)

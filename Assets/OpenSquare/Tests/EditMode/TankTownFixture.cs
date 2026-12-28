@@ -58,8 +58,18 @@ namespace OpenSquare.Tests
         /// <summary>How many times as fast as the trains the calendar runs (#1694). What the town saves goes by 1.</summary>
         readonly int m_Pace;
 
-        /// <summary>Ticks from one end of the line to the other.</summary>
-        public ulong Way = UnderWay;
+        ulong m_Way = UnderWay, m_Beyond;
+
+        /// <summary>
+        /// Runs the trains as the game does, in seconds: from one end of the map to the other, away beyond it before they come
+        /// in again (goods handed in meanwhile come along), and one after the other.
+        /// </summary>
+        public void RunTrains(int way, int beyond, int headway)
+        {
+            m_Way = (ulong)way * SimConstants.TicksPerSecond;
+            m_Beyond = (ulong)beyond * SimConstants.TicksPerSecond;
+            foreach (Shuttle s in m_Shuttles) s.Next = (ulong)(s.Index * headway) * SimConstants.TicksPerSecond;
+        }
 
         /// <param name="pace">Faster than 1, the firms keep their two workers whatever they earn.</param>
         public TankTown(AssetCatalog catalog, TerminalModel work, string[] sells, string[] buys, BinaryReader saved = null, int pace = 1)
@@ -188,7 +198,7 @@ namespace OpenSquare.Tests
                     TerminalVisit v = TerminalVisits.Call(book, Sent, s.AtEdge ? null : Work, Line, s.Index, here, other, s.Next, s.Train, s.Stock, 0, s.Real, m_Pace);
                     (s.Train, s.Stock, s.Standing, s.Real) = (v.Train, v.Stock, true, v.RealTrains);
                     Note(s, book.AboardKg(Line, s.Index) - had + off);
-                    s.Next += (ulong)v.Seconds * SimConstants.TicksPerSecond;
+                    s.Next += Math.Max((ulong)v.Seconds * SimConstants.TicksPerSecond, s.AtEdge ? m_Beyond : 0);
                     continue;
                 }
 
@@ -196,7 +206,7 @@ namespace OpenSquare.Tests
                 Note(s, book.AboardKg(Line, s.Index) - had);
                 s.Standing = false;
                 s.AtEdge = !s.AtEdge;
-                s.Next += Way;
+                s.Next += m_Way;
             }
         }
 
