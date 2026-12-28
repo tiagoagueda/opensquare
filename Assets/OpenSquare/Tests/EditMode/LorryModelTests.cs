@@ -6,6 +6,7 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Traffic;
 using OpenSquare.Simulation.Traffic;
