@@ -2023,7 +2023,9 @@ junctions between the pieces, where the tracks part for the island, goes with th
   waves.
 - **Crossings** per road: automatic, zebra (drivers give way, on a priority
   road too), unmarked (no priority: people wait for a gap) or none. A zebra on a straight road makes a node there.
-- **Tolls**: a price per vehicle, paid to the municipal budget (`fee:tolls`).
+- **Tolls**: a price per vehicle, paid to the road's owner (issue #1788): the
+  municipal budget (`fee:tolls`) where every road at the toll is the city's;
+  on the state's roads the state keeps it.
   A barrier stops every vehicle (12 s by default); a gantry charges at full
   speed. Route choice weighs each cent as 3 s.
 - **Roundabout**: the page's row under the controls rebuilds the junction as a compact,

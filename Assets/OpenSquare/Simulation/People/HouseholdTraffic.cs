@@ -36,7 +36,7 @@ namespace OpenSquare.Simulation.People
         /// <summary>Trips on the road when the roads changed under them so that their way went, settled by an estimate.</summary>
         public int Estimated;
 
-        /// <summary>Tolls the sampled trips stand for beyond the one car on the road, cents (booked to the budget).</summary>
+        /// <summary>Tolls the sampled trips stand for beyond the one car on the road, cents (the city's own are booked to its budget).</summary>
         public long SampledTollCents;
 
         /// <summary>Car trips that parked in a building's own bays (yard or basement), and in public ones (kerb or car park).</summary>
@@ -1567,25 +1567,29 @@ namespace OpenSquare.Simulation.People
                 return;
             }
 
-            long cents = 0;
-            foreach (RouteStep step in agent.Route.Steps)
-            {
-                if (network.IsTurnTraversable(step.Traversable))
-                {
-                    int turn = network.TurnOf(step.Traversable);
-                    if (turn >= 0 && turn < network.Turns.Count)
-                    {
-                        cents += network.Intersections[network.Turns[turn].Intersection].TollCents;
-                    }
-                }
-            }
-
+            long cents = TollsOnTheWay(agent.Route, network, out long citys);
             if (cents > 0)
             {
-                cents *= others;
-                Stats.SampledTollCents += cents;
-                EconomySession.Current?.Budget?.Receive("fee:tolls", cents);
+                Stats.SampledTollCents += cents * others;
+                if (citys > 0) EconomySession.Current?.Budget?.Receive("fee:tolls", citys * others);
             }
+        }
+
+        /// <summary>The tolls on a route, cents, and of those the municipality's: the state's roads keep theirs (issue #1788).</summary>
+        internal static long TollsOnTheWay(Route route, TrafficNetwork network, out long citys)
+        {
+            long cents = citys = 0;
+            foreach (RouteStep step in route.Steps)
+            {
+                if (!network.IsTurnTraversable(step.Traversable)) continue;
+                int turn = network.TurnOf(step.Traversable);
+                if (turn < 0 || turn >= network.Turns.Count) continue;
+                Intersection booth = network.Intersections[network.Turns[turn].Intersection];
+                cents += booth.TollCents;
+                if (booth.TollCents > 0 && booth.TollIsTheCitys) citys += booth.TollCents;
+            }
+
+            return cents;
         }
 
         // ---------------------------------------------------------------- saved games

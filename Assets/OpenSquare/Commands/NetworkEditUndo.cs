@@ -297,7 +297,7 @@ namespace OpenSquare.Commands
             // Lines going back to the same type go together, so a run keeps the joints between its own lines.
             var order = new List<string>();
             var groups = new Dictionary<string, List<Entity>>();
-            long refund = 0;
+            long refund = 0, water = 0;
             for (int i = 0; i < Points.Length; i++)
             {
                 Entity line = UtilityEditor.FindLine(em, Points[i], Reach);
@@ -311,7 +311,11 @@ namespace OpenSquare.Commands
 
                 if (group.Contains(line)) continue;
                 group.Add(line);
-                if (!Free) refund += math.min(math.max(0L, UtilityPaid[i]), UtilityLineChange.CostCents(em, line, UtilityCatalog.Line(BecameTypes[i])));
+                if (Free) continue;
+                LineType became = UtilityCatalog.Line(BecameTypes[i]);
+                long back = math.min(math.max(0L, UtilityPaid[i]), UtilityLineChange.CostCents(em, line, became));
+                refund += back;
+                if (became != null && IsWater(became.Layer)) water += back;
             }
 
             foreach (string id in order)
@@ -320,12 +324,12 @@ namespace OpenSquare.Commands
                 Undone += groups[id].Count;
             }
 
-            RefundUtilities(refund);
+            RefundUtilities(refund, water);
         }
 
         void UndoSections(EntityManager em)
         {
-            long utilities = 0;
+            long utilities = 0, waterworks = 0;
             bool lines = false;
             for (int i = 0; i < Points.Length; i++)
             {
@@ -336,7 +340,9 @@ namespace OpenSquare.Commands
                 if (!SameBuilt(now, BecameSections[i])) continue; // changed since: it stays
                 float length = em.GetComponentData<RoadSegment>(segment).Length;
                 long road = Free ? 0 : math.min(math.max(0L, RoadPaid[i]), RoadCosts.Upgrade(WasSections[i], now, length).Total);
-                long utility = Free ? 0 : math.min(math.max(0L, UtilityPaid[i]), AddedLinesCents(em, segment, WasSections[i], now));
+                long allLines = AddedLinesCents(em, segment, WasSections[i], now, out long added);
+                long utility = Free ? 0 : math.min(math.max(0L, UtilityPaid[i]), allLines);
+                long lineWater = utility > 0 ? EconomyMath.MulDiv(utility, added, allLines) : 0;
                 if (Simulation.Transport.TransportEditor.StopSectionRefusal(em, segment, WasSections[i]) is string stop)
                 {
                     Reason ??= stop; // a street stop drawn since needs what the edit made (#1401)
@@ -370,11 +376,12 @@ namespace OpenSquare.Commands
                 {
                     long before = RoadCharges.PaidCents(em, segment);
                     if (before >= 0) RoadCharges.RecordPaid(em, segment, math.max(0L, before - road));
-                    RoadCharges.Pay(RoadCosts.OwnerOf(now), -road);
+                    RoadCharges.Pay(RoadCosts.OwnerOf(now), -road, now);
                     RefundCents += road;
                 }
 
                 utilities += utility;
+                waterworks += lineWater;
             }
 
             if (lines)
@@ -386,26 +393,35 @@ namespace OpenSquare.Commands
                 em.SetComponentData(networks, n);
             }
 
-            RefundUtilities(utilities);
+            RefundUtilities(utilities, waterworks);
         }
 
-        void RefundUtilities(long cents)
+        static bool IsWater(UtilityLayer layer) => System.Array.IndexOf(ProjectTags.ForUtility(layer), ProjectTags.Water) >= 0;
+
+        // Of which waterCents for water and sewerage, which grants count apart (#1786).
+        void RefundUtilities(long cents, long waterCents)
         {
             if (cents <= 0) return;
             GameSession.UtilitySpent -= cents / 100.0;
-            EconomySession.Current?.Budget?.Receive("refund:utilities", cents);
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            budget?.Refund("refund:utilities", waterCents, ProjectTags.ForUtility(UtilityLayer.WaterDistribution));
+            budget?.Refund("refund:utilities", cents - waterCents, ProjectTags.Utilities);
             RefundCents += cents;
         }
 
-        /// <summary>What laying the lines <paramref name="now"/> has and <paramref name="was"/> had not cost along the segment, cents.</summary>
-        static long AddedLinesCents(EntityManager em, Entity segment, CrossSection was, CrossSection now)
+        /// <summary>What laying the lines <paramref name="now"/> has and <paramref name="was"/> had not cost along the segment, cents, and how much of it is for water and sewerage.</summary>
+        static long AddedLinesCents(EntityManager em, Entity segment, CrossSection was, CrossSection now, out long waterCents)
         {
+            waterCents = 0;
             RoadSegment road = em.GetComponentData<RoadSegment>(segment);
             long cents = 0;
             foreach (UndergroundModule m in now.Modules)
             {
                 if (was.Modules.Exists(o => o.Kind == m.Kind && o.Rating == m.Rating)) continue;
-                cents += UtilityEditor.LineCostCents(UtilityCatalog.ForModule(m.Kind, m.Rating), road.Curve, road.Length);
+                LineType type = UtilityCatalog.ForModule(m.Kind, m.Rating);
+                long line = UtilityEditor.LineCostCents(type, road.Curve, road.Length);
+                cents += line;
+                if (type != null && IsWater(type.Layer)) waterCents += line;
             }
 
             return cents;

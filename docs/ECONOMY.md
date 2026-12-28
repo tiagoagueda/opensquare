@@ -41,7 +41,7 @@ Everything is a whole number, so every machine computes the same city
 | Quantity | Unit |
 | --- | --- |
 | Money | cents (`long`) |
-| Goods | milli-units: 1 t = 1000 (a kilogram), 1 h of service = 1000 |
+| Goods | milli-units: 1 t = 1000 (a kilogram), 1 h of service = 1000. An industry's rates per worker and day are kept in millionths of a unit (`GoodRate`): what comes to less than a milli-unit a day falls on some days and not on others, so nothing rounds away; a rate under a millionth is refused |
 | Prices | cents per whole unit (per tonne, hour, item) |
 | Rates and shares | basis points (100 = 1 %) |
 | Positions | whole metres on the map |
@@ -115,7 +115,8 @@ and 38 industries:
   primary producers need a natural **resource** at their site (aggregates,
   clay, metal ore, oil and gas, forest, fish).
 - **Retail** buys goods in and sells them to households with a markup, up to
-  what its staff can handle in a day.
+  what its staff can handle in a day (`sales_per_worker_day`): customers
+  beyond that go to the next shop in reach, or out of town.
 - **Services** (restaurants, salons) make hours of service households come in
   for; private schools, clinics and security firms are services households
   subscribe to (see "Private services"); **offices** make business services firms buy. Services are never
@@ -1099,7 +1100,12 @@ fund") adds `relief:set-aside` and `relief:payout`.
 **Taxes and the legal debt limit come from the ruleset** (see
 [RULESETS.md](RULESETS.md)); the rate the player sets lives in the game's
 rule state (`SetTaxRateCommand`, `RulesStateAccess.TaxRateBp`), and the
-economy reads it every hour. How each tax's `base` is charged:
+economy reads it every hour. What is charged monthly (these taxes and the
+fees) is charged at the rate set when the month began: a change counts from
+the next month (issue #1786; `MunicipalBudget.ChargedTaxRateBp`,
+`MonthlyTaxesOn`), and the budget panel shows both until then. In a new
+town's first month the rates count at once. How each tax's `base` is
+charged:
 
 | `base` | Charged on | When |
 | --- | --- | --- |
@@ -1131,9 +1137,9 @@ profiles the same way):
 | --- | --- |
 | `fees` | Per household and month (waste collection) |
 | `transfers` | From higher government by formula: `base_per_year` plus `per_resident_per_year` (Portugal: FEF and FSM) |
-| `grants` | `amount`, `co_funding` share, `deadline_months`, `requires` (a project tag), `min_population` |
+| `grants` | `amount`, `co_funding` share, `deadline_months`, `requires` (a project tag), `min_population`, `again_after_years` (years from the day the city got it until it may apply again; 5 when left out, 0 for no wait) |
 | `bank` | `base_interest`, `risk_premium`, `max_years`, `overdraft_interest` |
-| `minimum_wage_month`, `starting_cash`, `state_income_tax` | A scenario's `start.money` replaces `starting_cash`. The shipped profiles start a town with 15 million (7.5 million on Hard, the same in every region; issue #882): enough for a first small neighbourhood before taxes come in (about 2 km of local street with its water main and 400 V cable, the sewer, a kiosk, the 15 kV and water feeders, and a reserve). The new-game **Start money** slider scales it |
+| `minimum_wage_month`, `starting_cash`, `state_income_tax` | A scenario's `start.money` replaces `starting_cash`. The shipped profiles start a town with 10 million (the same in every region; issue #882): enough for a first small neighbourhood before taxes come in (about 2 km of local street with its water main and 400 V cable, the sewer, a kiosk, the 15 kV and water feeders, and a reserve). The new-game **Start money** slider scales it |
 | `recovery` | The state's help after a disaster (issue #360): `min_loss` for a calamity, `public_share` of the city's repairs refunded (income `recovery:<id>`), `private_aid` to owners, `delay_days`. See "Recovery funds" in [design/DISASTERS.md](design/DISASTERS.md); disaster repairs are paid on `damage:buildings`, `damage:roads` and `damage:networks` |
 
 The economy gives rulesets and scenarios the statistics `money`, `debt`,
@@ -1146,12 +1152,19 @@ budget's yearly revenue (taxes, fees, utility tariffs and transfers), with at le
 starting cash, so a new town can borrow to start. **A town's first, small
 loan** (no debt yet, and at most half the debt limit) is put to the vote with
 no stance of its own, so no party opposes it on principle: the opposition
-abstains and it passes with the mayor's side (issue #882). **Loans** are annuities;
+abstains and it passes with the mayor's side (issue #882). Which tier of the
+ruleset's `loan` approval decides a loan goes by its amount together with
+everything borrowed in the month running and the twelve before it, repaid
+since or not (`MunicipalBudget.BorrowedLastYearCents`, #1786). **Loans** are annuities;
 the bank's rate is the base rate plus what the credit rating costs, and no
 loan may take debt over the limit.
 **Grants** are decided about two months after applying, paid at once, and
 clawed back unless the whole project (grant plus co-funding) is reported spent
-on the required tag by the deadline. The state's co-funding the mayor
+on the required tag by the deadline. What is undone or removed for a refund
+counts no more (`MunicipalBudget.Refund`), so a grant is kept only at a month
+end a whole month after the last of it was spent (#1786). A grant the city
+had, kept or paid back, cannot be applied for again until
+`again_after_years` have passed. The state's co-funding the mayor
 lobbied for (issue #325, [POLITICS.md](POLITICS.md)) is paid the same way
 once the state grants it (`MunicipalBudget.AwardGrant`, line
 `grant:state_<tag>`, 24 months); the city's share of state works it
@@ -1208,7 +1221,7 @@ The tags a finished project reports (`ProjectTags`), and so what a grant's
 | `school` | Schools: every `education.*` category but day care and higher education, as promises count them (issue #577) |
 
 A project's cost counts once, towards the first approved grant that requires
-any of its tags. Every shipped grant must name one of the fixed tags
+any of its tags and is not all spent yet. Every shipped grant must name one of the fixed tags
 (`ProjectTags.All`) or a tag a shipped service building reports; the test
 `EconomyContentTests.EveryShippedGrantCanBeMet` checks it.
 
@@ -1331,9 +1344,12 @@ the government with seats in the mayor's body, or an AI mayor's office
 - sets every municipal tax to its `MaxRateBp`; `TaxFloorBp` keeps it there
   (`SetTaxRate`, `SyncTaxRate` and `SetTaxRateCommand` refuse to go below);
   the command also writes the maxima into the rule state;
-- withdraws the incentives and refuses new ones and new loans;
-- under oversight `CanAfford` also needs the month's `construction:` lines
-  plus the cost to stay within `OversightSpendingCapCents` (`OversightSpendingBp`
+- withdraws the incentives (tax relief, rent help, land offers, training,
+  renovation grants; firms keep what they were already promised) and
+  refuses new ones and new loans;
+- under oversight `CanAfford` also needs the month's one-off spending
+  (`ChosenOneOff`: building, vehicles, property, training, renovation
+  grants, events..., not disasters or money given back) plus the cost to stay within `OversightSpendingCapCents` (`OversightSpendingBp`
   = 10 % of the operating budget). Everything that asks `CanAfford`
   (repairs, vehicle purchases) waits for the next month once the ceiling is
   spent.
@@ -1413,9 +1429,14 @@ of a term) and its project concessions' facilities become the town's. A
 telecom operator's masts and cables go to whoever the ruleset gives their
 layer, and its prices back to the customary ones
 ([NETWORKS.md](design/NETWORKS.md), "A private telecom operator"). Its
-debts are written off and its owners start it again with its capital
-(`Insolvencies` counts it); its offices keep their holders, and the town may
-hand it lines again by tender. A notice tells each step (finance area).
+debts are written off, and it is out of business for three years
+(`CompanyAccounts.YearsOut`, issue #1786): the town cannot hand it lines or
+networks, it builds and buys nothing, and other firms bid for projects.
+Then its owners start it again with its capital, and the town may hand it
+lines again by tender, dearer: each insolvency (`Insolvencies` counts them)
+adds 10 % to its price per kilometre and its project margins, and takes as
+much off the rent it pays for a network, up to 50 % (`CompanyBook.PriceBp`).
+Its offices keep their holders. A notice tells each step (finance area).
 
 **Advisors** (`Core/Advisors/CompanyChecks.cs`; [ADVISORS.md](ADVISORS.md)):
 `finance.company_profit` (a loss last month; overdrawn, with the months left
@@ -1486,7 +1507,11 @@ All need the `finance.incentives` permission, are saved with the economy
 - **Tax relief and rent subsidy by industry** (`SetIncentiveCommand`,
   `Incentive`): firms of the industry (or every industry, `*`) founded while
   it is on pay a share of their business taxes for its years, and the budget
-  pays a share of their rent then (`incentive:rent`).
+  pays a share of their rent then (`incentive:rent`). Such firms are
+  founded more often, by the rent share and by the relief times how high the
+  municipality's own business taxes stand within the law's range
+  (`MunicipalBudget.IncentiveBoostBp`, issue #1786): waiving next to nothing
+  draws next to nobody.
 - **Cheap or free land by land use** (`SetLandIncentiveCommand`,
   `IncentiveProgrammes.LandOffer`, issue #312): a firm founded on premises
   of the land-use group (`industrial`, `commercial`, `office`...) while the
@@ -1496,7 +1521,8 @@ All need the `finance.incentives` permission, are saved with the economy
   more often, by the discount's share of their chance.
 - **Training** (`SetTrainingProgrammeCommand`, issue #312): each month, up
   to the seats given, unskilled job seekers (in person-id order) take a
-  course at the given cost (`incentive:training`) and come out skilled. The
+  course at the given cost (`incentive:training`, at least 500 each:
+  `MinTrainingCostCents`) and come out skilled. The
   people model (`ISkillTraining`, `HouseholdDirectory.Train`) gives them a
   secondary-level vocational qualification and counts the course as three
   years' experience, so the monthly skill update keeps them skilled. No
@@ -1541,7 +1567,8 @@ The statistics window (see [UI.md](UI.md), "Statistics window") charts the
 budget's three years of `BudgetMonth` history and the economy's own monthly
 history, `EconomyWorld.History` (Core/Economy/EconomyHistory.cs): when each
 month closes, the firms open, residents working, workers commuting in, jobs
-open, people looking for work and what the month's imports cost are noted;
+open, people looking for work and the money of the month's imports and exports
+(`ImportCents`, `ExportCents`, no shortages; issue #1788) are noted;
 the last 36 months are kept.
 
 ### Trade dashboard (issue #748)
@@ -1555,8 +1582,8 @@ buyers paid at their price, before freight, and hotel guests' rooms).
 a new firm. The panel shows last month (the running one in a city's first
 month): total exports, imports and balance, then each traded good, the most
 traded first, with the quantities in its tooltip
-(`EconomyWorld.TradeLines`). Not yet: trade by partner region or by link,
-and a chart of the balance over months.
+(`EconomyWorld.TradeLines`). The statistics window charts imports and exports by
+month. Not yet: trade by partner region or by link.
 
 ### Why firms close (issue #749)
 

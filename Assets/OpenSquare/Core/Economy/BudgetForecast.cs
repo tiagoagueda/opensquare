@@ -81,9 +81,9 @@ namespace OpenSquare.Core.Economy
         void NoteClosedRates()
         {
             m_ClosedTaxRates.Clear();
-            foreach (KeyValuePair<string, int> r in m_TaxRates) m_ClosedTaxRates[r.Key] = r.Value;
+            foreach (KeyValuePair<string, int> r in m_TaxRates) m_ClosedTaxRates[r.Key] = ChargedTaxRateBp(r.Key);
             m_ClosedFees.Clear();
-            foreach (KeyValuePair<string, long> f in m_Fees) m_ClosedFees[f.Key] = f.Value;
+            foreach (KeyValuePair<string, long> f in m_Fees) m_ClosedFees[f.Key] = ChargedFeeCents(f.Key);
         }
 
         internal void WriteClosedRates(BinaryWriter w)
@@ -137,7 +137,7 @@ namespace OpenSquare.Core.Economy
         static readonly string[] s_OneOffLines =
         {
             "property:national_assets", "property:expropriation", "property:heritage_demolition", "transit:vehicles", "transit:vehicle_sales",
-            "concession:compensation", "incentive:training", "incentive:renovation", "social_housing:renovation",
+            "concession:compensation", "trade:exit", "incentive:training", "incentive:renovation", "social_housing:renovation",
             "relief:payout", // the relief fund paying a repair (issue #768)
         };
 
@@ -154,20 +154,20 @@ namespace OpenSquare.Core.Economy
             Starts(line, "interest:") || Starts(line, "principal:") || Starts(line, "backlog:") || line == "overdraft"
             || (Starts(line, "upkeep:") && m_Recurring.ContainsKey(line.Substring("upkeep:".Length)));
 
-        /// <summary>A tax or fee line of last month as today's rate would have raised it.</summary>
-        long AtTodaysRate(string line, long cents)
+        /// <summary>A tax or fee line of last month as today's rate would have raised it, or the rate the month running is charged at.</summary>
+        long AtTodaysRate(string line, long cents, bool charged = false)
         {
             if (Starts(line, "tax:"))
             {
                 string id = line.Substring(4);
-                if (m_ClosedTaxRates.TryGetValue(id, out int then) && then > 0 && m_TaxRates.TryGetValue(id, out int now) && now != then)
-                    return EconomyMath.MulDiv(cents, now, then);
+                if (m_ClosedTaxRates.TryGetValue(id, out int then) && then > 0 && m_TaxRates.TryGetValue(id, out int now))
+                    return EconomyMath.MulDiv(cents, charged ? ChargedTaxRateBp(id) : now, then);
             }
             else if (Starts(line, "fee:"))
             {
                 string id = line.Substring(4);
-                if (m_ClosedFees.TryGetValue(id, out long then) && then > 0 && m_Fees.TryGetValue(id, out long now) && now != then)
-                    return EconomyMath.MulDiv(cents, now, then);
+                if (m_ClosedFees.TryGetValue(id, out long then) && then > 0 && m_Fees.TryGetValue(id, out long now))
+                    return EconomyMath.MulDiv(cents, charged ? ChargedFeeCents(id) : now, then);
             }
 
             return cents;
@@ -227,7 +227,7 @@ namespace OpenSquare.Core.Economy
                 bool running = k == 0;
 
                 foreach (KeyValuePair<string, long> kv in growing)
-                    m.IncomeCents += ToCome(EconomyMath.MulDiv(kv.Value, factor, EconomyMath.BasisPoints), running, Current.Income, kv.Key);
+                    m.IncomeCents += ToCome(EconomyMath.MulDiv(running ? AtTodaysRate(kv.Key, last.Income[kv.Key], charged: true) : kv.Value, factor, EconomyMath.BasisPoints), running, Current.Income, kv.Key);
                 foreach (KeyValuePair<string, long> kv in otherIncome)
                     m.IncomeCents += ToCome(kv.Value / recent, running, Current.Income, kv.Key);
                 foreach (TransferRule t in Rules.Transfers)

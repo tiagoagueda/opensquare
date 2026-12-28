@@ -448,6 +448,8 @@ namespace OpenSquare.Core.Economy
         /// <summary>What must be built, as a tag the building systems report (for example "transit", "school").</summary>
         public string Requires;
         public int MinPopulation;
+        /// <summary>Years from the day the city got it until it may apply again (issue #1786); 0: as soon as it is settled.</summary>
+        public int AgainAfterYears;
     }
 
     /// <summary>Bank lending terms. The legal debt limit itself is <see cref="IFiscalRules.DebtLimitCents"/>.</summary>

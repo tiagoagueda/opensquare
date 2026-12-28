@@ -238,7 +238,10 @@ above it `PublicWorks.Consent` submits the proposal (the town's services
 gain, the taxes feel the bill, neighbours within a few hundred metres
 the building works) and the same approved copy and payloads as contested
 projects build it once enacted. A contested project is only ever asked as
-one. Roads and the transit and network lines are not put to a vote yet.
+one. An extension of a service building and a redrawn solar plant are judged
+by what the whole building has cost so far with the works added, not by the
+works alone (`ProposalRequest.JudgedCents`, issue #1786), so nothing big can
+be built in slices; the proposal still asks only for the works' own money. Roads and the transit and network lines are not put to a vote yet.
 
 **Local opposition.** A proposal with a place and a radius has effects
 per topic on neighbours and on the whole town. Households near a landfill
@@ -746,12 +749,16 @@ under way and how each partner feels about the city. The kinds:
 | Waste disposal | the city's landfill takes the neighbour's waste, or the neighbour's takes the city's | the price a tonne (about €60), for a number of tonnes a month (at most what the neighbour's residents make, or half of it when it takes the city's) | tonnes × price, to or from the city |
 | Shared public transport | the city's lines serve the neighbour | the neighbour's share of the city's transit running costs (about 20 %, at most 50 %) | that share of last month's `transit:operations` and `transit:concessions` |
 | Emergency cover | the city's fire engines and ambulances cover the neighbour, or the other way round | the fee a month (about €0.10 per resident covered) | the fee, to or from the city |
-| Cost sharing | the neighbour co-pays what the city builds of one kind (roads, transport, utilities, services) | its share (about 25 %, at most 50 %) and a ceiling (at most €20 per resident of its own) | that share of last month's `construction:<kind>`, until the ceiling is paid |
-| Regional co-funding | the region co-pays what the city builds of one kind | its share (about 40 %, at most 60 %) and a ceiling: the region's funds for the city are €50 per resident in all its agreements together | as cost sharing |
+| Cost sharing | the neighbour co-pays what the city builds of one kind (roads, transport, utilities, services) | its share (about 25 %, at most 50 %) and a ceiling (at most €20 a year per resident of its own, in all its agreements together) | that share of last month's `construction:<kind>` on its land or within 2 km of it, until the ceiling is paid |
+| Regional co-funding | the region co-pays what the city builds of one kind | its share (about 40 %, at most 60 %) and a ceiling: the region's funds for the city are €50 a year per resident in all its agreements together | that share of last month's `construction:<kind>`, wherever it is, until the ceiling is paid |
 
 Electricity and water are traded with their own contracts (`trade`, see
 [design/NETWORKS.md](design/NETWORKS.md)). Partners together never pay
-more than all of a month's construction of a kind or of the running costs.
+more than all of a month's construction of a kind or of the running costs,
+and they share only in what the city pays itself: not what a grant covers,
+nor what came back for works undone (when more came back than was built,
+they get their share back). The funds are a calendar year's: ending an
+agreement or using it up does not refill them before January (issue #1786).
 Each payment goes on the budget line `agreement:waste`, `agreement:transit`,
 `agreement:emergency`, `agreement:cost_sharing` or `agreement:regional`.
 Terms run 6 to 120 months; one agreement of a kind and side (and kind of
@@ -1070,7 +1077,7 @@ proposals:
 | `SetFeeCommand` | `fees` | mayor | assembleia | conseil municipal |
 | `SetTransitFaresCommand` (public transport fares and fare zones, [TRANSIT.md](TRANSIT.md); refused at once where another level runs the buses or out of range) | `fees` | mayor | assembleia | conseil municipal |
 | `SetBudgetSharesCommand` (budget shares per department, [ECONOMY.md](ECONOMY.md); stopping the shares is not put to a vote) | `budget` | assembly | assembleia | conseil municipal |
-| `TakeLoanCommand` | `loan` (by the amount borrowed) | mayor up to 1 000 000, then the assembly | assembleia | conseil municipal |
+| `TakeLoanCommand` | `loan` (by the amount, with what was borrowed over the last twelve months) | mayor up to 1 000 000, then the assembly | assembleia | conseil municipal |
 | `AddBusLineCommand` (bus, tram and train lines) | `transit_line` | mayor | câmara | maire |
 | `PlaceServiceBuildingCommand`, `PlaceUtilityFacilityCommand` (what the city pays; not contested projects, issue #323, `PublicWorks`) | `works` (by the cost) | mayor up to 5 000 000, then the assembly | presidente up to 149 639,37, then the câmara | maire up to 216 000, then the conseil municipal |
 | `AppointCommand`, `DismissCommand` (offices that need a vote, [GOVERNANCE.md](GOVERNANCE.md)) | `office_appointment`, `office_dismissal` | mayor | mayor | conseil municipal |
@@ -1127,8 +1134,8 @@ back by the static method marked `[ProposalPayloadReader("transport.line")]`
 theirs) or one registered with `ProposalPayloads.Register`. The player's
 commands are: `rules.tax_rate`, `economy.loan`, `economy.fee`,
 `transport.line`, `governance.appoint`, `governance.dismiss`,
-`governance.resign`, `governance.delegate`, `geology.extraction_permit` and `politics.agreement`. Any other payload is not
-saved, and one whose reader is gone (a mod was removed) loads as null with a
+`governance.resign`, `governance.delegate`, `geology.extraction_permit`, `politics.agreement`, `services.extension` and
+`utilities.solar_plant`. Any other payload is not saved, and one whose reader is gone (a mod was removed) loads as null with a
 warning (`PoliticsWorld.LoadWarnings`, posted to the timeline). When enacted,
 `PoliticsSystem` carries out the payload if there is one, and only
 otherwise the `Effect` (tax rates, loans, fees), never both. So a system

@@ -120,7 +120,7 @@ namespace OpenSquare.UI
                 foreach (GoodRate r in f.Industry.Inputs)
                 {
                     GoodDef g = economy.Catalog.Goods[r.Good];
-                    if (!g.IsService && f.Stock[r.Good] < r.MuPerWorkerDay * f.Workers) shortInputs.Add(g);
+                    if (!g.IsService && f.Stock[r.Good] < r.MuKept(f.Workers)) shortInputs.Add(g);
                 }
             }
 
@@ -271,7 +271,7 @@ namespace OpenSquare.UI
             {
                 foreach (GoodRate r in f.Industry.Inputs)
                 {
-                    if (!economy.Catalog.Goods[r.Good].IsService && f.Stock[r.Good] < r.MuPerWorkerDay * f.Workers) inputsShort = true;
+                    if (!economy.Catalog.Goods[r.Good].IsService && f.Stock[r.Good] < r.MuKept(f.Workers)) inputsShort = true;
                 }
             }
 
@@ -307,7 +307,7 @@ namespace OpenSquare.UI
             foreach (GoodRate r in industry.Outputs)
             {
                 GoodDef good = goods[r.Good];
-                long daily = r.MuPerWorkerDay * workers;
+                long daily = r.Mu(workers);
                 string tip = good.IsService
                     // TRANSLATORS: A text in the firm inspector. {0} is the quantity
                     ? Translations.T("A service: what is not sold the same day is lost. Sold yesterday: {0}", Quantity(f.SoldYesterday[r.Good], good))
@@ -327,7 +327,7 @@ namespace OpenSquare.UI
             foreach (GoodRate r in industry.Inputs)
             {
                 GoodDef good = goods[r.Good];
-                long daily = r.MuPerWorkerDay * workers;
+                long daily = r.Mu(workers);
                 if (good.IsService)
                 {
                     // TRANSLATORS: A row in a panel in the firm inspector, beside the briefcase icon. {0} is the t; {1} is the quantity
@@ -399,7 +399,7 @@ namespace OpenSquare.UI
 
         /// <summary>An amount in milli-units, with the good's unit.</summary>
         static string Quantity(long mu, GoodDef good) =>
-            Translations.T("{0} {1}", DisplayUnits.Number(mu / 1000.0, "#,0.#"), good.Unit);
+            Translations.T("{0} {1}", DisplayUnits.GoodsAmount(mu), good.Unit);
 
         static string DaysText(long tenths) =>
             // TRANSLATORS: A text in the firm inspector. {0} is a number

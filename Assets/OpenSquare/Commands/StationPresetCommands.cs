@@ -412,7 +412,7 @@ namespace OpenSquare.Commands
                 GameSession.RoadSpent = m_Roads;
                 GameSession.StateRoadSpent = m_State;
                 MunicipalBudget budget = EconomySession.Current?.Budget;
-                if (budget != null && m_Balance > budget.BalanceCents) budget.Receive("refund:roads", m_Balance - budget.BalanceCents); // bridges and tunnels, which a road's undo keeps
+                if (budget != null && m_Balance > budget.BalanceCents) budget.Refund("refund:roads", m_Balance - budget.BalanceCents, ProjectTags.ForRoad(true)); // bridges and tunnels, which a road's undo keeps
                 m_Ground?.PutBack();
             }
         }

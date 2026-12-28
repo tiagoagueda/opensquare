@@ -338,9 +338,10 @@ namespace OpenSquare.Simulation.People
         /// <summary>
         /// People living alone, aged 22 to 45, may move in with a partner: some
         /// join the pool each month and are paired in id order. The one from the
-        /// newer household moves; their old home becomes vacant.
+        /// newer household moves with their savings (or debt) and cars; their
+        /// old home becomes vacant.
         /// </summary>
-        static void PairUp(EntityManager em, NativeArray<Entity> households, List<Entity> leaving, int today, uint seed, long month)
+        internal static void PairUp(EntityManager em, NativeArray<Entity> households, List<Entity> leaving, int today, uint seed, long month)
         {
             var gone = new HashSet<Entity>(leaving);
             var women = new List<(uint id, Entity e)>();
@@ -372,12 +373,18 @@ namespace OpenSquare.Simulation.People
                 // A home the mover owned is sold; the couple keeps what it fetches (issue #275).
                 Household left = em.GetComponentData<Household>(moves);
                 long equity = OpenSquare.Simulation.Zoning.HomeSalesOps.Sell(CityMarkets.Housing, ref left, false);
+                // Savings, debt and cars move in too (issue #1788); a car too many is sold in the next month's step.
+                long cash = left.CashCents + equity;
+                var cars = new CarOwnership.Fleet(left.Cars, left.ElectricCars);
+                left.CashCents = 0;
+                HouseholdOps.SetCars(ref left, default);
                 em.SetComponentData(moves, left);
                 mover.Role = HouseholdRole.Partner;
                 em.GetBuffer<Person>(stays).Add(mover);
                 Household h = em.GetComponentData<Household>(stays);
                 h.Kind = HouseholdKind.Couple;
-                h.CashCents += equity;
+                h.CashCents += cash;
+                HouseholdOps.SetCars(ref h, new CarOwnership.Fleet(h.Cars + cars.Cars, h.ElectricCars + cars.Electric));
                 em.SetComponentData(stays, h);
             }
         }

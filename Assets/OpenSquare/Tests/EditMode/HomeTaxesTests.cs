@@ -70,6 +70,55 @@ namespace OpenSquare.Tests
             Assert.That(AMonth(HomeTaxPayer.Resident, 40).budget, Is.EqualTo(2 * Month), "only the empty homes are the owner's then");
         }
 
+        /// <summary>One household in a home of its own.</summary>
+        sealed class OneOwner : IHouseholdDirectory
+        {
+            public long TaxPaid;
+
+            public int Population => 1;
+            public void GetHouseholds(List<HouseholdView> into) => into.Add(new HouseholdView { Id = 1, HomeAssessedValueCents = Value, OwnsHome = true });
+            public void GetJobSeekers(List<JobSeeker> into) { }
+            public void Credit(int householdId, long cents, MoneyReason reason) { }
+            public void TakeLeavers(List<JobLeaver> into) { }
+            public void SetEmployment(long personId, int firmId, MapPoint workplace, long monthlyWageCents) { }
+
+            public bool TryDebit(int householdId, long cents, MoneyReason reason)
+            {
+                if (reason == MoneyReason.Tax) TaxPaid += cents;
+                return true;
+            }
+        }
+
+        /// <summary>Issues #1781 and #1786 together: the household, the landlord and the voter all go by the rate the month began with.</summary>
+        [Test]
+        public void ARateRaisedInAMonthCountsFromTheNext()
+        {
+            var household = new OneOwner();
+            var landlords = new Landlords();
+            var services = new EconomyServices { Households = household, Sites = new VirtualSites(), HomeOwners = landlords };
+            var w = new EconomyWorld(new GoodsCatalog(), new FixedFiscalRules { TaxList = new List<TaxRate> { Tax(HomeTaxPayer.Owner) } }, services, 3, Start);
+            int hour = 0;
+
+            void PaidByTheNextMonthEnd(long ofHousehold, long ofLandlords, string why)
+            {
+                household.TaxPaid = 0;
+                landlords.Paid = 0;
+                int closed = w.Budget.History.Count;
+                for (int i = 0; i < 24 * 32 && w.Budget.History.Count == closed; i++) w.Step(Start + ++hour * EconomyMath.MsPerHour);
+                Assert.That(w.Budget.History.Count, Is.EqualTo(closed + 1));
+                Assert.That(household.TaxPaid, Is.EqualTo(ofHousehold), why);
+                Assert.That(landlords.Paid, Is.EqualTo(ofLandlords), why);
+            }
+
+            PaidByTheNextMonthEnd(Month, 12 * Month, "the first month");
+            Assert.That(w.Budget.SetTaxRate("homes", 80), Is.Null);
+            HouseholdView own = new HouseholdView { HomeAssessedValueCents = Value, OwnsHome = true };
+            Assert.That(new LocalTaxBill(w.Budget).OnHome(own), Is.EqualTo(Month), "voters feel what they pay now");
+            PaidByTheNextMonthEnd(Month, 12 * Month, "the month it was raised in");
+            Assert.That(new LocalTaxBill(w.Budget).OnHome(own), Is.EqualTo(2 * Month));
+            PaidByTheNextMonthEnd(2 * Month, 24 * Month, "the month after");
+        }
+
         [Test]
         public void VotersCountWhatTheyPayOnTheirHome()
         {

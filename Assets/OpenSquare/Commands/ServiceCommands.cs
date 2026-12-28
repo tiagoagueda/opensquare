@@ -297,11 +297,23 @@ namespace OpenSquare.Commands
     /// build cost, up to <see cref="ServiceGrowth.MaxWings"/> times. Needs
     /// <c>services.build</c> (<c>state.services</c> for a state-run service).
     /// Refused, with <see cref="Reason"/>, when the type cannot grow, it is
-    /// as big as it gets or the city cannot afford it.
+    /// as big as it gets or the city cannot afford it. Public works
+    /// (<see cref="PublicWorks"/>, issue #1786) judged by the whole building's
+    /// cost so far with the new wing: above the mayor's tier it is proposed, and
+    /// built from the approved copy, so a big building cannot be put up in slices.
     /// </summary>
-    public sealed class ExpandServiceBuildingCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand
+    public sealed class ExpandServiceBuildingCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IProposalPayload, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly int Id;
+
+        /// <summary>Politics approved it (the copy carried out once enacted): no consent asked again.</summary>
+        [Net.RulesOnly] public readonly bool Approved;
+
+        /// <summary>It went to politics: nothing is built until it is approved.</summary>
+        public bool Proposed { get; private set; }
 
         public bool Done { get; private set; }
 
@@ -310,7 +322,39 @@ namespace OpenSquare.Commands
 
         public long CostCents { get; private set; }
 
-        public ExpandServiceBuildingCommand(int id) => Id = id;
+        public ExpandServiceBuildingCommand(int id) : this(id, false)
+        {
+        }
+
+        public ExpandServiceBuildingCommand(int id, bool approved)
+        {
+            Id = id;
+            Approved = approved;
+        }
+
+        /// <summary>The copy politics carries out once it approves the extension.</summary>
+        public ExpandServiceBuildingCommand AsApproved() => new ExpandServiceBuildingCommand(Id, approved: true);
+
+        // Kept in saved games while its proposal is open.
+        public string PayloadId => "services.extension";
+
+        public void WritePayload(System.IO.BinaryWriter o) => o.Write(Id);
+
+        [ProposalPayloadReader("services.extension")]
+        static ExpandServiceBuildingCommand ReadPayload(System.IO.BinaryReader i) => new ExpandServiceBuildingCommand(i.ReadInt32(), approved: true);
+
+        /// <summary>Whether an extension of this building is already before the council.</summary>
+        static bool Waiting(int id)
+        {
+            PoliticsWorld w = PoliticsSession.Current;
+            if (w == null) return false;
+            foreach (Proposal p in w.Proposals)
+            {
+                if (p.IsOpen && p.Payload is ExpandServiceBuildingCommand e && e.Id == id) return true;
+            }
+
+            return false;
+        }
 
         public string PermissionIn(EntityManager em) => ServiceOwnership.BuildPermission(ServiceCommandTypes.Of(em, Id));
 
@@ -339,6 +383,25 @@ namespace OpenSquare.Commands
             {
                 Reason = Translations.Mark("The city cannot afford it.");
                 return;
+            }
+
+            // Public works (issue #323), by what the whole building will have cost the city (issue #1786).
+            if (cost > 0 && !Approved && !GameSetup.Current.Has(Cheats.GodModeGovernment))
+            {
+                long total = ServiceOwnership.CityCost(type.CategoryId, ServiceGrowth.TotalCents(type, b.Wings + 1));
+                int sponsor = CommandSponsor.Of(this);
+                if (!PublicWorks.MayorsOwn(total, sponsor) && Waiting(Id))
+                {
+                    Reason = Translations.Mark("An extension of it is already proposed.");
+                    return;
+                }
+
+                if (!PublicWorks.Consent(total, sponsor, () => PublicWorks.Request(sponsor, type.Name, cost, b.Position.x, b.Position.y, 300, AsApproved(), total), out _))
+                {
+                    Proposed = true;
+                    Reason = Translations.Mark("Proposed: with this the building is above the mayor's limit, it is built once approved.");
+                    return;
+                }
             }
 
             Done = ServiceBuildings.AddWing(entityManager, Id);
@@ -397,7 +460,7 @@ namespace OpenSquare.Commands
             if (Done && budget != null && refund > 0)
             {
                 RefundCents = refund;
-                budget.Receive("refund:services", refund);
+                budget.Refund("refund:services", refund, ProjectTags.ForService(type.CategoryId));
             }
         }
     }

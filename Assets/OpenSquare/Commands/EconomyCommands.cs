@@ -282,6 +282,8 @@ namespace OpenSquare.Commands
             if (!known) return Translations.T("No industry uses '{0}' land.", LandUse ?? string.Empty);
             if (DiscountBp < 0 || DiscountBp > 10_000) return Translations.T("The discount runs from 0 to 100 %.");
             if (Years < 0 || Years > IncentiveProgrammes.MaxYears || DiscountBp > 0 && Years == 0) return Translations.T("Land offers last 1 to 20 years.");
+            if (world.Budget.UnderOversight && DiscountBp > 0)
+                return Translations.T("Under the state's recovery programme there are no new incentives.");
             world.Budget.Programmes.SetLandOffer(LandUse, DiscountBp, Years);
             return null;
         }
@@ -310,6 +312,11 @@ namespace OpenSquare.Commands
             if (CostCents < 0 || CostCents > IncentiveProgrammes.MaxTrainingCostCents)
                 // TRANSLATORS: A text in the set training programme command. {0} is an amount of money
                 return Translations.T("A course may cost up to {0}.", MunicipalBudget.Money(IncentiveProgrammes.MaxTrainingCostCents));
+            if (Seats > 0 && CostCents < IncentiveProgrammes.MinTrainingCostCents)
+                // TRANSLATORS: A text in the set training programme command. {0} is an amount of money
+                return Translations.T("A course costs at least {0}.", MunicipalBudget.Money(IncentiveProgrammes.MinTrainingCostCents));
+            if (world.Budget.UnderOversight && Seats > 0)
+                return Translations.T("Under the state's recovery programme there are no new incentives.");
             world.Budget.Programmes.SetTraining(Seats, CostCents);
             return null;
         }
@@ -328,6 +335,8 @@ namespace OpenSquare.Commands
         protected override string Run(EconomyWorld world)
         {
             if (GrantBp < 0 || GrantBp > 10_000) return Translations.T("The grant runs from 0 to 100 % of the cost.");
+            if (world.Budget.UnderOversight && GrantBp > 0)
+                return Translations.T("Under the state's recovery programme there are no new incentives.");
             world.Budget.Programmes.SetRenovationGrant(GrantBp);
             return null;
         }

@@ -323,6 +323,32 @@ namespace OpenSquare.Tests
             Assert.That(CompanyAccounts.Current.Of("water")?.Of(CompanyBooks.MonthOf(May)), Is.Null, "nothing of it on the company's books");
         }
 
+        /// <summary>Issue #1786: a company that failed runs no network and bids for nothing for some years.</summary>
+        [Test]
+        public void AFailedCompanyTakesNoConcessionAndNoProject()
+        {
+            Govern("manager");
+            StartBudget();
+            Apply(new SetProjectBidCommand(Layer, 12, 3_000));
+            int april = CompanyBooks.MonthOf(April);
+            OrganisationDefinition org = CompanyBooks.OfLayer(Layer);
+            CompanyAccounts.Current.Book(org.Id, org.CapitalCents, april, CompanyMoney.Staff, 3 * org.CapitalCents + 1);
+            CompanyAccounts.Current.Settle(april, _ => CompanyCover.None);
+            Assert.That(CompanyBooks.IsOut(org), Is.True);
+
+            var concede = new SetUtilityOperatorCommand(Layer, UtilityOperator.Concession, editor: false);
+            Apply(concede);
+            Assert.That(concede.Reason, Is.EqualTo(CompanyBooks.OutRefusal(org)));
+            Assert.That(ConcessionContracts.Offers(Em, Tower, new float3(300, 0, 300)).Any(b => b.Bidder == ConcessionBids.CompanyBidder), Is.False);
+
+            int back = CompanyAccounts.Current.Of(org.Id).OutUntilMonth;
+            CompanyAccounts.Current.Settle(back - 1, _ => CompanyCover.None);
+            concede = new SetUtilityOperatorCommand(Layer, UtilityOperator.Concession, editor: false);
+            Apply(concede);
+            Assert.That(concede.Reason, Is.Null, "back in business");
+            Assert.That(Contract().RentBp, Is.EqualTo(UtilityRules.Current.ConcessionRentFor(Layer) * 10_000 / 11_000), "for less rent");
+        }
+
         [Test]
         public void WithNobodyPlayingEveryProjectIsTheCompanys()
         {

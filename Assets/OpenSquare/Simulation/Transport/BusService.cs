@@ -3094,7 +3094,8 @@ namespace OpenSquare.Simulation.Transport
             Book.Line(line.Number).VehicleHours += hours;
 
             // Running costs by the operator's terms; the fleet's fixed costs are a monthly line (TransportSystem).
-            LineAccounts a = TransitAccounting.Settle(line.Operator, line.TypeOf(run), new LineMonth { VehicleKm = km, VehicleHours = hours });
+            LineAccounts a = TransitAccounting.Settle(line.Operator, line.TypeOf(run), new LineMonth { VehicleKm = km, VehicleHours = hours },
+                Economy.CompanyBooks.PriceBp(line.Operator.Id));
             NoteStateMoney(line.Number, line.Operator, a.OperatorCostCents, 0); // the national operator's: to the state's ledger (#893)
             NoteCompanyLeg(line.Operator, line.TypeOf(run), km, hours); // the operator's company's books (#1411)
             m_OperatingCarry += a.OperatingCostCents + TownTrackAccessCents(line.Operator, line.TypeOf(run), km); // the town's company's track access (#1411)

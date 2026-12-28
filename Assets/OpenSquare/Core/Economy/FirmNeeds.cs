@@ -121,7 +121,7 @@ namespace OpenSquare.Core.Economy
                 foreach (GoodRate r in f.Industry.Inputs)
                 {
                     if (Catalog.Goods[r.Good].IsService) continue;
-                    long daily = r.MuPerWorkerDay * f.Workers;
+                    long daily = r.MuKept(f.Workers);
                     if (daily > 0 && f.Stock[r.Good] < daily) into.Add(new FirmNeed(f, FirmNeedKind.Inputs, FirmHelp.SupplierLinks, SkillLevel.Basic, 0, r.Good));
                 }
             }

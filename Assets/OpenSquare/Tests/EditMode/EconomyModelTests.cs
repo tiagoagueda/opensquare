@@ -122,6 +122,91 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SmallRatesAddUpOverTheDays()
+        {
+            // Issue #1788: 0.00002 of a unit a worker a day is 1 milli-unit every ten days for five workers.
+            GoodRate r = GoodRate.FromMicro(0, 20);
+            Assert.That((r.MuPerWorkerDay, r.Mu(5), r.MuKept(5)), Is.EqualTo((0L, 0L, 1L)));
+            Assert.That(Enumerable.Range(20_000, 100).Sum(day => r.MuOn(5, day)), Is.EqualTo(10));
+            Assert.That(Enumerable.Range(20_000, 100).Sum(day => r.MuOn(5, day, 500)), Is.EqualTo(5), "half a day's work, half as much");
+            Assert.That(new GoodRate(0, 400).MuOn(3, 20_001), Is.EqualTo(1200), "whole milli-units: the same every day");
+            Assert.That(GoodRate.FromMicro(0, 500).ValuePerWorkerDay(1000_00), Is.EqualTo(50), "0.0005 at 1000 a unit");
+        }
+
+        [Test]
+        public void AFirmUsesAnInputOfLessThanAMilliUnitADay()
+        {
+            GoodsCatalog c = SmallCatalog();
+            c.Add(new GoodDef { Id = "scales", Cargo = CargoClass.General, WorldPriceCents = 500_00 });
+            int scales = c.Good("scales").Index;
+            c.Industry("bakery").Inputs.Add(GoodRate.FromMicro(scales, 50)); // for four workers 1 milli-unit in five days
+            EconomyWorld w = World(c);
+            w.Found(c.Industry("bakery"), new FirmSite { Id = 100_000, Position = new MapPoint(100, 0), FloorAreaM2 = 1000, LandUse = "industrial" });
+            RunHours(w, 24 * 90);
+            Assert.That(w.Firms.Any(f => f.Industry.Id == "bakery" && f.State == FirmState.Active && f.Stock[scales] + f.InTransit[scales] > 0), Is.True, "a bakery keeps some");
+            Assert.That(w.GoodsLastMonth[scales].ConsumedMu, Is.GreaterThan(0), "and uses it");
+        }
+
+        [Test]
+        public void AShopSellsNoMoreThanItsStaffCan()
+        {
+            // Issue #1788: 400 households want far more bread a day than three workers at 100 each can sell.
+            GoodsCatalog c = SmallCatalog();
+            c.Industry("shop").SalesCentsPerWorkerDay = 100_00;
+            EconomyWorld w = World(c, links: false);
+            Firm shop = w.Found(c.Industry("shop"), new FirmSite { Id = 100_000, Position = new MapPoint(0, 0), FloorAreaM2 = 1000, LandUse = "commercial" });
+            int bread = c.Good("bread").Index;
+            shop.Stock[bread] = 1_000_000;
+            RunHours(w, 23); // to the evening of the first day
+            long sold = EconomyMath.Value(shop.SoldToday[bread], shop.Price[bread]);
+            Assert.That(sold, Is.InRange(1L, 100_00L * System.Math.Max(1, shop.Workers)));
+            Assert.That(w.GoodsThisMonth[bread].ImportCents, Is.GreaterThan(sold), "the others go to the next town");
+        }
+
+        [Test]
+        public void TheHistoryKeepsTheMoneyOfTradeNotTheShortages()
+        {
+            // Issue #1788. No links: what firms cannot get is a shortage, no import.
+            EconomyWorld w = World(SmallCatalog(), links: false);
+            RunHours(w, 24 * (31 + 28) + 2);
+            EconomyMonth last = w.History[w.History.Count - 1];
+            Assert.That(last.ImportCents, Is.EqualTo(w.GoodsLastMonth.Sum(g => g.ImportCents)));
+            Assert.That(last.ImportCents, Is.LessThan(w.GoodsLastMonth.Sum(g => g.ImportValueCents)));
+            Assert.That(last.ExportCents, Is.EqualTo(w.GoodsLastMonth.Sum(g => g.ExportCents)));
+        }
+
+        [Test]
+        public void AHistoryFromBeforeTheExportsStillLoads()
+        {
+            using var stream = new System.IO.MemoryStream();
+            var o = new System.IO.BinaryWriter(stream);
+            o.Write(2);
+            for (int month = 0; month < 2; month++)
+            {
+                o.Write(670 + month);
+                for (int k = 1; k <= 5; k++) o.Write(k);
+                o.Write(900L + month);
+            }
+
+            stream.Position = 0;
+            EconomyWorld w = World(SmallCatalog());
+            w.ReadHistory(new System.IO.BinaryReader(stream), 14);
+            Assert.That(w.History.Select(m => (m.Month, m.Seekers, m.ImportCents, m.ExportCents)), Is.EqualTo(new[] { (670, 5, 900L, 0L), (671, 5, 901L, 0L) }));
+        }
+
+        [Test]
+        public void TooSmallARateIsRefused()
+        {
+            var root = new Dictionary<string, object>
+            {
+                ["goods"] = new List<object> { new Dictionary<string, object> { ["id"] = "tools", ["price"] = 10.0 } },
+                ["industries"] = new List<object> { new Dictionary<string, object> { ["id"] = "x", ["outputs"] = new Dictionary<string, object> { ["tools"] = 0.0000001 } } },
+            };
+            var ex = Assert.Throws<GoodsContentReader.ContentException>(() => GoodsContentReader.Read(new GoodsCatalog(), root, "test"));
+            StringAssert.Contains("too small", ex.Message);
+        }
+
+        [Test]
         public void SameSeedSameEconomy()
         {
             string Run()
@@ -334,6 +419,46 @@ namespace OpenSquare.Tests
             Assert.That(b.SetFee("waste", 12_00), Is.Null);
         }
 
+        /// <summary>Issue #1786: raising a rate for the last hour of a month, and lowering it again after, raises nothing.</summary>
+        [Test]
+        public void ANewRateCountsFromTheNextMonth()
+        {
+            var b = new MunicipalBudget(new FixedFiscalRules(), Start);
+            long now = Start;
+            Assert.That(b.SetTaxRate("income", 200), Is.Null);
+            Assert.That(b.ChargedTaxRateBp("income"), Is.EqualTo(200), "a new town's first rates count at once");
+            b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 0, _ => true);
+
+            Assert.That(b.SetTaxRate("income", 800), Is.Null);
+            Assert.That(b.SetFee("waste", 30_00), Is.Null);
+            Assert.That(b.TaxesOn(TaxBase.Income).Single().RateBp, Is.EqualTo(800));
+            Assert.That(b.MonthlyTaxesOn(TaxBase.Income).Single().RateBp, Is.EqualTo(200));
+            Assert.That(b.ChargedFeeCents("waste"), Is.EqualTo(8_00));
+            Assert.That(new OpenSquare.Core.Politics.LocalTaxBill(b).FeesCents, Is.EqualTo(8_00), "voters feel what they pay");
+
+            using var bytes = new System.IO.MemoryStream();
+            b.WriteStanding(new System.IO.BinaryWriter(bytes));
+            bytes.Position = 0;
+            var read = new MunicipalBudget(new FixedFiscalRules(), Start);
+            read.ReadStanding(new System.IO.BinaryReader(bytes));
+            Assert.That((read.ChargedTaxRateBp("income"), read.ChargedFeeCents("waste")), Is.EqualTo((200, 8_00L)));
+
+            b.CloseMonth(now + 28 * EconomyMath.MsPerDay, 0, _ => true);
+            Assert.That((b.ChargedTaxRateBp("income"), b.ChargedFeeCents("waste")), Is.EqualTo((800, 30_00L)));
+        }
+
+        [Test]
+        public void MonthEndChargesTheRatesTheMonthBeganWith()
+        {
+            EconomyWorld w = World(SmallCatalog()), same = World(SmallCatalog());
+            RunHours(w, FourMonths);
+            RunHours(same, FourMonths);
+            Assert.That(w.Budget.SetFee("waste", 30_00), Is.Null);
+            RunHours(w, 31 * 24);
+            RunHours(same, 31 * 24);
+            Assert.That(w.Budget.History[4].Income["fee:waste"], Is.EqualTo(same.Budget.History[4].Income["fee:waste"]));
+        }
+
         [Test]
         public void LoansRespectTheDebtLimitAndRepay()
         {
@@ -415,6 +540,23 @@ namespace OpenSquare.Tests
             Assert.That(CreditRating.Letters(CreditGrade.Bbb), Is.EqualTo("BBB"));
         }
 
+        /// <summary>Issue #1786: what a new loan is judged with, repaid or not, until a year has gone by.</summary>
+        [Test]
+        public void ALoanCountsForAYearInWhatIsBorrowed()
+        {
+            var b = new MunicipalBudget(new FixedFiscalRules(), Start) { MinimumDebtLimitCents = 10_000_000_00 };
+            Assert.That(b.BorrowedLastYearCents, Is.Zero, "a new town's first loan is judged alone (#882)");
+            Assert.That(b.TakeLoan(1_000_000_00, 10, Start), Is.Null);
+            Assert.That(b.TakeLoan(500_000_00, 10, Start), Is.Null);
+            Assert.That(b.RepayLoan(b.Loans[0].Id, 0), Is.Null);
+            Assert.That(b.BorrowedLastYearCents, Is.EqualTo(1_500_000_00));
+            long now = Start;
+            for (int m = 0; m < 12; m++) b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
+            Assert.That(b.BorrowedLastYearCents, Is.EqualTo(1_500_000_00));
+            b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
+            Assert.That(b.BorrowedLastYearCents, Is.Zero);
+        }
+
         [Test]
         public void GrantsAreDecidedAndClawedBack()
         {
@@ -441,6 +583,7 @@ namespace OpenSquare.Tests
             b2.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
             b2.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
             b2.ReportProject("transit", 3_400_000_00);
+            for (int m = 0; m < 2; m++) b2.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true); // spent, then a month in which it could still be undone (#1786)
             Assert.That(b2.Grants.Single().Status, Is.EqualTo(GrantStatus.Completed));
             Assert.That(cash, Is.GreaterThan(0));
         }
@@ -472,14 +615,92 @@ namespace OpenSquare.Tests
             // A bus depot and tram track are transit; a treatment works and a main are water.
             b.ReportProject(2_000_000_00, ProjectTags.ForTransport(TransportFacilityKind.BusDepot));
             b.ReportProject(1_400_000_00, ProjectTags.ForRoad(true));
-            Assert.That(transit.Status, Is.EqualTo(GrantStatus.Completed));
             b.ReportProject(3_000_000_00, ProjectTags.ForUtility(UtilityLayer.WaterSources));
             b.ReportProject(1_000_000_00, ProjectTags.ForUtility(UtilityLayer.WaterDistribution));
+            for (int m = 0; m < 2; m++) b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true); // spent, then a month in which it could still be undone (#1786)
+            Assert.That(transit.Status, Is.EqualTo(GrantStatus.Completed));
             Assert.That(water.Status, Is.EqualTo(GrantStatus.Completed));
             Assert.That(water.SpentCents, Is.EqualTo(4_000_000_00), "each cost counts once");
 
             for (int m = 0; m < 50; m++) b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
             Assert.That(b.Grants.Count(g => g.Status == GrantStatus.ClawedBack), Is.Zero, "nothing paid back");
+        }
+
+        /// <summary>Issue #1786: a project undone gives the money back, so the grant is not earned; and a grant won waits for years.</summary>
+        [Test]
+        public void AGrantIsForWhatStands()
+        {
+            var rules = new FixedFiscalRules();
+            rules.GrantList.Add(new GrantRule { Id = "water_network", Name = "Water and sanitation fund", AmountCents = 3_000_000_00, CoFundingBp = 2500, DeadlineMonths = 48, Requires = "water", AgainAfterYears = 5 });
+            var b = new MunicipalBudget(rules, Start);
+            long now = Start;
+            void Months(int n)
+            {
+                for (int m = 0; m < n; m++) b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true);
+            }
+
+            Assert.That(b.ApplyForGrant("water_network", 10_000, now), Is.Null);
+            Months(2);
+            Grant g = b.Grants.Single();
+
+            // Built and undone within the minute: nothing counts, and nothing is kept.
+            string[] mains = ProjectTags.ForUtility(UtilityLayer.WaterDistribution);
+            b.ReportProject(4_000_000_00, mains);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Approved), "it may still be undone");
+            b.Refund("refund:utilities", 4_000_000_00, mains);
+            Assert.That(b.Current.Income["refund:utilities"], Is.EqualTo(4_000_000_00));
+            Assert.That(g.SpentCents, Is.Zero);
+
+            // Undone just after the month closed on it: the same.
+            b.ReportProject(4_000_000_00, mains);
+            Months(1);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Met));
+            Assert.That(b.ApplyForGrant("water_network", 10_000, now), Is.Not.Null, "still open");
+            b.Refund("refund:utilities", 1_000_000_00, ProjectTags.ForUtility(UtilityLayer.PowerMediumVoltage));
+            Assert.That(g.SpentCents, Is.EqualTo(4_000_000_00), "a power line taken back is not the water grant's");
+            b.Refund("refund:utilities", 1_000_000_00, mains);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Approved));
+            Months(2);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Approved));
+
+            // Built for good: kept, and not to be had again for five years.
+            b.ReportProject(1_000_000_00, mains);
+            Months(2);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Completed));
+            b.Refund("refund:utilities", 4_000_000_00, mains);
+            Assert.That(g.Status, Is.EqualTo(GrantStatus.Completed));
+            Assert.That(b.ApplyForGrant("water_network", 10_000, now), Is.Not.Null);
+            Assert.That(b.GrantAgainMs(rules.Grants.Single(r => r.Id == "water_network")), Is.EqualTo(g.DecisionMs + 5 * 365L * EconomyMath.MsPerDay));
+            now = g.DecisionMs + 5 * 365L * EconomyMath.MsPerDay;
+            Assert.That(b.ApplyForGrant("water_network", 10_000, now), Is.Null, "years later");
+        }
+
+        /// <summary>Issue #1786: what the partners' shares are worked out from: each month's works, where they are, what a grant covers, less what was undone.</summary>
+        [Test]
+        public void TheMonthsWorksAreKeptUntilItCloses()
+        {
+            var b = new MunicipalBudget(new FixedFiscalRules(), Start);
+            b.AwardGrant(new GrantRule { Id = "state_roads", Name = "Roads", AmountCents = 700_00, CoFundingBp = 3_000, DeadlineMonths = 24, Requires = ProjectTags.Roads }, Start);
+            b.ReportProject(600_00, new ProjectSite(null, 10, 20), ProjectTags.ForRoad(false));
+            b.ReportProject(800_00, new ProjectSite(null, 30, 40), ProjectTags.ForRoad(false));
+            b.ReportProject(500_00, ProjectTags.ForTransport(TransportFacilityKind.BusDepot));
+            Assert.That(b.Works.Select(w => w.GrantedCents), Is.EqualTo(new long[] { 420_00, 280_00, 0 }), "70 % of the first 1 000");
+            Assert.That(float.IsNaN(b.Works[2].X), Is.True);
+            b.Refund("refund:roads", 400_00, ProjectTags.ForRoad(false));
+            Assert.That((b.Works[1].Cents, b.Works[1].GrantedCents), Is.EqualTo((400_00L, 140_00L)), "off the last road built");
+
+            using var bytes = new System.IO.MemoryStream();
+            b.WriteStanding(new System.IO.BinaryWriter(bytes));
+            bytes.Position = 0;
+            var read = new MunicipalBudget(new FixedFiscalRules(), Start);
+            read.ReadStanding(new System.IO.BinaryReader(bytes));
+            Assert.That(read.Works, Is.EqualTo(b.Works));
+
+            b.Refund("refund:roads", 1_000_00, ProjectTags.ForRoad(false));
+            Assert.That(b.Works.Single().Tag, Is.EqualTo(ProjectTags.Transport));
+            b.CloseMonth(Start + 31 * EconomyMath.MsPerDay, 10_000, _ => true);
+            Assert.That(b.Works, Is.Empty);
+            Assert.That(b.ClosedWorks.Single().Cents, Is.EqualTo(500_00));
         }
 
         [Test]
@@ -589,8 +810,8 @@ namespace OpenSquare.Tests
             var loaded = new EconomyWorld(SmallCatalog(), new FixedFiscalRules(), new EconomyServices(), w.Seed, 0);
             stream.Position = 0;
             using (var reader = new System.IO.BinaryReader(stream)) loaded.Read(reader);
-            Assert.That(loaded.History.Select(m => (m.Month, m.Firms, m.Employed, m.InCommuters, m.Vacancies, m.Seekers, m.ImportValueCents)),
-                Is.EqualTo(w.History.Select(m => (m.Month, m.Firms, m.Employed, m.InCommuters, m.Vacancies, m.Seekers, m.ImportValueCents))));
+            Assert.That(loaded.History.Select(m => (m.Month, m.Firms, m.Employed, m.InCommuters, m.Vacancies, m.Seekers, m.ImportCents, m.ExportCents)),
+                Is.EqualTo(w.History.Select(m => (m.Month, m.Firms, m.Employed, m.InCommuters, m.Vacancies, m.Seekers, m.ImportCents, m.ExportCents))));
         }
 
         /// <summary>One worker who can be made to leave, as the people model reports deaths and moves.</summary>
@@ -1044,22 +1265,24 @@ namespace OpenSquare.Tests
         {
             // #619: nobody in a small town buys gravel, so no import signals a quarry; a permitted deposit
             // with empty premises over it (here: sites that reach aggregates) does.
-            EconomyWorld Run(bool deposit, int readyBp)
+            // A founding is a draw each month, so one town may miss it: most of twenty must not.
+            EconomyWorld Run(bool deposit, int readyBp, uint seed)
             {
                 GoodsCatalog c = SmallCatalog();
                 c.Add(new GoodDef { Id = "aggregates", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk, WorldPriceCents = 15_00 });
                 var quarry = new IndustryDef { Id = "quarry", Resource = "aggregates", PollutionClass = 2, SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 2 };
                 quarry.Outputs.Add(new GoodRate(c.Goods.Count - 1, 30_000));
                 c.Add(quarry);
-                EconomyWorld w = World(c);
+                EconomyWorld w = World(c, seed: seed);
                 w.Tuning.ReadyDepositFoundingBp = readyBp;
                 if (deposit) ((VirtualSites)w.Services.Sites).Resources.Add("aggregates");
                 RunHours(w, 24 * 92);
                 return w;
             }
 
-            Assert.That(Run(deposit: true, readyBp: 5000).ActiveFirms.Count(f => f.Industry.Id == "quarry"), Is.GreaterThanOrEqualTo(1), "a quarry within a quarter");
-            Assert.That(Run(deposit: false, readyBp: 5000).ActiveFirms.Count(f => f.Industry.Id == "quarry"), Is.EqualTo(0), "none without a deposit");
+            int Towns(bool deposit) => Enumerable.Range(1, 20).Count(seed => Run(deposit, 5000, (uint)seed).ActiveFirms.Any(f => f.Industry.Id == "quarry"));
+            Assert.That(Towns(deposit: true), Is.GreaterThanOrEqualTo(11), "a quarry within a quarter in most towns");
+            Assert.That(Towns(deposit: false), Is.EqualTo(0), "none without a deposit");
         }
 
         [Test]

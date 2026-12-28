@@ -77,6 +77,16 @@ namespace OpenSquare.Core.Politics
         /// <summary>What it does to neighbours, per topic (index by <see cref="Topic"/>), -10 000 to 10 000.</summary>
         public int[] LocalImpactBp;
 
+        /// <summary>
+        /// What the ruleset's tiers judge it by when that is more than <see cref="CostCents"/> (issue #1786): a loan with
+        /// what was borrowed over the last year, an extension with the building it is part of. So a sum is not cut into slices
+        /// the mayor decides alone. 0: its own cost.
+        /// </summary>
+        public long JudgedCents;
+
+        /// <summary>The amount that picks the approval tier.</summary>
+        public long TierCents => Math.Max(CostCents, JudgedCents);
+
         /// <summary>What it does for the whole town, per topic.</summary>
         public int[] CityImpactBp;
 
@@ -110,11 +120,11 @@ namespace OpenSquare.Core.Politics
     public static class PlayerRequests
     {
         /// <summary>
-        /// Borrowing from a bank: decided by the tier for the amount borrowed. Effect: the amount, and the years in <see cref="ProposalEffect.Target"/>.
+        /// Borrowing from a bank: decided by the tier for the amount borrowed, with <paramref name="borrowedThisYearCents"/> already borrowed over the last twelve months (issue #1786). Effect: the amount, and the years in <see cref="ProposalEffect.Target"/>.
         /// <paramref name="startUp"/> (issue #882): a town with no debt borrowing a small sum (<see cref="IsStartUpLoan"/>), which no party
         /// opposes on principle: its stance is neutral, so only loyalty and the residents move the parties, and the opposition abstains.
         /// </summary>
-        public static ProposalRequest Loan(int sponsor, long amountCents, int years, object payload, bool startUp = false)
+        public static ProposalRequest Loan(int sponsor, long amountCents, int years, object payload, bool startUp = false, long borrowedThisYearCents = 0)
         {
             var city = new int[Topics.Count];
             city[(int)Topic.Services] = 600;
@@ -126,6 +136,7 @@ namespace OpenSquare.Core.Politics
                 Title = "Take out a {1}-year loan of {0}",
                 TitleArgs = new object[] { LocalText.Money(amountCents), years },
                 CostCents = amountCents,
+                JudgedCents = amountCents + Math.Max(0, borrowedThisYearCents),
                 SponsorParty = sponsor,
                 Stance = startUp ? default : new Ideology(-30, 0, 20, 0),
                 CityImpactBp = city,

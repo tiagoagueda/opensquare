@@ -4535,7 +4535,8 @@ headway give its punctuality, its riders against the town's its share. A
 private company, played or not, buys vehicles only out of its cash ("The
 company cannot afford it."), and one insolvent (four months overdrawn, or
 past its debt limit) hands its lines and vehicles to the town's own
-company. The town's own company's books mirror the town's budget.
+company and takes no line for three years (issue #1786); after that it asks
+10 % more per kilometre for each time it failed. The town's own company's books mirror the town's budget.
 
 **A concession's contract** (issue #1412, `Commands/LineContracts.cs`).
 While a player runs a private company, each line it operates under a

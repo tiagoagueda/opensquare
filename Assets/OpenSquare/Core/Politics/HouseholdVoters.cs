@@ -148,7 +148,7 @@ namespace OpenSquare.Core.Politics
     /// share of the local income tax on each member's wage and of the property
     /// tax the household pays on its home (issue #1781). Taxes the state
     /// keeps, and its own income tax a share of which it passes on, are not
-    /// local. Read once per refresh: the rates in force now.
+    /// local. Read once per refresh: the rates this month is charged at (issue #1786).
     /// </summary>
     public sealed class LocalTaxBill
     {
@@ -168,11 +168,11 @@ namespace OpenSquare.Core.Politics
             if (budget?.Rules == null) return;
             m_Zones = zones;
             m_Rules = budget.Rules;
-            m_IncomeTaxes.AddRange(budget.TaxesOn(TaxBase.Income));
-            m_HomeTaxes.AddRange(budget.TaxesOn(TaxBase.Property));
+            m_IncomeTaxes.AddRange(budget.MonthlyTaxesOn(TaxBase.Income));
+            m_HomeTaxes.AddRange(budget.MonthlyTaxesOn(TaxBase.Property));
             HomeTaxes.KeepThoseOnHomes(m_HomeTaxes);
-            foreach (TaxRate t in budget.TaxesOn(TaxBase.Sales)) m_SalesBp += EconomyMath.ApplyBp(t.RateBp, t.MunicipalShareBp);
-            foreach (FeeRule fee in m_Rules.Fees) FeesCents += Math.Max(0, budget.FeeCents(fee.Id));
+            foreach (TaxRate t in budget.TaxesOn(TaxBase.Sales)) m_SalesBp += EconomyMath.ApplyBp(t.RateBp, t.MunicipalShareBp);   // charged at the till, so a change counts at once
+            foreach (FeeRule fee in m_Rules.Fees) FeesCents += Math.Max(0, budget.ChargedFeeCents(fee.Id));
         }
 
         /// <summary>What a household with these members pays a month, cents.</summary>

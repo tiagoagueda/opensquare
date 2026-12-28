@@ -1500,7 +1500,7 @@ namespace OpenSquare.Simulation.Transport
 
             // Another operator's company pays for its own: out of its cash, played or not (#1411).
             Core.Politics.OrganisationDefinition company = PaidByCity(operatorId) ? null : Economy.CompanyBooks.OfOperator(operatorId);
-            if (Economy.CompanyBooks.CannotAfford(company, type.PurchaseCents * count) is string companyShort)
+            if ((Economy.CompanyBooks.OutRefusal(company) ?? Economy.CompanyBooks.CannotAfford(company, type.PurchaseCents * count)) is string companyShort)
             {
                 return companyShort;
             }

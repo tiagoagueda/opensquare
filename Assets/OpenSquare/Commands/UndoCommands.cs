@@ -356,7 +356,7 @@ namespace OpenSquare.Commands
                 if (!ends.Contains(data.End)) ends.Add(data.End);
                 Undone++;
                 RefundCents += paid;
-                RoadCharges.Pay(RoadCosts.OwnerOf(section), -paid);
+                RoadCharges.Pay(RoadCosts.OwnerOf(section), -paid, section);
             }
 
             // The roads it split are whole again, where nothing else needs the junction by now (#1604).
@@ -500,7 +500,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (budget != null && refund > 0)
             {
-                budget.Receive("refund:services", refund);
+                budget.Refund("refund:services", refund, ProjectTags.ForService(type.CategoryId));
                 RefundCents = refund;
             }
         }

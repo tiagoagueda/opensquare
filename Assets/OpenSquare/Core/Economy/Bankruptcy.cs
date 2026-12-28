@@ -73,9 +73,6 @@ namespace OpenSquare.Core.Economy
         /// <summary>One-off spending allowed each month under oversight, as a share of the operating budget, in bp.</summary>
         public const int OversightSpendingBp = 1_000;
 
-        /// <summary>The ledger line one-off spending under the ceiling is counted from.</summary>
-        public const string ConstructionLinePrefix = "construction:";
-
         int m_OverdrawnMonths;
         int m_OverLimitMonths;
         int m_InsolventMonths;
@@ -123,7 +120,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>One-off spending allowed each month while under oversight, in cents.</summary>
         public long OversightSpendingCapCents => EconomyMath.MulDiv(OperatingBudgetCents, OversightSpendingBp, EconomyMath.BasisPoints);
 
-        /// <summary>One-off spending (<see cref="ConstructionLinePrefix"/> lines) this month so far, in cents.</summary>
+        /// <summary>One-off spending the municipality chose this month so far (<see cref="ChosenOneOff"/>), in cents.</summary>
         public long OneOffSpentThisMonthCents
         {
             get
@@ -131,12 +128,23 @@ namespace OpenSquare.Core.Economy
                 long sum = 0;
                 foreach (KeyValuePair<string, long> kv in Current.Expenses)
                 {
-                    if (kv.Key.StartsWith(ConstructionLinePrefix, StringComparison.Ordinal)) sum += kv.Value;
+                    if (ChosenOneOff(kv.Key)) sum += kv.Value;
                 }
 
                 return sum;
             }
         }
+
+        // One-off lines nobody chose: money given back, and what a disaster costs.
+        static readonly string[] s_ForcedPrefixes = { "loan:", "refund:", "clawback:", "sale:", "flood:", "damage:", "recovery:", "disasters:", "relief:" };
+
+        /// <summary>
+        /// Whether a spending line counts against the recovery programme's
+        /// ceiling (issue #1786): everything the forecast takes for one-off
+        /// (building, vehicles, property bought, training, renovation
+        /// grants...), but what the municipality had no say in.
+        /// </summary>
+        public static bool ChosenOneOff(string line) => IsOneOff(line) && !Array.Exists(s_ForcedPrefixes, p => line.StartsWith(p, StringComparison.Ordinal));
 
         /// <summary>Under oversight, whether a one-off cost still fits this month's ceiling (always, otherwise).</summary>
         bool WithinOversightCeiling(long cents) =>
@@ -213,6 +221,7 @@ namespace OpenSquare.Core.Economy
             }
 
             m_Incentives.Clear();
+            Programmes.Withdraw();
 
             // TRANSLATORS: "Bankruptcy declared": A message to the player in the municipal budget. Short text: keep the translation short too | "Bankruptcy accepted": A message to the player in the municipal budget. Short text: keep the translation short too
             Notify(3, byPolitics ? Translations.Mark("Bankruptcy declared") : Translations.Mark("Bankruptcy accepted"),
@@ -284,7 +293,8 @@ namespace OpenSquare.Core.Economy
 
         // ---------- Saves (the economy.bankruptcy section) ----------
 
-        const byte StandingLayout = 1;
+        /// <summary>2 (issue #1786): the works of the month running and the rates it is charged at, at the end.</summary>
+        const byte StandingLayout = 2;
 
         /// <summary>Writes the standing, its counters and the last bankruptcy.</summary>
         public void WriteStanding(BinaryWriter w)
@@ -301,6 +311,29 @@ namespace OpenSquare.Core.Economy
             w.Write(DeclaredByPolitics);
             w.Write(Bankruptcies);
             w.Write(RestructuringLoanId);
+            w.Write(m_Works.Count);
+            foreach (MonthWork work in m_Works)
+            {
+                w.Write(work.Tag);
+                w.Write(work.X);
+                w.Write(work.Z);
+                w.Write(work.Cents);
+                w.Write(work.GrantedCents);
+            }
+
+            w.Write(m_MonthTaxRates.Count);
+            foreach (KeyValuePair<string, int> rate in m_MonthTaxRates)
+            {
+                w.Write(rate.Key);
+                w.Write(rate.Value);
+            }
+
+            w.Write(m_MonthFees.Count);
+            foreach (KeyValuePair<string, long> fee in m_MonthFees)
+            {
+                w.Write(fee.Key);
+                w.Write(fee.Value);
+            }
         }
 
         /// <summary>Reads <see cref="WriteStanding"/>.</summary>
@@ -319,6 +352,20 @@ namespace OpenSquare.Core.Economy
             DeclaredByPolitics = r.ReadBoolean();
             Bankruptcies = r.ReadInt32();
             RestructuringLoanId = r.ReadInt32();
+            m_Works.Clear();
+            m_MonthTaxRates.Clear();
+            m_MonthFees.Clear();
+            if (layout < 2) return;
+            int works = Saving.BoundedRead.Count(r, 1 + 4 + 4 + 8 + 8, what: "the month's works");
+            for (int i = 0; i < works; i++)
+            {
+                m_Works.Add(new MonthWork { Tag = r.ReadString(), X = r.ReadSingle(), Z = r.ReadSingle(), Cents = r.ReadInt64(), GrantedCents = r.ReadInt64() });
+            }
+
+            int rates = Saving.BoundedRead.Count(r, 1 + 4, what: "the month's tax rates");
+            for (int i = 0; i < rates; i++) m_MonthTaxRates[r.ReadString()] = r.ReadInt32();
+            int fees = Saving.BoundedRead.Count(r, 1 + 8, what: "the month's fees");
+            for (int i = 0; i < fees; i++) m_MonthFees[r.ReadString()] = r.ReadInt64();
         }
 
         /// <summary>A save from before bankruptcy: sound, nothing counted (the counters start at the next month end).</summary>
@@ -331,6 +378,9 @@ namespace OpenSquare.Core.Economy
             DeclaredByPolitics = false;
             Bankruptcies = 0;
             RestructuringLoanId = 0;
+            m_Works.Clear();
+            m_MonthTaxRates.Clear();
+            m_MonthFees.Clear();
         }
     }
 }
