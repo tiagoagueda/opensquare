@@ -1037,7 +1037,8 @@ which a design was usual, the spans it is meant for, the traffic it is taken
 for (timber only for people on foot and cycles). Rare designs are never picked,
 as the game cannot tell the reason they are built for: covered bridges, panel
 bridges, trestles, brick arches, stress ribbons, floating bridges, half-through
-arches (their banks must take the thrust), several pylons, two decks, green and
+arches (their banks must take the thrust), self-anchored bridges (built where the banks
+cannot hold the cables), several pylons, two decks, green and
 canal bridges. A free stretch between banks and gaps is one design from end to
 end. A **span that opens** (swing, bascule, lift) is picked only where the one thing
 wrong with the cheapest bridge is that ships do not fit under it, and only for

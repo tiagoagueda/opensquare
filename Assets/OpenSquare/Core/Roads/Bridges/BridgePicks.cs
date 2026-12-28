@@ -62,7 +62,7 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>
         /// Which of the game's designs it takes by itself, and when. Not here, so only when the player asks: the rare ones
-        /// (covered, panel, trestles, brick, stress ribbon, floating, half-through arch, several pylons, two decks, and the
+        /// (covered, panel, trestles, brick, stress ribbon, floating, half-through arch, self-anchored, several pylons, two decks, and the
         /// spans that slide, fold, curl, tilt or float aside), whose reason is in nothing the game knows of a crossing, and
         /// those that carry no road or track (canal and green bridges). Where the years and spans are from is in
         /// docs/RULESETS.md, "When the game picks a design".
@@ -120,8 +120,9 @@ namespace OpenSquare.Core.Roads.Bridges
                     return true;
                 case "suspension":
                 case "extradosed":
-                case "self_anchored":
+                    return true;
                 case "suspension_footbridge":
+                    pick.For = BridgeLoads.Foot;
                     return true;
 
                 // Only where ships need it (BridgeDesigner.Opening), and not under high-speed trains.

@@ -31,13 +31,22 @@ namespace OpenSquare.Tests
             return all;
         }
 
-        /// <summary>A structure of three spans of one design, the middle one as long as asked; a span that opens lies between two plain ones.</summary>
+        /// <summary>
+        /// A structure of one design, the middle span as long as asked and as many beside it as make it long enough for every
+        /// line; a span that opens lies among plain ones.
+        /// </summary>
         static List<BridgeSpan> Bridge(BridgeFormSpec form, float main)
         {
             BridgeType side = form.Family.IsMovable() ? BridgeType.Viaduct : form.Family;
             BridgeForm sideForm = form.Family.IsMovable() ? BridgeForm.Standard : form.Form;
             float beside = Math.Min(main, 20f);
-            return new List<BridgeSpan> { Span(0f, beside, side, sideForm), Span(beside, beside + main, form.Family, form.Form), Span(beside + main, 2f * beside + main, side, sideForm) };
+            int each = Math.Max(1, (int)Math.Ceiling((Rules.TransmissionLength - main) / (2f * beside)));
+            var spans = new List<BridgeSpan>();
+            for (int k = 0; k < each; k++) spans.Add(Span(k * beside, (k + 1) * beside, side, sideForm));
+            float at = each * beside;
+            spans.Add(Span(at, at + main, form.Family, form.Form));
+            for (int k = 0; k < each; k++) spans.Add(Span(at + main + k * beside, at + main + (k + 1) * beside, side, sideForm));
+            return spans;
         }
 
         static IEnumerable<string> Ways() => RoadPresets.Ids.Concat(RailPresets.Ids).Distinct();

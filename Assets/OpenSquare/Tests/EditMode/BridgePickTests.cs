@@ -18,7 +18,7 @@ namespace OpenSquare.Tests
         static readonly string[] OnRequest =
         {
             "timber_trestle", "steel_trestle", "brick_arch", "covered_bridge", "panel_bridge", "double_deck_truss", "half_through_arch", "green_bridge",
-            "canal_bridge_concrete", "canal_bridge_steel", "stress_ribbon", "floating", "several_pylons", "double_swing", "retractable", "folding", "curling",
+            "canal_bridge_concrete", "canal_bridge_steel", "stress_ribbon", "floating", "several_pylons", "self_anchored", "double_swing", "retractable", "folding", "curling",
             "tilt", "floating_draw",
         };
 

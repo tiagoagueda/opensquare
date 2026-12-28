@@ -417,7 +417,7 @@ namespace OpenSquare.Simulation.Roads
         const float WayOutReach = 60f;
 
         /// <summary>The cosine of the bend up to which a bridge beyond goes straight on (30 degrees).</summary>
-        const float StraightOn = 0.87f;
+        const float OnwardCosine = 0.87f;
 
         /// <summary>
         /// Whether the first pier of the bridge that goes straight on from one end of a structure stands in the way of a road
@@ -437,7 +437,7 @@ namespace OpenSquare.Simulation.Roads
                 if (n.Segment == host || !em.Exists(n.Segment) || !BridgeSupports.SpanMeets(em, n.Segment, node) || IsCarriedDeck(em, n.Segment, out _)) continue;
                 RoadSegment other = em.GetComponentData<RoadSegment>(n.Segment);
                 bool starts = other.Start == node;
-                if (math.dot(outward, math.normalizesafe(other.Curve.Direction(starts ? 0f : 1f).xz) * (starts ? 1f : -1f)) < StraightOn) continue;
+                if (math.dot(outward, math.normalizesafe(other.Curve.Direction(starts ? 0f : 1f).xz) * (starts ? 1f : -1f)) < OnwardCosine) continue;
                 DynamicBuffer<RoadBridgeSpan> spans = KeptBridges.Of(em, n.Segment);
                 RoadBridgeSpan span = spans[starts ? 0 : spans.Length - 1];
                 float first = (span.T1 - span.T0) * other.Length;
