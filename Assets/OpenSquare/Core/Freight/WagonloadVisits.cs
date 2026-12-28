@@ -47,7 +47,7 @@ namespace OpenSquare.Core.Freight
             long offWork = WorkSeconds(work, trains, off, real, false), offLead = Any(off) ? Lead(work, train) : 0;
             long shut = work == null ? 0 : Math.Max(0, closedSeconds);
             ulong unloaded = tick + (ulong)(shut + offLead + offWork) * (ulong)SimConstants.TicksPerSecond;
-            book.Unload(line, run, here, unloaded);
+            book.Unload(line, run, here, unloaded, real);
 
             long[] left = book.AboardByClass(line, run);
             if (!Any(left)) real = Math.Max(1, pace);
@@ -82,6 +82,7 @@ namespace OpenSquare.Core.Freight
             return book.AboardKg(line, run) - had;
         }
 
+        // As many wagons as the real trains have room for, each at least for the longest of those that wait: none waits for ever.
         static void Load(RailFreightBook book, WagonloadTrains trains, int line, int run, long here, ulong tick, float metres, int real)
         {
             int wagons = 0;
@@ -92,7 +93,7 @@ namespace OpenSquare.Core.Freight
                 mm += (long)its * trains.WagonMm(stock);
             }
 
-            long most = (long)RailFreight.MaxWagons * real - wagons, room = (long)trains.RoomMm(metres) * real - mm;
+            long most = (long)RailFreight.MaxWagons * real - wagons, room = (long)Math.Max(trains.RoomMm(metres), book.LongestWaiting(line, here, tick, trains.WagonMm)) * real - mm;
             if (most > 0 && room > 0) book.LoadWagons(line, run, here, tick, trains.WagonKg, trains.WagonMm, (int)Math.Min(int.MaxValue, most), (int)Math.Min(int.MaxValue, room));
         }
 

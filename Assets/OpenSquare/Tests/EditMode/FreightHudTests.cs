@@ -81,6 +81,13 @@ namespace OpenSquare.Tests
             Assert.That(FreightTerminalFacts.WithoutWagon(work), Is.Empty);
             work.Wagons = 1u << (int)StockClass.Box;
             Assert.That(FreightTerminalFacts.WithoutWagon(work), Is.EqualTo(new[] { StockClass.Timber }), "not the kinds it does not work");
+            string none = FreightTerminalFacts.NoWagon(work, StockClass.Timber);
+
+            // A wagon there is, but the siding is too short for a train with it (#1364).
+            work.Wagons = uint.MaxValue;
+            work.TooLong = 1u << (int)StockClass.Timber;
+            Assert.That(FreightTerminalFacts.WithoutWagon(work), Is.EqualTo(new[] { StockClass.Timber }));
+            Assert.That(FreightTerminalFacts.NoWagon(work, StockClass.Timber), Is.Not.EqualTo(none), "another reason");
         }
 
         [Test]

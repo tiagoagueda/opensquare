@@ -214,6 +214,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void StaffWhoComeLaterShortenWhatWaitsAtTheYard()
+        {
+            float staffing = 0f;
+            m_Service.DutyOf = _ => new TerminalDuty { Staffing = staffing };
+            long kg = m_Trains.WagonKg(StockClass.Box) * 2;
+            Export(kg);
+            StepUntil(() => m_Book.BlocksAt(Yard).Sum(b => b.Kg) == kg, 6 * 60, "at the yard");
+            ulong ready = m_Book.Waiting.Single().ReadyTick;
+            // The yard sorts 1,500 wagons a day, a quarter of that with nobody there.
+            Assert.That(ready - m_Tick, Is.LessThan(1_800 * (ulong)SimConstants.TicksPerSecond));
+            staffing = 1f;
+            StepUntil(() => m_Book.Waiting.Single().ReadyTick < ready, 2, "the staff has come");
+        }
+
+        [Test]
         public void GoodsGoFromOneFirmsSidingToAnothersByTheYard()
         {
             // Each of the two loading tracks is a firm's own.

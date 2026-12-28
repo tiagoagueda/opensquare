@@ -75,6 +75,11 @@ namespace OpenSquare.UI
             // TRANSLATORS: On a railway goods terminal's card. {0} is a kind of goods (Containers, Timber...): no wagon for them exists yet or runs on the terminal's track.
             Translations.T("{0}: no wagon for them on this track", Translations.T(StockClasses.Name(stock)));
 
+        /// <summary>The same at a terminal: nothing hauls it, or its wagons are too long for the terminal's short track (#1364).</summary>
+        public static string NoWagon(TerminalModel work, StockClass stock) => !work.IsTooLong(stock) ? NoWagon(stock) :
+            // TRANSLATORS: On the card of a railway goods terminal or a firm's own siding. {0} is a kind of goods (Containers, Timber...): the track is so short that no train with a wagon for them fits, so they go by road.
+            Translations.T("{0}: the track is too short for a train with their wagons", Translations.T(StockClasses.Name(stock)));
+
         /// <summary>The classes a terminal's places work but no wagon carries.</summary>
         public static List<StockClass> WithoutWagon(TerminalModel work)
         {

@@ -11,7 +11,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>Kilograms of the class that wait for the same train, these goods with them.</summary>
         public long WaitingKg;
 
-        /// <summary>What a direct train of the class carries; 0 where the terminal has no direct line.</summary>
+        /// <summary>What a direct train of the class carries, with all the real trains it stands for (#1694); 0 where the terminal has no direct line.</summary>
         public long DirectTrainKg;
 
         /// <summary>The terminal has a line to a sorting yard that is switched on.</summary>

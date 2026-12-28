@@ -453,6 +453,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>Of a whole way by a yard: the seconds goods need for it between the terminal and the railway's end (<see cref="DeliveryTimes.ByYardSeconds"/>).</summary>
         public int WaySeconds;
 
+        /// <summary>The classes whose wagons are too long for its trains, as bits (<see cref="WagonloadTrains.TooLong"/>, #1364); of a whole way by a yard, for either of its two.</summary>
+        public uint TooLong;
+
+        /// <summary>Whether a wagon of a class fits in its trains.</summary>
+        public readonly bool Fits(StockClass stock) => (TooLong & (1u << (int)stock)) == 0;
+
         /// <summary>Whether it goes to a firm's own siding, which takes nobody else's goods.</summary>
         public readonly bool IsSiding => Work != null && Work.Firm != 0;
 
@@ -533,6 +539,7 @@ namespace OpenSquare.Core.Transit
             m_Routes.Clear();
             if (routes != null) m_Routes.AddRange(routes);
             m_Routes.Sort((a, b) => a.Line.CompareTo(b.Line));
+            NoteTooLong();
             Reconcile(before);
         }
 
@@ -689,6 +696,8 @@ namespace OpenSquare.Core.Transit
             FreightRoute was = default;
             long yard = c.IsImport ? c.AlightKey : c.BoardKey;
             bool known = before != null && TryLine(before, c.Line, out was) && was.YardKey == yard;
+            // Booked by a sorting yard (#1364): what counts is the railway's end behind it.
+            if (known && was.Leg == WagonloadLeg.Trip && EndAt(before, c.IsImport ? c.BoardKey : c.AlightKey) is MapPoint end) was.Edge = end;
             // A terminal has a line for each service (#1363): goods never move to one whose trains leave them behind.
             TerminalServiceKind service = known ? was.Service : c.Stock == StockClass.Parcels ? TerminalServiceKind.Parcels : TerminalServiceKind.Goods;
             bool found = false;
@@ -870,7 +879,8 @@ namespace OpenSquare.Core.Transit
         uint ClassesOf(in Consignment c) => Goods == null || string.IsNullOrEmpty(c.Good) ? 0 : Goods(c.Good)?.UnClasses ?? 0;
 
         /// <summary>Takes off a train the goods for a stop; they are unloaded at <paramref name="doneTick"/>. Returns their kilograms.</summary>
-        public long Unload(int line, int run, long stopKey, ulong doneTick)
+        /// <param name="real">How many real trains it stands for (#1694), for what a sorting yard need not sort.</param>
+        public long Unload(int line, int run, long stopKey, ulong doneTick, int real = 1)
         {
             if (!m_Aboard.TryGetValue((line, run), out List<Consignment> list)) return 0;
             long kg = 0;
@@ -893,7 +903,7 @@ namespace OpenSquare.Core.Transit
             }
 
             if (list.Count == 0) m_Aboard.Remove((line, run));
-            if (toSort != null) Sort(toSort, stopKey, doneTick);
+            if (toSort != null) Sort(toSort, stopKey, doneTick, real);
             return kg;
         }
 
@@ -1031,7 +1041,7 @@ namespace OpenSquare.Core.Transit
             foreach (int agent in new List<int>(m_Lorries.Keys))
             {
                 Consignment c = m_Lorries[agent];
-                if (!Carries(c) && TryMove(before, ref c, out _, out _)) m_Lorries[agent] = c;
+                if (!Carries(c) && !BookedByYard(c) && TryMove(before, ref c, out _, out _)) m_Lorries[agent] = c;
             }
 
             var gone = new List<(int line, int run)>();

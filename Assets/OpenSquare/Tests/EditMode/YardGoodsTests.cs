@@ -204,6 +204,185 @@ namespace OpenSquare.Tests
             Assert.That(book.Waiting.Single().ReadyTick, Is.EqualTo((ulong)Second * 86_400 / 500), "half of 100 a day, ten days in one");
         }
 
+        [Test]
+        public void WhetherGoodsGoDirectIsTheSameAtEveryPace([Values(1, 24, 168, 720)] int pace)
+        {
+            // What waits is of so many calendar days, and the drawn train stands for as many real ones.
+            long third = RailFreight.TrainKg / 3 * pace;
+            RailFreightBook book = Book();
+            book.Terms.Pace = () => pace;
+            book.Consign(Export(1, third));
+            Assert.That(book.Waiting.Single().Line, Is.EqualTo(Trip), "a third of each train");
+            book.Consign(Export(2, third));
+            Assert.That(book.Waiting.Select(w => w.Line), Is.All.EqualTo(Direct), "two thirds");
+        }
+
+        [Test]
+        public void AYardWithoutStaffStillSortsAQuarter()
+        {
+            RailFreightBook book = Book();
+            book.Terms = new WagonloadTerms { WagonKg = (y, s) => Wagon, Staffing = y => 0f };
+            book.Consign(Export(1, 5 * Wagon));
+            LoadTrain(book, Trip, 0, Pad, 0);
+            book.Unload(Trip, 0, Yard, 0);
+            Assert.That(book.Waiting.Single().ReadyTick, Is.EqualTo((ulong)Second * 86_400 / 25 * 5));
+        }
+
+        [Test]
+        public void StaffWhoComeLaterShortenTheQueue()
+        {
+            float staffing = 0.25f;
+            const ulong hour = 3_600 * (ulong)Second;
+            RailFreightBook book = Book();
+            book.Terms = new WagonloadTerms { WagonKg = (y, s) => Wagon, Staffing = y => staffing };
+            for (int i = 0; i < 5; i++)
+            {
+                book.Consign(Export(i, Wagon));
+                LoadTrain(book, Trip, 0, Pad, 0);
+                // The last one comes long after the others.
+                book.Unload(Trip, 0, Yard, i < 4 ? 0 : 60 * hour);
+            }
+
+            // 25 wagons a day: 0.96 hours each.
+            ulong each = 86_400 * (ulong)Second / 25;
+            Assert.That(book.Waiting.Select(w => w.ReadyTick), Is.EqualTo(new[] { each, 2 * each, 3 * each, 4 * each, 60 * hour + each }));
+            book.KeepSorting(each / 2);
+            Assert.That(book.Waiting[0].ReadyTick, Is.EqualTo(each), "nothing has changed");
+            staffing = 1f;
+            ulong now = each + each / 2;
+            book.KeepSorting(now);
+            Assert.That(book.Waiting.Select(w => w.ReadyTick), Is.EqualTo(new[] { each, now + each / 8, now + each / 8 + each / 4, now + each / 8 + each / 2, 60 * hour + each / 4 }),
+                "half a wagon is left of the second; the last is not sorted before it comes");
+            book.KeepSorting(now);
+            Assert.That(book.Waiting[3].ReadyTick, Is.EqualTo(now + each / 8 + each / 2), "once");
+            Assert.That(book.Sorting.WaitSeconds(Yard, 60 * hour), Is.EqualTo((long)(each / 4) / Second), "and what comes next waits for no more than that");
+
+            // They leave again.
+            staffing = 0.25f;
+            RailFreightBook back = Again(Bytes(book, RailFreightBook.BookLayout), RailFreightBook.BookLayout);
+            back.Terms = book.Terms;
+            foreach (RailFreightBook b in new[] { book, back })
+            {
+                b.KeepSorting(now);
+                Assert.That(b.Waiting[1].ReadyTick, Is.EqualTo(now + each / 2), "after loading too");
+                Assert.That(b.Waiting[2].ReadyTick, Is.EqualTo(now + each / 2 + each));
+            }
+        }
+
+        // ---- two railway ends ----------------------------------------------------------------
+
+        const int ThroughFar = 301;
+        const long FarEnd = -301;
+        static readonly MapPoint Far = new MapPoint(90_000, 0);
+
+        // A direct line to the near end; the yard has trains to both.
+        static FreightRoute[] TwoEnds() => new[]
+        {
+            DirectRoute(), TripRoute(), ThroughRoute(), new FreightRoute { Line = ThroughFar, YardKey = Yard, Yard = YardAt, EdgeKey = FarEnd, Edge = Far, Trains = 1, Leg = WagonloadLeg.Through },
+        };
+
+        static Consignment Booked(RailFreightBook book, MapPoint end, bool import, string good = null)
+        {
+            Assert.That(book.TryRoute(end, Pad, out FreightRoute way), Is.True);
+            Consignment c = import ? Import(1, Wagon) : Export(1, Wagon, good: good);
+            (c.Line, c.BoardKey, c.AlightKey) = (way.Line, import ? way.EdgeKey : way.YardKey, import ? way.YardKey : way.EdgeKey);
+            return c;
+        }
+
+        [Test]
+        public void GoodsBookedByTheYardGoToTheEndTheyAreFor([Values] bool import)
+        {
+            RailFreightBook book = Book(TwoEnds());
+            book.Consign(Booked(book, Far, import));
+            Consignment c = book.Waiting.Single();
+            Assert.That((c.ByYard, c.EndKey), Is.EqualTo((true, FarEnd)), "not the direct train to the near end");
+            Assert.That(c.Line, Is.EqualTo(import ? ThroughFar : Trip));
+        }
+
+        [Test]
+        public void ALorryOnItsWayKeepsTheEndItsGoodsAreFor([Values] bool saved)
+        {
+            RailFreightBook book = Book(TwoEnds());
+            book.AddLorry(4, Booked(book, Far, false));
+            if (saved)
+            {
+                byte[] bytes = Bytes(book, RailFreightBook.BookLayout);
+                book = Book(TwoEnds());
+                book.Read(new BinaryReader(new MemoryStream(bytes)), RailFreightBook.BookLayout);
+            }
+
+            book.SetRoutes(TwoEnds());
+            Assert.That(book.TakeLorry(4, out Consignment goods), Is.True);
+            book.Consign(goods);
+            Consignment c = book.Waiting.Single();
+            Assert.That((c.Line, c.EndKey), Is.EqualTo((Trip, FarEnd)));
+        }
+
+        [Test]
+        public void ExplosivesBookedByTheYardStillTakeTheDirectTrain()
+        {
+            GoodDef shells = Made("shells", CargoClass.General, UnClass.C11);
+            RailFreightBook book = Book(TwoEnds());
+            book.Goods = id => id == "shells" ? shells : null;
+            book.Consign(Booked(book, Far, false, "shells"));
+            Assert.That((book.Waiting.Single().Line, book.Waiting.Single().ByYard), Is.EqualTo((Direct, false)));
+        }
+
+        [Test]
+        public void AClassWhoseWagonIsTooLongForTheTripsIsNotOfferedByThem()
+        {
+            FreightRoute trip = TripRoute();
+            trip.TooLong = 1u << (int)StockClass.Box;
+            FreightRoute[] all = { DirectRoute(), trip, TwoEnds()[2], TwoEnds()[3] };
+            RailFreightBook book = Book(all.Skip(1).ToArray());
+            var rooms = new TerminalRooms(book, (int id, out MapPoint at) => { at = id == 1 ? End : Far; return true; }, () => 1_000);
+            GoodDef good = Good("electronics");
+            bool Offered(int link) => rooms.Carries(link, good, PadGate, -1, FreightDirection.Export);
+            rooms.Refresh(0);
+            Assert.That((trip.Work.IsTooLong(StockClass.Box), trip.Work.Takes(good, FreightDirection.Export)), Is.EqualTo((true, false)), "it says so");
+            Assert.That((Offered(1), Offered(2)), Is.EqualTo((false, false)));
+            // What was booked before the track was made shorter goes by road, not to a train that cannot take it.
+            book.Consign(Booked(book, End, false));
+            Assert.That(book.Waiting.Single().Stock, Is.EqualTo(StockClass.General), "other wagons still fit");
+            Consignment box = Booked(book, End, false);
+            box.Stock = StockClass.Box;
+            book.Consign(box);
+            Assert.That(book.Waiting.Count, Is.EqualTo(1));
+            Assert.That(Off(book).Single().Released, Is.True);
+
+            // With a direct line it takes them, by that line and to its end alone.
+            all[0].Work = trip.Work;
+            book.SetRoutes(all);
+            rooms.Refresh(0);
+            Assert.That(trip.Work.IsTooLong(StockClass.Box), Is.False);
+            Assert.That((Offered(1), Offered(2)), Is.EqualTo((true, false)));
+            box = Export(3, 1_000, stock: StockClass.Box);
+            book.Consign(box);
+            Assert.That(book.Waiting.Single(w => w.Shipment == 3).Line, Is.EqualTo(Direct), "however little");
+        }
+
+        [Test]
+        public void TheDaysOfADeliveryAreThoseToTheEndAskedFor()
+        {
+            const int pace = 720;
+            RailFreightBook book = Book(TwoEnds().Skip(1).ToArray());
+            book.Terms.Pace = () => pace;
+            var rooms = new TerminalRooms(book, (int id, out MapPoint at) => { at = id == 1 ? End : Far; return true; }, () => 1_000) { Pace = pace };
+            rooms.Refresh(0);
+            int DaysTo(MapPoint end) => book.TryByYard(Pad, end, out FreightRoute way) ? DeliveryTimes.RailDays(way, PadGate, pace) : -1;
+            Assert.That(DaysTo(Far), Is.GreaterThan(DaysTo(End)));
+            foreach ((int link, MapPoint end) in new[] { (1, End), (2, Far) })
+            {
+                var booked = new List<TerminalBooking>();
+                rooms.Book(link, Good("electronics"), PadGate, -1, FreightDirection.Import, 5_000, booked);
+                Assert.That((booked.Single().Terminal, booked.Single().Days), Is.EqualTo((Pad, DaysTo(end))), $"link {link}");
+            }
+
+            var stock = new TerminalStock();
+            rooms.Recount(stock, 0);
+            Assert.That(stock.TurnsOf(Pad), Is.EqualTo(1 + DaysTo(Far)), "it keeps room for the longest way");
+        }
+
         // ---- when lines and yards go -------------------------------------------------------
 
         [Test]
@@ -382,6 +561,7 @@ namespace OpenSquare.Tests
                 w.Write(Yard);
                 w.Write(5UL);
                 w.Write(1L);
+                w.Write(0);
             }
 
             twice.Position = 0;

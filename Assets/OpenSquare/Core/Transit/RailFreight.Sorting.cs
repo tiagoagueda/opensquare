@@ -61,6 +61,7 @@ namespace OpenSquare.Core.Transit
             way.WaySeconds = DeliveryTimes.ByYardSeconds(way, through, (int)Math.Min(int.MaxValue, (long)SortedPerDay(through.YardKey)));
             way.EdgeKey = through.EdgeKey;
             way.Edge = through.Edge;
+            way.TooLong |= through.TooLong;
             return true;
         }
 
@@ -70,6 +71,22 @@ namespace OpenSquare.Core.Transit
             if (!TryRoute(r => r.Leg == WagonloadLeg.Trip && r.YardKey == terminal, out trip)) return false;
             long yard = trip.EdgeKey;
             return TryRoute(r => r.Leg == WagonloadLeg.Through && r.YardKey == yard && (end == null || Near(r.Edge, end.Value)), out through);
+        }
+
+        // A terminal whose goods all go by the yard takes nothing whose wagon is too long for its trips; one with a direct line
+        // does, by that. Each says so on its card (TerminalModel.TooLong).
+        void NoteTooLong()
+        {
+            foreach (FreightRoute r in m_Routes)
+            {
+                if (r.Work != null && r.Leg != WagonloadLeg.Through) r.Work.TooLong = 0;
+            }
+
+            foreach (FreightRoute r in m_Routes)
+            {
+                if (r.Work == null || r.Leg != WagonloadLeg.Trip) continue;
+                if (!m_Routes.Exists(d => d.Leg == WagonloadLeg.Direct && d.YardKey == r.YardKey && d.Service == TerminalServiceKind.Goods)) r.Work.TooLong = r.TooLong;
+            }
         }
 
         bool TryRoute(Predicate<FreightRoute> which, out FreightRoute route)
@@ -89,8 +106,8 @@ namespace OpenSquare.Core.Transit
         {
             foreach (FreightRoute r in m_Routes)
             {
-                if (r.Leg != WagonloadLeg.Trip || at.Exists(c => c.Key == r.YardKey) || !TryLegs(r.YardKey, link, out _, out _)) continue;
-                at.Add(new RouteCandidate { Line = r.Line, Key = r.YardKey, Gate = r.Yard, Work = r.Work, ByYard = true });
+                if (r.Leg != WagonloadLeg.Trip || at.Exists(c => c.Key == r.YardKey) || !TryLegs(r.YardKey, link, out _, out FreightRoute through)) continue;
+                at.Add(new RouteCandidate { Line = r.Line, Key = r.YardKey, Gate = r.Yard, Work = r.Work, ByYard = true, TooLong = r.TooLong | through.TooLong });
             }
         }
 
@@ -99,9 +116,17 @@ namespace OpenSquare.Core.Transit
         // Goods handed in: by the service they were booked for, or the one there is now, and by the yard where that is the better way.
         bool TakeIn(ref Consignment c)
         {
-            if (!Carries(c) && !TryMove(null, ref c, out _, out _)) return TryAnew(null, ref c);
+            if (!Carries(c) && !(BookedByYard(c) && TryAnew(null, ref c)) && !TryMove(null, ref c, out _, out _)) return TryAnew(null, ref c);
             Choose(ref c);
             return true;
+        }
+
+        // Goods not handed in yet that were booked for the whole way by a yard (TryByYard): a direct line of their terminal may go
+        // to another railway end than theirs.
+        bool BookedByYard(Consignment c)
+        {
+            long end = c.IsImport ? c.BoardKey : c.AlightKey;
+            return !c.ByYard && !c.Between && (m_Routes.Exists(r => r.Leg == WagonloadLeg.Through && r.EdgeKey == end) || (TryLine(c.Line, out FreightRoute way) && way.Leg != WagonloadLeg.Direct));
         }
 
         // Direct or by the yard (WagonloadChoice), for goods on a direct line. Once enough wait for a train of their own, those
@@ -109,7 +134,7 @@ namespace OpenSquare.Core.Transit
         void Choose(ref Consignment c)
         {
             if (m_Yards.Count == 0 || c.ByYard || !TryLine(c.Line, out FreightRoute direct) || direct.Work == null || direct.Service != TerminalServiceKind.Goods) return;
-            if (!TryLegs(direct.YardKey, direct.Edge, out FreightRoute trip, out FreightRoute through)) return;
+            if (!TryLegs(direct.YardKey, direct.Edge, out FreightRoute trip, out FreightRoute through) || !trip.Fits(c.Stock) || !through.Fits(c.Stock)) return;
             long yard = through.YardKey, waiting = c.MassKg;
             foreach (Consignment w in m_Waiting)
             {
@@ -122,7 +147,8 @@ namespace OpenSquare.Core.Transit
                 Stock = c.Stock,
                 UnClasses = ClassesOf(c),
                 WaitingKg = waiting,
-                DirectTrainKg = Math.Max(1, Terms.DirectTrainKg(direct.YardKey, c.Stock)),
+                // What waits is of as many calendar days as real trains the drawn one stands for (#1694).
+                DirectTrainKg = Math.Max(1, Terms.DirectTrainKg(direct.YardKey, c.Stock)) * pace,
                 HasTrip = true,
                 YardHasRoom = m_Yards[yard].HasRoom((int)Math.Min(int.MaxValue, WagonsBound(yard) / pace), (WagonsOf(yard, c) + pace - 1) / pace),
                 QueueSeconds = Sorting.WaitSeconds(yard, c.ReadyTick),
@@ -247,7 +273,7 @@ namespace OpenSquare.Core.Transit
                     return true;
                 }
 
-                if (!maySort || !TryLegs(terminal, to, out FreightRoute trip, out FreightRoute through)) continue;
+                if (!maySort || !TryLegs(terminal, to, out FreightRoute trip, out FreightRoute through) || !trip.Fits(c.Stock) || !through.Fits(c.Stock)) continue;
                 TakeLegs(ref c, trip, through);
                 return true;
             }
@@ -303,18 +329,35 @@ namespace OpenSquare.Core.Transit
         int SortedPerDay(long yard) => m_Yards.TryGetValue(yard, out SortingYard y)
             ? (int)Math.Min(int.MaxValue, (long)SortingQueue.RateOf(y.WagonsPerDay, Terms.Staffing(yard)) * Math.Max(1, Terms.Pace())) : 0;
 
+        /// <summary>Works out again when the wagons at the yards are sorted, where a yard's staff or the calendar's pace has changed. Asked every minute.</summary>
+        public void KeepSorting(ulong now)
+        {
+            foreach (long yard in m_Yards.Keys)
+            {
+                Dictionary<ulong, ulong> changed = Sorting.Retime(yard, SortedPerDay(yard), now);
+                for (int i = 0; changed != null && i < m_Waiting.Count; i++)
+                {
+                    Consignment c = m_Waiting[i];
+                    if (!c.ByYard || c.BoardKey != yard || !changed.TryGetValue(c.ReadyTick, out ulong ready)) continue;
+                    c.ReadyTick = ready;
+                    m_Waiting[i] = c;
+                }
+            }
+        }
+
         /// <summary>
         /// Goods off a train at a yard are sorted one wagon after another and then wait for the train on. A cut of wagons for one
         /// place that fills the share of a train from which goods go direct needs no sorting: it is put behind the next locomotive
         /// as it came, so whole loads for a siding whose trains all run to the yard do not wait for the single wagons.
         /// </summary>
-        void Sort(List<Consignment> off, long yard, ulong doneTick)
+        /// <param name="real">How many real trains the one they came on stands for (#1694): each brings its share of the wagons.</param>
+        void Sort(List<Consignment> off, long yard, ulong doneTick, int real)
         {
             int perDay = SortedPerDay(yard);
             m_Yards.TryGetValue(yard, out SortingYard y);
             var cuts = new Dictionary<long, long>();
             foreach (Consignment c in off) cuts[c.LastKey] = (cuts.TryGetValue(c.LastKey, out long had) ? had : 0) + WagonsOf(yard, c);
-            double whole = y.TrainWagons * (double)FreightTrackRules.Current.WagonloadDirectShare;
+            double whole = y.TrainWagons * (double)FreightTrackRules.Current.WagonloadDirectShare * Math.Max(1, real);
             foreach (Consignment of in off)
             {
                 Consignment c = of;
@@ -337,6 +380,18 @@ namespace OpenSquare.Core.Transit
             }
 
             return wagons;
+        }
+
+        /// <summary>The longest wagon, millimetres, of the goods ready at a stop for a service; 0 when none are.</summary>
+        public int LongestWaiting(int line, long stopKey, ulong now, Func<StockClass, int> wagonMm)
+        {
+            int longest = 0;
+            foreach (Consignment c in m_Waiting)
+            {
+                if (c.Line == line && c.BoardKey == stopKey && c.ReadyTick <= now) longest = Math.Max(longest, wagonMm(c.Stock));
+            }
+
+            return longest;
         }
 
         /// <summary>

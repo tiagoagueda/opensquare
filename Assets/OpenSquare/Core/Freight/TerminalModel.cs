@@ -167,7 +167,16 @@ namespace OpenSquare.Core.Freight
         /// </summary>
         public uint Wagons = uint.MaxValue;
 
-        public bool HasWagon(StockClass stock) => (Wagons & (1u << (int)stock)) != 0;
+        /// <summary>
+        /// The classes whose wagons are too long for its trains, as bits: its track is short and all of them run to a sorting yard
+        /// (#1364). Set with the services (<see cref="Transit.RailFreightBook.SetRoutes"/>); none of these is taken either.
+        /// </summary>
+        public uint TooLong;
+
+        public bool HasWagon(StockClass stock) => (Wagons & ~TooLong & (1u << (int)stock)) != 0;
+
+        /// <summary>Whether a wagon for a class exists, but its trains are too short for it.</summary>
+        public bool IsTooLong(StockClass stock) => (Wagons & TooLong & (1u << (int)stock)) != 0;
 
         /// <summary>Whether goods trains are worked there, and whether lorries board trains there: which services it gets.</summary>
         public bool HasGoodsPlaces
@@ -343,7 +352,10 @@ namespace OpenSquare.Core.Freight
         }
 
         /// <summary>The share of its speed it works at with its staff, thousandths: 250 at least.</summary>
-        public int StaffingMilli => (int)Math.Round(Math.Max(0.25f, Math.Min(1f, float.IsNaN(Staffing) ? 1f : Staffing)) * 1_000f);
+        public int StaffingMilli => MilliOf(Staffing);
+
+        /// <summary>The same for a share of the posts that is filled.</summary>
+        public static int MilliOf(float staffing) => (int)Math.Round(Math.Max(0.25f, Math.Min(1f, float.IsNaN(staffing) ? 1f : staffing)) * 1_000f);
 
         long Staffed(long rate) => rate * StaffingMilli / 1_000;
 

@@ -211,6 +211,54 @@ namespace OpenSquare.Tests
             Assert.That(Call(SidingTrip, m_Siding, Siding, 0, m_Trains.Usual(Metres), m_Trains.UsualStock, closed: 7_200).Seconds, Is.Zero, "with nothing to do it need not wait");
         }
 
+        [Test]
+        public void OnAShortTrackATrainStillTakesAWagonOfEveryClass([Values(1, 24, 720)] int pace)
+        {
+            // Room for one container wagon, and for none of the longest there is.
+            StockClass longest = StockClass.Box;
+            for (StockClass s = StockClass.Box; s < StockClass.Parcels; s++)
+            {
+                if (m_Trains.WagonMm(s) > m_Trains.WagonMm(longest)) longest = s;
+            }
+
+            Assert.That(m_Trains.WagonMm(longest), Is.GreaterThan(m_Trains.WagonMm(m_Trains.UsualStock) + 1_000));
+            float metres = m_Trains.LocoMetres + m_Trains.WagonMm(m_Trains.UsualStock) / 1000f + 0.5f;
+            long kg = pace * m_Trains.WagonKg(longest);
+            Wait(Siding, false, longest, kg);
+            WagonloadVisit v = WagonloadVisits.Call(m_Book, m_Trains, m_Siding, SidingTrip, 0, Siding, 0, m_Trains.Usual(metres), m_Trains.UsualStock, metres, pace, pace);
+            Assert.That(m_Book.AboardKg(SidingTrip, 0), Is.EqualTo(kg), "a wagon on each real train");
+            Assert.That((v.Stock, TerminalCalls.WagonsOf(v.Train)), Is.EqualTo((longest, 1)));
+            WagonloadVisits.Call(m_Book, m_Trains, null, SidingTrip, 0, Yard, 9_000, v.Train, v.Stock, metres, v.RealTrains, pace);
+            Assert.That(m_Book.BlocksAt(Yard).Sum(b => b.Kg), Is.EqualTo(kg));
+        }
+
+        [Test]
+        public void AClassIsTooLongWhereItsWagonAndTheLocomotiveDoNotFit()
+        {
+            Assert.That(m_Trains.TooLong(Metres), Is.Zero);
+            for (StockClass s = StockClass.Box; s < StockClass.Parcels; s++)
+            {
+                float metres = m_Trains.LocoMetres + m_Trains.WagonMm(s) / 1000f;
+                Assert.That(m_Trains.TooLong(metres) & (1u << (int)s), Is.Zero, s.ToString());
+                Assert.That(m_Trains.TooLong(metres - 0.1f) & (1u << (int)s), Is.Not.Zero, s.ToString());
+            }
+        }
+
+        [Test]
+        public void TheSameTrafficIsSortedAlikeAtEveryPace([Values(1, 24, 168, 720)] int pace)
+        {
+            m_Book.Terms.Pace = () => pace;
+            long coal = m_Trains.WagonKg(StockClass.Bulk);
+            int half = (int)Math.Ceiling(m_Trains.UsualWagons(Metres) * (double)FreightTrackRules.Current.WagonloadDirectShare);
+            // On every real train a few wagons for the siding, and half a train of them for the other terminal.
+            Wait(Siding, true, StockClass.Bulk, 3L * pace * coal);
+            Wait(Pad, true, StockClass.Bulk, (long)half * pace * coal);
+            WagonloadVisit v = WagonloadVisits.Call(m_Book, m_Trains, null, Through, 0, End, 0, m_Trains.Usual(Metres), m_Trains.UsualStock, Metres, pace, pace);
+            Assert.That(m_Book.AboardKg(Through, 0), Is.EqualTo((3L + half) * pace * coal));
+            WagonloadVisits.Call(m_Book, m_Trains, null, Through, 0, Yard, 1_000, v.Train, v.Stock, Metres, v.RealTrains, pace);
+            Assert.That(m_Book.Sorting.Sorted(Yard), Is.EqualTo(3L * pace), "the few are sorted, the half train is not");
+        }
+
         // ---- a day of trains ------------------------------------------------------------------
 
         sealed class Shuttle

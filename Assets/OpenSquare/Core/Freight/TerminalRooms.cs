@@ -95,8 +95,16 @@ namespace OpenSquare.Core.Freight
             foreach (FreightRoute r in m_Book.Routes)
             {
                 if (r.Work == null || r.Leg == WagonloadLeg.Through) continue;
-                FreightRoute way = r.Leg == WagonloadLeg.Trip && m_Book.TryByYard(r.YardKey, null, out FreightRoute whole) ? whole : r;
-                into.SetTurns(r.YardKey, 1 + DeliveryTimes.RailDays(way, r.Yard, Pace));
+                bool byYard = false;
+                foreach (FreightRoute t in m_Book.Routes)
+                {
+                    // The longest way counts (SetTurns), of all the ends its yard has trains to.
+                    if (r.Leg != WagonloadLeg.Trip || t.Leg != WagonloadLeg.Through || t.YardKey != r.EdgeKey || !m_Book.TryByYard(r.YardKey, t.Edge, out FreightRoute whole)) continue;
+                    byYard = true;
+                    into.SetTurns(r.YardKey, 1 + DeliveryTimes.RailDays(whole, r.Yard, Pace));
+                }
+
+                if (!byYard) into.SetTurns(r.YardKey, 1 + DeliveryTimes.RailDays(r, r.Yard, Pace));
             }
 
             Count(into, now);
@@ -185,7 +193,7 @@ namespace OpenSquare.Core.Freight
             if (Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) && taken)
             {
                 booking.Terminal = c.Key;
-                booking.Days = DaysBy(c, firm);
+                booking.Days = DaysBy(c, firm, linkId);
                 if (c.Work != null)
                 {
                     booking.Stock = ClassWithRoom(c.Work);
@@ -196,12 +204,13 @@ namespace OpenSquare.Core.Freight
             into.Add(booking);
         }
 
-        // Calendar days by the service of a candidate, to or from a firm.
-        int DaysBy(in RouteCandidate c, MapPoint firm)
+        // Calendar days by the service of a candidate between a firm and the link asked about.
+        int DaysBy(in RouteCandidate c, MapPoint firm, int linkId)
         {
+            MapPoint? end = m_LinkAt(linkId, out MapPoint at) ? at : (MapPoint?)null;
             foreach (FreightRoute r in m_Book.Routes)
             {
-                if (r.Line == c.Line) return DeliveryTimes.RailDays(c.ByYard && m_Book.TryByYard(c.Key, null, out FreightRoute whole) ? whole : r, firm, Pace);
+                if (r.Line == c.Line) return DeliveryTimes.RailDays(c.ByYard && m_Book.TryByYard(c.Key, end, out FreightRoute whole) ? whole : r, firm, Pace);
             }
 
             return 0;

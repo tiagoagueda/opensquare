@@ -233,7 +233,7 @@ namespace OpenSquare.UI
             string animals = work.Firm == 0 ? FreightTerminalFacts.NoLivestock(work) : null;
             if (without.Count == 0 && animals == null) return;
             var tiles = Ui.Box("os-dock-option-row");
-            foreach (StockClass s in without) tiles.Add(Shown(FreightTerminalFacts.GlyphOf(s), IconKind.Box, FreightTerminalFacts.NoWagon(s), true));
+            foreach (StockClass s in without) tiles.Add(Shown(FreightTerminalFacts.GlyphOf(s), IconKind.Box, FreightTerminalFacts.NoWagon(work, s), true));
             if (animals != null) tiles.Add(TurnedAway(FreightTerminalFacts.GlyphOf(StockClass.Livestock), animals));
             view.Add(tiles);
         }

@@ -274,6 +274,7 @@ namespace OpenSquare.Simulation.Transport
                     Work = isYard ? info.Work : null,
                     Service = line.Service,
                     Leg = line.Leg,
+                    TooLong = line.Wagonload?.TooLong(line.TrainMetres) ?? 0,
                 });
             }
 

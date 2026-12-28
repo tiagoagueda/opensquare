@@ -2586,6 +2586,8 @@ namespace OpenSquare.Simulation.Transport
                 Strand(Queues.GiveUp(tick, maxWait), tick);
             }
 
+            if (tick % (60UL * (ulong)SimConstants.TicksPerSecond) == 0) FreightBook?.KeepSorting(tick); // #1364: the yards' staff comes and goes
+
             foreach (Line line in m_Lines)
             {
                 if (line.Round.Count < 2)

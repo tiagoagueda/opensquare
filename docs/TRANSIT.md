@@ -6129,9 +6129,12 @@ lines, trains and times described above and nothing else (tested).
   and metres; what does not fit is parted between two wagons and waits. Its
   wagons stand by class.
 - **The yard's queue** (`SortingQueue`): one wagon after another at the yard's
-  rate (`FreightTrackRules.WagonsSorted`, less when it is short of staff), by
-  the trains' clock. Two flat tracks sort 100 wagons a day, so 30 wagons take
-  7.2 hours.
+  rate (`FreightTrackRules.WagonsSorted`, less when it is short of staff but
+  never below a quarter, as at any terminal), by the trains' clock. Two flat
+  tracks sort 100 wagons a day, so 30 wagons take 7.2 hours. Every minute it is
+  looked whether the rate has changed (staff, the calendar's pace); then what is
+  left to sort is timed again (`SortingQueue.Retime`), so people hired the next
+  morning shorten the queue of a new yard.
 - **The lines** (`WagonloadPlan`): a yard switched on has a line to every
   railway end it reaches, of the nearest six, with two to six trains by what
   it holds. A terminal keeps one direct train; its others run to the nearest
@@ -6141,8 +6144,9 @@ lines, trains and times described above and nothing else (tested).
   their lines. Without a yard switched on the lines are those of
   `FreightServicePlan`, and nothing more is looked for.
 - **Direct or by the yard** (`WagonloadChoice`): goods go direct when half a
-  train of their class waits (`wagonload_direct_share`), or when the yard is
-  full or more than a day behind (`sorting_wait_hours`). Explosives (all of
+  train of their class waits (`wagonload_direct_share`; half of every real train
+  the drawn one stands for, #1694), or when the yard is full or more than a day
+  behind (`sorting_wait_hours`). Explosives (all of
   class 1) never go by a yard. Where the line to the yard is the only one, as
   at a siding, everything else waits for the yard. A siding with a place for
   dangerous goods keeps its direct train while the game has explosives, and so
@@ -6153,7 +6157,10 @@ lines, trains and times described above and nothing else (tested).
   then wait for the second. A cut of wagons for one place that fills half a
   train is not sorted: it goes on behind the next locomotive as it came, so a
   power station whose siding has only trains to the yard does not wait for the
-  single wagons. When a yard goes or is switched off, its goods take the direct
+  single wagons. Where the drawn train stands for several real ones (#1694) the
+  cut must fill half of each of them, so the same traffic is sorted alike at
+  every pace of the calendar. Goods booked by a yard keep to the railway end they
+  were booked for, on their lorry too, though a direct line goes to another. When a yard goes or is switched off, its goods take the direct
   train or are handed in again; none are lost. Delivery times count both trains
   and the sorting (`DeliveryTimes.ByYardSeconds`).
 - **From siding to siding** (`RailFreight.Between.cs`, `TerminalRooms.Between.cs`):
@@ -6170,7 +6177,11 @@ lines, trains and times described above and nothing else (tested).
 - **The trains** (`WagonloadTrains`, `WagonloadVisits`): one locomotive and the
   wagons that wait. Those between a terminal and a yard are diesel; a yard's own
   use the power its track has, or diesel where the wires do not reach. They are
-  as long as the tracks at both ends allow (`TerminalStands.MetresFor`). At a
+  as long as the tracks at both ends allow (`TerminalStands.MetresFor`). Where
+  the track is too short for the locomotive and one wagon of a class, the trips
+  are not offered for it (`WagonloadTrains.TooLong`): a siding then takes none of
+  it by rail and its card says so. What still waits for such a train goes all the
+  same, a wagon at a time on a train too long for the track. At a
   yard they stand on the arrival and departure tracks and change wagons in the
   time of a shunt; at the terminal their goods are worked as any train's. The
   terminal has a track for each of its trains, so one at the yard never waits for

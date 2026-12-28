@@ -57,6 +57,21 @@ namespace OpenSquare.Core.Freight
         /// <summary>Millimetres left for wagons in a train of a length, room for one at least.</summary>
         public int RoomMm(float metres) => Math.Max(WagonMm(UsualStock), (int)Math.Floor((metres - LocoMetres) * 1000f));
 
+        /// <summary>
+        /// The classes whose wagon alone is too long for a train of a length, as bits (1 &lt;&lt; class): such a line is not offered
+        /// for them. What of them waits for it all the same, since its track was longer, still goes, a wagon on each train.
+        /// </summary>
+        public uint TooLong(float metres)
+        {
+            uint classes = 0;
+            for (StockClass s = StockClass.Box; StockClasses.IsValid(s); s++)
+            {
+                if (s != StockClass.Parcels && LocoMetres + WagonMm(s) / 1000f > metres + 0.01f) classes |= 1u << (int)s;
+            }
+
+            return classes;
+        }
+
         /// <summary>The usual wagons of a train of a length, one at least.</summary>
         public int UsualWagons(float metres) => Math.Min(RailFreight.MaxWagons, Math.Max(1, RoomMm(metres) / WagonMm(UsualStock)));
 
@@ -65,13 +80,18 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>
         /// The train of these wagons by class. More than one train of its length holds are those of several trains (#1694): it is
-        /// drawn as one of them, each class with its share, a wagon at least, as long as there is room.
+        /// drawn as one of them, each class with its share, a wagon at least, as long as there is room. The longest wagon of them
+        /// always has room, even where the train is then too long for its track (<see cref="TooLong"/>).
         /// </summary>
         public TransitVehicleType Make(IReadOnlyList<(StockClass stock, int wagons)> groups, float metres)
         {
-            long all = 0;
-            foreach ((StockClass stock, int wagons) in groups) all += (long)wagons * WagonMm(stock);
-            long room = RoomMm(metres);
+            long all = 0, room = RoomMm(metres);
+            foreach ((StockClass stock, int wagons) in groups)
+            {
+                all += (long)wagons * WagonMm(stock);
+                if (wagons > 0) room = Math.Max(room, WagonMm(stock));
+            }
+
             long trains = Math.Max(1, (all + room - 1) / room);
             var drawn = new List<(StockClass stock, CatalogAsset wagon, int wagons)>();
             foreach ((StockClass stock, int wagons) in groups)

@@ -18,6 +18,9 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>It has no line there of its own and is reached by a sorting yard (#1364), where explosives never go.</summary>
         public bool ByYard;
+
+        /// <summary>The classes whose wagons are too long for the trains to the yard or from it (<see cref="FreightRoute.TooLong"/>).</summary>
+        public uint TooLong;
     }
 
     /// <summary>A line a terminal gets beside the one each railway end has.</summary>
@@ -63,6 +66,7 @@ namespace OpenSquare.Core.Freight
                 {
                     own = c.Work.IsOwnOf(site);
                     if ((c.Work.Firm != 0 && !own) || c.Work.Missing != null || !c.Work.Takes(good, direction)) continue;
+                    if (c.TooLong != 0 && (c.TooLong & (1u << (int)c.Work.StockOf(good, direction, null))) != 0) continue;
                     if (roomKg != null && roomKg(c.Key, good) <= 0) continue;
                 }
 

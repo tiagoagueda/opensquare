@@ -96,6 +96,7 @@ namespace OpenSquare.Tests
         {
             Assert.That(SortingQueue.RateOf(100, 1f), Is.EqualTo(100));
             Assert.That(SortingQueue.RateOf(100, 0.25f), Is.EqualTo(25));
+            Assert.That(SortingQueue.RateOf(100, 0f), Is.EqualTo(25), "never below a quarter, as at any terminal");
             Assert.That(SortingQueue.RateOf(3, 0.1f), Is.EqualTo(1), "slowly, but it does");
             Assert.That(SortingQueue.RateOf(0, 1f), Is.Zero);
             Assert.That(SortingQueue.TicksOf(1, 7) * 7, Is.GreaterThanOrEqualTo((ulong)(86_400 * SimConstants.TicksPerSecond)), "never faster than its rate");

@@ -845,7 +845,8 @@ picked. A sorting yard (#1364) has none of them: a click on one of its tracks op
   (`FreightTerminalInspector.Parcels.cs`);
 - a bar for each kind of goods, how full its room is, amber when more lies there
   than there is room for, the placards of the dangerous goods that lie there now,
-  the kinds its places work that no wagon carries, and, faint, why live animals
+  the kinds its places work that no wagon carries, or whose wagon makes a
+  train too long for its track (#1364), and, faint, why live animals
   go by road where there is a goods dock, a livestock ramp or pens but not both
   of the last two (on a firm's siding only if the firm has animals);
 - its trains, the wagons of one, how often it is divided, the lorries served at
