@@ -106,7 +106,8 @@ namespace OpenSquare.Tests
         static TerminalModel Pad(long key, int x, float holding = 0f)
         {
             TerminalModel t = Terminal(key, new MapPoint(x, 0), 760f, Place(LoadingPlaceKind.ContainerPad));
-            if (holding > 0f) t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Holding, Length = holding });
+            // One train on a track (#1760): tracks of 900 m.
+            for (; holding > 0f; holding -= 900f) t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Holding, Length = 900f });
             return t;
         }
 
