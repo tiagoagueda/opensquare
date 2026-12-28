@@ -1402,13 +1402,40 @@
   "glyph/os-bridge-bascule": {
    "models": {}
   },
+  "glyph/os-bridge-brick-arch": {
+   "models": {}
+  },
   "glyph/os-bridge-cable-stayed": {
+   "models": {}
+  },
+  "glyph/os-bridge-canal-bridge-concrete": {
+   "models": {}
+  },
+  "glyph/os-bridge-canal-bridge-steel": {
+   "models": {}
+  },
+  "glyph/os-bridge-concrete-deck-arch": {
    "models": {}
   },
   "glyph/os-bridge-deck-truss": {
    "models": {}
   },
   "glyph/os-bridge-girder": {
+   "models": {}
+  },
+  "glyph/os-bridge-glulam-arch": {
+   "models": {}
+  },
+  "glyph/os-bridge-half-through-arch": {
+   "models": {}
+  },
+  "glyph/os-bridge-network-arch": {
+   "models": {}
+  },
+  "glyph/os-bridge-steel-deck-arch": {
+   "models": {}
+  },
+  "glyph/os-bridge-stone-arch": {
    "models": {}
   },
   "glyph/os-bridge-suspension": {
@@ -1418,6 +1445,9 @@
    "models": {}
   },
   "glyph/os-bridge-through-truss": {
+   "models": {}
+  },
+  "glyph/os-bridge-tied-arch": {
    "models": {}
   },
   "glyph/os-bridge-vertical-lift": {
