@@ -32,7 +32,7 @@ namespace OpenSquare.Simulation.Transport
         static void OpenOtherTracks(TrafficSim sim, BusLineInput input, Line line, LaneLocator locator)
         {
             if (sim == null || line.Platforms == null || input.Stands != null) return;
-            int gone = LegsRun(sim, line, out int from, out int to);
+            int gone = LegsRun(sim, input, line, out int from, out int to);
             // Each time round opens a place at least, and a place opens twice at most.
             for (int guard = 2 * line.Round.Count; gone < AllLegs(line) && guard > 0; guard--)
             {
@@ -42,7 +42,7 @@ namespace OpenSquare.Simulation.Transport
                     bool opened = false;
                     if ((at & OtherTracks.Leaving) != 0) opened |= from >= 0 && ReverseHere(line, from) && Open(line, from, OtherTracks.Leaving, locator);
                     if ((at & OtherTracks.Arriving) != 0) opened |= to >= 0 && Open(line, to, OtherTracks.Arriving, locator);
-                    int now = opened ? LegsRun(sim, line, out fromHere, out toHere) : 0;
+                    int now = opened ? LegsRun(sim, input, line, out fromHere, out toHere) : 0;
                     if (now > gone)
                     {
                         gone = now;
