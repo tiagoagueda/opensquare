@@ -2669,7 +2669,7 @@ The other lorries and vans are picked among those that fit the vehicle's length 
 loaded for a delivery's goods, and for ordinary goods, it goes in one of `general`, `container`,
 `parcels`, `mail` or no kind. So a lorry model for one kind of goods must name its `cargo_kind`.
 While a timber lorry loads it stands beside the road where its route starts, on the side of the firm
-it loads at (3.4 m off the lane, `DrawLoadingLorries`), from the start of its loading at the bay to the
+it loads at (3.4 m off the lane, `DrawBayLorries`), from the start of its loading at the bay to the
 tick it sets off: the crane unfolds over the first 8 % of the loading, works, and folds over the last
 8 % (`LorryLoads.CraneWork`), and the logs go on layer by layer meanwhile (`LorryLoads.Handled`), up to
 the share of its payload the shipment fills. Standing in its lane to unload at the kerb, the crane works
@@ -2681,6 +2681,14 @@ shown when it gets it. Up to three stand at one firm at a time, loading or unloa
 road (`LorryLoads.BaySlots`, `SlotAlong`, `FreeSlot`); more are handled unseen. A lorry at a bay is drawn,
 not simulated: it is not on the road and holds nobody up, and it is not saved, so a loaded game shows
 lorries at bays again from the next loading or arrival.
+
+**Livestock lorries at a bay** (#1365) stand beside the road in the same way, among the same three a firm: the
+ramp comes down over the first 8 % of the loading or unloading and goes up over the last 8 %, and between them the
+animals come aboard or leave a pen at a time. Which lorries stand there goes by what the model can do, not by its
+name: one sent as a model of its own (`AgentProfile.AssetKey`: timber, animals, and liquids in a tank lorry) is
+shown at a bay when that model has a load stage (`load-NN`) or a part that opens with the doors (`door+z`,
+`door-z`, `door+y`, `door-y`, `hinge-x`, `hinge-z`), as `LorryLoads.ShowsWork` says; a tank lorry without any is not.
+So a tank lorry given a lid, or another kind of lorry once its goods choose it a model, needs no code for this.
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
 every figure of the British, American and Chinese ones, the dates, prices and
 loading times.
@@ -4727,7 +4735,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `door+z`, `door-z` | Slides by its own depth along +Z or -Z (a door leaf; two leaves make a double door) | Doors open over 1.5 s once a bus, trolleybus or tram has stopped, and are shut by the time it leaves (`ModelMotion.DoorOpening`); a freight wagon's open while the yard works it (#944) |
 | `door+y` | Rises its own height (a sectional bay door) | Nothing yet (a fire station's engines leaving, when there is a fire service); shut |
 | `door-y` | Comes down its own height (the mesh's height), the mirror of `door+y`: the props under a loading wagon, on both sides (`ModelMotion.LiftBy`) | The doors of the vehicle it belongs to, as `door+z` (#1196) |
-| `hinge-x+90`, `hinge-x-75` (a sign and whole degrees from 1 to 360; no sign is +) | Turns about the node's X axis, across the vehicle, through its origin (the hinge line), by the angle in its name times how open the doors are: an end plate, a canopy or a ramp inside. Positive by the right-hand rule about +X as the glTF file has it, so `hinge-x+90` lays a plate standing up (+Y) down along +Z. A name with no angle, 0 or more than 360 does not move (`ModelMotion.HingeDegrees`, `HingeTurn`). Hinges nest (#943): a `hinge-x` node inside another turns with it, about the other's origin, as a knuckle crane's boom does (`AssetModel.Part.HingeParents`) | The doors, as `door+z`, whichever side the platform is on (#1196); a freight wagon's, while the yard works it (`WagonLoads.Working`, #944); a timber lorry's crane, while it loads or unloads (`LorryLoads.CraneWork`, #943) |
+| `hinge-x+90`, `hinge-x-75` (a sign and whole degrees from 1 to 360; no sign is +) | Turns about the node's X axis, across the vehicle, through its origin (the hinge line), by the angle in its name times how open the doors are: an end plate, a canopy or a ramp inside. Positive by the right-hand rule about +X as the glTF file has it, so `hinge-x+90` lays a plate standing up (+Y) down along +Z. A name with no angle, 0 or more than 360 does not move (`ModelMotion.HingeDegrees`, `HingeTurn`). Hinges nest (#943): a `hinge-x` node inside another turns with it, about the other's origin, as a knuckle crane's boom does (`AssetModel.Part.HingeParents`) | The doors, as `door+z`, whichever side the platform is on (#1196); a freight wagon's, while the yard works it (`WagonLoads.Working`, #944); a timber lorry's crane or a livestock lorry's ramp, while it loads or unloads (`LorryLoads.CraneWork`, #943, #1365) |
 | `hinge-z90` (whole degrees from 1 to 360; a minus turns the other way) | Turns about the node's Z axis, along the vehicle, through its origin by the angle in its name times how open the doors are, its top (+Y) swinging out away from the vehicle's centre line on whichever side the node is, so a plate standing up on its hinge lies down to bridge to the platform; `hinge-z-90` swings a flap hanging below its hinge out and up instead. The side comes from where the node is, so the author need not mind the X the importer negates | The doors, as `door+z`, and only on the platform side, as door leaves (#1196) |
 | `leg-l`, `leg-r`, `arm-l`, `arm-r` | Swing about X at the hip or shoulder, left and right in opposite phase, arms against legs | Distance walked, one stride per 1.5 m, scaled by walking speed (`ModelMotion.SwingDegrees`) |
 | `pedal-l`, `pedal-r` | A cyclist's legs rise and fall about the hip | Distance ridden, one pedal turn per 4.4 m |

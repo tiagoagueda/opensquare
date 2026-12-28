@@ -88,6 +88,9 @@ namespace OpenSquare.Presentation.Assets
         /// <summary>Whether any part is a load (<c>load-*</c>, #939): a wagon, or a passenger train's vehicle carrier (#1196, <see cref="Core.Transit.CarrierLoads"/>).</summary>
         public bool HasLoadParts { get; internal set; }
 
+        /// <summary>Whether any part shows a lorry being loaded or unloaded (<see cref="Core.Transport.LorryLoads.ShowsWork"/>, #1365).</summary>
+        public bool ShowsWork { get; internal set; }
+
         /// <summary>The places of the first and the last wheel parts along the model, metres (#1331); both 0 for a model without wheels.</summary>
         public float FrontWheelZ { get; internal set; }
         public float BackWheelZ { get; internal set; }
@@ -352,6 +355,9 @@ namespace OpenSquare.Presentation.Assets
 
         /// <summary>Whether an asset's model is loaded and has load parts (<see cref="AssetModel.HasLoadParts"/>): a passenger train's vehicle carrier (#1196). Starts loading it otherwise.</summary>
         public static bool HasLoadParts(uint key) => TryGet(key, out AssetModel model) && model.HasLoadParts;
+
+        /// <summary>Whether a lorry drawn as this model shows that it is worked (<see cref="AssetModel.ShowsWork"/>, #1365); true too while the model is not loaded, which starts loading it.</summary>
+        public static bool ShowsWork(string fullId) => !TryGet(fullId, out AssetModel model) || model.ShowsWork;
 
         public static bool TryGet(string fullId, out AssetModel model)
         {
@@ -1124,6 +1130,7 @@ namespace OpenSquare.Presentation.Assets
                         : driven ? mesh.bounds.size.y : 0f;
                     if (motion != PartMotion.None || driven) slot.Model.HasMovingParts = true;
                     if (motion == PartMotion.Load) slot.Model.HasLoadParts = true;
+                    if (Core.Transport.LorryLoads.ShowsWork(motion)) slot.Model.ShowsWork = true;
                     // A pantograph's arm or head knows its pantograph's hinges (#919).
                     PantographRig rig = ModelMotion.IsPantographArm(motion) ? RigOf(filter.transform, holder.transform, units * toModel) : default;
                     (int section, int bellows, bool bogie) = SectionOf(filter.transform, holder.transform);

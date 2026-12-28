@@ -23,6 +23,38 @@ namespace OpenSquare.Tests
             Assert.That(LorryLoads.TimberAsset(DeliveryVehicle.ArticulatedLorry, CargoClass.Bulk), Is.Null);
         }
 
+        /// <summary>A lorry stands beside the road for what its model can do, not for its name (#1365).</summary>
+        [TestCase("load-25", true)]
+        [TestCase("hinge-x-110", true)]
+        [TestCase("hinge-z90", true)]
+        [TestCase("door+z", true)]
+        [TestCase("door-z.001", true)]
+        [TestCase("door+y", true)]
+        [TestCase("wheel_front", false)]
+        [TestCase("headlight+z", false)]
+        [TestCase("mirror+z", false)]
+        [TestCase("body", false)]
+        public void ALorryShowsItsWorkByItsLoadAndWhatOpens(string node, bool shows) =>
+            Assert.That(LorryLoads.ShowsWork(ModelMotion.FromNodeName(node)), Is.EqualTo(shows));
+
+        /// <summary>A livestock lorry's ramp (#1365) is wholly down whenever its load is changing, and shut before and after.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TheRampIsDownBeforeAnAnimalWalksAndUpAfterTheLast(bool unloading)
+        {
+            float before = LorryLoads.Handled(0f, unloading);
+            for (int i = 1; i <= 1000; i++)
+            {
+                float progress = i / 1000f, now = LorryLoads.Handled(progress, unloading);
+                if (now != before) Assert.That(LorryLoads.CraneWork(progress), Is.GreaterThan(0.98f), $"at {progress}");
+                before = now;
+            }
+
+            Assert.That(ModelMotion.HingeTurn(PartMotion.HingeX, -110f, 0f, LorryLoads.CraneWork(0.5f), 0), Is.EqualTo(-110f), "down");
+            Assert.That(ModelMotion.HingeTurn(PartMotion.HingeX, -110f, 0f, LorryLoads.CraneWork(-0.5f), 0), Is.EqualTo(0f), "waiting for its bay");
+            Assert.That(ModelMotion.HingeTurn(PartMotion.HingeX, -110f, 0f, LorryLoads.CraneWork(1.5f), 0), Is.EqualTo(0f), "waiting to leave");
+        }
+
         static AssetDefinition Lorry(string id, string kind, double metres, bool food = false) =>
             new AssetDefinition { Id = id, DepthMetres = metres, Spec = new VehicleSpec { CargoKind = kind, FoodGrade = food } };
 
