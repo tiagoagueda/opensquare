@@ -55500,6 +55500,7 @@ msgstr ""
 msgid "Lines through the tunnel"
 msgstr ""
 
+#. A tooltip on the card of a funicular's or a monorail's tunnel, on the pipes and cables through it. {0} is a distance
 #: Assets/OpenSquare/UI/Inspect/LineTunnelInspector.cs
 #, csharp-format
 msgid "At each entrance a line joins the nearest of its kind within {0}."
