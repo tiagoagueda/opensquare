@@ -190,6 +190,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASpansDesignAndPierAreSaved()
+        {
+            Open(60f, -40f);
+            Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, new RoadShape(BridgeStyle.Arch));
+            (Entity e, RoadSegment _) = Segments()[0];
+            DynamicBuffer<RoadBridgeSpan> kept = Em.GetBuffer<RoadBridgeSpan>(e);
+            RoadBridgeSpan span = kept[1];
+            Assert.That((span.Form, span.Pier), Is.EqualTo((BridgeForm.Standard, BridgePierForm.Auto)));
+            span.Form = (BridgeForm)200;   // a design of a newer game is kept as it is
+            span.Pier = BridgePierForm.Portal;
+            kept[1] = span;
+
+            var sections = new SaveSection[] { new RoadSaveSection() };
+            List<SaveChunk> chunks = WorldSaver.Capture(Em, sections, new List<string>());
+            using var other = new World("Bridge Design Load World");
+            WorldSaver.Restore(other.EntityManager, chunks, sections, new List<string>());
+            using EntityQuery q = other.EntityManager.CreateEntityQuery(typeof(RoadSegment), typeof(RoadBridgeSpan));
+            using NativeArray<Entity> loaded = q.ToEntityArray(Allocator.Temp);
+            DynamicBuffer<RoadBridgeSpan> back = other.EntityManager.GetBuffer<RoadBridgeSpan>(loaded[0]);
+            Assert.That((back[1].Form, back[1].Pier), Is.EqualTo(((BridgeForm)200, BridgePierForm.Portal)));
+            Assert.That((back[0].Form, back[0].Pier), Is.EqualTo((BridgeForm.Standard, BridgePierForm.Auto)));
+        }
+
+        [Test]
         public void AChosenArchSpansTheValley()
         {
             Open(60f, -40f);

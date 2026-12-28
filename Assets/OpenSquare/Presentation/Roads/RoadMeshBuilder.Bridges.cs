@@ -45,14 +45,14 @@ namespace OpenSquare.Presentation.Roads
             public bool JoinedAfter => Index < Last;
 
             public float DepthOverPier(in BridgeSpan span) =>
-                span.Type == BridgeType.Viaduct ? ViaductDepth : Rules.DepthOverPier(span.Type, span.Length);
+                span.Type == BridgeType.Viaduct ? ViaductDepth : Rules.DepthOverPier(span.Type, span.Length, span.Form);
 
             /// <summary>The tower at a joint, over the deck: the taller of the two spans' that meet there, so neighbours share one; 0 for none.</summary>
             public float TowerAt(bool end)
             {
-                float height = Rules.TowerHeight(Span.Type, Span.Length);
+                float height = Rules.TowerHeight(Span.Type, Span.Length, Span.Form);
                 int other = end ? Index + 1 : Index - 1;
-                return other >= First && other <= Last ? math.max(height, Rules.TowerHeight(Spans[other].Type, Spans[other].Length)) : height;
+                return other >= First && other <= Last ? math.max(height, Rules.TowerHeight(Spans[other].Type, Spans[other].Length, Spans[other].Form)) : height;
             }
 
             /// <summary>Whether the span beyond this end is held by cables of its own from the tower there.</summary>
@@ -208,7 +208,7 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>How far under the road an arch under the deck springs; 0 for any other span.</summary>
         static float SpringingDepth(BridgeRules rules, in BridgeSpan span) =>
-            span.Type == BridgeType.Arch && !span.Above ? rules.DepthAt(BridgeType.Arch, span.Length) + rules.ArchRise(span.Length) : 0f;
+            span.Type == BridgeType.Arch && !span.Above ? rules.DepthAt(BridgeType.Arch, span.Length, span.Form) + rules.ArchRise(span.Length, span.Form) : 0f;
 
         /// <summary>Where a deeper deck meets a shallower one, the block that carries the shallower from the pier's top.</summary>
         void AddBearing(SpanFrame f, float along, float before, float after, float half)
@@ -281,7 +281,7 @@ namespace OpenSquare.Presentation.Roads
         {
             float along = (f.Span.From + f.Span.To) * 0.5f;
             float3 p = f.Path.PositionAt(along);
-            float under = p.y - f.Rules.DepthAt(f.Span.Type, f.Length), ground = MapSession.GroundHeight(p.x, p.z);
+            float under = p.y - f.Rules.DepthAt(f.Span.Type, f.Length, f.Span.Form), ground = MapSession.GroundHeight(p.x, p.z);
             float radius = math.max(2.5f, f.HalfWidth * 0.75f), ring = math.min(0.8f, (under - ground) * 0.25f);
             if (under - ground < 0.5f)
             {
@@ -304,7 +304,7 @@ namespace OpenSquare.Presentation.Roads
         void AddDeckBox(SpanFrame f, float share)
         {
             BridgeSpan span = f.Span;
-            AddDeckBox(f.Path, span.From, span.To, span.From, span.To, f.Rules.DepthAt(span.Type, span.Length), f.Rules.DepthOverPier(span.Type, span.Length),
+            AddDeckBox(f.Path, span.From, span.To, span.From, span.To, f.Rules.DepthAt(span.Type, span.Length, span.Form), f.Rules.DepthOverPier(span.Type, span.Length, span.Form),
                 f.HalfWidth * share, f.Solid);
         }
 
@@ -320,7 +320,7 @@ namespace OpenSquare.Presentation.Roads
             m_OnDeck = true;
             try
             {
-                float half = section.HalfWidth, depth = rules.DepthAt(span.Type, span.Length);
+                float half = section.HalfWidth, depth = rules.DepthAt(span.Type, span.Length, span.Form);
                 AddDeckBox(path, from, to, span.From, span.To, depth, depth, half * MovableBoxShare, PavementSubMesh);
                 foreach (float end in new[] { from, to })
                 {
@@ -378,7 +378,7 @@ namespace OpenSquare.Presentation.Roads
         void AddArchUnder(SpanFrame f)
         {
             BridgeSpan span = f.Span;
-            float rise = f.Rules.ArchRise(span.Length), depth = f.Rules.DepthAt(BridgeType.Arch, span.Length), half = RibHalfOf(span);
+            float rise = f.Rules.ArchRise(span.Length, span.Form), depth = f.Rules.DepthAt(BridgeType.Arch, span.Length, span.Form), half = RibHalfOf(span);
             int steps = math.max(8, (int)math.ceil(span.Length / 6f));
             int columnEvery = math.max(1, (int)math.round(12f / (span.Length / steps)));
             int ribs = f.HalfWidth <= 10f ? 2 : f.HalfWidth <= 15f ? 3 : 4;
@@ -409,7 +409,7 @@ namespace OpenSquare.Presentation.Roads
         void AddArchOver(SpanFrame f)
         {
             BridgeSpan span = f.Span;
-            float rise = f.Rules.ArchRise(span.Length), half = RibHalfOf(span) * 0.8f;
+            float rise = f.Rules.ArchRise(span.Length, span.Form), half = RibHalfOf(span) * 0.8f;
             int steps = math.max(8, (int)math.ceil(span.Length / 8f));
             float3[] crownLeft = null;
             foreach (float side in new[] { -1f, 1f })
@@ -532,7 +532,7 @@ namespace OpenSquare.Presentation.Roads
         void AddSuspension(SpanFrame f)
         {
             BridgeSpan span = f.Span;
-            float sag = math.min(f.Rules.CableSag(span.Length), math.min(f.TowerAt(false), f.TowerAt(true)) - 2f);
+            float sag = math.min(f.Rules.CableSag(span.Length, span.Form), math.min(f.TowerAt(false), f.TowerAt(true)) - 2f);
             float cableHalf = MainCableHalf(span.Length, f.HalfWidth);
             int steps = math.max(8, (int)math.ceil(span.Length / 10f));
             foreach (float side in new[] { -1f, 1f })

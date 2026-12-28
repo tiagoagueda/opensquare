@@ -104,7 +104,7 @@ namespace OpenSquare.Simulation.Roads
                     }
                 }
 
-                stations[k] = new BridgeStation(Along[k], Points[k].y, ground, water);
+                stations[k] = new BridgeStation(Along[k], Points[k].y, ground, water, xz.x, xz.y);
             }
 
             return stations;

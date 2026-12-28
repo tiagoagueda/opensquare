@@ -185,8 +185,8 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>The bridge type asked for, and how high the road's new ends stand above the ground.</summary>
         public RoadShape Shape;
 
-        /// <summary>The bridge type asked for.</summary>
-        public BridgeStyle Bridge => Shape.Bridge;
+        /// <summary>What is asked of its bridges: the design and piers of <see cref="Shape"/>, for what the section carries, in the year it is built (#1765).</summary>
+        public BridgeWish BridgeWish;
         public Problem Issue;
         public bool Valid => Issue == Problem.None;
 

@@ -361,9 +361,16 @@ namespace OpenSquare.UI
         /// <summary>Shows or sets the bridge type the road tool's elevated roads are built with.</summary>
         static string Bridge(string word)
         {
+            if (word == null) return RoadTool.BridgeName(RoadTool.Bridge, RoadTool.BridgeForm);
+            // A design by its name in the ruleset (#1765), with dashes or underscores; then the types' short names.
+            if (BridgeRules.Current.FormByKey(word.Replace('-', '_')) is BridgeFormSpec form)
+            {
+                RoadTool.ChooseBridge(form.Family.Style(), form.Form);
+                return RoadTool.BridgeName(RoadTool.Bridge, RoadTool.BridgeForm);
+            }
+
             BridgeStyle? style = word switch
             {
-                null => RoadTool.Bridge,
                 "auto" => BridgeStyle.Auto,
                 "viaduct" or "beam" => BridgeStyle.Viaduct,
                 "girder" or "box" => BridgeStyle.Girder,
@@ -378,10 +385,11 @@ namespace OpenSquare.UI
 
             if (style == null)
             {
-                return Translations.T("Bridges: auto, viaduct, girder, arch, cable, suspension, bascule, swing, lift.");
+                // TRANSLATORS: a console answer: the words "road bridge" takes. {0} is a list of them, which stay as they are.
+                return Translations.T("Bridges: {0}.", "auto, " + string.Join(", ", System.Linq.Enumerable.Select(BridgeRules.Current.Forms, f => f.Key.Replace('_', '-'))));
             }
 
-            RoadTool.Bridge = style.Value;
+            RoadTool.ChooseBridge(style.Value);
             return RoadTool.BridgeName(style.Value);
         }
 

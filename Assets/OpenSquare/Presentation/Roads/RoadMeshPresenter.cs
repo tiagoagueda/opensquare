@@ -548,7 +548,7 @@ namespace OpenSquare.Presentation.Roads
                     var spans = new List<BridgeSpan>(bridges.Count);
                     foreach (RoadBridgeSpan b in bridges)
                     {
-                        spans.Add(new BridgeSpan(path.AlongAt(b.T0), path.AlongAt(b.T1), b.Type, b.Above != 0));
+                        spans.Add(b.Along(path.AlongAt(b.T0), path.AlongAt(b.T1)));
                     }
 
                     if (RoadNetworkEditor.IsCarriedDeck(em, entities[i], out SharedStructure share))

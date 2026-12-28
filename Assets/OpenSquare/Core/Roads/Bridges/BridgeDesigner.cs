@@ -21,7 +21,15 @@ namespace OpenSquare.Core.Roads.Bridges
         /// is the deck's width.
         /// </summary>
         public static BridgeDesign Design(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float width,
-            BridgeStyle style = BridgeStyle.Auto, BridgeRules rules = null)
+            BridgeStyle style = BridgeStyle.Auto, BridgeRules rules = null) => Design(stations, obstacles, width, new BridgeWish(style), rules);
+
+        /// <summary>
+        /// As <see cref="Design(IReadOnlyList{BridgeStation}, IReadOnlyList{BridgeObstacle}, float, BridgeStyle, BridgeRules)"/>
+        /// with a design within the type, a form of pier, and what the bridges carry and in which year (#1765): the game's own
+        /// pick keeps to the designs that may carry it and are built by then, and a chosen one that may not is refused.
+        /// </summary>
+        public static BridgeDesign Design(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float width,
+            in BridgeWish wish, BridgeRules rules = null)
         {
             rules ??= BridgeRules.Current;
             var design = new BridgeDesign();
@@ -38,19 +46,34 @@ namespace OpenSquare.Core.Roads.Bridges
             }
 
             AddWater(stations, rules, all);
-            if (style.IsMovable())
+            if (wish.Style.IsMovable())
             {
                 OpenForBoats(all, rules);
             }
 
             foreach ((float from, float to) in Runs(stations, all, rules))
             {
-                BridgeStructure structure = Structure(stations, all, from, to, width, style, rules, design.Issues);
+                BridgeStructure structure = Structure(stations, all, from, to, width, wish, rules, design.Issues);
                 design.Structures.Add(structure);
             }
 
+            CheckDesign(wish, rules, design);
             CheckClearances(stations, all, design, rules);
             return design;
+        }
+
+        /// <summary>A design the player chose that may not carry this road, or is not built yet, whatever the spans.</summary>
+        static void CheckDesign(in BridgeWish wish, BridgeRules rules, BridgeDesign design)
+        {
+            BridgeFormSpec chosen = wish.Chosen(rules);
+            if (chosen == null || design.Structures.Count == 0) return;
+            BridgeFit fit = BridgeChoice.Fit(chosen, 0f, wish.Loads, wish.Year);
+            if (fit != BridgeFit.WrongLoad && fit != BridgeFit.TooEarly) return;
+            design.Issues.Add(new BridgeIssue
+            {
+                Kind = fit == BridgeFit.WrongLoad ? BridgeIssueKind.WrongLoad : BridgeIssueKind.TooEarly,
+                At = (design.Structures[0].From + design.Structures[0].To) * 0.5f, Type = chosen.Family, Form = chosen.Form, Year = chosen.FirstYear,
+            });
         }
 
         // ------------------------------------------------------------------ water
@@ -208,15 +231,15 @@ namespace OpenSquare.Core.Roads.Bridges
         }
 
         static BridgeStructure Structure(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, float from, float to, float width,
-            BridgeStyle style, BridgeRules rules, List<BridgeIssue> issues)
+            in BridgeWish wish, BridgeRules rules, List<BridgeIssue> issues)
         {
-            // A chosen arch springs from where the ground is low enough: its span is fixed first.
-            BridgeType? forced = Forced(style);
+            // One arch the player chose springs from where the ground is low enough: its span is fixed first.
+            BridgeFormSpec forced = wish.Chosen(rules);
             bool archRegion = false;
             float archFrom = 0f, archTo = 0f;
-            if (forced == BridgeType.Arch)
+            if (forced != null && forced.Family == BridgeType.Arch && forced.Fill == BridgeFill.OneMain)
             {
-                archRegion = ArchRegion(stations, from, to, rules, out archFrom, out archTo);
+                archRegion = ArchRegion(stations, from, to, forced, rules, out archFrom, out archTo);
             }
 
             List<Stretch> stretches = Stretches(obstacles, from, to, rules, archRegion ? (archFrom, archTo) : ((float, float)?)null);
@@ -232,7 +255,8 @@ namespace OpenSquare.Core.Roads.Bridges
                     continue;
                 }
 
-                float spacing = Spacing(style, MeanHeight(stations, s.From, s.To), rules);
+                float up = MeanHeight(stations, s.From, s.To);
+                float spacing = forced != null && forced.Fill == BridgeFill.EverySpan ? forced.Spacing(rules, up) : rules.SpacingAt(up);
                 int count = Math.Max(1, (int)Math.Ceiling(s.Length / spacing - 1e-3f));
                 for (int k = 0; k < count; k++)
                 {
@@ -246,44 +270,51 @@ namespace OpenSquare.Core.Roads.Bridges
                 float middle = (archFrom + archTo) * 0.5f;
                 main = spans.FindIndex(x => x.from <= middle && x.to >= middle);
             }
-            else if (forced.HasValue && forced.Value.IsMovable())
+            else if (forced != null && forced.Fill == BridgeFill.Channel)
             {
                 // The movable span is the one over the navigation channel (the widest one); without boats, the longest.
                 main = ChannelSpan(spans, obstacles);
-                if (main < 0) main = GrowMain(spans, forced.Value, rules);
+                if (main < 0) main = GrowMain(spans, forced);
             }
-            else if (forced.HasValue && forced.Value >= BridgeType.Arch)
+            else if (forced != null && forced.Fill != BridgeFill.EverySpan)
             {
-                main = GrowMain(spans, forced.Value, rules);
+                main = GrowMain(spans, forced, central: forced.SideShare > 0f || forced.Fill == BridgeFill.SeveralMains);
+            }
+
+            var mains = new List<bool>(spans.Count);
+            if (main >= 0 && (forced.SideShare > 0f || forced.Fill == BridgeFill.SeveralMains))
+            {
+                BridgeChoice.LayMains(spans, main, forced, forced.Fill == BridgeFill.SeveralMains, mains);
+            }
+            else
+            {
+                for (int i = 0; i < spans.Count; i++) mains.Add(i == main);
             }
 
             for (int i = 0; i < spans.Count; i++)
             {
                 (float a, float b) = spans[i];
                 float length = b - a;
-                BridgeType type;
-                bool above = false;
-                if (forced.HasValue && (forced.Value <= BridgeType.Girder || i == main))
+                float height = MeanHeight(stations, a, b);
+                bool chosen = forced != null && (forced.Fill == BridgeFill.EverySpan || mains[i]), straight = Straight(stations, a, b, rules);
+                BridgeFormSpec design = chosen ? forced : BridgeChoice.Cheapest(rules, length, width, height, wish, straight,
+                    arch => ArchFitsUnder(stations, obstacles, a, b, rules, arch.Form));
+                BridgeType type = design.Family;
+                if (length > design.MaxSpan + 1e-3f)
                 {
-                    type = forced.Value;
-                    if (length > rules.MaxSpanOf(type) + 1e-3f)
+                    issues.Add(new BridgeIssue
                     {
-                        issues.Add(new BridgeIssue { Kind = BridgeIssueKind.StyleCannotSpan, At = (a + b) * 0.5f, Short = length - rules.MaxSpanOf(type), Type = type });
-                    }
-
-                    above = type == BridgeType.Arch && !ArchFitsUnder(stations, obstacles, a, b, rules);
+                        Kind = chosen ? BridgeIssueKind.StyleCannotSpan : BridgeIssueKind.SpanTooLong, At = (a + b) * 0.5f, Short = length - design.MaxSpan, Type = type, Form = design.Form,
+                    });
                 }
-                else
+                else if (chosen && design.StraightOnly && !straight)
                 {
-                    type = AutoType(stations, obstacles, a, b, rules);
-                    if (length > rules.MaxSpanOf(type) + 1e-3f)
-                    {
-                        issues.Add(new BridgeIssue { Kind = BridgeIssueKind.SpanTooLong, At = (a + b) * 0.5f, Short = length - rules.MaxSpanOf(type), Type = type });
-                    }
+                    issues.Add(new BridgeIssue { Kind = BridgeIssueKind.NotStraight, At = (a + b) * 0.5f, Type = type, Form = design.Form });
                 }
 
-                structure.Spans.Add(new BridgeSpan(a, b, type, above));
-                structure.Cost += rules.SpanCost(type, length, width, MeanHeight(stations, a, b));
+                bool above = chosen && type == BridgeType.Arch && !ArchFitsUnder(stations, obstacles, a, b, rules, design.Form);
+                structure.Spans.Add(new BridgeSpan(a, b, type, above, design.Form, wish.Pier));
+                structure.Cost += rules.SpanCost(type, length, width, height, design.Form);
                 if (type.IsMovable())
                 {
                     structure.Cost += rules.MovableMachineryCost;
@@ -416,7 +447,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// where the ground lies at least the arch's rise under the deck. The rise
         /// depends on the span, so it is found by a few rounds of narrowing.
         /// </summary>
-        static bool ArchRegion(IReadOnlyList<BridgeStation> stations, float from, float to, BridgeRules rules, out float a, out float b)
+        static bool ArchRegion(IReadOnlyList<BridgeStation> stations, float from, float to, BridgeFormSpec arch, BridgeRules rules, out float a, out float b)
         {
             a = b = 0f;
             int deepest = -1;
@@ -438,7 +469,7 @@ namespace OpenSquare.Core.Roads.Bridges
             int lo = deepest, hi = deepest;
             float Region(float length, out int l, out int h)
             {
-                float rise = rules.ArchRise(length), depth = rules.DepthAt(BridgeType.Arch, length);
+                float rise = arch.RiseAt(length), depth = arch.DepthAt(length);
                 bool Low(int k) => stations[k].Ground <= stations[k].Deck - depth - rise;
                 l = h = deepest;
                 if (!Low(deepest))
@@ -451,7 +482,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 return stations[h].Along - stations[l].Along;
             }
 
-            float shortest = rules.MinSpan, longest = Math.Min(to - from, rules.MaxSpanOf(BridgeType.Arch));
+            float shortest = rules.MinSpan, longest = Math.Min(to - from, arch.MaxSpan);
             if (Region(shortest, out _, out _) < shortest)
             {
                 return false;
@@ -467,28 +498,29 @@ namespace OpenSquare.Core.Roads.Bridges
             Region(shortest, out lo, out hi);
             a = stations[lo].Along;
             b = stations[hi].Along;
+            if (b - a > arch.MaxSpan)
+            {
+                // A valley wider than the arch can be: over the middle of it.
+                (a, b) = ((a + b - arch.MaxSpan) * 0.5f, (a + b + arch.MaxSpan) * 0.5f);
+            }
+
             return b - a >= rules.MinSpan;
         }
 
-        static float Spacing(BridgeStyle style, float height, BridgeRules rules) => style switch
+        /// <summary>Whether the road runs straight between two points along it: it bows from the line between them by no more than <see cref="BridgeRules.StraightWithin"/>.</summary>
+        static bool Straight(IReadOnlyList<BridgeStation> stations, float from, float to, BridgeRules rules)
         {
-            BridgeStyle.Viaduct => Math.Min(rules.SpacingAt(height), rules.MaxSpanOf(BridgeType.Viaduct)),
-            BridgeStyle.Girder => Math.Max(rules.SpacingAt(height), rules.PreferredMainOf(BridgeType.Girder)),
-            _ => rules.SpacingAt(height),
-        };
+            float x0 = Lerp(stations, from, s => s.X), z0 = Lerp(stations, from, s => s.Z);
+            float x = Lerp(stations, to, s => s.X) - x0, z = Lerp(stations, to, s => s.Z) - z0;
+            float length = (float)Math.Sqrt(x * x + z * z);
+            if (length < 1e-3f) return true;
+            foreach (BridgeStation s in stations)
+            {
+                if (s.Along > from && s.Along < to && Math.Abs((s.X - x0) * z - (s.Z - z0) * x) / length > rules.StraightWithin) return false;
+            }
 
-        static BridgeType? Forced(BridgeStyle style) => style switch
-        {
-            BridgeStyle.Viaduct => BridgeType.Viaduct,
-            BridgeStyle.Girder => BridgeType.Girder,
-            BridgeStyle.Arch => BridgeType.Arch,
-            BridgeStyle.CableStayed => BridgeType.CableStayed,
-            BridgeStyle.Suspension => BridgeType.Suspension,
-            BridgeStyle.Bascule => BridgeType.Bascule,
-            BridgeStyle.Swing => BridgeType.Swing,
-            BridgeStyle.VerticalLift => BridgeType.VerticalLift,
-            _ => null,
-        };
+            return true;
+        }
 
         /// <summary>The span over the middle of the widest navigation channel, or -1 when the bridge crosses none.</summary>
         static int ChannelSpan(List<(float from, float to)> spans, List<BridgeObstacle> obstacles)
@@ -509,21 +541,26 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>
         /// For a signature bridge the player chose: the longest span, grown by
         /// taking in its shorter neighbour while it stays within the type's
-        /// preferred main span. Returns the main span's index.
+        /// preferred main span. Returns the main span's index. With
+        /// <paramref name="central"/> it starts from the one nearest the middle of
+        /// the longest, so that both sides have room for more.
         /// </summary>
-        static int GrowMain(List<(float from, float to)> spans, BridgeType type, BridgeRules rules)
+        static int GrowMain(List<(float from, float to)> spans, BridgeFormSpec form, bool central = false)
         {
             int main = 0;
+            float centre = (spans[0].from + spans[spans.Count - 1].to) * 0.5f;
+            float Off(int i) => Math.Abs((spans[i].from + spans[i].to) * 0.5f - centre);
             for (int i = 1; i < spans.Count; i++)
             {
-                if (spans[i].to - spans[i].from > spans[main].to - spans[main].from + 1e-3f)
+                float longer = spans[i].to - spans[i].from - (spans[main].to - spans[main].from);
+                if (longer > 1e-3f || central && longer > -1e-3f && Off(i) < Off(main) - 1e-3f)
                 {
                     main = i;
                 }
             }
 
-            float limit = Math.Max(rules.PreferredMainOf(type), spans[main].to - spans[main].from);
-            limit = Math.Min(limit, Math.Max(rules.MaxSpanOf(type), spans[main].to - spans[main].from));
+            float limit = Math.Max(form.MainSpan, spans[main].to - spans[main].from);
+            limit = Math.Min(limit, Math.Max(form.MaxSpan, spans[main].to - spans[main].from));
             while (true)
             {
                 bool hasLeft = main > 0, hasRight = main < spans.Count - 1;
@@ -557,27 +594,17 @@ namespace OpenSquare.Core.Roads.Bridges
             return main;
         }
 
-        /// <summary>The cheapest type that spans it: viaduct, girder, a deck arch where the valley has room for one, cable-stayed, suspension.</summary>
-        static BridgeType AutoType(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, float from, float to, BridgeRules rules)
-        {
-            float length = to - from;
-            if (length <= rules.MaxSpanOf(BridgeType.Viaduct) + 1e-3f) return BridgeType.Viaduct;
-            if (length <= rules.MaxSpanOf(BridgeType.Girder) + 1e-3f) return BridgeType.Girder;
-            if (length <= rules.MaxSpanOf(BridgeType.Arch) + 1e-3f && ArchFitsUnder(stations, obstacles, from, to, rules)) return BridgeType.Arch;
-            if (length <= rules.MaxSpanOf(BridgeType.CableStayed) + 1e-3f) return BridgeType.CableStayed;
-            return BridgeType.Suspension;
-        }
-
         /// <summary>
         /// Whether an arch under the deck fits: from springings on the ground at
         /// both ends, rising to the deck at mid-span, clear of the ground and of
         /// everything under it.
         /// </summary>
-        public static bool ArchFitsUnder(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float from, float to, BridgeRules rules)
+        public static bool ArchFitsUnder(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float from, float to, BridgeRules rules,
+            BridgeForm form = BridgeForm.Standard)
         {
             float length = to - from;
-            float rise = rules.ArchRise(length);
-            float depth = rules.DepthAt(BridgeType.Arch, length);
+            float rise = rules.ArchRise(length, form);
+            float depth = rules.DepthAt(BridgeType.Arch, length, form);
             bool Clear(float x)
             {
                 float u = (x - from) / length;
@@ -662,7 +689,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Height of the deck's underside over a point of a span: haunched girders are deeper near their piers.</summary>
         public static float Underside(IReadOnlyList<BridgeStation> stations, in BridgeSpan span, float x, BridgeRules rules)
         {
-            float mid = rules.DepthAt(span.Type, span.Length), pier = rules.DepthOverPier(span.Type, span.Length);
+            float mid = rules.DepthAt(span.Type, span.Length, span.Form), pier = rules.DepthOverPier(span.Type, span.Length, span.Form);
             float v = span.Length > 1e-3f ? 2f * (x - span.From) / span.Length - 1f : 0f;
             float depth = mid + (pier - mid) * v * v;
             return DeckAt(stations, x) - depth;

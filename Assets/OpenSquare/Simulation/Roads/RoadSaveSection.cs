@@ -32,12 +32,13 @@ namespace OpenSquare.Simulation.Roads
     /// its kind carries, issue #926); older lanes have neither. Version 10 adds whether the
     /// lane editor laid each tram strip as gauntlet or plain single track (issue #1280); older lanes are as their preset has them.
     /// Version 11 adds whether a tram strip came with a city import (issue #1319); older ones did where the road is a street from OpenStreetMap.
+    /// Version 12 adds each bridge span's design within its type and the form of its pier (issue #1765); older spans are their type's first design on its own piers, as they were built.
     /// </summary>
     [SaveSection]
     public sealed class RoadSaveSection : SaveSection
     {
         public override string Id => "core.roads";
-        public override int Version => 11;
+        public override int Version => 12;
         public override int Order => 100;
 
         public override ComponentType[] OwnedComponents => new[]
@@ -146,6 +147,8 @@ namespace OpenSquare.Simulation.Roads
                         w.Out.Write(span.T1);
                         w.Out.Write((byte)span.Type);
                         w.Out.Write(span.Above);
+                        w.Out.Write((byte)span.Form); // version 12 (issue #1765)
+                        w.Out.Write((byte)span.Pier);
                     }
                 }
                 else
@@ -312,6 +315,8 @@ namespace OpenSquare.Simulation.Roads
                                 T1 = r.In.ReadSingle(),
                                 Type = (Core.Roads.Bridges.BridgeType)r.In.ReadByte(),
                                 Above = r.In.ReadByte(),
+                                Form = r.Version >= 12 ? (Core.Roads.Bridges.BridgeForm)r.In.ReadByte() : Core.Roads.Bridges.BridgeForm.Standard,
+                                Pier = r.Version >= 12 ? (Core.Roads.Bridges.BridgePierForm)r.In.ReadByte() : Core.Roads.Bridges.BridgePierForm.Auto,
                             });
                         }
                     }

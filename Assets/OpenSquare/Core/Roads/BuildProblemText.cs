@@ -279,10 +279,20 @@ namespace OpenSquare.Core.Roads
             BridgeIssueKind.StyleCannotSpan => bridgeKey != null
                 // TRANSLATORS: A text in the build problem text. {0} is the bridge type name; {1} is a length; {2} is the bridge key
                 ? Translations.T("A {0} bridge cannot span this gap: {1} too long ({2} to change).",
-                    BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short), bridgeKey)
+                    BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(), DisplayUnits.Length(issue.Short), bridgeKey)
                 // TRANSLATORS: why a railway or road is refused; {0} is a bridge type in lower case (arch, suspension), {1} a length.
                 : Translations.T("A {0} bridge cannot span this gap: {1} too long.",
-                    BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
+                    BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
+            BridgeIssueKind.WrongLoad => track
+                // TRANSLATORS: why a railway or tram track is refused; {0} is a bridge design in lower case (bascule, suspension).
+                ? Translations.T("A {0} bridge cannot carry this track.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant())
+                // TRANSLATORS: why a road is refused; {0} is a bridge design in lower case (bascule, suspension).
+                : Translations.T("A {0} bridge cannot carry this road.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant()),
+            // TRANSLATORS: why a road or railway is refused; {0} is a bridge design in lower case (bascule, suspension), {1} a year.
+            BridgeIssueKind.TooEarly => Translations.T("Nobody builds a {0} bridge before {1}.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(),
+                issue.Year.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            // TRANSLATORS: why a road or railway is refused: the design carries only straight ones; {0} is a bridge design in lower case (bascule, suspension).
+            BridgeIssueKind.NotStraight => Translations.T("A {0} bridge must be straight, and this one bends.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant()),
             // TRANSLATORS: A text in the build problem text. {0} is a length
             _ => Translations.T("No bridge spans this gap: {0} too long.", DisplayUnits.Length(issue.Short)),
         };
@@ -301,6 +311,12 @@ namespace OpenSquare.Core.Roads
             ObstacleKind.Building => Translations.T("a building"),
             // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             _ => Translations.T("a structure"),
+        };
+
+        /// <summary>The name of a bridge design, translated: its type's for the type's first design.</summary>
+        public static string BridgeFormName(BridgeType type, BridgeForm form) => form switch
+        {
+            _ => BridgeTypeName(type),
         };
 
         /// <summary>A bridge type's name, translated.</summary>

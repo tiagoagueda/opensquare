@@ -43,7 +43,7 @@ namespace OpenSquare.Simulation.Roads
         static bool[] PlanBridges(EntityManager em, TerrainMap map, in Bezier3 piece, float3[] profile, CrossSection section, RoadPlan plan,
             bool[] inTunnel = null)
         {
-            BridgeDesign design = DesignBridges(em, map, piece, profile, section.HalfWidth, plan.Bridge, Entity.Null, out BridgePath path, inTunnel);
+            BridgeDesign design = DesignBridges(em, map, piece, profile, section.HalfWidth, plan.BridgeWish, Entity.Null, out BridgePath path, inTunnel);
             plan.Bridges.Add(design);
             if (!design.Valid && plan.Valid)
             {
@@ -53,6 +53,11 @@ namespace OpenSquare.Simulation.Roads
 
             return Flags(path, design);
         }
+
+        /// <summary>What a new road asks of its bridges (#1765): the shape's design and piers, what the section carries, and the game's year (none in the editor, where anything can be built).</summary>
+        static BridgeWish WishOf(EntityManager em, in RoadShape shape, CrossSection section, TerraformContext context) =>
+            new BridgeWish(shape.Bridge, shape.BridgeForm, shape.Piers, BridgeTraffic.Of(section),
+                context == TerraformContext.Game ? Utilities.UtilityEditor.GameYear(em) ?? 0 : 0);
 
         /// <summary>The issue to tell the player about: the biggest shortfall.</summary>
         static BridgeIssue Worst(BridgeDesign design)
@@ -111,12 +116,12 @@ namespace OpenSquare.Simulation.Roads
         /// for none): what stands on the ground over them is not in the way (#1001).
         /// </summary>
         static BridgeDesign DesignBridges(EntityManager em, TerrainMap map, in Bezier3 curve, float3[] profile, float halfWidth,
-            BridgeStyle style, Entity self, out BridgePath path, bool[] inTunnel = null)
+            in BridgeWish wish, Entity self, out BridgePath path, bool[] inTunnel = null)
         {
             path = new BridgePath(profile);
             BridgeStation[] stations = path.Stations(map);
             List<BridgeObstacle> obstacles = Obstacles(em, curve, path, halfWidth, self, inTunnel);
-            return BridgeDesigner.Design(stations, obstacles, halfWidth * 2f, style, BridgeRules.Current);
+            return BridgeDesigner.Design(stations, obstacles, halfWidth * 2f, wish, BridgeRules.Current);
         }
 
         /// <summary>
@@ -406,11 +411,11 @@ namespace OpenSquare.Simulation.Roads
         /// Designs the bridges of a newly built elevated segment, keeps its spans
         /// on it, and returns which profile points are on structures and the price.
         /// </summary>
-        static bool[] BuildBridges(EntityManager em, Entity segment, TerrainMap map, float3[] profile, float halfWidth, BridgeStyle style,
+        static bool[] BuildBridges(EntityManager em, Entity segment, TerrainMap map, float3[] profile, float halfWidth, in BridgeWish wish,
             TerraformContext context, out RoadGrading.StructureResult price, bool[] inTunnel = null)
         {
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
-            BridgeDesign design = DesignBridges(em, map, data.Curve, profile, halfWidth, style, segment, out BridgePath path, inTunnel);
+            BridgeDesign design = DesignBridges(em, map, data.Curve, profile, halfWidth, wish, segment, out BridgePath path, inTunnel);
             StoreBridges(em, segment, path, design);
             price = Priced(design, context);
             return Flags(path, design);
@@ -440,7 +445,7 @@ namespace OpenSquare.Simulation.Roads
                 price.Length += b - a;
                 if (context == TerraformContext.Game)
                 {
-                    price.Cost += rules.SpanCost(spans[i].Type, b - a, extraWidth, BridgeDesigner.MeanHeight(stations, a, b));
+                    price.Cost += rules.SpanCost(spans[i].Type, b - a, extraWidth, BridgeDesigner.MeanHeight(stations, a, b), spans[i].Form);
                 }
 
                 for (int k = 0; k < flags.Length; k++)
@@ -462,7 +467,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 foreach (BridgeSpan span in structure.Spans)
                 {
-                    buffer.Add(new RoadBridgeSpan { T0 = path.TAt(span.From), T1 = path.TAt(span.To), Type = span.Type, Above = (byte)(span.Above ? 1 : 0) });
+                    buffer.Add(new RoadBridgeSpan(path.TAt(span.From), path.TAt(span.To), span));
                 }
             }
         }
@@ -494,7 +499,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (s.T0 < t - 1e-5f)
                 {
-                    l.Add(new RoadBridgeSpan { T0 = s.T0 / t, T1 = math.min(s.T1, t) / t, Type = s.Type, Above = s.Above });
+                    l.Add(s.Over(s.T0 / t, math.min(s.T1, t) / t));
                 }
             }
 
@@ -503,7 +508,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (s.T1 > t + 1e-5f)
                 {
-                    r.Add(new RoadBridgeSpan { T0 = (math.max(s.T0, t) - t) / (1f - t), T1 = (s.T1 - t) / (1f - t), Type = s.Type, Above = s.Above });
+                    r.Add(s.Over((math.max(s.T0, t) - t) / (1f - t), (s.T1 - t) / (1f - t)));
                 }
             }
         }
@@ -603,12 +608,12 @@ namespace OpenSquare.Simulation.Roads
             float3[] profile = RoadGrading.CurveProfile(data.Curve);
             bool[] inTunnel = data.Vertical.Tunnels() ? UndergroundTunnels.InTunnel(em, segment, MapSession.Current, profile) : null;
             BridgeDesign design = DesignBridges(em, MapSession.Current, data.Curve, profile, SegmentCrossSection.HalfWidth(em, segment),
-                BridgeStyle.Auto, segment, out BridgePath path, inTunnel);
+                new BridgeWish { AsBefore = true }, segment, out BridgePath path, inTunnel);
             foreach (BridgeStructure structure in design.Structures)
             {
                 foreach (BridgeSpan span in structure.Spans)
                 {
-                    list.Add(new RoadBridgeSpan { T0 = path.TAt(span.From), T1 = path.TAt(span.To), Type = span.Type, Above = (byte)(span.Above ? 1 : 0) });
+                    list.Add(new RoadBridgeSpan(path.TAt(span.From), path.TAt(span.To), span));
                 }
             }
 

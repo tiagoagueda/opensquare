@@ -1525,6 +1525,10 @@ bridges = {
     swing = { max_span = 160, main_span = 80, cost_per_m2 = 10000 },
     vertical_lift = { max_span = 170, main_span = 100, cost_per_m2 = 13000 },
   },
+  forms = {                  -- any design by its name (#1765); the first of each type has the type's
+    suspension = { sag_ratio = 10, tower_share = 0.11 },
+  },
+  straight_within = 0.5,     -- metres a road may bow over a span and still be straight
   navigation = {             -- by width of water crossed: headroom and a channel free of piers
     { width = 25, clearance = 5.0, channel_share = 0.6, max_channel = 40 },
     { width = 80, clearance = 9.1, channel_share = 0.5, max_channel = 80 },
@@ -1535,6 +1539,26 @@ bridges = {
 ```
 
 Every key is optional; the values above are the defaults (`BridgeRules.Default`).
+`types` names the first design of each type, `forms` any design by its name
+(`BridgeFormSpec.Key`: `viaduct`, `girder`, `arch`, `cable_stayed`,
+`suspension`, `bascule`, `swing`, `vertical_lift`); a name the game does not
+have is an error. Both take the same keys:
+
+| Key | Meaning |
+| --- | --- |
+| `max_span`, `main_span` | The longest span, and the usual one of a design the player chose, metres |
+| `cost_per_m2`, `long_span_share` | EUR per square metre of deck at a short span, and the share it rises by at the longest (0.5: half as much again) |
+| `side_share` | A side span's length as a share of the main span; 0: the design asks for none |
+| `depth_ratio`, `pier_depth_ratio` | The deck's depth is the span divided by this, at mid-span and over the piers; 0: the same at any span |
+| `depth_least`, `depth_most` | Its least and greatest depth, metres |
+| `rise_ratio`, `sag_ratio` | An arch's rise and a main cable's sag: the span divided by this |
+| `tower_share` | The height of pylons and towers over the deck, as a share of the span |
+| `setup_days`, `upkeep_per_m2` | Set-up of its site in days, and yearly upkeep in EUR per square metre of deck; 0: as its type |
+| `first_year` | The first year it can be built in; 0: always |
+| `carries` | A list of `foot`, `road`, `tram`, `rail`, `high_speed`, `maglev`, `tube` or `all` |
+| `straight_only` | It carries only a road that is straight over its span |
+| `auto` | Whether the game picks it by itself where it is the cheapest that fits |
+
 `navigation` replaces the whole list when given. How bridges use them is in
 [ROADS.md](ROADS.md), "Bridges".
 

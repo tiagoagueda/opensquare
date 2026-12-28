@@ -896,17 +896,22 @@ Elevated roads are carried on bridges designed from the road's profile by
    spans; the free stretches between them get evenly spaced piers, 30 m apart
    low down and up to 70 m apart for tall piers. Spans under 12 m are folded
    into their neighbours.
-4. **Type per span** (`BridgeType`), the cheapest that does it: viaduct (beams,
+4. **Design per span** (`BridgeChoice.Cheapest`), the cheapest that does it, by
+   the price of the span: viaduct (beams,
    up to 50 m), girder (haunched box girder, up to 260 m), arch (up to 550 m,
    only where the valley has room for the arch under the deck), cable-stayed
-   (up to 1,100 m), suspension (up to 2,000 m). Longer gaps are refused.
+   (up to 1,100 m), suspension (up to 2,000 m). It must carry what the road
+   carries (`BridgeTraffic.Of`), be built in that year (the editor has no
+   year) and suit a bend where the road bends. Longer gaps are refused.
 5. **Chosen type** (`BridgeStyle`: the B key, the bridge row of the roads
    menu, `road bridge`). Viaduct and girder apply to every span. Arch,
    cable-stayed and suspension make one main span per bridge: an arch springs
    from where the ground lies a sixth of its span under the deck (a tied arch
    over the deck where there is no room under it); cable-stayed and
    suspension take in neighbouring spans up to their preferred main span
-   (300 m, 600 m). A type that cannot span the gap is refused, with by how much.
+   (300 m, 600 m). A type that cannot span the gap is refused, with by how much;
+   so is a design that may not carry this road or track, that nobody builds
+   yet, or that must be straight where the road bends.
 6. **Clearance.** The deck's underside (1.5 m for a viaduct; girders span/40
    at mid-span and span/20 over their piers; 2.5 m cable-stayed; span/120,
    3 to 8 m, suspension) must clear every obstacle; the plan says what it is
@@ -917,13 +922,30 @@ Elevated roads are carried on bridges designed from the road's profile by
    EUR 60 per square metre for each metre of pier height, plus water
    foundations. Free in the scenario editor.
 
+**Designs** (#1765). A `BridgeType` is a structural family: clearance,
+foundations, upkeep and shared decks go by it, and no rule goes by its number
+(`BridgeTypeKinds.Demand` says which of two is the bigger work). Within one,
+a `BridgeForm` is the design (0: the family's first, which every bridge from
+before is), and a `BridgeFormSpec` is its record in `BridgeRules.Forms`: how it
+fills a crossing (`BridgeFill`: every span, one main span, several with side
+spans, the span over the channel), its longest and usual span, depth and
+haunch, rise, sag or tower height as a share of the span, pier form and
+materials, price, set-up days, upkeep, first year, what it may carry
+(`BridgeLoads`), whether it must be straight, and whether the game picks it by
+itself. A swing, bascule or lift span carries neither a maglev nor a vacuum
+tube. A new design is one entry in `BridgeForm` (append only, it is saved), its
+record in `BridgeFormSpec.Defaults`, its name in
+`BuildProblemText.BridgeFormName`, and a drawing function where its family's
+does not do.
+
 The spans are kept on the segment (`RoadBridgeSpan`, curve parameters, saved
-since `core.roads` version 4), so piers stay put: splitting a road maps them
+since `core.roads` version 4, their designs and pier forms since version 12), so piers stay put: splitting a road maps them
 onto both pieces, widening a road prices the extra deck on the same spans,
 and a new road may not pass under a bridge where one of its piers stands
 (`RoadPlan.Problem.Pier`); a road tunnel deep enough may, below the piers'
 foundations or between them ([design/UNDERGROUND.md](design/UNDERGROUND.md)). Elevated roads saved before version 4 get their
-bridges designed afresh when drawn.
+bridges designed afresh when drawn, from the families' first designs only
+(`BridgeWish.AsBefore`), so they look as they did.
 
 Drawn at true scale (`RoadMeshBuilder.AddBridges`): every deck as deep as it is
 priced and checked, with piers up to it (two columns and a cap beam under

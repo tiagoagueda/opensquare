@@ -232,7 +232,7 @@ namespace OpenSquare.Tests
         public void RulesCanBeChangedWithoutTouchingTheDefaults()
         {
             BridgeRules cheap = BridgeRules.Default().Clone();
-            cheap.CostPerSquareMetre[(int)BridgeType.Viaduct] = 1_000.0;
+            cheap.FormOf(BridgeType.Viaduct).CostPerSquareMetre = 1_000.0;
             Assert.That(BridgeRules.Default().CostOf(BridgeType.Viaduct), Is.EqualTo(2_500.0));
             List<BridgeStation> p = Profile(600f, x => 30f, x => 10f);
             Assert.That(BridgeDesigner.Design(p, null, Width, BridgeStyle.Auto, cheap).Cost,

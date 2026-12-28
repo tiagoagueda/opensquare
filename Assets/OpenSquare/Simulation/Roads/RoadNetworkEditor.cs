@@ -501,6 +501,7 @@ namespace OpenSquare.Simulation.Roads
             if (section != null && mode.Tunnels()) (shape.Tunnel.InStreetStart, shape.Tunnel.InStreetEnd) = StreetEnds.Of(em, curve, section);
             var plan = new RoadPlan { Mode = mode, Dig = dig, Layout = layout, Shape = shape };
             section ??= DefaultCrossSection();
+            plan.BridgeWish = WishOf(em, shape, section, context);
             // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
             plan.MaxGrade = RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
                 ? Core.Rail.RailRules.Current.MaxGradeOf(rail) // a rack system its own (#427: Locher 48 %)
@@ -1531,7 +1532,7 @@ namespace OpenSquare.Simulation.Roads
 
                 ImportPhases.Stop("road: segments made", phase);
                 phase = ImportPhases.Start();
-                GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, shape.Bridge, newRoad: true, walls: shape.Walls);
+                GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, WishOf(em, shape, section, context), newRoad: true, walls: shape.Walls);
                 ImportPhases.Stop("road: graded, bridges and tunnels designed (all of it)", phase);
 
                 touched.Add(n0);
@@ -1837,7 +1838,7 @@ namespace OpenSquare.Simulation.Roads
         /// <paramref name="structureWidth"/> metres of viaduct deck where it is elevated.
         /// </summary>
         static void GradeSegment(EntityManager em, Entity segment, float halfWidth, float structureWidth, TerraformContext context,
-            ref TerraformResult grading, ref RoadGrading.StructureResult structures, BridgeStyle bridge = BridgeStyle.Auto, bool newRoad = false,
+            ref TerraformResult grading, ref RoadGrading.StructureResult structures, BridgeWish bridge = default, bool newRoad = false,
             bool walls = false, bool apply = true)
         {
             // Not applied (a rebuild's bill, issue #886): worked out on a copy, nothing built, graded or written.

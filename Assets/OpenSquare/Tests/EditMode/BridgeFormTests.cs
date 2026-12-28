@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// The designs a bridge can have (#1765): their records, which fit a span, the game's own pick, and how a chosen
+    /// one fills a crossing. True scale, metres.
+    /// </summary>
+    public class BridgeFormTests
+    {
+        const float Width = 12f;
+
+        static BridgeRules Rules => BridgeRules.Default();
+
+        static List<BridgeStation> Profile(float length, Func<float, float> ground, Func<float, float> z = null, float deck = 40f)
+        {
+            var list = new List<BridgeStation>();
+            int n = (int)Math.Ceiling(length / 4f);
+            for (int k = 0; k <= n; k++)
+            {
+                float x = length * k / n;
+                list.Add(new BridgeStation(x, deck, ground(x), float.NaN, x, z?.Invoke(x) ?? 0f));
+            }
+
+            return list;
+        }
+
+        /// <summary>A valley 30 m deep from 100 m to 100 m before the end.</summary>
+        static Func<float, float> Valley(float length) => x => x > 100f && x < length - 100f ? 10f : 39f;
+
+        /// <summary>The rules with one more design, a copy of a type's first one: a stand-in, not one of the game's.</summary>
+        static BridgeRules With(BridgeType type, Action<BridgeFormSpec> change, out BridgeFormSpec added)
+        {
+            BridgeRules rules = Rules;
+            BridgeFormSpec first = rules.FormOf(type);
+            added = new BridgeFormSpec("test_design", type, (BridgeForm)200)
+            {
+                Fill = first.Fill, MaxSpan = first.MaxSpan, MainSpan = first.MainSpan, CostPerSquareMetre = first.CostPerSquareMetre,
+                DepthRatio = first.DepthRatio, DepthLeast = first.DepthLeast, PierDepthRatio = first.PierDepthRatio, RiseRatio = first.RiseRatio,
+                SagRatio = first.SagRatio, TowerShare = first.TowerShare,
+            };
+            change(added);
+            rules.Forms = rules.Forms.Concat(new[] { added }).ToArray();
+            return rules;
+        }
+
+        [Test]
+        public void EveryTypeHasItsFirstDesignAndEveryDesignItsOwnNameAndNumber()
+        {
+            BridgeRules rules = Rules;
+            foreach (BridgeType type in (BridgeType[])Enum.GetValues(typeof(BridgeType)))
+            {
+                Assert.That(rules.FormOf(type).Family, Is.EqualTo(type));
+                Assert.That(rules.FormOf(type).Form, Is.EqualTo(BridgeForm.Standard));
+                Assert.That(type.Style().Type(), Is.EqualTo(type));
+            }
+
+            Assert.That(rules.Forms.Select(f => f.Key), Is.Unique);
+            Assert.That(rules.Forms.Select(f => (f.Family, f.Form)), Is.Unique);
+            foreach (BridgeFormSpec f in rules.Forms)
+            {
+                Assert.That(f.MainSpan, Is.LessThanOrEqualTo(f.MaxSpan), f.Key);
+                Assert.That(f.CostPerSquareMetre, Is.GreaterThan(0.0), f.Key);
+                Assert.That(rules.FormByKey(f.Key), Is.SameAs(f));
+            }
+        }
+
+        [Test]
+        public void TheFirstDesignsKeepTheDepthsRisesAndTowersTheGameHad()
+        {
+            BridgeRules r = Rules;
+            Assert.That((r.DepthAt(BridgeType.Viaduct, 50f), r.DepthAt(BridgeType.Arch, 500f), r.DepthAt(BridgeType.CableStayed, 900f)), Is.EqualTo((1.5f, 1.5f, 2.5f)));
+            Assert.That((r.DepthAt(BridgeType.Girder, 40f), r.DepthAt(BridgeType.Girder, 200f)), Is.EqualTo((1.5f, 5f)));
+            Assert.That((r.DepthOverPier(BridgeType.Girder, 20f), r.DepthOverPier(BridgeType.Girder, 200f)), Is.EqualTo((1.5f, 10f)));
+            Assert.That((r.DepthAt(BridgeType.Suspension, 100f), r.DepthAt(BridgeType.Suspension, 600f), r.DepthAt(BridgeType.Suspension, 2_000f)), Is.EqualTo((3f, 5f, 8f)));
+            Assert.That(r.DepthAt(BridgeType.Swing, 140f), Is.EqualTo(4f));
+            Assert.That(r.ArchRise(300f), Is.EqualTo(50f));
+            Assert.That(r.CableSag(600f), Is.EqualTo(60f).Within(1e-3f));
+            Assert.That(r.TowerHeight(BridgeType.CableStayed, 300f), Is.EqualTo(66f).Within(1e-3f));
+            Assert.That(r.TowerHeight(BridgeType.Suspension, 600f), Is.EqualTo(66f).Within(1e-3f));
+            Assert.That(r.TowerHeight(BridgeType.VerticalLift, 80f), Is.EqualTo(r.LiftRise + 6f));
+            Assert.That(r.TowerHeight(BridgeType.Girder, 80f), Is.Zero);
+        }
+
+        [Test]
+        public void TheGamePicksByPriceWhatItPickedByLength()
+        {
+            BridgeRules rules = Rules;
+            BridgeType Pick(float span, bool archFits) => BridgeChoice.Cheapest(rules, span, Width, 20f, default, true, _ => archFits).Family;
+            for (float span = 5f; span <= 2_000f; span += 5f)
+            {
+                BridgeType expected = span <= 50f ? BridgeType.Viaduct : span <= 260f ? BridgeType.Girder : span <= 550f ? BridgeType.Arch
+                    : span <= 1_100f ? BridgeType.CableStayed : BridgeType.Suspension;
+                Assert.That(Pick(span, true), Is.EqualTo(expected), $"{span} m");
+                if (expected == BridgeType.Arch) expected = BridgeType.CableStayed;
+                Assert.That(Pick(span, false), Is.EqualTo(expected), $"{span} m, no room for an arch");
+            }
+
+            Assert.That(Pick(3_000f, true), Is.EqualTo(BridgeType.Suspension), "nothing spans it: the longest, which is refused");
+        }
+
+        [Test]
+        public void ACheaperDesignIsPickedOnlyWhereItFits()
+        {
+            BridgeRules rules = With(BridgeType.Girder, f =>
+            {
+                f.Auto = true;
+                f.MaxSpan = 100f;
+                f.CostPerSquareMetre = 1.0;
+                f.FirstYear = 1950;
+                f.StraightOnly = true;
+                f.Carries = BridgeLoads.Road | BridgeLoads.Foot;
+            }, out BridgeFormSpec cheap);
+            BridgeFormSpec Pick(float span, BridgeLoads loads, int year, bool straight, bool before = false) =>
+                BridgeChoice.Cheapest(rules, span, Width, 20f, new BridgeWish(BridgeStyle.Auto, loads: loads, year: year) { AsBefore = before }, straight, _ => true);
+            Assert.That(Pick(80f, BridgeLoads.Road, 1960, true), Is.SameAs(cheap));
+            Assert.That(Pick(80f, BridgeLoads.None, 0, true), Is.SameAs(cheap), "nothing known against it");
+            Assert.That(Pick(120f, BridgeLoads.Road, 1960, true), Is.Not.SameAs(cheap), "too long");
+            Assert.That(Pick(80f, BridgeLoads.Rail, 1960, true), Is.Not.SameAs(cheap), "not for trains");
+            Assert.That(Pick(80f, BridgeLoads.Road, 1949, true), Is.Not.SameAs(cheap), "not built yet");
+            Assert.That(Pick(80f, BridgeLoads.Road, 1960, false), Is.Not.SameAs(cheap), "the road bends");
+            Assert.That(Pick(80f, BridgeLoads.Road, 1960, true, before: true), Is.Not.SameAs(cheap), "a road from before there were designs");
+        }
+
+        [Test]
+        public void AChosenDesignIsRefusedWithItsReason()
+        {
+            BridgeRules rules = With(BridgeType.Girder, f =>
+            {
+                f.FirstYear = 1950;
+                f.StraightOnly = true;
+                f.Carries = BridgeLoads.Road | BridgeLoads.Foot;
+            }, out BridgeFormSpec form);
+            List<BridgeStation> straight = Profile(600f, Valley(600f)), bent = Profile(600f, Valley(600f), x => x * x / 2_000f);
+            BridgeDesign Design(List<BridgeStation> road, BridgeLoads loads, int year) =>
+                BridgeDesigner.Design(road, null, Width, new BridgeWish(BridgeStyle.Girder, form.Form, loads: loads, year: year), rules);
+
+            BridgeDesign fine = Design(straight, BridgeLoads.Road, 1960);
+            Assert.That(fine.Valid, Is.True);
+            Assert.That(fine.Structures[0].Spans.All(s => s.Type == BridgeType.Girder && s.Form == form.Form), Is.True);
+            Assert.That(Design(straight, BridgeLoads.Rail, 1960).Issues.Select(i => i.Kind), Is.EqualTo(new[] { BridgeIssueKind.WrongLoad }));
+            BridgeIssue early = Design(straight, BridgeLoads.Road, 1949).Issues.Single();
+            Assert.That((early.Kind, early.Year, early.Form), Is.EqualTo((BridgeIssueKind.TooEarly, 1950, form.Form)));
+            Assert.That(Design(bent, BridgeLoads.Road, 1960).Issues.Select(i => i.Kind).Distinct(), Is.EqualTo(new[] { BridgeIssueKind.NotStraight }));
+        }
+
+        [Test]
+        public void AVacuumTubeOrAMaglevHasNoSpanThatOpens()
+        {
+            foreach (BridgeType type in new[] { BridgeType.Bascule, BridgeType.Swing, BridgeType.VerticalLift })
+            {
+                Assert.That(BridgeChoice.Fit(Rules.FormOf(type), 50f, BridgeLoads.Tube), Is.EqualTo(BridgeFit.WrongLoad));
+                Assert.That(BridgeChoice.Fit(Rules.FormOf(type), 50f, BridgeLoads.Maglev), Is.EqualTo(BridgeFit.WrongLoad));
+                Assert.That(BridgeChoice.Fit(Rules.FormOf(type), 50f, BridgeLoads.Rail), Is.EqualTo(BridgeFit.Fits));
+            }
+        }
+
+        [Test]
+        public void SeveralMainSpansFollowOneAnotherWithSideSpansAtTheEnds()
+        {
+            BridgeRules rules = With(BridgeType.CableStayed, f =>
+            {
+                f.Fill = BridgeFill.SeveralMains;
+                f.MainSpan = 200f;
+                f.MaxSpan = 400f;
+                f.SideShare = 0.5f;
+            }, out BridgeFormSpec form);
+            BridgeDesign d = BridgeDesigner.Design(Profile(1_400f, Valley(1_400f)), null, Width, new BridgeWish(BridgeStyle.CableStayed, form.Form), rules);
+            BridgeStructure s = d.Structures.Single();
+            int first = s.Spans.FindIndex(x => x.Form == form.Form), last = s.Spans.FindLastIndex(x => x.Form == form.Form);
+            Assert.That(last - first, Is.GreaterThanOrEqualTo(2), "several");
+            for (int i = first; i <= last; i++)
+            {
+                Assert.That(s.Spans[i].Form, Is.EqualTo(form.Form), "one after another");
+                Assert.That(s.Spans[i].Length, Is.InRange(100f, 400f));
+            }
+
+            Assert.That(first, Is.GreaterThan(0));
+            Assert.That(last, Is.LessThan(s.Spans.Count - 1));
+            for (int i = 1; i < s.Spans.Count; i++) Assert.That(s.Spans[i].From, Is.EqualTo(s.Spans[i - 1].To), "no gap");
+        }
+
+        [Test]
+        public void SideSpansAreJoinedUpToTheirShareAndNoFurther()
+        {
+            var form = new BridgeFormSpec("test_design", BridgeType.CableStayed, (BridgeForm)200) { MaxSpan = 400f, MainSpan = 200f, SideShare = 0.5f };
+            var spans = new List<(float from, float to)>();
+            for (int i = 0; i < 4; i++) spans.Add((i * 30f, i * 30f + 30f));
+            spans.Add((120f, 320f));
+            for (int i = 0; i < 4; i++) spans.Add((320f + i * 30f, 350f + i * 30f));
+            var mains = new List<bool>();
+            BridgeChoice.LayMains(spans, 4, form, several: false, mains);
+            Assert.That(spans, Is.EqualTo(new[] { (0f, 30f), (30f, 120f), (120f, 320f), (320f, 410f), (410f, 440f) }));
+            Assert.That(mains, Is.EqualTo(new[] { false, false, true, false, false }));
+        }
+
+        [Test]
+        public void ASectionTellsWhatItsBridgesCarry()
+        {
+            CrossSection Of(TrackNetwork network, params LaneType[] lanes)
+            {
+                var section = new CrossSection("test", "test", RoadClass.Local, 10f, lanes.Select(l => new LaneSpec(l, LaneDirection.Both, 3f, Surface.Asphalt)).ToArray());
+                Assert.That(section.Network, Is.EqualTo(network));
+                return section;
+            }
+
+            Assert.That(BridgeTraffic.Of(null), Is.EqualTo(BridgeLoads.None));
+            Assert.That(BridgeTraffic.Of(Of(TrackNetwork.Road, LaneType.Sidewalk, LaneType.Biking)), Is.EqualTo(BridgeLoads.Foot));
+            Assert.That(BridgeTraffic.Of(Of(TrackNetwork.Road, LaneType.Sidewalk, LaneType.Driving, LaneType.Bus)), Is.EqualTo(BridgeLoads.Foot | BridgeLoads.Road));
+            Assert.That(BridgeTraffic.Of(Of(TrackNetwork.Road, LaneType.Driving, LaneType.LightRail)), Is.EqualTo(BridgeLoads.Road | BridgeLoads.Tram));
+        }
+    }
+}

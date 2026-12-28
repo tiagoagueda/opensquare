@@ -18,6 +18,32 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>1 for an arch over the deck (a tied arch); 0 otherwise.</summary>
         public byte Above;
+
+        /// <summary>Its design within the type (#1765), and the form of the pier where it starts (<see cref="BridgeSpan.Pier"/>). Since <c>core.roads</c> version 12; 0 in older saves, which is what those bridges are.</summary>
+        public BridgeForm Form;
+        public BridgePierForm Pier;
+
+        public RoadBridgeSpan(float t0, float t1, in BridgeSpan span)
+        {
+            T0 = t0;
+            T1 = t1;
+            Type = span.Type;
+            Above = (byte)(span.Above ? 1 : 0);
+            Form = span.Form;
+            Pier = span.Pier;
+        }
+
+        /// <summary>The same design over another stretch of road: a piece of the span, or the span on a piece of its segment.</summary>
+        public readonly RoadBridgeSpan Over(float t0, float t1)
+        {
+            RoadBridgeSpan piece = this;
+            piece.T0 = t0;
+            piece.T1 = t1;
+            return piece;
+        }
+
+        /// <summary>The span in metres along the road.</summary>
+        public readonly BridgeSpan Along(float from, float to) => new BridgeSpan(from, to, Type, Above != 0, Form, Pier);
     }
 
     /// <summary>
@@ -47,6 +73,10 @@ namespace OpenSquare.Core.Roads
     public struct RoadShape
     {
         public BridgeStyle Bridge;
+
+        /// <summary>The design within that type (#1765), and the form of the piers; 0: the type's own first design, its own piers.</summary>
+        public BridgeForm BridgeForm;
+        public BridgePierForm Piers;
 
         /// <summary>
         /// Metres above the ground of a new node at the start, and at the end;
@@ -84,6 +114,8 @@ namespace OpenSquare.Core.Roads
         public RoadShape(BridgeStyle bridge, float startElevation = 0f, float endElevation = 0f, bool walls = false)
         {
             Bridge = bridge;
+            BridgeForm = BridgeForm.Standard;
+            Piers = BridgePierForm.Auto;
             StartElevation = startElevation;
             EndElevation = endElevation;
             Walls = walls;

@@ -275,6 +275,8 @@ namespace OpenSquare.Commands
             Shape.Tunnel.Write(o);   // #1679, from politics save version 18; older payloads end before it
             o.Write((sbyte)(Dig.HasValue ? (int)Dig.Value : -1));
             o.Write((byte)Layout);
+            o.Write((byte)Shape.BridgeForm);   // #1765; older payloads end before it
+            o.Write((byte)Shape.Piers);
         }
 
         /// <summary>Reads it back: the preset by its id (an edited preset comes back as the preset).</summary>
@@ -299,6 +301,13 @@ namespace OpenSquare.Commands
                 int method = i.ReadSByte(), bores = i.ReadByte();
                 if (method >= 0 && Enum.IsDefined(typeof(DigMethod), (DigMethod)method)) dig = (DigMethod)method;
                 if (Enum.IsDefined(typeof(TunnelLayout), (TunnelLayout)bores)) layout = (TunnelLayout)bores;
+            }
+
+            if (i.BaseStream.Position < i.BaseStream.Length)   // #1765
+            {
+                int form = i.ReadByte(), piers = i.ReadByte();
+                if (Enum.IsDefined(typeof(Core.Roads.Bridges.BridgeForm), (Core.Roads.Bridges.BridgeForm)form)) shape.BridgeForm = (Core.Roads.Bridges.BridgeForm)form;
+                if (Enum.IsDefined(typeof(Core.Roads.Bridges.BridgePierForm), (Core.Roads.Bridges.BridgePierForm)piers)) shape.Piers = (Core.Roads.Bridges.BridgePierForm)piers;
             }
 
             CrossSection section = string.IsNullOrEmpty(presetId) ? null : RoadPresets.Get(presetId, GameSetup.Current.TrafficSides);

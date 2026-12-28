@@ -200,7 +200,7 @@ namespace OpenSquare.UI
                     IsSelected = () => RoadTool.Bridge == style,
                     Select = () =>
                     {
-                        RoadTool.Bridge = style;
+                        RoadTool.ChooseBridge(style);
                         if (!RoadTool.Vertical.Elevates()) RoadTool.SetVertical(RoadVerticalMode.ConstantSlopeElevated);
                         if (road.CurrentMode != RoadTool.Mode.StraightRoad && road.CurrentMode != RoadTool.Mode.CurvedRoad)
                         {

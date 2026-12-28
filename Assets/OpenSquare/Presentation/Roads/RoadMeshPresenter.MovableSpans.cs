@@ -81,7 +81,7 @@ namespace OpenSquare.Presentation.Roads
             var mesh = new Mesh { name = "Movable span" };
             m_LeafBuilder.ToMesh(mesh);
             float3 at = path.PositionAt(hinge);
-            at.y -= BridgeRules.Current.DepthAt(span.Type, span.Length) * 0.5f;
+            at.y -= BridgeRules.Current.DepthAt(span.Type, span.Length, span.Form) * 0.5f;
             var leaf = new MovableOpenings.Leaf { Mesh = mesh, Hinge = at, End = end };
             for (int m = 0; m < mesh.subMeshCount; m++)
             {

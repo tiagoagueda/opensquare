@@ -2136,8 +2136,9 @@ namespace OpenSquare.Scripting
         }
 
         /// <summary>
-        /// The <c>bridges</c> table: span and clearance limits in metres, per
-        /// type <c>max_span</c>, <c>main_span</c> and <c>cost_per_m2</c>, and the
+        /// The <c>bridges</c> table: span and clearance limits in metres, the
+        /// designs (<c>types</c>, the first design of each type, and <c>forms</c>,
+        /// any design by its name: <see cref="ReadBridgeForm"/>), and the
         /// <c>navigation</c> classes. Fields left out keep the game's defaults.
         /// </summary>
         static Core.Roads.Bridges.BridgeRules ReadBridges(LuaTableReader root)
@@ -2159,6 +2160,7 @@ namespace OpenSquare.Scripting
             rules.BuildingClearance = Metres(t, "building_clearance", rules.BuildingClearance, 0f, 20f);
             rules.Freeboard = Metres(t, "freeboard", rules.Freeboard, 0f, 20f);
             rules.PerMetreHigh = t.Integer("per_metre_high", (long)rules.PerMetreHigh, 0, 100_000);
+            rules.StraightWithin = Metres(t, "straight_within", rules.StraightWithin, 0f, 20f);
             rules.WaterPierCost = t.Integer("water_pier", (long)rules.WaterPierCost, 0, 1_000_000_000);
 
             LuaTableReader types = t.Table("types");
@@ -2172,10 +2174,16 @@ namespace OpenSquare.Scripting
                         continue;
                     }
 
-                    int i = (int)type;
-                    rules.MaxSpan[i] = Metres(one, "max_span", rules.MaxSpan[i], 10f, 5_000f);
-                    rules.PreferredMain[i] = Metres(one, "main_span", rules.PreferredMain[i], 10f, 5_000f);
-                    rules.CostPerSquareMetre[i] = one.Integer("cost_per_m2", (long)rules.CostPerSquareMetre[i], 0, 1_000_000);
+                    ReadBridgeForm(one, rules.FormOf(type));
+                }
+            }
+
+            LuaTableReader forms = t.Table("forms");
+            if (forms != null)
+            {
+                foreach ((string key, LuaValue value) in forms.Entries())
+                {
+                    ReadBridgeForm(forms.Child(value, key), rules.FormByKey(key) ?? throw forms.Error($"there is no bridge design '{LuaData.Clip(key)}'"));
                 }
             }
 
@@ -2193,6 +2201,37 @@ namespace OpenSquare.Scripting
             }
 
             return rules;
+        }
+
+        /// <summary>One bridge design (#1765): what is given of its span, price, proportions, first year and traffic; the rest stays.</summary>
+        static void ReadBridgeForm(LuaTableReader t, Core.Roads.Bridges.BridgeFormSpec form)
+        {
+            float Hundredths(string key, float fallback, float min, float max) =>
+                t.Fixed(key, 100, (long)Math.Round(fallback * 100f), (long)Math.Round(min * 100f), (long)Math.Round(max * 100f)) / 100f;
+
+            form.MaxSpan = Hundredths("max_span", form.MaxSpan, 10f, 5_000f);
+            form.MainSpan = Hundredths("main_span", form.MainSpan, 10f, 5_000f);
+            form.CostPerSquareMetre = t.Integer("cost_per_m2", (long)form.CostPerSquareMetre, 0, 1_000_000);
+            form.LongSpanShare = Hundredths("long_span_share", (float)form.LongSpanShare, 0f, 10f);
+            form.SideShare = Hundredths("side_share", form.SideShare, 0f, 1f);
+            form.DepthRatio = Hundredths("depth_ratio", form.DepthRatio, 0f, 500f);
+            form.PierDepthRatio = Hundredths("pier_depth_ratio", form.PierDepthRatio, 0f, 500f);
+            form.DepthLeast = Hundredths("depth_least", form.DepthLeast, 0.1f, 50f);
+            if (t.Has("depth_most")) form.DepthMost = Hundredths("depth_most", 0f, 0.1f, 100f);
+            form.RiseRatio = Hundredths("rise_ratio", form.RiseRatio, 0f, 100f);
+            form.SagRatio = Hundredths("sag_ratio", form.SagRatio, 0f, 100f);
+            form.TowerShare = Hundredths("tower_share", form.TowerShare, 0f, 2f);
+            form.SetupDays = (int)t.Integer("setup_days", form.SetupDays, 0, 3_650);
+            form.UpkeepCents = t.Fixed("upkeep_per_m2", 100, form.UpkeepCents, 0, 100_000_00);
+            form.FirstYear = (int)t.Integer("first_year", form.FirstYear, 0, 3_000);
+            form.StraightOnly = t.Bool("straight_only", form.StraightOnly);
+            form.Auto = t.Bool("auto", form.Auto);
+            if (form.DepthMost < form.DepthLeast) throw t.Error("'depth_most' must be at least 'depth_least'");
+            if (!t.Has("carries")) return;
+            var carries = Core.Roads.Bridges.BridgeLoads.None;
+            foreach (string load in t.Strings("carries")) carries |= t.ParseEnum<Core.Roads.Bridges.BridgeLoads>(load, "carries");
+            if (carries == Core.Roads.Bridges.BridgeLoads.None) throw t.Error("'carries' must name at least one load");
+            form.Carries = carries;
         }
 
         /// <summary>

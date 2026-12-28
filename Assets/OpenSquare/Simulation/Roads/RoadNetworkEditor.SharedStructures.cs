@@ -263,7 +263,7 @@ namespace OpenSquare.Simulation.Roads
             float3[] profile = RoadGrading.CurveProfile(deck);
             if (map != null && !tunnel)
             {
-                BridgeDesign check = DesignBridges(em, map, deck, profile, section.HalfWidth, BridgeStyle.Auto, host, out _);
+                BridgeDesign check = DesignBridges(em, map, deck, profile, section.HalfWidth, default, host, out _);
                 foreach (BridgeIssue issue in check.Issues)
                 {
                     if (issue.Kind == BridgeIssueKind.LowClearance && issue.Short > outcome.Short)
@@ -339,19 +339,13 @@ namespace OpenSquare.Simulation.Roads
                         continue;
                     }
 
-                    var span = new RoadBridgeSpan
-                    {
-                        T0 = math.saturate((math.max(s.T0, g0) - g0) / range),
-                        T1 = math.saturate((math.min(s.T1, g1) - g0) / range),
-                        Type = s.Type,
-                        Above = s.Above,
-                    };
+                    RoadBridgeSpan span = s.Over(math.saturate((math.max(s.T0, g0) - g0) / range), math.saturate((math.min(s.T1, g1) - g0) / range));
                     spans.Add(span);
                     if (game)
                     {
                         float a = path.AlongAt(span.T0), b = path.AlongAt(span.T1);
                         float high = stations != null ? BridgeDesigner.MeanHeight(stations, a, b) : 0f;
-                        cost += SharedStructures.SpanCost(BridgeRules.Current, span.Type, b - a, section.TotalWidth, high, level);
+                        cost += SharedStructures.SpanCost(BridgeRules.Current, span.Type, b - a, section.TotalWidth, high, level, span.Form);
                     }
                 }
 

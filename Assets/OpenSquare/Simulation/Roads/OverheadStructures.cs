@@ -66,12 +66,12 @@ namespace OpenSquare.Simulation.Roads
                     float length = math.max(0.01f, (span.T1 - span.T0) * s.Length);
                     int pieces = math.max(1, (int)math.ceil(length / OverheadClearance.PieceLength));
                     float3 p0 = s.Curve.Position(span.T0);
-                    float under0 = p0.y - OverheadClearance.DepthUnder(span.Type, length, 0f, span.Above != 0, rules);
+                    float under0 = p0.y - OverheadClearance.DepthUnder(span.Type, length, 0f, span.Above != 0, rules, span.Form);
                     for (int j = 1; j <= pieces; j++)
                     {
                         float u = j / (float)pieces;
                         float3 p1 = s.Curve.Position(math.lerp(span.T0, span.T1, u));
-                        float under1 = p1.y - OverheadClearance.DepthUnder(span.Type, length, u, span.Above != 0, rules);
+                        float under1 = p1.y - OverheadClearance.DepthUnder(span.Type, length, u, span.Above != 0, rules, span.Form);
                         decks?.Add(new OverheadDeck(PlanBox.Between(new Vector2(p0.x, p0.z), new Vector2(p1.x, p1.z), half), math.min(under0, under1)));
                         p0 = p1;
                         under0 = under1;

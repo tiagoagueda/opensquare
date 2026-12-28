@@ -184,7 +184,7 @@ namespace OpenSquare.Simulation.Shipping
                     float length = math.max(0.01f, (span.T1 - span.T0) * s.Length);
                     int pieces = math.max(1, (int)math.ceil(length / OverheadClearance.PieceLength));
                     float3 p0 = s.Curve.Position(span.T0);
-                    float under0 = p0.y - OverheadClearance.DepthUnder(span.Type, length, 0f, span.Above != 0, rules);
+                    float under0 = p0.y - OverheadClearance.DepthUnder(span.Type, length, 0f, span.Above != 0, rules, span.Form);
 
                     // Runs of pieces over water, up to MergeLength long, become one crossing with the least headroom.
                     bool inRun = false;
@@ -194,7 +194,7 @@ namespace OpenSquare.Simulation.Shipping
                     {
                         float u = j / (float)pieces;
                         float3 p1 = s.Curve.Position(math.lerp(span.T0, span.T1, u));
-                        float under1 = p1.y - OverheadClearance.DepthUnder(span.Type, length, u, span.Above != 0, rules);
+                        float under1 = p1.y - OverheadClearance.DepthUnder(span.Type, length, u, span.Above != 0, rules, span.Form);
                         float2 mid = (p0.xz + p1.xz) * 0.5f;
                         float surface = map.WaterSurfaceAt(mid);
                         bool wet = !float.IsNaN(surface) && map.WaterDepthAt(mid) > 0.05f;
