@@ -668,6 +668,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SimulationDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransmissionTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\DirectCurrentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EnergyNetworksModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UndergroundModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UndergroundMallTests.cs" />

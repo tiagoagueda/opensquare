@@ -42,6 +42,9 @@ namespace OpenSquare.Core.Utilities
         public const string Cables = "power.cable";
         public const string Transformers = "power.transformer";
         public const string GridConnections = "power.connection";
+        public const string DirectCurrentCables = "power.dc.cable";
+        public const string ConverterStations = "power.dc.converter";
+        public const string DirectCurrentLandings = "power.dc.landing";
         public const string PowerPlants = "power.plant";
         public const string PowerStorage = "power.storage";
         public const string WindTurbines = "power.wind";
@@ -83,6 +86,12 @@ namespace OpenSquare.Core.Utilities
             Family(Cables, Translations.Mark("Underground power cable"), UtilityKind.Power),
             Family(Transformers, Translations.Mark("Transformer or substation"), UtilityKind.Power),
             Family(GridConnections, Translations.Mark("Connection to the national grid"), UtilityKind.Power),
+            // TRANSLATORS: A cable for electricity as direct current (HVDC), laid between two converter stations. Short text: keep the translation short too
+            Family(DirectCurrentCables, Translations.Mark("Direct-current power cable"), UtilityKind.Power),
+            // TRANSLATORS: A large station that turns alternating into direct current and back, at either end of a direct-current (HVDC) cable. Short text: keep the translation short too
+            Family(ConverterStations, Translations.Mark("Converter station"), UtilityKind.Power),
+            // TRANSLATORS: Where a direct-current (HVDC) cable leaves the map for a converter station beyond its edge. Short text: keep the translation short too
+            Family(DirectCurrentLandings, Translations.Mark("Direct-current link out of the map"), UtilityKind.Power),
             Family(PowerPlants, Translations.Mark("Municipal power plant"), UtilityKind.Power),
             Family(PowerStorage, Translations.Mark("Battery or pumped storage"), UtilityKind.Power),
             Family(WindTurbines, Translations.Mark("Wind turbine, on land or offshore"), UtilityKind.Power),
@@ -134,6 +143,7 @@ namespace OpenSquare.Core.Utilities
             switch (type.Kind)
             {
                 case UtilityKind.Power:
+                    if (type.DirectCurrent) return DirectCurrentCables;
                     if (type.Rating == WindFarms.ArrayRating && !type.ServiceConnections) return WindArrayCables;
                     return type.Overhead ? OverheadLines : Cables;
                 case UtilityKind.Water: return Mains;
@@ -155,7 +165,8 @@ namespace OpenSquare.Core.Utilities
             switch (type.Kind)
             {
                 case UtilityKind.Power:
-                    if (type.Role == FacilityRole.OutsideConnection) return GridConnections;
+                    if (type.Role == FacilityRole.Converter) return ConverterStations;
+                    if (type.Role == FacilityRole.OutsideConnection) return type.DirectCurrent ? DirectCurrentLandings : GridConnections;
                     if (type.Role == FacilityRole.Transformer)
                     {
                         if (type.LowRating != WindFarms.ArrayRating) return Transformers;

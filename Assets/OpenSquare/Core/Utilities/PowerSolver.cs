@@ -28,6 +28,15 @@ namespace OpenSquare.Core.Utilities
         public long[] SourceOutput;
         /// <summary>Watts each storage source takes in to charge (issue #248); 0 for every other source.</summary>
         public long[] SourceCharge;
+
+        /// <summary>What each direct-current link carries, in the order of <see cref="UtilityGraph.Direct"/> (issue #1756).</summary>
+        public DirectCurrentFlow[] Direct = Array.Empty<DirectCurrentFlow>();
+
+        /// <summary>
+        /// Watts each national-grid connection sends (positive) or takes (negative) only to trade across a direct-current
+        /// link (issue #1756): it passes through, nobody here buys it, and it is not in <see cref="SourceOutput"/>.
+        /// </summary>
+        public long[] SourceTransit;
         public long TotalDemand;
         public long TotalServed;
         public long TotalCapacity;
@@ -69,8 +78,12 @@ namespace OpenSquare.Core.Utilities
     /// their own place in the order, like any source; once every consumer is
     /// served (and nobody is in a rota cut) they charge from what the sources
     /// cheaper than their threshold have spare (<see cref="PowerResult.SourceCharge"/>).
+    ///
+    /// Direct-current links (issue #1756) are not lines the flow finds its way
+    /// through: their converters are set to a transfer. PowerSolver.DirectCurrent.cs
+    /// says how.
     /// </summary>
-    public static class PowerSolver
+    public static partial class PowerSolver
     {
         public static PowerResult Solve(UtilityGraph graph, int rotation = 0)
         {
@@ -83,6 +96,7 @@ namespace OpenSquare.Core.Utilities
                 Consumer = new PowerService[consumers],
                 SourceOutput = new long[graph.Sources.Count],
                 SourceCharge = new long[graph.Sources.Count],
+                SourceTransit = new long[graph.Sources.Count],
                 TotalDemand = graph.Consumers.Sum(c => c.Demand),
                 TotalCapacity = graph.Sources.Sum(s => s.Capacity),
             };
@@ -100,7 +114,6 @@ namespace OpenSquare.Core.Utilities
             for (int round = 0; round <= links + consumers + 1; round++)
             {
                 Built b = Build(graph, active, result.LinkTripped);
-                long served = Supply(graph, b);
                 long wanted = 0;
                 for (int i = 0; i < consumers; i++)
                 {
@@ -110,12 +123,15 @@ namespace OpenSquare.Core.Utilities
                     }
                 }
 
+                long served = graph.Direct.Count == 0 ? Supply(graph, b) : SupplyAcross(graph, b, wanted, result.LinkTripped);
+
                 if (served >= wanted)
                 {
                     // Storage charges from what cheap sources have spare, never while a rota cut is on.
                     if (Array.IndexOf(result.Consumer, PowerService.Shed) < 0)
                     {
                         Charge(graph, b, result);
+                        if (graph.Direct.Count > 0) TradeAcross(graph, b, result);
                     }
 
                     Finish(graph, b, active, result);
@@ -297,6 +313,10 @@ namespace OpenSquare.Core.Utilities
             public int[] LinkArc;
             public int[] SourceArc;
             public int[] ConsumerArc;
+
+            /// <summary>Direct-current links: each one's arc, the arcs its losses leave by at either end, and the losses taken so far.</summary>
+            public int[] DirectArc, LossArcA, LossArcB;
+            public long[] DirectLoss;
         }
 
         static Built Build(UtilityGraph graph, bool[] active, bool[] tripped)
@@ -321,7 +341,7 @@ namespace OpenSquare.Core.Utilities
             for (int i = 0; i < graph.Links.Count; i++)
             {
                 UtilityGraphLink l = graph.Links[i];
-                b.LinkArc[i] = tripped[i] ? -1 : net.AddArc(b.Node[l.A], b.Node[l.B], l.Capacity, l.Capacity);
+                b.LinkArc[i] = tripped[i] || l.Kind == UtilityLinkKind.DirectCurrent ? -1 : net.AddArc(b.Node[l.A], b.Node[l.B], l.Capacity, l.Capacity);
             }
 
             // The cheapest sources now, the others in merit order by Supply.
@@ -340,6 +360,8 @@ namespace OpenSquare.Core.Utilities
             {
                 b.ConsumerArc[i] = active[i] ? net.AddArc(b.Node[graph.Consumers[i].Node], b.T, graph.Consumers[i].Demand) : -1;
             }
+
+            if (graph.Direct.Count > 0) AddDirect(graph, ref b);
 
             return b;
         }
@@ -462,6 +484,7 @@ namespace OpenSquare.Core.Utilities
             foreach (int s in storage)
             {
                 result.SourceCharge[s] = b.Net.Flow(chargeArc[s]);
+                b.Net.SetResidual(chargeArc[s], 0, 0); // full enough: nothing sent after this charges it
             }
         }
 
@@ -474,8 +497,10 @@ namespace OpenSquare.Core.Utilities
 
             for (int i = 0; i < graph.Sources.Count; i++)
             {
-                result.SourceOutput[i] = b.Net.Flow(b.SourceArc[i]);
+                result.SourceOutput[i] = b.Net.Flow(b.SourceArc[i]) - Math.Max(0, result.SourceTransit[i]);
             }
+
+            if (graph.Direct.Count > 0) FinishDirect(graph, b, result);
 
             for (int i = 0; i < graph.Consumers.Count; i++)
             {

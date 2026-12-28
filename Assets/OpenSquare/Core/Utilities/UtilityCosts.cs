@@ -116,6 +116,7 @@ namespace OpenSquare.Core.Utilities
             FacilityRole.Pump => 250,
             FacilityRole.Transmitter => 300,
             FacilityRole.Transformer => 150,
+            FacilityRole.Converter => 150,             // as a substation's (issue #1756)
             FacilityRole.Reservoir => 100,
             FacilityRole.Basin => 100,
             FacilityRole.Outfall => 100,
@@ -183,7 +184,7 @@ namespace OpenSquare.Core.Utilities
                 return (operatorOf?.Invoke(layer) ?? UtilityOperator.Direct) == UtilityOperator.Direct;
             }
 
-            return rule.MunicipalMayBuild && role != FacilityRole.Transformer;
+            return rule.MunicipalMayBuild && role != FacilityRole.Transformer && role != FacilityRole.Converter;
         }
 
         /// <summary>

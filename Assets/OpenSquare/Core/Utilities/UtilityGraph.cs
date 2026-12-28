@@ -13,6 +13,12 @@ namespace OpenSquare.Core.Utilities
         Transformer,
         /// <summary>A pumping station: carries water from A to B only, and raises the pressure at B.</summary>
         Pump,
+        /// <summary>
+        /// A direct-current link between two alternating-current networks (issue #1756, <see cref="DirectCurrentLink"/>), from
+        /// one converter station's grid side to the other's: it carries what its converters are set to, never what the
+        /// networks push through it, and never trips on overload.
+        /// </summary>
+        DirectCurrent,
     }
 
     /// <summary>A point of a utility network: a junction, a pole, a busbar, a pipe joint.</summary>
@@ -44,6 +50,9 @@ namespace OpenSquare.Core.Utilities
 
         /// <summary>Water: a treatment works (a pump that also treats): raw water on its inlet side comes out drinkable (see <see cref="UtilityGraph.AddTreatment"/>).</summary>
         public bool Treats;
+
+        /// <summary>Direct-current link: line-commutated converters, which run only between two networks that both have a supply of their own.</summary>
+        public bool NeedsLiveEnds;
 
         public int Tag;
     }
@@ -81,6 +90,9 @@ namespace OpenSquare.Core.Utilities
 
         /// <summary>Storage: it charges only from sources whose merit is below this, cents a MWh (from cheap surplus, never from dearer plants).</summary>
         public long ChargeBelowMerit;
+
+        /// <summary>Power: a connection to a national grid, which also takes power a direct-current link brings it (issue #1756).</summary>
+        public bool Outside;
     }
 
     /// <summary>A building or block that uses the utility.</summary>
@@ -140,6 +152,9 @@ namespace OpenSquare.Core.Utilities
         public readonly List<UtilitySource> Sources = new List<UtilitySource>();
         public readonly List<UtilityConsumerPoint> Consumers = new List<UtilityConsumerPoint>();
         public readonly List<UtilityReservoir> Reservoirs = new List<UtilityReservoir>();
+
+        /// <summary>Power: the direct-current links (issue #1756), each with its link in <see cref="Links"/>; see <see cref="DirectCurrent.Join"/>.</summary>
+        public readonly List<DirectCurrentLink> Direct = new List<DirectCurrentLink>();
 
         /// <summary>
         /// Capacity of a link with no limit of its own: a building's service
@@ -201,6 +216,14 @@ namespace OpenSquare.Core.Utilities
             Sources[source] = s;
         }
 
+        /// <summary>Marks a power source as a connection to a national grid (see <see cref="UtilitySource.Outside"/>).</summary>
+        public void SetOutside(int source)
+        {
+            UtilitySource s = Sources[source];
+            s.Outside = true;
+            Sources[source] = s;
+        }
+
         /// <summary>
         /// Makes a power source a storage plant (issue #248, <see cref="PowerStorage"/>):
         /// it gives back up to <paramref name="dischargeCapacity"/> at
@@ -252,7 +275,9 @@ namespace OpenSquare.Core.Utilities
         /// <summary>
         /// Nodes connected to at least one source (or, for water, a reservoir
         /// with water) through links that are not in <paramref name="cut"/>,
-        /// ignoring capacity. Pumps only count in their own direction.
+        /// ignoring capacity. Pumps only count in their own direction. A
+        /// direct-current link feeds a dead network unless its converters need
+        /// a live one at both ends (<see cref="UtilityGraphLink.NeedsLiveEnds"/>).
         /// </summary>
         public bool[] ConnectedToSupply(bool[] cut = null)
         {
@@ -265,6 +290,11 @@ namespace OpenSquare.Core.Utilities
                 }
 
                 UtilityGraphLink l = Links[i];
+                if (l.NeedsLiveEnds)
+                {
+                    continue;
+                }
+
                 (adjacency[l.A] ??= new List<int>()).Add(l.B);
                 if (l.Kind != UtilityLinkKind.Pump)
                 {

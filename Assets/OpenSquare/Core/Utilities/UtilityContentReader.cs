@@ -91,6 +91,8 @@ namespace OpenSquare.Core.Utilities
     ///       service_connections = true,    -- buildings may connect to it (false: trunk mains, interceptors, the national grid)
     ///       rising_main = false,           -- sewage: a pressure main fed by a lift station
     ///       technology = "fibre",          -- telecom: needs this technology in service (see TelecomEras)
+    ///       direct_current = false,        -- power: a direct-current cable, between converter stations of its rating only
+    ///       available_from = 2015,         -- optional: the first year it can be built in
     ///       name_argument = 150,           -- optional: the {0} in the name (default the rating when the name has one)
     ///       family = "power.cable",        -- optional: the menu button it is a variant of (UtilityFamilies; default by what it
     ///       order = 20 },                  -- is; a new key makes a button of its own, "retired" offers it nowhere) and its place there
@@ -99,7 +101,7 @@ namespace OpenSquare.Core.Utilities
     ///     { id = "power.substation", name = "Substation, 60/15 kV, 2 × 20 MVA",
     ///       kind = "power", layer = "power_high_voltage",
     ///       role = "transformer",          -- outside_connection, producer, transformer, reservoir, pump, consumer,
-    ///                                      -- treatment, outfall, basin, transmitter, water_treatment
+    ///                                      -- treatment, outfall, basin, transmitter, water_treatment, converter
     ///       rating = 600, low_rating = 150, capacity = 40000000, size = 50, cost = 4000000,
     ///       -- optional, by what it is (see FacilityType): output (constant, solar, river_flow, lake_level, wind,
     ///       -- dispatched, reservoir, storage), site (anywhere, fresh_water, sea, any_water, river, lake, open_sea,
@@ -109,7 +111,9 @@ namespace OpenSquare.Core.Utilities
     ///       -- hub_height, rotor_diameter, max_water_depth (metres), fuel (gas, coal, uranium, biomass, water),
     ///       -- efficiency_permille, min_load_permille, ramp_permille_per_minute, energy_wh, round_trip_permille,
     ///       -- model = "package/asset" (drawn as that asset; else by its id in core.europe-utilities, '-' for '.' and '_'),
-    ///       -- family and order, as on a line
+    ///       -- family, order and available_from, as on a line; converter stations (rating: the grid's voltage, low_rating:
+    ///       -- the cable's) and outside connections with direct_current = true (rating: the cable's): loss (ppm of the
+    ///       -- power through the station) and line_commutated
     ///     },
     ///   },
     ///   -- optional (issue #609): what each facility type needs to work, for the tool's checklist and the card. Of
@@ -245,7 +249,7 @@ namespace OpenSquare.Core.Utilities
         static readonly HashSet<string> s_LineKeys = new HashSet<string>(StringComparer.Ordinal)
         {
             "id", "name", "name_argument", "name_millimetres", "kind", "layer", "rating", "capacity", "loss", "overhead", "cost_per_km",
-            "service_connections", "rising_main", "technology", "family", "order",
+            "service_connections", "rising_main", "technology", "direct_current", "available_from", "family", "order",
         };
 
         public static LineType ReadLine(IDictionary<string, object> t, string where)
@@ -265,12 +269,15 @@ namespace OpenSquare.Core.Utilities
                 ServiceConnections = Bool(t, "service_connections", at, true),
                 RisingMain = Bool(t, "rising_main", at, false),
                 Technology = Choice(t,"technology", at, TelecomTechnology.None),
+                DirectCurrent = Bool(t, "direct_current", at, false),
+                AvailableFrom = (int)Number(t, "available_from", at, 0, 0, 9999),
                 Family = Family(t, at),
                 Order = (int)Number(t, "order", at, UtilityFamilies.DefaultOrder, 0, 1_000_000),
             };
 
             if (type.Kind == UtilityKind.None || type.Kind == UtilityKind.Radio) throw new ContentException($"{at}: a line's kind cannot be {Snake(type.Kind.ToString())}");
             if (type.RisingMain && type.Kind != UtilityKind.Sewage) throw new ContentException($"{at}: only a sewer can be a rising main");
+            if (type.DirectCurrent && (type.Kind != UtilityKind.Power || type.Overhead)) throw new ContentException($"{at}: only a power cable can carry direct current");
 
             // A type that names no family goes where what it is puts it.
             type.Family ??= UtilityFamilies.DefaultFor(type);
@@ -306,6 +313,7 @@ namespace OpenSquare.Core.Utilities
             "heat_recovery", "size", "cost", "category", "units", "floors", "technologies", "television", "small_cell",
             "solar_site", "hub_height", "rotor_diameter", "max_water_depth", "fuel", "efficiency_permille", "min_load_permille",
             "ramp_permille_per_minute", "energy_wh", "round_trip_permille", "model", "family", "order",
+            "direct_current", "loss", "line_commutated", "available_from",
         };
 
         public static FacilityType ReadFacility(IDictionary<string, object> t, string where)
@@ -356,6 +364,10 @@ namespace OpenSquare.Core.Utilities
                 EnergyWh = (long)Number(t, "energy_wh", at, 0, 0, 1e15),
                 RoundTripPermille = (int)Number(t, "round_trip_permille", at, 0, 0, 1000),
                 Model = Has(t, "model") ? String(t, "model", at) : null,
+                DirectCurrent = Bool(t, "direct_current", at, false),
+                LossPpm = (long)Number(t, "loss", at, 0, 0, 500_000),
+                LineCommutated = Bool(t, "line_commutated", at, false),
+                AvailableFrom = (int)Number(t, "available_from", at, 0, 0, 9999),
                 Family = Family(t, at),
                 Order = (int)Number(t, "order", at, UtilityFamilies.DefaultOrder, 0, 1_000_000),
             };
@@ -368,6 +380,10 @@ namespace OpenSquare.Core.Utilities
 
             if (type.Role == FacilityRole.Transformer && type.Kind == UtilityKind.Power && type.LowRating == 0)
                 throw new ContentException($"{at}: a transformer needs 'low_rating', the voltage of its low side");
+            if (type.Role == FacilityRole.Converter && (type.Kind != UtilityKind.Power || type.LowRating == 0))
+                throw new ContentException($"{at}: a converter station is of kind power and needs 'low_rating', the voltage of its direct-current cable");
+            if (type.DirectCurrent && (type.Kind != UtilityKind.Power || type.Role != FacilityRole.OutsideConnection))
+                throw new ContentException($"{at}: only a power outside connection can be a direct-current landing (a station in the map is a converter)");
             if (type.Role == FacilityRole.Consumer && type.Units == 0)
                 throw new ContentException($"{at}: a consumer stand-in needs 'units'");
             return type;

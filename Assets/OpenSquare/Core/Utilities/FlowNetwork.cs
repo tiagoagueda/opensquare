@@ -98,6 +98,34 @@ namespace OpenSquare.Core.Utilities
             m_Original[arc] += delta;
         }
 
+        /// <summary>
+        /// Sets how much more an arc may take forward and backward, keeping the flow on it: the power solver opens a
+        /// direct-current link for one step and shuts it at what it then carries (<see cref="DirectCurrentLink"/>).
+        /// </summary>
+        public void SetResidual(int arc, long forward, long backward)
+        {
+            if (forward < 0 || backward < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(forward), "capacities cannot be negative");
+            }
+
+            m_Original[arc] += forward - m_Cap[arc];
+            m_Cap[arc] = forward;
+            m_Original[arc ^ 1] += backward - m_Cap[arc ^ 1];
+            m_Cap[arc ^ 1] = backward;
+        }
+
+        /// <summary>The flow as it stands, for <see cref="RestoreFlow"/>: a trial run is undone with it.</summary>
+        public long[] SaveFlow()
+        {
+            var kept = new long[m_Arcs];
+            Array.Copy(m_Cap, kept, m_Arcs);
+            return kept;
+        }
+
+        /// <summary>Back to the flow <see cref="SaveFlow"/> kept; no arc may have been added or changed since.</summary>
+        public void RestoreFlow(long[] kept) => Array.Copy(kept, m_Cap, m_Arcs);
+
         /// <summary>Pushes as much more flow as fits from source to sink; returns the extra amount.</summary>
         public long Augment(int source, int sink)
         {

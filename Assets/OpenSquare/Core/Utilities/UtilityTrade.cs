@@ -212,6 +212,15 @@ namespace OpenSquare.Core.Utilities
         }
 
         /// <summary>
+        /// What electricity costs at a national grid's connection, cents a MWh (issue #1756): the bulk price leaning as that
+        /// neighbour's own prices do. A grid <paramref name="beyond"/> the map's edge, at the far end of a direct-current
+        /// link, is another country's or region's and leans its own way. It decides which way such a link carries power and
+        /// what it earns; the city still buys at the bulk price.
+        /// </summary>
+        public static long GridCentsPerMwh(byte neighbour, bool beyond, RoadCostRules prices) =>
+            BulkMillicents(UtilityKind.Power, prices) * (1000 + Lean((byte)(beyond ? neighbour ^ 0x80 : neighbour), UtilityKind.Power)) / 1000;
+
+        /// <summary>
         /// What <paramref name="neighbour"/> offers now for a contract of
         /// <paramref name="months"/>: the price, and the most it takes on top
         /// of the contracts <paramref name="book"/> already has with it running
