@@ -1635,8 +1635,12 @@ drains to it (issue #393; `Core/Terrain/RiverFlow.cs`, in play
 - **Passed downstream.** Stretches are visited upstream first; each one's
   channel holds its water for its travel time (1 m/s). Flows add up where
   rivers meet. Water intakes on a river (`OutputProfile.RiverFlow`) take what
-  they gave; sewage works, storm outfalls and basins put back what they let
-  out (`RiverExchange`), from the next step.
+  they gave (`RiverExchange`); sewage works, storm outfalls and basins put in
+  what they let out since the last step. The rain that storm drains and
+  combined sewers took off a stretch's land in that time is taken from its
+  quick runoff (never below nothing), so it reaches the river once: through
+  the outfall, or slowly from a retention basin (#1814). Rain on ground
+  without drains, and what the drains could not take, runs off as before.
 - **Who reads it.** River producers read the flow of the stretch within
   150 m of their edge (`RiverIntakes`). The water intakes on a stretch may
   together take 30 % of what it carries before they take theirs, and never

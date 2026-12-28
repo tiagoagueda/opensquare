@@ -1,0 +1,112 @@
+using System;
+using OpenSquare.Core.Terrain;
+
+namespace OpenSquare.Core.Utilities
+{
+    /// <summary>
+    /// Which way the water of the map's rivers goes, from their lines and not
+    /// from their level (issue #1814): how many metres of river are left below
+    /// a point before it reaches the sea, a lake or the map's edge. It falls
+    /// all the way down a river however flat, and carries on from a tributary
+    /// into the river it joins.
+    /// </summary>
+    public sealed class RiverCourse
+    {
+        /// <summary>How far beyond a river's nominal width a cell's middle may lie and still be the river, metres.</summary>
+        public const float BankM = 48f;
+
+        /// <summary>
+        /// Furthest from its line that open water still belongs to a river,
+        /// metres: many wide rivers on real maps have a line of a usual width
+        /// and the water's outline beside it. Further out it is a lake or a bay.
+        /// </summary>
+        public const float WideM = 400f;
+
+        readonly RiverFlow m_Flow;
+
+        /// <summary>Metres of river left below each stretch's lower end.</summary>
+        readonly double[] m_Below;
+
+        public RiverCourse(RiverFlow flow)
+        {
+            m_Flow = flow ?? throw new ArgumentNullException(nameof(flow));
+            m_Below = new double[flow.Count];
+            for (int k = flow.UpstreamFirst.Count - 1; k >= 0; k--)
+            {
+                RiverReach r = flow.Reach(flow.UpstreamFirst[k]);
+                if (r.Down < 0) continue;
+                RiverReach down = flow.Reach(r.Down);
+                Nearest(down, r.EndX, r.EndZ, out double distance, out double left, out _, out _, out _, out _);
+                // Through a lake (issue #958) the river ends at the lake.
+                if (distance <= Math.Max(RiverFlow.JoinM, down.Width)) m_Below[r.Index] = m_Below[down.Index] + left;
+            }
+        }
+
+        /// <summary>
+        /// The river a point belongs to, if any within <see cref="WideM"/>:
+        /// the metres of river left below it and the nearest point of its
+        /// line, with the way it runs there (<paramref name="wayX"/>,
+        /// <paramref name="wayZ"/>, a unit vector). <paramref name="wide"/>: it lies beyond the river's nominal
+        /// width, so it belongs only if the water between is unbroken. Points
+        /// past a river's last end (the sea it runs into) belong to none.
+        /// </summary>
+        public bool TryAt(float x, float z, out float metresLeft, out float lineX, out float lineZ, out float wayX, out float wayZ, out bool wide)
+        {
+            double best = double.MaxValue;
+            float width = 0f;
+            metresLeft = lineX = lineZ = float.NaN;
+            wayX = wayZ = 0f;
+            wide = false;
+            foreach (RiverReach r in m_Flow.Reaches)
+            {
+                float reach = r.Width * 0.5f + WideM;
+                if (r.Dry || x < r.MinX - reach || x > r.MaxX + reach || z < r.MinZ - reach || z > r.MaxZ + reach) continue;
+                Nearest(r, x, z, out double distance, out double left, out double atX, out double atZ, out double dirX, out double dirZ);
+                double d = Math.Max(0d, distance - r.Width * 0.5f);
+                if (d > WideM || d > best || (d == best && r.Width <= width)) continue;
+                best = d;
+                width = r.Width;
+                metresLeft = (float)(m_Below[r.Index] + left);
+                lineX = (float)atX;
+                lineZ = (float)atZ;
+                wayX = (float)dirX;
+                wayZ = (float)dirZ;
+                wide = d > BankM;
+            }
+
+            return metresLeft > 0f;
+        }
+
+        /// <summary>How far a point is from a stretch's line, and how much of the stretch is left below the nearest point of it, and the way it runs there.</summary>
+        static void Nearest(RiverReach r, double x, double z, out double distance, out double left, out double atX, out double atZ, out double dirX, out double dirZ)
+        {
+            double best = double.MaxValue, along = 0d, at = 0d;
+            atX = r.Xs[0];
+            atZ = r.Zs[0];
+            dirX = dirZ = 0d;
+            for (int k = 1; k < r.Xs.Length; k++)
+            {
+                double ax = r.Xs[k - 1], az = r.Zs[k - 1], dx = r.Xs[k] - ax, dz = r.Zs[k] - az, len = Math.Sqrt(dx * dx + dz * dz);
+                double t = len > 0d ? Math.Max(0d, Math.Min(1d, ((x - ax) * dx + (z - az) * dz) / (len * len))) : 0d;
+                double ex = ax + dx * t - x, ez = az + dz * t - z, d = ex * ex + ez * ez;
+                if (d < best)
+                {
+                    best = d;
+                    at = along + len * t;
+                    atX = ax + dx * t;
+                    atZ = az + dz * t;
+                    if (len > 0d)
+                    {
+                        dirX = dx / len;
+                        dirZ = dz / len;
+                    }
+                }
+
+                along += len;
+            }
+
+            distance = Math.Sqrt(best);
+            left = along - at;
+        }
+    }
+}

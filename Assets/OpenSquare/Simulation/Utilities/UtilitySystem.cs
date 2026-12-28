@@ -1292,7 +1292,7 @@ namespace OpenSquare.Simulation.Utilities
             // What intakes took from the rivers and works and outfalls put in, for the rivers' next step (issue #393).
             // What the hydro plants gave and pumped becomes their dams' draws (issue #396), before the pumps' take from the rivers.
             KeepHydro(facilities, powerSource, pr, now, elapsedMs);
-            SetRiverExchanges(facilities, waterSource, wr.SourceOutput, drainage);
+            SetRiverExchanges(facilities, waterSource, wr.SourceOutput, drainage, elapsedMs);
             // What reservoir intakes gave becomes their draw on the dams' water account (issue #397).
             SetReservoirDraws(facilities, waterSource, wr.SourceOutput);
 

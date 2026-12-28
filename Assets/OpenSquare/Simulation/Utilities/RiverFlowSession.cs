@@ -37,6 +37,9 @@ namespace OpenSquare.Simulation.Utilities
         static long s_CoverMonth = long.MinValue;
         static readonly List<RiverExchange> s_Exchanges = new List<RiverExchange>();
 
+        // By stretch, litres since the rivers last moved on: what outfalls, basins and works let in, and the rain drains took off its land (#1814).
+        static long[] s_Put = Array.Empty<long>(), s_Drained = Array.Empty<long>();
+
         /// <summary>The rivers over the open map; null without a map or river lines.</summary>
         public static RiverFlow Current
         {
@@ -61,6 +64,7 @@ namespace OpenSquare.Simulation.Utilities
             s_Pending = default;
             s_CoverMonth = long.MinValue;
             s_Exchanges.Clear();
+            s_Put = s_Drained = Array.Empty<long>();
 
             var lines = new List<RiverLine>(map.WaterLines.Count);
             foreach (WaterLine line in map.WaterLines)
@@ -118,7 +122,9 @@ namespace OpenSquare.Simulation.Utilities
             s_Pending.Add(elapsedMs / (double)GameCalendar.MsPerHour, waterMmPerHour, temperatureC);
             if (s_Pending.Hours >= StepHours)
             {
-                flow.Step(s_Pending, EdgePermille(nowMs), s_Exchanges, GameCalendar.YearOf(nowMs));
+                flow.Step(s_Pending, EdgePermille(nowMs), s_Exchanges, GameCalendar.YearOf(nowMs), s_Put, s_Drained);
+                Array.Clear(s_Put, 0, s_Put.Length);
+                Array.Clear(s_Drained, 0, s_Drained.Length);
                 s_Pending = default;
             }
         }
@@ -153,6 +159,33 @@ namespace OpenSquare.Simulation.Utilities
             if (exchanges != null) s_Exchanges.AddRange(exchanges);
         }
 
+        /// <summary>Adds what a works, storm outfall or basin let into a stretch over a solve, for the next step.</summary>
+        public static void AddPut(int reach, long mlPerS, long elapsedMs) => Add(ref s_Put, reach, mlPerS, elapsedMs);
+
+        /// <summary>Adds the rain storm drains and combined sewers took off a stretch's own land over a solve: the next step does not run it off again (issue #1814).</summary>
+        public static void AddDrained(int reach, long mlPerS, long elapsedMs) => Add(ref s_Drained, reach, mlPerS, elapsedMs);
+
+        static void Add(ref long[] litres, int reach, long mlPerS, long elapsedMs)
+        {
+            int count = Current?.Count ?? 0;
+            if (reach < 0 || reach >= count || mlPerS <= 0 || elapsedMs <= 0) return;
+            if (litres.Length != count) litres = new long[count];
+            litres[reach] += mlPerS * (elapsedMs / 1000) / 1000;
+        }
+
+        static void WriteLitres(BinaryWriter w, long[] litres)
+        {
+            w.Write(litres.Length);
+            foreach (long l in litres) w.Write(l);
+        }
+
+        static long[] ReadLitres(BinaryReader r)
+        {
+            var litres = new long[global::OpenSquare.Core.Saving.BoundedRead.Count(r, 8, what: "the rivers' storm water")];
+            for (int i = 0; i < litres.Length; i++) litres[i] = r.ReadInt64();
+            return litres;
+        }
+
         /// <summary>The flow of the river nearest a point, m³/s; false without rivers or none within <paramref name="maxDistance"/>.</summary>
         public static bool TryFlowAt(float x, float z, float maxDistance, out double m3s)
         {
@@ -180,11 +213,13 @@ namespace OpenSquare.Simulation.Utilities
                 w.Write(e.M3PerS);
             }
 
+            WriteLitres(w, s_Put);
+            WriteLitres(w, s_Drained);
             flow.Write(w);
         }
 
-        /// <summary>Reads what <see cref="Write"/> wrote; false when it was for other rivers (they start afresh).</summary>
-        public static bool Read(BinaryReader r)
+        /// <summary>Reads what <see cref="Write"/> wrote in layout <paramref name="version"/>; false when it was for other rivers (they start afresh).</summary>
+        public static bool Read(BinaryReader r, int version)
         {
             Reset();
             RiverFlow flow = Current;
@@ -200,6 +235,8 @@ namespace OpenSquare.Simulation.Utilities
                 exchanges.Add(new RiverExchange(r.ReadInt32(), r.ReadDouble()));
             }
 
+            long[] put = version >= 3 ? ReadLitres(r) : Array.Empty<long>();
+            long[] drained = version >= 3 ? ReadLitres(r) : Array.Empty<long>();
             if (flow == null)
             {
                 RiverFlow.Skip(r);
@@ -211,6 +248,8 @@ namespace OpenSquare.Simulation.Utilities
             s_Pending = pending;
             s_CoverMonth = coverMonth;
             s_Exchanges.AddRange(exchanges);
+            s_Put = put;
+            s_Drained = drained;
             return true;
         }
 
@@ -224,6 +263,7 @@ namespace OpenSquare.Simulation.Utilities
             s_Pending = default;
             s_CoverMonth = long.MinValue;
             s_Exchanges.Clear();
+            s_Put = s_Drained = Array.Empty<long>();
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]

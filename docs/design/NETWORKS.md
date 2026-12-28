@@ -757,13 +757,21 @@ the steps in `UtilitySystem.cs` / `UtilitySystem.Drainage.cs` (`WaterSpills`,
   Each goes into the water cell nearest it within 96 m. A river's outfall cell
   settles near the spill over a 5 m³/s river: 50 L/s of raw sewage is about
   1 % (10 000 ppm).
-- **Carried downstream.** Every 5 game minutes, a cell whose neighbour's water
-  surface is at least 2 cm lower (a river) carries half of what it holds to the
+- **Down the rivers (#1814).** Water on a river's line (`RiverCourse`: within
+  its width, or open water up to 400 m from the line with no land between)
+  goes the way the line runs, however level it is: shared between the
+  neighbours ahead (east or west, north or south) as the line points, at
+  1 m/s as the river model's water, in 14 hops an iteration, never back up. It spreads 1 % a hop to the cells beside it and
+  keeps 96 % each 300 m, so half is left after about 5 km. At its end it goes
+  into the sea or lake (scaled to how slowly those move), or off the map. Lakes and reservoirs over a line stay
+  still water.
+- **Other water.** Every 5 game minutes, a cell whose neighbour's water
+  surface is at least 2 cm lower (a stream without a line) carries half of what it holds to the
   lowest such neighbour and spreads 4 % to each water neighbour; still water
-  (lakes, the sea, level reaches) spreads 20 % to each; still cells on the map's
+  (lakes, the sea) spreads 20 % to each; still cells on the map's
   edge let 10 % out of the map. Flowing water keeps 98.9 % per step, still
   water 98 % (bacteria die, sunlight, mixing into deeper water). So a plume
-  reaches kilometres down a river but a few hundred metres round a sea outfall,
+  reaches many kilometres down a river but a few hundred metres round a sea outfall,
   and clears in days once the spill stops. Deterministic: fixed steps, cells
   visited by tile then cell, no time or random input.
 - **Intakes.** River and lake intakes, river works and desalination read the

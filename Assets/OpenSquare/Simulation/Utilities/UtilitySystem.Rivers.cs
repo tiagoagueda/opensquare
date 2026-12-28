@@ -104,12 +104,14 @@ namespace OpenSquare.Simulation.Utilities
         }
 
         /// <summary>
-        /// What goes into and out of the rivers until the next solve: water
-        /// intakes take what they gave (their output), sewage works let out
-        /// what they treated and spilled, storm outfalls and basins what they
-        /// released.
+        /// What goes into and out of the rivers: until the next solve water
+        /// intakes take what they gave (their output); over this one
+        /// (<paramref name="elapsedMs"/>) sewage works let out what they treated
+        /// and spilled, storm outfalls and basins what they released, and the
+        /// rain the drains took off each stretch's land does not run into it
+        /// by itself as well (issue #1814).
         /// </summary>
-        static void SetRiverExchanges(List<FacilityRef> facilities, Dictionary<Entity, int> waterSource, long[] sourceOutput, DrainageOutcome drainage)
+        static void SetRiverExchanges(List<FacilityRef> facilities, Dictionary<Entity, int> waterSource, long[] sourceOutput, DrainageOutcome drainage, long elapsedMs)
         {
             RiverFlow flow = RiverFlowSession.Current;
             if (flow == null) return;
@@ -132,8 +134,12 @@ namespace OpenSquare.Simulation.Utilities
 
                 if (mlPerS == 0) continue;
                 int reach = flow.ReachAt(f.Data.Position.x, f.Data.Position.z, RiverIntakes.SiteReachM + f.Type.Size * 0.5f);
-                if (reach >= 0) exchanges.Add(new RiverExchange(reach, mlPerS / 1e6d));
+                if (reach < 0) continue;
+                if (mlPerS > 0) RiverFlowSession.AddPut(reach, mlPerS, elapsedMs);
+                else exchanges.Add(new RiverExchange(reach, mlPerS / 1e6d));
             }
+
+            foreach (KeyValuePair<int, long> drained in drainage.DrainedMlPerS) RiverFlowSession.AddDrained(drained.Key, drained.Value, elapsedMs);
 
             // Canals (#571): what they take at their first point and give back at their last, storm water included.
             WaterworksSession.Current?.AddRiverExchanges((x, z) => flow.ReachAt(x, z, RiverIntakes.SiteReachM), exchanges);

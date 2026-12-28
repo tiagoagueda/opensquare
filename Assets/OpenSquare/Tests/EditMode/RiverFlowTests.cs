@@ -348,6 +348,47 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void DrainedRainReachesTheRiverOnce()
+        {
+            // A town seals a third of the land; 30 mm of rain in three hours, then twenty dry days.
+            (double local, double total, double peak) Storm(Func<int, long> putLitres, long drainedLitres)
+            {
+                RiverFlow flow = Valley();
+                flow.RefreshCover((x, z) => (0.33f, 0f));
+                double localM3 = 0, outM3 = 0, top = 0;
+                int reach = flow.ReachAt(3000f, 2000f, 100f);
+                for (int step = 0; step < 160; step++)
+                {
+                    var put = new long[flow.Count];
+                    var drained = new long[flow.Count];
+                    put[reach] = putLitres(step);
+                    if (step == 0) drained[reach] = drainedLitres;
+                    flow.Step(Weather(3d, step == 0 ? 10d : 0d, 0d), 0, null, 2030, put, drained);
+                    localM3 += flow.Reach(reach).LocalM3s * 3d * 3600d;
+                    outM3 += flow.Reach(reach).InflowM3s * 3d * 3600d;
+                    top = Math.Max(top, flow.Reach(reach).InflowM3s);
+                }
+
+                return (localM3, outM3, top);
+            }
+
+            const long caught = 40_000_000;   // 40 000 m³ into the storm drains
+            (double local, double total, double peak) none = Storm(_ => 0L, 0L);
+            (double local, double total, double peak) outfall = Storm(step => step == 0 ? caught : 0L, caught);
+            (double local, double total, double peak) basin = Storm(step => step < 40 ? caught / 40 : 0L, caught);
+            Assert.That(none.local, Is.GreaterThan(caught / 1000d), "there is that much to catch");
+            Assert.That(none.local - outfall.local, Is.EqualTo(caught / 1000d).Within(caught / 1000d * 0.001), "what the drains took does not run off as well");
+            Assert.That(outfall.total, Is.EqualTo(none.total).Within(none.total * 0.001), "the same water in and out, sooner");
+            Assert.That(basin.total, Is.EqualTo(none.total).Within(none.total * 0.001), "and with a basin, later");
+            Assert.That(basin.peak, Is.LessThan(none.peak * 0.8), "a basin lowers the flood");
+            Assert.That(basin.peak, Is.LessThan(outfall.peak * 0.8));
+
+            RiverFlow dry = Valley();
+            dry.Step(Weather(3d, 0d, 0d), 1000, null, 2030, null, new long[] { caught, caught, caught });
+            foreach (RiverReach r in dry.Reaches) Assert.That(r.LocalM3s, Is.GreaterThanOrEqualTo(0d), "never below nothing");
+        }
+
+        [Test]
         public void ManyIntakesOnAStretchShareWhatMayBeTaken()
         {
             FacilityType works = UtilityCatalog.Facility("water.river_works"), raw = UtilityCatalog.Facility("water.river_intake");
