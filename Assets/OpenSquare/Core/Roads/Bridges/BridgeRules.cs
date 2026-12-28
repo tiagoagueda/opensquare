@@ -292,7 +292,7 @@ namespace OpenSquare.Core.Roads.Bridges
             switch (span.Type)
             {
                 case BridgeType.Arch:
-                    return span.Above ? ArchRise(length, span.Form) * 4f * u * (1f - u) : 0f;
+                    return BridgeArchShape.Over(FormOf(span.Type, span.Form), length, span.Above, 2f * u - 1f);
                 case BridgeType.CableStayed:
                     return atTower ? tower : tower * Math.Abs(2f * u - 1f);
                 case BridgeType.Suspension:

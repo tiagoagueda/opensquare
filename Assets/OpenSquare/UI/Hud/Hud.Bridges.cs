@@ -62,7 +62,7 @@ namespace OpenSquare.UI
             {
                 int at = i; // the rules change a design's figures, never which designs there are
                 BridgeFormSpec form = forms[i];
-                if (!form.Drawn) continue;
+                if (!form.Offered) continue;
                 HudRegistry.Register(new HudMenuOption
                 {
                     Id = prefix + "bridge." + form.Key.Replace('_', '-'), Group = group, Row = "bridge-form", Order = order + 1, LucideIcon = form.Glyph,
@@ -157,7 +157,7 @@ namespace OpenSquare.UI
                     bool any = false;
                     for (int i = 0; i < count && !any; i++)
                     {
-                        if ((int)rules.Forms[i].Group != g || !rules.Forms[i].Drawn) continue;
+                        if ((int)rules.Forms[i].Group != g || !rules.Forms[i].Offered) continue;
                         any = FormRefusal[i] == null;
                         why ??= FormRefusal[i];
                     }
@@ -173,7 +173,7 @@ namespace OpenSquare.UI
                 IReadOnlyList<BridgeFormSpec> forms = BridgeRules.Current.Forms;
                 for (int i = 0; i < forms.Count; i++)
                 {
-                    if (forms[i].Group == group && forms[i].Drawn && FormRefusal[i] == null) return forms[i];
+                    if (forms[i].Group == group && forms[i].Offered && FormRefusal[i] == null) return forms[i];
                 }
 
                 return First(group);
@@ -186,7 +186,7 @@ namespace OpenSquare.UI
             {
                 foreach (BridgeFormSpec f in BridgeRules.Current.Forms)
                 {
-                    if (f.Group == group && f.Drawn) return f;
+                    if (f.Group == group && f.Offered) return f;
                 }
 
                 return BridgeRules.Current.Forms[0];
@@ -195,7 +195,7 @@ namespace OpenSquare.UI
             public static int Count(BridgeGroup group)
             {
                 int n = 0;
-                foreach (BridgeFormSpec f in BridgeRules.Current.Forms) n += f.Group == group && f.Drawn ? 1 : 0;
+                foreach (BridgeFormSpec f in BridgeRules.Current.Forms) n += f.Group == group && f.Offered ? 1 : 0;
                 return n;
             }
 

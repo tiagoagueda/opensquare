@@ -118,6 +118,151 @@ namespace OpenSquare.Tests
             else Assert.That(high, Is.LessThanOrEqualTo(height));
         }
 
+        /// <summary>Every triangle of a bridge but its cables, wherever its material puts it.</summary>
+        static IEnumerable<(Vector3 A, Vector3 B, Vector3 C)> Built(RoadMeshBuilder mesh, float from, float to)
+        {
+            foreach (int subMesh in new[]
+            {
+                RoadMeshBuilder.PavementSubMesh, RoadMeshBuilder.ConcreteSubMesh, RoadMeshBuilder.PaintedSteelSubMesh, RoadMeshBuilder.WeatheringSteelSubMesh,
+                RoadMeshBuilder.StoneSubMesh, RoadMeshBuilder.BrickSubMesh, RoadMeshBuilder.TimberSubMesh,
+            })
+            {
+                foreach ((Vector3, Vector3, Vector3) t in Solid(mesh, from, to, subMesh)) yield return t;
+            }
+        }
+
+        [TestCase(BridgeForm.Standard, 60f, 40f)]
+        [TestCase(BridgeForm.Standard, 400f, 120f)]
+        [TestCase(BridgeForm.StoneArch, 16f, 30f)]
+        [TestCase(BridgeForm.StoneArch, 40f, 30f)]
+        [TestCase(BridgeForm.BrickArch, 18.1f, 30f)]
+        [TestCase(BridgeForm.ConcreteDeckArch, 40f, 60f)]
+        [TestCase(BridgeForm.ConcreteDeckArch, 150f, 60f)]
+        [TestCase(BridgeForm.SteelDeckArch, 120f, 60f)]
+        [TestCase(BridgeForm.SteelDeckArch, 500f, 140f)]
+        [TestCase(BridgeForm.GlulamArch, 30f, 30f)]
+        [TestCase(BridgeForm.GlulamArch, 61f, 30f)]
+        [TestCase(BridgeForm.HalfThroughArch, 60f, 60f)]
+        [TestCase(BridgeForm.HalfThroughArch, 300f, 60f)]
+        [TestCase(BridgeForm.HalfThroughArch, 300f, 10f)]
+        [TestCase(BridgeForm.TiedArch, 45f, 20f)]
+        [TestCase(BridgeForm.TiedArch, 250f, 20f)]
+        [TestCase(BridgeForm.NetworkArch, 45f, 20f)]
+        [TestCase(BridgeForm.NetworkArch, 170f, 20f)]
+        public void AnArchKeepsToTheLineItIsCheckedAtAndLeavesTheRoadFree(BridgeForm form, float length, float height)
+        {
+            BridgeRules rules = BridgeRules.Current;
+            bool above = rules.FormOf(BridgeType.Arch, form).Place == BridgeArchPlace.Over;
+            var span = new BridgeSpan(0f, length, BridgeType.Arch, above, form);
+            RoadMeshBuilder mesh = Draw(RoadMeshBuilder.SlabDepth, height, length, new[] { span });
+            float ends = BridgeArchShape.IsVault(form) ? length * 0.15f : math.max(9f, length * 0.06f), crown = float.MinValue, under = float.MaxValue;
+            foreach ((Vector3 a, Vector3 b, Vector3 c) in Built(mesh, 0f, length))
+            {
+                foreach (Vector3 p in new[] { a, b, c, (a + b + c) / 3f })
+                {
+                    Assert.That(math.abs(p.x) < Half - 0.01f && p.y > height + 0.01f && p.y < height + 5.7f, Is.False, $"{p} stands in the road");
+                    Assert.That(p.y, Is.LessThanOrEqualTo(height + math.max(1.2f, rules.SuperstructureAt(span, p.z) + 0.1f)), $"{p} over the height it is checked at");
+
+                    // Nearer its ends stand its piers and the blocks it springs from.
+                    if (p.z < ends || p.z > length - ends) continue;
+                    float deepest = OverheadClearance.DepthUnder(BridgeType.Arch, length, p.z / length, above, rules, form);
+                    Assert.That(p.y, Is.GreaterThanOrEqualTo(height - deepest - (BridgeArchShape.IsVault(form) ? 0.2f : 0.1f)), $"{p} under the depth it is checked at");
+                    if (math.abs(p.z - length * 0.5f) > length * 0.02f) continue;
+                    crown = math.max(crown, p.y);
+                    under = math.min(under, p.y);
+                }
+            }
+
+            if (above) Assert.That(crown, Is.EqualTo(height + rules.SuperstructureAt(span, length * 0.5f)).Within(0.1f));
+            Assert.That(under, Is.EqualTo(height - OverheadClearance.DepthUnder(BridgeType.Arch, length, 0.5f, above, rules, form)).Within(0.15f));
+        }
+
+        [TestCase(BridgeForm.StoneArch, 16f)]
+        [TestCase(BridgeForm.BrickArch, 18.1f)]
+        public void VaultsStandOnPiersOfMasonryThatLeaveTheirOpeningsFree(BridgeForm form, float length)
+        {
+            const float height = 30f;
+            RoadMeshBuilder mesh = Draw(RoadMeshBuilder.SlabDepth, height, 3f * length, new[]
+            {
+                new BridgeSpan(0f, length, BridgeType.Arch, form: form), new BridgeSpan(length, 2f * length, BridgeType.Arch, form: form),
+                new BridgeSpan(2f * length, 3f * length, BridgeType.Arch, form: form),
+            });
+            Assert.That(Solid(mesh, 0f, 3f * length), Is.Empty, "no concrete and no steel");
+            float wide = 0f;
+            foreach ((Vector3 a, Vector3 b, Vector3 c) in Built(mesh, 0f, 3f * length))
+            {
+                foreach (Vector3 p in new[] { a, b, c })
+                {
+                    float off = math.abs(p.z - length);
+                    if (p.y < 1f && off < length * 0.5f)
+                    {
+                        Assert.That(off, Is.LessThanOrEqualTo(BridgeRules.Current.PierMargin), "clear of what a pier keeps from");
+                        wide = math.max(wide, math.abs(p.x));
+                    }
+                }
+            }
+
+            Assert.That(wide, Is.GreaterThanOrEqualTo(Half), "as wide as the road");
+        }
+
+        [TestCase(10f)]
+        [TestCase(80f)]
+        public void AHalfThroughArchSpringsFromBlocksOnTheGround(float height)
+        {
+            const float length = 200f;
+            RoadMeshBuilder mesh = Draw(RoadMeshBuilder.SlabDepth, height, length, new[] { new BridgeSpan(0f, length, BridgeType.Arch, true, BridgeForm.HalfThroughArch) });
+            float foot = float.MaxValue, top = float.MinValue, rib = float.MaxValue;
+            foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(mesh, -9f, 9f, RoadMeshBuilder.PavementSubMesh))
+            {
+                foreach (Vector3 p in new[] { a, b, c })
+                {
+                    if (math.abs(p.x) <= Half) continue; // the pier and the slab
+                    foot = math.min(foot, p.y);
+                    top = math.max(top, p.y);
+                }
+            }
+
+            foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(mesh, 0f, 9f, RoadMeshBuilder.PaintedSteelSubMesh)) rib = math.min(rib, math.min(a.y, math.min(b.y, c.y)));
+            Assert.That(foot, Is.EqualTo(-0.5f).Within(0.01f));
+            Assert.That(top, Is.GreaterThan(rib), "its rib stands in the block");
+            Assert.That(rib, Is.GreaterThanOrEqualTo(0f), "and not in the ground");
+        }
+
+        [TestCase(BridgeForm.CanalBridgeConcrete, 36f)]
+        [TestCase(BridgeForm.CanalBridgeSteel, 45f)]
+        [TestCase(BridgeForm.CanalBridgeSteel, 106f)]
+        public void ACanalBridgeHoldsItsWaterBetweenItsWallsAndIsAsDeepAsItIsChecked(BridgeForm form, float length)
+        {
+            const float height = 15f;
+            RoadMeshBuilder mesh = Draw(RoadMeshBuilder.SlabDepth, height, length, new[] { new BridgeSpan(0f, length, BridgeType.Girder, form: form) });
+            int water = 0;
+            foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(mesh, 0f, length, RoadMeshBuilder.WaterSubMesh))
+            {
+                foreach (Vector3 p in new[] { a, b, c }) Assert.That((p.y, math.abs(p.x) < Half - 0.8f), Is.EqualTo((height, true)));
+                water++;
+            }
+
+            Assert.That(water, Is.GreaterThan(0));
+            Assert.That(Lowest(Built(mesh, 5f, length - 5f)), Is.EqualTo(height - BridgeRules.Current.DepthAt(BridgeType.Girder, length, form)).Within(0.05f));
+        }
+
+        [Test]
+        public void AVaultsRoadRunsBetweenWallsOfItsOwnStone()
+        {
+            CrossSection section = RoadPresets.Get(RoadPresets.LocalStreet);
+            RoadMeshBuilder Edges(BridgeForm form)
+            {
+                var mesh = new RoadMeshBuilder();
+                mesh.AddDeckEdges(Straight(10f, 32f), new[] { new BridgeSpan(0f, 32f, BridgeType.Arch, form: form) }, section, 0f, 32f);
+                return mesh;
+            }
+
+            Assert.That(Solid(Edges(BridgeForm.BrickArch), 0f, 32f, RoadMeshBuilder.BrickSubMesh), Is.Not.Empty);
+            Assert.That(Solid(Edges(BridgeForm.StoneArch), 0f, 32f, RoadMeshBuilder.StoneSubMesh), Is.Not.Empty);
+            Assert.That(Solid(Edges(BridgeForm.StoneArch), 0f, 32f), Is.Empty, "no railing beside it");
+            Assert.That(Solid(Edges(BridgeForm.ConcreteDeckArch), 0f, 32f, RoadMeshBuilder.StoneSubMesh), Is.Empty);
+        }
+
         [Test]
         public void ADesignWithoutADrawingLooksAsItsFamilyDoes()
         {

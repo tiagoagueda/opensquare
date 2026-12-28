@@ -49,6 +49,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NoDeckIsBuiltOntoAnEdgeWhereArchesOrTrussesStand()
+        {
+            bool Holds(BridgeType type, BridgeForm form, bool above = false) => Rules.FormOf(type, form).HoldsEdge(above);
+            Assert.That(Holds(BridgeType.Viaduct, BridgeForm.Standard), Is.False);
+            Assert.That(Holds(BridgeType.Girder, BridgeForm.DeckTruss), Is.False, "its trusses are under the deck");
+            Assert.That(Holds(BridgeType.Arch, BridgeForm.Standard), Is.False, "under the deck");
+            Assert.That(Holds(BridgeType.Arch, BridgeForm.Standard, above: true), Is.True);
+            Assert.That(Holds(BridgeType.Arch, BridgeForm.NetworkArch, above: true), Is.True);
+            Assert.That(Holds(BridgeType.Girder, BridgeForm.ThroughTruss), Is.True);
+            Assert.That(Holds(BridgeType.Girder, BridgeForm.HalfThroughGirder), Is.True);
+        }
+
+        [Test]
         public void OnlySomeSpansTakeASecondLevel()
         {
             foreach (BridgeType type in new[] { BridgeType.Viaduct, BridgeType.Girder, BridgeType.Arch, BridgeType.CableStayed, BridgeType.Suspension })

@@ -243,6 +243,16 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            if (level == StructureLevel.Beside)
+            {
+                foreach (RoadBridgeSpan s in hostSpans)
+                {
+                    if (s.T1 <= t0 + 1e-5f || s.T0 >= t1 - 1e-5f || !BridgeRules.Current.FormOf(s.Type, s.Form).HoldsEdge(s.Above != 0)) continue;
+                    outcome.Problem = ShareProblem.EdgeTaken; // #1765
+                    return outcome;
+                }
+            }
+
             // The new deck's line, and the part of the host's curve it runs along (g0 to g1).
             // A deck hung below keeps under the structure's girder where it is deepest, by its piers (#1765).
             float rise = SharedStructures.Rise(hostUse, guestUse, level,

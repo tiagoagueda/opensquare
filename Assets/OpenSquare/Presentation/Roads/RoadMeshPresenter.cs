@@ -101,6 +101,7 @@ namespace OpenSquare.Presentation.Roads
             CityMaterials.Lit(new Color(0.55f, 0.29f, 0.22f)),         // brick
             CityMaterials.Lit(new Color(0.43f, 0.32f, 0.21f)),         // timber
             CityMaterials.Lit(new Color(0.80f, 0.81f, 0.82f), 0.4f),   // cables
+            CityMaterials.Lit(new Color(0.10f, 0.20f, 0.22f), 0.9f),   // a canal bridge's water, as in the canal tunnels
         });
 
         static Material LanePaint(float4 c) => CityMaterials.Lit(new Color(c.x, c.y, c.z, c.w), 0.1f);

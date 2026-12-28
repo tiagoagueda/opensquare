@@ -125,7 +125,7 @@ namespace OpenSquare.Simulation.Roads
                 return;
             }
 
-            if (BridgePiers.ArchBlock(joint.Span, joint.Other, half, rules, out PierFoot block, out float under) && at.y - under - joint.Ground >= 0.5f) into.Add(Foot(at, along, block, at.y - under));
+            if (BridgePiers.ArchBlock(joint.Span, joint.Other, half, rules, out PierFoot block, out float under, at.y - joint.Ground) && at.y - under - joint.Ground >= 0.5f) into.Add(Foot(at, along, block, at.y - under));
             var whole = new PierFoot(0f, 0f, tower > 0f ? half + TowerOutside : half, OverheadStructures.PierHalfThickness);
             bool plain = joint.Span.Type == BridgeType.Viaduct && joint.Other.Type == BridgeType.Viaduct;
             if (tower <= 0f && !(guideway && plain) && (joint.Joined || ViaductRamps.Aloft(at.y, joint.Ground, rules)))

@@ -2241,6 +2241,8 @@ namespace OpenSquare.Scripting
             form.DepthLeast = Hundredths("depth_least", form.DepthLeast, 0.1f, 50f);
             if (t.Has("depth_most")) form.DepthMost = Hundredths("depth_most", 0f, 0.1f, 100f);
             form.RiseRatio = Hundredths("rise_ratio", form.RiseRatio, 0f, 100f);
+            form.RibRatio = Hundredths("rib_ratio", form.RibRatio, 0f, 500f);
+            form.BelowShare = Hundredths("below_share", form.BelowShare, 0f, 0.9f);
             form.SagRatio = Hundredths("sag_ratio", form.SagRatio, 0f, 100f);
             form.TowerShare = Hundredths("tower_share", form.TowerShare, 0f, 2f);
             form.HeightRatio = Hundredths("height_ratio", form.HeightRatio, 0f, 100f);

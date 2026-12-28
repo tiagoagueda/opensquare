@@ -132,6 +132,8 @@ namespace OpenSquare.Commands
             ShareProblem.Taken => Translations.Mark("The structure already carries a deck there."),
             ShareProblem.BadSection => Translations.Mark("That cross-section cannot be built."),
             ShareProblem.UnderWorks => Translations.Mark("The bridge is being taken down or replaced."),
+            // TRANSLATORS: why a second deck cannot be built beside a bridge
+            ShareProblem.EdgeTaken => Translations.Mark("The bridge's arches or trusses stand at its edge: no deck can be built onto it there."),
             ShareProblem.NearDanger => Core.Freight.FreightPlaceRules.TooNearDanger,
             _ => null,
         };

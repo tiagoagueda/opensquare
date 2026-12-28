@@ -360,6 +360,12 @@ namespace OpenSquare.Core.Roads.Bridges
                     issues.Add(new BridgeIssue { Kind = BridgeIssueKind.NoRoomUnder, At = (a + b) * 0.5f, Type = type, Form = design.Form });
                 }
 
+                // One that rises through the deck comes down beside it near its ends.
+                if (chosen && above && design.BelowShare > 0f && !ArchFitsUnder(stations, obstacles, a, b, rules, design.Form, overObstaclesOnly: true, above: true))
+                {
+                    issues.Add(new BridgeIssue { Kind = BridgeIssueKind.NoRoomUnder, At = (a + b) * 0.5f, Type = type, Form = design.Form });
+                }
+
                 structure.Spans.Add(new BridgeSpan(a, b, type, above, design.Form, wish.Pier));
                 structure.Cost += rules.SpanCost(type, length, width, height, design.Form, wish.Loads);
                 if (type.IsMovable())
@@ -674,8 +680,8 @@ namespace OpenSquare.Core.Roads.Bridges
             int lo = deepest, hi = deepest;
             float Region(float length, out int l, out int h)
             {
-                float rise = arch.RiseAt(length), depth = arch.DepthAt(length);
-                bool Low(int k) => stations[k].Ground <= stations[k].Deck - depth - rise;
+                float springing = BridgeArchShape.Under(arch, length, false, 1f);
+                bool Low(int k) => stations[k].Ground <= stations[k].Deck - springing;
                 l = h = deepest;
                 if (!Low(deepest))
                 {
@@ -803,19 +809,20 @@ namespace OpenSquare.Core.Roads.Bridges
         /// Whether an arch under the deck fits: from springings on the ground at
         /// both ends, rising to the deck at mid-span, clear of the ground and of
         /// everything under it. With <paramref name="overObstaclesOnly"/> the ground and open water do not count, only
-        /// what else it crosses: a row of arches ends in the banks and stands in the water.
+        /// what else it crosses: a row of arches ends in the banks and stands in the water. With <paramref name="above"/>
+        /// the arch rises through the deck, and what of it is under the road is checked.
         /// </summary>
         public static bool ArchFitsUnder(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float from, float to, BridgeRules rules,
-            BridgeForm form = BridgeForm.Standard, bool overObstaclesOnly = false)
+            BridgeForm form = BridgeForm.Standard, bool overObstaclesOnly = false, bool above = false)
         {
             float length = to - from;
             float rise = rules.ArchRise(length, form);
-            float depth = rules.DepthAt(BridgeType.Arch, length, form);
+            BridgeFormSpec design = rules.FormOf(BridgeType.Arch, form);
             bool Clear(float x)
             {
                 float u = (x - from) / length;
                 float v = 2f * u - 1f;
-                float arch = DeckAt(stations, x) - depth - rise * v * v;
+                float arch = DeckAt(stations, x) - Math.Max(above ? design.DepthAt(length) : 0f, BridgeArchShape.Under(design, length, above, v));
                 float under = overObstaclesOnly ? float.MinValue : GroundAt(stations, x), over = float.MinValue;
                 foreach (BridgeObstacle o in obstacles)
                 {

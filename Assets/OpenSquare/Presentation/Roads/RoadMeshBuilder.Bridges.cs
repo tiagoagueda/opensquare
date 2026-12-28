@@ -205,6 +205,12 @@ namespace OpenSquare.Presentation.Roads
                 if (math.abs(before - after) > 0.05f) AddBearing(f, along, before, after, 0.9f * TowerLegHalf(tower));
             }
 
+            if (tower <= 0f && (IsVaultSpan(span) || IsVaultSpan(other)))
+            {
+                AddVaultSupport(f, along, end, !joined && !ViaductRamps.Aloft(p.y, MapSession.GroundHeight(p.x, p.z), f.Rules), other);
+                return;
+            }
+
             // An arch under the deck stands on a pier of its own up to its springing, however deep the valley.
             if (BridgePiers.ArchBlock(span, other, f.HalfWidth, f.Rules, out PierFoot foot, out float under)) AddShaft(f, along, foot.HalfAlong, foot.HalfAcross, p.y - under);
 
@@ -367,35 +373,40 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>Arch ribs under the deck, two or, under a wide one, more, with cross braces and columns up to the deck.</summary>
+        /// <summary>
+        /// Arch ribs under the deck, two or, under a wide one, more, with cross braces and columns up to the deck. Their
+        /// underside is the line that is checked (<see cref="BridgeArchShape.Under"/>); near the crown they run into the deck.
+        /// </summary>
         void AddArchUnder(SpanFrame f)
         {
             BridgeSpan span = f.Span;
             float rise = f.Rules.ArchRise(span.Length, span.Form), depth = f.Rules.DepthAt(BridgeType.Arch, span.Length, span.Form), half = BridgePiers.ArchRibHalf(span);
-            int steps = math.max(8, (int)math.ceil(span.Length / 6f));
+            int steps = ArchSteps(rise, out float raised);
             int columnEvery = math.max(1, (int)math.round(12f / (span.Length / steps)));
             int ribs = f.HalfWidth <= 10f ? 2 : f.HalfWidth <= 15f ? 3 : 4;
-            var previous = new float3[ribs];
-            var now = new float3[ribs];
+            var right = new float3[steps + 1];
+            var top = new float3[ribs][];
+            var bottom = new float3[ribs][];
+            for (int n = 0; n < ribs; n++) (top[n], bottom[n]) = (new float3[steps + 1], new float3[steps + 1]);
             for (int k = 0; k <= steps; k++)
             {
                 float along = math.lerp(span.From, span.To, k / (float)steps);
-                float v = 2f * k / steps - 1f;
-                float3 p = f.Path.PositionAt(along), right = Bezier3.RightOf(f.Path.DirectionAt(along));
+                float v = 2f * k / steps - 1f, low = raised - depth - rise * v * v, high = math.min(-math.min(f.Slab, depth - 0.3f), low + 2f * half);
+                float3 p = f.Path.PositionAt(along);
+                right[k] = Bezier3.RightOf(f.Path.DirectionAt(along));
                 bool column = k > 0 && k < steps && k % columnEvery == 0;
                 for (int n = 0; n < ribs; n++)
                 {
-                    float across = math.lerp(-0.6f, 0.6f, n / (float)(ribs - 1)) * f.HalfWidth;
-                    float3 deck = p + right * across + Up(-depth);
-                    now[n] = deck + Up(-half - rise * v * v);
-                    if (k > 0) AddBar(f.Deck, previous[n], now[n], half * 0.7f, half);
+                    float3 at = p + right[k] * (math.lerp(-0.6f, 0.6f, n / (float)(ribs - 1)) * f.HalfWidth);
+                    top[n][k] = at + Up(high);
+                    bottom[n][k] = at + Up(low);
                     if (!column) continue;
-                    if (deck.y - now[n].y > half + 0.5f) AddBeam(f.Deck, now[n], deck, math.max(0.3f, half * 0.5f));
-                    if (n > 0 && rise * v * v > half) AddBeam(f.Deck, now[n - 1], now[n], half * 0.4f);
+                    if (-depth - high > 0.5f) AddBeam(f.Deck, top[n][k] - Up(half), at + Up(-depth), math.max(0.3f, half * 0.5f));
+                    if (n > 0 && rise * v * v > half) AddBeam(f.Deck, (top[n - 1][k] + bottom[n - 1][k]) * 0.5f, (top[n][k] + bottom[n][k]) * 0.5f, half * 0.4f);
                 }
-
-                (previous, now) = (now, previous);
             }
+
+            for (int n = 0; n < ribs; n++) AddRib(f.Deck, top[n], bottom[n], right, half * 0.7f);
         }
 
         /// <summary>A tied arch over the deck: two ribs from the deck's edges at the span's ends, the tie along each edge, and hangers down to it.</summary>
