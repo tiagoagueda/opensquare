@@ -419,6 +419,12 @@ namespace OpenSquare.Core.Setup
         /// <summary>A plain number in the language's style: "12,345" or "12 345".</summary>
         public static string Number(double value, string format = "#,0") => value.ToString(format, Translations.Culture);
 
+        /// <summary>
+        /// An amount of a good, from the economy's thousandths of its unit, to a
+        /// tenth: the good's unit goes beside it. Never money (issue #1788).
+        /// </summary>
+        public static string GoodsAmount(long milliUnits) => Number(milliUnits / 1000.0, "#,0.#");
+
         /// <summary>A count of things (residents, households), in the language's style.</summary>
         public static string Count(long count) => Number(count);
 

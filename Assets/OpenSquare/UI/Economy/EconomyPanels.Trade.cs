@@ -47,7 +47,7 @@ namespace OpenSquare.UI.Economy
                 GoodStats st = stats[g.Index];
                 if (st.ProducedMu + st.ConsumedMu + st.ImportedMu + st.ExportedMu == 0) continue;
                 string unit = g.Unit;
-                string Q(long mu) => DisplayUnits.Money(mu / 1000.0);
+                string Q(long mu) => DisplayUnits.GoodsAmount(mu);
                 m_Body.Add(Line(new Icon(g.Icon),
                     // TRANSLATORS: A text in the economy panels (element os-econ-strong). {0} is the t; {1} is the unit
                     Translations.T("{0} ({1})", Translations.T(g.Name), unit),
