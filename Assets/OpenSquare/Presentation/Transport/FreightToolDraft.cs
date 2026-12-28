@@ -43,10 +43,22 @@ namespace OpenSquare.Presentation.Transport
 
         /// <summary>Why it is refused, or warned about; English, translated when shown; empty when nothing is said.</summary>
         public string Reason = string.Empty;
+
+        /// <summary>All it is warned about, where that may be more than <see cref="Reason"/>; null otherwise.</summary>
+        public IReadOnlyList<string> Warnings;
         public long CostCents, UpkeepCentsPerYear;
 
         /// <summary>What it is, translated.</summary>
         public string Note = string.Empty;
+
+        /// <summary>What the cursor says against it, translated: why it is refused, else each warning on a line of its own; empty when nothing is said.</summary>
+        public string Said()
+        {
+            if (!Allowed || Warnings == null || Warnings.Count == 0) return string.IsNullOrEmpty(Reason) ? string.Empty : Translations.T(Reason);
+            var lines = new List<string>();
+            foreach (string warning in Warnings) lines.Add(Translations.T(warning));
+            return string.Join("\n", lines);
+        }
     }
 
     /// <summary>A strip of the preview: two lines of points, and a colour (<see cref="FreightToolDraft"/>'s buckets) for each piece between them.</summary>
@@ -707,7 +719,7 @@ namespace OpenSquare.Presentation.Transport
                 note += "\n" + Translations.N(plan.Positions, "{0} at a time", "{0} at a time", DisplayUnits.Count(plan.Positions));
             }
 
-            return new FreightToolOffer { Allowed = plan.Allowed, Reason = plan.Reason, CostCents = Editor ? 0 : plan.CostCents, UpkeepCentsPerYear = Editor ? 0 : plan.UpkeepCentsPerYear, Note = note };
+            return new FreightToolOffer { Allowed = plan.Allowed, Reason = plan.Reason, Warnings = plan.Warnings, CostCents = Editor ? 0 : plan.CostCents, UpkeepCentsPerYear = Editor ? 0 : plan.UpkeepCentsPerYear, Note = note };
         }
 
         static int ColourOf(LoadingPlacePlan plan) => !plan.Allowed ? Refused : plan.Warns ? Warned : Ok;

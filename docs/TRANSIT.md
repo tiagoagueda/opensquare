@@ -5507,9 +5507,10 @@ it is: a terminal holds as many trains as it has loading tracks that take one.
   claims nothing for its way back until it has a track to come to.
 - **A loading place beside a through track** (`FreightQueries.KeepsLineWaiting`):
   where both ends of the track lead on and no other way joins them, the other trains
-  wait while one is loaded there. The tool warns while such a place is drawn and the
-  terminal's card says so. A train there is worked at any hour and leaves as soon as
-  it is worked.
+  wait while one is loaded there. The tool warns while such a place is drawn, beside
+  any other warning such as wires over a crane (`LoadingPlacePlan.Warnings`), and the
+  terminal's card has an amber mark that says so under the pointer. A train there
+  is worked at any hour and leaves as soon as it is worked.
 - Parcel trains stop at their platform, and a converted yard whose own tracks no
   train reaches (`LegacyAccess`) works as the old yard did.
 
