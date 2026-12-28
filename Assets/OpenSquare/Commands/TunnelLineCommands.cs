@@ -91,7 +91,11 @@ namespace OpenSquare.Commands
             // Who may lay it is what holds under a road: unlocked in the scenario, and the municipality's to build or
             // asked of the state. Another level's line is not the municipality's to take out either.
             LineType type = TypeOf(line);
-            if (type != null && !OwnersOwnLink(em, tunnel, line) && (on || Transmission.StateOwns(UtilityRules.Current, type)) &&
+            if (OwnersOwnLink(em, tunnel, line))
+            {
+                if (on && !editor && PowerLinkCompanies.TypeRefusal(em, type) is string notYet) return notYet;   // the year and the scenario's locks bind a company too
+            }
+            else if (type != null && (on || Transmission.StateOwns(UtilityRules.Current, type)) &&
                 UtilityEditor.ModuleTypeRefusal(em, type, editor, asState) is string notOurs)
             {
                 return notOurs;
