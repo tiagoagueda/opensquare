@@ -996,20 +996,24 @@ namespace OpenSquare.Simulation.People
         /// <summary>
         /// A household's car leaves the public bay it was left in where its driver went: on a zoned kerb it pays the
         /// district's charge for the time it stood there (calendar hours; nothing on a resident's permit), into the
-        /// municipality's budget, times the trips it stands for (issue #183).
+        /// municipality's budget, times the trips it stands for (issue #183). In a car park it pays that car park's own
+        /// charge the same way (#1785); a kerb's permit is not for it. Bays of a building are its people's, and free.
+        /// A charging bay sells energy, not time: no household's car stands in one (<see cref="ParkingPlace.Takes"/>).
+        /// Those who park and ride pay as they set off (<c>TransitDemandSystem</c>) and have no car standing here.
         /// </summary>
         void PayForStay(StandingCar car, in TripRequest trip, float2 home)
         {
             ParkingSupply bays = Bays;
             ParkingPlace place = car.PlaceKey != NoPlace ? bays?.ByKey(car.PlaceKey) : null;
-            if (place == null || !place.Zoned && !(car.Motorcycle && place.Use == BayUse.Motorcycle))
+            bool carPark = place != null && place.Kind == ParkingPlaceKind.CarPark && place.Use == BayUse.General;
+            if (place == null || !carPark && !place.Zoned && !(car.Motorcycle && place.Use == BayUse.Motorcycle))
             {
                 return;
             }
 
             bool resident = place.IsResident(HomeDistrict(bays, home));
             ParkingRuleStats stats = RuleStats;
-            if (place.Zone.Exempt(resident))
+            if (!carPark && place.Zone.Exempt(resident))
             {
                 if (stats != null) stats.PermitParkings++;
                 return;
@@ -1022,7 +1026,7 @@ namespace OpenSquare.Simulation.People
                 return;
             }
 
-            if (stats != null)
+            if (stats != null && !carPark) // the zones' own figures
             {
                 stats.CarsCharged++;
                 stats.ChargesCents += cents;

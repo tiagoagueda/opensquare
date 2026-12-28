@@ -9,6 +9,7 @@ using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.People;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Lanes = OpenSquare.Core.Roads.Lanes;
@@ -404,6 +405,65 @@ namespace OpenSquare.Tests
 
             // A trip to the offices' parking by the stand-in kind of car trip never takes their bays.
             Assert.That(parking.Supply.NearestFree(-6, -150, 50)?.Private ?? false, Is.False);
+        }
+
+        /// <summary>A car park by the offices, which have no yard, and kerbs dearer than it: what the city's parking earned from a day at work.</summary>
+        static long ParkingIncome(long carParkFee, TransportOwner owner, bool withCar, out HouseholdTraffic trips)
+        {
+            const long CarPark = 77;
+            var sim = new TrafficSim(Street());
+            var parking = new ParkingTraffic();
+            var lot = new TransportFacility { Type = new FixedString64Bytes("parking.surface"), Position = new float3(-30, 0, -150), Yaw = math.PI * 0.5f, Levels = 1 };
+            TransportRules rules = TransportRules.Default();
+            rules.ParkingFeePerHourCents = carParkFee;
+            rules.StreetParkingFeePerHourCents = 900;
+            rules.ParkingOwner = owner;
+            parking.Rebuild(sim, new List<(long, TransportFacility)> { (CarPark, lot) }, rules, Buildings(officeYard: 0));
+            trips = new HouseholdTraffic { Parking = parking };
+            trips.Follow(sim, 0);
+
+            const long Hour = 3_600_000;
+            TripRequest go = Trip(1, 5, PeopleMode.Car, Home, Work, weight: 30);
+            go.DepartCalendarMs = 8 * Hour;
+            var ended = new List<TripOutcome>();
+            ulong tick = 0;
+            if (withCar)
+            {
+                Assert.That(trips.TryHandOver(ref go, Owner(1), 0), Is.True);
+                tick = Run(sim, trips, 0, (int)Minutes(20), ended);
+                Assert.That(parking.Supply.ByKey(CarPark).Parked, Is.EqualTo(1), "the car park is the cheapest place near the offices");
+            }
+
+            OpenSquare.Core.Economy.MunicipalBudget budget = OpenSquare.Core.Economy.EconomySession.Start(42, OpenSquare.Core.Calendar.GameCalendar.DefaultStartMs, false).Budget;
+            TripRequest back = BackHome(2, 5, go.PersonId, PeopleMode.Walk);
+            back.Weight = 30;
+            back.DepartCalendarMs = 17 * Hour;
+            trips.TryHandOver(ref back, Owner(1), tick);
+            Assert.That(trips.CarsAway(5), Is.Zero);
+            return budget.Current.Income.TryGetValue("fee:parking", out long cents) ? cents : 0;
+        }
+
+        /// <summary>Issue #1785: a resident's car pays the town's car park for the hours it stood there, times the trips it stands for.</summary>
+        [Test]
+        public void ACarLeavingACarParkPaysItsChargeForTheStay()
+        {
+            OpenSquare.Core.Economy.GoodsCatalog catalog = OpenSquare.Core.Economy.EconomySession.Catalog;
+            OpenSquare.Core.Economy.IFiscalRules fiscal = OpenSquare.Core.Economy.EconomySession.Rules;
+            OpenSquare.Core.Economy.EconomySession.Prepare(new OpenSquare.Core.Economy.GoodsCatalog(), new OpenSquare.Core.Economy.FixedFiscalRules());
+            try
+            {
+                Assert.That(ParkingIncome(120, TransportOwner.Municipal, true, out HouseholdTraffic trips), Is.EqualTo(9 * 120 * 30), "nine hours at €1.20 for thirty cars");
+                Assert.That(trips.Parking.Zones.Stats.CarsCharged, Is.Zero, "the zones' figures are the kerbs'");
+                Assert.That(ParkingIncome(0, TransportOwner.Municipal, true, out _), Is.Zero, "a free car park brings nothing");
+                Assert.That(ParkingIncome(120, TransportOwner.Private, true, out _), Is.Zero, "nor one that is not the town's");
+                // Who parks and rides pays as they set off and leaves no car of the household's here: nothing more on the way home.
+                Assert.That(ParkingIncome(120, TransportOwner.Municipal, false, out _), Is.Zero);
+            }
+            finally
+            {
+                OpenSquare.Core.Economy.EconomySession.Reset();
+                OpenSquare.Core.Economy.EconomySession.Prepare(catalog, fiscal);
+            }
         }
 
         [Test]

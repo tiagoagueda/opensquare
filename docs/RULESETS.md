@@ -539,12 +539,15 @@ Building costs are in euros (`cost_per_space` for each bay on a level,
 `cost_per_space` for every bay of every level, each level below the first
 `deeper_level_premium` dearer than the one above (0.15: the second level costs
 115 %, the third 130 %). Every entry and key is optional: what is left out
-keeps the game's defaults, which are the ones above. A car parked in a
+keeps the game's defaults, which are the ones above. A resident's car parked in a
 municipal car park, or on a kerb where `street_parking_fee_per_hour` is set,
-pays the charge for its stay into the municipal budget (`fee:parking`).
-An electric car that charges at a kerb charger pays for the energy it took,
-at `charging_fee_per_kwh` on AC or `fast_charging_fee_per_kwh` on DC, into
-`fee:charging`. `ev_share` is the share of private cars that are electric;
+pays the charge for the calendar hours it stood there into the municipal budget
+(`fee:parking`) as it leaves (#1785). A car park of another owner keeps its charge,
+a building's own bays are free, and who parks and rides pays that instead.
+An electric car that charges at a kerb charger pays for the energy it took, not the
+time, at `charging_fee_per_kwh` on AC or `fast_charging_fee_per_kwh` on DC, into
+`fee:charging`; residents' own electric cars do not use kerb chargers yet
+(docs/ROADS.md, "Electric cars"). `ev_share` is the share of private cars that are electric;
 `home_charger_share` and `work_charger_share` say how many of them charge at
 home or at work, so need the kerb chargers less (docs/ROADS.md, "Electric cars").
 
