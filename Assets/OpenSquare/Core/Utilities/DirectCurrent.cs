@@ -115,10 +115,20 @@ namespace OpenSquare.Core.Utilities
     public static class DirectCurrent
     {
         /// <summary>
-        /// Finds the direct-current links of <paramref name="graph"/>, whose cables are already in it, and adds each as one
-        /// link between its stations' grids. A cable carries nothing without a station at each end, and each link has a cable
-        /// of its own all the way. A station's other end is the one farthest along the cables, so two links side by side
-        /// (two cables through a tunnel, two stations at either end) come out as two. Returns how each station stands.
+        /// Finds the direct-current links of <paramref name="graph"/>, whose cables, lines, sources and consumers are already in
+        /// it, and adds each as one link between its stations' grids. A cable carries nothing without a station at each end, and
+        /// each link has a cable of its own all the way. Returns how each station stands.
+        ///
+        /// Which stations are a pair does not depend on which was built first. The best pair of all is joined, then the best of
+        /// those left:
+        /// <list type="number">
+        /// <item>One that can carry something: both stations have something on their grid, and one of them has supply.</item>
+        /// <item>One between two alternating-current networks, before one whose two stations are on the same.</item>
+        /// <item>One whose cable crosses (<see cref="UtilityGraphLink.Crossing"/>), before one that does not.</item>
+        /// <item>The two farthest apart along the cables, so two links side by side (two cables through a tunnel, two stations
+        /// at either end) come out as two.</item>
+        /// </list>
+        /// Two stations of one side of a crossing are no pair (<see cref="OneSide"/>).
         /// </summary>
         public static ConverterState[] Join(UtilityGraph graph, IReadOnlyList<DirectCurrentStation> stations)
         {
@@ -135,21 +145,35 @@ namespace OpenSquare.Core.Utilities
                 Add(next, l.B, i);
             }
 
+            var ends = new HashSet<int>();
+            foreach (DirectCurrentStation s in stations) ends.Add(s.CableNode);
+            int[] network = PowerSolver.Networks(graph);
+            int[] worth = Worth(graph, network, stations);
             var used = new HashSet<int>();
-            for (int a = 0; a < stations.Count; a++)
+            while (true)
             {
-                if (states[a] == ConverterState.Linked) continue;
-                Dictionary<int, (long metres, int by)> reached = Reach(graph, next, stations[a].CableNode, used);
-                int far = -1;
-                for (int b = 0; b < stations.Count; b++)
+                int bestA = -1, bestB = -1;
+                (int useful, bool apart, bool crosses, long metres) best = default;
+                Dictionary<int, (long metres, int by)> way = null;
+                for (int a = 0; a < stations.Count; a++)
                 {
-                    if (states[b] == ConverterState.Linked || !MayPair(stations, a, b) || !reached.TryGetValue(stations[b].CableNode, out (long metres, int by) at)) continue;
-                    if (far < 0 || at.metres > reached[stations[far].CableNode].metres) far = b;
+                    if (states[a] == ConverterState.Linked) continue;
+                    Dictionary<int, (long metres, int by)> reached = Reach(graph, next, stations[a].CableNode, used);
+                    for (int b = a + 1; b < stations.Count; b++)
+                    {
+                        if (states[b] == ConverterState.Linked || !MayPair(stations, a, b) || !reached.ContainsKey(stations[b].CableNode)) continue;
+                        bool apart = Apart(network, stations, a, b);
+                        if (OneSide(graph, next, ends, stations, a, b, apart, reached, out bool crosses)) continue;
+                        int useful = (Math.Min(worth[a], worth[b]) > 0 ? 2 : 0) + (Math.Max(worth[a], worth[b]) == 2 ? 1 : 0);
+                        var score = (useful, apart, crosses, reached[stations[b].CableNode].metres);
+                        if (bestA >= 0 && score.CompareTo(best) <= 0) continue;
+                        (bestA, bestB, best, way) = (a, b, score, reached);
+                    }
                 }
 
-                if (far < 0) continue;
-                AddLink(graph, stations, Math.Min(a, far), Math.Max(a, far), a, reached, used);
-                states[a] = states[far] = ConverterState.Linked;
+                if (bestA < 0) break;
+                AddLink(graph, stations, bestA, bestB, bestA, way, used);
+                states[bestA] = states[bestB] = ConverterState.Linked;
             }
 
             for (int a = 0; a < stations.Count; a++)
@@ -158,12 +182,97 @@ namespace OpenSquare.Core.Utilities
                 Dictionary<int, (long metres, int by)> reached = Reach(graph, next, stations[a].CableNode, null);
                 for (int b = 0; b < stations.Count; b++)
                 {
-                    if (MayPair(stations, a, b) && reached.ContainsKey(stations[b].CableNode)) states[a] = ConverterState.CableTaken;
+                    if (MayPair(stations, a, b) && reached.ContainsKey(stations[b].CableNode) &&
+                        !OneSide(graph, next, ends, stations, a, b, Apart(network, stations, a, b), reached, out _)) states[a] = ConverterState.CableTaken;
                 }
             }
 
             return states;
         }
+
+        /// <summary>What each station has on its grid: 2 a source or a grid beyond the map, 1 only those who want power, 0 nothing.</summary>
+        static int[] Worth(UtilityGraph graph, int[] network, IReadOnlyList<DirectCurrentStation> stations)
+        {
+            var supplied = new HashSet<int>();
+            var wanting = new HashSet<int>();
+            foreach (UtilitySource s in graph.Sources) supplied.Add(network[s.Node]);
+            foreach (UtilityConsumerPoint c in graph.Consumers) wanting.Add(network[c.Node]);
+            var worth = new int[stations.Count];
+            for (int i = 0; i < worth.Length; i++)
+            {
+                int n = network[stations[i].GridNode];
+                worth[i] = stations[i].Outside || supplied.Contains(n) ? 2 : wanting.Contains(n) ? 1 : 0;
+            }
+
+            return worth;
+        }
+
+        /// <summary>Whether two stations are on different alternating-current networks; one beyond the map is on one of its own.</summary>
+        static bool Apart(int[] network, IReadOnlyList<DirectCurrentStation> stations, int a, int b) =>
+            stations[a].Outside || stations[b].Outside || network[stations[a].GridNode] != network[stations[b].GridNode];
+
+        /// <summary>
+        /// Whether the way from station a to station b joins only the cables by which two stations of one side reach their
+        /// crossing: it does not cross itself, and from a joint on it a cable goes on to a crossing. At the station's own joint
+        /// that counts only with both on one alternating-current network, as does a joint from which a cable goes on to no
+        /// station yet: such a pair would only close a loop until the far station stands.
+        /// </summary>
+        static bool OneSide(UtilityGraph graph, Dictionary<int, List<int>> next, HashSet<int> ends, IReadOnlyList<DirectCurrentStation> stations,
+            int a, int b, bool apart, Dictionary<int, (long metres, int by)> reached, out bool crosses)
+        {
+            int start = stations[a].CableNode, end = stations[b].CableNode;
+            crosses = false;
+            var way = new HashSet<int>();
+            var joints = new List<int> { end };
+            for (int v = end; v != start;)
+            {
+                int i = reached[v].by;
+                UtilityGraphLink l = graph.Links[i];
+                way.Add(i);
+                crosses |= l.Crossing;
+                v = l.B == v ? l.A : l.B;
+                joints.Add(v);
+            }
+
+            if (crosses) return false;
+            foreach (int joint in joints)
+            {
+                bool own = joint == start || joint == end;
+                if (own && apart) continue;
+                Beyond(graph, next, ends, joint, start, end, way, out bool more, out bool crossing, out bool station);
+                if (crossing || !own && !apart && more && !station) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Where the cables of a joint lead besides the way itself: whether there are any, and whether they reach a crossing or a third station.</summary>
+        static void Beyond(UtilityGraph graph, Dictionary<int, List<int>> next, HashSet<int> ends, int joint, int start, int end, HashSet<int> way,
+            out bool more, out bool crossing, out bool station)
+        {
+            more = crossing = station = false;
+            var seen = new HashSet<int> { joint, start, end };
+            var open = new Stack<int>();
+            open.Push(joint);
+            while (open.Count > 0)
+            {
+                int node = open.Pop();
+                foreach (int i in next[node])
+                {
+                    if (way.Contains(i)) continue;
+                    UtilityGraphLink l = graph.Links[i];
+                    more = true;
+                    crossing |= l.Crossing;
+                    int w = l.A == node ? l.B : l.A;
+                    if (!seen.Add(w)) continue;
+                    station |= ends.Contains(w);
+                    open.Push(w);
+                }
+            }
+        }
+
+        /// <summary>The side of its crossings each node is on: nodes of one number are joined by cables and lines that do not cross.</summary>
+        public static int[] Sides(UtilityGraph graph) => PowerSolver.Networks(graph, null, crossings: false);
 
         static bool MayPair(IReadOnlyList<DirectCurrentStation> stations, int a, int b) =>
             a != b && !(stations[a].Outside && stations[b].Outside) && stations[a].CableNode != stations[b].CableNode;

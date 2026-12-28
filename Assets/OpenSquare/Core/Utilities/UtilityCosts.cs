@@ -16,6 +16,9 @@ namespace OpenSquare.Core.Utilities
         /// <summary>What it gives out: watts of power or heat, millilitres per second of water.</summary>
         public long Output;
 
+        /// <summary>Of <see cref="Output"/>, what direct-current links lost on the way, watts (issue #1756): the city buys what arrives, the link's owners pay for the losses.</summary>
+        public long LostOnLinks;
+
         /// <summary>What it cost to build when that is not its type's cost (a drawn solar plant's panels, issue #42), cents; 0 for the type's.</summary>
         public long BuiltCents;
 
@@ -228,7 +231,7 @@ namespace OpenSquare.Core.Utilities
         public static UtilityMonthlyCosts BoughtMonth(in FacilityRun run, RoadCostRules prices)
         {
             var m = new UtilityMonthlyCosts();
-            double rate = Math.Max(0, run.Output);
+            double rate = Math.Max(0, run.Output - run.LostOnLinks);
             switch (run.Type?.Kind)
             {
                 case UtilityKind.Power:

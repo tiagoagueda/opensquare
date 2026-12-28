@@ -51,7 +51,8 @@ namespace OpenSquare.Simulation.Utilities
         /// The interconnectors the city trades through: its electricity and
         /// water outside connections into networks it runs itself
         /// (<see cref="UtilityCosts.CityBuys"/>), each with the neighbour it
-        /// reaches and its capacity, in entity order.
+        /// reaches and its capacity, in entity order. Not the landings of
+        /// direct-current links: their owners trade over them (issue #1756).
         /// </summary>
         public static List<Interconnector> Interconnectors(EntityManager em)
         {
@@ -65,7 +66,7 @@ namespace OpenSquare.Simulation.Utilities
             foreach (UtilityFacility f in all)
             {
                 FacilityType type = UtilityCatalog.Facility(f.Type.ToString());
-                if (type == null || !UtilityTrade.Tradable(type.Kind) || !UtilityCosts.CityBuys(type, rules, layer => networks.Operator(layer, rules))) continue;
+                if (type == null || type.DirectCurrent || !UtilityTrade.Tradable(type.Kind) || !UtilityCosts.CityBuys(type, rules, layer => networks.Operator(layer, rules))) continue;
                 byte neighbour = UtilityTrade.NeighbourAt(map.Territory, f.Position.x, f.Position.z);
                 if (neighbour == 0) continue;
                 links.Add(new Interconnector { Neighbour = neighbour, Kind = type.Kind, Capacity = f.CapacityOverride > 0 ? f.CapacityOverride : type.Capacity });

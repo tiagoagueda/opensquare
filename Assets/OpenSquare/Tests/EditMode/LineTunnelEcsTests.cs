@@ -9,10 +9,12 @@ using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Underground;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Shipping;
 using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Underground;
+using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -350,6 +352,47 @@ namespace OpenSquare.Tests
             Assert.That(LineTunnels.ApproachOf(Em, t, false), Is.EqualTo(MouthApproach.Cutting));
             Assert.That(t.A.x, Is.EqualTo(mouth));
             Assert.That(LineTunnels.EntranceDaysLeft(Em, t, false), Is.Zero, "given up");
+        }
+
+        [Test]
+        public void TwoDirectCurrentCablesThroughATunnelTakeAnApproachEach()
+        {
+            // Two stations at either end, each with a cable of its own to a joint of its own by the mouth (#1756).
+            Entity line = Funicular(new LineTunnelWish());
+            LineTunnels.Tunnel t = LineTunnels.TunnelsOf(Em, line)[0];
+            foreach (BoreLine cable in new[] { BoreLine.DirectCurrent, BoreLine.SecondDirectCurrent })
+            {
+                LineTunnels.SetLine(Em, t, cable, true, 0, BoreLineWorks.Closed, TerraformContext.ScenarioEditor);
+            }
+
+            try
+            {
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    foreach ((float3 mouth, float x) in new[] { (t.A, -700f), (t.B, 1100f) })
+                    {
+                        var place = new PlaceUtilityFacilityCommand("power.converter_vsc", new float3(x, 0, side * 200f), 0f, editor: true);
+                        place.Apply(Em, 0);
+                        Assert.That(place.Placed, Is.Not.EqualTo(Entity.Null), place.Reason);
+                        float3 from = Em.GetComponentData<UtilityPoint>(Em.GetComponentData<UtilityFacility>(place.Placed).PointB).Position;
+                        var lay = new BuildUtilityLineCommand("power.dc_320_cable", from, new float3(mouth.x + math.sign(x) * 5f, 0, mouth.z + side * 25f + 5f), editor: true);
+                        lay.Apply(Em, 0);
+                        Assert.That(lay.Built, Is.Not.EqualTo(Entity.Null), lay.Reason);
+                    }
+                }
+
+                m_World.CreateSystemManaged<UtilitySystem>().SolveNow();
+                Assert.That(UtilityStatus.DirectLinks.Count, Is.EqualTo(2));
+                foreach (DirectLinkStatus link in UtilityStatus.DirectLinks)
+                {
+                    float a = Em.GetComponentData<UtilityFacility>(link.StationA).Position.x, b = Em.GetComponentData<UtilityFacility>(link.StationB).Position.x;
+                    Assert.That(math.sign(a), Is.Not.EqualTo(math.sign(b)), "from one side of the hill to the other");
+                }
+            }
+            finally
+            {
+                UtilityStatus.Clear();
+            }
         }
 
         [Test]

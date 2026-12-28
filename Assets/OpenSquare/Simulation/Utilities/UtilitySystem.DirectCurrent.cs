@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Territory;
@@ -16,6 +17,9 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <summary>Most it sends, watts, and most that then arrives.</summary>
         public long Capacity, MostDelivered;
+
+        /// <summary>The drawn cables it runs along, from B back to A; the pieces under roads, along tracks and through tunnels are not among them.</summary>
+        public Entity[] Cables;
 
         /// <summary>The cable's length, metres.</summary>
         public long CableM;
@@ -75,22 +79,24 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             /// <summary>
-            /// Finds the links once every cable is in the graph. With one, each national grid has its own price
-            /// (<see cref="UtilityTrade.GridCentsPerMwh"/>), or a link would have nothing to go by; without any, nothing changes.
+            /// Finds the links once every cable, line, source and consumer is in the graph. With one, each national grid has its
+            /// own price (<see cref="UtilityTrade.GridCentsPerMwh"/>), or a link would have nothing to go by; the city pays the
+            /// bulk price at every connection as before, a landing's too. Without any, nothing changes.
             /// </summary>
             public void Join(Dictionary<Entity, int> powerSource)
             {
                 m_States = DirectCurrent.Join(m_Graph, m_Stations);
                 if (m_Graph.Direct.Count == 0) return;
                 RoadCostRules prices = RoadCostRules.Current;
-                foreach ((int source, float3 at) in m_Connections) m_Graph.SetMerit(source, UtilityTrade.GridCentsPerMwh(NeighbourAt(at), false, prices));
+                foreach ((int source, float3 at) in m_Connections) m_Graph.SetGridPrice(source, UtilityTrade.GridCentsPerMwh(NeighbourAt(at), false, prices));
                 for (int i = 0; i < m_Stations.Count; i++)
                 {
                     if (!m_Stations[i].Outside || m_States[i] != ConverterState.Linked) continue;
                     FacilityRef f = m_Sites[i];
                     int source = m_Graph.AddSource(m_Stations[i].GridNode, m_Stations[i].Capacity, 0, f.Entity.Index);
                     m_Graph.SetOutside(source);
-                    m_Graph.SetMerit(source, UtilityTrade.GridCentsPerMwh(NeighbourAt(f.Data.Position), true, prices));
+                    m_Graph.SetMerit(source, PowerPlants.ImportMeritCentsPerMwh(prices));
+                    m_Graph.SetGridPrice(source, UtilityTrade.GridCentsPerMwh(NeighbourAt(f.Data.Position), true, prices));
                     powerSource[f.Entity] = source;
                 }
             }
@@ -98,22 +104,38 @@ namespace OpenSquare.Simulation.Utilities
             static byte NeighbourAt(float3 at) =>
                 MapSession.HasMap && MapSession.Current.Territory is TerritorySet territory ? UtilityTrade.NeighbourAt(territory, at.x, at.z) : (byte)0;
 
-            /// <summary>Keeps what every link carried, for the cards, the lens and what its owner earns.</summary>
-            public void Keep(PowerResult result)
+            /// <summary>
+            /// Keeps what every link carried, for the cards, the lens and what its owner earns. <paramref name="lines"/>: the
+            /// drawn lines and their links in the graphs.
+            /// </summary>
+            public void Keep(PowerResult result, Dictionary<Entity, (UtilityKind kind, int link)> lines)
             {
                 UtilityStatus.DirectLinks.Clear();
                 UtilityStatus.Converters.Clear();
                 for (int i = 0; i < m_Sites.Count; i++) UtilityStatus.Converters[m_Sites[i].Entity] = (m_States[i], -1);
+                if (m_Graph.Direct.Count == 0) return;
                 long bulk = PowerPlants.ImportMeritCentsPerMwh(RoadCostRules.Current);
+                var drawn = new Dictionary<int, Entity>();
+                foreach (KeyValuePair<Entity, (UtilityKind kind, int link)> line in lines)
+                {
+                    if (line.Value.kind == UtilityKind.Power) drawn[line.Value.link] = line.Key;
+                }
+
                 for (int d = 0; d < m_Graph.Direct.Count; d++)
                 {
                     DirectCurrentLink link = m_Graph.Direct[d];
                     Entity a = m_Sites[link.StationA].Entity, b = m_Sites[link.StationB].Entity;
                     UtilityStatus.Converters[a] = (ConverterState.Linked, d);
                     UtilityStatus.Converters[b] = (ConverterState.Linked, d);
+                    var cables = new List<Entity>();
+                    foreach (int cable in link.Cables)
+                    {
+                        if (drawn.TryGetValue(cable, out Entity line)) cables.Add(line);
+                    }
+
                     UtilityStatus.DirectLinks.Add(new DirectLinkStatus
                     {
-                        StationA = a, StationB = b, Capacity = link.Capacity, MostDelivered = link.MostDelivered,
+                        StationA = a, StationB = b, Capacity = link.Capacity, MostDelivered = link.MostDelivered, Cables = cables.ToArray(),
                         CableM = m_Graph.Links[link.Link].LengthM, Flow = result.Direct[d], GraphLink = link.Link,
                         RentCentsPerHour = DirectCurrent.RentCentsPerHour(result.Direct[d], bulk),
                     });

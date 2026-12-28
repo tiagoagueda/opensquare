@@ -184,7 +184,7 @@ namespace OpenSquare.Simulation.Utilities
                     runs.Add(new FacilityRun
                     {
                         Type = runType, PowerDrawW = status.PowerDraw, Output = status.Output,
-                        Available = status.Available,
+                        Available = status.Available, LostOnLinks = status.LinkLoss,
                         // An oil-fired plant fed through a pipeline from a tank farm (issue #428) pays the pipeline price for its fuel.
                         FuelPiped = runType != null && runType.Fuel == PlantFuel.Oil
                             && Transport.TankerSession.OilPlantNetwork(all[i].Position.x, all[i].Position.z, runType) >= 0,
@@ -216,12 +216,14 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             var links = new List<Interconnector>();
-            long powerSpare = 0, waterSpare = 0;
+            long powerSpare = 0, waterSpare = 0, powerBought = 0;
             for (int i = 0; i < runs.Count; i++)
             {
                 FacilityRun run = runs[i];
                 if (run.Type == null) continue;
-                if (UtilityTrade.Tradable(run.Type.Kind) && !run.Type.DirectCurrent && UtilityCosts.CityBuys(run.Type, rules, operatorOf))
+                bool buys = UtilityCosts.CityBuys(run.Type, rules, operatorOf);
+                if (buys && run.Type.Kind == UtilityKind.Power) powerBought += System.Math.Max(0, run.Output - run.LostOnLinks);
+                if (UtilityTrade.Tradable(run.Type.Kind) && !run.Type.DirectCurrent && buys)
                 {
                     links.Add(new Interconnector
                     {
@@ -240,7 +242,8 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             long monthNumber = Core.Calendar.GameCalendar.MonthNumber(UtilityStatus.SolvedAtMs);
-            long[] flows = UtilityTrade.Dispatch(book.Contracts, links, monthNumber, powerSpare, waterSpare);
+            long[] flows = UtilityTrade.Dispatch(book.Contracts, links, monthNumber, powerSpare, waterSpare,
+                UtilityStatus.DirectLinks.Count > 0 ? powerBought : (long?)null);
             return UtilityTrade.Month(book.Contracts, flows, RoadCostRules.Current);
         }
     }

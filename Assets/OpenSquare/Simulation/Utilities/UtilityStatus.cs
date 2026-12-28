@@ -47,6 +47,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>The most it could have given now (after sun, river flow and power).</summary>
         public long Available;
 
+        /// <summary>Of <see cref="Output"/>, what direct-current links lost on the way to those it serves, watts (issue #1756).</summary>
+        public long LinkLoss;
+
         /// <summary>For facilities that need electricity (pumps, treatment, desalination).</summary>
         public bool NeedsPower;
         public bool Powered;

@@ -40,13 +40,8 @@ namespace OpenSquare.Tests
 
             public DirectCurrentLink Direct => Graph.Direct[0];
 
-            public int Grid(int node, long watts, long merit)
-            {
-                int s = Graph.AddSource(node, watts);
-                Graph.SetMerit(s, merit);
-                Graph.SetOutside(s);
-                return s;
-            }
+            /// <summary>A national grid with its own price; the city pays <see cref="Bulk"/> for it, as at every connection.</summary>
+            public int Grid(int node, long watts, long price) => AddGrid(Graph, node, watts, price);
 
             public int Plant(int node, long watts, long merit)
             {
@@ -54,6 +49,33 @@ namespace OpenSquare.Tests
                 Graph.SetMerit(s, merit);
                 return s;
             }
+        }
+
+        const long Bulk = 8_000;
+
+        static int AddGrid(UtilityGraph graph, int node, long watts, long price)
+        {
+            int s = graph.AddSource(node, watts);
+            graph.SetMerit(s, Bulk);
+            graph.SetOutside(s);
+            graph.SetGridPrice(s, price);
+            return s;
+        }
+
+        /// <summary>Joins grids by links of 50 km, one for each pair of nodes, in the order given.</summary>
+        static void JoinGrids(UtilityGraph graph, params (int from, int to)[] links)
+        {
+            LineType type = UtilityCatalog.Line("power.dc_320_cable");
+            var stations = new List<DirectCurrentStation>();
+            foreach ((int from, int to) in links)
+            {
+                int a = graph.AddNode(0), b = graph.AddNode(0);
+                graph.AddLine(a, b, type.Capacity, 50_000, type.LossMmPerKmAtCapacity);
+                stations.Add(Station("power.converter_vsc", from, a));
+                stations.Add(Station("power.converter_vsc", to, b));
+            }
+
+            Assert.That(DirectCurrent.Join(graph, stations), Is.All.EqualTo(ConverterState.Linked));
         }
 
         static DirectCurrentStation Station(string id, int grid, int cable)
@@ -77,6 +99,7 @@ namespace OpenSquare.Tests
             Assert.That(flow.Loss, Is.EqualTo(link.Direct.LossSending(flow.Sent)).Within(1_000));
             Assert.That(flow.Loss, Is.GreaterThan(9 * MW), "0.9 % in each station, and the cable's");
             Assert.That(r.SourceOutput[grid], Is.EqualTo(flow.Sent), "what the grid gives: what arrives and the losses");
+            Assert.That(r.SourceOutput[grid] - r.SourceLinkLoss[grid], Is.EqualTo(500 * MW), "the city buys what arrives");
             Assert.That(r.LinkFlow[link.First], Is.EqualTo(flow.Sent), "the cable's own pieces show it");
             Assert.That(r.LinkFlow[link.Second], Is.EqualTo(-flow.Sent), "by the way each was laid");
             Assert.That(r.Direct[0].PriceA, Is.EqualTo(8_000));
@@ -237,10 +260,231 @@ namespace OpenSquare.Tests
             Assert.That(r.SourceOutput[cheap], Is.InRange(100 * MW, 105 * MW), "only the town's own power is bought by the city");
 
             // A difference smaller than the losses: neither trades.
-            link.Graph.SetMerit(dear, 7_850);
+            link.Graph.SetGridPrice(dear, 7_850);
             r = PowerSolver.Solve(link.Graph);
             Assert.That(r.Direct[0].Delivered, Is.Zero);
             Assert.That(r.SourceOutput[dear], Is.EqualTo(100 * MW));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void WhatPassesThroughAConnectionIsNoneOfTheCitysWhicheverLinkIsBuiltFirst(bool onwardFirst)
+        {
+            // A cheap grid, a middle one and a dear one: the middle connection takes from the first link and sends over the second.
+            var g = new UtilityGraph(UtilityKind.Power);
+            int cheapNode = g.AddNode(0), middleNode = g.AddNode(0), dearNode = g.AddNode(0);
+            int cheap = AddGrid(g, cheapNode, 1_500 * MW, 7_600), middle = AddGrid(g, middleNode, 1_500 * MW, 8_000), dear = AddGrid(g, dearNode, 1_500 * MW, 8_400);
+            g.AddConsumer(middleNode, 100 * MW);
+            if (onwardFirst) JoinGrids(g, (middleNode, dearNode), (cheapNode, middleNode));
+            else JoinGrids(g, (cheapNode, middleNode), (middleNode, dearNode));
+
+            PowerResult r = PowerSolver.Solve(g);
+            DirectCurrentFlow first = r.Direct[onwardFirst ? 1 : 0], onward = r.Direct[onwardFirst ? 0 : 1];
+            Assert.That(first.Sent, Is.EqualTo(1_000 * MW).Within(1_000));
+            Assert.That(onward.Sent, Is.EqualTo(1_000 * MW).Within(1_000));
+            Assert.That(r.SourceOutput[middle], Is.Zero, "nobody here buys from it");
+            Assert.That(r.SourceTransit[middle], Is.EqualTo(onward.Sent - (first.Delivered - 100 * MW)));
+            Assert.That(r.SourceOutput[dear], Is.Zero);
+            Assert.That(-r.SourceTransit[dear], Is.EqualTo(onward.Delivered));
+            Assert.That(r.SourceOutput.Sum() - r.SourceLinkLoss.Sum(), Is.EqualTo(100 * MW), "the city buys what it uses, no more");
+            Assert.That(r.SourceOutput[cheap] + r.SourceTransit[cheap], Is.EqualTo(first.Sent));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AConnectionTakesInNoMoreThanItCarries(bool swapped)
+        {
+            var g = new UtilityGraph(UtilityKind.Power);
+            int one = g.AddNode(0), two = g.AddNode(0), dearNode = g.AddNode(0);
+            AddGrid(g, one, 1_500 * MW, 7_700);
+            AddGrid(g, two, 1_500 * MW, 7_700);
+            int dear = AddGrid(g, dearNode, 1_500 * MW, 8_300);
+            if (swapped) JoinGrids(g, (two, dearNode), (one, dearNode));
+            else JoinGrids(g, (one, dearNode), (two, dearNode));
+            PowerResult r = PowerSolver.Solve(g);
+            Assert.That(-r.SourceTransit[dear], Is.EqualTo(1_500 * MW), "two links could bring it 1,950");
+            Assert.That(r.Direct.Sum(d => d.Delivered), Is.EqualTo(1_500 * MW));
+        }
+
+        [Test]
+        public void ATransformerOverloadedBehindALinkTripsAloneAndTheRestKeepsItsPower()
+        {
+            var link = new Link();
+            link.Grid(link.A, 1_500 * MW, Bulk);
+            int small = link.Graph.AddNode(0), large = link.Graph.AddNode(0);
+            int weak = link.Graph.AddTransformer(link.B, small, 20 * MW), strong = link.Graph.AddTransformer(link.B, large, 100 * MW);
+            for (int i = 0; i < 3; i++) link.Graph.AddConsumer(small, 10 * MW);
+            for (int i = 0; i < 5; i++) link.Graph.AddConsumer(large, 10 * MW);
+            PowerResult r = PowerSolver.Solve(link.Graph);
+            Assert.That(r.LinkTripped[weak], Is.True);
+            Assert.That(r.LinkTripped[strong], Is.False);
+            Assert.That(r.Consumer.Take(3), Is.All.EqualTo(PowerService.Tripped));
+            Assert.That(r.Consumer.Skip(3), Is.All.EqualTo(PowerService.On), "the link had room: nothing else is cut");
+        }
+
+        [Test]
+        public void ARestSmallerThanTheLossesIsAShortageAndTheSolverSettles()
+        {
+            // The grid could give what the town wants but not the losses as well.
+            for (long spare = 0; spare <= 30; spare++)
+            {
+                var link = new Link();
+                link.Grid(link.A, 500 * MW + spare * MW / 2, Bulk);
+                for (int i = 0; i < 10; i++) link.Graph.AddConsumer(link.B, 50 * MW);
+                PowerResult r = PowerSolver.Solve(link.Graph);
+                Assert.That(r.LinkTripped, Is.All.False);
+                Assert.That(r.Consumer.Count(c => c == PowerService.On), Is.GreaterThanOrEqualTo(9), $"{spare}");
+            }
+        }
+
+        [Test]
+        public void AShortageElsewhereStopsNoTrade()
+        {
+            var link = new Link();
+            link.Grid(link.A, 1_500 * MW, 7_800);
+            link.Grid(link.B, 1_500 * MW, 8_200);
+            int island = link.Graph.AddNode(0);
+            link.Plant(island, 10 * MW, 5_000);
+            int dark = link.Graph.AddConsumer(island, 20 * MW);
+            PowerResult r = PowerSolver.Solve(link.Graph);
+            Assert.That(r.Consumer[dark], Is.EqualTo(PowerService.Shed));
+            Assert.That(r.Direct[0].Sent, Is.EqualTo(1_000 * MW).Within(1_000));
+        }
+
+        [Test]
+        public void ALinkIntoASideWithACheapPlantIsNotPricedByThatPlant()
+        {
+            var link = new Link();
+            link.Grid(link.A, 1_500 * MW, 7_800);
+            int wind = link.Plant(link.B, 100 * MW, 0);
+            int town = link.Graph.AddConsumer(link.B, 500 * MW);
+            PowerResult r = PowerSolver.Solve(link.Graph);
+            Assert.That(r.SourceOutput[wind], Is.EqualTo(100 * MW));
+            Assert.That(r.Direct[0].Delivered, Is.EqualTo(400 * MW));
+            Assert.That(r.Direct[0].PriceB, Is.EqualTo(-1), "the wind gives all it can: the next megawatt-hour is the link's");
+            Assert.That(DirectCurrent.RentCentsPerHour(r.Direct[0], Bulk), Is.GreaterThan(0));
+
+            // The link full, a dearer plant makes up the rest and sets the price.
+            link.Plant(link.B, 900 * MW, 9_000);
+            link.Graph.AddConsumer(link.B, 800 * MW);
+            r = PowerSolver.Solve(link.Graph);
+            Assert.That(r.Consumer[town], Is.EqualTo(PowerService.On));
+            Assert.That(r.Direct[0].PriceB, Is.EqualTo(9_000));
+        }
+
+        [Test]
+        public void TheCityNeverPaysMoreBecauseTheGridBeyondIsCheaper()
+        {
+            // The grid beyond costs 7,600 there, some 7,760 once across; the city pays 8,000 for it all the same, so its own plant at 7,900 runs first.
+            var link = new Link();
+            int grid = link.Grid(link.A, 1_500 * MW, 7_600);
+            int plant = link.Plant(link.B, 300 * MW, 7_900);
+            link.Graph.AddConsumer(link.B, 200 * MW);
+            PowerResult r = PowerSolver.Solve(link.Graph);
+            Assert.That(r.SourceOutput[plant], Is.EqualTo(200 * MW));
+            Assert.That(r.SourceOutput[grid], Is.Zero);
+
+            // Dearer than buying, it stands still, as it would beside a connection of the town's own.
+            link.Graph.SetMerit(plant, 8_050);
+            r = PowerSolver.Solve(link.Graph);
+            Assert.That(r.SourceOutput[plant], Is.Zero);
+            Assert.That(r.SourceOutput[grid] - r.SourceLinkLoss[grid], Is.EqualTo(200 * MW));
+        }
+
+        // ------------------------------------------------------------ which stations are a pair
+
+        /// <summary>A crossing: a joint at either mouth, cables between them, and stations on cables from the joints.</summary>
+        sealed class Tunnel
+        {
+            public readonly UtilityGraph Graph = new UtilityGraph(UtilityKind.Power);
+            public readonly Dictionary<string, ConverterState> States = new Dictionary<string, ConverterState>();
+            readonly List<string> m_Names = new List<string>();
+
+            /// <summary>
+            /// West stations' names start with W, east ones' with E; built in the order given. <paramref name="grid"/> says what is
+            /// on each one's grid: "supply", "town", "none", or "one" for a grid all of those share.
+            /// </summary>
+            public Tunnel(long metres, int cables, params (string name, long approach, string grid)[] stations)
+            {
+                LineType type = UtilityCatalog.Line("power.dc_320_cable");
+                int west = Graph.AddNode(0), east = Graph.AddNode(0), shared = -1;
+                for (int i = 0; i < cables; i++) Graph.SetCrossing(Graph.AddLine(west, east, type.Capacity, metres, type.LossMmPerKmAtCapacity));
+                var ends = new List<DirectCurrentStation>();
+                foreach ((string name, long approach, string grid) in stations)
+                {
+                    int end = Graph.AddNode(0), node = grid == "one" && shared >= 0 ? shared : Graph.AddNode(0);
+                    Graph.AddLine(name[0] == 'W' ? west : east, end, type.Capacity, approach, type.LossMmPerKmAtCapacity);
+                    if (grid == "supply" || grid == "one" && shared < 0) AddGrid(Graph, node, 1_000 * MW, Bulk);
+                    if (grid == "town") Graph.AddConsumer(node, 10 * MW);
+                    if (grid == "one") shared = node;
+                    ends.Add(Station("power.converter_vsc", node, end));
+                    m_Names.Add(name);
+                }
+
+                ConverterState[] states = DirectCurrent.Join(Graph, ends);
+                for (int i = 0; i < states.Length; i++) States[m_Names[i]] = states[i];
+            }
+
+            /// <summary>The pairs joined, as "W2-E1", in order of name.</summary>
+            public string Pairs => string.Join(" ", Graph.Direct
+                .Select(d => new[] { m_Names[d.StationA], m_Names[d.StationB] }.OrderByDescending(n => n, StringComparer.Ordinal))
+                .Select(p => string.Join("-", p)).OrderBy(p => p, StringComparer.Ordinal));
+        }
+
+        static IEnumerable<T[]> Orders<T>(T[] of)
+        {
+            if (of.Length < 2)
+            {
+                yield return of;
+                yield break;
+            }
+
+            for (int i = 0; i < of.Length; i++)
+            {
+                T first = of[i];
+                foreach (T[] rest in Orders(of.Where((_, k) => k != i).ToArray())) yield return new[] { first }.Concat(rest).ToArray();
+            }
+        }
+
+        [TestCase(2_000, 1_000, 6_000, 500)]
+        [TestCase(3_000, 1_000, 5_000, 1_000)]
+        [TestCase(500, 9_000, 9_500, 100)]
+        public void TwoStationsOfOneSideAreNoPairWhateverTheOrderOfBuilding(long crossing, long near, long far, long beyond)
+        {
+            foreach (string grids in new[] { "supply", "one" })
+            {
+                foreach ((string name, long approach, string grid)[] order in Orders(new[] { ("W1", near, grids), ("W2", far, grids), ("E1", beyond, grids) }))
+                {
+                    string built = string.Join(",", order.Select(o => o.name)) + " " + grids;
+                    var one = new Tunnel(crossing, 1, order);
+                    Assert.That(one.Pairs, Is.EqualTo("W2-E1"), built);
+                    Assert.That(one.States["W1"], Is.EqualTo(ConverterState.CableTaken), built);
+                    Assert.That(new Tunnel(crossing, 2, order).Pairs, Is.EqualTo("W2-E1"), built);
+                }
+
+                foreach ((string name, long approach, string grid)[] order in Orders(new[] { ("W1", near, grids), ("W2", far, grids) }))
+                {
+                    var none = new Tunnel(crossing, 1, order);
+                    Assert.That(none.Pairs, Is.Empty, "the far side has no station yet: their approach cables alone are no link");
+                    Assert.That(none.States.Values, Is.All.EqualTo(ConverterState.NoFarStation));
+                }
+
+                foreach ((string name, long approach, string grid)[] order in Orders(new[] { ("W1", near, grids), ("W2", far, grids), ("E1", beyond, grids), ("E2", beyond + 700, grids) }))
+                {
+                    Assert.That(new Tunnel(crossing, 2, order).Pairs, Is.EqualTo("W1-E1 W2-E2"));
+                }
+            }
+        }
+
+        [Test]
+        public void AStationWithNothingOnItsGridYetTakesNoOnesCable()
+        {
+            foreach ((string name, long approach, string grid)[] order in Orders(new[] { ("W1", 1_000L, "supply"), ("W2", 5_000L, "none"), ("E1", 1_000L, "town") }))
+            {
+                var tunnel = new Tunnel(3_000, 1, order);
+                Assert.That(tunnel.Pairs, Is.EqualTo("W1-E1"));
+                Assert.That(tunnel.States["W2"], Is.EqualTo(ConverterState.CableTaken));
+            }
         }
 
         [Test]
@@ -300,6 +544,12 @@ namespace OpenSquare.Tests
                 Assert.That(LineTypeChanges.MayBecome(l, direct), Is.False, l.Id);
                 Assert.That(LineTypeChanges.MayBecome(direct, l), Is.False, l.Id);
             }
+
+            // Nor a cable of another direct voltage: its converter stations are for the one it has.
+            LineType older = UtilityCatalog.Line("power.dc_270_cable");
+            Assert.That(LineTypeChanges.MayBecome(older, direct), Is.False);
+            Assert.That(LineTypeChanges.MayBecome(direct, older), Is.False);
+            Assert.That(LineTypeChanges.VoltageOptions(direct, UtilityCatalog.Lines), Is.Empty);
         }
 
         [Test]
