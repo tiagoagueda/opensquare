@@ -740,6 +740,19 @@ namespace OpenSquare.Core.Transit
             return kg;
         }
 
+        /// <summary>Kilograms of a class aboard a train (#1364: a mixed one has each in its own wagons).</summary>
+        public long AboardKg(int line, int run, StockClass stock)
+        {
+            if (!m_Aboard.TryGetValue((line, run), out List<Consignment> list)) return 0;
+            long kg = 0;
+            foreach (Consignment c in list)
+            {
+                if (c.Stock == stock) kg += c.MassKg;
+            }
+
+            return kg;
+        }
+
         /// <summary>Kilograms aboard a train that get off at a stop.</summary>
         public long KgToUnload(int line, int run, long stopKey)
         {

@@ -403,7 +403,7 @@ namespace OpenSquare.Simulation.Transport
                 for (int i = 0; line.Freight && i < line.Runs.Count; i++)
                 {
                     Run run = line.Runs[i];
-                    trains.Add(Core.Freight.FreightRunRecord.Of(l, i, line.Service, IsDrawn(line) ? line.TypeOf(run) : run.Type, run.Stock, run.HeldUntil));
+                    trains.Add(Core.Freight.FreightRunRecord.Of(l, i, line.Service, IsDrawn(line) ? line.TypeOf(run) : run.Type, run.Stock, run.HeldUntil, run.RealTrains));
                 }
             }
 
@@ -420,11 +420,16 @@ namespace OpenSquare.Simulation.Transport
             TransitVehicleType own = saved.OwnTrain(Core.Assets.AssetCatalog.Current);
             run.Type = OwnType(line, own);
             run.HeldUntil = saved.HeldUntil;
+            run.RealTrains = saved.RealTrains;
             if (own != null || saved.Wagons == 0) run.Stock = saved.Stock;
         }
 
         /// <summary>Kilograms of goods aboard a freight train (for the vehicle panel).</summary>
         public long FreightAboardKg(Line line, Run run) =>
             FreightBook == null || line == null || !line.Freight || IsRollingRoad(line) ? 0 : FreightBook.AboardKg(line.Number, line.Runs.IndexOf(run));
+
+        /// <summary>The same of one class: a mixed train (#1364) has each class in its own wagons.</summary>
+        public long FreightAboardKg(Line line, Run run, StockClass stock) =>
+            FreightBook == null || line == null || !line.Freight || IsRollingRoad(line) ? 0 : FreightBook.AboardKg(line.Number, line.Runs.IndexOf(run), stock);
     }
 }

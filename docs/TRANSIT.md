@@ -5964,6 +5964,15 @@ city has the lines and trains described above.
   full or more than a day behind (`sorting_wait_hours`). Explosives (all of
   class 1) never go by a yard. Where the line to the yard is the only one, as
   at a siding, everything else waits for the yard.
+- **Mixed trains** (`FreightTrains.MakeMixed`, `WagonGroups`): a train may
+  have wagons of several classes, each class's together. It is as long, heavy
+  and roomy as its wagons, runs at the slowest one's speed, and each car is
+  drawn as its own wagon, as full as the goods of its class aboard make it.
+  At a call the classes are worked one after another, the last one unloaded
+  first and the first one loaded first, each its own way. The wagons are saved
+  with the train (`transport.runs` version 9), and beside them how many real
+  trains it stands for (`Run.RealTrains`, #1694), which is 1 for every train
+  so far.
 
 ## Cargo ships
 

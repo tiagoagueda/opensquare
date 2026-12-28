@@ -8,7 +8,7 @@ using OpenSquare.Core.Transport;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>What the freight trains (transport.runs 8) and the lorries (traffic.agents 15) save since #1363, and how the older forms read.</summary>
+    /// <summary>What the freight trains (transport.runs 8 and 9) and the lorries (traffic.agents 15) save since #1363, and how the older forms read.</summary>
     public class FreightRecordTests
     {
         static byte[] Bytes(params FreightRunRecord[] trains)
@@ -42,6 +42,7 @@ namespace OpenSquare.Tests
             byte[] good = Bytes(t);
             for (int cut = 1; cut < good.Length; cut++)
             {
+                if (cut == good.Length - 5) continue; // the second list, a number and no groups, left out: a whole save of version 8
                 var part = new byte[cut];
                 System.Array.Copy(good, part, cut);
                 Assert.That(() => Read(part), Throws.InstanceOf<InvalidDataException>().Or.InstanceOf<EndOfStreamException>(), $"{cut} bytes");
