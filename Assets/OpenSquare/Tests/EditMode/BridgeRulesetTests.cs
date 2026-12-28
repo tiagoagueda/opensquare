@@ -61,6 +61,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnArchsRibsAndWhereItSpringsAreRead()
+        {
+            using Ruleset r = Read("forms = { half_through_arch = { rib_ratio = 50, below_share = 0.25 } }");
+            BridgeFormSpec arch = r.Bridges.FormOf(BridgeType.Arch, BridgeForm.HalfThroughArch);
+            Assert.That(arch.RibAt(200f), Is.EqualTo(4f).Within(1e-4f));
+            Assert.That(BridgeArchShape.Crown(arch, 200f), Is.EqualTo(0.75f * arch.RiseAt(200f)).Within(1e-3f));
+            Assert.Throws<ScriptException>(() => Read("forms = { half_through_arch = { below_share = 1.5 } }").Dispose());
+        }
+
+        [Test]
         public void AnUnknownDesignAndPierHeightsOutOfOrderAreErrors()
         {
             Assert.Throws<ScriptException>(() => Read("forms = { rope = { max_span = 20 } }").Dispose());

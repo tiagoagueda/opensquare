@@ -268,6 +268,16 @@ namespace OpenSquare.Simulation.Roads
                 rise = -lower;
             }
 
+            if (level == StructureLevel.Beside)
+            {
+                foreach (RoadBridgeSpan s in hostSpans)
+                {
+                    if (s.T1 <= t0 + 1e-5f || s.T0 >= t1 - 1e-5f || !BridgeRules.Current.FormOf(s.Type, s.Form).HoldsEdge(s.Above != 0)) continue;
+                    outcome.Problem = ShareProblem.EdgeTaken; // #1765
+                    return outcome;
+                }
+            }
+
             // The new deck's line, and the part of the host's curve it runs along (g0 to g1).
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             float g0 = t0, g1 = t1;

@@ -2297,6 +2297,127 @@ def g_bridge_arch(c):
         c.stroke([(x, 7.0), (x, -10.2 + 15.0 * math.sqrt(max(0.0, 1 - (x / 10.4) ** 2)))], 1.6)
 
 
+# The other arches and the canal bridges (#1765).
+@glyph("os-bridge-stone-arch")
+def g_bridge_stone_arch(c):
+    # One low vault in a solid wall, humped over it, with the joints of its ring.
+    c.poly([(-11.0, -10.0), (-11.0, 3.0), (-6.0, 5.4), (0.0, 7.0), (6.0, 5.4), (11.0, 3.0), (11.0, -10.0), (7.6, -10.0), (7.6, -6.0)]
+           + arc_points(0, -6.0, 7.6, 8.0, 0, 180, 24)[1:-1] + [(-7.6, -6.0), (-7.6, -10.0)])
+    for a in (35, 63, 90, 117, 145):
+        x, y = math.cos(math.radians(a)), math.sin(math.radians(a))
+        c.stroke([(7.8 * x, -6.0 + 8.2 * y), (10.0 * x, -6.0 + 10.8 * y)], 0.9, RIM)
+
+
+@glyph("os-bridge-brick-arch")
+def g_bridge_brick_arch(c):
+    # Round vaults in a row on tall piers.
+    pts = [(-11.0, -10.4), (-11.0, 9.0), (11.0, 9.0), (11.0, -10.4), (9.6, -10.4)]
+    for x in (6.2, 0.0, -6.2):
+        pts += [(x + 2.3, -10.4), (x + 2.3, 2.6)] + arc_points(x, 2.6, 2.3, 2.9, 0, 180, 14)[1:-1] + [(x - 2.3, 2.6), (x - 2.3, -10.4)]
+    c.poly(pts)
+
+
+@glyph("os-bridge-concrete-deck-arch")
+def g_bridge_concrete_deck_arch(c):
+    # A slender arch that runs into the road at its crown, on many thin columns.
+    c.rect(-11.0, 6.2, 11.0, 9.0, radius=0.6)
+    line = lambda x: 6.0 - 15.0 * (x / 10.6) ** 2
+    c.stroke([(x * 0.53, line(x * 0.53)) for x in range(-20, 21)], 2.6)
+    for x in (-10.0, -7.4, -4.8, 4.8, 7.4, 10.0):
+        c.stroke([(x, 6.6), (x, line(x))], 1.3)
+
+
+@glyph("os-bridge-steel-deck-arch")
+def g_bridge_steel_deck_arch(c):
+    # The arch is a truss of two lines and a zigzag between.
+    c.rect(-11.0, 7.4, 11.0, 10.0, radius=0.6)
+    top = lambda x: 5.8 - 11.0 * (x / 10.4) ** 2
+    low = lambda x: 1.6 - 11.6 * (x / 9.0) ** 2
+    c.stroke([(x * 0.52, top(x * 0.52)) for x in range(-20, 21)], 1.7)
+    c.stroke([(x * 0.45, low(x * 0.45)) for x in range(-20, 21)], 1.7)
+    c.stroke([(-9.6, top(-9.6)), (-7.6, low(-7.6)), (-6.0, top(-6.0)), (-4.0, low(-4.0)), (-2.0, top(-2.0)), (0.0, low(0.0)), (2.0, top(2.0)), (4.0, low(4.0)),
+              (6.0, top(6.0)), (7.6, low(7.6)), (9.6, top(9.6))], 1.2)
+    for x in (-9.0, -4.6, 0.0, 4.6, 9.0):
+        c.stroke([(x, 8.0), (x, top(x))], 1.4)
+
+
+@glyph("os-bridge-half-through-arch")
+def g_bridge_half_through_arch(c):
+    # The arch springs below the road and rises through it.
+    c.rect(-11.0, -3.6, 11.0, -1.0, radius=0.6)
+    line = lambda x: 9.0 - 18.6 * (x / 9.6) ** 2
+    c.stroke([(x * 0.48, line(x * 0.48)) for x in range(-20, 21)], 2.6)
+    for x in (-4.4, -1.5, 1.5, 4.4):
+        c.stroke([(x, -2.0), (x, line(x))], 1.3)
+
+
+@glyph("os-bridge-tied-arch")
+def g_bridge_tied_arch(c):
+    # The arch stands on the road's own ends, with upright hangers.
+    c.rect(-11.0, -5.2, 11.0, -2.0, radius=0.6)
+    line = lambda x: 8.6 - 12.0 * (x / 9.8) ** 2
+    c.stroke([(x * 0.49, line(x * 0.49)) for x in range(-20, 21)], 2.6)
+    for x in (-6.0, -3.0, 0.0, 3.0, 6.0):
+        c.stroke([(x, -3.0), (x, line(x))], 1.3)
+    piers(c, (-9.0, 9.0), -4.0, 2.8)
+
+
+@glyph("os-bridge-network-arch")
+def g_bridge_network_arch(c):
+    # As the tied arch, its hangers crossing.
+    c.rect(-11.0, -4.8, 11.0, -2.4, radius=0.6)
+    line = lambda x: 8.8 - 12.0 * (x / 9.8) ** 2
+    c.stroke([(x * 0.49, line(x * 0.49)) for x in range(-20, 21)], 2.2)
+    for x in (-7.4, -2.0, 3.4):
+        for s in (-1, 1):
+            top = min((abs(line(x + 0.62 * h) - (-3.0 + h)), h) for h in [i * 0.25 for i in range(4, 46)] if abs(x + 0.62 * h) <= 9.4)[1]
+            c.stroke([(s * x, -3.0), (s * (x + 0.62 * top), -3.0 + top)], 1.2)
+    piers(c, (-9.0, 9.0), -4.0, 2.8)
+
+
+@glyph("os-bridge-glulam-arch")
+def g_bridge_glulam_arch(c):
+    # Two bowed ribs of timber that meet at a hinge under the road, on hinges at their feet.
+    c.rect(-11.0, 6.6, 11.0, 9.4, radius=0.6)
+    for s in (-1, 1):
+        c.stroke([(s * 9.6, -8.0), (s * 7.4, -2.6), (s * 4.2, 1.2), (0.0, 3.2)], 3.0)
+        c.stroke([(s * 9.6, 7.0), (s * 9.6, -5.0)], 1.5)
+        c.stroke([(s * 5.0, 7.0), (s * 5.0, 1.0)], 1.5)
+        c.stroke([(s * 9.6, 6.6), (s * 5.4, 1.6)], 1.1)
+        c.disc(s * 9.4, -8.0, 2.3)
+        c.disc(s * 9.4, -8.0, 0.9, RIM)
+    c.disc(0.0, 3.4, 2.3)
+    c.disc(0.0, 3.4, 0.9, RIM)
+
+
+def canal_boat(c, water):
+    """A boat seen from ahead, afloat between a trough's walls."""
+    c.poly([(-4.6, water + 2.2), (4.6, water + 2.2), (3.2, water - 2.4), (-3.2, water - 2.4)])
+    c.rect(-2.6, water + 2.0, 2.6, water + 6.4, radius=0.6)
+    c.rect(-1.5, water + 3.8, 1.5, water + 5.4, RIM)
+    for s in (-1, 1):
+        c.stroke([(s * 5.0, water), (s * 8.0, water)], 1.3)
+
+
+@glyph("os-bridge-canal-bridge-concrete")
+def g_bridge_canal_concrete(c):
+    # A canal's trough of concrete across two columns, a boat in it.
+    canal_boat(c, 3.0)
+    c.poly([(-11.0, 5.6), (-8.4, 5.6), (-7.6, -1.6), (7.6, -1.6), (8.4, 5.6), (11.0, 5.6), (9.2, -4.8), (-9.2, -4.8)])
+    piers(c, (-5.4, 5.4), -4.0, 3.4)
+
+
+@glyph("os-bridge-canal-bridge-steel")
+def g_bridge_canal_steel(c):
+    # The same of steel: thin walls on girders, on one broad pier.
+    canal_boat(c, 4.0)
+    c.stroke([(-10.0, 7.0), (-10.0, -0.6), (10.0, -0.6), (10.0, 7.0)], 1.9)
+    for x in (-9.0, -4.5, 0.0, 4.5, 9.0):
+        c.stroke([(x, -1.0), (x, -4.4)], 1.5)
+        c.stroke([(x - 1.2, -4.4), (x + 1.2, -4.4)], 1.2)
+    c.rect(-9.6, -10.4, 9.6, -6.0)
+
+
 @glyph("os-bridge-cable-stayed")
 def g_bridge_cable_stayed(c):
     bridge_deck(c, -2.6)

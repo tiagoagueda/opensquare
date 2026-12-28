@@ -1579,6 +1579,8 @@ name the game does not have is an error. Both take the same keys:
 | `depth_ratio`, `pier_depth_ratio` | The deck's depth is the span divided by this, at mid-span and over the piers; 0: the same at any span |
 | `depth_least`, `depth_most` | Its least and greatest depth, metres |
 | `rise_ratio`, `sag_ratio` | An arch's rise and a main cable's sag: the span divided by this |
+| `rib_ratio` | How deep an arch's ribs are: the span divided by this; 0: not counted (the first arch) or a vault's own ring |
+| `below_share` | The share of its rise by which an arch over the deck springs under the road (0 to 0.9) |
 | `tower_share` | The height of pylons and towers over the deck, as a share of the span |
 | `height_ratio`, `height_least` | The height of trusses or girders beside the deck over the road: the span divided by this, and the least, metres; 0: none. For the panel bridge `height_least` is the height of one storey of panels |
 | `height_from_under` | The span divided by `height_ratio` counts from the deck's underside, not from the road |
@@ -1662,8 +1664,8 @@ from another design, and is used only where there is nothing better.
   20 m wide, better 40 to 50 ([129]).
 - `canal_bridge_concrete`: Price 1.28: 1,266 EUR/m² ([33]) against 989 for a prestressed box girder of about the same
   years ([34] weak). Piers 36 m apart ([33]), at most 40, depth 1/9 ([35], [35]). Set-up 1,400 days: 60 months ([33])
-  less 420 for 22,908 m². Upkeep as a prestressed deck, 1.3 %, 70 years ([5]). From 1914. Nothing in the game carries
-  a canal yet.
+  less 420 for 22,908 m². Upkeep as a prestressed deck, 1.3 %, 70 years ([5]). From 1914. Both canal bridges are never
+  shallower than the water of their class of boats divided by 0.52, whatever `depth_least` says. Cross beams 4.5 m apart, round columns ([33]).
 - `canal_bridge_steel`: Price 3.33: 3,293 EUR/m² ([36]) against the same 989 ([34] weak). Spans of 36.5 to 54.4 m
   ([37]), usual 45, at most 106.2 ([36]). Depth 1/13 ([38] weak). Set-up 310 days: 63 months ([36]) less 1,614 for
   39,474 m². Upkeep as a steel deck, 1.5 %, 100 years ([5]).
@@ -1702,23 +1704,31 @@ from another design, and is used only where there is nothing better.
   ([28]), 80 years ([28]). From the mid-1990s.
 - `stone_arch`: Price 1.75: the middle of 1.5 as estimated and 2.0 as built, Norway 1999 ([75]). Where labour is cheap
   and the stone is at hand it is 0.15 to 0.20 ([76]): a ruleset for such a place says so. Spans to 40 m ([77]), usual
-  16, between 13.7 and 17.7 ([78] weak, [79] weak). Rise 1/5 ([80]). Upkeep 0.6 %, 130 years ([5]).
+  16, between 13.7 and 17.7 ([78] weak, [79] weak). Rise 1/5 ([80]). Upkeep 0.6 %, 130 years ([5]). Ring 0.57 m at a
+  span of 10 m and 0.90 at 20 ([80]); piers 1.8 m thick at the springing for 13.7 m ([78] weak).
 - `brick_arch`: No price in our time: the stone arch's (weak). Span 18.1 m, rise 8.38, ring 0.84 ([81]), at most 19.2
   ([82] weak). Set-up 485 days: 24 months ([81]) less 246 for 1,484 m² on 12 piers. Upkeep 0.6 %, 130 years ([5]).
+  Piers 1.68 m thick at the springing and 2.80 at the foundation, 23.6 m lower ([81]).
 - `concrete_deck_arch`: Price 1.92: the middle of 1.83 and 2.0 ([83]). Spans 40 to 150 m ([84]), usual 95, the middle;
   the longest is 600 ([85]). Rise 1/6 ([86]). Upkeep 0.5 %, 110 years, as a vault of reinforced concrete ([ABBV]).
+  Ribs 1/72 at the crown ([130] weak).
 - `steel_deck_arch`: Price 1.429: 500 against 350 USD/sq ft, Washington State, April 2025 ([48], [3]). Spans 61 to 549
   m ([87]), usual 305, the middle. Rise 0.18, between 0.16 and 0.2 ([88]). Set-up 260 days: 40 months ([89]) less 953
   for 19,500 m². Upkeep as steel with a concrete deck ([5]). From 1874.
+  Ribs 1/60, between 1/57 and 1/63 ([88]); trusses from about 305 m up ([87]), a quarter deeper ([88]).
 - `half_through_arch`: Price 2.42: the middle of 2.33 and 2.5 ([83]). Spans to 400 m ([86]), usual 242, the middle
-  from 84 ([90]); the longest is 560 ([91]). Rise 1/4.5, between 1/4 and 1/5 ([86]). Upkeep as above ([5]).
+  from 84 ([90]); the longest is 560 ([91]). Rise 1/4.5, between 1/4 and 1/5 ([86]). Upkeep as above ([5]). Ribs
+  1/100: 3.0 m on 300 m ([86]). 0.4 of the rise under the road: worked out from the heights of the arch and of the
+  headroom of two bridges, which put it between 0.36 and 0.49 ([131] weak, [132] weak).
 - `tied_arch`: Price 2.42: the middle of 2.33 and 2.5 ([83]). Spans 137 to 274 m ([87]), usual 205, the middle. Rise
-  0.2 ([88]). Set-up 660 days: 30 months ([92]) less 252 for 4,872 m². Upkeep as above ([5]). From 1849.
+  0.2 ([88]). Set-up 660 days: 30 months ([92]) less 252 for 4,872 m². Upkeep as above ([5]). From 1849. Ribs 1/105: 1.2 to 1.8 m on 158 m
+  ([133]). Tie 1/84 as drawn ([134]).
 - `network_arch`: Price as the tied arch: what was built cost about the same ([93], [93]); that it saves 35 to 45 % is
   its inventor's opinion ([94] weak). Spans 80 to 170 m ([95]), usual 125, the middle. Rise 0.175 ([96]). Upkeep as
-  above ([5]). From 1964 ([94]).
+  above ([5]). From 1964 ([94]). Rib and tie together 1/72 ([96]): 1/150 and 1/138.
 - `glulam_arch`: No ratio: the glued timber truss's price (weak). Spans to 61 m, usual 42 from 24 ([27]). Rise 1/6,
-  between 1/7 and 1/5 ([97]). Upkeep 1.3 %, 80 years ([28], [28]). From the late 1940s.
+  between 1/7 and 1/5 ([97]). Upkeep 1.3 %, 80 years ([28], [28]). From the late 1940s. Ribs 1/45, between 1/50 and
+  1/40 ([97]).
 - `extradosed`: Price 1.87: 1.23 times a girder bridge at the same place ([98]), which there is a long one: times the
   1.52 of the game's own girder. Spans 61 to 183 m, on average 134 ([98]). Tower 1/7.7 ([98]). Depth 1/50, over the
   towers 1/30 ([98]). Upkeep 1.1 % as a deck with outer tendons ([5]), 75 years ([98]). From 1994.
@@ -1900,6 +1910,11 @@ Sources:
 127. <https://arch-bridges.fzu.edu.cn/__local/5/63/12/8DC7E0973B3B89AE2112F044692_A410987B_1B0932.pdf?e=.pdf>
 128. <https://en.wikipedia.org/wiki/Str%C3%B6msund_Bridge>
 129. <https://www.eastleigh.gov.uk/media/6728/ed64-necr181_edition_1_greenbridges.pdf>
+130. <https://en.wikipedia.org/wiki/Bixby_Bridge>
+131. <https://en.wikipedia.org/wiki/Lupu_Bridge>
+132. <https://en.wikipedia.org/wiki/Sydney_Harbour_Bridge>
+133. <https://oklahoma.gov/content/dam/ok/en/odot/progress-and-performance/federal-grants/bridge-investment-program/2023_2024/bridging-the-gap-multimodal-connections-on-i-35-over-oklahoma-river/prelim-engineering/Long%20Span%20Bridge%20Type%20Study.pdf>
+134. <https://niobium.tech/-/media/NiobiumTech/Documentos/Resource-Center/NT_Zandhazen-railway-bridge.pdf>
 
 [ABBV]: https://www.gesetze-im-internet.de/abbv/anlage.html
 [BBSR]: https://www.bbsr.bund.de/BBSR/DE/veroeffentlichungen/ministerien/bmvi/bmvi-online/2016/bmvi-online-01-16-dl.pdf?__blob=publicationFile&v=1

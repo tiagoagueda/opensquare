@@ -213,15 +213,35 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>How far under the road an arch under the deck springs, metres; 0 for any other span.</summary>
         public static float SpringingDepth(in BridgeSpan span, BridgeRules rules) =>
-            span.Type == BridgeType.Arch && !span.Above ? rules.DepthAt(BridgeType.Arch, span.Length, span.Form) + rules.ArchRise(span.Length, span.Form) : 0f;
+            span.Type == BridgeType.Arch && !span.Above ? BridgeArchShape.Under(rules.FormOf(BridgeType.Arch, span.Form), span.Length, false, 1f) : 0f;
+
+        /// <summary>Half of what an arch under the deck is thick, upright, where it springs: the block there goes by it; 0 for any other span.</summary>
+        static float SpringingHalf(in BridgeSpan span, BridgeRules rules)
+        {
+            if (span.Type != BridgeType.Arch || span.Above || span.Form == BridgeForm.Standard) return ArchRibHalf(span);
+            BridgeFormSpec spec = rules.FormOf(BridgeType.Arch, span.Form);
+            return Math.Min(4f, 0.5f * BridgeArchShape.RibHeightAt(spec, span.Length, spec.RiseAt(span.Length), 1f));
+        }
+
+        static bool IsVault(in BridgeSpan span) => span.Type == BridgeType.Arch && !span.Above && BridgeArchShape.IsVault(span.Form);
 
         /// <summary>
         /// The block an arch under the deck springs from, up to <paramref name="under"/> metres under the road; false where
-        /// neither span is one.
+        /// neither span is one. A vault's is its masonry pier, as wide as the walls over it and wider towards the ground, which
+        /// is <paramref name="above"/> metres under the road.
         /// </summary>
-        public static bool ArchBlock(in BridgeSpan span, in BridgeSpan other, float halfWidth, BridgeRules rules, out PierFoot foot, out float under)
+        public static bool ArchBlock(in BridgeSpan span, in BridgeSpan other, float halfWidth, BridgeRules rules, out PierFoot foot, out float under, float above = 0f)
         {
-            float springing = Math.Max(SpringingDepth(span, rules), SpringingDepth(other, rules)), rib = Math.Max(ArchRibHalf(span), ArchRibHalf(other));
+            if (IsVault(span) || IsVault(other))
+            {
+                under = Math.Min(IsVault(span) ? SpringingDepth(span, rules) : float.MaxValue, IsVault(other) ? SpringingDepth(other, rules) : float.MaxValue);
+                float half = Math.Max(IsVault(span) ? BridgeArchShape.VaultPierHalf(span.Form, span.Length) : 0f, IsVault(other) ? BridgeArchShape.VaultPierHalf(other.Form, other.Length) : 0f);
+                float wider = Math.Max(0f, above - under) * BridgeArchShape.PierBatter;
+                foot = new PierFoot(0f, 0f, halfWidth + BridgeArchShape.MasonryOut + Math.Min(1f, wider), Math.Min(Math.Max(half, BridgeArchShape.PierFootMost), half + wider));
+                return true;
+            }
+
+            float springing = Math.Max(SpringingDepth(span, rules), SpringingDepth(other, rules)), rib = Math.Max(SpringingHalf(span, rules), SpringingHalf(other, rules));
             foot = new PierFoot(0f, 0f, halfWidth * 0.6f + rib * 1.5f, rib * 2f);
             under = springing - rib;
             return springing > 0f;

@@ -247,6 +247,7 @@ namespace OpenSquare.Simulation.Disasters
             // Facilities, placed assets and the like (#839): sturdy as a house, by their persistent id.
             foreach ((ulong _, Entity e, Core.Disasters.DamageHit hit) in DisasterDamage.Each(em, Core.Disasters.DamageTargets.Structures))
             {
+                if (hit.Target == Core.Disasters.DamageTarget.CanalBridge) continue; // a bridge is no house, and has no figure of its own (#1765)
                 ulong id = PersistentIds.Assign(em, e);
                 m_ById[id] = e;
                 m_Sites.Add(new TornadoSite

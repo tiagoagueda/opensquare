@@ -418,7 +418,11 @@ it is saved) and write a sealed subclass with:
   the entity, or the views need telling;
 - optionally `BudgetLine`, `Rigid`, `OutOfUse` and `Restored`.
 
-The canal locks (#842) are one: `DamageTarget.Lock` (7), `LockDamage`
+Canal bridges (#1765) are one: `DamageTarget.CanalBridge` (8), `CanalBridgeDamage`
+(`Simulation/Shipping/CanalBridgeDamage.cs`). An earthquake, a landslide and a tsunami judge
+one as they judge a road's bridge; a tornado passes it over.
+
+The canal locks (#842) are another: `DamageTarget.Lock` (7), `LockDamage`
 (`Simulation/Shipping/CanalLockSites.cs`), an entity with a `CanalLockSite`
 for each navigable lock, kept by `CanalLockSession` and saved with its
 persistent id in `shipping.boats` (version 3). Its value is its build cost

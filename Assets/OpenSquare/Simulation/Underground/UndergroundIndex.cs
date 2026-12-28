@@ -61,6 +61,7 @@ namespace OpenSquare.Simulation.Underground
             Register("45 placed assets", PlacedUnderground.AddVolumes, UndergroundKind.Foundation);   // #1684
             Register("46 bridge foundations", BuiltBridgeFoundations.AddVolumes, UndergroundKind.Foundation);   // #1686
             Register("47 monorail foundations", MonorailFoundations.AddVolumes, UndergroundKind.Foundation);   // #1716
+            Register("48 canal bridge foundations", Shipping.CanalBridgeLines.AddFoundations, UndergroundKind.Foundation);   // #1765
             Register("50 road tunnels", UndergroundTunnels.AddVolumes, UndergroundKind.Tunnel);
             Register("55 tunnel works", UndergroundTunnels.AddWorkVolumes, UndergroundKind.Tunnel);
             Register("60 utility galleries", UtilityGalleryEditor.AddVolumes, UndergroundKind.Gallery);

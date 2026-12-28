@@ -322,6 +322,85 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AVaultLeavesTheRoomUnderItsRoundLineAndNoneBesideItsPiers()
+        {
+            BridgeRules rules = Rules;
+            const float length = 18.1f;
+            float Depth(float u) => OverheadClearance.DepthUnder(BridgeType.Arch, length, u, false, rules, BridgeForm.BrickArch);
+            float depth = rules.DepthAt(BridgeType.Arch, length, BridgeForm.BrickArch), rise = rules.ArchRise(length, BridgeForm.BrickArch);
+            Assert.That(Depth(0.5f), Is.EqualTo(depth).Within(1e-4f));
+            Assert.That(Depth(0f), Is.EqualTo(depth + rise).Within(1e-4f));
+            Assert.That(Depth(0.25f), Is.LessThan(depth + rise * 0.25f), "rounder than a parabola, so more room");
+            float pier = BridgeArchShape.VaultPierHalf(BridgeForm.BrickArch, length) / length;
+            Assert.That(Depth(pier * 0.9f), Is.EqualTo(depth + rise).Within(1e-4f), "the pier itself");
+            for (int i = 1; i <= 20; i++)
+            {
+                Assert.That(Depth(0.5f - i * 0.025f), Is.GreaterThanOrEqualTo(Depth(0.5f - (i - 1) * 0.025f)));
+                Assert.That(Depth(0.5f - i * 0.025f), Is.EqualTo(Depth(0.5f + i * 0.025f)).Within(1e-3f));
+            }
+
+            foreach (float span in new[] { 12f, 25f, 40f })
+            {
+                foreach (BridgeForm form in new[] { BridgeForm.StoneArch, BridgeForm.BrickArch })
+                {
+                    Assert.That(BridgeArchShape.VaultPierHalf(form, span), Is.LessThan(rules.PierMargin), $"{form} {span}");
+                }
+            }
+        }
+
+        [Test]
+        public void AnArchThroughTheDeckCountsUnderItAndOverIt()
+        {
+            BridgeRules rules = Rules;
+            const float length = 300f;
+            var span = new BridgeSpan(0f, length, BridgeType.Arch, above: true, form: BridgeForm.HalfThroughArch);
+            BridgeFormSpec spec = rules.FormOf(BridgeType.Arch, BridgeForm.HalfThroughArch);
+            float rise = rules.ArchRise(length, BridgeForm.HalfThroughArch);
+            Assert.That(rules.SuperstructureAt(span, length * 0.5f), Is.EqualTo(rise * (1f - spec.BelowShare)).Within(1e-3f));
+            Assert.That(OverheadClearance.DepthUnder(BridgeType.Arch, length, 0.5f, true, rules, BridgeForm.HalfThroughArch), Is.EqualTo(spec.DepthAt(length)).Within(1e-4f));
+            Assert.That(OverheadClearance.DepthUnder(BridgeType.Arch, length, 0f, true, rules, BridgeForm.HalfThroughArch),
+                Is.EqualTo(rise * spec.BelowShare + spec.RibAt(length)).Within(1e-3f));
+            Assert.That(OverheadClearance.DepthUnder(BridgeType.Arch, length, 0f, true, rules, BridgeForm.TiedArch), Is.EqualTo(rules.DepthAt(BridgeType.Arch, length, BridgeForm.TiedArch)).Within(1e-4f));
+
+            // A road beside the bank, where the arch comes down, is in its way; the same road under the middle is not.
+            List<BridgeStation> low = Profile(400f, _ => 0f, deck: 9f);
+            bool Fits(float from, float to) => BridgeDesigner.ArchFitsUnder(low, new[] { new BridgeObstacle(ObstacleKind.Road, from, to, 5f, noPiers: true) }, 50f, 350f, rules,
+                BridgeForm.HalfThroughArch, overObstaclesOnly: true, above: true);
+            Assert.That(Fits(196f, 204f), Is.True);
+            Assert.That(Fits(60f, 68f), Is.False);
+            IEnumerable<BridgeIssueKind> Issues(float from, float to) => BridgeDesigner.Design(low, new[] { new BridgeObstacle(ObstacleKind.Road, from, to, 5f, noPiers: true) }, 12f,
+                new BridgeWish(BridgeStyle.Arch, BridgeForm.HalfThroughArch), rules).Issues.Select(i => i.Kind);
+            Assert.That(Issues(196f, 204f), Has.No.Member(BridgeIssueKind.NoRoomUnder));
+            Assert.That(Issues(90f, 310f), Does.Contain(BridgeIssueKind.NoRoomUnder), "a road as wide as its span");
+
+            var footings = new List<BridgeFooting>();
+            BridgeFoundations.Footings(new[] { span }, footings);
+            Assert.That(footings.Select(x => x.Support), Is.All.EqualTo(BridgeSupport.Springing), "it pushes outwards");
+        }
+
+        [Test]
+        public void TheRibsOfADeckArchTakeRoomUnderItsDeck()
+        {
+            BridgeRules rules = Rules;
+            float Under(BridgeForm form, float length, float u = 0.5f) => OverheadClearance.DepthUnder(BridgeType.Arch, length, u, false, rules, form);
+            Assert.That(Under(BridgeForm.ConcreteDeckArch, 144f), Is.EqualTo(1.5f + 2f).Within(1e-4f));
+            Assert.That(Under(BridgeForm.SteelDeckArch, 300f), Is.EqualTo(1.5f + 5f).Within(1e-4f));
+            Assert.That(Under(BridgeForm.SteelDeckArch, 480f), Is.EqualTo(1.5f + 10f).Within(1e-4f), "a truss is a quarter deeper");
+            Assert.That(Under(BridgeForm.GlulamArch, 45f), Is.EqualTo(1.5f + 1f).Within(1e-4f));
+            Assert.That(Under(BridgeForm.Standard, 144f), Is.EqualTo(1.5f).Within(1e-4f), "bridges from before keep their room");
+        }
+
+        [Test]
+        public void TheRoadToolsDoNotOfferACanalsTrough()
+        {
+            foreach (BridgeFormSpec form in BridgeFormSpec.Defaults())
+            {
+                if (form.Carries == BridgeLoads.Canal) Assert.That(form.Offered, Is.False, form.Key);
+                else Assert.That(form.Offered, Is.EqualTo(form.Drawn), form.Key);
+            }
+        }
+
+        [Test]
         public void EveryFamilyOfTheMenuHasADesign()
         {
             foreach (BridgeGroup group in (BridgeGroup[])System.Enum.GetValues(typeof(BridgeGroup)))

@@ -1405,13 +1405,25 @@
   "glyph/os-bridge-box-girder": {
    "models": {}
   },
+  "glyph/os-bridge-brick-arch": {
+   "models": {}
+  },
   "glyph/os-bridge-cable-stayed": {
+   "models": {}
+  },
+  "glyph/os-bridge-canal-bridge-concrete": {
+   "models": {}
+  },
+  "glyph/os-bridge-canal-bridge-steel": {
    "models": {}
   },
   "glyph/os-bridge-cantilever-box": {
    "models": {}
   },
   "glyph/os-bridge-cantilever-truss": {
+   "models": {}
+  },
+  "glyph/os-bridge-concrete-deck-arch": {
    "models": {}
   },
   "glyph/os-bridge-concrete-slab": {
@@ -1429,16 +1441,25 @@
   "glyph/os-bridge-girder": {
    "models": {}
   },
+  "glyph/os-bridge-glulam-arch": {
+   "models": {}
+  },
   "glyph/os-bridge-glulam-truss": {
    "models": {}
   },
   "glyph/os-bridge-green-bridge": {
    "models": {}
   },
+  "glyph/os-bridge-half-through-arch": {
+   "models": {}
+  },
   "glyph/os-bridge-half-through-girder": {
    "models": {}
   },
   "glyph/os-bridge-integral-beam": {
+   "models": {}
+  },
+  "glyph/os-bridge-network-arch": {
    "models": {}
   },
   "glyph/os-bridge-panel-bridge": {
@@ -1456,7 +1477,13 @@
   "glyph/os-bridge-segmental-box": {
    "models": {}
   },
+  "glyph/os-bridge-steel-deck-arch": {
+   "models": {}
+  },
   "glyph/os-bridge-steel-trestle": {
+   "models": {}
+  },
+  "glyph/os-bridge-stone-arch": {
    "models": {}
   },
   "glyph/os-bridge-suspension": {
@@ -1466,6 +1493,9 @@
    "models": {}
   },
   "glyph/os-bridge-through-truss": {
+   "models": {}
+  },
+  "glyph/os-bridge-tied-arch": {
    "models": {}
   },
   "glyph/os-bridge-timber-beam": {

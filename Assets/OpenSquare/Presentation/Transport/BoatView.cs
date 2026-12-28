@@ -47,6 +47,7 @@ namespace OpenSquare.Presentation.Transport
             TerrainMap map = MapSession.Current;
             float sea = TideClock.SeaLevelNow(map.Definition);
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            System.Collections.Generic.List<CanalBridgeShape> bridges = world != null && world.IsCreated ? CanalBridgeLines.Shapes(world.EntityManager) : null;
             foreach (Boat boat in ShippingSession.Traffic.Boats)
             {
                 BoatType type = boat.Type;
@@ -65,6 +66,13 @@ namespace OpenSquare.Presentation.Transport
                     // In a canal tunnel (#1679) the water is the tunnel's own.
                     float inside = CanalTunnelLines.WaterAt(world.EntityManager, xz);
                     if (!float.IsNaN(inside)) y = inside;
+                }
+
+                if (bridges != null)
+                {
+                    // On a canal bridge (#1765) it is the trough's, whatever water lies below.
+                    float over = CanalBridgeLines.WaterUnder(bridges, boat);
+                    if (!float.IsNaN(over)) y = over;
                 }
 
                 float yaw = AssetModels.YawOf(new float2(h.X, h.Y));

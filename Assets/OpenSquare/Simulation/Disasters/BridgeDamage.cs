@@ -6,6 +6,7 @@ using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Shipping;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -30,11 +31,12 @@ namespace OpenSquare.Simulation.Disasters
         }
 
         /// <summary>
-        /// How hard something on the ground hits a bridge, thousandths: the worst of it where the bridge stands on the ground,
+        /// How hard something on the ground hits a bridge (a road's or a canal's), thousandths: the worst of it where the bridge stands on the ground,
         /// and what reaches up to its deck (<paramref name="heightAt"/>, metres over the ground; null for nothing).
         /// </summary>
         public static int AtSupports(EntityManager em, Entity segment, Func<float, float, int> intensityAt, Func<float, float, float> heightAt = null)
         {
+            if (em.HasComponent<CanalBridge>(segment)) return CanalBridgeDamage.AtSupports(em, segment, intensityAt, heightAt);
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             int worst = 0;
             foreach (RoadBridgeSpan span in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))
@@ -59,6 +61,15 @@ namespace OpenSquare.Simulation.Disasters
         /// </summary>
         public static int Tsunami(EntityManager em, Entity segment, Func<float, float, float> depthAt, uint seed, int disasterId)
         {
+            double chance = em.HasComponent<CanalBridge>(segment) ? CanalBridgeDamage.WashedAway(em, segment, depthAt) : WashedAway(em, segment, depthAt);
+            if (chance <= 0.0) return 0;
+            DisasterRandom random = DisasterRandom.For(seed, TsunamiStream, disasterId, Core.Saving.PersistentIds.Of(em, segment));
+            return random.NextDouble() < chance ? 1000 : 0;
+        }
+
+        /// <summary>The chance that this water washes a road bridge's deck away.</summary>
+        static double WashedAway(EntityManager em, Entity segment, Func<float, float, float> depthAt)
+        {
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             double chance = 0.0;
             foreach (RoadBridgeSpan span in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))
@@ -71,9 +82,7 @@ namespace OpenSquare.Simulation.Disasters
                 }
             }
 
-            if (chance <= 0.0) return 0;
-            DisasterRandom random = DisasterRandom.For(seed, TsunamiStream, disasterId, Core.Saving.PersistentIds.Of(em, segment));
-            return random.NextDouble() < chance ? 1000 : 0;
+            return chance;
         }
 
         const uint TsunamiStream = 0x7B21u;

@@ -1901,7 +1901,8 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   60 m: a **flight**. Steeper still, nearer than 60 m to the last lock, that
   lock takes another chamber of up to 12 m, sharing its gates: a
   **staircase**, up to 5 chambers (each further chamber 1.8 million). Only
-  beyond that is the canal refused. The canal tool outlines each lock and
+  beyond that is the canal refused: a canal bridge carries it over a valley
+  ([ROADS.md](ROADS.md), "Canal bridges"). The canal tool outlines each lock and
   says its lift ("Lifts: 6 m, 3 × 10 m"); built, each lock is drawn with its
   chamber walls, its gates (open towards the side its water stands at, shut
   while it fills or empties) and the lock-keeper's cottage on the upper

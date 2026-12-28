@@ -18,14 +18,17 @@ namespace OpenSquare.Simulation.Roads
         Monorail,
         Funicular,
         CableCar,
+
+        /// <summary>A canal's trough and the boats in it (<c>CanalBridgeShape</c>).</summary>
+        CanalBridge,
     }
 
-    /// <summary>A short stretch of a monorail's beam, a funicular's track or a cable car's rope in the open, and the room it takes.</summary>
+    /// <summary>A short stretch of a monorail's beam, a funicular's track, a cable car's rope or a canal bridge's trough in the open, and the room it takes.</summary>
     public struct OtherLinePart
     {
         public OtherLineKind Kind;
 
-        /// <summary>Its ends, at the running surface: the beam's top, the rails, the rope.</summary>
+        /// <summary>Its ends, at the running surface: the beam's top, the rails, the rope, a canal's water.</summary>
         public float3 A, B;
 
         /// <summary>Half its width on the map; what runs on it reaches so far over, and it and what hangs from it so far under, its running surface.</summary>
@@ -75,6 +78,7 @@ namespace OpenSquare.Simulation.Roads
         {
             OtherLineKind.Monorail => RoadMeetsMonorail,
             OtherLineKind.Funicular => RoadMeetsFunicular,
+            OtherLineKind.CanalBridge => RoadMeetsCanalBridge,
             _ => RoadMeetsCableCar,
         };
 
@@ -107,6 +111,7 @@ namespace OpenSquare.Simulation.Roads
                 if (type != null) AddCableCar(type, RopewayEditor.Supports(em, e), box, parts);
             }
 
+            AddCanalBridges(em, box, parts);
             return parts;
         }
 
@@ -325,7 +330,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            return null;
+            return CanalBridgeRefusal(em, parts, null);
         }
 
         /// <summary>Whether a part of a line runs through a support's plan.</summary>

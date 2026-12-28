@@ -87,7 +87,23 @@ namespace OpenSquare.Simulation.Roads
                 foreach (SupportBox box in boxes) supports.Add(box.Plan);
             }
 
+            CollectCanalBridges(em, bounds, decks, supports);
             CollectLandmarks(em, bounds, decks, supports);
+        }
+
+        /// <summary>The troughs of the canal bridges (#1765) within <paramref name="bounds"/>, and their piers and abutments.</summary>
+        static void CollectCanalBridges(EntityManager em, float4 bounds, List<OverheadDeck> decks, List<PlanBox> supports)
+        {
+            foreach (Shipping.CanalBridgeShape shape in Shipping.CanalBridgeLines.Near(em, bounds))
+            {
+                if (decks != null)
+                {
+                    foreach (OtherLinePart p in shape.Parts()) decks.Add(new OverheadDeck(PlanBox.Between(new Vector2(p.A.x, p.A.z), new Vector2(p.B.x, p.B.z), p.Half), p.Low));
+                }
+
+                if (supports == null) continue;
+                foreach (SupportBox box in shape.Supports()) supports.Add(box.Plan);
+            }
         }
 
         /// <summary>

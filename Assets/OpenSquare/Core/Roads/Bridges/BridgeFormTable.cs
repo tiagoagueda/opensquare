@@ -116,12 +116,13 @@ namespace OpenSquare.Core.Roads.Bridges
             new BridgeFormSpec("canal_bridge_concrete", BridgeType.Girder, BridgeForm.CanalBridgeConcrete)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 40f, MainSpan = 36f, PriceRatio = 1.28, LongSpanShare = 0.0, UpkeepPercent = 1.3, LifeYears = 70,
-                Carries = BridgeLoads.Canal, PricedForItsUse = true, DepthRatio = 9f, FirstYear = 1914, SetupDays = 1_400,
+                Carries = BridgeLoads.Canal, PricedForItsUse = true, DepthRatio = 9f, FirstYear = 1914, SetupDays = 1_400, Pier = BridgePierForm.TwinColumn, Drawn = true,
             },
             new BridgeFormSpec("canal_bridge_steel", BridgeType.Girder, BridgeForm.CanalBridgeSteel)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 106.2f, MainSpan = 45f, PriceRatio = 3.33, LongSpanShare = 0.0, UpkeepPercent = 1.5, LifeYears = 100,
-                Carries = BridgeLoads.Canal, PricedForItsUse = true, DepthRatio = 13f, SetupDays = 310, Material = BridgeMaterial.PaintedSteel,
+                Carries = BridgeLoads.Canal, PricedForItsUse = true, DepthRatio = 13f, SetupDays = 310, Pier = BridgePierForm.Wall,
+                Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("stress_ribbon", BridgeType.Girder, BridgeForm.StressRibbon)
             {
@@ -183,43 +184,43 @@ namespace OpenSquare.Core.Roads.Bridges
             new BridgeFormSpec("stone_arch", BridgeType.Arch, BridgeForm.StoneArch)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 40f, MainSpan = 16f, PriceRatio = 1.75, LongSpanShare = 0.0, UpkeepPercent = 0.6, LifeYears = 130,
-                Carries = Slow, RiseRatio = 5f, Place = BridgeArchPlace.Under, Material = BridgeMaterial.Stone, PierMaterial = BridgeMaterial.Stone,
+                Carries = Slow, RiseRatio = 5f, Place = BridgeArchPlace.Under, Material = BridgeMaterial.Stone, PierMaterial = BridgeMaterial.Stone, Drawn = true,
             },
             new BridgeFormSpec("brick_arch", BridgeType.Arch, BridgeForm.BrickArch)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 19.2f, MainSpan = 18.1f, PriceRatio = 1.75, LongSpanShare = 0.0, UpkeepPercent = 0.6, LifeYears = 130,
                 Carries = Slow, FixedSpacing = true, RiseRatio = 2.17f, Place = BridgeArchPlace.Under, SetupDays = 485, Material = BridgeMaterial.Brick,
-                PierMaterial = BridgeMaterial.Brick,
+                PierMaterial = BridgeMaterial.Brick, Drawn = true,
             },
             new BridgeFormSpec("concrete_deck_arch", BridgeType.Arch, BridgeForm.ConcreteDeckArch)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 150f, MainSpan = 95f, PriceRatio = 1.92, LongSpanShare = 0.0, UpkeepPercent = 0.5, LifeYears = 110,
-                Carries = BridgeLoads.Ground, RiseRatio = 6f, Place = BridgeArchPlace.Under,
+                Carries = BridgeLoads.Ground, RiseRatio = 6f, RibRatio = 72f, Place = BridgeArchPlace.Under, Drawn = true,
             },
             new BridgeFormSpec("steel_deck_arch", BridgeType.Arch, BridgeForm.SteelDeckArch)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 549f, MainSpan = 305f, PriceRatio = 1.429, LongSpanShare = 0.0, UpkeepPercent = 1.2, LifeYears = 70,
-                Carries = Slow, RiseRatio = 5.6f, Place = BridgeArchPlace.Under, FirstYear = 1874, SetupDays = 260, Material = BridgeMaterial.PaintedSteel,
+                Carries = Slow, RiseRatio = 5.6f, RibRatio = 60f, Place = BridgeArchPlace.Under, FirstYear = 1874, SetupDays = 260, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("half_through_arch", BridgeType.Arch, BridgeForm.HalfThroughArch)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 400f, MainSpan = 242f, PriceRatio = 2.42, LongSpanShare = 0.0, UpkeepPercent = 1.2, LifeYears = 70,
-                Carries = Slow, RiseRatio = 4.5f, Place = BridgeArchPlace.Over, StraightOnly = true, Material = BridgeMaterial.PaintedSteel,
+                Carries = Slow, RiseRatio = 4.5f, RibRatio = 100f, BelowShare = 0.4f, Place = BridgeArchPlace.Over, StraightOnly = true, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("tied_arch", BridgeType.Arch, BridgeForm.TiedArch)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 274f, MainSpan = 205f, PriceRatio = 2.42, LongSpanShare = 0.0, UpkeepPercent = 1.2, LifeYears = 70,
-                Carries = Slow, RiseRatio = 5f, Place = BridgeArchPlace.Over, FirstYear = 1849, StraightOnly = true, SetupDays = 660, Material = BridgeMaterial.PaintedSteel,
+                Carries = Slow, RiseRatio = 5f, RibRatio = 105f, Place = BridgeArchPlace.Over, FirstYear = 1849, StraightOnly = true, SetupDays = 660, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("network_arch", BridgeType.Arch, BridgeForm.NetworkArch)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 170f, MainSpan = 125f, PriceRatio = 2.42, LongSpanShare = 0.0, UpkeepPercent = 1.2, LifeYears = 70,
-                Carries = Slow, RiseRatio = 5.7f, Place = BridgeArchPlace.Over, FirstYear = 1964, StraightOnly = true, Material = BridgeMaterial.PaintedSteel,
+                Carries = Slow, RiseRatio = 5.7f, RibRatio = 150f, Place = BridgeArchPlace.Over, FirstYear = 1964, StraightOnly = true, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("glulam_arch", BridgeType.Arch, BridgeForm.GlulamArch)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 61f, MainSpan = 42f, PriceRatio = 0.857, LongSpanShare = 0.0, UpkeepPercent = 1.3, LifeYears = 80,
-                Carries = Light, RiseRatio = 6f, Place = BridgeArchPlace.Under, FirstYear = 1948, Material = BridgeMaterial.Timber,
+                Carries = Light, RiseRatio = 6f, RibRatio = 45f, Place = BridgeArchPlace.Under, FirstYear = 1948, Material = BridgeMaterial.Timber, Drawn = true,
             },
 
             // Cables.

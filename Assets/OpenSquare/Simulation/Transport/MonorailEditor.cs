@@ -455,7 +455,7 @@ namespace OpenSquare.Simulation.Transport
         }
 
         // Whether two segments come within the clearance of each other, or cross.
-        static bool SegmentsMeet(float2 a, float2 b, float2 c, float2 d, float clearance)
+        internal static bool SegmentsMeet(float2 a, float2 b, float2 c, float2 d, float clearance)
         {
             if (FunicularLines.DistanceToSegment(a, c, d) < clearance || FunicularLines.DistanceToSegment(b, c, d) < clearance ||
                 FunicularLines.DistanceToSegment(c, a, b) < clearance || FunicularLines.DistanceToSegment(d, a, b) < clearance)

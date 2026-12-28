@@ -253,7 +253,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>A vacuum tube.</summary>
         Tube = 64,
 
-        /// <summary>The water of a canal. Nothing in the game runs in one yet.</summary>
+        /// <summary>The water of a canal, on a bridge of its own (<c>CanalBridges</c>).</summary>
         Canal = 128,
 
         /// <summary>Everything that runs on the ground.</summary>
@@ -336,6 +336,15 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>An arch's rise from its springings to its crown: the span divided by this.</summary>
         public float RiseRatio;
 
+        /// <summary>
+        /// How deep an arch's ribs are at the crown: the span divided by this, and a quarter more where they are trusses
+        /// (<see cref="TrussRibsFrom"/>). 0: not counted in what passes under it, as in a family's first design and in vaults.
+        /// </summary>
+        public float RibRatio;
+
+        /// <summary>The share of an arch's rise that is under the road, for one that rises through the deck.</summary>
+        public float BelowShare;
+
         /// <summary>A main cable's sag under its towers' tops: the span divided by this.</summary>
         public float SagRatio;
 
@@ -406,6 +415,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>It has a drawing of its own. Without one it looks as its family's first design does, and neither the menu nor the game's own pick offers it.</summary>
         public bool Drawn;
 
+        /// <summary>The road and track tools show it: it is drawn, and roads or tracks may run on it (a canal's trough is not theirs).</summary>
+        public bool Offered => Drawn && (Carries & BridgeLoads.All) != 0;
+
         public BridgeFormSpec(string key, BridgeType family, BridgeForm form = BridgeForm.Standard)
         {
             Key = key;
@@ -431,6 +443,15 @@ namespace OpenSquare.Core.Roads.Bridges
 
         public float RiseAt(float span) => RiseRatio > 0f ? span / RiseRatio : 0f;
 
+        /// <summary>Steel ribs under the road are trusses over this span, metres (1,000 ft: docs/RULESETS.md).</summary>
+        public const float TrussRibsFrom = 305f;
+
+        /// <summary>Whether its ribs are trusses at this span.</summary>
+        public bool TrussRibsAt(float span) => Form == BridgeForm.SteelDeckArch && span > TrussRibsFrom;
+
+        /// <summary>How deep an arch's ribs are at the crown, metres.</summary>
+        public float RibAt(float span) => RibRatio > 0f ? span / RibRatio * (TrussRibsAt(span) ? 1.25f : 1f) : 0f;
+
         public float SagAt(float span) => SagRatio > 0f ? span / SagRatio : 0f;
 
         /// <summary>
@@ -454,6 +475,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>Whether it may carry this traffic (<see cref="BridgeLoads.None"/>: not known, yes).</summary>
         public bool MayCarry(BridgeLoads loads) => (loads & ~Carries) == 0;
+
+        /// <summary>Whether arches, trusses or girders stand beside its deck at the edge, so that no second deck can be built onto it there. <paramref name="above"/>: an arch over the deck.</summary>
+        public bool HoldsEdge(bool above) => (Family == BridgeType.Arch && above) || HeightRatio > 0f || HeightLeast > 0f || Form == BridgeForm.HalfThroughGirder;
 
         public override string ToString() => Key;
     }
