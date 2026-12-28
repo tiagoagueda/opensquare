@@ -12,6 +12,7 @@ using Unity.Mathematics;
 using Polyline = OpenSquare.Core.Traffic.Polyline;
 using SimConstants = OpenSquare.Core.SimConstants;
 using TrafficNetwork = OpenSquare.Core.Traffic.TrafficNetwork;
+using TravelMode = OpenSquare.Core.Traffic.TravelMode;
 
 namespace OpenSquare.Tests
 {
