@@ -217,5 +217,89 @@ namespace OpenSquare.Tests
             Assert.That(moved.MinX, Is.EqualTo(16f));
             Assert.That(moved.MaxZ, Is.EqualTo(40f));
         }
+
+        [Test]
+        public void DiggingPointByPointAnswersTheSameHoweverMuchThereIs()
+        {
+            // Every answer against a check that looks at one thing at a time, in the order they were added.
+            var random = new Random(11);
+            float Next(float most) => (float)random.NextDouble() * most;
+            var all = new GroundStanding();
+            var single = new System.Collections.Generic.List<GroundStanding>();
+            void Add(Action<GroundStanding> thing)
+            {
+                var one = new GroundStanding();
+                thing(one);
+                thing(all);
+                single.Add(one);
+            }
+
+            for (int k = 0; k < 60; k++)
+            {
+                float x = Next(600f), z = Next(600f), w = 4f + Next(40f), d = 4f + Next(40f);
+                string why = "House " + k;
+                Add(s => s.AddSite(why, new[] { x, x + w, x + w + 3f, x }, new[] { z, z, z + d, z + d }));
+            }
+
+            for (int k = 0; k < 12; k++)
+            {
+                var a = new Vector3(Next(600f), 85f + Next(15f), Next(600f));
+                var b = new Vector3(Next(600f), 85f + Next(15f), Next(600f));
+                string why = "Tunnel " + k;
+                Add(s => s.AddBelow(new UndergroundVolume(new UndergroundOwner(UndergroundKind.Tunnel, k + 1), a, b, 4f, 3f), why));
+            }
+
+            for (int k = 0; k < 20; k++)
+            {
+                float x = Next(600f), z = Next(600f), angle = Next(6.28f);
+                var road = new RoadOnGround { Xs = new float[80], Zs = new float[80], Ys = new float[80], Ts = new float[80], Beds = new RoadOnGround.Bed[80], HalfWidth = 3f + Next(8f) };
+                for (int n = 0; n < 80; n++)
+                {
+                    road.Xs[n] = x + 4f * n * (float)Math.Cos(angle);
+                    road.Zs[n] = z + 4f * n * (float)Math.Sin(angle);
+                    road.Beds[n] = n > 60 ? RoadOnGround.Bed.Deck : RoadOnGround.Bed.Ground;
+                }
+
+                Add(s => s.AddRoad(road));
+            }
+
+            int stopped = 0;
+            for (int n = 0; n < 20_000; n++)
+            {
+                float x = Next(640f) - 20f, z = Next(640f) - 20f;
+                string expected = single.Select(s => s.WhyNotDig(x, z, 5f, 100f)).FirstOrDefault(why => why != null);
+                if (expected != null) stopped++;
+                Assert.That(all.WhyNotDig(x, z, 5f, 100f), Is.EqualTo(expected), $"at {x}, {z}");
+            }
+
+            Assert.That(stopped, Is.InRange(2_000, 18_000));
+        }
+
+        [Test]
+        public void AskingAboutEveryPointOfAPitInATownIsQuick()
+        {
+            var s = new GroundStanding();
+            for (int k = 0; k < 3_000; k++)
+            {
+                float x = k % 60 * 30f, z = k / 60 * 30f;
+                s.AddSite(House, new[] { x, x + 10f, x + 10f, x }, new[] { z, z, z + 10f, z + 10f });
+            }
+
+            for (int k = 0; k < 60; k++)
+            {
+                var road = new RoadOnGround { Xs = new float[450], Zs = new float[450], Ys = new float[450], Ts = new float[450], Beds = new RoadOnGround.Bed[450], HalfWidth = 5f };
+                for (int n = 0; n < 450; n++) (road.Xs[n], road.Zs[n]) = (4f * n, 20f + 30f * k);
+                s.AddRoad(road);
+            }
+
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            int stopped = 0;
+            for (float z = 0f; z < 1_800f; z += 4f)
+            for (float x = 0f; x < 1_800f; x += 4f)
+                if (s.WhyNotDig(x, z, 80f, 100f) != null) stopped++;
+            TestContext.WriteLine($"{450 * 450} points, {stopped} taken, {clock.ElapsedMilliseconds} ms");
+            Assert.That(stopped, Is.GreaterThan(0));
+            Assert.That(clock.ElapsedMilliseconds, Is.LessThan(5_000), "looking at every road point each time takes minutes");
+        }
     }
 }

@@ -297,30 +297,64 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public string WhyNotDig(float x, float z, float depthM, float groundY)
         {
-            foreach (Site s in m_Sites)
+            foreach ((int thing, int part) in Index().Near(x, z))
             {
-                if (x >= s.MinX && x <= s.MaxX && z >= s.MinZ && z <= s.MaxZ && Inside(s, x, z)) return s.Reason;
-            }
-
-            foreach ((UndergroundVolume v, string reason) in m_Below)
-            {
-                if (!Over(v, x, z, out float roof)) continue;
-                float cover = groundY - roof;
-                if (cover < AtSurfaceM || cover - depthM < MinCoverM) return reason;
-            }
-
-            foreach (RoadOnGround r in m_Roads)
-            {
-                for (int k = 0; k < r.Xs.Length; k++)
+                if (thing < m_Sites.Count)
                 {
-                    if (r.Beds[k] != RoadOnGround.Bed.Ground) continue;
-                    float dx = r.Xs[k] - x, dz = r.Zs[k] - z, reach = r.HalfWidth + (k > 0 ? 0.5f * Distance(r, k - 1, k) : 0f);
+                    Site s = m_Sites[thing];
+                    if (x >= s.MinX && x <= s.MaxX && z >= s.MinZ && z <= s.MaxZ && Inside(s, x, z)) return s.Reason;
+                }
+                else if (thing < m_Sites.Count + m_Below.Count)
+                {
+                    (UndergroundVolume v, string reason) = m_Below[thing - m_Sites.Count];
+                    if (!Over(v, x, z, out float roof)) continue;
+                    float cover = groundY - roof;
+                    if (cover < AtSurfaceM || cover - depthM < MinCoverM) return reason;
+                }
+                else
+                {
+                    RoadOnGround r = m_Roads[thing - m_Sites.Count - m_Below.Count];
+                    float dx = r.Xs[part] - x, dz = r.Zs[part] - z, reach = Reach(r, part);
                     if (dx * dx + dz * dz <= reach * reach) return AlongRoad;
                 }
             }
 
             return null;
         }
+
+        // For WhyNotDig, which a pit asks for every point of its ground: the sites, what lies below, then the roads' points on the ground.
+        GroundIndex m_Index;
+        int m_Indexed;
+
+        GroundIndex Index()
+        {
+            int all = m_Sites.Count + m_Below.Count + m_Roads.Count;
+            if (m_Index != null && m_Indexed == all) return m_Index;
+            m_Index = new GroundIndex();
+            m_Indexed = all;
+            foreach (Site s in m_Sites) m_Index.Add(s.MinX, s.MinZ, s.MaxX, s.MaxZ);
+            foreach ((UndergroundVolume v, string _) in m_Below)
+            {
+                m_Index.Add(Math.Min(v.A.X, v.B.X) - v.HalfWidth, Math.Min(v.A.Z, v.B.Z) - v.HalfWidth, Math.Max(v.A.X, v.B.X) + v.HalfWidth, Math.Max(v.A.Z, v.B.Z) + v.HalfWidth);
+            }
+
+            var discs = new List<(float, float, float, int)>();
+            foreach (RoadOnGround r in m_Roads)
+            {
+                discs.Clear();
+                for (int k = 0; k < r.Xs.Length; k++)
+                {
+                    if (r.Beds[k] == RoadOnGround.Bed.Ground) discs.Add((r.Xs[k], r.Zs[k], Reach(r, k), k));
+                }
+
+                m_Index.Add(discs);
+            }
+
+            return m_Index;
+        }
+
+        /// <summary>How far round one of its points a road covers the ground.</summary>
+        static float Reach(RoadOnGround r, int k) => r.HalfWidth + (k > 0 ? 0.5f * Distance(r, k - 1, k) : 0f);
 
         /// <summary>Whether something stands at a point (sites only).</summary>
         public bool StandsAt(float x, float z)
