@@ -134,7 +134,7 @@ namespace OpenSquare.UI
                             if (stand != null)
                             {
                                 (float3 at, float3 dir, bool ground) = stand(back);
-                                return (OnGround(at, ground), dir);
+                                return (TrafficPresenter.OnGround(at, ground), dir);
                             }
 
                             float b = math.clamp(front - back, 0f, path.Length);
