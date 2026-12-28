@@ -43,7 +43,7 @@ namespace OpenSquare.Core.Freight
                     onTheWay += comes[kind];
                 }
 
-                room = Math.Min(room, Room(work.CapKgFor(stock, kinds), there, onTheWay));
+                room = Math.Min(room, Room(work.CapKgFor(stock, kinds) * TurnsOf(work.Key), there, onTheWay));
             }
 
             return room;

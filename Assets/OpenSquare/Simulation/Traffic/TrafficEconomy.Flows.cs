@@ -11,15 +11,20 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Shipments with a part no vehicle carries (no road there, a pipeline). For the goods lens only and not saved: those of a loaded game count as being unloaded.</summary>
         readonly HashSet<long> m_ByEstimate = new HashSet<long>();
 
-        /// <summary>Adds every van and lorry with goods, loading or on the road, by agent: its route is the agent's (<see cref="TrafficAgent.Route"/>).</summary>
+        /// <summary>Adds every van and lorry with goods, loading or on the road, by agent, once for each shipment it has goods of: its route is the agent's (<see cref="TrafficAgent.Route"/>).</summary>
         public void AddLorries(List<CargoLorry> into)
         {
             int first = into.Count;
-            foreach (KeyValuePair<int, Vehicle> kv in m_InTransit) into.Add(new CargoLorry(kv.Key, kv.Value.Shipment, kv.Value.Good, kv.Value.Load.MassKg));
+            foreach (KeyValuePair<int, Vehicle> kv in m_InTransit)
+            {
+                PartsOf(kv.Key, kv.Value, m_Parts);
+                foreach ((long shipment, long kg) in m_Parts) into.Add(new CargoLorry(kv.Key, shipment, kv.Value.Good, kg));
+            }
+
             into.Sort(first, into.Count - first, s_ByAgent);
         }
 
-        static readonly IComparer<CargoLorry> s_ByAgent = Comparer<CargoLorry>.Create((a, b) => a.Agent.CompareTo(b.Agent));
+        static readonly IComparer<CargoLorry> s_ByAgent = Comparer<CargoLorry>.Create((a, b) => a.Agent != b.Agent ? a.Agent.CompareTo(b.Agent) : a.Shipment.CompareTo(b.Shipment));
 
         /// <summary>
         /// Adds the goods that go by freight train, with the service's line: those still to go or aboard, and those a train brought
@@ -37,7 +42,12 @@ namespace OpenSquare.Simulation.Traffic
                 foreach (ExternalLink l in economy.Links)
                 {
                     if (l.Id != v.LinkId) continue;
-                    if (Rail.TryRoute(l.View.Position, v.Terminal, out FreightRoute route)) into.Add(new CargoByTrain(route.Line, v.Shipment, v.Good, v.Load.MassKg));
+                    if (Rail.TryRoute(l.View.Position, v.Terminal, out FreightRoute route))
+                    {
+                        PartsOf(kv.Key, v, m_Parts);
+                        foreach ((long shipment, long kg) in m_Parts) into.Add(new CargoByTrain(route.Line, shipment, v.Good, kg));
+                    }
+
                     break;
                 }
             }
