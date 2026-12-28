@@ -329,7 +329,7 @@ namespace OpenSquare.UI
             if (world == null || !world.IsCreated) return Translations.T("No city is open.");
             EntityManager em = world.EntityManager;
             TunnelRules rules = TunnelRules.Current;
-            if (!TunnelOperationsSystem.FindEntrance(em, ViewCentre(), 100f, rules, out TunnelOperationsSystem.Entrance e)) return Translations.T("Look at a tunnel's entrance first.");
+            if (!TunnelOperationsSystem.FindEntrance(em, ViewCentre(), 100f, rules, out TunnelOperationsSystem.Entrance e)) return NoEntrance(em);
             TunnelPortalKind kind = TunnelPortalKind.Hood;
             float hood = 0f;
             if (args.Length > 1)
@@ -371,6 +371,11 @@ namespace OpenSquare.UI
             return Translations.T("Building the entrance for {0}, in {1} days.", Money(cents), days);
         }
 
+        /// <summary>Why there is no entrance where the camera looks: none stands there, or its tunnel is still being dug (#1763).</summary>
+        static string NoEntrance(EntityManager em) => TunnelOperationsSystem.BeingDugNear(em, ViewCentre(), 100f)
+            ? Translations.T("The tunnel is still being built.")
+            : Translations.T("Look at a tunnel's entrance first.");
+
         /// <summary>How the line comes to the entrance where the camera looks, or the works that change it (#1763).</summary>
         static string MouthHere(string[] args)
         {
@@ -378,7 +383,7 @@ namespace OpenSquare.UI
             if (world == null || !world.IsCreated) return Translations.T("No city is open.");
             EntityManager em = world.EntityManager;
             TunnelRules rules = TunnelRules.Current;
-            if (!TunnelOperationsSystem.FindEntrance(em, ViewCentre(), 100f, rules, out TunnelOperationsSystem.Entrance e)) return Translations.T("Look at a tunnel's entrance first.");
+            if (!TunnelOperationsSystem.FindEntrance(em, ViewCentre(), 100f, rules, out TunnelOperationsSystem.Entrance e)) return NoEntrance(em);
             MouthApproach now = TunnelOperationsSystem.ApproachOf(em, e), asked = now == MouthApproach.Straight ? MouthApproach.Cutting : MouthApproach.Straight;
             if (args.Length > 1 && (!System.Enum.TryParse(args[1], true, out asked) || !System.Enum.IsDefined(typeof(MouthApproach), asked)))
             {

@@ -537,6 +537,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATunnelStillBeingDugIsToldFromNoTunnelAtAll()
+        {
+            OpenHillside();
+            Build(RoadPresets.LocalStreet, MouthApproach.Straight);
+            Entity e = AtMouth(out _);
+            float3 mouth = Em.GetComponentData<RoadSegment>(e).Curve.A;
+            var rules = new TunnelRules();
+            Assert.That(TunnelOperationsSystem.FindEntrance(Em, mouth, 100f, rules, out _), Is.True);
+            Assert.That(TunnelOperationsSystem.BeingDugNear(Em, mouth, 100f), Is.False);
+
+            RoadTunnel how = Em.GetComponentData<RoadTunnel>(e);
+            how.WorksDays = 30;
+            Em.SetComponentData(e, how);
+            Assert.That(TunnelOperationsSystem.FindEntrance(Em, mouth, 100f, rules, out _), Is.False, "it has no entrance to change yet");
+            Assert.That(TunnelOperationsSystem.BeingDugNear(Em, mouth, 100f), Is.True);
+            Assert.That(TunnelOperationsSystem.BeingDugNear(Em, mouth - new float3(200f, 0f, 0f), 100f), Is.False, "far from it");
+        }
+
+        [Test]
         public void TheCommandRefusesWhatTheGroundCannotGive()
         {
             Open(x => math.clamp(x * 0.15f, 0f, 60f));
