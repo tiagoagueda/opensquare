@@ -1323,7 +1323,7 @@ msgstr ""
 #. A text in the team politics command. Short text: keep the translation short too
 #. A text in the policy command. Short text: keep the translation short too
 #. A text in the set tax rate command. Short text: keep the translation short too
-#: Assets/OpenSquare/Commands/BankruptcyCommands.cs Assets/OpenSquare/Commands/ChallengeCommands.cs Assets/OpenSquare/Commands/EconomyCommands.cs Assets/OpenSquare/Commands/GovernanceCommands.cs Assets/OpenSquare/Commands/PolicyCommands.cs Assets/OpenSquare/Commands/RulesCommands.cs
+#: Assets/OpenSquare/Commands/BankruptcyCommands.cs Assets/OpenSquare/Commands/ChallengeCommands.cs Assets/OpenSquare/Commands/EconomyCommands.cs Assets/OpenSquare/Commands/GovernanceCommands.cs Assets/OpenSquare/Commands/PolicyCommands.cs Assets/OpenSquare/Commands/PoliticsCommands.cs Assets/OpenSquare/Commands/RulesCommands.cs
 msgid "Not done"
 msgstr ""
 
@@ -14196,6 +14196,19 @@ msgstr ""
 #, csharp-format
 msgid "The saved politics could not be read ({0}). Parties, elections and proposals start again."
 msgstr ""
+
+#. Why an order was not carried out: the assembly, a referendum or a court turned it down
+#: Assets/OpenSquare/Core/Politics/PoliticsSession.cs
+msgid "It was turned down."
+msgstr ""
+
+#. The same was turned down by the assembly, a referendum or a court not long ago. {0} is a number of days
+#: Assets/OpenSquare/Core/Politics/PoliticsSession.cs
+#, csharp-format
+msgid "Turned down not long ago: it can be put forward again in {0} day."
+msgid_plural "Turned down not long ago: it can be put forward again in {0} days."
+msgstr[0] ""
+msgstr[1] ""
 
 #. A name or label in the topics. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Politics/PoliticsTypes.cs
