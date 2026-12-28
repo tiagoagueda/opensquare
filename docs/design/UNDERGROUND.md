@@ -197,11 +197,15 @@ moved, and the length and price of the lines that can):
     there, passes, as when it is built after the bridge.
   - *New games.* A real landmark that clashes is left out and one message says
     which and why (`LandmarksLeftOut`). With the existing city imported, the
-    landmarks stand before the mapped tunnels are dug, so the import asks
-    again once the streets are in and once the public transport lines are
-    (`LeaveOutClashingLandmarksCommand`) and takes those away. A landmark that
-    carries a road or a railway stays then: the imported streets already run
-    over its decks. An interrupted import finished later does not ask.
+    landmarks stand before the mapped tunnels are dug, so the import looks
+    again (`LeaveOutClashingLandmarksCommand`, [MAPS.md](../MAPS.md)): before
+    the first street, one that carries a road or a railway goes when a mapped
+    tunnel is planned through a foundation of it, and its streets come in as
+    the map's own bridges; once the streets and the lines are in, any other
+    goes that what was dug cuts into. The plan is made before the approaches
+    stand, so one with decks may still show up only then: it stays, and a
+    message names it and the place. An interrupted import finished later looks
+    too, at the landmarks its save lists.
   - *Older saves* load as they are: what stands is never asked.
 - **Bridges (issue #1686, 26 December 2026).** A bridge keeps the ground
   under its piers, towers, anchorages and abutments clear, and a tunnel may

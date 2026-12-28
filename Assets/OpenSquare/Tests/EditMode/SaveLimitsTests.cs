@@ -108,6 +108,37 @@ namespace OpenSquare.Tests
             Assert.That(SaveFile.Read(other).Header.ImportStage, Is.EqualTo(0));
         }
 
+        static SaveHeader HeaderOf(SaveHeader header, Func<byte[], byte[]> change = null)
+        {
+            using var stream = new MemoryStream();
+            new SaveFile { Header = header }.Write(stream);
+            byte[] bytes = stream.ToArray();
+            return SaveFile.Read(new MemoryStream(change == null ? bytes : change(bytes))).Header;
+        }
+
+        [Test]
+        public void AnInterruptedImportsSaveKnowsTheLandmarksTheNewGamePlaced()
+        {
+            SaveHeader back = HeaderOf(new SaveHeader { ImportStage = 1, ImportLandmarks = new[] { 3, 7, 12 } });
+            Assert.That(back.ImportStage, Is.EqualTo(1));
+            Assert.That(back.ImportLandmarks, Is.EqualTo(new[] { 3, 7, 12 }));
+            Assert.That(HeaderOf(new SaveHeader { ImportLandmarks = new[] { 3 } }).ImportLandmarks, Is.Empty, "no import is open");
+            Assert.That(HeaderOf(new SaveHeader { ImportStage = 1, ImportLandmarks = new int[SaveHeader.MaxImportLandmarks + 1] }).ImportLandmarks, Is.Empty);
+
+            // A header that ends after the stage, as an older build wrote it: the stage stands and no landmark is known.
+            SaveHeader older = HeaderOf(new SaveHeader { ImportStage = 2 }, bytes =>
+            {
+                int length = BitConverter.ToInt32(bytes, 8);
+                var cut = new byte[bytes.Length - 4];
+                Array.Copy(bytes, cut, 12 + length - 4);
+                Array.Copy(bytes, 12 + length, cut, 12 + length - 4, bytes.Length - 12 - length);
+                BitConverter.GetBytes(length - 4).CopyTo(cut, 8);
+                return cut;
+            });
+            Assert.That(older.ImportStage, Is.EqualTo(2));
+            Assert.That(older.ImportLandmarks, Is.Empty);
+        }
+
         // ---- F79: number layers --------------------------------------------------
 
         static NumberLayerSet Set() => new NumberLayerSet(-1000f, -600f, 2000f, 1200f, 8f);

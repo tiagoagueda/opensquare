@@ -55,6 +55,50 @@ namespace OpenSquare.Simulation.Underground
             return SitingCheck.Judge(rooms, m_Existing, m_Held, m_Upgrade, PassesAt);
         }
 
+        /// <summary>
+        /// The same for something that stands already, whose placed assets are <paramref name="units"/>: its own decks'
+        /// tunnels and lines are not in its way.
+        /// </summary>
+        public SitingVerdict CheckStanding(List<UndergroundVolume> rooms, ICollection<int> units)
+        {
+            if (rooms == null || rooms.Count == 0) return null;
+            Read();
+            HashSet<long> own = OwnOf(units);
+            return SitingCheck.Judge(rooms, own.Count == 0 ? m_Existing : m_Existing.FindAll(v => !IsOwn(v, own)), passes: PassesAt);
+        }
+
+        /// <summary>The same against tunnels that are only planned (a real map's, before they are dug), with where each has its mouths, by owner id.</summary>
+        public static SitingVerdict CheckPlanned(List<UndergroundVolume> rooms, List<UndergroundVolume> tunnels, Dictionary<long, List<float3>> mouths) =>
+            rooms == null || rooms.Count == 0 ? null : SitingCheck.Judge(rooms, tunnels, passes: (there, room) => Passes(there, room, mouths));
+
+        static bool IsOwn(UndergroundVolume v, HashSet<long> own) =>
+            (v.Kind == UndergroundKind.Tunnel || v.Kind == UndergroundKind.UtilityLine) && own.Contains(v.Owner.Id);
+
+        /// <summary>The owners of what lies along placed assets' own decks: a deck that dips below ground, and what is buried along it.</summary>
+        HashSet<long> OwnOf(ICollection<int> ids)
+        {
+            var own = new HashSet<long>(); // looked up, never walked
+            using (EntityQuery query = m_Em.CreateEntityQuery(ComponentType.ReadOnly<LandmarkDeck>()))
+            using (NativeArray<Entity> decks = query.ToEntityArray(Allocator.Temp))
+            {
+                foreach (Entity e in decks)
+                {
+                    if (ids.Contains(m_Em.GetComponentData<LandmarkDeck>(e).AssetId)) own.Add(UndergroundIndex.OwnerId(m_Em, e));
+                }
+            }
+
+            using (EntityQuery query = m_Em.CreateEntityQuery(ComponentType.ReadOnly<LandmarkUtilityRun>()))
+            using (NativeArray<Entity> runs = query.ToEntityArray(Allocator.Temp))
+            {
+                foreach (Entity e in runs)
+                {
+                    if (ids.Contains(m_Em.GetComponentData<LandmarkUtilityRun>(e).AssetId)) own.Add(UndergroundIndex.OwnerId(m_Em, e));
+                }
+            }
+
+            return own;
+        }
+
         void Read()
         {
             if (m_Existing != null) return;
@@ -66,38 +110,20 @@ namespace OpenSquare.Simulation.Underground
                 if (m_Going.Contains(a.Id)) AddRooms(AssetCatalog.Current?.Find(a.AssetKey)?.Definition, a.Position, a.Yaw, a.MapFrame, a.SizeFactor, Ground, m_Held);
             }
 
-            // A deck that dips below ground, and what is buried along it, go with the asset.
-            var own = new HashSet<long>();
-            using (EntityQuery query = m_Em.CreateEntityQuery(ComponentType.ReadOnly<LandmarkDeck>()))
-            using (NativeArray<Entity> decks = query.ToEntityArray(Allocator.Temp))
-            {
-                foreach (Entity e in decks)
-                {
-                    if (m_Going.Contains(m_Em.GetComponentData<LandmarkDeck>(e).AssetId)) own.Add(UndergroundIndex.OwnerId(m_Em, e));
-                }
-            }
-
-            using (EntityQuery query = m_Em.CreateEntityQuery(ComponentType.ReadOnly<LandmarkUtilityRun>()))
-            using (NativeArray<Entity> runs = query.ToEntityArray(Allocator.Temp))
-            {
-                foreach (Entity e in runs)
-                {
-                    if (m_Going.Contains(m_Em.GetComponentData<LandmarkUtilityRun>(e).AssetId)) own.Add(UndergroundIndex.OwnerId(m_Em, e));
-                }
-            }
-
-            if (own.Count > 0) m_Existing.RemoveAll(v => (v.Kind == UndergroundKind.Tunnel || v.Kind == UndergroundKind.UtilityLine) && own.Contains(v.Owner.Id));
+            HashSet<long> own = OwnOf(m_Going); // they go with the asset
+            if (own.Count > 0) m_Existing.RemoveAll(v => IsOwn(v, own));
         }
 
         /// <summary>
         /// A tunnel whose mouth is at a bridge's end is built with its abutment, and a gallery that ends there goes round
         /// it, as when they are built after the bridge (<see cref="BuiltBridgeFoundations.LeaveOut"/>, #1686).
         /// </summary>
-        bool PassesAt(UndergroundVolume there, UndergroundVolume room)
+        bool PassesAt(UndergroundVolume there, UndergroundVolume room) => Passes(there, room, m_Mouths ??= Mouths());
+
+        static bool Passes(UndergroundVolume there, UndergroundVolume room, Dictionary<long, List<float3>> mouths)
         {
             if (there.Kind != UndergroundKind.Tunnel && there.Kind != UndergroundKind.Gallery || !AssetUnderground.IsBridge(room.Owner)) return false;
-            m_Mouths ??= Mouths();
-            if (!m_Mouths.TryGetValue(there.Owner.Id, out List<float3> ends)) return false;
+            if (!mouths.TryGetValue(there.Owner.Id, out List<float3> ends)) return false;
             foreach (float3 at in ends)
             {
                 if (BridgeUnderground.MeetsAt(room, at.x, at.z)) return true;
@@ -106,7 +132,7 @@ namespace OpenSquare.Simulation.Underground
             return false;
         }
 
-        /// <summary>Where each road's or railway's tunnel comes out of the ground and each gallery ends, by owner.</summary>
+        /// <summary>Where each road's or railway's tunnel comes out of the ground or goes on in a landmark's deck, and each gallery ends, by owner.</summary>
         Dictionary<long, List<float3>> Mouths()
         {
             var mouths = new Dictionary<long, List<float3>>(); // looked up, never walked
@@ -118,8 +144,8 @@ namespace OpenSquare.Simulation.Underground
                     if (!UndergroundTunnels.IsTunnel(m_Em, e)) continue;
                     RoadSegment s = m_Em.GetComponentData<RoadSegment>(e);
                     var ends = new List<float3>(2);
-                    if (UndergroundTunnels.PortalAtEnd(m_Em, e, false)) ends.Add(s.Curve.Position(0f));
-                    if (UndergroundTunnels.PortalAtEnd(m_Em, e, true)) ends.Add(s.Curve.Position(1f));
+                    if (UndergroundTunnels.PortalAtEnd(m_Em, e, false) || MeetsADeck(e, s.Start)) ends.Add(s.Curve.Position(0f));
+                    if (UndergroundTunnels.PortalAtEnd(m_Em, e, true) || MeetsADeck(e, s.End)) ends.Add(s.Curve.Position(1f));
                     if (ends.Count > 0) mouths[UndergroundIndex.OwnerId(m_Em, e)] = ends;
                 }
             }
@@ -135,6 +161,18 @@ namespace OpenSquare.Simulation.Underground
             }
 
             return mouths;
+        }
+
+        /// <summary>Whether a tunnel goes on in a landmark's own deck at a node: it was built up to it.</summary>
+        bool MeetsADeck(Entity segment, Entity node)
+        {
+            if (m_Em.HasComponent<LandmarkDeck>(segment) || !m_Em.HasBuffer<NodeSegment>(node)) return false;
+            foreach (NodeSegment arm in m_Em.GetBuffer<NodeSegment>(node, isReadOnly: true))
+            {
+                if (arm.Segment != segment && m_Em.HasComponent<LandmarkDeck>(arm.Segment)) return true;
+            }
+
+            return false;
         }
 
         /// <summary>Why it cannot stand there: what is in the way first (English, marked for translation), or null.</summary>
@@ -165,7 +203,8 @@ namespace OpenSquare.Simulation.Underground
             }
         }
 
-        static string Text(TunnelUse? use)
+        /// <summary>The same for a tunnel by what runs in it; null when that is not known.</summary>
+        public static string Text(TunnelUse? use)
         {
             switch (use)
             {

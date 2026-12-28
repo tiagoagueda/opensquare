@@ -10,6 +10,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Osm;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
@@ -474,15 +475,108 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
             look.Apply(Em, 3);
             Assert.That(look.Removed, Is.EqualTo(1));
             Assert.That(look.Kept, Is.EqualTo(1), "the bridge, whose road the imported streets run over");
+            Assert.That(look.KeptIds.Count, Is.EqualTo(1));
             List<PlacedAsset> left = PlacedAssets.All(Em);
             Assert.That(left.Exists(a => a.AssetKey == AssetCatalog.KeyOf("test.below/crypt")), Is.False);
             Assert.That(left.Exists(a => a.AssetKey == AssetCatalog.KeyOf("test.below/bridge")), Is.True);
             Assert.That(left.Exists(a => a.Id == players), Is.True, "what the player built is not looked at");
-            Assert.That(NotificationFeed.Items.Single().Body, Does.Contain("crypt"));
+            Assert.That(NotificationFeed.Items.Count, Is.EqualTo(2));
+            Assert.That(NotificationFeed.Items.Count(n => n.Body.Contains("crypt")), Is.EqualTo(1));
+            Notification stays = NotificationFeed.Items.Single(n => n.Title.Contains("bridge"));
+            Assert.That(stays.Body, Is.EqualTo("A tunnel is in the way below ground."));
+            Assert.That(stays.HasLocation, Is.True);
+            Assert.That(stays.Location.z, Is.EqualTo(-600f).Within(10f), "where the two meet");
 
-            look = new LeaveOutClashingLandmarksCommand(landmarks);
+            look = new LeaveOutClashingLandmarksCommand(landmarks.Where(id => !look.KeptIds.Contains(id)).ToArray());
             look.Apply(Em, 4);
-            Assert.That(NotificationFeed.Items.Count, Is.EqualTo(1), "said once");
+            Assert.That(NotificationFeed.Items.Count, Is.EqualTo(2), "each said once");
+        }
+
+        static OsmStreetProfile Way(params string[] tags)
+        {
+            var read = new Dictionary<string, string>();
+            for (int i = 0; i < tags.Length; i += 2) read[tags[i]] = tags[i + 1];
+            return OsmStreetTags.Read(read);
+        }
+
+        /// <summary>A mapped road through the hill in a tunnel 800 m long, <paramref name="z"/> metres north of its top, with its approaches, and with <paramref name="bridge"/> a street on a bridge across the top.</summary>
+        static OsmStreetNetwork Mapped(float z, bool bridge = true)
+        {
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-600, z), [2] = new Vector2(-400, z), [3] = new Vector2(400, z), [4] = new Vector2(600, z),
+                [5] = new Vector2(0, -15), [6] = new Vector2(0, 15),
+            };
+            var ways = new List<(long, OsmStreetProfile, long[])>
+            {
+                (10, Way("highway", "secondary"), new long[] { 1, 2 }),
+                (11, Way("highway", "secondary", "tunnel", "yes", "layer", "-1"), new long[] { 2, 3 }),
+                (12, Way("highway", "secondary"), new long[] { 3, 4 }),
+            };
+            if (bridge) ways.Add((13, Way("highway", "secondary", "bridge", "yes", "layer", "1"), new long[] { 5, 6 }));
+            return OsmStreetNetwork.FromWays(ways, positions, new Vector2(-1000, -1000), new Vector2(1000, 1000));
+        }
+
+        [Test]
+        public void ABridgeInAMappedTunnelsWayIsLeftOutBeforeTheStreetsAreLaid()
+        {
+            int id = ByHand("bridge", float2.zero, asBuilt: true).FirstId;
+            Assert.That(id, Is.GreaterThan(0));
+            OsmStreetNetwork map = Mapped(0f);
+            LeaveOutClashingLandmarksCommand look = LeaveOutClashingLandmarksCommand.Ahead(Em, new[] { id }, map.Pieces);
+            Assert.That(look, Is.Not.Null);
+            Assert.That(look.ToCome.All(p => p.WayId == 11), Is.True, "the tunnel alone is looked at");
+            Assert.That(look.Validate(), Is.Null);
+            look.Apply(Em, 2);
+            Assert.That(look.Removed, Is.EqualTo(1));
+            Assert.That(look.Kept, Is.Zero);
+            Assert.That(PlacedAssets.All(Em), Is.Empty);
+            Notification said = NotificationFeed.Items.Single();
+            Assert.That(said.Body, Does.Contain("bridge").And.Contain("A road tunnel is in the way below ground."));
+            Assert.That(said.HasLocation, Is.True);
+
+            var streets = new ImportStreetsCommand(map);
+            streets.Apply(Em, 3);
+            Assert.That(streets.Built, Is.GreaterThan(0));
+            Assert.That(streets.Carried, Is.Zero, "no deck takes the mapped bridge's place");
+        }
+
+        [Test]
+        public void ABridgeBesideAMappedTunnelStays()
+        {
+            int id = ByHand("bridge", float2.zero, asBuilt: true).FirstId;
+            Assert.That(LeaveOutClashingLandmarksCommand.Ahead(Em, new[] { id }, Mapped(150f).Pieces), Is.Null, "none comes near");
+            Assert.That(LeaveOutClashingLandmarksCommand.Ahead(Em, new int[0], Mapped(0f).Pieces), Is.Null, "no landmark to look at");
+            LeaveOutClashingLandmarksCommand look = LeaveOutClashingLandmarksCommand.Ahead(Em, new[] { id }, Mapped(45f).Pieces);
+            Assert.That(look, Is.Not.Null);
+            look.Apply(Em, 2);
+            Assert.That(look.Removed, Is.Zero);
+            Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(1));
+            Assert.That(NotificationFeed.Items, Is.Empty);
+        }
+
+        [Test]
+        public void AMappedTunnelIsPlannedAsItWillBeDugAndItsMouthsPassABridge()
+        {
+            TunnelsToCome tunnels = new ImportStreetsCommand(Mapped(0f, bridge: false)).PlanTunnels(Em);
+            Assert.That(tunnels.Volumes, Is.Not.Empty);
+            Assert.That(tunnels.Uses, Is.All.EqualTo(TunnelUse.Road));
+            Assert.That(tunnels.Mouths.Values.Sum(m => m.Count), Is.EqualTo(2), "one at each side of the hill");
+            using (EntityQuery roads = Em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>())) Assert.That(roads.CalculateEntityCount(), Is.Zero, "nothing is built");
+
+            AssetDefinition bridge = AssetCatalog.Current.Find("test.below/bridge").Definition;
+            bool Blocked(float2 p)
+            {
+                var rooms = new List<UndergroundVolume>();
+                PlacingUnderground.AddRooms(bridge, p, 0f, PlacementFrame.Identity, 1f, PlacingUnderground.Ground, rooms);
+                return PlacingUnderground.CheckPlanned(rooms, tunnels.Volumes, tunnels.Mouths).Blocked;
+            }
+
+            Assert.That(Blocked(float2.zero), Is.True);
+            foreach (List<float3> mouths in tunnels.Mouths.Values)
+            {
+                foreach (float3 mouth in mouths) Assert.That(Blocked(mouth.xz), Is.False, "its mouth is at the bridge's end (#1686)");
+            }
         }
 
         [Test]

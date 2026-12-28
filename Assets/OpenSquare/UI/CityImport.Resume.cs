@@ -46,11 +46,13 @@ namespace OpenSquare.UI
             if (world == null || !world.IsCreated) return false;
 
             ImportResume.Standing standing = ReadStanding(world.EntityManager);
+            int[] landmarks = InterruptedLandmarks;
             Stop();
             Last = new CityImportRecord { StartedAt = Time.realtimeSinceStartup };
             var host = new GameObject("City import (resumed)");
             DontDestroyOnLoad(host);
             s_Running = host.AddComponent<CityImport>();
+            s_Running.m_Landmarks = landmarks; // the new game's, to look at once its streets and lines are in (#1688)
             s_Running.StartResume(stage, standing, MapSession.Folder, MapSession.Current.Definition, GameSetup.Current.TrafficSides.Road);
             return true;
         }

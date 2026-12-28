@@ -1316,12 +1316,20 @@ built, the bar's tooltip counts those ways, and the closing notification
 gives the totals: each way counted once, as the most done to it (left out,
 then cut, then joined).
 
-A mapped tunnel is dug where it is mapped, under a landmark or not. Once the
-streets are in, before the buildings, and again after the public transport
-lines, the landmarks whose foundations or rooms cut into what was dug are
-taken away (`LeaveOutClashingLandmarksCommand`, issue #1688), and a message
-says which and why. A landmark that carries a road or a railway stays, since
-the imported streets run over it.
+A mapped tunnel is dug where it is mapped, under a landmark or not, so a
+landmark in its way is left out (`LeaveOutClashingLandmarksCommand`, issue
+#1688), and a message says which and why:
+
+- **Before the first street**, the mapped tunnels that come near a landmark
+  that carries a road or a railway are planned by the road editor without being
+  built (`ImportStreetsCommand.PlanTunnels`). A landmark with a foundation in
+  one goes then, and the streets it carried come in as the map's own bridges.
+  A tunnel's mouth at a bridge's foundation passes, as anywhere (#1686).
+- **Once the streets are in**, before the buildings, and again after the public
+  transport lines, what was really dug is looked at. A landmark without decks
+  in its way is taken away. One with decks that only shows up now stays, since
+  the imported streets run over it: a message names it, says what is in the
+  way and goes to the place.
 
 Each batch is an ordinary command in the command log, so replays apply the
 same ones. The autosave waits until the import ends, and a manual save during
@@ -1352,8 +1360,10 @@ only what the city does not hold (`ImportResume`, tested in .NET):
   keeps saying some are missing.
 
 The panel is the same bar as a new game's, and a save made while it runs
-records the stage it has reached. Nothing in the save changes: the header's
-import stage was enough.
+records the stage it has reached. The header also keeps which landmarks the
+new game had placed (`SaveHeader.ImportLandmarks`, issue #1688), so finishing
+looks at them once the streets and the lines are in, as above. A save from
+before does not know them, and its landmarks are left alone.
 
 ### Plots
 

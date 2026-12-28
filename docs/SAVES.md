@@ -235,7 +235,7 @@ deflate:
 
 The header ends with fields added later, without a new format version: older
 builds stop before them and older saves end before them. A byte (their version,
-3), the city's id, the residents (int64, -1 unknown), the city's picture (int32
+5), the city's id, the residents (int64, -1 unknown), the city's picture (int32
 length and bytes) and, since version 2, the city's own name (#626; the load page
 and the saves by city show it, or the map's name when it is empty) and, since
 version 3, the build that wrote it (`SaveHeader.Build`, issue #1008: its
@@ -244,7 +244,9 @@ saves; `GameVersion` stays the version packages are matched against) and, since
 version 4, how far the import of the existing city had got (`SaveHeader.ImportStage`,
 #1023: 0 none or done, 1 streets, 2 buildings, 3 population, 4 public transport
 lines; loading such a save says what is missing, and the stage stays in the saves
-made from it). The picture
+made from it) and, since version 5, the landmarks that import has still to look
+at (`SaveHeader.ImportLandmarks`, #1688: a count and the placed assets' ids, at
+most 4096; none when the stage is 0). The picture
 is a JPEG of 320x180 from the city camera, without the interface, taken when
 the game saves to a file (a snapshot kept in memory has none). They are
 read as untrusted, like the rest (a header is at most 1 MiB): an id that is not
