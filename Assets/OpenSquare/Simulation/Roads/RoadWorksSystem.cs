@@ -111,8 +111,16 @@ namespace OpenSquare.Simulation.Roads
         /// segment, it is closed all day for as long as those take and at night only after
         /// (<see cref="RoadWorks.DayUntilMs"/>); of two night works the hours of the first hold.
         /// </para>
+        /// <para>
+        /// Works that close it all day and follow the works under way (<see cref="StartAfter"/>) say how many of
+        /// their <paramref name="days"/>, counted from now, close the segment all day
+        /// (<paramref name="allDayDays"/>): the rest are the nights of night works under way, which go on after and
+        /// end that much later. Where no night works are under way the works take those days only. Works that
+        /// widen a tunnel give works of another kind under way their kind (<see cref="RoadWorksRules.Joined"/>).
+        /// </para>
         /// </summary>
-        public static bool Start(EntityManager em, Entity segment, RoadWorksKind kind, int days, bool phased, TerraformContext context, int nightFrom = 0, int nightTo = 0)
+        public static bool Start(EntityManager em, Entity segment, RoadWorksKind kind, int days, bool phased, TerraformContext context, int nightFrom = 0, int nightTo = 0,
+            int allDayDays = -1)
         {
             if (!em.Exists(segment) || !em.HasComponent<RoadSegment>(segment))
             {
@@ -123,22 +131,29 @@ namespace OpenSquare.Simulation.Roads
             if (kind == RoadWorksKind.Construction || kind == RoadWorksKind.Rebuild || kind == RoadWorksKind.BridgeWidening) // the rest a player orders on bridges is scaled as it is ordered (#1765)
             {
                 days = ConstructionSpeeds.Days(days, GameSetup.Current.ConstructionSpeed);
+                if (allDayDays > 0) allDayDays = ConstructionSpeeds.Days(allDayDays, GameSetup.Current.ConstructionSpeed);
             }
 
             Schedule(em, context, days, out long startMs, out int worksDays);
+            bool has = em.HasComponent<RoadWorks>(segment);
+            RoadWorks under = has ? em.GetComponentData<RoadWorks>(segment) : default;
+            // How long works that close it all day do so: all their days, or the part of them that is not the nights of others.
+            int allDay = nightFrom == nightTo && allDayDays >= 0 ? math.min(allDayDays, worksDays) : worksDays;
+            if (nightFrom == nightTo && !(has && under.Night)) worksDays = allDay;
             if (worksDays <= 0)
             {
-                return em.HasComponent<RoadWorks>(segment);
+                return has;
             }
 
             var works = new RoadWorks { Kind = kind, StartMs = startMs, Days = worksDays, Phased = phased, NightFrom = (short)nightFrom, NightTo = (short)nightTo };
             bool nights = Nights(em);
-            if (em.HasComponent<RoadWorks>(segment))
+            if (has)
             {
-                RoadWorks under = em.GetComponentData<RoadWorks>(segment);
-                RoadWorks both = Joined(under, works, startMs, nights);
+                // Works that close it all day, over night works, do so for their own days; the rest are the nights of those (#1758).
+                long allDayUntilMs = startMs + allDay * GameCalendar.MsPerDay;
+                RoadWorks both = Joined(under, works, allDayUntilMs, startMs, nights);
                 if (kind == RoadWorksKind.BridgeWidening) (both.Widened, both.WidenedMs, both.Before) = (true, startMs, under.Plain);
-                else if (under.Widened) both.Before = under.Before.Days <= 0 ? works.Plain : Joined(RoadWorks.Of(under.Before, startMs, nights), works, startMs, nights).Plain;
+                else if (under.Widened) both.Before = under.Before.Days <= 0 ? works.Plain : Joined(RoadWorks.Of(under.Before, startMs, nights), works, allDayUntilMs, startMs, nights).Plain;
                 em.SetComponentData(segment, both);
                 return true;
             }
@@ -149,14 +164,17 @@ namespace OpenSquare.Simulation.Roads
             return true;
         }
 
-        /// <summary>Works under way with others that start now: to the later end of the two.</summary>
-        static RoadWorks Joined(RoadWorks under, in RoadWorks works, long nowMs, bool nights)
+        /// <summary>
+        /// Works under way with others that start now: to the later end of the two. <paramref name="allDayUntilMs"/>: up to
+        /// when the others close the road all day, if they are no night works.
+        /// </summary>
+        static RoadWorks Joined(RoadWorks under, in RoadWorks works, long allDayUntilMs, long nowMs, bool nights)
         {
             long end = math.max(under.EndMs, works.EndMs);
             if (!works.Night)
             {
                 // Works that close it all day, over night works: all day for their time, then the night works go on.
-                if (under.Night) under.DayUntilMs = math.max(under.DayUntilMs, works.EndMs);
+                if (under.Night) under.DayUntilMs = math.max(under.DayUntilMs, allDayUntilMs);
             }
             else if (!under.Night)
             {
@@ -166,6 +184,7 @@ namespace OpenSquare.Simulation.Roads
                 under.NightTo = works.NightTo;
             }
 
+            under.Kind = RoadWorksRules.Joined(under.Kind, works.Kind);
             under.Days = (int)((end - under.StartMs + GameCalendar.MsPerDay - 1) / GameCalendar.MsPerDay);
             under.Phased &= works.Phased;
             under.Phase = under.PhaseAt(nowMs);
@@ -188,6 +207,35 @@ namespace OpenSquare.Simulation.Roads
             else if (em.HasComponent<RoadWorks>(segment)) em.SetComponentData(segment, back);
             else em.AddComponentData(segment, back);
             return true;
+        }
+
+        /// <summary>
+        /// Starts works that close every one of <paramref name="segments"/> (a tunnel's) all day for
+        /// <paramref name="days"/>, after the works under way on them (#1758): those go on first and these follow,
+        /// so the segments open that many days later than they would have. Night works under way (#1745) keep their
+        /// nights: the segments are closed all day for these works' own days, after the days of whatever closes them
+        /// all day already, and at night only for the rest, which ends that many days later. Returns whether any
+        /// segment is now under works. The caller commits the road network.
+        /// </summary>
+        public static bool StartAfter(EntityManager em, IReadOnlyList<Entity> segments, RoadWorksKind kind, int days, bool phased, TerraformContext context)
+        {
+            Schedule(em, context, days, out long nowMs, out int worksDays);
+            int left = 0, allDay = 0;
+            foreach (Entity e in segments)
+            {
+                if (worksDays <= 0 || !em.HasComponent<RoadWorks>(e)) continue;
+                RoadWorks under = em.GetComponentData<RoadWorks>(e);
+                left = math.max(left, under.DaysLeft(nowMs));
+                allDay = math.max(allDay, RoadWorksRules.AllDayDaysLeft(under.Night, under.EndMs, under.DayUntilMs, nowMs));
+            }
+
+            bool any = false;
+            foreach (Entity e in segments)
+            {
+                any |= Start(em, e, kind, left + days, phased, context, allDayDays: allDay + days);
+            }
+
+            return any;
         }
 
         /// <summary>

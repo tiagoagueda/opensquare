@@ -797,20 +797,21 @@ namespace OpenSquare.UI
             bool changed = m_Draft.Changed;
             long cents = street && changed ? RoadCosts.Upgrade(m_Draft.Built, m_Draft.Draft, m_StreetMetres).Total : m_Draft.PriceCents;
             World worksWorld = World.DefaultGameObjectInjectionWorld;
-            TunnelLanes tunnel = default;
+            var tunnel = new RoadBills.TunnelRebuild();
             if (changed && worksWorld != null && worksWorld.IsCreated)
             {
                 // In a tunnel (#1758): lanes that need wider bores are tunnel works, which close it, at their own price.
                 tunnel = TunnelLanesOf(worksWorld.EntityManager, street);
-                if (tunnel.Works && !street)
+                // A lane is kept open, at a price, only on the pieces that are not tunnel works: the commands charge none for those.
+                bool allWorks = street ? tunnel.Works && tunnel.WorksMetres >= m_StreetMetres - 0.005 : tunnel.Works;
+                if (!allWorks)
                 {
-                    cents += tunnel.Cents;
+                    long open = street ? RoadWorksRules.OpenRoadCents(cents, m_StreetMetres, tunnel.WorksMetres) : cents;
+                    body.Add(WorksRow(worksWorld.EntityManager, open, out long traffic)); // a lane open, or the road closed (#730)
+                    cents += traffic;
                 }
-                else
-                {
-                    body.Add(WorksRow(worksWorld.EntityManager, cents, out long traffic)); // a lane open, or the road closed (#730)
-                    cents += traffic + tunnel.Cents;
-                }
+
+                cents += tunnel.Cents;
             }
 
             // The ground beside it and its bridge's wider deck (#1765): paid with the rest, so in the price.
@@ -859,47 +860,28 @@ namespace OpenSquare.UI
             }
         }
 
-        /// <summary>What the draft is for the tunnels the stretch, or the street's pieces, run in (#1758): summed over them.</summary>
-        struct TunnelLanes
-        {
-            public bool Works, Keeps, HalfOpen;
-            public long Cents;
-            public int Days;
-            public string Problem;
-        }
-
         /// <summary>
-        /// The tunnel's side of the rebuild, as the commands will find it: each piece planned as
-        /// <see cref="Rebuild"/> sends it, the method set up once for them all, their days one after another.
+        /// The tunnels' side of the rebuild, as the commands will find it (#1758, <see cref="RoadBills.TunnelRebuild"/>):
+        /// each piece planned as <see cref="Rebuild"/> sends it and in that order, the method set up once in each
+        /// tunnel the street runs through, the days of a tunnel's pieces one after another.
         /// </summary>
-        TunnelLanes TunnelLanesOf(EntityManager em, bool street)
+        RoadBills.TunnelRebuild TunnelLanesOf(EntityManager em, bool street)
         {
-            var sum = new TunnelLanes { HalfOpen = true };
+            var sum = new RoadBills.TunnelRebuild();
             TerraformContext context = GameSession.TerraformContext;
             bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
-            void Add(Entity piece, CrossSection section)
-            {
-                Simulation.Underground.TunnelLanePlan plan = RoadBills.TunnelPlan(em, piece, section, context, asState, sum.Works ? false : (bool?)null);
-                sum.Problem ??= plan.Problem;
-                if (plan.Problem != null || !plan.InTunnel) return;
-                sum.Keeps |= plan.Keeps;
-                if (!plan.Works) return;
-                sum.Works = true;
-                sum.Cents += plan.Cents;
-                sum.Days += plan.Days;
-                sum.HalfOpen &= plan.HalfOpen;
-            }
-
-            Add(m_Segment, m_Draft.Draft);
+            sum.Add(em, m_Segment, m_Draft.Draft, context, asState);
             if (street)
             {
                 foreach (Entity piece in m_StreetPieces)
                 {
-                    if (piece != m_Segment && em.Exists(piece) && em.HasComponent<RoadSegment>(piece)) Add(piece, RoadNetworkEditor.ForSegment(em, piece, RoadNetworkEditor.InHand(em, m_Segment, m_Draft.Draft)));
+                    if (piece != m_Segment && em.Exists(piece) && em.HasComponent<RoadSegment>(piece))
+                    {
+                        sum.Add(em, piece, RoadNetworkEditor.ForSegment(em, piece, RoadNetworkEditor.InHand(em, m_Segment, m_Draft.Draft)), context, asState);
+                    }
                 }
             }
 
-            sum.HalfOpen &= sum.Works;
             return sum;
         }
 

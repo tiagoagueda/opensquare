@@ -21,12 +21,13 @@ namespace OpenSquare.Tests
         [Test]
         public void GoodsGoBoxedThenByTrailerThenLoose()
         {
-            GoodDef textiles = Good("textiles"), livestock = Good("livestock");
+            GoodDef textiles = Good("textiles"), loose = Made("loose", CargoClass.General), livestock = Good("livestock");
             TerminalModel t = Yard(Place(LoadingPlaceKind.GoodsDockRail), Place(LoadingPlaceKind.TrailerTransfer), Place(LoadingPlaceKind.ContainerPad));
             Assert.That(t.StockOf(textiles), Is.EqualTo(StockClass.Box));
             Assert.That(t.StockOf(textiles, s => s == StockClass.Box ? 0 : 1), Is.EqualTo(StockClass.Trailer), "the stack is full");
             Assert.That(t.StockOf(textiles, s => 0), Is.EqualTo(StockClass.Box), "all full: the first");
-            Assert.That(t.StockOf(livestock), Is.EqualTo(StockClass.General), "never boxed");
+            Assert.That(t.StockOf(loose), Is.EqualTo(StockClass.General), "never boxed");
+            Assert.That(t.StockOf(livestock), Is.EqualTo(StockClass.None), "animals need a ramp and pens (#1365)");
             t.Wagons = 1u << (int)StockClass.General;
             Assert.That(t.StockOf(textiles), Is.EqualTo(StockClass.General), "no container wagon on this gauge");
             t.Wagons = 0;

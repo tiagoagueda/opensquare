@@ -88,10 +88,12 @@ namespace OpenSquare.Tests
         float3 Middle(Entity e) => Em.GetComponentData<RoadSegment>(e).Curve.Position(0.5f);
         float Width(Entity e) => UndergroundTunnels.SectionOf(Section(e), How(e), Length).InnerWidth;
 
+        /// <summary>A section with its strips changed as the lane editor changes them: tidied, so a line under a strip that went lies inside the road still.</summary>
         static CrossSection With(CrossSection section, System.Action<List<LaneSpec>> edit)
         {
             CrossSection copy = section.Clone();
             edit(copy.Lanes);
+            copy = copy.Tidy();
             Assert.That(copy.Validate(), Is.Empty);
             return copy;
         }
@@ -288,6 +290,163 @@ namespace OpenSquare.Tests
             Assert.That(fast, Is.LessThan(realistic));
         }
 
+        // ---- works that follow others, and a tunnel of several pieces ------------
+
+        /// <summary>A finished bored tunnel of two pieces end to end, each 300 m, on a flat map with a clock; at <paramref name="z"/> when the map is open already.</summary>
+        (Entity a, Entity b) Bored(float z = 0f)
+        {
+            if (!MapSession.HasMap)
+            {
+                MapSession.Open(new TerrainMap(MapDefinition.Create(4096f, 4096f, 8f), new Flat()), "Flat");
+                Entity clock = Em.CreateEntity(typeof(SimClock));
+                Em.SetComponentData(clock, SimClock.Create(7, Start));
+            }
+
+            // Two streets end to end, then both made the tunnel: as the one-piece tunnel of these tests is.
+            var pieces = new Entity[2];
+            for (int i = 0; i < 2; i++)
+            {
+                float from = (i - 1) * Length * 0.5f, to = i * Length * 0.5f;
+                RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(from, 40, z), new float3(to, 40, z)), RoadPresets.Get(RoadPresets.LocalStreet),
+                    RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor, out _, out _);
+            }
+
+            for (int i = 0; i < 2; i++)
+            {
+                float from = (i - 1) * Length * 0.5f, to = i * Length * 0.5f;
+                pieces[i] = RoadNetworkEditor.FindSegment(Em, new float3((from + to) * 0.5f, 40, z), 5f, out _);
+                Assert.That(pieces[i], Is.Not.EqualTo(Entity.Null));
+                RoadSegment s = Em.GetComponentData<RoadSegment>(pieces[i]);
+                s.Vertical = RoadVerticalMode.ConstantSlopeTunnel;
+                Em.SetComponentData(pieces[i], s);
+                Em.AddComponentData(pieces[i], new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.SingleBore, Stretch = true, Sidewalks = TunnelSidewalks.AsRoad });
+            }
+
+            Assert.That(pieces[0], Is.Not.EqualTo(pieces[1]));
+            TunnelOperationsSystem.Tunnel whole = TunnelOperationsSystem.TunnelOf(Em, pieces[0]);
+            Assert.That(whole.Segments.Count, Is.EqualTo(2), "one tunnel of two pieces");
+            Assert.That(whole.Length, Is.EqualTo(Length).Within(0.5f));
+            return (pieces[0], pieces[1]);
+        }
+
+        [Test]
+        public void WideningOverNightWorksClosesTheTunnelAllDayForItsOwnDaysOnly()
+        {
+            Entity e = Tunnel();
+            CrossSection street = Section(e), wide = Wider(street);
+            long day = GameCalendar.MsPerDay;
+            // Sixty nights of line works (#1745): the tunnel is open by day.
+            Assert.That(TunnelOperationsSystem.CloseForWorks(Em, TunnelOperationsSystem.TunnelOf(Em, e), 60, false, RoadWorksKind.TunnelMaintenance, 22 * 60, 5 * 60), Is.True);
+            Assert.That(Em.GetComponentData<RoadWorks>(e).Night, Is.True);
+
+            TunnelLanePlan plan = TunnelOperationsSystem.PlanLanes(Em, e, street, wide, TerraformContext.Game);
+            Assert.That(plan.Problem, Is.Null);
+            Assert.That(plan.Days, Is.GreaterThan(0));
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, e, wide, TerraformContext.Game, out _, out _), Is.True);
+            RoadWorks works = Em.GetComponentData<RoadWorks>(e);
+            Assert.That(works.Night, Is.True, "the night works go on after");
+            Assert.That(works.DayUntilMs, Is.EqualTo(Start + plan.Days * day), "closed all day for the days shown, not for the sixty nights as well");
+            Assert.That(works.EndMs, Is.EqualTo(Start + (60 + plan.Days) * day), "the nights end that much later");
+            Assert.That(works.Kind, Is.EqualTo(RoadWorksKind.TunnelWidening));
+        }
+
+        [Test]
+        public void AWideningIsSeenThroughTheWorksItJoinedAndSavesTheNextPieceItsSetUp()
+        {
+            (Entity a, Entity b) = Bored();
+            CrossSection street = Section(a), wide = Wider(street);
+            long setUp = TunnelSidewalkRules.WidenSetupCents(DigMethod.TunnelBoring);
+            Assert.That(setUp, Is.GreaterThan(0));
+            TunnelLanePlan first = TunnelOperationsSystem.PlanLanes(Em, b, street, wide, TerraformContext.Game);
+            Assert.That(first.Problem, Is.Null);
+            Assert.That(first.Widens, Is.True);
+            Assert.That(first.Tunnel, Is.EqualTo(TunnelOperationsSystem.TunnelOf(Em, a).Key));
+
+            // Maintenance is under way when the first piece is widened: the works are a widening from then on.
+            Assert.That(TunnelOperationsSystem.CloseForWorks(Em, TunnelOperationsSystem.TunnelOf(Em, a), 10, false), Is.True);
+            Assert.That(Em.GetComponentData<RoadWorks>(b).Kind, Is.EqualTo(RoadWorksKind.TunnelMaintenance));
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, a, wide, TerraformContext.Game, out _, out _), Is.True);
+            Assert.That(Em.GetComponentData<RoadWorks>(a).Kind, Is.EqualTo(RoadWorksKind.TunnelWidening));
+            Assert.That(Em.GetComponentData<RoadWorks>(b).Kind, Is.EqualTo(RoadWorksKind.TunnelWidening), "the whole tunnel is closed for it");
+
+            // So the next piece pays no set-up: the method stands in the tunnel.
+            long with = TunnelOperationsSystem.PlanLanes(Em, b, street, wide, TerraformContext.Game, setUp: true).WidenCents;
+            TunnelLanePlan second = TunnelOperationsSystem.PlanLanes(Em, b, street, wide, TerraformContext.Game);
+            Assert.That(second.Problem, Is.Null);
+            Assert.That(with - second.WidenCents, Is.EqualTo(setUp), "set up once");
+            Assert.That(second.WidenCents, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void WorksThatOnlyFitATunnelOutAreNotTakenForAWidening()
+        {
+            (Entity a, Entity b) = Bored();
+            CrossSection street = Section(a), wide = Wider(street);
+            long setUp = TunnelSidewalkRules.WidenSetupCents(DigMethod.TunnelBoring);
+
+            // Works on piece a for equipment only, as lanes that need no wider bore but more of the rules' equipment are.
+            var fitOut = new TunnelLanePlan { InTunnel = true, Kind = TunnelLaneChangeKind.Works, Days = 30 };
+            Assert.That(fitOut.Works, Is.True);
+            Assert.That(fitOut.Widens, Is.False);
+            Assert.That(TunnelOperationsSystem.ApplyLanes(Em, a, fitOut, TerraformContext.Game), Is.True);
+            Assert.That(Em.GetComponentData<RoadWorks>(a).Kind, Is.EqualTo(RoadWorksKind.TunnelRenewal), "new equipment, no dig");
+            Assert.That(Em.GetComponentData<RoadWorks>(b).Kind, Is.EqualTo(RoadWorksKind.TunnelRenewal));
+            Assert.That(Em.GetComponentData<RoadWorks>(a).DaysLeft(Start), Is.EqualTo(30));
+
+            // No dig method was set up for them: the first widening pays for it.
+            long with = TunnelOperationsSystem.PlanLanes(Em, b, street, wide, TerraformContext.Game, setUp: true).WidenCents;
+            long without = TunnelOperationsSystem.PlanLanes(Em, b, street, wide, TerraformContext.Game, setUp: false).WidenCents;
+            Assert.That(with - without, Is.EqualTo(setUp));
+            Assert.That(TunnelOperationsSystem.PlanLanes(Em, b, street, wide, TerraformContext.Game).WidenCents, Is.EqualTo(with));
+        }
+
+        [Test]
+        public void AStreetOfSeveralPiecesIsPricedWithOneSetUpInEachTunnelAsItsCommandsCharge()
+        {
+            (Entity a, Entity b) = Bored();
+            (Entity c, Entity d) = Bored(400f);
+            CrossSection wide = Wider(Section(a));
+            long setUp = TunnelSidewalkRules.WidenSetupCents(DigMethod.TunnelBoring);
+            Assert.That(TunnelOperationsSystem.TunnelOf(Em, c).Key, Is.Not.EqualTo(TunnelOperationsSystem.TunnelOf(Em, a).Key), "two tunnels apart");
+
+            // Each piece priced on its own asks for the set-up; the pieces of one street ask once in each tunnel.
+            var order = new[] { a, b, c, d };
+            long each = 0, street = 0, works = 0;
+            var tunnels = new RoadBills.TunnelRebuild();
+            foreach (Entity e in order)
+            {
+                each += RoadBills.RebuildCents(Em, e, wide, TerraformContext.Game, false);
+                street += RoadBills.PieceCents(Em, e, wide, TerraformContext.Game, false, false, tunnels);
+            }
+
+            Assert.That(tunnels.Problem, Is.Null);
+            Assert.That(tunnels.Works, Is.True);
+            Assert.That(each - street, Is.EqualTo(2 * setUp), "four pieces, two tunnels: two set-ups, not four");
+            Assert.That(tunnels.WorksMetres, Is.EqualTo(2 * Length).Within(1f), "every piece is tunnel works: no lane is kept open at a price");
+            Assert.That(tunnels.Days, Is.GreaterThan(0));
+
+            // The commands, sent in that order, charge what was shown.
+            int tick = 1;
+            foreach (Entity e in order)
+            {
+                var rebuild = new SetCrossSectionCommand(Middle(e), wide, TerraformContext.Game);
+                rebuild.Apply(Em, (ulong)tick++);
+                Assert.That(rebuild.Applied, Is.True, rebuild.Reason);
+                works += rebuild.TunnelWorksCents;
+            }
+
+            Assert.That(works, Is.EqualTo(tunnels.Cents), "the tunnel works shown are the ones paid");
+
+            // Where works take no time nothing is under way when the next command comes: every piece pays, and is shown so.
+            NewWorld();
+            GameSetup.Current = new GameSetup { Cheats = Cheats.InstantConstruction };
+            (a, b) = Bored();
+            each = RoadBills.RebuildCents(Em, a, wide, TerraformContext.Game, false) + RoadBills.RebuildCents(Em, b, wide, TerraformContext.Game, false);
+            tunnels = new RoadBills.TunnelRebuild();
+            street = RoadBills.PieceCents(Em, a, wide, TerraformContext.Game, false, false, tunnels) + RoadBills.PieceCents(Em, b, wide, TerraformContext.Game, false, false, tunnels);
+            Assert.That(street, Is.EqualTo(each));
+        }
+
         // ---- what cannot be -----------------------------------------------------
 
         [Test]
@@ -373,6 +532,69 @@ namespace OpenSquare.Tests
             Assert.That(Section(e).Has(LaneType.Driving), Is.True);
         }
 
+        [Test]
+        public void ARoadsTunnelMadeAStreetForPeopleTakesItsLanesBackAndAnUndoSaysWhatATunnelRefuses()
+        {
+            Entity e = Tunnel();
+            // Without lines under it: this is about its lanes.
+            CrossSection street = Section(e).Clone();
+            street.Modules.Clear();
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, e, street, TerraformContext.ScenarioEditor, out _, out _), Is.True);
+            float dug = Width(e);
+            CrossSection people = RoadPresets.Get(RoadPresets.PedestrianStreet).Clone();
+            people.Modules.Clear();
+
+            // Made a street for people: the road's bores stay as dug.
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, e, people, TerraformContext.ScenarioEditor, out _, out _), Is.True);
+            Assert.That(UndergroundTunnels.UseOf(Section(e)), Is.EqualTo(TunnelUse.FootCycle));
+            Assert.That(How(e).Dug.Kept, Is.True);
+            Assert.That(Width(e), Is.EqualTo(dug).Within(1e-3f));
+
+            // Its undo puts the road back: the bores hold its lanes, so this is no underpass dug for people.
+            TunnelLanePlan back = TunnelOperationsSystem.PlanLanes(Em, e, people, street, TerraformContext.Game);
+            Assert.That(back.Problem, Is.Null);
+            Assert.That(back.WidenCents, Is.EqualTo(0), "nothing is dug for it");
+            float3 at = Middle(e);
+            var undo = UndoNetworkEditCommand.ForSections(0, new[] { new SectionEdit(at, street, Section(e), 0, 0) }, TerraformContext.ScenarioEditor);
+            UndoLedger.Keep(Em, undo.Issuer, 0, undo);
+            undo.Apply(Em, 1);
+            Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
+            Assert.That(UndergroundTunnels.UseOf(Section(e)), Is.EqualTo(TunnelUse.Road));
+            Assert.That(How(e).Dug.Kept, Is.False, "the bores are the ones its lanes need again");
+            Assert.That(Width(e), Is.EqualTo(dug).Within(1e-3f));
+
+            // And so does the lane editor or the road tool, in the game.
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, e, people, TerraformContext.ScenarioEditor, out _, out _), Is.True);
+            var again = new SetCrossSectionCommand(at, street, TerraformContext.Game);
+            again.Apply(Em, 2);
+            Assert.That(again.Applied, Is.True, again.Reason);
+            Assert.That(UndergroundTunnels.UseOf(Section(e)), Is.EqualTo(TunnelUse.Road));
+
+            // A path's own underpass still takes no vehicles, and an undo that would ask for them says why.
+            NewWorld();
+            Entity path = Tunnel(RoadPresets.SharedPath);
+            at = Middle(path);
+            undo = UndoNetworkEditCommand.ForSections(0, new[] { new SectionEdit(at, street, Section(path), 0, 0) }, TerraformContext.ScenarioEditor);
+            UndoLedger.Keep(Em, undo.Issuer, 0, undo);
+            undo.Apply(Em, 1);
+            Assert.That(undo.Undone, Is.EqualTo(0));
+            Assert.That(undo.Reason, Does.Contain("underpass"), "not skipped in silence");
+            Assert.That(UndergroundTunnels.UseOf(Section(path)), Is.EqualTo(TunnelUse.FootCycle));
+        }
+
+        [Test]
+        public void ACrossoversCavernIsSizedRoundTheBoresThatStand()
+        {
+            Entity e = Tunnel();
+            CrossSection street = Section(e), narrow = Narrower(street);
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, e, narrow, TerraformContext.ScenarioEditor, out _, out _), Is.True);
+            TunnelDugBore kept = How(e).Dug;
+            Assert.That(kept.Kept, Is.True);
+            TunnelSection at = UndergroundTunnels.BoresAt(Em, e);
+            Assert.That(at.InnerWidth, Is.EqualTo(kept.InnerWidth).Within(1e-3f), "the bores that stand, not the narrower ones its lanes would get today");
+            Assert.That(at.OuterHeight, Is.EqualTo(kept.OuterHeight).Within(1e-3f));
+        }
+
         // ---- the lines it carries -----------------------------------------------
 
         [Test]
@@ -384,7 +606,9 @@ namespace OpenSquare.Tests
             CrossSection street = Section(e);
             Assert.That(TunnelOperationsSystem.LinesUnderSidewalk(Em, TunnelOperationsSystem.TunnelOf(Em, e)), Is.EqualTo(BoreLineSet.Gas));
 
+            // The lane editor moves the main inside the narrower road (it lay under a sidewalk): the tunnel says what is wrong, not the cross-section.
             CrossSection bare = With(street, lanes => lanes.RemoveAll(l => l.Type == LaneType.Sidewalk));
+            Assert.That(BoreLines.Of(bare).Has(BoreLine.Gas), Is.True);
             TunnelLanePlan plan = TunnelOperationsSystem.PlanLanes(Em, e, street, bare, TerraformContext.Game);
             Assert.That(plan.Problem, Does.Contain("gas main"));
             var rebuild = new SetCrossSectionCommand(Middle(e), bare, TerraformContext.Game);

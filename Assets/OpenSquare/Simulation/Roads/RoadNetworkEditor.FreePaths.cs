@@ -131,7 +131,7 @@ namespace OpenSquare.Simulation.Roads
                     float along = (o.From + o.To) * 0.5f;
                     float3 at = path.PositionAt(along);
                     float t = road.Data.Curve.ClosestT(at);
-                    CrossingKind kind = DecideCrossing(em, road.Entity, t, 0f, at, at.y, at.y, section, RoadVerticalMode.FollowTerrain, out _, path.DirectionAt(along));
+                    CrossingKind kind = DecideCrossing(em, road.Entity, t, 0f, at, at.y, at.y, section, RoadVerticalMode.FollowTerrain, default, out _, path.DirectionAt(along));
                     if (kind == CrossingKind.Separate) continue;
                     bool fast = road.Section != null && road.Section.Network == TrackNetwork.Road && road.Section.Class is RoadClass.Motorway or RoadClass.Trunk;
                     if (kind != CrossingKind.Junction || (overAll && !footway)) must.Add(o);

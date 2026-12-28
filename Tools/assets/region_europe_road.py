@@ -8,7 +8,7 @@ real firm. Figures are estimates for the kind of vehicle; dates are those of the
 
 import country_vehicles as cv
 from country_vehicles import add, both_sides, city_bus, tram, tram_car
-from europe_vehicles import bus_body, car, cab, door, spin_wheel, wheels, semi_trailer, TRACTOR_AXLES, TRAILER_AXLES
+from europe_vehicles import bus_body, car, cab, door, livestock_artic, spin_wheel, wheels, semi_trailer, TRACTOR_AXLES, TRAILER_AXLES
 from region_europe_rail import EU, STANDARD, METRE
 
 cv.MATERIALS.update({"livery_sand": (0.76, 0.66, 0.46, 0.2, 0.5), "livery_olive": (0.40, 0.45, 0.22, 0.2, 0.5)})
@@ -162,7 +162,7 @@ def tipper(m):
     hl = L / 2
     cab(m, W, hl - 2.2, hl, 3.0, "livery_orange")
     m.box("paint_grey", -0.6, 0.6, 0.6, 1.0, -hl + 0.3, hl - 2.2)
-    m.taper("paint_grey", W, W - 0.1, 1.0, 2.7, -hl, hl - 2.5, -hl + 0.1, hl - 2.6)             # the tipping body
+    cv.tipping_body(m, "paint_grey", W, -hl, hl - 2.5, 1.0, 2.7)                                # the tipping body and its heap (#944)
     m.box("paint_grey", -W / 2 + 0.1, W / 2 - 0.1, 2.7, 2.78, hl - 2.9, hl - 2.5)               # headboard
     wheels(m, W, (-hl + 1.3, -hl + 2.6, hl - 1.5), 0.5, 0.3)
 
@@ -193,10 +193,11 @@ def container_artic(m):
     trailer.box("paint_black", -0.6, 0.6, 1.0, 1.35, -hl, hl - 3.0)
     for sx in (-1, 1):
         trailer.box("paint_black", sx * 1.1 - 0.06, sx * 1.1 + 0.06, 1.0, 1.35, -hl, hl - 3.0)
-    trailer.box("livery_maroon", -1.22, 1.22, 1.35, 3.94, -hl + 0.3, -hl + 12.5)                # a 40 ft box
+    node = trailer.child(cv.CONTAINER_LOAD, (0.0, 0.0, 0.0))
+    node.box("livery_maroon", -1.22, 1.22, 1.35, 3.94, -hl + 0.3, -hl + 12.5)                   # a 40 ft box
     for k in range(1, 20):
         z = -hl + 0.3 + k * 0.6
-        trailer.box("livery_maroon", -1.24, 1.24, 1.4, 3.9, z - 0.02, z + 0.02)
+        node.box("livery_maroon", -1.24, 1.24, 1.4, 3.9, z - 0.02, z + 0.02)
 
 
 def car_transporter(m):
@@ -207,11 +208,13 @@ def car_transporter(m):
     for sx in (-1, 1):
         for z in (-hl + 0.1, -hl + 6.0, hl - 3.1):
             trailer.box("paint_grey", sx * 1.2 - 0.05, sx * 1.2 + 0.05, 1.1, 4.4, z - 0.05, z + 0.05)
-    for y, paints in ((1.2, ("livery_red", "paint_white", "blue_paint")), (3.0, ("paint_silver", "livery_maroon", "paint_teal"))):
-        for i, paint in enumerate(paints):
+    shares = iter(cv.slot_shares(6))                                                           # a car at a time, the upper deck first (#944)
+    for y, paints in ((3.0, ("paint_silver", "livery_maroon", "paint_teal")), (1.2, ("livery_red", "paint_white", "blue_paint"))):
+        for i, paint in reversed(list(enumerate(paints))):
             z0 = -hl + 0.2 + i * 4.05
-            trailer.taper(paint, 1.8, 1.8, y + 0.2, y + 0.75, z0, z0 + 3.9, z0 + 0.1, z0 + 3.8)
-            trailer.taper("glass", 1.7, 1.5, y + 0.75, y + 1.25, z0 + 0.7, z0 + 3.0, z0 + 1.0, z0 + 2.6)
+            node = trailer.child(f"load-{next(shares)}", (0.0, 0.0, 0.0))
+            node.taper(paint, 1.8, 1.8, y + 0.2, y + 0.75, z0, z0 + 3.9, z0 + 0.1, z0 + 3.8)
+            node.taper("glass", 1.7, 1.5, y + 0.75, y + 1.25, z0 + 0.7, z0 + 3.0, z0 + 1.0, z0 + 2.6)
 
 
 def dump_truck(m):
@@ -221,7 +224,7 @@ def dump_truck(m):
     m.box("glass", -W / 2 + 0.1, W / 2 - 0.1, 2.0, 3.0, hl - 0.03, hl + 0.03)
     m.box("paint_black", -W / 2 + 0.05, W / 2 - 0.05, 0.7, 1.2, hl - 0.05, hl + 0.06)
     m.box("paint_grey", -0.6, 0.6, 0.6, 1.1, -hl + 0.3, hl - 2.2)
-    m.taper("livery_olive", W + 0.1, W, 1.1, 2.9, -hl, hl - 2.35, -hl + 0.1, hl - 2.45)
+    cv.tipping_body(m, "livery_olive", W, -hl, hl - 2.35, 1.1, 2.9)                             # with its heap (#944)
     m.box("livery_olive", -W / 2, W / 2, 2.9, 3.6, hl - 3.0, hl - 2.3)                          # the guard over the cab
     wheels(m, W, (-hl + 1.2, -hl + 2.7, hl - 1.3), 0.55, 0.32)
 
@@ -405,6 +408,14 @@ road("car-transporter", "Car transporter lorry", "An articulated lorry with two 
 road("dump-truck", "Cab-over dump truck", "A rugged cab-over three-axle dump truck for quarries, building sites and bad roads, 25 tonnes.", "lorry", 80, dump_truck,
      (1, 0, 0, 1, 14.0, "bulk", 1, 5, False, 20, 1), (0.9, 2.0, 6.0, 240, 12.0, 25.0, 3, 10.5, 25), ("diesel", 0.38, 800, 1000, 0.5, 14, 82),
      (95_000, 15, 700_000, 5, 0.16, 3500, 6, 50_000, 0.4), "1969", cargo_t=13.0)
+# Livestock (#1365): a three-axle trailer 14.0 m long and 2.55 m wide of 11.8 to 13.0 t with two decks for cattle, as sold
+# today (companjen-bedrijfswagens.nl, "SBA 31"), behind a tractor of 7.6 t (an estimate): under 40 t they carry 20 t. The
+# year, the height and the other figures are estimates. A real one's front is rounded to keep within 2.04 m of the kingpin
+# (Directive 96/53/EC); drawn square, its corners clear the cab.
+road("livestock-artic-14m", "Livestock lorry with 14 m trailer", "A tractor and a 14 m aluminium semi-trailer with two decks of cattle in ten pens and a ramp at its back, 40 tonnes, 20 of them animals.", "other", 90,
+     livestock_artic(paint="livery_dark_green", pens=5, kingpin=12.0, front=2.5, cab_length=2.1, liv=dict(body="aluminium", frame="paint_silver", roof="paint_white", ramp="paint_grey")),
+     (1, 0, 0, 1, 90.0, "livestock", 1, 5, False, 45, 1), (0.8, 1.8, 6.0, 340, 20.0, 40.0, 6, 12.5, 15), ("diesel", 0.33, 3000, 860, 0.5, 15, 80),
+     (210_000, 10, 1_200_000, 8, 0.12, 4500, 5, 90_000, 0.3), "1995", cargo_t=20.0)
 road("ladder-fire-engine", "Turntable ladder fire engine", "A three-axle fire engine with a 30 m turntable ladder on its back, for tall buildings.", "fire", 100, ladder_fire_engine,
      (3, 0, 0, 1, 1.0, "water", 2, 3, False, 10, 1), (1.4, 2.5, 6.5, 260, 16.0, 26.0, 3, 11.0, 20), ("diesel", 0.45, 500, 1150, 0.6, 15, 80),
      (700_000, 20, 150_000, 5, 1.1, 9000, 4, 15_000, 0.7), "1930")

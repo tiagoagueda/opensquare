@@ -3597,6 +3597,22 @@ def g_freight_steel(c):
     c.ring(0.0, -4.4, 3.4, 0.7, RIM)
 
 
+@glyph("os-freight-livestock-ramp")
+def g_freight_livestock(c):
+    # A cow walking up a ramp to a wagon's floor.
+    c.stroke([(-11.2, -10.6), (4.0, -4.6), (11.2, -4.6)], 2.2)
+
+    def up(points):
+        return moved(rotated(points, 21.5), -1.0, -0.6)
+    c.poly(up([(-7.0, 0.6), (-7.0, 6.2), (-6.0, 7.2), (3.6, 7.2), (6.4, 9.6), (8.0, 9.6), (11.0, 6.4), (10.4, 4.6), (7.4, 5.0), (4.6, 1.6), (3.2, 0.6)]))
+    for x in (-5.9, -3.2, 0.6, 3.0):
+        c.stroke(up([(x, 1.4), (x, -4.4)]), 1.7)
+    c.stroke(up([(-6.8, 6.4), (-8.6, 4.6), (-8.6, 1.6)]), 1.3)
+    c.stroke(up([(6.6, 9.4), (6.2, 11.4)]), 1.4)
+    p = up([(8.0, 7.6)])[0]
+    c.disc(p[0], p[1], 0.7, RIM)
+
+
 def roll_cage(c, x0, x1, y0, y1):
     c.stroke([(x0, y0), (x0, y1)], 1.6)
     c.stroke([(x1, y0), (x1, y1)], 1.6)
@@ -3695,6 +3711,24 @@ def g_store_logs(c):
     for x in (-10.0, 10.0):
         c.stroke([(x, -10.2), (x, 6.0)], 2.0)
     c.stroke([(-10.0, -11.0), (10.0, -11.0)], 1.6)
+
+
+@glyph("os-freight-store-pen")
+def g_store_pen(c):
+    # A cow's head over the rails of a pen.
+    for s in (-1, 1):
+        c.stroke([(s * 2.6, 8.2), (s * 5.0, 9.0), (s * 5.4, 11.4)], 1.7)
+        c.poly([(s * 3.4, 7.8), (s * 8.4, 7.4), (s * 7.6, 5.0), (s * 4.0, 5.2)])
+    c.poly([(-3.8, 8.8), (3.8, 8.8), (4.2, 4.6), (3.0, 0.4), (3.4, -2.0), (2.0, -3.6), (-2.0, -3.6), (-3.4, -2.0), (-3.0, 0.4), (-4.2, 4.6)])
+    for s in (-1, 1):
+        c.disc(s * 2.0, 5.2, 0.8, RIM)
+        c.disc(s * 1.3, -1.6, 0.7, RIM)
+    for x in (-10.0, 10.0):
+        c.stroke([(x, -11.0), (x, 1.6)], 2.4)
+    for y in (-5.6, -9.4):
+        c.stroke([(-10.0, y), (10.0, y)], 2.2)
+    for s in (-1, 1):
+        c.stroke([(s * 10.0, -1.4), (s * 5.4, -1.4)], 2.2)
 
 
 def trailer_side(c, y=0.0):

@@ -191,6 +191,45 @@ namespace OpenSquare.Tests
             Assert.That((off[0].Goods.Shipment, off[0].Goods.MassKg, off[0].Released), Is.EqualTo((9L, 100_000L, false)));
         }
 
+        /// <summary>#1694: what a train stands for is saved with it (transport.runs 9); until something says otherwise it is itself.</summary>
+        [Test]
+        public void ASavedTrainStillStandsForAsManyRealOnes()
+        {
+            var site = new Site(YardConnection.Signalled);
+            Assert.That(site.Train.RealTrains, Is.EqualTo(1));
+            site.SaveAndLoad();
+            Assert.That(site.Train.RealTrains, Is.EqualTo(1));
+            site.Train.RealTrains = 7;
+            site.SaveAndLoad();
+            Assert.That(site.Train.RealTrains, Is.EqualTo(7));
+        }
+
+        /// <summary>#1694: at a month an hour one train takes what 720 would, at a terminal and at an old yard, and is drawn as one of them.</summary>
+        [Test]
+        public void ATrainTakesTheGoodsOfAsManyAsItStandsFor([Values] bool terminal)
+        {
+            const long goods = 5_000_000;
+            var site = new Site(terminal ? YardConnection.Signalled : (YardConnection?)null);
+            site.Service.FreightPace = 720;
+            site.Book.Consign(new Consignment
+            {
+                Shipment = 9, MassKg = goods, ToFirm = -1, Stock = StockClass.Box, Line = site.Line.Number, BoardKey = Yard, AlightKey = CoachLinks.EdgeKey(site.Line.Number),
+            });
+            site.StepUntil(() => site.Service.FreightAboardKg(site.Line, site.Train) > 0, 20, "the train is loaded");
+            Assert.That(site.Train.RealTrains, Is.EqualTo(720));
+            Assert.That(site.Service.FreightAboardKg(site.Line, site.Train), Is.EqualTo(goods));
+            long room = FreightTrains.CargoKg(site.Line.TypeOf(site.Train));
+            Assert.That(site.Service.FreightDrawnKg(site.Line, site.Train), Is.InRange(room / 2, room));
+            Assert.That(site.Train.DwellSeconds, Is.LessThan(3_600), "worked as fast as the calendar runs");
+            var off = new List<FreightUnloaded>();
+            site.StepUntil(() =>
+            {
+                site.Book.TakeUnloaded(off, null);
+                return off.Count > 0;
+            }, 120, "the goods leave the map");
+            Assert.That(off[0].Goods.MassKg, Is.EqualTo(goods), "in one go");
+        }
+
         [Test]
         public void ASignalledTerminalKeepsTheLineForNobody()
         {

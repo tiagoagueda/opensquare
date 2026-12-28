@@ -83,7 +83,7 @@ namespace OpenSquare.Core.Politics
                 Kind = Decisions.Annexation,
                 // TRANSLATORS: A heading in the boundary votes. {0} is a value; {1} is a value; {2} is a value
                 Title = "Cede {1} to {0}, with about {2} residents",
-                TitleArgs = new object[] { neighbourName ?? string.Empty, LocalText.Area(Math.Max(hectares, 0.1) * 10_000), residents },
+                TitleArgs = new object[] { neighbourName ?? string.Empty, LocalText.Area(Math.Round(hectares * 10_000)), residents },
                 HasLocation = true,
                 Location = location,
                 RadiusM = radiusM,

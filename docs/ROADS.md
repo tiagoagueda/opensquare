@@ -3719,6 +3719,16 @@ for as long as those take and at night only after
 (`RoadWorks.DayUntilMs`). At the calendar paces whose day lasts a few
 minutes only they close nothing. `RoadWorksRules.NightWorksOpen` is the
 rule, tested without the game.
+Works that must follow the works under way, not run beside them (a
+tunnel's lanes widened while other works close it, #1758), are started with
+`RoadWorksSystem.StartAfter(em, segments, kind, days, phased, context)`: the
+segments open that many days later than they would have. Over night works
+they close the segments all day for their own days only, after the days of
+whatever closes them all day already (`RoadWorksRules.AllDayDaysLeft`,
+`Start(..., allDayDays)`), and the nights go on after, ending that much
+later. Works that join others keep the kind of the first, except that a
+tunnel's widening gives its kind to them (`RoadWorksRules.Joined`): while
+it runs, the dig method stands in the tunnel.
 Works already under way carry on to the later end. The scenario editor, the
 instant-construction cheat (which also finishes works under way when turned
 on) and worlds without a calendar build at once.

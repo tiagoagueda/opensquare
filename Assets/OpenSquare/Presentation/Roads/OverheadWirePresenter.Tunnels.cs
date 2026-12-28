@@ -235,6 +235,20 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        /// <summary>
+        /// How far above the rails at <paramref name="at"/> a fitting hangs in the wires of a way through a junction
+        /// (a section insulator, a crossing piece, a frog, a neutral section): in a tunnel whose wires are fixed to the
+        /// roof by a design, at the contact wire as it is drawn there (<see cref="TrackTurn.Wire"/>, which is as low
+        /// as the kind's own wire and the roof make it), so it hangs in the wire and under the roof; anywhere else at
+        /// <paramref name="open"/>, the open line's height.
+        /// </summary>
+        static float FittingHeight(TrackTurn way, float3 at, float open)
+        {
+            if (way.Mount != Mount.Tunnel || way.Tunnel.Design == TunnelOverhead.Unchosen || way.Wire == null || way.Wire.Count == 0) return open;
+            float wire = TunnelOverheads.HeightOnWire(N(way.Wire), N(at));
+            return float.IsNaN(wire) ? open : wire - at.y;
+        }
+
         /// <summary>An upright piece between two heights; nothing where they are the same.</summary>
         void Post(int bucket, float3 at, float fromY, float toY, float width, float yaw)
         {

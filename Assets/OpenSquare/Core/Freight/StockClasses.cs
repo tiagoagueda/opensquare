@@ -25,7 +25,7 @@ namespace OpenSquare.Core.Freight
         Gas = 8,
         Vehicles = 9,
         Timber = 10,
-        /// <summary>Live animals; off until #1365.</summary>
+        /// <summary>Live animals (#1365).</summary>
         Livestock = 11,
         /// <summary>In semi-trailers on low wagons.</summary>
         Trailer = 12,
@@ -71,6 +71,7 @@ namespace OpenSquare.Core.Freight
             CargoClass.Refrigerated => StockClass.Chilled,
             CargoClass.Vehicles => StockClass.Vehicles,
             CargoClass.Timber => StockClass.Timber,
+            CargoClass.Livestock => StockClass.Livestock,
             _ => StockClass.None,
         };
 

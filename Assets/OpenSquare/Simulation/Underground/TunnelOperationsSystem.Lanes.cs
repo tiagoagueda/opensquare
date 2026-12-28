@@ -43,6 +43,15 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>After the change the bores are more than the lanes need: they stay as dug, and nothing is paid back.</summary>
         public bool Keeps;
 
+        /// <summary>
+        /// The works make the bores bigger, as against fitting them out only: the dig method is set up in the
+        /// tunnel for them, and while they run a further piece of it is widened without a set-up of its own.
+        /// </summary>
+        public bool Widens;
+
+        /// <summary>The whole tunnel the segment is a piece of (<see cref="TunnelOperationsSystem.Tunnel.Key"/>): a set-up is paid once in each.</summary>
+        public ulong Tunnel;
+
         /// <summary>The bores to keep (<see cref="RoadTunnel.Dug"/>), and by how much its saved prices and load change.</summary>
         internal TunnelDugBore Dug;
         internal long EquipmentBy, PortalsBy;
@@ -85,6 +94,7 @@ namespace OpenSquare.Simulation.Underground
             RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
             TunnelForm form = TunnelForms.Built(how.Form);
             plan.InTunnel = true;
+            plan.Tunnel = whole.Key;
 
             // The bores: what the lanes needed, what is dug, what the new lanes need, and what there is after.
             TunnelSection neededBefore = UndergroundTunnels.NeededBores(old, how, whole.Length);
@@ -101,7 +111,8 @@ namespace OpenSquare.Simulation.Underground
                 }
             }
 
-            plan.Problem = TunnelLaneChanges.UseProblem(from, to);
+            // A road's tunnel that became a street for people keeps its bores (#1758): they hold a road's lanes again.
+            plan.Problem = TunnelLaneChanges.UseProblem(from, to, how.Dug.Kept && TunnelLaneChanges.Holds(dug, needed));
             if (plan.Problem != null) return plan;
             // A tunnel that stays as it was dug before every strip counted (#1744) holds the lanes it has, and its bores
             // are measured by the rule of then until works make them wider.
@@ -173,6 +184,7 @@ namespace OpenSquare.Simulation.Underground
             if (plan.Problem != null) return plan;
 
             plan.HalfOpen = HalfOpen(em, unit);
+            plan.Widens = grows;
             if (context == TerraformContext.ScenarioEditor)
             {
                 plan.RelocateCents = 0;
@@ -183,6 +195,7 @@ namespace OpenSquare.Simulation.Underground
             float length = em.GetComponentData<RoadSegment>(segment).Length;
             bool first = setUp ?? !WideningUnderWay(em, whole);
             plan.WidenCents = grows ? TunnelLaneChanges.WidenCents(how.Method, ground, dugAll, afterAll, length, first) : 0;
+            plan.Widens = plan.WidenCents > 0;
             plan.EquipmentCents = equipment;
             plan.PortalsCents = portals;
             plan.Cents = plan.WidenCents + plan.EquipmentCents + plan.PortalsCents + plan.RelocateCents;
@@ -195,9 +208,12 @@ namespace OpenSquare.Simulation.Underground
         /// Makes a tunnel's figures follow the lanes its segment just got, as <paramref name="plan"/> says
         /// (<see cref="PlanLanes"/>, made before the change): the bores kept as dug, the price of its equipment and
         /// entrances, its load, and the upkeep of the whole tunnel at once. Tunnel works close the tunnel for their
-        /// days, half at a time where it can be; works already under way in it go on first and these follow. Whether
-        /// the tunnel is closed for them: then the road's own rebuild needs no works of its own. The caller paid, and
-        /// commits the road network.
+        /// days, half at a time where it can be; works already under way in it go on first and these follow
+        /// (<see cref="RoadWorksSystem.StartAfter"/>): night works on its lines keep their nights, and the tunnel is
+        /// closed all day for these works' own days only. Works that widen it are told apart from works that only fit
+        /// it out (<see cref="RoadWorksKind.TunnelWidening"/>, <see cref="RoadWorksKind.TunnelRenewal"/>), so that a
+        /// further piece widened meanwhile pays no set-up, and only then. Whether the tunnel is closed for them:
+        /// then the road's own rebuild needs no works of its own. The caller paid, and commits the road network.
         /// </summary>
         public static bool ApplyLanes(EntityManager em, Entity segment, in TunnelLanePlan plan, TerraformContext context, TunnelRules rules = null)
         {
@@ -214,15 +230,9 @@ namespace OpenSquare.Simulation.Underground
             if (unit == null) return false;
             FollowLanes(em, unit, rules);
             if (!plan.Works || plan.Days <= 0) return false;
-            RoadWorksSystem.Schedule(em, context, plan.Days, out long nowMs, out int days);
+            RoadWorksSystem.Schedule(em, context, plan.Days, out _, out int days);
             if (days <= 0) return false;
-            int left = 0;
-            foreach (Entity e in unit.Segments)
-            {
-                if (em.HasComponent<RoadWorks>(e)) left = Math.Max(left, em.GetComponentData<RoadWorks>(e).DaysLeft(nowMs));
-            }
-
-            return CloseForWorks(em, unit, left + days, plan.HalfOpen, RoadWorksKind.TunnelWidening);
+            return RoadWorksSystem.StartAfter(em, unit.Segments, plan.Widens ? RoadWorksKind.TunnelWidening : RoadWorksKind.TunnelRenewal, days, plan.HalfOpen, context);
         }
 
         /// <summary>The upkeep of a tunnel's segments worked out again now, not at the month's end: its lanes changed.</summary>
@@ -244,7 +254,11 @@ namespace OpenSquare.Simulation.Underground
             TunnelOperationsSession.UpkeepVersion++;
         }
 
-        /// <summary>Whether works that widen a tunnel are under way in it: the method is set up already.</summary>
+        /// <summary>
+        /// Whether works that widen a tunnel are under way in it: the method is set up already. Told by the works'
+        /// kind, which a widening gives to whatever works it joins (<see cref="RoadWorksRules.Joined"/>): maintenance
+        /// or line works under way do not hide it, and works that only fit the tunnel out are not taken for one.
+        /// </summary>
         static bool WideningUnderWay(EntityManager em, Tunnel whole)
         {
             foreach (Entity e in whole.Segments)

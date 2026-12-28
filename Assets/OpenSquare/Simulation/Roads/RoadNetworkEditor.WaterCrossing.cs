@@ -154,7 +154,7 @@ namespace OpenSquare.Simulation.Roads
                     if (over.Contains(i)) continue;
                     var c = crossings[i];
                     float along = straight.AlongAt(c.tOnRoad), mine = path.PositionAt(along).y;
-                    CrossingKind kind = DecideCrossing(em, c.segment, c.tOnSegment, c.tOnRoad, c.point, mine, mine, section, mode, out float height, curve.Direction(c.tOnRoad));
+                    CrossingKind kind = DecideCrossing(em, c.segment, c.tOnSegment, c.tOnRoad, c.point, mine, mine, section, mode, plan.Shape.Tunnel, out float height, curve.Direction(c.tOnRoad));
                     if (kind == CrossingKind.Junction) joints.Add(along);
                     else if (kind != CrossingKind.Separate && mine >= height - RoadEngineering.JoinTolerance) over.Add(i); // one far above it is passed under, or not at all
                 }

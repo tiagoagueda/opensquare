@@ -69,25 +69,40 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>A finished twin-track tunnel of a railway with overhead wires, on a flat map with a clock.</summary>
-        Entity Tunnel(RailKind kind, TunnelOverhead fitted, TunnelOverhead dugFor, Electrification wires = Electrification.Overhead)
+        Entity Tunnel(RailKind kind, TunnelOverhead fitted, TunnelOverhead dugFor, Electrification wires = Electrification.Overhead, float z = 0f)
         {
-            MapSession.Open(new TerrainMap(MapDefinition.Create(4096f, 4096f, 8f), new Flat()), "Flat");
-            Entity clock = Em.CreateEntity(typeof(SimClock));
-            Em.SetComponentData(clock, SimClock.Create(7, Start));
+            OpenFlat();
+            var before = new HashSet<Entity>(Segments());
             CrossSection rail = RoadPresets.Get(RailPresets.DefaultId(kind, 2, wires, RailRules.Current));
-            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-Length * 0.5f, 40, 0), new float3(Length * 0.5f, 40, 0)), rail,
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-Length * 0.5f, 40, z), new float3(Length * 0.5f, 40, z)), rail,
                 RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor, out _, out _);
-            using EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment));
-            using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
-            Assert.That(all.Length, Is.EqualTo(1));
-            RoadSegment s = Em.GetComponentData<RoadSegment>(all[0]);
+            List<Entity> made = Segments();
+            made.RemoveAll(before.Contains);
+            Assert.That(made.Count, Is.EqualTo(1));
+            RoadSegment s = Em.GetComponentData<RoadSegment>(made[0]);
             s.Vertical = RoadVerticalMode.ConstantSlopeTunnel;
-            Em.SetComponentData(all[0], s);
-            Em.AddComponentData(all[0], new RoadTunnel
+            Em.SetComponentData(made[0], s);
+            Em.AddComponentData(made[0], new RoadTunnel
             {
                 Method = DigMethod.CutAndCover, Layout = TunnelLayout.SingleBore, Stretch = true, Overhead = fitted, OverheadBore = dugFor,
             });
-            return all[0];
+            return made[0];
+        }
+
+        /// <summary>A flat map 40 m up with a clock, opened once for a world.</summary>
+        void OpenFlat()
+        {
+            if (MapSession.HasMap) return;
+            MapSession.Open(new TerrainMap(MapDefinition.Create(4096f, 4096f, 8f), new Flat()), "Flat");
+            Entity clock = Em.CreateEntity(typeof(SimClock));
+            Em.SetComponentData(clock, SimClock.Create(7, Start));
+        }
+
+        List<Entity> Segments()
+        {
+            using EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
+            return new List<Entity>(all.ToArray());
         }
 
         RoadTunnel How(Entity e) => Em.GetComponentData<RoadTunnel>(e);
@@ -248,6 +263,63 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALowBranchJoinedBelowGroundDoesNotKeepAFastLineFromItsCatenary()
+        {
+            // A fast line dug for catenary and a slower branch dug for a conductor rail, in one tunnel (joined below ground).
+            Entity fast = Tunnel(RailKind.HighSpeed, TunnelOverhead.Catenary, TunnelOverhead.Catenary);
+            Entity branch = Tunnel(RailKind.Heavy, TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail, z: 300f);
+            var rules = new TunnelRules();
+            var both = new TunnelOperationsSystem.Tunnel();
+            both.Segments.Add(fast);
+            both.Segments.Add(branch);
+            double track = Em.GetComponentData<RoadSegment>(fast).Length * 2.0;
+
+            // Down to a conductor rail: only the fast line is fitted and paid for.
+            Assert.That(TunnelOperationsSystem.PriceOverhead(Em, both, TunnelOverhead.ConductorRail, rules, out long down, out _), Is.Null);
+            Assert.That(down, Is.EqualTo(TunnelOverheads.RefitCents(TunnelOverhead.ConductorRail, track, rules)));
+            TunnelOperationsSystem.SetOverhead(Em, both, TunnelOverhead.ConductorRail, 0);
+            Assert.That((How(fast).Overhead, How(branch).Overhead), Is.EqualTo((TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail)));
+
+            // And back: the branch's bore is too low for catenary, the fast line's is not.
+            Assert.That(TunnelOperationsSystem.PriceOverhead(Em, both, TunnelOverhead.Catenary, rules, out long back, out int days), Is.Null, "the branch does not hold it back");
+            Assert.That(back, Is.EqualTo(TunnelOverheads.RefitCents(TunnelOverhead.Catenary, track, rules)), "the fast line's track only");
+            Assert.That(days, Is.EqualTo(TunnelOverheads.RefitDays(Em.GetComponentData<RoadSegment>(fast).Length, rules)), "and its length only");
+            TunnelOperationsSystem.SetOverhead(Em, both, TunnelOverhead.Catenary, 0);
+            Assert.That((How(fast).Overhead, How(branch).Overhead), Is.EqualTo((TunnelOverhead.Catenary, TunnelOverhead.ConductorRail)), "the branch keeps what its bore has room for");
+            Assert.That((How(fast).OverheadBore, How(branch).OverheadBore), Is.EqualTo((TunnelOverhead.Catenary, TunnelOverhead.ConductorRail)));
+            Assert.That(TunnelOperationsSystem.PriceOverhead(Em, both, TunnelOverhead.Catenary, rules, out _, out _), Is.EqualTo(TunnelOverheads.Already));
+
+            // The branch alone is still told why.
+            Assert.That(TunnelOperationsSystem.PriceOverhead(Em, TunnelOperationsSystem.TunnelOf(Em, branch), TunnelOverhead.Catenary, rules, out _, out _), Is.EqualTo(TunnelOverheads.TooLow));
+        }
+
+        [Test]
+        public void ARailwayDugForCatenaryPassesUnderAStreetOnlyWhereItsOwnPlanHasItInATunnel()
+        {
+            OpenFlat();
+            // A street on the ground, and a main line drawn across under it at one depth from end to end.
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 40, -200), new float3(0, 40, 200)), RoadPresets.Get(RoadPresets.LocalStreet),
+                RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor, out _, out _);
+            CrossSection rail = RoadPresets.Get(RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current));
+            float plain = UndergroundTunnels.TunnelFrom(rail), tall = UndergroundTunnels.TunnelFrom(rail, overhead: TunnelOverhead.Catenary);
+            Assert.That(tall, Is.GreaterThan(plain + 0.3f), "a taller bore starts deeper");
+            float between = (plain + tall) * 0.5f;
+            Assert.That(between, Is.GreaterThan(UndergroundTunnels.PassesUnder(rail)), "deep enough to pass under the street, were it in a tunnel");
+            Bezier3 line = Bezier3.Line(new float3(-300, 40, 0), new float3(300, 40, 0));
+            RoadPlan Planned(float depth, TunnelOverhead design) => RoadNetworkEditor.Plan(Em, line, rail, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.ScenarioEditor,
+                shape: new RoadShape { StartElevation = -depth, EndElevation = -depth, Tunnel = new TunnelWish { Overhead = design } });
+
+            // Too shallow for the bore catenary needs: the plan has an open cutting there, which does not pass under a street.
+            RoadPlan cutting = Planned(between, TunnelOverhead.Catenary);
+            Assert.That(cutting.GradeSeparations, Is.Zero);
+            Assert.That(cutting.Valid, Is.False, "refused, as a cutting through a street is");
+
+            // The same depth is a tunnel with a conductor rail's bore, and catenary's a little deeper.
+            Assert.That(Planned(between, TunnelOverhead.ConductorRail).GradeSeparations, Is.EqualTo(1));
+            Assert.That(Planned(tall + 0.5f, TunnelOverhead.Catenary).GradeSeparations, Is.EqualTo(1));
+        }
+
+        [Test]
         public void TheDesignAndTheBoreItWasDugForAreSavedWithTheTunnel()
         {
             foreach ((TunnelOverhead fitted, TunnelOverhead dugFor) in new[]
@@ -258,7 +330,7 @@ namespace OpenSquare.Tests
             {
                 Tunnel(RailKind.Heavy, fitted, dugFor);
                 var sections = new Core.Saving.SaveSection[] { new RoadSaveSection(), new TunnelSaveSection() };
-                Assert.That(new TunnelSaveSection().Version, Is.EqualTo(9));
+                Assert.That(new TunnelSaveSection().Version, Is.GreaterThanOrEqualTo(9), "the design is saved from version 9 on");
                 using (var other = new World("Tunnel Overhead Load World"))
                 {
                     Core.Saving.WorldSaver.Restore(other.EntityManager, Core.Saving.WorldSaver.Capture(Em, sections, new List<string>()), sections, new List<string>());

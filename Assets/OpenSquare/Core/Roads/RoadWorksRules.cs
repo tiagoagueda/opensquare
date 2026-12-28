@@ -38,7 +38,11 @@ namespace OpenSquare.Core.Roads
         /// <summary>Renewing a tunnel's worn-out equipment (#1679).</summary>
         TunnelRenewal,
 
-        /// <summary>Widening a tunnel's bores, or fitting it out, for the lanes or tracks it was given (#1758).</summary>
+        /// <summary>
+        /// Widening a tunnel's bores for the lanes or tracks it was given (#1758): the dig method is set up in it
+        /// while they run (<see cref="RoadWorksRules.Joined"/>). Fitting it out for them without widening is
+        /// <see cref="TunnelRenewal"/>.
+        /// </summary>
         TunnelWidening,
 
         /// <summary>Renewing a bridge's worn deck, joints or machinery (#1765).</summary>
@@ -108,10 +112,10 @@ namespace OpenSquare.Core.Roads
     {
         /// <summary>
         /// Whether works build something, so that what is left of them takes the new time when the construction speed changes
-        /// (#714, #1765): roads, and on bridges what the player orders beside upkeep. Repairs, inspections and renewals keep their days.
+        /// (#714, #1758, #1765): roads, wider tunnels, and on bridges what the player orders beside upkeep. Repairs, inspections and renewals keep their days.
         /// </summary>
-        public static bool Builds(RoadWorksKind kind) => kind == RoadWorksKind.Construction || kind == RoadWorksKind.Rebuild || kind == RoadWorksKind.BridgeWidening
-            || kind == RoadWorksKind.BridgeReplacement || kind == RoadWorksKind.BridgeDemolition || kind == RoadWorksKind.BridgeLines;
+        public static bool Builds(RoadWorksKind kind) => kind == RoadWorksKind.Construction || kind == RoadWorksKind.Rebuild || kind == RoadWorksKind.TunnelWidening
+            || kind == RoadWorksKind.BridgeWidening || kind == RoadWorksKind.BridgeReplacement || kind == RoadWorksKind.BridgeDemolition || kind == RoadWorksKind.BridgeLines;
 
         /// <summary>Finished road (sub-base, base, surface, kerbs and drains) a site lays a day, square metres.</summary>
         public double PavedSquareMetresPerDay = 400.0;
@@ -181,6 +185,20 @@ namespace OpenSquare.Core.Roads
         /// <summary>The set-up of a type's site, days; an error for a type the table does not have, never another type's.</summary>
         public int SetupDays(BridgeType type) => (int)type < StructureSetupDays.Length ? StructureSetupDays[(int)type]
             : throw new ArgumentOutOfRangeException(nameof(type), type, "no set-up time for this type of bridge");
+
+        /// <summary>
+        /// The part of a rebuild's price of <paramref name="cents"/> for <paramref name="metres"/> of road that is
+        /// rebuilt as a road, not as tunnel works (<paramref name="tunnelWorksMetres"/> of them are): what keeping a
+        /// lane open is priced on (<see cref="TrafficManagementCents"/>), since tunnel works close their tunnel and no
+        /// lane is kept open there (#1758). 0 when all of it is tunnel works.
+        /// </summary>
+        public static long OpenRoadCents(long cents, double metres, double tunnelWorksMetres)
+        {
+            cents = Math.Max(0L, cents);
+            if (tunnelWorksMetres <= 0.0 || metres <= 0.0) return cents;
+            double open = Math.Max(0.0, metres - tunnelWorksMetres);
+            return open < 0.005 ? 0 : (long)Math.Round(cents * (open / metres));
+        }
 
         /// <summary>Site set-up before work starts, days, by the road's kind: a footpath in a day or two, a motorway in three weeks.</summary>
         public static int SetupDays(RoadClass roadClass) => roadClass switch
@@ -386,6 +404,28 @@ namespace OpenSquare.Core.Roads
             closed[phase == 0 ? last : first] = true;
             return closed;
         }
+
+        /// <summary>
+        /// Whole days a road under works is still closed all day at <paramref name="nowMs"/> (#1745, #1758): the days
+        /// works that close it all day have left; for night works (<paramref name="night"/>) only the days of the
+        /// works that close it all day before them (up to <paramref name="dayUntilMs"/>), so none when there are
+        /// none. Works that close it all day and are ordered meanwhile follow these days, and the nights go on after
+        /// them: they are not turned into days.
+        /// </summary>
+        public static int AllDayDaysLeft(bool night, long endMs, long dayUntilMs, long nowMs)
+        {
+            long until = night ? Math.Min(dayUntilMs, endMs) : endMs;
+            return until <= nowMs ? 0 : (int)((until - nowMs + Calendar.GameCalendar.MsPerDay - 1) / Calendar.GameCalendar.MsPerDay);
+        }
+
+        /// <summary>
+        /// What works under way are once works of another kind join them: a tunnel being made wider, whatever was
+        /// under way in it, since the dig method is then set up there and a further widening meanwhile needs no
+        /// set-up of its own (#1758). Every other works keep the kind they started with; and a road still being
+        /// built stays one being built, which is told by that kind everywhere.
+        /// </summary>
+        public static RoadWorksKind Joined(RoadWorksKind under, RoadWorksKind joins) =>
+            joins == RoadWorksKind.TunnelWidening && under != RoadWorksKind.Construction ? joins : under;
 
         /// <summary>A lane traffic drives along (cars, buses, trams), as opposed to cycle lanes, parking or pavements.</summary>
         static bool RunningLane(LaneType type) => type == LaneType.Driving || type == LaneType.Bus || type == LaneType.LightRail || type == LaneType.Rail;

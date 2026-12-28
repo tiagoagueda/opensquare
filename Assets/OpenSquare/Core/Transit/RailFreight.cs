@@ -740,6 +740,37 @@ namespace OpenSquare.Core.Transit
             return kg;
         }
 
+        /// <summary>Kilograms of a class aboard a train (#1364: a mixed one has each in its own wagons).</summary>
+        public long AboardKg(int line, int run, StockClass stock)
+        {
+            if (!m_Aboard.TryGetValue((line, run), out List<Consignment> list)) return 0;
+            long kg = 0;
+            foreach (Consignment c in list)
+            {
+                if (c.Stock == stock) kg += c.MassKg;
+            }
+
+            return kg;
+        }
+
+        /// <summary>Kilograms aboard a train by class (#1694), by <see cref="StockClass"/>.</summary>
+        public long[] AboardByClass(int line, int run) => ByClass(line, run, null);
+
+        /// <summary>The same of those that get off at a stop.</summary>
+        public long[] ToUnloadByClass(int line, int run, long stopKey) => ByClass(line, run, stopKey);
+
+        long[] ByClass(int line, int run, long? stopKey)
+        {
+            var kg = new long[StockClasses.Count];
+            if (!m_Aboard.TryGetValue((line, run), out List<Consignment> list)) return kg;
+            foreach (Consignment c in list)
+            {
+                if (stopKey == null || c.AlightKey == stopKey) kg[(int)c.Stock] += c.MassKg;
+            }
+
+            return kg;
+        }
+
         /// <summary>Kilograms aboard a train that get off at a stop.</summary>
         public long KgToUnload(int line, int run, long stopKey)
         {
@@ -836,7 +867,7 @@ namespace OpenSquare.Core.Transit
                 long fits = room;
                 if (Goods != null)
                 {
-                    dangerous ??= LoadsOf(line, run);
+                    dangerous ??= LoadsOf(line, run, stock);
                     uint classes = ClassesOf(c);
                     if ((classes & UnClassSet.Explosives) != 0 || HasExplosives(dangerous))
                         fits = Math.Min(room, TrainFormation.RoomKg(dangerous, classes, Math.Min(c.MassKg, room), wagons, wagonKg, wagonAxles, wagonMetres));
@@ -875,12 +906,16 @@ namespace OpenSquare.Core.Transit
             return kg;
         }
 
-        List<(uint classes, long kg)> LoadsOf(int line, int run)
+        // Goods of a class are in trains of their own (#1694): those of another than the one being loaded do not count.
+        List<(uint classes, long kg)> LoadsOf(int line, int run, StockClass stock)
         {
             var loads = new List<(uint, long)>();
             if (m_Aboard.TryGetValue((line, run), out List<Consignment> list))
             {
-                foreach (Consignment c in list) loads.Add((ClassesOf(c), c.MassKg));
+                foreach (Consignment c in list)
+                {
+                    if (stock == StockClass.None || c.Stock == StockClass.None || c.Stock == stock) loads.Add((ClassesOf(c), c.MassKg));
+                }
             }
 
             return loads;

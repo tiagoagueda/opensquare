@@ -443,9 +443,13 @@
          build its lanes and route over them without Unity (#1242). Unity.Mathematics and the
          few Unity.Entities names they carry are stood in for by MathematicsShim.cs and
          EntitiesShim.cs; TrackJunctionRoom.Entities.cs, which reads the world, stays out.
-         The pathfinder (Simulation/Traffic) and the road presets come too, so the same build routes. -->
+         The pathfinder (Simulation/Traffic) and the road presets come too, so the same build routes.
+         The lines and their vehicles (TrafficSim, BusService) run here as well (#1760): JobsShim.cs runs their
+         jobs one after another, SimulationShim.cs stands in for the few systems of the world they name. -->
     <Compile Include="MathematicsShim.cs" />
     <Compile Include="EntitiesShim.cs" />
+    <Compile Include="JobsShim.cs" />
+    <Compile Include="SimulationShim.cs" />
     <Compile Include="$(OsDir)Core\Roads\Bezier3.cs" />
     <!-- Distance along a curve and its t, both ways, for drawn platforms (#1387). -->
     <Compile Include="$(OsDir)Core\Roads\ArcLength.cs" />
@@ -503,6 +507,10 @@
     <Compile Include="$(OsDir)Simulation\Traffic\MinHeap.cs" />
     <!-- The street too steep for a line, found on the way it would take (#1339). -->
     <Compile Include="$(OsDir)Simulation\Transport\SteepWays.cs" />
+    <!-- Traffic and the lines' vehicles, so that trains run in the tests here (#1760); JobsShim.cs stands in for jobs and Burst. -->
+    <Compile Include="$(OsDir)Simulation\Traffic\TrafficSim*.cs" />
+    <Compile Include="$(OsDir)Simulation\Traffic\TrafficAgent.cs" />
+    <Compile Include="$(OsDir)Simulation\Transport\BusService*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresets.cs" />
     <!-- Package verification builds a package's presets as the game does, in ossign too (#1681). -->
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresetLoader.cs" />
