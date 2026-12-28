@@ -277,7 +277,9 @@ A player still in the player's party sponsors as before. One who changed
 party sponsors for their new party, which is not the mayor's side, so even
 small works go to a vote. The rules and the game's AI sponsor as the
 player's party, unchanged. `Issuer` is never sent: `ApplyCommandsSystem`
-sets it from the turn's sender.
+sets it from the turn's sender. The approved copy a proposal carries keeps
+it (`AsApproved`), also in saved games, so the player who asked hears it
+when the approved order cannot be carried out after all.
 
 The console's `time +N` and `time hh:mm` say before trying when they are
 not allowed. Moving the calendar forward is one of the commands above that

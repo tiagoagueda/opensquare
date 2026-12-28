@@ -1853,11 +1853,12 @@ namespace OpenSquare.Core.Politics
             National.Ideology = new Ideology(Shift(0, (int)k), Shift(1, (int)k), Shift(2, (int)k), Shift(3, (int)k));
             National.TransferFactorBp = 10_000 - National.Ideology.Economy * 10;
             National.NextElectionDay += 4 * 365 + 1;
-            if (m_Rules.GovernmentSetsTransfers && National.TransferFactorBp != National.BudgetTransferFactorBp)
+            int now = (National.BudgetTransferFactorBp + 50) / 100, next = (National.TransferFactorBp + 50) / 100;
+            if (m_Rules.GovernmentSetsTransfers && now != next) // as the headline gives them: a change too small to show is no news
             {
                 // TRANSLATORS: A headline. {0} and {1} are whole numbers: the state's yearly money for the town as a share of the usual amount, now and from next January
                 Publish(NewsKind.National, "A new national government takes office: from January state transfers go from {0} % to {1} % of the usual", -1, 0, 1,
-                    args: new object[] { (National.BudgetTransferFactorBp + 50) / 100, (National.TransferFactorBp + 50) / 100 });
+                    args: new object[] { now, next });
             }
             else
             {

@@ -74,7 +74,7 @@ namespace OpenSquare.Commands
         public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em) => new[] { Position };
 
         /// <summary>The copy politics carries out once it approves the building.</summary>
-        public PlaceServiceBuildingCommand AsApproved() => new PlaceServiceBuildingCommand(Service, Position, Yaw, Editor, approved: true);
+        public PlaceServiceBuildingCommand AsApproved() => new PlaceServiceBuildingCommand(Service, Position, Yaw, Editor, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open.
         public string PayloadId => "services.building";
@@ -484,7 +484,7 @@ namespace OpenSquare.Commands
             Done = true;
         }
 
-        public SetServiceLevelCommand AsApproved() => new SetServiceLevelCommand(Category, LevelBp, approved: true);
+        public SetServiceLevelCommand AsApproved() => new SetServiceLevelCommand(Category, LevelBp, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.ServiceLevel).
         public string PayloadId => "services.level";

@@ -117,6 +117,21 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>The city's date wins over the scenario's when the game starts: a town saved on another day than the scenario begins must be built again (#1793).</summary>
+        [Test]
+        public void EveryStartingCityIsSavedOnTheDayItsScenarioBegins()
+        {
+            using ModPackage own = ModPackage.Open(Path.Combine(PackagesFolder, ScenarioTowns.PackageId));
+            foreach (ScenarioTownPlan plan in ScenarioTowns.All)
+            {
+                if (s_NotBuiltYet.Contains(plan.Id)) continue;
+                using var city = new MemoryStream(own.ReadBytes(plan.CityPath));
+                Core.Saving.SaveFile save = Core.Saving.SaveFile.Read(city);
+                CalendarDate day = GameCalendar.ToDate(save.Header.CalendarMs);
+                Assert.That((day.Year, day.Month, day.Day), Is.EqualTo((plan.SaveYear, plan.SaveMonth, 1)), plan.Id);
+            }
+        }
+
         /// <summary>Statistics like those of the starting towns: none of the scenarios is won or lost on them.</summary>
         static void StartingTown(int residents)
         {

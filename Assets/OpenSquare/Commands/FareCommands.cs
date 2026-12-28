@@ -128,7 +128,7 @@ namespace OpenSquare.Commands
         }
 
         public SetTransitFaresCommand AsApproved() =>
-            new SetTransitFaresCommand(Custom, SingleCents, MonthlyPassCents, PerZoneCents, CentreX, CentreZ, Rings, Editor, approved: true, parkAndRideTicketCents: ParkAndRideTicketCents);
+            new SetTransitFaresCommand(Custom, SingleCents, MonthlyPassCents, PerZoneCents, CentreX, CentreZ, Rings, Editor, approved: true, parkAndRideTicketCents: ParkAndRideTicketCents) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.TransitFares).
         public string PayloadId => "transport.fares";

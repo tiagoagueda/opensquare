@@ -536,6 +536,13 @@ namespace OpenSquare.Core.Economy
         /// </summary>
         public static int StateTransferFactorBp => Politics.PoliticsSession.Home?.StateTransferFactorBp ?? EconomyMath.BasisPoints;
 
+        /// <summary>
+        /// The factor the transfers of a month in <paramref name="year"/> were paid with, for a label beside them: known for the
+        /// current budget year only (December's are still in the books when January sets a new one). 10 000 for any other year.
+        /// </summary>
+        public static int StateTransferFactorIn(int year) =>
+            Politics.PoliticsSession.Home?.National.BudgetTransferYear == year ? StateTransferFactorBp : EconomyMath.BasisPoints;
+
         /// <summary>A transfer's yearly sum for so many residents, as this year's state budget pays it.</summary>
         static long TransferCents(in TransferRule t, long residents) =>
             EconomyMath.MulDiv(t.BasePerYearCents + t.PerResidentPerYearCents * residents, StateTransferFactorBp, EconomyMath.BasisPoints);

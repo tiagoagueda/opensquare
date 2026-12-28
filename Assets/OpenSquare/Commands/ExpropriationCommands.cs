@@ -161,13 +161,13 @@ namespace OpenSquare.Commands
 
             if (Demolish)
             {
-                Demolition = new DemolishBuildingCommand(Point, Editor);
+                Demolition = new DemolishBuildingCommand(Point, Editor) { Issuer = Issuer };
                 Demolition.Apply(entityManager, tick);
             }
         }
 
         /// <summary>The copy politics carries out once it approves the expropriation of the building <paramref name="buildingId"/>.</summary>
-        public ExpropriateBuildingCommand AsApproved(ulong buildingId) => new ExpropriateBuildingCommand(Point, Demolish, Editor, approved: true, buildingId: buildingId);
+        public ExpropriateBuildingCommand AsApproved(ulong buildingId) => new ExpropriateBuildingCommand(Point, Demolish, Editor, approved: true, buildingId: buildingId) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open.
         public string PayloadId => "buildings.expropriate";

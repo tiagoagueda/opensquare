@@ -703,8 +703,19 @@ namespace OpenSquare.Tests
             Assert.AreEqual(10_000, w.StateTransferFactorBp);
             RunUntil(w, GameCalendar.DaysFromCivil(2027, 1, 1));
             Assert.AreEqual(10_000, w.StateTransferFactorBp, "December's money, paid on the 1st, is the old year's");
-            RunDays(w, 1);
-            Assert.AreEqual(9_100, w.StateTransferFactorBp);
+            try
+            {
+                PoliticsSession.Use(w);
+                Assert.AreEqual(10_000, MunicipalBudget.StateTransferFactorIn(2027), "not set yet");
+                RunDays(w, 1);
+                Assert.AreEqual(9_100, w.StateTransferFactorBp);
+                Assert.AreEqual(9_100, MunicipalBudget.StateTransferFactorIn(2027));
+                Assert.AreEqual(10_000, MunicipalBudget.StateTransferFactorIn(2026), "December's line is not labelled with January's share");
+            }
+            finally
+            {
+                PoliticsSession.Reset();
+            }
 
             // Kept in the save, and a save from before pays the plain formula until its next year.
             w.National.TransferFactorBp = 10_500;
@@ -737,6 +748,16 @@ namespace OpenSquare.Tests
             StringAssert.Contains("state transfers", told.Headline);
             Assert.AreEqual(100, told.Args[0]);
             Assert.AreEqual((w.National.TransferFactorBp + 50) / 100, told.Args[1]);
+
+            // A change the headline's whole percents do not show is no news.
+            int next = w.National.TransferFactorBp, same = (next + 50) / 100 * 100;
+            PoliticsWorld close = UnderGovernment(0, true);
+            close.National.BudgetTransferFactorBp = same == next ? next + 10 : same;
+            close.National.NextElectionDay = close.Day + 1;
+            RunDays(close, 1);
+            Assert.AreEqual(next, close.National.TransferFactorBp, "the same government");
+            Assert.AreNotEqual(next, close.National.BudgetTransferFactorBp);
+            StringAssert.DoesNotContain("transfers", close.News.Items.Last(n => n.Kind == NewsKind.National).Headline);
 
             PoliticsWorld fixedByLaw = UnderGovernment(0, false);
             fixedByLaw.National.NextElectionDay = fixedByLaw.Day + 1;
@@ -966,8 +987,9 @@ namespace OpenSquare.Tests
             CollectionAssert.AreEqual(Save(a), Save(b));
         }
 
-        sealed class LinePayload : IProposalPayload
+        sealed class LinePayload : IProposalPayload, IIssuedPayload
         {
+            public int Issuer { get; set; }
             public int Stops;
             public string Name;
             public string PayloadId => "test.line";
@@ -996,7 +1018,7 @@ namespace OpenSquare.Tests
             rules.Approvals[Decisions.Fees] = new ApprovalRule { By = Approver.Body, BodyId = "assembly" };
             PoliticsWorld a = World(out _, rules: rules);
             GoverningMajority(a);
-            Proposal line = a.Submit(PlayerRequests.TransitLine(a.PlayerPartyId, 3, new MapPoint(100, 200), new LinePayload { Stops = 3, Name = "Harbour" }));
+            Proposal line = a.Submit(PlayerRequests.TransitLine(a.PlayerPartyId, 3, new MapPoint(100, 200), new LinePayload { Stops = 3, Name = "Harbour", Issuer = 1 }));
             Proposal fee = a.Submit(PlayerRequests.Fee(a.PlayerPartyId, "waste", "Waste collection", 1_000, 1_500, new ModPayload()));
             Proposal plain = a.Submit(PlayerRequests.Fee(a.PlayerPartyId, "water", "Water", 1_000, 1_200, "not savable"));
             Assert.AreEqual(ProposalStage.AwaitingVote, line.Stage);
@@ -1027,6 +1049,7 @@ namespace OpenSquare.Tests
             Assert.IsNotNull(kept, "the line's command comes back");
             Assert.AreEqual(3, kept.Stops);
             Assert.AreEqual("Harbour", kept.Name);
+            Assert.AreEqual(1, kept.Issuer, "and who asked for it (#1796)");
             Proposal lostFee = b.Proposal(fee.Id);
             Assert.IsNull(lostFee.Payload);
             Assert.AreEqual(Decisions.Fees, lostFee.Effect.Kind, "carried out from its effect instead");

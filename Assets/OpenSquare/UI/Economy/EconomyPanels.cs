@@ -388,8 +388,8 @@ namespace OpenSquare.UI.Economy
             };
         }
 
-        /// <summary>A budget line's name for the player; shared with the treasury's list of large movements.</summary>
-        internal static string LineName(EconomyWorld world, string line)
+        /// <summary>A budget line's name for the player, in a month of <paramref name="year"/>; shared with the treasury's list of large movements.</summary>
+        internal static string LineName(EconomyWorld world, string line, int year)
         {
             string[] parts = line.Split(new[] { ':' }, 2);
             string id = parts.Length > 1 ? parts[1] : string.Empty;
@@ -407,7 +407,7 @@ namespace OpenSquare.UI.Economy
                 case "transfer":
                 {
                     string transfer = Translations.T(rules.Transfers.FirstOrDefault(t => t.Id == id).Name ?? id);
-                    int factor = MunicipalBudget.StateTransferFactorBp;
+                    int factor = MunicipalBudget.StateTransferFactorIn(year);
                     // TRANSLATORS: A line of the budget. {0} is the name of a transfer from the state, {1} this year's share of its usual amount with the percent sign, as the national government sets it ("State transfer · 104 %")
                     return factor == EconomyMath.BasisPoints ? transfer : Translations.T("{0} · {1}", transfer, Percent(factor));
                 }
@@ -607,13 +607,13 @@ namespace OpenSquare.UI.Economy
             m_Body.Add(Section(IconKind.Income, last == null ? "Income this month so far" : "Income last month"));
             foreach (KeyValuePair<string, long> kv in month.Income.OrderByDescending(kv => kv.Value).Take(10))
             {
-                m_Body.Add(Line(new Icon(LineIcon(kv.Key)), LineName(world, kv.Key), Cell(Money(kv.Value), "os-econ-right")));
+                m_Body.Add(Line(new Icon(LineIcon(kv.Key)), LineName(world, kv.Key, month.Year), Cell(Money(kv.Value), "os-econ-right")));
             }
 
             m_Body.Add(Section(IconKind.Expense, last == null ? "Spending this month so far" : "Spending last month"));
             foreach (KeyValuePair<string, long> kv in month.Expenses.OrderByDescending(kv => kv.Value).Take(10))
             {
-                m_Body.Add(Line(new Icon(LineIcon(kv.Key)), LineName(world, kv.Key), Cell(Money(kv.Value), "os-econ-right")));
+                m_Body.Add(Line(new Icon(LineIcon(kv.Key)), LineName(world, kv.Key, month.Year), Cell(Money(kv.Value), "os-econ-right")));
             }
 
             if (month.Uncollected > 0)

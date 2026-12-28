@@ -97,7 +97,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>The copy politics carries out once it approves the change.</summary>
-        public SetHeritageListingCommand AsApproved() => new SetHeritageListingCommand(Point, Listed, Editor, approved: true);
+        public SetHeritageListingCommand AsApproved() => new SetHeritageListingCommand(Point, Listed, Editor, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open.
         public string PayloadId => "zoning.heritage_listing";

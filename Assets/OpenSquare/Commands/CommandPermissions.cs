@@ -57,9 +57,8 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>A command that needs to know who issued it (appointments, dismissals).</summary>
-    public interface IIssuedCommand
+    public interface IIssuedCommand : Core.Politics.IIssuedPayload
     {
-        int Issuer { get; set; }
     }
 
     /// <summary>

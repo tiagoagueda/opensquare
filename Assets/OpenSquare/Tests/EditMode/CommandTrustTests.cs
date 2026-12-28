@@ -519,6 +519,35 @@ namespace OpenSquare.Tests
             Assert.That(sent, Is.Empty);
         }
 
+        /// <summary>The copy politics carries out weeks later still tells the player who asked, not player 0 (issue #1796).</summary>
+        [Test]
+        public void TheApprovedCopyOfAnOrderKeepsWhoAsked()
+        {
+            // Those that take no missing list or name; the others are made blank.
+            var made = new Dictionary<Type, ISimCommand>
+            {
+                [typeof(ChangeLandUsePlanCommand)] = new ChangeLandUsePlanCommand(new float2(1f, 2f), 20f, LandUse.Residential, PlanAuthority.Politics, false),
+                [typeof(RestoreLandUsePlanCommand)] = new RestoreLandUsePlanCommand(new PlanCell[0], PlanAuthority.Politics, false),
+                [typeof(SetTaxRateCommand)] = new SetTaxRateCommand("property_residential", 50, 10, 200),
+                [typeof(AddBusLineCommand)] = new AddBusLineCommand(float3.zero, new[] { float3.zero }, 1, 15f, false),
+            };
+            int copies = 0;
+            foreach (Type t in typeof(IIssuedCommand).Assembly.GetTypes().Where(t => !t.IsAbstract && typeof(IIssuedCommand).IsAssignableFrom(t)))
+            {
+                MethodInfo approve = t.GetMethod("AsApproved");
+                if (approve == null) continue;
+                copies++;
+                object order = made.TryGetValue(t, out ISimCommand command) ? command : RuntimeHelpers.GetUninitializedObject(t);
+                ((IIssuedCommand)order).Issuer = Friend;
+                object copy = approve.Invoke(order, approve.GetParameters().Select(p => Activator.CreateInstance(p.ParameterType)).ToArray());
+                Assert.That(((IIssuedCommand)copy).Issuer, Is.EqualTo(Friend), t.Name);
+            }
+
+            Assert.That(copies, Is.GreaterThanOrEqualTo(22));
+            var thereAndBack = new AddBusLineCommand(float3.zero, new[] { float3.zero }, null, null, null, null, 1, 15f, false) { Issuer = Friend };
+            Assert.That(thereAndBack.AsApproved().Issuer, Is.EqualTo(Friend));
+        }
+
         /// <summary>A refusal is for whoever gave the order: another player's and the game's own offices' stay out of this player's feed (issue #1796).</summary>
         [Test]
         public void OnlyTheIssuerHearsThatAnOrderWasNotDone()

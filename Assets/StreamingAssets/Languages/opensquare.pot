@@ -14727,6 +14727,24 @@ msgstr ""
 msgid "Cut {0} to {1} a month"
 msgstr ""
 
+#. A heading in the player requests. {0} is a public service; {1} is a percentage
+#: Assets/OpenSquare/Core/Politics/Proposal.cs
+#, csharp-format
+msgid "Raise {0} to a level of {1}"
+msgstr ""
+
+#. A heading in the player requests. {0} is a public service; {1} is a percentage
+#: Assets/OpenSquare/Core/Politics/Proposal.cs
+#, csharp-format
+msgid "Cut {0} to a level of {1}"
+msgstr ""
+
+#. A heading in the player requests. {0} is a number of ploughs and gritters
+#: Assets/OpenSquare/Core/Politics/Proposal.cs
+#, csharp-format
+msgid "Keep {0} trucks for the winter service"
+msgstr ""
+
 #. A heading in the player requests. {0} is a value; {1} is a value; {2} is a value; {3} is a value
 #: Assets/OpenSquare/Core/Politics/Proposal.cs
 #, csharp-format
@@ -59818,6 +59836,11 @@ msgstr ""
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "Default ({0})"
+msgstr ""
+
+#. The entry picked in the list of rulesets on the new-game page while the map's country is not known yet. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "The country's own rules, if any"
 msgstr ""
 
 #. A label in the new game page. {0} is the ruleset id

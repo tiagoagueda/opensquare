@@ -283,7 +283,7 @@ namespace OpenSquare.Commands
             rates.Add(new TaxRateSetting { TaxId = id, RateBp = RateBp });
         }
 
-        public SetTaxRateCommand AsApproved() => new SetTaxRateCommand(TaxId, RateBp, MinRateBp, MaxRateBp, approved: true);
+        public SetTaxRateCommand AsApproved() => new SetTaxRateCommand(TaxId, RateBp, MinRateBp, MaxRateBp, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.TaxRate).
         public string PayloadId => "rules.tax_rate";

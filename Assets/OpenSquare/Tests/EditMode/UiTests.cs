@@ -286,9 +286,17 @@ namespace OpenSquare.Tests
                 page.PickMap(new MapListing { Folder = "paris", Name = "Paris", Definition = definition });
                 Assert.That(rules.value, Does.Contain("core.rules-france/france"));
 
+                // A country not known yet: no ruleset is shown as picked, so any of them, the default too, can be.
+                page.PickMap(new MapListing { Folder = "elsewhere", Name = "Elsewhere", Definition = definition });
+                Assert.That(rules.value, Does.Not.Contain(Scripting.Rules.DefaultRulesetId));
+                Assert.That(rules.choices.Last(), Is.EqualTo(rules.value), "an entry of its own");
+                Assert.That(why.text, Is.Not.Empty);
+
                 page.ChooseRuleset(Scripting.Rules.DefaultRulesetId);
                 page.PickMap(new MapListing { Folder = "lisbon", Name = "Lisbon", Definition = definition });
                 Assert.That(rules.value, Does.Contain(Scripting.Rules.DefaultRulesetId), "the player's choice stands");
+                page.PickMap(new MapListing { Folder = "elsewhere", Name = "Elsewhere", Definition = definition });
+                Assert.That(rules.value, Does.Contain(Scripting.Rules.DefaultRulesetId), "there too");
                 Assert.That(why.text, Is.Empty);
             }
             finally
