@@ -274,7 +274,13 @@ taxes = {
   `transfer` or `mutation` in it, or Portugal's `imt`, is the property
   transfer tax: the buyer of a home pays it on the price (issue #275), and
   the hook's `details` say `use = "own_home"` and `own_home = true` for a
-  home bought to live in.
+  home bought to live in, and `use = "home"` for one bought to let.
+- `rented_home_payer`: who bears an `assessed_value` tax on a rented home
+  (issue #1781): `owner` (the default, from the building owner's account),
+  `shared` (half the owner, half the household living in it) or `resident`
+  (all of it from the household, as France's TEOM). A household that owns
+  its home always pays its tax, and an empty home's owner too. An error on
+  a tax with another base.
 - `period`: `year` (default), `month` or `transaction`.
 
 Without a hook, the tax owed is `base * rate`. A `tax_due` hook can add
@@ -293,6 +299,12 @@ end,
 ```
 
 Negative results count as 0.
+
+For the property tax on a home the hook gets the whole year's assessed
+value, `use = "own_home"` or `"home"` (let or empty), `own_home` and
+`dependents` (children, and students up to 25, without a wage; 0 for a
+home that is not its owner's), so an allowance a year is written once; the
+game charges a twelfth of the result each month.
 
 ### Debt
 

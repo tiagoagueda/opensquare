@@ -47,7 +47,9 @@ axes from its traits (income, home ownership, age, education, religion)
 and satisfaction on eight topics from its own life: commute, housing
 costs, services, pollution, noise, safety, jobs and taxes. Satisfaction
 moves an eighth of the way to what life is like each week, so opinion
-has memory. Approval of the mayor adds trust in the mayor's party, how
+has memory. Local taxes are judged by their share of the income: content
+at none, nothing left to like at a fifth, and above 5 % the topic itself
+weighs more, 10 points for each further 1 % (issue #1787). Approval of the mayor adds trust in the mayor's party, how
 close the household stands to it, the news it heard (local stories count
 double nearby) and projects near its home. `approval` is the share of
 electors above the line; it is also the ruleset statistic `approval`.
@@ -1033,7 +1035,7 @@ mod that set voters of its own keeps them. What each field is made from:
 | `PollutionBp` | 1 000, plus air pollution's health penalty at home (15 is 10 000), plus 300 a point of sewage, spills, floods and polluted water |
 | `NoiseBp`, `CrimeBp` | 1 000 (crime 500) plus the quality penalties of traffic noise and crime at home (25 is 10 000); a private security firm takes its share of crime away |
 | `Unemployed` | Members looking for work |
-| `LocalTaxCents` | Every municipal fee, and the municipality's share of the local income tax on each wage (`LocalTaxBill`, from `EconomySession.Current`; nothing without an economy) |
+| `LocalTaxCents` | Every municipal fee, and the municipality's share of the local income tax on each wage, of sales taxes on 60 % of the income, and of the property tax the household pays on its home (`LocalTaxBill`, from `EconomySession.Current`; nothing without an economy) |
 
 All of these are the whole-number penalties the households' own month
 uses, read on the main thread in household id order, so every machine
@@ -1046,9 +1048,11 @@ a save made before it held the stand-in's invented households, whose ids
 would pass for real ones, so their opinions are dropped on load and the
 households form theirs afresh the next day.
 
-Not yet: property tax on owner-occupied homes is not charged by the economy
-(`HomeAssessedValueCents` is 0), so it is not in the households' taxes;
-nationality (foreign residents' votes) is not modelled; households on a
+The property tax a household pays on its home is in its taxes (issue
+#1781): an owner's whole tax at its district's rate, and what the ruleset
+leaves to a tenant. What a landlord pays is not a resident's.
+
+Not yet: nationality (foreign residents' votes) is not modelled; households on a
 governed neighbour's land vote with the city (the people model does not
 look at territory).
 

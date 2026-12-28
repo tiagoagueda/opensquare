@@ -154,6 +154,15 @@ namespace OpenSquare.Simulation.Assets
             return true;
         }
 
+        /// <summary>Adds the site id of every unit there is.</summary>
+        public static void AddUnitSites(EntityManager em, HashSet<int> into)
+        {
+            foreach ((Entity e, PlacedAsset _) in WithUnits(em))
+            {
+                foreach (CommerceUnit u in em.GetBuffer<CommerceUnit>(e, true)) into.Add(u.SiteId);
+            }
+        }
+
         /// <summary>Sets the firm renting a unit (-1: vacant); false when no placed asset has that site.</summary>
         public static bool SetUnitFirm(EntityManager em, int siteId, int firmId)
         {

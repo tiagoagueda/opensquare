@@ -124,6 +124,15 @@ namespace OpenSquare.UI
                 }
             }
 
+            if (!f.HasPremises)
+            {
+                view.Section(IconKind.Warning, Translations.T("Held back today"));
+                // TRANSLATORS: A row in the firm inspector: the firm's building was pulled down, burnt or abandoned
+                view.Row(IconKind.Building, Translations.T("Its building has gone"),
+                    Translations.T("It looks for other premises every morning, and closes after a month without any"), FactTone.Bad);
+                return;
+            }
+
             if (holdbacks.Count == 0 && shortInputs.Count == 0 && f.WorkPermille >= FirmOutages.Full)
             {
                 return;
@@ -232,7 +241,7 @@ namespace OpenSquare.UI
                     // TRANSLATORS: A row in a panel in the firm inspector, beside the building icon. {0} is an amount of money
                     site.AssessedValueCents > 0 ? Translations.T("Assessed at {0}", DisplayUnits.Money(site.AssessedValueCents / 100.0)) : null);
             }
-            else
+            else if (f.HasPremises)
             {
                 // TRANSLATORS: A row in a panel in the firm inspector, beside the building icon. {0} is an area
                 view.Row(IconKind.Building, Translations.T("Premises: {0}", DisplayUnits.Area(f.FloorAreaM2)));

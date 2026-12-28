@@ -35,7 +35,7 @@ namespace OpenSquare.Simulation.People
             MunicipalBudget homeBudget, SortedDictionary<byte, long> paidAtHome)
         {
             var result = new SortedDictionary<byte, MunicipalCensus>();
-            LocalTaxBill homeBill = homeBudget != null ? new LocalTaxBill(homeBudget) : null;
+            LocalTaxBill homeBill = homeBudget != null ? new LocalTaxBill(homeBudget, EconomySession.Services?.TaxZones) : null;
             var bills = new Dictionary<byte, LocalTaxBill>();
             foreach (byte n in neighbours)
             {
@@ -86,11 +86,12 @@ namespace OpenSquare.Simulation.People
                     });
                 }
 
-                long own = bills[territory].For(members);
+                HouseholdView home = HouseholdDirectory.HomeForTax(em, h, people, (int)day);
+                long own = bills[territory].For(members) + bills[territory].OnHome(home);
                 c.LocalTaxCents += own;
                 if (homeBill != null && paidAtHome != null)
                 {
-                    long paid = homeBill.For(members);
+                    long paid = homeBill.For(members) + homeBill.OnHome(home);
                     paidAtHome[territory] = (paidAtHome.TryGetValue(territory, out long sum) ? sum : 0) + paid;
                     if (paid != own)
                     {

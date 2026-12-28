@@ -145,24 +145,33 @@ namespace OpenSquare.Core.Politics
     /// <summary>
     /// The local taxes and fees a household pays a month, as the economy
     /// charges them (issue #314): every municipal fee, and the municipality's
-    /// share of the local income tax on each member's wage. Taxes the state
+    /// share of the local income tax on each member's wage and of the property
+    /// tax the household pays on its home (issue #1781). Taxes the state
     /// keeps, and its own income tax a share of which it passes on, are not
     /// local. Read once per refresh: the rates in force now.
     /// </summary>
     public sealed class LocalTaxBill
     {
         readonly List<TaxRate> m_IncomeTaxes = new List<TaxRate>();
+        readonly long m_SalesBp;
+        readonly List<TaxRate> m_HomeTaxes = new List<TaxRate>();
+        readonly ITaxZones m_Zones;
         readonly IFiscalRules m_Rules;
 
         /// <summary>The fees every household pays a month, cents.</summary>
         public long FeesCents { get; }
 
         /// <summary>A bill from the municipal budget; null (no economy) charges nothing.</summary>
-        public LocalTaxBill(MunicipalBudget budget)
+        /// <param name="zones">Property tax rates by district (<see cref="EconomyServices.TaxZones"/>); null: the town's rate everywhere.</param>
+        public LocalTaxBill(MunicipalBudget budget, ITaxZones zones = null)
         {
             if (budget?.Rules == null) return;
+            m_Zones = zones;
             m_Rules = budget.Rules;
             m_IncomeTaxes.AddRange(budget.TaxesOn(TaxBase.Income));
+            m_HomeTaxes.AddRange(budget.TaxesOn(TaxBase.Property));
+            HomeTaxes.KeepThoseOnHomes(m_HomeTaxes);
+            foreach (TaxRate t in budget.TaxesOn(TaxBase.Sales)) m_SalesBp += EconomyMath.ApplyBp(t.RateBp, t.MunicipalShareBp);
             foreach (FeeRule fee in m_Rules.Fees) FeesCents += Math.Max(0, budget.FeeCents(fee.Id));
         }
 
@@ -180,6 +189,33 @@ namespace OpenSquare.Core.Politics
                 {
                     cents += EconomyMath.ApplyBp(m_Rules.TaxDue(t.Id, wage, t.RateBp), t.MunicipalShareBp);
                 }
+            }
+
+            return cents;
+        }
+
+        /// <summary>
+        /// The municipality's sales taxes on what a household with this income
+        /// usually spends, cents a month (issue #1787): <see cref="TaxBurden.PurchasesPercent"/>
+        /// of it. Kept apart from <see cref="For"/>: the shops collect it.
+        /// </summary>
+        public long OnPurchases(long monthlyIncomeCents) =>
+            Math.Max(0, monthlyIncomeCents) * TaxBurden.PurchasesPercent / 100 * m_SalesBp / EconomyMath.BasisPoints;
+
+        /// <summary>
+        /// The property tax the household itself pays a month on its home,
+        /// cents: an owner all of it, a tenant what the rules leave to them
+        /// (<see cref="TaxRate.RentedHomePayer"/>).
+        /// </summary>
+        public long OnHome(in HouseholdView home)
+        {
+            if (m_Rules == null || home.HomeAssessedValueCents <= 0) return 0;
+            long cents = 0;
+            foreach (TaxRate t in m_HomeTaxes)
+            {
+                TaxRate here = t;
+                if (m_Zones != null) here.RateBp = m_Zones.PropertyRateBp(t, home.Home);
+                cents += EconomyMath.ApplyBp(HomeTaxes.HouseholdDue(m_Rules, here, home.HomeAssessedValueCents, home.OwnsHome, home.Dependants), t.MunicipalShareBp);
             }
 
             return cents;

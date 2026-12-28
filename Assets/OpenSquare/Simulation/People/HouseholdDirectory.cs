@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
 using Unity.Collections;
@@ -100,10 +101,12 @@ namespace OpenSquare.Simulation.People
         public void GetHouseholds(List<HouseholdView> into)
         {
             into.Clear();
+            int today = Today(Em);
             using NativeArray<Entity> households = HouseholdOps.SortedHouseholds(Em, Allocator.Temp);
             foreach (Entity e in households)
             {
                 Household h = Em.GetComponentData<Household>(e);
+                HouseholdView home = HomeForTax(Em, h, Em.GetBuffer<Person>(e, true), today);
                 into.Add(new HouseholdView
                 {
                     Id = (int)h.Id,
@@ -112,10 +115,47 @@ namespace OpenSquare.Simulation.People
                     Pupils = CountPupils(Em.GetBuffer<Person>(e, true)),
                     CashCents = h.CashCents,
                     MonthlyIncomeCents = h.MonthlyIncomeCents,
-                    // Homes are rented (zoned buildings or stand-in flats); the landlord pays property tax.
-                    HomeAssessedValueCents = 0,
+                    HomeAssessedValueCents = home.HomeAssessedValueCents,
+                    OwnsHome = home.OwnsHome,
+                    Dependants = home.Dependants,
                 });
             }
+        }
+
+        static int Today(EntityManager em)
+        {
+            using EntityQuery clock = em.CreateEntityQuery(typeof(SimClock));
+            return clock.TryGetSingleton(out SimClock c) ? (int)c.DayNumber : 0;
+        }
+
+        /// <summary>
+        /// The home as the property tax sees it (issue #1781): its place, its
+        /// value (the asking price of its building's homes), whether the
+        /// household owns it, and its dependants. No value for the homeless,
+        /// for stand-in flats and for homes the municipality or the state owns,
+        /// which pay no property tax. The rest of the view is left empty.
+        /// </summary>
+        public static HouseholdView HomeForTax(EntityManager em, in Household h, DynamicBuffer<Person> members, int today)
+        {
+            var view = new HouseholdView { Id = (int)h.Id, Home = ToMapPoint(h.HomePosition) };
+            if (h.IsHomeless || !(CityMarkets.Housing is ZonedHousingMarket market) || !HomeIds.IsZoned(h.HomeId) || market.IsSocial(h.HomeId)) return view;
+            if (OpenSquare.Simulation.Zoning.BuildingOwners.IsPublic(em, h.HomeBuilding)) return view;
+            view.HomeAssessedValueCents = market.AskingPrice(h.HomeId);
+            view.OwnsHome = OpenSquare.Simulation.Zoning.HomeSalesOps.OwnsHome(em, h);
+            for (int i = 0; i < members.Length; i++)
+            {
+                if (IsDependant(members[i], today)) view.Dependants++;
+            }
+
+            return view;
+        }
+
+        /// <summary>A child, or a student up to 25, without a wage.</summary>
+        static bool IsDependant(in Person p, int today)
+        {
+            if (p.HasJob) return false;
+            int age = Demography.AgeOn(p.BirthDay, today);
+            return age < 18 || p.Activity == Activity.Student && age <= 25;
         }
 
         /// <summary>

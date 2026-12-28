@@ -22,6 +22,8 @@ namespace OpenSquare.Core.Economy
         public INaturalResources Resources;
         /// <summary>Null: property taxes are the town's rate everywhere (issue #319: districts' property tax policies set it).</summary>
         public ITaxZones TaxZones;
+        /// <summary>Null: nobody lets homes, so only households pay property tax on them (issue #1781; the simulation sets the buildings' owners).</summary>
+        public IHomeOwners HomeOwners;
         /// <summary>Null: no oil pipelines (issue #255; the simulation sets the city's <see cref="OilPipelines"/>).</summary>
         public IPipelines Pipelines;
         /// <summary>Null: rail links take every good without limit (#1363; the simulation sets the city's freight terminals).</summary>
@@ -155,6 +157,7 @@ namespace OpenSquare.Core.Economy
         readonly Dictionary<long, Shipment> m_Leaving = new Dictionary<long, Shipment>();
         readonly List<long> m_Delivered = new List<long>();
         readonly List<HouseholdView> m_Households = new List<HouseholdView>();
+        readonly List<LetHomes> m_LetHomes = new List<LetHomes>();
         readonly List<JobSeeker> m_Seekers = new List<JobSeeker>();
         readonly List<EconomyEvent> m_Events = new List<EconomyEvent>();
         readonly List<ExternalLinkView> m_LinkViews = new List<ExternalLinkView>();
@@ -610,7 +613,7 @@ namespace OpenSquare.Core.Economy
 
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active || f.Id % Slices != slice) continue;
+                if (f.State != FirmState.Active || !f.HasPremises || f.Id % Slices != slice) continue;
                 Produce(f);
                 Restock(f);
                 Export(f);
@@ -643,7 +646,7 @@ namespace OpenSquare.Core.Economy
             for (int g = 0; g < m_Offering.Length; g++) m_Offering[g] = new List<Firm>();
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active) continue;
+                if (f.State != FirmState.Active || !f.HasPremises) continue;
                 foreach (int g in f.Industry.Offers()) m_Offering[g].Add(f);
             }
         }
@@ -661,6 +664,7 @@ namespace OpenSquare.Core.Economy
                 AdjustPrices(f);
             }
 
+            CheckPremises();
             CheckOutages();
 
             foreach (ExternalRegion r in m_Regions)
@@ -793,6 +797,12 @@ namespace OpenSquare.Core.Economy
             foreach (Firm f in m_Firms)
             {
                 if (f.State != FirmState.Active) continue;
+                if (!f.HasPremises)
+                {
+                    f.Hindered = "no premises"; // not an outage (LostPremises.cs)
+                    continue;
+                }
+
                 SiteServices s = Services.Utilities.TryGetServices(f.SiteId, out SiteServices found) ? found : SiteServices.All;
                 int before = f.WorkPermille;
                 f.WorkPermille = FirmOutages.WorkPermille(f.Industry, s);
@@ -1755,7 +1765,7 @@ namespace OpenSquare.Core.Economy
             for (int k = 0; k < count; k++)
             {
                 Firm f = m_Firms[(start + k) % count];
-                if (f.State != FirmState.Active || !due[f.Id % Slices]) continue;
+                if (f.State != FirmState.Active || !f.HasPremises || !due[f.Id % Slices]) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     var skill = (SkillLevel)s;
@@ -1785,7 +1795,7 @@ namespace OpenSquare.Core.Economy
         {
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active || !due[f.Id % Slices]) continue;
+                if (f.State != FirmState.Active || !f.HasPremises || !due[f.Id % Slices]) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     if (f.TargetAt((SkillLevel)s) > f.WorkersAt((SkillLevel)s)) return true;
@@ -1814,7 +1824,7 @@ namespace OpenSquare.Core.Economy
             var open = new int[GoodDef.SkillCount];
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active) continue;
+                if (f.State != FirmState.Active || !f.HasPremises) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++) open[s] += Math.Max(0, f.TargetAt((SkillLevel)s) - f.WorkersAt((SkillLevel)s));
             }
 
@@ -2079,14 +2089,15 @@ namespace OpenSquare.Core.Economy
             m_Households.Clear();
             Services.Households.GetHouseholds(m_Households);
             List<TaxRate> homes = Budget.TaxesOn(TaxBase.Property);
-            homes.RemoveAll(t => t.Scope == PropertyScope.Business || t.Scope == PropertyScope.Rural);
+            HomeTaxes.KeepThoseOnHomes(homes);
+            ChargeHomeOwners(homes);
             foreach (HouseholdView h in m_Households)
             {
                 if (h.HomeAssessedValueCents > 0)
                 {
                     foreach (TaxRate t in homes)
                     {
-                        long due = Budget.Rules.TaxDue(t.Id, h.HomeAssessedValueCents / 12, InPlace(t, h.Home).RateBp);
+                        long due = HomeTaxes.HouseholdDue(Budget.Rules, InPlace(t, h.Home), h.HomeAssessedValueCents, h.OwnsHome, h.Dependants);
                         if (due <= 0) continue;
                         if (Services.Households.TryDebit(h.Id, due, MoneyReason.Tax)) ReceiveShare(t, due);
                         else Budget.NoteUncollected(EconomyMath.ApplyBp(due, t.MunicipalShareBp));
@@ -2104,6 +2115,27 @@ namespace OpenSquare.Core.Economy
                     if (Services.Households.TryDebit(h.Id, bill.TotalCents, MoneyReason.Utility)) ReceiveTariffs(bill);
                     else Budget.NoteUncollected(bill.CityCents);
                 }
+            }
+        }
+
+        /// <summary>Owners pay their part of the property tax on the homes they let or keep empty (issue #1781).</summary>
+        void ChargeHomeOwners(List<TaxRate> homeTaxes)
+        {
+            if (Services.HomeOwners == null || homeTaxes.Count == 0) return;
+            m_LetHomes.Clear();
+            Services.HomeOwners.GetLetHomes(m_LetHomes);
+            foreach (LetHomes let in m_LetHomes)
+            {
+                long owed = 0;
+                foreach (TaxRate t in homeTaxes)
+                {
+                    long due = HomeTaxes.OwnerDue(Budget.Rules, InPlace(t, let.Position), let);
+                    if (due <= 0) continue;
+                    owed += due;
+                    ReceiveShare(t, due);
+                }
+
+                if (owed > 0) Services.HomeOwners.Charge(let.Id, owed);
             }
         }
 
@@ -2126,6 +2158,12 @@ namespace OpenSquare.Core.Economy
         /// <summary>Grow, shrink, move or close, from last month's results.</summary>
         void Review(Firm f)
         {
+            if (!f.HasPremises)
+            {
+                ReviewWithoutPremises(f);
+                return;
+            }
+
             FirmAccounts a = f.LastMonth;
             long margin = a.Revenue <= 0 ? -10_000 : a.Profit * 10_000 / a.Revenue;
             f.LossMonths = a.Profit < 0 ? f.LossMonths + 1 : 0;
@@ -2207,7 +2245,16 @@ namespace OpenSquare.Core.Economy
                 return false;
             }
 
-            Services.Sites.Vacate(f.SiteId);
+            MoveInto(f, site);
+            // TRANSLATORS: A name or label in the economy world. {0} is a value
+            m_Events.Add(new EconomyEvent(0, Translations.Mark("{0} moves to bigger premises"), null, f.Position, f.Industry.Name));
+            return true;
+        }
+
+        /// <summary>The firm leaves the premises it has, if any, for these, pays for the move and tells its staff.</summary>
+        void MoveInto(Firm f, FirmSite site)
+        {
+            if (f.HasPremises) Services.Sites.Vacate(f.SiteId);
             Services.Sites.Occupy(site.Id, f.Id);
             Budget.Programmes.EndLease(f.Id); // it leaves the cheap land it was founded on (issue #312)
             long moving =(long)f.FloorAreaM2 * 50_00; // about 50 per square metre to move
@@ -2221,17 +2268,13 @@ namespace OpenSquare.Core.Economy
             {
                 if (e.HouseholdId >= 0) Employ(e.PersonId, f, e.MonthlyWageCents);
             }
-
-            // TRANSLATORS: A name or label in the economy world. {0} is a value
-            m_Events.Add(new EconomyEvent(0, Translations.Mark("{0} moves to bigger premises"), null, f.Position, f.Industry.Name));
-            return true;
         }
 
         void CloseFirm(Firm f, string why)
         {
             NoteClosure(f);
             LayOff(f, 0);
-            Services.Sites.Vacate(f.SiteId);
+            if (f.HasPremises) Services.Sites.Vacate(f.SiteId);
             f.State = FirmState.Closed;
             m_OfferingDirty = true;
             Closed++;
@@ -2316,6 +2359,7 @@ namespace OpenSquare.Core.Economy
         void FoundFirms(ref EconomyRandom rng)
         {
             int population = Services.Households.Population;
+            int taxesLeave = TaxBurden.BusinessPermille(TaxBurden.BusinessBp(Budget));
             int budget = Tuning.FoundingsBase + population / Math.Max(1, Tuning.ResidentsPerFounding);
             bool anyWorkers = m_Seekers.Count > 0 || OutsideJobs.Count > 0 || m_Regions.Any(r => r.CommutersAvailable.Any(c => c > 0)) && m_Links.Count > 0;
 
@@ -2346,6 +2390,7 @@ namespace OpenSquare.Core.Economy
                 Incentive incentive = Budget.IncentiveFor(i.Id);
                 if (incentive != null) chanceBp += EconomyMath.ApplyBp(chanceBp, incentive.TaxReliefBp + incentive.RentSubsidyBp);
                 chanceBp += EconomyMath.ApplyBp(chanceBp, Budget.Programmes.FoundingBoostBp(i.LandUse)); // cheap land (issue #312)
+                chanceBp = chanceBp * taxesLeave / 1000; // heavier business taxes than the region's own put founders off (#1787)
                 if (!rng.Chance(chanceBp)) continue;
 
                 MapPoint near = PlaceFor(i, ref rng);

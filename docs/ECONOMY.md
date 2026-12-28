@@ -463,6 +463,15 @@ it follows the saved fields.
   workers; **move** to bigger premises when they outgrow theirs.
 - **Close** after four idle months, three loss-making months with no cash,
   or debts above three months of wages.
+- **Lost premises** (issue #1784, `LostPremises.cs`): when a firm's building
+  is pulled down, redeveloped, abandoned, burnt or ruined, the firm has no
+  site from the next morning (`Firm.HasPremises`, site -1 in the save). It
+  makes, orders, sells and hires nothing, goes on paying its staff, and
+  looks each morning for other premises of its kind, smaller ones if need
+  be; moving costs what any move costs, and nobody compensates it. After a
+  whole month without any it closes with its own reason. Site directories
+  whose buildings can go say what stands through `IPremisesRegister`. Firms
+  left without a building in an older save start looking the first morning.
 - **Outages** at their premises slow or shut them (`FirmOutages`), checked
   every morning through `ISiteServices`. Without power, factories, shops,
   services and offices stop; farms carry on at 70 %, quarries and forestry
@@ -1094,7 +1103,7 @@ economy reads it every hour. How each tax's `base` is charged:
 
 | `base` | Charged on | When |
 | --- | --- | --- |
-| `assessed_value` | Homes (household pays) and business premises (firm pays), rate per year. The id decides which: `residential`/`home` homes only, `business`/`commercial`/`industrial` premises only, `rural` farmland and natural land, `urban` everything else, otherwise all | Monthly, a twelfth |
+| `assessed_value` | Homes (the household that owns its home; for a rented one its owner, the tenant or both, by the ruleset's `rented_home_payer`; an empty one its owner) and business premises (firm pays), rate per year. A home's value is the asking price of its building's homes; homes of the municipality or the state and the stand-in flats pay none (`HomeTaxes`, issue #1781). The id decides which: `residential`/`home` homes only, `business`/`commercial`/`industrial` premises only, `rural` farmland and natural land, `urban` everything else, otherwise all | Monthly, a twelfth |
 | `taxable_income` | Residents' wages; workers are paid net of it | Monthly |
 | `income_tax_collected` | The state's income tax on residents' wages (wages times the profile's `state_income_tax`); paid by the state, not the worker | Monthly |
 | `taxable_profit` | Firms' monthly profit, when positive | Monthly |
@@ -1106,7 +1115,8 @@ id, or Portugal's `imt`: France's droits de mutation, the default ruleset's
 property transfer tax) are charged when a household buys a home, on the
 price, paid by the buyer (issue #275; `TaxBase.PropertyTransfer`,
 `Core.Zoning.PropertyTransferTax`; the hook sees `details.use = "own_home"`,
-so IMT applies its own-home brackets). See [design/LAND.md](design/LAND.md),
+so IMT applies its own-home brackets, and `"home"` for a home bought to
+let, which no household does yet). See [design/LAND.md](design/LAND.md),
 "Owners". Whoever pays a tax pays all of it; only its
 `municipal_share` reaches the budget, the rest goes to the state. State-set
 taxes (`set_by = "state"`) are shown in the budget panel but cannot be
@@ -1554,7 +1564,8 @@ Each closure at the monthly review is noted (`FirmClosures.cs`,
 `EconomyWorld.Closures`): month, industry, place, jobs lost, cash, last
 month's books, and the reason from the figures the review went by: no
 workers for four months, no sales for four months, losses with no cash left,
-or debts above three months of wages. Twelve months are kept, at most 400.
+debts above three months of wages, or premises lost and none found in a
+month (issue #1784). Twelve months are kept, at most 400.
 The panel counts them by reason, with what would help in each tooltip, and
 lists the latest eight, each with its books and a "Go to" button. Not yet:
 what lay behind a reason (an outage, a rent or tax rise, a lost supplier),
@@ -1572,7 +1583,8 @@ service or office whose trade is weak (the review's own test) is short of
 customers: homes and better roads or transit nearby help; a factory or farm
 whose stock piles up needs freight links to its buyers. A firm held back by an
 outage is listed with what to restore. Firms under a month old are not judged
-on custom. The list is worst first (most workers missing), then by kind and
+on custom. A firm whose building has gone is listed as without premises and
+nothing else. The list is worst first (most workers missing), then by kind and
 firm id, so every machine lists it alike. The economy panel shows the first
 eight, each with a "Go to" button and the help in its tooltip. A works with
 workers but under a day's stock of a good it makes things from is short of that

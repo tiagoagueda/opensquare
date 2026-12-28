@@ -190,8 +190,8 @@ namespace OpenSquare.Tests
                     PremisesWantedM2 = Enumerable.Range(0, DevelopmentDemand.UseCount).Select(_ => (long)random.Next(0, 90_000)).ToArray(),
                     PremisesVacantM2 = Enumerable.Range(0, DevelopmentDemand.UseCount).Select(_ => (long)random.Next(0, 40_000)).ToArray(),
                     PremisesBuildingM2 = Enumerable.Range(0, DevelopmentDemand.UseCount).Select(_ => (long)random.Next(0, 20_000)).ToArray(),
-                    ResidentTaxPermille = random.Next(0, 2_000),
-                    BusinessTaxPermille = random.Next(0, 2_000),
+                    ResidentTaxExcessBp = random.Next(-500, 2_600),
+                    BusinessTaxExcessBp = random.Next(-1_500, 9_000),
                     DemandPercent = random.Next(0, 3) * 50,
                 };
                 DevelopmentDemand d = DevelopmentDemand.Compute(input);
