@@ -219,6 +219,8 @@ namespace OpenSquare.Presentation.Utilities
             "power.grid_150" or "power.substation_150" => 16f,     // the gantries of a 150 kV yard (issue #249)
             "power.grid_220" or "power.substation_220" => 20f,
             "power.grid_400" or "power.substation_400" or "power.substation_400_220" or "power.substation_400_150" => 26f,
+            "power.converter_lcc" or "power.converter_vsc" => 22f,  // its valve halls (issue #1756)
+            "power.dc_270_landing" or "power.dc_320_landing" => 3f,
             "power.transformer" => 2.6f,
             "power.solar" => 2.5f,
             "power.waste_to_energy" => 30f,
