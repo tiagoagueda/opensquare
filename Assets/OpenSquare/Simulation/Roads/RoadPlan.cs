@@ -198,6 +198,20 @@ namespace OpenSquare.Simulation.Roads
         public float Grade;
         public float MaxGrade;
 
+        /// <summary>In tunnel mode, how steep it may be in the tunnel and on a short ramp (#1763); switched off for what goes back as it stood and by the design-rules cheat.</summary>
+        public GradeLimits Grades;
+        public bool NoGradeLimits;
+
+        /// <summary>
+        /// Whether the roads and railways it meets are passed under (#1763): what the ramps would need where they have no
+        /// room, and it meets them on the level.
+        /// </summary>
+        public PathUnderpass.Result Dip;
+
+        /// <summary>How deep its tunnel starts where it dips, metres below the ground (0 without a dip), and whether that is with the street right on its roof.</summary>
+        public float DipFrom;
+        public bool StreetRoof;
+
         /// <summary>Estimated cut and fill, and its price.</summary>
         public TerraformResult Earthworks;
 
@@ -229,7 +243,10 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public readonly List<(float t, float height)> Breaks = new List<(float t, float height)>();
 
-        /// <summary>The bends (curve parameter, height) that take a foot or cycle path under the streets and railways it meets (#1679); also in <see cref="Breaks"/>.</summary>
+        /// <summary>
+        /// The bends (curve parameter, height) that take a path, road or railway under the streets and railways it meets
+        /// (#1679, #1763), or the one where its ramp of the slope chosen ends; also in <see cref="Breaks"/>.
+        /// </summary>
         public readonly List<(float t, float height)> Underpass = new List<(float t, float height)>();
 
         /// <summary>The dig method asked for, or null for the recommended one.</summary>

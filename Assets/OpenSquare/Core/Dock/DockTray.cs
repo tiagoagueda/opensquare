@@ -150,6 +150,15 @@ namespace OpenSquare.Core.Dock
 
         const string RoadsPrefix = "road.", TracksPrefix = "track.";
 
+        /// <summary>
+        /// Whether an option of the roads menu can act on a railway track in hand (#1763). Track is drawn with the road
+        /// tool, so the road tool can count as the one in hand and bring all its options into the Rail tab's card: a
+        /// street's supplements, its lamps, kerb parking and tram lines, and the roads to pick from, do nothing for track.
+        /// </summary>
+        public static bool ActsOnTrack(string id, string row) =>
+            row is not ("presets" or "street" or "lamps" or "parking" or "chargers" or "tram-gauge" or "tram-surface")
+            && id is not ("road.starter" or "road.speed.heavy");
+
         /// <summary>How the card draws a row whose options are so.</summary>
         public static DockOptionKind KindOf(IReadOnlyList<DockOptionShape> row)
         {

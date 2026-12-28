@@ -110,6 +110,56 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// Changes how the road or railway comes to the entrance of a finished tunnel nearest a point (#1763): in a cutting, or straight
+    /// into the hillside; <see cref="MouthApproach.Auto"/> for what the game picks for the ground. Paid now by the owner; traffic
+    /// runs on, and the tunnel is longer or shorter when the works end.
+    /// </summary>
+    public sealed class SetTunnelMouthCommand : ISimCommand, IWorldGovernedCommand
+    {
+        public readonly float3 Point;
+        public readonly MouthApproach Approach;
+
+        public bool Applied { get; private set; }
+
+        /// <summary>Why the command did nothing, in English for the UI to translate; null when applied.</summary>
+        public string Refusal { get; private set; }
+
+        public SetTunnelMouthCommand(float3 point, MouthApproach approach)
+        {
+            Point = point;
+            Approach = approach <= MouthApproach.Straight ? approach : MouthApproach.Auto;
+        }
+
+        public string PermissionIn(EntityManager em) => RoadCharges.PermissionAt(em, Point, TunnelCommandRules.Radius, Permissions.RoadsBuild);
+
+        public void Apply(EntityManager em, ulong tick)
+        {
+            Applied = false;
+            TunnelRules rules = TunnelRules.Current;
+            if (!TunnelOperationsSystem.FindEntrance(em, Point, TunnelCommandRules.Radius, rules, out TunnelOperationsSystem.Entrance entrance))
+            {
+                Refusal = Translations.Mark("There is no tunnel entrance there.");
+                return;
+            }
+
+            TunnelMouthChange change = RoadNetworkEditor.PlanMouthChange(em, entrance.Segment, entrance.AtEnd, Approach, rules);
+            Refusal = change.Problem;
+            if (Refusal != null) return;
+            CrossSection section = SegmentCrossSection.Read(em, entrance.Segment);
+            TransportOwner owner = RoadCosts.OwnerOf(section);
+            if (!RoadCharges.CanAfford(owner, change.Cents))
+            {
+                Refusal = Translations.Mark("The city cannot pay for that.");
+                return;
+            }
+
+            RoadCharges.Pay(owner, change.Cents, section, RoadCharges.SiteAt(entrance.At));
+            TunnelOperationsSystem.ChangeApproach(em, change, rules, change.Cents);
+            Applied = true;
+        }
+    }
+
+    /// <summary>
     /// Fits relief ducts between the bores, or cooling, to the railway tunnel nearest a point (#1679): paid now by its owner,
     /// done in the nights beside its trains.
     /// </summary>

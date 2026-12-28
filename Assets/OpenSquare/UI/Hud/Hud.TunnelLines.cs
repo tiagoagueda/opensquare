@@ -3,20 +3,20 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Tools;
+using OpenSquare.Simulation.Underground;
 
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The row of the roads and the tracks menus for what a new tunnel carries besides its traffic (#1745): one button
+    /// The row of the roads menu, for roads and track, for what a new tunnel carries besides its traffic (#1745): one button
     /// for each utility line, switched on and off on its own, shown while drawing in tunnel mode. The name and the
-    /// price of a kilometre are on the button's tooltip; a line the player may not lay is greyed with the reason.
-    /// Whether the tunnel drawn has room for the lines chosen, and may carry them beside its traffic, is the plan's
-    /// to say: the tool's hint tells why not before the click.
+    /// price of a kilometre are on the button's tooltip; a line the player may not lay is greyed with the reason, and
+    /// so is one the tunnel asked for has no room or no place for (#1763).
     /// </summary>
     public sealed partial class Hud
     {
         /// <summary>The tooltip of a line's button, in English for the HUD to translate.</summary>
-        static string TunnelLineName(BoreLine line) => line switch
+        internal static string TunnelLineName(BoreLine line) => line switch
         {
             // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
             BoreLine.Water => Translations.Mark("Tunnels carry a water main"),
@@ -44,28 +44,25 @@ namespace OpenSquare.UI
             _ => Translations.Mark("Tunnels carry cable television"),
         };
 
-        /// <summary>One button for each line, in the roads menu and again in the tracks menu for the track in hand.</summary>
+        /// <summary>One button for each line. The row goes with track in hand as well (<see cref="GoesWithTrack"/>), so it is there once (#1763).</summary>
         static void RegisterTunnelLines(RoadTool road)
         {
             bool Drawing() => RoadRowShown("tunnel-services", road.CurrentMode, RoadTool.Vertical, deckInHand: false);
-            bool OnTrack() => RoadTool.Section != null && RoadTool.Section.Network != TrackNetwork.Road;
             for (int i = 0; i < BoreLines.All.Length; i++)
             {
                 BoreLine line = BoreLines.All[i];
-                void Option(string id, string group, System.Func<bool> shown) => HudRegistry.Register(new HudMenuOption
+                HudRegistry.Register(new HudMenuOption
                 {
-                    Id = id, Group = group, Row = "tunnel-lines", Order = 320 + i, Name = TunnelLineName(line), LucideIcon = BoreLines.Icon(line),
+                    Id = "road.tunnel.line." + BoreLines.Key(line).Replace('_', '-'), Group = "Roads", Row = "tunnel-lines", Order = 320 + i, Name = TunnelLineName(line), LucideIcon = BoreLines.Icon(line),
                     // Lit for a line the tunnel will carry: one chosen here, or one the road or track in hand has under it anyway.
                     IsSelected = () => RoadTool.Lines.Has(line) || BoreLines.Of(RoadTool.Section).Has(line),
                     Select = () => RoadTool.Lines = RoadTool.Lines.With(line, !RoadTool.Lines.Has(line)),
                     Price = () => RoadTool.Section == null ? HudPrice.None : HudPrice.PerKm(BoreLines.LayCents(RoadTool.Section, line, 1000.0)),
-                    Refusal = () => RoadTool.LineRefusal(line),
-                    Shown = shown,
+                    // One chosen already can always be taken out again; the tool's hint says what is wrong with it.
+                    Refusal = () => RoadTool.LineRefusal(line) ?? (RoadTool.Lines.Has(line) ? null : Kept("line." + line, () =>
+                        UndergroundTunnels.LineRefusal(RoadTool.Section, RoadTool.Lines | BoreLines.Of(RoadTool.Section), line, RoadTool.Dig, RoadTool.Layout, RoadTool.Tunnel))),
+                    Shown = () => Drawing() && BoreLines.Offered(line),
                 });
-
-                string key = BoreLines.Key(line).Replace('_', '-');
-                Option("road.tunnel.line." + key, "Roads", () => Drawing() && BoreLines.Offered(line));
-                Option("track.tunnel.line." + key, "Tracks", () => Drawing() && OnTrack() && BoreLines.Offered(line));
             }
         }
     }

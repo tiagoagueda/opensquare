@@ -142,6 +142,7 @@ namespace OpenSquare.Core.Underground
             "sidewalk_trench_share", "sidewalk_gas_factor", "sidewalk_gas_risk",
             "cable_metres_per_day", "pipe_metres_per_day", "removal_days_share",
             "night_works_factor", "night_works_from", "night_works_to",
+            "join_reach",
         };
 
         /// <summary>The keys of the table: the general ones, then each line's <c>_width</c> and <c>_apart</c>.</summary>
@@ -183,6 +184,7 @@ namespace OpenSquare.Core.Underground
                 3.0,    // night works take this many times the days: a few hours' work a night between closing the bore and clearing it; 0: no night works
                 22.0,   // the hour of the day night works close the tunnel from, and
                 5.0,    // the hour they open it again: the usual window of night closures of road tunnels
+                60.0,   // a funicular's or a monorail's tunnel: metres from its ends within which its lines join the network's (an estimate: its cutting and a street beside it)
             };
             Array.Copy(general, values, general.Length);
             foreach (BoreLine line in BoreLines.All)
@@ -254,6 +256,12 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Whether the rules have night works at all: a factor, and hours that are not the whole day or none of it.</summary>
         public bool NightWorks => NightWorksFactor > 0.0 && NightWorksFromMinute != NightWorksToMinute;
+
+        /// <summary>
+        /// How far from an end of a funicular's or a monorail's tunnel its lines join the nearest of their kind, metres
+        /// (#1763): the line has no streets with pipes under them at its ends, as a road's tunnel does.
+        /// </summary>
+        public float JoinReach => (float)m_Values[18];
 
         static int Minute(double hour) => (int)Math.Round(hour * 60.0) % (24 * 60);
 
@@ -596,8 +604,8 @@ namespace OpenSquare.Core.Underground
         {
             // TRANSLATORS: Why a tunnel cannot carry a gas main: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
             BoreLine.Gas => Translations.Mark("A gas main may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."),
-            // TRANSLATORS: Why a tunnel cannot carry a cable of the national grid: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
-            BoreLine.Transmission => Translations.Mark("A transmission cable may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."),
+            // TRANSLATORS: Why a tunnel cannot carry a cable of the national grid: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. The plain gallery of a box is too narrow for it; the service passage is a wider one, a form of tunnel the player chooses. Shown in the road tool's hint and on the tunnel's card
+            BoreLine.Transmission => Translations.Mark("A transmission cable may not lie beside the traffic. It needs a service bore, a box with a service passage between its two cells, or a road tunnel with sidewalks."),
             // TRANSLATORS: Why a railway tunnel cannot carry a 60 kV cable. Shown in the road tool's hint and on the tunnel's card
             BoreLine.HighVoltage => Translations.Mark("A high-voltage cable may not lie beside a railway's track. The tunnel needs a service bore, or a box with a gallery between its two cells."),
             _ => apart == BoreLineApart.FromTrains

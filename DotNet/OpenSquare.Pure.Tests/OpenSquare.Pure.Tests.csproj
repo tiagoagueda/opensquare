@@ -676,6 +676,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\GroundDamageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelDesignTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelBoreTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelRailBoreTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StationRoomsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelHallsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScreenDoorOpeningTests.cs" />
@@ -689,11 +690,14 @@
     <Compile Include="$(OsDir)Tests\EditMode\TunnelLaneChangesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelStripsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelOverheadTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelMouthPlacingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelLooksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelLineProfilesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PathUnderpassTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelGradesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FunicularTunnelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MonorailTunnelTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LineTunnelWishTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CanalTunnelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelJunctionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelCrossoversTests.cs" />

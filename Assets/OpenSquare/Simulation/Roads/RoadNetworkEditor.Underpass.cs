@@ -10,29 +10,84 @@ using Unity.Mathematics;
 namespace OpenSquare.Simulation.Roads
 {
     /// <summary>
-    /// Underpasses of foot and cycle paths (#1679): a path drawn in tunnel mode, its ends on the ground,
-    /// dips under every road and railway it would meet on the level (<see cref="PathUnderpass"/>).
+    /// Underpasses (#1679, #1763): a path, road or railway drawn in tunnel mode dips under every road and railway it
+    /// would meet on the level (<see cref="PathUnderpass"/>), its ramps as steep as its limits and the player's choice
+    /// allow (<see cref="TunnelGrades"/>), and the slopes a line of a section is held to.
     /// </summary>
     public static partial class RoadNetworkEditor
     {
-        /// <summary>Metres kept beyond the crossed road's edge before the ramp starts, so its cutting stays clear of it.</summary>
-        const float UnderpassMargin = 2f;
+        /// <summary>
+        /// Metres kept beyond the crossed road's edge before the ramp starts, so its cutting stays clear of it; more
+        /// for a road or railway, whose cutting is deeper.
+        /// </summary>
+        const float UnderpassMargin = 2f, RoadUnderpassMargin = 4f;
 
         /// <summary>Extra depth, so rounding never leaves the box a hand too shallow.</summary>
         const float UnderpassSlack = 0.1f;
 
-        /// <summary>Works out <see cref="RoadPlan.Underpass"/>: nothing for a road, a path not in tunnel mode, or one with no room for its ramps.</summary>
+        /// <summary>The ends of a line drawn as a ramp (#1763): one within reach of the ground, the other at least this far under it.</summary>
+        const float RampFoot = 3f;
+
+        /// <summary>
+        /// The steepest a line of this section may be anywhere, as a fraction: a railway as its kind and gauge allow
+        /// (1.25 % for mixed main lines, 3.5 % high speed), stairs as steep as steps are, a road as its class.
+        /// </summary>
+        public static float LineGrade(CrossSection section)
+        {
+            if (RailSections.RailOf(section) is Core.Rail.RailCrossSection rail) return Core.Rail.RailRules.Current.MaxGradeOf(rail);   // a rack system its own (#427: Locher 48 %)
+            if (RailSections.IsGaugeChanger(section)) return Core.Rail.RailRules.Current.Kind(Core.Rail.RailKind.Heavy).MaxGrade;   // it stands in a main line (#1763)
+            return section.IsStairs ? StairRules.MaxGrade   // steps climb far steeper (#701)
+                : RoadEngineering.MaxGrade(section.Class, section.Link);   // a slip road its own (#1244)
+        }
+
+        /// <summary>
+        /// Works out <see cref="RoadPlan.Underpass"/>: the dips under what is met, or, for a line drawn from the ground
+        /// down to a depth with a slope chosen, its ramp. Nothing outside tunnel mode; what stays on the level because
+        /// its ramps have no room is told in <see cref="RoadPlan.Dip"/>.
+        /// </summary>
         static void PlanUnderpass(EntityManager em, RoadPlan plan, in Bezier3 curve, CrossSection section, RoadVerticalMode mode,
             List<(Entity segment, float tOnSegment, float tOnRoad, float3 point)> crossings)
         {
             plan.Underpass.Clear();
-            if (!mode.Tunnels() || crossings.Count == 0 || !MapSession.HasMap || UndergroundTunnels.UseOf(section) != TunnelUse.FootCycle)
-            {
-                return;
-            }
+            if (!mode.Tunnels() || !MapSession.HasMap) return;
+
+            // A map's roads, a railway put back as it stood and a ramp to a deck below ground go as they are given.
+            bool path = UndergroundTunnels.UseOf(section) == TunnelUse.FootCycle;
+            if (!path && (ImportsAsMapped || s_AsItStood || s_AllowSystemLinks || plan.TunnelRamp)) return;
 
             var arc = new ArcLength(curve);
-            float from = UndergroundTunnels.TunnelFrom(section) + UnderpassSlack;
+            TunnelWish wish = plan.Shape.Tunnel;
+            float full = UndergroundTunnels.TunnelFrom(section, wish);
+            var bends = new List<(float s, float height)>();
+            if (crossings.Count > 0)
+            {
+                // The street right on the roof of the box where it can be, as real underpasses are built (#1763).
+                float roof = !path && UndergroundTunnels.MayHaveStreetRoof(section, plan.Dig, wish.Form) ? UndergroundTunnels.StreetRoofFrom(section, wish) : full;
+                plan.Dip = Dip(em, plan, curve, arc, section, crossings, path, roof, bends);
+                if (roof < full && plan.Dip.Fits)
+                {
+                    if (RoofHolds(curve, arc, section, bends, roof))
+                    {
+                        plan.StreetRoof = true;
+                    }
+                    else
+                    {
+                        bends.Clear();
+                        plan.Dip = Dip(em, plan, curve, arc, section, crossings, path, full, bends);
+                    }
+                }
+
+                if (plan.Dip.Fits) plan.DipFrom = plan.StreetRoof ? roof : full;
+            }
+
+            if (!plan.Dip.Needed) AddRamp(plan, curve, arc.Length, bends);
+            foreach ((float s, float height) in bends) plan.Underpass.Add((arc.TAt(s), height));
+        }
+
+        /// <summary>The dips under the roads and railways met, with the box starting <paramref name="from"/> below the ground.</summary>
+        static PathUnderpass.Result Dip(EntityManager em, RoadPlan plan, in Bezier3 curve, ArcLength arc, CrossSection section,
+            List<(Entity segment, float tOnSegment, float tOnRoad, float3 point)> crossings, bool path, float from, List<(float s, float height)> bends)
+        {
             var under = new List<PathUnderpass.Under>();
             foreach ((Entity segment, float tOnSegment, float tOnRoad, float3 point) in crossings)
             {
@@ -40,8 +95,8 @@ namespace OpenSquare.Simulation.Roads
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
                 float ground = MapSession.Current.HeightAt(point.xz);
                 float height = RoadHeight(em, segment, data, tOnSegment);
-                // Another path is met on the level; what is on a bridge or in a tunnel is not on the ground.
-                if (other.Class == RoadClass.Footway || math.abs(height - ground) > RoadEngineering.JoinTolerance)
+                // Two paths meet on the level; what is on a bridge or in a tunnel is not on the ground.
+                if ((path && other.Class == RoadClass.Footway) || math.abs(height - ground) > RoadEngineering.JoinTolerance)
                 {
                     continue;
                 }
@@ -51,20 +106,47 @@ namespace OpenSquare.Simulation.Roads
                 under.Add(new PathUnderpass.Under
                 {
                     S = arc.DistanceAt(tOnRoad),
-                    Reach = (other.HalfWidth + section.HalfWidth * math.sqrt(math.max(0f, 1f - sin * sin))) / sin + UnderpassMargin,
-                    Level = math.min(height, ground) - from,
+                    Reach = (other.HalfWidth + section.HalfWidth * math.sqrt(math.max(0f, 1f - sin * sin))) / sin + (path ? UnderpassMargin : RoadUnderpassMargin),
+                    Level = math.min(height, ground) - from - UnderpassSlack,
                 });
             }
 
-            float inside = TunnelRules.Current.For(TunnelUse.FootCycle).MaxGrade;
-            float grade = (inside > 0f ? math.min(plan.MaxGrade, inside) : plan.MaxGrade) * 0.95f;
-            var bends = new List<(float s, float height)>();
-            if (!PathUnderpass.Bends(under, arc.Length, curve.A.y, curve.D.y, grade, RoadSpec.MinSegmentLength, bends))
+            return PathUnderpass.Fit(under, arc.Length, curve.A.y, curve.D.y, plan.Grades, plan.Shape.Tunnel.Ramps, RoadSpec.MinSegmentLength, bends);
+        }
+
+        /// <summary>
+        /// Whether a box right under the street can be all of the line's tunnel: it is dug from above, so not under water
+        /// nor deep in a hill, and too short to need fans under its roof.
+        /// </summary>
+        static bool RoofHolds(in Bezier3 curve, ArcLength arc, CrossSection section, List<(float s, float height)> bends, float roof)
+        {
+            const float step = 4f;
+            float inside = 0f, floor = Core.Underground.DigRates.Current.CutAndCoverMaxDepth - RoadEngineering.TunnelFloor - 1f;
+            float fans = TunnelRules.Current.For(UndergroundTunnels.UseOf(section)).JetFans ? TunnelRules.Current.MechanicalVentilationFrom : float.PositiveInfinity;
+            int n = math.max(2, (int)math.ceil(arc.Length / step));
+            for (int i = 0; i <= n; i++)
             {
-                return;
+                float s = arc.Length * i / n;
+                float2 at = curve.Position(arc.TAt(s)).xz;
+                float depth = MapSession.Current.HeightAt(at) - TunnelDive.HeightAt(bends, s, curve.A.y, curve.D.y, arc.Length);
+                if (MapSession.Current.IsWater(at) || depth > floor) return false;
+                inside = depth >= roof - 1e-3f ? inside + arc.Length / n : 0f;
+                if (inside >= fans - 2f * step) return false;
             }
 
-            foreach ((float s, float height) in bends) plan.Underpass.Add((arc.TAt(s), height));
+            return true;
+        }
+
+        /// <summary>A line drawn between the ground and a depth, with a slope chosen (#1763): down at that slope, then level.</summary>
+        static void AddRamp(RoadPlan plan, in Bezier3 curve, float length, List<(float s, float height)> bends)
+        {
+            float start = MapSession.Current.HeightAt(curve.A.xz) - curve.A.y, end = MapSession.Current.HeightAt(curve.D.xz) - curve.D.y;
+            bool down = start < RoadEngineering.JoinTolerance && end >= RampFoot && curve.A.y > curve.D.y;
+            bool up = end < RoadEngineering.JoinTolerance && start >= RampFoot && curve.D.y > curve.A.y;
+            if ((down || up) && TunnelGrades.RampBend(plan.Grades, plan.Shape.Tunnel.Ramps, length, curve.A.y, curve.D.y, RoadSpec.MinSegmentLength, out (float s, float height) bend))
+            {
+                bends.Add(bend);
+            }
         }
 
         /// <summary>The ends of the even slope the path is on at <paramref name="t"/>, as <see cref="DecideCrossing"/> reads them: the drawn ones without an underpass.</summary>
@@ -73,6 +155,20 @@ namespace OpenSquare.Simulation.Roads
             if (plan == null || plan.Underpass.Count == 0) return (start, end);
             float at = TunnelDive.HeightAt(plan.Underpass, t, start, end, 1f);
             return (at, at);
+        }
+
+        /// <summary>
+        /// Whether a line is steeper than it may be: over its own limit, but in tunnel mode a short ramp may be steeper
+        /// (#1763). A road's tunnels are held to their own limits besides (<see cref="TunnelSafety"/>).
+        /// </summary>
+        static bool TooSteep(RoadPlan plan, RoadVerticalMode mode)
+        {
+            if (plan.Grade <= plan.MaxGrade + ImportGores.GradeSlack) return false;
+            if (!mode.Tunnels() || plan.Grades.Short <= plan.MaxGrade) return true;
+            var limits = new GradeLimits(plan.MaxGrade, plan.Grades.Short, plan.Grades.ShortLength);
+            var line = new List<System.Numerics.Vector3>(plan.Profile.Count);
+            foreach (float3 p in plan.Profile) line.Add(new System.Numerics.Vector3(p.x, p.y, p.z));
+            return !TunnelGrades.Allows(limits, plan.Grade, TunnelGrades.LongestSteeper(line, limits.Normal));
         }
 
         /// <summary>Why the road may not run across a drawn platform or a loading place on its way, null when it may; a path with an underpass piece by piece.</summary>

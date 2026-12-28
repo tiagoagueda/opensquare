@@ -282,12 +282,14 @@ namespace OpenSquare.Presentation.Underground
                 if (opensStart)
                 {
                     Approach(em, e, profile, first, false, cross, ref start);
+                    Ground(running.ApproachStart, running.ApproachStartUntilMs, ref start);
                     if (running.StartUntilMs != 0) (start.Building, start.BuildingHood) = (running.StartKind, running.StartHood);
                 }
 
                 if (opensEnd)
                 {
                     Approach(em, e, profile, last, true, cross, ref end);
+                    Ground(running.ApproachEnd, running.ApproachEndUntilMs, ref end);
                     if (running.EndUntilMs != 0) (end.Building, end.BuildingHood) = (running.EndKind, running.EndHood);
                 }
 
@@ -436,6 +438,13 @@ namespace OpenSquare.Presentation.Underground
             }
 
             return path;
+        }
+
+        /// <summary>Whether the mouth stands straight in the hillside (#1763), and scaffolding before it while that is being changed.</summary>
+        static void Ground(MouthApproach approach, long until, ref TunnelMouth mouth)
+        {
+            mouth.Straight = approach == MouthApproach.Straight;
+            if (until != 0) mouth.Building = mouth.Kind;
         }
 
         /// <summary>The entrance built there; where none was (an old save), the one the game picks, without a hood.</summary>

@@ -299,28 +299,16 @@ namespace OpenSquare.Core.Underground
             return line.Tallest > 0f ? Math.Max(usual, line.Tallest + rules.Overhead.BodyClearance(line.Volts)) : usual;
         }
 
-        /// <summary>Whether a kind of railway runs trains of its gauge's loading gauge: the lines whose trains come from the national network. A tram's, a metro's and a guideway's trains are the line's own.</summary>
-        public static bool RunsLoadingGauge(RailKind kind) =>
-            kind == RailKind.Commuter || kind == RailKind.Heavy || kind == RailKind.HighSpeed || kind == RailKind.Rack;
-
         /// <summary>
-        /// The tallest train a railway's tunnel is for, metres above the rails: the tallest body of its gauge's loading
-        /// gauge (<see cref="RailRules.LoadingGaugeOf"/>) on a line that runs those, and where the bores are dug for car
-        /// shuttles and rolling roads their height (<paramref name="shuttle"/>, 0 for none), on a main line. 0 where
-        /// neither counts: the wire then hangs as the kind's rule has it.
+        /// The tallest train a railway's tunnel is for, metres above the rails, its pantograph down (<see cref="LoadingGauge.Body"/>):
+        /// the tallest of its loading gauge (<see cref="TunnelProfiles.LoadingGaugeOf"/>, of dual-gauge track's two the taller) on a
+        /// line that runs those, and where the bores are dug for car shuttles and rolling roads their height
+        /// (<paramref name="shuttle"/>, 0 for none), on a main line. 0 where neither counts: the wire then hangs as the kind's rule has it.
         /// </summary>
-        public static float TallestTrain(RailKind kind, int gaugeMm, float shuttle = 0f, RailRules railRules = null)
+        public static float TallestTrain(RailKind kind, int gaugeMm, float shuttle = 0f, RailRules railRules = null, int secondGaugeMm = 0)
         {
-            railRules ??= RailRules.Current;
-            float tallest = 0f;
-            if (RunsLoadingGauge(kind))
-            {
-                LoadingGauge limit = railRules.LoadingGaugeOf(gaugeMm > 0 ? gaugeMm : railRules.Kind(kind).GaugeMm);
-                if (limit != null) tallest = (float)limit.Height;
-            }
-
-            if (shuttle > 0f && kind != RailKind.Rack && RunsLoadingGauge(kind)) tallest = Math.Max(tallest, shuttle);
-            return tallest;
+            float tallest = (float)(TunnelProfiles.LoadingGaugeOf(kind, gaugeMm, secondGaugeMm, railRules ?? RailRules.Current)?.Body ?? 0.0);
+            return TunnelProfiles.TakesWideShuttles(kind) ? Math.Max(tallest, shuttle) : tallest;
         }
 
         /// <summary>The same for a section: a railway preset's kind and gauges (the taller of dual-gauge track's two), track that is no preset as a main line of its gauge; 0 for a street.</summary>
@@ -329,8 +317,7 @@ namespace OpenSquare.Core.Underground
             if (section == null || section.Network != TrackNetwork.Rail) return 0f;
             RailCrossSection rail = RailSections.RailOf(section);
             if (rail == null) return TallestTrain(RailKind.Heavy, section.TrackGaugeMm, shuttle, railRules);
-            float tallest = TallestTrain(rail.Kind, rail.GaugeMm, shuttle, railRules);
-            return rail.SecondGaugeMm > 0 ? Math.Max(tallest, TallestTrain(rail.Kind, rail.SecondGaugeMm, shuttle, railRules)) : tallest;
+            return TallestTrain(rail.Kind, rail.GaugeMm, shuttle, railRules, rail.SecondGaugeMm);
         }
 
         /// <summary>

@@ -52,7 +52,7 @@ namespace OpenSquare.UI
                 "vertical" => drawing,
                 "bridge" => drawing && vertical.Elevates(),
                 "height" => drawing && vertical != RoadVerticalMode.FollowTerrain,
-                "dig" or "bores" or "tunnel-services" or "tunnel-form" or "tunnel-mooring" or "tunnel-fittings" or "tunnel-entrance" => drawing && vertical.Tunnels(),
+                "dig" or "bores" or "tunnel-services" or "tunnel-ramps" or "tunnel-form" or "tunnel-mooring" or "tunnel-fittings" or "tunnel-entrance" or "tunnel-mouth" => drawing && vertical.Tunnels(),
                 "roundabout" => mode == RoadTool.Mode.Roundabout,
                 "grid" => mode == RoadTool.Mode.Grid,
                 "speedzone" => mode == RoadTool.Mode.SpeedZone,
@@ -246,6 +246,7 @@ namespace OpenSquare.UI
                 // How tunnels are dug: shown with the tunnel slope only. M cycles it while drawing.
                 void DigOption(string id, [Localised] string name, string lucide, Core.Underground.DigMethod? dig, int order) => HudRegistry.Register(new HudMenuOption
                 {
+                    Refusal = () => DigRefusal(dig), // #1763
                     Id = id, Group = "Roads", Row = "dig", Order = order, Name = name, LucideIcon = lucide,
                     IsSelected = () => RoadTool.Vertical == RoadVerticalMode.ConstantSlopeTunnel && RoadTool.Dig == dig,
                     Select = () =>
@@ -269,6 +270,7 @@ namespace OpenSquare.UI
                 // How a tunnel's bores are laid out (#617): a row beside the dig method's. Shift+M cycles it while drawing.
                 void BoreOption(string id, [Localised] string name, string lucide, string count, Core.Underground.TunnelLayout layout, int order) => HudRegistry.Register(new HudMenuOption
                 {
+                    Shown = () => TunnelRowShown(road, "bores") && Simulation.Underground.UndergroundTunnels.CanHaveTwinBores(RoadTool.Section), // #1763
                     Id = id, Group = "Roads", Row = "bores", Order = order, Name = name, LucideIcon = lucide, Value = count == null ? null : () => count,
                     IsSelected = () => RoadTool.Vertical == RoadVerticalMode.ConstantSlopeTunnel && RoadTool.Layout == layout,
                     Select = () =>
@@ -965,6 +967,8 @@ namespace OpenSquare.UI
                 case RoadPresets.CountryLane: return "fence";
                 case RoadPresets.Motorway: return "car";
                 case RoadPresets.MotorwayViaduct: return GameIcons.BridgeViaduct;
+                case RoadPresets.SlipRoad: return GameIcons.SlipRoad;                 // off a motorway (#1763)
+                case RoadPresets.SlipRoadTwoLanes: return GameIcons.SlipRoadTwoLanes;
                 case RoadPresets.PedestrianStreet: return "footprints";
                 case RoadPresets.NarrowStreet: return "brick-wall";
                 case RoadPresets.ServicedStreet: return "plug-zap";
@@ -976,6 +980,8 @@ namespace OpenSquare.UI
                 case RoadPresets.TramGauntletStreet: return "fold-horizontal"; // two tracks interlaced to fit a narrow street, not the tram street's tram-front (#1263)
                 case RoadPresets.TrolleybusAvenue: return "cable-car";
                 case RoadPresets.BusRapidTransitAvenue: return "bus-front"; // its own, not the avenues' trees (#421)
+                case RoadPresets.Busway: return "bus";              // buses alone, each way (#1763)
+                case RoadPresets.BuswayPassing: return "arrow-left-right"; // the busway where buses pass others at a stop (#1763)
                 case RoadPresets.TrunkRoad: return "route";
                 case RoadPresets.Expressway: return "gauge";
                 case RoadPresets.GravelRoad: return "mountain";

@@ -28,6 +28,13 @@ namespace OpenSquare.UI
         public const string TurnSlightRight = "os-turn-slight-right";
         public const string TurnU = "os-turn-u";
 
+        // Ramps down to a tunnel, by slope, and a motorway's slip roads (#1763).
+        public const string RampGentle = "os-ramp-gentle";
+        public const string RampNormal = "os-ramp-normal";
+        public const string RampSteep = "os-ramp-steep";
+        public const string SlipRoad = "os-slip-road";
+        public const string SlipRoadTwoLanes = "os-slip-road-two-lanes";
+
         // The side of the road traffic keeps to (issue #1729): the brush, and its choices; the reverse is arrow-left-right.
         public const string DrivingSides = "os-driving-sides";
         public const string SideLeft = "os-side-left";

@@ -52,7 +52,7 @@ namespace OpenSquare.Simulation.Underground
 
             CrossSection road = SegmentCrossSection.Read(em, first);
             if (!TunnelDecks.TryCarriageways(road, out Carriageways lanes)) return;
-            DeckRuns runs = TunnelDecks.Runs(pieces, bores.DeckRise, lanes, TunnelDecks.SpeedKmh(road, TunnelRules.Current.DoubleDeckSpeedLimitKmh), TunnelRules.Current.RoadMaxGrade);
+            DeckRuns runs = TunnelDecks.Runs(pieces, bores.DeckRise, lanes, TunnelDecks.SpeedKmh(road, TunnelRules.Current.DoubleDeckSpeedLimitKmh), GradesOf(road));
             float before = 0f;
             for (int i = 0; i < chain.Count; i++)
             {
@@ -128,7 +128,7 @@ namespace OpenSquare.Simulation.Underground
             }
 
             TunnelRules rules = TunnelRules.Current;
-            DeckRuns runs = TunnelDecks.Runs(pieces, bores.DeckRise, c, TunnelDecks.SpeedKmh(road, rules.DoubleDeckSpeedLimitKmh), rules.RoadMaxGrade);
+            DeckRuns runs = TunnelDecks.Runs(pieces, bores.DeckRise, c, TunnelDecks.SpeedKmh(road, rules.DoubleDeckSpeedLimitKmh), GradesOf(road));
             float left = math.min(road.LaneEdges(c.LowerFirst).x, road.LaneEdges(c.UpperFirst).x), right = math.max(road.LaneEdges(c.LowerLast).y, road.LaneEdges(c.UpperLast).y);
             float wide = right - left + 2f * bores.Lining, usual = bores.TotalWidth, middle = (left + right) * 0.5f;
             if (wide <= usual) return 0f;

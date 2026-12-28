@@ -137,7 +137,10 @@ with water, sewer, storm drain, low voltage and fibre under it), wide street
 (2+2 with parking), tram street (collector with tram tracks and catenary),
 avenue with tram (`core.tram-avenue`, 26.6 m: two lanes each way with the
 trams' own two tracks down the middle, kerbed off by 0.6 m buffers, under
-tram wire; a road like any other, also the Erasmusbrug's deck), trolleybus avenue (bus lanes and overhead wires), trunk road (90 km/h, wide
+tram wire; a road like any other, also the Erasmusbrug's deck), trolleybus avenue (bus lanes and overhead wires), avenue with
+a median busway (`core.brt-avenue`), busway (`core.busway`, 8 m: a road for buses alone, one concrete lane each way at 70 km/h),
+busway with passing lanes (`core.busway-passing`, 22 m, 50 km/h: a platform each side and two lanes each way, so that buses pass
+those standing at a stop; #1763), trunk road (90 km/h, wide
 shoulders), expressway (dual, 100 km/h), gravel road, unpaved track,
 cycle track (3 m, two ways), footpath (2.4 m, gravel) and shared path
 (`core.shared-path`, 5 m, paved: a 2 m walk beside a two-way cycle lane, for
@@ -760,7 +763,8 @@ it instead.
 is designed for `link_design_speed` (curves, advised speeds; 60 km/h by default) and its
 surface lies one rank below its class (`RoadSurfaceOrder`), so below its carriageway where
 the two overlap at a gore. Code that must tell a link asks `CrossSection.Link` (or
-`RoadCrossSectionInfo.Link` on a segment), not the class and lane count.
+`RoadCrossSectionInfo.Link` on a segment), not the class and lane count. The road menu has two of its own
+(#1763): `core.slip-road` and `core.slip-road-two-lanes`; a preset file marks one with `link = true`.
 
 **Curves** (`RoadCurves`): each class has a design speed and a least curve
 radius (`min_curve_radius`, or R = V² / (127 (e + f)) without one: about 55 m

@@ -242,6 +242,17 @@ namespace OpenSquare.Tests
             Assert.That(TunnelOverheads.TallestTrain(RailKind.Heavy, RailRules.StandardGaugeMm, 5.6f, Rails), Is.EqualTo(5.6f).Within(1e-4f));
             Assert.That(TunnelOverheads.WireHeight(MainLine(25_000, 5.6f), Tunnels), Is.EqualTo(5.87f).Within(1e-4f));
 
+            // Iberian gauge's 5.2 m counts a raised pantograph: its trains are 4.7 m tall, and the usual wire is over them.
+            float iberian = TunnelOverheads.TallestTrain(RailKind.Heavy, RailRules.IberianGaugeMm, 0f, Rails);
+            Assert.That(iberian, Is.EqualTo(4.7f).Within(1e-4f));
+            Assert.That(TunnelOverheads.WireHeight(MainLine(25_000, iberian), Tunnels), Is.EqualTo(5.1f).Within(1e-4f));
+            TunnelOverheads.Hung(TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail, MainLine(25_000), iberian, out bool low, Tunnels);
+            Assert.IsFalse(low, "no warning in an Iberian tunnel dug before");
+
+            // Dual gauge: the taller of the two, whichever is the wider track.
+            Assert.That(TunnelOverheads.TallestTrain(RailKind.Heavy, RailRules.IndianGaugeMm, 0f, Rails, RailRules.RussianGaugeMm), Is.EqualTo(5.3f).Within(1e-4f));
+            Assert.That(TunnelOverheads.TallestTrain(RailKind.Heavy, RailRules.StandardGaugeMm, 0f, Rails, RailRules.IberianGaugeMm), Is.EqualTo(4.7f).Within(1e-4f));
+
             // Stacked containers, where the rules give standard gauge that loading gauge.
             RailRules stacked = RailRules.Default();
             stacked.SetLoadingGauges(new[] { new LoadingGauge { GaugeMm = RailRules.StandardGaugeMm, Width = 3.4, Height = 6.1 } });

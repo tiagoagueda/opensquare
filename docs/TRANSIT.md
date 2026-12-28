@@ -180,6 +180,13 @@ vehicles, stops and roads are, all content, so no new switch (see #434).
 - **Busways**: the `core.brt-avenue` road preset, a busway down the middle on
   concrete, kerbed off from two traffic lanes each way (bus lanes are
   `LaneType.Bus`: buses cross the general lanes only at junctions).
+  Away from the avenues a **busway** is a road of its own (#1763):
+  `core.busway`, one 3.5 m concrete lane each way at 70 km/h and no
+  pavement, between stops; and `core.busway-passing`, with a platform each
+  side and a second lane each way, where buses stop and others pass them.
+  Both go through tunnels and over bridges like any road. As in any bus
+  lane, taxis and motorcycles may use them where the rules let them.
+  Not made: a guided busway (kerbs that steer the bus).
 
 Transit signal priority (#430, `TransitPriority`) serves bi-articulated
 buses on the busway like any bus on a bus lane (`LaneKind.Bus`), below
@@ -245,7 +252,9 @@ Russian 3.75 by 5.3, Indian 3.66 by 4.27, Irish 3.2 by 4.3 and Iberian 3.2 by 5.
 (Spanish and Portuguese bodies are 3.0 to 3.1 m wide), whatever the map, and on
 standard gauge by region, where the game's country has one (`core.rules`: Britain
 2.9 by 4.7, North America 3.4 by 6.1, Japan 3.4 by 4.5, and 3.0 by 4.9 on cape
-gauge). The heights count a raised pantograph, as the models'. A train whose model
+gauge). The heights count a raised pantograph where the trains have one, as the models';
+`body_height` is the train with its pantograph down where that is less (Iberian 4.7 m,
+Japan's cape gauge 4.3 m), and tunnels are dug for it (#1763). A train whose model
 is wider or taller than the loading gauge of its own gauge is **refused** on that
 track (`TransitVehicleCatalog.LoadingGaugeRefusal`, checked where a line's train
 is checked, so a new line passes over it to the next vehicle and the automatic

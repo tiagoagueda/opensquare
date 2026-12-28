@@ -39,6 +39,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhatAStreetHasIsNotOfferedForTrackInHand()
+        {
+            foreach (string row in new[] { "presets", "street", "lamps", "parking", "chargers", "tram-gauge", "tram-surface" })
+            {
+                Assert.That(DockTray.ActsOnTrack("road.x", row), Is.False, row);
+            }
+
+            Assert.That(DockTray.ActsOnTrack("road.starter", "underground"), Is.False, "water and power for a new street");
+            Assert.That(DockTray.ActsOnTrack("road.speed.heavy", "speed"), Is.False, "lorries and buses");
+            foreach (string row in new[] { "vertical", "height", "bridge", "dig", "bores", "tunnel-form", "tunnel-fittings", "tunnel-entrance", "tunnel-lines", "tunnel-ramps", "tunnel-mouth",
+                "speed", "underground", "works", "a-package-row", null })
+            {
+                Assert.That(DockTray.ActsOnTrack("road.x", row), Is.True, row);
+            }
+        }
+
+        [Test]
         public void EverySlopeOfTheRoadsMenuHasItsTwinInTheTracksMenu()
         {
             // The rule goes by the ids: a slope added to one menu alone would show beside the other's again.
@@ -64,6 +81,7 @@ namespace OpenSquare.Tests
             Assert.That(tracks, Is.EqualTo(roads));
             string dock = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "Assets", "OpenSquare", "UI", "Hud", "Hud.Dock.cs"));
             Assert.That(dock, Does.Contain("DockTray.HasTrackTwin(o.Id, inCard)"), "the card leaves the twins out");
+            Assert.That(dock, Does.Contain("DockTray.ActsOnTrack(o.Id, o.Row)"), "and what does nothing for track");
         }
 
         [Test]

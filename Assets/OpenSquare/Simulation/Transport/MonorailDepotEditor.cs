@@ -141,12 +141,12 @@ namespace OpenSquare.Simulation.Transport
 
         static bool BeingDug(EntityManager em, Entity line)
         {
-            if (Underground.LineTunnels.UnderConstruction(em, line)) return true;
+            if (Underground.LineTunnels.Shut(em, line)) return true;
             MonorailLine l = em.GetComponentData<MonorailLine>(line);
             foreach (int host in new[] { l.Shared > 0 ? l.Host : 0, l.EndShared > 0 ? l.EndHost : 0 })
             {
                 Entity e = host == 0 ? Entity.Null : MonorailEditor.FindLine(em, host);
-                if (e != Entity.Null && Underground.LineTunnels.UnderConstruction(em, e)) return true;
+                if (e != Entity.Null && Underground.LineTunnels.Shut(em, e)) return true;
             }
 
             return false;

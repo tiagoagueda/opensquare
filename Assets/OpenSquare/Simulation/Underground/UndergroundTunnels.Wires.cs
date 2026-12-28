@@ -9,17 +9,17 @@ namespace OpenSquare.Simulation.Underground
     {
         /// <summary>
         /// Whether a built tunnel's bores were dug for the tallest train of their line
-        /// (<see cref="TunnelOverheads.TallestTrain(CrossSection, float, Core.Rail.RailRules)"/>). None is yet: the
-        /// bores are sized by the kind of line alone, not by its loading gauge. Once they are (#1763), every tunnel
-        /// dug since is, and one that stays as it was dug by the rule of before (<see cref="TunnelDugBore.Pinned"/>) is not.
+        /// (<see cref="TunnelOverheads.TallestTrain(CrossSection, float, Core.Rail.RailRules)"/>): every one dug for a design of
+        /// its overhead line since bores are sized by the loading gauge (#1763). One that stays as it was dug by the rule of
+        /// before (<see cref="TunnelDugBore.Pinned"/>) is not, nor one dug without such a design: its line had no wires then.
         /// </summary>
-        static bool DugForTallest(in RoadTunnel how) => false;
+        static bool DugForTallest(in RoadTunnel how) => !how.Dug.Pinned && how.OverheadBore != TunnelOverhead.Unchosen;
 
         /// <summary>
         /// The height of the car shuttles a built tunnel's bores are for, metres; 0 where they are for a loading
-        /// gauge's trains alone. No bore is dug for car shuttles yet (#1763).
+        /// gauge's trains alone (<see cref="TunnelFittings.WideShuttles"/>).
         /// </summary>
-        static float ShuttleHeight(CrossSection section, in RoadTunnel how) => 0f;
+        static float ShuttleHeight(CrossSection section, in RoadTunnel how) => WideOf(section, how.Fittings) ? TunnelRules.Current.WideShuttleHeight : 0f;
 
         /// <summary>The tallest train a built tunnel's line is for now, metres above the rails; 0 where none counts (a tram's line, a metro's, a street).</summary>
         public static float TallestTrain(CrossSection section, in RoadTunnel how) => TunnelOverheads.TallestTrain(section, ShuttleHeight(section, how));
