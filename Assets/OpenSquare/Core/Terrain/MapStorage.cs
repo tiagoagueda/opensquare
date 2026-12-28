@@ -578,7 +578,10 @@ namespace OpenSquare.Core.Terrain
         /// to a new, empty map folder that new games can start on: layer 1 is
         /// folded into layer 0, so the terraforming is part of the new map's
         /// original ground, and the category layers keep their changes (the
-        /// land-use plan, zoning, geology, the territory). Districts stay with
+        /// land-use plan, zoning, geology, the territory). An invented map's
+        /// woods, nature reserves and land cover come from its generator, which
+        /// terraformed ground no longer has, so they are then written whole
+        /// (issue #1821). Districts stay with
         /// the city: their names are not part of a map. The other files of the
         /// folder it was opened from (water, buildings, census, climate,
         /// territory names) come along unchanged. The detail layer (finer than
@@ -639,11 +642,17 @@ namespace OpenSquare.Core.Terrain
 
             // Layers with changes are written whole; geology too after terraforming,
             // since an invented map's geology follows layer 0, which has just changed.
+            // So are its plan and reserves (#1821): asked for here, as a layer nobody has read yet is not among the map's.
+            GeneratedLandUseSource invented = terraformed ? map.GeneratedCover : null;
+            CategoryLayer inventedPlan = invented != null ? map.LandUsePlan : null;
+            CategoryLayer inventedReserves = invented != null && GeneratedLandUseSource.HasReserves(((ProceduralHeightSource)map.Source).Settings)
+                ? map.Layer(ProtectedAreaRules.LayerName) : null;
             var layers = new List<CategoryLayer>();
             foreach (CategoryLayer layer in map.AllLayers)
             {
                 if (layer.Name == Districts.DistrictSet.LayerName) continue;
-                if (layer.OverrideTileCount > 0 || (terraformed && layer.Name == GeologyLayer.LayerName)) layers.Add(layer);
+                if (layer.OverrideTileCount > 0 || (terraformed && layer.Name == GeologyLayer.LayerName)
+                    || layer == inventedPlan || layer == inventedReserves) layers.Add(layer);
             }
 
             if (sourceFolder != null && Directory.Exists(sourceFolder))
@@ -667,6 +676,13 @@ namespace OpenSquare.Core.Terrain
                 WriteCategoryLayer(folder, edited, attribution, skipEmpty: true);
             }
 
+            if (invented != null)
+            {
+                // What the woods are drawn from, and where no trees grow, as on a real map (#1821).
+                using var cover = new CategoryLayer(LandCover.LayerName, map.Definition, LandUsePlan.CellFactor, invented.WholeCover());
+                WriteCategoryLayer(folder, cover);
+            }
+
             // So do the sides of the road its areas ask for now (#1729), over the copy from the source folder.
             if (map.Territory.AnySides || map.Territory.SidesChanged) WriteTerritoryNames(folder, map.Territory);
 
@@ -676,7 +692,7 @@ namespace OpenSquare.Core.Terrain
             if (viewsText != null) File.WriteAllText(viewsFile, viewsText);
             else if (File.Exists(viewsFile)) File.Delete(viewsFile);
 
-            string json = JsonUtility.ToJson(file, prettyPrint: true);
+            string json = JsonUtility.ToJson(Stamp(file), prettyPrint: true); // an older game refuses ground it would make otherwise
             File.WriteAllText(Path.Combine(folder, MapFileName), json);
             return json;
         }

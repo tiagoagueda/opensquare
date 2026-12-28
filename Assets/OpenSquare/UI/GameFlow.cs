@@ -453,7 +453,7 @@ namespace OpenSquare.UI
         /// existing city"). Only for a new game: a saved game keeps what the
         /// player left standing.
         /// </summary>
-        static void PostOutsideRoad(long calendarMs, OutsideRoadPlan plan)
+        internal static void PostOutsideRoad(long calendarMs, OutsideRoadPlan plan)
         {
             (double x, double z) = plan.Points[0];
             var at = new float3((float)x, MapSession.GroundHeight((float)x, (float)z), (float)z);

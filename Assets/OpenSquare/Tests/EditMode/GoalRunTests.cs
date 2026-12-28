@@ -74,6 +74,7 @@ namespace OpenSquare.Tests
         {
             ProceduralSettings ground = ProceduralSettings.Default(3);
             ground.HillHeight = 90f;
+            Assert.That(GoalModifiers.IsIsland(ground), Is.False);
             GoalModifiers.ApplyIsland(ref ground);
             Assert.That((ground.North, ground.East, ground.South, ground.West), Is.EqualTo((SideKind.Sea, SideKind.Sea, SideKind.Sea, SideKind.Sea)));
             Assert.That(ground.Layout, Is.EqualTo(MapLayout.Sides));
@@ -82,6 +83,9 @@ namespace OpenSquare.Tests
             ground.Middle = MiddleKind.Lake;
             GoalModifiers.ApplyIsland(ref ground);
             Assert.That(ground.Middle, Is.EqualTo(MiddleKind.Lake), "a lake in the middle of the island is the player's choice");
+            Assert.That(GoalModifiers.IsIsland(ground), Is.True);
+            ground.North = SideKind.River;
+            Assert.That(GoalModifiers.IsIsland(ground), Is.False);
         }
 
         [Test]
