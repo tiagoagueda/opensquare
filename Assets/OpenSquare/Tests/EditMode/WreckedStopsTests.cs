@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
@@ -64,6 +65,29 @@ namespace OpenSquare.Tests
                 Buses.Rebuild(Sim, new[] { Line(shape) }, 0);
             }
 
+            /// <summary>A city loaded from what <see cref="Save"/> wrote.</summary>
+            public City(byte[] saved, ulong tick, params long[] wrecked)
+            {
+                using var r = new BinaryReader(new MemoryStream(saved));
+                Sim = TrafficSim.ReadState(r, Avenue());
+                Buses.ReadState(r);
+                Tick = tick;
+                Buses.Wrecked.UnionWith(wrecked);
+                Buses.Rebuild(Sim, new[] { Line() }, tick);
+            }
+
+            public byte[] Save()
+            {
+                using var s = new MemoryStream();
+                using (var w = new BinaryWriter(s))
+                {
+                    Sim.WriteState(w);
+                    Buses.WriteState(w);
+                }
+
+                return s.ToArray();
+            }
+
             public BusService.Run Bus => Buses.Lines[0].Runs[0];
 
             /// <summary>Runs some minutes; the places of the round the bus stood at.</summary>
@@ -118,6 +142,27 @@ namespace OpenSquare.Tests
             Assert.That(city.Ride(0, 2), Is.True, "the other stops serve as before");
             city.Run(3); // the bus that was on its way there turns up and goes on
             Assert.That(city.Run(15), Has.No.Member(1));
+        }
+
+        [Test]
+        public void AVehicleOnItsWayPastAWreckedStopIsLoadedAsItWas()
+        {
+            var city = new City(LineShape.Loop, 3);
+            for (int i = 0; i < 20 * 60 * SimConstants.TicksPerSecond && city.Bus.PassedMetres <= 0f; i++)
+            {
+                city.Sim.Step(++city.Tick);
+                city.Buses.Update(city.Tick, Noon);
+            }
+
+            Assert.That(city.Bus.PassedMetres, Is.GreaterThan(0f), "it passes the wreck by");
+            var loaded = new City(city.Save(), city.Tick, 3);
+            Assert.That(loaded.Bus.PassedMetres, Is.EqualTo(city.Bus.PassedMetres));
+
+            // The leg past the wreck is paid for whole and is no measure of the leg's time, in both alike.
+            city.Run(8);
+            loaded.Run(8);
+            Assert.That(loaded.Buses.Lines[0].LegSeconds, Is.EqualTo(city.Buses.Lines[0].LegSeconds));
+            Assert.That(loaded.Save(), Is.EqualTo(city.Save()));
         }
 
         [Test]

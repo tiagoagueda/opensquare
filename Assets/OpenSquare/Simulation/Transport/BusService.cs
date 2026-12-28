@@ -3090,14 +3090,14 @@ namespace OpenSquare.Simulation.Transport
         void Account(Line line, Run run, ulong tick)
         {
             int index = run.At;
+            float passed = run.PassedMetres; // of the stops it went by (#1816): paid for, but no measure of this leg
+            run.PassedMetres = 0f;
             if (index < 0 || index >= line.LegSeconds.Count)
             {
                 return;
             }
 
             float seconds = (tick - run.LegStart) / (float)SimConstants.TicksPerSecond + run.DwellSeconds;
-            float passed = run.PassedMetres; // of the stops it went by (#1816): paid for, but no measure of this leg
-            run.PassedMetres = 0f;
             if (passed <= 0f) line.LegSeconds[index] = line.LegSeconds[index] * 0.8f + seconds * 0.2f;
             TransitGraph.Line gl = Graph.LineById(line.Number);
             if (gl != null && index < gl.LegSeconds.Count)
@@ -3401,7 +3401,8 @@ namespace OpenSquare.Simulation.Transport
                 b.Write(Stats.OutsideOut);
                 b.Write(Stats.OutsideTurnedAway);
                 WriteStanding(b); // since version 6 (#1311, #1332): BusService.Tails.cs
-                WriteTrains(b); // since version 8 (#1363), last: BusService.Freight.cs
+                WriteTrains(b); // since version 8 (#1363): BusService.Freight.cs
+                WritePassed(b); // since version 10 (#1816), last: BusService.Wrecked.cs
             }
 
             byte[] bytes = block.ToArray();
@@ -3540,6 +3541,9 @@ namespace OpenSquare.Simulation.Transport
 
                 // What the freight trains are made up of (#1363); a save from before it has their services' own trains.
                 foreach (Core.Freight.FreightRunRecord t in Core.Freight.FreightRunRecord.Read(b)) s.Trains[(t.Line, t.Run)] = t;
+
+                // The way of the vehicles going past wrecked stops (#1816); a save from before it has none.
+                if (block.Position < block.Length) ReadPassed(b, s);
             }
 
             m_Saved = s;

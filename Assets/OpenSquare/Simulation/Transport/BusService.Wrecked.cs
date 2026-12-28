@@ -56,6 +56,39 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
+        /// <summary>The vehicles on their way past wrecked stops: line and vehicle by their places in the save, and the metres they pass.</summary>
+        void WritePassed(System.IO.BinaryWriter b)
+        {
+            var passing = new List<(int line, int run, float metres)>();
+            for (int l = 0; l < m_Lines.Count; l++)
+            {
+                for (int i = 0; i < m_Lines[l].Runs.Count; i++)
+                {
+                    if (m_Lines[l].Runs[i].PassedMetres > 0f) passing.Add((l, i, m_Lines[l].Runs[i].PassedMetres));
+                }
+            }
+
+            b.Write(passing.Count);
+            foreach ((int line, int run, float metres) in passing)
+            {
+                b.Write(line);
+                b.Write(run);
+                b.Write(metres);
+            }
+        }
+
+        static void ReadPassed(System.IO.BinaryReader b, SavedRuns saved)
+        {
+            int count = b.ReadInt32();
+            for (int k = 0; k < count; k++)
+            {
+                int line = b.ReadInt32(), run = b.ReadInt32();
+                float metres = b.ReadSingle();
+                if (line < 0 || line >= saved.Lines.Count || run < 0 || run >= saved.Lines[line].Runs.Count) throw new System.IO.InvalidDataException("The save is damaged (a vehicle past a wrecked stop that is not there).");
+                saved.Lines[line].Runs[run].run.PassedMetres = metres;
+            }
+        }
+
         /// <summary>A vehicle at a wrecked place it could not pass by: nobody gets on, those for it leave, and it goes on.</summary>
         void CallAtWreck(Run run, int index, ulong tick)
         {

@@ -1055,9 +1055,10 @@ damage left is small (`DamageRecord.OutOfUse`):
 - **A car park**: closed, as a flooded one (`ParkingTraffic.RefreshClosures`):
   no car goes in, and those inside stay until it opens.
 
-One notice names the lines, and another says when they are back. Nothing of
-it is saved: the damage records are (`disasters.damage`), and the lines and
-car parks read it from them after a load and at every rebuild. Drawn stations
+One notice names the lines, and another says when they are back. What is
+shut is not saved: the damage records are (`disasters.damage`), and the lines and
+car parks read it from them after a load and at every rebuild. The metres of the
+stops a vehicle is passing right now are saved with it (`transport.runs` version 10). Drawn stations
 and platforms (#1346), ferries and airports take no damage yet, so they are
 never wrecked (#1831).
 
