@@ -75,6 +75,7 @@ namespace OpenSquare.Tests
             DamSession.Reset();
             HydroSession.Reset();
             SiteStopSession.Reset();
+            FloodDamageSession.Reset();
             MapSession.Close();
             UtilityStatus.Clear();
             NotificationFeed.Clear();
@@ -163,6 +164,15 @@ namespace OpenSquare.Tests
             Assert.That(status.OnSeaWater, Is.True);
             Assert.That(status.Available, Is.Zero);
             Assert.That(Told("River intake and treatment works"), Is.EqualTo(1), "once");
+
+            // Away for a while under flood water: nothing new when it is back.
+            FloodDamageSession.Facilities[place.Placed] = new FloodDamageRecord { RepairUntilMs = long.MaxValue, DamagePermille = 100, ChargedDepthMm = 1500 };
+            m_System.SolveNow();
+            Assert.That(UtilityStatus.Facilities.ContainsKey(place.Placed), Is.False);
+            FloodDamageSession.Facilities.Clear();
+            m_System.SolveNow();
+            Assert.That(UtilityStatus.Facilities[place.Placed].OnSeaWater, Is.True);
+            Assert.That(Told("River intake and treatment works"), Is.EqualTo(1), "still once");
         }
 
         [Test]
@@ -176,6 +186,8 @@ namespace OpenSquare.Tests
             using (var r = new System.IO.BinaryReader(buffer)) SiteStopSession.Read(r);
             Assert.That(SiteStopSession.Update(new[] { "5,5", "7,7" }), Is.EquivalentTo(new[] { "7,7" }));
             Assert.That(SiteStopSession.Update(new[] { "1,2" }), Is.EquivalentTo(new[] { "1,2" }), "one that worked again is told again");
+            Assert.That(SiteStopSession.Update(new string[0], new[] { "1,2", "9,9" }), Is.Empty);
+            Assert.That(SiteStopSession.Update(new[] { "1,2", "9,9" }), Is.EquivalentTo(new[] { "9,9" }), "one that was away is not");
         }
 
         static int Told(string name)

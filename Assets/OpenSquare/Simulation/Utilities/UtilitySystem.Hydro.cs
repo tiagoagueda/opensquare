@@ -67,8 +67,8 @@ namespace OpenSquare.Simulation.Utilities
             }
         }
 
-        /// <summary>Tells the player of each facility that stopped because of where it stands, once (issue #1813, <see cref="SiteStopSession"/>).</summary>
-        void NotifySiteStops(long now, List<FacilityRef> facilities)
+        /// <summary>Tells the player of each facility that stopped because of where it stands, once (issue #1813, <see cref="SiteStopSession"/>), also if a disaster has it <paramref name="away"/> for a while.</summary>
+        void NotifySiteStops(long now, List<FacilityRef> facilities, List<string> away)
         {
             var stopped = new List<(string key, bool dam, FacilityRef f)>();
             var keys = new List<string>();
@@ -81,7 +81,7 @@ namespace OpenSquare.Simulation.Utilities
                 keys.Add(key);
             }
 
-            HashSet<string> fresh = SiteStopSession.Update(keys);
+            HashSet<string> fresh = SiteStopSession.Update(keys, away);
             stopped.Sort((a, b) => string.CompareOrdinal(a.key, b.key));
             foreach ((string key, bool dam, FacilityRef f) in stopped)
             {

@@ -575,10 +575,12 @@ namespace OpenSquare.Simulation.Utilities
             var telecomOperators = new List<string> { null }; // the private ones that own something (issue #1412); 0 is nobody
             var facilities = new List<FacilityRef>();
             HashSet<Entity> leftOut = LeftOut(em, facilityEntities);
+            var away = new List<string>();   // where those stand
             for (int i = 0; i < facilityEntities.Length; i++)
             {
                 FacilityType type = UtilityCatalog.Facility(facilityData[i].Type.ToString());
-                if (type != null && !leftOut.Contains(facilityEntities[i]))
+                if (leftOut.Contains(facilityEntities[i])) away.Add(HydroLedger.KeyOf(facilityData[i].Position.x, facilityData[i].Position.z));
+                else if (type != null)
                 {
                     facilities.Add(new FacilityRef { Entity = facilityEntities[i], Data = facilityData[i], Type = type });
                 }
@@ -1635,7 +1637,7 @@ namespace OpenSquare.Simulation.Utilities
             ReportOutages(tripped + shed, dry + shortWater, consumers.Length);
             NotifyDrainage(now, drainage, wellsClosed, wellsDry, wellAt);
             NotifyIntakes(now, intakesPolluted, intakeAt);
-            NotifySiteStops(now, facilities);
+            NotifySiteStops(now, facilities, away);
 
             // What each dispatched plant gave and whether its gas came, for the next solve (issue #247); last, as it may add components.
             KeepPlantStates(em, facilities, powerSource, pr, plantGas, flowResult[UtilityKind.Gas]);
