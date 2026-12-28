@@ -91,7 +91,8 @@ namespace OpenSquare.Core.Utilities
     ///       service_connections = true,    -- buildings may connect to it (false: trunk mains, interceptors, the national grid)
     ///       rising_main = false,           -- sewage: a pressure main fed by a lift station
     ///       technology = "fibre",          -- telecom: needs this technology in service (see TelecomEras)
-    ///       direct_current = false,        -- power: a direct-current cable, between converter stations of its rating only
+    ///       direct_current = false,        -- power: a direct-current cable, between converter stations of its rating only;
+    ///                                      -- no alternating-current type may have that rating (4001 for ±400 kV beside 4000)
     ///       available_from = 2015,         -- optional: the first year it can be built in
     ///       name_argument = 150,           -- optional: the {0} in the name (default the rating when the name has one)
     ///       family = "power.cable",        -- optional: the menu button it is a variant of (UtilityFamilies; default by what it
@@ -157,6 +158,7 @@ namespace OpenSquare.Core.Utilities
             // Read the whole file first, so a broken one adds nothing.
             List<LineType> lines = List(root, "lines", where).Select(l => ReadLine(l, where)).ToList();
             List<FacilityType> facilities = List(root, "facilities", where).Select(f => ReadFacility(f, where)).ToList();
+            CheckVoltages(set, lines, facilities, where);
             List<(string type, UtilityNeed[] needs)> needs = ReadNeeds(root, set, facilities, where);
             List<(UtilityKind kind, ushort size)> sizes = ReadModuleSizes(root, where);
             List<GalleryType> galleries = List(root, "galleries", where).Select(g => ReadGallery(g, where)).ToList();
@@ -165,6 +167,41 @@ namespace OpenSquare.Core.Utilities
             foreach ((UtilityKind kind, ushort size) in sizes) set.AddModuleSize(kind, size);
             foreach (GalleryType g in galleries) set.Add(g);
             foreach ((string type, UtilityNeed[] of) in needs) set.Facilities.First(f => f.Id == type).Needs = of;
+        }
+
+        /// <summary>
+        /// Refuses a power rating used for direct and for alternating current, in this file or with the types loaded before it.
+        /// Lines join, and lie under roads, by their rating alone: a cable of either would join the other's.
+        /// </summary>
+        static void CheckVoltages(UtilityTypeSet set, List<LineType> lines, List<FacilityType> facilities, string where)
+        {
+            var direct = new Dictionary<ushort, string>();
+            var alternating = new Dictionary<ushort, string>();
+            void Uses(ushort rating, bool isDirect, string id)
+            {
+                Dictionary<ushort, string> mine = isDirect ? direct : alternating, others = isDirect ? alternating : direct;
+                if (rating == 0) return;
+                if (others.TryGetValue(rating, out string other))
+                {
+                    throw new ContentException($"{where}: '{id}' and '{other}' both have the rating {rating}, one for direct and one for alternating current: " +
+                                               "give the direct-current one a rating of its own (such as 4001 for ±400 kV beside 4000)");
+                }
+
+                if (!mine.ContainsKey(rating)) mine[rating] = id;
+            }
+
+            // A type of this file replaces the one of its id loaded before.
+            foreach (LineType l in set.Lines.Where(o => lines.All(n => n.Id != o.Id)).Concat(lines))
+            {
+                if (l.Kind == UtilityKind.Power) Uses(l.Rating, l.DirectCurrent, l.Id);
+            }
+
+            foreach (FacilityType f in set.Facilities.Where(o => facilities.All(n => n.Id != o.Id)).Concat(facilities))
+            {
+                if (f.Kind != UtilityKind.Power) continue;
+                Uses(f.Rating, f.DirectCurrent && f.Role == FacilityRole.OutsideConnection, f.Id);
+                Uses(f.LowRating, f.Role == FacilityRole.Converter, f.Id);
+            }
         }
 
         /// <summary>The <c>module_sizes</c> table (issue #829): for each kind, the sizes it is laid under roads in.</summary>

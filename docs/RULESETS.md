@@ -759,7 +759,9 @@ Defaults: `telephone` 1880, `dial_up` 1991, `adsl` 1999, `adsl2` 2004,
 Direct-current cables and converter stations (issue #1756,
 [NETWORKS.md](design/NETWORKS.md#direct-current-links-issue-1756-28-december-2026)) are types of
 the package `core.utilities` (`utilities/power.lua`: `direct_current`, `role = "converter"`,
-`loss`, `line_commutated`, `available_from`), not keys of a ruleset. A
+`loss`, `line_commutated`, `available_from`), not keys of a ruleset. Lines
+join by their `rating` alone, so a direct-current voltage needs a rating no
+alternating-current type has: a package that shares one is refused. A
 ruleset sets who owns the national grid (`power.transmission`), the bulk
 price of electricity they trade at (`road_costs.bulk_supply`), and the room
 their cables take in a tunnel (`tunnels.lines`, `direct_current_width` and

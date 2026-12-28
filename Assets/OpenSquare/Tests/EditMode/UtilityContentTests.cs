@@ -261,6 +261,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ADirectCurrentVoltageHasARatingOfItsOwn()
+        {
+            const string Cable = "kind = 'power', layer = 'power_transmission', capacity = 1";
+            string Dc(int rating) => "{ id = 'x.dc', name = 'D', direct_current = true, rating = " + rating + ", " + Cable + " }";
+            string Ac(int rating) => "{ id = 'x.ac', name = 'A', rating = " + rating + ", " + Cable + " }";
+            string Converter(int rating, int low) => "{ id = 'x.station', name = 'S', kind = 'power', layer = 'power_transmission', role = 'converter', capacity = 1, size = 10, rating = " +
+                                                      rating + ", low_rating = " + low + " }";
+            void Read(UtilityTypeSet set, string body) => UtilityContentReader.Read(set, Tree("return { " + body + " }", "own.lua"), "own: own.lua");
+            void Clash(UtilityTypeSet set, string body, string one, string other)
+            {
+                string message = Assert.Throws<UtilityContentReader.ContentException>(() => Read(set, body)).Message;
+                Assert.That(message, Does.Contain("'" + one + "'").And.Contain("'" + other + "'").And.Contain("a rating of its own"));
+            }
+
+            Clash(new UtilityTypeSet(), "lines = { " + Dc(4000) + ", " + Ac(4000) + " }", "x.dc", "x.ac");
+            Clash(new UtilityTypeSet(), "lines = { " + Ac(4000) + " }, facilities = { " + Converter(2200, 4000) + " }", "x.station", "x.ac");
+            Clash(new UtilityTypeSet(), "lines = { " + Dc(4000) + " }, facilities = { " + Converter(4000, 3200) + " }", "x.station", "x.dc");
+            Read(new UtilityTypeSet(), "lines = { " + Dc(4001) + ", " + Ac(4000) + " }, facilities = { " + Converter(4000, 4001) + " }");
+
+            // Against a package loaded before, whichever of the two comes first; a type that replaces its own is no clash.
+            var loaded = new UtilityTypeSet();
+            Read(loaded, "lines = { " + Ac(4000) + " }");
+            Clash(loaded, "lines = { " + Dc(4000) + " }", "x.dc", "x.ac");
+            Assert.That(loaded.Lines.Count, Is.EqualTo(1), "a refused file adds nothing");
+            Read(loaded, "lines = { " + Ac(2200) + ", " + Dc(4000) + " }");
+            Clash(loaded, "lines = { " + Ac(4000) + " }", "x.ac", "x.dc");
+        }
+
+        [Test]
         public void EnumerationsAreWrittenInSnakeCase()
         {
             Assert.That(UtilityContentReader.Snake(nameof(UtilityLayer.PowerLowVoltage)), Is.EqualTo("power_low_voltage"));
