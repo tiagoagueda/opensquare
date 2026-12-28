@@ -50,13 +50,15 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// The drawn terminals by key: each is added to <paramref name="yards"/> where its trains stop, to
         /// <paramref name="info"/> and, with its usual train, to <paramref name="trains"/>. <paramref name="made"/>: the trains
-        /// each sends. A terminal made from an old yard has the yard's key.
+        /// each sends. A terminal made from an old yard has the yard's key. <paramref name="sorting"/>: those where wagons are sorted
+        /// (#1364, TransportSystem.Sorting.cs), sorting yards and goods terminals alike.
         /// </summary>
         static Dictionary<long, TerminalModel> Terminals(EntityManager em, TrafficSim sim, Dictionary<Entity, long> keys, List<(long key, float2 at)> yards, Dictionary<long, FreightYard> info,
-            Dictionary<long, string> trains, out Dictionary<long, TerminalTrains> made)
+            Dictionary<long, string> trains, out Dictionary<long, TerminalTrains> made, out SortingWork sorting)
         {
             var terminals = new Dictionary<long, TerminalModel>();
             made = new Dictionary<long, TerminalTrains>();
+            sorting = new SortingWork();
             if (!FreightQueries.Any(em)) return terminals;
             var models = new List<TerminalModel>();
             FreightQueries.Models(em, models);
@@ -64,10 +66,12 @@ namespace OpenSquare.Simulation.Transport
             var facilities = new Dictionary<long, Entity>();
             foreach (KeyValuePair<Entity, long> kv in keys) facilities[kv.Value] = kv.Key;
             Dictionary<int, string> choices = Choices(em);
+            sorting.Chosen.UnionWith(choices.Keys);
             long? year = TerminalTrains.YearStart(CalendarMsOf(em));
             FreightTrackRules rules = FreightTrackRules.Current;
             foreach (TerminalModel t in models)
             {
+                if (t.Sorts) sorting.Yards.Add(t);
                 if (t.IsYard) continue;   // no goods change to the road at a sorting yard, so none is a freight yard (#1364)
                 Entity old = facilities.TryGetValue(t.Key, out Entity e) && em.HasComponent<TransportFacility>(e) ? e : Entity.Null;
                 // Until tracks of its own reach the line, a converted yard's trains come in where the yard's did.

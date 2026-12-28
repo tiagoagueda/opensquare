@@ -110,6 +110,25 @@ namespace OpenSquare.Simulation.Freight
             return s_YardOf.TryGetValue(segment, out Entity yard) && em.Exists(yard) ? yard : Entity.Null;
         }
 
+        /// <summary>The piece of track with a persistent id; Null when it is gone.</summary>
+        public static Entity TrackById(EntityManager em, long segment) => ById<RoadSegment>(em, segment);
+
+        /// <summary>Where the trains of a sorting yard stop, for its lines: the middle of the longest track they stand on (<see cref="TerminalStands.YardTracks"/>); false without one.</summary>
+        internal static bool TryYardStop(EntityManager em, IReadOnlyList<StandTrack> tracks, out float2 at)
+        {
+            at = default;
+            StandTrack longest = null;
+            foreach (StandTrack t in tracks)
+            {
+                if (t.Place && (longest == null || t.Metres > longest.Metres)) longest = t;
+            }
+
+            Entity segment = longest == null ? Entity.Null : ById<RoadSegment>(em, longest.Pieces[longest.Pieces.Count / 2].Segment);
+            if (segment == Entity.Null) return false;
+            at = em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f).xz;
+            return true;
+        }
+
         /// <summary>The ends of a yard's longest track that wagons are sorted on, for its noise; its length, or 0.</summary>
         static float AlongYard(EntityManager em, TerminalModel model, out float2 a, out float2 b)
         {
