@@ -685,6 +685,9 @@ DATES = {
     "freight-gate": ("1960", None),
     "freight-hump-tower": ("1920", None),
     "freight-parcel-lift": ("1900", None),
+    # Live animals go by rail at any date (#1365): the ramp and the cattle have no first year.
+    "freight-livestock-ramp": ("0001", None),
+    "freight-cattle": ("0001", None),
     # --- #1421: air cargo (core.freight-parts), estimates for each kind ---
     "air-truck-dock": ("1930", None),
     "air-uld-rack": ("1970", None),             # container stores with stacker cranes, with the wide-bodies
