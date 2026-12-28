@@ -362,10 +362,13 @@ namespace OpenSquare.Simulation.Roads
         {
             if (p.Carried || !MapSession.HasMap) return 0;
             RoadSegment s = em.GetComponentData<RoadSegment>(p.Segment);
+            var spans = new List<BridgeSpan>(p.Spans.Count);
+            foreach (RoadBridgeSpan span in p.Spans) spans.Add(KeptBridges.InMetres(span, s.Length));
+            float width = 2f * KeptBridges.DeckHalf(em, p.Segment, SegmentCrossSection.HalfWidth(em, p.Segment));
             int wet = 0;
             for (int k = 1; k < p.Spans.Count; k++)
             {
-                if (math.abs(p.Spans[k].T0 - p.Spans[k - 1].T1) < 1e-4f && MapSession.Current.IsWater(s.Curve.Position(p.Spans[k].T0).xz)) wet++;
+                if (math.abs(p.Spans[k].T0 - p.Spans[k - 1].T1) < 1e-4f && Wet(s.Curve.Position(p.Spans[k].T0), p.Spans[k].T0)) wet++;
             }
 
             if (p.Spans.Count == 0) return 0;
@@ -373,11 +376,14 @@ namespace OpenSquare.Simulation.Roads
             if (EndInWater(p.Spans[p.Spans.Count - 1].T1, 1f)) wet++;
             return wet;
 
+            // A pontoon is no pier: it gives way with the water, and nothing washes out under it (#1765).
+            bool Wet(float3 at, float t) => MapSession.Current.IsWater(at.xz) && !BridgePontoon.Floats(spans, t * s.Length, width, MapSession.Current.WaterDepthAt(at.xz));
+
             bool EndInWater(float t, float end)
             {
                 if (math.abs(t - end) > KeptBridges.Tolerance) return false;
                 float3 at = s.Curve.Position(end);
-                return MapSession.Current.IsWater(at.xz) && ViaductRamps.Aloft(at.y, MapSession.Current.HeightAt(at.xz), BridgeRules.Current) && BridgeSupports.OwnsEnd(em, p.Segment, atStart: end < 0.5f);
+                return Wet(at, t) && ViaductRamps.Aloft(at.y, MapSession.Current.HeightAt(at.xz), BridgeRules.Current) && BridgeSupports.OwnsEnd(em, p.Segment, atStart: end < 0.5f);
             }
         }
 

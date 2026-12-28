@@ -1283,7 +1283,8 @@ namespace OpenSquare.Presentation.Tools
                     }
 
                     m_Builder.SkipStartPier = piece > 0; // the piece before it draws the pier they share
-                    m_Builder.AddBridges(new BridgePath(points), spans, Section.HalfWidth, RoadMeshBuilder.MarkingSubMesh);
+                    var path = new BridgePath(points);
+                    m_Builder.AddBridges(path.Hanging(path.HungBy(spans, BridgeRules.Current)), spans, Section.HalfWidth, RoadMeshBuilder.MarkingSubMesh);
                     m_Builder.ClearPiers();
                 }
 

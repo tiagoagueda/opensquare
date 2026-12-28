@@ -415,7 +415,7 @@ namespace OpenSquare.Simulation.Roads
             var path = new BridgePath(profile);
             BridgeStation[] stations = map != null ? path.Stations(map) : null;
             bool beside = level == StructureLevel.Beside;
-            BridgeQuantities q = WideningQuantities(spans, path, stations, section.TotalWidth + (beside ? SharedStructures.Barrier : 0f));
+            BridgeQuantities q = WideningQuantities(spans, path, stations, section.TotalWidth + (beside ? SharedStructures.Barrier : 0f), section.TotalWidth);
             if (!beside) (q.Piers, q.PierMetres, q.PiersInWater) = (0, 0.0, 0);
             foreach (RoadBridgeSpan span in spans)
             {

@@ -1603,6 +1603,8 @@ name the game does not have is an error. Both take the same keys:
 | `pick_least_span`, `pick_most_span` | The spans the game picks it for, metres; 0: any it can have |
 | `pick_for` | As `carries`: the game picks it only for a road that carries nothing else; left out: as the game has it |
 | `pick_first` | It goes before designs that are only cheaper |
+| `bent_only` | It carries only a road that bows over its span, wholly beside the line between its ends (a tilting bridge) |
+| `move_seconds` | For a span that opens: seconds it takes to open, and to shut; 0: as its type |
 
 `navigation` replaces the whole list when given. How bridges use them is in
 [ROADS.md](ROADS.md), "Bridges".
@@ -1761,19 +1763,25 @@ from another design, and is used only where there is nothing better.
   (weak). A plain one in Ethiopia cost 755 USD/m² ([107]). Spans to 120 m ([108]), usual 85 ([107]). Sag 1/9.5,
   between 1/8 and 1/11 ([109]). 50 years ([109]); upkeep 2.5 % as an open timber deck ([5]).
 - `single_bascule`: Price 5.0: over 2,500 USD/sq ft for any span that opens ([17]) against the middle of 400 to 600,
-  Alaska 2023 ([17]). The machinery is in it and the game adds its own to that, which brings a span of 60 m to about
-  7: inside the 4.2 to 14 of the sources ([110]). Spans 3 to 61 m ([111]), usual 32, the middle. 75 years ([112]).
-  Upkeep as its type.
+  Alaska 2023 ([17]). The machinery is in it and the game adds its own to that, which brings a span of 60 m to about 7:
+  inside the 4.2 to 14 of the sources ([110]). Spans 3 to 61 m ([111]), usual 32, the middle. 75 years ([112]). Upkeep
+  as its type. Moves in 70 seconds, the most a leaf may need in normal use ([110]).
 - `rolling_bascule`: Price as above. Most to 30 m, up to 61 ([111]). 120 years (the Gull Wing in Lowestoft: Suffolk
-  County Council, presentation of 8 May 2024). From 1893.
+  County Council, presentation of 8 May 2024). From 1893. Moves in 116 seconds, as the Gull Wing going up (the same
+  presentation).
 - `double_swing`: Price as the game's swing bridge: 18,770 and 24,100 USD/m² for two arms, 21,585 for one, in the same
-  study ([113], [113]). Between pivots 130 to 340 m ([114], [115]), usual 235, the middle.
-- `retractable`: Price as the single bascule ([17]). Spans 19 to 50 m ([116] weak, [117]), usual 35, the middle.
-- `folding`: Price as the single bascule ([17]). Span 26 m ([118]). From 1891.
-- `curling`: Price as the single bascule ([17]). Span 12 m ([119]). From 2004.
-- `tilt`: Price as the single bascule ([17]). Span 105 m ([120]). From 2001.
+  study ([113], [113]). Between pivots 130 to 340 m ([114], [115]), usual 235, the middle. Trusses 1/5.67 of the span
+  between pivots high over them: 60 against 340 m ([115]). Turns in 12 minutes ([115]).
+- `retractable`: Price as the single bascule ([17]). Spans 19 to 50 m ([116] weak, [117]), usual 35, the middle. Moves
+  in a minute ([135]).
+- `folding`: Price as the single bascule ([17]). Span 26 m ([118]). From 1891. Moves in 2 minutes ([118]).
+- `curling`: Price as the single bascule ([17]). Span 12 m ([119]). From 2004. Moves in 2.5 minutes, the middle of 2 and
+  3 ([136] weak).
+- `tilt`: Price as the single bascule ([17]). Span 105 m ([120]). From 2001. Turns 40 degrees ([137]) in 4 minutes
+  ([138] weak). The top of its arch is 0.48 of the span over the water ([139] weak: only seen quoted). Its deck's depth
+  is the stress ribbon's (weak).
 - `floating_draw`: No present price: the floating bridge's, with the machinery the game adds (weak). Opens 183 m
-  ([121]). 75 years as the floating bridge ([47] weak).
+  ([121]). 75 years as the floating bridge ([47] weak). Moves as its type: no source gives its time.
 
 ##### When the game picks a design
 
@@ -1931,6 +1939,11 @@ Sources:
 132. <https://en.wikipedia.org/wiki/Sydney_Harbour_Bridge>
 133. <https://oklahoma.gov/content/dam/ok/en/odot/progress-and-performance/federal-grants/bridge-investment-program/2023_2024/bridging-the-gap-multimodal-connections-on-i-35-over-oklahoma-river/prelim-engineering/Long%20Span%20Bridge%20Type%20Study.pdf>
 134. <https://niobium.tech/-/media/NiobiumTech/Documentos/Resource-Center/NT_Zandhazen-railway-bridge.pdf>
+135. <https://ribaj.com/products/sliding-bridge>
+136. <https://en.wikipedia.org/wiki/The_Rolling_Bridge>
+137. <https://research.ncl.ac.uk/northerninnovation/exhibits/gatesheadmillenniumbridge>
+138. <https://en.wikipedia.org/wiki/Gateshead_Millennium_Bridge>
+139. <https://www.gateshead.gov.uk/article/4596/Gateshead-Millennium-Bridge-facts>
 
 [ABBV]: https://www.gesetze-im-internet.de/abbv/anlage.html
 [BBSR]: https://www.bbsr.bund.de/BBSR/DE/veroeffentlichungen/ministerien/bmvi/bmvi-online/2016/bmvi-online-01-16-dl.pdf?__blob=publicationFile&v=1

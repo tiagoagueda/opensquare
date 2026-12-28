@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using Unity.Mathematics;
 
@@ -64,6 +66,31 @@ namespace OpenSquare.Simulation.Roads
             int k = Segment(along);
             float3 d = Points[k + 1] - Points[k];
             return math.normalizesafe(new float3(d.x, 0f, d.z), new float3(0f, 0f, 1f));
+        }
+
+        /// <summary>How the decks of these spans hang below this path (#1765): null where none is a stress ribbon.</summary>
+        public HungDeck HungBy(IReadOnlyList<BridgeSpan> spans, BridgeRules rules)
+        {
+            HungDeck hung = null;
+            for (int i = 0; spans != null && i < spans.Count; i++)
+            {
+                BridgeSpan s = spans[i];
+                float sag = rules.FormOf(s.Type, s.Form).HangAt(s.Length);
+                if (sag <= 0f) continue;
+                hung ??= new HungDeck();
+                hung.Spans.Add((TAt(s.From), TAt(s.To), sag));
+            }
+
+            return hung;
+        }
+
+        /// <summary>This path as the deck hangs below it; the same distances along it.</summary>
+        public BridgePath Hanging(HungDeck hung)
+        {
+            if (hung == null) return this;
+            var points = (float3[])Points.Clone();
+            for (int k = 0; k < points.Length; k++) points[k].y -= hung.SagAt(k / (float)(points.Length - 1));
+            return new BridgePath(points);
         }
 
         int Segment(float along)

@@ -472,6 +472,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\JunctionSettings.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StageTraffic.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetwork.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\HungDeck.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetworkBuilder*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RailSections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\ThirdRailChoices.cs" />

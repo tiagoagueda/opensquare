@@ -113,7 +113,7 @@ namespace OpenSquare.Presentation.Roads
             {
                 for (int i = 0; i < spans.Count; i++)
                 {
-                    if (OpenSpans.Contains(i) || (Stages is { } stages && !stages.Stands(i))) continue;
+                    if (OpenSpans.Contains(i) || !HasRailings(spans[i].Form) || (Stages is { } stages && !stages.Stands(i))) continue;
                     BridgeFormSpec design = BridgeRules.Current.FormOf(spans[i].Type, spans[i].Form);
                     if (design.HalfOf(section.HalfWidth) > section.HalfWidth) continue; // the deck goes on beside the way
                     bool timber = design.Material == BridgeMaterial.Timber;

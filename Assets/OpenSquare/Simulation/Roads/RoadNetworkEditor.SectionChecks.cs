@@ -63,8 +63,8 @@ namespace OpenSquare.Simulation.Roads
             for (int i = 0; i < kept.Length && !carried; i++)
             {
                 BridgeFormSpec design = BridgeRules.Current.FormOf(kept[i].Type, kept[i].Form);
-                if (BridgeChoice.Refusal(design, 0f, BridgeTraffic.Of(to), 0, true, to.HalfWidth * 2f) is BridgeIssue issue
-                    && BridgeChoice.Refusal(design, 0f, BridgeTraffic.Of(from), 0, true, from.HalfWidth * 2f)?.Kind != issue.Kind)
+                if (BridgeChoice.Refusal(design, 0f, BridgeTraffic.Of(to), 0, !design.BentOnly, to.HalfWidth * 2f) is BridgeIssue issue
+                    && BridgeChoice.Refusal(design, 0f, BridgeTraffic.Of(from), 0, !design.BentOnly, from.HalfWidth * 2f)?.Kind != issue.Kind)
                 {
                     return RoadPlanText.Why(new RoadPlan { Issue = RoadPlan.Problem.Bridge, BridgeIssue = issue }, to);
                 }

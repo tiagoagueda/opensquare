@@ -2665,6 +2665,176 @@ def g_bridge_glulam_truss(c):
     feet(c, (-9.2, 9.2), -5.6, 1.5)
 
 
+# Cable, hanging, floating and opening designs.
+@glyph("os-bridge-extradosed")
+def g_bridge_extradosed(c):
+    # A deep deck, deeper over its piers, with short towers and flat stays.
+    c.poly([(-11.0, -0.6), (11.0, -0.6), (11.0, -3.4), (8.0, -4.0), (5.2, -6.0), (2.0, -3.6), (-2.0, -3.6), (-5.2, -6.0), (-8.0, -4.0), (-11.0, -3.4)])
+    for x in (-5.2, 5.2):
+        c.stroke([(x, 5.6), (x, -10.2)], 2.8)
+        for s in (-1, 1):
+            c.stroke([(x, 5.2), (x + s * 4.9, 0.0)], 1.4)
+
+
+@glyph("os-bridge-one-pylon")
+def g_bridge_one_pylon(c):
+    bridge_deck(c, -3.0)
+    c.stroke([(-4.6, 10.2), (-4.6, -10.2)], 3.0)
+    for x, y in ((9.8, 9.4), (5.6, 7.0), (1.4, 4.4)):
+        c.stroke([(-4.6, y), (x, -3.0)], 1.4)
+    c.stroke([(-4.6, 9.4), (-10.2, -3.0)], 1.6)
+
+
+@glyph("os-bridge-several-pylons")
+def g_bridge_several_pylons(c):
+    bridge_deck(c, -2.6)
+    for x in (-7.2, 0.0, 7.2):
+        c.stroke([(x, 9.6), (x, -10.2)], 2.2)
+        for d in (-3.3, 3.3):
+            c.stroke([(x, 8.6), (x + d, -2.6)], 1.3)
+
+
+@glyph("os-bridge-self-anchored")
+def g_bridge_self_anchored(c):
+    # The cables end on the deck itself, in a block at each end.
+    c.rect(-11.0, -5.2, 11.0, -1.8, radius=0.6)
+    for x in (-5.0, 5.0):
+        c.stroke([(x, 10.2), (x, -10.2)], 2.4)
+    c.stroke([(x, 9.4 - 8.4 * (1 - (x / 5.0) ** 2)) for x in [i * 0.5 for i in range(-10, 11)]], 1.7)
+    for s in (-1, 1):
+        c.stroke([(s * 5.0, 9.4), (s * 9.6, -1.8)], 1.7)
+        c.rect(min(s * 8.0, s * 11.0), -2.4, max(s * 8.0, s * 11.0), 1.0)
+    for x in (-2.4, 2.4):
+        c.stroke([(x, 9.4 - 8.4 * (1 - (x / 5.0) ** 2)), (x, -2.6)], 1.2)
+
+
+@glyph("os-bridge-suspension-footbridge")
+def g_bridge_suspension_footbridge(c):
+    # A thin deck between two slim posts, and somebody walking over it.
+    c.stroke([(-10.6, -5.4), (10.6, -5.4)], 1.6)
+    for s in (-1, 1):
+        c.stroke([(s * 8.0, 8.4), (s * 8.0, -10.2)], 1.8)
+        c.stroke([(s * 8.0, 7.8), (s * 11.0, -4.0)], 1.2)
+    c.stroke([(x, 7.8 - 9.8 * (1 - (x / 8.0) ** 2)) for x in [i * 0.8 for i in range(-10, 11)]], 1.4)
+    for x in (-5.0, 5.0):
+        c.stroke([(x, 7.8 - 9.8 * (1 - (x / 8.0) ** 2)), (x, -5.4)], 1.0)
+    c.disc(0, 5.6, 1.7)
+    c.stroke([(0, 3.2), (0, -0.6)], 2.4)
+    c.stroke([(-1.6, -4.4), (0, -0.8), (1.6, -4.4)], 1.5)
+
+
+@glyph("os-bridge-stress-ribbon")
+def g_bridge_stress_ribbon(c):
+    # Only a thin band, hanging between two heavy blocks.
+    c.stroke([(x, 3.6 - 4.6 * (1 - (x / 9.0) ** 2)) for x in [i * 0.9 for i in range(-10, 11)]], 2.2)
+    for s in (-1, 1):
+        c.poly([(s * 11.0, 4.6), (s * 7.6, 4.6), (s * 6.4, -10.2), (s * 11.0, -10.2)])
+
+
+def waves(c, y, x0=-10.8, x1=10.8, size=1.1, width=1.6):
+    n = 32
+    c.stroke([(x0 + (x1 - x0) * i / n, y + size * math.sin(math.tau * 3 * i / n)) for i in range(n + 1)], width)
+
+
+@glyph("os-bridge-floating")
+def g_bridge_floating(c):
+    # The deck on columns on two hulls that lie in the water.
+    bridge_deck(c, 6.4, 2.8)
+    for x in (-5.8, 5.8):
+        c.stroke([(x, 6.0), (x, 0.0)], 2.2)
+        c.poly([(x - 4.4, 0.8), (x + 4.4, 0.8), (x + 3.0, -4.0), (x - 3.0, -4.0)])
+    waves(c, -7.6)
+
+
+@glyph("os-bridge-floating-draw")
+def g_bridge_floating_draw(c):
+    # The middle has drawn back under the ends, on its hulls.
+    for s in (-1, 1):
+        c.stroke([(s * 11.0, 7.2), (s * 3.8, 7.2)], 2.6)
+        c.stroke([(s * 11.0, 2.2), (s * 4.8, 2.2)], 2.2)
+        c.poly([(s * 11.0, 0.8), (s * 4.2, 0.8), (s * 5.4, -4.0), (s * 11.0, -4.0)])
+    waves(c, -7.6)
+    arrow(c, (0.6, 4.4), (-3.6, 4.4), 1.5, 3.2)
+    arrow(c, (-0.6, 4.4), (3.6, 4.4), 1.5, 3.2)
+
+
+@glyph("os-bridge-single-bascule")
+def g_bridge_single_bascule(c):
+    # One leaf tipped up from the one bank, with its weight behind the hinge.
+    c.rect(-10.6, -10.2, -5.0, -2.4)
+    c.rect(7.2, -10.2, 10.6, -2.4)
+    c.stroke([(-7.0, -2.0), (4.6, 9.0)], 3.0)
+    c.stroke([(-10.8, -1.6), (-7.0, -1.6)], 2.6)
+    c.stroke([(7.0, -1.6), (10.8, -1.6)], 2.6)
+
+
+@glyph("os-bridge-rolling-bascule")
+def g_bridge_rolling_bascule(c):
+    # A leaf on a round heel, drawn open as its rim and spokes, that rolls back along its track, with its weight behind it.
+    c.stroke([(-11.0, -8.4), (1.6, -8.4)], 2.4)
+    c.rect(8.0, -10.2, 11.0, -6.4)
+    rim = arc_points(-2.4, 0.4, 7.0, 7.0, 185, 315, 18)
+    c.stroke(rim, 2.2)
+    c.stroke([rim[0], (-2.4, 0.4), rim[-1]], 1.8)
+    c.stroke([rim[-1], (9.6, 9.2), (-2.4, 0.4)], 2.2)
+    c.rect(-11.0, 2.4, -6.2, 8.6)
+    c.stroke([(-7.0, 4.0), (-2.4, 0.4)], 1.8)
+
+
+@glyph("os-bridge-double-swing")
+def g_bridge_double_swing(c):
+    # From above: two arms turned apart, each on its own round pier.
+    for s in (-1, 1):
+        c.rect(min(s * 11.0, s * 8.6), -2.4, max(s * 11.0, s * 8.6), 2.4)
+        c.stroke([(s * 5.4, s * -4.4), (s * 5.4, s * 8.8)], 4.4)
+        c.disc(s * 5.4, 0, 1.6, RIM)
+
+
+@glyph("os-bridge-retractable")
+def g_bridge_retractable(c):
+    # Two halves that slide back under their own banks.
+    for s in (-1, 1):
+        c.rect(min(s * 11.0, s * 8.4), -10.2, max(s * 11.0, s * 8.4), 3.4)
+        c.stroke([(s * 11.0, 4.2), (s * 4.6, 4.2)], 2.6)
+        c.stroke([(s * 7.8, -0.2), (s * 3.2, -0.2)], 2.2)
+    arrow(c, (-0.4, -5.4), (-6.8, -5.4), 1.8, 3.8)
+    arrow(c, (0.4, -5.4), (6.8, -5.4), 1.8, 3.8)
+
+
+@glyph("os-bridge-folding")
+def g_bridge_folding(c):
+    # Three panels folded up like an N beside a mast that pulls them.
+    c.rect(-11.0, -10.2, -7.2, -3.6)
+    c.stroke([(-8.6, -3.6), (-8.6, 9.8)], 1.9)
+    c.stroke([(-6.6, -3.6), (-2.4, 5.6), (1.8, -3.6), (6.0, 5.6)], 2.8)
+    c.stroke([(-8.6, 9.4), (-2.4, 6.0)], 1.2)
+    c.stroke([(-8.6, 9.4), (6.0, 6.0)], 1.2)
+    c.rect(8.0, -10.2, 11.0, -3.6)
+
+
+@glyph("os-bridge-curling")
+def g_bridge_curling(c):
+    # A deck that has rolled up to a ring of eight panels on its bank.
+    c.rect(-11.0, -10.2, -1.6, -6.4)
+    c.rect(7.6, -10.2, 11.0, -6.4)
+    ring = [(-3.0 + 7.2 * math.cos(math.radians(a)), 2.2 + 7.2 * math.sin(math.radians(a))) for a in [k * 45 - 112.5 for k in range(9)]]
+    c.stroke(ring, 2.4)
+    for x, y in ring[:8]:
+        c.stroke([(x, y), (-3.0 + (x + 3.0) * 0.5, 2.2 + (y - 2.2) * 0.5)], 1.5)
+
+
+@glyph("os-bridge-tilt")
+def g_bridge_tilt(c):
+    # The arch and the bowed deck, joined by cables, which turn together about the two hinges.
+    c.stroke(arc_points(0, -4.4, 9.2, 13.4, 180, 0, 24), 2.4)
+    c.stroke(arc_points(0, -4.4, 9.2, 3.0, 180, 360, 24), 3.0)
+    for x in (-3.2, 3.2):
+        k = math.sqrt(1 - (x / 9.2) ** 2)
+        c.stroke([(x * 0.7, -4.4 + 13.4 * math.sqrt(1 - (x * 0.7 / 9.2) ** 2)), (x * 1.3, -4.4 - 3.0 * k)], 1.3)
+    for s in (-1, 1):
+        c.rect(min(s * 7.4, s * 11.0), -10.2, max(s * 7.4, s * 11.0), -5.2)
+
+
 def pier_deck(c):
     c.rect(-10.6, 6.6, 10.6, 9.8, radius=0.6)
 

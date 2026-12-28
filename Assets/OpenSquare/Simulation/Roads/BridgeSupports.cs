@@ -31,9 +31,6 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>How far a tower's legs stand outside the deck's edge, metres, their own thickness counted (as <c>RoadMeshBuilder</c> draws them).</summary>
         public const float TowerOutside = 1.75f;
 
-        /// <summary>Whether a span hangs from towers at its ends that stand beside the deck.</summary>
-        public static bool HasTowers(BridgeType type) => type == BridgeType.CableStayed || type == BridgeType.Suspension || type == BridgeType.VerticalLift;
-
         // Scratch, for one segment at a time.
         static readonly List<PierFoot> s_Feet = new List<PierFoot>();
         static readonly PierShape s_Shape = new PierShape();
@@ -59,11 +56,18 @@ namespace OpenSquare.Simulation.Roads
             if (carried) return;
             foreach (RoadBridgeSpan s in spans)
             {
-                if (s.Type != BridgeType.Swing) continue; // the round pier it turns on
-                float t = (s.T0 + s.T1) * 0.5f, radius = BridgePiers.PivotRadius(half);
-                float3 at = data.Curve.Position(t);
-                into.Add(Foot(at, Along(data, t), new PierFoot(0f, 0f, radius, radius), at.y));
+                if (s.Type != BridgeType.Swing) continue; // the round pier it turns on, or one for each of two arms
+                float radius = BridgePiers.PivotRadius(half), length = (s.T1 - s.T0) * data.Length;
+                float aside = s.Form == BridgeForm.DoubleSwing && length > 0f ? MovableMotion.Pivot(length, half) / length : 0.5f;
+                Pivot(data, math.lerp(s.T0, s.T1, aside), radius, into);
+                if (aside < 0.5f) Pivot(data, math.lerp(s.T0, s.T1, 1f - aside), radius, into);
             }
+        }
+
+        static void Pivot(in RoadSegment data, float t, float radius, List<SupportBox> into)
+        {
+            float3 at = data.Curve.Position(t);
+            into.Add(Foot(at, Along(data, t), new PierFoot(0f, 0f, radius, radius), at.y));
         }
 
         /// <summary>
@@ -113,9 +117,14 @@ namespace OpenSquare.Simulation.Roads
             public bool Trestle;
             public float TowerSpan;
 
-            public readonly float Tower => math.max(TowerOf(Span), TowerOf(Other));
+            /// <summary>It is where the last of the spans ends, not where <see cref="Span"/> starts.</summary>
+            public bool Last;
 
-            static float TowerOf(in BridgeSpan span) => HasTowers(span.Type) ? BridgeRules.Current.TowerHeight(span.Type, span.Length, span.Form) : 0f;
+            /// <summary>How high the tower or pylon there stands over the deck, metres; 0 for none.</summary>
+            public readonly float Tower => math.max(BridgeTowers.HeightAt(BridgeRules.Current, Span, end: Last), Joined ? BridgeTowers.HeightAt(BridgeRules.Current, Other, end: true) : 0f);
+
+            /// <summary>Whether a pontoon floats there and no pier stands (<see cref="BridgePontoon"/>).</summary>
+            public readonly bool Afloat(float width) => MapSession.HasMap && BridgePontoon.Floats(Span, Other, width, MapSession.Current.WaterDepthAt(At.xz));
         }
 
         static IEnumerable<Joint> Joints(DynamicBuffer<RoadBridgeSpan> kept, RoadSegment data, bool carried, float half)
@@ -138,7 +147,10 @@ namespace OpenSquare.Simulation.Roads
                 start.TowerSpan = tower ? span.Length : 0f;
                 yield return start;
                 bool ends = k == spans.Count - 1 || math.abs(spans[k + 1].T0 - spans[k].T1) > KeptBridges.Tolerance;
-                if (ends) yield return At(data, spans[k].T1, span, span, false);
+                if (!ends) continue;
+                Joint last = At(data, spans[k].T1, span, span, false);
+                last.Last = true;
+                yield return last;
             }
         }
 
@@ -172,6 +184,13 @@ namespace OpenSquare.Simulation.Roads
             BridgeRules rules = BridgeRules.Current;
             float2 along = Along(data, joint.T);
             float tower = joint.Tower;
+            if (joint.Afloat(2f * half))
+            {
+                var pontoon = new BridgePontoon(2f * half, math.min(joint.Span.Length, joint.Other.Length));
+                into.Add(Foot(at, along, new PierFoot(0f, 0f, pontoon.Across * 0.5f, pontoon.Along * 0.5f), at.y));
+                return;
+            }
+
             if (tower <= 0f && KeptBridges.TryPier(piers, joint.T, out RoadBridgePier pier))
             {
                 into.Add(Leg(at, along, pier.Left));
@@ -239,7 +258,7 @@ namespace OpenSquare.Simulation.Roads
                     continue;
                 }
 
-                if (joint.Tower > 0f) continue;
+                if (joint.Tower > 0f || joint.Afloat(2f * half)) continue;
                 if (KeptBridges.TryPier(piers, joint.T, out RoadBridgePier pier))
                 {
                     float from = math.min(-half * PlacedPier.HeadShare, pier.Left - PlacedPier.HalfAcross), to = math.max(half * PlacedPier.HeadShare, pier.Right + PlacedPier.HalfAcross);

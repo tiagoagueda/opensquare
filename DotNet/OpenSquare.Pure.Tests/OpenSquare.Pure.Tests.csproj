@@ -237,6 +237,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\BridgeBeamFormsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgePiersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MovableBridgeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MovableMotionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UkLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UkLandmarksMoreTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PonteViaductPiersTests.cs" />

@@ -22,6 +22,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>The road is wider than it carries.</summary>
         TooWide,
+
+        /// <summary>The road is straight over the span, and the design is for one that bows.</summary>
+        NotBent,
     }
 
     /// <summary>
@@ -38,6 +41,7 @@ namespace OpenSquare.Core.Roads.Bridges
             if (year > 0 && year < form.FirstYear) return BridgeFit.TooEarly;
             if (form.MostWidth > 0f && width > form.MostWidth + 1e-3f) return BridgeFit.TooWide;
             if (span > form.MaxSpan + 1e-3f) return BridgeFit.TooLong;
+            if (form.BentOnly && straight) return BridgeFit.NotBent;
             return form.StraightOnly && !straight ? BridgeFit.NotStraight : BridgeFit.Fits;
         }
 
@@ -54,6 +58,7 @@ namespace OpenSquare.Core.Roads.Bridges
                     BridgeFit.TooEarly => BridgeIssueKind.TooEarly,
                     BridgeFit.NotStraight => BridgeIssueKind.NotStraight,
                     BridgeFit.TooWide => BridgeIssueKind.TooWide,
+                    BridgeFit.NotBent => BridgeIssueKind.NotBent,
                     _ => BridgeIssueKind.StyleCannotSpan,
                 },
                 Type = form.Family, Form = form.Form, Year = form.FirstYear, Short = Math.Max(0f, fit == BridgeFit.TooWide ? width - form.MostWidth : gap - form.MaxSpan),
@@ -104,10 +109,12 @@ namespace OpenSquare.Core.Roads.Bridges
                 int first = at + step, end = first;
                 if (first < 0 || first >= spans.Count) continue;
                 float length = spans[first].to - spans[first].from;
+                // In a row the span beside the last main one goes by that one's length, which may be less than the usual.
+                float most = several ? form.SideShare * (spans[at].to - spans[at].from) : side;
                 while (end + step >= 0 && end + step < spans.Count)
                 {
                     float more = spans[end + step].to - spans[end + step].from;
-                    if (length + more > side + 1e-3f) break;
+                    if (length + more > most + 1e-3f) break;
                     length += more;
                     end += step;
                 }

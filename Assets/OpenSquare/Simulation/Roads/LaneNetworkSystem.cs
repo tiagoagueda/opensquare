@@ -441,6 +441,7 @@ namespace OpenSquare.Simulation.Roads
                     Lorries = BridgeOperations.BanOn(segment, LorryBanOf(em, segment, section, lorryRoutes)), // and on its bridge (#1765)
                     DangerousGoods = dangerousGoods.TryGetValue(segment, out Core.Underground.TunnelAdr adr) ? adr : Core.Underground.TunnelAdr.Auto,
                     Decks = decks.TryGetValue(segment, out Core.Underground.DeckLayout deck) ? deck : null,
+                    Hung = data.Vertical.Elevates() ? RoadNetworkEditor.HungDeckOf(em, segment) : null, // a stress ribbon (#1765)
                     FilterAtStart = filterAtStart,
                     FilterAtEnd = filterAtEnd,
                     // A landmark deck's advisory speed (issue #591).

@@ -93,8 +93,10 @@ namespace OpenSquare.Core.Roads.Bridges
 
             if (water != null) all.AddRange(water);
             else AddWater(stations, rules, all);
+            List<BridgeObstacle> channels = null;
             if (wish.Style.IsMovable())
             {
+                channels = all.FindAll(o => o.Kind == ObstacleKind.Channel);
                 OpenForBoats(all, rules);
             }
 
@@ -112,7 +114,20 @@ namespace OpenSquare.Core.Roads.Bridges
 
             CheckDesign(wish, width, rules, design);
             CheckClearances(stations, all, design, rules);
+            if (channels != null) CheckOpen(stations, channels, width, design, rules);
             return design;
+        }
+
+        /// <summary>A span that opens only so far (a tilting bridge) must let the boats of its channel's class through when it is open.</summary>
+        static void CheckOpen(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> channels, float width, BridgeDesign design, BridgeRules rules)
+        {
+            foreach (BridgeObstacle channel in channels)
+            {
+                float at = (channel.From + channel.To) * 0.5f;
+                if (!SpanAt(design, at, out BridgeSpan span) || span.Form != BridgeForm.Tilt || !rules.FormOf(span.Type, span.Form).BentOnly) continue;
+                float open = rules.OpenClearance(span, Underside(stations, span, at, rules), width, Bow(stations, span.From, span.To));
+                if (channel.Top - open > 0.05f) design.Issues.Add(new BridgeIssue { Kind = BridgeIssueKind.LowClearance, At = at, Short = channel.Top - open, Over = ObstacleKind.Channel });
+            }
         }
 
         /// <summary>A design the player chose that may not carry this road, is not built yet, or is too narrow or too short in all, whatever the spans.</summary>
@@ -120,7 +135,7 @@ namespace OpenSquare.Core.Roads.Bridges
         {
             BridgeFormSpec chosen = wish.Chosen(rules);
             if (chosen == null || design.Structures.Count == 0) return;
-            if (BridgeChoice.Refusal(chosen, 0f, wish.Loads, wish.Year, true, width) is BridgeIssue refusal)
+            if (BridgeChoice.Refusal(chosen, 0f, wish.Loads, wish.Year, !chosen.BentOnly, width) is BridgeIssue refusal)
             {
                 refusal.At = (design.Structures[0].From + design.Structures[0].To) * 0.5f;
                 design.Issues.Add(refusal);
@@ -323,7 +338,8 @@ namespace OpenSquare.Core.Roads.Bridges
             foreach (float pier in structure.Piers)
             {
                 if (structure.Placed.Exists(p => Math.Abs(p.Along - pier) < 0.05f) || !BridgePiers.SpansAt(structure.Spans, pier, out BridgeSpan span, out BridgeSpan other)) continue;
-                float reach = AlongRoad(span, other, width * 0.5f, DeckAt(stations, pier) - GroundAt(stations, pier), rules, BridgePiers.TowerAt(structure.Spans, pier));
+                float reach = BridgePontoon.Floats(span, other, width, WaterDepthAt(stations, pier)) ? new BridgePontoon(width, Math.Min(span.Length, other.Length)).Along * 0.5f
+                    : AlongRoad(span, other, width * 0.5f, DeckAt(stations, pier) - GroundAt(stations, pier), rules, BridgePiers.TowerAt(structure.Spans, pier));
                 foreach (BridgeObstacle o in obstacles)
                 {
                     if (o.NoPiers && pier + reach > o.From && pier - reach < o.To) needs = Math.Max(needs, reach + rules.PierMargin * 0.6f);
@@ -453,13 +469,16 @@ namespace OpenSquare.Core.Roads.Bridges
                 float length = b - a;
                 float height = MeanHeight(stations, a, b);
                 bool straight = Straight(stations, a, b, rules);
-                bool chosen = forced != null && (forced.Fill == BridgeFill.EverySpan || mains[i] || (straight && IsAnchorArm(spans, mains, i, forced)));
+                bool side = IsSideOf(spans, mains, i, forced);
+                bool chosen = forced != null && (forced.Fill == BridgeFill.EverySpan || mains[i] || side || (straight && IsAnchorArm(spans, mains, i, forced)));
                 BridgeWhy why = BridgeWhy.Asked;
                 BridgeFormSpec design = chosen ? forced : null;
                 if (forced == null) (design, why) = rows[i];
                 design ??= BridgeChoice.Best(rules, length, width, height, wish, straight, to - from,
                     arch => ArchFitsUnder(stations, obstacles, a, b, rules, arch.Form), form => Clears(stations, obstacles, a, b, form, rules), out why);
                 BridgeType type = design.Family;
+                // What floats is as high as it is over the water, however deep that is.
+                if (design.Form == BridgeForm.Floating) height = MeanHeight(stations, a, b, afloat: true);
                 if (length > design.MaxSpan + 1e-3f)
                 {
                     if (!NoRoom(cramped, a, b, length - design.MaxSpan, issues)) issues.Add(new BridgeIssue
@@ -471,9 +490,17 @@ namespace OpenSquare.Core.Roads.Bridges
                 {
                     issues.Add(new BridgeIssue { Kind = BridgeIssueKind.NotStraight, At = (a + b) * 0.5f, Type = type, Form = design.Form });
                 }
+                else if (chosen && design.BentOnly && !MovableMotion.Bows(Bow(stations, a, b), width * 0.5f))
+                {
+                    issues.Add(new BridgeIssue { Kind = BridgeIssueKind.NotBent, At = (a + b) * 0.5f, Type = type, Form = design.Form });
+                }
 
                 bool above = type == BridgeType.Arch && design.Place != BridgeArchPlace.Under
                     && (design.Place == BridgeArchPlace.Over || chosen && !ArchFitsUnder(stations, obstacles, a, b, rules, design.Form));
+
+                // One pylon stands where the longer rest of the bridge can hold its stays back; the side spans of a row hang from the pylon beside them.
+                if (chosen && design.Form == BridgeForm.OnePylon) above = to - b > a - from + 1e-3f;
+                if (side) above = true;
 
                 // A row of arches may run into the banks at its ends; one arch needs its whole rise, and none may come down on what it crosses.
                 if (chosen && type == BridgeType.Arch && design.Place == BridgeArchPlace.Under
@@ -501,8 +528,9 @@ namespace OpenSquare.Core.Roads.Bridges
                 }
             }
 
-            foreach (float pier in structure.Piers)
+            for (int i = 1; i < structure.Spans.Count; i++)
             {
+                float pier = structure.Spans[i].From;
                 // A main span may have grown over some of the placed piers: only those still standing are kept.
                 foreach (PlacedPier p in placed)
                 {
@@ -515,6 +543,8 @@ namespace OpenSquare.Core.Roads.Bridges
                     if (over > OverheadClearance.Tolerance) issues.Add(new BridgeIssue { Kind = BridgeIssueKind.LowClearance, At = pier, Short = over, Over = ObstacleKind.Road });
                 }
 
+                // A pontoon floats: no pier under it, and no foundation in the water.
+                if (BridgePontoon.Floats(structure.Spans[i - 1], structure.Spans[i], width, WaterDepthAt(stations, pier))) continue;
                 structure.PierMetres += Math.Max(0f, DeckAt(stations, pier) - GroundAt(stations, pier));
                 if (WetAt(stations, pier))
                 {
@@ -765,6 +795,15 @@ namespace OpenSquare.Core.Roads.Bridges
             return main >= 0 && spans[i].to - spans[i].from >= 0.2f * (spans[main].to - spans[main].from);
         }
 
+        /// <summary>Whether a span is a side span beside a row of pylons: next to one of its main spans, and no longer than the design's share of it.</summary>
+        static bool IsSideOf(List<(float from, float to)> spans, List<bool> mains, int i, BridgeFormSpec form)
+        {
+            if (form == null || form.Form != BridgeForm.SeveralPylons || form.Family != BridgeType.CableStayed || mains[i]) return false;
+            int main = i > 0 && mains[i - 1] ? i - 1 : i < spans.Count - 1 && mains[i + 1] ? i + 1 : -1;
+            if (main < 0) return false;
+            return spans[i].to - spans[i].from <= Math.Max(0.5f, form.SideShare) * (spans[main].to - spans[main].from) + 1e-3f;
+        }
+
         /// <summary>
         /// The structure cut at the edges of everything no pier may stand on: gaps
         /// (one span each) and free stretches between them. A free stretch shorter
@@ -946,6 +985,15 @@ namespace OpenSquare.Core.Roads.Bridges
             }
 
             return true;
+        }
+
+        /// <summary>How far the road's middle between two points along it lies beside the line between them, metres: below zero on one side, above on the other.</summary>
+        static float Bow(IReadOnlyList<BridgeStation> stations, float from, float to)
+        {
+            float x0 = Lerp(stations, from, s => s.X), z0 = Lerp(stations, from, s => s.Z), middle = (from + to) * 0.5f;
+            float x = Lerp(stations, to, s => s.X) - x0, z = Lerp(stations, to, s => s.Z) - z0;
+            float length = (float)Math.Sqrt(x * x + z * z);
+            return length < 1e-3f ? 0f : ((Lerp(stations, middle, s => s.X) - x0) * z - (Lerp(stations, middle, s => s.Z) - z0) * x) / length;
         }
 
         /// <summary>The span over the middle of the widest navigation channel, or -1 when the bridge crosses none.</summary>
@@ -1178,28 +1226,37 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Ground height at a distance along the road.</summary>
         public static float GroundAt(IReadOnlyList<BridgeStation> stations, float x) => Lerp(stations, x, s => s.Ground);
 
-        static bool WetAt(IReadOnlyList<BridgeStation> stations, float x)
+        static bool WetAt(IReadOnlyList<BridgeStation> stations, float x) => stations[Nearest(stations, x)].Wet;
+
+        static float WaterDepthAt(IReadOnlyList<BridgeStation> stations, float x)
         {
-            int k = Index(stations, x);
-            int nearest = k + 1 < stations.Count && stations[k + 1].Along - x < x - stations[k].Along ? k + 1 : k;
-            return stations[nearest].Wet;
+            BridgeStation s = stations[Nearest(stations, x)];
+            return s.Wet ? s.Water - s.Ground : 0f;
         }
 
-        /// <summary>Mean height of the deck above the ground between two distances along the road.</summary>
-        public static float MeanHeight(IReadOnlyList<BridgeStation> stations, float from, float to)
+        static int Nearest(IReadOnlyList<BridgeStation> stations, float x)
         {
-            float sum = Math.Max(0f, DeckAt(stations, from) - GroundAt(stations, from)) + Math.Max(0f, DeckAt(stations, to) - GroundAt(stations, to));
+            int k = Index(stations, x);
+            return k + 1 < stations.Count && stations[k + 1].Along - x < x - stations[k].Along ? k + 1 : k;
+        }
+
+        /// <summary>Mean height of the deck above the ground, or for a bridge that floats above the water where there is some, between two distances along the road.</summary>
+        public static float MeanHeight(IReadOnlyList<BridgeStation> stations, float from, float to, bool afloat = false)
+        {
+            float sum = Math.Max(0f, DeckAt(stations, from) - GroundAt(stations, from) - Under(from)) + Math.Max(0f, DeckAt(stations, to) - GroundAt(stations, to) - Under(to));
             int count = 2;
             foreach (BridgeStation s in stations)
             {
                 if (s.Along > from && s.Along < to)
                 {
-                    sum += Math.Max(0f, s.Deck - s.Ground);
+                    sum += Math.Max(0f, s.Deck - (afloat && s.Wet ? Math.Max(s.Ground, s.Water) : s.Ground));
                     count++;
                 }
             }
 
             return sum / count;
+
+            float Under(float at) => afloat ? Math.Max(0f, WaterDepthAt(stations, at)) : 0f;
         }
     }
 }

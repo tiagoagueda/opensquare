@@ -142,7 +142,7 @@ namespace OpenSquare.Simulation.Roads
                 for (int i = 0; i < structure.Spans.Count; i++)
                 {
                     BridgeSpan span = structure.Spans[i];
-                    if (along >= span.From && along <= span.To) top = math.max(top, rules.SuperstructureAt(structure.Spans, i, along - span.From));
+                    if (along >= span.From && along <= span.To) top = math.max(top, BridgeTowers.SuperstructureAt(rules, structure.Spans, i, along - span.From));
                 }
             }
 

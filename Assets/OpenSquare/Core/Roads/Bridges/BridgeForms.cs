@@ -409,6 +409,12 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>It carries only a road that is straight over its span (<see cref="BridgeRules.StraightWithin"/>).</summary>
         public bool StraightOnly;
 
+        /// <summary>It carries only a road that bows over its span, wholly beside the line between its ends (<see cref="MovableMotion.Bows"/>): a tilting bridge.</summary>
+        public bool BentOnly;
+
+        /// <summary>Seconds a span that opens takes to open, and to shut; 0 where its kind's own hold (<see cref="MovableBridgeSite.Of"/>).</summary>
+        public int MoveSeconds;
+
         /// <summary>The game may pick it by itself, where it is the cheapest that fits and <see cref="Pick"/> holds.</summary>
         public bool Auto;
 
@@ -453,6 +459,9 @@ namespace OpenSquare.Core.Roads.Bridges
         public float RibAt(float span) => RibRatio > 0f ? span / RibRatio * (TrussRibsAt(span) ? 1.25f : 1f) : 0f;
 
         public float SagAt(float span) => SagRatio > 0f ? span / SagRatio : 0f;
+
+        /// <summary>How far the deck itself hangs below the road's line at mid-span, metres: a stress ribbon's sag, 0 for any other design.</summary>
+        public float HangAt(float span) => Form == BridgeForm.StressRibbon ? SagAt(span) : 0f;
 
         /// <summary>
         /// How far trusses or girders beside the deck reach over the road, metres: storeys of panels as high as

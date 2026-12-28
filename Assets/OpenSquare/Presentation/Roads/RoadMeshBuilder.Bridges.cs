@@ -42,7 +42,7 @@ namespace OpenSquare.Presentation.Roads
             public BridgeFormSpec Spec => Rules.FormOf(Span.Type, Span.Form);
 
             /// <summary>The submesh of what spans: ribs, girders, towers. An arch over the deck is steel.</summary>
-            public int Deck => One >= 0 ? One : SubMeshOf(Span.Above ? BridgeMaterial.PaintedSteel : Spec.Material);
+            public int Deck => One >= 0 ? One : SubMeshOf(Span.Above && Span.Type == BridgeType.Arch ? BridgeMaterial.PaintedSteel : Spec.Material);
 
             /// <summary>The submesh of what stands on the ground: piers, abutments, anchorages.</summary>
             public int Solid => One >= 0 ? One : SubMeshOf(Spec.PierMaterial);
@@ -60,21 +60,22 @@ namespace OpenSquare.Presentation.Roads
             public bool JoinedAfter => Index < Last;
 
             public float DepthOverPier(in BridgeSpan span) =>
+                span.Form == BridgeForm.Tilt ? Rules.DepthAt(span.Type, span.Length, span.Form) + 0.65f * HalfWidth : // room for its edge when it tilts
                 span.Type == BridgeType.Viaduct && span.Form == BridgeForm.Standard ? ViaductDepth : Rules.DepthOverPier(span.Type, span.Length, span.Form);
 
             /// <summary>The tower at a joint, over the deck: the taller of the two spans' that meet there, so neighbours share one; 0 for none.</summary>
             public float TowerAt(bool end)
             {
-                float height = Rules.TowerHeight(Span.Type, Span.Length, Span.Form);
+                float height = BridgeTowers.HeightAt(Rules, Span, end);
                 int other = end ? Index + 1 : Index - 1;
-                return other >= First && other <= Last ? math.max(height, Rules.TowerHeight(Spans[other].Type, Spans[other].Length, Spans[other].Form)) : height;
+                return other >= First && other <= Last ? math.max(height, BridgeTowers.HeightAt(Rules, Spans[other], !end)) : height;
             }
 
             /// <summary>Whether the span beyond this end is held by cables of its own from the tower there.</summary>
             public bool CablesBeyond(bool end)
             {
                 int other = end ? Index + 1 : Index - 1;
-                return other >= First && other <= Last && (Spans[other].Type == BridgeType.CableStayed || Spans[other].Type == BridgeType.Suspension);
+                return other >= First && other <= Last && BridgeTowers.HeldFrom(Spans, other, !end);
             }
         }
 
@@ -201,7 +202,7 @@ namespace OpenSquare.Presentation.Roads
             float3 p = f.Path.PositionAt(along);
             if (tower > 0f)
             {
-                AddTower(f.Path, along, tower, math.max(own, beyond), f.HalfWidth, TowerSubMesh(f, end));
+                AddTowerOf(f, end, along, tower, math.max(own, beyond));
                 if (math.abs(before - after) > 0.05f) AddBearing(f, along, before, after, 0.9f * TowerLegHalf(tower));
             }
 
@@ -220,9 +221,9 @@ namespace OpenSquare.Presentation.Roads
                 return;
             }
 
-            if (tower > 0f)
+            if (tower > 0f || AddPontoon(f, end, along, math.max(own, beyond)))
             {
-                return; // the deck rests on the tower's cross beam
+                return; // the deck rests on the tower's cross beam, or on a pontoon
             }
 
             // A frame's legs are one with it, up into its corners; a trestle's tower stands on both ends of its short span.
@@ -236,7 +237,7 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>The submesh of the tower at one end of a span: the material of the span it belongs to, this one or the one beyond.</summary>
         static int TowerSubMesh(SpanFrame f, bool end)
         {
-            if (f.Rules.TowerHeight(f.Span.Type, f.Length, f.Span.Form) > 0f) return f.Deck;
+            if (BridgeTowers.HeightAt(f.Rules, f.Span, end) > 0f) return f.Deck;
             BridgeSpan beyond = f.Spans[f.Index + (end ? 1 : -1)];
             return f.One >= 0 ? f.One : SubMeshOf(f.Rules.FormOf(beyond.Type, beyond.Form).Material);
         }

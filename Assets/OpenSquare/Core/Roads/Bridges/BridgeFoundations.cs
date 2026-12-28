@@ -215,10 +215,11 @@ namespace OpenSquare.Core.Roads.Bridges
         /// The supports of a road's spans, added to <paramref name="into"/> in order along it: one where two spans meet
         /// and one at each end of a run of spans. Where a suspension bridge's cables come down at the end of the bridge
         /// its anchorage is the end; where the bridge goes on past them they end at the deck, in the air, and nothing is
-        /// listed. A swing span has one more under its middle, the pier it turns on (#1716; not drawn yet). Spans are in
-        /// metres along the road, in order; a gap between two is road on the ground.
+        /// listed; nor for a self-anchored bridge or a light footbridge, which need none (#1765). A swing span has one more under
+        /// its middle, the pier it turns on (#1716), and one with two arms has one under each, which stand further in under a road
+        /// of <paramref name="width"/> metres. Spans are in metres along the road, in order; a gap between two is road on the ground.
         /// </summary>
-        public static void Footings(IReadOnlyList<BridgeSpan> spans, List<BridgeFooting> into)
+        public static void Footings(IReadOnlyList<BridgeSpan> spans, List<BridgeFooting> into, float width = 0f)
         {
             for (int first = 0; first < spans.Count;)
             {
@@ -229,23 +230,23 @@ namespace OpenSquare.Core.Roads.Bridges
                 for (int i = first; i <= last; i++)
                 {
                     BridgeSpan s = spans[i];
-                    if (s.Type != BridgeType.Suspension) continue;
+                    if (s.Type != BridgeType.Suspension || s.Form != BridgeForm.Standard) continue;
                     if (i > first && s.From - s.Length * BackStay <= from) anchorFrom = Math.Max(anchorFrom, s.Length);
                     if (i < last && s.To + s.Length * BackStay >= to) anchorTo = Math.Max(anchorTo, s.Length);
                 }
 
                 into.Add(End(from, spans[first], anchorFrom, true));
-                AddPivot(spans[first], into);
+                AddPivot(spans[first], into, width);
                 for (int i = first + 1; i <= last; i++)
                 {
                     BridgeSpan a = spans[i - 1], b = spans[i];
-                    BridgeSupport sa = Under(a), sb = Under(b), support = sa > sb ? sa : sb;
+                    BridgeSupport sa = Under(a, true), sb = Under(b, false), support = sa > sb ? sa : sb;
 
                     // A tower and a springing go by the spans that need them, a pier by the longer.
                     bool own = support == BridgeSupport.Tower || support == BridgeSupport.Springing;
                     float span = own && sa != support ? b.Length : own && sb != support ? a.Length : Math.Max(a.Length, b.Length);
                     into.Add(new BridgeFooting(b.From, support, span));
-                    AddPivot(b, into);
+                    AddPivot(b, into, width);
                 }
 
                 into.Add(End(to, spans[last], anchorTo, false));
@@ -253,28 +254,34 @@ namespace OpenSquare.Core.Roads.Bridges
             }
         }
 
-        /// <summary>The pier a swing span turns on, under its middle.</summary>
-        static void AddPivot(in BridgeSpan span, List<BridgeFooting> into)
+        /// <summary>The pier a swing span turns on, under its middle, or the two of a span with two arms.</summary>
+        static void AddPivot(in BridgeSpan span, List<BridgeFooting> into, float width)
         {
-            if (span.Type == BridgeType.Swing) into.Add(new BridgeFooting((span.From + span.To) * 0.5f, BridgeSupport.Pivot, span.Length));
+            if (span.Type == BridgeType.Swing && span.Form == BridgeForm.DoubleSwing)
+            {
+                float off = MovableMotion.Pivot(span.Length, width * 0.5f);
+                into.Add(new BridgeFooting(span.From + off, BridgeSupport.Pivot, span.Length * 0.5f));
+                into.Add(new BridgeFooting(span.To - off, BridgeSupport.Pivot, span.Length * 0.5f));
+            }
+            else if (span.Type == BridgeType.Swing) into.Add(new BridgeFooting((span.From + span.To) * 0.5f, BridgeSupport.Pivot, span.Length));
         }
 
         /// <summary>The support at the end of a run of spans: an anchorage for a main span of <paramref name="anchored"/> metres (0: none), what the last span needs, or an abutment.</summary>
         static BridgeFooting End(float along, in BridgeSpan span, float anchored, bool starts)
         {
             if (anchored > 0f) return new BridgeFooting(along, BridgeSupport.Anchorage, anchored, span.Length, starts);
-            BridgeSupport under = Under(span);
+            BridgeSupport under = Under(span, !starts);
             return new BridgeFooting(along, under == BridgeSupport.Pier ? BridgeSupport.Abutment : under, span.Length, span.Length, starts);
         }
 
-        /// <summary>What a span needs at its ends.</summary>
-        static BridgeSupport Under(in BridgeSpan span)
+        /// <summary>What a span needs at one of its ends.</summary>
+        static BridgeSupport Under(in BridgeSpan span, bool end)
         {
             switch (span.Type)
             {
                 case BridgeType.CableStayed:
                 case BridgeType.Suspension:
-                    return BridgeSupport.Tower;
+                    return BridgeTowers.Stands(span, end) ? BridgeSupport.Tower : BridgeSupport.Pier;
                 case BridgeType.Arch when BridgeArchShape.Springs(span.Form, span.Above): // a tied arch over the deck does not push outwards: ordinary piers
                     return BridgeSupport.Springing;
                 default:

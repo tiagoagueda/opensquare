@@ -1432,10 +1432,28 @@
   "glyph/os-bridge-covered-bridge": {
    "models": {}
   },
+  "glyph/os-bridge-curling": {
+   "models": {}
+  },
   "glyph/os-bridge-deck-truss": {
    "models": {}
   },
   "glyph/os-bridge-double-deck-truss": {
+   "models": {}
+  },
+  "glyph/os-bridge-double-swing": {
+   "models": {}
+  },
+  "glyph/os-bridge-extradosed": {
+   "models": {}
+  },
+  "glyph/os-bridge-floating": {
+   "models": {}
+  },
+  "glyph/os-bridge-floating-draw": {
+   "models": {}
+  },
+  "glyph/os-bridge-folding": {
    "models": {}
   },
   "glyph/os-bridge-girder": {
@@ -1462,6 +1480,9 @@
   "glyph/os-bridge-network-arch": {
    "models": {}
   },
+  "glyph/os-bridge-one-pylon": {
+   "models": {}
+  },
   "glyph/os-bridge-panel-bridge": {
    "models": {}
   },
@@ -1471,10 +1492,25 @@
   "glyph/os-bridge-pony-truss": {
    "models": {}
   },
+  "glyph/os-bridge-retractable": {
+   "models": {}
+  },
   "glyph/os-bridge-rigid-frame": {
    "models": {}
   },
+  "glyph/os-bridge-rolling-bascule": {
+   "models": {}
+  },
   "glyph/os-bridge-segmental-box": {
+   "models": {}
+  },
+  "glyph/os-bridge-self-anchored": {
+   "models": {}
+  },
+  "glyph/os-bridge-several-pylons": {
+   "models": {}
+  },
+  "glyph/os-bridge-single-bascule": {
    "models": {}
   },
   "glyph/os-bridge-steel-deck-arch": {
@@ -1486,7 +1522,13 @@
   "glyph/os-bridge-stone-arch": {
    "models": {}
   },
+  "glyph/os-bridge-stress-ribbon": {
+   "models": {}
+  },
   "glyph/os-bridge-suspension": {
+   "models": {}
+  },
+  "glyph/os-bridge-suspension-footbridge": {
    "models": {}
   },
   "glyph/os-bridge-swing": {
@@ -1496,6 +1538,9 @@
    "models": {}
   },
   "glyph/os-bridge-tied-arch": {
+   "models": {}
+  },
+  "glyph/os-bridge-tilt": {
    "models": {}
   },
   "glyph/os-bridge-timber-beam": {

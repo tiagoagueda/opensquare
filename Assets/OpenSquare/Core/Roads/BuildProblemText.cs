@@ -306,6 +306,8 @@ namespace OpenSquare.Core.Roads
                 issue.Year.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             // TRANSLATORS: why a road or railway is refused: the design carries only straight ones; {0} is a bridge design in lower case (bascule, suspension).
             BridgeIssueKind.NotStraight => Translations.T("A {0} bridge must be straight, and this one bends.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant()),
+            // TRANSLATORS: why a path is refused: the design turns about the line between its ends, so the path must curve out to one side of that line; {0} is a bridge design in lower case (tilt).
+            BridgeIssueKind.NotBent => Translations.T("A {0} bridge needs a curved road: bend it further to one side.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant()),
             BridgeIssueKind.TooWide => track
                 // TRANSLATORS: why a railway or tram track is refused; {0} is a bridge design in lower case (pony truss), {1} a length.
                 ? Translations.T("A {0} bridge is too narrow for this track: {1} too wide.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(), DisplayUnits.Length(issue.Short))

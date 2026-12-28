@@ -127,12 +127,12 @@ namespace OpenSquare.Core.Roads.Bridges
             new BridgeFormSpec("stress_ribbon", BridgeType.Girder, BridgeForm.StressRibbon)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 101f, MainSpan = 85f, PriceRatio = 1.62, LongSpanShare = 0.0, UpkeepPercent = 1.3, LifeYears = 70,
-                Carries = BridgeLoads.Foot, PricedForItsUse = true, DepthRatio = 248f, DepthLeast = 0.4f, SagRatio = 50f, FirstYear = 1965,
+                Carries = BridgeLoads.Foot, PricedForItsUse = true, DepthRatio = 248f, DepthLeast = 0.4f, SagRatio = 50f, FirstYear = 1965, Drawn = true,
             },
             new BridgeFormSpec("floating", BridgeType.Viaduct, BridgeForm.Floating)
             {
                 Fill = BridgeFill.EverySpan, MaxSpan = 120f, MainSpan = 113f, PriceRatio = 2.71, LongSpanShare = 0.0, LifeYears = 75,
-                Carries = Light, DepthRatio = 21f,
+                Carries = Light, DepthRatio = 21f, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
 
             // Trusses.
@@ -227,70 +227,70 @@ namespace OpenSquare.Core.Roads.Bridges
             new BridgeFormSpec("extradosed", BridgeType.CableStayed, BridgeForm.Extradosed)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 183f, MainSpan = 134f, PriceRatio = 1.87, LongSpanShare = 0.0, UpkeepPercent = 1.1, LifeYears = 75,
-                Carries = Slow, DepthRatio = 50f, PierDepthRatio = 30f, DepthLeast = 2.5f, TowerShare = 0.13f, FirstYear = 1994,
+                Carries = Slow, DepthRatio = 50f, PierDepthRatio = 30f, DepthLeast = 2.5f, TowerShare = 0.13f, FirstYear = 1994, Drawn = true,
             },
             new BridgeFormSpec("one_pylon", BridgeType.CableStayed, BridgeForm.OnePylon)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 303f, MainSpan = 244f, PriceRatio = 2.8, LongSpanShare = 0.0,
-                Carries = BridgeLoads.Ground, DepthRatio = 127f, DepthLeast = 2.5f, TowerShare = 0.38f,
+                Carries = BridgeLoads.Ground, DepthRatio = 127f, DepthLeast = 2.5f, TowerShare = 0.38f, Drawn = true,
             },
             new BridgeFormSpec("several_pylons", BridgeType.CableStayed, BridgeForm.SeveralPylons)
             {
                 Fill = BridgeFill.SeveralMains, MaxSpan = 650f, MainSpan = 496f, PriceRatio = 2.8, LongSpanShare = 0.0,
-                Carries = BridgeLoads.Ground, DepthLeast = 2.5f, TowerShare = 0.25f, SideShare = 0.6f,
+                Carries = BridgeLoads.Ground, DepthLeast = 2.5f, TowerShare = 0.25f, SideShare = 0.6f, Drawn = true,
             },
             new BridgeFormSpec("self_anchored", BridgeType.Suspension, BridgeForm.SelfAnchored)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 328f, MainSpan = 219f, PriceRatio = 2.94, LongSpanShare = 0.0, UpkeepPercent = 1.5, LifeYears = 100,
-                Carries = Slow, DepthRatio = 95f, DepthLeast = 3f, SagRatio = 6.5f, TowerShare = 0.165f, FirstYear = 1859, Material = BridgeMaterial.PaintedSteel,
+                Carries = Slow, DepthRatio = 95f, DepthLeast = 3f, SagRatio = 6.5f, TowerShare = 0.165f, FirstYear = 1859, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("suspension_footbridge", BridgeType.Suspension, BridgeForm.SuspensionFootbridge)
             {
                 Fill = BridgeFill.OneMain, MaxSpan = 120f, MainSpan = 85f, PriceRatio = 1.49, LongSpanShare = 0.0, UpkeepPercent = 2.5, LifeYears = 50,
                 Carries = BridgeLoads.Foot, PricedForItsUse = true, DepthLeast = 0.5f, SagRatio = 9.5f, TowerShare = 0.115f, StraightOnly = true,
-                Material = BridgeMaterial.PaintedSteel,
+                Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
 
             // Bridges that open.
             new BridgeFormSpec("single_bascule", BridgeType.Bascule, BridgeForm.SingleBascule)
             {
-                Fill = BridgeFill.Channel, MaxSpan = 61f, MainSpan = 32f, PriceRatio = 5.0, LongSpanShare = 0.0, LifeYears = 75,
-                Carries = Opening, DepthRatio = 35f, Material = BridgeMaterial.PaintedSteel,
+                Fill = BridgeFill.Channel, MaxSpan = 61f, MainSpan = 32f, PriceRatio = 5.0, LongSpanShare = 0.0, MoveSeconds = 70, LifeYears = 75,
+                Carries = Opening, DepthRatio = 35f, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("rolling_bascule", BridgeType.Bascule, BridgeForm.RollingBascule)
             {
-                Fill = BridgeFill.Channel, MaxSpan = 61f, MainSpan = 30f, PriceRatio = 5.0, LongSpanShare = 0.0, LifeYears = 120,
-                Carries = Opening, DepthRatio = 35f, FirstYear = 1893, Material = BridgeMaterial.PaintedSteel,
+                Fill = BridgeFill.Channel, MaxSpan = 61f, MainSpan = 30f, PriceRatio = 5.0, LongSpanShare = 0.0, MoveSeconds = 116, LifeYears = 120,
+                Carries = Opening, DepthRatio = 35f, FirstYear = 1893, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("double_swing", BridgeType.Swing, BridgeForm.DoubleSwing)
             {
-                Fill = BridgeFill.Channel, MaxSpan = 340f, MainSpan = 235f, PriceRatio = 4.0, LongSpanShare = 0.0,
-                Carries = Opening, DepthRatio = 35f, Material = BridgeMaterial.PaintedSteel,
+                Fill = BridgeFill.Channel, MaxSpan = 340f, MainSpan = 235f, PriceRatio = 4.0, LongSpanShare = 0.0, MoveSeconds = 720,
+                Carries = Opening, DepthRatio = 35f, HeightRatio = 5.67f, StraightOnly = true, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("retractable", BridgeType.Bascule, BridgeForm.Retractable)
             {
-                Fill = BridgeFill.Channel, MaxSpan = 50f, MainSpan = 35f, PriceRatio = 5.0, LongSpanShare = 0.0,
-                Carries = Light, DepthRatio = 35f, StraightOnly = true, Material = BridgeMaterial.PaintedSteel,
+                Fill = BridgeFill.Channel, MaxSpan = 50f, MainSpan = 35f, PriceRatio = 5.0, LongSpanShare = 0.0, MoveSeconds = 60,
+                Carries = Light, DepthRatio = 35f, StraightOnly = true, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("folding", BridgeType.Bascule, BridgeForm.Folding)
             {
-                Fill = BridgeFill.Channel, MaxSpan = 26f, MainSpan = 26f, PriceRatio = 5.0, LongSpanShare = 0.0,
-                Carries = BridgeLoads.Foot, PricedForItsUse = true, DepthRatio = 35f, DepthLeast = 0.5f, FirstYear = 1891, StraightOnly = true, Material = BridgeMaterial.PaintedSteel,
+                Fill = BridgeFill.Channel, MaxSpan = 26f, MainSpan = 26f, PriceRatio = 5.0, LongSpanShare = 0.0, MoveSeconds = 120,
+                Carries = BridgeLoads.Foot, PricedForItsUse = true, DepthRatio = 35f, DepthLeast = 0.5f, FirstYear = 1891, StraightOnly = true, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("curling", BridgeType.Bascule, BridgeForm.Curling)
             {
-                Fill = BridgeFill.Channel, MaxSpan = 12f, MainSpan = 12f, PriceRatio = 5.0, LongSpanShare = 0.0,
-                Carries = BridgeLoads.Foot, PricedForItsUse = true, DepthRatio = 35f, DepthLeast = 0.5f, FirstYear = 2004, StraightOnly = true, Material = BridgeMaterial.PaintedSteel,
+                Fill = BridgeFill.Channel, MaxSpan = 12f, MainSpan = 12f, PriceRatio = 5.0, LongSpanShare = 0.0, MoveSeconds = 150,
+                Carries = BridgeLoads.Foot, PricedForItsUse = true, DepthRatio = 35f, DepthLeast = 0.5f, FirstYear = 2004, StraightOnly = true, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("tilt", BridgeType.Bascule, BridgeForm.Tilt)
             {
-                Fill = BridgeFill.Channel, MaxSpan = 105f, MainSpan = 105f, PriceRatio = 5.0, LongSpanShare = 0.0,
-                Carries = BridgeLoads.Foot, PricedForItsUse = true, DepthRatio = 248f, DepthLeast = 0.5f, FirstYear = 2001, Material = BridgeMaterial.PaintedSteel,
+                Fill = BridgeFill.Channel, MaxSpan = 105f, MainSpan = 105f, PriceRatio = 5.0, LongSpanShare = 0.0, MoveSeconds = 240,
+                Carries = BridgeLoads.Foot, PricedForItsUse = true, DepthRatio = 248f, DepthLeast = 0.5f, BentOnly = true, FirstYear = 2001, Material = BridgeMaterial.PaintedSteel, Drawn = true,
             },
             new BridgeFormSpec("floating_draw", BridgeType.Bascule, BridgeForm.FloatingDraw)
             {
                 Fill = BridgeFill.Channel, MaxSpan = 183f, MainSpan = 183f, PriceRatio = 2.71, LongSpanShare = 0.0, LifeYears = 75,
-                Carries = Light, DepthRatio = 35f, StraightOnly = true,
+                Carries = Light, DepthRatio = 35f, Material = BridgeMaterial.PaintedSteel, StraightOnly = true, Drawn = true,
             },
         };
     }

@@ -473,7 +473,7 @@ namespace OpenSquare.UI
                 {
                     if (form.Group != g || !form.Drawn || any) continue;
                     // What no gap changes: its traffic, width and year. The rest is known once a design is planned.
-                    if (BridgeChoice.Refusal(form, 0f, loads, year, true, section.HalfWidth * 2f) is BridgeIssue issue) why ??= BuildProblemText.BridgeSentence(issue, track, null);
+                    if (BridgeChoice.Refusal(form, 0f, loads, year, !form.BentOnly, section.HalfWidth * 2f) is BridgeIssue issue) why ??= BuildProblemText.BridgeSentence(issue, track, null);
                     else any = true;
                 }
 

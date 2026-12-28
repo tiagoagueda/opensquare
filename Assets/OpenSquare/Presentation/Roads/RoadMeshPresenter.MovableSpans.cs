@@ -59,7 +59,11 @@ namespace OpenSquare.Presentation.Roads
                 BridgeSpan span = spans[k];
                 float middle = (span.From + span.To) * 0.5f;
                 var leaves = new List<MovableOpenings.Leaf>(2);
-                if (span.Type == BridgeType.Bascule)
+                if (MovableMotion.Has(span.Form))
+                {
+                    BuildPieces(s, section, path, span, leaves);
+                }
+                else if (span.Type == BridgeType.Bascule)
                 {
                     leaves.Add(BuildLeaf(s, section, path, span, span.From, middle, span.From, -1));
                     leaves.Add(BuildLeaf(s, section, path, span, middle, span.To, span.To, 1));
@@ -73,23 +77,58 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        MovableOpenings.Leaf BuildLeaf(in RoadSegment s, CrossSection section, BridgePath path, in BridgeSpan span, float from, float to, float hinge, int end)
+        /// <summary>A road on a stress ribbon bridge (#1765): piece by piece where its deck hangs, as thin as the band is.</summary>
+        void AddHungRoad(in RoadSegment s, CrossSection section, HungDeck hung)
         {
-            float t0 = math.clamp(path.TAt(from), s.StartT, s.EndT), t1 = math.clamp(path.TAt(to), s.StartT, s.EndT);
-            m_LeafBuilder.Clear();
-            m_LeafBuilder.DeckEdgeDepth = RoadMeshBuilder.SlabDepth;
-            if (t1 > t0) m_LeafBuilder.AddMovableLeaf(path, s.Curve.Sub(t0, t1), section, span, from, to);
+            m_Builder.DeckEdgeDepth = math.min(m_Builder.DeckEdgeDepth, BridgeRules.Current.FormOf(BridgeType.Girder, BridgeForm.StressRibbon).DepthLeast);
+            foreach (Bezier3 piece in hung.Lines(s.TrimmedCurve, s.StartT, s.EndT)) m_Builder.AddSegment(piece, math.max(0.1f, piece.Length()), section, deck: true, piers: false);
+        }
+
+        readonly List<(float From, float To)> m_PieceEnds = new List<(float From, float To)>();
+
+        /// <summary>The pieces of a span that opens in a way of its own (<see cref="MovableMotion"/>), those that stay where they are too.</summary>
+        void BuildPieces(in RoadSegment s, CrossSection section, BridgePath path, in BridgeSpan span, List<MovableOpenings.Leaf> into)
+        {
+            MovableFrame frame = RoadMeshBuilder.FrameOf(path, span, section.HalfWidth, BridgeRules.Current);
+            var axes = new RoadMeshBuilder.SpanAxes(path, span);
+            var world = new Matrix4x4(new float4(axes.Right, 0f), new float4(axes.Up, 0f), new float4(axes.Along, 0f), new float4(axes.Origin, 1f));
+            MovableMotion.Pieces(frame, m_PieceEnds);
+            for (int i = 0; i < m_PieceEnds.Count; i++)
+            {
+                (float from, float to) = m_PieceEnds[i];
+                float t0 = math.clamp(path.TAt(span.From + from), s.StartT, s.EndT), t1 = math.clamp(path.TAt(span.From + to), s.StartT, s.EndT);
+                m_LeafBuilder.Clear();
+                m_LeafBuilder.DeckEdgeDepth = RoadMeshBuilder.SlabDepth;
+                if (t1 > t0) m_LeafBuilder.AddMovablePiece(path, s.Curve.Sub(t0, t1), section, span, i, from, to);
+                MovableOpenings.Leaf leaf = Finish(new MovableOpenings.Leaf());
+                (leaf.Piece, leaf.Span, leaf.Frame) = (i, frame, world);
+                into.Add(leaf);
+            }
+        }
+
+        /// <summary>Gives a leaf the mesh that was built.</summary>
+        MovableOpenings.Leaf Finish(MovableOpenings.Leaf leaf)
+        {
             var mesh = new Mesh { name = "Movable span" };
             m_LeafBuilder.ToMesh(mesh);
-            float3 at = path.PositionAt(hinge);
-            at.y -= BridgeRules.Current.DepthAt(span.Type, span.Length, span.Form) * 0.5f;
-            var leaf = new MovableOpenings.Leaf { Mesh = mesh, Hinge = at, End = end };
+            leaf.Mesh = mesh;
             for (int m = 0; m < mesh.subMeshCount; m++)
             {
                 if (mesh.GetSubMesh(m).indexCount > 0) leaf.SubMeshes.Add(m);
             }
 
             return leaf;
+        }
+
+        MovableOpenings.Leaf BuildLeaf(in RoadSegment s, CrossSection section, BridgePath path, in BridgeSpan span, float from, float to, float hinge, int end)
+        {
+            float t0 = math.clamp(path.TAt(from), s.StartT, s.EndT), t1 = math.clamp(path.TAt(to), s.StartT, s.EndT);
+            m_LeafBuilder.Clear();
+            m_LeafBuilder.DeckEdgeDepth = RoadMeshBuilder.SlabDepth;
+            if (t1 > t0) m_LeafBuilder.AddMovableLeaf(path, s.Curve.Sub(t0, t1), section, span, from, to);
+            float3 at = path.PositionAt(hinge);
+            at.y -= BridgeRules.Current.DepthAt(span.Type, span.Length, span.Form) * 0.5f;
+            return Finish(new MovableOpenings.Leaf { Hinge = at, End = end });
         }
     }
 }
