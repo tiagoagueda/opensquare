@@ -159,8 +159,39 @@ namespace OpenSquare.Tests
             shop.Stock[bread] = 1_000_000;
             RunHours(w, 23); // to the evening of the first day
             long sold = EconomyMath.Value(shop.SoldToday[bread], shop.Price[bread]);
-            Assert.That(sold, Is.InRange(1, 100_00 * System.Math.Max(1, shop.Workers)));
+            Assert.That(sold, Is.InRange(1L, 100_00L * System.Math.Max(1, shop.Workers)));
             Assert.That(w.GoodsThisMonth[bread].ImportCents, Is.GreaterThan(sold), "the others go to the next town");
+        }
+
+        [Test]
+        public void TheHistoryKeepsTheMoneyOfTradeNotTheShortages()
+        {
+            // Issue #1788. No links: what firms cannot get is a shortage, no import.
+            EconomyWorld w = World(SmallCatalog(), links: false);
+            RunHours(w, 24 * (31 + 28) + 2);
+            EconomyMonth last = w.History[w.History.Count - 1];
+            Assert.That(last.ImportCents, Is.EqualTo(w.GoodsLastMonth.Sum(g => g.ImportCents)));
+            Assert.That(last.ImportCents, Is.LessThan(w.GoodsLastMonth.Sum(g => g.ImportValueCents)));
+            Assert.That(last.ExportCents, Is.EqualTo(w.GoodsLastMonth.Sum(g => g.ExportCents)));
+        }
+
+        [Test]
+        public void AHistoryFromBeforeTheExportsStillLoads()
+        {
+            using var stream = new System.IO.MemoryStream();
+            var o = new System.IO.BinaryWriter(stream);
+            o.Write(2);
+            for (int month = 0; month < 2; month++)
+            {
+                o.Write(670 + month);
+                for (int k = 1; k <= 5; k++) o.Write(k);
+                o.Write(900L + month);
+            }
+
+            stream.Position = 0;
+            EconomyWorld w = World(SmallCatalog());
+            w.ReadHistory(new System.IO.BinaryReader(stream), 14);
+            Assert.That(w.History.Select(m => (m.Month, m.Seekers, m.ImportCents, m.ExportCents)), Is.EqualTo(new[] { (670, 5, 900L, 0L), (671, 5, 901L, 0L) }));
         }
 
         [Test]
@@ -779,8 +810,8 @@ namespace OpenSquare.Tests
             var loaded = new EconomyWorld(SmallCatalog(), new FixedFiscalRules(), new EconomyServices(), w.Seed, 0);
             stream.Position = 0;
             using (var reader = new System.IO.BinaryReader(stream)) loaded.Read(reader);
-            Assert.That(loaded.History.Select(m => (m.Month, m.Firms, m.Employed, m.InCommuters, m.Vacancies, m.Seekers, m.ImportValueCents)),
-                Is.EqualTo(w.History.Select(m => (m.Month, m.Firms, m.Employed, m.InCommuters, m.Vacancies, m.Seekers, m.ImportValueCents))));
+            Assert.That(loaded.History.Select(m => (m.Month, m.Firms, m.Employed, m.InCommuters, m.Vacancies, m.Seekers, m.ImportCents, m.ExportCents)),
+                Is.EqualTo(w.History.Select(m => (m.Month, m.Firms, m.Employed, m.InCommuters, m.Vacancies, m.Seekers, m.ImportCents, m.ExportCents))));
         }
 
         /// <summary>One worker who can be made to leave, as the people model reports deaths and moves.</summary>

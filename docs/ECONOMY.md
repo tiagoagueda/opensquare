@@ -1553,7 +1553,8 @@ The statistics window (see [UI.md](UI.md), "Statistics window") charts the
 budget's three years of `BudgetMonth` history and the economy's own monthly
 history, `EconomyWorld.History` (Core/Economy/EconomyHistory.cs): when each
 month closes, the firms open, residents working, workers commuting in, jobs
-open, people looking for work and what the month's imports cost are noted;
+open, people looking for work and the money of the month's imports and exports
+(`ImportCents`, `ExportCents`, no shortages; issue #1788) are noted;
 the last 36 months are kept.
 
 ### Trade dashboard (issue #748)
@@ -1567,8 +1568,8 @@ buyers paid at their price, before freight, and hotel guests' rooms).
 a new firm. The panel shows last month (the running one in a city's first
 month): total exports, imports and balance, then each traded good, the most
 traded first, with the quantities in its tooltip
-(`EconomyWorld.TradeLines`). Not yet: trade by partner region or by link,
-and a chart of the balance over months.
+(`EconomyWorld.TradeLines`). The statistics window charts imports and exports by
+month. Not yet: trade by partner region or by link.
 
 ### Why firms close (issue #749)
 

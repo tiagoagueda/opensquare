@@ -23,8 +23,14 @@ namespace OpenSquare.Core.Economy
         public int Vacancies;
         public int Seekers;
 
-        /// <summary>What the month's imports cost, in cents.</summary>
-        public long ImportValueCents;
+        /// <summary>
+        /// Money that left the city for goods in the month, and what outside
+        /// buyers paid, in cents (<see cref="GoodStats.ImportCents"/>,
+        /// <see cref="GoodStats.ExportCents"/>). Months from before version 15
+        /// of the save counted shortages as imports too, and no exports (issue #1788).
+        /// </summary>
+        public long ImportCents;
+        public long ExportCents;
     }
 
     /// <summary>
@@ -51,8 +57,13 @@ namespace OpenSquare.Core.Economy
         /// <summary>Called at the end of <c>CloseMonth</c>, once the labour market is recounted.</summary>
         void RecordMonth()
         {
-            long imports = 0;
-            foreach (GoodStats g in m_LastMonth) imports += g.ImportValueCents;
+            long imports = 0, exports = 0;
+            foreach (GoodStats g in m_LastMonth)
+            {
+                imports += g.ImportCents;
+                exports += g.ExportCents;
+            }
+
             var closed = new EconomyMonth
             {
                 Month = (int)(GameCalendar.MonthNumber(NowMs) - 1),
@@ -61,7 +72,8 @@ namespace OpenSquare.Core.Economy
                 InCommuters = Labour.Sum(l => l.InCommuters),
                 Vacancies = Labour.Sum(l => l.Vacancies),
                 Seekers = Labour.Sum(l => l.Seekers),
-                ImportValueCents = imports,
+                ImportCents = imports,
+                ExportCents = exports,
             };
             m_MonthHistory.Add(closed);
             if (m_MonthHistory.Count > EconomyHistoryMonths) m_MonthHistory.RemoveAt(0);
@@ -79,11 +91,12 @@ namespace OpenSquare.Core.Economy
                 w.Write(m.InCommuters);
                 w.Write(m.Vacancies);
                 w.Write(m.Seekers);
-                w.Write(m.ImportValueCents);
+                w.Write(m.ImportCents);
+                w.Write(m.ExportCents);
             }
         }
 
-        void ReadHistory(BinaryReader r)
+        internal void ReadHistory(BinaryReader r, int version)
         {
             m_MonthHistory.Clear();
             int n = r.ReadInt32();
@@ -97,7 +110,8 @@ namespace OpenSquare.Core.Economy
                     InCommuters = r.ReadInt32(),
                     Vacancies = r.ReadInt32(),
                     Seekers = r.ReadInt32(),
-                    ImportValueCents = r.ReadInt64(),
+                    ImportCents = r.ReadInt64(),
+                    ExportCents = version >= 15 ? r.ReadInt64() : 0,
                 });
             }
         }

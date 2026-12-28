@@ -40,8 +40,9 @@ namespace OpenSquare.Core.Economy
         /// forecast, issue #667) follow the hauliers.
         /// 13: the treasury's daily balances and big movements (<see cref="Treasury"/>, issue #415) follow the closed rates.
         /// 14: the days each firm's orders are on the way (<see cref="Firm.DeliveryDays"/>, issue #1694) follow the treasury.
+        /// 15: the monthly history keeps the money of imports and of exports (<see cref="EconomyMonth"/>, issue #1788).
         /// </summary>
-        public const int SaveVersion = 14;
+        public const int SaveVersion = 15;
 
         public void Write(BinaryWriter w)
         {
@@ -451,7 +452,7 @@ namespace OpenSquare.Core.Economy
             }
 
             // Saves from before the history (version 1) start with none.
-            if (version >= 2) ReadHistory(r);
+            if (version >= 2) ReadHistory(r, version);
             else m_MonthHistory.Clear();
 
             // Saves from before budget shares (version 2 and older): not shared out, nothing behind.

@@ -204,7 +204,7 @@ namespace OpenSquare.Core.Modding
             return p;
         }
 
-        /// <summary>Publishes a closed month: year and month (1-12), firms, employed, in-commuters, vacancies, seekers, imports and the balance in cents.</summary>
+        /// <summary>Publishes a closed month: year and month (1-12), firms, employed, in-commuters, vacancies, seekers, imports, exports and the balance in cents.</summary>
         public static PluginEvent Month(EconomyMonth m, long balanceCents)
         {
             if (m == null) return null;
@@ -219,7 +219,8 @@ namespace OpenSquare.Core.Modding
                 .Set("in_commuters", m.InCommuters)
                 .Set("vacancies", m.Vacancies)
                 .Set("seekers", m.Seekers)
-                .Set("imports", m.ImportValueCents)
+                .Set("imports", m.ImportCents)
+                .Set("exports", m.ExportCents)
                 .Set("balance", balanceCents);
         }
 

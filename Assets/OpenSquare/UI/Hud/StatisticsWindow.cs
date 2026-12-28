@@ -546,7 +546,7 @@ namespace OpenSquare.UI
             int n = history.Count;
             var labels = new string[n];
             var titles = new string[n];
-            double[] firms = new double[n], employed = new double[n], commuters = new double[n], vacancies = new double[n], seekers = new double[n], imports = new double[n];
+            double[] firms = new double[n], employed = new double[n], commuters = new double[n], vacancies = new double[n], seekers = new double[n], imports = new double[n], exports = new double[n];
             var at = new int[n];
             for (int i = 0; i < n; i++)
             {
@@ -559,7 +559,8 @@ namespace OpenSquare.UI
                 commuters[i] = m.InCommuters;
                 vacancies[i] = m.Vacancies;
                 seekers[i] = m.Seekers;
-                imports[i] = m.ImportValueCents;
+                imports[i] = m.ImportCents;
+                exports[i] = m.ExportCents;
             }
 
             // TRANSLATORS: A heading in the statistics window, beside the building icon. Short text: keep the translation short too
@@ -574,9 +575,10 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Jobs open", vacancies), new ChartSeries("Looking for work", seekers)), at);
 
-            Heading(body, IconKind.Freight, "Imports, by month");
-            // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
-            MarkEvents(AddChart(body, ChartKind.Bar, labels, titles, Money, ShortMoney, new ChartSeries("Imports", imports)), at);
+            // TRANSLATORS: A heading in the statistics window, beside the freight icon. Short text: keep the translation short too
+            Heading(body, IconKind.Freight, "Imports and exports, by month");
+            // TRANSLATORS: "Imports", "Exports": names of the bars of a chart in the statistics window. Short text: keep the translation short too
+            MarkEvents(AddChart(body, ChartKind.Bar, labels, titles, Money, ShortMoney, new ChartSeries("Imports", imports), new ChartSeries("Exports", exports)), at);
         }
 
         // ---------- Traffic ----------

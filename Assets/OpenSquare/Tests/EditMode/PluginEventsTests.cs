@@ -182,7 +182,7 @@ namespace OpenSquare.Tests
         {
             PluginEvents.BeginTick(Start);
             // Months since January 1970: 56 years and 2 months is March 2026.
-            PluginEventSources.Month(new EconomyMonth { Month = 56 * 12 + 2, Firms = 3, Employed = 40, ImportValueCents = 1234 }, -500);
+            PluginEventSources.Month(new EconomyMonth { Month = 56 * 12 + 2, Firms = 3, Employed = 40, ImportCents = 1234, ExportCents = 567 }, -500);
             PluginEventSources.Month(new EconomyMonth { Month = 56 * 12 + 11 }, 0);
             List<PluginEvent> events = PluginEvents.EndTick();
 
@@ -190,6 +190,7 @@ namespace OpenSquare.Tests
             Assert.That(events[0]["month"], Is.EqualTo(3L));
             Assert.That(events[0]["firms"], Is.EqualTo(3L));
             Assert.That(events[0]["imports"], Is.EqualTo(1234L));
+            Assert.That(events[0]["exports"], Is.EqualTo(567L));
             Assert.That(events[0]["balance"], Is.EqualTo(-500L));
             Assert.That(events[1]["month"], Is.EqualTo(12L));
         }
