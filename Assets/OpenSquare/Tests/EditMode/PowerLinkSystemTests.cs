@@ -78,6 +78,7 @@ namespace OpenSquare.Tests
             GovernanceSession.EndGame();
             CompanyAccounts.Reset();
             UtilityRules.Current = null;
+            PoliticsSession.EndGame();
             UtilityStatus.Clear();
             TunnelPower.Clear();
         }
@@ -161,6 +162,10 @@ namespace OpenSquare.Tests
             Assert.That(link.CableM, Is.EqualTo((long)math.distance(Side(converter, low: true), Side(landing))).Within(2));
             Assert.That(link.ArrivesAt(converter), Is.True);
             Assert.That(link.Flow.Loss, Is.GreaterThan(0));
+            Assert.That(link.Cables, Is.EqualTo(new[] { cable }));
+            FacilityStatus bought = UtilityStatus.Facilities[landing];
+            Assert.That(bought.Output, Is.EqualTo(link.Flow.Sent));
+            Assert.That(bought.LinkLoss, Is.EqualTo(link.Flow.Loss), "the city buys what arrives");
             Assert.That(UtilityStatus.Lines[cable].Live, Is.True);
             Assert.That(UtilityStatus.Facilities[converter].Output, Is.EqualTo(math.abs(link.Flow.Delivered)));
 
@@ -181,6 +186,73 @@ namespace OpenSquare.Tests
             BuildUtilityLineCommand alternating = Apply(new BuildUtilityLineCommand("power.vhv_400_overhead", Side(older, low: true), new float3(1500, 0, 0), editor: true));
             Assert.That(alternating.Built, Is.EqualTo(Entity.Null));
             Line("power.dc_270_cable", Side(older, low: true), new float3(1500, 0, 0));
+        }
+
+        [Test]
+        public void AStationTakesItsLineAtTheBackAndItsCableInFront()
+        {
+            foreach (float yaw in new[] { 0f, math.PI / 2f, 2f })
+            {
+                var at = new float3(yaw * 1000f, 0f, 0f);
+                PlaceUtilityFacilityCommand place = Apply(new PlaceUtilityFacilityCommand(Vsc, at, yaw, editor: true));
+                Assert.That(place.Placed, Is.Not.EqualTo(Entity.Null), place.Reason);
+                float3 front = math.rotate(quaternion.RotateY(yaw), new float3(0f, 0f, 1f));
+                Assert.That(math.dot(Side(place.Placed) - at, front), Is.EqualTo(-52f).Within(0.1f));
+                Assert.That(math.dot(Side(place.Placed, low: true) - at, front), Is.EqualTo(49.4f).Within(0.1f));
+                Assert.That(math.length(math.cross(Side(place.Placed, low: true) - at, front)), Is.LessThan(0.1f), "on its middle line");
+            }
+        }
+
+        void SetYear(int year)
+        {
+            using EntityQuery q = Em.CreateEntityQuery(typeof(SimClock));
+            Em.SetComponentData(q.GetSingletonEntity(), SimClock.Create(7, GameCalendar.ToMilliseconds(year, 4, 14, 12)));
+        }
+
+        [Test]
+        public void TheYearBindsTheStateToo()
+        {
+            const string early = "Not in service this year";
+            SetYear(1990);
+            LineType dc = UtilityCatalog.Line(Dc);
+            FacilityType vsc = UtilityCatalog.Facility(Vsc), lcc = UtilityCatalog.Facility("power.converter_lcc");
+            var at = new float3(0, 0, 0);
+            var to = new float3(1000, 0, 0);
+            PlaceUtilityFacilityCommand place = Apply(new PlaceUtilityFacilityCommand(Vsc, at, 0f, editor: false) { AsState = true });
+            Assert.That(place.Placed, Is.EqualTo(Entity.Null));
+            Assert.That(place.Reason, Does.StartWith(early));
+            BuildUtilityLineCommand line = Apply(new BuildUtilityLineCommand(Dc, at, to, editor: false) { AsState = true });
+            Assert.That(line.Built, Is.EqualTo(Entity.Null));
+            Assert.That(line.Reason, Does.StartWith(early));
+            foreach (bool asState in new[] { false, true })
+            {
+                Assert.That(UtilityEditor.PreviewFacility(Em, vsc, at, editor: false, asState: asState), Does.StartWith(early));
+                Assert.That(UtilityEditor.PreviewLine(Em, dc, at, to, editor: false, asState: asState), Does.StartWith(early));
+                Assert.That(UtilityEditor.TypeRefusal(Em, vsc, editor: false, asState: asState), Does.StartWith(early));
+                Assert.That(UtilityEditor.TypeRefusal(Em, dc, editor: false, asState: asState), Does.StartWith(early));
+            }
+
+            Assert.That(UtilityEditor.ModuleTypeRefusal(Em, dc, editor: false, asState: true), Does.StartWith(early));
+            Assert.That(UtilityEditor.ModuleTypeRefusal(Em, dc, editor: false, asState: true, laying: false), Is.Null, "the year keeps nothing in the ground");
+            Assert.That(UtilityEditor.CheckRoadModule(Em, at, UtilityKind.Power, dc.Rating, true, editor: false, asState: true), Does.StartWith(early));
+            Assert.That(UtilityEditor.TypeRefusal(Em, lcc, editor: false, asState: true), Is.Null, "the older kind is in service since 1986");
+            Assert.That(UtilityEditor.TypeRefusal(Em, vsc, editor: true, asState: false), Is.Null, "the scenario editor");
+            SetYear(2015);
+            Assert.That(UtilityEditor.TypeRefusal(Em, vsc, editor: false, asState: true), Is.Null);
+            Assert.That(Apply(new PlaceUtilityFacilityCommand(Vsc, at, 0f, editor: false) { AsState = true }).Placed, Is.Not.EqualTo(Entity.Null));
+        }
+
+        [Test]
+        public void TheTownAsksTheStateForNothingBeforeItsYear()
+        {
+            SetYear(1990);
+            PoliticsSession.Start(new SimpleRules(), 42, GameCalendar.ToMilliseconds(1990, 4, 14, 12));
+            Apply(new LobbyForGridFacilityCommand(Vsc, float3.zero));
+            Apply(new LobbyForGridCommand(Dc, float3.zero, new float3(1000, 0, 0)));
+            Apply(new LobbyForRoadLineCommand(float3.zero, UtilityKind.Power, UtilityCatalog.Line(Dc).Rating, true, 100));
+            Assert.That(PoliticsSession.Current.Lobbies, Is.Empty);
+            Apply(new LobbyForGridFacilityCommand("power.converter_lcc", float3.zero));
+            Assert.That(PoliticsSession.Current.Lobbies.Count, Is.EqualTo(1), "in service since 1986");
         }
 
         /// <summary>The company's two stations and the cable between them.</summary>
@@ -274,6 +346,77 @@ namespace OpenSquare.Tests
             Assert.That(entry.Inverse.Undone, Is.EqualTo(1), entry.Inverse.Reason);
             Assert.That(Em.Exists(lay.Built), Is.False);
             Assert.That(Book.CashCents, Is.EqualTo(10_000_000_000));
+        }
+
+        [Test]
+        public void AStationIsNotUndoneWhileItsCableStands()
+        {
+            Govern(1_000_000_000);
+            PlacePowerLinkStationCommand station = Apply(new PlacePowerLinkStationCommand(Co, Vsc, float3.zero));
+            BuildPowerLinkCableCommand lay = Apply(new BuildPowerLinkCableCommand(Co, Dc, Side(station.Placed, low: true), new float3(2000, 0, 0)));
+            Assert.That(lay.Reason, Is.Null);
+            long cash = Book.CashCents;
+            UndoBuildCommand undo = Apply(UndoKinds.EntryFor(station, Start, 0, 0).Inverse);
+            Assert.That(undo.Undone, Is.Zero);
+            Assert.That(undo.Reason, Is.EqualTo("Lines join it now: undo or remove them first."));
+            Assert.That(Em.Exists(station.Placed) && Em.Exists(lay.Built), Is.True);
+            Assert.That(Book.CashCents, Is.EqualTo(cash));
+
+            Assert.That(Apply(UndoKinds.EntryFor(lay, Start, 0, 0).Inverse).Undone, Is.EqualTo(1));
+            Assert.That(Apply(UndoKinds.EntryFor(station, Start, 0, 0).Inverse).Undone, Is.EqualTo(1));
+            Assert.That(Book.CashCents, Is.EqualTo(100_000_000_000), "every cent is back");
+        }
+
+        [Test]
+        public void ACompanyTakingOutItsStationLeavesTheTownsLine()
+        {
+            // Where the national grid is the town's own, no rule of another level's lines holds it.
+            UtilityRules.Current = UtilityRules.FromOwners((_, _) => UtilityOwner.Municipal);
+            Govern(1_000_000_000);
+            (Entity a, Entity b, Entity cable) = CompanyLink();
+            Entity towns = Line("power.vhv_400_overhead", Side(a), new float3(0, 0, -1000));
+            Assert.That(Apply(new RemoveUtilityCommand(float3.zero)).Reason, Is.Null);
+            Assert.That(Em.Exists(a), Is.False);
+            Assert.That(Em.Exists(cable), Is.False, "its own cable goes with it");
+            Assert.That(Em.Exists(towns), Is.True, "the town's line stays, its end a joint");
+            Assert.That(Em.Exists(b), Is.True);
+        }
+
+        [Test]
+        public void OneOfTwoLinksThatShareAJointIsGivenAlone()
+        {
+            Govern(100_000_000);
+            var west = new float3(2000, 0, 0);
+            var east = new float3(6000, 0, 0);
+            var between = new float3(4000, 0, 800);
+            Entity w1 = Place(Vsc, new float3(0, 0, -300)), w2 = Place(Vsc, new float3(0, 0, 300)), e1 = Place(Vsc, new float3(8000, 0, -300)), e2 = Place(Vsc, new float3(8000, 0, 300));
+            Line(Dc, west, east);
+            Line(Dc, west, between);
+            Line(Dc, between, east);
+            Line(Dc, Side(w1, low: true), west);
+            Line(Dc, Side(w2, low: true), west);
+            Line(Dc, Side(e1, low: true), east);
+            Line(Dc, Side(e2, low: true), east);
+            Entity w3 = Place(Vsc, new float3(0, 0, 900));
+            Line(Dc, Side(w3, low: true), west);
+            m_System.SolveNow();
+            Assert.That(UtilityStatus.DirectLinks.Count, Is.EqualTo(2));
+
+            int of = UtilityStatus.Converters[w1].link >= 0 ? UtilityStatus.Converters[w1].link : UtilityStatus.Converters[w2].link;
+            DirectLinkStatus given = UtilityStatus.DirectLinks[of], other = UtilityStatus.DirectLinks[1 - of];
+            Assert.That(given.Cables.Length, Is.GreaterThanOrEqualTo(3));
+            SetPowerLinkOwnerCommand give = Apply(new SetPowerLinkOwnerCommand(Em.GetComponentData<UtilityFacility>(given.StationA).Position, Co));
+            Assert.That(give.Reason, Is.Null);
+            Assert.That(give.Given, Is.EqualTo(2 + given.Cables.Length));
+            foreach (Entity e in given.Cables) Assert.That(PowerLinkCompanies.OwnerOf(Em, e), Is.EqualTo(Co));
+            Assert.That(PowerLinkCompanies.OwnerOf(Em, given.StationB), Is.EqualTo(Co));
+            foreach (Entity e in other.Cables) Assert.That(PowerLinkCompanies.OwnerOf(Em, e), Is.Null, "the other link's cable");
+            Assert.That(PowerLinkCompanies.OwnerOf(Em, other.StationA), Is.Null);
+            Assert.That(PowerLinkCompanies.OwnerOf(Em, other.StationB), Is.Null);
+
+            // The station left over has its own cable to the joint, and nothing of either link.
+            Entity left = System.Array.Find(new[] { w1, w2, w3 }, s => UtilityStatus.Converters[s].link < 0);
+            Assert.That(PowerLinkCompanies.LinkOf(Em, left).Count, Is.EqualTo(2));
         }
 
         [Test]

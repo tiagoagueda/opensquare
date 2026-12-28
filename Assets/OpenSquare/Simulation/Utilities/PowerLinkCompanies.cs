@@ -116,7 +116,9 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <summary>
         /// The converter stations and drawn direct-current cables that make up the link of the station
-        /// <paramref name="station"/>: what its cables reach, and the station at the far end, also through a tunnel.
+        /// <paramref name="station"/>, as the last solve found it: its two stations and its own cables, also where another
+        /// link shares a joint with it. One that is no link yet has what its cables reach, as far as they are its owner's
+        /// and no other link's.
         /// </summary>
         public static List<Entity> LinkOf(EntityManager em, Entity station)
         {
@@ -136,17 +138,27 @@ namespace OpenSquare.Simulation.Utilities
             Reach(station);
             if (UtilityStatus.Converters.TryGetValue(station, out (ConverterState state, int link) at) && at.link >= 0 && at.link < UtilityStatus.DirectLinks.Count)
             {
-                Reach(UtilityStatus.DirectLinks[at.link].StationA);
-                Reach(UtilityStatus.DirectLinks[at.link].StationB);
+                DirectLinkStatus link = UtilityStatus.DirectLinks[at.link];
+                Reach(link.StationA);
+                Reach(link.StationB);
+                foreach (Entity cable in link.Cables ?? System.Array.Empty<Entity>())
+                {
+                    if (em.Exists(cable) && em.HasComponent<UtilityLine>(cable)) things.Add(cable);   // since the solve it may be gone
+                }
+
+                return things;
             }
 
+            string owner = OwnerOf(em, station);
+            var others = new HashSet<Entity>();
+            foreach (DirectLinkStatus link in UtilityStatus.DirectLinks) others.UnionWith(link.Cables ?? System.Array.Empty<Entity>());
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityLine>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<UtilityLine> lines = query.ToComponentDataArray<UtilityLine>(Allocator.Temp);
             var cables = new List<int>();
             for (int i = 0; i < lines.Length; i++)
             {
-                if (UtilityCatalog.Line(lines[i].Type.ToString())?.DirectCurrent == true) cables.Add(i);
+                if (UtilityCatalog.Line(lines[i].Type.ToString())?.DirectCurrent == true && !others.Contains(entities[i]) && OwnerOf(em, entities[i]) == owner) cables.Add(i);
             }
 
             for (bool more = true; more;)

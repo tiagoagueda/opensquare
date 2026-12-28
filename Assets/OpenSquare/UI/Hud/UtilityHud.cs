@@ -171,6 +171,8 @@ namespace OpenSquare.UI
                 foreach (string variant in UtilityTool.VariantsOf(family))
                 {
                     string typeId = variant;
+                    Func<string> notYet = Refusing((em, editor, _) => UtilityCatalog.Line(typeId) is LineType l
+                        ? UtilityEditor.NotYet(em, l, editor) : UtilityEditor.NotYet(em, UtilityCatalog.Facility(typeId), editor));
                     variants.Add(new HudMenuOption
                     {
                         // The stand-ins need no permission, like their family; the galleries sit in two menus, so the menu is in the id.
@@ -179,9 +181,9 @@ namespace OpenSquare.UI
                         Price = () => PriceOf(typeId), Refusal = RefusalOf(typeId),
                         IsSelected = () => tool.InFamily(family) && tool.TypeId == typeId,
                         Select = () => tool.SelectVariant(typeId),
-                        // The state's grid is greyed, and still taken up to draw what to ask the state for (#608).
-                        AsksState = () => UtilityCatalog.Line(typeId) is LineType line ? UtilityTool.Asks(line)
-                            : UtilityTool.Asks(UtilityCatalog.Facility(typeId)),
+                        // The state's grid is greyed, and still taken up to draw what to ask the state for (#608), once its year has come.
+                        AsksState = () => notYet() == null && (UtilityCatalog.Line(typeId) is LineType line ? UtilityTool.Asks(line)
+                            : UtilityTool.Asks(UtilityCatalog.Facility(typeId))),
                     });
                 }
 

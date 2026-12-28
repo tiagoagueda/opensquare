@@ -99,6 +99,12 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // The year binds the state too (issue #1756).
+            if ((Reason = UtilityEditor.NotYet(entityManager, type, Editor)) != null)
+            {
+                return;
+            }
+
             if (type != null && Core.Terrain.MapSession.HasMap &&
                 (Reason = Core.Terrain.Layers.ProtectedAreas.BuildingRefusal(Core.Terrain.MapSession.Current, Position.xz, Core.Terrain.Layers.ProtectedBuilding.Utility, Editor)) != null)
             {
@@ -289,6 +295,11 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             LineType type = UtilityCatalog.Line(Type);
+            if ((Reason = UtilityEditor.NotYet(entityManager, type, Editor)) != null)
+            {
+                return;   // for the state as well (issue #1756)
+            }
+
             bool free = Editor || StateWork(type);
             long estimate = UtilityEditor.LineCostCents(type, From, To);
             if (type != null && (Reason = PlaceUtilityFacilityCommand.CannotAfford(entityManager, type.Layer, estimate, free)) != null)

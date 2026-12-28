@@ -37,6 +37,9 @@ namespace OpenSquare.Commands
 
         protected abstract bool TakeOut(EntityManager em, Entity e);
 
+        /// <summary>Why it cannot be undone while what was built since stands, or null.</summary>
+        protected virtual string Holds(EntityManager em, Entity e) => null;
+
         protected UndoEntry<UndoBuildCommand> Entry(float3[] points, long cents, long builtMs, ulong builtTick, double now) =>
             points.Length == 0 ? null : new UndoEntry<UndoBuildCommand>(Kind, 1, now, cents, UndoBuildCommand.ForPlaces(Kind, builtMs, builtTick, points));
 
@@ -75,7 +78,9 @@ namespace OpenSquare.Commands
         {
             Entity e = Find(em, undo, out NetworkBuilt built);
             OrganisationDefinition org = CompanyOf(em, e);
-            if (e == Entity.Null || !TakeOut(em, e)) return default;
+            if (e == Entity.Null) return default;
+            if (Holds(em, e) is string held) return UndoOutcome.Refused(held);
+            if (!TakeOut(em, e)) return default;
             long refund = BuildRecords.Refund(built.PaidCents, undo.Editor);
             if (org == null) return new UndoOutcome(1, 0);
             CompanyAccounts.Current.Refund(org.Id, CompanyBooks.Month(em), CompanyMoney.Works, refund);
@@ -98,6 +103,10 @@ namespace OpenSquare.Commands
             float3 at = em.GetComponentData<UtilityFacility>(e).Position;
             return points.Length == 1 && BuildRecords.Near(at.x, at.z, points[0].x, points[0].z);
         }
+
+        /// <summary>Lines drawn to it since would go with it, and only its own price would come back: undo them first, as for the town's facilities.</summary>
+        protected override string Holds(EntityManager em, Entity e) =>
+            UtilityFacilityUndo.LinesJoin(em, em.GetComponentData<UtilityFacility>(e)) ? UtilityFacilityUndo.LinesJoined : null;
 
         protected override bool TakeOut(EntityManager em, Entity e)
         {

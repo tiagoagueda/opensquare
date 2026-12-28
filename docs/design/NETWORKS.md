@@ -1280,13 +1280,27 @@ Every figure has its source in [RULESETS.md](../RULESETS.md#direct-current-links
 Other voltages and sizes are left out: no source gives all their figures.
 
 - **A cable needs a station at each end.** Without two of its own voltage
-  it carries nothing, and each station's card says what is missing. A
-  station's other end is the one farthest along the cable, and each link
-  has a cable of its own all the way: two stations at either end and two
-  cables between them are two links; a third station on a cable that
+  it carries nothing, and each station's card says what is missing. Each
+  link has a cable of its own all the way: two stations at either end and
+  two cables between them are two links; a third station on a cable that
   carries a link already is told so. The cable's ends join no line of
   alternating current ("A direct-current cable joins only a converter
   station for its own voltage.").
+- **Which stations are a pair** (`DirectCurrent.Join`) does not depend on
+  which was built first. The best pair of all is joined, then the best of
+  those left: one that can carry something (both stations have something on
+  their grid, one of them supply) before one that cannot; one between two
+  alternating-current networks before one on a single network; one whose
+  cable crosses before one that does not; then the two farthest apart along
+  the cables. A cable crosses where it runs through a tunnel or passes water
+  (`UtilityGraphLink.Crossing`). Two stations whose only way to each other is
+  the cables by which they reach the same end of a crossing are no pair: they
+  wait for a station on the other side. So where two stations of one side share
+  one cable, the farther one has it once it is joined to its grid, and the
+  link goes on; a second cable gives the nearer one a link too.
+- **Two cables through a funicular's or monorail's tunnel** each join the
+  nearest cable at the mouth that the other's does not reach already, so two
+  approaches that end at joints of their own make two links.
 - **At the map's edge** a landing stands for the station outside, which
   the operator there builds; two landings make no link. A cable may
   cross water like any other.
@@ -1295,18 +1309,25 @@ Other voltages and sizes are left out: no source gives all their figures.
   and never trips. One rule sets it: *from the side with power to spare to
   the side that is short of it or pays more for it, up to its capacity*.
   1. Each network serves itself first, its cheapest sources before the
-     dearer ones.
+     dearer ones. A national grid counts at the bulk price on either side of
+     a link, as that is what the city pays: a plant of its own cheaper than
+     that runs first, link or no link.
   2. What a source has to spare crosses where the other side has nothing
      left of its own, or would pay more for its own than for this with the
      link's losses added.
-  3. When everyone is served, two national grids at either end trade over
-     the room that is left, from the cheaper to the dearer, if the
-     difference pays for the losses. That power only passes through: it is
-     not on the city's bill (`PowerResult.SourceTransit`).
+     Of two national grids the cheaper one, losses added, is bought from.
+  3. When everyone on the link's two sides is served, two national grids at
+     either end trade over the room that is left, from the cheaper to the
+     dearer, if the difference pays for the losses. That power only passes
+     through: it is not on the city's bill (`PowerResult.SourceTransit`). A
+     shortage on some other network stops no trade, and a connection takes in
+     over all its links no more than it carries.
 
-  Links are worked one after the other, in the order they were built:
-  power does not go on over a second link from a network that has no supply
-  of its own.
+  Links are worked one after the other: power does not go on over a second
+  link from a network that has no supply of its own.
+- **An overload behind a link** trips the line or transformer that is
+  overloaded, as it would behind a line, while the link has room to bring
+  more. Only when the link is full is it a shortage, with cuts in turn.
 - **Losses.** The sending side gives them: a fixed share in each station
   and, in the cable, a share that grows with the load, as in every line.
   Full, 1,000 MW over 50 km of ±320 kV cable lose 2.05 %. The line-commutated
@@ -1320,11 +1341,28 @@ Other voltages and sizes are left out: no source gives all their figures.
   and a grid beyond a landing leans its own way
   (`UtilityTrade.GridCentsPerMwh`). The lean is fixed for the whole game, so
   a link between two grids runs one way, and where the prices nearly match
-  it earns nothing. The city's own bill stays at the bulk price.
+  it earns nothing. A side without a national grid has the price of the
+  dearest plant running there, but not where the link's power is dearer than
+  that: then the side counts at the bulk price.
+- **The city's bill** never rises because of a link. It buys at the bulk price
+  what arrives, not what was sent (`UtilityCosts.BoughtMonth`): the link's
+  owners pay for its losses out of what it earns. While there are links, a
+  contract to buy from a neighbour
+  counts against all the electricity the city buys, up to what its
+  connections to that neighbour carry, whichever way the electricity came
+  (`UtilityTrade.Dispatch`). A landing is no connection for such contracts.
 - **What a link earns** is its congestion rent: what arrives at the price
   there, less what is sent at the price where it was bought
   (`DirectCurrent.RentCentsPerHour`), as real interconnectors earn. Half goes to the
   owner of each station; the half of a station outside the map stays there.
+- **Its year** binds everyone: no town, company or state builds a station or
+  cable, or is asked for one, before the type's first year (`UtilityEditor.NotYet`).
+  Only the scenario editor may, and what lies there can be taken out in any year.
+- **A station's two sides.** Its 400 kV line ends on its middle line at the
+  back, between the gantries of its yard, and its cable at the terminations in
+  front (`UtilityEditor.PlaceFacility`; the models leave room for the line's
+  last pylon). A cable keeps its voltage: it changes neither to alternating
+  current nor to another direct voltage.
 - **Whose it is.** The state's (or whoever the ruleset gives the national
   grid) unless a company owns it. Where the national grid is the town's
   own, the town receives its share each month (budget line `trade:links`).
@@ -1337,11 +1375,14 @@ Other voltages and sizes are left out: no source gives all their figures.
   as its networks' (`PowerLinkCompanies.BookMonth`), at the rate of the last
   solve. While someone plays the company only its offices take its link out or undo
   it; while nobody does, it is as safe from the town as the state's grid.
+  A company taking out its station leaves lines that are not its own, and its
+  station cannot be undone while a line joins it.
   Insolvent, its link goes to the grid's owner and works on. No shipped
   governance file has such a company: one with the capital of a station is a
   scenario's to bring. `SetPowerLinkOwnerCommand` (`state.grid`: god mode, or the
   scenario editor; `hvdc owner` in the console) gives a whole link to a company
-  or back.
+  or back: its two stations and its own cables, not those of a link that
+  shares a joint with it.
 - **In a tunnel** the cable is one of the tunnel's lines
   ([TUNNELS.md](../TUNNELS.md#services-utility-lines-through-the-tunnel)):
   beside the trains, one link a bore. It is the tunnel's, which pays its

@@ -96,7 +96,7 @@ namespace OpenSquare.Commands
                 if (on && !editor && PowerLinkCompanies.TypeRefusal(em, type) is string notYet) return notYet;   // the year and the scenario's locks bind a company too
             }
             else if (type != null && (on || Transmission.StateOwns(UtilityRules.Current, type)) &&
-                UtilityEditor.ModuleTypeRefusal(em, type, editor, asState) is string notOurs)
+                UtilityEditor.ModuleTypeRefusal(em, type, editor, asState, laying: on) is string notOurs)
             {
                 return notOurs;
             }

@@ -406,6 +406,8 @@ namespace OpenSquare.Commands
                 return Translations.Mark("Only the state's lines are asked of the state.");
             }
 
+            if (Add && UtilityEditor.NotYet(Entities, line, editor: false) is string year) return year;
+
             var spec = new LobbySpec
             {
                 Kind = LobbyKind.Grid,

@@ -365,11 +365,11 @@ namespace OpenSquare.Simulation.Underground
             return null;
         }
 
-        /// <summary>The same for one line; <paramref name="asState"/>: the state is asked to lay what is its own.</summary>
-        public static string LineRefusal(EntityManager em, BoreLine line, bool editor, bool asState)
+        /// <summary>The same for one line; <paramref name="asState"/>: the state is asked to lay what is its own, and <paramref name="laying"/> false when it is to be taken out.</summary>
+        public static string LineRefusal(EntityManager em, BoreLine line, bool editor, bool asState, bool laying = true)
         {
             if (!Enum.IsDefined(typeof(BoreLine), line) || !BoreLines.Offered(line)) return Translations.Mark("No such pipe or cable can be laid in this game.");
-            return UtilityEditor.ModuleTypeRefusal(em, TypeOf(line), editor, asState);
+            return UtilityEditor.ModuleTypeRefusal(em, TypeOf(line), editor, asState, laying);
         }
 
         /// <summary>The pipe or cable a line is in the utility catalogue, or null.</summary>

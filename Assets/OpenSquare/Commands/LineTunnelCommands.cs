@@ -203,7 +203,7 @@ namespace OpenSquare.Commands
             (cents, days, works) = (0, 0, BoreLineWorks.Closed);
             LineType type = System.Enum.IsDefined(typeof(BoreLine), line) ? LineTunnels.TypeOf(line) : null;
             // Another level's line is not the municipality's to take out either.
-            if ((on || (type != null && Transmission.StateOwns(UtilityRules.Current, type))) && LineTunnels.LineRefusal(em, line, editor, asState) is string notOurs) return notOurs;
+            if ((on || (type != null && Transmission.StateOwns(UtilityRules.Current, type))) && LineTunnels.LineRefusal(em, line, editor, asState, laying: on) is string notOurs) return notOurs;
             string refusal = LineTunnels.PriceLine(em, tunnel, line, on, out cents, out days, out works);
             if (editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type)) cents = 0;
             if (editor) days = 0;

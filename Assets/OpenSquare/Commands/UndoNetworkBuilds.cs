@@ -178,8 +178,10 @@ namespace OpenSquare.Commands
             return Entity.Null;
         }
 
+        internal static readonly string LinesJoined = Translations.Mark("Lines join it now: undo or remove them first.");
+
         /// <summary>Whether any line ends at one of the facility's points.</summary>
-        static bool LinesJoin(EntityManager em, in UtilityFacility f)
+        internal static bool LinesJoin(EntityManager em, in UtilityFacility f)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityLine>());
             using NativeArray<UtilityLine> lines = query.ToComponentDataArray<UtilityLine>(Allocator.Temp);
@@ -215,7 +217,7 @@ namespace OpenSquare.Commands
             UtilityFacility f = em.GetComponentData<UtilityFacility>(facility);
             if (LinesJoin(em, f))
             {
-                return UndoOutcome.Refused(Translations.Mark("Lines join it now: undo or remove them first."));
+                return UndoOutcome.Refused(LinesJoined);
             }
 
             // Removed as the bulldozer does, which takes the facility standing there: make sure it is this one.
