@@ -744,12 +744,16 @@ under way and how each partner feels about the city. The kinds:
 | Waste disposal | the city's landfill takes the neighbour's waste, or the neighbour's takes the city's | the price a tonne (about €60), for a number of tonnes a month (at most what the neighbour's residents make, or half of it when it takes the city's) | tonnes × price, to or from the city |
 | Shared public transport | the city's lines serve the neighbour | the neighbour's share of the city's transit running costs (about 20 %, at most 50 %) | that share of last month's `transit:operations` and `transit:concessions` |
 | Emergency cover | the city's fire engines and ambulances cover the neighbour, or the other way round | the fee a month (about €0.10 per resident covered) | the fee, to or from the city |
-| Cost sharing | the neighbour co-pays what the city builds of one kind (roads, transport, utilities, services) | its share (about 25 %, at most 50 %) and a ceiling (at most €20 per resident of its own) | that share of last month's `construction:<kind>`, until the ceiling is paid |
-| Regional co-funding | the region co-pays what the city builds of one kind | its share (about 40 %, at most 60 %) and a ceiling: the region's funds for the city are €50 per resident in all its agreements together | as cost sharing |
+| Cost sharing | the neighbour co-pays what the city builds of one kind (roads, transport, utilities, services) | its share (about 25 %, at most 50 %) and a ceiling (at most €20 a year per resident of its own, in all its agreements together) | that share of last month's `construction:<kind>` on its land or within 2 km of it, until the ceiling is paid |
+| Regional co-funding | the region co-pays what the city builds of one kind | its share (about 40 %, at most 60 %) and a ceiling: the region's funds for the city are €50 a year per resident in all its agreements together | that share of last month's `construction:<kind>`, wherever it is, until the ceiling is paid |
 
 Electricity and water are traded with their own contracts (`trade`, see
 [design/NETWORKS.md](design/NETWORKS.md)). Partners together never pay
-more than all of a month's construction of a kind or of the running costs.
+more than all of a month's construction of a kind or of the running costs,
+and they share only in what the city pays itself: not what a grant covers,
+nor what came back for works undone (when more came back than was built,
+they get their share back). The funds are a calendar year's: ending an
+agreement or using it up does not refill them before January (issue #1786).
 Each payment goes on the budget line `agreement:waste`, `agreement:transit`,
 `agreement:emergency`, `agreement:cost_sharing` or `agreement:regional`.
 Terms run 6 to 120 months; one agreement of a kind and side (and kind of

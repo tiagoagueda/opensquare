@@ -284,7 +284,8 @@ namespace OpenSquare.Core.Economy
 
         // ---------- Saves (the economy.bankruptcy section) ----------
 
-        const byte StandingLayout = 1;
+        /// <summary>2 (issue #1786): the works of the month running, at the end.</summary>
+        const byte StandingLayout = 2;
 
         /// <summary>Writes the standing, its counters and the last bankruptcy.</summary>
         public void WriteStanding(BinaryWriter w)
@@ -301,6 +302,15 @@ namespace OpenSquare.Core.Economy
             w.Write(DeclaredByPolitics);
             w.Write(Bankruptcies);
             w.Write(RestructuringLoanId);
+            w.Write(m_Works.Count);
+            foreach (MonthWork work in m_Works)
+            {
+                w.Write(work.Tag);
+                w.Write(work.X);
+                w.Write(work.Z);
+                w.Write(work.Cents);
+                w.Write(work.GrantedCents);
+            }
         }
 
         /// <summary>Reads <see cref="WriteStanding"/>.</summary>
@@ -319,6 +329,13 @@ namespace OpenSquare.Core.Economy
             DeclaredByPolitics = r.ReadBoolean();
             Bankruptcies = r.ReadInt32();
             RestructuringLoanId = r.ReadInt32();
+            m_Works.Clear();
+            if (layout < 2) return;
+            int works = Saving.BoundedRead.Count(r, 1 + 4 + 4 + 8 + 8, what: "the month's works");
+            for (int i = 0; i < works; i++)
+            {
+                m_Works.Add(new MonthWork { Tag = r.ReadString(), X = r.ReadSingle(), Z = r.ReadSingle(), Cents = r.ReadInt64(), GrantedCents = r.ReadInt64() });
+            }
         }
 
         /// <summary>A save from before bankruptcy: sound, nothing counted (the counters start at the next month end).</summary>
@@ -331,6 +348,7 @@ namespace OpenSquare.Core.Economy
             DeclaredByPolitics = false;
             Bankruptcies = 0;
             RestructuringLoanId = 0;
+            m_Works.Clear();
         }
     }
 }

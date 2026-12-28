@@ -550,6 +550,34 @@ namespace OpenSquare.Tests
             Assert.That(b.ApplyForGrant("water_network", 10_000, now), Is.Null, "years later");
         }
 
+        /// <summary>Issue #1786: what the partners' shares are worked out from: each month's works, where they are, what a grant covers, less what was undone.</summary>
+        [Test]
+        public void TheMonthsWorksAreKeptUntilItCloses()
+        {
+            var b = new MunicipalBudget(new FixedFiscalRules(), Start);
+            b.AwardGrant(new GrantRule { Id = "state_roads", Name = "Roads", AmountCents = 700_00, CoFundingBp = 3_000, DeadlineMonths = 24, Requires = ProjectTags.Roads }, Start);
+            b.ReportProject(600_00, new ProjectSite(null, 10, 20), ProjectTags.ForRoad(false));
+            b.ReportProject(800_00, new ProjectSite(null, 30, 40), ProjectTags.ForRoad(false));
+            b.ReportProject(500_00, ProjectTags.ForTransport(TransportFacilityKind.BusDepot));
+            Assert.That(b.Works.Select(w => w.GrantedCents), Is.EqualTo(new long[] { 420_00, 280_00, 0 }), "70 % of the first 1 000");
+            Assert.That(float.IsNaN(b.Works[2].X), Is.True);
+            b.Refund("refund:roads", 400_00, ProjectTags.ForRoad(false));
+            Assert.That((b.Works[1].Cents, b.Works[1].GrantedCents), Is.EqualTo((400_00L, 140_00L)), "off the last road built");
+
+            using var bytes = new System.IO.MemoryStream();
+            b.WriteStanding(new System.IO.BinaryWriter(bytes));
+            bytes.Position = 0;
+            var read = new MunicipalBudget(new FixedFiscalRules(), Start);
+            read.ReadStanding(new System.IO.BinaryReader(bytes));
+            Assert.That(read.Works, Is.EqualTo(b.Works));
+
+            b.Refund("refund:roads", 1_000_00, ProjectTags.ForRoad(false));
+            Assert.That(b.Works.Single().Tag, Is.EqualTo(ProjectTags.Transport));
+            b.CloseMonth(Start + 31 * EconomyMath.MsPerDay, 10_000, _ => true);
+            Assert.That(b.Works, Is.Empty);
+            Assert.That(b.ClosedWorks.Single().Cents, Is.EqualTo(500_00));
+        }
+
         [Test]
         public void TaxesAndTransfersReachTheBudget()
         {

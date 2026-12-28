@@ -316,6 +316,7 @@ namespace OpenSquare.Core.Economy
             if (cents <= 0) return;
             Receive(line, cents);
             if (tags == null || tags.Length == 0) return;
+            TakeOffWorks(tags[0], cents);
             long left = cents;
             for (int i = m_Grants.Count - 1; i >= 0 && left > 0; i--)
             {
@@ -594,7 +595,15 @@ namespace OpenSquare.Core.Economy
             }
 
             // Kept only at a month end (CloseMonth): until then it can still be undone and refunded (issue #1786).
-            if (counts != null) counts.SpentCents += costCents;
+            long granted = 0;
+            if (counts != null)
+            {
+                long needed = Math.Max(0, Math.Min(costCents, counts.RequiredSpendCents - counts.SpentCents));
+                granted = EconomyMath.ApplyBp(needed, EconomyMath.BasisPoints - counts.Rule.CoFundingBp);
+                counts.SpentCents += costCents;
+            }
+
+            if (costCents > 0) m_Works.Add(new MonthWork { Tag = tags[0], X = site.X, Z = site.Z, Cents = costCents, GrantedCents = granted });
         }
 
         /// <summary>
@@ -604,6 +613,36 @@ namespace OpenSquare.Core.Economy
         /// in the simulation may listen.
         /// </summary>
         public static event Action<MunicipalBudget, long, string, ProjectSite> ProjectReported;
+
+        List<MonthWork> m_Works = new List<MonthWork>();
+        List<MonthWork> m_ClosedWorks = new List<MonthWork>();
+
+        /// <summary>The works reported this month, in the order built.</summary>
+        public IReadOnlyList<MonthWork> Works => m_Works;
+
+        /// <summary>The works of the month closed last. Not saved: the agreements are settled in the tick that closes it.</summary>
+        public IReadOnlyList<MonthWork> ClosedWorks => m_ClosedWorks;
+
+        // Money given back: off the last built of its kind, which is what an undo takes. What was built in an earlier month is not here.
+        void TakeOffWorks(string tag, long cents)
+        {
+            for (int i = m_Works.Count - 1; i >= 0 && cents > 0; i--)
+            {
+                MonthWork w = m_Works[i];
+                if (w.Tag != tag) continue;
+                long off = Math.Min(cents, w.Cents);
+                cents -= off;
+                if (off == w.Cents)
+                {
+                    m_Works.RemoveAt(i);
+                    continue;
+                }
+
+                w.GrantedCents = EconomyMath.MulDiv(w.GrantedCents, w.Cents - off, w.Cents);
+                w.Cents -= off;
+                m_Works[i] = w;
+            }
+        }
 
         // ---------- Month end ----------
 
@@ -711,8 +750,25 @@ namespace OpenSquare.Core.Economy
             // Insolvency and the state's recovery programme (issue #306, Bankruptcy.cs).
             StepStanding();
 
+            (m_Works, m_ClosedWorks) = (m_ClosedWorks, m_Works);
+            m_Works.Clear();
             StartMonth(calendarMs);
         }
+    }
+
+    /// <summary>Works the city paid for in a month, by what and where they are: what its neighbours share the cost of (issue #1786).</summary>
+    public struct MonthWork
+    {
+        /// <summary>The broad tag it was reported with (<see cref="ProjectTags"/>): the budget's <c>construction:</c> line.</summary>
+        public string Tag;
+
+        /// <summary>World metres; NaN when it was not said.</summary>
+        public float X, Z;
+
+        public long Cents;
+
+        /// <summary>How much of it a grant covers.</summary>
+        public long GrantedCents;
     }
 
     /// <summary>What a reported project is and where; the default says neither.</summary>
