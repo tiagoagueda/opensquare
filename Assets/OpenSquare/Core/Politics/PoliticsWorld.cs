@@ -489,7 +489,7 @@ namespace OpenSquare.Core.Politics
 
             if (month % 3 == 1)
             {
-                ReviewPartners();
+                ReviewPartners(year, month);
             }
         }
 

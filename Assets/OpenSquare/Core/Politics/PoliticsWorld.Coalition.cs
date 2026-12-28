@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Saving;
 
@@ -87,8 +88,8 @@ namespace OpenSquare.Core.Politics
         /// <summary>Days a partner waits for the department it asked for before it counts against the mayor.</summary>
         public const int DepartmentPatienceDays = 90;
 
-        /// <summary>Days before its deadline that a term not met yet weighs more: longer than a quarter, so a warning always comes first.</summary>
-        const int TermWarningDays = 100;
+        /// <summary>A quarter's notice: a partner warns about a term at the last review that is still so many days before its deadline.</summary>
+        public const int PartnerNoticeDays = 90;
 
         /// <summary>The longest office id a save may hold.</summary>
         const int MaxOfficeId = 200;
@@ -299,16 +300,15 @@ namespace OpenSquare.Core.Politics
             var mood = new PartnerMood { Approval = Electorate.Electors == 0 ? 0 : PMath.Clamp((ApprovalBp - 5_000) / 200, -25, 25) };
             foreach (Promise p in m_Promises)
             {
-                if (!p.CoalitionTerm || p.WithParty != partner.PartyId || p.PartyId != MayorPartyId || p.MadeDay < partner.SinceDay) continue;
+                if (!IsTermOf(p, partner)) continue;
                 if (p.Status == PromiseStatus.Kept)
                 {
                     mood.Terms += 20;
                 }
-                else if (p.Status == PromiseStatus.Open && p.Spec.Kind != PromiseKind.FreezeTax && p.Spec.Kind != PromiseKind.NoNewDebt)
+                else if (IsToDo(p))
                 {
-                    // Not to do a thing is judged when it is done; to do one, from halfway to its deadline.
+                    // From halfway to its deadline; as it runs out the partner warns of it, whatever its mood (ReviewPartners).
                     if (ProgressOf(p).Met) mood.Terms += 10;
-                    else if (p.DueDay - Day <= TermWarningDays) mood.Terms -= 50;
                     else if ((Day - p.MadeDay) * 2 >= p.DueDay - p.MadeDay) mood.Terms -= 20;
                 }
             }
@@ -333,6 +333,13 @@ namespace OpenSquare.Core.Politics
             return mood;
         }
 
+        /// <summary>A term of the partner's in the government of today.</summary>
+        bool IsTermOf(Promise p, CoalitionPartner partner) =>
+            p.CoalitionTerm && p.WithParty == partner.PartyId && p.PartyId == MayorPartyId && p.MadeDay >= partner.SinceDay;
+
+        /// <summary>An open promise to do something; not to do a thing (raise a tax, borrow) is judged when it is done.</summary>
+        static bool IsToDo(Promise p) => p.Status == PromiseStatus.Open && p.Spec.Kind != PromiseKind.FreezeTax && p.Spec.Kind != PromiseKind.NoNewDebt;
+
         /// <summary>The mayor put the partner's colleague up for the office, and it is the elected body that has not agreed (yet): no fault of the mayor's.</summary>
         bool ColleaguePutToVote(CoalitionPartner partner)
         {
@@ -344,15 +351,35 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>
         /// On the first day of each quarter every partner judges the mayor: one that has had enough says so, and one
-        /// that said so a quarter ago and still has leaves (issue #1790).
+        /// that said so a quarter ago and still has leaves (issue #1790). A term not met by its deadline ends the
+        /// coalition that day (<see cref="SettlePromise"/>), however content the partner is otherwise: so it warns of
+        /// one at the last review a quarter before, and that warning stands until the term is met.
         /// </summary>
-        void ReviewPartners()
+        void ReviewPartners(int year, int month)
         {
             NotePartners();
+            long nextReview = month > 9 ? GameCalendar.DaysFromCivil(year + 1, month - 9, 1) : GameCalendar.DaysFromCivil(year, month + 3, 1);
             foreach (CoalitionPartner partner in m_Partners.Values.ToList())
             {
                 Party party = m_Parties[partner.PartyId];
-                if (MoodOf(partner).Sum >= PartnerPatience)
+                bool fedUp = MoodOf(partner).Sum < PartnerPatience;
+                List<Promise> runningOut = m_Promises.Where(p => IsTermOf(p, partner) && IsToDo(p)
+                    && p.DueDay < nextReview + PartnerNoticeDays && !ProgressOf(p).Met).ToList();
+                if (runningOut.Count > 0 && !(fedUp && partner.Warned))
+                {
+                    foreach (Promise p in runningOut)
+                    {
+                        // Once for each: later reviews are nearer to the deadline than this.
+                        if (partner.Warned && p.DueDay - Day < PartnerNoticeDays) continue;
+                        // TRANSLATORS: News: a coalition partner will leave the government when the deadline of what it was promised passes. {0} is the party's name; {1} is the promise ("Build a park")
+                        Publish(NewsKind.Coalition, "{0} warns the mayor: it will leave the government unless this is done in time: {1}", -1, 0, 2, args: new object[] { party.Name, TextOf(p.Spec) });
+                    }
+
+                    if (!partner.Warned) partner.WarnedDay = Day;
+                    continue;
+                }
+
+                if (!fedUp)
                 {
                     if (partner.Warned)
                     {

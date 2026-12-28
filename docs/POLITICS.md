@@ -391,7 +391,10 @@ paid in two ways:
 
 - *Promises with a deadline*: its top goal for the first partner, one more for
   each further one, due in 18 months or at the election when that is nearer.
-  Breaking one makes the partner leave.
+  Breaking one makes the partner leave that day. What is still to be done it
+  warns of by name, whatever its mood, at the last quarterly review that is
+  90 days or more before the deadline (`PoliticsWorld.PartnerNoticeDays`); that
+  warning stands until the term is met.
 - *A department run by its line*: the treasury for a party that is mostly about
   money, public services for the others. It is one of the offices of the town's
   own government ([GOVERNANCE.md](GOVERNANCE.md)): the first with the powers
@@ -404,7 +407,7 @@ paid in two ways:
 
 On the first day of each quarter every partner judges the mayor
 (`PoliticsWorld.MoodOf`, on mouse-over of its face): its terms kept, on the way
-or late, what the mayor's side carried against its line or for it, the mayor's
+or not begun past half their time, what the mayor's side carried against its line or for it, the mayor's
 approval, and the department (a wait of more than 90 days counts against the
 mayor, unless its colleague was put to the vote for the office and the elected
 body has not agreed). Below -25 it warns; still below a quarter later, it leaves and its

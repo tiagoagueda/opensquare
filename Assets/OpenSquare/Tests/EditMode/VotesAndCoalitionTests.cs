@@ -610,7 +610,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ALetDownPartnerWarnsThenLeavesAndTakesItsColleagueAlong()
+        public void APartnerWithAnUnmetTermWarnsThenLeavesAndTakesItsColleagueAlong()
         {
             var offices = new Offices();
             PoliticsWorld w = World(offices: offices);
@@ -631,10 +631,77 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(warned, Is.GreaterThan(0), "it warns the mayor first");
-            Assert.That(left - warned, Is.InRange(80, 95), "and leaves a quarter later");
+            Assert.That(left - warned, Is.InRange(90, 184), "a quarter ahead, at a quarterly review");
+            Assert.That(left, Is.EqualTo(GameCalendar.DayNumber(Start) + PoliticsWorld.CoalitionTermDays), "and leaves when the term runs out");
             Assert.That(w.Coalition.Contains(partner.Id), Is.False);
             Assert.That(offices.Held, Is.Empty, "its colleague goes with it");
             Assert.That(w.News.Items.Any(n => n.Kind == NewsKind.Coalition && n.Headline.Contains("warns the mayor")), Is.True);
+        }
+
+        /// <summary>Whatever the day a coalition is signed, and however content the partner is but for its term, it gives the quarter's notice it speaks of.</summary>
+        [Test]
+        public void AnUnmetTermIsWarnedOfAQuarterAhead([Values(1, 5, 10)] int month, [Values(1, 20)] int day, [Values] bool content)
+        {
+            var offices = new Offices();
+            PoliticsWorld w = World(offices: content ? offices : null);
+            w.PlayerParty.Ideology = new Ideology(100, 0, 0, 0);
+            Party partner = Kindred(w);
+            RunUntil(w, GameCalendar.DaysFromCivil(2026, month, day));
+            Assert.That(w.ProposeCoalition(partner.Id, out string reason), Is.True, reason);
+            if (content) offices.Held.Add(w.PartnerOf(partner.Id).Department);
+
+            long warned = -1, left = -1;
+            for (long n = 1_000; left < 0 && w.Day < w.NextElectionDay - 1; n++)
+            {
+                if (content && n % 60 == 0) Carry(w, partner.Ideology, n);
+                RunDays(w, 1);
+                CoalitionPartner p = w.PartnerOf(partner.Id);
+                if (p == null) left = w.Day;
+                else if (!p.Warned) warned = -1;
+                else if (warned < 0) warned = p.WarnedDay;
+            }
+
+            Assert.That(left, Is.GreaterThan(0), "nothing it was promised was done");
+            Assert.That(warned, Is.GreaterThan(0), "it warned");
+            Assert.That(left - warned, Is.GreaterThanOrEqualTo(PoliticsWorld.PartnerNoticeDays));
+        }
+
+        [Test]
+        public void ATermMetAfterTheWarningContentsThePartner()
+        {
+            var offices = new Offices();
+            PoliticsWorld w = World(offices: offices);
+            Party partner = Kindred(w);
+            Assert.That(w.ProposeCoalition(partner.Id, out string reason), Is.True, reason);
+            CoalitionPartner p = w.PartnerOf(partner.Id);
+            offices.Held.Add(p.Department);
+            for (int i = 0; i < PoliticsWorld.CoalitionTermDays && !p.Warned; i++) RunDays(w, 1);
+            Assert.That(w.News.Items.Any(n => n.Kind == NewsKind.Coalition && n.Headline.Contains("unless this is done in time")), Is.True);
+            foreach (Promise t in w.Promises.Where(t => t.CoalitionTerm).ToList()) w.ReportBuilt(t.Spec.Target);
+            RunDays(w, 200);
+            Assert.That(w.Coalition.Contains(partner.Id), Is.True);
+            Assert.That(p.Warned, Is.False);
+        }
+
+        [Test]
+        public void APartnerGovernedAgainstWarnsAndLeavesAQuarterLater()
+        {
+            PoliticsWorld w = World();
+            w.PlayerParty.Ideology = new Ideology(100, 0, 0, 0);
+            Party partner = Kindred(w);
+            Assert.That(w.ProposeCoalition(partner.Id, out string reason), Is.True, reason);
+            long warned = -1, left = -1, end = w.Day + 365;
+            for (long n = 1_000; left < 0 && w.Day < end; n++)
+            {
+                if (n % 20 == 0) Carry(w, new Ideology(-100, 0, 0, 0), n);
+                RunDays(w, 1);
+                CoalitionPartner p = w.PartnerOf(partner.Id);
+                if (p == null) left = w.Day;
+                else if (p.Warned && warned < 0) warned = w.Day;
+            }
+
+            Assert.That(warned, Is.GreaterThan(0));
+            Assert.That(left - warned, Is.InRange(89, 93));
         }
 
         [Test]
