@@ -774,9 +774,11 @@ ANIMALS = {
 RAMP_SLOPE = 20    # the steepest a ramp for livestock may be, degrees (decided in #1363)
 
 
-def slot_shares(n):
-    """The shares of a full load at which each of `n` slots (the first fills first) shows: halfway through its own part."""
-    return [max(1, min(100, round(100 * (i + 0.5) / n))) for i in range(n)]
+def slot_shares(n, part=(0.0, 1.0)):
+    """The shares of a full load at which each of `n` slots (the first fills first) shows: halfway through its own part.
+    `part`: the stretch of the whole load these slots are, for a vehicle of several bodies."""
+    a, b = part
+    return [max(1, min(100, round(100 * a + 100 * (i + 0.5) / n * (b - a)))) for i in range(n)]
 
 
 def deck_floors(floor, H, decks, roof=0.1):
@@ -790,9 +792,10 @@ def animal_for(pitch):
     return "cattle" if pitch >= 1.4 else "sheep"
 
 
-def livestock_load(m, W, floors, z0, z1, pens, animal="cattle"):
+def livestock_load(m, W, floors, z0, z1, pens, animal="cattle", part=(0.0, 1.0)):
     """The animals aboard, `W` the clear width: each deck's length z0 to z1 in `pens` pens, each pen a load node
-    (load-NN) shown from the middle of its own part of a full load, the lowest deck first and each from the front."""
+    (load-NN) shown from the middle of its own part of a full load, the lowest deck first and each from the front.
+    `part`: where these pens come in the whole vehicle's load, for one of several bodies (0 to 1 for one alone)."""
     a = ANIMALS[animal]
     size = (z1 - z0) / pens
     n = max(1, int((size - 0.2) / a["pitch"]))    # rows of animals in a pen, standing across the vehicle
@@ -801,7 +804,7 @@ def livestock_load(m, W, floors, z0, z1, pens, animal="cattle"):
     if lane < a["length"]:
         sys.exit(f"livestock: {animal} do not fit {a['abreast']} abreast in {W:.2f} m")
     slots = [(y, p) for y in floors for p in range(pens)]
-    for k, ((y, p), share) in enumerate(zip(slots, slot_shares(len(slots)))):
+    for k, ((y, p), share) in enumerate(zip(slots, slot_shares(len(slots), part))):
         node = m.child(f"load-{share}", (0.0, y, z1 - (p + 0.5) * size))
         for row in range(n):
             z = (n / 2 - row - 0.5) * step
@@ -830,11 +833,12 @@ def slats(y0, y1, solid, bar=0.1, gap=0.17):
     return [(y0, y0 + solid)] + [(t - bar, t) for t in tops]
 
 
-def slatted_body(m, W, z0, z1, floor, H, liv, decks=1, pens=3, animal=None, door=None, roof=True, ramp=False):
+def slatted_body(m, W, z0, z1, floor, H, liv, decks=1, pens=3, animal=None, door=None, roof=True, ramp=False, part=(0.0, 1.0)):
     """A livestock body from z0 to z1, `W` over all, its lowest floor at `floor` and its roof's top at `H`: slatted sides
     a deck, posts, a gate between the pens, and the animals as load nodes. liv: "body" the slats, "frame" the posts and
     floors, "roof". door = (z of its middle, width): a slatted door each side as high as the body, a door+z node that
-    slides open while the vehicle is worked. roof False leaves it open above. ramp True leaves the back to tail_ramp."""
+    slides open while the vehicle is worked. roof False leaves it open above. ramp True leaves the back to tail_ramp.
+    `part` is livestock_load's, for a vehicle of several such bodies."""
     body, frame = liv["body"], liv.get("frame", "paint_grey")
     floors, pitch = deck_floors(floor, H, decks)
     animal = animal or animal_for(pitch)
@@ -886,7 +890,7 @@ def slatted_body(m, W, z0, z1, floor, H, liv, decks=1, pens=3, animal=None, door
             for k in range(count):
                 y = (top - floor) * k / count
                 leaf.box(liv.get("door", frame), x0, x1, y, y + (top - floor) / count * (0.9 if k == 0 else 0.4), -door[1] / 2 + 0.08, door[1] / 2 - 0.08)
-    livestock_load(m, 2 * (face - post) - 0.12, floors, z0 + 0.1, z1 - 0.1, pens, animal)
+    livestock_load(m, 2 * (face - post) - 0.12, floors, z0 + 0.1, z1 - 0.1, pens, animal, part)
     return floors, pitch
 
 
@@ -912,7 +916,7 @@ def tail_ramp(m, W, z, floor, top, liv):
 
 
 def livestock_rigid(L=10.0, W=2.55, H=3.3, paint="paint_white", liv=None, decks=1, pens=3, animal=None, floor=1.0,
-                    cab_length=2.2, cab_height=2.9, axles=None, wheel=0.5, tyre=0.3, cab_build=None, ramp=True):
+                    cab_length=2.2, cab_height=2.9, axles=None, wheel=0.5, tyre=0.3, cab_build=None, ramp=True, roof=True):
     """A rigid livestock lorry of any size, as a builder. axles: where its wheels are along z (default two); cab_build
     (m, W, z0, z1, H) draws another cab than the plain one, for a region's own."""
     liv = liv or dict(body="aluminium", frame="paint_grey", roof="paint_white")
@@ -921,7 +925,7 @@ def livestock_rigid(L=10.0, W=2.55, H=3.3, paint="paint_white", liv=None, decks=
         hl = L / 2
         (cab_build or (lambda c, w, a, b, h: cab(c, w, a, b, h, paint)))(m, W, hl - cab_length, hl, cab_height)
         m.box("paint_grey", -0.5, 0.5, floor - 0.42, floor - 0.08, -hl + 0.4, hl - cab_length)  # chassis
-        slatted_body(m, W, -hl + (0.1 if ramp else 0.0), hl - cab_length - 0.15, floor, H, liv, decks, pens, animal, ramp=ramp)
+        slatted_body(m, W, -hl + (0.1 if ramp else 0.0), hl - cab_length - 0.15, floor, H, liv, decks, pens, animal, roof=roof, ramp=ramp)
         if ramp:
             tail_ramp(m, W, -hl, floor, H - 0.1, liv)
         wheels(m, W, axles or (-hl + 2.6, hl - 1.4), wheel, tyre)
@@ -930,7 +934,7 @@ def livestock_rigid(L=10.0, W=2.55, H=3.3, paint="paint_white", liv=None, decks=
 
 def livestock_artic(L=16.5, W=2.55, H=4.0, paint="paint_white", liv=None, decks=2, pens=4, animal=None, floor=1.0,
                     cab_length=2.3, cab_height=3.6, tractor_axles=None, trailer_axles=None, kingpin=11.9, front=3.0,
-                    wheel=0.5, tyre=0.3, cab_build=None, ramp=True):
+                    wheel=0.5, tyre=0.3, cab_build=None, ramp=True, roof=True):
     """A tractor and a livestock semi-trailer of any size, as a builder: two body sections about the kingpin, `kingpin`
     metres from the trailer's back; the trailer's front is `front` metres behind the bumper. The axles are given as
     places along z. As semi_trailer and articulated_lorry otherwise."""
@@ -942,7 +946,7 @@ def livestock_artic(L=16.5, W=2.55, H=4.0, paint="paint_white", liv=None, decks=
         tractor, trailer = split(m, [-hl + kingpin], [tuple(drive), tuple(carry)])
         (cab_build or (lambda c, w, a, b, h: cab(c, w, a, b, h, paint)))(tractor, W, hl - cab_length, hl, cab_height)
         tractor.box("paint_grey", -0.5, 0.5, 0.55, floor - 0.1, min(drive) - 0.4, hl - cab_length)
-        slatted_body(trailer, W, -hl + (0.1 if ramp else 0.0), hl - front, floor, H, liv, decks, pens, animal, ramp=ramp)
+        slatted_body(trailer, W, -hl + (0.1 if ramp else 0.0), hl - front, floor, H, liv, decks, pens, animal, roof=roof, ramp=ramp)
         if ramp:
             tail_ramp(trailer, W, -hl, floor, H - 0.1, liv)
         wheels(tractor, W, drive, wheel, tyre)

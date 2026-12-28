@@ -933,6 +933,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RegionKitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WorldRegionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AmericasOceaniaLivestockPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SouthAsiaRegionPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionPlacesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionLooksTests.cs" />
