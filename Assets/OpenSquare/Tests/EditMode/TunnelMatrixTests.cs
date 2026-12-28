@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -794,6 +795,31 @@ namespace OpenSquare.Tests
             Assert.That(TunnelTrains.Fits(line, plain, 2.9, 4.3, out _, out _), Is.True, "an ordinary train");
             Assert.That(TunnelTrains.Fits(RoadPresets.Get(RoadPresets.Avenue), plain, 9.0, 9.0, out _, out _), Is.True, "no railway");
             Assert.That(UndergroundTunnels.SectionOf(line, wide, 3000f).InnerWidth, Is.GreaterThan(UndergroundTunnels.SectionOf(line, plain, 3000f).InnerWidth));
+        }
+
+        [Test]
+        public void TheWireOfAWideBoreIsOverTheShuttlesAndOneFromBeforeSaysItIsTooLow()
+        {
+            CrossSection line = RoadPresets.Get(RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current));
+            var how = new RoadTunnel
+            {
+                Method = DigMethod.TunnelBoring, Layout = TunnelLayout.TwinBore, Stretch = true, Overhead = TunnelOverhead.ConductorRail, OverheadBore = TunnelOverhead.ConductorRail,
+                Fittings = TunnelFittings.WideShuttles,
+            };
+            // 5.6 m of shuttle and 0.25 m (up to 3 kV) or 0.27 m of air under the wire.
+            float wire = UndergroundTunnels.WireHeight(line, how, out float tallest, out bool tooLow);
+            Assert.That((tallest, tooLow), Is.EqualTo((5.6f, false)));
+            Assert.That(wire, Is.InRange(5.849f, 5.871f));
+            Assert.That(UndergroundTunnels.SectionOf(line, how, 3000f).InnerHeight, Is.GreaterThan(wire));
+
+            how.Dug.Pinned = true;
+            Assert.That(UndergroundTunnels.WireHeight(line, how, out _, out tooLow), Is.EqualTo(5.1f).Within(1e-3f), "a bore from before the rule keeps its wire");
+            Assert.That(tooLow, Is.True);
+
+            how.Dug.Pinned = false;
+            how.Fittings = TunnelFittings.None;
+            Assert.That(UndergroundTunnels.WireHeight(line, how, out _, out tooLow), Is.EqualTo(5.1f).Within(1e-3f), "an ordinary main line");
+            Assert.That(tooLow, Is.False);
         }
 
         [Test]

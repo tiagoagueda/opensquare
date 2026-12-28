@@ -448,12 +448,30 @@ namespace OpenSquare.Core.Underground
         public static bool TakesLoadingGauge(RailKind kind) =>
             kind == RailKind.Commuter || kind == RailKind.Heavy || kind == RailKind.HighSpeed || kind == RailKind.Rack;
 
+        /// <summary>
+        /// The loading gauge a railway's bores are dug for (#1763), or null where none counts: its gauge's (the kind's own where
+        /// <paramref name="gaugeMm"/> is 0), and on dual-gauge track the wider and the taller of the two gauges' trains.
+        /// </summary>
+        public static LoadingGauge LoadingGaugeOf(RailKind kind, int gaugeMm, int secondGaugeMm, RailRules railRules)
+        {
+            if (!TakesLoadingGauge(kind)) return null;
+            LoadingGauge one = railRules.LoadingGaugeOf(gaugeMm > 0 ? gaugeMm : railRules.Kind(kind).GaugeMm);
+            LoadingGauge two = secondGaugeMm > 0 ? railRules.LoadingGaugeOf(secondGaugeMm) : null;
+            if (one == null || two == null) return one ?? two;
+            return new LoadingGauge
+            {
+                GaugeMm = Math.Max(one.GaugeMm, two.GaugeMm), Width = Math.Max(one.Width, two.Width),
+                Height = Math.Max(one.Height, two.Height), BodyHeight = Math.Max(one.Body, two.Body),
+            };
+        }
+
         /// <summary>Whether a line can have bores for car shuttles and rolling roads (#1763): the main lines, not a rack railway.</summary>
         public static bool TakesWideShuttles(RailKind kind) => kind == RailKind.Commuter || kind == RailKind.Heavy || kind == RailKind.HighSpeed;
 
         /// <summary>
         /// The widest and tallest body the bores of a railway take, metres (#1763): its loading gauge's, or a car
-        /// shuttle's where they are dug for those. Without a loading gauge, what the bore is sized for.
+        /// shuttle's where they are dug for those. Without a loading gauge, what the bore is sized for. The height counts a
+        /// raised pantograph, as the trains' own does (<see cref="LoadingGauge.Height"/>).
         /// </summary>
         public static void LargestTrain(RailCrossSection rail, bool wide, bool before, out float width, out float height,
             RailRules railRules = null, TunnelRules rules = null)
@@ -466,7 +484,7 @@ namespace OpenSquare.Core.Underground
             width = TrainWidth(gauge);
             // Under wires the roof is higher than the trains; a train may be as tall as the wire lets it.
             height = rail.Electrification == Electrification.Overhead ? Math.Max(k.Clearance, k.ContactWireHeight - rules.OverheadReductionInTunnel) : k.Clearance;
-            LoadingGauge limit = !before && TakesLoadingGauge(rail.Kind) ? railRules.LoadingGaugeOf(gauge) : null;
+            LoadingGauge limit = before ? null : LoadingGaugeOf(rail.Kind, rail.GaugeMm, rail.SecondGaugeMm, railRules);
             if (limit != null)
             {
                 width = Math.Max(width, (float)limit.Width);
@@ -537,11 +555,13 @@ namespace OpenSquare.Core.Underground
         /// car shuttles (#1763), and <paramref name="spread"/> metres from its first track to its last where the
         /// formation has more than the kind's spacing between them. <paramref name="before"/>: by the rule of before
         /// that, for a tunnel that stays as it was dug then (<see cref="TunnelDugBore.Pinned"/>): two tracks at
-        /// most, a gauge's usual train, and the air of fast trains given height alone.</para>
+        /// most, a gauge's usual train, and the air of fast trains given height alone. <paramref name="secondGaugeMm"/>
+        /// is the narrower gauge of dual-gauge track, 0 for none: its trains may be the taller ones. Under wires the
+        /// contact wire hangs clear of the tallest train, so the bore is as tall as that needs (<see cref="OverheadLine.Tallest"/>).</para>
         /// </summary>
         public static TunnelSection Rail(RailKind kind, int tracks, Electrification electrification, int gaugeMm, TunnelShape shape, TunnelLayout layout,
             float length, DigClass ground, RailRules railRules = null, TunnelRules rules = null, TunnelOverhead overhead = TunnelOverhead.Unchosen, int volts = 0,
-            bool wide = false, bool before = false, float spread = 0f)
+            bool wide = false, bool before = false, float spread = 0f, int secondGaugeMm = 0)
         {
             rules ??= TunnelRules.Current;
             railRules ??= RailRules.Current;
@@ -553,14 +573,15 @@ namespace OpenSquare.Core.Underground
 
             int gauge = gaugeMm > 0 ? gaugeMm : k.GaugeMm;
             float width = TrainWidth(gauge), body = 0f, tall = 0f;   // body and tall: a train with a loading gauge's square shoulders
-            LoadingGauge limit = !before && TakesLoadingGauge(kind) ? railRules.LoadingGaugeOf(gauge) : null;
-            if (limit != null) (body, tall) = ((float)limit.Width + rules.LoadingGaugeRoom, (float)limit.Height + rules.LoadingGaugeRoom);
+            LoadingGauge limit = before ? null : LoadingGaugeOf(kind, gauge, secondGaugeMm, railRules);
+            if (limit != null) (body, tall) = ((float)limit.Width + rules.LoadingGaugeRoom, (float)limit.Body + rules.LoadingGaugeRoom);
             if (wide) (body, tall) = (Math.Max(body, rules.WideShuttleWidth + rules.LoadingGaugeRoom), Math.Max(tall, rules.WideShuttleHeight + rules.LoadingGaugeRoom));
             width = Math.Max(width, body);
             var line = new OverheadLine
             {
                 Wired = electrification == Electrification.Overhead, Light = kind == RailKind.LightRail, Volts = volts,
                 Clearance = k.Clearance, OverheadClearance = k.OverheadClearance, ContactWire = k.ContactWireHeight,
+                Tallest = before ? 0f : TunnelOverheads.TallestTrain(kind, gauge, wide ? rules.WideShuttleHeight : 0f, railRules, secondGaugeMm),
             };
             float height = TunnelOverheads.ClearHeight(overhead, line, rules);
             float spacing = (perBore - 1) * k.TrackSpacing;   // from its first track to its last
@@ -631,7 +652,8 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>
         /// The bores of a railway's tunnel: its kind, tracks, electrification
-        /// and gauge (the wider one of dual-gauge track), dug with a method's
+        /// and gauge (the wider one of dual-gauge track, and the taller of
+        /// the two gauges' trains), dug with a method's
         /// shape. One bore holds every track as the formation has them, twin
         /// bores half each; <paramref name="wide"/> for car shuttles, <paramref name="before"/>
         /// by the rule of before (#1763).
@@ -642,7 +664,7 @@ namespace OpenSquare.Core.Underground
             List<float> at = rail.TrackOffsets();
             float spread = at.Count > 2 ? at[at.Count - 1] - at[0] : 0f;
             return Rail(rail.Kind, rail.TrackCount, rail.Electrification, Math.Max(rail.GaugeMm, rail.SecondGaugeMm), shape, layout, length, ground, railRules, rules,
-                overhead, rail.Power.Volts, wide, before, spread);
+                overhead, rail.Power.Volts, wide, before, spread, Math.Min(rail.GaugeMm, rail.SecondGaugeMm));
         }
 
         internal static TunnelSection Twin(TunnelSection s, int bores, DigClass ground, TunnelRules rules)

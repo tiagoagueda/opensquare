@@ -313,8 +313,17 @@ namespace OpenSquare.Core.Rail
         /// <summary>Widest body, metres.</summary>
         public double Width;
 
-        /// <summary>Tallest body above the rails, metres.</summary>
+        /// <summary>Tallest body above the rails, metres; with a raised pantograph where the family's trains have one, as the models' heights count it.</summary>
         public double Height;
+
+        /// <summary>
+        /// Tallest train with its pantograph down, metres (#1763), where <see cref="Height"/> counts a raised one; 0 where it does
+        /// not. The wire of a tunnel hangs clear of this and its bore is sized for it: a raised pantograph is at the wire, not under it.
+        /// </summary>
+        public double BodyHeight;
+
+        /// <summary>The tallest train with its pantograph down, metres: <see cref="BodyHeight"/>, or <see cref="Height"/> where that is all there is.</summary>
+        public double Body => BodyHeight > 0.0 ? BodyHeight : Height;
 
         /// <summary>
         /// The region (<see cref="GaugeRegion.Key"/>) whose lines it is for, or empty for every region (#966): Britain's
@@ -1168,12 +1177,16 @@ namespace OpenSquare.Core.Rail
                 // Ireland's, wider than Britain's (an estimate: Irish Rail's Mark 4 coaches are 2.9 m wide, its freight about 3.2 m).
                 new LoadingGauge { GaugeMm = IrishGaugeMm, Width = 3.2, Height = 4.3 },
                 // Iberian gauge's (#966): Spain's and Portugal's bodies are 3.0 to 3.1 m wide. Heights count a raised pantograph, as the models' do.
-                new LoadingGauge { GaugeMm = IberianGaugeMm, Width = 3.2, Height = 5.2 },
+                // The trains themselves are 4.7 m tall at most (#1763): Spain's GEC16 (Instruccion Ferroviaria de Galibos, Orden FOM/1630/2015,
+                // figure 2.32; GHE16 is 4.33 m) and Portugal's PTc.
+                new LoadingGauge { GaugeMm = IberianGaugeMm, Width = 3.2, Height = 5.2, BodyHeight = 4.7 },
                 // Britain's smaller one (GB W6 to W12 stock is 2.8 m wide), North America's larger (AAR Plate H and above; a double-stack
-                // car is 6.1 m), and Japan's, narrower on cape gauge (3.0 m) than on its standard-gauge Shinkansen (3.4 m).
+                // car is 6.1 m), and Japan's, narrower on cape gauge (3.0 m) than on its standard-gauge Shinkansen (3.4 m). Japan's cape-gauge
+                // trains are 4.3 m tall with the pantograph down (#1763: its technical standards for railways, figure 4). No figure was found
+                // for Britain's without a pantograph; its 4.7 m is under any wire as it is.
                 new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "british", Width = 2.9, Height = 4.7 },
                 new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "north_american", Width = 3.4, Height = 6.1 },
-                new LoadingGauge { GaugeMm = CapeGaugeMm, Region = "japanese", Width = 3.0, Height = 4.9 },
+                new LoadingGauge { GaugeMm = CapeGaugeMm, Region = "japanese", Width = 3.0, Height = 4.9, BodyHeight = 4.3 },
                 // The narrow gauges offered everywhere (#966), estimates: 600 mm stock is about 2 m wide (the Ffestiniog's
                 // coaches, Decauville wagons), 762 mm stock up to 2.5 m (India's and Austria's 760 mm coaches, 2.3 to 2.5 m).
                 new LoadingGauge { GaugeMm = NarrowestGaugeMm, Width = 2.1, Height = 2.9 },

@@ -699,7 +699,10 @@ namespace OpenSquare.UI
                 }
             }
 
-            return Describe(TunnelProfiles.Rail(kind, tracks, e, gauge, shape, layout, 2000f, DigClass.Soil), shape);
+            // As the game would dig it: for the overhead line it picks, at the kind's first voltage (#1763).
+            RailKindRules k = RailRules.Current.Kind(kind);
+            TunnelOverhead overhead = TunnelOverheads.Pick(new OverheadLine { Wired = e == Electrification.Overhead, Light = kind == RailKind.LightRail, Kmh = k.DesignSpeed * 3.6f });
+            return Describe(TunnelProfiles.Rail(kind, tracks, e, gauge, shape, layout, 2000f, DigClass.Soil, overhead: overhead, volts: k.OverheadSystem.Volts), shape);
         }
 
         static string Describe(in TunnelSection s, TunnelShape shape)

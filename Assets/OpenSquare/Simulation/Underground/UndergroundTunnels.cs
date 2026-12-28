@@ -266,13 +266,13 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>Whether a built segment's tunnel stays as it was dug by the rule of before (<see cref="TunnelDugBore.Pinned"/>).</summary>
         static bool DugBefore(EntityManager em, Entity segment) => em.HasComponent<RoadTunnel>(segment) && em.GetComponentData<RoadTunnel>(segment).Dug.Pinned;
 
-        /// <summary>How far a floating tunnel's top is above its road or rails (#1679), the taller of one bore and twin bores, with room for fans.</summary>
-        public static float FloatTop(CrossSection section, bool wide = false)
+        /// <summary>How far a floating tunnel's top is above its road or rails (#1679), the taller of one bore and twin bores, with room for fans and for the overhead line it is dug for.</summary>
+        public static float FloatTop(CrossSection section, bool wide = false, TunnelOverhead overhead = TunnelOverhead.Unchosen)
         {
             RoadTunnelNeeds needs = NeedsOf(section);
             needs.JetFans = true;
-            return math.max(TunnelDesigner.ShapeOf(Bores(section, needs, TunnelShape.Circular, TunnelLayout.SingleBore, 0f, DigClass.Soil, wide: wide)).Top,
-                TunnelDesigner.ShapeOf(Bores(section, needs, TunnelShape.Circular, TunnelLayout.TwinBore, 0f, DigClass.Soil, wide: wide)).Top);
+            return math.max(TunnelDesigner.ShapeOf(Bores(section, needs, TunnelShape.Circular, TunnelLayout.SingleBore, 0f, DigClass.Soil, overhead: overhead, wide: wide)).Top,
+                TunnelDesigner.ShapeOf(Bores(section, needs, TunnelShape.Circular, TunnelLayout.TwinBore, 0f, DigClass.Soil, overhead: overhead, wide: wide)).Top);
         }
 
         /// <summary>
@@ -291,7 +291,7 @@ namespace OpenSquare.Simulation.Underground
 
             float from = depth > 0f ? depth : TunnelFrom(section, form, overhead, wide, before);
             bool floats = dig == DigMethod.Floating;
-            float under = floats ? FloatTop(section, wide) + TunnelRules.Current.FloatingShipDepth : 0f;
+            float under = floats ? FloatTop(section, wide, overhead) + TunnelRules.Current.FloatingShipDepth : 0f;
             for (int k = 0; k < profile.Length; k++)
             {
                 result[k] = map.HeightAt(profile[k].xz) - profile[k].y >= from

@@ -287,9 +287,13 @@ namespace OpenSquare.UI
 
         // ---------- The tray ----------
 
-        /// <summary>Whether the open tray holds an option: its tab's, or one of the tool in hand's group.</summary>
+        /// <summary>Whether the open tray holds an option: its tab's, or one of the tool in hand's group that can act on what is in hand.</summary>
         bool InTray(HudMenuOption o, string tab) =>
-            (o.Category == m_DockCategory && o.Tab == tab) || (m_DockInHand != null && (o.Group == m_DockInHand.Group || GoesWithTrack(o.Group, o.Row, m_DockInHand.Group)));
+            (o.Category == m_DockCategory && o.Tab == tab)
+            || (m_DockInHand != null && (o.Group == m_DockInHand.Group ? o.Group != "Roads" || !TrackInHand || DockTray.ActsOnTrack(o.Id, o.Row) : GoesWithTrack(o.Group, o.Row, m_DockInHand.Group)));
+
+        /// <summary>Whether the road tool draws railway track (tram track in a street is the street's).</summary>
+        static bool TrackInHand => RoadTool.Section?.Network == Core.Roads.Lanes.TrackNetwork.Rail;
 
         /// <summary>
         /// Whether a row of the roads menu goes with track in hand too (#1763). Track is drawn with the road tool, so the

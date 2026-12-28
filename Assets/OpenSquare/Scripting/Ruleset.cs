@@ -2702,12 +2702,17 @@ namespace OpenSquare.Scripting
                     int at = key.IndexOf('@');
                     string region = at < 0 ? string.Empty : key.Substring(at + 1).Trim().ToLowerInvariant();
                     if (at >= 0 && region.Length == 0) throw lt.Error($"'loading_gauges' key \"{LuaData.Clip(key)}\" names no region after the @");
+                    double height = lt.Fixed("height", 1000, 0, 1_000, 9_000) / 1000.0;
+                    // The tallest train with its pantograph down, where 'height' counts a raised one (#1763).
+                    double body = lt.Has("body_height") ? lt.Fixed("body_height", 1000, 0, 1_000, 9_000) / 1000.0 : 0.0;
+                    if (body > height) throw lt.Error("a loading gauge's 'body_height' (the pantograph down) is at most its 'height'");
                     list.Add(new Core.Rail.LoadingGauge
                     {
                         Region = region,
                         GaugeMm = NamedGauge(loading, "loading_gauges", at < 0 ? key : key.Substring(0, at)),
                         Width = lt.Fixed("width", 1000, 0, 1_000, 6_000) / 1000.0,
-                        Height = lt.Fixed("height", 1000, 0, 1_000, 9_000) / 1000.0,
+                        Height = height,
+                        BodyHeight = body,
                     });
                 }
 

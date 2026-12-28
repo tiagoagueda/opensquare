@@ -57,8 +57,8 @@ namespace OpenSquare.Tests
                         TunnelProfiles.LargestTrain(rail, false, false, out float width, out float height, rules);
                         List<float> at = rail.TrackOffsets();
                         float outer = s.Bores == 1 ? (at[at.Count - 1] - at[0]) * 0.5f : (s.PerBore - 1) * rules.Kind(rail.Kind).TrackSpacing * 0.5f;
-                        LoadingGauge limit = TunnelProfiles.TakesLoadingGauge(rail.Kind) ? rules.LoadingGaugeOf(Math.Max(rail.GaugeMm, rail.SecondGaugeMm)) : null;
-                        float tall = limit != null ? (float)limit.Height : rules.Kind(rail.Kind).Clearance;
+                        LoadingGauge limit = TunnelProfiles.LoadingGaugeOf(rail.Kind, rail.GaugeMm, rail.SecondGaugeMm, rules);
+                        float tall = limit != null ? (float)limit.Body : rules.Kind(rail.Kind).Clearance;
                         if (!Inside(s, outer + width * 0.5f, 1f)) wrong.Add(what + $"a train {width:0.00} m wide on the outer track, {outer:0.00} m out, in {s.InnerWidth:0.00} m");
                         if (!Inside(s, outer + width * 0.3f, tall)) wrong.Add(what + $"a train {tall:0.00} m tall in {s.InnerHeight:0.00} m");
 
@@ -113,7 +113,7 @@ namespace OpenSquare.Tests
         public void TheBoreTakesTheLinesLoadingGauge()
         {
             RailRules rules = RailRules.Default();
-            foreach ((int gauge, float width, float height) in new[] { (RailRules.RussianGaugeMm, 3.75f, 5.3f), (RailRules.IndianGaugeMm, 3.66f, 4.27f), (RailRules.IberianGaugeMm, 3.2f, 5.2f) })
+            foreach ((int gauge, float width, float height) in new[] { (RailRules.RussianGaugeMm, 3.75f, 5.3f), (RailRules.IndianGaugeMm, 3.66f, 4.27f), (RailRules.IberianGaugeMm, 3.2f, 4.7f) })
             {
                 TunnelSection s = Bore(RailPresets.Compose(RailKind.Heavy, 1, Electrification.None, rules, gauge), TunnelShape.Circular, TunnelLayout.SingleBore, rules);
                 Assert.That(Inside(s, width * 0.5f, height * 0.75f), Is.True, $"{gauge} mm: full width at three quarters of the height, bore {s.InnerWidth:0.00} m");
@@ -130,6 +130,49 @@ namespace OpenSquare.Tests
 
             TunnelProfiles.LargestTrain(RailPresets.Compose(RailKind.Heavy, 1, Electrification.None, rules), false, false, out w, out h, rules);
             Assert.That(TunnelProfiles.Takes(w, h, 3.2, 6.1), Is.False, "not in a tunnel for ordinary trains");
+        }
+
+        /// <summary>
+        /// The height over the rails a box is clear to, worked out from the rules and not from the code: the wire 0.4 m under the open
+        /// line's 5.5 m, or 0.27 m over the tallest train at 25 kV, and the 0.5 m a conductor rail takes there; never under 5.6 m, the
+        /// open line's 6.0 m less 0.4 m. A box is that and the track bed's 0.7 m high, in steps of 5 cm.
+        /// </summary>
+        [TestCase(RailRules.StandardGaugeMm, 0, false, 5.6f)]
+        [TestCase(RailRules.RussianGaugeMm, 0, false, 5.3f + 0.27f + 0.5f)]    // 6.07 m
+        [TestCase(RailRules.StandardGaugeMm, 0, true, 5.6f + 0.27f + 0.5f)]    // 6.37 m
+        [TestCase(RailRules.RussianGaugeMm, 0, true, 5.6f + 0.27f + 0.5f)]     // the shuttles are the taller
+        [TestCase(RailRules.IberianGaugeMm, 0, false, 5.6f)]                   // trains of 4.7 m go under the usual wire
+        [TestCase(RailRules.IndianGaugeMm, 0, false, 5.6f)]
+        [TestCase(RailRules.IndianGaugeMm, RailRules.RussianGaugeMm, false, 5.3f + 0.27f + 0.5f)]   // dual gauge: the narrower one's trains are the taller
+        public void AWiredBoreIsAsTallAsItsTallestTrainNeeds(int gauge, int second, bool wide, float clear)
+        {
+            RailRules rules = RailRules.Default();
+            TunnelRules t = new TunnelRules();
+            TunnelSection Dug(TunnelOverhead design, bool before = false) => TunnelProfiles.Rail(RailKind.Heavy, 1, Electrification.Overhead, gauge, TunnelShape.Box, TunnelLayout.SingleBore,
+                800f, DigClass.Soil, rules, t, design, 25_000, wide && !before, before, secondGaugeMm: second);
+            TunnelSection s = Dug(TunnelOverhead.ConductorRail);
+            Assert.That(s.InnerHeight, Is.EqualTo(clear + t.RailTrackBed).Within(0.0501f), $"{s.InnerHeight:0.000} m");
+            Assert.That(s.InnerHeight, Is.GreaterThanOrEqualTo(clear + t.RailTrackBed - 1e-3f));
+            Assert.That(Dug(TunnelOverhead.ConductorRail, before: true).InnerHeight, Is.EqualTo(5.6f + t.RailTrackBed).Within(0.0501f), "one from before is as it was dug");
+        }
+
+        /// <summary>The round bores of docs/TUNNELS.md, "Bore sizes": the smallest circle round the train, its wire and the walkway, worked out apart from the game's code.</summary>
+        [TestCase(2, RailRules.StandardGaugeMm, false, false, 10.2f)]
+        [TestCase(2, RailRules.RussianGaugeMm, false, false, 11.05f)]
+        [TestCase(1, RailRules.StandardGaugeMm, false, true, 8.4f)]
+        [TestCase(1, RailRules.StandardGaugeMm, true, false, 8.4f)]
+        public void TheRoundBoresOfTheDocs(int tracks, int gauge, bool wide, bool american, float inside)
+        {
+            RailRules rules = RailRules.Default();
+            if (american)
+            {
+                rules.SetRegions(new[] { new GaugeRegion { Key = "north_american", Countries = new[] { "US" } } });
+                rules = rules.ForCountry("US");
+            }
+
+            TunnelSection s = TunnelProfiles.Rail(RailKind.Heavy, tracks, Electrification.Overhead, gauge, TunnelShape.Circular, TunnelLayout.SingleBore,
+                800f, DigClass.Soil, rules, new TunnelRules(), TunnelOverhead.ConductorRail, 25_000, wide);
+            Assert.That(s.InnerWidth, Is.EqualTo(inside).Within(1e-3f));
         }
 
         [Test]

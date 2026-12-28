@@ -252,7 +252,9 @@ Russian 3.75 by 5.3, Indian 3.66 by 4.27, Irish 3.2 by 4.3 and Iberian 3.2 by 5.
 (Spanish and Portuguese bodies are 3.0 to 3.1 m wide), whatever the map, and on
 standard gauge by region, where the game's country has one (`core.rules`: Britain
 2.9 by 4.7, North America 3.4 by 6.1, Japan 3.4 by 4.5, and 3.0 by 4.9 on cape
-gauge). The heights count a raised pantograph, as the models'. A train whose model
+gauge). The heights count a raised pantograph where the trains have one, as the models';
+`body_height` is the train with its pantograph down where that is less (Iberian 4.7 m,
+Japan's cape gauge 4.3 m), and tunnels are dug for it (#1763). A train whose model
 is wider or taller than the loading gauge of its own gauge is **refused** on that
 track (`TransitVehicleCatalog.LoadingGaugeRefusal`, checked where a line's train
 is checked, so a new line passes over it to the next vehicle and the automatic

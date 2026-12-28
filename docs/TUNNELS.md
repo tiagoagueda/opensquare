@@ -149,7 +149,7 @@ traffic lanes alone: see "Every strip counts" there.
 
 A railway's bore under an overhead line is as tall as the design that fixes
 the line to its roof needs (see "The overhead line"); the sizes below are
-with a conductor rail, as tunnels were dug before there was the choice.
+with a conductor rail at 25 kV.
 
 | Tunnel | Inside | Real examples |
 |---|---|---|
@@ -161,9 +161,9 @@ with a conductor rail, as tunnels were dug before there was the choice.
 | Metro, 2 tracks | 9.6 m | 8.5-9.5 m |
 | Main line, 2 tracks, overhead | 10.2 m | 9.5-11 m |
 | Main line, 4 tracks | twin bores of 10.2 m, two tracks in each | |
-| Main line, 2 tracks, Russian loading gauge | 10.95 m | |
-| Main line, 1 track, North American loading gauge | 8.05 m | |
-| Main line, 1 track, wide for car shuttles | 8.15 m | 7.6 m (Channel Tunnel) |
+| Main line, 2 tracks, overhead, Russian loading gauge | 11.05 m | |
+| Main line, 1 track, overhead, North American loading gauge | 8.4 m | |
+| Main line, 1 track, overhead, wide for car shuttles | 8.4 m | 7.6 m (Channel Tunnel) |
 | High speed (300 km/h), 1 track | 9.4 m (55 m² free) | 8.5-9.5 m |
 
 Rail: the kinematic envelope is the gauge plus 1.7 m wide (3.15 m standard,
@@ -172,13 +172,16 @@ less 0.4 m (rigid conductor rail) under wire. On commuter, main, fast and
 rack lines it is never less than the line's loading gauge (`loading_gauges`
 of the rail rules: Russian 3.75 by 5.3 m, Indian 3.66 m wide, 6.1 m high for
 containers stacked in two in North America) and 0.2 m of room
-(`loading_gauge_room`, #1763). Fast lines get the free area
+(`loading_gauge_room`, #1763), its height with the pantograph down
+(`body_height`, 4.7 m on Iberian lines). Under wires it is also as tall as
+the wire over the tallest train needs ("The wire follows the trains").
+Fast lines get the free area
 the air pushed by trains needs (`rail_free_area`, by design speed). A round
 bore grows all round for it; a box or an arch grows taller until it is as
 high as wide (`rail_height_to_width`), then wider and taller together. A
 railway laid in tunnel mode (any section on the rail network) is sized by
 `TunnelProfiles.Rail` from its preset: kind, tracks, electrification and
-gauge (the wider one of dual-gauge track), with `RailRules` giving spacing,
+gauge (the wider one of dual-gauge track, and the taller of the two gauges' trains), with `RailRules` giving spacing,
 clearances and design speed. Its bore, dig volume, price and clash
 envelopes all come from that profile, and the safety works follow the rail
 rules (no jet fans, lay-bys or road speed limit). A gauge changer, which is
@@ -1286,13 +1289,15 @@ line.
 **The wire follows the trains** (`TunnelOverheads.WireHeight`, `TallestTrain`, `OverheadLine.Tallest`). 5.1 m is too
 low where taller trains run, so the wire is never closer to the tallest train the bores are for than the rules'
 `body_clearance` at the line's voltage. The tallest train is the tallest body of the gauge's loading gauge
-(`RailRules.LoadingGaugeOf`) on a line whose trains come from the national network (suburban, main line, high speed,
-rack), and the height of car shuttles where the bores are dug for those. A tram's, a metro's and a guideway's trains
+(`RailRules.LoadingGaugeOf`; of dual-gauge track's two the taller) on a line whose trains come from the national network
+(suburban, main line, high speed, rack), and the height of car shuttles where the bores are dug for those. It is the
+train with its pantograph down (`body_height`, where the loading gauge's `height` counts a raised one). A tram's, a metro's and a guideway's trains
 are the line's own, and standard gauge outside a region has no loading gauge: there the wire hangs as before.
 
 | Trains | Tallest | Wire at 25 kV | Wire at 3 kV |
 | --- | --- | --- | --- |
 | None counted | | 5.1 m | 5.1 m |
+| Iberian loading gauge | 4.7 m | 5.1 m | 5.1 m |
 | 1520 mm loading gauge | 5.3 m | 5.57 m | 5.55 m |
 | Car shuttles | 5.6 m | 5.87 m | 5.85 m |
 | Stacked containers (North America) | 6.1 m | 6.37 m | 6.35 m |
@@ -1309,9 +1314,11 @@ tunnel's card says "The contact wire hangs at 5.1 m: too low for this line's tal
 stays as it was dug." (`TunnelOverheads.WireTooLow`; `tunnel overhead` in the console says the same). What a design
 needs and what a bore has are judged by the line as the bore was dug for it (`UndergroundTunnels.DugLine`).
 
-Until bores are sized for the loading gauge (#1763) none is dug for its line's tallest train, so every tunnel is
-judged as a standing one: `UndergroundTunnels.DugForTallest` and `ShuttleHeight` are where that is joined, and
-`TunnelProfiles.Rail` gives the line it sizes the bore by its `Tallest`.
+**A new tunnel is dug for it** (#1763). `TunnelProfiles.Rail` sizes the bore for the wire over the line's tallest train
+and the room of the design over that: with a conductor rail at 25 kV it is clear to 6.07 m on 1520 mm gauge and to
+6.37 m for car shuttles, against 5.6 m on an ordinary main line, and its mouths lie as much deeper. A tunnel that stays
+as it was dug before (`TunnelDugBore.Pinned`), or was dug for a line without wires, is judged as a standing one
+(`UndergroundTunnels.DugForTallest`).
 
 | Design | What it is | Room above the contact wire | Supports | Trains inside |
 | --- | --- | --- | --- | --- |

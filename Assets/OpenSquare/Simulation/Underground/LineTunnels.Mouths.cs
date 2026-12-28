@@ -5,6 +5,7 @@ using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Terrain;

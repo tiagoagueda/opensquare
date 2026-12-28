@@ -61,7 +61,7 @@ namespace OpenSquare.Simulation.Underground
             {
                 bends.Clear();
                 return TunnelDive.Bends(samples, a.height, b.height, from, RoadEngineering.ViaductFrom, grade * GradeShare, Margin, RoadSpec.MinSegmentLength, bends,
-                           dig == DigMethod.Floating ? UndergroundTunnels.FloatTop(section, wide) : float.NaN, TunnelRules.Current.FloatingShipDepth)
+                           dig == DigMethod.Floating ? UndergroundTunnels.FloatTop(section, wide, overhead) : float.NaN, TunnelRules.Current.FloatingShipDepth)
                        && TunnelGrades.Allows(limits, bends, samples[samples.Count - 1].S, a.height, b.height);
             }
 

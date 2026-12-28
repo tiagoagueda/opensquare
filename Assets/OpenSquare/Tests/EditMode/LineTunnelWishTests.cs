@@ -56,7 +56,7 @@ namespace OpenSquare.Tests
 
         static IEnumerable<TestCaseData> Uses()
         {
-            foreach (string type in new[] { "funicular.hill", MonorailCatalog.Straddle, MonorailCatalog.Suspended, "canal" }) yield return new TestCaseData(type).SetArgDisplayNames(type);
+            foreach (string type in new[] { "funicular.hill", MonorailCatalog.Straddle, MonorailCatalog.Suspended, "canal" }) yield return new TestCaseData(type);
         }
 
         static LineTunnelPlan Through(string type, LineTunnelWish wish, IReadOnlyList<(float from, float to)> open = null)

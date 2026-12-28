@@ -438,7 +438,10 @@ count as the one in hand, and the roads menu's options come into the card
 beside the open tab's own. The slopes would then be there twice, each
 setting the same choice, so an option of the roads menu is left out where
 its twin of the tracks menu is shown (`DockTray.HasTrackTwin`: `road.x` and
-`track.x`, `DockTrayTests`). Retaining walls have no twin and stay.
+`track.x`, `DockTrayTests`). Retaining walls have no twin and stay. What does
+nothing for railway track is left out as well (`DockTray.ActsOnTrack`): the
+roads to pick from, a street's supplements, lamps, kerb parking, chargers
+and tram lines, a new street's water and power, and the limit for lorries.
 
 The settings of the airport, heliport, seaplane, robotaxi, wall and canal
 tools show only while a tool that reads them is in hand (issue #1719): the

@@ -814,6 +814,7 @@ rail = {
   dual_gauge = { "iberian+standard" },             -- gauges that can share a track (a third rail)
   gauge_families = { "russian+finnish", "standard+1432+1445" },   -- gauges whose trains run on each other's track (#1151)
   loading_gauges = { russian = { width = 3.75, height = 5.3 } },  -- metres: the widest and tallest body on a family's lines
+                                 -- body_height: the tallest train with its pantograph down, where height counts a raised one (#1763)
   regions = {                    -- where railways are built to another gauge (#1151)
     indian = {
       countries = { "IN", "AR" },                  -- ISO 3166 codes, each in one region only
@@ -920,7 +921,11 @@ core.rules' `british` and `north_american`; its `japanese` and `taiwan` build
 commuter and main lines in cape gauge, #969); a bare key is for every
 region and the region's own entry wins. A train whose model is wider or taller
 than the loading gauge of its track's gauge is refused on it, with the reason
-(TRANSIT.md, "Loading gauge"); track with no loading gauge takes any body. The gauge changers the
+(TRANSIT.md, "Loading gauge"); track with no loading gauge takes any body.
+Its `body_height`, at most its `height` and the same when left out, is the
+tallest train with its pantograph down: tunnels are dug and their wires hung
+for that (#1763). core.rules sets 4.7 m on Iberian lines and 4.3 m on Japan's
+cape gauge. The gauge changers the
 track menu offers follow the `dual_gauge` pairs in force (see TRANSIT.md).
 `axle_loads` sets the heaviest axle the asset checks allow a rail vehicle:
 the region whose key or country list matches the `country` of the vehicle's
