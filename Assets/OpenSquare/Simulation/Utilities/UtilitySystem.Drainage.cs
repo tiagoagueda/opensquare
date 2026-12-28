@@ -397,6 +397,8 @@ namespace OpenSquare.Simulation.Utilities
                 outcome.Streets.Add(street);
             }
 
+            AddTunnelDrains(em, Of);   // through the tunnels of funiculars and monorails (#1763)
+
             // Facilities: works, connections, outfalls, basins, lift stations.
             var outlet = new Dictionary<Entity, (UtilityKind kind, int index)>();
             var pumpPipe = new Dictionary<Entity, (UtilityKind kind, int pipe)>();

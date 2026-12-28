@@ -844,6 +844,7 @@ namespace OpenSquare.Simulation.Transport
                     for (int i = 0; i < input.Buses; i++)
                     {
                         Run run = same && i < before.Runs.Count ? before.Runs[i] : new Run { ReadyTick = tick + (ulong)(i * 10 * SimConstants.TicksPerSecond), Battery = TrolleyBattery.Full(line.Type) };
+                        if (!same && line.Freight && before != null && i < before.Runs.Count) run.RealTrains = before.Runs[i].RealTrains; // it has the old one's goods, those of as many (#1694)
                         run.VehicleId = i < input.Vehicles.Count ? input.Vehicles[i] : 0;
                         run.Type = IsDrawn(line) && same ? OwnType(line, before.TypeOf(run)) // made up at its last call (#1363)
                             : RunType(line, i < input.VehicleTypes.Count ? input.VehicleTypes[i] : null);
@@ -3597,6 +3598,12 @@ namespace OpenSquare.Simulation.Transport
                 if (!same)
                 {
                     foreach ((Run run, bool _, long _, long _) in saved.Runs) Strand(run.Load.Riders, tick);
+                    for (int i = 0; line != null && line.Freight && i < line.Runs.Count; i++)
+                    {
+                        // The goods stay aboard the new trains, those of as many real ones (#1694).
+                        if (s.Trains.TryGetValue((l, i), out Core.Freight.FreightRunRecord train) && train.Service == line.Service) line.Runs[i].RealTrains = train.RealTrains;
+                    }
+
                     continue;
                 }
 

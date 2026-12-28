@@ -111,6 +111,8 @@ namespace OpenSquare.UI
 
             // TRANSLATORS: A row on a tunnel's card, beside the money icon. {0} is an amount of money
             if (upkeep > 0) view.Row(IconKind.Money, Translations.T("Upkeep {0} a year", Cents(upkeep)));
+            // A train the bores were not dug for (#1763).
+            if (TunnelTraffic.Trains(tunnel.Use) && TunnelTrains.TooBigFor(em, tunnel.Segments) is string tooBig) view.Row(IconKind.Warning, tooBig, null, FactTone.Warning);
             if (hot) view.Row(IconKind.Temperature, Translations.T("Hot inside: it wears out faster. Cooling would help."), null, FactTone.Warning);
             FillRenewal(em, tunnel, at, view, shown, rules, today);
             FillSidewalks(em, tunnel, at, view, shown, rules);
@@ -208,6 +210,12 @@ namespace OpenSquare.UI
                 view.Row(IconKind.Warning, Translations.T(TunnelOverheads.SlowsText, Translations.T(TunnelOverheads.Name(fitted)), DisplayUnits.Speed(slows)), null, FactTone.Warning);
             }
 
+            // A bore dug before the wire followed the line's tallest trains, with no room to hang it higher: it stays, and the card says so.
+            if (TunnelOperationsSystem.WireOf(em, whole, out float wire, out float tallest, out bool tooLow) && tooLow)
+            {
+                view.Row(IconKind.Warning, Translations.T(TunnelOverheads.WireTooLow, DisplayUnits.Elevation(wire), DisplayUnits.Elevation(tallest)), null, FactTone.Warning);
+            }
+
             VisualElement row = ButtonRow();
             foreach (TunnelOverhead each in TunnelOverheads.All)
             {
@@ -248,8 +256,9 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A warning on a tunnel's card, after the kind of entrance. {0} and {1} are speeds; a hood is a long roof before the entrance, {2} its length
                 view.Row(IconKind.Underground, e.SlowKmh > 0f ? name + ". " + Translations.T("Trains slow from {0} to {1}: a hood of {2} lets them run on.",
                     DisplayUnits.Speed(e.LineKmh), DisplayUnits.Speed(e.SlowKmh), DisplayUnits.Length(e.NeedsHood)) : name, null, e.SlowKmh > 0f ? FactTone.Warning : FactTone.Normal);
+                FillApproach(em, e, view, shown, rules);
                 VisualElement row = ButtonRow();
-                for (TunnelPortalKind kind = TunnelPortalKind.Headwall; kind <= TunnelPortalKind.Arch; kind++)
+                for (TunnelPortalKind kind = TunnelPortalKind.Headwall; kind <= TunnelPortalKind.TubeCollar; kind++)
                 {
                     if (kind == TunnelPortalKind.VentedHood) continue; // a long hood is always vented
                     TunnelPortalKind built = kind;
@@ -269,6 +278,32 @@ namespace OpenSquare.UI
 
                 if (row.childCount > 0) view.Add(row);
             }
+        }
+
+        /// <summary>How the line comes to an entrance (#1763): what it is, and the other way with its price and days, or why the ground does not allow it.</summary>
+        void FillApproach(EntityManager em, TunnelOperationsSystem.Entrance e, InspectView view, InspectTarget shown, TunnelRules rules)
+        {
+            MouthApproach now = TunnelOperationsSystem.ApproachOf(em, e);
+            VisualElement row = ButtonRow();
+            foreach (MouthApproach each in new[] { MouthApproach.Cutting, MouthApproach.Straight })
+            {
+                MouthApproach approach = each;
+                float3 where = e.At;
+                Button b = GlyphButton(Hud.ApproachIcon(approach), () => SendTunnel(shown, new SetTunnelMouthCommand(where, approach)));
+                string name = Translations.T(TunnelMouthPlacing.Name(approach));
+                bool present = approach == now;
+                b.SetSelected(present);
+                TunnelMouthChange change = present ? null : RoadNetworkEditor.PlanMouthChange(em, e.Segment, e.AtEnd, approach, rules);
+                b.SetEnabled(change != null && change.Problem == null);
+                b.tooltip = change == null ? name
+                    : change.Problem != null ? name + ". " + Translations.T(change.Problem)
+                    : Translations.T("{0}: {1}, {2} days.", name, Cents(change.Cents), change.Days);
+                // TRANSLATORS: Added to a tooltip on a tunnel's card, after a way for the road to come to the entrance: it is what the game would choose there
+                if (change != null && change.Problem == null && change.Pick == approach) b.tooltip += " " + Translations.T("The ground suggests this one.");
+                row.Add(b);
+            }
+
+            view.Add(row);
         }
 
         /// <summary>Ducts, cooling and a crossover, where they can still be added.</summary>
@@ -315,6 +350,7 @@ namespace OpenSquare.UI
                 CloseTunnelForWorksCommand c => c.Refusal,
                 PlanTunnelRenewalCommand c => c.Refusal,
                 SetTunnelEntranceCommand c => c.Refusal,
+                SetTunnelMouthCommand c => c.Refusal,
                 FitTunnelCommand c => c.Refusal,
                 SetTunnelSidewalksCommand c => c.Refusal,
                 SetTunnelOverheadCommand c => c.Refusal,

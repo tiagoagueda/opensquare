@@ -106,6 +106,13 @@ namespace OpenSquare.Core.Transit
         public float MaxEarthworksM;
         public float MeanEarthworksM;
 
+        /// <summary>Of <see cref="MeanEarthworksM"/>, what lies below the ground (a line with heights of its own only).</summary>
+        public float MeanCutM;
+
+        /// <summary>The cuttings were surveyed and priced as dug, cents (#1763): they then count here and not in the track's price.</summary>
+        public bool CuttingsPriced;
+        public long CuttingCents;
+
         /// <summary>Metres of it in tunnel, what the tunnels cost with their stations below ground, cents, and the days they take to dig (#1679).</summary>
         public float TunnelM;
         public long TunnelCents;
@@ -612,14 +619,17 @@ namespace OpenSquare.Core.Transit
                 if (g < 0f) p.DipPct = Math.Max(p.DipPct, -g);
             }
 
-            double sum = 0;
+            double sum = 0, cut = 0;
             for (int i = 0; i < ground.Count; i++)
             {
                 float under = ground[i] - track.HeightAt(p.HorizontalM * i / (ground.Count - 1));
                 if (under >= tunnelFrom) continue;
                 p.MaxEarthworksM = Math.Max(p.MaxEarthworksM, Math.Abs(under));
                 sum += Math.Abs(under);
+                cut += Math.Max(0f, under);
             }
+
+            p.MeanCutM = (float)(cut / ground.Count);
 
             p.MeanEarthworksM = (float)(sum / ground.Count);
             return p;
@@ -632,17 +642,19 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public static void OnlyEarthworks(ref FunicularProfile p, IReadOnlyList<float> ground, Func<float, float> heightAt, Func<float, bool> off)
         {
-            double sum = 0;
+            double sum = 0, cut = 0;
             p.MaxEarthworksM = 0f;
             for (int i = 0; i < ground.Count; i++)
             {
                 float s = p.HorizontalM * i / (ground.Count - 1);
                 if (off(s)) continue;
-                float by = Math.Abs(ground[i] - heightAt(s));
+                float under = ground[i] - heightAt(s), by = Math.Abs(under);
                 p.MaxEarthworksM = Math.Max(p.MaxEarthworksM, by);
                 sum += by;
+                cut += Math.Max(0f, under);
             }
 
+            p.MeanCutM = (float)(cut / ground.Count);
             p.MeanEarthworksM = (float)(sum / ground.Count);
         }
 
@@ -710,9 +722,10 @@ namespace OpenSquare.Core.Transit
                 return 0;
             }
 
-            double earthworks = type.Street ? 1.0 : 1.0 + 0.15 * p.MeanEarthworksM;
+            double raised = p.CuttingsPriced ? p.MeanEarthworksM - p.MeanCutM : p.MeanEarthworksM;
+            double earthworks = type.Street ? 1.0 : 1.0 + 0.15 * raised;
             long track = (long)Math.Round(type.TrackCentsPerMetre * (double)p.LengthM * earthworks);
-            return track + 2 * type.StationCents + 2 * type.CarCents + p.TunnelCents + p.BridgeCents;
+            return track + 2 * type.StationCents + 2 * type.CarCents + p.TunnelCents + p.BridgeCents + (p.CuttingsPriced ? p.CuttingCents : 0);
         }
 
         // ------------------------------------------------------------ motion

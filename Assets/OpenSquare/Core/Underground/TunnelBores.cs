@@ -133,6 +133,9 @@ namespace OpenSquare.Core.Underground
         public Vector3[] Approach;
         public float ApproachHalf;
 
+        /// <summary>The line goes straight into the hillside, without a cutting (#1763): the wall ends with the earth over the bores, and nothing stands beside the approach.</summary>
+        public bool Straight;
+
         /// <summary>An entrance or a hood is being built here: which; <see cref="TunnelPortalKind.Auto"/> for none. And the new hood's length.</summary>
         public TunnelPortalKind Building;
         public float BuildingHood;
@@ -339,7 +342,7 @@ namespace OpenSquare.Core.Underground
         }
 
         static bool Same(in TunnelMouth a, in TunnelMouth b) => a.Open == b.Open && a.Kind == b.Kind && a.Hood == b.Hood
-            && a.ApproachHalf == b.ApproachHalf && a.Building == b.Building && a.BuildingHood == b.BuildingHood && Same(a.Approach, b.Approach);
+            && a.ApproachHalf == b.ApproachHalf && a.Straight == b.Straight && a.Building == b.Building && a.BuildingHood == b.BuildingHood && Same(a.Approach, b.Approach);
 
         static bool Same<T>(T[] a, T[] b) where T : struct
         {

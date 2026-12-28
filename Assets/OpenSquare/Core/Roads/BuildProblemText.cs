@@ -99,6 +99,16 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>Water: it was drawn on the ground, and carried on a bridge it could cross.</summary>
         public bool BridgeCrosses;
+
+        /// <summary>
+        /// In tunnel mode (#1763): the steepest slope inside, and on a ramp no longer than a length (0: none steeper);
+        /// fractions, metres.
+        /// </summary>
+        public float InsideGrade, ShortGrade, ShortLength;
+
+        /// <summary>What ramps to pass under the roads and railways in the way need before the first and after the last, metres (0: no matter), and whether steeper ones could be chosen.</summary>
+        public float DipBefore, DipAfter;
+        public bool DipGentle;
     }
 
     /// <summary>
@@ -168,6 +178,7 @@ namespace OpenSquare.Core.Roads
                         ? Translations.T("Too steep: {0}, the limit for this track is {1}.", grade, limit)
                         // TRANSLATORS: A text in the build problem text. {0} is the grade; {1} is the limit
                         : Translations.T("Too steep: {0}, the limit for this road is {1}.", grade, limit);
+                    if (f.ShortGrade > f.MaxGrade + 0.0005f) line += " " + InsideLimits(0f, f.ShortGrade, f.ShortLength);
                     // TRANSLATORS: A text in the build problem text. {0} is a length
                     return f.LeastLength > 0f ? line + " " + Translations.T("It needs to be at least {0} long.", DisplayUnits.Length(f.LeastLength)) : line;
                 }
@@ -194,9 +205,9 @@ namespace OpenSquare.Core.Roads
                         ? Translations.T("Crosses another line at a height where it can neither join nor clear it.")
                         : Translations.T("Crosses a road at a height where it can neither join nor clear it.");
                 case BuildProblem.LevelCrossing:
-                    return Translations.T("High-speed lines, metros and third-rail lines cannot cross a street on the level: take one over or under the other.");
+                    return Translations.T("High-speed lines, metros and third-rail lines cannot cross a street on the level: take one over or under the other.") + DipNeeds(f);
                 case BuildProblem.GradeSeparatedLevelCrossing:
-                    return Translations.T("Motorways and expressways cannot cross a railway or tram track on the level: take one over or under it.");
+                    return Translations.T("Motorways and expressways cannot cross a railway or tram track on the level: take one over or under it.") + DipNeeds(f);
                 case BuildProblem.SystemsApart:
                     // TRANSLATORS: A text in the build problem text. {0} is the t; {1} is the t
                     return Translations.T("{0} track cannot join {1} track: no train runs on both. Keep the two systems apart, or take one over or under the other.",
@@ -261,6 +272,7 @@ namespace OpenSquare.Core.Roads
                 case BuildProblem.Tunnel:
                 {
                     string why = string.IsNullOrEmpty(f.TunnelProblem) ? Translations.T("A tunnel cannot be dug here.") : Translations.T(f.TunnelProblem);
+                    if (Underground.TunnelSafety.IsGrade(f.TunnelProblem) && f.InsideGrade > 0f) why += " " + InsideLimits(f.InsideGrade, f.ShortGrade, f.ShortLength);
                     // TRANSLATORS: A text in the build problem text. {0} is a length
                     return float.IsNaN(f.TunnelDeeper) || f.TunnelDeeper <= 0f ? why : why + " " + Translations.T("It would clear it {0} deeper.", DisplayUnits.Length(f.TunnelDeeper));
                 }
@@ -274,6 +286,37 @@ namespace OpenSquare.Core.Roads
                     return CannotBuild(f.Noun);
             }
         }
+
+        /// <summary>
+        /// How steep a tunnel may be inside (0: not said) and its short ramps (#1763), as fractions, and how long a short
+        /// ramp is, metres.
+        /// </summary>
+        public static string InsideLimits(float inside, float shortRamp, float shortLength)
+        {
+            string normal = DisplayUnits.Permille((int)Math.Round(inside * 1000f)), steep = DisplayUnits.Permille((int)Math.Round(shortRamp * 1000f));
+            bool ramps = shortRamp > inside + 0.0005f && shortLength > 0f;
+            // TRANSLATORS: how steep a ramp down to a tunnel may be; {0} is a percentage, {1} a length
+            if (inside <= 0f) return ramps ? Translations.T("A ramp to a tunnel may be {0}, no longer than {1}.", steep, DisplayUnits.Length(shortLength)) : string.Empty;
+            return ramps
+                // TRANSLATORS: how steep a tunnel may be; {0} and {1} are percentages, {2} is a length
+                ? Translations.T("Inside, the limit is {0}, and {1} on a ramp no longer than {2}.", normal, steep, DisplayUnits.Length(shortLength))
+                // TRANSLATORS: how steep a tunnel may be; {0} is a percentage
+                : Translations.T("Inside, the limit is {0}.", normal);
+        }
+
+        /// <summary>
+        /// Why a line in tunnel mode does not pass under what it meets (#1763): the lengths its ramps need before the first
+        /// crossing and after the last, metres; <paramref name="gentle"/>: steeper ramps than the slope chosen are allowed.
+        /// </summary>
+        public static string DipNote(float before, float after, bool gentle)
+        {
+            // TRANSLATORS: A text in the road tool: a road, path or railway drawn as a tunnel is too short to go down, pass under the streets it crosses and come up again. {0} and {1} are lengths
+            string line = Translations.T("No room to pass under what it crosses: the ramps need {0} before the first crossing and {1} after the last.",
+                DisplayUnits.Length((float)Math.Ceiling(before)), DisplayUnits.Length((float)Math.Ceiling(after)));
+            return gentle ? line + " " + Translations.T("Steeper ramps would be shorter.") : line;
+        }
+
+        static string DipNeeds(in BuildProblemFacts f) => f.DipBefore > 0f ? " " + DipNote(f.DipBefore, f.DipAfter, f.DipGentle) : string.Empty;
 
         /// <summary>Why a bridge cannot be built as drawn.</summary>
         public static string BridgeSentence(BridgeIssue issue, bool track, string bridgeKey) => issue.Kind switch

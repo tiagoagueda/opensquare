@@ -5,6 +5,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -19,7 +20,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "monorail",
-                Usage = "[straddle | suspended <x1> <z1> [via] <x2> <z2>... [tunnel [<depth>|- ...] [stations <depth>|- ...]] [bridge <design> [<piers>]] | trains <number> <count> | remove <number> | depot <x> <z> <yard x> <yard z> | depot remove <number>]",
+                Usage = "[straddle | suspended <x1> <z1> [via] <x2> <z2>... [tunnel [<depth>|- ...] [stations <depth>|- ...]] [bridge <design> [<piers>]] [with <choices>] | trains <number> <count> | remove <number> | depot <x> <z> <yard x> <yard z> | depot remove <number>]",
                 Help = "Lists the monorails and their depots, builds one through stations at the points given (in order; a point after 'via' is a bend, not a station; after 'tunnel' it goes straight on through hills between its stations, or dives as many metres under the ground between them as the numbers say, one for each pair of stations, - for a pair above ground, and after 'stations' puts each station so many metres below ground, 0 as shallow as it can be, - for one above; after 'bridge' and a design's name its bridges are of that design, on piers of the form named after it), sets a line's trains, takes one down, or builds or takes down a depot (its switch at the first point on a line's beam, its yard toward the second).",
                 Run = Run,
             });
@@ -90,7 +91,9 @@ namespace OpenSquare.UI
 
         static string Build(string typeId, string[] args)
         {
-            if (FunicularConsoleCommands.LineBridgeWords(ref args, out Core.Roads.Bridges.BridgeAsk bridges) is string wrong) return wrong;   // #1765
+            // The choices for its tunnels stand last (#1763), the design of its bridges before them (#1765).
+            if (LineTunnelConsole.Cut(ref args, out LineTunnelWish wish) is string wrong) return wrong;
+            if (FunicularConsoleCommands.LineBridgeWords(ref args, out Core.Roads.Bridges.BridgeAsk bridges) is string notOne) return notOne;
             var points = new List<float3>();
             var stations = new List<bool>();
             bool bend = false;
@@ -136,7 +139,7 @@ namespace OpenSquare.UI
             }
 
             MonorailType type = MonorailCatalog.Type(typeId);
-            string check = MonorailEditor.Check(Em, type, points, stations, depths, Core.GameSession.IsScenarioEditor, out MonorailLayout layout, stationDepths, bridges);
+            string check = MonorailEditor.Check(Em, type, points, stations, depths, Core.GameSession.IsScenarioEditor, out MonorailLayout layout, stationDepths, wish, bridges);
             if (check != null)
             {
                 return Translations.T(check);
@@ -145,7 +148,7 @@ namespace OpenSquare.UI
             double cycle = layout.CycleSeconds(type);
             int trains = Monorails.DefaultTrains(type, cycle);
             int headway = Monorails.HeadwaySeconds(cycle, trains);
-            CommandQueue.Enqueue(new AddMonorailLineCommand(type.Id, points, stations, depths, 0, Core.GameSession.IsScenarioEditor, stationDepths, bridges));
+            CommandQueue.Enqueue(new AddMonorailLineCommand(type.Id, points, stations, depths, 0, Core.GameSession.IsScenarioEditor, stationDepths, wish, bridges));
             // TRANSLATORS: Console output in the monorail console commands. {0} is the t; {1} is the beam metres; {2} is the piers; {3} is the stations; {4} is the trains; {5} is the headway; {6} is the capacity per hour; {7} is a value; {8} is an amount of money
             return Translations.T("Building a {0}: {1:0} m of beam on {2} piers, {3} stations, {4} trains every {5} s ({6} people an hour each way), {7:0} min end to end, for {8}.",
                 Translations.T(type.Name), layout.BeamMetres, layout.Piers, layout.Stations, trains, headway,

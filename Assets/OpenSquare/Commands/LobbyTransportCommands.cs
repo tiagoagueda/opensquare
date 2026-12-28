@@ -11,6 +11,7 @@ using OpenSquare.Core.Politics;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -163,7 +164,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>The mayor asks the national transport programme for a monorail line through points in order (issue #887).</summary>
-    public sealed class LobbyForMonorailCommand : PoliticsCommand
+    public sealed class LobbyForMonorailCommand : PoliticsCommand, IValidatedCommand
     {
         public readonly string Type;
         public readonly float3[] Points;
@@ -171,8 +172,16 @@ namespace OpenSquare.Commands
         public readonly long EstimateCents;
         public readonly int CityShareBp;
 
-        public LobbyForMonorailCommand(string type, IEnumerable<float3> points, IEnumerable<bool> stations, long estimateCents, int cityShareBp = 0)
+        /// <summary>Where it goes into the ground, and what was picked for its tunnels (#1763), as <see cref="AddMonorailLineCommand"/> has them.</summary>
+        [Net.AllowNonFinite] public readonly float[] Depths, StationDepths;
+        public readonly LineTunnelWish Tunnels;
+
+        public LobbyForMonorailCommand(string type, IEnumerable<float3> points, IEnumerable<bool> stations, long estimateCents, int cityShareBp = 0,
+            IEnumerable<float> depths = null, IEnumerable<float> stationDepths = null, LineTunnelWish tunnels = default)
         {
+            Depths = depths?.ToArray() ?? new float[0];
+            StationDepths = stationDepths?.ToArray() ?? new float[0];
+            Tunnels = tunnels;
             Type = type ?? string.Empty;
             Points = points?.ToArray() ?? new float3[0];
             Stations = stations?.ToArray();
@@ -180,10 +189,12 @@ namespace OpenSquare.Commands
             CityShareBp = cityShareBp;
         }
 
+        public string Validate() => AddMonorailLineCommand.Limits(Points, Depths, StationDepths, Tunnels);
+
         protected override string Act(PoliticsWorld w)
         {
             MonorailType type = MonorailCatalog.Type(Type);
-            if (type == null || Points.Length < 2)
+            if (type == null || Points.Length < 2 || Validate() != null)
             {
                 return Translations.Mark("There is nothing to ask for.");
             }
@@ -198,7 +209,7 @@ namespace OpenSquare.Commands
                 CityShareBp = CityShareBp,
                 HasLocation = true,
                 Location = new MapPoint((int)math.round(middle.x), (int)math.round(middle.z)),
-                Payload = new StateMonorailCommand(Type, Points, Stations),
+                Payload = new StateMonorailCommand(Type, Points, Stations, Depths, StationDepths, Tunnels),
             };
             return w.RequestFromState(spec, Issuer == GovernanceActors.Ai, out string refusal) == null ? refusal : null;
         }
@@ -212,11 +223,16 @@ namespace OpenSquare.Commands
         public readonly string Type;
         public readonly float3[] Points;
         public readonly bool[] Stations;
+        [Net.AllowNonFinite] public readonly float[] Depths, StationDepths;
+        public readonly LineTunnelWish Tunnels;
 
         public string Reason { get; private set; }
 
-        public StateMonorailCommand(string type, float3[] points, bool[] stations)
+        public StateMonorailCommand(string type, float3[] points, bool[] stations, float[] depths = null, float[] stationDepths = null, LineTunnelWish tunnels = default)
         {
+            Depths = depths ?? new float[0];
+            StationDepths = stationDepths ?? new float[0];
+            Tunnels = tunnels;
             Type = type ?? string.Empty;
             Points = points ?? new float3[0];
             Stations = stations;
@@ -230,11 +246,11 @@ namespace OpenSquare.Commands
             long estimate = 0;
             if (type != null)
             {
-                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations);
+                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations, Depths, StationDepths, Tunnels);
                 if (layout.Ok) estimate = layout.BuildCents(type, MonorailEditor.TrainsFor(type, layout.SectionMetres, 0));
             }
 
-            var add = new AddMonorailLineCommand(Type, Points, Stations, 0, true);
+            var add = new AddMonorailLineCommand(Type, Points, Stations, Depths, 0, true, StationDepths, Tunnels);
             add.Apply(entityManager, tick);
             Reason = add.Line != Entity.Null ? null : add.Reason ?? Translations.Mark("The state could not build there.");
             if (Reason == null)
@@ -260,9 +276,21 @@ namespace OpenSquare.Commands
             }
 
             o.Write(Stations != null);
-            if (Stations == null) return;
-            o.Write(Stations.Length);
-            foreach (bool b in Stations) o.Write(b);
+            if (Stations != null)
+            {
+                o.Write(Stations.Length);
+                foreach (bool b in Stations) o.Write(b);
+            }
+
+            // Its tunnels (#1763): nothing for a line above ground, as before them.
+            if (Depths.Length == 0 && StationDepths.Length == 0) return;
+            foreach (float[] depths in new[] { Depths, StationDepths })
+            {
+                o.Write(depths.Length);
+                foreach (float d in depths) o.Write(d);
+            }
+
+            Tunnels.Write(o);
         }
 
         [ProposalPayloadReader("state.monorail")]
@@ -278,7 +306,15 @@ namespace OpenSquare.Commands
                 for (int k = 0; k < stations.Length; k++) stations[k] = i.ReadBoolean();
             }
 
-            return new StateMonorailCommand(type, points, stations);
+            if (i.BaseStream.Position >= i.BaseStream.Length) return new StateMonorailCommand(type, points, stations);
+            var depths = new float[2][];
+            for (int d = 0; d < 2; d++)
+            {
+                depths[d] = new float[BoundedRead.Count(i, 4, what: "a monorail's depths")];
+                for (int k = 0; k < depths[d].Length; k++) depths[d][k] = i.ReadSingle();
+            }
+
+            return new StateMonorailCommand(type, points, stations, depths[0], depths[1], LineTunnelWish.Read(i));
         }
     }
 

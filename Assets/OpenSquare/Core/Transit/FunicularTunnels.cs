@@ -69,6 +69,17 @@ namespace OpenSquare.Core.Transit
             return wides;
         }
 
+        /// <summary>The stations that do not lie in a tunnel, metres along the ground plane: the line stays in the open there (#1763).</summary>
+        public static List<(float from, float to)> InTheOpen(FunicularType type, FunicularTrack track, float bottomDepth, float topDepth, float tunnelFrom)
+        {
+            var open = new List<(float from, float to)>();
+            float length = track.GradeAlong[track.GradeAlong.Count - 1];
+            float reach = Math.Min(type.CarLengthM * StationReach, length * 0.25f);
+            if (bottomDepth < tunnelFrom) open.Add((0f, track.HorizontalAt(reach)));
+            if (topDepth < tunnelFrom) open.Add((track.HorizontalAt(length - reach), track.HorizontalM));
+            return open;
+        }
+
         /// <summary>The way down to a station below ground: stairs and a lift, each a shaft of its own (the rules' exit shaft), cents.</summary>
         public static long AccessCents(float depth, TunnelRules rules) =>
             depth < BuriedFrom ? 0 : 2 * (rules.ExitShaftCents + (long)Math.Round(depth * (double)rules.ExitShaftPerMetreDeepCents));

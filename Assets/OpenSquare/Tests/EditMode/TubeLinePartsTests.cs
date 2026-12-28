@@ -155,8 +155,8 @@ namespace OpenSquare.Tests
             (RoadVerticalMode mode, float elevation) = TubeLineParts.ToolOnPick(false, true, RoadVerticalMode.FollowTerrain, 0f, before);
             Assert.That(mode, Is.EqualTo(RoadVerticalMode.ConstantSlopeElevated));
             Assert.That(elevation, Is.EqualTo(7f));
-            Assert.That(TubeLineParts.ToolOnPick(false, true, RoadVerticalMode.ConstantSlopeTunnel, -20f, before).mode,
-                Is.EqualTo(RoadVerticalMode.ConstantSlopeTunnel), "a mode that tunnels keeps tunnelling");
+            Assert.That(TubeLineParts.ToolOnPick(false, true, RoadVerticalMode.ConstantSlopeTunnel, -20f, before),
+                Is.EqualTo((RoadVerticalMode.ConstantSlopeTunnel, -20f)), "in tunnel mode the first tube drawn is a tunnel, as deep as was set (#1763)");
             Assert.That(TubeLineParts.ToolOnPick(true, true, RoadVerticalMode.ConstantSlopeGraded, 0f, before),
                 Is.EqualTo((RoadVerticalMode.ConstantSlopeGraded, 0f)), "the player lowered it: a change of tube keeps that");
             Assert.That(TubeLineParts.ToolOnPick(true, false, RoadVerticalMode.ConstantSlopeElevated, 7f, before), Is.EqualTo(before), "other track: as before");

@@ -97,6 +97,37 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheHillOverAMouthIsHeldBehindIt()
+        {
+            // A mouth at (40, 0) whose tunnel goes on along +x.
+            var hill = new HillOverMouth(40f, 0f, 1f, 0f);
+            Assert.That(hill.Holds(39f, 0f), Is.False, "the road before it");
+            Assert.That(hill.Holds(41f, 0f), Is.False, "the first samples behind it, or they would rise across the opening");
+            Assert.That(hill.Holds(43f, 0f), Is.True);
+            Assert.That(hill.Holds(60f, 30f), Is.True, "beside the bore too");
+            Assert.That(hill.Holds(40f + HillOverMouth.Reach + 1f, 0f), Is.False);
+            Assert.That(HillOverMouth.Holds(null, 43f, 0f), Is.False);
+            Assert.That(HillOverMouth.Holds(new[] { new HillOverMouth(0f, 0f, -1f, 0f), hill }, 43f, 0f), Is.True, "any of them");
+        }
+
+        [Test]
+        public void GroundDugAwayPastAnEndIsKnownByItsSlope()
+        {
+            const float level = 50f;
+            for (float past = 0.5f; past <= 30f; past += 3.5f)
+            {
+                for (float z = -20f; z <= 20f; z += 5f)
+                {
+                    float distance = Locate(40f + past, z, out _, out float beyond, out float across);
+                    float dug = CorridorShape.Height(100f, level, CorridorShape.Slack(distance, across, beyond, Flat), false, 0f);
+                    Assert.That(CorridorShape.CutPastEnd(dug, level, across, beyond, Flat), Is.True, $"{past} m past the end, {z} m aside");
+                    Assert.That(CorridorShape.CutPastEnd(dug + 1f, level, across, beyond, Flat), Is.False, "ground above it stands as it was");
+                    Assert.That(CorridorShape.CutPastEnd(dug - 1f, level, across, beyond, Flat), Is.False, "and so does what something else dug deeper");
+                }
+            }
+        }
+
+        [Test]
         public void UnderAViaductItOnlyCuts()
         {
             Assert.That(CorridorShape.Height(40f, 50f, 0f, true, 2f), Is.EqualTo(40f), "ground under a deck is never raised");

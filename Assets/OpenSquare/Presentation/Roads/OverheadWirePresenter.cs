@@ -787,7 +787,7 @@ namespace OpenSquare.Presentation.Roads
         void AddFitting(float3 at, float3 along, float3 size, float height)
         {
             float3 across = Bezier3.RightOf(math.normalizesafe(new float3(along.x, 0f, along.z), new float3(0f, 0f, 1f)));
-            m_Builder.AddBoxAt(Wire, at, at.y + height - size.y, math.atan2(across.z, -across.x), size);
+            m_Builder.AddBoxAt(Wire, at, at.y + height - size.y, math.atan2(across.z, -across.x), size, bottom: true);   // it hangs overhead: seen from below
         }
 
         /// <summary>Where two runs' centre lines cross, seen from above (the height between them), if they do.</summary>
@@ -1100,11 +1100,14 @@ namespace OpenSquare.Presentation.Roads
                         continue;
                     }
 
+                    // Under a tunnel's roof at either end (a street's wires in a road tunnel, the span at a mouth): seen from below.
+                    bool roofed = hangs[k].Mount == Mount.Tunnel || hangs[next].Mount == Mount.Tunnel;
                     float3 previous = F(from);
                     for (int p = 1; p <= WirePieces; p++)
                     {
                         float3 point = F(OverheadSpans.WireAt(from, to, p / (float)WirePieces, OverheadSpans.TractionTautness));
-                        m_Builder.AddSpan(Wire, previous, point, 0.02f, true);
+                        if (roofed) RoofWire(Wire, previous, point);
+                        else m_Builder.AddSpan(Wire, previous, point, 0.02f, true);
                         previous = point;
                     }
                 }
@@ -1485,11 +1488,13 @@ namespace OpenSquare.Presentation.Roads
             }
 
             var up = new float3(0f, top, 0f);
-            m_Builder.AddSpan(Mast, centre + across * (lo - 0.5f) + up, centre + across * (hi + 0.5f) + up, 0.06f, true);
+            // Closed all round and upright boxes: they are looked at from below, and a span has no faces that way (#1757).
+            m_Builder.AddBar(Mast, centre + across * (lo - 0.5f) + up, centre + across * (hi + 0.5f) + up, 0.06f, 0.06f, ends: true);
+            float yaw = math.atan2(across.z, -across.x);
             foreach ((float offset, float height, float _) in lines)
             {
                 float3 at = centre + across * offset;
-                m_Builder.AddSpan(Mast, at + up, at + new float3(0f, TunnelHeight(height), 0f), 0.03f, true);
+                Post(Mast, at, at.y + TunnelHeight(height), at.y + top, 0.06f, yaw);
             }
         }
 

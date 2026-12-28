@@ -261,6 +261,18 @@ namespace OpenSquare.Core.Underground
             };
         }
 
+        /// <summary>
+        /// The same within the limits of the road's tunnels (#1763): at the slope it may have at any length or, where that is too
+        /// long for the tunnel, at the steeper one of a short ramp.
+        /// </summary>
+        public static DeckRuns Runs(IReadOnlyList<(float Length, float Grade)> pieces, float rise, in Carriageways c, float speedKmh, in GradeLimits limits)
+        {
+            DeckRuns runs = Runs(pieces, rise, c, speedKmh, limits.Normal);
+            if (runs.Fits || !limits.HasShort) return runs;
+            DeckRuns steep = Runs(pieces, rise, c, speedKmh, limits.Short);
+            return steep.Fits && math.max(steep.RiseStart, steep.RiseEnd) <= limits.ShortLength ? steep : runs;
+        }
+
         static float RiseRun(IReadOnlyList<(float Length, float Grade)> pieces, float rise, float maxGrade, bool fromEnd)
         {
             float run = math.sqrt(6f * rise * LeastCrest);   // an even curve bends most at its ends: 6 rise / run²
@@ -285,9 +297,18 @@ namespace OpenSquare.Core.Underground
         }
 
         /// <summary>Why a road's tunnel cannot have two decks along this route, in English (translated when shown), or null.</summary>
-        public static string Problem(CrossSection road, in TunnelSection bores, IReadOnlyList<(float Length, float Grade)> pieces, float maxGrade, float limitKmh)
+        public static string Problem(CrossSection road, in TunnelSection bores, IReadOnlyList<(float Length, float Grade)> pieces, in GradeLimits limits, float limitKmh)
         {
             if (bores.Decks < 2) return null;
+            if (CarriagewaysProblem(road) is string low) return low;
+            TryCarriageways(road, out Carriageways c);
+            // TRANSLATORS: Why a tunnel cannot be built. At each end of a tunnel with two decks, the carriageway above has to come down beside the one below
+            return Runs(pieces, bores.DeckRise, c, SpeedKmh(road, limitKmh), limits).Fits ? null : Translations.Mark("Too short or too steep for two decks: the upper carriageway has no room to come down beside the lower one.");
+        }
+
+        /// <summary>Why a road can never have two decks, whatever its route (#1763), in English (translated when shown), or null.</summary>
+        public static string CarriagewaysProblem(CrossSection road)
+        {
             foreach (LaneSpec lane in road.Lanes)
             {
                 if (lane.Type == LaneType.Bus || lane.Type == LaneType.LightRail || road.Overhead != OverheadWires.None)
@@ -297,14 +318,8 @@ namespace OpenSquare.Core.Underground
                 }
             }
 
-            if (!TryCarriageways(road, out Carriageways c))
-            {
-                // TRANSLATORS: Why a tunnel cannot be built. A divided road keeps its two directions apart
-                return Translations.Mark("Only a divided road can have one carriageway over the other.");
-            }
-
-            // TRANSLATORS: Why a tunnel cannot be built. At each end of a tunnel with two decks, the carriageway above has to come down beside the one below
-            return Runs(pieces, bores.DeckRise, c, SpeedKmh(road, limitKmh), maxGrade).Fits ? null : Translations.Mark("Too short or too steep for two decks: the upper carriageway has no room to come down beside the lower one.");
+            // TRANSLATORS: Why a tunnel cannot be built. A divided road keeps its two directions apart
+            return TryCarriageways(road, out _) ? null : Translations.Mark("Only a divided road can have one carriageway over the other.");
         }
 
         /// <summary>The speed its ramps are made for: the road's, or the tunnel's limit where that is lower.</summary>

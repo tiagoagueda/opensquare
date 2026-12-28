@@ -198,6 +198,26 @@ namespace OpenSquare.Simulation.Roads
         public float Grade;
         public float MaxGrade;
 
+        /// <summary>In tunnel mode, how steep it may be in the tunnel and on a short ramp (#1763); switched off for what goes back as it stood and by the design-rules cheat.</summary>
+        public GradeLimits Grades;
+        public bool NoGradeLimits;
+
+        /// <summary>
+        /// A city import's piece (#1763): its tunnels have no limits of their own, as a map's tunnel may be steeper than
+        /// a new one. Steeper than its class allows it is built over its limit, as any other piece (#1245).
+        /// </summary>
+        public bool AsMapped;
+
+        /// <summary>
+        /// Whether the roads and railways it meets are passed under (#1763): what the ramps would need where they have no
+        /// room, and it meets them on the level.
+        /// </summary>
+        public PathUnderpass.Result Dip;
+
+        /// <summary>How deep its tunnel starts where it dips, metres below the ground (0 without a dip), and whether that is with the street right on its roof.</summary>
+        public float DipFrom;
+        public bool StreetRoof;
+
         /// <summary>Estimated cut and fill, and its price.</summary>
         public TerraformResult Earthworks;
 
@@ -222,6 +242,9 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public readonly List<TunnelStretch> TunnelStretches = new List<TunnelStretch>();
 
+        /// <summary>The hillsides over the mouths, its own and standing ones near it, that its grading leaves alone (#1763); null for none.</summary>
+        internal HillOverMouth[] Hills;
+
         /// <summary>
         /// Where the built road gets a node of its own besides its ends and
         /// junctions (curve parameter, road height): the portals, and the bends
@@ -229,7 +252,11 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public readonly List<(float t, float height)> Breaks = new List<(float t, float height)>();
 
-        /// <summary>The bends (curve parameter, height) that take a foot or cycle path under the streets and railways it meets (#1679), or a bridge over what is in its way (#1765, <see cref="Crest"/>); also in <see cref="Breaks"/>.</summary>
+        /// <summary>
+        /// The bends (curve parameter, height) that take a path, road or railway under the streets and railways it meets
+        /// (#1679, #1763), or the one where its ramp of the slope chosen ends; or a bridge
+        /// over what is in its way (#1765, <see cref="Crest"/>); also in <see cref="Breaks"/>.
+        /// </summary>
         public readonly List<(float t, float height)> Underpass = new List<(float t, float height)>();
 
         /// <summary>It climbs over what its straight line is too low for and comes down again (<see cref="RoadShape.Crest"/>).</summary>

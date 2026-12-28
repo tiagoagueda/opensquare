@@ -73,6 +73,66 @@ namespace OpenSquare.Tests
             Assert.That(TunnelDive.HeightAt(bends, 130f, 10f, 10f, 300f), Is.EqualTo(5.5f).Within(0.01f));
         }
 
+        // ---- the slope of the ramps (#1763) -------------------------------------
+
+        /// <summary>A path's limits: 5 % when gentle, 8 % at any length, 10 % for 30 m.</summary>
+        static readonly GradeLimits Path = new GradeLimits(0.08f, 0.10f, 30f, 0.05f);
+
+        static PathUnderpass.Result Fit(float length, RampSlope slope, GradeLimits limits, params PathUnderpass.Under[] under) =>
+            PathUnderpass.Fit(under, length, 10f, 10f, limits, slope, Piece, new List<(float s, float height)>());
+
+        [Test]
+        public void TheRampsAreAsGentleAsTheDrawnLengthAllows()
+        {
+            float longer = Fit(400f, RampSlope.Auto, Path, Road(200f, 6f)).Grade, shorter = Fit(140f, RampSlope.Auto, Path, Road(70f, 6f)).Grade;
+            Assert.That(longer, Is.EqualTo(0.05f * TunnelGrades.Share).Within(1e-4f), "no gentler than a gentle ramp: a tunnel longer than need be costs more");
+            Assert.That(shorter, Is.GreaterThan(longer).And.LessThanOrEqualTo(0.08f));
+            Assert.That(4f / shorter + 5f, Is.LessThanOrEqualTo(70f), "and it fits");
+        }
+
+        [Test]
+        public void AShortDragGetsSteeperRampsOnlyWhereTheyStayShort()
+        {
+            // 2.5 m down: 26 m at 9.5 %, so a short ramp; 33 m at 7.6 %.
+            PathUnderpass.Result shallow = Fit(66f, RampSlope.Auto, Path, Road(33f, 7.5f));
+            Assert.That(shallow.Fits, Is.True);
+            Assert.That(shallow.Grade, Is.GreaterThan(0.08f));
+            Assert.That(Fit(66f, RampSlope.Normal, Path, Road(33f, 7.5f)).Fits, Is.False, "the player asked for no steeper");
+            // 4 m down takes 42 m at 9.5 %: too long for so steep a ramp.
+            Assert.That(Fit(98f, RampSlope.Auto, Path, Road(49f, 6f)).Fits, Is.False);
+        }
+
+        [Test]
+        public void AChosenSlopeIsKeptAndSteepFallsBackWhereTheRampWouldBeLong()
+        {
+            Assert.That(Fit(400f, RampSlope.Gentle, Path, Road(200f, 6f)).Grade, Is.EqualTo(0.05f * TunnelGrades.Share).Within(1e-4f));
+            Assert.That(Fit(400f, RampSlope.Normal, Path, Road(200f, 6f)).Grade, Is.EqualTo(0.08f * TunnelGrades.Share).Within(1e-4f));
+            Assert.That(Fit(400f, RampSlope.Steep, Path, Road(200f, 6f)).Grade, Is.EqualTo(0.08f * TunnelGrades.Share).Within(1e-4f), "4 m down is 42 m at 9.5 %");
+            Assert.That(Fit(400f, RampSlope.Steep, Path, Road(200f, 7.5f)).Grade, Is.EqualTo(0.10f * TunnelGrades.Share).Within(1e-4f));
+        }
+
+        [Test]
+        public void WhereItDoesNotFitItSaysHowMuchRoomTheRampsNeed()
+        {
+            PathUnderpass.Result r = Fit(80f, RampSlope.Auto, Path, Road(40f, 6f));
+            Assert.That((r.Needed, r.Fits), Is.EqualTo((true, false)));
+            Assert.That(r.Before, Is.EqualTo(5f + 4f / (0.08f * TunnelGrades.Share)).Within(0.1f));
+            Assert.That(r.After, Is.EqualTo(r.Before).Within(0.1f));
+            Assert.That(Fit(2f * r.Before + 1f, RampSlope.Auto, Path, Road(r.Before + 0.5f, 6f)).Fits, Is.True, "with that much room it fits");
+            Assert.That(Fit(200f, RampSlope.Auto, Path, Road(100f, 11f)).Needed, Is.False, "already under it");
+            Assert.That(Fit(200f, RampSlope.Auto, Path).Needed, Is.False, "nothing in the way");
+        }
+
+        [Test]
+        public void ARailwayDipsWithTheLongRampsItNeeds()
+        {
+            // A main line, 1.25 % and 2.5 % for a short ramp: 7.5 m down.
+            GradeLimits line = TunnelGrades.For(TunnelUse.MainLine, 0.0125f, new TunnelRules());
+            Assert.That(Fit(3_000f, RampSlope.Auto, line, Road(1_500f, 2.5f, 12f)).Grade, Is.LessThan(0.0125f));
+            Assert.That(Fit(800f, RampSlope.Auto, line, Road(400f, 2.5f, 12f)).Grade, Is.InRange(0.0125f, 0.025f));
+            Assert.That(Fit(400f, RampSlope.Auto, line, Road(200f, 2.5f, 12f)).Fits, Is.False);
+        }
+
         [Test]
         public void NightClosingRunsOverMidnight()
         {

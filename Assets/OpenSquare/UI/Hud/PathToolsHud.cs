@@ -396,6 +396,7 @@ namespace OpenSquare.UI
             MaxStops = 2,
             MaxPoints = PlaceFunicularCommand.MaxBends + 2,
             HalfWidth = FunicularLines.ClearHalfWidthM,
+            Value = LineValue,
             // TRANSLATORS: the funicular tool's hint, under the tools; Shift and right click are the keys and mouse button.
             Instructions = Translations.Mark("Click one station, then the other: the lower becomes the bottom station. Shift-click between them for a bend the track curves round. Right click takes a point back."),
             Check = (em, points, stops) =>
@@ -404,7 +405,7 @@ namespace OpenSquare.UI
                 FunicularType type = Funiculars.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of funicular is not in the loaded content."), null);
                 if (FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) is string wrong) return (wrong, null);
-                string reason = FunicularLines.Check(em, type, from, to, bends, FunicularDepth(typeId), Editor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack track, out Core.Underground.LineTunnelPlan tunnels, out Core.Roads.Bridges.LineBridgePlan bridges);
+                string reason = FunicularLines.Check(em, type, from, to, bends, FunicularDepth(type, points.Count), WishFor(Core.Underground.TunnelUse.Funicular), Editor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack track, out Core.Underground.LineTunnelPlan tunnels, out Core.Roads.Bridges.LineBridgePlan bridges);
                 s_LineBridges = bridges;
                 if (reason != null) return (reason, null);
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is a height; {2} is a number; {3} is the capacity per hour; {4} is an amount of money
@@ -416,7 +417,7 @@ namespace OpenSquare.UI
                 return (null, quote + TunnelQuote(tunnels, p.TunnelCents) + BridgeQuote(bridges));
             },
             Make = (points, stops) => FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) == null
-                ? new PlaceFunicularCommand(typeId, from, to, bends, FunicularDepth(typeId), Editor)
+                ? new PlaceFunicularCommand(typeId, from, to, bends, FunicularDepth(Funiculars.Type(typeId), points.Count), Editor, WishFor(Core.Underground.TunnelUse.Funicular))
                 : null,
             Result = c => c is PlaceFunicularCommand place && (place.Placed != Entity.Null || place.Reason != null)
                 ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The funicular is open.") + Cost(place.CostCents)
@@ -448,12 +449,14 @@ namespace OpenSquare.UI
             Id = "transport." + typeId,
             Bends = true,
             HalfWidth = 1.5f,
+            Value = LineValue,
             Instructions = Translations.Mark("Click the stations in order; Shift-click for a bend that is not a station. Start on another monorail's station or beam to branch from it. Enter builds the line; right click takes a point back."),
             Check = (em, points, stops) =>
             {
                 MonorailType type = MonorailCatalog.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of monorail is not in the loaded content."), null);
-                string reason = MonorailEditor.Check(em, type, points, stops, MonorailDepths(), Editor, out MonorailLayout layout, MonorailStationDepths(stops), LineBridgeAsk(type));
+                string reason = MonorailEditor.Check(em, type, points, stops, MonorailDepths(points, stops), Editor, out MonorailLayout layout, MonorailStationDepths(type, points, stops),
+                    WishFor(Core.Underground.TunnelUse.Monorail), LineBridgeAsk(type));
                 s_LineBridges = layout?.Bridges;
                 if (reason != null) return (reason, null);
                 int trains = MonorailEditor.TrainsFor(em, type, layout, 0);
@@ -485,19 +488,24 @@ namespace OpenSquare.UI
             },
             // The switches, crossovers and loops already built: where a branch may and may not start.
             Overlay = (em, _) => MonorailSwitchMarks(em),
-            Make = (points, stops) => new AddMonorailLineCommand(typeId, points, stops, MonorailDepths(), 0, Editor, MonorailStationDepths(stops), LineBridgeAsk(MonorailCatalog.Type(typeId))),
+            Make = (points, stops) => MonorailCatalog.Type(typeId) is MonorailType type
+                ? new AddMonorailLineCommand(typeId, points, stops, MonorailDepths(points, stops), 0, Editor, MonorailStationDepths(type, points, stops), WishFor(Core.Underground.TunnelUse.Monorail), LineBridgeAsk(type))
+                : null,
             // More than the city has: asked of the state's national transport programme (#887).
             Ask = (em, points, stops) =>
             {
                 MonorailType type = MonorailCatalog.Type(typeId);
-                if (type == null || !AsksTheState || s_LineTunnel || LineBridgeAsk(type).Chosen) return null; // the state is asked for lines above ground only, with the bridges the game picks
-                MonorailLayout layout = MonorailEditor.Plan(em, type, points, stops);
+                if (type == null || !AsksTheState || LineBridgeAsk(type).Chosen) return null; // the state builds the bridges the game picks (#1765)
+                // Its tunnels go with the request (#1763).
+                IReadOnlyList<float> depths = MonorailDepths(points, stops), below = MonorailStationDepths(type, points, stops);
+                Core.Underground.LineTunnelWish wish = WishFor(Core.Underground.TunnelUse.Monorail);
+                MonorailLayout layout = MonorailEditor.Plan(em, type, points, stops, depths, below, wish);
                 if (!layout.Ok) return null;
                 long cents = layout.BuildCents(type, MonorailEditor.TrainsFor(em, type, layout, 0));
                 if (CityAffords(cents)) return null;
                 float3[] at = points.ToArray();
                 bool[] stations = stops?.ToArray();
-                return share => new LobbyForMonorailCommand(typeId, at, stations, cents, share);
+                return share => new LobbyForMonorailCommand(typeId, at, stations, cents, share, depths, below, wish);
             },
             Result = c => c is AddMonorailLineCommand add && (add.Line != Entity.Null || add.Reason != null)
                 // TRANSLATORS: A text in the path tools hud. {0} is the number

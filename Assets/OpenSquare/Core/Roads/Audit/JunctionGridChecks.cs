@@ -251,6 +251,34 @@ namespace OpenSquare.Core.Roads.Audit
         public static float TiltSpacing(float half, float bank, bool alongX) => 2f * ((alongX ? 2f : 1f) * half + bank) + 40f;
 
         /// <summary>
+        /// Where a block of <paramref name="cells"/> cells starts, from the free cell at <paramref name="row"/>,
+        /// <paramref name="column"/>, which it moves past the block. <paramref name="shared"/>: a block goes on in the row
+        /// of the one before while it fits there whole; otherwise every block starts a row and wraps onto the next ones.
+        /// </summary>
+        public static void Place(int cells, int columns, bool shared, ref int row, ref int column, out int firstRow, out int firstColumn)
+        {
+            if (column > 0 && (!shared || column + cells > columns))
+            {
+                row++;
+                column = 0;
+            }
+
+            firstRow = row;
+            firstColumn = column;
+            int end = column + Math.Max(0, cells);
+            row += end / columns;
+            column = end % columns;
+        }
+
+        /// <summary>How many rows blocks of these many cells take, placed one after the other by <see cref="Place"/>.</summary>
+        public static int Rows(IEnumerable<int> blocks, int columns, bool shared)
+        {
+            int row = 0, column = 0;
+            foreach (int cells in blocks) Place(cells, columns, shared, ref row, ref column, out _, out _);
+            return column > 0 ? row + 1 : row;
+        }
+
+        /// <summary>
         /// A kind's least angle: of the cells built whole (<c>ok</c>), the least angle between two arms of any; of
         /// the others, the greatest such angle (where refusals stop). -1 for none of either.
         /// </summary>

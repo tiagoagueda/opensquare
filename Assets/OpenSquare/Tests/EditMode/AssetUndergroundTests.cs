@@ -89,6 +89,15 @@ line = [[0.0, 8.0, -30.0], [0.0, 8.0, 30.0]]
             Assert.That(AssetUnderground.IsLandmark(building.Owner), Is.False);
             Assert.That(AssetUnderground.IsPlaced(building.Owner), Is.True);
             Assert.That(AssetUnderground.IsPlaced(new UndergroundOwner(UndergroundKind.Foundation, 7)), Is.False, "a grown building's basement");
+
+            // A public service building's room is the same box under its own name (#1688).
+            var hospital = new UndergroundOwner(UndergroundKind.Foundation, 12, AssetUnderground.ServiceDetail);
+            UndergroundVolume service = building.OwnedBy(hospital);
+            Assert.That(service.Owner, Is.EqualTo(hospital));
+            Assert.That((service.A, service.B, service.HalfWidth, service.HalfHeight), Is.EqualTo((building.A, building.B, building.HalfWidth, building.HalfHeight)));
+            Assert.That(AssetUnderground.IsService(hospital) && AssetUnderground.IsNamed(hospital), Is.True);
+            Assert.That(AssetUnderground.IsPlaced(hospital) || AssetUnderground.IsLandmark(hospital) || AssetUnderground.IsBridge(hospital), Is.False);
+            Assert.That(AssetUnderground.IsService(building.Owner), Is.False);
         }
 
         [Test]

@@ -72,9 +72,9 @@ namespace OpenSquare.Simulation.Roads
 
             if (BridgeOperations.LinesRefusal(em, segment, from, to) is string lines) return lines;
             float3[] profile = RoadGrading.CurveProfile(data.Curve);
-            if (!IgnoreDesignRules)
+            if (!IgnoreDesignRules && !s_AsItStood)
             {
-                float grade = RoadGrading.SteepestGrade(profile), most = MaxGradeOf(to, bridged: true);
+                float grade = GradeOnBridge(profile, kept), most = MaxGradeOf(to, bridged: true);
                 if (grade > most + ImportGores.GradeSlack && most < MaxGradeOf(from, bridged: true) - 1e-4f) return BridgeRefusals.TooSteep;
                 if (RailSections.RailOf(to) is RailCrossSection rail)
                 {
@@ -94,12 +94,24 @@ namespace OpenSquare.Simulation.Roads
             return null;
         }
 
-        /// <summary>The steepest a section may climb: its railway's kind, steps, or its road class (as a new road is planned).</summary>
+        /// <summary>The steepest a segment climbs on its bridges, from one point of its profile to the next: its ways to them, and down into a tunnel, are their own.</summary>
+        static float GradeOnBridge(float3[] profile, DynamicBuffer<RoadBridgeSpan> kept)
+        {
+            float steepest = 0f;
+            for (int k = 1; k < profile.Length; k++)
+            {
+                if (!KeptBridges.Covers(kept, (k - 0.5f) / (profile.Length - 1))) continue;
+                float run = math.distance(profile[k].xz, profile[k - 1].xz);
+                if (run > 1e-3f) steepest = math.max(steepest, math.abs(profile[k].y - profile[k - 1].y) / run);
+            }
+
+            return steepest;
+        }
+
+        /// <summary>The steepest a section may climb (<see cref="LineGrade"/>, as a new road is planned); a path less on a bridge.</summary>
         static float MaxGradeOf(CrossSection section, bool bridged) =>
-            RailSections.RailOf(section) is RailCrossSection rail ? RailRules.Current.MaxGradeOf(rail)
-            : section.IsStairs ? StairRules.MaxGrade
-            : bridged && section.Class == RoadClass.Footway ? math.min(BridgeRules.Current.PathMaxGrade, RoadEngineering.MaxGrade(section.Class, section.Link))
-            : RoadEngineering.MaxGrade(section.Class, section.Link);
+            bridged && section.Class == RoadClass.Footway && !section.IsStairs && section.Network == TrackNetwork.Road
+                ? math.min(BridgeRules.Current.PathMaxGrade, LineGrade(section)) : LineGrade(section);
 
         /// <summary>
         /// A path for walking and cycling climbs less on a bridge than on the ground: a footbridge's ramp has its own
@@ -107,7 +119,7 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         static void CheckPathOnBridge(RoadPlan plan, CrossSection section)
         {
-            if (!plan.Valid || ImportsAsMapped || IgnoreDesignRules || section.Class != RoadClass.Footway || section.IsStairs || section.Network != TrackNetwork.Road) return;
+            if (!plan.Valid || ImportsAsMapped || plan.NoGradeLimits || section.Class != RoadClass.Footway || section.IsStairs || section.Network != TrackNetwork.Road) return;
             float most = MaxGradeOf(section, bridged: true), grade = 0f;
             for (int k = 1; k < plan.Profile.Count; k++)
             {

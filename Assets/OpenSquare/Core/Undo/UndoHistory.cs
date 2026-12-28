@@ -130,6 +130,9 @@ namespace OpenSquare.Core.Undo
         /// <summary>The side traffic keeps to, painted over roads and tracks (issue #1729).</summary>
         DrivingSides = 90,
 
+        /// <summary>A placed building, prop or tree moved with the props menu's move tool (issue #1688).</summary>
+        Move = 96,
+
         /// <summary>A canal carried on a bridge (issue #1765).</summary>
         CanalBridge = 97,
     }
@@ -348,6 +351,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaReplace: return Translations.N(count, "{0} replacement", "{0} replacements");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, whether traffic drives on the left or the right of some roads and tracks (#1729). {0} is the count of stretches of road
                 case UndoKind.DrivingSides: return Translations.N(count, "the driving side of {0} stretch", "the driving side of {0} stretches");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, that a building or a tree was moved to another place (#1688). Short text: keep the translation short too
+                case UndoKind.Move: return Translations.T("the move");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -399,6 +404,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TransitLine: return "waypoints";
                 case UndoKind.AreaReplace: return "repeat";
                 case UndoKind.DrivingSides: return "arrow-left-right";
+                case UndoKind.Move: return "move-right";
                 default: return "undo-2";
             }
         }

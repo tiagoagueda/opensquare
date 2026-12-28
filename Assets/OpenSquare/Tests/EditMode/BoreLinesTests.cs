@@ -246,7 +246,7 @@ namespace OpenSquare.Tests
             foreach (BoreLine line in new[] { BoreLine.Gas, BoreLine.Transmission })
             {
                 string why = BoreLines.Refusal(Set(line), plain, Rules);
-                Assert.That(why, Does.Contain("service bore").And.Contain("gallery").And.Contain("road tunnel with sidewalks"), line.ToString());
+                Assert.That(why, Does.Contain("service bore").And.Contain(line == BoreLine.Transmission ? "service passage" : "gallery").And.Contain("road tunnel with sidewalks"), line.ToString());
             }
 
             // Only a road's or a bus road's tunnel: a tram's, a railway's, a footpath's and a canal's have no such trench.

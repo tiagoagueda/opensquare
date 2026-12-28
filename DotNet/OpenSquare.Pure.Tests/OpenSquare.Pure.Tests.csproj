@@ -16,6 +16,7 @@
   <ItemGroup>
     <Compile Include="$(OsDir)Tests\EditMode\AssetCatalogTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetUndergroundTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SitingCheckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgeFoundationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PileDepthTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterBedTests.cs" />
@@ -199,6 +200,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\NoticePlacementTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetworkAuditTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionGridChecksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\JunctionGridRidgesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionAuditTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DriveAuditTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RouteBreaksTests.cs" />
@@ -707,6 +709,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\GroundDamageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelDesignTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelBoreTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelRailBoreTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StationRoomsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelHallsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScreenDoorOpeningTests.cs" />
@@ -720,10 +723,15 @@
     <Compile Include="$(OsDir)Tests\EditMode\TunnelLaneChangesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelStripsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelOverheadTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelMouthPlacingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MouthEarthTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelLooksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelLineProfilesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PathUnderpassTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelGradesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FunicularTunnelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MonorailTunnelTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LineTunnelWishTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CanalTunnelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CanalBridgeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelJunctionsTests.cs" />
@@ -841,6 +849,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TrackGaugesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCurvesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramKerbsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TrackBendRoomTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCornerRoomTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCurveSpeedTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingFrontsTests.cs" />
@@ -876,6 +885,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\IslandAccessTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetStopBusesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetStopDrawingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RoadSurfaceLevelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlatformOfferLooksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GaugeRebuildTests.cs" />

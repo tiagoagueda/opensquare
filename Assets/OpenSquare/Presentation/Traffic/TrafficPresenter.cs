@@ -176,8 +176,8 @@ namespace OpenSquare.Presentation.Traffic
                 }
 
                 sim.GetDrawPose(agent, out float3 position, out float3 direction); // a queue's distances worked out once a frame (#554)
-                // On the ground, follow it; up on a viaduct or down in a tunnel, the lane's own height.
-                position = OnGround(position, sim.Network.OnSurface(agent.CurrentStep.Traversable));
+                // On the ground, follow it; up on a viaduct or down in a tunnel, the lane's own height: on the road's paving over that (#1746).
+                position = OnLane(sim.Network, agent.CurrentStep.Traversable, position, agent.Mode);
                 if (tube) position = Lifted(position);   // a pod rides in the middle of its tube (#1179)
                 bool skewed = false;
                 if (agent.IsVehicle && sim.IsStoppedByIncident(agent)) direction = Wrecked(sim, agent, position, direction, out skewed); // TrafficPresenter.Wrecks.cs (#580)
@@ -426,7 +426,7 @@ namespace OpenSquare.Presentation.Traffic
                     if (tube && run.ShortLeg && lanes[run.Lane].ClosedTube) continue;
                     // In its bay in a row of them, or queuing behind for one (#194).
                     float d = math.clamp(run.Distance - buses.StandBack(line, run), 0f, path.Length);
-                    float3 front = OnGround(path.PointAt(d), lanes[run.Lane].OnSurface);
+                    float3 front = OnLane(lanes[run.Lane], path.PointAt(d), line.Travel);
                     if (tube) front = Lifted(front);   // in the middle of its tube
                     // A train waiting at a passing place short of its stop keeps its doors shut.
                     float doors = run.ShortLeg || run.WaitingForBay ? 0f : ModelMotion.DoorOpening(sim.Tick, run.ArrivedTick, run.ReadyTick, SimConstants.TicksPerSecond);
@@ -436,7 +436,7 @@ namespace OpenSquare.Presentation.Traffic
                     // The platform's screen doors open with the train's (#1679, StationPartsView).
                     if (doors > 0f && lanes[run.Lane].Kind == LaneKind.Rail)
                     {
-                        float3 back = d >= profile.Length ? OnGround(path.PointAt(d - profile.Length), lanes[run.Lane].OnSurface) : front - path.DirectionAt(d) * profile.Length;
+                        float3 back = d >= profile.Length ? OnLane(lanes[run.Lane], path.PointAt(d - profile.Length), line.Travel) : front - path.DirectionAt(d) * profile.Length;
                         s_StandingTrains.Add(new ScreenDoorOpening.Train(front, back, doors, side));
                     }
 
@@ -448,7 +448,7 @@ namespace OpenSquare.Presentation.Traffic
                     // The track under a train of several cars, whole where its lane begins under it (#1345): TrafficPresenter.TrainWays.cs.
                     // A freight train on tracks of its own at a terminal, over all their pieces; a divided one's rakes each on its track (#1760).
                     System.Func<float, (float3 at, float3 dir)> behind = Standing(buses.StandingPose(line, run), tube)
-                        ?? (profile.Cars > 1 ? TrainBehind(RunKey(line.Number, i), lanes[run.Lane], d, profile.Length, tube) : null);
+                        ?? (profile.Cars > 1 ? TrainBehind(RunKey(line.Number, i), lanes[run.Lane], d, profile.Length, tube, line.Travel) : null);
                     // A hauled train's locomotive running round its coaches at a terminus (TrafficPresenter.RunRound.cs).
                     if (DrawRunningRound(line, run, behind, side, doors, sim.Tick, loads, carrierShare, carrierStop)) continue;
                     var pose = new ModelPose(0, doors, doorSide: side);
@@ -471,7 +471,7 @@ namespace OpenSquare.Presentation.Traffic
                     }
 
                     m_LineSide = SideOfLine(line);
-                    DrawModel(profile, line.Number * 1000 + i, new DrivenWay(sim, run.Lane, d), RunKey(line.Number, i), false, front, path.DirectionAt(d),
+                    DrawModel(profile, line.Number * 1000 + i, new DrivenWay(sim, run.Lane, d, line.Travel), RunKey(line.Number, i), false, front, path.DirectionAt(d),
                         pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _);
                 }
             }
@@ -792,18 +792,47 @@ namespace OpenSquare.Presentation.Traffic
         /// (<see cref="TrafficNetwork.OnSurface"/>, #1329): the curve of a long road over a hill runs metres off the road.
         /// Over water the lane's own height holds.
         /// </summary>
-        public static float3 OnGround(float3 p, bool onSurface)
+        public static float3 OnGround(float3 p, bool onSurface) => OnGround(p, onSurface, out _);
+
+        /// <summary>As <see cref="OnGround(float3, bool)"/>, saying whether the point was laid on the ground (<paramref name="lies"/>) or kept its own height.</summary>
+        static float3 OnGround(float3 p, bool onSurface, out bool lies)
         {
             float ground = MapSession.GroundHeight(p.x, p.z);
             bool off = p.y - ground > AboveGroundFrom || ground - p.y > BelowGroundFrom;
             // In a tunnel near its mouth the ground over it is still low (#1679): the road, not the ground, is what it runs on.
             off |= InBoreNearMouth(p);
-            bool lies = !off || (onSurface && MapSession.HasMap && !MapSession.Current.IsWater(p.xz));
+            lies = !off || (onSurface && MapSession.HasMap && !MapSession.Current.IsWater(p.xz));
             if (lies) p.y = ground;
             // Over the road raised at a kerbside tram stop (#1561): on top of it, not in it.
             Core.Transit.RaisedRoads raised = Presentation.Roads.RoadMeshPresenter.Raised;
             if (raised.Count > 0) p.y += raised.RiseAt(p, onDeck: !lies);
             return p;
+        }
+
+        /// <summary>
+        /// Where what moves on a lane or turn is drawn (#1746): on the ground or at the lane's own height
+        /// (<see cref="OnGround(float3, bool)"/>), and over that on the surface it runs on, which the road mesh lays above
+        /// the road's line (<see cref="TrafficNetwork.SurfaceOverLine(int, float3)"/>): wheels on the asphalt, feet on the
+        /// pavement, down the dropped kerb and over the carriageway on a crossing. <paramref name="p"/> is a point of its
+        /// path. Trams and trains (<paramref name="mode"/>) stay at the line, where their wires and platforms are measured from.
+        /// </summary>
+        public static float3 OnLane(TrafficNetwork network, int traversable, float3 p, TravelMode mode) =>
+            OnPaving(p, network.OnSurface(traversable), RoadSurfaceLevels.RunsAtTheLine(mode) ? 0f : network.SurfaceOverLine(traversable, p));
+
+        /// <summary>As <see cref="OnLane(TrafficNetwork, int, float3, TravelMode)"/>, for a point of a lane's own path.</summary>
+        public static float3 OnLane(Lane lane, float3 p, TravelMode mode) =>
+            OnPaving(p, lane.OnSurface, RoadSurfaceLevels.RunsAtTheLine(mode) ? 0f : lane.SurfaceOverLine);
+
+        /// <summary>A point of a path on the paving <paramref name="over"/> metres above its road's line; none (0): as <see cref="OnGround(float3, bool)"/>.</summary>
+        static float3 OnPaving(float3 p, bool onSurface, float over)
+        {
+            float3 at = OnGround(p, onSurface, out bool lies);
+            if (!(over > 0f)) return at;
+            // On a stop's raised kerb or platform (#1561): on top of it, not in it.
+            Core.Transit.RaisedRoads raised = Presentation.Roads.RoadMeshPresenter.Raised;
+            if (raised.Count > 0) over = math.max(over, RoadSurfaceLevels.Carriageway + raised.PavingAt(p, onDeck: !lies));
+            at.y += over;
+            return at;
         }
 
         static bool InBoreNearMouth(float3 p) => Core.Underground.TunnelBoreRegistry.NearMouth(p.x, p.z)

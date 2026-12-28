@@ -1021,7 +1021,7 @@ namespace OpenSquare.Core.Economy
         /// Orders up to <paramref name="usual"/>, the stock a firm likes to keep, and as many days' use more as its last order
         /// was on the way (#1694), whenever two fifths of the usual are gone. What it orders for the way comes after the usual.
         /// A quicker order than the last halves the days it reckons with: one seller in town with some to spare is no reason to
-        /// let the stock for a slow railway run down.
+        /// let the stock for a slow railway run down. While nothing can be bought they stay: they change nothing then.
         /// </summary>
         void Order(Firm f, int good, long daily, long usual)
         {
@@ -1215,10 +1215,12 @@ namespace OpenSquare.Core.Economy
                 if (buyer.Cash <= 0) break;
             }
 
-            if (need > 0 && !anyOffer)
+            // Short is what is missing from its usual stock, once it would order for that alone (two fifths gone, as in Order): the
+            // days on the way (#1694) are asked for anew each day and are nobody's need yet, nor a sign that a maker is wanted.
+            if (!anyOffer && sure * 10 > usual * 4)
             {
-                m_ThisMonth[good].UnmetMu += need;
-                m_ThisMonth[good].ImportValueCents += EconomyMath.Value(need, g.WorldPriceCents) / 4;
+                m_ThisMonth[good].UnmetMu += sure;
+                m_ThisMonth[good].ImportValueCents += EconomyMath.Value(sure, g.WorldPriceCents) / 4;
             }
 
             // A service bought for today is used today.

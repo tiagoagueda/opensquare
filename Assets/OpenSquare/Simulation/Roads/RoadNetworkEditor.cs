@@ -510,11 +510,10 @@ namespace OpenSquare.Simulation.Roads
             var plan = new RoadPlan { Mode = mode, Dig = dig, Layout = layout, Shape = shape };
             section ??= DefaultCrossSection();
             plan.BridgeWish = WishOf(em, shape, section, context);
-            // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
-            plan.MaxGrade = RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
-                ? Core.Rail.RailRules.Current.MaxGradeOf(rail) // a rack system its own (#427: Locher 48 %)
-                : section.IsStairs ? StairRules.MaxGrade // steps climb far steeper (#701)
-                : RoadEngineering.MaxGrade(section.Class, section.Link); // a slip road its own (#1244)
+            plan.MaxGrade = LineGrade(section);
+            plan.Grades = UndergroundTunnels.GradesOf(section); // in a tunnel, and on a short ramp to it (#1763)
+            plan.NoGradeLimits = s_AsItStood || IgnoreDesignRules;
+            plan.AsMapped = ImportsAsMapped;
             if (section.Validate().Count > 0)
             {
                 plan.Issue = RoadPlan.Problem.BadCrossSection;
@@ -672,7 +671,7 @@ namespace OpenSquare.Simulation.Roads
             phase = ImportPhases.Start();
             var stops = new List<(float t, float height)> { (0f, start.y), (1f, end.y) };
             var crossings = CollectCrossings(em, curve, curve.Length(), startNode, endNode);
-            PlanUnderpass(em, plan, curve, section, mode, crossings);   // a path dips under the streets it meets (#1679)
+            PlanUnderpass(em, plan, curve, section, mode, crossings);   // it dips under the streets it meets (#1679, #1763)
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             var before = estimate ? new List<Entity>() : null;
             plan.Water = Bridged(mode) ? CrossingOf(em, map, curve, startNode, startSplit, endNode, endSplit, before) : null; // #1765
@@ -682,7 +681,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 (float startY, float endY) = UnderpassEnds(plan, crossing.tOnRoad, start.y, end.y);
                 switch (DecideCrossing(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                            startY, endY, section, mode, shape.Tunnel, out float height, curve.Direction(crossing.tOnRoad)))
+                            startY, endY, section, mode, shape.Tunnel, out float height, curve.Direction(crossing.tOnRoad), plan.DipFrom))
                 {
                     case CrossingKind.Junction when KeepsApart(em, section, crossing.segment, plan):
                         plan.Issue = RoadPlan.Problem.SystemsApart;
@@ -704,7 +703,7 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
                         if (plan.Valid && PierBlocks(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                                startY, endY, mode, section, shape.Tunnel, curve.Direction(crossing.tOnRoad)))
+                                startY, endY, mode, section, shape.Tunnel, curve.Direction(crossing.tOnRoad), plan.DipFrom))
                         {
                             plan.Issue = RoadPlan.Problem.Pier;
                         }
@@ -779,8 +778,9 @@ namespace OpenSquare.Simulation.Roads
                 var bends = new List<(float t, float height)>();
                 for (int i = 1; i < stops.Count; i++)
                 {
-                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.MaxGrade, bends, dig, shape.Tunnel.Form,
-                        UndergroundTunnels.OverheadOf(section, shape.Tunnel)); // #1757: a bore dug for its overhead line
+                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.Grades, shape.Tunnel.Ramps, bends, dig, shape.Tunnel.Form,
+                        UndergroundTunnels.OverheadOf(section, shape.Tunnel), UndergroundTunnels.WideOf(section, shape.Tunnel), // #1757: a bore dug for its overhead line; #1763: for car shuttles
+                        plan.AsMapped || s_AllowSystemLinks);
                 }
 
                 foreach ((float t, float height) bend in bends)
@@ -794,8 +794,12 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // A tunnel runs on through a dive's bends: the pieces between junctions are assessed together.
+            // Its mouths are put in the ground first (#1763): what is bridged and graded is what lies outside them.
             var group = new TunnelDives.Group();
             s_Crossing = plan.Water; // for the bridge of each piece (#1765)
+            TunnelMouthPlans mouths = tunnels ? PlaceMouths(em, map, curve, stops, dives, section, mode, plan.MaxGrade, dig, shape.Tunnel,
+                plan.StreetRoof ? plan.DipFrom : 0f, startNode, startSplit, endNode, endSplit) : null;
+            plan.Hills = map == null ? null : HillsNear(em, curve.BoundsXZ(), mouths);
             for (int i = 1; i < stops.Count; i++)
             {
                 if (stops[i].t - stops[i - 1].t < 1e-4f)
@@ -805,7 +809,7 @@ namespace OpenSquare.Simulation.Roads
 
                 Bezier3 piece = curve.Sub(stops[i - 1].t, stops[i].t);
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
-                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section, dig, shape.Tunnel.Form, UndergroundTunnels.OverheadOf(section, shape.Tunnel)) : new bool[profile.Length];
+                bool[] tunnel = tunnels ? mouths.Tunnel[i] : new bool[profile.Length];
                 bool[] structure = map != null && Bridged(mode)
                     ? PlanBridges(em, map, piece, profile, section, plan, PlanEnds(em, stops, i, crossings, startNode, startSplit, startSplitT, endNode, endSplit, endSplitT), tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
                     : new bool[profile.Length];
@@ -814,7 +818,7 @@ namespace OpenSquare.Simulation.Roads
                     group.Add(profile, tunnel, stops[i - 1].t, stops[i].t);
                     if (i == stops.Count - 1 || !dives.Contains(stops[i].t))
                     {
-                        group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel);
+                        group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel, mouths.Next());
                     }
                 }
 
@@ -861,7 +865,7 @@ namespace OpenSquare.Simulation.Roads
                     RoadGrading.StopAtBridges(ref bed, ref graded, ref dug, ref depths, plan.Shape.BridgeAtStart && i == 1, plan.Shape.BridgeAtEnd && i == stops.Count - 1);
                 }
 
-                TerraformResult earth = RoadGrading.GradeOutsideTunnels(map, bed, graded, dug, section.HalfWidth, context, apply: false, walls: plan.Shape.Walls, depths: depths);
+                TerraformResult earth = RoadGrading.GradeOutsideTunnels(map, bed, graded, dug, section.HalfWidth, context, apply: false, walls: plan.Shape.Walls, depths: depths, hills: plan.Hills);
                 plan.Earthworks.Volume += earth.Volume;
                 plan.Earthworks.Cost += earth.Cost;
                 plan.Earthworks.Cut += earth.Cut;
@@ -874,7 +878,7 @@ namespace OpenSquare.Simulation.Roads
             s_Crossing = null;
 
             // A last piece too short to plan leaves its group unassessed.
-            group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel);
+            group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel, mouths?.Next());
             ImportPhases.Stop("plan: profiles, bridges, tunnels, water", phase);
             phase = ImportPhases.Start();
 
@@ -899,11 +903,11 @@ namespace OpenSquare.Simulation.Roads
             // even on the ground: a train cannot climb what a road may, so a railway over steep ground is graded or bridged.
             // A ramp up or down to a deck too steep for its viaduct or tunnel is told it is too steep, the cause (#925).
             bool rampFails = (plan.Ramp || plan.TunnelRamp) && (plan.Issue == RoadPlan.Problem.Bridge || plan.Issue == RoadPlan.Problem.Tunnel);
-            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + ImportGores.GradeSlack)
+            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && TooSteep(em, plan, mode, curve, section, startNode, startSplit, endNode, endSplit))
             {
                 // An imported piece built as mapped over its limit (#1245) keeps a ramp's real clash (a bridge, a tunnel) as its reason.
                 if (s_ImportOverLimit && plan.Valid && plan.OverLimit == RoadPlan.Problem.None) plan.OverLimit = RoadPlan.Problem.TooSteep;
-                else if (!s_ImportOverLimit && !IgnoreDesignRules) plan.Issue = RoadPlan.Problem.TooSteep;
+                else if (!s_ImportOverLimit && !plan.NoGradeLimits) plan.Issue = RoadPlan.Problem.TooSteep;
             }
 
             CheckPathOnBridge(plan, section); // #1765
@@ -911,7 +915,7 @@ namespace OpenSquare.Simulation.Roads
             // How long it would have to be to climb from end to end within the limit (a ramp off a viaduct, #164).
             if (plan.Issue == RoadPlan.Problem.TooSteep)
             {
-                float least = ViaductRamps.LeastLength(plan.EndHeight - plan.StartHeight, plan.MaxGrade);
+                float least = ViaductRamps.LeastLength(plan.EndHeight - plan.StartHeight, mode.Tunnels() ? plan.Grades.Normal : plan.MaxGrade);
                 plan.LeastLength = least > flatLength + 0.5f ? least : 0f;
             }
 
@@ -1071,9 +1075,10 @@ namespace OpenSquare.Simulation.Roads
         /// junction in the air, #164); any other road meeting a bridge, or a
         /// crossing too close to pass and too far apart to join, is refused.
         /// <paramref name="along"/>: the new road's direction there, for a slanted crossing.
+        /// <paramref name="dipFrom"/>: how deep the new road's tunnel starts where it dips under what it meets (<see cref="RoadPlan.DipFrom"/>), 0 without a dip.
         /// </summary>
         static CrossingKind DecideCrossing(EntityManager em, Entity segment, float tOnSegment, float tOnRoad, float3 point,
-            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, in TunnelWish wish, out float height, float3 along = default)
+            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, in TunnelWish wish, out float height, float3 along = default, float dipFrom = 0f)
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
@@ -1088,15 +1093,15 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Tunnels pass under what is above them, and roads pass over tunnels, with the tunnel's roof between.
-            // In a tunnel as the plan has it: from the depth of the bores asked for (their form, and the design a
-            // railway's overhead line is fixed with, #1757). Shallower, the new road is in an open cutting there.
-            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish))
+            // In a tunnel as the plan has it: from the depth of the bores asked for (their form, the design a
+            // railway's overhead line is fixed with, #1757, and car shuttles, #1763), or of its dip. Shallower, the new road is in an open cutting there.
+            if (mode.Tunnels() && ground - mine >= (dipFrom > 0f ? dipFrom : UndergroundTunnels.TunnelFrom(section, wish))
                 && -over >= UndergroundTunnels.PassesUnder(section))
             {
                 return CrossingKind.Separate;
             }
 
-            if (existing.InTunnelAt(tOnSegment, ground, UndergroundTunnels.TunnelFrom(em, segment))
+            if (existing.InTunnelAt(tOnSegment, ground, UndergroundTunnels.ClearFrom(em, segment))
                 && over >= UndergroundTunnels.PassesUnder(other))
             {
                 return CrossingKind.Separate;
@@ -1459,7 +1464,7 @@ namespace OpenSquare.Simulation.Roads
                 (float startY, float endY) = UnderpassEnds(checkedPlan, crossing.tOnRoad, startHeight, endHeight);
                 if (crossed != Entity.Null &&
                     DecideCrossing(em, crossed, tCrossed, crossing.tOnRoad, crossing.point,
-                        startY, endY, section, mode, shape.Tunnel, out _, curve.Direction(crossing.tOnRoad)) == CrossingKind.Separate)
+                        startY, endY, section, mode, shape.Tunnel, out _, curve.Direction(crossing.tOnRoad), checkedPlan.DipFrom) == CrossingKind.Separate)
                 {
                     continue;
                 }
@@ -1575,6 +1580,7 @@ namespace OpenSquare.Simulation.Roads
                         PortalsCents = (long)math.round(s.Run.PortalsCost * 100.0),
                     };
                     em.AddComponentData(segment, whole.Part(from, to));
+                    KeepApproaches(em, segment, opensAtStart && from <= 1e-6 ? s.Run.ApproachStart : MouthApproach.Auto, opensAtEnd && to >= 1.0 - 1e-6 ? s.Run.ApproachEnd : MouthApproach.Auto);   // #1763
                 }
                 else if (worksSegments != null)
                 {
@@ -1584,7 +1590,7 @@ namespace OpenSquare.Simulation.Roads
 
                 ImportPhases.Stop("road: segments made", phase);
                 phase = ImportPhases.Start();
-                GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, WishOf(em, shape, section, context), newRoad: true, walls: shape.Walls,
+                GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, WishOf(em, shape, section, context), newRoad: true, walls: shape.Walls, hills: checkedPlan.Hills,
                     atBridge: (shape.BridgeAtStart && i == 1, shape.BridgeAtEnd && i == stops.Count - 1));
                 ImportPhases.Stop("road: graded, bridges and tunnels designed (all of it)", phase);
 
@@ -1911,7 +1917,7 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         static void GradeSegment(EntityManager em, Entity segment, float halfWidth, float structureWidth, TerraformContext context,
             ref TerraformResult grading, ref RoadGrading.StructureResult structures, BridgeWish bridge = default, bool newRoad = false,
-            bool walls = false, bool apply = true, (bool start, bool end) atBridge = default)
+            bool walls = false, bool apply = true, (bool start, bool end) atBridge = default, HillOverMouth[] hills = null)
         {
             // Not applied (a rebuild's bill, issue #886): worked out on a copy, nothing built, graded or written.
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
@@ -1930,6 +1936,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             TerrainMap map = MapSession.Current;
+            hills ??= HillsNear(em, data.Curve.BoundsXZ());
             TerraformResult result;
             if (data.Vertical == RoadVerticalMode.FollowTerrain)
             {
@@ -1942,7 +1949,7 @@ namespace OpenSquare.Simulation.Roads
                         : new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, planned, null, null, halfWidth, context, 0, apply: false) / 100.0 };
                 }
 
-                result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls, apply);
+                result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls, apply, hills);
 
                 // The curve runs as near the profile as a cubic can (#1329).
                 data.Curve = SurfaceFit.Heights(data.Curve, profile);
@@ -1977,7 +1984,7 @@ namespace OpenSquare.Simulation.Roads
 
                 float[] depths = structure != null ? RoadGrading.StructureDepths(profile, spans) : null;
                 RoadGrading.StopAtBridges(ref profile, ref structure, ref tunnel, ref depths, atBridge.start, atBridge.end); // #1765
-                result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls, depths: depths);
+                result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls, depths: depths, hills: hills);
             }
 
             grading.Volume += result.Volume;

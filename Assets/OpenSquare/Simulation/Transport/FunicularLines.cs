@@ -102,7 +102,7 @@ namespace OpenSquare.Simulation.Transport
         public const float ClearHalfWidthM = 3f;
 
         /// <summary>Metres dug out under the rails in a cutting: the track bed (an estimate).</summary>
-        const float CuttingUnderM = 0.3f;
+        internal const float CuttingUnderM = 0.3f;
 
         /// <summary>Every funicular, in persistent-id order (entity order for those without one).</summary>
         public static List<(Entity entity, Funicular line)> All(EntityManager em)
@@ -228,6 +228,17 @@ namespace OpenSquare.Simulation.Transport
             return Funiculars.Profile(type, ground, horizontal);
         }
 
+        /// <summary>Half the width of the cuttings into a funicular's tunnels, metres: its cars and room to walk past them.</summary>
+        static float CuttingHalfWidth(FunicularType type) => Funiculars.CarWidth(type) * 0.5f + 1.5f;
+
+        /// <summary>A built funicular's running surface, points a few metres apart, bottom first, and half the width of its cuttings (#1763).</summary>
+        internal static List<System.Numerics.Vector3> Surface(EntityManager em, Entity e, out float half)
+        {
+            Funicular f = em.GetComponentData<Funicular>(e);
+            half = CuttingHalfWidth(f.TypeInfo);
+            return Track(em, e, f).Route(5f);
+        }
+
         /// <summary>A built funicular's track in plan: round its bends, or straight from station to station.</summary>
         public static FunicularTrack Track(EntityManager em, Entity e, in Funicular f)
         {
@@ -331,21 +342,10 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Where a built line is in a tunnel or on a bridge, in order along it.</summary>
         static List<(float from, float to)> OffGround(EntityManager em, Entity e)
         {
-            List<(float from, float to)> off = TunnelsOf(em, e);
+            List<(float from, float to)> off = LineTunnels.BuriedParts(em, e);
             foreach (LineBridgeSpan s in LineBridges.Of(em, e)) off.Add((s.From, s.To));
             off.Sort((x, y) => x.from.CompareTo(y.from));
             return off;
-        }
-
-        static List<(float from, float to)> TunnelsOf(EntityManager em, Entity e)
-        {
-            var tunnels = new List<(float from, float to)>();
-            if (em.HasBuffer<LineTunnel>(e))
-            {
-                foreach (LineTunnel t in em.GetBuffer<LineTunnel>(e, true)) tunnels.Add((t.From, t.To));
-            }
-
-            return tunnels;
         }
 
         // Whether two tracks come closer than the clearance anywhere.
@@ -400,12 +400,12 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public static string Check(EntityManager em, FunicularType type, float3 a, float3 b, IReadOnlyList<float3> bends, bool editor,
             out FunicularProfile profile, out float3 bottom, out float3 top, out FunicularTrack track) =>
-            Check(em, type, a, b, bends, default, editor, out profile, out bottom, out top, out track, out LineTunnelPlan _);
+            Check(em, type, a, b, bends, default, default, editor, out profile, out bottom, out top, out track, out LineTunnelPlan _);
 
         /// <summary>The same without the plan of its bridges.</summary>
-        public static string Check(EntityManager em, FunicularType type, float3 a, float3 b, IReadOnlyList<float3> bends, FunicularDig dig, bool editor,
+        public static string Check(EntityManager em, FunicularType type, float3 a, float3 b, IReadOnlyList<float3> bends, FunicularDig dig, LineTunnelWish wish, bool editor,
             out FunicularProfile profile, out float3 bottom, out float3 top, out FunicularTrack track, out LineTunnelPlan tunnels) =>
-            Check(em, type, a, b, bends, dig, editor, out profile, out bottom, out top, out track, out tunnels, out LineBridgePlan _);
+            Check(em, type, a, b, bends, dig, wish, editor, out profile, out bottom, out top, out track, out tunnels, out LineBridgePlan _);
 
         // TRANSLATORS: why a street funicular cannot have a bridge of a chosen design; shown by the cursor in the funicular tool
         public static readonly string StreetNeedsNone = Translations.Mark("This funicular runs in the street: it needs no bridge. Let the game choose.");
@@ -417,7 +417,8 @@ namespace OpenSquare.Simulation.Transport
         /// another line, it runs on a bridge at its own grade (<see cref="LineBridges"/>, #1765), of the design
         /// <paramref name="dig"/> asks for; those too are in the profile's price.
         /// </summary>
-        public static string Check(EntityManager em, FunicularType type, float3 a, float3 b, IReadOnlyList<float3> bends, FunicularDig dig, bool editor,
+        /// <param name="wish">What was picked for its tunnels (#1763); its first entrance is the one nearer <paramref name="a"/>.</param>
+        public static string Check(EntityManager em, FunicularType type, float3 a, float3 b, IReadOnlyList<float3> bends, FunicularDig dig, LineTunnelWish wish, bool editor,
             out FunicularProfile profile, out float3 bottom, out float3 top, out FunicularTrack track, out LineTunnelPlan tunnels, out LineBridgePlan bridges)
         {
             tunnels = null;
@@ -431,6 +432,10 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("Unknown funicular type.");
             }
 
+            // TRANSLATORS: Why a street funicular (cars on rails in a street, like the lifts of Lisbon) cannot be built with a tunnel
+            if (dig.Tunnel && type.Street) return Translations.Mark("A street funicular follows its street and does not go into a tunnel.");
+            if (dig.Tunnel && wish.Problem(TunnelUse.Funicular) is string choice) return choice;
+            if (dig.Tunnel && LineTunnels.LinesRefusal(em, wish.Lines, editor) is string refused) return refused;
             profile = Survey(type, a, b, bends, dig, out bottom, out top, out track);
             if (!track.Ok)
             {
@@ -450,11 +455,16 @@ namespace OpenSquare.Simulation.Transport
                 float from = FunicularTunnels.TunnelFrom(type);
                 float bottomDepth = GroundAt(bottom) - bottom.y, topDepth = GroundAt(top) - top.y;
                 tunnels = LineTunnels.Plan(em, track.Route(5f), TunnelUse.Funicular, type.SpeedMs * 3.6f, from, FunicularTunnels.Bore(type),
-                    FunicularTunnels.Wides(type, track, bottomDepth, topDepth, from), null);
-                foreach (LineTunnelPiece p in tunnels.Pieces) inTunnel.Add((p.From, p.To));
+                    FunicularTunnels.Wides(type, track, bottomDepth, topDepth, from), track.X[0] == a.x && track.Z[0] == a.z ? wish : wish.Turned(),
+                    open: FunicularTunnels.InTheOpen(type, track, bottomDepth, topDepth, from));
+                // Where a tunnel stands out of the hillside, what is on the ground is in its way (#1763).
+                foreach (LineTunnelPiece p in tunnels.Pieces) inTunnel.Add((p.From + p.OutStart, p.To - p.OutEnd));
                 profile.TunnelM = tunnels.Length;
                 profile.TunnelDays = tunnels.Days;
                 profile.TunnelCents = tunnels.CostCents + FunicularTunnels.AccessCents(bottomDepth, TunnelRules.Current) + FunicularTunnels.AccessCents(topDepth, TunnelRules.Current);
+                // The ground really dug for its cuttings, not a share of the track's price (#1763).
+                profile.CuttingsPriced = true;
+                profile.CuttingCents = LineCuttings.Dig(track.Route(5f), tunnels, CuttingUnderM, CuttingHalfWidth(type), editor: false, apply: false, tunnels.Wish.Walls);   // the price in the game, also where the editor builds for nothing
             }
 
             if (MapSession.HasMap)
@@ -640,8 +650,8 @@ namespace OpenSquare.Simulation.Transport
         public static long CostCents(EntityManager em, FunicularType type, float3 a, float3 b) => CostCents(em, type, a, b, null);
 
         /// <summary>What building a funicular through these bends would cost, cents, or 0 when it cannot be built.</summary>
-        public static long CostCents(EntityManager em, FunicularType type, float3 a, float3 b, IReadOnlyList<float3> bends, FunicularDig dig = default, bool inGame = false) =>
-            Check(em, type, a, b, bends, dig, !inGame, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack _, out LineTunnelPlan _) == null ? Funiculars.BuildCostCents(type, p) : 0;
+        public static long CostCents(EntityManager em, FunicularType type, float3 a, float3 b, IReadOnlyList<float3> bends, FunicularDig dig = default, LineTunnelWish wish = default, bool inGame = false) =>
+            Check(em, type, a, b, bends, dig, wish, !inGame, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack _, out LineTunnelPlan _, out LineBridgePlan _) == null ? Funiculars.BuildCostCents(type, p) : 0;
 
         /// <summary>Builds a funicular; Entity.Null and a reason (untranslated) when it cannot go there.</summary>
         public static Entity Place(EntityManager em, FunicularType type, float3 a, float3 b, ulong tick, bool editor, out string reason, out long costCents) =>
@@ -649,13 +659,13 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Builds a funicular through bends (issue #1144; null or empty: straight); Entity.Null and a reason (untranslated) when it cannot go there.</summary>
         public static Entity Place(EntityManager em, FunicularType type, float3 a, float3 b, IReadOnlyList<float3> bends, ulong tick, bool editor, out string reason, out long costCents) =>
-            Place(em, type, a, b, bends, default, tick, editor, out reason, out costCents);
+            Place(em, type, a, b, bends, default, default, tick, editor, out reason, out costCents);
 
         /// <summary>Builds a funicular that may go into the ground (#1679); it runs once its tunnels are dug.</summary>
-        public static Entity Place(EntityManager em, FunicularType type, float3 a, float3 b, IReadOnlyList<float3> bends, FunicularDig dig, ulong tick, bool editor, out string reason, out long costCents)
+        public static Entity Place(EntityManager em, FunicularType type, float3 a, float3 b, IReadOnlyList<float3> bends, FunicularDig dig, LineTunnelWish wish, ulong tick, bool editor, out string reason, out long costCents)
         {
             costCents = 0;
-            reason = Check(em, type, a, b, bends, dig, editor, out FunicularProfile profile, out float3 bottom, out float3 top, out FunicularTrack track, out LineTunnelPlan tunnels, out LineBridgePlan bridges);
+            reason = Check(em, type, a, b, bends, dig, wish, editor, out FunicularProfile profile, out float3 bottom, out float3 top, out FunicularTrack track, out LineTunnelPlan tunnels, out LineBridgePlan bridges);
             if (reason != null)
             {
                 return Entity.Null;
@@ -698,7 +708,7 @@ namespace OpenSquare.Simulation.Transport
             LineTunnels.Build(em, e, tunnels, editor);
             LineBridges.Build(em, e, bridges, editor);
             // The cuttings into its tunnels; the profile has their price (#1679).
-            if (tunnels != null) LineCuttings.Dig(track.Route(5f), tunnels, CuttingUnderM, Funiculars.CarWidth(type) * 0.5f + 1.5f, editor, apply: true);
+            LineCuttings.Dig(em, e, track.Route(5f), tunnels, CuttingUnderM, CuttingHalfWidth(type), editor);
             MoverFares.SetDefault(em, e, TransitMode.Funicular); // #1554
             Version++;
             return e;
@@ -733,6 +743,7 @@ namespace OpenSquare.Simulation.Transport
 
             string type = em.GetComponentData<Funicular>(e).Type.ToString();
             bool tunnelled = LineTunnels.Has(em, e), bridged = LineBridges.Has(em, e);
+            LineTunnels.Removing(em, e);
             em.DestroyEntity(e);
             if (bridged) LineBridges.Touch();
             if (tunnelled) LineTunnels.Touch();
@@ -787,9 +798,9 @@ namespace OpenSquare.Simulation.Transport
             Version++;
         }
 
-        /// <summary>Where the cars are; standing at the stations while the line's tunnels are being dug.</summary>
+        /// <summary>Where the cars are; standing at the stations while the line's tunnels are being dug or are closed for works.</summary>
         public static FunicularState StateAt(EntityManager em, Entity e, in Funicular f, ulong tick) =>
-            LineTunnels.UnderConstruction(em, e) ? Funiculars.StateAt(f.TypeInfo, f.LengthM, 0) : StateAt(f, tick);
+            LineTunnels.Shut(em, e) ? Funiculars.StateAt(f.TypeInfo, f.LengthM, 0) : StateAt(f, tick);
 
         /// <summary>Where the cars are at a movement tick.</summary>
         public static FunicularState StateAt(in Funicular f, ulong tick)
@@ -860,7 +871,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 // Not open while its tunnels are dug (#1679); then their upkeep comes with the hour's, by the trips a day.
-                bool open = !LineTunnels.UnderConstruction(em, e);
+                bool open = !LineTunnels.Shut(em, e);
                 long tunnelled = 0, tunnelsHour = 0;
                 if (LineBridges.Has(em, e))
                 {
@@ -945,7 +956,7 @@ namespace OpenSquare.Simulation.Transport
                 if (m_Lines.TryGetValue(number, out Entity e) && em.Exists(e))
                 {
                     Funicular f = em.GetComponentData<Funicular>(e);
-                    gl.HeadwaySeconds = LineTunnels.UnderConstruction(em, e) ? 0 : Funiculars.HeadwaySeconds(f.TypeInfo, f.LengthM, hour);
+                    gl.HeadwaySeconds = LineTunnels.Shut(em, e) ? 0 : Funiculars.HeadwaySeconds(f.TypeInfo, f.LengthM, hour);
                 }
             }
         }

@@ -4,6 +4,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -22,6 +23,9 @@ namespace OpenSquare.Commands
     /// </summary>
     public sealed class AddMonorailLineCommand : ISimCommand, IValidatedCommand
     {
+        /// <summary>The most points a line may have, and the depths with them.</summary>
+        public const int MaxPoints = 1024;
+
         public readonly string Type;
         public readonly float3[] Points;
 
@@ -37,10 +41,13 @@ namespace OpenSquare.Commands
         /// Where it goes into the ground (#1679), for each pair of stations, the last for the rest: NaN stays above, 0 goes straight on
         /// through a hill, more dives so many metres under the lowest ground between them. Empty for a line with no tunnels.
         /// </summary>
-        public readonly float[] Depths;
+        [Net.AllowNonFinite] public readonly float[] Depths;
 
         /// <summary>For each station (#1679), the last for the rest: NaN above ground, else metres below it. Empty for all above ground.</summary>
-        public readonly float[] StationDepths;
+        [Net.AllowNonFinite] public readonly float[] StationDepths;
+
+        /// <summary>What was picked for its tunnels (#1763).</summary>
+        public readonly LineTunnelWish Tunnels;
 
         /// <summary>The design and piers of the bridges it needs (#1765); <see cref="Core.Roads.Bridges.BridgeStyle.Auto"/> for the game's own pick.</summary>
         public readonly Core.Roads.Bridges.BridgeStyle BridgeStyle;
@@ -66,11 +73,12 @@ namespace OpenSquare.Commands
 
         /// <summary>A line that may go into the ground (#1679).</summary>
         public AddMonorailLineCommand(string type, IEnumerable<float3> points, IEnumerable<bool> stations, IEnumerable<float> depths, int trains, bool editor,
-            IEnumerable<float> stationDepths = null, Core.Roads.Bridges.BridgeAsk bridges = default)
+            IEnumerable<float> stationDepths = null, LineTunnelWish tunnels = default, Core.Roads.Bridges.BridgeAsk bridges = default)
         {
             BridgeStyle = bridges.Style;
             BridgeForm = bridges.Form;
             BridgePiers = bridges.Pier;
+            Tunnels = tunnels;
             StationDepths = stationDepths == null ? new float[0] : new List<float>(stationDepths).ToArray();
             Depths = depths == null ? new float[0] : new List<float>(depths).ToArray();
             Type = type;
@@ -80,7 +88,28 @@ namespace OpenSquare.Commands
             Editor = editor;
         }
 
-        public string Validate() => Bridges.Wrong();
+        public string Validate() => Limits(Points, Depths, StationDepths, Tunnels) ?? Bridges.Wrong();
+
+        /// <summary>What is wrong with a line's points and tunnels whatever the ground, or null; the request to the state asks it too.</summary>
+        internal static string Limits(float3[] points, float[] depths, float[] stationDepths, in LineTunnelWish tunnels) =>
+            CommandLimits.First(
+                CommandLimits.Count("Points", points, MaxPoints),
+                CommandLimits.Count("Depths", depths, MaxPoints),
+                CommandLimits.Count("StationDepths", stationDepths, MaxPoints),
+                tunnels.Known ? null : "Tunnels")
+            ?? Deep("Depths", depths) ?? Deep("StationDepths", stationDepths);
+
+        /// <summary>A depth is NaN, above ground, or metres below it.</summary>
+        static string Deep(string field, float[] depths)
+        {
+            string wrong = null;
+            for (int i = 0; wrong == null && depths != null && i < depths.Length; i++)
+            {
+                if (!float.IsNaN(depths[i])) wrong = CommandLimits.Range(field, depths[i], 0f, 2_000f);
+            }
+
+            return wrong;
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -88,7 +117,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (type != null && !Editor && budget != null)
             {
-                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations, Depths, StationDepths, Bridges, Editor);
+                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations, Depths, StationDepths, Tunnels, Bridges, Editor);
                 if (layout.Ok && !budget.CanAfford(layout.BuildCents(type, MonorailEditor.TrainsFor(entityManager, type, layout, Trains))))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
@@ -96,7 +125,7 @@ namespace OpenSquare.Commands
                 }
             }
 
-            Line = MonorailEditor.AddLine(entityManager, Type, Points, Stations, Depths, Trains, Editor, out string reason, out long cost, StationDepths, Bridges);
+            Line = MonorailEditor.AddLine(entityManager, Type, Points, Stations, Depths, Trains, Editor, out string reason, out long cost, StationDepths, Tunnels, Bridges);
             Reason = reason;
             if (Line == Entity.Null)
             {

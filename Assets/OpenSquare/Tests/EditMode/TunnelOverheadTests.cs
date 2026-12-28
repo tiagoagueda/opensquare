@@ -268,7 +268,7 @@ namespace OpenSquare.Tests
             Assert.That(wish.Same(new TunnelWish { Form = TunnelForm.ServiceBore, NoSidewalks = true, HoodStart = 40f }), Is.False, "another design is another wish");
 
             // Written before the choice (layout 2): the game picks.
-            var older = new byte[bytes.Length - 1];
+            var older = new byte[bytes.Length - 4];   // without the overhead line, and the ways to the mouths and the ramps of layout 4 (#1763)
             System.Array.Copy(bytes, older, older.Length);
             older[0] = 2;
             TunnelWish old = TunnelWish.Read(new BinaryReader(new MemoryStream(older)));
@@ -277,7 +277,7 @@ namespace OpenSquare.Tests
             Assert.That(old.Form, Is.EqualTo(TunnelForm.ServiceBore));
 
             // A design this game does not know: the game picks.
-            bytes[bytes.Length - 1] = 200;
+            bytes[bytes.Length - 4] = 200;
             Assert.That(TunnelWish.Read(new BinaryReader(new MemoryStream(bytes))).Overhead, Is.EqualTo(TunnelOverhead.Unchosen));
         }
 

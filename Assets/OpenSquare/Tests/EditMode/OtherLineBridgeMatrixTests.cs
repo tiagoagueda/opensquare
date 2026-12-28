@@ -231,6 +231,78 @@ namespace OpenSquare.Tests
             Assert.That(Monorail(hanging, 60f, new BridgeAsk(BridgeStyle.Arch)).Problem, Is.EqualTo(MonorailBridges.HangsUnder));
         }
 
+        /// <summary>A straddled monorail from a station at 0 to one at 900 m and one at 2,900 m: a river 100 m wide over its way at <paramref name="river"/> metres, with tunnels as <paramref name="depths"/> ask.</summary>
+        static MonorailLayout Diving(float river, float[] depths, float ramp, float road, out MonorailLayout first)
+        {
+            var points = new List<MonorailWaypoint> { new MonorailWaypoint(0f, 0f, true), new MonorailWaypoint(0f, 900f, true), new MonorailWaypoint(0f, 2_900f, true) };
+            bool Wet(float s) => math.abs(s - river) < 50f;
+            float Ground(float s) => Wet(s) ? -4f : 0f;
+            MonorailLayout Lay(IReadOnlyList<LineGap> gaps) => MonorailLayout.Plan(Straddle, points, (x, z) => Ground(z), depths, null, gaps, ramp);
+            IReadOnlyList<BridgeStation> Survey(MonorailLayout layout)
+            {
+                var line = new List<BridgeStation>();
+                foreach (System.Numerics.Vector3 p in MonorailTunnels.Route(layout.Supports, 5f)) line.Add(new BridgeStation(p.Z, p.Y, Ground(p.Z), Wet(p.Z) ? 0f : float.NaN, p.X, p.Z));
+                return line;
+            }
+
+            first = Lay(null);
+            Assert.That(first.Problem, Is.Null);
+            var track = new[] { new BridgeObstacle(ObstacleKind.Rail, road - 5f, road + 5f, 6f, true) };
+            var street = new[] { new BridgeObstacle(ObstacleKind.Road, road + 40f, road + 60f, 5f, false) };
+            return MonorailBridges.Span(Straddle, first, Lay, Survey, track, street, default, 2020, Rules);
+        }
+
+        [Test]
+        public void AMonorailInATunnelHasNoBridgeOverWhatItPassesUnder()
+        {
+            MonorailLayout layout = Diving(1_900f, new[] { float.NaN, 18f }, 1f, 1_600f, out MonorailLayout first);
+            Assert.That(layout, Is.SameAs(first), "neither lifted out of its tunnel nor bridged");
+            Assert.That(layout.Bridges, Is.Null);
+            Assert.That(layout.Supports.Min(s => s.Y), Is.EqualTo(-22f).Within(1f), "18 m under the river's bed");
+
+            // The same railway where the line stands on its piers asks for a gap in them.
+            Assert.That(Diving(1_900f, new[] { float.NaN, 18f }, 1f, 450f, out first), Is.Not.SameAs(first));
+        }
+
+        [TestCase(1f)]
+        [TestCase(0.5f)]
+        public void AMonorailMayHaveABridgeAndATunnelAndKeepsItsSlope(float ramp)
+        {
+            MonorailLayout layout = Diving(450f, new[] { float.NaN, 18f }, ramp, 1_900f, out _);
+            Assert.That(layout.Problem, Is.Null);
+            Assert.That(layout.Bridges.Pieces.Count, Is.EqualTo(1));
+            Assert.That(layout.Bridges.Pieces[0].From, Is.LessThan(430f));
+            Assert.That(layout.Bridges.Pieces[0].To, Is.GreaterThan(470f).And.LessThan(900f));
+            Assert.That(layout.Supports.Min(s => s.Y), Is.EqualTo(-18f).Within(1f));
+            float steepest = 0f;
+            for (int i = 1; i < layout.Supports.Count; i++)
+            {
+                MonorailSupport a = layout.Supports[i - 1], b = layout.Supports[i];
+                if (a.Z >= 900f && b.Z - a.Z > 0.1f) steepest = math.max(steepest, math.abs(b.Y - a.Y) / (b.Z - a.Z));
+            }
+
+            Assert.That(steepest, Is.LessThanOrEqualTo(Straddle.MaxGradient * ramp + 1e-3f));
+            Assert.That(steepest, Is.GreaterThan(Straddle.MaxGradient * ramp * 0.8f), "the slope picked, not a gentler one");
+        }
+
+        [Test]
+        public void AFunicularsCutIsCountedWithoutWhatIsOffTheGround()
+        {
+            FunicularType hill = Funiculars.Type("funicular.hill");
+            FunicularTrack track = FunicularTrack.Plan(hill, new List<(float x, float z)> { (0f, 0f), (300f, 0f) });
+            var ground = new float[31];
+            for (int i = 0; i < ground.Length; i++) ground[i] = i * 3f + (i < 10 ? 6f : 0f);   // 6 m deep over its first third
+            FunicularTunnels.SetGrades(track, new FunicularDig { Tunnel = true }, s => s * 0.3f);
+            FunicularProfile p = Funiculars.Profile(track, ground, FunicularTunnels.TunnelFrom(hill));
+            float Rails(float s) => s * 0.3f;
+            Funiculars.OnlyEarthworks(ref p, ground, Rails, s => false);
+            Assert.That(p.MeanCutM, Is.EqualTo(60f / 31f).Within(0.05f));
+            Assert.That(p.MeanEarthworksM, Is.GreaterThanOrEqualTo(p.MeanCutM - 1e-3f), "what is raised is never less than nothing");
+            Funiculars.OnlyEarthworks(ref p, ground, Rails, s => s < 100f);
+            Assert.That(p.MeanCutM, Is.Zero.Within(0.01f));
+            Assert.That(p.MeanEarthworksM, Is.Zero.Within(0.01f));
+        }
+
         [Test]
         public void TheSteelTrackBeamIsAsDeepAsOsakas()
         {

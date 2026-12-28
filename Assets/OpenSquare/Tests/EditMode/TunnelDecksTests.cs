@@ -190,7 +190,7 @@ namespace OpenSquare.Tests
         public void ATunnelWithNoRoomForItsRampsIsRefused()
         {
             CrossSection road = Motorway();
-            string Why(params (float, float)[] pieces) => TunnelDecks.Problem(road, Bores(), pieces, MaxGrade, Limit);
+            string Why(params (float, float)[] pieces) => TunnelDecks.Problem(road, Bores(), pieces, new GradeLimits(MaxGrade), Limit);
             Assert.That(Why((5_000f, 0f)), Is.Null);
             Assert.That(Why((300f, 0f)), Does.StartWith("Too short or too steep"));
             // Down from both mouths, as under a river, leaves the most room; uphill from the start at the limit leaves none.
@@ -198,7 +198,7 @@ namespace OpenSquare.Tests
             Assert.That(Why((1_500f, 0.05f)), Does.StartWith("Too short or too steep"));
 
             CrossSection bus = RoadPresets.Get(RoadPresets.BusRapidTransitAvenue);
-            Assert.That(TunnelDecks.Problem(bus, Bores(), new[] { (5_000f, 0f) }, MaxGrade, Limit), Is.EqualTo("Two decks are too low for buses and trams."));
+            Assert.That(TunnelDecks.Problem(bus, Bores(), new[] { (5_000f, 0f) }, new GradeLimits(MaxGrade), Limit), Is.EqualTo("Two decks are too low for buses and trams."));
         }
 
         [Test]

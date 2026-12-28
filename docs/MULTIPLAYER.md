@@ -994,13 +994,17 @@ take back by where it is and when it was built, never by entity ids:
 - network piece edits (#435, `UndoNetworkEditCommand`) by each piece's
   middle, with what it was and what it became: a piece changed again since
   stays. What comes back is what was paid, capped at what the change costs
-  now, so a forged copy cannot ask for more.
+  now, so a forged copy cannot ask for more;
+- a move of something placed by hand (#1688, `UndoMoveAssetCommand`) by its id,
+  with where it stood and where the move put it: moved again or removed since,
+  it stays.
 
 The minute to undo in is real time, which differs between machines, so it
 is checked by the player's own machine only, before it sends the command.
 The command reads no clock: whatever of the build is still there goes, on
 every machine, with all it cost back (the roads' price as paid, a service
-building's city share). Against a stale or forged command, every machine
+building's city share, what moving the pipes and cables under a placed building
+cost, #1688). Against a stale or forged command, every machine
 refuses one whose build is more than `UndoBuildCommand.MaxTicks` ticks old
 (the minute at 16x, twice over: 57,600 ticks), by the build's tick the
 command carries and the tick it applies at, which every machine shares. A
@@ -1028,7 +1032,13 @@ proof (issue #1070). Every undo is proved from state every machine has:
   the undo itself does not carry). Platforms an area bulldoze cleared (#1580)
   need one too. The undo applies only when it matches a proof of its
   sender's, no older than `MaxTicks`, and uses it up. The proofs are saved
-  (`commands.undo-proofs`), so a joiner holds the same ones.
+  (`commands.undo-proofs`), so a joiner holds the same ones;
+- what moving pipes and cables cost under a placed or a service building
+  (#1688) is kept with such a proof, by building. Placed buildings are undone
+  without one, but that money comes back only with it, and only for those still
+  standing. An area bulldoze's undo puts a building back without paying for its
+  lines again only with the sender's proof of having taken it there. A move's
+  undo needs a proof itself, and what its lines cost is kept with it;
 - a zoning undo, proof or not, puts back only the cells the zoning tools
   would zone now (issue #1094): a zone the rules know, the land-use plan and
   protected areas allowing it, inside the city's boundary; and every cell,

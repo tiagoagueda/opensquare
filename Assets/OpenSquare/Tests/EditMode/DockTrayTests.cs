@@ -17,6 +17,74 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheRoadsSlopesAreNotShownBesideTheTracksOwn()
+        {
+            // Track is drawn with the road tool: with it in hand on the Rail tab, the slopes were in the card twice.
+            var card = new System.Collections.Generic.HashSet<string>
+            {
+                "road.slope.terrain", "road.slope.adapt", "road.slope.elevated", "road.slope.tunnel", "road.slope.walls", "road.dig.auto",
+                "track.slope.terrain", "track.slope.adapt", "track.slope.elevated", "track.slope.tunnel", "track.supplement.noise-walls",
+            };
+            foreach (string slope in new[] { "terrain", "adapt", "elevated", "tunnel" })
+            {
+                Assert.That(DockTray.HasTrackTwin("road.slope." + slope, card), Is.True, slope + ": the tab's own row has it");
+                Assert.That(DockTray.HasTrackTwin("track.slope." + slope, card), Is.False, "the tab's own stays");
+            }
+
+            Assert.That(DockTray.HasTrackTwin("road.slope.walls", card), Is.False, "retaining walls have no twin: they stay for track too");
+            Assert.That(DockTray.HasTrackTwin("road.dig.auto", card), Is.False, "the tunnel's rows are the roads menu's alone");
+            Assert.That(DockTray.HasTrackTwin("road.slope.tunnel", new[] { "road.slope.tunnel", "road.slope.walls" }), Is.False, "in the roads tab nothing is left out");
+            Assert.That(DockTray.HasTrackTwin(null, card), Is.False);
+            Assert.That(DockTray.HasTrackTwin("road.slope.tunnel", null), Is.False);
+        }
+
+        [Test]
+        public void WhatAStreetHasIsNotOfferedForTrackInHand()
+        {
+            foreach (string row in new[] { "presets", "street", "lamps", "parking", "chargers", "tram-gauge", "tram-surface" })
+            {
+                Assert.That(DockTray.ActsOnTrack("road.x", row), Is.False, row);
+            }
+
+            Assert.That(DockTray.ActsOnTrack("road.starter", "underground"), Is.False, "water and power for a new street");
+            Assert.That(DockTray.ActsOnTrack("road.speed.heavy", "speed"), Is.False, "lorries and buses");
+            foreach (string row in new[] { "vertical", "height", "bridge", "dig", "bores", "tunnel-form", "tunnel-fittings", "tunnel-entrance", "tunnel-lines", "tunnel-ramps", "tunnel-mouth",
+                "speed", "underground", "works", "a-package-row", null })
+            {
+                Assert.That(DockTray.ActsOnTrack("road.x", row), Is.True, row);
+            }
+        }
+
+        [Test]
+        public void EverySlopeOfTheRoadsMenuHasItsTwinInTheTracksMenu()
+        {
+            // The rule goes by the ids: a slope added to one menu alone would show beside the other's again.
+            string dir = null;
+            foreach (string begin in new[] { TestContext.CurrentContext.TestDirectory, System.IO.Directory.GetCurrentDirectory() })
+            {
+                for (string d = System.IO.Path.GetFullPath(begin); d != null && dir == null; d = System.IO.Path.GetDirectoryName(d))
+                {
+                    if (System.IO.Directory.Exists(System.IO.Path.Combine(d, "Assets", "OpenSquare", "UI", "Hud"))) dir = d;
+                }
+            }
+
+            Assert.That(dir, Is.Not.Null, "the project's folder");
+            string tools = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "Assets", "OpenSquare", "UI", "Hud", "Hud.Tools.cs"));
+            var roads = new System.Collections.Generic.SortedSet<string>();
+            var tracks = new System.Collections.Generic.SortedSet<string>();
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(tools, "Slope\\(\"(road|track)\\.slope\\.([a-z-]+)\""))
+            {
+                (m.Groups[1].Value == "road" ? roads : tracks).Add(m.Groups[2].Value);
+            }
+
+            Assert.That(roads, Is.Not.Empty);
+            Assert.That(tracks, Is.EqualTo(roads));
+            string dock = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "Assets", "OpenSquare", "UI", "Hud", "Hud.Dock.cs"));
+            Assert.That(dock, Does.Contain("DockTray.HasTrackTwin(o.Id, inCard)"), "the card leaves the twins out");
+            Assert.That(dock, Does.Contain("DockTray.ActsOnTrack(o.Id, o.Row)"), "and what does nothing for track");
+        }
+
+        [Test]
         public void UsingAToolPutsItFirstOnce()
         {
             string[] recent = null;

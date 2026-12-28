@@ -128,6 +128,34 @@ namespace OpenSquare.Core.Underground
             return true;
         }
 
+        /// <summary>Ramps to a dive under water keep this share of a slope, for rounding along curves.</summary>
+        public const float GradeShare = 0.9f;
+
+        /// <summary>
+        /// The same with the first of the slopes to try that fits and keeps to <paramref name="limits"/>
+        /// (<see cref="TunnelGrades.Slopes"/>, #1763): left to the game, from gentle to steep. For a map's road laid
+        /// <paramref name="asMapped"/> the slope for any length first, and a short ramp's only where that has no room.
+        /// </summary>
+        public static bool Fit(IReadOnlyList<Sample> samples, float startHeight, float endHeight, float from, float overWater,
+            in GradeLimits limits, RampSlope slope, float margin, float minPiece, List<(float s, float height)> into,
+            float floatTop = float.NaN, float shipDepth = 0f, bool asMapped = false)
+        {
+            if (samples == null || samples.Count < 2) return false;
+            List<float> tries = TunnelGrades.Slopes(limits, asMapped && slope == RampSlope.Auto ? RampSlope.Steep : slope);
+            if (asMapped && slope == RampSlope.Auto) tries.Reverse();
+            var bends = new List<(float s, float height)>();
+            foreach (float grade in tries)
+            {
+                bends.Clear();
+                if (!Bends(samples, startHeight, endHeight, from, overWater, grade * (GradeShare / TunnelGrades.Share), margin, minPiece, bends, floatTop, shipDepth)
+                    || !TunnelGrades.Allows(limits, bends, samples[samples.Count - 1].S, startHeight, endHeight)) continue;
+                into.AddRange(bends);
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>The height at <paramref name="s"/> of the road broken at the bends (in order along it).</summary>
         public static float HeightAt(IReadOnlyList<(float s, float height)> bends, float s, float startHeight, float endHeight, float length)
         {

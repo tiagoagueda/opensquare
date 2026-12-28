@@ -174,8 +174,8 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
 
   Days are rounded up, never below one. It scales building permits, private
   building and demolition (redevelopment too), road building and
-  rebuilding, bridges made wider, replaced or taken down, tunnels, dams' building stages (not the filling) and
-  airports. It does not change the calendar, permit fees, building prices,
+  rebuilding, bridges made wider, replaced or taken down (canal bridges too), tunnels, those of funiculars, monorails
+  and canals with the works on their entrances and lines, dams' building stages (not the filling) and airports. It does not change the calendar, permit fees, building prices,
   repairs, inspections and maintenance closures, disaster repairs or
   political and environmental approvals. A building keeps its realistic
   days (`Building.BuildDays`): its builders buy a realistic day's work each

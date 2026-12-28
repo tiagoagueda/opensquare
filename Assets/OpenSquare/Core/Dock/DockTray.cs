@@ -138,6 +138,27 @@ namespace OpenSquare.Core.Dock
             row is "presets" or "assets" or "templates" or "rail-packages" or "blueprints"
             || (row != null && row.StartsWith("category.", StringComparison.Ordinal));
 
+        /// <summary>
+        /// Whether an option of the roads menu is left out of the card for its twin of the tracks menu, shown there
+        /// too (#1763). Track is drawn with the road tool, so while it is, the road tool can count as the one in hand
+        /// and bring the roads menu's options beside the open tab's own: the slopes were there twice, each setting the
+        /// same choice. The twin of <c>road.x</c> is <c>track.x</c>; an option without one (retaining walls) stays.
+        /// <paramref name="shown"/> holds the ids of every option the card would show.
+        /// </summary>
+        public static bool HasTrackTwin(string id, ICollection<string> shown) =>
+            id != null && shown != null && id.StartsWith(RoadsPrefix, StringComparison.Ordinal) && shown.Contains(TracksPrefix + id.Substring(RoadsPrefix.Length));
+
+        const string RoadsPrefix = "road.", TracksPrefix = "track.";
+
+        /// <summary>
+        /// Whether an option of the roads menu can act on a railway track in hand (#1763). Track is drawn with the road
+        /// tool, so the road tool can count as the one in hand and bring all its options into the Rail tab's card: a
+        /// street's supplements, its lamps, kerb parking and tram lines, and the roads to pick from, do nothing for track.
+        /// </summary>
+        public static bool ActsOnTrack(string id, string row) =>
+            row is not ("presets" or "street" or "lamps" or "parking" or "chargers" or "tram-gauge" or "tram-surface")
+            && id is not ("road.starter" or "road.speed.heavy");
+
         /// <summary>How the card draws a row whose options are so.</summary>
         public static DockOptionKind KindOf(IReadOnlyList<DockOptionShape> row)
         {

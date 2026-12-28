@@ -444,7 +444,7 @@ return {
   -- traffic (2.9.1). Fit-out prices about 15 % below the European ones
   -- (the Marão tunnel on the A4, 5.7 km of twin bores, is the reference).
   tunnels = {
-    road_max_grade = 0.05,
+    road_max_grade = 0.05, road_short_max_grade = 0.07, road_short_ramp_length = 300,   -- a short ramp, as of a city underpass, may be steeper (#1763)
     lighting_from = 100,
     mechanical_ventilation_from = 1000, jet_fan_spacing = 120,
     emergency_exits_from = 500, emergency_exit_spacing = 500,

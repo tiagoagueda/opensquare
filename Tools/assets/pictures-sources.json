@@ -1810,6 +1810,15 @@
   "glyph/os-pier-y": {
    "models": {}
   },
+  "glyph/os-ramp-gentle": {
+   "models": {}
+  },
+  "glyph/os-ramp-normal": {
+   "models": {}
+  },
+  "glyph/os-ramp-steep": {
+   "models": {}
+  },
   "glyph/os-road-height": {
    "models": {}
   },
@@ -1820,6 +1829,12 @@
    "models": {}
   },
   "glyph/os-side-right": {
+   "models": {}
+  },
+  "glyph/os-slip-road": {
+   "models": {}
+  },
+  "glyph/os-slip-road-two-lanes": {
    "models": {}
   },
   "glyph/os-track-gauntlet": {

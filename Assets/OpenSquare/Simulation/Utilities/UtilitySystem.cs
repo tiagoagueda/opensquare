@@ -698,6 +698,8 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            AddTunnelLines(em, BuilderOf);   // through the tunnels of funiculars and monorails (#1763)
+
             // Wind turbines (issue #43): each one's share of its rating this hour, from the wind at its hub and the wakes upwind.
             Dictionary<Entity, int> windPermille = WindOutputs(facilities);
 

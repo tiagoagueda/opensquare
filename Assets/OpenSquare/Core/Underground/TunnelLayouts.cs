@@ -339,6 +339,8 @@ namespace OpenSquare.Core.Underground
                 bool decked = m.Bore.HasDeckAt(m.AtEnd ? m.Bore.Length : 0f);
                 if (e.Site.Kind == TunnelPortalKind.Auto) e.Site.Kind = end.Kind;
                 e.Site.Hood = Math.Max(e.Site.Hood, end.Hood);
+                e.Site.Straight |= end.Straight;
+                e.Site.Sealed |= m.Bore.Use == TunnelUse.VacuumTube;
                 e.Site.ClearHalf = Math.Max(e.Site.ClearHalf, Math.Abs(Across(m.At) - middle) + m.Bore.Outline.HalfWidth * 0.8f);
                 e.Site.Openings.Add(new EntranceOpening
                 {

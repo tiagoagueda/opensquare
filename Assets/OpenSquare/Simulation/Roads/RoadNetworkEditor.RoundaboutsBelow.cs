@@ -17,6 +17,9 @@ namespace OpenSquare.Simulation.Roads
         public Bezier3 Curve;
         public RoadVerticalMode Vertical;
         public RoadTunnel Tunnel;
+
+        /// <summary>How its line comes to its mouths, and the works on them with what was paid (#1763).</summary>
+        public TunnelRunning Running;
         public RoadBuilt Built;
         public bool Dated;
     }
@@ -264,6 +267,7 @@ namespace OpenSquare.Simulation.Roads
                     Curve = s.Curve,
                     Vertical = s.Vertical,
                     Tunnel = em.GetComponentData<RoadTunnel>(cut.Segment),
+                    Running = TunnelRunning.Of(em, cut.Segment),
                     Dated = em.HasComponent<RoadBuilt>(cut.Segment),
                     Built = em.HasComponent<RoadBuilt>(cut.Segment) ? em.GetComponentData<RoadBuilt>(cut.Segment) : default,
                 });
@@ -319,6 +323,9 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 if (of < 0) return false;
+                // Works begun or ended at its mouth since: laying it as it was would undo them, and what was paid for them.
+                bool farEnd = !ring.Nodes.Contains(s.End);
+                if (!TunnelRunning.Of(em, arm).SameEnd(farEnd, roads[of].Running, math.distance(far, roads[of].Curve.D) < 0.5f)) return false;
                 pieces[of] = arm;
             }
 
@@ -330,6 +337,7 @@ namespace OpenSquare.Simulation.Roads
                 Entity start = NodeAt(em, road.Curve.A, touched), end = NodeAt(em, road.Curve.D, touched);
                 Entity laid = CreateSegment(em, start, end, road.Curve, sections[i], road.Vertical);
                 em.AddComponentData(laid, road.Tunnel);
+                TunnelRunning.Put(em, laid, road.Running);
                 if (road.Dated) em.SetComponentData(laid, road.Built);
                 else if (em.HasComponent<RoadBuilt>(laid)) em.RemoveComponent<RoadBuilt>(laid);
                 if (pieces[i] != Entity.Null) StreetNameEditor.Carry(em, StreetNameEditor.Get(em, pieces[i]), StreetEditor.StreetOf(em, pieces[i]), laid);

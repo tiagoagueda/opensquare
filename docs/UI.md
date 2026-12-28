@@ -433,6 +433,16 @@ own); their keys work either way:
 
 A row the table does not name (a package's) is always shown.
 
+Track is drawn with the road tool, so with track in hand the road tool can
+count as the one in hand, and the roads menu's options come into the card
+beside the open tab's own. The slopes would then be there twice, each
+setting the same choice, so an option of the roads menu is left out where
+its twin of the tracks menu is shown (`DockTray.HasTrackTwin`: `road.x` and
+`track.x`, `DockTrayTests`). Retaining walls have no twin and stay. What does
+nothing for railway track is left out as well (`DockTray.ActsOnTrack`): the
+roads to pick from, a street's supplements, lamps, kerb parking, chargers
+and tram lines, a new street's water and power, and the limit for lorries.
+
 The settings of the airport, heliport, seaplane, robotaxi, wall and canal
 tools show only while a tool that reads them is in hand (issue #1719): the
 side of the runway with a ready-made airport, the number of approach paths
@@ -1024,7 +1034,7 @@ pieces' cards, in the card's frame and slot; none places itself:
 | road | Lanes | the road's lanes in place, with the price of the rebuild (#733, `LaneEditorHud`, `LaneDraft`) |
 | road | Toll or crossing | a toll or a crossing at the point the junction tool picked on it, while it is picked |
 | railway | Electrification | overhead wires, a third rail or no power, as the ruleset offers its kind; the price on mouse-over (`TrackPowerPage`, `SetTrackElectrificationCommand`) |
-| road, tram or rail track | Features | street lighting (roads only), noise walls, and the pipes, cables and ducts in the trench under it, each a picture lit when it has it; a click adds or takes it away, the name and price on mouse-over (`PieceFeaturesPage`, `SetPieceFeatureCommand`) |
+| road, tram or rail track | Features | street lighting (roads only), noise walls, and the pipes, cables and ducts in the trench under it, each a picture lit when it has it, going on in a second line where they are more than the card is wide (a railway's are a dozen); a click adds or takes it away, the name and price on mouse-over (`PieceFeaturesPage`, `SetPieceFeatureCommand`) |
 | pipe, cable or wire | Upgrade | the types it may become where it lies: another size, or another cable of the same voltage; then, for power, each other voltage; what it carries and costs on mouse-over (`ChangeUtilityLinesCommand`) |
 
 The junction tool (J) opens the card on what it picks, on its page, and
@@ -2431,6 +2441,10 @@ is paused: a minute is a minute. What undo covers:
 - zoning painted or laid over an area: the cells go back to what they were,
   except those zoned again since;
 - props and trees placed by hand;
+- a move of something placed by hand (#1688, `MoveUndo`): it goes back to where
+  it stood and heading, if nothing was built or dug there since, and what moving
+  pipes and cables cost comes back. Ground the move levelled stays level, and a
+  real landmark moved from its own place on a real map is not put back;
 - a public service building, with the city's share of its price;
 - a utility line (a power line, cable or main), with the poles and joints
   only it held, and a utility building (a plant, substation, pump or
@@ -2591,7 +2605,10 @@ its own; the choices are this machine's (`UserSettings`), not the city's.
   and jobs, then its site's stage and days left or its most urgent problem, in
   the inspect panel's words (and how many more). A road: its name, class,
   speed limit and length, then its works, a tunnel being dug or closed by a
-  fire, or a worn surface. A vehicle in front gets no card.
+  fire, or a worn surface. A piece with no street name is headed as its own
+  card is (`RoadInspector.Unnamed`, `IconOf`): "Unnamed road", "Tram track",
+  or its railway's kind ("Suburban railway") beside a train. A vehicle in
+  front gets no card.
 
 The cost does not grow with the screen: 200 buildings are looked at a frame,
 in rounds at least a second apart; five times a second `MarkerSelector` picks

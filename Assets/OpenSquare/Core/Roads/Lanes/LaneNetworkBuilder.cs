@@ -85,6 +85,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var busTracks = new Transit.BusTrack[input.Segments.Count][]; // #1558
             var raisedRoads = new Transit.RaisedRoad[input.Segments.Count][]; // #1562
             var tramStopsIn = new bool[input.Segments.Count]; // #1567
+            var modelDecks = new bool[input.Segments.Count]; // #1746
             var tunnelMouths = new Underground.SlowMouth[input.Segments.Count][]; // #1679
             List<ArmInfo>[] sketch = SketchArms(input);
 
@@ -209,6 +210,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 busTracks[s] = seg.BusTracks != null && seg.BusTracks.Count > 0 ? seg.BusTracks.ToArray() : null; // #1558
                 raisedRoads[s] = seg.RaisedRoads != null && seg.RaisedRoads.Count > 0 ? seg.RaisedRoads.ToArray() : null; // #1562
                 tramStopsIn[s] = seg.Stops != null && seg.Stops.Count > 0; // #1567
+                modelDecks[s] = seg.ModelDeck; // #1746
                 tunnelMouths[s] = MouthsBetween(seg.Mouths, t0, t1); // #1679
             }
 
@@ -432,6 +434,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 BusTracks = busTracks, // #1558
                 RaisedRoads = raisedRoads, // #1562
                 TramStopsIn = tramStopsIn, // #1567
+                ModelDecks = modelDecks, // #1746
                 TunnelMouths = tunnelMouths, // #1679
             };
         }

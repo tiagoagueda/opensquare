@@ -344,6 +344,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATunnelKeepsTheVeryRuleItWasDugBy()
+        {
+            // Lanes made narrower in a tunnel from between the two changes of the rules: the same mark, not the older one.
+            TunnelSection needed = Bores(Carrying(2, 3f, 6f, 4.7f, 4.7f)), asBefore = Bores(Road(2, 3f, 2.5f, 2.5f));
+            TunnelBoreChange change = TunnelLaneChanges.ChangePinned(DugBefore, CarriedToday, needed, asBefore, TunnelDugRule.BeforeLoadingGauge);
+            Assert.That(change.Keep.Rule, Is.EqualTo(TunnelDugRule.BeforeLoadingGauge));
+            Assert.That(TunnelLaneChanges.ChangePinned(DugBefore, CarriedToday, needed, asBefore).Keep.Rule, Is.EqualTo(TunnelDugRule.BeforeStrips));
+        }
+
+        [Test]
+        public void ATunnelWithoutLayBysGetsNoneWhileNothingIsDug()
+        {
+            TunnelSection two = Bores(Road(2, 3.5f)), narrower = Bores(Road(2, 3f)), four = Bores(Road(4, 3.5f));
+            TunnelBoreChange change = TunnelLaneChanges.ChangePinned(two, two, narrower, narrower, TunnelDugRule.BeforeLoadingGauge);
+            Assert.That(change.Keep.Pinned, Is.False, "its bores hold the lanes by today's rule");
+            TunnelDugBore keep = TunnelLaneChanges.Stays(change, narrower);
+            Assert.That(keep.Rule, Is.EqualTo(TunnelDugRule.BeforeLoadingGauge), "but its equipment is still of then");
+            Assert.That(keep.InnerWidth, Is.EqualTo(two.InnerWidth), "and the bores as dug are remembered");
+
+            change = TunnelLaneChanges.ChangePinned(two, two, four, four, TunnelDugRule.BeforeLoadingGauge);
+            Assert.That(change.Grows, Is.True);
+            Assert.That(TunnelLaneChanges.Stays(change, four).Pinned, Is.False, "works make it a tunnel like any other");
+        }
+
+        [Test]
         public void AChangeInATunnelOfTodaysRuleIsToldAsBefore()
         {
             TunnelSection two = Bores(Road(2)), four = Bores(Road(4));

@@ -49,6 +49,12 @@ namespace OpenSquare.Core.Underground
         public readonly List<Vector3> Approach = new List<Vector3>();
         public float ApproachHalf;
 
+        /// <summary>The line goes straight into the hillside (#1763): no cutting before the mouth, the bores' first metres under earth laid over them.</summary>
+        public bool Straight;
+
+        /// <summary>A vacuum tube passes here: each bore has a steel seal round it, whatever the entrance (#1763).</summary>
+        public bool Sealed;
+
         /// <summary>What is being built here now (<see cref="TunnelPortalKind.Auto"/>: nothing), and a new hood's length.</summary>
         public TunnelPortalKind Building;
         public float BuildingHood;
@@ -158,15 +164,21 @@ namespace OpenSquare.Core.Underground
                     foreach (EntranceOpening o in site.Openings)
                     {
                         Tube(mesh, TunnelPart.Concrete, o, o.Outline, o.Lining, y => -3f, 0.1f);
-                        Tube(mesh, TunnelPart.Steel, o, o.Outline.Grown(o.Lining), 0.25f, y => -0.8f, 0.1f);   // the seal's flange
+                        Seal(mesh, o, 0f);
                     }
 
                     break;
 
                 default:
                     Wall(mesh, site, TunnelPart.Concrete, WallHalf(site, half, top), top, WallThickness);
-                    Wings(mesh, site, Math.Max(half, site.ClearHalf + 0.3f), top);
+                    if (!site.Straight) Wings(mesh, site, Math.Max(half, site.ClearHalf + 0.3f), top);
                     break;
+            }
+
+            if (site.Straight && Walled(site.Kind)) Shoulders(mesh, site, half, crown, top);
+            if (site.Sealed && site.Kind != TunnelPortalKind.TubeCollar)
+            {
+                foreach (EntranceOpening o in site.Openings) Seal(mesh, o, site.Kind == TunnelPortalKind.Sloped ? -SlopeRun(o) * 0.5f : site.Kind == TunnelPortalKind.CliffFace ? -2f : 0f);
             }
 
             foreach (EntranceOpening o in site.Openings)
@@ -357,10 +369,43 @@ namespace OpenSquare.Core.Underground
             }
         }
 
+        /// <summary>The steel flange that seals a vacuum tube at its mouth, <paramref name="at"/> its plane.</summary>
+        static void Seal(TunnelMesh mesh, in EntranceOpening o, float at) => Tube(mesh, TunnelPart.Steel, o, o.Outline.Grown(o.Lining), 0.25f, y => at - 0.8f, at + 0.1f);
+
+        /// <summary>Whether a kind has a wall across the mouth that holds the earth over the bores.</summary>
+        static bool Walled(TunnelPortalKind kind) => kind != TunnelPortalKind.Sloped && kind != TunnelPortalKind.CliffFace;
+
+        /// <summary>
+        /// The wall going on to both sides of a mouth that stands out of the hillside (#1763), falling with the earth laid over the bores
+        /// until that meets the ground: the earth has no open edge, and the wall no more height than it holds.
+        /// </summary>
+        static void Shoulders(TunnelMesh mesh, EntranceSite site, float half, float crown, float top)
+        {
+            const float Piece = 1f, Over = 0.4f;
+            TunnelPart part = site.Kind == TunnelPortalKind.Arch ? TunnelPart.Stone : TunnelPart.Concrete;
+            float wall = site.Kind == TunnelPortalKind.OpenBox || site.Kind == TunnelPortalKind.StreetRamp ? Beside(site, half) + SideWall
+                : WallHalf(site, site.Kind == TunnelPortalKind.Hood || site.Kind == TunnelPortalKind.VentedHood ? half * HoodWider : half, top);
+            float low = Bottom(site), cover = EarthCover(site.Kind, crown), flat = half + EarthShoulder;
+            float At(float x) => Math.Min(top, cover - Math.Max(0f, x - flat) / 1.5f + Over);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (float x = wall; x < wall + 40f; x += Piece)
+                {
+                    float x1 = x + Piece, t0 = At(x), t1 = At(x1), a = x * side, b = x1 * side;
+                    // Down to where the ground, before the wall or behind it, is as high.
+                    if (t0 <= Math.Max(site.Ground(a, -0.3f), site.Ground(a, WallThickness)) + 0.05f) break;
+                    mesh.Quad(part, new Vector3(a, low, 0f), new Vector3(b, low, 0f), new Vector3(b, t1, 0f), new Vector3(a, t0, 0f), -Vector3.UnitZ);
+                    mesh.Quad(part, new Vector3(a, low, WallThickness), new Vector3(b, low, WallThickness), new Vector3(b, t1, WallThickness), new Vector3(a, t0, WallThickness), Vector3.UnitZ);
+                    mesh.Quad(part, new Vector3(a, t0, 0f), new Vector3(b, t1, 0f), new Vector3(b, t1, WallThickness), new Vector3(a, t0, WallThickness), Vector3.Normalize(new Vector3(side * (t0 - t1), Piece, 0f)));
+                }
+            }
+        }
+
         /// <summary>How far a headwall runs to each side: until the cutting's slope before it is as high as it is.</summary>
         static float WallHalf(EntranceSite site, float half, float top)
         {
             float wall = Math.Max(half + 1f, site.ClearHalf + 1f);
+            if (site.Straight) return wall;   // no cutting's slope to reach: its shoulders go on with the earth (#1763)
             while (wall < half + 14f && Math.Min(site.Ground(-wall, -0.5f), site.Ground(wall, -0.5f)) < top - 0.5f
                 && Math.Max(site.Ground(-wall, 4f), site.Ground(wall, 4f)) > 1f) wall += 1f;
             return wall;
@@ -643,9 +688,8 @@ namespace OpenSquare.Core.Underground
         static void Earth(TunnelMesh mesh, EntranceSite site, float half, float crown)
         {
             bool sloped = site.Kind == TunnelPortalKind.Sloped;
-            bool cliff = site.Kind == TunnelPortalKind.CliffFace, walled = !sloped && !cliff;
-            float cover = crown + (walled ? Math.Min(0.5f, Parapet - 0.3f) : 0.3f), flat = half + EarthShoulder, reach = flat + 1.5f * (cover + 1f);
-            if (site.Kind == TunnelPortalKind.OpenBox || site.Kind == TunnelPortalKind.StreetRamp) cover = crown + 0.2f;
+            bool cliff = site.Kind == TunnelPortalKind.CliffFace, walled = Walled(site.Kind);
+            float cover = EarthCover(site.Kind, crown), flat = half + EarthShoulder, reach = flat + 1.5f * (cover + 1f);
             float from = sloped ? -(crown * SlopedRun) : walled ? 0.5f : -cover * CliffRun, to = Math.Max(from + 2f, 4f);
             while (to < 80f && !(Over(site, half, to, cover) && Over(site, half, to + 3f, cover))) to += 2f;
 
@@ -680,6 +724,10 @@ namespace OpenSquare.Core.Underground
                 }
             }
         }
+
+        /// <summary>How high the earth lies over the bores' first metres.</summary>
+        static float EarthCover(TunnelPortalKind kind, float crown) =>
+            crown + (kind == TunnelPortalKind.OpenBox || kind == TunnelPortalKind.StreetRamp ? 0.2f : Walled(kind) ? Math.Min(0.5f, Parapet - 0.3f) : 0.3f);
 
         static bool Over(EntranceSite site, float half, float z, float cover) =>
             site.Ground(0f, z) >= cover && site.Ground(-half, z) >= cover && site.Ground(half, z) >= cover;

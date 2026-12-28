@@ -240,14 +240,16 @@ namespace OpenSquare.Core.Rail
         /// takes up another preset. Taking up a vacuum tube from other track
         /// starts it elevated, <see cref="ToolElevation"/> up (a viaduct: roads
         /// pass under and the ground stays free), keeping a slope mode that
-        /// already elevates (or tunnels); the player can still lower it to the
-        /// ground or into a tunnel. Leaving the tube for other track gives back
+        /// already elevates; the player can still lower it to the ground or into
+        /// a tunnel. In tunnel mode it keeps the height too (#1763), or the first
+        /// tunnel drawn would be a viaduct. Leaving the tube for other track gives back
         /// the mode and height from before it (<paramref name="before"/>). Any
         /// other change keeps them.
         /// </summary>
         public static (RoadVerticalMode mode, float elevation) ToolOnPick(bool wasTube, bool isTube, RoadVerticalMode mode, float elevation,
             (RoadVerticalMode mode, float elevation) before)
         {
+            if (isTube && !wasTube && mode.Tunnels()) return (mode, elevation);
             if (isTube && !wasTube) return (mode.Elevates() ? mode : RoadVerticalMode.ConstantSlopeElevated, ToolElevation);
             if (wasTube && !isTube) return before;
             return (mode, elevation);

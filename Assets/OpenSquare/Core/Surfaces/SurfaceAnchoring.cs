@@ -88,10 +88,10 @@ namespace OpenSquare.Core.Surfaces
         public SurfaceFrame(Func<float, float, float> ground = null) => m_Ground = ground ?? ((x, z) => 0f);
 
         /// <summary>How far a road's paving lies above its line, and above the ground it follows, metres (the road mesh's asphalt).</summary>
-        public const float RoadLift = 0.25f;
+        public const float RoadLift = RoadSurfaceLevels.Carriageway;
 
         /// <summary>How far pavements, verges and medians stand above the carriageway, metres.</summary>
-        public const float KerbRise = 0.15f;
+        public const float KerbRise = RoadSurfaceLevels.Kerb;
 
         /// <param name="onGround">The road is drawn on the ground (whatever heights its curve has), not on a deck.</param>
         /// <param name="lift">How much higher this road is drawn than a side street, metres (<see cref="RoadSurfaceOrder.Bias"/>).</param>

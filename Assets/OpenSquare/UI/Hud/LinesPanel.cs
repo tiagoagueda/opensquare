@@ -499,6 +499,16 @@ namespace OpenSquare.UI
                 m_Detail.Add(warn);
             }
 
+            // Trains a tunnel on the way was not dug for (#1763): they run, and the player is told.
+            if (info.Running != null && TryWorld(out EntityManager tunnelEm, out BusService tunnelService)
+                && Simulation.Underground.TunnelTrains.TooBig(tunnelEm, tunnelService, info.Running) is string tooBigInside)
+            {
+                var warn = Ui.Box("os-row", "os-lines-section", "os-lines-warn");
+                warn.Add(new Icon(IconKind.Warning).Classes("os-lead-sm"));
+                warn.Add(Ui.Raw(tooBigInside));
+                m_Detail.Add(warn);
+            }
+
             // Vehicles: what each would need and cost on this line.
             m_Detail.Add(SectionTitle(IconKind.Transport, "Vehicle: what each needs and costs a year on this line's timetable"));
             var cards = Ui.Box("os-row", "os-lines-cards");

@@ -297,11 +297,13 @@ namespace OpenSquare.Core.Underground
         /// machine pays for the water's pressure, blasting needs
         /// <see cref="TunnelRules.SubseaRockCover"/> of rock, and an immersed
         /// tube becomes possible, or in deep water a floating one, held as
-        /// <paramref name="mooring"/> asks (None: by the depth).
+        /// <paramref name="mooring"/> asks (None: by the depth). For <paramref name="builtStart"/> and <paramref name="builtEnd"/>
+        /// metres at its ends the tunnel stands out of a hillside (#1763, <see cref="MouthPlace.BuiltOut"/>): a box on the ground with
+        /// earth laid over it, whatever the method.
         /// </summary>
         public static DigPlan Plan(IReadOnlyList<Vector3> route, DigShape[] shapes, IGroundModel ground,
             Func<float, float, float> surface, Func<float, float, float> water, DigRates rates = null, TunnelRules tunnelRules = null,
-            TunnelMooring mooring = TunnelMooring.None)
+            TunnelMooring mooring = TunnelMooring.None, float builtStart = 0f, float builtEnd = 0f)
         {
             rates ??= DigRates.Current;
             ground ??= GroundModel.Current;
@@ -347,6 +349,8 @@ namespace OpenSquare.Core.Underground
             double envelope = Math.PI * floating.Width * floating.Width * 0.25 * floating.Bores;
             var trailing = new float[M];          // metres of box up to the sample
             var bored = new bool[M];
+            float whole = 0f, along = 0f, standing = 0f;
+            for (int i = 0; i + 1 < route.Count; i++) whole += new Vector2(route[i + 1].X - route[i].X, route[i + 1].Z - route[i].Z).Length();
 
             for (int i = 0; i + 1 < route.Count; i++)
             {
@@ -366,6 +370,9 @@ namespace OpenSquare.Core.Underground
                     float waterDepth = float.IsNaN(waterTop) ? 0f : waterTop - top;
                     bool underWater = waterDepth > 0.5f;
                     int c = (int)cls;
+                    along += piece;
+                    float here = along - piece * 0.5f;
+                    bool builtOut = !underWater && (here < builtStart || whole - here < builtEnd);
 
                     // The plan's own figures, for the tallest of the works.
                     float crownAll = top - (p.Y + tallest * 0.5f), floorAll = top - (p.Y - tallest * 0.5f);
@@ -373,7 +380,7 @@ namespace OpenSquare.Core.Underground
                     {
                         crownAll = Math.Min(crownAll, Crown(shapes[m]));
                         floorAll = Math.Max(floorAll, Floor(shapes[m]));
-                        minCrown[m] = Math.Min(minCrown[m], Crown(shapes[m]));
+                        if (!builtOut) minCrown[m] = Math.Min(minCrown[m], Crown(shapes[m]));
                         maxFloor[m] = Math.Max(maxFloor[m], Floor(shapes[m]));
                     }
 
@@ -381,7 +388,7 @@ namespace OpenSquare.Core.Underground
                     plan.Length += piece;
                     plan.LengthIn[c] += piece;
                     if (wet) plan.LengthBelowWaterTable += piece;
-                    plan.MinCover = Math.Min(plan.MinCover, crownAll);
+                    if (!builtOut) plan.MinCover = Math.Min(plan.MinCover, crownAll);
                     plan.MaxCover = Math.Max(plan.MaxCover, crownAll);
                     plan.MaxDepth = Math.Max(plan.MaxDepth, floorAll);
                     if (underWater)
@@ -396,7 +403,7 @@ namespace OpenSquare.Core.Underground
                     else
                     {
                         maxDryFloorTube = Math.Max(maxDryFloorTube, Floor(tube));
-                        landAbove |= Math.Min(Crown(box), Crown(tube)) < 0f;
+                        if (!builtOut) landAbove |= Math.Min(Crown(box), Crown(tube)) < 0f;
                     }
 
                     // Cut and cover: dig from the surface to the floor. An immersed tube's approaches on land are dug the same way.
@@ -407,6 +414,14 @@ namespace OpenSquare.Core.Underground
                         double price = v * rates.CutAndCoverExcavationPerCubicMetreCents[c]
                             + w * piece * rates.CutAndCoverSlabPerSquareMetreCents
                             + 2.0 * depth * piece * rates.CutAndCoverWallPerSquareMetreCents;
+                        if (builtOut)
+                        {
+                            // Its walls stand their full height, and earth is laid over it and against it, at 1:1.5 down each side.
+                            float height = m == 3 ? tube.Height : box.Height, over = Math.Max(0f, height - depth) + tunnelRules.Mouths.Cover;
+                            price += 2.0 * Math.Max(0f, height - depth) * piece * rates.CutAndCoverWallPerSquareMetreCents
+                                + (w * tunnelRules.Mouths.Cover + 1.5 * over * over) * piece * rates.CutAndCoverExcavationPerCubicMetreCents[(int)DigClass.Soil];
+                        }
+
                         Add(m, price, piece / rates.CutAndCoverMetresPerDay[c], v, wet);
                     }
 
@@ -440,6 +455,13 @@ namespace OpenSquare.Core.Underground
                     // approaches to the portals), that stretch is dug from the surface as a box.
                     bool shallowBore = Crown(bore) < rates.TunnelBoringMinCoverDiameters * diameter;
                     bool shallowBlast = Crown(horseshoe) < rates.DrillAndBlastMinCoverDiameters * Math.Max(horseshoe.Width, horseshoe.Height);
+
+                    if (builtOut)
+                    {
+                        // A box standing out of the hillside, no part of the ground a machine or a blast would have to go through.
+                        shallowBore = shallowBlast = true;
+                        standing += piece;
+                    }
 
                     Boxed(1, shallowBore);
                     Boxed(2, shallowBlast);
@@ -539,6 +561,8 @@ namespace OpenSquare.Core.Underground
                 volume[m] += v;
             }
 
+            if (float.IsPositiveInfinity(plan.MinCover)) plan.MinCover = 0f;   // it stands out of the ground all the way
+
             // Feasibility.
             if (plan.LengthUnderWater > 0f)
             {
@@ -559,7 +583,7 @@ namespace OpenSquare.Core.Underground
             {
                 Fail(ref plan.Estimates[1], Translations.Mark("Too little ground under the water for a boring machine."));
             }
-            else if (shallow[1] >= plan.Length - 1e-3f || (fromSurface && shallow[1] > plan.Length * MaxShallowShare))
+            else if (shallow[1] >= plan.Length - 1e-3f || (fromSurface && shallow[1] - standing > (plan.Length - standing) * MaxShallowShare))
             {
                 Fail(ref plan.Estimates[1], Translations.Mark("Too little ground above for a boring machine."));
             }
@@ -568,7 +592,7 @@ namespace OpenSquare.Core.Underground
             {
                 Fail(ref plan.Estimates[2], Translations.Mark("Blasting needs rock all the way; this route runs through soil."));
             }
-            else if (shallow[2] >= plan.Length - 1e-3f || (fromSurface && shallow[2] > plan.Length * MaxShallowShare) || shallowUnderWater[2])
+            else if (shallow[2] >= plan.Length - 1e-3f || (fromSurface && shallow[2] - standing > (plan.Length - standing) * MaxShallowShare) || shallowUnderWater[2])
             {
                 Fail(ref plan.Estimates[2], Translations.Mark("Too little rock above to blast safely."));
             }

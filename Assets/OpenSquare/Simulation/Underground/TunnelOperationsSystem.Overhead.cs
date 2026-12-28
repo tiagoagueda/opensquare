@@ -29,7 +29,8 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// How a tunnel's overhead line is fixed, on its first segment with wires: the design kept
         /// (<see cref="TunnelOverhead.Unchosen"/> in a tunnel from an older save), the one drawn, the one its bores
-        /// were dug for, and the line. False for a tunnel without wires.
+        /// were dug for, and the line as they were dug for it (<see cref="UndergroundTunnels.DugLine"/>). False for a
+        /// tunnel without wires.
         /// </summary>
         public static bool OverheadOf(EntityManager em, Tunnel t, out TunnelOverhead fitted, out TunnelOverhead drawn, out TunnelOverhead bore, out OverheadLine line)
         {
@@ -37,13 +38,36 @@ namespace OpenSquare.Simulation.Underground
             line = default;
             foreach (Entity e in t.Segments)
             {
-                OverheadLine wires = TunnelOverheads.Line(SegmentCrossSection.Read(em, e));
-                if (!wires.Wired) continue;
+                CrossSection section = SegmentCrossSection.Read(em, e);
+                if (!TunnelOverheads.Line(section).Wired) continue;
                 RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
+                OverheadLine wires = UndergroundTunnels.DugLine(section, how);
                 line = wires;
                 fitted = how.Overhead;
                 bore = how.OverheadBore;
                 drawn = TunnelOverheads.Drawn(fitted, wires);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The contact wire of a railway tunnel, on its first segment with wires (<see cref="UndergroundTunnels.WireHeight"/>):
+        /// how high it hangs above the rails, the tallest train its line is for (0 where none counts), and whether the
+        /// bore keeps the wire lower than that train needs. False for a tunnel without a railway's wires.
+        /// </summary>
+        public static bool WireOf(EntityManager em, Tunnel t, out float height, out float tallest, out bool tooLow)
+        {
+            height = tallest = 0f;
+            tooLow = false;
+            foreach (Entity e in t.Segments)
+            {
+                CrossSection section = SegmentCrossSection.Read(em, e);
+                OverheadLine wires = TunnelOverheads.Line(section);
+                if (!wires.Wired) continue;
+                if (wires.Street) return false;
+                height = UndergroundTunnels.WireHeight(section, em.GetComponentData<RoadTunnel>(e), out tallest, out tooLow);
                 return true;
             }
 
@@ -60,9 +84,9 @@ namespace OpenSquare.Simulation.Underground
             foreach (Entity e in t.Segments)
             {
                 CrossSection section = SegmentCrossSection.Read(em, e);
-                OverheadLine line = TunnelOverheads.Line(section);
-                if (!line.Wired) continue;
+                if (!TunnelOverheads.Line(section).Wired) continue;
                 RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
+                OverheadLine line = UndergroundTunnels.DugLine(section, how);   // what its bore was dug for decides what fits it
                 wired.Add(e);
                 parts.Add(new OverheadPart
                 {

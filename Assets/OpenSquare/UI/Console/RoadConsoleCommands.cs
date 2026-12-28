@@ -30,7 +30,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "road",
-                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | tunnel-sidewalks [road|none] | tunnel-overhead [auto|rail|catenary|wire] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | lines [<line> on|off | none] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
+                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling|shuttles] | ramps [auto|gentle|normal|steep] | tunnel-sidewalks [road|none] | tunnel-overhead [auto|rail|catenary|wire] | mouths [auto|cutting|straight [<end>]] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | lines [<line> on|off | none] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
                 Help = "Chooses and composes the cross-section the road tool builds, how it meets the ground (slope), the bridge type of elevated roads, and how high new road ends stand; roundabout picks the roundabout size, or places one where the camera looks (here). cost prices it (default 100 m) and shows the network's upkeep. Supplements: water, gas, fibre, lv, mv, sewer, storm, heating, bus, wide, narrow-pavements, trees, tram, trolleybus. Without arguments, shows it.",
                 Run = Road,
             });
@@ -183,6 +183,11 @@ namespace OpenSquare.UI
                 return word == "form" ? Form(arg) : Mooring(arg);
             }
 
+            if (word == "ramps")
+            {
+                return Ramps(args.Length > 1 ? args[1].ToLowerInvariant() : null);   // #1763
+            }
+
             if (word == "tunnel-sidewalks")
             {
                 return TunnelSidewalks(args.Length > 1 ? args[1].ToLowerInvariant() : null);
@@ -191,6 +196,11 @@ namespace OpenSquare.UI
             if (word == "tunnel-overhead")
             {
                 return TunnelOverhead(args.Length > 1 ? args[1].ToLowerInvariant() : null);
+            }
+
+            if (word == "mouths")
+            {
+                return Mouths(args.Skip(1).Select(a => a.ToLowerInvariant()).ToArray());
             }
 
             if (word is "fittings" or "portals")
@@ -492,7 +502,37 @@ namespace OpenSquare.UI
 
             wish.Form = form.Value;
             RoadTool.Tunnel = wish;
-            return Translations.T(Core.Underground.TunnelForms.Name(wish.Form));
+            // A form the road or track in hand cannot have is not built (#1763): say why.
+            return Simulation.Underground.UndergroundTunnels.FormRefusal(RoadTool.Section, wish.Form, RoadTool.Dig, RoadTool.Layout, wish) is string why
+                ? Translations.T(Core.Underground.TunnelForms.Name(wish.Form)) + ". " + Translations.T(why)
+                : Translations.T(Core.Underground.TunnelForms.Name(RoadTool.Tunnel.Form));
+        }
+
+        /// <summary>Shows or sets how steep the ramps of the road tool's tunnels are (#1763), with the slopes for the road or track in hand.</summary>
+        static string Ramps(string word)
+        {
+            Core.Underground.TunnelWish wish = RoadTool.Tunnel;
+            Core.Underground.RampSlope? slope = word switch
+            {
+                null => wish.Ramps,
+                "auto" => Core.Underground.RampSlope.Auto,
+                "gentle" => Core.Underground.RampSlope.Gentle,
+                "normal" => Core.Underground.RampSlope.Normal,
+                "steep" => Core.Underground.RampSlope.Steep,
+                _ => null,
+            };
+            if (slope == null)
+            {
+                // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+                return Translations.T("Tunnel ramps: auto, gentle, normal, steep.");
+            }
+
+            wish.Ramps = slope.Value;
+            RoadTool.Tunnel = wish;
+            string shown = wish.Ramps.ToString().ToLowerInvariant();
+            if (RoadTool.Section == null) return shown;
+            Core.Underground.GradeLimits limits = Simulation.Underground.UndergroundTunnels.GradesOf(RoadTool.Section);
+            return shown + ". " + Core.Roads.BuildProblemText.InsideLimits(limits.Normal, limits.Short, limits.ShortLength);
         }
 
         /// <summary>Shows or sets whether the road tool's tunnels have their road's sidewalks (#1744).</summary>
@@ -590,17 +630,41 @@ namespace OpenSquare.UI
                         case "none": break;
                         case "ducts": wish.Fittings |= Core.Underground.TunnelFittings.ReliefDucts; break;
                         case "cooling": wish.Fittings |= Core.Underground.TunnelFittings.Cooling; break;
+                        case "shuttles": wish.Fittings |= Core.Underground.TunnelFittings.WideShuttles; break;
                         default:
                             // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
-                            return Translations.T("Extra tunnel equipment: none, ducts, cooling.");
+                            return Translations.T("Extra tunnel equipment: none, ducts, cooling, shuttles.");
                     }
                 }
 
                 RoadTool.Tunnel = wish;
             }
 
-            return wish.Fittings.ToString();
+            // What the line in hand gets of it (#1763): ducts need twin bores, and shuttles a main line.
+            return RoadTool.Tunnel.Fittings.ToString();
         }
+
+        /// <summary>Shows or sets how new roads come to their tunnels' mouths, one way for both ends or one for each (#1763).</summary>
+        static string Mouths(string[] words)
+        {
+            Core.Underground.TunnelWish wish = RoadTool.Tunnel;
+            if (words.Length > 0)
+            {
+                if (!Approach(words[0], out Core.Underground.MouthApproach start) || !Approach(words[words.Length > 1 ? 1 : 0], out Core.Underground.MouthApproach end))
+                {
+                    // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+                    return Translations.T("Ways to a tunnel's entrances, one for both ends or one for each: auto, cutting, straight.");
+                }
+
+                (wish.ApproachStart, wish.ApproachEnd) = (start, end);
+                RoadTool.Tunnel = wish;
+            }
+
+            return $"{wish.ApproachStart} · {wish.ApproachEnd}";
+        }
+
+        static bool Approach(string word, out Core.Underground.MouthApproach approach) =>
+            Enum.TryParse(word, true, out approach) && Enum.IsDefined(typeof(Core.Underground.MouthApproach), approach);
 
         /// <summary>Shows or sets the entrances of the road tool's tunnels, where the road starts and ends, each with a hood's length if wanted (#1679).</summary>
         static string Portals(string[] words)

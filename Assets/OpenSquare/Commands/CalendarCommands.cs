@@ -87,7 +87,8 @@ namespace OpenSquare.Commands
     /// #714) from the pause menu. What is being built takes the new speed too:
     /// the share done stays and what is left gets shorter or longer
     /// (permits and private sites, demolitions, new and rebuilt roads,
-    /// tunnels, dams, airports, canal bridges, and a bridge made wider, replaced, taken down
+    /// tunnels, those of funiculars, monorails and canals with the works on their entrances and lines, dams, airports,
+    /// canal bridges, and a bridge made wider, replaced, taken down
     /// or given lines; not repairs or maintenance). Only saved
     /// times change, by integer arithmetic, so every machine and every replay
     /// ends the same.
@@ -191,6 +192,7 @@ namespace OpenSquare.Commands
             }
 
             if (canals) CanalBridgeLines.Touch();
+            LineTunnels.Reschedule(em, now, from, to); // #1679, #1763
 
             DamWorks dams = DamSession.Current;
             if (dams != null)

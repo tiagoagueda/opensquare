@@ -101,7 +101,7 @@ namespace OpenSquare.Commands
 
             if (NotOurs(em, line, on, editor, asState) is string notOurs) return notOurs;
             string refusal = TunnelOperationsSystem.PriceLine(em, tunnel, line, on, TunnelRules.Current, out cents, out days, out works);
-            if (editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, TypeOf(line))) cents = 0;
+            if (editor || BoreLines.StatePays(line, asState, editor)) cents = 0;   // the state's own work: the card and the console say who pays
             if (editor) days = 0;
             return refusal;
         }

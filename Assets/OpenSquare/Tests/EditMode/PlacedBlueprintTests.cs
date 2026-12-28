@@ -367,6 +367,7 @@ longitude = {Lon + 0.01}
         {
             TowerOnAHill(TowerPad);
             double spent = OpenSquare.Core.GameSession.TerraformSpent;
+            GodMode(); // by hand in a game: only there (#1688)
             PlaceBlueprintCommand place = PlaceTower(TerraformContext.Game);
             Assert.That(place.Earth.Cost, Is.EqualTo(Terraformer.Price(place.Earth.Volume, TerraformContext.Game)).Within(1.0));
             Assert.That(OpenSquare.Core.GameSession.TerraformSpent - spent, Is.EqualTo(place.Earth.Cost).Within(1.0));
@@ -420,6 +421,7 @@ longitude = {Lon + 0.01}
             OpenSquare.Simulation.Assets.PlacedAssets.Place(Em, AssetCatalog.Current.Find("test.spans/tower").Key, new float2(4f, 0f), 0f);
             AssetDefinition tower = AssetCatalog.Current.Find("test.spans/tower").Definition;
             tower.Unique = false;
+            GodMode(); // by hand in a game: only there (#1688)
             try
             {
                 PlaceBlueprintCommand place = PlaceTower(TerraformContext.Game);
@@ -445,9 +447,10 @@ longitude = {Lon + 0.01}
             return q.CalculateEntityCount();
         }
 
+        /// <summary>As a new game on a real map places it: free, with the rules' own context.</summary>
         PlaceBlueprintCommand Place()
         {
-            var place = new PlaceBlueprintCommand(Key);
+            var place = new PlaceBlueprintCommand(Key, TerraformContext.ScenarioEditor);
             place.Apply(Em, 1);
             return place;
         }
@@ -726,7 +729,7 @@ longitude = {Lon + 0.01}
             var remove = new RemoveBlueprintCommand(1);
             remove.Apply(loaded.EntityManager, 2);
             Assert.That(remove.Removed, Is.EqualTo(2));
-            var again = new PlaceBlueprintCommand(Key);
+            var again = new PlaceBlueprintCommand(Key, TerraformContext.ScenarioEditor);
             again.Apply(loaded.EntityManager, 3);
             Assert.That(again.BlueprintId, Is.EqualTo(2));
         }
@@ -871,6 +874,59 @@ longitude = {Lon + 0.01}
             Assert.That(place.Proposed, Is.False);
             Assert.That(place.CostCents, Is.EqualTo(0));
             Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00), "nothing leaves the budget");
+        }
+
+        [Test]
+        public void ByHandItIsRefusedInAnOrdinaryGameWhoeverSendsIt()
+        {
+            // Put down by hand it is free: in an ordinary game that is a landmark for nothing (#1688).
+            Core.Setup.GameSetup.Current = new Core.Setup.GameSetup();
+            CitysSpans();
+            Hold(Prices);
+            Core.Economy.MunicipalBudget budget = City(10_000_000_00);
+            PlaceBlueprintCommand Sent(PlaceBlueprintCommand command) => (PlaceBlueprintCommand)CommandCodec.Decode(CommandCodec.Encode(command));
+            foreach (PlaceBlueprintCommand hand in new[]
+                     {
+                         new PlaceBlueprintCommand(Key), // the console
+                         Sent(new PlaceBlueprintCommand(Key)),
+                         Sent(new PlaceBlueprintCommand(Key, TerraformContext.ScenarioEditor) { AsBuilt = true }), // a changed client that claims to be a new game
+                     })
+            {
+                hand.Apply(Em, 1);
+                Assert.That(hand.Placed, Is.Zero);
+                Assert.That(hand.Reason, Is.EqualTo(PlaceBlueprintCommand.NotByHand));
+            }
+
+            Assert.That(PlacedAssets.All(Em), Is.Empty);
+            Assert.That(PlacedBlueprints.All(Em), Is.Empty);
+
+            // Proposed, it is built and paid.
+            Assert.That(Propose(2).Placed, Is.EqualTo(2));
+            Assert.That(budget.BalanceCents, Is.EqualTo(7_500_000_00));
+        }
+
+        [Test]
+        public void ByHandItGoesInGodModeAndInTheScenarioEditor()
+        {
+            GodMode();
+            PlaceBlueprintCommand god = (PlaceBlueprintCommand)CommandCodec.Decode(CommandCodec.Encode(new PlaceBlueprintCommand(Key)));
+            god.Apply(Em, 1);
+            Assert.That(god.Placed, Is.EqualTo(2), god.Reason);
+            new RemoveBlueprintCommand(god.BlueprintId).Apply(Em, 2);
+
+            Core.Setup.GameSetup.Current = new Core.Setup.GameSetup();
+            bool editor = Core.GameSession.IsScenarioEditor;
+            Core.GameSession.IsScenarioEditor = true;
+            try
+            {
+                var place = new PlaceBlueprintCommand(Key);
+                place.Apply(Em, 3);
+                Assert.That(place.Placed, Is.EqualTo(2), place.Reason);
+            }
+            finally
+            {
+                Core.GameSession.IsScenarioEditor = editor;
+            }
         }
 
         [Test]
@@ -1177,7 +1233,7 @@ longitude = {Lon + 0.01}
             Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(2), "both of its spans");
 
             // A new game's own placing, free, replaces as well; and the shipped spans are not built again.
-            var free = new PlaceBlueprintCommand(RailKey);
+            var free = new PlaceBlueprintCommand(RailKey, TerraformContext.ScenarioEditor);
             free.Apply(Em, 3);
             Assert.That(free.Placed, Is.EqualTo(2), free.Reason);
             Assert.That(free.Upgraded, Is.EqualTo(2));

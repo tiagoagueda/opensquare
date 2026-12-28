@@ -104,6 +104,17 @@ namespace OpenSquare.Simulation.Freight
 
         static Judgement Said(in Judgement j, string refused, string warned) => j.IsOk ? j : new Judgement(j.Verdict, j.IsRefused ? refused : warned, j.Value, j.Bound);
 
+        /// <summary>
+        /// The ground of every building of any kind whose bounds meet a box (min x, min z, max x, max z): the city's own, services, utilities,
+        /// stations, landmarks and the parts of airports that stand as buildings. For works that move the ground (#1763).
+        /// </summary>
+        internal static List<Rect2> BuildingsIn(EntityManager em, float4 box)
+        {
+            var s = new FreightSurroundings { m_Near = box };
+            s.AddBuildings(em);
+            return s.m_Buildings;
+        }
+
         void Add(in Rect2 r)
         {
             float4 b = r.Bounds();

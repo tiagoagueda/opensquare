@@ -22,7 +22,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "canaltunnel",
-                Usage = "[<class 1-5> [twoway] [towpath] <x1> <z1> <x2> <z2>... | remove <number>]",
+                Usage = "[<class 1-5> [twoway] [towpath] <x1> <z1> <x2> <z2>... [with <choices>] | remove <number>]",
                 Help = "Lists the canal tunnels, digs one through a hill between two waters at the same height for boats up to a waterway class (1 to 4, 5 for Va), one way at a time unless it is made for two, or fills one in.",
                 Run = Run,
             });
@@ -46,6 +46,7 @@ namespace OpenSquare.UI
                 return Translations.T("Filling in canal tunnel {0}.", number);
             }
 
+            if (LineTunnelConsole.Cut(ref args, out LineTunnelWish wish) is string wrong) return wrong;
             string use = Translations.T("Use: canaltunnel <class 1-5> [twoway] [towpath] <x1> <z1> <x2> <z2>...");
             if (!int.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int boat) || !CanalTunnels.IsClass(boat)) return use;
             bool twoWay = false, towpath = false;
@@ -70,9 +71,9 @@ namespace OpenSquare.UI
                 line.Add(new float2(x, z));
             }
 
-            string no = CanalTunnelLines.Check(em, line, boat, twoWay, towpath, out LineTunnelPlan plan, out float _, out long cents);
+            string no = CanalTunnelLines.Check(em, line, boat, twoWay, towpath, out LineTunnelPlan plan, out float _, out long cents, wish);
             if (no != null) return Translations.T(no);
-            CommandQueue.Enqueue(new DigCanalTunnelCommand(line, boat, twoWay, towpath));
+            CommandQueue.Enqueue(new DigCanalTunnelCommand(line, boat, twoWay, towpath, OpenSquare.Core.GameSession.IsScenarioEditor, wish));
             // TRANSLATORS: Console output of the canal tunnel command. {0} is metres; {1} the most metres below the ground; {2} an amount of money; {3} days
             return Translations.T("Digging a canal tunnel: {0:0} m, up to {1:0} m deep, for {2}; it opens after {3} days.", plan.Length, plan.Deepest, DisplayUnits.Money(cents / 100.0), plan.Days);
         }

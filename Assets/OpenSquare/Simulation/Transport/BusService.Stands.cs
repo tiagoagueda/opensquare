@@ -585,14 +585,18 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// A train that is at its terminal but has no track (it is new, or the tracks or an old save left it none): it is given
-        /// one as soon as one is free. Until then it is nowhere on the map, with its goods.
+        /// one as soon as one is free. Until then it is nowhere on the map, with its goods, and holds nothing: the way it came by
+        /// to a track that is gone would keep the others from ever leaving theirs.
         /// </summary>
         bool Settle(Line line, Run run)
         {
             Stand stand = WorkFor(line, run);
             run.Lane = -1;
             run.InSiding = true; // off the running line; with nobody's place in the queue to leave
+            run.HeldUntil = 0;
+            run.Onward.Clear();
             run.Tail.Clear();
+            Release(run);
             if (stand == null) return false;
             run.Stand = stand;
             Hold(run, stand.Blocks);

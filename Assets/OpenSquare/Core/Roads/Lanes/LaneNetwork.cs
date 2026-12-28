@@ -39,6 +39,12 @@ namespace OpenSquare.Core.Roads.Lanes
             public bool OnSurface;
 
             /// <summary>
+            /// The segment is a landmark's deck, which the game does not draw (#591): its line is the model's running
+            /// surface, so traffic on it is drawn at the line, not a road's paving above it (#1746).
+            /// </summary>
+            public bool ModelDeck;
+
+            /// <summary>
             /// The heavy-traffic ban on the segment (issue #167, <see cref="Core.Traffic.LorryBans"/>):
             /// its own or its district's, whichever is stricter. Its lanes lose lorries
             /// (<see cref="Core.Traffic.LorryBan.All"/>) or take them for access only.
@@ -259,6 +265,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Whether tram stops stand in or beside each input segment (<see cref="NetworkInput.Segment.Stops"/>): buses do not run on along its track (#1567).</summary>
         public bool[] TramStopsIn;
+
+        /// <summary>Whether each input segment is a landmark's deck (<see cref="NetworkInput.Segment.ModelDeck"/>): its traffic is drawn at its line (#1746).</summary>
+        public bool[] ModelDecks;
 
         public static LaneNetwork Empty => LaneNetworkBuilder.Build(new NetworkInput());
 

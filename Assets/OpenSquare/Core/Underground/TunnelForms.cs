@@ -36,12 +36,50 @@ namespace OpenSquare.Core.Underground
         /// </summary>
         public TunnelOverhead Overhead;
 
+        /// <summary>
+        /// How the line comes to its mouth where the route starts and ends (#1763): in a cutting, straight into the
+        /// hillside, or as the game picks for the ground.
+        /// </summary>
+        public MouthApproach ApproachStart, ApproachEnd;
+
+        /// <summary>How steep its ramps are made (#1763); <see cref="RampSlope.Auto"/> for as gentle as the drawn length allows.</summary>
+        public RampSlope Ramps;
+
         public readonly bool Same(in TunnelWish o) => Form == o.Form && Mooring == o.Mooring && Fittings == o.Fittings
             && PortalStart == o.PortalStart && PortalEnd == o.PortalEnd && HoodStart == o.HoodStart && HoodEnd == o.HoodEnd
-            && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd && NoSidewalks == o.NoSidewalks && Overhead == o.Overhead;
+            && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd && NoSidewalks == o.NoSidewalks && Overhead == o.Overhead
+            && ApproachStart == o.ApproachStart && ApproachEnd == o.ApproachEnd && Ramps == o.Ramps;
 
-        /// <summary>The layout <see cref="Write"/> writes, its first byte: 2 adds <see cref="NoSidewalks"/> (#1744), 3 <see cref="Overhead"/> (#1757).</summary>
-        const byte Layout = 3;
+        /// <summary>
+        /// These wishes, kept by a tool, after the player changed some of them with another road or track in hand (#1763).
+        /// The player saw <paramref name="shown"/>, what of these that road can have, and set <paramref name="chosen"/>:
+        /// only what differs between the two was changed, so a choice that road cannot have stays kept for one that can.
+        /// </summary>
+        public readonly TunnelWish With(in TunnelWish shown, in TunnelWish chosen)
+        {
+            TunnelWish kept = this;
+            if (chosen.Form != shown.Form) kept.Form = chosen.Form;
+            if (chosen.Mooring != shown.Mooring) kept.Mooring = chosen.Mooring;
+            TunnelFittings turned = chosen.Fittings ^ shown.Fittings;
+            kept.Fittings = (kept.Fittings & ~turned) | (chosen.Fittings & turned);
+            // An entrance and the length of its hood are one choice.
+            if (chosen.PortalStart != shown.PortalStart || chosen.HoodStart != shown.HoodStart) (kept.PortalStart, kept.HoodStart) = (chosen.PortalStart, chosen.HoodStart);
+            if (chosen.PortalEnd != shown.PortalEnd || chosen.HoodEnd != shown.HoodEnd) (kept.PortalEnd, kept.HoodEnd) = (chosen.PortalEnd, chosen.HoodEnd);
+            if (chosen.InStreetStart != shown.InStreetStart) kept.InStreetStart = chosen.InStreetStart;
+            if (chosen.InStreetEnd != shown.InStreetEnd) kept.InStreetEnd = chosen.InStreetEnd;
+            if (chosen.NoSidewalks != shown.NoSidewalks) kept.NoSidewalks = chosen.NoSidewalks;
+            if (chosen.Overhead != shown.Overhead) kept.Overhead = chosen.Overhead;
+            if (chosen.ApproachStart != shown.ApproachStart) kept.ApproachStart = chosen.ApproachStart;
+            if (chosen.ApproachEnd != shown.ApproachEnd) kept.ApproachEnd = chosen.ApproachEnd;
+            if (chosen.Ramps != shown.Ramps) kept.Ramps = chosen.Ramps;
+            return kept;
+        }
+
+        /// <summary>
+        /// The layout <see cref="Write"/> writes, its first byte: 2 adds <see cref="NoSidewalks"/> (#1744), 3 <see cref="Overhead"/> (#1757),
+        /// 4 the two approaches and <see cref="Ramps"/> (#1763).
+        /// </summary>
+        const byte Layout = 4;
 
         /// <summary>Longest hood read back, metres: beyond any real one.</summary>
         const float MaxHood = 1_000f;
@@ -61,6 +99,9 @@ namespace OpenSquare.Core.Underground
             o.Write(InStreetEnd);
             o.Write(NoSidewalks);
             o.Write((byte)Overhead);
+            o.Write((byte)ApproachStart);
+            o.Write((byte)ApproachEnd);
+            o.Write((byte)Ramps);
         }
 
         /// <summary>
@@ -76,7 +117,7 @@ namespace OpenSquare.Core.Underground
             {
                 Form = Known((TunnelForm)i.ReadInt32()),
                 Mooring = Known((TunnelMooring)i.ReadInt32()),
-                Fittings = (TunnelFittings)i.ReadInt32() & (TunnelFittings.ReliefDucts | TunnelFittings.Cooling),
+                Fittings = (TunnelFittings)i.ReadInt32() & (TunnelFittings.ReliefDucts | TunnelFittings.Cooling | TunnelFittings.WideShuttles),
                 PortalStart = Known((TunnelPortalKind)i.ReadInt32()),
                 PortalEnd = Known((TunnelPortalKind)i.ReadInt32()),
                 HoodStart = Hood(i.ReadSingle()),
@@ -88,6 +129,13 @@ namespace OpenSquare.Core.Underground
             if (layout >= 2) w.NoSidewalks = i.ReadBoolean();
             // Asked for before there was a choice: the game picks.
             if (layout >= 3) w.Overhead = Known((TunnelOverhead)i.ReadByte());
+            if (layout >= 4)
+            {
+                w.ApproachStart = Known((MouthApproach)i.ReadByte());
+                w.ApproachEnd = Known((MouthApproach)i.ReadByte());
+                w.Ramps = Known((RampSlope)i.ReadByte());
+            }
+
             return w;
         }
 

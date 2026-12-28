@@ -61,6 +61,7 @@ namespace OpenSquare.Simulation.Underground
             Register("45 placed assets", PlacedUnderground.AddVolumes, UndergroundKind.Foundation);   // #1684
             Register("46 bridge foundations", BuiltBridgeFoundations.AddVolumes, UndergroundKind.Foundation);   // #1686
             Register("47 monorail foundations", MonorailFoundations.AddVolumes, UndergroundKind.Foundation);   // #1716
+            Register("48 public services", ServiceUnderground.AddVolumes, UndergroundKind.Foundation);   // #1688
             Register("48 canal bridge foundations", Shipping.CanalBridgeLines.AddFoundations, UndergroundKind.Foundation);   // #1765
             Register("50 road tunnels", UndergroundTunnels.AddVolumes, UndergroundKind.Tunnel);
             Register("55 tunnel works", UndergroundTunnels.AddWorkVolumes, UndergroundKind.Tunnel);
@@ -94,7 +95,7 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Every volume below ground, in a fixed order (roads, lines, car parks,
-        /// buildings, placed landmarks and buildings, bridge and monorail foundations, tunnels, then what else is registered; each by persistent id).
+        /// buildings, placed landmarks and buildings, bridge and monorail foundations, public services, tunnels, then what else is registered; each by persistent id).
         /// <see cref="UndergroundOwner.Id"/> is the owning entity's <see cref="OwnerId"/>,
         /// the same on every machine (#1077); for a line under a road
         /// <see cref="UndergroundOwner.Detail"/> is its <see cref="UtilityKind"/> plus one.
@@ -107,12 +108,12 @@ namespace OpenSquare.Simulation.Underground
         static float4 s_Window;
 
         /// <summary>
-        /// The volumes of the road sources (road modules, bridge foundations, road tunnels and their works) that can
-        /// come within <paramref name="reach"/> metres of <paramref name="bounds"/> (min.x, min.z,
+        /// The volumes of the road sources (road modules, bridge foundations, road tunnels and their works) and of the
+        /// buildings that can come within <paramref name="reach"/> metres of <paramref name="bounds"/> (min.x, min.z,
         /// max.x, max.z), the rest as <see cref="Collect(EntityManager, List{UndergroundVolume})"/>
         /// gives them, in the same order (issue #566). Under the road editor's spatial index
-        /// (<c>RoadNetworkEditor.WithSpatialIndex</c>) those sources look only at the segments near
-        /// the window instead of at every road; without it this is <see cref="Collect(EntityManager, List{UndergroundVolume})"/>.
+        /// (<c>RoadNetworkEditor.WithSpatialIndex</c>) the road sources look only at the segments near
+        /// the window instead of at every road; without it they give every road's.
         /// </summary>
         public static List<UndergroundVolume> CollectNear(EntityManager em, float4 bounds, float reach)
         {
@@ -198,15 +199,15 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Why works cannot go where <paramref name="owner"/>'s volume is in the way (English, marked for translation):
-        /// a placed landmark says so (#1684), a bridge, placed or built (#1686), and a monorail (#1716); everything else by its kind.
+        /// a placed landmark says so (#1684), a bridge, placed or built (#1686), and a monorail (#1716); a public service building by its name and street (#1688, already translated); everything else by its kind.
         /// </summary>
-        public static string BlockedText(UndergroundOwner owner) => AssetUnderground.IsLandmark(owner)
+        public static string BlockedText(UndergroundOwner owner) => ServiceUnderground.BlockedText(owner) ?? (AssetUnderground.IsLandmark(owner)
             ? Translations.Mark("Runs into what a landmark keeps below ground.")
             : BridgeUnderground.IsMonorail(owner)
                 ? Translations.Mark("Runs into the foundations of a monorail.")
             : AssetUnderground.IsBridge(owner)
                 ? Translations.Mark("Runs into the foundations of a bridge.")
-                : BlockedText(owner.Kind);
+                : BlockedText(owner.Kind));
 
         /// <summary>Why works cannot go where <paramref name="kind"/> is in the way (English, marked for translation).</summary>
         public static string BlockedText(UndergroundKind kind) => kind switch
@@ -479,10 +480,23 @@ namespace OpenSquare.Simulation.Underground
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            foreach (Entity e in InOrder(em, entities))
+            if (!s_Windowed)
             {
-                into.Add(Foundation(OwnerId(em, e), em.GetComponentData<Building>(e)));
+                foreach (Entity e in InOrder(em, entities)) into.Add(Foundation(OwnerId(em, e), em.GetComponentData<Building>(e)));
+                return;
             }
+
+            // Only the buildings near the window, so a whole city's are not put in order for one tunnel's mouth (#1763).
+            using NativeArray<Building> buildings = query.ToComponentDataArray<Building>(Allocator.Temp);
+            var near = new List<(ulong key, long id, int at)>();
+            for (int i = 0; i < entities.Length; i++)
+            {
+                float4 b = buildings[i].Footprint.Bounds();
+                if (b.z >= s_Window.x && b.x <= s_Window.z && b.w >= s_Window.y && b.y <= s_Window.w) near.Add((RoadNetworkEditor.OrderKey(em, entities[i]), OwnerId(em, entities[i]), i));
+            }
+
+            near.Sort((x, y) => x.key.CompareTo(y.key));
+            foreach ((ulong _, long id, int at) in near) into.Add(Foundation(id, buildings[at]));
         }
 
         /// <summary>The envelope of a building's basement and foundations (<paramref name="id"/>: its <see cref="OwnerId"/>; -1 for one about to grow).</summary>

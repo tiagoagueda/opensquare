@@ -3127,6 +3127,48 @@ def g_driving_sides(c):
         arrow_head(c, (6.0 * s, 11.0), 90, 7.0)
 
 
+def ramp(c, x):
+    """The ground, and a road going down under it from x: the further left, the gentler (#1763)."""
+    c.poly([(x + 2.6, 5.4), (11.0, 5.4), (11.0, -1.4), (6.4, -1.4)])
+    c.stroke([(-11.0, 5.4), (x, 5.4), (6.0, -8.4), (11.0, -8.4)], 3.0)
+
+
+@glyph("os-ramp-gentle")
+def g_ramp_gentle(c):
+    ramp(c, -9.0)
+
+
+@glyph("os-ramp-normal")
+def g_ramp_normal(c):
+    ramp(c, -4.0)
+
+
+@glyph("os-ramp-steep")
+def g_ramp_steep(c):
+    ramp(c, 2.0)
+
+
+def slip_road(c, lanes):
+    """A motorway from above, straight up, and its slip road leaving it (#1763)."""
+    c.stroke([(-7.0, -11.0), (-7.0, 11.0)], 6.0)
+    for y in (-8.0, 0.0, 8.0):
+        c.rect(-7.6, y - 1.8, -6.4, y + 1.8, RIM)
+    c.stroke([(-3.4, -8.0), (4.4, 1.2), (6.0, 4.6)], 3.0 if lanes == 1 else 6.0)
+    if lanes > 1:
+        c.stroke([(-0.6, -4.8), (4.4, 1.2), (5.8, 4.0)], 1.2, RIM)
+    arrow_head(c, (7.8, 11.0), 72, 8.0)
+
+
+@glyph("os-slip-road")
+def g_slip_road(c):
+    slip_road(c, 1)
+
+
+@glyph("os-slip-road-two-lanes")
+def g_slip_road_two_lanes(c):
+    slip_road(c, 2)
+
+
 # ---------------------------------------------------------------- goods, roles and tools that content names
 
 @glyph("anvil")

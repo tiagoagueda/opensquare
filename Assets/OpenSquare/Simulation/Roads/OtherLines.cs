@@ -90,7 +90,10 @@ namespace OpenSquare.Simulation.Roads
 
         // ------------------------------------------------------------------ the lines there are
 
-        /// <summary>The parts of every line in the open that come into a box on the map (min x, min z, max x, max z), in the lines' own order.</summary>
+        /// <summary>
+        /// The parts of every line in the open that come into a box on the map (min x, min z, max x, max z), in the lines' own order. A tunnel
+        /// that stands out of a hillside behind a straight mouth (#1763) counts as in the open: a road on the ground there would run into it.
+        /// </summary>
         public static List<OtherLinePart> Near(EntityManager em, float4 box)
         {
             var parts = new List<OtherLinePart>();
@@ -98,8 +101,8 @@ namespace OpenSquare.Simulation.Roads
             {
                 MonorailType type = MonorailCatalog.Type(line.TypeId);
                 if (type == null) continue;
-                bool tunnels = LineTunnels.Has(em, e);
-                AddMonorail(type, MonorailEditor.Supports(em, e), at => tunnels && LineTunnels.Holds(em, e, at), LineBridges.Of(em, e), box, parts);
+                List<(float from, float to)> tunnels = LineTunnels.BuriedParts(em, e);
+                AddMonorail(type, MonorailEditor.Supports(em, e), at => LineTunnels.Within(tunnels, at), LineBridges.Of(em, e), box, parts);
             }
 
             AddDepotBeams(em, box, parts);
@@ -107,8 +110,8 @@ namespace OpenSquare.Simulation.Roads
             {
                 FunicularType type = line.TypeInfo;
                 if (type == null) continue;
-                bool tunnels = LineTunnels.Has(em, e);
-                AddFunicular(type, FunicularLines.Track(em, e, line), line.Bottom, line.Top, at => tunnels && LineTunnels.Holds(em, e, at), LineBridges.Of(em, e), box, parts);
+                List<(float from, float to)> tunnels = LineTunnels.BuriedParts(em, e);
+                AddFunicular(type, FunicularLines.Track(em, e, line), line.Bottom, line.Top, at => LineTunnels.Within(tunnels, at), LineBridges.Of(em, e), box, parts);
             }
 
             foreach ((Entity e, CableCarLine line) in RopewayEditor.Lines(em))
@@ -127,7 +130,7 @@ namespace OpenSquare.Simulation.Roads
         public static List<OtherLinePart> Of(MonorailType type, List<MonorailSupport> supports, LineTunnelPlan tunnels, LineBridgePlan bridges = null)
         {
             var parts = new List<OtherLinePart>();
-            AddMonorail(type, supports, at => tunnels != null && tunnels.Holds(at), LineBridges.Of(bridges), s_Everywhere, parts);
+            AddMonorail(type, supports, at => tunnels != null && tunnels.Buried(at), LineBridges.Of(bridges), s_Everywhere, parts);
             return parts;
         }
 
@@ -135,7 +138,7 @@ namespace OpenSquare.Simulation.Roads
         public static List<OtherLinePart> Of(FunicularType type, FunicularTrack track, float3 bottom, float3 top, LineTunnelPlan tunnels, LineBridgePlan bridges = null)
         {
             var parts = new List<OtherLinePart>();
-            AddFunicular(type, track, bottom, top, at => tunnels != null && tunnels.Holds(at), LineBridges.Of(bridges), s_Everywhere, parts);
+            AddFunicular(type, track, bottom, top, at => tunnels != null && tunnels.Buried(at), LineBridges.Of(bridges), s_Everywhere, parts);
             return parts;
         }
 

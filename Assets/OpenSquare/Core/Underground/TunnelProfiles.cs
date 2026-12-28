@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
 
 namespace OpenSquare.Core.Underground
@@ -441,52 +442,194 @@ namespace OpenSquare.Core.Underground
         }
 
         /// <summary>
-        /// The bores of a rail tunnel for a kind of line, its tracks (1 or 2),
+        /// Whether a kind of railway's bores are dug for its gauge's loading gauge (#1763): the lines whose trains come
+        /// from the national network. A tram's, a metro's and a guideway's trains are the line's own.
+        /// </summary>
+        public static bool TakesLoadingGauge(RailKind kind) =>
+            kind == RailKind.Commuter || kind == RailKind.Heavy || kind == RailKind.HighSpeed || kind == RailKind.Rack;
+
+        /// <summary>
+        /// The loading gauge a railway's bores are dug for (#1763), or null where none counts: its gauge's (the kind's own where
+        /// <paramref name="gaugeMm"/> is 0), and on dual-gauge track the wider and the taller of the two gauges' trains.
+        /// </summary>
+        public static LoadingGauge LoadingGaugeOf(RailKind kind, int gaugeMm, int secondGaugeMm, RailRules railRules)
+        {
+            if (!TakesLoadingGauge(kind)) return null;
+            LoadingGauge one = railRules.LoadingGaugeOf(gaugeMm > 0 ? gaugeMm : railRules.Kind(kind).GaugeMm);
+            LoadingGauge two = secondGaugeMm > 0 ? railRules.LoadingGaugeOf(secondGaugeMm) : null;
+            if (one == null || two == null) return one ?? two;
+            return new LoadingGauge
+            {
+                GaugeMm = Math.Max(one.GaugeMm, two.GaugeMm), Width = Math.Max(one.Width, two.Width),
+                Height = Math.Max(one.Height, two.Height), BodyHeight = Math.Max(one.Body, two.Body),
+            };
+        }
+
+        /// <summary>Whether a line can have bores for car shuttles and rolling roads (#1763): the main lines, not a rack railway.</summary>
+        public static bool TakesWideShuttles(RailKind kind) => kind == RailKind.Commuter || kind == RailKind.Heavy || kind == RailKind.HighSpeed;
+
+        /// <summary>
+        /// The widest and tallest body the bores of a railway take, metres (#1763): its loading gauge's, or a car
+        /// shuttle's where they are dug for those. Without a loading gauge, what the bore is sized for. The height counts a
+        /// raised pantograph, as the trains' own does (<see cref="LoadingGauge.Height"/>).
+        /// </summary>
+        public static void LargestTrain(RailCrossSection rail, bool wide, bool before, out float width, out float height,
+            RailRules railRules = null, TunnelRules rules = null)
+        {
+            rules ??= TunnelRules.Current;
+            railRules ??= RailRules.Current;
+            RailKindRules k = railRules.Kind(rail.Kind);
+            int gauge = Math.Max(rail.GaugeMm, rail.SecondGaugeMm);
+            if (gauge <= 0) gauge = k.GaugeMm;
+            width = TrainWidth(gauge);
+            // Under wires the roof is higher than the trains; a train may be as tall as the wire lets it.
+            height = rail.Electrification == Electrification.Overhead ? Math.Max(k.Clearance, k.ContactWireHeight - rules.OverheadReductionInTunnel) : k.Clearance;
+            LoadingGauge limit = before ? null : LoadingGaugeOf(rail.Kind, rail.GaugeMm, rail.SecondGaugeMm, railRules);
+            if (limit != null)
+            {
+                width = Math.Max(width, (float)limit.Width);
+                height = Math.Max(height, (float)limit.Height);
+            }
+
+            if (wide && !before && TakesWideShuttles(rail.Kind))
+            {
+                width = Math.Max(width, rules.WideShuttleWidth);
+                height = Math.Max(height, rules.WideShuttleHeight);
+            }
+        }
+
+        /// <summary>
+        /// Whether a body fits a bore dug for trains of a size (<see cref="LargestTrain"/>); a body of unknown size (0) does.
+        /// The room left for sway and the walkway takes a body a little over the size.
+        /// </summary>
+        public static bool Takes(float width, float height, double bodyWidth, double bodyHeight) => bodyWidth <= width + WidthToSpare && bodyHeight <= height + HeightToSpare;
+
+        const float WidthToSpare = 0.3f, HeightToSpare = 0.2f;
+
+        /// <summary>
+        /// Why bores for car shuttles cannot be dug for a railway (#1763), in English (translated when shown), or null:
+        /// two tracks in one bore stand too close for two of their wagons to pass.
+        /// </summary>
+        public static string WideShuttlesProblem(RailCrossSection rail, TunnelShape shape, TunnelLayout layout, float length, RailRules railRules = null, TunnelRules rules = null)
+        {
+            rules ??= TunnelRules.Current;
+            railRules ??= RailRules.Current;
+            if (rail == null || !TakesWideShuttles(rail.Kind))
+            {
+                // TRANSLATORS: Why a tunnel cannot be dug wide enough for trains that carry cars and lorries (car shuttles)
+                return Translations.Mark("Only main lines have tunnels for car shuttles.");
+            }
+
+            int perBore = PerBore(rail.TrackCount, shape, layout, length, wide: true, SpacingOf(rail, railRules), rules);
+            // TRANSLATORS: Why a tunnel cannot be dug wide enough for trains that carry cars and lorries (car shuttles)
+            return perBore > 1 && !WideTrainsPass(SpacingOf(rail, railRules), rules) ? Translations.Mark("Car shuttles need a bore for each track.") : null;
+        }
+
+        static float SpacingOf(RailCrossSection rail, RailRules railRules)
+        {
+            List<float> at = rail.TrackOffsets();
+            float least = float.PositiveInfinity;
+            for (int i = 1; i < at.Count; i++) least = Math.Min(least, at[i] - at[i - 1]);
+            return at.Count > 1 ? least : railRules.Kind(rail.Kind).TrackSpacing;
+        }
+
+        static bool WideTrainsPass(float spacing, TunnelRules rules) => spacing >= rules.WideShuttleWidth + rules.LoadingGaugeRoom;
+
+        /// <summary>Tracks in each bore of a railway laid out as asked: all of them, or half in each of twin bores.</summary>
+        static int PerBore(int tracks, TunnelShape shape, TunnelLayout layout, float length, bool wide, float spacing, TunnelRules rules)
+        {
+            bool twin = tracks > 1 && (layout == TunnelLayout.TwinBore || (layout == TunnelLayout.Auto && shape != TunnelShape.FlatArch
+                && (tracks > rules.RailSingleBoreMaxTracks || length > rules.RailTwinBoreFrom || (wide && !WideTrainsPass(spacing, rules)))));
+            return twin ? (tracks + 1) / 2 : tracks;
+        }
+
+        /// <summary>
+        /// The bores of a rail tunnel for a kind of line, its tracks (1 to 4),
         /// electrification and gauge, dug with a method's shape. Twin bores
-        /// carry one track each. Under an overhead line the bore is as tall as
+        /// carry half the tracks each. Under an overhead line the bore is as tall as
         /// the design fixed to its roof needs at the line's voltage (#1757,
         /// <see cref="TunnelOverheads.ClearHeight"/>); without a design, as
         /// tunnels were dug before there was the choice.
+        ///
+        /// <para>The bore takes the widest and tallest train of the line's loading gauge, or with <paramref name="wide"/>
+        /// car shuttles (#1763), and <paramref name="spread"/> metres from its first track to its last where the
+        /// formation has more than the kind's spacing between them. <paramref name="before"/>: by the rule of before
+        /// that, for a tunnel that stays as it was dug then (<see cref="TunnelDugBore.Pinned"/>): two tracks at
+        /// most, a gauge's usual train, and the air of fast trains given height alone. <paramref name="secondGaugeMm"/>
+        /// is the narrower gauge of dual-gauge track, 0 for none: its trains may be the taller ones. Under wires the
+        /// contact wire hangs clear of the tallest train, so the bore is as tall as that needs (<see cref="OverheadLine.Tallest"/>).</para>
         /// </summary>
         public static TunnelSection Rail(RailKind kind, int tracks, Electrification electrification, int gaugeMm, TunnelShape shape, TunnelLayout layout,
-            float length, DigClass ground, RailRules railRules = null, TunnelRules rules = null, TunnelOverhead overhead = TunnelOverhead.Unchosen, int volts = 0)
+            float length, DigClass ground, RailRules railRules = null, TunnelRules rules = null, TunnelOverhead overhead = TunnelOverhead.Unchosen, int volts = 0,
+            bool wide = false, bool before = false, float spread = 0f, int secondGaugeMm = 0)
         {
             rules ??= TunnelRules.Current;
             railRules ??= RailRules.Current;
             RailKindRules k = railRules.Kind(kind);
-            tracks = Math.Max(1, Math.Min(2, tracks));
-            bool twin = tracks == 2 && (layout == TunnelLayout.TwinBore || (layout == TunnelLayout.Auto && shape != TunnelShape.FlatArch && length > rules.RailTwinBoreFrom));
-            int perBore = twin ? 1 : tracks;
+            tracks = Math.Max(1, before ? Math.Min(2, tracks) : tracks);
+            wide &= !before && TakesWideShuttles(kind);
+            int perBore = before ? Before(tracks, shape, layout, length, rules) : PerBore(tracks, shape, layout, length, wide, k.TrackSpacing, rules);
+            bool twin = perBore < tracks;
 
-            float width = TrainWidth(gaugeMm > 0 ? gaugeMm : k.GaugeMm);
+            int gauge = gaugeMm > 0 ? gaugeMm : k.GaugeMm;
+            float width = TrainWidth(gauge), body = 0f, tall = 0f;   // body and tall: a train with a loading gauge's square shoulders
+            LoadingGauge limit = before ? null : LoadingGaugeOf(kind, gauge, secondGaugeMm, railRules);
+            if (limit != null) (body, tall) = ((float)limit.Width + rules.LoadingGaugeRoom, (float)limit.Body + rules.LoadingGaugeRoom);
+            if (wide) (body, tall) = (Math.Max(body, rules.WideShuttleWidth + rules.LoadingGaugeRoom), Math.Max(tall, rules.WideShuttleHeight + rules.LoadingGaugeRoom));
+            width = Math.Max(width, body);
             var line = new OverheadLine
             {
                 Wired = electrification == Electrification.Overhead, Light = kind == RailKind.LightRail, Volts = volts,
                 Clearance = k.Clearance, OverheadClearance = k.OverheadClearance, ContactWire = k.ContactWireHeight,
+                Tallest = before ? 0f : TunnelOverheads.TallestTrain(kind, gauge, wide ? rules.WideShuttleHeight : 0f, railRules, secondGaugeMm),
             };
             float height = TunnelOverheads.ClearHeight(overhead, line, rules);
-            float spacing = perBore == 2 ? k.TrackSpacing : 0f;
+            float spacing = (perBore - 1) * k.TrackSpacing;   // from its first track to its last
+            if (!twin && !before) spacing = Math.Max(spacing, spread);
             float half = spacing * 0.5f + width * 0.5f;
             float shoulder = half;
             float walk = half + 0.3f + rules.WalkwayWidth;   // walkway clear of the envelope
-            List<(float x, float y)> Envelope(float top) => new List<(float x, float y)>
+            List<(float x, float y)> Envelope(float top)
             {
-                (spacing * 0.5f + width * 0.3f, top),   // pantograph or roof, narrower at the top
-                (shoulder, top * 0.65f),
-                (shoulder, -rules.RailTrackBed),
-                (walk, rules.WalkwayHeadroom),
-                (walk, 0f),
-            };
+                var points = new List<(float x, float y)>
+                {
+                    (spacing * 0.5f + width * 0.3f, top),   // pantograph or roof, narrower at the top
+                    (shoulder, top * 0.65f),
+                    (shoulder, -rules.RailTrackBed),
+                    (walk, rules.WalkwayHeadroom),
+                    (walk, 0f),
+                };
+                if (body > 0f)
+                {
+                    // The corners a train of its loading gauge fills: full width to three quarters of its height, most of it to the top.
+                    points.Add((spacing * 0.5f + body * 0.5f, tall * 0.75f));
+                    points.Add((spacing * 0.5f + body * 0.4f, tall));
+                }
+
+                if (kind == RailKind.VacuumTube && !before)
+                {
+                    // The tube itself, a hand's width clear of the lining all round (#1763).
+                    float r = TubeProfile.Radius + TubeProfile.JointDepth + TubeRoom, middle = TubeProfile.CentreHeight + TubeProfile.RunningLevelOverLine;
+                    for (int i = 0; i <= 4; i++)
+                    {
+                        double a = i * Math.PI / 8.0;
+                        points.Add((spacing * 0.5f + r * (float)Math.Cos(a), middle + r * (float)Math.Sin(a)));
+                    }
+                }
+
+                return points;
+            }
 
             // Only what pushes air needs room for it: a vacuum tube has none to push (#1679).
             float area = kind == RailKind.VacuumTube ? 0f : rules.FreeAreaFor(k.DesignSpeed * 3.6f, perBore);
-            TunnelSection s = Build(shape, Envelope(height), area, rules);
+            float ratio = before ? 0f : rules.RailHeightToWidth;
+            TunnelSection s = Build(shape, Envelope(height), area, rules, ratio);
             float plain = TunnelOverheads.ClearHeight(TunnelOverhead.Unchosen, line, rules);
             if (shape == TunnelShape.Circular && height > plain)
             {
                 // Where the air a fast train pushes sizes a round bore, a taller envelope sits lower in the circle and
                 // would leave it a little smaller: a design that needs more height never digs less (#1757).
-                TunnelSection least = Build(shape, Envelope(plain), area, rules);
+                TunnelSection least = Build(shape, Envelope(plain), area, rules, ratio);
                 if (least.InnerWidth > s.InnerWidth)
                 {
                     s.InnerWidth = s.InnerHeight = least.InnerWidth;
@@ -500,16 +643,29 @@ namespace OpenSquare.Core.Underground
             return Twin(s, twin ? 2 : 1, ground, rules);
         }
 
+        /// <summary>Room between a vacuum tube's joints and the lining round it, metres.</summary>
+        const float TubeRoom = 0.1f;
+
+        /// <summary>Tracks in each bore by the rule of before (#1763): twin bores only as asked, or by length.</summary>
+        static int Before(int tracks, TunnelShape shape, TunnelLayout layout, float length, TunnelRules rules) =>
+            tracks == 2 && (layout == TunnelLayout.TwinBore || (layout == TunnelLayout.Auto && shape != TunnelShape.FlatArch && length > rules.RailTwinBoreFrom)) ? 1 : tracks;
+
         /// <summary>
         /// The bores of a railway's tunnel: its kind, tracks, electrification
-        /// and gauge (the wider one of dual-gauge track), dug with a method's
-        /// shape. Bores hold one or two tracks; wider railways are sized as
-        /// two.
+        /// and gauge (the wider one of dual-gauge track, and the taller of
+        /// the two gauges' trains), dug with a method's
+        /// shape. One bore holds every track as the formation has them, twin
+        /// bores half each; <paramref name="wide"/> for car shuttles, <paramref name="before"/>
+        /// by the rule of before (#1763).
         /// </summary>
         public static TunnelSection Rail(RailCrossSection rail, TunnelShape shape, TunnelLayout layout, float length, DigClass ground,
-            RailRules railRules = null, TunnelRules rules = null, TunnelOverhead overhead = TunnelOverhead.Unchosen) =>
-            Rail(rail.Kind, rail.TrackCount, rail.Electrification, Math.Max(rail.GaugeMm, rail.SecondGaugeMm), shape, layout, length, ground, railRules, rules,
-                overhead, rail.Power.Volts);
+            RailRules railRules = null, TunnelRules rules = null, TunnelOverhead overhead = TunnelOverhead.Unchosen, bool wide = false, bool before = false)
+        {
+            List<float> at = rail.TrackOffsets();
+            float spread = at.Count > 2 ? at[at.Count - 1] - at[0] : 0f;
+            return Rail(rail.Kind, rail.TrackCount, rail.Electrification, Math.Max(rail.GaugeMm, rail.SecondGaugeMm), shape, layout, length, ground, railRules, rules,
+                overhead, rail.Power.Volts, wide, before, spread, Math.Min(rail.GaugeMm, rail.SecondGaugeMm));
+        }
 
         internal static TunnelSection Twin(TunnelSection s, int bores, DigClass ground, TunnelRules rules)
         {
@@ -524,8 +680,12 @@ namespace OpenSquare.Core.Underground
             return s;
         }
 
-        /// <summary>Sizes one bore of a shape around symmetric points (x ≥ 0 half-widths, y above the running surface), with a least free area for a round bore.</summary>
-        internal static TunnelSection Build(TunnelShape shape, List<(float x, float y)> points, float freeArea, TunnelRules rules)
+        /// <summary>
+        /// Sizes one bore of a shape around symmetric points (x ≥ 0 half-widths, y above the running surface), with a
+        /// least free area above it. A round bore grows for that area all round. A box or an arch grows taller until its
+        /// inside is <paramref name="tallest"/> times as high as wide, then wider and taller together (#1763); 0 for taller alone.
+        /// </summary>
+        internal static TunnelSection Build(TunnelShape shape, List<(float x, float y)> points, float freeArea, TunnelRules rules, float tallest = 0f)
         {
             var s = new TunnelSection { Shape = shape, Bores = 1 };
             float maxX = 0f, maxY = float.NegativeInfinity, minY = float.PositiveInfinity;
@@ -558,16 +718,19 @@ namespace OpenSquare.Core.Underground
                     // Vertical walls to the springing, a half-circle roof (a flat arch's half ellipse is lower); the floor at the deck's bottom.
                     float flat = shape == TunnelShape.FlatArch ? FlatArchRise : 1f;
                     float halfWidth = maxX;
-                    float wallTop = 0f;
-                    foreach ((float x, float y) in points)
-                    {
-                        // The arch (radius halfWidth from the springing) must clear every point.
-                        float rise = flat * (float)Math.Sqrt(Math.Max(0f, halfWidth * halfWidth - x * x));
-                        wallTop = Math.Max(wallTop, y - rise);
-                    }
-
+                    float wallTop = WallTop(points, halfWidth, flat);
                     float innerHeight = wallTop + flat * halfWidth - minY;
                     float areaAbove = 2f * halfWidth * Math.Max(0f, wallTop) + (float)(Math.PI * halfWidth * halfWidth * flat * 0.5);
+                    if (tallest > 0f && freeArea > areaAbove && halfWidth > 0f && innerHeight + (freeArea - areaAbove) / (2f * halfWidth) > tallest * 2f * halfWidth)
+                    {
+                        // The half width at which the area is reached with the height just that many times the width.
+                        double a = 4.0 * tallest - 2.0 * flat + Math.PI * flat * 0.5;
+                        halfWidth = Math.Max(halfWidth, (float)((-minY + Math.Sqrt(minY * (double)minY + a * freeArea)) / a));
+                        wallTop = WallTop(points, halfWidth, flat);
+                        innerHeight = wallTop + flat * halfWidth - minY;
+                        areaAbove = 2f * halfWidth * Math.Max(0f, wallTop) + (float)(Math.PI * halfWidth * halfWidth * flat * 0.5);
+                    }
+
                     if (freeArea > areaAbove && halfWidth > 0f)
                     {
                         float extra = (freeArea - areaAbove) / (2f * halfWidth);
@@ -589,6 +752,13 @@ namespace OpenSquare.Core.Underground
                 default:
                 {
                     float top = maxY;
+                    if (tallest > 0f && freeArea > 0f && maxX > 0f && freeArea / (2f * maxX) - minY > tallest * 2f * maxX)
+                    {
+                        // The width at which the area is reached with the height just that many times the width.
+                        float w = (float)((-minY + Math.Sqrt(minY * (double)minY + 4.0 * tallest * freeArea)) / (2.0 * tallest));
+                        maxX = Math.Max(maxX, Math.Min(w, freeArea / top) * 0.5f);   // no wider than the trains' own height asks
+                    }
+
                     if (freeArea > 0f && maxX > 0f)
                     {
                         top = Math.Max(top, freeArea / (2f * maxX));
@@ -606,6 +776,19 @@ namespace OpenSquare.Core.Underground
             }
 
             return s;
+        }
+
+        /// <summary>How high the walls of an arched bore go for its arch, half as wide as given, to clear every point.</summary>
+        static float WallTop(List<(float x, float y)> points, float halfWidth, float flat)
+        {
+            float wallTop = 0f;
+            foreach ((float x, float y) in points)
+            {
+                float rise = flat * (float)Math.Sqrt(Math.Max(0f, halfWidth * halfWidth - x * x));
+                wallTop = Math.Max(wallTop, y - rise);
+            }
+
+            return wallTop;
         }
 
         /// <summary>Rise of a flat arch over its springing, a share of half its width (#1679).</summary>

@@ -51,6 +51,9 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>The track runs in a street at the portal.</summary>
         public bool InStreet;
+
+        /// <summary>The line goes straight into the hillside, without a cutting (#1763).</summary>
+        public bool Straight;
     }
 
     /// <summary>Which entrance a tunnel gets, which it may have, and what it costs (#1679).</summary>
@@ -72,6 +75,7 @@ namespace OpenSquare.Core.Underground
         {
             switch (s.Use)
             {
+                case TunnelUse.VacuumTube when s.Straight && s.Ground != DigClass.Soil && s.GroundSlope >= CliffSlope: return TunnelPortalKind.CliffFace;
                 case TunnelUse.VacuumTube: return TunnelPortalKind.TubeCollar;
                 case TunnelUse.Canal: return TunnelPortalKind.Arch;
                 case TunnelUse.Tram when s.InStreet:
@@ -83,6 +87,8 @@ namespace OpenSquare.Core.Underground
             if (hood > 0f) return hood > PlainHoodMax ? TunnelPortalKind.VentedHood : TunnelPortalKind.Hood;
             if (s.Ground != DigClass.Soil && s.GroundSlope >= CliffSlope) return TunnelPortalKind.CliffFace;
             if (s.Use == TunnelUse.Road && s.SpeedKmh >= ScreensFromKmh && s.Length >= ScreensFromLength) return TunnelPortalKind.DaylightScreens;
+            // No ramp to stand a box at the end of, and no slope over the mouth to cut the lining along: a wall at the hill's foot.
+            if (s.Straight) return TunnelPortalKind.Headwall;
             if (s.Box) return TunnelPortalKind.OpenBox;
             return s.GroundSlope >= SlopedFrom ? TunnelPortalKind.Sloped : TunnelPortalKind.Headwall;
         }
@@ -124,7 +130,12 @@ namespace OpenSquare.Core.Underground
                 case TunnelPortalKind.DaylightScreens: return TunnelUses.IsRoad(use);
                 case TunnelPortalKind.Hood:
                 case TunnelPortalKind.VentedHood: return use == TunnelUse.MainLine || use == TunnelUse.HighSpeed || use == TunnelUse.Maglev;
-                case TunnelPortalKind.StreetRamp: return use == TunnelUse.Tram || use == TunnelUse.LightRail || use == TunnelUse.BusRoad;
+                // A street too, with or without trams, trolleybuses or bus lanes among its cars (#1763).
+                case TunnelPortalKind.StreetRamp: return use == TunnelUse.Tram || use == TunnelUse.LightRail || TunnelUses.IsRoad(use);
+                // A vacuum tube passes a sealed ring in any of these (#1763); its collar is its plain wall, and it has no use for an arch.
+                case TunnelPortalKind.Sloped:
+                case TunnelPortalKind.CliffFace:
+                case TunnelPortalKind.OpenBox: return true;
                 default: return use != TunnelUse.VacuumTube;
             }
         }
@@ -161,6 +172,13 @@ namespace OpenSquare.Core.Underground
 
             return allowed;
         }
+
+        /// <summary>Whether a kind stands at the end of a walled ramp, so that the line comes down to it in one unless the player says otherwise (#1763).</summary>
+        public static bool OnRamp(TunnelPortalKind kind) => kind == TunnelPortalKind.OpenBox || kind == TunnelPortalKind.StreetRamp;
+
+        /// <summary>The approach a mouth is asked to have, given the entrance asked for: a box or a ramp in the street comes with its cutting.</summary>
+        public static MouthApproach ApproachFor(MouthApproach asked, TunnelPortalKind kind, bool inStreet) =>
+            asked == MouthApproach.Auto && (OnRamp(kind) || (inStreet && kind == TunnelPortalKind.Auto)) ? MouthApproach.Cutting : asked;
 
         /// <summary>Shortest hood built where a player asks for one that is not needed.</summary>
         public const float MinHood = 15f;

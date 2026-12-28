@@ -7,6 +7,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Underground;
@@ -21,8 +22,8 @@ namespace OpenSquare.Simulation.Underground
 {
     /// <summary>
     /// A tunnel piece of a line that is not a road (#1679): a funicular, a monorail, a canal. On the line's
-    /// entity, saved with it (<see cref="LineTunnels.Write"/>); never changed once built. Its running surface is
-    /// in <see cref="LineTunnelPoint"/>.
+    /// entity, saved with it (<see cref="LineTunnels.Write"/>); once built only its entrances, and how the line comes to them, change (#1763). Its running
+    /// surface is in <see cref="LineTunnelPoint"/>, the utility lines it carries in <see cref="LineTunnelService"/>.
     /// </summary>
     [InternalBufferCapacity(0)]
     public struct LineTunnel : IBufferElementData
@@ -33,6 +34,10 @@ namespace OpenSquare.Simulation.Underground
         public TunnelUse Use;
         public DigMethod Method;
         public TunnelPortalKind PortalStart, PortalEnd;
+
+        /// <summary>How the line comes to each entrance (#1763); Auto where there is none, and on a tunnel from before there was a choice: in a cutting. Saved in <see cref="LineTunnelSaveSection"/>.</summary>
+        public MouthApproach ApproachStart, ApproachEnd;
+
         public bool Wide;
 
         /// <summary>Its bores as dug, kept so that later rules never move the walls.</summary>
@@ -70,7 +75,7 @@ namespace OpenSquare.Simulation.Underground
     /// Tunnels of the lines the road network does not carry (#1679): checked, priced, kept on the line's entity,
     /// given to the underground index, the tunnel view and the budget. Main thread only.
     /// </summary>
-    public static class LineTunnels
+    public static partial class LineTunnels
     {
         /// <summary>Changes whenever a line with tunnels is built, taken up or loaded.</summary>
         public static uint Version { get; private set; }
@@ -98,9 +103,10 @@ namespace OpenSquare.Simulation.Underground
         /// ground: pipes and cables in the way are moved at a price, anything else is a problem.
         /// </summary>
         public static LineTunnelPlan Plan(EntityManager em, IReadOnlyList<Vector3> route, TunnelUse use, float speedKmh, float from,
-            TunnelDesigner.SectionFor sections, IReadOnlyList<LineTunnelPlanner.Wide> wides, DigMethod? method, Entity except = default)
+            TunnelDesigner.SectionFor sections, IReadOnlyList<LineTunnelPlanner.Wide> wides, LineTunnelWish wish = default, Entity except = default,
+            IReadOnlyList<(float from, float to)> open = null)
         {
-            LineTunnelPlan plan = LineTunnelPlanner.Plan(route, use, speedKmh, from, sections, wides, method, GroundModel.Current, Surface, UndergroundTunnels.WaterAt);
+            LineTunnelPlan plan = LineTunnelPlanner.Plan(route, use, speedKmh, from, sections, wides, null, GroundModel.Current, Surface, UndergroundTunnels.WaterAt, wish: wish, open: open);
             if (plan.Pieces.Count == 0 || plan.Problem != null) return plan;
             var volumes = new List<UndergroundVolume>();
             var owner = new UndergroundOwner(UndergroundKind.Tunnel, -1);
@@ -150,6 +156,7 @@ namespace OpenSquare.Simulation.Underground
                 tunnels.Add(new LineTunnel
                 {
                     From = p.From, To = p.To, Use = p.Use, Method = p.Method, PortalStart = p.PortalStart, PortalEnd = p.PortalEnd, Wide = p.Wide,
+                    ApproachStart = p.ApproachStart, ApproachEnd = p.ApproachEnd,
                     Section = p.Section, CostCents = editor ? 0 : p.CostCents, EquipmentCents = p.EquipmentCents, PortalsCents = p.PortalsCents,
                     LoadKw = p.LoadKw, UnderWaterShare = p.UnderWaterShare, Points = p.Route.Count,
                 });
@@ -163,6 +170,7 @@ namespace OpenSquare.Simulation.Underground
 
             TunnelConstructionSystem.Schedule(em, editor ? TerraformContext.ScenarioEditor : TerraformContext.Game, plan.Days, out long start, out int days);
             em.AddComponentData(line, new LineTunnelState { WorksStartMs = start, WorksDays = days, EquipmentDay = Today(em) });
+            if (plan.Wish.Lines != BoreLineSet.None) GiveLines(em, line, plan.Wish.Lines);
             Touch();
         }
 
@@ -170,6 +178,13 @@ namespace OpenSquare.Simulation.Underground
         {
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             return q.IsEmpty ? 0 : GameCalendar.DayNumber(q.GetSingleton<SimClock>().CalendarMs);
+        }
+
+        /// <summary>The calendar's time now; 0 without a clock.</summary>
+        public static long NowMs(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.IsEmpty ? 0 : q.GetSingleton<SimClock>().CalendarMs;
         }
 
         /// <summary>Whether the line's tunnels are still being dug, so nothing runs on it.</summary>
@@ -221,7 +236,7 @@ namespace OpenSquare.Simulation.Underground
             {
                 var brief = new TunnelUpkeepBrief
                 {
-                    Use = t.Use, BoreLength = (t.To - t.From) * math.max(1, t.Section.Bores), UnderWaterShare = t.UnderWaterShare, PerDay = perDay,
+                    Use = t.Use, BoreLength = LineTunnelPiece.BoreMetres(t.Section, t.To - t.From), UnderWaterShare = t.UnderWaterShare, PerDay = perDay,
                     EquipmentCents = t.EquipmentCents, PortalsCents = t.PortalsCents, EquipmentAge = age,
                 };
                 cents += TunnelUpkeep.PerYearCents(brief, TunnelRules.Current.For(t.Use));
@@ -291,6 +306,8 @@ namespace OpenSquare.Simulation.Underground
 
             public void Forget() => m_Made.Clear();
 
+            public void Forget(long id) => m_Made.Remove(id);
+
             public void AddBores(List<TunnelBore> into)
             {
                 World world = World.DefaultGameObjectInjectionWorld;
@@ -326,8 +343,12 @@ namespace OpenSquare.Simulation.Underground
             // A monorail's stations below ground are rooms its bore runs through (StationRooms), not a wider bore.
             MonorailType monorail = em.HasComponent<MonorailLine>(e) ? MonorailCatalog.Type(em.GetComponentData<MonorailLine>(e).TypeId) : null;
             var halls = new List<StationHall>();
+            LineSurface surface = SurfaceOf(em, e);
+            List<Tunnel> whole = TunnelsOf(em, e);
+            int piece = -1;
             foreach (LineTunnel t in tunnels)
             {
+                piece++;
                 var route = new List<Vector3>(t.Points);
                 for (int k = first; k < first + t.Points && k < points.Length; k++) route.Add(new Vector3(points[k].At.x, points[k].At.y, points[k].At.z));
                 first += t.Points;
@@ -336,10 +357,17 @@ namespace OpenSquare.Simulation.Underground
                 if (t.Wide && monorail != null)
                 {
                     halls.Add(LineTunnelBores.MonorailHall(section, route, monorail.Suspended, MonorailPlatforms.EdgeOffset(monorail)));
-                    section = MonorailTunnels.Bore(monorail)(TunnelProfiles.ShapeOf(t.Method), DigClass.Soil);
+                    // The bores of the tunnel either side go on through it; a tunnel that is all station has the plain one.
+                    TunnelSection beside = MainSection(tunnels, piece);
+                    section = beside.Bores > 0 ? beside : MonorailTunnels.Bore(monorail)(TunnelProfiles.ShapeOf(t.Method), DigClass.Soil);
                 }
 
-                LineTunnelBores.Add(t.Use, section, t.Method, route, t.PortalStart, t.PortalEnd, section.Bores > 1 ? id + 1 : 0, bores);
+                int number = whole.FindIndex(w => piece >= w.First && piece < w.First + w.Count);
+                BoreLineSet lines = number >= 0 ? LinesOf(em, whole[number]) : BoreLineSet.None;
+                TunnelMouth start = Mouth(em, e, piece, false, t, surface, tunnels), end = Mouth(em, e, piece, true, t, surface, tunnels);
+                // Tubes side by side share a number: this line's, and which of its tunnels.
+                long shared = section.Bores > 1 || section.HasService ? 1L << 61 | (id + 1) << 8 | (uint)(number & 255) : 0;
+                LineTunnelBores.Add(t.Use, section, t.Method, route, start, end, lines, monorail?.BeamGaugeM ?? 0f, shared, bores);
             }
 
             if (halls.Count > 0) bores.AddRange(StationRooms.Cut(bores, halls));
@@ -452,20 +480,24 @@ namespace OpenSquare.Simulation.Underground
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             if (!clock.StartedNewDay && clock.Tick % SimConstants.TicksPerSecond != 0) return;
             CompleteDependency();
-            Open(EntityManager, clock);
+            bool instant = GameSetup.Current.Has(Cheats.InstantConstruction);   // turned on mid-game: everything under way is done
+            Open(EntityManager, clock, instant);
+            LineTunnels.Work(EntityManager, clock, instant);
             if (clock.StartedNewDay) Renew(EntityManager, GameCalendar.DayNumber(clock.CalendarMs), EconomySession.Current?.Budget);
         }
 
-        public static int Open(EntityManager em, in SimClock clock)
+        /// <summary>Opens the lines whose tunnels are dug, or every one with <paramref name="all"/>. Returns how many.</summary>
+        public static int Open(EntityManager em, in SimClock clock, bool all = false)
         {
             int opened = 0;
             foreach (Entity e in LineTunnels.Lines(em))
             {
                 LineTunnelState s = em.GetComponentData<LineTunnelState>(e);
-                if (!s.UnderConstruction || clock.CalendarMs < s.OpensMs) continue;
+                if (!s.UnderConstruction || (!all && clock.CalendarMs < s.OpensMs)) continue;
                 s.WorksDays = 0;
                 s.EquipmentDay = GameCalendar.DayNumber(clock.CalendarMs);
                 em.SetComponentData(e, s);
+                if (em.HasBuffer<LineTunnelService>(e)) Utilities.UtilityEditor.Bump(em);   // its lines carry from now on
                 Transport.FunicularLines.TunnelOpened(em, e, clock.Tick);
                 Transport.MonorailEditor.TunnelOpened(em, e);
                 Shipping.CanalTunnelLines.TunnelOpened(em, e);

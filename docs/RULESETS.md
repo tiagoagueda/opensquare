@@ -814,6 +814,7 @@ rail = {
   dual_gauge = { "iberian+standard" },             -- gauges that can share a track (a third rail)
   gauge_families = { "russian+finnish", "standard+1432+1445" },   -- gauges whose trains run on each other's track (#1151)
   loading_gauges = { russian = { width = 3.75, height = 5.3 } },  -- metres: the widest and tallest body on a family's lines
+                                 -- body_height: the tallest train with its pantograph down, where height counts a raised one (#1763)
   regions = {                    -- where railways are built to another gauge (#1151)
     indian = {
       countries = { "IN", "AR" },                  -- ISO 3166 codes, each in one region only
@@ -920,7 +921,11 @@ core.rules' `british` and `north_american`; its `japanese` and `taiwan` build
 commuter and main lines in cape gauge, #969); a bare key is for every
 region and the region's own entry wins. A train whose model is wider or taller
 than the loading gauge of its track's gauge is refused on it, with the reason
-(TRANSIT.md, "Loading gauge"); track with no loading gauge takes any body. The gauge changers the
+(TRANSIT.md, "Loading gauge"); track with no loading gauge takes any body.
+Its `body_height`, at most its `height` and the same when left out, is the
+tallest train with its pantograph down: tunnels are dug and their wires hung
+for that (#1763). core.rules sets 4.7 m on Iberian lines and 4.3 m on Japan's
+cape gauge. The gauge changers the
 track menu offers follow the `dual_gauge` pairs in force (see TRANSIT.md).
 `axle_loads` sets the heaviest axle the asset checks allow a rail vehicle:
 the region whose key or country list matches the `country` of the vehicle's
@@ -1245,17 +1250,26 @@ markups are `signalling_costs`'.
 
 ```lua
 tunnels = {
-  road_max_grade = 0.05,                    -- steepest grade inside a road tunnel
+  road_max_grade = 0.05,                    -- steepest grade inside a road tunnel, at any length
+  road_short_max_grade = 0.07, road_short_ramp_length = 300,   -- a ramp this short (metres) may be this steep; 0, or left out beside a road_max_grade: none steeper
+  road_gentle_grade = 0.03,                 -- a ramp asked to be gentle
+  rail_short_ramp_times = 2,                -- a railway's short ramp: at most this many times its line's own limit
+  rubber_short_max_grade = 0.12,            -- a short ramp of a metro on tyres
+  underpass_cover = 0.6,                    -- metres of ground over a box with a street on its roof
   road_max_length = 25000,                  -- metres
   single_bore_two_way_max_length = 10000,   -- longer two-way roads need twin bores
   single_bore_max_lanes_each_way = 1,       -- more lanes each way: twin bores
   rail_twin_bore_from = 15000,              -- double-track lines this long get a bore per track
+  rail_single_bore_max_tracks = 2,          -- lines with more tracks get twin bores, half the tracks in each
+  loading_gauge_room = 0.2,                 -- metres a rail bore leaves round its line's loading gauge
+  wide_shuttle_width = 4.1, wide_shuttle_height = 5.6,   -- the wagons a bore for car shuttles is dug for
+  rail_height_to_width = 1,                 -- a fast line's box or arch grows wider too beyond this
   lighting_from = 100,                      -- lit inside from this length
   mechanical_ventilation_from = 500, jet_fan_spacing = 120,
   ventilation_shaft_from = 4000, ventilation_shaft_spacing = 3000,
   emergency_exits_from = 500, emergency_exit_spacing = 500,
   emergency_station_spacing = 150,
-  lay_by_from = 1500, lay_by_spacing = 1000,   -- two-way bores without a hard shoulder
+  lay_by_from = 1500, lay_by_spacing = 1000,   -- two-way bores
   immersed_tube_cover = 1.5,                -- metres of backfill over an immersed tube
   subsea_rock_cover = 25,                   -- metres of rock over a tunnel blasted under water
   exit_shaft_max_depth = 30,                -- deeper single bores get an escape gallery, not stairs
@@ -1296,6 +1310,8 @@ tunnels = {
   uses = {                                  -- rules of each other use; roads take the keys above
     metro = {                               -- also bus_road, tram, light_rail, main_line, high_speed, rack, maglev, vacuum_tube, monorail, funicular, foot_cycle, canal
       max_grade = 0,                        -- steepest grade inside; 0 leaves it to the line's own rules
+      short_max_grade = 0.057, short_ramp_length = 500, -- a ramp this short may be this steep (0, or left out beside a max_grade over 0: none steeper, on tyres neither)
+      gentle_grade = 0,                     -- a ramp asked to be gentle; 0: half the steepest
       exits_from = 600, exit_spacing = 600, -- metres
       fit_out_per_metre = 4000,             -- euros a metre of bore; scaled with the table's own fit_out_per_metre
       upkeep_per_metre = 200,               -- euros a year a metre of bore, likewise
@@ -1333,6 +1349,7 @@ The table `tunnels.lines` holds the utility lines a tunnel can carry (#1745, [TU
 | `removal_days_share` | 0.33 | Taking a line out takes this share of the days laying it does, one day at least |
 | `night_works_factor` | 3 | In a tunnel with twin bores or a service bore, a line beside the traffic or under a sidewalk is laid in night works: the tunnel is open by day, and the works take this many times the days. 0: no night works, the tunnel is closed for the days |
 | `night_works_from`, `night_works_to` | 22, 5 | The hour of the day night works close the tunnel from, and the hour they open it again, over midnight when that is earlier; 0 to 24, with decimals (22.5 is 22:30). The same hour twice: no night works |
+| `join_reach` | 60 | Metres from the entrance of a funicular's or a monorail's tunnel within which a line through it joins the nearest of its kind (#1763) |
 | `<line>_width` | see TUNNELS.md | Room the line takes, m of trough (cables) or of invert (pipes) |
 | `<line>_apart` | 0; `gas` and `transmission` 2; `high_voltage` 1 | 0: it may lie beside any traffic; 1: not beside a railway's, metro's or tram's track; 2: not beside any traffic. Apart means in a service bore or a box's gallery; a line of 2 may also lie in the trench under a road tunnel's sidewalk |
 
@@ -1362,11 +1379,29 @@ are estimates:
 | `rail_price`, `catenary_price`, `wire_price` | 500, 400, 200 | Fitting the design in a standing tunnel, euros a metre of track |
 | `metres_per_day` | 150 | Metres of a standing tunnel a day another design is fitted through, at realistic construction speed; the tunnel is closed for those days, one at least. 0: fitted at once, nothing closes |
 | `transition` | 30 | Metres before a mouth over which the open line's wires come down to the tunnel's height; the open line's last mast stands that far out |
+| `body_clearance_1` … `body_clearance_4` | 0.25, 0.25, 0.27, 0.27 | From the top of the tallest train the bores are for (the gauge's loading gauge, or car shuttles) up to the contact wire, for each voltage group, m. The wire hangs no lower than this over that train, however low the kind's own wire runs. From two real railways: Russia's rules under 3 kV in a structure (5.55 m over 5.3 m) and the Channel Tunnel at 25 kV (5.87 m over 5.6 m) |
 
 A bore is dug as tall as the kind's `clearance` or, under wires, the taller of its `overhead_clearance` less `overhead_reduction` and what the
-design needs: the kind's `contact_wire` less `overhead_reduction`, plus the room above. With the defaults the conductor rail and the
+design needs: the kind's `contact_wire` less `overhead_reduction`, or the tallest train and its `body_clearance` where that is higher, plus the room above. With the defaults the conductor rail and the
 single wire fit every railway's bore as it was dug before, and tunnel catenary digs a main line's bore 0.7 m taller at 25 kV.
 For example `overhead = { rail_speed_limit = 200, catenary_spacing = 30 }`.
+
+The table `tunnels.mouths` holds where a tunnel's mouths stand (#1763, [TUNNELS.md](TUNNELS.md#where-a-mouth-stands)); every key may be left
+out. The numbers are the game's estimates. Slopes are rise over run:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `straight_from` | 0.5 | The game goes straight into a hillside from this slope of its face; gentler ground gets a cutting |
+| `straight_least` | 0.25 | The player may from this one (never more than `straight_from`) |
+| `skew`, `skew_most` | 1, 2 | How many times as steep the hillside may be across the line as along it: when the game picks, and when the player does |
+| `straight_depth` | 1 | How deep the road or rails lie under the ground at a straight mouth, m |
+| `built_out`, `built_out_box` | 40, 60 | How far the tunnel may stand out of the hillside before a bored or blasted one, and before a box all the way, m; at most 76 |
+| `cover` | 1 | Earth laid over that part, m |
+| `alter_share` | 0.25 | Changing a built mouth costs this share more than building it |
+| `removal_share` | 0.3 | Taking the box down costs this share of building it |
+| `alter_days`, `alter_days_per_metre` | 60, 2 | Days a change takes at realistic construction speed, and for each metre built or taken down |
+
+For example `mouths = { straight_from = 0.7, built_out = 25 }`.
 
 And its keys for rescue platforms:
 

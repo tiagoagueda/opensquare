@@ -35,6 +35,13 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>With <see cref="Bends"/>: the stop that makes this many builds at once, as <see cref="MaxPoints"/> does (a funicular's top station, #1144); 0 for none.</summary>
         public int MaxStops;
 
+        /// <summary>
+        /// What each point keeps of the choices beside the tool when it is clicked, so that a line can be shallow here and deep
+        /// there (#1763): how deep the way to it runs, and how deep the station at it lies. Read back in
+        /// <see cref="PathTool.Values"/>. Null for a tool whose choices are of the whole path.
+        /// </summary>
+        public Func<float2> Value;
+
         /// <summary>Half the preview ribbon's width, metres.</summary>
         public float HalfWidth = 1.5f;
 
@@ -129,6 +136,15 @@ namespace OpenSquare.Presentation.Tools
 
         readonly List<float3> m_Points = new List<float3>();
         readonly List<bool> m_Stops = new List<bool>();
+        readonly List<float2> m_Values = new List<float2>();
+
+        /// <summary>For each point being checked or built, what it kept when it was clicked (<see cref="PathToolSpec.Value"/>); the one under the cursor has what is chosen now.</summary>
+        public IReadOnlyList<float2> Values { get; private set; } = Array.Empty<float2>();
+
+        /// <summary>A choice beside the tool changed: the path is checked and priced again though nothing moved.</summary>
+        public void Recheck() => m_Checked.Clear();
+
+        float2 ValueNow => Spec.Value != null ? Spec.Value() : default;
         bool m_HasHover;
         float3 m_Hover;
         Vector2 m_RightPress;
@@ -213,6 +229,8 @@ namespace OpenSquare.Presentation.Tools
         {
             m_Points.Clear();
             m_Stops.Clear();
+            m_Values.Clear();
+            Values = m_Values;
             m_Checked.Clear();
             m_Reason = m_Quote = m_Picked = null;
             m_Overlay = null;
@@ -245,6 +263,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Points.RemoveAt(m_Points.Count - 1);
                 m_Stops.RemoveAt(m_Stops.Count - 1);
+                m_Values.RemoveAt(m_Values.Count - 1);
                 m_Checked.Clear();
             }
             else
@@ -284,6 +303,7 @@ namespace OpenSquare.Presentation.Tools
             bool enter = KeyInput.Pressed(KeyIds.Confirm, keyboard);
             if (enter && m_Points.Count >= Spec.MinPoints)
             {
+                Values = m_Values;
                 (string reason, _) = Spec.Check(em, m_Points, m_Stops);
                 if (reason == null) Build();
                 else LastMessage = Translations.T(reason);
@@ -358,6 +378,7 @@ namespace OpenSquare.Presentation.Tools
             if (Spec.Closes && mouse.leftButton.wasPressedThisFrame && m_Points.Count >= Spec.MinPoints &&
                 math.distance(m_Points[0].xz, ground.xz) < math.max(0.5f, Spec.PointRadius * 1.5f))
             {
+                Values = m_Values;
                 (string open, _) = Spec.Check(em, m_Points, m_Stops);
                 if (open == null) Build();
                 else LastMessage = Translations.T(open);
@@ -373,6 +394,7 @@ namespace OpenSquare.Presentation.Tools
                 m_Checked.AddRange(points);
                 if (points.Count >= Spec.MinPoints)
                 {
+                    Values = new List<float2>(m_Values) { ValueNow };
                     (m_Reason, m_Quote) = Spec.Check(em, points, stops);
                 }
                 else
@@ -390,6 +412,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Points.Add(ground);
                 m_Stops.Add(!bend);
+                m_Values.Add(ValueNow);
                 m_Checked.Clear();
                 bool full = m_Points.Count >= Spec.MaxPoints || (Spec.MaxStops > 0 && !bend && m_Stops.FindAll(stop => stop).Count >= Spec.MaxStops);
                 if (full && m_Reason == null)
@@ -401,6 +424,7 @@ namespace OpenSquare.Presentation.Tools
                     // Full but not buildable: keep the first points, try another last one.
                     m_Points.RemoveAt(m_Points.Count - 1);
                     m_Stops.RemoveAt(m_Stops.Count - 1);
+                    m_Values.RemoveAt(m_Values.Count - 1);
                     LastMessage = m_Reason != null ? Translations.T(m_Reason) : null;
                 }
             }
@@ -421,6 +445,7 @@ namespace OpenSquare.Presentation.Tools
 
         void Build()
         {
+            Values = m_Values;
             World world = World.DefaultGameObjectInjectionWorld;
             if (Spec.Ask != null && world != null && world.IsCreated && Spec.Ask(world.EntityManager, m_Points, m_Stops) is Func<int, ISimCommand> ask)
             {

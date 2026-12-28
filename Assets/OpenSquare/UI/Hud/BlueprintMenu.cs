@@ -337,6 +337,7 @@ namespace OpenSquare.UI
                             if (entry == null) return Translations.T("Unknown blueprint '{0}'. Type blueprint list for the list.", args[1]);
                             // TRANSLATORS: A reply of the blueprint console command (#1623). {0} is the blueprint's name
                             if (!entry.Blueprint.StandsOnRealMaps) return Translations.T("{0} has no real place: put it down with blueprint paste.", entry.Blueprint.Name);
+                            if (!PlaceBlueprintCommand.ByHandAllowed) return Translations.T(PlaceBlueprintCommand.NotByHand); // #1688: the command refuses it too
                             CommandQueue.Enqueue(new PlaceBlueprintCommand(entry.Key));
                             return Translations.T("Putting {0} down queued.", entry.Blueprint.Name);
                         }

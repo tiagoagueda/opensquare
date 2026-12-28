@@ -287,9 +287,22 @@ namespace OpenSquare.UI
 
         // ---------- The tray ----------
 
-        /// <summary>Whether the open tray holds an option: its tab's, or one of the tool in hand's group.</summary>
+        /// <summary>Whether the open tray holds an option: its tab's, or one of the tool in hand's group that can act on what is in hand.</summary>
         bool InTray(HudMenuOption o, string tab) =>
-            (o.Category == m_DockCategory && o.Tab == tab) || (m_DockInHand != null && o.Group == m_DockInHand.Group);
+            (o.Category == m_DockCategory && o.Tab == tab)
+            || (m_DockInHand != null && (o.Group == m_DockInHand.Group ? o.Group != "Roads" || !TrackInHand || DockTray.ActsOnTrack(o.Id, o.Row) : GoesWithTrack(o.Group, o.Row, m_DockInHand.Group)));
+
+        /// <summary>Whether the road tool draws railway track (tram track in a street is the street's).</summary>
+        static bool TrackInHand => RoadTool.Section?.Network == Core.Roads.Lanes.TrackNetwork.Rail;
+
+        /// <summary>
+        /// Whether a row of the roads menu goes with track in hand too (#1763). Track is drawn with the road tool, so the
+        /// height, the bridge and everything about a tunnel are asked of it in the roads menu's own rows,
+        /// whichever of the two menus' tools counts as the one in hand.
+        /// </summary>
+        public static bool GoesWithTrack(string group, string row, string inHand) => group == "Roads" && inHand == "Tracks"
+            && row is "height" or "bridge" or "dig" or "bores" or "tunnel-form" or "tunnel-sidewalks" or "tunnel-overhead" or "tunnel-mooring"
+                or "tunnel-fittings" or "tunnel-entrance" or "tunnel-services" or "tunnel-lines" or "tunnel-ramps" or "tunnel-mouth";
 
         // Which options of the open tray are shown (the variant row of the family in hand, #601), as built.
         int m_ShownOptions;
@@ -376,8 +389,13 @@ namespace OpenSquare.UI
             body.Add(BuildTiles(category, tab));
 
             // The options card (#462): the tab's settings and the tool in hand's, rarer rows under More.
-            List<List<HudMenuOption>> rows = HudRegistry.Options
+            List<HudMenuOption> card = HudRegistry.Options
                 .Where(o => !DockTray.IsTileRow(o.Row) && InTray(o, tab) && (o.Shown == null || o.Shown()))
+                .ToList();
+            // Track in hand can bring the roads menu's slopes beside the tracks menu's own: one of each is shown.
+            var inCard = new HashSet<string>(card.Where(o => o.Id != null).Select(o => o.Id));
+            List<List<HudMenuOption>> rows = card
+                .Where(o => !DockTray.HasTrackTwin(o.Id, inCard))
                 .GroupBy(o => (o.Group ?? string.Empty) + "\n" + (o.Row ?? string.Empty))
                 .OrderBy(g => g.Min(o => o.Order))
                 .Select(g => g.OrderBy(o => o.Order).ToList())

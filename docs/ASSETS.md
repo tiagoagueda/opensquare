@@ -232,7 +232,7 @@ footprint = [[-6.0, -9.0], [6.0, -9.0], [6.0, 9.0], [-6.0, 9.0]]
 | `capacity` | Households, jobs, and visitors or places at once (shoppers, pupils, beds) |
 | `basement_levels` | Levels below ground (default 1). Every building takes at least its foundations |
 | `depth_m` | How deep it goes, foundations included (default: 3.5 m a level plus 1.5 m) |
-| `footprint` | Outline of what is underground, `[x, z]` corners, for clash checks with tunnels, pipes and cables ([UNDERGROUND.md](design/UNDERGROUND.md)). Defaults to the building's rectangle. A landmark or a building placed by hand keeps the box around it, down to `depth_m`, clear of new tunnels, stations, galleries, car parks and buried lines (#1684): for a landmark below ground (catacombs, a crypt), give the outline and depth of its rooms. Not for props, transport buildings, nor a structure with decks |
+| `footprint` | Outline of what is underground, `[x, z]` corners, for clash checks with tunnels, pipes and cables ([UNDERGROUND.md](design/UNDERGROUND.md)). Defaults to the building's rectangle. A landmark or a building placed by hand keeps the box around it, down to `depth_m`, clear of new tunnels, stations, galleries, car parks and buried lines (#1684), and is itself refused over a tunnel, a station, a car park or a gallery (#1688): for a landmark below ground (catacombs, a crypt), give the outline and depth of its rooms. Not for props, transport buildings, nor a structure with decks |
 | `foundations` | For a structure on piers (a bridge, a viaduct): the box below each foundation, which new works below ground may not enter and may pass between ([below](#foundations-of-a-structure-on-piers)). It takes the place of `footprint` |
 
 ### Vehicles
@@ -1521,7 +1521,12 @@ with it, docs/ROADS.md, and a landmark's own exempt platforms on them with
 their stations, `LandmarkPlatforms`, #1524; a platform a player drew there
 refuses the move); right-click or Escape lets go. A move off the map,
 under a bridge where it does not fit, or of a port facility to where it
-could not be placed, is refused and the tool says why. Nothing is placed on a
+could not be placed, is refused and the tool says why. So is placing or moving
+a landmark or a building onto a tunnel, a station, a car park or a gallery
+that its rooms below ground would cut into; pipes and cables there are moved
+at a price, which undoing the building or the move gives back (#1688,
+[UNDERGROUND.md](design/UNDERGROUND.md)). A copy or a blueprint held shows the
+same before the click. Nothing is placed on a
 carriageway, a track, a junction, a building or a facility (`PropSiting`,
 `PropObstacles`); pavements and verges stay free, so street trees and lamps
 work. A tall prop such as a tree stands on its trunk (its underground foot, at

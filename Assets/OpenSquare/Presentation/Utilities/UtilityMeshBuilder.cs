@@ -140,6 +140,26 @@ namespace OpenSquare.Presentation.Utilities
             }
         }
 
+        readonly List<OpenSquare.Core.Utilities.OverheadSpans.Face> m_Faces = new List<OpenSquare.Core.Utilities.OverheadSpans.Face>();
+
+        /// <summary>
+        /// A straight bar from <paramref name="a"/> to <paramref name="b"/> as a closed box
+        /// (<see cref="OpenSquare.Core.Utilities.OverheadSpans.Bar"/>): unlike <see cref="AddSpan"/>'s two bands, which face
+        /// up and to one side only, it shows from below and from both sides, as what hangs under a tunnel's roof
+        /// is looked at (#1757). <paramref name="ends"/>: with its two end faces.
+        /// </summary>
+        public void AddBar(int bucket, float3 a, float3 b, float halfWidth, float halfHeight, bool ends = false)
+        {
+            m_Faces.Clear();
+            OpenSquare.Core.Utilities.OverheadSpans.Bar(new System.Numerics.Vector3(a.x, a.y, a.z), new System.Numerics.Vector3(b.x, b.y, b.z), halfWidth, halfHeight, m_Faces, ends);
+            foreach (OpenSquare.Core.Utilities.OverheadSpans.Face f in m_Faces)
+            {
+                Quad(bucket, V(f.A), V(f.B), V(f.C), V(f.D), V(f.Normal));
+            }
+
+            static Vector3 V(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
+        }
+
         /// <summary>How a point of an <see cref="AddExtrusion"/> profile takes its height.</summary>
         public enum ProfileHeight : byte
         {
@@ -209,7 +229,8 @@ namespace OpenSquare.Presentation.Utilities
         public void AddBox(int bucket, float3 centre, float yaw, float3 size) => AddBoxAt(bucket, centre, Ground(centre.xz), yaw, size);
 
         /// <summary>A box whose base is at height <paramref name="baseY"/> (a mast on a bridge deck stands on the deck, not the ground).</summary>
-        public void AddBoxAt(int bucket, float3 centre, float baseY, float yaw, float3 size)
+        /// <param name="bottom">With its underside too: for what hangs overhead and is looked at from below.</param>
+        public void AddBoxAt(int bucket, float3 centre, float baseY, float yaw, float3 size, bool bottom = false)
         {
             if (LeaveOut != null && LeaveOut(new float3(centre.x, baseY, centre.z))) return;
             float ground = baseY;
@@ -228,6 +249,7 @@ namespace OpenSquare.Presentation.Utilities
             Quad(bucket, P(1, 0, 1), P(1, 1, 1), P(-1, 1, 1), P(-1, 0, 1), N(0, 1));
             Quad(bucket, P(-1, 0, 1), P(-1, 1, 1), P(-1, 1, -1), P(-1, 0, -1), N(-1, 0));
             Quad(bucket, P(1, 0, -1), P(1, 1, -1), P(1, 1, 1), P(1, 0, 1), N(1, 0));
+            if (bottom) Quad(bucket, P(-1, 0, -1), P(1, 0, -1), P(1, 0, 1), P(-1, 0, 1), Vector3.down);
         }
 
         /// <summary>A ring on the ground (it follows the hills) at a radius around a point: a reach or catchment preview.</summary>

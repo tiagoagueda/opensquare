@@ -2324,10 +2324,25 @@ namespace OpenSquare.Scripting
             }
 
             rules.RoadMaxGrade = Grade(K("road_max_grade"), rules.RoadMaxGrade);
+            // Short ramps and gentle ones (#1763).
+            Core.Underground.TunnelUseRules ofRoads = rules.For(Core.Underground.TunnelUse.Road);
+            // A ruleset with a limit of its own and no word of short ramps has none steeper: its limit held at any length before there were any.
+            if (t.Has("road_max_grade") && !t.Has("road_short_max_grade")) ofRoads.ShortMaxGrade = 0f;
+            ofRoads.ShortMaxGrade = Grade(K("road_short_max_grade"), ofRoads.ShortMaxGrade);
+            ofRoads.ShortRampLength = Metres(K("road_short_ramp_length"), ofRoads.ShortRampLength, 20_000f);
+            ofRoads.GentleGrade = Grade(K("road_gentle_grade"), ofRoads.GentleGrade);
+            rules.RailShortRampTimes = t.Fixed(K("rail_short_ramp_times"), 1000, (long)Math.Round(rules.RailShortRampTimes * 1000.0), 1_000, 10_000) / 1000f;
+            rules.RubberShortMaxGrade = Grade(K("rubber_short_max_grade"), rules.RubberShortMaxGrade);
+            rules.UnderpassCover = Metres(K("underpass_cover"), rules.UnderpassCover, 2f);
             rules.RoadMaxLength = Metres(K("road_max_length"), rules.RoadMaxLength, 200_000f);
             rules.SingleBoreTwoWayMaxLength = Metres(K("single_bore_two_way_max_length"), rules.SingleBoreTwoWayMaxLength, 200_000f);
             rules.SingleBoreMaxLanesEachWay = (int)t.Integer(K("single_bore_max_lanes_each_way"), rules.SingleBoreMaxLanesEachWay, 1, 6);
             rules.RailTwinBoreFrom = Metres(K("rail_twin_bore_from"), rules.RailTwinBoreFrom, 200_000f);
+            rules.RailSingleBoreMaxTracks = (int)t.Integer(K("rail_single_bore_max_tracks"), rules.RailSingleBoreMaxTracks, 1, 4);
+            rules.LoadingGaugeRoom = Metres(K("loading_gauge_room"), rules.LoadingGaugeRoom, 2f);
+            rules.WideShuttleWidth = Math.Max(1f, Metres(K("wide_shuttle_width"), rules.WideShuttleWidth, 8f));
+            rules.WideShuttleHeight = Math.Max(1f, Metres(K("wide_shuttle_height"), rules.WideShuttleHeight, 10f));
+            rules.RailHeightToWidth = Math.Max(0.6f, Metres(K("rail_height_to_width"), rules.RailHeightToWidth, 4f));
             rules.LightingFrom = Metres(K("lighting_from"), rules.LightingFrom, 10_000f);
             rules.MechanicalVentilationFrom = Metres(K("mechanical_ventilation_from"), rules.MechanicalVentilationFrom, 50_000f);
             rules.JetFanSpacing = Math.Max(10f, Metres(K("jet_fan_spacing"), rules.JetFanSpacing, 2_000f));
@@ -2424,6 +2439,7 @@ namespace OpenSquare.Scripting
             ReadTunnelLines(t.Table(K("lines")), rules.Lines);
             rules.OverheadReductionInTunnel = Metres(K("overhead_reduction"), rules.OverheadReductionInTunnel, 3f);
             ReadTunnelOverhead(t.Table(K("overhead")), rules.Overhead);
+            ReadTunnelMouths(t.Table(K("mouths")), rules.Mouths);
 
             foreach (var (key, _) in t.Entries())
             {
@@ -2486,6 +2502,21 @@ namespace OpenSquare.Scripting
             }
         }
 
+        /// <summary>The <c>tunnels.mouths</c> table (#1763): every number of <see cref="Core.Underground.TunnelMouthRules"/> by its key; what is left out keeps the game's default.</summary>
+        static void ReadTunnelMouths(LuaTableReader t, Core.Underground.TunnelMouthRules rules)
+        {
+            if (t == null) return;
+            foreach (var (key, _) in t.Entries())
+            {
+                if (Core.Underground.TunnelMouthRules.IndexOf(key) < 0)
+                {
+                    throw t.Error($"unknown entry '{key}' (expected {string.Join(", ", Core.Underground.TunnelMouthRules.Keys)})");
+                }
+
+                rules.Set(key, t.Fixed(key, 1000, 0, 0, 1_000_000_000) / 1000.0);
+            }
+        }
+
         /// <summary>What <c>tunnels.uses</c> calls each use (#1679). Roads take the table's own keys.</summary>
         static readonly (string key, Core.Underground.TunnelUse use)[] s_TunnelUses =
         {
@@ -2496,7 +2527,7 @@ namespace OpenSquare.Scripting
             ("canal", Core.Underground.TunnelUse.Canal),
         };
 
-        static readonly string[] s_TunnelUseKeys = { "max_grade", "exits_from", "exit_spacing", "fit_out_per_metre", "upkeep_per_metre", "renewal_years", "renewal_share" };
+        static readonly string[] s_TunnelUseKeys = { "max_grade", "short_max_grade", "short_ramp_length", "gentle_grade", "exits_from", "exit_spacing", "fit_out_per_metre", "upkeep_per_metre", "renewal_years", "renewal_share" };
 
         /// <summary>The rules of each use of tunnels (#1679): what is left out keeps the game's defaults.</summary>
         static void ReadTunnelUses(LuaTableReader uses, Core.Underground.TunnelRules rules)
@@ -2521,6 +2552,10 @@ namespace OpenSquare.Scripting
 
                 Core.Underground.TunnelUseRules r = rules.For(use);
                 r.MaxGrade = u.Fixed("max_grade", 10_000, (long)Math.Round(r.MaxGrade * 10_000.0), 0, 15_000) / 10_000f;   // funiculars pass 100 %
+                if (r.MaxGrade > 0f && u.Has("max_grade") && !u.Has("short_max_grade")) r.ShortMaxGrade = 0f;   // as for roads
+                r.ShortMaxGrade = u.Fixed("short_max_grade", 10_000, (long)Math.Round(r.ShortMaxGrade * 10_000.0), 0, 15_000) / 10_000f;   // #1763
+                r.ShortRampLength = u.Fixed("short_ramp_length", 1000, (long)Math.Round(r.ShortRampLength * 1000.0), 0, 20_000_000) / 1000f;
+                r.GentleGrade = u.Fixed("gentle_grade", 10_000, (long)Math.Round(r.GentleGrade * 10_000.0), 0, 15_000) / 10_000f;
                 r.ExitsFrom = u.Fixed("exits_from", 1000, (long)Math.Round(r.ExitsFrom * 1000.0), 0, 50_000_000) / 1000f;
                 r.ExitSpacing = Math.Max(50f, u.Fixed("exit_spacing", 1000, (long)Math.Round(r.ExitSpacing * 1000.0), 0, 10_000_000) / 1000f);
                 r.FitOutPerMetreCents = u.Fixed("fit_out_per_metre", 100, r.FitOutPerMetreCents, 0, 100_000_000_000);
@@ -2762,12 +2797,17 @@ namespace OpenSquare.Scripting
                     int at = key.IndexOf('@');
                     string region = at < 0 ? string.Empty : key.Substring(at + 1).Trim().ToLowerInvariant();
                     if (at >= 0 && region.Length == 0) throw lt.Error($"'loading_gauges' key \"{LuaData.Clip(key)}\" names no region after the @");
+                    double height = lt.Fixed("height", 1000, 0, 1_000, 9_000) / 1000.0;
+                    // The tallest train with its pantograph down, where 'height' counts a raised one (#1763).
+                    double body = lt.Has("body_height") ? lt.Fixed("body_height", 1000, 0, 1_000, 9_000) / 1000.0 : 0.0;
+                    if (body > height) throw lt.Error("a loading gauge's 'body_height' (the pantograph down) is at most its 'height'");
                     list.Add(new Core.Rail.LoadingGauge
                     {
                         Region = region,
                         GaugeMm = NamedGauge(loading, "loading_gauges", at < 0 ? key : key.Substring(0, at)),
                         Width = lt.Fixed("width", 1000, 0, 1_000, 6_000) / 1000.0,
-                        Height = lt.Fixed("height", 1000, 0, 1_000, 9_000) / 1000.0,
+                        Height = height,
+                        BodyHeight = body,
                     });
                 }
 

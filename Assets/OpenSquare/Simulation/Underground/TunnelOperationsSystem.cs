@@ -399,6 +399,7 @@ namespace OpenSquare.Simulation.Underground
             rules ??= TunnelRules.Current;
             long day = GameCalendar.DayNumber(nowMs);
             if (before == long.MinValue) before = day - 1;
+            FinishMouths(em, nowMs, rules);   // #1763: before the tunnels are counted, as it cuts their segments
             List<Tunnel> tunnels = Tunnels(em);
             Entity touched = FinishWorks(em, tunnels, nowMs, rules);
             List<Tunnel> units = Units(em, tunnels);

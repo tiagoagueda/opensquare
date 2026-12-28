@@ -36,6 +36,52 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AShallowBranchOffALineIsATurnoutNotAHairpin([Values(1f, 9f, 30f)] float angle, [Values(0f, 180f)] float along, [Values(-1f, 1f)] float side)
+        {
+            // #1414: read against the arm it leaves alongside, a branch at 9° is a bend of 171° that would need 2.4 km. No train takes it.
+            var arms = new List<IntersectionGeometry.Arm> { Arm(180f, 300f), Arm(0f, 200f), Arm(along + side * angle, 300f) };
+            Assert.That(TrackJunctionRoom.NoRoom(arms, 2, out float turn, out _, out _), Is.False, $"a {turn}° turn");
+
+            // Its switch is still looked at by its own rule, along the arm it leaves beside.
+            Assert.That(TrackJunctionRoom.Branches(arms, 2, out int beside, out _), Is.True);
+            Assert.That(beside, Is.EqualTo(along == 0f ? 1 : 0));
+        }
+
+        [Test]
+        public void ASecondBranchFromTheSameSwitchIsNoHairpinWithTheFirst()
+        {
+            var arms = new List<IntersectionGeometry.Arm> { Arm(180f, 300f), Arm(0f, 300f), Arm(9f, 300f), Arm(-9f, 300f) };
+            Assert.That(TrackJunctionRoom.NoRoom(arms, 3, out float turn, out _, out _), Is.False, $"a {turn}° turn");
+        }
+
+        [Test]
+        public void AHairpinBetweenTwoArmsIsStillRefused()
+        {
+            // The only way through is that bend, whatever roads meet there too.
+            var arms = new List<IntersectionGeometry.Arm> { Arm(0f, 300f), Arm(9f, 300f) };
+            Assert.That(TrackJunctionRoom.NoRoom(arms, 1, out float turn, out float need, out float have), Is.True);
+            Assert.That(turn, Is.EqualTo(171f).Within(0.5f));
+            Assert.That(need, Is.GreaterThan(have));
+
+            IntersectionGeometry.Arm road = Arm(180f, 300f);
+            road.TrackRadius = 0f;
+            Assert.That(TrackJunctionRoom.NoRoom(new List<IntersectionGeometry.Arm> { Arm(0f, 300f), road, Arm(9f, 300f) }, 2, out _, out _, out _), Is.True, "a road is no way for its trains");
+
+            // Three tracks all to one side: none runs through a switch to another, so each is a hairpin.
+            Assert.That(TrackJunctionRoom.NoRoom(new List<IntersectionGeometry.Arm> { Arm(0f, 300f), Arm(20f, 300f), Arm(10f, 300f) }, 2, out _, out _, out _), Is.True);
+        }
+
+        [Test]
+        public void ASharperBranchIsStillJudgedByTheRoomForItsCurves([Values(31f, 40f, 60f, 90f, 149f)] float angle)
+        {
+            // Past the switch's angle a branch curves on beyond its switch, and needs the room for it.
+            List<IntersectionGeometry.Arm> Line(float length) => new List<IntersectionGeometry.Arm> { Arm(180f, length), Arm(0f, length), Arm(angle, length) };
+            Assert.That(TrackJunctionRoom.NoRoom(Line(100f), 2, out _, out float need, out float have), Is.True);
+            Assert.That(need, Is.GreaterThan(have));
+            Assert.That(TrackJunctionRoom.NoRoom(Line(2000f), 2, out _, out _, out _), Is.False, "with room for every curve");
+        }
+
+        [Test]
         public void ATrackDrawnOffALineBranchesAlongTheNearestArm()
         {
             // #1147: a line through the node and a track drawn 15° off it: a branch, its switch along the 0° arm.

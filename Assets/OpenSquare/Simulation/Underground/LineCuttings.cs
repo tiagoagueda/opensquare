@@ -21,17 +21,30 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>A road this much above or below the line leaves room to pass, metres.</summary>
         const float RoadRoom = 6f;
 
-        /// <summary>What the cuttings cost, cents, dug when <paramref name="apply"/>.</summary>
+        /// <summary>
+        /// What the cuttings cost, cents, dug when <paramref name="apply"/>: along every part of the line that lies below the
+        /// ground outside its <paramref name="tunnels"/>, though it is nowhere deep enough for one (#1763). Null
+        /// <paramref name="tunnels"/>: a line that does not go into the ground, for which nothing is dug.
+        /// </summary>
         /// <param name="route">The running surface, points a few metres apart.</param>
         /// <param name="under">Metres dug out under the running surface.</param>
-        public static long Dig(IReadOnlyList<Vector3> route, LineTunnelPlan tunnels, float under, float halfWidth, bool editor, bool apply)
+        /// <param name="walls">Between retaining walls instead of slopes, at the walls' price; they are kept under <paramref name="owner"/>'s persistent id.</param>
+        public static long Dig(IReadOnlyList<Vector3> route, LineTunnelPlan tunnels, float under, float halfWidth, bool editor, bool apply,
+            bool walls = false, ulong owner = 0, long nowMs = 0)
         {
-            if (!MapSession.HasMap || tunnels == null || tunnels.Pieces.Count == 0) return 0;
+            if (!MapSession.HasMap || tunnels == null || route.Count < 2) return 0;
             TerrainMap map = MapSession.Current;
             var profile = new float3[route.Count];
             var leave = new bool[route.Count];
+            List<HillOverMouth> hills = null;
             float[] along = LineTunnelPlanner.Along(route);
             bool any = false;
+            foreach (LineTunnelPiece p in tunnels.Pieces)
+            {
+                if (p.ApproachStart == MouthApproach.Straight) (hills ??= new List<HillOverMouth>()).Add(LineTunnels.HillOver(route, along, p.From, 1));
+                if (p.ApproachEnd == MouthApproach.Straight) (hills ??= new List<HillOverMouth>()).Add(LineTunnels.HillOver(route, along, p.To, -1));
+            }
+
             for (int i = 0; i < profile.Length; i++)
             {
                 profile[i] = new float3(route[i].X, route[i].Y - under, route[i].Z);
@@ -40,23 +53,45 @@ namespace OpenSquare.Simulation.Underground
             }
 
             if (!any) return 0;
-            TerraformResult dug = RoadGrading.GradeOutsideTunnels(map, profile, null, leave, halfWidth, editor ? TerraformContext.ScenarioEditor : TerraformContext.Game, apply);
-            return (long)math.round(dug.Cost * 100.0);
+            TerraformContext context = editor ? TerraformContext.ScenarioEditor : TerraformContext.Game;
+            // The walls first: they are planned from the ground as it is before it is dug.
+            long walled = walls ? RoadGrading.RoadWalls(map, profile, null, leave, halfWidth, context, nowMs, apply, owner) : 0;
+            TerraformResult dug = RoadGrading.GradeOutsideTunnels(map, profile, null, leave, halfWidth, context, apply, walls, hills: hills?.ToArray());
+            return walled + (long)math.round(dug.Cost * 100.0);
         }
+
+        /// <summary>What opening the ground over a stretch of the line costs, cents, dug when <paramref name="apply"/>: the way down to a mouth changed (#1763).</summary>
+        internal static long Open(IReadOnlyList<Vector3> stretch, float under, float halfWidth, bool apply)
+        {
+            var profile = new float3[stretch.Count];
+            for (int i = 0; i < profile.Length; i++) profile[i] = new float3(stretch[i].X, stretch[i].Y - under, stretch[i].Z);
+            return (long)math.round(RoadGrading.GradeOutsideTunnels(MapSession.Current, profile, null, null, halfWidth, TerraformContext.Game, apply).Cost * 100.0);
+        }
+
+        /// <summary>Digs the cuttings of a line just built.</summary>
+        public static void Dig(EntityManager em, Entity line, IReadOnlyList<Vector3> route, LineTunnelPlan tunnels, float under, float halfWidth, bool editor)
+        {
+            if (tunnels == null) return;
+            Dig(route, tunnels, under, halfWidth, editor, apply: true, tunnels.Wish.Walls, PersistentIds.Of(em, line), LineTunnels.NowMs(em));
+        }
+
+        /// <summary>A line with tunnels is taken up: the walls of its cuttings go with it. Call before its entity goes.</summary>
+        public static void RemoveWalls(EntityManager em, Entity line) =>
+            OpenSquare.Simulation.Utilities.WaterworksSession.Current?.RemoveRoadWalls(PersistentIds.Of(em, line), forget: true);
 
         /// <summary>
         /// Why the approaches to a line's tunnels cannot go there (English, marked for translation), or null: a road or
-        /// railway at about the line's height where it runs lower than <paramref name="clear"/> over the ground, or water (not for a canal, <paramref name="wet"/>).
+        /// railway at about the line's height, or over a tunnel's first metres that stand out of the hillside, where it runs lower than <paramref name="clear"/> over the ground, or water (not for a canal, <paramref name="wet"/>).
         /// </summary>
         public static string Refusal(EntityManager em, IReadOnlyList<Vector3> route, LineTunnelPlan tunnels, float clear, float halfWidth, bool wet = false)
         {
-            if (!MapSession.HasMap || tunnels == null || tunnels.Pieces.Count == 0) return null;
+            if (!MapSession.HasMap || tunnels == null || route.Count < 2) return null;
             TerrainMap map = MapSession.Current;
             float[] along = LineTunnelPlanner.Along(route);
             for (int i = 0; i < route.Count; i++)
             {
                 var at = new float3(route[i].X, route[i].Y, route[i].Z);
-                if (tunnels.Holds(along[i]) || at.y - map.HeightAt(at.xz) >= clear) continue;
+                if (tunnels.Buried(along[i]) || at.y - map.HeightAt(at.xz) >= clear) continue;
                 float water = map.WaterSurfaceAt(at.xz);
                 if (!wet && !float.IsNaN(water) && water > map.HeightAt(at.xz) && at.y < water + 1f)
                 {

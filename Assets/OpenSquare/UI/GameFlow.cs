@@ -761,6 +761,8 @@ namespace OpenSquare.UI
 
             SaveGames.UseCity(CitySaves.CityIdOf(file.Header)); // its saves stay this city's (#797)
             CityImport.Interrupted = file.Header.ImportStage; // kept in the saves made from this one (#1023)
+            CityImport.InterruptedLandmarks = file.Header.ImportLandmarks; // and these with it (#1688)
+            CityImport.InterruptedLooks = file.Header.ImportLooks;
             if (opening == Opening.Player) SinceLastPlayedPanel.ShowOnOpen();
             else if (opening == Opening.Reopened) SinceLastPlayedPanel.ResumeOnOpen();
             GameSpeed.Reset();

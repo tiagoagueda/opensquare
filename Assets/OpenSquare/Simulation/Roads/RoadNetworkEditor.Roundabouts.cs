@@ -124,6 +124,7 @@ namespace OpenSquare.Simulation.Roads
             float3 c = plan.Centre;
             float rc = spec.CentreRadius;
             float outer = spec.OuterRadius;
+            if (MapSession.HasMap && !plan.Below) plan.Hills = HillsNear(em, new float4(c.xz - outer, c.xz + outer));
 
             // The ring must be on the map and out of the water: check its outer edge.
             for (int q = 0; q < 4; q++)
@@ -415,7 +416,7 @@ namespace OpenSquare.Simulation.Roads
                     int j = (i + 1) % angles.Count;
                     float sweep = RoundaboutDesign.Sweep(angles[i], angles[j], anticlockwise);
                     var piece = new RoadSegment { Curve = RoundaboutDesign.Arc(c, rc, angles[i], angles[i] + sweep).WithEnds(nodes[i], nodes[j]) };
-                    TerraformResult r = RoadGrading.Grade(map, piece, plan.Ring.HalfWidth, nodes[i].y, nodes[j].y, context, out _, apply: false);
+                    TerraformResult r = RoadGrading.Grade(map, piece, plan.Ring.HalfWidth, nodes[i].y, nodes[j].y, context, out _, apply: false, hills: plan.Hills);
                     total.Volume += r.Volume;
                     total.Cost += r.Cost;
                     total.Cut += r.Cut;
@@ -510,6 +511,7 @@ namespace OpenSquare.Simulation.Roads
                 RoadBuilt built = dated ? em.GetComponentData<RoadBuilt>(cut.Segment) : default;
                 bool tunnelled = em.HasComponent<RoadTunnel>(cut.Segment);
                 RoadTunnel tunnel = tunnelled ? em.GetComponentData<RoadTunnel>(cut.Segment) : default;
+                TunnelRunning running = TunnelRunning.Of(em, cut.Segment);   // its mouths, and the works on them and its fittings (#1763)
                 bool underWorks = em.HasComponent<RoadWorks>(cut.Segment);
                 RoadWorks works = underWorks ? em.GetComponentData<RoadWorks>(cut.Segment) : default;
                 string name = StreetNameEditor.Get(em, cut.Segment); // #566: the pieces outside the ring keep the street's name
@@ -565,6 +567,7 @@ namespace OpenSquare.Simulation.Roads
                         if (t1 >= 1f) (share.PortalEnd, share.HoodEnd) = (tunnel.PortalEnd, tunnel.HoodEnd);
                         else (share.PortalEnd, share.HoodEnd) = (TunnelPortalKind.Auto, 0f);
                         em.AddComponentData(kept, share);
+                        TunnelRunning.Put(em, kept, running.Part((t1 - t0) / keptRange, start: t0 <= 0f, end: t1 >= 1f));
                     }
 
                     touched.Add(start);

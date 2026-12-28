@@ -42,7 +42,7 @@ namespace OpenSquare.UI
     ///
     /// The kinds (issue #1129) are road or rail preset ids; <c>line:&lt;type&gt;</c> for a utility line type drawn on its
     /// own; <c>&lt;road&gt;+&lt;supplement&gt;</c> for a road carrying a supplement (a water main, tram tracks, trolleybus
-    /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>gauges</c> (the metro and main line in every gauge and dual pair of every region, and each gauge changer, #1151), <c>lines</c> (every utility
+    /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>gauges</c> (the metro and main line in every gauge and dual pair of every region, and each gauge changer, #1151), <c>tunnels</c> (a tunnel of every built-in road and path and of each kind of railway, #1763), <c>lines</c> (every utility
     /// line type), <c>supplements@&lt;road&gt;</c> (every supplement on that road).
     ///
     /// <c>&lt;a&gt;*&lt;b&gt;</c> is a crossing: two straight lines through the cell's centre, built the way a player
@@ -62,11 +62,16 @@ namespace OpenSquare.UI
     /// ground's height, which becomes a bridge where it is high. <c>/&lt;bridge&gt;</c> asks for a bridge type (auto,
     /// viaduct, girder, arch, cable, suspension, bascule, swing, lift) on the span.
     ///
+    /// <c>ridge:&lt;kind&gt;</c> (#1763) raises a hill across the cell and takes the line level through it, so that its tunnel's
+    /// entrances go straight into a steep hillside or down a cutting: <c>/straight</c>, <c>/cutting</c> or <c>/auto</c> for both,
+    /// one of each when not given. Also <c>ridge:monorail:&lt;type&gt;</c>, <c>ridge:funicular:&lt;type&gt;</c> and
+    /// <c>ridge:canal:&lt;class&gt;</c>; <c>ridges</c> stands for one of each of them all (<see cref="RidgeKind"/>).
+    ///
     /// <c>oil:&lt;type&gt;</c> (or <c>oil</c> for every type) lays oil pipelines as the arms. <c>-osjunctiontilt 0,3,6</c>
     /// repeats every kind's shapes on ground tilted to each grade, falling towards +x. Utility line, oil and supplement
     /// cells are checked for one network part through the node, and sewers and drains for a fall to an outfall (#1129).
     /// </summary>
-    public sealed class JunctionGrid : MonoBehaviour
+    public sealed partial class JunctionGrid : MonoBehaviour
     {
         const string LogPrefix = "OpenSquare: junction grid: ";
 
@@ -113,6 +118,10 @@ namespace OpenSquare.UI
             /// <summary>The gap a bridge cell crosses, or null; and how far its line reaches from the centre each way.</summary>
             public GapSpec Gap;
             public float Reach;
+
+            /// <summary>The hill a ridge cell's line goes through, or null (#1763); and the tunnel as it was built, read back.</summary>
+            public RidgeShape Ridge;
+            public Dug Tunnel;
 
             /// <summary>Whether anything of it lies under the ground: it gets a picture in the x-ray view too.</summary>
             public bool Buried;
@@ -198,7 +207,7 @@ namespace OpenSquare.UI
         List<Cell> Plan()
         {
             int arms = math.clamp(Number("-osjunctionarms", 2), 2, 8);
-            int step = math.clamp(Number("-osjunctionstep", 5), 1, 90);
+            int step = math.clamp(Number("-osjunctionstep", 5), 1, 180);
             if (360 % step != 0)
             {
                 Debug.LogError(LogPrefix + $"a step of {step}° does not divide 360°");
@@ -229,7 +238,8 @@ namespace OpenSquare.UI
             var turns = new List<int[]>();
             for (int t = step; t <= MaxFunicularTurn; t += step) turns.Add(new[] { t });
             List<int[]> switchAngles = SwitchAngles(step);
-            List<int[]> ShapesOf(string kind) => Mover(kind) == "funicular" ? (kind.EndsWith("@bend", StringComparison.Ordinal) ? turns : grades) : Mover(kind) != null ? shapes
+            var straight = new List<int[]> { new[] { 180, 180 } };   // a line through a ridge runs straight, whatever the arms and the step
+            List<int[]> ShapesOf(string kind) => RidgeKind.Is(kind) ? straight : Mover(kind) == "funicular" ? (kind.EndsWith("@bend", StringComparison.Ordinal) ? turns : grades) : Mover(kind) != null ? shapes
                 : IsSwitch(kind) ? switchAngles : kind.Contains('@') ? skews : kind.Contains('*') ? crossings : shapes;
 
             // Bridges dig their own gaps and movers raise their own hills: those are built on level ground only, as are kinds too long to tilt.
@@ -243,13 +253,24 @@ namespace OpenSquare.UI
 
             foreach (string kind in kinds.Where(k => tilts.Any(g => g > 0) && tiltHalf[k] <= 0f))
             {
-                Debug.LogWarning(LogPrefix + $"{kind} is built on level ground only: bridges and movers shape their own ground, and arms longer than {SlopeRun.MaxHalfWidth:0} m are not tilted");
+                Debug.LogWarning(LogPrefix + $"{kind} is built on level ground only: bridges, ridges and movers shape their own ground, and arms longer than {SlopeRun.MaxHalfWidth:0} m are not tilted");
             }
 
             // Tunnel arms run as far as the grade limit needs to get under the ground: the cells stand that much further apart.
-            float spacing = CellSpacing;
+            float spacing = CellSpacing, alongRidges = 0f;
+            var ridges = new Dictionary<string, RidgeShape>();
             foreach (string kind in kinds)
             {
+                if (RidgeKind.Is(kind))
+                {
+                    // All ridge cells' lines run along x: from row to row they need no more than the hills are wide (#1763).
+                    RidgeShape ridge = ridges[kind] = RidgeFor(kind, out _);
+                    if (ridge == null) continue;
+                    alongRidges = math.max(alongRidges, ridge.AlongSpacing);
+                    spacing = math.max(spacing, ridge.AcrossSpacing);
+                    continue;
+                }
+
                 if (Mover(kind) != null)
                 {
                     spacing = math.max(spacing, 2f * MoverReach + 100f);
@@ -298,12 +319,16 @@ namespace OpenSquare.UI
                 pitch = math.max(pitch, JunctionGridChecks.TiltSpacing(half, bank, true));
             }
 
-            pitch = math.max(pitch, spacing);
+            pitch = math.max(math.max(pitch, spacing), alongRidges);
             MapDefinition map = MapSession.Current.Definition;
             // Each kind's shapes wrap onto rows of so many cells (-osjunctioncolumns): 432 shapes of 3 arms in one row would run 130 km.
             int most = kinds.Max(k => ShapesOf(k).Count);
-            int columns = math.clamp(Number("-osjunctioncolumns", 36), 1, most);
-            int rows = kinds.Sum(k => GradesOf(k).Count * ((ShapesOf(k).Count + columns - 1) / columns));
+            // Asked for more columns than any kind has shapes, kinds with few shapes share rows: 44 kinds of tunnel, a shape each
+            // and 2.6 km apart, would otherwise stand in a line 114 km long.
+            int asked = Number("-osjunctioncolumns", 0);
+            bool shared = asked > most;
+            int columns = shared ? math.min(asked, kinds.Sum(k => GradesOf(k).Count * ShapesOf(k).Count)) : math.clamp(asked > 0 ? asked : 36, 1, most);
+            int rows = JunctionGridChecks.Rows(kinds.SelectMany(k => GradesOf(k).Select(_ => ShapesOf(k).Count)), columns, shared);
             float width = columns * pitch, length = rows * spacing;
             Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture,
                 "{0} arms, {1}° steps, grades {2} %: {3} cells of {4} kinds, {5:0} m apart ({10:0} m along x), {6} × {7}: the map needs to be {8:0} × {9:0} m",
@@ -319,29 +344,30 @@ namespace OpenSquare.UI
 
             float2 origin = (map.Min + map.Max) * 0.5f - new float2(width, length) * 0.5f + new float2(pitch, spacing) * 0.5f;
             var cells = new List<Cell>();
-            int row = 0;
+            int row = 0, column = 0;
             bool named = DevCommandLine.Has("-osjunctiontilt");
             foreach (string kind in kinds)
             {
                 List<int[]> its = ShapesOf(kind);
                 foreach (int grade in GradesOf(kind))
                 {
+                    JunctionGridChecks.Place(its.Count, columns, shared, ref row, ref column, out int firstRow, out int firstColumn);
                     for (int i = 0; i < its.Count; i++)
                     {
-                        int r = row + i / columns, c = i % columns;
+                        int r = firstRow + i / columns, c = firstColumn + i % columns;
                         float2 xz = origin + new float2(c * pitch, r * spacing);
+                        ridges.TryGetValue(kind, out RidgeShape hill);
                         bool underpass = kind.Contains('*') && kind.Split('*').Any(side => LevelOf(side, out _) != Level.Ground);
                         cells.Add(new Cell
                         {
                             Index = cells.Count, Row = r, Column = c, Kind = kind, Gaps = its[i],
                             Centre = new float3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y),
-                            Expected = kind.Contains('@') || Mover(kind) != null ? -1 : underpass ? 2 : its[i].Length,
-                            Reach = Mover(kind) != null ? MoverReach : IsSwitch(kind) ? SwitchReach(kind) : 0f,
+                            Expected = RidgeKind.Is(kind) || kind.Contains('@') || Mover(kind) != null ? -1 : underpass ? 2 : its[i].Length,
+                            Ridge = hill,
+                            Reach = hill != null ? hill.Along : Mover(kind) != null ? MoverReach : IsSwitch(kind) ? SwitchReach(kind) : 0f,
                             Grade = grade, TiltHalf = grade > 0 ? tiltHalf[kind] : 0f, NamedGrade = named,
                         });
                     }
-
-                    row += (its.Count + columns - 1) / columns;
                 }
             }
 
@@ -359,12 +385,15 @@ namespace OpenSquare.UI
             var kinds = new List<string>();
             foreach (string part in asked.Split(';').Select(s => s.Trim()).Where(s => s.Length > 0))
             {
-                if (Mover(part) != null) kinds.Add(part);
+                if (RidgeKind.Is(part)) kinds.Add(RidgeKind.Full(part, Full));
+                else if (part == "ridges") kinds.AddRange(RidgeKinds());
+                else if (Mover(part) != null) kinds.Add(part);
                 else if (part.StartsWith(SwitchMark, StringComparison.Ordinal)) kinds.AddRange(ExpandSwitch(part).Select(FullSwitch));
                 else if (part == "oil") kinds.AddRange(OilPipelines.Types.Select(t => OilMark + t.Id));
                 else if (IsOil(part)) kinds.Add(FullOil(part));
                 else if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
                 else if (part == "rail") kinds.AddRange(RailPresets.Ids);
+                else if (part == "tunnels") kinds.AddRange(TunnelKinds());
                 else if (part == "gauges") kinds.AddRange(GaugeKinds());
                 else if (part == "tramcorners") kinds.AddRange(JunctionGridChecks.TramCornerKinds);
                 else if (part == "lines") kinds.AddRange(UtilityCatalog.Lines.Select(l => "line:" + l.Id));
@@ -390,6 +419,28 @@ namespace OpenSquare.UI
             }
 
             return kinds;
+        }
+
+        /// <summary>
+        /// What <c>tunnels</c> stands for (#1763): a tunnel of every built-in road and path, and of a line of two tracks of
+        /// every kind of railway, metro, maglev and vacuum tube.
+        /// </summary>
+        static List<string> TunnelKinds()
+        {
+            RailRules rules = RailRules.Current;
+            List<string> ids = RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)).ToList();
+            foreach (RailKind kind in (RailKind[])Enum.GetValues(typeof(RailKind)))
+            {
+                string id = null;
+                foreach (Electrification e in new[] { Electrification.Overhead, Electrification.ThirdRail, Electrification.None })
+                {
+                    if (id == null && RailPresets.Allowed(kind, e, rules)) id = RailPresets.DefaultId(kind, 2, e, rules);
+                }
+
+                if (id != null && RailPresets.Get(id) != null) ids.Add(id);
+            }
+
+            return ids.Select(id => Mark(Level.Tunnel) + id).ToList();
         }
 
         /// <summary>
@@ -471,7 +522,7 @@ namespace OpenSquare.UI
             {
                 from = UndergroundTunnels.TunnelFrom(section);
                 depth = from + 4f;
-                grade = rail != null ? RailRules.Current.MaxGradeOf(rail) : TunnelRules.Current.RoadMaxGrade;
+                grade = UndergroundTunnels.GradesOf(section).Normal;   // as the road tool holds it (#1763)
             }
             else
             {
@@ -555,7 +606,7 @@ namespace OpenSquare.UI
             return best;
         }
 
-        static string ShortKind(string id) => IsSwitch(id) ? SwitchShortKind(id) : string.Join("_x_", id.Split('*').Select(side =>
+        static string ShortKind(string id) => RidgeKind.Is(id) ? RidgeKind.Short(id) : IsSwitch(id) ? SwitchShortKind(id) : string.Join("_x_", id.Split('*').Select(side =>
             Mark(LevelOf(side, out string inner)).Replace(':', '_') + (inner.StartsWith("core.", StringComparison.Ordinal) ? inner.Substring(5) : inner).Replace(':', '_').Replace('+', '_').Replace('@', '_').Replace('/', '_')));
 
         /// <summary>A road or rail kind with its supplements on, or null when the kind or a supplement is not known.</summary>
@@ -601,6 +652,9 @@ namespace OpenSquare.UI
             GameSpeed.Paused = false;
             var context = TerraformContext.ScenarioEditor;
 
+            // The ridges first of all (#1763): what is built near one is then built on the ground as it stays.
+            yield return RaiseRidges(cells);
+
             // Tilted ground first (#1129), all of it, so every arm is drawn on the ground as it will stay.
             int tilted = 0;
             foreach (Cell cell in cells)
@@ -623,7 +677,11 @@ namespace OpenSquare.UI
 
             foreach (Cell cell in cells)
             {
-                if (Mover(cell.Kind) != null)
+                if (RidgeKind.Is(cell.Kind))
+                {
+                    yield return BuildThroughRidge(cell, context);
+                }
+                else if (Mover(cell.Kind) != null)
                 {
                     if (!QueueMover(cell)) continue;
 
@@ -695,6 +753,8 @@ namespace OpenSquare.UI
             float since = Time.realtimeSinceStartup;
             while (Time.realtimeSinceStartup - since < 10f) yield return null;
             GameSpeed.Paused = true;
+            ReadTunnels(World.DefaultGameObjectInjectionWorld.EntityManager, cells);
+            ClearTrees(cells);
         }
 
         /// <summary>
@@ -980,12 +1040,12 @@ namespace OpenSquare.UI
 
         /// <summary>
         /// How far either side of the centre a kind's cell is tilted, metres: past the ends of its arms. 0 for a kind
-        /// that is not tilted: a bridge (it digs its own gap), a mover (a funicular raises its own hill), or one whose
+        /// that is not tilted: a bridge (it digs its own gap), a ridge, a mover (a funicular raises its own hill), or one whose
         /// arms reach further than an even slope can be graded across.
         /// </summary>
         static float TiltHalf(string kind)
         {
-            if (kind.Contains('@') || Mover(kind) != null) return 0f;
+            if (RidgeKind.Is(kind) || kind.Contains('@') || Mover(kind) != null) return 0f;
             float reach = ArmLength;
             if (IsSwitch(kind)) reach = SwitchReach(kind);
             else
@@ -1371,7 +1431,7 @@ namespace OpenSquare.UI
             List<(float3 position, bool lit)> lampSamples = LampSamples(em);
             List<(float3 position, int turns, float least)> tramTurns = TramTurns(em);
             var text = new StringBuilder();
-            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tgrade\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\tunjoined\tparts\tfall\tnetwork\trefused\troad_m\tlit_m\ttram_turns\ttram_r");
+            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tgrade\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\tunjoined\tparts\tfall\tnetwork\trefused\troad_m\tlit_m\ttram_turns\ttram_r\ttunnel\ttunnel_m\tentrances");
             int refusedCells = 0, wrongNodes = 0, unjoinedCells = 0, apartCells = 0, fallCells = 0, logged = 0;
             var whole = new Dictionary<Cell, bool>();
             var tramRadius = new Dictionary<Cell, float>();
@@ -1434,13 +1494,14 @@ namespace OpenSquare.UI
                     F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, unjoined,
                     parts < 0 ? "-" : parts.ToString(CultureInfo.InvariantCulture), fall, why.Length > 0 ? why : "-", refused,
                     F(roadSamples * StreetLightMap.SampleMetres), F(litSamples * StreetLightMap.SampleMetres),
-                    tramCorners, float.IsInfinity(tramLeast) ? "-" : F(tramLeast)));
+                    tramCorners, float.IsInfinity(tramLeast) ? "-" : F(tramLeast), TunnelColumns(cell)));
             }
 
             File.WriteAllText(Path.Combine(m_Folder, "cells.tsv"), text.ToString());
             Debug.Log(LogPrefix + $"cells.tsv: {cells.Count} cells, {refusedCells} with an arm refused, {wrongNodes} whose centre node does not have its arms, {unjoinedCells} built but not joined (lanes end at the centre with no turn), {apartCells} whose lines are not one network through the node (unjoined), {fallCells} whose sewers or drains do not fall to an outfall");
             RailSummary(cells, whole);
             TramSummary(cells, tramRadius);
+            RidgeSummary(cells);
         }
 
         /// <summary>
@@ -1453,7 +1514,7 @@ namespace OpenSquare.UI
             foreach (IGrouping<(string kind, int grade), Cell> group in cells.GroupBy(c => (c.Kind, c.Grade)))
             {
                 string kind = group.Key.kind;
-                if (kind.Contains('*') || kind.Contains('@') || Mover(kind) != null || IsOil(kind) || IsSwitch(kind) || kind.StartsWith("line:", StringComparison.Ordinal)) continue;
+                if (RidgeKind.Is(kind) || kind.Contains('*') || kind.Contains('@') || Mover(kind) != null || IsOil(kind) || IsSwitch(kind) || kind.StartsWith("line:", StringComparison.Ordinal)) continue;
                 LevelOf(kind, out string inner);
                 CrossSection section = Section(inner, out _);
                 if (section == null) continue;
@@ -1519,7 +1580,7 @@ namespace OpenSquare.UI
                 string kind = group.Key.kind;
                 string line = null;
                 if (IsSwitch(kind)) TryParseSwitch(kind, out line, out _, out _);
-                else if (!kind.Contains('*') && !kind.Contains('@') && Mover(kind) == null && !IsOil(kind) && !kind.StartsWith("line:", StringComparison.Ordinal)) LevelOf(kind, out line);
+                else if (!RidgeKind.Is(kind) && !kind.Contains('*') && !kind.Contains('@') && Mover(kind) == null && !IsOil(kind) && !kind.StartsWith("line:", StringComparison.Ordinal)) LevelOf(kind, out line);
                 RailCrossSection rail = line != null ? RailSections.RailOf(Section(line, out _)) : null;
                 if (rail == null) continue;
                 (int least, int most) = JunctionGridChecks.Angles(group.Select(c => (c.Gaps, whole[c])));
@@ -1542,7 +1603,7 @@ namespace OpenSquare.UI
         {
             if (IsOil(cell.Kind)) return OilNetwork(cell);
             if (cell.Kind.StartsWith("line:", StringComparison.Ordinal)) return LineNetwork(em, cell);
-            if (cell.Kind.Contains('*') || cell.Kind.Contains('@') || IsSwitch(cell.Kind) || Mover(cell.Kind) != null) return (-1, "-", "");
+            if (RidgeKind.Is(cell.Kind) || cell.Kind.Contains('*') || cell.Kind.Contains('@') || IsSwitch(cell.Kind) || Mover(cell.Kind) != null) return (-1, "-", "");
             LevelOf(cell.Kind, out string inner);
             string[] parts = inner.Split('+');
             var supplements = new List<RoadSupplement>();
@@ -1943,6 +2004,22 @@ namespace OpenSquare.UI
                             Tilt = MouthPitch - RtsCameraMath.AutoPitch(MouthDistance),
                         });
                         yield return Picture(Path.Combine(folder, cell.Name + $"-{name}{m + 1}.png"), 0.6f);
+
+                        // And as one standing before it sees it (#1763).
+                        if (cell.Tunnel == null || name != "mouth") continue;
+                        camera.Pose(EyeView(at, heading));
+                        yield return Picture(Path.Combine(folder, cell.Name + $"-{name}{m + 1}-eye.png"), 0.6f);
+                    }
+
+                    // Out of the tunnel's first entrance, from inside.
+                    if (cell.Tunnel != null && cell.Tunnel.Mouths.Count > 0)
+                    {
+                        if (OutView(cell.Tunnel.Mouths[0].At, out CameraView outwards))
+                        {
+                            camera.Pose(outwards);
+                            yield return Picture(Path.Combine(folder, cell.Name + "-inside.png"), 1.5f);
+                        }
+                        else Debug.LogWarning(LogPrefix + $"{cell.Name}: no bore opens at its first entrance: no picture from inside");
                     }
 
                     if (i % 100 == 99) Debug.Log(LogPrefix + $"pictured {i + 1} of {cells.Count} cells");

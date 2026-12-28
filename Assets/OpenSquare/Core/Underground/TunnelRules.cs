@@ -75,6 +75,11 @@ namespace OpenSquare.Core.Underground
         ReliefDucts = 1,
         /// <summary>Chilled water pipes along long, busy railway tunnels.</summary>
         Cooling = 2,
+        /// <summary>
+        /// Not equipment but room (#1763): the bores of a railway are dug for car shuttles and rolling roads, whose
+        /// wagons are wider and taller than any loading gauge. Asked for before it is dug; a tunnel never gets it later.
+        /// </summary>
+        WideShuttles = 4,
     }
 
     /// <summary>
@@ -101,6 +106,18 @@ namespace OpenSquare.Core.Underground
         /// <summary>Steepest grade of a road inside a tunnel (the directive allows 5 %, more only where nothing else fits).</summary>
         public float RoadMaxGrade = 0.05f;
 
+        /// <summary>A railway's short ramp may be at most this many times as steep as its line's own limit (#1763): an estimate.</summary>
+        public float RailShortRampTimes = 2f;
+
+        /// <summary>Steepest short ramp of a railway on rubber tyres: the steepest of Lausanne's metro line m2 (#1763).</summary>
+        public float RubberShortMaxGrade = 0.12f;
+
+        /// <summary>
+        /// Ground over a road's or railway's box right under a street (#1763), metres: the street's own surface and what
+        /// carries it, as over a path's underpass (<see cref="TunnelLineProfiles.PathCover"/>).
+        /// </summary>
+        public float UnderpassCover = 0.6f;
+
         /// <summary>Longest road tunnel that can be built at all.</summary>
         public float RoadMaxLength = 25_000f;
 
@@ -112,6 +129,9 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Rail tunnels longer than this get twin single-track bores when the layout is left to the game.</summary>
         public float RailTwinBoreFrom = 15_000f;
+
+        /// <summary>Railways with more tracks than this get twin bores when the layout is left to the game, half the tracks in each (#1763). The ruleset's <c>tunnels.rail_single_bore_max_tracks</c>.</summary>
+        public int RailSingleBoreMaxTracks = 2;
 
         // ---- safety and equipment ----------------------------------------
 
@@ -168,6 +188,26 @@ namespace OpenSquare.Core.Underground
         /// <summary>A railway's contact wire runs this much lower in a tunnel than in the open. The ruleset's <c>tunnels.overhead_reduction</c>.</summary>
         public float OverheadReductionInTunnel = 0.4f;
 
+        /// <summary>
+        /// What a rail bore leaves round the widest and tallest body of the line's loading gauge (#1763,
+        /// <see cref="Rail.RailRules.LoadingGaugeOf"/>), in all across and above: an estimate, for a train's sway. The
+        /// ruleset's <c>tunnels.loading_gauge_room</c>.
+        /// </summary>
+        public float LoadingGaugeRoom = 0.2f;
+
+        /// <summary>
+        /// The wagons a bore for car shuttles and rolling roads is dug for (#1763), metres: the Channel Tunnel's are
+        /// 4.1 m wide and 5.6 m high. The ruleset's <c>tunnels.wide_shuttle_width</c> and <c>wide_shuttle_height</c>.
+        /// </summary>
+        public float WideShuttleWidth = 4.1f;
+        public float WideShuttleHeight = 5.6f;
+
+        /// <summary>
+        /// Most height of a box or an arch for its width where the air of fast trains asks for more room (#1763): beyond
+        /// it the bore grows wider and taller together, not into a tall slot. The ruleset's <c>tunnels.rail_height_to_width</c>.
+        /// </summary>
+        public float RailHeightToWidth = 1f;
+
         /// <summary>Depth of the track slab or road deck below the running surface.</summary>
         public float RailTrackBed = 0.7f;
         public float RoadDeck = 0.5f;
@@ -206,6 +246,9 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>The overhead line fixed to the roof (#1757): the room each design needs, its supports, its speed limit and what fitting it costs. The ruleset's <c>tunnels.overhead</c>.</summary>
         public TunnelOverheadRules Overhead = new TunnelOverheadRules();
+
+        /// <summary>Where mouths stand and how the line comes to them (#1763): the slopes a mouth goes straight into, and what changing one costs. The ruleset's <c>tunnels.mouths</c>.</summary>
+        public TunnelMouthRules Mouths = new TunnelMouthRules();
 
         /// <summary>
         /// Relief ducts between twin railway bores, a metre of tunnel (not of bore): an estimate. The Channel Tunnel
@@ -433,6 +476,7 @@ namespace OpenSquare.Core.Underground
             copy.Running = Running.Clone();
             copy.Lines = Lines.Clone();
             copy.Overhead = Overhead.Clone();
+            copy.Mouths = Mouths.Clone();
             return copy;
         }
     }

@@ -11,6 +11,7 @@ using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Roads;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -398,9 +399,18 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>
         /// What new roads' tunnels are asked for besides their method and bores (#1679): form, mooring, equipment and
-        /// entrances. Set by <c>road form</c>, <c>road mooring</c>, <c>road fittings</c> and <c>road portals</c>.
+        /// entrances. Set by <c>road form</c>, <c>road mooring</c>, <c>road fittings</c>, <c>road mouths</c> and <c>road portals</c>.
+        /// Read back as the road or track in hand can have it (#1763, <see cref="UndergroundTunnels.Fitting(CrossSection, DigMethod?, TunnelLayout, TunnelWish)"/>):
+        /// a form chosen for an avenue is not asked of a path, and is there again when the avenue is. Setting it keeps what
+        /// was changed against what it read as (<see cref="TunnelWish.With"/>), so another choice made for the path leaves that form.
         /// </summary>
-        public static TunnelWish Tunnel { get; set; }
+        public static TunnelWish Tunnel
+        {
+            get => UndergroundTunnels.Fitting(s_Section, Dig, Layout, s_Tunnel);
+            set => s_Tunnel = s_Tunnel.With(Tunnel, value);
+        }
+
+        static TunnelWish s_Tunnel;
 
         /// <summary>
         /// New roads hold their cuttings and embankments with retaining walls
@@ -428,9 +438,16 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>
         /// How the bores of new roads' tunnels are laid out. Set by Shift+M while
-        /// drawing a tunnelled road and the <c>road bores</c> console command.
+        /// drawing a tunnelled road and the <c>road bores</c> console command. A path, a one-way road and a single track
+        /// have nothing to part, so for them it reads as left to the game (#1763).
         /// </summary>
-        public static TunnelLayout Layout { get; set; }
+        public static TunnelLayout Layout
+        {
+            get => UndergroundTunnels.Fitting(s_Section, s_Layout);
+            set => s_Layout = value;
+        }
+
+        static TunnelLayout s_Layout;
 
         /// <summary>
         /// The utility lines a tunnel or a bridge (#1765) of the road or track in hand carries besides its own, each chosen
@@ -792,7 +809,7 @@ namespace OpenSquare.Presentation.Tools
                 {
                     Dig = NextDig(Dig);
                 }
-                else if (KeyInput.Pressed(KeyIds.RoadLayout, keyboard))
+                else if (KeyInput.Pressed(KeyIds.RoadLayout, keyboard) && UndergroundTunnels.CanHaveTwinBores(Section))
                 {
                     Layout = NextLayout(Layout);
                 }
@@ -1616,8 +1633,14 @@ namespace OpenSquare.Presentation.Tools
                 line += " " + Translations.T("Built in {0} days, closed until then.", plan.BuildDays);
             }
 
+            if (RoadPlanText.DipNote(plan) is string dip) line += " " + dip;   // it meets the streets on the level (#1763)
+
             if (plan.Tunnel.Length > 0.0)
             {
+                line += " " + BuildProblemText.InsideLimits(plan.Grades.Normal, plan.Grades.Short, plan.Grades.ShortLength);
+                // TRANSLATORS: A text in the road tool, about a tunnel being drawn: a box dug from above right under the street's surface
+                if (plan.StreetRoof) line += " " + Translations.T("The street lies right on its roof.");
+
                 // TRANSLATORS: A text in the road tool. {0} is a length; {1} is the t; {2} is the has value; {3} is a number of days
                 line += " " + Translations.T("Tunnel {0} through {1}, {2}, {3} days (M to change).",
                     DisplayUnits.Length((float)plan.Tunnel.Length), Translations.T(GroundModel.Name(plan.Tunnel.Ground)).ToLowerInvariant(),
@@ -1651,7 +1674,10 @@ namespace OpenSquare.Presentation.Tools
                 }
 
                 TunnelSection bores = plan.Tunnel.Section;
-                line += " " + (bores.Bores >= 2
+                line += " " + (!UndergroundTunnels.CanHaveTwinBores(Section)
+                    // TRANSLATORS: A text in the road tool: a tunnel's only bore, for a road or track that can have no second one. {0} is a length
+                    ? Translations.T("One bore {0} across.", DisplayUnits.Length(bores.OuterWidth))
+                    : bores.Bores >= 2
                     // TRANSLATORS: A text in the road tool. {0} is a length
                     ? Translations.T("Twin bores {0} across (Shift+M to change).", DisplayUnits.Length(bores.OuterWidth))
                     // TRANSLATORS: A text in the road tool. {0} is a length
@@ -1800,6 +1826,8 @@ namespace OpenSquare.Presentation.Tools
                     : Translations.T("Entrances: {0} and {1}.", first, last));
             }
 
+            // TRANSLATORS: A text in the road tool: at least one of the tunnel's entrances goes level into the slope, and no trench is dug before it
+            if (t.ApproachStart == MouthApproach.Straight || t.ApproachEnd == MouthApproach.Straight) line += " " + Translations.T("Straight into the hillside, without a cutting.");
             if (t.SlowKmh > 0f)
             {
                 // TRANSLATORS: A warning in the road tool before a railway tunnel is built. A hood is a long roof before the entrance. {0} is a speed; {1} is a length

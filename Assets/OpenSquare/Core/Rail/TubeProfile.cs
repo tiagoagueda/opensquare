@@ -45,7 +45,7 @@ namespace OpenSquare.Core.Rail
         /// The running level over the track's line, metres: the formation every
         /// track is drawn on (the road mesh's asphalt height, <c>RoadMeshBuilder.AsphaltY</c>).
         /// </summary>
-        public const float RunningLevelOverLine = 0.25f;
+        public const float RunningLevelOverLine = Roads.RoadSurfaceLevels.Carriageway;
 
         /// <summary>Half the width of the flat floor (the guideway) inside the tube at the running level, metres.</summary>
         public const float FloorHalfWidth = 0.8f;

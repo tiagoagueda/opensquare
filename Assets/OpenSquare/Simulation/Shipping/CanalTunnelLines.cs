@@ -83,6 +83,14 @@ namespace OpenSquare.Simulation.Shipping
             return line;
         }
 
+        /// <summary>A built one's water from end to end, points a few metres apart, and half the width of its cuttings (#1763).</summary>
+        internal static List<Vector3> Surface(EntityManager em, Entity e, out float half)
+        {
+            CanalTunnel t = em.GetComponentData<CanalTunnel>(e);
+            half = CanalTunnels.IsClass(t.Boat) ? HalfWidth(t.Boat, t.TwoWay, t.Towpath) : 4f;
+            return CanalTunnels.Route(Line(em, e), t.Level, 5f);
+        }
+
         /// <summary>Half the width dug in the cuttings: the water, and the towpath on both sides.</summary>
         static float HalfWidth(int boat, bool twoWay, bool towpath) =>
             TunnelLineProfiles.CanalWaterWidth(TunnelLineProfiles.CanalBoats[boat], twoWay) * 0.5f + (towpath ? TunnelLineProfiles.TowpathWidth : 0.5f);
@@ -91,12 +99,14 @@ namespace OpenSquare.Simulation.Shipping
         /// Why a canal tunnel cannot be dug along a line (English, marked for translation), or null; its bores, the water's
         /// height and its whole price as they would be.
         /// </summary>
-        public static string Check(EntityManager em, IReadOnlyList<float2> points, int boat, bool twoWay, bool towpath, out LineTunnelPlan plan, out float level, out long cents)
+        public static string Check(EntityManager em, IReadOnlyList<float2> points, int boat, bool twoWay, bool towpath, out LineTunnelPlan plan, out float level, out long cents,
+            LineTunnelWish wish = default)
         {
             plan = null;
             level = float.NaN;
             cents = 0;
             if (!MapSession.HasMap) return Translations.Mark("No map is open.");
+            if (wish.Problem(TunnelUse.Canal) is string choice) return choice;
             TerrainMap map = MapSession.Current;
             var line = new List<Vector2>();
             foreach (float2 p in points)
@@ -117,14 +127,14 @@ namespace OpenSquare.Simulation.Shipping
             level = (a + b) * 0.5f;
             List<Vector3> route = CanalTunnels.Route(line, level, 5f);
             float[] along = LineTunnelPlanner.Along(route);
-            plan = LineTunnels.Plan(em, route, TunnelUse.Canal, CanalTunnels.Speed * 3.6f, CanalTunnels.TunnelFrom(boat, twoWay, towpath), CanalTunnels.Bore(boat, twoWay, towpath), null, null);
+            plan = LineTunnels.Plan(em, route, TunnelUse.Canal, CanalTunnels.Speed * 3.6f, CanalTunnels.TunnelFrom(boat, twoWay, towpath), CanalTunnels.Bore(boat, twoWay, towpath), null, wish);
             no = CanalTunnels.Refusal(plan, along[along.Length - 1], twoWay);
             if (no != null) return no;
             float half = HalfWidth(boat, twoWay, towpath);
             no = LineCuttings.Refusal(em, route, plan, float.PositiveInfinity, half, wet: true);
             if (no != null) return no;
             if (BuildingInTheWay(em, route, along, plan, half)) return Translations.Mark("Buildings are in the way.");
-            cents = plan.CostCents + LineCuttings.Dig(route, plan, TunnelLineProfiles.CanalDepth(TunnelLineProfiles.CanalBoats[boat]), half, false, apply: false);
+            cents = plan.CostCents + LineCuttings.Dig(route, plan, TunnelLineProfiles.CanalDepth(TunnelLineProfiles.CanalBoats[boat]), half, false, apply: false, wish.Walls);
             return null;
         }
 
@@ -137,7 +147,7 @@ namespace OpenSquare.Simulation.Shipping
             var open = new List<float2>();
             for (int i = 0; i < route.Count; i++)
             {
-                if (!plan.Holds(along[i])) open.Add(new float2(route[i].X, route[i].Z));
+                if (!plan.Buried(along[i])) open.Add(new float2(route[i].X, route[i].Z));
             }
 
             foreach (Building b in buildings)
@@ -154,9 +164,10 @@ namespace OpenSquare.Simulation.Shipping
         }
 
         /// <summary>Digs one; Entity.Null and the reason when it cannot be. <paramref name="cents"/> is what it cost (0 in the scenario editor).</summary>
-        public static Entity Build(EntityManager em, IReadOnlyList<float2> points, int boat, bool twoWay, bool towpath, bool editor, out string reason, out long cents)
+        public static Entity Build(EntityManager em, IReadOnlyList<float2> points, int boat, bool twoWay, bool towpath, bool editor, out string reason, out long cents,
+            LineTunnelWish wish = default)
         {
-            reason = Check(em, points, boat, twoWay, towpath, out LineTunnelPlan plan, out float level, out cents);
+            reason = Check(em, points, boat, twoWay, towpath, out LineTunnelPlan plan, out float level, out cents, wish);
             if (reason != null) return Entity.Null;
             if (editor) cents = 0;
             int number = 1;
@@ -167,7 +178,7 @@ namespace OpenSquare.Simulation.Shipping
             DynamicBuffer<CanalTunnelPoint> line = em.AddBuffer<CanalTunnelPoint>(e);
             foreach (float2 p in points) line.Add(new CanalTunnelPoint { At = p });
             LineTunnels.Build(em, e, plan, editor);
-            LineCuttings.Dig(CanalTunnels.Route(Line(em, e), level, 5f), plan, TunnelLineProfiles.CanalDepth(TunnelLineProfiles.CanalBoats[boat]), HalfWidth(boat, twoWay, towpath), editor, apply: true);
+            LineCuttings.Dig(em, e, CanalTunnels.Route(Line(em, e), level, 5f), plan, TunnelLineProfiles.CanalDepth(TunnelLineProfiles.CanalBoats[boat]), HalfWidth(boat, twoWay, towpath), editor);
             Touch();
             return e;
         }
@@ -177,6 +188,7 @@ namespace OpenSquare.Simulation.Shipping
         {
             Entity e = Find(em, number);
             if (e == Entity.Null) return false;
+            LineTunnels.Removing(em, e);
             em.DestroyEntity(e);
             if (ShippingSession.HasNetwork)
             {

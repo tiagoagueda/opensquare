@@ -174,6 +174,7 @@ namespace OpenSquare.Scripting
             if (type == null) return false;
             CatalogAsset asset = AssetOf(type);
             float3 size = SizeOf(asset);
+            var underground = new Simulation.Underground.PlacingUnderground(em);
             foreach ((float x, float z) in MayorPlanner.SpotsAround(cx, cz, math.max(size.x, size.z)))
             {
                 var position = new float2(x, z);
@@ -181,12 +182,17 @@ namespace OpenSquare.Scripting
                 if (CheckSite(em, buildings, size, position, yaw) != null) continue;
                 // What the command itself refuses, or he would choose the same spot again each month: height limits, goods terminals and dangerous goods (#1363).
                 if (MapSession.HasMap && PlaceServiceBuildingCommand.HeightRefusal(em, asset, position, yaw) != null) continue;
+                // Not over a tunnel or the like, and the lines in the way of its basements are part of the price (#1688).
+                Core.Underground.SitingVerdict below = PlaceServiceBuildingCommand.Below(em, asset, position, yaw, underground);
+                if (below != null && below.Blocked) continue;
+                long lines = PlaceServiceBuildingCommand.LineCost(type, below);
+                long cost = ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents) + lines;
+                if (!unlimited && lines > 0 && money - cost < MayorPlanner.ReserveCents(stance, cost)) continue;
                 // The asset's full id names both the service and the model; a type with no model goes by its own id.
                 string service = asset != null && registry.ForAsset(asset.FullId) == type ? asset.FullId : type.Id;
                 // The mayor's office asks consent itself (the command would ask it for the player's party):
                 // within its own tier it builds at once, above it the works go to politics as the mayor's.
                 var approved = new PlaceServiceBuildingCommand(service, position, yaw, false, approved: true);
-                long cost = ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents);
                 if (PublicWorks.MayorsOwn(politics, -1, cost)
                     || PoliticsSession.Gate(PublicWorks.Request(politics.MayorPartyId, type.Name, cost, x, z, 300, approved), out _))
                 {

@@ -944,6 +944,7 @@ left_parking = "parallel"           # optional: the left kerb's own layout, bays
 left_bays = ["loading 1"]           #   each one left out is the right kerb's
 bus_stops = false                   # optional: whether buses and trams may stop on it (left out, the ruleset's rule for its class)
 # steps = true                      # optional: outdoor stairs (#701); every lane must be a sidewalk
+# link = true                       # optional: a slip road (#1763): its class's link limits for slope, curves and design speed
 
 ["someone.rail.heritage"]
 network = "rail"                    # a railway preset (default "road")

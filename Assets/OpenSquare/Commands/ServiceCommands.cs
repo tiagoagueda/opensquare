@@ -6,7 +6,9 @@ using OpenSquare.Core.Politics;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Services;
+using OpenSquare.Simulation.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -19,7 +21,9 @@ namespace OpenSquare.Commands
     /// degrees clockwise from north. The municipality pays the type's build
     /// cost (not in the scenario editor); its upkeep goes on the budget from
     /// the next tick. Refused, with <see cref="Reason"/>, for an unknown
-    /// service, a point off the map or a city that cannot afford it. The
+    /// service, a point off the map, a tunnel or the like where its
+    /// basements would be (issue #1688, for everybody) or a city that cannot
+    /// afford it; pipes and cables in its way are moved at a price. The
     /// placement tool (issue #278) issues this. Needs
     /// <c>services.build</c>, or <c>state.services</c> for a service the
     /// ruleset gives the state (<see cref="ServiceOwnership"/>, issue #282).
@@ -53,7 +57,11 @@ namespace OpenSquare.Commands
         /// <summary>Why it was refused (translatable, <see cref="Translations.Mark"/>), or null.</summary>
         public string Reason { get; private set; }
 
+        /// <summary>What it cost the city, cents, with <see cref="LineCents"/>.</summary>
         public long CostCents { get; private set; }
+
+        /// <summary>What of that was for moving the pipes and cables in the way below ground (#1688); 0 for none, and in the scenario editor.</summary>
+        public long LineCents { get; private set; }
 
         public PlaceServiceBuildingCommand(string service, float2 position, float yaw = 0f)
             : this(service, position, yaw, GameSession.IsScenarioEditor)
@@ -97,7 +105,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>The model a type is put up as: the asset named, else the type's first.</summary>
-        CatalogAsset ModelOf(ServiceType type)
+        internal CatalogAsset ModelOf(ServiceType type)
         {
             CatalogAsset asset = AssetCatalog.Current?.Find(Service);
             if (asset == null && type.AssetIds.Count > 0) asset = AssetCatalog.Current?.Find(type.AssetIds[0]);
@@ -132,6 +140,23 @@ namespace OpenSquare.Commands
 
             return Simulation.Roads.OverheadStructures.BuildingRefusal(em, footprint, low, height);
         }
+
+        /// <summary>
+        /// What is below ground where a service building of this model would keep its basements (issue #1688,
+        /// <see cref="PlacingUnderground"/>): what refuses it, and the lines it moves; null when it keeps nothing there. The
+        /// command, the service tool and the mayor's office ask here. <paramref name="underground"/> is one already read, for who asks of many places.
+        /// </summary>
+        public static SitingVerdict Below(EntityManager em, CatalogAsset asset, float2 position, float yawDegrees, PlacingUnderground underground = null)
+        {
+            if (!AssetUnderground.TakesRoom(asset?.Definition)) return null;
+            var rooms = new System.Collections.Generic.List<UndergroundVolume>();
+            PlacingUnderground.AddRooms(asset.Definition, position, yawDegrees, PlacementFrame.Identity, 1f, PlacingUnderground.Ground, rooms);
+            return (underground ?? new PlacingUnderground(em)).Check(rooms);
+        }
+
+        /// <summary>What moving the lines in the way costs the city, cents: its share, as of the building itself (<see cref="ServiceOwnership.CityCost"/>).</summary>
+        public static long LineCost(ServiceType type, SitingVerdict below) =>
+            type == null || below == null || below.Blocked || below.RelocateCents <= 0 ? 0 : ServiceOwnership.CityCost(type.CategoryId, below.RelocateCents);
 
         public string Permission => ServiceOwnership.BuildPermission(ServiceRegistry.Current.Find(Service) ?? ServiceRegistry.Current.ForAsset(Service));
 
@@ -170,9 +195,15 @@ namespace OpenSquare.Commands
                 if (Reason != null) return;
             }
 
+            // Its basements meet nothing below ground (#1688), whoever builds it; the lines there are moved.
+            SitingVerdict below = Below(entityManager, ModelOf(type), Position, Yaw);
+            Reason = PlacingUnderground.Reason(entityManager, below);
+            if (Reason != null) return;
+
             MunicipalBudget budget = EconomySession.Current?.Budget;
             // The city pays its share only: nothing for a state-run or private service (god mode too).
-            long cost = Editor ? 0 : ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents);
+            long lines = Editor ? 0 : LineCost(type, below);
+            long cost = Editor ? 0 : ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents) + lines;
             if (budget != null && cost > 0 && !budget.CanAfford(cost))
             {
                 Reason = Translations.Mark("The city cannot afford it.");
@@ -184,7 +215,7 @@ namespace OpenSquare.Commands
             {
                 string project = ContestedProjects.OfService(type.Id);
                 if (!ContestedProjects.Consent(project, () => ContestedProjects.Request(CommandSponsor.Of(this), project, type.Name,
-                        type.BuildCostCents, Position.x, Position.y, 1_000, AsApproved()), out _))
+                        type.BuildCostCents + lines, Position.x, Position.y, 1_000, AsApproved()), out _))
                 {
                     Proposed = true;
                     Reason = Translations.Mark("Proposed: a contested project, it is built once it is approved.");
@@ -213,6 +244,7 @@ namespace OpenSquare.Commands
             if (budget != null && cost > 0)
             {
                 CostCents = cost;
+                LineCents = lines;
                 budget.Pay("construction:services", cost);
                 budget.ReportProject(cost, new ProjectSite(type.Name, Position.x, Position.y), ProjectTags.ForService(type.CategoryId));
             }

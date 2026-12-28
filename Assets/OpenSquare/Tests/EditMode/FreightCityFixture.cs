@@ -231,6 +231,7 @@ namespace OpenSquare.Tests
         public readonly EconomyWorld World;
         public readonly BookCarrier Carrier;
         public readonly Firm Farm, Mill;
+        readonly FixedConnections m_Connections = new FixedConnections();
 
         /// <param name="terminals">Whether the economy asks the terminals at all.</param>
         /// <param name="saved">What <see cref="Write"/> wrote, to go on from.</param>
@@ -238,12 +239,11 @@ namespace OpenSquare.Tests
         {
             Carrier = new BookCarrier(links);
             Carrier.Book.SetRoutes(routes);
-            var connections = new FixedConnections();
-            connections.Set(links);
+            m_Connections.Set(links);
             var sites = new VirtualSites();
             World = new EconomyWorld(Catalog, new FixedFiscalRules(), new EconomyServices
             {
-                Households = new SyntheticHouseholds(0, new MapPoint(0, 0), 1500, 3), Sites = sites, Connections = connections, Freight = Carrier, Terminals = terminals ? Carrier.Rooms : null,
+                Households = new SyntheticHouseholds(0, new MapPoint(0, 0), 1500, 3), Sites = sites, Connections = m_Connections, Freight = Carrier, Terminals = terminals ? Carrier.Rooms : null,
             }, 3, Start);
             Carrier.World = World;
             sites.TryFindSite("natural", 0, 100, null, new MapPoint(0, 0), out FirmSite unused);
@@ -273,6 +273,9 @@ namespace OpenSquare.Tests
             f.Cash = 10_000_000_00;
             return f;
         }
+
+        /// <summary>Takes away every way out of the map.</summary>
+        public void CutOff() => m_Connections.Set(new ExternalLinkView[0]);
 
         /// <summary>Steps the economy, with <paramref name="trains"/> up to each hour's tick first.</summary>
         public void Hours(int hours, Action<ulong> trains = null)

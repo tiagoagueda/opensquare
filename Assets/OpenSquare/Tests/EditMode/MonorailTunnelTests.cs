@@ -138,6 +138,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AHillTheSlopePickedDoesNotGoThroughIsSaid()
+        {
+            foreach (MonorailType type in Types)
+            {
+                // Two stations 800 m apart, the second higher by half of what the trains climb in 700 m, and a hill of 60 m between them.
+                float rise = type.MaxGradient * 0.5f * 700f;
+                float Hill(float x, float z) => rise * Math.Max(0f, Math.Min(1f, (z - 50f) / 700f)) + 60f * (float)Math.Exp(-Math.Pow((z - 400f) / 100f, 2));
+                float Bare(float x, float z) => rise * Math.Max(0f, Math.Min(1f, (z - 50f) / 700f));
+                var points = new List<MonorailWaypoint> { S(0f), S(800f) };
+                MonorailLayout full = MonorailLayout.Plan(type, points, Hill, new[] { 0f });
+                Assert.That(full.Problem, Is.Null, type.Id);
+                Assert.That(Tunnels(type, full, Hill).Length, Is.GreaterThan(0f), type.Id);
+                MonorailLayout gentle = MonorailLayout.Plan(type, points, Hill, new[] { 0f }, null, 0.25f);
+                Assert.That(gentle.Problem, Does.Contain("slope you picked"), type.Id + ": not over the hill without a word");
+                Assert.That(MonorailLayout.Plan(type, points, Bare, new[] { 0f }, null, 0.25f).Problem, Is.Null, type.Id + ": no hill, nothing to go through");
+            }
+        }
+
+        [Test]
         public void ASuspendedLinesEndStationsStayAboveGround()
         {
             var points = new List<MonorailWaypoint> { S(0f), S(1500f), S(3000f) };

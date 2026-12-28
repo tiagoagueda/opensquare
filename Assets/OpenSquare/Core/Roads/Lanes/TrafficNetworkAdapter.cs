@@ -120,6 +120,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     }
 
                     if (lane.OnSurface) builder.SetOnSurface(reverseLane[i]); // #1329
+                    if (!IsModelDeck(lanes, lane)) builder.SetSurfaceOverLine(reverseLane[i], RoadSurfaceLevels.OfLane(lane.Type, lane.Surface)); // #1746
                     roadLane.Add(i); // the traffic lane the other way is this lane's too (#1263: RoadLane keeps step with the traffic lanes)
                 }
 
@@ -128,6 +129,8 @@ namespace OpenSquare.Core.Roads.Lanes
                     lane.Pocket ? PocketPath(lanes, lane) : lane.Path != null ? DeckPath(lane.Path) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
                 builder.SetCurves(trafficLane[i], tramCurves);
                 if (lane.OnSurface) builder.SetOnSurface(trafficLane[i]); // #1329
+                // The paving it runs on, over the road's line (#1746); a landmark's deck is its model's, at the line.
+                if (!IsModelDeck(lanes, lane)) builder.SetSurfaceOverLine(trafficLane[i], RoadSurfaceLevels.OfLane(lane.Type, lane.Surface));
                 if (lanes.SideOf(lane.Segment) != lanes.Side) builder.SetOtherSide(trafficLane[i]); // #1729
                 if (lane.StairPace > 0f && kind == LaneKind.Sidewalk) builder.SetWalkSpeedLimit(trafficLane[i], lane.StairPace); // #701
                 if (!lane.Type.IsTrack()) builder.SetMud(trafficLane[i], OpenSquare.Core.Sky.RoadMud.ClassOf(lane.Surface)); // mud in the rain (#1138)
@@ -547,6 +550,10 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         static int Ticks(int milliseconds) => (int)((long)milliseconds * SimConstants.TicksPerSecond / 1000);
+
+        /// <summary>Whether a lane is on a landmark's deck (<see cref="LaneNetwork.ModelDecks"/>), which the game does not draw.</summary>
+        static bool IsModelDeck(LaneNetwork lanes, in NetLane lane) =>
+            lanes.ModelDecks != null && lane.Segment >= 0 && lane.Segment < lanes.ModelDecks.Length && lanes.ModelDecks[lane.Segment];
 
         static bool KindOf(LaneType type, out LaneKind kind)
         {

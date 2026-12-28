@@ -183,5 +183,52 @@ namespace OpenSquare.Core.Utilities
 
             return worstSpan >= 0;
         }
+
+        /// <summary>One flat face of a solid: its four corners in order round it, and the way it faces (out of the solid).</summary>
+        public readonly struct Face
+        {
+            public readonly Vector3 A, B, C, D, Normal;
+
+            public Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
+            {
+                A = a;
+                B = b;
+                C = c;
+                D = d;
+                Normal = normal;
+            }
+
+            public Vector3 Middle => (A + B + C + D) * 0.25f;
+
+            /// <summary>Whether the face shows from a place: that place is on the side it faces.</summary>
+            public bool SeenFrom(Vector3 eye) => Vector3.Dot(Normal, eye - Middle) > 0f;
+        }
+
+        /// <summary>
+        /// A straight bar from <paramref name="a"/> to <paramref name="b"/> as a closed box (#1757: a conductor rail
+        /// or a wire under a tunnel's roof, which is looked at from below and from both sides): a face to each side,
+        /// one up, one down, and its two ends when <paramref name="ends"/>, every one facing out of the bar whichever
+        /// way it is drawn. <paramref name="halfWidth"/> across and <paramref name="halfHeight"/> up and down from
+        /// its middle line. Nothing for a bar with no length. The faces are added to <paramref name="into"/>.
+        /// </summary>
+        public static void Bar(Vector3 a, Vector3 b, float halfWidth, float halfHeight, List<Face> into, bool ends = true)
+        {
+            Vector3 d = b - a;
+            float length = d.Length();
+            if (length < 1e-3f || halfWidth <= 0f || halfHeight <= 0f) return;
+            Vector3 along = d / length;
+            float flat = MathF.Sqrt(along.X * along.X + along.Z * along.Z);
+            // Across: level, to the right of the way it runs; an upright bar has no such way, any level direction does.
+            Vector3 side = flat < 1e-4f ? Vector3.UnitX : new Vector3(along.Z / flat, 0f, -along.X / flat);
+            Vector3 up = Vector3.Normalize(Vector3.Cross(along, side));
+            Vector3 s = side * halfWidth, u = up * halfHeight;
+            into.Add(new Face(a + s - u, b + s - u, b + s + u, a + s + u, side));
+            into.Add(new Face(a - s - u, b - s - u, b - s + u, a - s + u, -side));
+            into.Add(new Face(a - s + u, b - s + u, b + s + u, a + s + u, up));
+            into.Add(new Face(a - s - u, b - s - u, b + s - u, a + s - u, -up));
+            if (!ends) return;
+            into.Add(new Face(a - s - u, a + s - u, a + s + u, a - s + u, -along));
+            into.Add(new Face(b - s - u, b + s - u, b + s + u, b - s + u, along));
+        }
     }
 }

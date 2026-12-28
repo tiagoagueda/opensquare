@@ -81,6 +81,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>Laid as steps (<c>steps</c>, issue #701): stairs for walking only.</summary>
         public bool Steps;
 
+        /// <summary>A slip road of its class (<c>link</c>, #1763; <c>CrossSection.Link</c>).</summary>
+        public bool Link;
+
         /// <summary>How the bays of its parking strips are laid out and reserved (the default: parallel, none reserved); with <see cref="KerbPerSide"/>, the right kerb's.</summary>
         public KerbParking Kerb;
 
@@ -113,6 +116,7 @@ namespace OpenSquare.Core.Roads
     /// left_bays = []                     #   each left out is the same as the right kerb's
     /// bus_stops = false                  # optional: whether buses may stop on it; left out, the ruleset's rule for its class
     /// steps = true                       # optional: stairs (#701); every lane must be a sidewalk
+    /// link = true                        # optional: a slip road of its class, with the class's link grade and link speed (#1763)
     ///
     /// ["someone.rail.heritage"]
     /// network = "rail"
@@ -245,6 +249,12 @@ namespace OpenSquare.Core.Roads
                 }
 
                 preset.Steps = stairs;
+            }
+
+            if (table.TryGetValue("link", out object link))
+            {
+                if (!(link is bool slip)) throw new FormatException("\"link\" must be true or false");
+                preset.Link = slip;
             }
 
             return preset;
@@ -766,6 +776,7 @@ namespace OpenSquare.Core.Roads
                 }
 
                 if (road.Steps) sb.Append("steps = true\n");
+                if (road.Link) sb.Append("link = true\n");
                 KerbParking kerb = road.Kerb;
                 if (kerb.Layout != ParkingLayout.Parallel)
                 {

@@ -30,6 +30,7 @@ namespace OpenSquare.Presentation.Traffic
             readonly TrafficAgent m_Agent;
             readonly int m_Lane;
             readonly float m_Distance;
+            readonly TravelMode m_Mode;
 
             public DrivenWay(TrafficSim sim, TrafficAgent agent)
             {
@@ -37,14 +38,16 @@ namespace OpenSquare.Presentation.Traffic
                 m_Agent = agent;
                 m_Lane = -1;
                 m_Distance = 0f;
+                m_Mode = agent.Mode;
             }
 
-            public DrivenWay(TrafficSim sim, int lane, float distance)
+            public DrivenWay(TrafficSim sim, int lane, float distance, TravelMode mode)
             {
                 m_Sim = sim;
                 m_Agent = null;
                 m_Lane = lane;
                 m_Distance = distance;
+                m_Mode = mode;
             }
 
             /// <summary>The point on the road <paramref name="back"/> metres behind the front.</summary>
@@ -53,11 +56,11 @@ namespace OpenSquare.Presentation.Traffic
                 if (m_Agent != null)
                 {
                     m_Sim.GetDrawPoseBehind(m_Agent, back, out float3 p, out float3 _, out int traversable);
-                    return OnGround(p, m_Sim.Network.OnSurface(traversable));
+                    return OnLane(m_Sim.Network, traversable, p, m_Mode);
                 }
 
                 Polyline path = m_Sim.Network.PathOf(m_Lane);
-                return OnGround(path.PointAt(math.clamp(m_Distance - back, 0f, path.Length)), m_Sim.Network.OnSurface(m_Lane));
+                return OnLane(m_Sim.Network, m_Lane, path.PointAt(math.clamp(m_Distance - back, 0f, path.Length)), m_Mode);
             }
         }
 

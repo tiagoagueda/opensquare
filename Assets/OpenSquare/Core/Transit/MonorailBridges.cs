@@ -33,7 +33,8 @@ namespace OpenSquare.Core.Transit
         /// (<paramref name="lay"/>) with its piers out of the gaps and high enough over them, and its bridges with their
         /// price (<see cref="MonorailLayout.Bridges"/>). <paramref name="survey"/> gives a line's running surface, the
         /// ground and the water along it; <paramref name="crossed"/> the railways it crosses, and <paramref name="under"/>
-        /// the roads and tracks a bridge must clear with its deck and piers, which ask for none.
+        /// the roads and tracks a bridge must clear with its deck and piers, which ask for none. What the line passes under in
+        /// a tunnel (#1679) asks for no bridge.
         /// </summary>
         public static MonorailLayout Span(MonorailType type, MonorailLayout first, Func<IReadOnlyList<LineGap>, MonorailLayout> lay, Func<MonorailLayout, IReadOnlyList<BridgeStation>> survey,
             IReadOnlyList<BridgeObstacle> crossed, IReadOnlyList<BridgeObstacle> under, in BridgeAsk ask, int year, BridgeRules rules = null)
@@ -47,8 +48,11 @@ namespace OpenSquare.Core.Transit
 
             rules ??= BridgeRules.Current;
             IReadOnlyList<BridgeStation> line = survey(first);
+            float tunnelFrom = MonorailTunnels.TunnelFrom(type);
             var below = new List<BridgeObstacle>();
-            if (crossed != null) below.AddRange(crossed);
+            if (crossed != null) below.AddRange(NotOverTunnel(line, crossed, tunnelFrom));
+            if (under != null) under = NotOverTunnel(line, under, tunnelFrom);
+            line = WithoutWaterOver(line, tunnelFrom);
             BridgeDesigner.AddWater(line, rules, below);
             List<LineGap> gaps = LineBridgePlanner.Gaps(below, Stops(first), rules);
             if (gaps.Count == 0) return first;
@@ -88,6 +92,50 @@ namespace OpenSquare.Core.Transit
             }
 
             return layout;
+        }
+
+        static bool InTunnel(in BridgeStation s, float tunnelFrom) => s.Ground - s.Deck >= tunnelFrom - 1e-3f;
+
+        /// <summary>The obstacles that the line does not pass under in a tunnel.</summary>
+        static List<BridgeObstacle> NotOverTunnel(IReadOnlyList<BridgeStation> line, IReadOnlyList<BridgeObstacle> obstacles, float tunnelFrom)
+        {
+            var left = new List<BridgeObstacle>(obstacles.Count);
+            foreach (BridgeObstacle o in obstacles)
+            {
+                int nearest = 0;
+                bool tunnel = false;
+                float middle = (o.From + o.To) * 0.5f;
+                for (int i = 0; i < line.Count; i++)
+                {
+                    if (Math.Abs(line[i].Along - middle) < Math.Abs(line[nearest].Along - middle)) nearest = i;
+                    tunnel |= line[i].Along >= o.From && line[i].Along <= o.To && InTunnel(line[i], tunnelFrom);
+                }
+
+                if (!tunnel && !InTunnel(line[nearest], tunnelFrom)) left.Add(o);
+            }
+
+            return left;
+        }
+
+        /// <summary>
+        /// The line with every water it passes under in a tunnel left out, from shore to shore: a line that dives under a river
+        /// stays under it, and what is too shallow there is the tunnel's to refuse.
+        /// </summary>
+        static IReadOnlyList<BridgeStation> WithoutWaterOver(IReadOnlyList<BridgeStation> line, float tunnelFrom)
+        {
+            BridgeStation[] dry = null;
+            for (int i = 0; i < line.Count; i++)
+            {
+                if (!line[i].Wet) continue;
+                int shore = i;
+                bool tunnel = false;
+                for (; i < line.Count && line[i].Wet; i++) tunnel |= InTunnel(line[i], tunnelFrom);
+                if (!tunnel) continue;
+                dry ??= new List<BridgeStation>(line).ToArray();
+                for (int k = shore; k < i; k++) dry[k].Water = float.NaN;
+            }
+
+            return dry ?? line;
         }
 
         /// <summary>Metres along a line of each of its stations.</summary>

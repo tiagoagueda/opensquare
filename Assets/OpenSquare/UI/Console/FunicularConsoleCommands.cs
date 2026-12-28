@@ -20,7 +20,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "funicular",
-                Usage = "[street | hill <heading> <length> | street | hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2> [tunnel [<from depth> <to depth> [<bend depth>|- ...]]] [bridge <design> [<piers>]] | remove]",
+                Usage = "[street | hill <heading> <length> | street | hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2> [tunnel [<from depth> <to depth> [<bend depth>|- ...]]] [bridge <design> [<piers>]] [with <choices>] | remove]",
                 // TRANSLATORS: the funicular console command's help, in the console's list of commands.
                 Help = "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there. With tunnel, a hill line goes into the ground: metres below it at each station, and at each bend, where the grade changes. With bridge and a design's name as road bridge takes them, its bridges are of that design, on piers as road piers takes them.",
                 Run = Run,
@@ -48,7 +48,9 @@ namespace OpenSquare.UI
                 case "street":
                 case "hill":
                 {
-                    if (LineBridgeWords(ref args, out Core.Roads.Bridges.BridgeAsk bridges) is string wrong) return wrong;   // #1765
+                    // The choices for its tunnels stand last (#1763), the design of its bridges before them (#1765).
+                    if (LineTunnelConsole.Cut(ref args, out Core.Underground.LineTunnelWish wish) is string wrong) return wrong;
+                    if (LineBridgeWords(ref args, out Core.Roads.Bridges.BridgeAsk bridges) is string notOne) return notOne;
 
                     // "tunnel" and its depths after the points (#1679).
                     var dig = new FunicularDig { Bridges = bridges };
@@ -109,7 +111,7 @@ namespace OpenSquare.UI
                         return Translations.T("Use: funicular street|hill <heading> <length>, or funicular street|hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2>.");
                     }
 
-                    return Place("funicular." + word, from, to, bends, dig);
+                    return Place("funicular." + word, from, to, bends, dig, wish);
                 }
 
                 default:
@@ -117,7 +119,7 @@ namespace OpenSquare.UI
             }
         }
 
-        static string Place(string typeId, float3 from, float3 to, System.Collections.Generic.List<float3> bends, FunicularDig dig)
+        static string Place(string typeId, float3 from, float3 to, System.Collections.Generic.List<float3> bends, FunicularDig dig, Core.Underground.LineTunnelWish wish)
         {
             FunicularType type = Funiculars.Type(typeId);
             if (type == null)
@@ -126,13 +128,13 @@ namespace OpenSquare.UI
                 return Translations.T("There is no '{0}'.", typeId);
             }
 
-            string check = FunicularLines.Check(Em, type, from, to, bends, dig, Core.GameSession.IsScenarioEditor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack _, out Core.Underground.LineTunnelPlan _, out Core.Roads.Bridges.LineBridgePlan over);
+            string check = FunicularLines.Check(Em, type, from, to, bends, dig, wish, Core.GameSession.IsScenarioEditor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack _, out Core.Underground.LineTunnelPlan _, out Core.Roads.Bridges.LineBridgePlan over);
             if (check != null)
             {
                 return Translations.T(check);
             }
 
-            CommandQueue.Enqueue(new PlaceFunicularCommand(type.Id, from, to, bends, dig, Core.GameSession.IsScenarioEditor));
+            CommandQueue.Enqueue(new PlaceFunicularCommand(type.Id, from, to, bends, dig, Core.GameSession.IsScenarioEditor, wish));
             // TRANSLATORS: Console output in the funicular console commands. {0} is the t; {1} is the length m; {2} is the rise m; {3} is the average gradient pct; {4} is the steepest gradient pct; {5} is the capacity per hour; {6} is an amount of money
             string text = Translations.T("Building a {0}: {1:0} m of track climbing {2:0} m ({3:0.#} %, steepest {4:0.#} %), {5} riders an hour, for {6}.",
                 Translations.T(type.Name), p.LengthM, p.RiseM, p.AverageGradientPct, p.SteepestGradientPct,

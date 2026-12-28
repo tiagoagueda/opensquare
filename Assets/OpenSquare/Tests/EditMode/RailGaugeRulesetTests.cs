@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
@@ -158,6 +159,7 @@ namespace OpenSquare.Tests
         [TestCase("loading_gauges = { russian = { width = 50, height = 5 } }", "a body 50 m wide")]
         [TestCase("loading_gauges = { russian = { width = 3 } }", "no height")]
         [TestCase("loading_gauges = { ['standard@'] = { width = 3, height = 4 } }", "a region key with no region")]
+        [TestCase("loading_gauges = { russian = { width = 3, height = 4, body_height = 5 } }", "taller with its pantograph down")]
         public void ABadGaugeTableIsRefused(string rail, string why)
         {
             Assert.Throws<ScriptException>(() => Read(rail), why);
@@ -170,6 +172,14 @@ namespace OpenSquare.Tests
             RailRules rules = Rules.RailRulesOf(core);
             Assert.That(rules.LoadingGaugeOf(1435), Is.Null, "a game on no such map takes any body");
             Assert.That(rules.LoadingGaugeOf(1668).Width, Is.EqualTo(3.2).Within(1e-9), "Iberian gauge, whatever the map (#966)");
+            Assert.That((rules.LoadingGaugeOf(1668).Height, rules.LoadingGaugeOf(1668).Body), Is.EqualTo((5.2, 4.7)), "its height counts a raised pantograph (#1763)");
+            Assert.That(rules.LoadingGaugeOf(1520).Body, Is.EqualTo(5.3).Within(1e-9), "a height of the trains themselves");
+            foreach (LoadingGauge own in RailRules.Default().LoadingGauges)
+            {
+                LoadingGauge shipped = rules.LoadingGauges.Single(l => l.GaugeMm == own.GaugeMm && l.Region == own.Region);
+                Assert.That((shipped.Width, shipped.Height, shipped.Body), Is.EqualTo((own.Width, own.Height, own.Body)), own.GaugeMm + " " + own.Region + ": as the code's defaults");
+            }
+
             RailRules gb = rules.ForCountry("GB"), us = rules.ForCountry("US"), jp = rules.ForCountry("JP");
             Assert.That(gb.Region, Is.EqualTo("british"));
             Assert.That(gb.LoadingGaugeOf(1435).Width, Is.EqualTo(2.9).Within(1e-9));

@@ -363,12 +363,12 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// The same for a line that may go into the ground (#1679): <paramref name="depths"/> as in
         /// <see cref="MonorailLayout.Plan(MonorailType, IReadOnlyList{MonorailWaypoint}, System.Func{float, float, float}, IReadOnlyList{float})"/>,
-        /// null or empty for none; the layout then has its tunnels and their price.
+        /// null or empty for none; the layout then has its tunnels, by <paramref name="wish"/> (#1763), and their price.
         /// </summary>
         /// <param name="bridges">The design of the bridges it needs (#1765); the game's own pick when left out.</param>
         /// <param name="editor">The scenario editor builds of any year.</param>
         public static MonorailLayout Plan(EntityManager em, MonorailType type, IReadOnlyList<float3> points, IReadOnlyList<bool> stations, IReadOnlyList<float> depths,
-            IReadOnlyList<float> stationDepths = null, BridgeAsk bridges = default, bool editor = false)
+            IReadOnlyList<float> stationDepths = null, LineTunnelWish wish = default, BridgeAsk bridges = default, bool editor = false)
         {
             List<List<(double X, double Y, double Z)>> decks = MonorailDecks.All(em);
             System.Func<float, float, float> ground = decks.Count == 0 || type == null ? (System.Func<float, float, float>)Ground : (x, z) => MonorailDecks.Ground(decks, type, x, z);
@@ -398,9 +398,11 @@ namespace OpenSquare.Simulation.Transport
             MonorailJoin join = FindJoin(em, type, waypoints, out int host, out bool reversed);
             if (join == null)
             {
-                MonorailLayout own = MonorailLayout.Plan(type, waypoints, ground, dives ? depths : null, dives ? stationDepths : null);
-                own = LineBridges.Span(em, type, own, gaps => MonorailLayout.Plan(type, waypoints, ground, dives ? depths : null, dives ? stationDepths : null, gaps), bridges, editor);
-                if (dives) PlanTunnels(em, type, own);
+                IReadOnlyList<float> deep = dives ? depths : null, below = dives ? stationDepths : null;
+                float ramp = wish.RampShare;
+                MonorailLayout own = MonorailLayout.Plan(type, waypoints, ground, deep, below, ramp);
+                own = LineBridges.Span(em, type, own, gaps => MonorailLayout.Plan(type, waypoints, ground, deep, below, gaps, ramp), bridges, editor);
+                if (dives) PlanTunnels(em, type, own, wish);
                 return own;
             }
 
@@ -414,17 +416,25 @@ namespace OpenSquare.Simulation.Transport
             return layout;
         }
 
-        static void PlanTunnels(EntityManager em, MonorailType type, MonorailLayout layout)
+        /// <summary>A built line's running surface, points a few metres apart, and half the width of its cuttings (#1763).</summary>
+        internal static List<System.Numerics.Vector3> Surface(EntityManager em, Entity e, out float half)
+        {
+            MonorailType type = MonorailCatalog.Type(em.GetComponentData<MonorailLine>(e).TypeId);
+            half = type != null ? CuttingHalfWidth(type) : 3f;
+            return MonorailTunnels.Route(Supports(em, e), 5f);
+        }
+
+        static void PlanTunnels(EntityManager em, MonorailType type, MonorailLayout layout, LineTunnelWish wish)
         {
             if (!layout.Ok || !MapSession.HasMap) return;
             List<System.Numerics.Vector3> route = MonorailTunnels.Route(layout.Supports, 5f);
             List<System.Numerics.Vector3> tunnels = MonorailTunnels.TunnelRoute(type, layout.Supports, 5f, Ground, out float before, out List<LineTunnelPlanner.Wide> halls);
-            LineTunnelPlan plan = LineTunnels.Plan(em, tunnels, TunnelUse.Monorail, type.TopSpeedMs * 3.6f, MonorailTunnels.TunnelFrom(type), MonorailTunnels.Bore(type), halls, null);
-            if (plan.Pieces.Count == 0) return;
+            LineTunnelPlan plan = LineTunnels.Plan(em, tunnels, TunnelUse.Monorail, type.TopSpeedMs * 3.6f, MonorailTunnels.TunnelFrom(type), MonorailTunnels.Bore(type, wish.Layout), halls, wish,
+                open: MonorailTunnels.InTheOpen(type, layout.Supports, before, Ground));
             MonorailTunnels.Shift(plan, before);
             layout.AccessCents = MonorailTunnels.AccessCents(layout.Supports, Ground);
             layout.Tunnels = plan;
-            layout.CuttingCents = LineCuttings.Dig(route, plan, MonorailTunnels.CuttingUnder(type), CuttingHalfWidth(type), false, apply: false);
+            layout.CuttingCents = LineCuttings.Dig(route, plan, MonorailTunnels.CuttingUnder(type), CuttingHalfWidth(type), false, apply: false, wish.Walls);
         }
 
         static float CuttingHalfWidth(MonorailType type) => type.BeamGaugeM * 0.5f + 2.5f;
@@ -486,7 +496,7 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>The same for a line that may go into the ground (#1679): where it is in a tunnel only what lies below is in its way.</summary>
         public static string Check(EntityManager em, MonorailType type, IReadOnlyList<float3> points, IReadOnlyList<bool> stations, IReadOnlyList<float> depths, bool editor, out MonorailLayout layout,
-            IReadOnlyList<float> stationDepths = null, BridgeAsk bridges = default)
+            IReadOnlyList<float> stationDepths = null, LineTunnelWish wish = default, BridgeAsk bridges = default)
         {
             layout = null;
             if (type == null)
@@ -499,7 +509,13 @@ namespace OpenSquare.Simulation.Transport
                 return locked;
             }
 
-            layout = Plan(em, type, points, stations, depths, stationDepths, bridges, editor);
+            if ((depths != null && depths.Count > 0) || (stationDepths != null && stationDepths.Count > 0))
+            {
+                if (wish.Problem(TunnelUse.Monorail) is string choice) return choice;
+                if (LineTunnels.LinesRefusal(em, wish.Lines, editor) is string refused) return refused;
+            }
+
+            layout = Plan(em, type, points, stations, depths, stationDepths, wish, bridges, editor);
             if (!layout.Ok)
             {
                 return layout.Problem;
@@ -678,7 +694,7 @@ namespace OpenSquare.Simulation.Transport
             for (int i = 1; i < s.Count && plan != null; i++)
             {
                 float next = at + math.distance(new float2(s[i - 1].X, s[i - 1].Z), new float2(s[i].X, s[i].Z));
-                below[i] = plan.Holds(at) && plan.Holds((at + next) * 0.5f) && plan.Holds(next);
+                below[i] = plan.Buried(at) && plan.Buried((at + next) * 0.5f) && plan.Buried(next);
                 at = next;
             }
 
@@ -689,11 +705,12 @@ namespace OpenSquare.Simulation.Transport
         {
             var below = new bool[s.Count];
             if (!LineTunnels.Has(em, e)) return below;
+            List<(float from, float to)> buried = LineTunnels.BuriedParts(em, e);
             float at = 0f;
             for (int i = 1; i < s.Count; i++)
             {
                 float next = at + math.distance(new float2(s[i - 1].X, s[i - 1].Z), new float2(s[i].X, s[i].Z));
-                below[i] = LineTunnels.Holds(em, e, at) && LineTunnels.Holds(em, e, (at + next) * 0.5f) && LineTunnels.Holds(em, e, next);
+                below[i] = LineTunnels.Within(buried, at) && LineTunnels.Within(buried, (at + next) * 0.5f) && LineTunnels.Within(buried, next);
                 at = next;
             }
 
@@ -768,11 +785,11 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Builds a line that may go into the ground (#1679); its trains run once its tunnels are dug.</summary>
         public static Entity AddLine(EntityManager em, string typeId, IReadOnlyList<float3> points, IReadOnlyList<bool> stations, IReadOnlyList<float> depths, int trains, bool editor,
-            out string reason, out long costCents, IReadOnlyList<float> stationDepths = null, BridgeAsk bridges = default)
+            out string reason, out long costCents, IReadOnlyList<float> stationDepths = null, LineTunnelWish wish = default, BridgeAsk bridges = default)
         {
             costCents = 0;
             MonorailType type = MonorailCatalog.Type(typeId);
-            reason = Check(em, type, points, stations, depths, editor, out MonorailLayout layout, stationDepths, bridges);
+            reason = Check(em, type, points, stations, depths, editor, out MonorailLayout layout, stationDepths, wish, bridges);
             if (reason != null)
             {
                 return Entity.Null;
@@ -804,7 +821,7 @@ namespace OpenSquare.Simulation.Transport
             if (layout.Tunnels != null)
             {
                 LineTunnels.Build(em, e, layout.Tunnels, editor);
-                LineCuttings.Dig(MonorailTunnels.Route(layout.Supports, 5f), layout.Tunnels, MonorailTunnels.CuttingUnder(type), CuttingHalfWidth(type), editor, apply: true);
+                LineCuttings.Dig(em, e, MonorailTunnels.Route(layout.Supports, 5f), layout.Tunnels, MonorailTunnels.CuttingUnder(type), CuttingHalfWidth(type), editor);
             }
 
             Stations.MonorailStations.Make(em, e, legacy: false);   // #1400: its stations, with their platforms, and its calls
@@ -908,6 +925,7 @@ namespace OpenSquare.Simulation.Transport
 
             Stations.MonorailStations.LineRemoved(em, e);   // #1400: its stations and their platforms go with it
             bool tunnelled = LineTunnels.Has(em, e), bridged = LineBridges.Has(em, e);
+            LineTunnels.Removing(em, e);
             em.DestroyEntity(e);
             if (tunnelled) LineTunnels.Touch();
             if (bridged) LineBridges.Touch();
