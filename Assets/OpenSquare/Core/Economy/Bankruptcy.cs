@@ -73,9 +73,6 @@ namespace OpenSquare.Core.Economy
         /// <summary>One-off spending allowed each month under oversight, as a share of the operating budget, in bp.</summary>
         public const int OversightSpendingBp = 1_000;
 
-        /// <summary>The ledger line one-off spending under the ceiling is counted from.</summary>
-        public const string ConstructionLinePrefix = "construction:";
-
         int m_OverdrawnMonths;
         int m_OverLimitMonths;
         int m_InsolventMonths;
@@ -123,7 +120,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>One-off spending allowed each month while under oversight, in cents.</summary>
         public long OversightSpendingCapCents => EconomyMath.MulDiv(OperatingBudgetCents, OversightSpendingBp, EconomyMath.BasisPoints);
 
-        /// <summary>One-off spending (<see cref="ConstructionLinePrefix"/> lines) this month so far, in cents.</summary>
+        /// <summary>One-off spending the municipality chose this month so far (<see cref="ChosenOneOff"/>), in cents.</summary>
         public long OneOffSpentThisMonthCents
         {
             get
@@ -131,12 +128,23 @@ namespace OpenSquare.Core.Economy
                 long sum = 0;
                 foreach (KeyValuePair<string, long> kv in Current.Expenses)
                 {
-                    if (kv.Key.StartsWith(ConstructionLinePrefix, StringComparison.Ordinal)) sum += kv.Value;
+                    if (ChosenOneOff(kv.Key)) sum += kv.Value;
                 }
 
                 return sum;
             }
         }
+
+        // One-off lines nobody chose: money given back, and what a disaster costs.
+        static readonly string[] s_ForcedPrefixes = { "loan:", "refund:", "clawback:", "sale:", "flood:", "damage:", "recovery:", "disasters:", "relief:" };
+
+        /// <summary>
+        /// Whether a spending line counts against the recovery programme's
+        /// ceiling (issue #1786): everything the forecast takes for one-off
+        /// (building, vehicles, property bought, training, renovation
+        /// grants...), but what the municipality had no say in.
+        /// </summary>
+        public static bool ChosenOneOff(string line) => IsOneOff(line) && !Array.Exists(s_ForcedPrefixes, p => line.StartsWith(p, StringComparison.Ordinal));
 
         /// <summary>Under oversight, whether a one-off cost still fits this month's ceiling (always, otherwise).</summary>
         bool WithinOversightCeiling(long cents) =>
@@ -213,6 +221,7 @@ namespace OpenSquare.Core.Economy
             }
 
             m_Incentives.Clear();
+            Programmes.Withdraw();
 
             // TRANSLATORS: "Bankruptcy declared": A message to the player in the municipal budget. Short text: keep the translation short too | "Bankruptcy accepted": A message to the player in the municipal budget. Short text: keep the translation short too
             Notify(3, byPolitics ? Translations.Mark("Bankruptcy declared") : Translations.Mark("Bankruptcy accepted"),

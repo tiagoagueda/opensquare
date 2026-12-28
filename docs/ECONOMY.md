@@ -1324,9 +1324,12 @@ the government with seats in the mayor's body, or an AI mayor's office
 - sets every municipal tax to its `MaxRateBp`; `TaxFloorBp` keeps it there
   (`SetTaxRate`, `SyncTaxRate` and `SetTaxRateCommand` refuse to go below);
   the command also writes the maxima into the rule state;
-- withdraws the incentives and refuses new ones and new loans;
-- under oversight `CanAfford` also needs the month's `construction:` lines
-  plus the cost to stay within `OversightSpendingCapCents` (`OversightSpendingBp`
+- withdraws the incentives (tax relief, rent help, land offers, training,
+  renovation grants; firms keep what they were already promised) and
+  refuses new ones and new loans;
+- under oversight `CanAfford` also needs the month's one-off spending
+  (`ChosenOneOff`: building, vehicles, property, training, renovation
+  grants, events..., not disasters or money given back) plus the cost to stay within `OversightSpendingCapCents` (`OversightSpendingBp`
   = 10 % of the operating budget). Everything that asks `CanAfford`
   (repairs, vehicle purchases) waits for the next month once the ceiling is
   spent.

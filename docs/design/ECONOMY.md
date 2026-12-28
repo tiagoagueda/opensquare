@@ -73,8 +73,7 @@ governs it.
   balance has been positive and the debt within the limit for twelve months
   in a row. The restructuring loan is then repaid like any other.
 - Not yet: the state ordering municipal assets sold (land, social homes),
-  fees raised to cost, and the programmes of issue #312 (cheap land,
-  training, renovation grants) are not held back under oversight.
+  and fees raised to cost.
 
 ## Land (decided 19 November 2026)
 

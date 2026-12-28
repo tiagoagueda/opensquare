@@ -117,6 +117,14 @@ namespace OpenSquare.Core.Economy
 
         public void SetRenovationGrant(int grantBp) => RenovationGrantBp = Math.Max(0, Math.Min(grantBp, EconomyMath.BasisPoints));
 
+        /// <summary>Ends every programme (bankruptcy, issue #1786); firms on cheap land keep what they were promised, as those with tax relief do.</summary>
+        public void Withdraw()
+        {
+            m_Land.Clear();
+            TrainingSeats = 0;
+            RenovationGrantBp = 0;
+        }
+
         // ---------- Land ----------
 
         /// <summary>A firm founded on premises of <paramref name="landUse"/> takes up the offer there, if any.</summary>
