@@ -88,7 +88,7 @@ namespace OpenSquare.Tests
             Entity e = Em.CreateEntity(typeof(Household));
             Em.SetComponentData(e, new Household
             {
-                Id = id, HomeBuilding = home, Tenure = tenure, CashCents = 500_00, MortgageCents = mortgage,
+                Id = (uint)id, HomeBuilding = home, Tenure = tenure, CashCents = 500_00, MortgageCents = mortgage,
                 HomePriceCents = tenure == HomeTenure.Owner ? 90_000_00 : 0,
             });
             return e;
