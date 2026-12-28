@@ -405,7 +405,8 @@ def flatbed(m):
             z = -hl + 0.15 + k * (L - 2.5) / 7
             m.box("la_wood", sx * (W / 2 - 0.04) - 0.04, sx * (W / 2 - 0.04) + 0.04, 1.15, 2.3, z - 0.05, z + 0.05)
         m.box("la_wood", sx * (W / 2 - 0.04) - 0.03, sx * (W / 2 - 0.04) + 0.03, 1.7, 1.8, -hl, hl - 2.1)
-    m.box("la_cream", -W / 2 + 0.2, W / 2 - 0.2, 1.15, 2.0, -hl + 0.3, hl - 2.5)  # sacks
+    z0, z1 = -hl + 0.3, hl - 2.5  # sacks, a third of the bed at a time from the front (#944)
+    cv.goods_on_deck(m, [[("la_cream", -W / 2 + 0.2, W / 2 - 0.2, 1.15, 2.0, z1 - (z1 - z0) * (k + 1) / 3, z1 - (z1 - z0) * k / 3)] for k in range(3)])
     wheels(m, W, (-hl + 1.8, hl - 1.2, ), 0.46, 0.28)
 
 

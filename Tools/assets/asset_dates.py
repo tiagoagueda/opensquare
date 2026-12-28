@@ -238,6 +238,8 @@ DATES = {
     "tank-lorry": ("1960", None),
     "timber-lorry": ("1960", None),
     "timber-lorry-artic": ("1970", None),
+    "livestock-lorry": ("1950", None),           # estimates: when lorries took over from the cattle trains
+    "livestock-lorry-artic": ("1965", None),
     "hatchback": ("1965", None),
     "saloon": ("1946", None),
     "estate": ("2012", None),                   # battery-electric

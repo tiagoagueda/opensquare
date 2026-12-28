@@ -736,6 +736,7 @@ sections, and every tram has the table, the one-piece ones with one section.
 | `tram-train` | 3 | four bogies, the two middle ones shared under the joints |
 | Translohr STE3, STE4, STE5, STE6 | 7, 9, 11, 13 | one guided axle under each cab and each axle module, the passenger modules hung |
 | Articulated wagons (#1341): `trailer-wagon` and its `-1520`, `-1668` and `-1676`, `at-`, `de-`, `es-`, `fr-` and `pt-car-carrier`, `ct-car-carrier`, `ct-megafret` | 2 | three bogies, the middle one shared under the joint; the car carriers' gangway is their only bellows |
+| Twin freight locomotives (#1736): `ru-freight-electric-dc`, `-ac` and `-dual`, `cn-freight-electric`, `jp-freight-dual`; `ru-freight-diesel` | 3 | two bogies under each half; between the halves a short section hung from both, the drawbar with the gangway on it, so each half stays on its own bogies where a curve begins; a pantograph on each electric half |
 | the heritage tram, hill tram and streetcar, `pt-lisbon-two-axle-tram`, `hk-double-deck-tram`, `au-w-class-tram` | 1 | both axles or both bogies |
 
 The joints and bogies are where the drawing has them; where a real type's
@@ -753,7 +754,8 @@ trailer's rear and 2.04 m from it to any point of the trailer's front.
 In the generators, `europe_vehicles.split(m, joints, carried)` makes the
 section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them
 (`twin_wagon` in `country_vehicles.py` makes both bodies and the three bogies
-of an articulated wagon, whose ends stay square);
+of an articulated wagon, and `box_loco(..., twin=True)` the two halves of a
+locomotive, whose ends all stay square);
 `vehicle_toml(..., sections=m.sections)` writes the table. `check_sections`
 stops the generator at a part outside the sections, a section that does not
 reach its joints or is carried outside its body, or a door outside its own
@@ -2613,7 +2615,44 @@ at a call opens 3 s (`DoorEaseSeconds`) before the yard starts on it, stays open
 takes (in the order `WagonLoads.AtCall` works the wagons) and shuts 3 s after; the other wagons stay
 shut. Only the works flat has nothing to open. Every wagon that hides its load has such a part
 (`CountryVehiclesPackTests.EveryWagonThatHidesItsLoadOpensWhileItLoads`), every other freight wagon
-shows its load in stages, and no road vehicle but the timber lorries carries a load that can be seen.
+shows its load in stages. The lorries that carry one in the open are below.
+
+**Open lorries of the region packs** (#944). A lorry that carries its load in the open shows it as it grows, and
+none of it when it drives empty: a tipper a heap in four layers inside its body (`tipping_body` in
+`country_vehicles.py`: `tipper`, `dump-truck`, `ea-dump-truck`, `me-tipper`), a flatbed its sacks, pallets or timber
+a slot at a time (`goods_on_deck`: `af-flatbed-lorry`, `ea-crane-flatbed`, `lat-flatbed`, `me-flatbed`, `oc-flatbed`,
+`sea-flatbed`), a car transporter its six cars, the upper deck first. A container lorry's box is on it as soon as it
+carries anything (`load-1`, `CONTAINER_LOAD`), for the box goes with whatever is in it. Pickups and vans still show
+theirs always: the game sets a load on lorries only (`TrafficPresenter.WithRoadLoad`).
+
+**Livestock vehicles** (#1365). Every livestock wagon, lorry and trailer is built from the same
+parts of `Tools/assets/europe_vehicles.py`: `slatted_body` (a body of one or more decks with a
+kicking board and bars, posts and gates between the pens), `livestock_load` (the animals, a
+`load-NN` node a pen, the lowest deck first and each from the front) and `tail_ramp` (the ramp at a
+lorry's back, `hinge-x-110`, folded in two with a `hinge-x+180` flap where the body is lower than
+the ramp is long, never steeper than 20 degrees; it goes down with the vehicle's doors).
+The animals are cattle, sheep or pigs (`ANIMALS`: shapes for the drawing, their sizes estimates).
+Three builders make whole vehicles of them, all sizes, decks and colours given by the caller:
+
+- `livestock_wagon(L, W, deck, H, gauge, coupling, liv, decks=, pens=, animal=, door=, roof=, axles=)`
+  in `country_vehicles.py`, with a sliding door (`door+z`) each side; `axles=1` is a four-wheeled wagon.
+- `livestock_rigid(L=, W=, H=, paint=, liv=, decks=, pens=, animal=, axles=, cab_build=, ramp=)` and
+- `livestock_artic(...)`, the same with a semi-trailer about a kingpin, in `europe_vehicles.py`.
+
+A pack adds its own in its own generator, without a change to these files:
+
+```python
+wagon(EU, "ru-livestock-wagon", "Livestock wagon, 1520 mm", "...",
+      livestock_wagon(14.73, 3.1, 1.3, 4.6, RUSSIAN, COUPLER, dict(body="livery_brown", frame="paint_black"), decks=2),
+      speed=120, gauge=RUSSIAN, tare=25.4, payload=26.4, kind="livestock", m3=80.0, loading=60, available="1975")
+road("af-livestock-lorry", "Livestock lorry", "...", ev.livestock_rigid(L=9.0, W=2.4, paint="af_green"), "livestock-lorry", "other", 80)
+```
+
+A road vehicle for animals has the role `other` and `cargo_kind = "livestock"`, so ordinary goods never
+travel in it. The base pack has two, `livestock-lorry` (one deck, three pens, 9 t) and
+`livestock-lorry-artic` (two decks, eight pens, 25 t), for the regions without their own.
+Their empty weights follow two Chinese ones (auto-che.com: a 9.74 m lorry of 7.5 t, a 13 m trailer of
+6.65 to 7.3 t); their other figures and their dates are estimates.
 
 **Timber lorries** (#943, #944). Road lorries show a load only where it can be seen. A timber lorry
 (`timber-lorry`, a three-axle rigid with 9 t of logs, and `timber-lorry-artic`, a tractor and
