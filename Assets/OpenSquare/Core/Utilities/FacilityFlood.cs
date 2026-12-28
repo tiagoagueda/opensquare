@@ -51,7 +51,7 @@ namespace OpenSquare.Core.Utilities
             {
                 case UtilityKind.Power:
                     return type.Role == FacilityRole.Producer ? FloodSite.PowerPlant : FloodSite.Substation;
-                case UtilityKind.Heat:
+                case UtilityKind.Heating:
                     return FloodSite.PowerPlant;
                 case UtilityKind.Water:
                 case UtilityKind.Sewage:
