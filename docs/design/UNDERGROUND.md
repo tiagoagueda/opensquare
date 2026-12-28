@@ -137,6 +137,7 @@ moved, and the length and price of the lines that can):
 | Building basement (growth) | ignored: the developer diverts it | ignored: plots keep neighbours apart | the building does not grow there |
 | Road tunnel | moved at a price | refused (deeper suggested) | refused (deeper suggested) |
 | Utility gallery | moved at a price | refused | refused; galleries joined end to end are one run |
+| Landmark or building put down by hand (`SitingCheck`) | moved at a price | ignored: kept apart above ground | refused, in god mode, the scenario editor and a new game too |
 
 - **Lines.** `UtilityEditor.CheckLine` (the tool's preview and the build)
   lays the line where its ends will snap and checks it. Overhead lines pass.
@@ -169,14 +170,46 @@ moved, and the length and price of the lines that can):
   import, whose streets and lines are built as mapped under a landmark
   placed before them. Nothing built is taken away by the rule: it is
   asked of new works only, so a mapped metro line under a real landmark
-  stays, and placing a landmark over a tunnel is not refused by it.
+  stays. Placing a landmark over a tunnel is the other direction, below.
+- **Placing over what is below ground (issue #1688, 28 December 2026).** The
+  same boxes are checked the other way round when a landmark or a building is
+  put down by hand, proposed, built as an upgrade or moved, and when a new game
+  places its real landmarks (`PlacingUnderground` asks, `SitingCheck` is the
+  rule). A tunnel of any kind (road, railway, path, funicular, monorail,
+  canal, at its dug size), a station, a car park, a mall or a gallery that a
+  box cuts into refuses it, with no exceptions: in god mode and in the
+  scenario editor as well. A refusal costs nothing.
+  - *What and where.* The refusal names what is in the way ("A metro tunnel is
+    in the way below ground."). The tool shows it before the click: a red ring
+    on the ground over each place where they meet and, in the underground view,
+    the pieces in the way in red (`InTheWayMarks`). A landmark's card has an
+    eye button that goes there.
+  - *Landmarks in several units* are checked as one: a clash of any unit
+    refuses the whole. The ground is taken as the landmark will have made it.
+  - *Pipes and cables* are moved at a car park's price
+    (`ClashCheck.RelocatePerMetreCents`). The price is on the cursor's card and
+    in the landmark's price before it is built, and whoever builds pays it, on
+    `construction:landmarks`. Free in the scenario editor and in a new game.
+  - *Upgrades* answer only for the rooms the standing landmark does not have:
+    what runs through those stays and is not paid for again. A moved building
+    is checked anew where it goes, and pays only for lines it did not stand on.
+  - *Bridges.* A tunnel whose mouth is at a foundation, or a gallery that ends
+    there, passes, as when it is built after the bridge.
+  - *New games.* A real landmark that clashes is left out and one message says
+    which and why (`LandmarksLeftOut`). With the existing city imported, the
+    landmarks stand before the mapped tunnels are dug, so the import asks
+    again once the streets are in and once the public transport lines are
+    (`LeaveOutClashingLandmarksCommand`) and takes those away. A landmark that
+    carries a road or a railway stays then: the imported streets already run
+    over its decks. An interrupted import finished later does not ask.
+  - *Older saves* load as they are: what stands is never asked.
 - **Bridges (issue #1686, 26 December 2026).** A bridge keeps the ground
   under its piers, towers, anchorages and abutments clear, and a tunnel may
   pass between two of them or below. New works that run into one are told
   "Runs into the foundations of a bridge." The rest is as for placed
-  landmarks: asked of new works below ground only, so a bridge is not
-  refused over a tunnel, widening one is not either, nothing built is taken
-  away, and the scenario editor, god mode and a real map's import may
+  landmarks: a bridge built with the road and rail tools is not refused over
+  a tunnel (a placed one is, #1688), widening one is not either, nothing built
+  is taken away, and the scenario editor, god mode and a real map's import may
   pierce it. In water a foundation starts at the bed. The underground view
   and `underground` show them.
   - *Placed bridges* list theirs in the file, one box each

@@ -136,6 +136,11 @@ namespace OpenSquare.UI
         float m_DoneAt;
         readonly List<string> m_Problems = new List<string>();
 
+        // The landmarks the new game placed before the import, null until they stand and when an interrupted one is finished;
+        // and whether those standing on a mapped line's tunnel were looked for (#1688).
+        int[] m_Landmarks;
+        bool m_LinesLookedOver;
+
         // The batch the simulation has not applied yet, and its size.
         object m_InFlight;
         int m_InFlightUnits;
@@ -355,15 +360,32 @@ namespace OpenSquare.UI
             CommandQueue.EnqueueFromRules(command); // the existing city: rules, never refused (state roads included)
         }
 
+        /// <summary>The landmarks standing before anything is imported: those a mapped tunnel may prove to be under (#1688).</summary>
+        void NoteLandmarks()
+        {
+            if (m_Landmarks != null || m_ResumeStage != 0) return;
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            if (world != null && world.IsCreated) m_Landmarks = LeaveOutClashingLandmarksCommand.Standing(world.EntityManager);
+        }
+
+        /// <summary>Has the landmarks left out that stand on what the import just built below ground (#1688); false when there is none to ask about.</summary>
+        bool LookOverLandmarks()
+        {
+            if (m_Landmarks == null || m_Landmarks.Length == 0) return false;
+            Send(new LeaveOutClashingLandmarksCommand(m_Landmarks), 0);
+            return true;
+        }
+
         void NextStreets()
         {
+            NoteLandmarks();
             int count = OsmStreetNetwork.NextBatch(m_Pieces, m_Next, m_StreetBatch);
             if (count == 0)
             {
                 Progress.Finish(CityImportProgress.Stage.Streets);
                 m_Next = 0;
                 m_Phase = Phase.Buildings;
-                NextBuildings();
+                if (m_StreetsBuilt == 0 || !LookOverLandmarks()) NextBuildings(); // before the buildings, which then have its place
                 return;
             }
 
@@ -437,6 +459,9 @@ namespace OpenSquare.UI
             if (count <= 0)
             {
                 m_Lines = new List<RealLine>();
+                bool looked = m_LinesLookedOver;
+                m_LinesLookedOver = true;
+                if (!looked && m_LinesOpened > 0 && LookOverLandmarks()) return;
                 Finish();
                 return;
             }

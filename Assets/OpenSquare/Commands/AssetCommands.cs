@@ -1,7 +1,9 @@
 using System;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -14,7 +16,10 @@ namespace OpenSquare.Commands
     /// centimetre and headings to a hundredth of a degree. Points off the map are
     /// skipped. Any asset that is not a vehicle or a growable building can be
     /// placed this way (props and trees, and landmarks, services, transport
-    /// and utilities until they get their own tools).
+    /// and utilities until they get their own tools). One that keeps room below
+    /// ground is refused where a tunnel, a station, a car park or a gallery is
+    /// in the way (#1688), in the scenario editor and in god mode too; the
+    /// pipes and cables there are moved at a price.
     /// </summary>
     public sealed class PlaceAssetsCommand : ISimCommand, IPlacedCommand, IValidatedCommand
     {
@@ -96,11 +101,14 @@ namespace OpenSquare.Commands
         /// <summary>Id of the first copy placed, 0 when none.</summary>
         public int FirstId { get; private set; }
 
-        /// <summary>Why a copy was left out: on a carriageway, a track, a junction, a building or a facility (issue #841), under a bridge or viaduct (issue #35), or a port facility off the shore or over shallow water (issue #213); null when none was. Marked for translation.</summary>
+        /// <summary>Why a copy was left out: on a carriageway, a track, a junction, a building or a facility (issue #841), under a bridge or viaduct (issue #35), over a tunnel or another thing below ground (#1688), or a port facility off the shore or over shallow water (issue #213); null when none was. Marked for translation.</summary>
         public string Reason { get; private set; }
 
         /// <summary>It built the whole real landmark its asset is a piece of, at its real place: nobody undoes that (#1661; docs/design/BLUEPRINTS.md section 8.8).</summary>
         public bool BuiltLandmark { get; private set; }
+
+        /// <summary>What moving the pipes and cables in the way below ground cost the city, cents (#1688); 0 for none, and in the scenario editor.</summary>
+        public long LineCents { get; private set; }
 
         /// <summary>How many copies were left out for a reason (<see cref="Reason"/> is the last one's); points off the map are not counted.</summary>
         public int Skipped { get; private set; }
@@ -204,7 +212,7 @@ namespace OpenSquare.Commands
             if (AtItsRealPlace(entityManager, out PlaceBlueprintCommand whole))
             {
                 whole.Apply(entityManager, tick);
-                (Placed, FirstId, Reason, Earth) = (whole.Placed, whole.FirstId, whole.Reason, whole.Earth);
+                (Placed, FirstId, Reason, Earth, LineCents) = (whole.Placed, whole.FirstId, whole.Reason, whole.Earth, whole.LineCents);
                 BuiltLandmark = Placed > 0;
                 Skipped = Placed == 0 ? 1 : 0;
                 return;
@@ -224,6 +232,13 @@ namespace OpenSquare.Commands
             // A copy never stands on a road, a track, a junction, a building or a facility; pavements and verges are free (issue #841).
             // A row keeps its spacing: only the points that fall on one are left out. Real landmarks stand where they stand in reality.
             string[] blocked = unique ? null : PropSiting.Refusals(entityManager, asset.Definition, Positions, Yaws);
+
+            // What it keeps below ground meets nothing there (#1688): asked of every copy, whoever places it. The city pays
+            // for the lines moved out of its way, but for what a new game or an undo puts back where it stood.
+            bool dug = AssetUnderground.TakesRoom(asset.Definition);
+            var below = new PlacingUnderground(entityManager);
+            var rooms = new System.Collections.Generic.List<UndergroundVolume>();
+            Core.Economy.MunicipalBudget budget = Editor || AsBuilt || Simulation.Freight.FreightZones.PuttingBack ? null : Core.Economy.EconomySession.Current?.Budget;
 
             for (int i = 0; i < Positions.Length; i++)
             {
@@ -262,17 +277,39 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
+                TerraformContext context = Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game;
+                BlueprintEarth ground = null;
                 if (own != null)
                 {
-                    BlueprintEarth ground = EarthAt(entityManager, own.Blueprint, p, Yaws[i]);
-                    TerraformContext context = Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game;
+                    ground = EarthAt(entityManager, own.Blueprint, p, Yaws[i]);
                     if (ground.Refusal(context) is string noGround)
                     {
                         Reason = noGround;
                         Skipped++;
                         continue;
                     }
+                }
 
+                long lines = 0;
+                if (dug)
+                {
+                    rooms.Clear();
+                    PlacingUnderground.AddRooms(asset.Definition, p, Yaws[i], FrameAt(i), SizeAt(i), ground != null ? ground.HeightAfter : PlacingUnderground.Ground, rooms);
+                    SitingVerdict found = below.Check(rooms);
+                    lines = budget == null ? 0 : found?.RelocateCents ?? 0;
+                    string why = PlacingUnderground.Reason(entityManager, found);
+                    if (why != null && AsBuilt) LandmarksLeftOut.Post(entityManager, asset.Definition.Name, why, found.Blocking[0].At);
+                    if (why == null && lines > 0 && !CanPay(entityManager, budget, lines, ground, context)) why = Core.Localization.Translations.Mark("The city cannot afford it.");
+                    if (why != null)
+                    {
+                        Reason = why;
+                        Skipped++;
+                        continue;
+                    }
+                }
+
+                if (ground != null)
+                {
                     TerraformResult moved = ground.Move(context);
                     Earth = new TerraformResult
                     {
@@ -283,10 +320,24 @@ namespace OpenSquare.Commands
 
                 int id = Stand(entityManager, asset, p, Yaws[i], FrameAt(i), SizeAt(i), Decks);
                 if (own != null) PlacedBlueprints.Add(entityManager, own.Key, own.PackageVersion, new[] { (own.Blueprint.Units[0].Id, id) });
+                if (lines > 0)
+                {
+                    budget.Pay(PlaceBlueprintCommand.BuildLine, lines);
+                    LineCents += lines;
+                }
+
                 if (Placed == 0) FirstId = id;
                 Placed++;
                 if (unique) break; // a real landmark exists once
             }
+        }
+
+        /// <summary>Whether the city can pay for moving lines on top of the ground it levels, which is charged later.</summary>
+        internal static bool CanPay(EntityManager em, Core.Economy.MunicipalBudget budget, long lines, BlueprintEarth ground, TerraformContext context)
+        {
+            long earth = ground == null ? 0 : (long)math.round(ground.Cost(context) * 100.0);
+            long pending = em.World?.GetExistingSystemManaged<Simulation.Economy.EconomySystem>()?.UnchargedConstructionCents ?? 0;
+            return budget.CanAfford(lines + earth + pending);
         }
 
         /// <summary>The ground of a landmark in one piece put down by hand at a place (#1656).</summary>
@@ -576,6 +627,9 @@ namespace OpenSquare.Commands
         public readonly float2 Position;
         public readonly float Yaw;
 
+        /// <summary>What moving the pipes and cables in the way below ground cost the city, cents (#1688); 0 for none, and in the scenario editor.</summary>
+        public long LineCents { get; private set; }
+
         /// <summary>Whether it moved; why not (marked for translation) when it did not.</summary>
         public bool Moved { get; private set; }
         public string Reason { get; private set; }
@@ -684,6 +738,8 @@ namespace OpenSquare.Commands
             }
 
             // A landmark in one piece levels the ground where it goes; what it leaves stays as it made it (#1656).
+            BlueprintEarth earth = null;
+            TerraformContext context = Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game;
             if (whole?.Entry?.Blueprint is Core.Blueprints.Blueprint own && own.Ground.Count > 0 && MapSession.HasMap)
             {
                 if (!Editor && own.TiedToItsPlace)
@@ -694,14 +750,36 @@ namespace OpenSquare.Commands
 
                 if (!own.TiedToItsPlace)
                 {
-                    BlueprintEarth earth = PlaceAssetsCommand.EarthAt(entityManager, own, Position, Yaw, Id);
-                    TerraformContext context = Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game;
+                    earth = PlaceAssetsCommand.EarthAt(entityManager, own, Position, Yaw, Id);
                     if ((Reason = earth.Refusal(context)) != null) return;
-                    earth.Move(context);
                 }
             }
 
+            // Where it goes nothing below ground is in the way of what it keeps there (#1688), as where it is placed.
+            long lines = 0;
+            Core.Economy.MunicipalBudget budget = Editor ? null : Core.Economy.EconomySession.Current?.Budget;
+            if (asset != null)
+            {
+                var rooms = new System.Collections.Generic.List<UndergroundVolume>();
+                PlacingUnderground.AddRooms(asset.Definition, Position, Yaw, PlacementFrame.Identity, found.Value.SizeFactor, earth != null ? earth.HeightAfter : PlacingUnderground.Ground, rooms);
+                SitingVerdict below = new PlacingUnderground(entityManager, new[] { Id }).Check(rooms);
+                if ((Reason = PlacingUnderground.Reason(entityManager, below)) != null) return;
+                lines = budget == null ? 0 : below?.RelocateCents ?? 0;
+                if (lines > 0 && !PlaceAssetsCommand.CanPay(entityManager, budget, lines, earth, context))
+                {
+                    Reason = Core.Localization.Translations.Mark("The city cannot afford it.");
+                    return;
+                }
+            }
+
+            earth?.Move(context);
             Moved = PlacedAssets.Move(entityManager, Id, Position, Yaw, out PlacedAsset moved);
+            if (Moved && lines > 0)
+            {
+                budget.Pay(PlaceBlueprintCommand.BuildLine, lines);
+                LineCents = lines;
+            }
+
             if (!Moved || asset == null || asset.Definition.Decks.Count == 0) return;
 
             // Its decks go as a demolished road and come back where it now stands, its own platforms with them (#1524).

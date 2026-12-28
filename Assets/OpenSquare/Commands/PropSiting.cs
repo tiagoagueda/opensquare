@@ -4,11 +4,13 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transport;
+using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Assets;
 using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Transport;
+using OpenSquare.Simulation.Underground;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -110,6 +112,42 @@ namespace OpenSquare.Commands
                 if (!(PlaceAssetsCommand.LandmarkRefusal(em, asset.Definition, points[i], yaws[i]) is string goods)) continue;
                 refused ??= new string[points.Count];
                 refused[i] = goods;
+            }
+
+            return refused;
+        }
+
+        /// <summary>
+        /// What of <see cref="Previewed(EntityManager, CatalogAsset, IReadOnlyList{float2}, IReadOnlyList{float}, int)"/> lies below
+        /// ground (#1688): fills in the refusal of each point where a tunnel, a station or the like is in the way of what the
+        /// asset keeps there, the things in the way for the tool to show, and the price of moving the lines at the other
+        /// points (0 where they are free). As the ground lies now: a landmark that levels its own may meet a little more or less.
+        /// </summary>
+        public static string[] Below(EntityManager em, CatalogAsset asset, IReadOnlyList<float2> points, IReadOnlyList<float> yaws, int exceptPlacedId,
+            string[] refused, List<InTheWay> inTheWay, out long lineCents)
+        {
+            lineCents = 0;
+            inTheWay.Clear();
+            if (asset == null || points == null || !AssetUnderground.TakesRoom(asset.Definition)) return refused;
+            if (exceptPlacedId == 0 && PlaceAssetsCommand.GoesToItsRealPlace(em, asset.FullId, Core.GameSession.IsScenarioEditor, out _)) return refused;
+            var below = new PlacingUnderground(em, exceptPlacedId != 0 ? new[] { exceptPlacedId } : null);
+            var rooms = new List<UndergroundVolume>();
+            for (int i = 0; i < points.Count; i++)
+            {
+                if (refused?[i] != null) continue;
+                rooms.Clear();
+                PlacingUnderground.AddRooms(asset.Definition, PlacedAssets.Snap(points[i]), PlacedAssets.SnapYaw(yaws[i]), PlacementFrame.Identity, 1f, PlacingUnderground.Ground, rooms);
+                SitingVerdict verdict = below.Check(rooms);
+                if (verdict == null) continue;
+                if (!verdict.Blocked)
+                {
+                    if (!Core.GameSession.IsScenarioEditor) lineCents += verdict.RelocateCents;
+                    continue;
+                }
+
+                refused ??= new string[points.Count];
+                refused[i] = PlacingUnderground.Reason(em, verdict);
+                inTheWay.AddRange(verdict.Blocking);
             }
 
             return refused;

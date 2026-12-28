@@ -1316,6 +1316,13 @@ built, the bar's tooltip counts those ways, and the closing notification
 gives the totals: each way counted once, as the most done to it (left out,
 then cut, then joined).
 
+A mapped tunnel is dug where it is mapped, under a landmark or not. Once the
+streets are in, before the buildings, and again after the public transport
+lines, the landmarks whose foundations or rooms cut into what was dug are
+taken away (`LeaveOutClashingLandmarksCommand`, issue #1688), and a message
+says which and why. A landmark that carries a road or a railway stays, since
+the imported streets run over it.
+
 Each batch is an ordinary command in the command log, so replays apply the
 same ones. The autosave waits until the import ends, and a manual save during
 it says what is missing; a save made then tells so when it is opened, and
