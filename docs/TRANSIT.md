@@ -5100,7 +5100,8 @@ drawn along the ways they take, as bands on the ground
   pipelines. Above 800 m the bands double in width each time the camera's height
   doubles.
 - **Lorries** follow their own routes in the traffic, from where they set off to
-  where they stop, loading and unloading included. A lorry to or from a freight
+  where they stop, from the start of their loading until they are there. One being
+  unloaded has no band, at a bay or standing in its lane. A lorry to or from a freight
   yard, a port or an airport is a lorry like any other: its road is orange, and
   its load counts in the road's tonnes as well as in the train's, ship's or
   plane's, because each figure is what that carrier has to do.

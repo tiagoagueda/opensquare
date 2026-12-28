@@ -11,11 +11,24 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Shipments with a part no vehicle carries (no road there, a pipeline). For the goods lens only and not saved: those of a loaded game count as being unloaded.</summary>
         readonly HashSet<long> m_ByEstimate = new HashSet<long>();
 
-        /// <summary>Adds every van and lorry with goods, loading or on the road, by agent: its route is the agent's (<see cref="TrafficAgent.Route"/>).</summary>
+        /// <summary>
+        /// Whether a van or lorry is there and stands in its lane while it is unloaded (#182). Its trip ends only when that is
+        /// done, but its goods have arrived, as those of one at a bay, whose trip is over by then.
+        /// </summary>
+        bool UnloadsInLane(int agent) => m_Bound != null && (uint)agent < (uint)m_Bound.Agents.Count && m_Bound.Agents[agent].Standing;
+
+        /// <summary>
+        /// Adds every van and lorry with goods, loading or on the road, by agent: its route is the agent's
+        /// (<see cref="TrafficAgent.Route"/>). Not those being unloaded (<see cref="AddArriving"/>).
+        /// </summary>
         public void AddLorries(List<CargoLorry> into)
         {
             int first = into.Count;
-            foreach (KeyValuePair<int, Vehicle> kv in m_InTransit) into.Add(new CargoLorry(kv.Key, kv.Value.Shipment, kv.Value.Good, kv.Value.Load.MassKg));
+            foreach (KeyValuePair<int, Vehicle> kv in m_InTransit)
+            {
+                if (!UnloadsInLane(kv.Key)) into.Add(new CargoLorry(kv.Key, kv.Value.Shipment, kv.Value.Good, kv.Value.Load.MassKg));
+            }
+
             into.Sort(first, into.Count - first, s_ByAgent);
         }
 
@@ -33,7 +46,7 @@ namespace OpenSquare.Simulation.Traffic
             foreach (KeyValuePair<int, Vehicle> kv in m_InTransit)
             {
                 Vehicle v = kv.Value;
-                if (v.Terminal == 0) continue;
+                if (v.Terminal == 0 || UnloadsInLane(kv.Key)) continue;
                 foreach (ExternalLink l in economy.Links)
                 {
                     if (l.Id != v.LinkId) continue;
@@ -44,14 +57,19 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>
-        /// Adds the shipments being unloaded where they were going, which need no route any more. Not those an estimate
-        /// brings: they are still on a way nobody knows.
+        /// Adds the shipments being unloaded where they were going, at a bay or in the lane, which need no route any more.
+        /// Not those an estimate brings: they are still on a way nobody knows.
         /// </summary>
         public void AddArriving(HashSet<long> into)
         {
             foreach ((ulong tick, long sequence, long id) a in m_Arrivals)
             {
                 if (!m_ByEstimate.Contains(a.id)) into.Add(a.id);
+            }
+
+            foreach (KeyValuePair<int, Vehicle> kv in m_InTransit)
+            {
+                if (UnloadsInLane(kv.Key)) into.Add(kv.Value.Shipment);
             }
         }
     }

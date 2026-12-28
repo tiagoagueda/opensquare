@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core;
@@ -25,6 +27,7 @@ namespace OpenSquare.Tests
         [SetUp]
         public void SetUp()
         {
+            EconomySession.Reset(); // no economy: each firm has one yard bay, and a place that is no firm's is served from the kerb
             FreightPlaceRules.Set(AllKinds());
             m_Sim = new TrafficSim(GridNetwork.Build(new GridNetwork.Options { FourWayControl = IntersectionControl.Signal }));
             m_Tick = 0;
@@ -32,20 +35,50 @@ namespace OpenSquare.Tests
         }
 
         [TearDown]
-        public void TearDown() => ResetRules();
+        public void TearDown()
+        {
+            ResetRules();
+            EconomySession.Reset();
+        }
 
-        List<CargoLorry> Lorries()
+        List<CargoLorry> Lorries() => Lorries(m_Carrier);
+
+        static List<CargoLorry> Lorries(TrafficFreightCarrier carrier)
         {
             var list = new List<CargoLorry>();
-            m_Carrier.AddLorries(list);
+            carrier.AddLorries(list);
             return list;
         }
 
-        HashSet<long> Arriving()
+        HashSet<long> Arriving() => Arriving(m_Carrier);
+
+        static HashSet<long> Arriving(TrafficFreightCarrier carrier)
         {
             var set = new HashSet<long>();
-            m_Carrier.AddArriving(set);
+            carrier.AddArriving(set);
             return set;
+        }
+
+        static ulong Minutes(float minutes) => (ulong)(minutes * 60 * SimConstants.TicksPerSecond);
+
+        /// <summary>Drives on until <paramref name="done"/>, and says how it stands if that takes longer than it may.</summary>
+        void DriveUntil(Func<bool> done, float minutes, string what)
+        {
+            ulong last = Minutes(minutes);
+            while (!done() && m_Tick < last) m_Sim.Step(++m_Tick);
+            Assert.That(done(), Is.True, $"{what} within {minutes} minutes: {Lorries().Count} lorries under way, {m_Carrier.TrucksOnTheRoad} with goods");
+        }
+
+        /// <summary>Collects once a second, as the economy would, until the goods are delivered.</summary>
+        void DriveUntilDelivered(long shipment, float minutes)
+        {
+            var delivered = new List<long>();
+            DriveUntil(() =>
+            {
+                if (m_Tick % SimConstants.TicksPerSecond == 0) m_Carrier.CollectDelivered(0, delivered);
+                return delivered.Count > 0;
+            }, minutes, "delivered");
+            Assert.That(delivered, Is.EqualTo(new[] { shipment }));
         }
 
         [Test]
@@ -60,17 +93,53 @@ namespace OpenSquare.Tests
             foreach (CargoLorry l in lorries) Assert.That(m_Sim.Agents[l.Agent].Route.Steps, Is.Not.Empty, "where its band goes");
             Assert.That(Arriving(), Is.Empty);
 
-            var delivered = new List<long>();
-            while (Lorries().Count > 0 && m_Tick < 60 * 60 * SimConstants.TicksPerSecond) m_Sim.Step(++m_Tick);
-            Assert.That(Lorries(), Is.Empty);
-            Assert.That(Arriving(), Is.EqualTo(new[] { 7L }), "being unloaded: it needs no route");
-            while (delivered.Count == 0 && m_Tick < 90 * 60 * SimConstants.TicksPerSecond)
-            {
-                m_Sim.Step(++m_Tick);
-                m_Carrier.CollectDelivered(0, delivered);
-            }
+            // 25 t and 15 t, one after the other at the seller's one bay (Deliveries.HandlingSeconds): 72.5 minutes, then 47.5 more.
+            Assert.That(lorries.Count, Is.EqualTo(2));
+            ulong first = m_Sim.Agents[lorries[0].Agent].DepartTick, second = m_Sim.Agents[lorries[1].Agent].DepartTick;
+            Assert.That(first, Is.EqualTo(Minutes(72.5f)));
+            Assert.That(second, Is.EqualTo(Minutes(120f)));
+            DriveUntil(() => m_Tick == first - 1, 73, "just before the first sets off");
+            Assert.That(Lorries().Count, Is.EqualTo(2), "a lorry being loaded has its band already");
 
-            Assert.That(delivered, Is.EqualTo(new[] { 7L }));
+            // The first is there long before the second is loaded: its goods arrive while the other's are still to go.
+            DriveUntil(() => Lorries().Count < 2, 100, "the first there");
+            Assert.That(Lorries().Single().Agent, Is.EqualTo(lorries[1].Agent));
+            Assert.That(Lorries().Single().MassKg, Is.EqualTo(15_000));
+            Assert.That(Arriving(), Is.EqualTo(new[] { 7L }), "the first is being unloaded");
+
+            DriveUntil(() => Lorries().Count == 0, 150, "both there");
+            Assert.That(m_Tick, Is.GreaterThan(second));
+            Assert.That(Arriving(), Is.EqualTo(new[] { 7L }), "being unloaded: it needs no route");
+            DriveUntilDelivered(7, 240);
+            Assert.That(Arriving(), Is.Empty);
+        }
+
+        [Test]
+        public void AVanUnloadingInItsLaneIsThereAlready()
+        {
+            // Not a firm's place: it unloads from the kerb, standing in its lane, and its trip is not over until that is done (#182).
+            m_Carrier.Dispatch(new Shipment { Id = 6, FromFirm = 4, ToFirm = -1, LinkId = -1, MassKg = 900, From = Gate, To = Firm, Mode = TransportMode.Road });
+            int van = Lorries().Single().Agent;
+            DriveUntil(() => m_Sim.Agents[van].Standing, 60, "at the kerb");
+            Assert.That(m_Carrier.TrucksOnTheRoad, Is.EqualTo(1), "it stands in the street, its goods aboard");
+            Assert.That(Lorries(), Is.Empty, "but it needs no route any more, as a lorry at a bay");
+            Assert.That(Arriving(), Is.EqualTo(new[] { 6L }));
+
+            // A game saved now and loaded says the same.
+            var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            m_Sim.WriteState(w);
+            m_Carrier.WriteState(w, m_Sim);
+            ms.Position = 0;
+            var r = new BinaryReader(ms);
+            TrafficSim back = TrafficSim.ReadState(r, m_Sim.Network);
+            var loaded = new TrafficFreightCarrier(() => back, () => m_Tick);
+            loaded.ReadState(r, back);
+            Assert.That(loaded.TrucksOnTheRoad, Is.EqualTo(1));
+            Assert.That(Lorries(loaded), Is.Empty);
+            Assert.That(Arriving(loaded), Is.EqualTo(new[] { 6L }));
+
+            DriveUntilDelivered(6, 90);
             Assert.That(Arriving(), Is.Empty);
         }
 
