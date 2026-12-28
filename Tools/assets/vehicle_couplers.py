@@ -244,7 +244,7 @@ FREIGHT = {
 # railways [E], as drawn. On 1435 and 1668 mm (no suffix, -1668) buffers and screw couplings; on 1000 and 1067 mm the
 # knuckle, as the regions' wagons of those gauges have; on 1600 mm too, as in Brazil and Australia (Ireland has screw couplings).
 FREIGHT.update({wagon + suffix: name
-                for wagon in ("gas-tank-wagon", "milk-tank-wagon", "parcel-wagon", "rolling-road-wagon", "trailer-wagon")
+                for wagon in ("gas-tank-wagon", "livestock-wagon", "milk-tank-wagon", "parcel-wagon", "rolling-road-wagon", "trailer-wagon")
                 for suffix, name in (("", "uic-screw"), ("-1520", "sa-3"), ("-1676", "aar-knuckle"), ("-1600", "aar-knuckle"), ("-1000", "aar-knuckle"), ("-1067", "aar-knuckle"))})
 
 

@@ -3461,14 +3461,15 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   5.3 m past its place's edge. `FreightPartModelsTests` checks both.
   Vehicles, with `country_vehicles.py`'s freight bodies: `milk-tank-wagon` and
   `milk-tank-lorry` (`food_grade`), `gas-tank-wagon`, `parcel-wagon`,
-  `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
+  `livestock-wagon` (27 cattle on one deck; twenty are drawn behind the slats as
+  load parts), `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
   parts) and `rolling-road-wagon` (`carries_vehicles`: one lorry). The plain id
   is standard gauge; `-1520`, `-1668` and `-1676` are the broad gauges, and the
-  milk, gas and parcel wagons come in `-1600` (Ireland, Victoria, South
+  milk, gas, parcel and livestock wagons come in `-1600` (Ireland, Victoria, South
   Australia, Brazil; #1695), `-1000` and `-1067` too. Side buffers on
   1435 and 1668 mm, a centre coupler on the others. The 1600 mm gas wagon's
   barrel is slimmer (104 m³), to pass under Ireland's 4.3 m. The livestock
-  ramp and the cattle are available from year 1, the first a
+  wagons, the ramp and the cattle are available from year 1, the first a
   game can start in: live animals go by rail at any date. The ramp climbs across
   its place, from the back up to a landing 1.1 m high at the track, so it needs no
   dead end; two groups of eight cattle fill a pen. The cattle are `transport`, not a prop,
