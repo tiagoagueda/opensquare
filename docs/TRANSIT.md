@@ -2962,18 +2962,30 @@ track is), `bus line` and `bus stops` all use it. For each call the line keeps t
 `Simulation/Stations/LinePlatforms.cs`; the Unity-free rules are
 `Core/Transit/Platforms/LineCalls.cs`):
 
-- **The game picks** (A1) a platform that takes the line's trains and lies on
-  their route (its track runs the way the trains come through the station:
-  a train going east does not stand at the westbound track's platform), the
-  freest first (fewest other lines), then the shortest that fits (longer
+- **The game picks** (A1) a platform that takes the line's trains: one whose
+  track runs the way the trains come through the station first (a train going
+  east stands at the eastbound track's platform where there is one), then the
+  freest (fewest other lines), then the shortest that fits (longer
   ones stay free for longer trains), then the first drawn. It **keeps** it
   while it still takes the line; one removed, or no longer taking the line
-  (longer trains, a new end), is chosen again when the lines are next built.
+  (longer trains, a new end), is chosen again when the lines are next built,
+  and so is one on a track against the line's way once a better one is drawn.
   A line there and back has a platform for each way at every stop but its
   ends.
+- **The track's direction never refuses a line** (#1764). The player need not
+  know which track runs which way, so a station with a platform beside the
+  other track only still serves the line. Trains stand at the platforms' own
+  tracks wherever there is a way (round a loop, over a crossover). At a stop
+  they cannot reach or leave so, the station's other tracks (the same kind of
+  track side by side with the platform's, within `StopReach`) serve too, as at
+  an old station: the train comes in on one, level with the platform, changes
+  ends and leaves on the other (`BusService.OtherTracks.cs`). Only the stops
+  that need it get this, found when the lines are built. A terminal's trains
+  keep to its own tracks (#1760). Tested by `OtherTrackServiceTests` (Unity).
 - **The player pins** another (`PinLinePlatformCommand`, `bus pin`): kept
   whatever happens to the others, until unpinned; a pin the platform refuses
-  is refused with its reason.
+  is refused with its reason, and so is one on a track against the line's way
+  where the station has a platform on the right one.
 - **What a platform must take** (`LineCalls.Judge`): trains no longer than
   it (with the 0.5 m allowance for buffers); a line of another kind than the
   platform's track judged by its own kind's limits too (A6: a high-speed line
