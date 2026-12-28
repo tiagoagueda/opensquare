@@ -223,13 +223,13 @@ echo "Processors: $(nproc 2> /dev/null || sysctl -n hw.ncpu 2> /dev/null || echo
 # about 1 GB that the tests need: CI's container has 3 (issue #1302). MSBuild reads both from the environment.
 if [ "$jobs" -gt 1 ]; then export MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false; fi
 
-# The container's memory, where Linux tells (cgroup v2): how many processes it ended for
-# going over the limit, and the most that was in use, in MB (caches not counted).
+# The container's memory, where Linux tells (cgroup v2): how many processes were ended for
+# want of memory, and the most that was in use, in MB (caches not counted).
 cgroup=/sys/fs/cgroup
-memory_kills() {
+memory_event() {
   local key value
   [ -r "$cgroup/memory.events" ] || { echo 0; return; }
-  while read -r key value; do if [ "$key" = oom_kill ]; then echo "$value"; return; fi; done < "$cgroup/memory.events"
+  while read -r key value; do if [ "$key" = "$1" ]; then echo "$value"; return; fi; done < "$cgroup/memory.events"
   echo 0
 }
 most_memory=0
@@ -239,7 +239,7 @@ note_memory() {
   while read -r key value; do case "$key" in anon|shmem) sum=$((sum + value / 1048576)) ;; esac; done < "$cgroup/memory.stat"
   if [ "$sum" -gt "$most_memory" ]; then most_memory=$sum; fi
 }
-kills_before="$(memory_kills)"
+kills_before="$(memory_event oom_kill)"; full_before="$(memory_event oom)"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -345,9 +345,12 @@ if [ "$most_memory" -gt 0 ]; then
   echo "Memory: at most $most_memory MB ($limit)."
 fi
 # A process that was ended for memory may be one whose check only warns, or one nobody waits for.
-kills=$(($(memory_kills) - kills_before))
+kills=$(($(memory_event oom_kill) - kills_before))
 if [ "$kills" -gt 0 ]; then
-  echo "The container ran out of memory and $kills process(es) were killed: these results can't be trusted. Try fewer --jobs."
+  # "oom" counts only the container's own limit; a machine without memory ends processes without raising it (#1778).
+  if [ "$(memory_event oom)" -gt "$full_before" ]; then why="The container reached its memory limit"; advice="Try fewer --jobs."
+  else why="The machine this runs on ran out of memory, not this container"; advice="Run it again; nothing here needs fixing."; fi
+  echo "$why, and $kills process(es) were killed: these results can't be trusted. $advice"
   failed=$((failed + 1))
 fi
 if [ "$failed" -gt 0 ]; then

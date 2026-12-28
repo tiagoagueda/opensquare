@@ -85,7 +85,8 @@ ended with "Test host process crashed", or a check that only warns lost its
 result without failing the job. With more than one job, .NET therefore leaves
 no compiler waiting after a build (about 1 GB). In a container the summary
 says how much memory was in use at most, and the job fails if any process was
-killed for memory.
+killed for memory. It says whether the container reached its own limit (use fewer
+jobs) or the whole machine ran out (run it again; issue #1778).
 
 An optional `pre-push` hook
 runs it before every push: `git config core.hooksPath Tools/hooks`.
