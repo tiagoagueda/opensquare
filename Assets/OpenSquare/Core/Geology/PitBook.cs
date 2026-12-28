@@ -60,6 +60,29 @@ namespace OpenSquare.Core.Geology
         }
     }
 
+    /// <summary>The disc of a permit a pit works under (<see cref="ExtractionPermit"/>).</summary>
+    public readonly struct PitGrant : IEquatable<PitGrant>
+    {
+        public readonly MapPoint Centre;
+        public readonly int RadiusM;
+
+        public PitGrant(MapPoint centre, int radiusM)
+        {
+            Centre = centre;
+            RadiusM = radiusM;
+        }
+
+        public bool Contains(float x, float z)
+        {
+            float dx = Centre.X - x, dz = Centre.Z - z;
+            return dx * dx + dz * dz <= (float)RadiusM * RadiusM;
+        }
+
+        public bool Equals(PitGrant other) => Centre.Equals(other.Centre) && RadiusM == other.RadiusM;
+        public override bool Equals(object obj) => obj is PitGrant other && Equals(other);
+        public override int GetHashCode() => (Centre.X * 397 ^ Centre.Z) * 397 ^ RadiusM;
+    }
+
     /// <summary>How far one working pit has got.</summary>
     public sealed class PitSite
     {
@@ -70,7 +93,23 @@ namespace OpenSquare.Core.Geology
         /// <summary>The floor's depth below the original ground, metres.</summary>
         public float DepthM { get; internal set; }
 
-        /// <summary>How far from its own plot the pit has bought land, metres.</summary>
+        /// <summary>The land bought so far, outside its own plot.</summary>
+        public PitLand Land { get; internal set; }
+
+        /// <summary>
+        /// The permits it has worked under, as discs. It keeps them when the city
+        /// gives a permit up: that stops new sites, and this one carries on until it closes.
+        /// </summary>
+        public IReadOnlyList<PitGrant> Grants => m_Grants;
+
+        readonly List<PitGrant> m_Grants = new List<PitGrant>();
+
+        internal void Granted(in PitGrant grant)
+        {
+            if (!m_Grants.Contains(grant)) m_Grants.Add(grant);
+        }
+
+        /// <summary>How far from its own plot the land it bought reaches, metres.</summary>
         public float ReachM { get; internal set; }
 
         /// <summary>Dug and not hauled yet, tonnes.</summary>
@@ -82,9 +121,11 @@ namespace OpenSquare.Core.Geology
         /// <summary>Days until what is left is measured again; 0: now.</summary>
         public int MeasureInDays { get; internal set; }
 
+        /// <summary>Days it waits before it looks again for ground to dig, after finding little it could dig or pay for.</summary>
+        public int RestDays { get; internal set; }
+
         /// <summary>Whether a point lies on the plot or the land bought so far.</summary>
-        public bool Holds(float x, float z) =>
-            Frame.Plot.Contains(new float2(x, z)) || (ReachM > 0f && Frame.DistanceTo(x, z) <= ReachM);
+        public bool Holds(float x, float z) => Frame.Plot.Contains(new float2(x, z)) || Land.Contains(x, z);
     }
 
     /// <summary>
@@ -126,9 +167,9 @@ namespace OpenSquare.Core.Geology
             return null;
         }
 
-        internal PitSite Open(string resource, MapPoint at, in PitFrame frame)
+        internal PitSite Open(string resource, MapPoint at, in PitFrame frame, PitLand land)
         {
-            var s = new PitSite { Resource = resource, At = at, Frame = frame };
+            var s = new PitSite { Resource = resource, At = at, Frame = frame, Land = land };
             m_Sites.Add(s);
             Version++;
             return s;
@@ -240,6 +281,16 @@ namespace OpenSquare.Core.Geology
                 w.Write(s.LooseTonnes);
                 w.Write(s.LeftTonnes);
                 w.Write(s.MeasureInDays);
+                w.Write(s.RestDays);
+                w.Write(s.Grants.Count);
+                foreach (PitGrant g in s.Grants)
+                {
+                    w.Write(g.Centre.X);
+                    w.Write(g.Centre.Z);
+                    w.Write(g.RadiusM);
+                }
+
+                s.Land.Write(w);
             }
         }
 
@@ -259,7 +310,7 @@ namespace OpenSquare.Core.Geology
                 var half = new float2(r.ReadSingle(), r.ReadSingle());
                 // Set as saved, not made unit length again, so a loaded pit digs exactly as the saved one.
                 var plot = new Rect2 { Centre = centre, Forward = forward, HalfSize = half };
-                book.m_Sites.Add(new PitSite
+                var site = new PitSite
                 {
                     Resource = resource,
                     At = at,
@@ -269,7 +320,13 @@ namespace OpenSquare.Core.Geology
                     LooseTonnes = r.ReadDouble(),
                     LeftTonnes = r.ReadDouble(),
                     MeasureInDays = r.ReadInt32(),
-                });
+                    RestDays = r.ReadInt32(),
+                };
+                int grants = r.ReadInt32();
+                if (grants < 0) throw new InvalidDataException("A negative number of permits of an open pit.");
+                for (int k = 0; k < grants; k++) site.Granted(new PitGrant(new MapPoint(r.ReadInt32(), r.ReadInt32()), r.ReadInt32()));
+                site.Land = PitLand.Read(r);
+                book.m_Sites.Add(site);
             }
 
             return book;

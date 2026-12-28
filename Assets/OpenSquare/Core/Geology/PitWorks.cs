@@ -62,7 +62,8 @@ namespace OpenSquare.Core.Geology
     /// <summary>
     /// Digs the quarries and clay pits (issue #1811, docs/GEOLOGY.md "Open
     /// pits"). A pit starts behind its yard, goes down in benches, and spreads
-    /// over the whole of its permit area, buying empty land ring by ring. It
+    /// over the whole of its permit area, buying empty land ring by ring
+    /// (<see cref="PitSite.Land"/>: only what it bought is its own). It
     /// leaves a safety strip along the permit's edge and beside anything that
     /// stands there, and does not hop over it. A sample is dug only while the
     /// ground above the mineral is no thicker than the mineral itself.
@@ -95,6 +96,16 @@ namespace OpenSquare.Core.Geology
 
         /// <summary>How far past the land it holds a pit is planned at first, metres.</summary>
         const float LookAheadM = 200f;
+
+        /// <summary>
+        /// The farthest past its land a pit looks for mineral, metres. It moves on
+        /// as the pit spreads, so a wide permit is still worked to its edge, but a
+        /// plan never covers a permit of several kilometres at once.
+        /// </summary>
+        public const float MostAheadM = 800f;
+
+        /// <summary>The share of what it could still reach that is worth buying land for: the last scraps are not.</summary>
+        const double WorthReaching = 0.99;
 
         /// <summary>How often a pit that runs low looks for more ground, days.</summary>
         const int MeasureEveryDays = 7;
@@ -197,43 +208,109 @@ namespace OpenSquare.Core.Geology
             public int I0, J0, Width, Height;
             public float Cell, FullDepth;
 
-            /// <summary>Where the pit stands now; its stages first deepen it, then widen it.</summary>
-            public float DepthM, ReachM;
+            /// <summary>Where the pit's floor stands now; its stages first deepen it, then widen it by a ring each.</summary>
+            public float DepthM;
             public int DepthStages, Stages;
 
-            /// <summary>Whether no ground beyond the window could add to it.</summary>
-            public bool Whole;
+            /// <summary>Whether it covers all a pit may look at: there is no wider plan.</summary>
+            public bool Widest;
 
-            public bool[] Open;
-            public float[] From;       // metres from the ground behind the yard
+            /// <summary>The ring with which each sample joins the pit's land: 0 is its already, <see cref="Never"/> it cannot get to.</summary>
+            public int[] Ring;
+            public bool[] Held;        // on its plot or bought before
+
+            /// <summary>The sample the digger came from to get to each.</summary>
+            public int[] Before;
+
+            /// <summary>The ring with which each sample is bought: where the pit digs, the strip beside that, and the way there. <see cref="Never"/>: it has no use for it.</summary>
+            public int[] Bought;
+
             public float[] Dug, Ever;  // metres below the original ground, now and ever
             public float[] Cap;        // the deepest each sample may go for everything but the pit's reach
             public float[] OriginalY;
             public CellBeds[] Cells;   // by sample
             public List<CellBeds> AllCells;
 
-            public void At(int stage, out float depth, out float reach)
+            float[] m_Inset;
+            int m_InsetRings = -1;
+
+            public bool Open(int n) => Ring[n] != Never;
+
+            public void At(int stage, out float depth, out int rings)
             {
                 depth = Math.Min(FullDepth, DepthM + Math.Min(stage, DepthStages) * OpenPits.DepthStep);
-                reach = ReachM + Math.Max(0, stage - DepthStages) * Cell;
+                rings = Math.Max(0, stage - DepthStages);
             }
 
-            /// <summary>How deep a sample goes at a stage, or 0 where it is not dug further.</summary>
-            public float Target(int n, float depth, float reach)
+            /// <summary>Metres from the edge of the land held after so many rings, whose edge runs midway between two samples.</summary>
+            float[] Inset(int rings)
             {
-                if (!(Cap[n] > Dug[n] + Sliver)) return 0f;
-                float inset = reach - From[n];
-                if (inset <= 0f) return 0f;
-                float t = Math.Min(Math.Min(depth, Cap[n]), OpenPits.WallDepth(Resource, inset));
-                return t > Dug[n] + Sliver ? t : 0f;
+                if (m_InsetRings == rings) return m_Inset;
+                var outside = new bool[Ring.Length];
+                for (int n = 0; n < outside.Length; n++) outside[n] = !Held[n] && Bought[n] != Never && Bought[n] > rings;
+                m_Inset = DistanceField.To(outside, Width, Height, Cell);
+                for (int n = 0; n < m_Inset.Length; n++) m_Inset[n] = Math.Min(m_Inset[n] - 0.5f * Cell, 10_000f);   // no land left to buy: no edge
+                m_InsetRings = rings;
+                return m_Inset;
+            }
+
+            /// <summary>Calls back with each sample a stage digs further, and how deep it goes.</summary>
+            public void Each(int stage, Action<int, float> dig)
+            {
+                At(stage, out float depth, out int rings);
+                float[] inset = Inset(rings);
+                for (int n = 0; n < Cap.Length; n++)
+                {
+                    if (!(Cap[n] > Dug[n] + Sliver) || Ring[n] > rings) continue;
+                    float t = Math.Min(Math.Min(depth, Cap[n]), OpenPits.WallDepth(Resource, inset[n]));
+                    if (t > Dug[n] + Sliver) dig(n, t);
+                }
             }
         }
+
+        /// <summary>The ring of ground a pit cannot get to.</summary>
+        const int Never = int.MaxValue;
 
         /// <summary>What digging a plan to a stage takes out.</summary>
         sealed class Haul
         {
             public double Tonnes, KnownTonnes;
             public readonly Dictionary<CellBeds, double[]> ByCell = new Dictionary<CellBeds, double[]>();
+        }
+
+        /// <summary>The permits a site works under: those it had, and those that cover it now.</summary>
+        List<PitGrant> GrantsOf(string resource, MapPoint at, PitSite site)
+        {
+            var grants = new List<PitGrant>();
+            if (site != null) grants.AddRange(site.Grants);
+            if (m_Permits == null) return grants;
+            foreach (ExtractionPermit permit in m_Permits.All)
+            {
+                if (permit.Resource != resource || !permit.Contains(at)) continue;
+                var grant = new PitGrant(permit.Centre, permit.RadiusM);
+                if (!grants.Contains(grant)) grants.Add(grant);
+            }
+
+            return grants;
+        }
+
+        PitFrame FrameOf(MapPoint at, int floorAreaM2, PitSite site) =>
+            site != null ? site.Frame : m_Around != null && m_Around.FrameOf(at, out PitFrame frame) ? frame : PitFrame.Square(at, floorAreaM2);
+
+        static float HalfDiagonal(in PitFrame frame) =>
+            (float)Math.Sqrt(frame.Plot.HalfSize.x * frame.Plot.HalfSize.x + frame.Plot.HalfSize.y * frame.Plot.HalfSize.y);
+
+        /// <summary>The farthest any of the permits reaches from the plot, metres; 0 without one.</summary>
+        static float Farthest(List<PitGrant> grants, MapPoint at, in PitFrame frame)
+        {
+            float farthest = 0f;
+            foreach (PitGrant grant in grants)
+            {
+                float dx = grant.Centre.X - at.X, dz = grant.Centre.Z - at.Z;
+                farthest = Math.Max(farthest, (float)Math.Sqrt(dx * dx + dz * dz) + grant.RadiusM + HalfDiagonal(frame));
+            }
+
+            return farthest;
         }
 
         Plan Make(string resource, MapPoint at, int floorAreaM2, PitSite site, float lookAheadM)
@@ -245,70 +322,42 @@ namespace OpenSquare.Core.Geology
                 FullDepth = ExtractionReach.Depth(resource),
                 Cell = m_Ground.CellSize,
                 DepthM = site?.DepthM ?? 0f,
-                ReachM = site?.ReachM ?? 0f,
+                Frame = FrameOf(at, floorAreaM2, site),
             };
-            if (site != null) p.Frame = site.Frame;
-            else if (m_Around == null || !m_Around.FrameOf(at, out p.Frame)) p.Frame = PitFrame.Square(at, floorAreaM2);
-
-            var permits = new List<ExtractionPermit>();
-            if (m_Permits != null)
-            {
-                foreach (ExtractionPermit permit in m_Permits.All)
-                {
-                    if (permit.Resource == resource && permit.Contains(at)) permits.Add(permit);
-                }
-            }
-
-            // The farthest a permit reaches from the plot; nothing without one.
-            float farthest = 0f;
-            foreach (ExtractionPermit permit in permits)
-            {
-                float dx = permit.Centre.X - at.X, dz = permit.Centre.Z - at.Z;
-                farthest = Math.Max(farthest, (float)Math.Sqrt(dx * dx + dz * dz) + permit.RadiusM);
-            }
-
-            float cell = p.Cell;
-            float halfDiagonal = (float)Math.Sqrt(p.Frame.Plot.HalfSize.x * p.Frame.Plot.HalfSize.x + p.Frame.Plot.HalfSize.y * p.Frame.Plot.HalfSize.y);
+            List<PitGrant> grants = GrantsOf(resource, at, site);
+            float cell = p.Cell, held = site?.ReachM ?? 0f;
             float strip = Math.Max(SafetyStripM + 0.7f * cell, 1.5f * cell);
             float margin = strip + 2f * cell;
-            float most = Math.Max(p.ReachM, farthest + halfDiagonal);
-            float ahead = Math.Min(most, p.ReachM + lookAheadM);
+            float most = Farthest(grants, at, p.Frame);
+            float ahead = Math.Min(most, lookAheadM);
             float cx = p.Frame.Plot.Centre.x, cz = p.Frame.Plot.Centre.y;
-            float half = halfDiagonal + ahead + margin;
+            float half = HalfDiagonal(p.Frame) + Math.Max(held, Math.Min(most, held + ahead)) + margin;
             Func<float, float, bool> free = m_Around?.FreeLand(at, cx - half, cz - half, cx + half, cz + half, p.FullDepth);
             if (free == null)
             {
-                permits.Clear();
-                most = ahead = p.ReachM;
+                grants.Clear();
+                most = ahead = 0f;
             }
 
-            p.Whole = ahead >= most;
+            p.Widest = ahead >= most || lookAheadM >= MostAheadM;
             p.DepthStages = (int)Math.Ceiling(Math.Max(0f, p.FullDepth - p.DepthM) / OpenPits.DepthStep);
-            p.Stages = p.DepthStages + (int)Math.Ceiling(Math.Max(0f, ahead - p.ReachM) / cell);
+            p.Stages = p.DepthStages + (int)Math.Ceiling(ahead / cell);
 
             p.I0 = (int)Math.Floor((cx - half - m_Ground.MinX) / cell);
             p.J0 = (int)Math.Floor((cz - half - m_Ground.MinZ) / cell);
             p.Width = (int)Math.Ceiling((cx + half - m_Ground.MinX) / cell) - p.I0 + 1;
             p.Height = (int)Math.Ceiling((cz + half - m_Ground.MinZ) / cell) - p.J0 + 1;
             int count = p.Width * p.Height;
-            p.From = new float[count];
             p.Dug = new float[count];
             p.Ever = new float[count];
             p.Cap = new float[count];
             p.OriginalY = new float[count];
             p.Cells = new CellBeds[count];
             p.AllCells = new List<CellBeds>();
+            p.Held = new bool[count];
+            Rings(p, site, grants, free, (int)Math.Ceiling((ahead + margin) / cell) + 1);
             var blocked = new bool[count];
-            for (int n = 0; n < count; n++)
-            {
-                int i = p.I0 + n % p.Width, j = p.J0 + n / p.Width;
-                float x = m_Ground.MinX + i * cell, z = m_Ground.MinZ + j * cell;
-                p.From[n] = p.Frame.DistanceTo(x, z);
-                blocked[n] = i < 1 || j < 1 || i >= m_Ground.SamplesX - 1 || j >= m_Ground.SamplesZ - 1 || !MayDig(p.Frame, permits, free, site, x, z, cell);
-            }
-
-            p.Open = Joined(p, blocked);
-            for (int n = 0; n < count; n++) blocked[n] = !p.Open[n];
+            for (int n = 0; n < count; n++) blocked[n] = !p.Open(n);
             float[] toBlocked = DistanceField.To(blocked, p.Width, p.Height, cell);
 
             // Ground that does not pay stays, with no strip: only the pit's own wall. So does the yard.
@@ -317,7 +366,7 @@ namespace OpenSquare.Core.Geology
             var cells = new Dictionary<(int, int), CellBeds>();
             for (int n = 0; n < count; n++)
             {
-                if (!p.Open[n]) continue;
+                if (!p.Open(n)) continue;
                 int i = p.I0 + n % p.Width, j = p.J0 + n / p.Width;
                 float x = m_Ground.MinX + i * cell, z = m_Ground.MinZ + j * cell;
                 m_Deposits.CellOf(x, z, out int ci, out int cj);
@@ -360,25 +409,117 @@ namespace OpenSquare.Core.Geology
                 p.Cap[n] = cap;
             }
 
+            Needs(p, strip + cell);
             return p;
         }
 
-        bool MayDig(in PitFrame frame, List<ExtractionPermit> permits, Func<float, float, bool> free, PitSite site, float x, float z, float cell)
+        /// <summary>Says which land the pit has to buy, and when: ground with nothing to dig is left to its owner.</summary>
+        static void Needs(Plan p, float beside)
         {
-            bool own = frame.Plot.Contains(new Unity.Mathematics.float2(x, z));
-            if (!own)
+            int count = p.Ring.Length;
+            var paying = new bool[count];
+            var byRing = new List<int>();
+            for (int n = 0; n < count; n++)
             {
-                bool covered = false;
-                foreach (ExtractionPermit permit in permits)
+                paying[n] = p.Cap[n] > p.Dug[n] + Sliver;
+                if (paying[n]) byRing.Add(n);
+            }
+
+            float[] toPaying = DistanceField.To(paying, p.Width, p.Height, p.Cell);
+            p.Bought = new int[count];
+            for (int n = 0; n < count; n++) p.Bought[n] = p.Open(n) && toPaying[n] <= beside ? p.Ring[n] : Never;
+
+            // The way there, for the nearest ground that wants it.
+            byRing.Sort((a, b) => p.Ring[a] != p.Ring[b] ? p.Ring[a].CompareTo(p.Ring[b]) : a.CompareTo(b));
+            var walked = new bool[count];
+            foreach (int target in byRing)
+            {
+                for (int n = target; n >= 0 && !walked[n]; n = p.Before[n])
                 {
-                    float dx = permit.Centre.X - x, dz = permit.Centre.Z - z;
-                    if (dx * dx + dz * dz <= (float)permit.RadiusM * permit.RadiusM)
-                    {
-                        covered = true;
-                        break;
-                    }
+                    walked[n] = true;
+                    p.Bought[n] = Math.Min(p.Bought[n], p.Ring[target]);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Says with which ring each sample would join the pit's land: the ring
+        /// it lies in round the land held now, or the last one the digger has to
+        /// cross to get there. Whether it may be dug is asked only of ground the
+        /// digger comes to, so a town behind a road costs nothing.
+        /// </summary>
+        void Rings(Plan p, PitSite site, List<PitGrant> grants, Func<float, float, bool> free, int last)
+        {
+            int count = p.Width * p.Height;
+            float cell = p.Cell;
+            var from = new float[count];
+            var land = new bool[count];
+            for (int n = 0; n < count; n++)
+            {
+                int i = p.I0 + n % p.Width, j = p.J0 + n / p.Width;
+                float x = m_Ground.MinX + i * cell, z = m_Ground.MinZ + j * cell;
+                from[n] = p.Frame.DistanceTo(x, z);
+                bool bought = site != null && site.Land.Has(i, j);
+                land[n] = bought || from[n] <= 0f;                                                // the yard does not spread
+                p.Held[n] = bought || p.Frame.Plot.Contains(new Unity.Mathematics.float2(x, z));  // but it is paid for
+            }
+
+            float[] toLand = DistanceField.To(land, p.Width, p.Height, cell);
+            p.Ring = new int[count];
+            p.Before = new int[count];
+            var state = new byte[count];   // 0 not come to yet, 1 may be dug, 2 may not
+            var rings = new List<int>[last + 1];
+            for (int n = 0; n < count; n++)
+            {
+                p.Ring[n] = Never;
+                if (from[n] <= 0.5f * cell) Come(n, 0, -1);
+            }
+
+            for (int ring = 0; ring <= last; ring++)
+            {
+                for (int k = 0; rings[ring] != null && k < rings[ring].Count; k++)
+                {
+                    int n = rings[ring][k];
+                    if (p.Ring[n] != ring) continue;   // come to sooner by another way
+                    int i = n % p.Width, j = n / p.Width;
+                    if (i > 0) Come(n - 1, ring, n);
+                    if (i < p.Width - 1) Come(n + 1, ring, n);
+                    if (j > 0) Come(n - p.Width, ring, n);
+                    if (j < p.Height - 1) Come(n + p.Width, ring, n);
+                }
+            }
+
+            void Come(int n, int ring, int before)
+            {
+                if (state[n] == 2) return;
+                if (!p.Held[n])
+                {
+                    float distance = Math.Min(Math.Max(0f, from[n]), toLand[n] - 0.5f * cell);
+                    ring = Math.Max(ring, Math.Max(1, (int)Math.Ceiling(distance / cell)));
                 }
 
+                if (ring > last || ring >= p.Ring[n]) return;
+                if (state[n] == 0)
+                {
+                    int i = p.I0 + n % p.Width, j = p.J0 + n / p.Width;
+                    bool may = i >= 1 && j >= 1 && i < m_Ground.SamplesX - 1 && j < m_Ground.SamplesZ - 1 &&
+                               MayDig(p.Held[n], grants, free, site, m_Ground.MinX + i * cell, m_Ground.MinZ + j * cell, cell);
+                    state[n] = may ? (byte)1 : (byte)2;
+                    if (!may) return;
+                }
+
+                p.Ring[n] = ring;
+                p.Before[n] = before;
+                (rings[ring] ??= new List<int>()).Add(n);
+            }
+        }
+
+        bool MayDig(bool held, List<PitGrant> grants, Func<float, float, bool> free, PitSite site, float x, float z, float cell)
+        {
+            if (!held)
+            {
+                bool covered = false;
+                foreach (PitGrant grant in grants) covered |= grant.Contains(x, z);
                 if (!covered || m_Book.Holds(x, z, site)) return false;
             }
 
@@ -396,38 +537,6 @@ namespace OpenSquare.Core.Geology
             }
 
             return true;
-        }
-
-        /// <summary>The open samples a digger can get to from the plot without crossing a blocked one.</summary>
-        static bool[] Joined(Plan p, bool[] blocked)
-        {
-            var joined = new bool[blocked.Length];
-            var next = new Queue<int>();
-            for (int n = 0; n < blocked.Length; n++)
-            {
-                if (blocked[n] || p.From[n] > 0.5f * p.Cell) continue;
-                joined[n] = true;
-                next.Enqueue(n);
-            }
-
-            while (next.Count > 0)
-            {
-                int n = next.Dequeue();
-                int i = n % p.Width, j = n / p.Width;
-                if (i > 0) Step(n - 1);
-                if (i < p.Width - 1) Step(n + 1);
-                if (j > 0) Step(n - p.Width);
-                if (j < p.Height - 1) Step(n + p.Width);
-            }
-
-            return joined;
-
-            void Step(int m)
-            {
-                if (blocked[m] || joined[m]) return;
-                joined[m] = true;
-                next.Enqueue(m);
-            }
         }
 
         /// <summary>How deep a sample is worth digging: to the bottom of the last bed whose cover, fill included, is no thicker than the mineral found by then.</summary>
@@ -450,15 +559,12 @@ namespace OpenSquare.Core.Geology
 
         static Haul Take(Plan p, int stage)
         {
-            p.At(stage, out float depth, out float reach);
             var haul = new Haul();
             double area = p.Cell * (double)p.Cell;
-            for (int n = 0; n < p.Cap.Length; n++)
+            p.Each(stage, (n, target) =>
             {
-                float target = p.Target(n, depth, reach);
-                if (target <= 0f) continue;
                 float topY = p.OriginalY[n] - Math.Max(p.Ever[n], p.Dug[n]), bottomY = p.OriginalY[n] - target;
-                if (topY <= bottomY) continue;
+                if (topY <= bottomY) return;
                 CellBeds beds = p.Cells[n];
                 if (!haul.ByCell.TryGetValue(beds, out double[] by)) haul.ByCell.Add(beds, by = new double[p.Kinds.Length]);
                 foreach (Bed b in beds.Beds)
@@ -466,7 +572,7 @@ namespace OpenSquare.Core.Geology
                     float overlap = Math.Min(topY, b.TopY) - Math.Max(bottomY, b.BottomY);
                     if (overlap > 0f) by[b.Kind] += overlap * area * b.TonnesPerCubicMetre;
                 }
-            }
+            });
 
             foreach (CellBeds beds in p.AllCells)
             {
@@ -485,28 +591,50 @@ namespace OpenSquare.Core.Geology
         /// <summary>The land bought to reach a stage, square metres.</summary>
         static double LandTo(Plan p, int stage)
         {
-            p.At(stage, out _, out float reach);
-            if (reach <= p.ReachM) return 0;
+            p.At(stage, out _, out int rings);
             int samples = 0;
-            for (int n = 0; n < p.Open.Length; n++)
+            for (int n = 0; n < p.Ring.Length; n++)
             {
-                if (p.Open[n] && p.From[n] > p.ReachM && p.From[n] <= reach && !InPlot(p, n)) samples++;
+                if (Buys(p, n, rings)) samples++;
             }
 
             return samples * (double)p.Cell * p.Cell;
         }
 
-        static bool InPlot(Plan p, int n) => p.From[n] <= 0f;
+        static bool Buys(Plan p, int n, int rings) => !p.Held[n] && p.Bought[n] <= rings;
 
-        /// <summary>The plan widened until it holds enough or there is no more ground.</summary>
+        /// <summary>The plan widened until it holds enough, or the pit may look no farther.</summary>
         Plan MakeFor(string resource, MapPoint at, int floorAreaM2, PitSite site, double tonnes, bool known, out Haul all)
         {
             for (float ahead = LookAheadM; ; ahead *= 2f)
             {
-                Plan p = Make(resource, at, floorAreaM2, site, ahead);
+                Plan p = Make(resource, at, floorAreaM2, site, Math.Min(ahead, MostAheadM));
                 all = Take(p, p.Stages);
-                if (p.Whole || (known ? all.KnownTonnes : all.Tonnes) >= tonnes) return p;
+                if (p.Widest || (known ? all.KnownTonnes : all.Tonnes) >= tonnes) return p;
             }
+        }
+
+        /// <summary>Whether surveys show so many tonnes at all under the permits near a site, whatever stands there: quick, and mostly the answer is no.</summary>
+        bool KnownNear(string resource, MapPoint at, int floorAreaM2, PitSite site, double tonnes)
+        {
+            List<PitGrant> grants = GrantsOf(resource, at, site);
+            PitFrame frame = FrameOf(at, floorAreaM2, site);
+            float slack = HalfDiagonal(frame) + 2f * m_Ground.CellSize;
+            float reach = Math.Min(Farthest(grants, at, frame), (site?.ReachM ?? 0f) + MostAheadM + SafetyStripM) + slack;
+            List<(int i, int j)> cells = m_Deposits.CellsAround(at.X, at.Z, reach + 32f);
+            double known = 0;
+            foreach (ResourceKind kind in ResourceDeposits.ForIndustryResource(resource))
+            {
+                foreach ((int i, int j) in cells)
+                {
+                    double shown = m_Deposits.KnownOriginal(kind, i, j), original = shown > 0 ? m_Deposits.Original(kind, i, j) : 0;
+                    if (!(original > 0)) continue;
+                    known += shown * Math.Max(0.0, 1.0 - m_Deposits.ExtractedAt(kind, i, j) / original);
+                    if (known >= tonnes) return true;
+                }
+            }
+
+            return false;
         }
 
         // ---- What sites ask ----------------------------------------------------
@@ -514,7 +642,9 @@ namespace OpenSquare.Core.Geology
         /// <summary>Whether surveys show at least so many tonnes a pit at a site could take out. Changes nothing.</summary>
         public bool Shows(string resource, MapPoint at, int floorAreaM2, double tonnes)
         {
-            MakeFor(resource, at, floorAreaM2, m_Book.Find(resource, at), tonnes, true, out Haul all);
+            PitSite site = m_Book.Find(resource, at);
+            if (!KnownNear(resource, at, floorAreaM2, site, tonnes)) return false;
+            MakeFor(resource, at, floorAreaM2, site, tonnes, true, out Haul all);
             return all.KnownTonnes >= tonnes;
         }
 
@@ -538,9 +668,9 @@ namespace OpenSquare.Core.Geology
         PitSite Site(string resource, MapPoint at, int floorAreaM2)
         {
             PitSite site = m_Book.Find(resource, at);
-            if (site != null) return site;
-            if (m_Around == null || !m_Around.FrameOf(at, out PitFrame frame)) frame = PitFrame.Square(at, floorAreaM2);
-            return m_Book.Open(resource, at, frame);
+            site ??= m_Book.Open(resource, at, FrameOf(at, floorAreaM2, null), new PitLand(m_Ground.MinX, m_Ground.MinZ, m_Ground.CellSize));
+            foreach (PitGrant grant in GrantsOf(resource, at, site)) site.Granted(grant);
+            return site;
         }
 
         void Measured(PitSite site, Plan p, double groundTonnes, in SiteOutput output)
@@ -549,7 +679,7 @@ namespace OpenSquare.Core.Geology
             site.MeasureInDays = MeasureEveryDays;
 
             // The pit has now seen for itself what the surveys guessed.
-            if (site.LeftTonnes >= output.StartYearTonnes || !p.Whole) return;
+            if (site.LeftTonnes >= output.StartYearTonnes || !p.Widest) return;
             foreach (CellBeds beds in p.AllCells)
             {
                 foreach (ResourceKind kind in p.Kinds) m_Deposits.RecordSurvey(kind, beds.I, beds.J, 0);
@@ -565,23 +695,39 @@ namespace OpenSquare.Core.Geology
         {
             if (!(tonnes > 0)) return 0;
             PitSite site = Site(resource, at, floorAreaM2);
-            if (site.LooseTonnes < tonnes) Blast(site, floorAreaM2, Math.Max(tonnes * BlastDays, tonnes - site.LooseTonnes), output);
+            if (site.RestDays > 0) site.RestDays--;
+            else if (site.LooseTonnes < tonnes)
+            {
+                double dug = Blast(site, floorAreaM2, Math.Max(tonnes * BlastDays, tonnes - site.LooseTonnes), output);
+                if (dug < tonnes * MeasureEveryDays) site.RestDays = MeasureEveryDays;
+            }
+
             double got = Math.Min(tonnes, site.LooseTonnes);
             site.LooseTonnes -= got;
             site.LeftTonnes = Math.Max(site.LooseTonnes, site.LeftTonnes - got);
             return got;
         }
 
-        void Blast(PitSite site, int floorAreaM2, double wanted, in SiteOutput output)
+        /// <summary>Digs so many tonnes, or what there is and the firm can pay the land for. Returns what came loose.</summary>
+        double Blast(PitSite site, int floorAreaM2, double wanted, in SiteOutput output)
         {
             Plan p = MakeFor(site.Resource, site.At, floorAreaM2, site, Math.Max(wanted, Enough(output)), false, out Haul all);
-            int stage = First(p.Stages, s => Take(p, s).Tonnes >= wanted);
+            int stage = Cheapest(p, p.Stages, Math.Min(wanted, all.Tonnes * WorthReaching));
             long money = Math.Max(0, m_Around?.LandMoney(site.Resource, site.At) ?? long.MaxValue);
-            if (Price(p, stage) > money) stage = First(stage, s => Price(p, s) > money) - 1;
+            if (Price(p, stage) > money)
+            {
+                stage = First(stage, s => Price(p, s) > money) - 1;
+                stage = Cheapest(p, stage, Take(p, stage).Tonnes * WorthReaching);
+            }
+
             Haul haul = Take(p, stage);
             if (haul.Tonnes > 0) Dig(site, p, stage, haul);
             Measured(site, p, Math.Max(0.0, all.Tonnes - haul.Tonnes), output);
+            return haul.Tonnes;
         }
+
+        /// <summary>The first stage that yields so many tonnes: no land is bought past it.</summary>
+        static int Cheapest(Plan p, int last, double tonnes) => First(last, s => Take(p, s).Tonnes >= tonnes);
 
         static long Price(Plan p, int stage) => (long)Math.Ceiling(LandTo(p, stage) * LandCentsPerM2);
 
@@ -603,12 +749,11 @@ namespace OpenSquare.Core.Geology
         {
             long price = Price(p, stage);
             if (price > 0) m_Around?.BuyLand(site.Resource, site.At, price);
-            p.At(stage, out float depth, out float reach);
+            p.At(stage, out float depth, out int rings);
+            if (price > 0) Buy(site, p, rings);
             float minX = float.PositiveInfinity, minZ = minX, maxX = float.NegativeInfinity, maxZ = maxX;
-            for (int n = 0; n < p.Cap.Length; n++)
+            p.Each(stage, (n, target) =>
             {
-                float target = p.Target(n, depth, reach);
-                if (target <= 0f) continue;
                 int i = p.I0 + n % p.Width, j = p.J0 + n / p.Width;
                 m_Ground.SetDelta(i, j, -target);
                 if (target > p.Ever[n]) m_Ever.Set(i, j, target);
@@ -617,7 +762,7 @@ namespace OpenSquare.Core.Geology
                 minZ = Math.Min(minZ, z);
                 maxX = Math.Max(maxX, x);
                 maxZ = Math.Max(maxZ, z);
-            }
+            });
 
             m_Ever.Flush();
             for (int k = 0; k < p.Kinds.Length; k++)
@@ -634,10 +779,21 @@ namespace OpenSquare.Core.Geology
             }
 
             site.DepthM = depth;
-            site.ReachM = reach;
             site.LooseTonnes += haul.Tonnes;
             m_Book.Changed();
             m_Ground.Commit(minX - p.Cell, minZ - p.Cell, maxX + p.Cell, maxZ + p.Cell);
+        }
+
+        void Buy(PitSite site, Plan p, int rings)
+        {
+            site.Land.Reserve(p.I0, p.J0, p.I0 + p.Width - 1, p.J0 + p.Height - 1);
+            for (int n = 0; n < p.Ring.Length; n++)
+            {
+                if (!Buys(p, n, rings)) continue;
+                int i = p.I0 + n % p.Width, j = p.J0 + n / p.Width;
+                site.Land.Add(i, j);
+                site.ReachM = Math.Max(site.ReachM, p.Frame.DistanceTo(m_Ground.MinX + i * p.Cell, m_Ground.MinZ + j * p.Cell));
+            }
         }
     }
 }

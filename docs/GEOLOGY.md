@@ -532,10 +532,20 @@ yard, goes down to its floor, then spreads ring by ring:
   10 % for long hauls).
 - **The land.** Each ring it spreads to is bought at €3 per square metre, the
   price of farmland under a reservoir, out of at most half the firm's cash;
-  without the money it waits. Land that is someone else's plot, another pit's,
-  water or protected, and ground with a road, building or line on it or a
-  tunnel close under it, is left out. No plot is laid out on land a pit holds
-  or in a hole one left.
+  without the money it waits. It buys where it digs, the strip beside that and
+  the way there, and no farther than the stone it needs: ground without any is
+  left to its owner. Land that is someone else's plot, another pit's,
+  water or protected, and ground with a road, building, power line, pipe or
+  cable on it (`StandingOnGround.NearWithLines`) or a tunnel close under it, is
+  left out. No plot is laid out on land a pit bought (`PitSite.Land`, sample by
+  sample; the rest of its permit stays free to build on) or in a hole one left.
+- **The permit.** A pit keeps the permits it has worked under
+  (`PitSite.Grants`): when one is given up no new site opens there, and this
+  one carries on over the same area until it closes.
+- **How far it looks.** At most 800 m past its land (`PitWorks.MostAheadM`),
+  so a permit of 3 km is planned piece by piece as the pit spreads. A gap
+  without mineral wider than that ends it. After finding little it could dig
+  or pay for, it looks again a week later.
 - **The safety strip.** At least 10 m stay standing along the permit's edge
   and beside all that is left out, as French law asks (*arrêté du 22 septembre
   1994*, article 14.1), a little more on coarse terrain so the slope between
@@ -573,7 +583,8 @@ within 50 m, with each method's price or why not; console `pit restore
 quotes) works on the outline of the nearest pit within the radius
 (`OpenPits.Outline`): joined samples of `pit-depth` that still lie more than
 0.25 m low. Road cuttings and canals are no pit, and ground under anything
-that stands in the pit now is left out. It is refused while a quarry or clay
+that stands in the pit now, poles and pipes too, is left out. The card keeps
+its prices for 15 seconds, unless a pit changes; the command looks again. It is refused while a quarry or clay
 pit still works that pit (it must close first), where no pit was dug, when
 something stands on all of it, or when the city cannot afford it.
 

@@ -73,6 +73,7 @@ namespace OpenSquare.Tests
             public PitFrame Frame;
             public Func<float, float, bool> Free = (x, z) => true;
             public bool Unknown;
+            public int Asked;
             public long Money = 1_000_000_00, Paid;
 
             public bool FrameOf(MapPoint at, out PitFrame frame)
@@ -81,7 +82,11 @@ namespace OpenSquare.Tests
                 return true;
             }
 
-            public Func<float, float, bool> FreeLand(MapPoint at, float minX, float minZ, float maxX, float maxZ, float depthM) => Unknown ? null : Free;
+            public Func<float, float, bool> FreeLand(MapPoint at, float minX, float minZ, float maxX, float maxZ, float depthM) => Unknown ? null : (x, z) =>
+            {
+                Asked++;
+                return Free(x, z);
+            };
             public long LandMoney(string resource, MapPoint at) => Money;
 
             public void BuyLand(string resource, MapPoint at, long cents)
@@ -100,9 +105,10 @@ namespace OpenSquare.Tests
             public Town Town = new Town();
             public MapPoint At;
 
-            public Pit(int permitM = 300, float halfWidth = 40f, float halfDepth = 50f, float yard = 30f)
+            /// <param name="rock">Where there is limestone; salt and clay elsewhere. Null: everywhere.</param>
+            public Pit(int permitM = 300, float halfWidth = 40f, float halfDepth = 50f, float yard = 30f, Func<float, float, bool> rock = null)
             {
-                Deposits = new ResourceDeposits(new GeologyModel(3, 0f, (x, z) => GeologyUnit.Limestone, (x, z) => FlatGround.Y), new NumberLayerSet(0f, 0f, Size, Size, 8f));
+                Deposits = new ResourceDeposits(new GeologyModel(3, 0f, (x, z) => rock == null || rock(x, z) ? GeologyUnit.Limestone : GeologyUnit.SaltFlat, (x, z) => FlatGround.Y), new NumberLayerSet(0f, 0f, Size, Size, 8f));
                 At = new MapPoint(4_000, 4_000);
                 Town.Frame = new PitFrame(new Rect2(new float2(At.X, At.Z), new float2(0f, 1f), new float2(halfWidth, halfDepth)), yard);
                 if (permitM > 0) Permits.Grant(Rock, At, permitM, 0);
@@ -136,6 +142,23 @@ namespace OpenSquare.Tests
                 }
 
                 return sum;
+            }
+
+            /// <summary>Every sample of the ground.</summary>
+            public void Each(Action<float, float> sample)
+            {
+                for (int j = 0; j < 1001; j++)
+                for (int i = 0; i < 1001; i++)
+                    sample(i * 8f, j * 8f);
+            }
+
+            /// <summary>Surveys the ground round the quarry, with this much doubt.</summary>
+            public void Survey(float radius, int uncertaintyPermille)
+            {
+                foreach (ResourceKind kind in ResourceDeposits.ForIndustryResource(Rock))
+                {
+                    foreach ((int i, int j) in Deposits.CellsAround(At.X, At.Z, radius)) Deposits.RecordSurvey(kind, i, j, uncertaintyPermille);
+                }
             }
 
             public void EachDug(Action<float, float, float> dug)
@@ -334,6 +357,147 @@ namespace OpenSquare.Tests
             NumberLayer ever = PitBook.EverDug(pit.Deposits.Layers);
             Assert.That(ever.Get(500, 500), Is.EqualTo(20f));
             Assert.That(ever.Get(510, 500), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void OnlyTheLandItBoughtIsHeld()
+        {
+            var pit = new Pit();
+            Rect2 plot = pit.Town.Frame.Plot;
+            bool Street(float x, float z) => Math.Abs(z - 4_070f) <= 8f;   // from edge to edge of the permit, past the gate
+            pit.Town.Free = (x, z) => !Street(x, z);
+            pit.Town.Money = 100_000_000_00;
+            pit.Work(1_000, 2_500.0);
+            PitSite site = pit.Book.Find(Rock, pit.At);
+            Assert.That(site.ReachM, Is.GreaterThan(60f), "it has spread well past the street's distance");
+            int held = 0;
+            pit.Each((x, z) =>
+            {
+                if (!site.Holds(x, z) || plot.Contains(new float2(x, z))) return;
+                held++;
+                Assert.That(math.distance(new float2(x, z), new float2(pit.At.X, pit.At.Z)), Is.LessThanOrEqualTo(300f), "nothing outside the permit");
+                Assert.That(z, Is.LessThan(4_062f), "neither the street nor the land across it");
+            });
+            Assert.That(site.Land.Count, Is.EqualTo(held));
+            Assert.That(pit.Town.Paid, Is.EqualTo(held * 64L * PitWorks.LandCentsPerM2), "every square metre it holds is paid, once");
+            pit.EachDug((x, z, depth) => Assert.That(site.Holds(x, z), Is.True));
+        }
+
+        [Test]
+        public void AWorkingQuarryCarriesOnWhenItsPermitIsGivenUp()
+        {
+            Pit Quarry(bool givenUp)
+            {
+                var p = new Pit();
+                p.Work(200, 2_000.0);
+                if (givenUp)
+                {
+                    foreach (ExtractionPermit permit in new List<ExtractionPermit>(p.Permits.All)) p.Permits.Revoke(permit.Id);
+                    using var stream = new MemoryStream();   // and it still knows after loading
+                    p.Book.Write(new BinaryWriter(stream));
+                    stream.Position = 0;
+                    p.Book = PitBook.Read(new BinaryReader(stream));
+                }
+
+                return p;
+            }
+
+            Pit kept = Quarry(false), given = Quarry(true);
+            Assert.That(kept.Book.Find(Rock, kept.At).Land.Count, Is.GreaterThan(0), "it had spread before");
+            Assert.That(given.Work(400, 2_000.0), Is.EqualTo(kept.Work(400, 2_000.0)));
+            Assert.That(given.Town.Paid, Is.EqualTo(kept.Town.Paid), "over the same land");
+            Assert.That(given.Ground.Dug(), Is.EqualTo(kept.Ground.Dug()));
+
+            Assert.That(new ExtractionSites(given.Deposits, given.Ground, given.Permits, given.Book, given.Town).Reaches(Rock, given.At, 8_000), Is.False, "but no new one opens");
+        }
+
+        [Test]
+        public void AWiderPermitGivenLaterIsWorkedTooAlsoOnTheNearSide()
+        {
+            var pit = new Pit(permitM: 0);
+            pit.Permits.Grant(Rock, new MapPoint(3_850, 4_000), 200, 0);   // to the west only
+            pit.Town.Money = 100_000_000_00;
+            pit.Work(1_500, 2_500.0);
+            PitSite site = pit.Book.Find(Rock, pit.At);
+            Assert.That(site.Holds(4_072f, 3_960f), Is.False);
+            Assert.That(site.ReachM, Is.GreaterThan(100f));
+            pit.Permits.Grant(Rock, new MapPoint(4_100, 4_000), 300, 1);
+            pit.Work(1_500, 2_500.0);
+            Assert.That(site.Holds(4_072f, 3_960f), Is.True, "nearer than it had reached on the other side, and bought now");
+        }
+
+        [Test]
+        public void NoLandIsBoughtForNothing()
+        {
+            bool HasRock(float x, float z) => x < 4_064f;
+            var pit = new Pit(rock: HasRock);
+            pit.Deposits.CellOf(4_200f, 4_000f, out int ci, out int cj);
+            foreach (ResourceKind kind in ResourceDeposits.ForIndustryResource(Rock)) Assert.That(pit.Deposits.Original(kind, ci, cj), Is.EqualTo(0.0), "no stone in the east");
+            pit.Town.Money = 1_000_000_000_00;
+            pit.Work(12_000, 5_000.0);
+            Assert.That(pit.Works.Remaining(Rock, pit.At, 8_000, Quarry), Is.LessThan(Quarry.StartYearTonnes), "worked out");
+            PitSite site = pit.Book.Find(Rock, pit.At);
+            float farthest = 0f;
+            pit.Each((x, z) =>
+            {
+                if (site.Holds(x, z)) farthest = Math.Max(farthest, x);
+            });
+            Assert.That(farthest, Is.LessThan(4_064f + 60f), "the land without stone stays its owner's");
+            long paid = pit.Town.Paid;
+            pit.Work(200, 5_000.0);
+            Assert.That(pit.Town.Paid, Is.LessThan(paid + 1_000_000_00), "and it does not spend itself bankrupt at the end");
+        }
+
+        [Test]
+        public void AHugePermitIsNotLookedOverAllAtOnce()
+        {
+            var bare = new Pit(permitM: 3_000);
+            Assert.That(bare.Works.Shows(Rock, bare.At, 8_000, 200_000.0), Is.False, "nothing surveyed");
+            Assert.That(bare.Town.Asked, Is.EqualTo(0), "so nobody is asked about the town");
+
+            // Hardly any rock under it: the plan is as wide as plans get.
+            var pit = new Pit(permitM: 3_000, rock: (x, z) => math.distance(new float2(x, z), new float2(4_000f, 4_000f)) < 60f);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            pit.Works.Remaining(Rock, pit.At, 8_000, new SiteOutput(1e9, 1e9));
+            TestContext.WriteLine($"{pit.Town.Asked} questions, {clock.ElapsedMilliseconds} ms");
+            Assert.That(pit.Town.Asked, Is.LessThan(500_000), "of the 1.8 million for the whole permit");
+
+            var walled = new Pit(permitM: 3_000);
+            walled.Town.Free = (x, z) => walled.Town.Frame.Plot.Contains(new float2(x, z), 20f);
+            walled.Works.Remaining(Rock, walled.At, 8_000, new SiteOutput(1e9, 1e9));
+            Assert.That(walled.Town.Asked, Is.LessThan(5_000), "a town beyond its street costs nothing");
+        }
+
+        [Test]
+        public void ASurveyThatPromisedTooMuchDoesNotReopenAQuarry()
+        {
+            // The same ground surveyed with doubt gives some estimates above the truth and some below: take a place where it is above.
+            var small = new SiteOutput(20_000, 20_000);
+            for (int shift = 0; ; shift++)
+            {
+                Assert.That(shift, Is.LessThan(40), "somewhere a survey promises too much");
+                var pit = new Pit(permitM: 100);
+                pit.At = new MapPoint(4_000 - 64 * shift, 4_000);
+                pit.Town.Frame = new PitFrame(new Rect2(new float2(pit.At.X, pit.At.Z), new float2(0f, 1f), pit.Town.Frame.Plot.HalfSize), 30f);
+                pit.Permits.Grant(Rock, pit.At, 100, 0);
+                pit.Survey(200f, 500);
+                double shown = 0, there = 0;
+                foreach (ResourceKind kind in ResourceDeposits.ForIndustryResource(Rock))
+                {
+                    foreach ((int i, int j) in pit.Deposits.CellsAround(pit.At.X, pit.At.Z, 90f))
+                    {
+                        shown += pit.Deposits.KnownOriginal(kind, i, j);
+                        there += pit.Deposits.Original(kind, i, j);
+                    }
+                }
+
+                if (shown < there * 1.1) continue;
+                pit.Work(4_000, 500.0, small);
+                Assert.That(pit.Works.Remaining(Rock, pit.At, 8_000, small), Is.LessThan(small.StartYearTonnes));
+                pit.Book.CloseIdle(null);
+                Assert.That(pit.Works.Shows(Rock, pit.At, 8_000, 5 * small.StartYearTonnes), Is.False);
+                return;
+            }
         }
 
         [Test]
