@@ -94,6 +94,125 @@ namespace OpenSquare.Tests
             TestContext.WriteLine($"{Ways().Count()} ways, {bridges} bridges, {offered} lines offered, {refused} refused");
         }
 
+        /// <summary>
+        /// A valley that suits a design, as deep as its arch or its girders ask, for what is <paramref name="grade"/> steep:
+        /// from bank to bank, or, <paramref name="aloft"/>, with both ends in the air. One that opens has a channel in its middle.
+        /// </summary>
+        static List<BridgeStation> Valley(BridgeFormSpec form, float grade, bool aloft, List<BridgeObstacle> channel)
+        {
+            float main = form.MainSpan, deep = Math.Max(12f, 1.5f * form.DepthOverPier(form.MaxSpan) + 5f);
+            if (form.Family == BridgeType.Arch) deep = Math.Max(deep, BridgeArchShape.Under(form, form.MaxSpan, false, 1f) + 2f);
+            float length = form.Fill switch
+            {
+                BridgeFill.EverySpan => 3.2f * main + 20f,
+                BridgeFill.SeveralMains => 4.5f * main,
+                BridgeFill.Channel => 3f * main + 60f,
+                _ => Math.Max(3f * main, 1.4f * form.MaxSpan),
+            };
+            if (form.MostLength > 0f) length = Math.Min(length, 0.9f * form.MostLength);
+            float wide = 0.25f * main, bow = 8f, radius = (wide + 4f) * (wide + 4f) / (8f * bow);
+            var line = new List<BridgeStation>();
+            for (int k = 0; k <= 60; k++)
+            {
+                float x = length * k / 60f, deck = 200f + grade * x, from = x - 0.5f * length;
+                bool bank = !aloft && (k < 6 || k > 54);
+                line.Add(new BridgeStation(x, deck, deck - (bank ? 0.5f : deep), float.NaN, x, form.BentOnly ? from * from / (2f * radius) : 0f));
+            }
+
+            channel.Clear();
+            float a = 0.5f * (length - wide), b = 0.5f * (length + wide);
+            if (form.Fill == BridgeFill.Channel) channel.Add(new BridgeObstacle(ObstacleKind.Channel, a, b, 200f + grade * a - deep, noPiers: true));
+            return line;
+        }
+
+        /// <summary>
+        /// Every road, path, railway, tram, busway, maglev and tube on every design: the menu offers it and the planner builds it,
+        /// on every form of piers, with its ends on the banks and in the air, level and steep, or both refuse it for the same
+        /// reason, which has words.
+        /// </summary>
+        [Test]
+        public void EveryWayOnEveryDesignIsBuiltOrRefusedWithAReason()
+        {
+            const int Year = 2020;
+            var wrong = new List<string>();
+            var seen = new HashSet<(BridgeLoads, float)>();
+            var channel = new List<BridgeObstacle>();
+            int built = 0, refused = 0;
+            foreach (string id in Ways())
+            {
+                CrossSection way = RoadPresets.Get(id);
+                BridgeLoads loads = BridgeTraffic.Of(way);
+                float width = way.HalfWidth * 2f;
+                if (!seen.Add((loads, width))) continue; // planned as one before it
+                int offered = 0;
+                foreach (BridgeFormSpec form in Rules.Forms)
+                {
+                    string what = $"{id} on {form.Key}";
+                    BridgeIssue? menu = BridgeChoice.Refusal(form, 0f, loads, Year, !form.BentOnly, width);
+                    if (menu is BridgeIssue why)
+                    {
+                        refused++;
+                        BridgeDesign no = BridgeDesigner.Design(Valley(form, 0f, false, channel), channel, width, new BridgeWish(form.Family.Style(), form.Form, loads: loads, year: Year), Rules);
+                        if (string.IsNullOrEmpty(BuildProblemText.BridgeSentence(why, way.Network != TrackNetwork.Road, null))) wrong.Add(what + ": refused without a word");
+                        if (no.Issues.All(i => i.Kind != why.Kind)) wrong.Add($"{what}: not offered ({why.Kind}) and yet {(no.Valid ? "built" : "refused for " + no.Issues[0].Kind)}");
+                        continue;
+                    }
+
+                    if (!form.Offered)
+                    {
+                        wrong.Add(what + ": it could be built, but is in no menu");
+                        continue;
+                    }
+
+                    offered++;
+                    foreach (BridgePierForm pier in (BridgePierForm[])Enum.GetValues(typeof(BridgePierForm)))
+                    {
+                        foreach (bool aloft in new[] { false, true })
+                        {
+                            foreach (float grade in new[] { 0.01f, 0.08f })
+                            {
+                                string how = $"{what}, {pier} piers, {(aloft ? "ends in the air" : "bank to bank")}, {grade:P0}";
+                                List<BridgeStation> line = Valley(form, grade, aloft, channel);
+                                BridgeDesign design = BridgeDesigner.Design(line, channel, width, new BridgeWish(form.Family.Style(), form.Form, pier, loads, Year), Rules,
+                                    ends: aloft ? new BridgeEnds(BridgeEnd.New, BridgeEnd.New) : BridgeEnds.BothStanding);
+                                built++;
+                                if (!design.Valid) wrong.Add(how + ": " + string.Join(", ", design.Issues.Select(i => $"{i.Kind} by {i.Short:0.0}")));
+                                List<BridgeSpan> spans = design.Structures.SelectMany(s => s.Spans).ToList();
+                                if (!spans.Exists(s => s.Type == form.Family && s.Form == form.Form)) wrong.Add(how + ": no span of it");
+                                if (spans.Exists(s => s.Pier != pier)) wrong.Add(how + ": other piers");
+                                if (design.Structures.Count == 0) continue;
+                                BridgeLineSite site = BridgeLineSite.Of(design.Structures[0].Spans, way, Rules);
+                                foreach (BoreLine utility in BoreLines.All)
+                                {
+                                    BridgeLineProblem no = BridgeLines.Problem(One(utility), site, Rules);
+                                    if (no == BridgeLineProblem.None && BridgeLines.ProblemInHand(utility, way, form, Rules) != BridgeLineProblem.None) wrong.Add($"{how}: {utility} not offered and yet carried");
+                                    if (no != BridgeLineProblem.None && string.IsNullOrEmpty(BridgeLines.Why(no, Rules))) wrong.Add($"{how}: {utility} refused without a word");
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (offered == 0) wrong.Add(id + ": no design at all");
+            }
+
+            TestContext.WriteLine($"{seen.Count} kinds of way, {built} bridges built, {refused} designs refused; offered: {string.Join(", ", Rules.Forms.Where(f => f.Offered).Select(f => f.Key))}");
+            Assert.That(wrong, Is.Empty, $"{wrong.Count} wrong\n" + string.Join("\n", wrong.Take(40)));
+        }
+
+        [Test]
+        public void ADesignIsRefusedTheYearBeforeItIsFirstBuilt()
+        {
+            foreach (BridgeFormSpec form in Rules.Forms.Where(f => f.Offered && f.FirstYear > 0))
+            {
+                BridgeLoads loads = form.MayCarry(BridgeLoads.Foot) ? BridgeLoads.Foot : BridgeLoads.Rail;
+                Assert.That(BridgeChoice.Refusal(form, 0f, loads, form.FirstYear, !form.BentOnly, 4f), Is.Null, form.Key);
+                BridgeIssue? early = BridgeChoice.Refusal(form, 0f, loads, form.FirstYear - 1, !form.BentOnly, 4f);
+                Assert.That(early?.Kind, Is.EqualTo(BridgeIssueKind.TooEarly), form.Key);
+                Assert.That(BuildProblemText.BridgeSentence(early.Value, false, null), Is.Not.Null.And.Not.Empty, form.Key);
+            }
+        }
+
         [Test]
         public void GasNeedsAnOpenDeck()
         {
