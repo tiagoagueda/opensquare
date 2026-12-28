@@ -1,0 +1,482 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Underground;
+
+namespace OpenSquare.Core.Terrain
+{
+    /// <summary>One thing that works on the ground may not disturb: where to mark it, how big, and why (English, marked for translation).</summary>
+    public readonly struct InTheWay
+    {
+        public readonly float X, Z, RadiusM;
+        public readonly string Reason;
+
+        public InTheWay(float x, float z, float radiusM, string reason)
+        {
+            X = x;
+            Z = z;
+            RadiusM = radiusM;
+            Reason = reason;
+        }
+    }
+
+    /// <summary>Whether works on the ground may go ahead, and what is in the way when not.</summary>
+    public sealed class GroundVerdict
+    {
+        readonly List<InTheWay> m_Things = new List<InTheWay>();
+
+        /// <summary>What is in the way, in the order it was found: buildings and structures, then what lies below, then roads.</summary>
+        public IReadOnlyList<InTheWay> Things => m_Things;
+
+        public bool Allowed => m_Things.Count == 0;
+
+        /// <summary>Why the works are refused (the first thing's reason), or null.</summary>
+        public string Reason => Allowed ? null : m_Things[0].Reason;
+
+        internal void Add(in InTheWay thing) => m_Things.Add(thing);
+
+        /// <summary>Adds what another check of the same works found.</summary>
+        public GroundVerdict With(GroundVerdict other)
+        {
+            if (other != null) m_Things.AddRange(other.m_Things);
+            return this;
+        }
+    }
+
+    /// <summary>A road or track as <see cref="GroundStanding"/> sees it: points along its centre line, a few metres apart.</summary>
+    public sealed class RoadOnGround
+    {
+        /// <summary>What the road does at a point: lies on the ground, is carried over it, or runs below it.</summary>
+        public enum Bed : byte
+        {
+            Ground,
+            Deck,
+            Below,
+        }
+
+        public float[] Xs, Zs;
+
+        /// <summary>The road's height at each point.</summary>
+        public float[] Ys;
+
+        public Bed[] Beds;
+
+        /// <summary>How far along the curve each point is, 0 to 1.</summary>
+        public float[] Ts;
+
+        /// <summary>
+        /// The curve's four control points (x, z), for a road that keeps to its
+        /// curve's heights: moved ground moves those, and the road between them
+        /// follows. Null for a road that lies on the ground wherever that goes.
+        /// </summary>
+        public (float x, float z)[] Curve;
+
+        public float HalfWidth;
+
+        /// <summary>The steepest a road or track of its type may be, as a fraction.</summary>
+        public float MaxGrade;
+
+        /// <summary>It cannot move with the ground: it goes on to a bridge or into a tunnel, or a platform stands along it.</summary>
+        public bool Fixed;
+    }
+
+    /// <summary>
+    /// What stands on and under the ground of an area, for anything that moves
+    /// that ground: the terraform brush, slopes, walls, canals and open pits
+    /// (issue #1808). Gathered once (<c>StandingOnGround.Near</c> in the
+    /// simulation fills it from the city), asked as often as needed:
+    /// <list type="bullet">
+    /// <item><see cref="Judge"/>: works that move the ground so far (<see cref="MovedGround"/>).</item>
+    /// <item><see cref="JudgeStrip"/>: works that take a strip of ground, whatever they move.</item>
+    /// <item><see cref="WhyNotDig"/>: one point dug so deep, as a pit does sample by sample.</item>
+    /// </list>
+    /// Decided 28 Dec 2026: no ground moves under a building or structure; under
+    /// a road or track it may, while that stays within the steepest slope for
+    /// its type; what lies below keeps its cover. The same for everybody: a
+    /// game, god mode, the scenario editor. Pure, with no order but the one
+    /// things were added in, so every machine answers alike.
+    /// </summary>
+    public sealed class GroundStanding
+    {
+        /// <summary>A move smaller than this is none, metres. Tiny, so that many small steps never add up under a building.</summary>
+        public const float MovesM = 1e-4f;
+
+        /// <summary>What lies below keeps this much ground over it, metres (as <c>RoadEngineering.TunnelMinCover</c>).</summary>
+        public const float MinCoverM = 2f;
+
+        /// <summary>With less than this over it, something below reaches the surface (a station's roof, a bridge's footing): no ground moves there at all.</summary>
+        public const float AtSurfaceM = 1f;
+
+        /// <summary>Room kept between raised ground and the road on a bridge over it, metres: the deck itself.</summary>
+        public const float DeckM = 1.5f;
+
+        /// <summary>Most things a verdict lists: enough to mark, and a brush over a city centre stays quick.</summary>
+        public const int MostListed = 32;
+
+        const float Lattice = 4f;
+
+        sealed class Site
+        {
+            public string Reason;
+            public float[] Xs, Zs;
+            public float MinX, MinZ, MaxX, MaxZ;
+        }
+
+        readonly List<Site> m_Sites = new List<Site>();
+        readonly List<RoadOnGround> m_Roads = new List<RoadOnGround>();
+        readonly List<(UndergroundVolume volume, string reason)> m_Below = new List<(UndergroundVolume, string)>();
+
+        /// <summary>The roads and tracks gathered, in order.</summary>
+        public IReadOnlyList<RoadOnGround> Roads => m_Roads;
+
+        // TRANSLATORS: Why earthworks are refused. Short and kind
+        public static string BridgeFirst => Translations.Mark("A road or railway crosses there: build it a bridge first.");
+        public static string AlongRoad => Translations.Mark("A road or railway runs there: draw the line beside it.");
+        public static string TooSteep => Translations.Mark("The road or railway there would be too steep.");
+        public static string RoadFixed => Translations.Mark("The road or railway there leads to a bridge, a tunnel or a platform, so its ground cannot move.");
+        public static string BuriesBridge => Translations.Mark("A bridge crosses there: the ground cannot rise into it.");
+
+        // ------------------------------------------------------------------ gathering
+
+        /// <summary>Something that stands on a site: its outline's corners, in order. Nothing may move under it.</summary>
+        public void AddSite(string reason, float[] xs, float[] zs)
+        {
+            if (xs == null || zs == null || xs.Length < 3 || xs.Length != zs.Length) return;
+            var s = new Site { Reason = reason, Xs = xs, Zs = zs, MinX = float.MaxValue, MinZ = float.MaxValue, MaxX = float.MinValue, MaxZ = float.MinValue };
+            for (int k = 0; k < xs.Length; k++)
+            {
+                s.MinX = Math.Min(s.MinX, xs[k]);
+                s.MinZ = Math.Min(s.MinZ, zs[k]);
+                s.MaxX = Math.Max(s.MaxX, xs[k]);
+                s.MaxZ = Math.Max(s.MaxZ, zs[k]);
+            }
+
+            m_Sites.Add(s);
+        }
+
+        /// <summary>Something that stands along a line (a wall, a canal, a dam): a site for each piece of it.</summary>
+        public void AddLine(string reason, float[] xs, float[] zs, float halfWidth)
+        {
+            if (xs == null || zs == null) return;
+            for (int k = 1; k < Math.Min(xs.Length, zs.Length); k++)
+            {
+                float dx = xs[k] - xs[k - 1], dz = zs[k] - zs[k - 1], len = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (len < 1e-3f) continue;
+                float nx = -dz / len * halfWidth, nz = dx / len * halfWidth;
+                AddSite(reason, new[] { xs[k - 1] + nx, xs[k] + nx, xs[k] - nx, xs[k - 1] - nx }, new[] { zs[k - 1] + nz, zs[k] + nz, zs[k] - nz, zs[k - 1] - nz });
+            }
+        }
+
+        public void AddRoad(RoadOnGround road)
+        {
+            if (road?.Xs != null && road.Xs.Length > 1) m_Roads.Add(road);
+        }
+
+        /// <summary>Something below ground, with why it may not be reached.</summary>
+        public void AddBelow(in UndergroundVolume volume, string reason) => m_Below.Add((volume, reason));
+
+        // ------------------------------------------------------------------ asking
+
+        /// <summary>Whether the ground may move so. <paramref name="groundAt"/> is the ground as it is now.</summary>
+        public GroundVerdict Judge(MovedGround moved, Func<float, float, float> groundAt)
+        {
+            var verdict = new GroundVerdict();
+            if (moved == null || moved.None) return verdict;
+            float step = Math.Max(0.5f, Math.Min(Lattice, moved.Cell * 0.5f));
+            foreach (Site s in m_Sites)
+            {
+                if (verdict.Things.Count >= MostListed) return verdict;
+                if (s.MaxX <= moved.MinX || s.MinX >= moved.MaxX || s.MaxZ <= moved.MinZ || s.MinZ >= moved.MaxZ) continue;
+                if (AnyPoint(s, moved.MinX, moved.MinZ, moved.MaxX, moved.MaxZ, step, (x, z) => Math.Abs(moved.At(x, z)) > MovesM)) verdict.Add(Mark(s));
+            }
+
+            foreach ((UndergroundVolume v, string reason) in m_Below)
+            {
+                if (verdict.Things.Count >= MostListed) return verdict;
+                Below(v, reason, moved.MinX, moved.MinZ, moved.MaxX, moved.MaxZ, step, (x, z, roof) =>
+                {
+                    float move = moved.At(x, z);
+                    if (Math.Abs(move) <= MovesM) return false;
+                    float cover = groundAt(x, z) - roof;
+                    return cover < AtSurfaceM || move < 0f && cover + move < MinCoverM;
+                }, verdict);
+            }
+
+            foreach (RoadOnGround r in m_Roads)
+            {
+                if (verdict.Things.Count >= MostListed) return verdict;
+                RoadMoved(r, moved, groundAt, verdict);
+            }
+
+            return verdict;
+        }
+
+        /// <summary>
+        /// Whether works may take a strip <paramref name="halfWidth"/> either
+        /// side of a line, down to <paramref name="depthM"/> under the ground: a
+        /// canal's channel, a wall with its foundation. A road on a bridge may
+        /// pass over a canal, one on the ground may not; with
+        /// <paramref name="mayCross"/> (a flood wall, which has a gate there) a
+        /// road may go through the line, not along it.
+        /// </summary>
+        public GroundVerdict JudgeStrip(float[] xs, float[] zs, float halfWidth, float depthM, bool mayCross, Func<float, float, float> groundAt)
+        {
+            var verdict = new GroundVerdict();
+            if (xs == null || zs == null || xs.Length < 2 || xs.Length != zs.Length) return verdict;
+            float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
+            for (int k = 0; k < xs.Length; k++)
+            {
+                minX = Math.Min(minX, xs[k] - halfWidth);
+                minZ = Math.Min(minZ, zs[k] - halfWidth);
+                maxX = Math.Max(maxX, xs[k] + halfWidth);
+                maxZ = Math.Max(maxZ, zs[k] + halfWidth);
+            }
+
+            bool In(float x, float z, float half)
+            {
+                WorksLine.Nearest(xs, zs, x, z, out float distance, out _, out _);
+                return distance <= half;
+            }
+
+            foreach (Site s in m_Sites)
+            {
+                if (verdict.Things.Count >= MostListed) return verdict;
+                if (s.MaxX <= minX || s.MinX >= maxX || s.MaxZ <= minZ || s.MinZ >= maxZ) continue;
+                // The line itself against the outline first: a wall may be thinner than the points are apart.
+                if (LineEnters(s, xs, zs) || AnyPoint(s, minX, minZ, maxX, maxZ, Math.Max(0.5f, Math.Min(Lattice, halfWidth)), (x, z) => In(x, z, halfWidth))) verdict.Add(Mark(s));
+            }
+
+            foreach ((UndergroundVolume v, string reason) in m_Below)
+            {
+                if (verdict.Things.Count >= MostListed) return verdict;
+                float reach = Math.Max(halfWidth, 1f); // the points across a tunnel are at most two metres apart
+                Below(v, reason, minX - 1f, minZ - 1f, maxX + 1f, maxZ + 1f, 2f * reach > 2f ? 2f : reach,
+                    (x, z, roof) => roof > groundAt(x, z) - depthM - 0.5f && In(x, z, reach), verdict);
+            }
+
+            foreach (RoadOnGround r in m_Roads)
+            {
+                if (verdict.Things.Count >= MostListed) return verdict;
+                float along = 0f, most = 0f;
+                int at = -1;
+                for (int k = 0; k < r.Xs.Length; k++)
+                {
+                    if (r.Beds[k] != RoadOnGround.Bed.Ground || r.Xs[k] < minX - r.HalfWidth || r.Xs[k] > maxX + r.HalfWidth ||
+                        r.Zs[k] < minZ - r.HalfWidth || r.Zs[k] > maxZ + r.HalfWidth || !In(r.Xs[k], r.Zs[k], halfWidth + r.HalfWidth))
+                    {
+                        along = 0f;
+                        continue;
+                    }
+
+                    if (at < 0) at = k;
+                    if (k > 0) along += Distance(r, k - 1, k);
+                    most = Math.Max(most, along);
+                }
+
+                // Square across, the line is in the road for its width; far longer, and it runs along it.
+                if (at < 0 || mayCross && most <= 2.5f * 2f * (r.HalfWidth + halfWidth)) continue;
+                verdict.Add(new InTheWay(r.Xs[at], r.Zs[at], r.HalfWidth + 2f, mayCross ? AlongRoad : BridgeFirst));
+            }
+
+            return verdict;
+        }
+
+        /// <summary>
+        /// Why the ground at one point may not be dug <paramref name="depthM"/>
+        /// deep, or null: something stands there, a road or track runs there, or
+        /// what lies below would lose its cover. For works that dig sample by
+        /// sample and leave what they may not take standing.
+        /// </summary>
+        public string WhyNotDig(float x, float z, float depthM, float groundY)
+        {
+            foreach (Site s in m_Sites)
+            {
+                if (x >= s.MinX && x <= s.MaxX && z >= s.MinZ && z <= s.MaxZ && Inside(s, x, z)) return s.Reason;
+            }
+
+            foreach ((UndergroundVolume v, string reason) in m_Below)
+            {
+                if (!Over(v, x, z, out float roof)) continue;
+                float cover = groundY - roof;
+                if (cover < AtSurfaceM || cover - depthM < MinCoverM) return reason;
+            }
+
+            foreach (RoadOnGround r in m_Roads)
+            {
+                for (int k = 0; k < r.Xs.Length; k++)
+                {
+                    if (r.Beds[k] != RoadOnGround.Bed.Ground) continue;
+                    float dx = r.Xs[k] - x, dz = r.Zs[k] - z, reach = r.HalfWidth + (k > 0 ? 0.5f * Distance(r, k - 1, k) : 0f);
+                    if (dx * dx + dz * dz <= reach * reach) return AlongRoad;
+                }
+            }
+
+            return null;
+        }
+
+        // ------------------------------------------------------------------ sites
+
+        static InTheWay Mark(Site s) => new InTheWay((s.MinX + s.MaxX) * 0.5f, (s.MinZ + s.MaxZ) * 0.5f,
+            Math.Max(3f, 0.5f * (float)Math.Sqrt((s.MaxX - s.MinX) * (s.MaxX - s.MinX) + (s.MaxZ - s.MinZ) * (s.MaxZ - s.MinZ))), s.Reason);
+
+        static bool Inside(Site s, float x, float z)
+        {
+            bool inside = false;
+            for (int a = 0, b = s.Xs.Length - 1; a < s.Xs.Length; b = a++)
+            {
+                if (s.Zs[a] > z != s.Zs[b] > z && x < (s.Xs[b] - s.Xs[a]) * (z - s.Zs[a]) / (s.Zs[b] - s.Zs[a]) + s.Xs[a]) inside = !inside;
+            }
+
+            return inside;
+        }
+
+        /// <summary>Whether a point of the site within the window passes: its outline every step, and a lattice inside it.</summary>
+        static bool AnyPoint(Site s, float minX, float minZ, float maxX, float maxZ, float step, Func<float, float, bool> test)
+        {
+            for (int a = 0, b = s.Xs.Length - 1; a < s.Xs.Length; b = a++)
+            {
+                float dx = s.Xs[a] - s.Xs[b], dz = s.Zs[a] - s.Zs[b];
+                int n = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(dx * dx + dz * dz) / step));
+                for (int k = 0; k < n; k++)
+                {
+                    float x = s.Xs[b] + dx * k / n, z = s.Zs[b] + dz * k / n;
+                    if (x >= minX && x <= maxX && z >= minZ && z <= maxZ && test(x, z)) return true;
+                }
+            }
+
+            for (float z = Math.Max(minZ, s.MinZ) + step * 0.5f; z <= Math.Min(maxZ, s.MaxZ); z += step)
+            for (float x = Math.Max(minX, s.MinX) + step * 0.5f; x <= Math.Min(maxX, s.MaxX); x += step)
+            {
+                if (Inside(s, x, z) && test(x, z)) return true;
+            }
+
+            return false;
+        }
+
+        static bool LineEnters(Site s, float[] xs, float[] zs)
+        {
+            for (int k = 1; k < xs.Length; k++)
+            {
+                if (Inside(s, xs[k - 1], zs[k - 1]) || Inside(s, xs[k], zs[k])) return true;
+                for (int a = 0, b = s.Xs.Length - 1; a < s.Xs.Length; b = a++)
+                {
+                    if (Cross(xs[k - 1], zs[k - 1], xs[k], zs[k], s.Xs[a], s.Zs[a], s.Xs[b], s.Zs[b])) return true;
+                }
+            }
+
+            return false;
+        }
+
+        static bool Cross(float ax, float az, float bx, float bz, float cx, float cz, float dx, float dz)
+        {
+            static double Side(float px, float pz, float qx, float qz, float rx, float rz) => ((double)qx - px) * ((double)rz - pz) - ((double)qz - pz) * ((double)rx - px);
+            return Side(ax, az, bx, bz, cx, cz) * Side(ax, az, bx, bz, dx, dz) < 0 && Side(cx, cz, dx, dz, ax, az) * Side(cx, cz, dx, dz, bx, bz) < 0;
+        }
+
+        // ------------------------------------------------------------------ below
+
+        static void Below(in UndergroundVolume v, string reason, float minX, float minZ, float maxX, float maxZ, float step,
+            Func<float, float, float, bool> reached, GroundVerdict verdict)
+        {
+            Vector3 a = v.A, b = v.B;
+            float reach = v.HalfWidth;
+            if (Math.Max(a.X, b.X) + reach < minX || Math.Min(a.X, b.X) - reach > maxX || Math.Max(a.Z, b.Z) + reach < minZ || Math.Min(a.Z, b.Z) - reach > maxZ) return;
+            float dx = b.X - a.X, dz = b.Z - a.Z, len = (float)Math.Sqrt(dx * dx + dz * dz);
+            float ux = len > 1e-3f ? dx / len : 0f, uz = len > 1e-3f ? dz / len : 1f;
+            int n = Math.Max(1, (int)Math.Ceiling(len / step)), m = Math.Max(2, (int)Math.Ceiling(2f * v.HalfWidth / step));
+            for (int k = 0; k <= n; k++)
+            {
+                float t = k / (float)n, cx = a.X + dx * t, cz = a.Z + dz * t, y = a.Y + (b.Y - a.Y) * t;
+                if (cx < minX - reach || cx > maxX + reach || cz < minZ - reach || cz > maxZ + reach) continue;
+                for (int q = 0; q <= m; q++)
+                {
+                    float across = v.HalfWidth * (2f * q / m - 1f), x = cx - uz * across, z = cz + ux * across;
+                    if (x < minX || x > maxX || z < minZ || z > maxZ || !reached(x, z, y + v.RoofAt(across))) continue;
+                    verdict.Add(new InTheWay(x, z, Math.Max(4f, v.HalfWidth), reason));
+                    return;
+                }
+            }
+        }
+
+        static bool Over(in UndergroundVolume v, float x, float z, out float roof)
+        {
+            float dx = v.B.X - v.A.X, dz = v.B.Z - v.A.Z, len = (float)Math.Sqrt(dx * dx + dz * dz);
+            float ux = len > 1e-3f ? dx / len : 0f, uz = len > 1e-3f ? dz / len : 1f;
+            float along = (x - v.A.X) * ux + (z - v.A.Z) * uz, across = (z - v.A.Z) * ux - (x - v.A.X) * uz;
+            roof = 0f;
+            if (along < 0f || along > len || Math.Abs(across) > v.HalfWidth) return false;
+            roof = v.A.Y + (len > 1e-3f ? (v.B.Y - v.A.Y) * along / len : 0f) + v.RoofAt(across);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ roads
+
+        static float Distance(RoadOnGround r, int a, int b)
+        {
+            float dx = r.Xs[b] - r.Xs[a], dz = r.Zs[b] - r.Zs[a];
+            return (float)Math.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>
+        /// How far a road's point rises with moved ground: a road that lies on
+        /// the ground as far as that does, one on its curve as its control
+        /// points take it.
+        /// </summary>
+        public static float RoadMove(RoadOnGround r, int k, MovedGround moved)
+        {
+            if (r.Curve == null) return moved.At(r.Xs[k], r.Zs[k]);
+            float t = r.Ts[k], s = 1f - t;
+            float M(int c) => moved.At(r.Curve[c].x, r.Curve[c].z);
+            return s * s * s * M(0) + 3f * s * s * t * M(1) + 3f * s * t * t * M(2) + t * t * t * M(3);
+        }
+
+        static void RoadMoved(RoadOnGround r, MovedGround moved, Func<float, float, float> groundAt, GroundVerdict verdict)
+        {
+            float was = 0f, before = 0f;
+            bool wasMoved = false, wasGround = false;
+            for (int k = 0; k < r.Xs.Length; k++)
+            {
+                float x = r.Xs[k], z = r.Zs[k];
+                int p = Math.Max(0, k - 1), q = Math.Min(r.Xs.Length - 1, k + 1);
+                float dx = r.Xs[q] - r.Xs[p], dz = r.Zs[q] - r.Zs[p], len = (float)Math.Sqrt(dx * dx + dz * dz);
+                float nx = len > 0f ? -dz / len * r.HalfWidth : 0f, nz = len > 0f ? dx / len * r.HalfWidth : 0f;
+                float middle = moved.At(x, z), left = moved.At(x + nx, z + nz), right = moved.At(x - nx, z - nz);
+                bool here = Math.Abs(middle) > MovesM || Math.Abs(left) > MovesM || Math.Abs(right) > MovesM;
+                string why = null;
+                if (r.Beds[k] == RoadOnGround.Bed.Deck)
+                {
+                    float up = Math.Max(middle, Math.Max(left, right));
+                    if (up > MovesM && groundAt(x, z) + up > r.Ys[k] - DeckM) why = BuriesBridge;
+                    wasGround = false;
+                }
+                else if (r.Beds[k] == RoadOnGround.Bed.Below)
+                {
+                    wasGround = false; // the volumes below say
+                }
+                else
+                {
+                    if (here && r.Fixed) why = RoadFixed;
+                    float now = r.Ys[k], after = now + RoadMove(r, k, moved);
+                    if (Math.Abs(left - right) > r.MaxGrade * 2f * r.HalfWidth) why ??= TooSteep;
+                    if (wasGround && (here || wasMoved))
+                    {
+                        // Steeper than its type may be, and steeper than it was: a road already too steep may be eased.
+                        float run = Math.Max(0.1f, Distance(r, k - 1, k));
+                        float grade = Math.Abs(after - was) / run;
+                        if (grade > r.MaxGrade + 1e-3f && grade > Math.Abs(now - before) / run + 1e-4f) why ??= TooSteep;
+                    }
+
+                    was = after;
+                    before = now;
+                    wasGround = true;
+                }
+
+                wasMoved = here;
+                if (why == null) continue;
+                verdict.Add(new InTheWay(x, z, r.HalfWidth + 2f, why));
+                return;
+            }
+        }
+    }
+}
