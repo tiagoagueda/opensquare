@@ -23,7 +23,7 @@ namespace OpenSquare.Simulation.Utilities
     public static class TelecomCompanies
     {
         /// <summary>The longest operator id a mast or cable can carry (<see cref="TelecomOwned.Operator"/>).</summary>
-        const int MaxIdLength = 60;
+        public const int MaxIdLength = 60;
 
         /// <summary>The operator that owns a facility or line, or null (whoever the ruleset gives its layer).</summary>
         public static string OwnerOf(EntityManager em, Entity thing) =>
@@ -42,10 +42,13 @@ namespace OpenSquare.Simulation.Utilities
             string.IsNullOrEmpty(operatorId) || operatorId.Length > MaxIdLength ? null : CompanyBooks.Definition?.OwnerOf(Owners.TelecomOperator(operatorId));
 
         /// <summary>The operator <paramref name="org"/> runs, or null: the id its <c>owns</c> names.</summary>
-        public static string OperatorOf(OrganisationDefinition org)
+        public static string OperatorOf(OrganisationDefinition org) => IdOwned(org, Owners.TelecomOperatorKind);
+
+        /// <summary>The one id of an owner kind that <paramref name="org"/>'s <c>owns</c> names, or null.</summary>
+        internal static string IdOwned(OrganisationDefinition org, string kind)
         {
             if (org == null) return null;
-            const string prefix = Owners.TelecomOperatorKind + ":";
+            string prefix = kind + ":";
             foreach (string pattern in org.Owns)
             {
                 if (pattern.StartsWith(prefix, StringComparison.Ordinal) && !pattern.EndsWith("*", StringComparison.Ordinal)) return pattern.Substring(prefix.Length);
@@ -55,14 +58,17 @@ namespace OpenSquare.Simulation.Utilities
         }
 
         /// <summary>The operator whose company <paramref name="player"/> has an office of that gives <paramref name="permission"/>, or null.</summary>
-        public static string OperatorPlayedBy(int player, string permission)
+        public static string OperatorPlayedBy(int player, string permission) => PlayedBy(player, permission, Owners.TelecomOperatorKind);
+
+        /// <summary>The same for the companies of any owner kind.</summary>
+        internal static string PlayedBy(int player, string permission, string kind)
         {
             GovernanceState state = GovernanceSession.Current;
             if (state == null || CompanyBooks.Definition == null) return null;
             foreach (OrganisationDefinition org in state.OrganisationsOf(player))
             {
-                string id = OperatorOf(org);
-                if (id != null && state.AllowsOn(player, permission, GovernedPlace.Anywhere, new[] { Owners.TelecomOperator(id) }, out _)) return id;
+                string id = IdOwned(org, kind);
+                if (id != null && state.AllowsOn(player, permission, GovernedPlace.Anywhere, new[] { kind + ":" + id }, out _)) return id;
             }
 
             return null;

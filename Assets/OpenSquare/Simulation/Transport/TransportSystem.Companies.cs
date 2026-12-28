@@ -168,6 +168,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             TelecomCompanies.BookMonth(EntityManager, d, ended); // subscribers, and what the masts and cables cost to run (#1412)
+            PowerLinkCompanies.BookMonth(EntityManager, d, ended); // what direct-current links earn and cost to keep up (#1756)
 
             GovernanceState state = GovernanceSession.Current;
             foreach (CompanySettlement s in accounts.Settle(ended, id => CompanyRoutes.CoverOf(state, d.Organisation(id)),
@@ -213,6 +214,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             TelecomCompanies.WindUp(em, org); // its masts and cables to whoever the rules give their layer (#1412)
+            PowerLinkCompanies.WindUp(em, org); // its power links likewise (#1756)
 
             m_FleetDirty = true;
             m_Upkeep = -1;

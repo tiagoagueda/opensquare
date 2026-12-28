@@ -187,6 +187,9 @@ namespace OpenSquare.Commands
             { typeof(SetUtilityOperatorCommand), Permissions.UtilitiesOperator },
             { typeof(PlaceTelecomFacilityCommand), Permissions.UtilitiesBuild }, // a private telecom operator's (#1412)
             { typeof(BuildTelecomLineCommand), Permissions.UtilitiesBuild },
+            { typeof(PlacePowerLinkStationCommand), Permissions.UtilitiesBuild }, // a private company's direct-current link (#1756)
+            { typeof(BuildPowerLinkCableCommand), Permissions.UtilitiesBuild },
+            { typeof(SetPowerLinkOwnerCommand), Permissions.StateGrid },
             { typeof(SetTelecomPricesCommand), Permissions.UtilitiesOperator },
             // Concessions of one project, buying one back, renewing one (M13 decision 6); a project is built too (ConcedeFacilityCommand.PermissionsIn).
             { typeof(ConcedeFacilityCommand), Permissions.UtilitiesOperator },

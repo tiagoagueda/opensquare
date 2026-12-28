@@ -85,8 +85,11 @@ namespace OpenSquare.Core.Politics
         /// <summary>A private telecom operator's (issue #1412): the masts and fibre cables it built.</summary>
         public const string TelecomOperatorKind = "telecom_operator";
 
+        /// <summary>A private company's direct-current power links (issue #1756): the converter stations and cables it owns.</summary>
+        public const string PowerLinkKind = "power_link";
+
         /// <summary>The kinds of owner the game knows.</summary>
-        public static readonly IReadOnlyList<string> Kinds = new[] { TransitOperatorKind, UtilityConcessionKind, TelecomOperatorKind };
+        public static readonly IReadOnlyList<string> Kinds = new[] { TransitOperatorKind, UtilityConcessionKind, TelecomOperatorKind, PowerLinkKind };
 
         /// <summary>The owner key of transit operator <paramref name="operatorId"/>.</summary>
         public static string TransitOperator(string operatorId) => TransitOperatorKind + ":" + operatorId;
@@ -96,6 +99,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>The owner key of private telecom operator <paramref name="operatorId"/>.</summary>
         public static string TelecomOperator(string operatorId) => TelecomOperatorKind + ":" + operatorId;
+
+        /// <summary>The owner key of the direct-current links of company <paramref name="id"/>.</summary>
+        public static string PowerLink(string id) => PowerLinkKind + ":" + id;
 
         /// <summary>True when <paramref name="pattern"/> is a known kind, a colon, and an id or <c>*</c>.</summary>
         public static bool IsWellFormed(string pattern)

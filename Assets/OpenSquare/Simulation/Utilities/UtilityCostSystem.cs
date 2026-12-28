@@ -157,14 +157,14 @@ namespace OpenSquare.Simulation.Utilities
         static void Gather(EntityManager em, EntityQuery linesQuery, EntityQuery facilitiesQuery, out List<(LineType, double)> lines, out List<FacilityRun> runs,
             out List<Unity.Mathematics.float3> positions, out Dictionary<int, long> capacities)
         {
-            // A private telecom operator's cables and masts are on its own books (issue #1412, TelecomCompanies).
+            // A private telecom operator's cables and masts are on its own books (issue #1412, TelecomCompanies), and so is a company's power link (issue #1756).
             lines = new List<(LineType, double)>();
             using (NativeArray<Entity> entities = linesQuery.ToEntityArray(Allocator.Temp))
             using (NativeArray<UtilityLine> all = linesQuery.ToComponentDataArray<UtilityLine>(Allocator.Temp))
             {
                 for (int i = 0; i < all.Length; i++)
                 {
-                    if (em.HasComponent<TelecomOwned>(entities[i])) continue;
+                    if (em.HasComponent<TelecomOwned>(entities[i]) || em.HasComponent<PowerLinkOwned>(entities[i])) continue;
                     lines.Add((UtilityCatalog.Line(all[i].Type.ToString()), all[i].Length));
                 }
             }
@@ -178,7 +178,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 for (int i = 0; i < all.Length; i++)
                 {
-                    if (em.HasComponent<TelecomOwned>(entities[i])) continue;
+                    if (em.HasComponent<TelecomOwned>(entities[i]) || em.HasComponent<PowerLinkOwned>(entities[i])) continue;
                     UtilityStatus.Facilities.TryGetValue(entities[i], out FacilityStatus status);
                     FacilityType runType = UtilityCatalog.Facility(all[i].Type.ToString());
                     runs.Add(new FacilityRun

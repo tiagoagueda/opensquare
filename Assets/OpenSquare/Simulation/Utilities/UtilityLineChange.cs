@@ -78,6 +78,12 @@ namespace OpenSquare.Simulation.Utilities
                 return Translations.Mark("A telecom company's cable: the company lays a new one instead.");
             }
 
+            if (PowerLinkCompanies.OwnerOf(em, line) != null)
+            {
+                // TRANSLATORS: Why a direct-current power cable a private company owns cannot be changed into another type
+                return Translations.Mark("A private company's cable: the company lays a new one instead.");
+            }
+
             LineType from = UtilityCatalog.Line(em.GetComponentData<UtilityLine>(line).Type.ToString());
             if (to == null || from == null)
             {

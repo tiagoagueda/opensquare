@@ -115,6 +115,12 @@ namespace OpenSquare.Core.Undo
         /// <summary>A stop or a pair of rescue platforms dug at a tunnel (#1679).</summary>
         TunnelPlatforms = 95,
 
+        /// <summary>A converter station a private company built (issue #1756).</summary>
+        PowerLinkStation = 100,
+
+        /// <summary>A direct-current cable a private company laid (issue #1756).</summary>
+        PowerLinkCable = 101,
+
         /// <summary>Something painted or paved: an area, a strip, a stamp, a plaza (issues #701 and #702).</summary>
         SurfacePaint = 26,
 
@@ -318,6 +324,10 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomMast: return Translations.T("the phone mast");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
                 case UndoKind.TelecomCable: return Translations.T("the fibre cable");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1756), a station between alternating and direct current. Short text: keep the translation short too
+                case UndoKind.PowerLinkStation: return Translations.T("the converter station");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1756). Short text: keep the translation short too
+                case UndoKind.PowerLinkCable: return Translations.T("the direct-current cable");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1580). {0} is the count of platforms, which come back with their track
                 case UndoKind.AreaClearPlatforms: return Translations.N(count, "{0} cleared platform", "{0} cleared platforms");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
@@ -377,6 +387,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AirportCargoPart: return "package";
                 case UndoKind.TelecomMast: return "radio-tower";
                 case UndoKind.TelecomCable: return "cable";
+                case UndoKind.PowerLinkStation: return "factory";
+                case UndoKind.PowerLinkCable: return "cable";
                 case UndoKind.AreaClearPlatforms: return "rows-3";
                 case UndoKind.StreetStopValidators: return "nfc";
                 case UndoKind.TunnelPlatforms: return "rows-3";

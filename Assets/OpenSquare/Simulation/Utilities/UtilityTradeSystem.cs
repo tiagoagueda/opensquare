@@ -26,6 +26,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>The budget line of electricity and water sold to neighbours.</summary>
         public const string ExportLine = "trade:utilities";
 
+        /// <summary>The budget line of what the town's own direct-current links earn (issue #1756, <see cref="PowerLinkCompanies.TownRentMonth"/>).</summary>
+        public const string LinksLine = "trade:links";
+
         protected override void OnCreate()
         {
             RequireForUpdate<SimClock>();
@@ -35,10 +38,11 @@ namespace OpenSquare.Simulation.Utilities
         {
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             if (!clock.StartedNewMonth || !MapSession.HasMap) return;
+            MunicipalBudget budget = GameSession.IsScenarioEditor ? null : EconomySession.Current?.Budget;
+            if (budget != null && PowerLinkCompanies.TownRentMonth(EntityManager) is long rent && rent > 0) budget.Receive(LinksLine, rent);
             UtilityTradeBook book = UtilityTradeSession.Of(MapSession.Current);
             if (book == null || book.Contracts.Count == 0) return;
 
-            MunicipalBudget budget = GameSession.IsScenarioEditor ? null : EconomySession.Current?.Budget;
             budget?.Receive(ExportLine, UtilityCostSystem.LastTrade.ExportCents);
             book.Expire(GameCalendar.MonthNumber(clock.CalendarMs));
         }

@@ -25,6 +25,14 @@ namespace OpenSquare.UI
 
             ConsoleCommands.Register(new ConsoleCommand
             {
+                Name = "hvdc",
+                Usage = "[owner <x> <z> <company>|none]",
+                Help = "Lists the direct-current links: what each carries, loses and earns, the price of electricity at either end, and the converter stations without a link. With owner: gives the link of the converter station at a point to a company of the town's rules (the id after power_link:), or back to the grid's owner; the state decides it, so it needs god mode or the scenario editor.",
+                Run = DirectLinks,
+            });
+
+            ConsoleCommands.Register(new ConsoleCommand
+            {
                 Name = "water",
                 Help = "Shows water use, supply and buildings with water problems, from the last check of the network.",
                 Run = _ => UtilityStatus.SolvedAtMs == 0 ? "No water network yet." : UtilityHud.WaterSummary(),
@@ -182,6 +190,59 @@ namespace OpenSquare.UI
             return text.Length == 0 ? "This town's rules have no private telecom company." : text.ToString();
 
             static string Euros(long cents) => Core.Setup.DisplayUnits.Money(cents / 100.0, "#,0.00");
+        }
+
+        /// <summary>The <c>hvdc</c> command (issue #1756).</summary>
+        static string DirectLinks(string[] args)
+        {
+            const string usage = "Usage: hvdc [owner <x> <z> <company>|none]";
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null) return usage;
+            EntityManager em = world.EntityManager;
+            System.Globalization.CultureInfo plain = System.Globalization.CultureInfo.InvariantCulture;
+            if (args.Length > 0)
+            {
+                if (args.Length != 4 || args[0].ToLowerInvariant() != "owner" ||
+                    !float.TryParse(args[1], System.Globalization.NumberStyles.Float, plain, out float x) ||
+                    !float.TryParse(args[2], System.Globalization.NumberStyles.Float, plain, out float z) || !math.isfinite(x) || !math.isfinite(z))
+                {
+                    return usage;
+                }
+
+                CommandQueue.Enqueue(new SetPowerLinkOwnerCommand(new float3(x, 0f, z), args[3] == "none" ? string.Empty : args[3]));
+                return "Asked. See 'hvdc' for whose each link is.";
+            }
+
+            if (UtilityStatus.Converters.Count == 0) return "No converter stations.";
+            string Mw(long watts) => (Math.Abs(watts) / 1_000_000.0).ToString("#,0.#", plain) + " MW";
+            string At(Entity station)
+            {
+                if (!em.Exists(station) || !em.HasComponent<UtilityFacility>(station)) return "?";
+                float3 p = em.GetComponentData<UtilityFacility>(station).Position;
+                return string.Format(plain, "({0:0}, {1:0})", p.x, p.z);
+            }
+
+            string Price(long cents) => cents < 0 ? "no price" : Core.Setup.DisplayUnits.Money(cents / 100.0, "#,0.00") + "/MWh";
+            var text = new StringBuilder();
+            foreach (DirectLinkStatus link in UtilityStatus.DirectLinks)
+            {
+                bool back = link.Flow.Delivered < 0;
+                Entity from = back ? link.StationB : link.StationA, to = back ? link.StationA : link.StationB;
+                if (text.Length > 0) text.Append('\n');
+                text.Append($"{At(from)} to {At(to)}, {(link.CableM / 1000.0).ToString("0.0", plain)} km, at most {Mw(link.Capacity)}: ");
+                text.Append(link.Flow.Delivered == 0 ? "carries nothing" : $"sends {Mw(link.Flow.Sent)}, {Mw(link.Flow.Delivered)} arrive, {Mw(link.Flow.Loss)} lost");
+                text.Append($"; {Price(back ? link.Flow.PriceB : link.Flow.PriceA)} there, {Price(back ? link.Flow.PriceA : link.Flow.PriceB)} at the other end; ");
+                text.Append($"earns {Core.Setup.DisplayUnits.Money(link.RentCentsPerHour / 100.0)} an hour; owners: {PowerLinkCompanies.OwnerOf(em, from) ?? "the grid's"}, {PowerLinkCompanies.OwnerOf(em, to) ?? "the grid's"}.");
+            }
+
+            foreach (Entity station in UtilityStatus.Converters.Where(c => c.Value.state != ConverterState.Linked).Select(c => c.Key).OrderBy(At, StringComparer.Ordinal))
+            {
+                if (text.Length > 0) text.Append('\n');
+                text.Append(At(station)).Append(UtilityStatus.Converters[station].state == ConverterState.CableTaken
+                    ? ": its cable carries another link already." : ": no converter station at the other end of a cable.");
+            }
+
+            return text.ToString();
         }
 
         static string Flood()

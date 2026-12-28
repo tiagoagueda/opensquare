@@ -86,6 +86,8 @@ namespace OpenSquare.Commands
             new AirportCargoUndo(), // an airport's cargo parts and freighter stands (#1421)
             new TelecomMastUndo(),
             new TelecomCableUndo(),
+            new PowerLinkStationUndo(), // a private company's direct-current links (#1756)
+            new PowerLinkCableUndo(),
             new SeaplaneUndo(UndoKind.SeaplaneBase),
             new SeaplaneUndo(UndoKind.SeaplanePart),
             new SeaplaneUndo(UndoKind.SeaplaneLine),
