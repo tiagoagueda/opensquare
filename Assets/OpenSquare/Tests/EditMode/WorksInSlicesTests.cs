@@ -62,6 +62,7 @@ namespace OpenSquare.Tests
         public void AnExtensionIsJudgedWithTheWholeBuilding()
         {
             var registry = new ServiceRegistry();
+            registry.Register(new ServiceCategory("health", "Healthcare"));
             var clinic = new ServiceType { Id = "health.clinic", Name = "Clinic", CategoryId = "health", Capacity = 100, Demand = ServiceDemand.Residents, BuildCostCents = 4_000_000_00 };
             registry.Register(clinic);
             ServiceRegistry.Current = registry;
@@ -100,6 +101,7 @@ namespace OpenSquare.Tests
         public void AnExtensionTurnedDownWaitsAndANeighboursDoesNot()
         {
             var registry = new ServiceRegistry();
+            registry.Register(new ServiceCategory("health", "Healthcare"));
             var clinic = new ServiceType { Id = "health.clinic", Name = "Clinic", CategoryId = "health", Capacity = 100, Demand = ServiceDemand.Residents, BuildCostCents = 4_000_000_00 };
             registry.Register(clinic);
             ServiceRegistry.Current = registry;

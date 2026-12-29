@@ -1461,6 +1461,7 @@ traffic = {
   motorcycle_parking = "car_bays",     -- bays_only, car_bays (also car bays, several to one: the default) or pavements (also pavements at least 3 m wide), or by country
   motorcycle_filtering = "stopped",    -- none (the default), stopped, or { default = { up_to = 50, difference = 20 } } (km/h), or by country
   courier_motorcycle_share = 0.1,      -- share of loads up to 100 kg that go by motorcycle; left out, as motorcycle_share
+  busy_hour_share = { cars = 0.1, lorries = 1.0 },   -- share of a day's trips that drives in an hour of play, 0.01 to 1 (issues #1949, #1783; default 1, all), each a number or by country
   blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,   -- grams per litre; recorded only too
   lorry_delivery_window = { from = 7, to = 11 },   -- hours a district's delivery window takes when turned on (issue #182)
   min_curve_radius = { [40] = 55, [60] = 130, [120] = 700 },   -- design speed (km/h) = metres
@@ -1508,7 +1509,11 @@ motorcycle rules (#935: `motorcycles_in_bus_lanes`, `motorcycle_parking`,
 is `"none"`, `"stopped"` (past traffic up to 5 km/h) or `{ up_to = 50,
 difference = 20 }`: past traffic going up to `up_to` km/h (5 to 130), at most
 `difference` km/h faster than it (5 to 50, 20 when left out)
-(design/TRAFFIC.md, "Motorcycles as motorcycles"). `lorry_delivery_window` (hours, decimals for minutes; `to`
+(design/TRAFFIC.md, "Motorcycles as motorcycles"). `busy_hour_share` (#1949, #1783)
+is the share of a day's trips on the road in its busiest hour, for `cars` and for
+`lorries` (vans too), each a number or such a table by country; each vehicle drawn
+stands for those left out (design/TRAFFIC.md, "A vehicle stands for several"). No
+source has been read yet for the shipped figures. `lorry_delivery_window` (hours, decimals for minutes; `to`
 before `from` runs past midnight) is the window a district gets when the
 players keep lorries to delivery hours there without giving their own
 (docs/TRANSIT.md, "Freight"); left out, 07:00 to 11:00. A road class without `min_curve_radius` takes

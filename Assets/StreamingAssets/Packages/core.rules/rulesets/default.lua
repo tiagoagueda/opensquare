@@ -1041,6 +1041,12 @@ return {
       south_asia = { rule = { up_to = 130, difference = 20 }, countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
     },
     novice_blood_alcohol_limit = 0.2,
+    -- Share of a day's trips that is on the road in its busiest hour (#1949, #1783): an hour of play drives that share, and each
+    -- vehicle drawn stands for the others. NO SOURCE HAS BEEN READ FOR THESE FIGURES YET, for any region:
+    -- cars, one in ten: a round guess; not read by the game yet.
+    -- lorries, all of them (1.0): the same guess, one in ten, will hold once wear, noise and tolls count what a vehicle stands for.
+    -- Each is a number, or { default = 0.1, some_region = { rule = 0.08, countries = { "XX" } } }.
+    busy_hour_share = { cars = 0.1, lorries = 1.0 },
     -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
     -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot
     -- before a stop; Germany's BOStrab F signals, France's R17, most of Europe), "bars_north_america"

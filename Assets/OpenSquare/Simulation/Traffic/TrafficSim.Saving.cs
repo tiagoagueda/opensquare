@@ -428,10 +428,27 @@ namespace OpenSquare.Simulation.Traffic
                     w.Write(id);
                 }
             }
+
+            // Since version 16 (issues #1783, #1949): the agents that stand for more than one real vehicle, by id, and for how many.
+            if (agentLayout >= 16)
+            {
+                var several = new List<TrafficAgent>();
+                foreach (TrafficAgent a in m_Agents.KeptAgents())
+                {
+                    if (a.StandsFor > 1) several.Add(a);
+                }
+
+                w.Write(several.Count);
+                foreach (TrafficAgent a in several)
+                {
+                    w.Write(a.Id);
+                    w.Write(a.StandsFor);
+                }
+            }
         }
 
         /// <summary>The section version whose layout <see cref="WriteState"/> writes (see <see cref="TrafficSaveSection"/>).</summary>
-        public const int StateVersion = 15;
+        public const int StateVersion = 16;
 
         /// <summary>Top bit of the saved detail mode: the players' views (<see cref="Views"/>) follow the detail area.</summary>
         const byte ViewsSavedFlag = 0x80;
@@ -482,7 +499,8 @@ namespace OpenSquare.Simulation.Traffic
         /// on loading, TrafficSim.Agents.cs); before version 6 nobody was beyond the municipality and nothing was
         /// counted there (TrafficSim.Outside.cs); before version 7 nobody had cycled (the cycling totals start at nought); before version 8 there was no
         /// congestion commuters expect (it starts as the measured lane speeds, issue #179); before version 9 profiles had no
-        /// vehicle class (lorries are told by length, issue #166); before version 10 nobody stood at the kerb to load (issue #182).
+        /// vehicle class (lorries are told by length, issue #166); before version 10 nobody stood at the kerb to load (issue #182);
+        /// before version 16 every agent stood for itself alone (issue #1783).
         /// </summary>
         public static TrafficSim ReadState(BinaryReader r, TrafficNetwork network, int version = StateVersion)
         {
@@ -707,6 +725,18 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
+            // Version 16: for how many real vehicles an agent stands (issues #1783, #1949). In older saves each stands for itself.
+            if (version >= 16)
+            {
+                int several = r.ReadInt32();
+                for (int i = 0; i < several; i++)
+                {
+                    int id = r.ReadInt32();
+                    int standsFor = r.ReadInt32();
+                    if (byId.TryGetValue(id, out TrafficAgent one)) one.StandsFor = math.max(1, standsFor);
+                }
+            }
+
             var sim = new TrafficSim(network) { Tick = tick, Stats = stats, Gridlocks = gridlocks };
             sim.SetWeather(speedFactor, headwayFactor);
             if (views != null)
@@ -811,6 +841,7 @@ namespace OpenSquare.Simulation.Traffic
                     GridlockRetries = saved.GridlockRetries,
                     Beyond = saved.Beyond,
                     HandOvers = saved.HandOvers,
+                    StandsFor = saved.StandsFor,
                     Finished = true,
                     Arrived = saved.Arrived,
                     FinishTick = saved.Finished ? saved.FinishTick : tick,

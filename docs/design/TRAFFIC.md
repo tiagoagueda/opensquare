@@ -356,6 +356,33 @@ stands in its lane (`TrafficAgent.StandingUntil`, asked of
 districts' delivery windows; see docs/TRANSIT.md, "Freight". Lorry bans on a
 road or a district: below.
 
+### A vehicle stands for several (issues #1783 and #1949)
+
+An hour of play has a whole calendar day in it at a day an hour, 30 days at a
+month an hour. If every trip of those days drove, the streets would carry a day's
+traffic, or a month's, in an hour. So one vehicle may be drawn for several real ones:
+
+- **`TrafficAgent.StandsFor`**: how many real vehicles make the trip for the one
+  drawn, 1 unless whoever sends it says otherwise (`TrafficSim.AddTrip`). It stays
+  so to the end of the trip, over road edits and saves (`traffic.agents` version 16;
+  in older saves each stands for itself).
+- **It counts trips.** Whatever adds up vehicles over calendar time (road wear, noise,
+  tolls, a road's traffic in a day) should add it for each vehicle that enters a road.
+  It is not for the number of vehicles on a road at a moment: with only a busy hour's
+  share driving, what is drawn is that number already. Nor is it the goods aboard: a
+  lorry with 6 t delivers 6 t, whatever it stands for (`DeliveryLoad.StandsFor` is
+  the full loads aboard one of a freight yard's lorries).
+- **The busy hour's share** (`Core/Traffic/BusyHour.cs`): the ruleset's
+  `traffic.busy_hour_share`, for cars and for lorries, by country.
+  `BusyHour.RealPerDrawn` gives how many one stands for: the calendar days in an hour of
+  play (1, 7, 30 or 90 by pace), divided by the share, times the simulation detail's
+  factor (1, 2 or 4). With all driving that is 1, 7, 30 and 90, as car trips are
+  sampled; with a tenth 10, 70, 300 and 900.
+
+**No source has been read for the shares yet.** The rulesets give a tenth for cars, a
+round guess, and all for lorries until wear, noise and tolls count what a vehicle
+stands for. Nothing sends a vehicle for several yet, and nothing reads the cars' share.
+
 ### Lorry bans (issue #167)
 
 Heavy-traffic bans keep lorries (`VehicleClasses.Lorry`; vans are cars) off
