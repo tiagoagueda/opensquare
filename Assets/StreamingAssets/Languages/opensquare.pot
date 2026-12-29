@@ -14331,6 +14331,12 @@ msgstr ""
 msgid "{0} leaves the government"
 msgstr ""
 
+#. News: a coalition partner will leave the government when the deadline of what it was promised passes. {0} is the party's name; {1} is the promise ("Build a park")
+#: Assets/OpenSquare/Core/Politics/PoliticsWorld.Coalition.cs
+#, csharp-format
+msgid "{0} warns the mayor: it will leave the government unless this is done in time: {1}"
+msgstr ""
+
 #. News: a coalition partner that had threatened to leave the government is content again. {0} is the party's name
 #: Assets/OpenSquare/Core/Politics/PoliticsWorld.Coalition.cs
 #, csharp-format
@@ -28334,6 +28340,14 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Utilities/UnconnectedBuildings.cs
 #, csharp-format
 msgid "{0} buildings have never been connected: {1} to electricity, {2} to water, {3} to the sewers. Lay the networks along their streets; the Never connected map mode shows them."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityConcessionSystem.cs
+msgid "The company that made this offer is no longer in business here."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityConcessionSystem.cs
+msgid "The company that made this offer can no longer pay for it."
 msgstr ""
 
 #. A text in the utility concession system. {0} is a value
