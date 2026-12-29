@@ -432,6 +432,12 @@ namespace OpenSquare.Scripting
         /// <summary><c>courier_motorcycle_share</c> (0 to 1, issue #935): the share of small loads a courier takes by motorcycle, in thousandths; null for the riders' share.</summary>
         public int? CourierMotorcyclePermille { get; internal set; }
 
+        /// <summary><c>busy_hour_share.cars</c> (0.01 to 1, issue #1949): the share of a day's car trips that drives in an hour of play, in thousandths, by country. Default all.</summary>
+        public Core.Traffic.CountryRule<int> CarsBusyHourPermille { get; internal set; }
+
+        /// <summary><c>busy_hour_share.lorries</c>: the same for vans and lorries (issue #1783).</summary>
+        public Core.Traffic.CountryRule<int> LorriesBusyHourPermille { get; internal set; }
+
         /// <summary>
         /// <c>lorry_delivery_window = { from = 7, to = 11 }</c> (hours, decimals for minutes): the hours
         /// a district's delivery window for lorries takes when the players turn it on without giving

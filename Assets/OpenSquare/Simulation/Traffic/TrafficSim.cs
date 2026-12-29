@@ -487,8 +487,9 @@ namespace OpenSquare.Simulation.Traffic
         /// <paramref name="departTick"/>. Returns the agent id, or -1 if there is no route.
         /// </summary>
         /// <param name="ahead">Metres further along its route it appears, still on that route from its start: a train that stands across the points as it sets off (TrafficSim.StartAhead.cs).</param>
+        /// <param name="standsFor">How many real vehicles make the trip for this one (<see cref="TrafficAgent.StandsFor"/>).</param>
         public int AddTrip(TravelMode mode, int startLane, float startDist, int endLane, float endDist, ulong departTick,
-            AgentProfile profile = null, float ahead = 0f)
+            AgentProfile profile = null, float ahead = 0f, int standsFor = 1)
         {
             Stats.TripsAdded++;
             profile ??= AgentProfile.For(mode);
@@ -508,6 +509,7 @@ namespace OpenSquare.Simulation.Traffic
                 EndLane = endLane,
                 EndDistance = endDist,
                 DepartTick = departTick,
+                StandsFor = math.max(1, standsFor),
             };
             m_Agents.Add(agent); // gives it the next id
             if (ahead > 0f) StartAhead(agent, ahead);
@@ -817,6 +819,7 @@ namespace OpenSquare.Simulation.Traffic
                     GridlockRetries = previous.GridlockRetries,
                     Beyond = previous.Beyond,
                     HandOvers = previous.HandOvers,
+                    StandsFor = previous.StandsFor,
                     Finished = true,
                     Arrived = previous.Arrived,
                     FinishTick = previous.Finished ? previous.FinishTick : old.Tick,
