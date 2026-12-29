@@ -39,6 +39,7 @@ namespace OpenSquare.UI
         VisualElement SeedRow(IntegerField seed)
         {
             m_SeedField = seed;
+            // TRANSLATORS: mouse-over of the dice button on the new-game page: rolls another number for the map, so another map is made.
             m_Dice = Ui.IconButton(IconKind.Dice, "Another seed", RollSeed);
             m_Dice.name = "newgame.seed-roll";
             // TRANSLATORS: mouse-over of a button beside the dice on the new-game page: goes back to the seed the map had before.
@@ -305,8 +306,10 @@ namespace OpenSquare.UI
             Swatch(MapPictureTones.Woods, Translations.T("Woods"));
             Swatch(MapPictureTones.Heath, Translations.T("Heath and scrub"));
             Swatch(MapPictureTones.Wetland, Translations.T("Marsh and bog"));
+            // TRANSLATORS: mouse-over of a colour in the key of a generated map's picture: ground of rock where nothing grows.
             Swatch(MapPictureTones.Rock, Translations.T("Bare rock"));
             Swatch(MapPictureTones.Reserve, Translations.T("Nature reserves"));
+            // TRANSLATORS: mouse-over of a colour in the key of a generated map's picture: rivers with water in them.
             Swatch(MapPictureTones.River, Translations.T("Rivers"));
             Swatch(MapPictureTones.DryRiver, Translations.T("Dry river beds"));
             Swatch(MapPictureTones.Road, Translations.T("The main road out of the map"));

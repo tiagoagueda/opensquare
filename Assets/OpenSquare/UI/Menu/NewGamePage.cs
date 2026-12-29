@@ -505,7 +505,7 @@ namespace OpenSquare.UI
             body.Add(Size(Translations.T("Width ({0})", DisplayUnits.DistanceSymbol()), width));
             // TRANSLATORS: A text in the new game page. {0} is the distance symbol
             body.Add(Size(Translations.T("Length ({0})", DisplayUnits.DistanceSymbol()), length));
-            // TRANSLATORS: "Seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too | "Another seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too
+            // TRANSLATORS: "Seed": A label in the new game page, beside the dice icon. Short text: keep the translation short too
             body.Add(Ui.Field("Seed", SeedRow(seed)));
             // A climate type, named for anyone anywhere (issue #595), with one line on its character under it;
             // the map keeps it (map.json, and climate.json when saved to a folder).
