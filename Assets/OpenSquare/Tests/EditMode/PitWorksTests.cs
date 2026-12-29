@@ -427,6 +427,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void NoLandIsBoughtForNothing()
         {
             bool HasRock(float x, float z) => x < 4_064f;

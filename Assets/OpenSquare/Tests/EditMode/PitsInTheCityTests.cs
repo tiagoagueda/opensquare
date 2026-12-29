@@ -57,8 +57,8 @@ namespace OpenSquare.Tests
                 },
             }, new ConstructionRules());
             m_Map = new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new FlatHeightSource(Ground));
-            m_Map.LandUsePlan.Paint(new float2(0f, 150f), 140f, (byte)LandUse.Residential);
-            ZoningMap.Paint(m_Map, new float2(0f, 150f), 140f, ZoneCatalog.Zones[0]);
+            m_Map.LandUsePlan.Paint(new float2(0f, 140f), 140f, (byte)LandUse.Residential);
+            ZoningMap.Paint(m_Map, new float2(0f, 140f), 140f, ZoneCatalog.Zones[0]); // up to the street, not over it
             MapSession.Open(m_Map, "Pits in the city");
             m_World = new World("Pits in the city test");
             m_World.CreateSystem<SimClockSystem>();

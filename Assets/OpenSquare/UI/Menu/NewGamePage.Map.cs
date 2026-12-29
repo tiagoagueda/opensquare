@@ -100,6 +100,7 @@ namespace OpenSquare.UI
         void ShowSeed(uint seed)
         {
             StopDice();
+            m_Setup.Seed = seed; // the field tells of a change only while the page is on the screen
             m_SeedField.value = (int)seed;
             m_EarlierSeed.SetEnabled(m_EarlierSeeds.Count > 0);
         }

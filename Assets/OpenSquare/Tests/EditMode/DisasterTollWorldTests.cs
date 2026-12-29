@@ -268,7 +268,7 @@ namespace OpenSquare.Tests
             long left = Balance(home);
             for (; day <= 1500 && !ev.Over; day += 15) system.Run(Em, Clock(day));
             Assert.That(ev.Over, Is.True);
-            Assert.That(Em.GetComponentData<Household>(households[0]).CashCents - cash, Is.EqualTo(paid / 10).Within(3L), "a fifth of its half");
+            Assert.That(Em.GetComponentData<Household>(households[0]).CashCents - cash, Is.EqualTo(paid / 10).Within(10L), "a fifth of its half, and of the odd cent of each day's bill, which the first pays");
             Assert.That(Balance(home), Is.LessThanOrEqualTo(left), "and nothing to the building it left");
             Assert.That(ev.OwnerAidCents, Is.LessThan(ev.OwnersPaidCents / 5), "what the one that is gone paid is not counted as given");
         }
