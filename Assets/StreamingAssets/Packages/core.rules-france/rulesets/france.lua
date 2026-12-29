@@ -410,6 +410,9 @@ return {
     motorcycle_parking = "car_bays",        -- as other vehicles: bays, not pavements (R417-10)
     motorcycle_filtering = { default = { up_to = 50, difference = 20 } }, -- the inter-file experiment, décret 2025-33
     novice_blood_alcohol_limit = 0.2,       -- permis probatoire (three years) and bus drivers
+    -- Share of a day's trips on the road in its busiest hour (#1949, #1783; see core.rules). No source read yet for either figure:
+    -- cars, one in ten, are a round guess the game does not read yet; lorries, all of them until wear, noise and tolls count what a vehicle stands for.
+    busy_hour_share = { cars = 0.1, lorries = 1.0 },
     -- Tightest curve per design speed: ARP (R60 120 m, R80 240 m, T100
     -- 425 m) and ICTAAL (L1 665 m); below 60 km/h as the game's defaults.
     min_curve_radius = { [30] = 25, [40] = 55, [50] = 85, [60] = 120, [80] = 240, [100] = 425, [130] = 665 },
