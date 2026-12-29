@@ -44,8 +44,9 @@ namespace OpenSquare.Tests
             Entity clock = Em.CreateEntity(typeof(SimClock));
             Em.SetComponentData(clock, SimClock.Create(42, Start));
             var catalog = new GoodsCatalog();
+            catalog.Add(new GoodDef { Id = "parts", Name = "Parts", Cargo = CargoClass.General, WorldPriceCents = 100_00 });
             m_Works = new IndustryDef { Id = "works", Name = "Works" };
-            m_Works.Outputs.Add(new GoodRate(1, 1_000));
+            m_Works.Outputs.Add(new GoodRate(0, 1_000));
             catalog.Add(m_Works);
             EconomySession.Prepare(catalog, new FixedFiscalRules());
             m_Budget = EconomySession.Start(42, Start, false).Budget;
