@@ -855,6 +855,16 @@ namespace OpenSquare.Scripting
             rules.CourierMotorcyclePermille = t.Has("courier_motorcycle_share") ? (int)t.Fixed("courier_motorcycle_share", 1000, 0, 0, 1000) : (int?)null;
         }
 
+        /// <summary><c>busy_hour_share = { cars = 0.1, lorries = 0.1 }</c> (issues #1949, #1783): each a number, or a <c>default</c> and regions, each a <c>rule</c> and its <c>countries</c>.</summary>
+        static void ReadBusyHour(LuaTableReader t, TrafficRules rules)
+        {
+            if (!t.Has("busy_hour_share")) return;
+            LuaTableReader shares = t.Table("busy_hour_share");
+            static int Share(LuaTableReader r, string key) => (int)r.Fixed(key, 1000, Core.Traffic.BusyHour.All, Core.Traffic.BusyHour.Least, Core.Traffic.BusyHour.All);
+            rules.CarsBusyHourPermille = ReadByCountry(shares, "cars", Core.Traffic.BusyHour.All, Share);
+            rules.LorriesBusyHourPermille = ReadByCountry(shares, "lorries", Core.Traffic.BusyHour.All, Share);
+        }
+
         /// <summary>One filtering rule: "none", "stopped", or <c>{ up_to = 50, difference = 20 }</c>, km/h.</summary>
         static Core.Traffic.FilteringRule ReadFiltering(LuaTableReader t, string key)
         {
@@ -1169,7 +1179,8 @@ namespace OpenSquare.Scripting
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
             };
             ReadMotorcycleShares(t, rules); // issue #926
-            ReadMotorcycleTreatment(t, rules); // issue #935
+            ReadMotorcycleTreatment(t, rules);
+            ReadBusyHour(t, rules); // issue #935
             ReadTramSignals(t, rules); // #1259
             rules.NoviceBloodAlcoholLimitMgPerL = (int)t.Fixed("novice_blood_alcohol_limit", 1000, rules.BloodAlcoholLimitMgPerL, 0, 5000);
 
