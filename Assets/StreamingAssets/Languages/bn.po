@@ -1967,6 +1967,12 @@ msgstr "মাসে 0 থেকে {0} জনকে প্রশিক্ষণ
 msgid "A course may cost up to {0}."
 msgstr "একটি কোর্সের খরচ সর্বোচ্চ {0} হতে পারে।"
 
+#. A text in the set training programme command. {0} is an amount of money
+#: Assets/OpenSquare/Commands/EconomyCommands.cs
+#, csharp-format
+msgid "A course costs at least {0}."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/EconomyCommands.cs
 msgid "The grant runs from 0 to 100 % of the cost."
 msgstr "অনুদান খরচের 0 থেকে 100 % পর্যন্ত।"
@@ -3470,11 +3476,13 @@ msgid "There is no such on-demand service."
 msgstr "এমন কোনো চাহিদাভিত্তিক সেবা নেই।"
 
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
+#: Assets/OpenSquare/Commands/SolarPlantCommands.cs
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "Proposed: a contested project, it is built once it is approved."
 msgstr "প্রস্তাবিত: একটি বিতর্কিত প্রকল্প, অনুমোদন পেলে এটি নির্মিত হবে।"
 
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
+#: Assets/OpenSquare/Commands/SolarPlantCommands.cs
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "Proposed: public works above the mayor's limit, built once approved."
 msgstr "প্রস্তাবিত: মেয়রের সীমার বেশি সরকারি নির্মাণকাজ, অনুমোদন পেলে নির্মিত হবে।"
@@ -3482,6 +3490,14 @@ msgstr "প্রস্তাবিত: মেয়রের সীমার �
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
 msgid "There is no such building."
 msgstr "এমন কোনো ভবন নেই।"
+
+#: Assets/OpenSquare/Commands/ServiceCommands.cs
+msgid "An extension of it is already proposed."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceCommands.cs
+msgid "Proposed: with this the building is above the mayor's limit, it is built once approved."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/SocialHousingCommands.cs
 #: Assets/OpenSquare/UI/Console/HousingConsole.cs
@@ -3955,6 +3971,10 @@ msgstr "শহরের নিজস্ব নেটওয়ার্কের 
 #: Assets/OpenSquare/Commands/UtilityTradeCommands.cs
 msgid "There is no trade contract with that number."
 msgstr "এই নম্বরের কোনো বাণিজ্য চুক্তি নেই।"
+
+#: Assets/OpenSquare/Commands/UtilityTradeCommands.cs
+msgid "The city cannot afford to leave the contract."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/ViewpointCommands.cs
 msgid "The city has as many viewpoints as it can keep."
@@ -7903,6 +7923,18 @@ msgstr "{0} বড় জায়গায় স্থানান্তরি
 msgid "New firm: {0}"
 msgstr "নতুন প্রতিষ্ঠান: {0}"
 
+#. News in the economy. {0} is the kind of firm, such as "Bakery"; its old building has gone
+#: Assets/OpenSquare/Core/Economy/LostPremises.cs
+#, csharp-format
+msgid "{0} lost its premises and moves to others"
+msgstr ""
+
+#. News in the economy. {0} is the kind of firm, such as "Bakery"; its building has gone and it found no other
+#: Assets/OpenSquare/Core/Economy/LostPremises.cs
+#, csharp-format
+msgid "{0} closed: it lost its premises"
+msgstr ""
+
 #. A text in the municipal budget. {0} is the t
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
@@ -7979,6 +8011,12 @@ msgstr "যথেষ্ট টাকা নেই।"
 msgid "{0}: an application is already open."
 msgstr "{0}: একটি আবেদন ইতিমধ্যে খোলা আছে।"
 
+#. Why the city cannot apply for a grant it already had. {0} is the grant's name; {1} is a year and month, such as 2031-05
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+#, csharp-format
+msgid "{0}: the city had it already and can apply again from {1}."
+msgstr ""
+
 #. A text in the municipal budget. {0} is the count; {1} is the t
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
@@ -8008,17 +8046,6 @@ msgstr "{1} পাওয়া গেছে। {4}-এর মধ্যে {3}-�
 #. A message to the player in the municipal budget. {0} is a value
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
-msgid "{0}: conditions met"
-msgstr "{0}: শর্ত পূরণ হয়েছে"
-
-#. A message to the player in the municipal budget. {0} is a value
-#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
-msgid "The grant is now ours to keep."
-msgstr "অনুদানটি এখন আমাদের।"
-
-#. A message to the player in the municipal budget. {0} is a value
-#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
-#, csharp-format
 msgid "{0} refused"
 msgstr "{0} প্রত্যাখ্যাত"
 
@@ -8026,6 +8053,17 @@ msgstr "{0} প্রত্যাখ্যাত"
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 msgid "The application was not successful this time."
 msgstr "এবার আবেদনটি সফল হয়নি।"
+
+#. A message to the player in the municipal budget. {0} is a value
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+#, csharp-format
+msgid "{0}: conditions met"
+msgstr "{0}: শর্ত পূরণ হয়েছে"
+
+#. A message to the player in the municipal budget. {0} is a value
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+msgid "The grant is now ours to keep."
+msgstr "অনুদানটি এখন আমাদের।"
 
 #. A message to the player in the municipal budget. {0} is a value
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
@@ -8402,7 +8440,9 @@ msgid "Sales"
 msgstr "বিক্রি"
 
 #. A name or label in the why builders. Short text: keep the translation short too
+#. "Imports", "Exports": names of the bars of a chart in the statistics window. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Explain/WhyBuilders.cs
+#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Exports"
 msgstr "রপ্তানি"
 
@@ -26700,6 +26740,10 @@ msgid "It offers {0}. The offer stands for {1} months; see 'agreements'."
 msgstr "এটি {0} দেওয়ার প্রস্তাব করছে। প্রস্তাবটি {1} মাস বহাল থাকবে; “চুক্তি” দেখুন।"
 
 #: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
+msgid "The company went insolvent and is out of business for some years."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
 msgid "The company cannot afford it."
 msgstr "কোম্পানির এর খরচ বহন করার সামর্থ্য নেই।"
 
@@ -28224,17 +28268,23 @@ msgstr "{0}-এর ব্যালান্স {1} ঋণাত্মক: তা
 msgid "{0} is back in credit."
 msgstr "{0}-এর ব্যালান্স আবার ধনাত্মক।"
 
-#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money; {2} is a count of years
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
-msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and its owners start it again."
-msgstr "{0}-এর দেনা তার সীমা {1} ছাড়িয়েছে এবং এটি দেউলিয়া: শহর এর রুট ও নেটওয়ার্কের দায়িত্ব নিচ্ছে, আর এর মালিকেরা এটি নতুন করে শুরু করছেন।"
+msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and it is out of business for {2} years."
+msgstr ""
 
-#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is a count of years
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
-msgid "{0} is insolvent: the town takes over its lines and networks, and its owners start it again."
-msgstr "{0} দেউলিয়া: শহর এর রুট ও নেটওয়ার্কের দায়িত্ব নিচ্ছে, আর এর মালিকেরা এটি নতুন করে শুরু করছেন।"
+msgid "{0} is insolvent: the town takes over its lines and networks, and it is out of business for {1} years."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1786). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is back in business after its insolvency, and asks more for its contracts than before."
+msgstr ""
 
 #. A notice's title. {0} is a transit line's number
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Standing.cs
@@ -38013,6 +38063,13 @@ msgstr "অবিক্রীত পণ্য জমছে"
 msgid "Short of {0}"
 msgstr "{0}-এর ঘাটতি"
 
+#. Reason a firm is struggling, in the list of firms in need: its building was pulled down, burnt or abandoned.
+#. Why a firm closed, in the economy panel. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
+msgid "Lost its premises"
+msgstr ""
+
 #. Reason a firm is struggling, in the list of firms in need. {0} is the already translated cause that holds it back.
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 #, csharp-format
@@ -38040,6 +38097,10 @@ msgid "A maker of what it lacks, with roads, rail, a port or an airport between 
 msgstr "যা এর অভাব তার একজন উৎপাদক, মাঝে সড়ক, রেল, বন্দর বা বিমানবন্দর থাকলে, এটি সরবরাহ করে।"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Empty premises of its kind, or land zoned for them, give it a new place."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Restore the power, water or broadband it lacks."
 msgstr "এর যে বিদ্যুৎ, পানি বা ব্রডব্যান্ডের অভাব তা পুনরুদ্ধার করুন।"
 
@@ -38050,6 +38111,11 @@ msgstr "কর্মীর ঘাটতি"
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Short of the goods they make things from"
 msgstr "কাঁচামালের ঘাটতি"
+
+#. A group in the list of firms in need: firms whose building was pulled down, burnt or abandoned.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Without premises"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Held back by an outage"
@@ -38214,13 +38280,13 @@ msgstr "আমদানি: বাইরে থেকে কেনা পণ্�
 msgid "Trade balance"
 msgstr "বাণিজ্য ব্যালান্স"
 
-#. A text in the economy panels. {0} is an amount of money; {1} is the unit; {2} is an amount of money
+#. A text in the economy panels. {0} is how much of the good, a number; {1} is its unit; {2} is an amount of money
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 #, csharp-format
 msgid "Exported: {0} {1}, {2}"
 msgstr "রপ্তানি: {0} {1}, {2}"
 
-#. A text in the economy panels. {0} is an amount of money; {1} is the unit; {2} is an amount of money
+#. A text in the economy panels. {0} is how much of the good, a number; {1} is its unit; {2} is an amount of money
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 #, csharp-format
 msgid "Imported: {0} {1}, {2}"
@@ -38249,6 +38315,11 @@ msgstr "কাজের কাছাকাছি আরও বাড়ি, ব�
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 msgid "There is no demand for what it sells: customers too far away, too few, or buying elsewhere."
 msgstr "এটি যা বিক্রি করে তার কোনো চাহিদা নেই: ক্রেতারা অনেক দূরে, খুব কম, বা অন্য কোথাও কেনেন।"
+
+#. What helps when firms close because their building was pulled down, burnt or abandoned
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
+msgid "Its building has gone, and no empty premises suited it."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 msgid "Its costs were above its sales: business taxes, rents, wages, supplies and freight."
@@ -38424,6 +38495,12 @@ msgstr[1] "{0} মাস বাকি"
 msgid "End this contract early"
 msgstr "এই চুক্তি আগেভাগে শেষ করুন"
 
+#. Tooltip of the button that ends a contract before its term. {0} is an amount of money
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "End this contract early, for {0}"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 msgid "Bought from the neighbours, a month at the last check"
 msgstr "প্রতিবেশীদের কাছ থেকে কেনা, শেষ যাচাইয়ে এক মাসে"
@@ -38551,6 +38628,12 @@ msgstr "অর্থনীতি"
 msgid "{0} %"
 msgstr "{0} %"
 
+#. Tooltip of a tax rate or fee just changed. {0} and {1} are the old and the new rate or amount
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "This month is charged at {0}; {1} counts from next month"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Building permit fees"
 msgstr "নির্মাণ অনুমতির ফি"
@@ -38666,6 +38749,10 @@ msgstr "আকর্ষণ: হোটেল অতিথিদের কেন�
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Rents of the shops and restaurants in the city's landmarks"
 msgstr "শহরের ল্যান্ডমার্কগুলোর দোকান ও রেস্তোরাঁর ভাড়া"
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "Electricity and water contracts ended early"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Electricity and water sold to neighbours"
@@ -38865,6 +38952,12 @@ msgstr "এই ঋণসহ ক্রেডিট রেটিং: {0}"
 msgid "A first small loan: no party opposes it on principle."
 msgstr "প্রথম ছোট ঋণ: কোনো দল নীতিগতভাবে এর বিরোধিতা করে না।"
 
+#. A tooltip on a bank loan the city can take. {0} is an amount of money. The rules say up to what sum the mayor decides alone
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "Borrowed over the last year: {0}. It counts with this loan when the rules say who decides."
+msgstr ""
+
 #. "Grants": A text in the economy panels, beside the grant icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Grants"
@@ -38879,6 +38972,11 @@ msgstr "আবেদন করা হয়েছে, সিদ্ধান্�
 #, csharp-format
 msgid "Approved: {0} of {1} spent"
 msgstr "অনুমোদিত: {1}-এর মধ্যে {0} খরচ হয়েছে"
+
+#. A grant whose project is all spent. It is kept for good at the end of the next month, unless what was built is undone before
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "All spent: ours to keep once a month has closed on it"
+msgstr ""
 
 #. A text in the economy panels. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -38908,6 +39006,12 @@ msgid "Deadline: {0} month after approval"
 msgid_plural "Deadline: {0} months after approval"
 msgstr[0] "সময়সীমা: অনুমোদনের {0} মাস পর"
 msgstr[1] "সময়সীমা: অনুমোদনের {0} মাস পর"
+
+#. A tooltip on a grant the city already had. {0} is a date
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "The city can apply again from {0}"
+msgstr ""
 
 #. "Apply": A text in the economy panels, beside the plus icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -45928,6 +46032,12 @@ msgstr "লুপ: স্টপগুলো ঘিরে বারবার ঘ�
 msgid "There and back: out through the stops, back the same way"
 msgstr "যাওয়া-আসা: স্টপগুলো দিয়ে যায়, একই পথে ফেরে"
 
+#. A line of a tooltip on an operator that went insolvent before. {0} is a percentage
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+#, csharp-format
+msgid "Asks {0} more since its insolvency"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Vehicle: what each needs and costs a year on this line's timetable"
 msgstr "যান: এই রুটের সময়সূচিতে প্রতিটির বছরে কী লাগে ও কত খরচ"
@@ -51420,11 +51530,12 @@ msgstr "খালি পদ"
 msgid "Looking for work"
 msgstr "কাজ খুঁজছেন"
 
+#. A heading in the statistics window, beside the freight icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-msgid "Imports, by month"
-msgstr "মাস অনুযায়ী আমদানি"
+msgid "Imports and exports, by month"
+msgstr ""
 
-#. A text in the statistics window. Short text: keep the translation short too
+#. "Imports", "Exports": names of the bars of a chart in the statistics window. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Imports"
 msgstr "আমদানি"
@@ -53944,6 +54055,10 @@ msgid "Held back today: slow broadband"
 msgstr "আজ আটকে রাখা: ধীর ব্রডব্যান্ড"
 
 #: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
+msgid "Held back today: no premises"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
 msgid "Held back today: flood repairs"
 msgstr "আজ আটকে রাখা: বন্যার মেরামত"
 
@@ -55075,6 +55190,15 @@ msgstr[1] "টানা {0} মাস লোকসান; নগদ ছাড়
 #: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
 msgid "It grows when it sells well and is fully staffed, and shrinks when it loses money"
 msgstr "ভালো বিক্রি হলে ও পূর্ণ কর্মী থাকলে এটি বাড়ে, আর লোকসান হলে ছোট হয়"
+
+#. A row in the firm inspector: the firm's building was pulled down, burnt or abandoned
+#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+msgid "Its building has gone"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+msgid "It looks for other premises every morning, and closes after a month without any"
+msgstr ""
 
 #. A row in a panel in the firm inspector, beside the warning icon. {0} is a percentage
 #: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
@@ -64036,6 +64160,12 @@ msgstr "ঋণাত্মক ব্যালান্স: এই মাসে�
 #, csharp-format
 msgid "Overdrawn: {0} months to get back in credit, and owing more than {1} at a month's end, it is insolvent at once"
 msgstr "ঋণাত্মক ব্যালান্স: তা আবার ধনাত্মক করতে {0} মাস আছে, আর কোনো মাসের শেষে দেনা {1} ছাড়ালে এটি সঙ্গে সঙ্গে দেউলিয়া হবে"
+
+#. A tooltip in the companies tab (issue #1786), on a company that went insolvent. {0} is a date
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Out of business until {0}: it takes no lines and no concessions"
+msgstr ""
 
 #. A tooltip in the companies tab (issue #1411). {0} is a count
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
@@ -98200,6 +98330,17 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#, csharp-format
+#~ msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and its owners start it again."
+#~ msgstr "{0}-এর দেনা তার সীমা {1} ছাড়িয়েছে এবং এটি দেউলিয়া: শহর এর রুট ও নেটওয়ার্কের দায়িত্ব নিচ্ছে, আর এর মালিকেরা এটি নতুন করে শুরু করছেন।"
+
+#, csharp-format
+#~ msgid "{0} is insolvent: the town takes over its lines and networks, and its owners start it again."
+#~ msgstr "{0} দেউলিয়া: শহর এর রুট ও নেটওয়ার্কের দায়িত্ব নিচ্ছে, আর এর মালিকেরা এটি নতুন করে শুরু করছেন।"
+
+#~ msgid "Imports, by month"
+#~ msgstr "মাস অনুযায়ী আমদানি"
 
 #, csharp-format
 #~ msgid "Its tracks could sort {0} wagon a day. No trains of single wagons run yet."

@@ -1966,6 +1966,12 @@ msgstr "매월 0~{0}명을 교육합니다."
 msgid "A course may cost up to {0}."
 msgstr "과정 비용은 최대 {0}입니다."
 
+#. A text in the set training programme command. {0} is an amount of money
+#: Assets/OpenSquare/Commands/EconomyCommands.cs
+#, csharp-format
+msgid "A course costs at least {0}."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/EconomyCommands.cs
 msgid "The grant runs from 0 to 100 % of the cost."
 msgstr "보조금은 비용의 0~100%입니다."
@@ -3468,11 +3474,13 @@ msgid "There is no such on-demand service."
 msgstr "그런 수요응답형 서비스가 없습니다."
 
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
+#: Assets/OpenSquare/Commands/SolarPlantCommands.cs
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "Proposed: a contested project, it is built once it is approved."
 msgstr "제안됨: 논란이 있는 사업으로, 승인되면 건설합니다."
 
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
+#: Assets/OpenSquare/Commands/SolarPlantCommands.cs
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "Proposed: public works above the mayor's limit, built once approved."
 msgstr "제안됨: 시장의 한도를 넘는 공공사업으로, 승인되면 건설합니다."
@@ -3480,6 +3488,14 @@ msgstr "제안됨: 시장의 한도를 넘는 공공사업으로, 승인되면 �
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
 msgid "There is no such building."
 msgstr "그런 건물이 없습니다."
+
+#: Assets/OpenSquare/Commands/ServiceCommands.cs
+msgid "An extension of it is already proposed."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceCommands.cs
+msgid "Proposed: with this the building is above the mayor's limit, it is built once approved."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/SocialHousingCommands.cs
 #: Assets/OpenSquare/UI/Console/HousingConsole.cs
@@ -3953,6 +3969,10 @@ msgstr "도시 자체 망의 연계선이 그 이웃에 닿지 않습니다."
 #: Assets/OpenSquare/Commands/UtilityTradeCommands.cs
 msgid "There is no trade contract with that number."
 msgstr "그 번호의 거래 계약이 없습니다."
+
+#: Assets/OpenSquare/Commands/UtilityTradeCommands.cs
+msgid "The city cannot afford to leave the contract."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/ViewpointCommands.cs
 msgid "The city has as many viewpoints as it can keep."
@@ -7873,6 +7893,18 @@ msgstr "{0}, 더 큰 사업장으로 이전"
 msgid "New firm: {0}"
 msgstr "새 기업: {0}"
 
+#. News in the economy. {0} is the kind of firm, such as "Bakery"; its old building has gone
+#: Assets/OpenSquare/Core/Economy/LostPremises.cs
+#, csharp-format
+msgid "{0} lost its premises and moves to others"
+msgstr ""
+
+#. News in the economy. {0} is the kind of firm, such as "Bakery"; its building has gone and it found no other
+#: Assets/OpenSquare/Core/Economy/LostPremises.cs
+#, csharp-format
+msgid "{0} closed: it lost its premises"
+msgstr ""
+
 #. A text in the municipal budget. {0} is the t
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
@@ -7948,6 +7980,12 @@ msgstr "자금이 부족합니다."
 msgid "{0}: an application is already open."
 msgstr "{0}: 이미 진행 중인 신청이 있습니다."
 
+#. Why the city cannot apply for a grant it already had. {0} is the grant's name; {1} is a year and month, such as 2031-05
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+#, csharp-format
+msgid "{0}: the city had it already and can apply again from {1}."
+msgstr ""
+
 #. A text in the municipal budget. {0} is the count; {1} is the t
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
@@ -7976,17 +8014,6 @@ msgstr "{1}을(를) 받았습니다. {4}까지 {3}에 {2}을(를) 지출하지 �
 #. A message to the player in the municipal budget. {0} is a value
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
-msgid "{0}: conditions met"
-msgstr "{0}: 조건 충족"
-
-#. A message to the player in the municipal budget. {0} is a value
-#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
-msgid "The grant is now ours to keep."
-msgstr "이제 보조금을 반환하지 않아도 됩니다."
-
-#. A message to the player in the municipal budget. {0} is a value
-#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
-#, csharp-format
 msgid "{0} refused"
 msgstr "{0} 거부됨"
 
@@ -7994,6 +8021,17 @@ msgstr "{0} 거부됨"
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 msgid "The application was not successful this time."
 msgstr "이번 신청은 받아들여지지 않았습니다."
+
+#. A message to the player in the municipal budget. {0} is a value
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+#, csharp-format
+msgid "{0}: conditions met"
+msgstr "{0}: 조건 충족"
+
+#. A message to the player in the municipal budget. {0} is a value
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+msgid "The grant is now ours to keep."
+msgstr "이제 보조금을 반환하지 않아도 됩니다."
 
 #. A message to the player in the municipal budget. {0} is a value
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
@@ -8370,7 +8408,9 @@ msgid "Sales"
 msgstr "매출"
 
 #. A name or label in the why builders. Short text: keep the translation short too
+#. "Imports", "Exports": names of the bars of a chart in the statistics window. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Explain/WhyBuilders.cs
+#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Exports"
 msgstr "수출"
 
@@ -26615,6 +26655,10 @@ msgid "It offers {0}. The offer stands for {1} months; see 'agreements'."
 msgstr "{0}을(를) 제안합니다. 제안은 {1}개월 동안 유효합니다. ‘협약’을 확인하세요."
 
 #: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
+msgid "The company went insolvent and is out of business for some years."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
 msgid "The company cannot afford it."
 msgstr "회사 자금이 부족합니다."
 
@@ -28136,17 +28180,23 @@ msgstr "{0}의 잔액이 마이너스 {1}입니다. {2}개월 안에 플러스�
 msgid "{0} is back in credit."
 msgstr "{0}의 잔액이 다시 플러스가 되었습니다."
 
-#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money; {2} is a count of years
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
-msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and its owners start it again."
-msgstr "{0}의 부채가 한도 {1}을(를) 넘어 지급 불능이 되었습니다. 마을이 노선과 시설망을 인수하고, 소유주가 회사를 다시 시작합니다."
+msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and it is out of business for {2} years."
+msgstr ""
 
-#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is a count of years
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
-msgid "{0} is insolvent: the town takes over its lines and networks, and its owners start it again."
-msgstr "{0}이(가) 지급 불능이 되었습니다. 마을이 노선과 시설망을 인수하고, 소유주가 회사를 다시 시작합니다."
+msgid "{0} is insolvent: the town takes over its lines and networks, and it is out of business for {1} years."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1786). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is back in business after its insolvency, and asks more for its contracts than before."
+msgstr ""
 
 #. A notice's title. {0} is a transit line's number
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Standing.cs
@@ -37896,6 +37946,13 @@ msgstr "팔리지 않은 상품 적체"
 msgid "Short of {0}"
 msgstr "{0} 부족"
 
+#. Reason a firm is struggling, in the list of firms in need: its building was pulled down, burnt or abandoned.
+#. Why a firm closed, in the economy panel. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
+msgid "Lost its premises"
+msgstr ""
+
 #. Reason a firm is struggling, in the list of firms in need. {0} is the already translated cause that holds it back.
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 #, csharp-format
@@ -37923,6 +37980,10 @@ msgid "A maker of what it lacks, with roads, rail, a port or an airport between 
 msgstr "부족한 상품을 만드는 생산자가 도로, 철도, 항구, 공항으로 연결되면 공급받을 수 있습니다."
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Empty premises of its kind, or land zoned for them, give it a new place."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Restore the power, water or broadband it lacks."
 msgstr "부족한 전력, 물, 초고속 인터넷을 복구하세요."
 
@@ -37933,6 +37994,11 @@ msgstr "일손 부족"
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Short of the goods they make things from"
 msgstr "원자재 부족"
+
+#. A group in the list of firms in need: firms whose building was pulled down, burnt or abandoned.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Without premises"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Held back by an outage"
@@ -38097,13 +38163,13 @@ msgstr "수입: 외부에서 구입한 상품(가구의 외부 쇼핑과 외부 
 msgid "Trade balance"
 msgstr "무역 수지"
 
-#. A text in the economy panels. {0} is an amount of money; {1} is the unit; {2} is an amount of money
+#. A text in the economy panels. {0} is how much of the good, a number; {1} is its unit; {2} is an amount of money
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 #, csharp-format
 msgid "Exported: {0} {1}, {2}"
 msgstr "수출: {0} {1}, {2}"
 
-#. A text in the economy panels. {0} is an amount of money; {1} is the unit; {2} is an amount of money
+#. A text in the economy panels. {0} is how much of the good, a number; {1} is its unit; {2} is an amount of money
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 #, csharp-format
 msgid "Imported: {0} {1}, {2}"
@@ -38132,6 +38198,11 @@ msgstr "직장 가까이에 주택이 늘거나 통근 수단이 좋아지면 �
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 msgid "There is no demand for what it sells: customers too far away, too few, or buying elsewhere."
 msgstr "판매하는 상품에 수요가 없습니다: 손님이 너무 멀거나, 너무 적거나, 다른 곳에서 구매합니다."
+
+#. What helps when firms close because their building was pulled down, burnt or abandoned
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
+msgid "Its building has gone, and no empty premises suited it."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 msgid "Its costs were above its sales: business taxes, rents, wages, supplies and freight."
@@ -38302,6 +38373,12 @@ msgstr[0] "{0}개월 남음"
 msgid "End this contract early"
 msgstr "이 계약 조기 종료"
 
+#. Tooltip of the button that ends a contract before its term. {0} is an amount of money
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "End this contract early, for {0}"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 msgid "Bought from the neighbours, a month at the last check"
 msgstr "이웃에게서 구입, 마지막 점검 기준 월간"
@@ -38428,6 +38505,12 @@ msgstr "경제"
 msgid "{0} %"
 msgstr "{0}%"
 
+#. Tooltip of a tax rate or fee just changed. {0} and {1} are the old and the new rate or amount
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "This month is charged at {0}; {1} counts from next month"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Building permit fees"
 msgstr "건축 허가 수수료"
@@ -38543,6 +38626,10 @@ msgstr "관광 명소: 호텔 투숙객 입장권"
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Rents of the shops and restaurants in the city's landmarks"
 msgstr "도시 랜드마크 내 상점·식당 임대료"
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "Electricity and water contracts ended early"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Electricity and water sold to neighbours"
@@ -38741,6 +38828,12 @@ msgstr "이 대출 후 신용 등급: {0}"
 msgid "A first small loan: no party opposes it on principle."
 msgstr "첫 소액 대출: 원칙적으로 반대하는 정당이 없습니다."
 
+#. A tooltip on a bank loan the city can take. {0} is an amount of money. The rules say up to what sum the mayor decides alone
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "Borrowed over the last year: {0}. It counts with this loan when the rules say who decides."
+msgstr ""
+
 #. "Grants": A text in the economy panels, beside the grant icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Grants"
@@ -38755,6 +38848,11 @@ msgstr "신청함, 결정 대기 중"
 #, csharp-format
 msgid "Approved: {0} of {1} spent"
 msgstr "승인됨: {1} 중 {0} 사용"
+
+#. A grant whose project is all spent. It is kept for good at the end of the next month, unless what was built is undone before
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "All spent: ours to keep once a month has closed on it"
+msgstr ""
 
 #. A text in the economy panels. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -38783,6 +38881,12 @@ msgstr "{0}: {1}, 지자체가 사업비의 {2} 부담, 사용처: {3}"
 msgid "Deadline: {0} month after approval"
 msgid_plural "Deadline: {0} months after approval"
 msgstr[0] "기한: 승인 후 {0}개월"
+
+#. A tooltip on a grant the city already had. {0} is a date
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "The city can apply again from {0}"
+msgstr ""
 
 #. "Apply": A text in the economy panels, beside the plus icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -45789,6 +45893,12 @@ msgstr "루프선: 정류장을 계속 순환"
 msgid "There and back: out through the stops, back the same way"
 msgstr "왕복: 정류장을 거쳐 갔다가 같은 길로 돌아옴"
 
+#. A line of a tooltip on an operator that went insolvent before. {0} is a percentage
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+#, csharp-format
+msgid "Asks {0} more since its insolvency"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Vehicle: what each needs and costs a year on this line's timetable"
 msgstr "차량: 이 노선 시간표 기준 차종별 필요 대수와 연간 비용"
@@ -51268,11 +51378,12 @@ msgstr "빈 일자리"
 msgid "Looking for work"
 msgstr "구직 중"
 
+#. A heading in the statistics window, beside the freight icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-msgid "Imports, by month"
-msgstr "월별 수입품"
+msgid "Imports and exports, by month"
+msgstr ""
 
-#. A text in the statistics window. Short text: keep the translation short too
+#. "Imports", "Exports": names of the bars of a chart in the statistics window. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Imports"
 msgstr "수입품"
@@ -53782,6 +53893,10 @@ msgid "Held back today: slow broadband"
 msgstr "오늘 주춤: 느린 초고속 인터넷"
 
 #: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
+msgid "Held back today: no premises"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
 msgid "Held back today: flood repairs"
 msgstr "오늘 주춤: 침수 복구"
 
@@ -54904,6 +55019,15 @@ msgstr[0] "{0}개월 연속 적자; 현금 없이 3개월 적자면 폐업합니
 #: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
 msgid "It grows when it sells well and is fully staffed, and shrinks when it loses money"
 msgstr "잘 팔리고 인력이 다 차면 성장하고, 적자면 축소됩니다"
+
+#. A row in the firm inspector: the firm's building was pulled down, burnt or abandoned
+#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+msgid "Its building has gone"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+msgid "It looks for other premises every morning, and closes after a month without any"
+msgstr ""
 
 #. A row in a panel in the firm inspector, beside the warning icon. {0} is a percentage
 #: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
@@ -63803,6 +63927,12 @@ msgstr "마이너스 잔액: 이번 달 말에도 그대로이거나 부채가 {
 #, csharp-format
 msgid "Overdrawn: {0} months to get back in credit, and owing more than {1} at a month's end, it is insolvent at once"
 msgstr "마이너스 잔액: {0}개월 안에 플러스로 돌려야 하며, 월말에 부채가 {1}을(를) 넘으면 즉시 지급 불능이 됩니다"
+
+#. A tooltip in the companies tab (issue #1786), on a company that went insolvent. {0} is a date
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Out of business until {0}: it takes no lines and no concessions"
+msgstr ""
 
 #. A tooltip in the companies tab (issue #1411). {0} is a count
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
@@ -97966,6 +98096,17 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#, csharp-format
+#~ msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and its owners start it again."
+#~ msgstr "{0}의 부채가 한도 {1}을(를) 넘어 지급 불능이 되었습니다. 마을이 노선과 시설망을 인수하고, 소유주가 회사를 다시 시작합니다."
+
+#, csharp-format
+#~ msgid "{0} is insolvent: the town takes over its lines and networks, and its owners start it again."
+#~ msgstr "{0}이(가) 지급 불능이 되었습니다. 마을이 노선과 시설망을 인수하고, 소유주가 회사를 다시 시작합니다."
+
+#~ msgid "Imports, by month"
+#~ msgstr "월별 수입품"
 
 #, csharp-format
 #~ msgid "Its tracks could sort {0} wagon a day. No trains of single wagons run yet."
