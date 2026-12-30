@@ -244,6 +244,27 @@ namespace OpenSquare.Core.Transport
         /// <summary>What a stay of <paramref name="hours"/> costs here, whole cents rounded down.</summary>
         public long ChargeFor(bool resident, double hours) =>
             hours <= 0 || double.IsNaN(hours) ? 0 : (long)Math.Floor(HourlyFee(resident) * hours + 1e-9);
+
+        /// <summary>Whether a household's vehicle may owe a charge here: a car park, a kerb the zones' rules cover, or a motorcycle's bay.</summary>
+        public bool Charges(bool motorcycle) =>
+            Kind == ParkingPlaceKind.CarPark && Use == BayUse.General || Zoned || motorcycle && Use == BayUse.Motorcycle;
+
+        /// <summary>
+        /// What the town gets for a stay of <paramref name="hours"/> of the <paramref name="vehicles"/> real ones a
+        /// household's standing car or motorcycle is, cents (#1785): the charge the driver reckoned with when choosing the
+        /// place (<see cref="ChargeFor(bool, double, bool)"/>); nothing at another owner's, on a resident's permit or in a
+        /// building's bays. The hours are the stay planned, booked as the car parks: the trips are handed out by the
+        /// calendar while the car drives on the movement clock, so at a fast pace the trip home is due before it arrives.
+        /// </summary>
+        public long StayCents(bool resident, double hours, bool motorcycle, int vehicles) =>
+            Municipal && Charges(motorcycle) ? ChargeFor(resident, hours, motorcycle) * Math.Max(1, vehicles) : 0;
+
+        /// <summary>
+        /// What the town gets a calendar day for a car or motorcycle kept here at home, standing <paramref name="hours"/>
+        /// of it: the charge of its car parks. On a kerb residents pay for a permit instead.
+        /// </summary>
+        public long HomeDayCents(bool resident, double hours, bool motorcycle) =>
+            Kind == ParkingPlaceKind.CarPark ? StayCents(resident, hours, motorcycle, 1) : 0;
     }
 
     /// <summary>

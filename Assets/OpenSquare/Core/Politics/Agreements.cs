@@ -181,6 +181,36 @@ namespace OpenSquare.Core.Politics
         public long Cents;
     }
 
+    /// <summary>What of a month's construction the partners share in (issue #1786, <see cref="AgreementBook.Settle(long, IReadOnlyDictionary{string, long}, Func{byte, int}, FundedWorks)"/>).</summary>
+    public sealed class FundedWorks
+    {
+        /// <summary>By construction tag, the cents the city did not pay itself: given back for what was undone, or covered by grants.</summary>
+        public Func<string, long> NotTheCitys;
+
+        /// <summary>By neighbour and construction tag, the cents of works that serve that neighbour.</summary>
+        public Func<byte, string, long> Serving;
+
+        /// <summary>
+        /// The cents of a closed month's <paramref name="tag"/> construction a neighbour shares in, beyond the
+        /// grants: the works where <paramref name="serves"/> says so, and those of unknown place, for which
+        /// nobody can tell (reported without one, or only paid for).
+        /// </summary>
+        public static long ServingCents(BudgetMonth closed, IReadOnlyList<MonthWork> works, string tag, Func<float, float, bool> serves)
+        {
+            long cents = 0, reported = 0;
+            foreach (MonthWork w in works)
+            {
+                if (w.Tag != tag) continue;
+                reported += w.Cents;
+                if (float.IsNaN(w.X) || float.IsNaN(w.Z) || serves(w.X, w.Z)) cents += w.Cents - w.GrantedCents;
+            }
+
+            closed.Expenses.TryGetValue("construction:" + tag, out long built);
+            closed.Income.TryGetValue("refund:" + tag, out long back);
+            return cents + Math.Max(0, built - back - reported);
+        }
+    }
+
     /// <summary>Talks under way with one partner about one kind of agreement.</summary>
     public sealed class AgreementTalks
     {
@@ -224,13 +254,13 @@ namespace OpenSquare.Core.Politics
         /// <summary>The share of a kind of construction a neighbour ordinarily pays, and the most, thousandths.</summary>
         public const int CostSharePermille = 250, CostMaxSharePermille = 500;
 
-        /// <summary>The most a neighbour commits to cost sharing, cents per resident of its own.</summary>
+        /// <summary>The most a neighbour pays into cost sharing in a calendar year, in all its agreements at once, cents per resident of its own.</summary>
         public const long CostCeilingCentsPerResident = 2_000;
 
         /// <summary>The share the region ordinarily co-funds, and the most, thousandths.</summary>
         public const int RegionalSharePermille = 400, RegionalMaxSharePermille = 600;
 
-        /// <summary>The region's funds for the city, in all its agreements at once, cents per resident of the city.</summary>
+        /// <summary>The region's funds for the city in a calendar year, in all its agreements at once, cents per resident of the city.</summary>
         public const long RegionalCentsPerResident = 5_000;
 
         /// <summary>How much worse for the city a partner's opening is than the most it would give, thousandths of it.</summary>
@@ -454,8 +484,8 @@ namespace OpenSquare.Core.Politics
     /// </summary>
     public sealed class AgreementBook
     {
-        /// <summary>Layout of <see cref="Write"/>. 2 (issue #1408): the requests waiting for the region's president and the region's offers, at the end.</summary>
-        public const int SaveVersion = 2;
+        /// <summary>Layout of <see cref="Write"/>. 2 (issue #1408): the requests waiting for the region's president and the region's offers, at the end. 3 (issue #1786): what each partner has paid of the year's funds.</summary>
+        public const int SaveVersion = 3;
 
         /// <summary>The partner number of the region (territory numbers of neighbours start at 2).</summary>
         public const byte Region = 0;
@@ -493,6 +523,10 @@ namespace OpenSquare.Core.Politics
         readonly List<Agreement> m_Agreements = new List<Agreement>();
         readonly List<AgreementTalks> m_Talks = new List<AgreementTalks>();
         readonly SortedDictionary<byte, int> m_Relations = new SortedDictionary<byte, int>();
+
+        // What each partner paid under ceilings in the calendar year m_FundYear, agreements ended since included (issue #1786).
+        readonly SortedDictionary<byte, long> m_FundPaid = new SortedDictionary<byte, long>();
+        long m_FundYear = long.MinValue;
 
         public AgreementBook(uint seed) => Seed = seed;
 
@@ -563,11 +597,12 @@ namespace OpenSquare.Core.Politics
         /// <summary>
         /// The most of <see cref="AgreementTerms.Quantity"/> the partner signs
         /// for: tonnes of waste a month (all its residents' waste when the city
-        /// takes it, half as much as they make when it takes the city's), the
-        /// ceiling of cost sharing (<see cref="Agreements.CostCeilingCentsPerResident"/>)
-        /// or what is left of the region's funds for the city
-        /// (<see cref="Agreements.RegionalCentsPerResident"/>, less what its
-        /// agreements in force in <paramref name="month"/> may still pay).
+        /// takes it, half as much as they make when it takes the city's), or
+        /// what is left of the year's funds of a neighbour
+        /// (<see cref="Agreements.CostCeilingCentsPerResident"/>) or the region
+        /// (<see cref="Agreements.RegionalCentsPerResident"/>): less what it
+        /// paid this calendar year, ended agreements too, and what those in
+        /// force in <paramref name="month"/> may still pay (issue #1786).
         /// </summary>
         public long MaxQuantity(AgreementKind kind, AgreementSide side, in AgreementPartner partner, int cityPopulation, long month)
         {
@@ -577,19 +612,27 @@ namespace OpenSquare.Core.Politics
                     long own = Agreements.WasteTonnesPerMonth(partner.Population);
                     return side == AgreementSide.CityProvides ? own : own / 2;
                 case AgreementKind.CostSharing:
-                    return Math.Max(0, (long)partner.Population) * Agreements.CostCeilingCentsPerResident;
+                    return FundsLeft(kind, partner.Number, Math.Max(0, (long)partner.Population) * Agreements.CostCeilingCentsPerResident, month);
                 case AgreementKind.RegionalFunding:
-                    long left = Math.Max(0, (long)cityPopulation) * Agreements.RegionalCentsPerResident;
-                    foreach (Agreement a in m_Agreements)
-                    {
-                        if (a.Terms.Kind == AgreementKind.RegionalFunding && a.ActiveIn(month)) left -= Math.Max(0, a.Terms.Quantity - a.PaidCents);
-                    }
-
-                    return Math.Max(0, left);
+                    return FundsLeft(kind, Region, Math.Max(0, (long)cityPopulation) * Agreements.RegionalCentsPerResident, month);
                 default:
                     return 0;
             }
         }
+
+        long FundsLeft(AgreementKind kind, byte partner, long yearly, long month)
+        {
+            long left = yearly - FundPaidCents(partner, month);
+            foreach (Agreement a in m_Agreements)
+            {
+                if (a.Terms.Kind == kind && a.Terms.Partner == partner && a.ActiveIn(month)) left -= Math.Max(0, a.Terms.Quantity - a.PaidCents);
+            }
+
+            return Math.Max(0, left);
+        }
+
+        /// <summary>What a partner has paid towards the city's construction in the calendar year of <paramref name="month"/>, cents.</summary>
+        public long FundPaidCents(byte partner, long month) => month / 12 == m_FundYear && m_FundPaid.TryGetValue(partner, out long paid) ? paid : 0;
 
         /// <summary>The partner's limit: the figure (price or share) at its best for the city that it still signs.</summary>
         public long Limit(in AgreementTerms t, in AgreementPartner partner, int cityPopulation)
@@ -825,9 +868,10 @@ namespace OpenSquare.Core.Politics
         /// <paramref name="servedPermille"/>, a shared-transit partner pays its
         /// share of the running costs of the lines that serve it only
         /// (thousandths of the city's lines that reach it, issue #579), not of
-        /// every line the city runs.
+        /// every line the city runs. <paramref name="works"/> says what
+        /// construction the partners share in (null: all of it).
         /// </summary>
-        public List<AgreementPayment> Settle(long month, IReadOnlyDictionary<string, long> expenses, Func<byte, int> servedPermille)
+        public List<AgreementPayment> Settle(long month, IReadOnlyDictionary<string, long> expenses, Func<byte, int> servedPermille, FundedWorks works = null)
         {
             var paid = new List<AgreementPayment>();
             if (month <= SettledThrough) return paid;
@@ -855,10 +899,14 @@ namespace OpenSquare.Core.Politics
                         cents = running * Share(taken, "transit", t.SharePermille) / 1000;
                         break;
                     default:
-                        long spent = Spent(expenses, "construction:" + t.Tag);
+                        // What the city paid itself: less what was given back and what grants cover (issue #1786).
+                        long spent = Spent(expenses, "construction:" + t.Tag) - (works?.NotTheCitys?.Invoke(t.Tag) ?? 0);
+                        if (t.Kind == AgreementKind.CostSharing) spent = Math.Min(spent, works?.Serving?.Invoke(t.Partner, t.Tag) ?? long.MaxValue);
                         cents = spent * Share(taken, t.Tag ?? string.Empty, t.SharePermille) / 1000;
-                        cents = Math.Min(cents, Math.Max(0, t.Quantity - a.PaidCents));
+                        // More given back than built: the partner has its share back of what it paid before.
+                        cents = Math.Max(-a.PaidCents, Math.Min(cents, Math.Max(0, t.Quantity - a.PaidCents)));
                         a.PaidCents += cents;
+                        NoteFund(t.Partner, month, cents);
                         break;
                 }
 
@@ -867,6 +915,19 @@ namespace OpenSquare.Core.Politics
             }
 
             return paid;
+        }
+
+        void NoteFund(byte partner, long month, long cents)
+        {
+            if (cents == 0) return;
+            if (month / 12 != m_FundYear)
+            {
+                m_FundYear = month / 12;
+                m_FundPaid.Clear();
+            }
+
+            m_FundPaid.TryGetValue(partner, out long paid);
+            m_FundPaid[partner] = Math.Max(0, paid + cents);
         }
 
         static long Spent(IReadOnlyDictionary<string, long> expenses, string line) =>
@@ -1129,6 +1190,15 @@ namespace OpenSquare.Core.Politics
                 WriteTerms(w, o.Terms);
                 w.Write(o.UntilMonth);
             }
+
+            // Layout 3 (issue #1786): what each partner paid of this year's funds.
+            w.Write(m_FundYear);
+            w.Write(m_FundPaid.Count);
+            foreach (KeyValuePair<byte, long> f in m_FundPaid)
+            {
+                w.Write(f.Key);
+                w.Write(f.Value);
+            }
         }
 
         /// <summary>Reads what <see cref="Write"/> wrote (layout <paramref name="version"/>).</summary>
@@ -1167,6 +1237,13 @@ namespace OpenSquare.Core.Politics
                 for (int i = 0; i < asks; i++) book.m_RegionAsks.Add(new RegionAsk { Id = r.ReadInt32(), Terms = ReadTerms(r), Month = r.ReadInt64() });
                 int offers = Saving.BoundedRead.Count(r, 4 + 8, what: "the region's offers");
                 for (int i = 0; i < offers; i++) book.m_RegionOffers.Add(new RegionOffer { Id = r.ReadInt32(), Terms = ReadTerms(r), UntilMonth = r.ReadInt64() });
+            }
+
+            if (version >= 3)
+            {
+                book.m_FundYear = r.ReadInt64();
+                int funds = Saving.BoundedRead.Count(r, 1 + 8, what: "the partners' funds");
+                for (int i = 0; i < funds; i++) book.m_FundPaid[r.ReadByte()] = r.ReadInt64();
             }
 
             return book;

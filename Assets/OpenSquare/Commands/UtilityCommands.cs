@@ -432,7 +432,7 @@ namespace OpenSquare.Commands
             Changed = UtilityEditor.SetRoadModule(entityManager, Point, Kind, Rating, Add, GameSession.TerraformContext, out long cost);
             if (Changed)
             {
-                CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, type.Layer, cost, free);
+                CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, type.Layer, cost, free, RoadCharges.SiteAt(Point));
             }
         }
     }
@@ -471,6 +471,12 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             UtilityOperator before = UtilityEditor.OperatorOf(entityManager, Layer);
+            if (!Editor && before != Operator && Operator == UtilityOperator.Concession &&
+                (Reason = Simulation.Economy.CompanyBooks.OutRefusal(Simulation.Economy.CompanyBooks.OfLayer(Layer))) != null)
+            {
+                return; // the company that would run it failed (issue #1786)
+            }
+
             long? now = ConcessionContracts.Now(entityManager);
             long due = 0;
             MunicipalBudget budget = Editor ? null : EconomySession.Current?.Budget;

@@ -63,6 +63,38 @@ namespace OpenSquare.Core.Politics
     }
 
     /// <summary>
+    /// The property tax on homes let or empty on a neighbour's land goes to
+    /// that neighbour, at its own rate, as the residents' taxes do (issues
+    /// #576 and #1781): the owner, who paid the governed municipality at month
+    /// end, gets that back and is charged the neighbour's instead. Whole
+    /// numbers, in the order the homes are given.
+    /// </summary>
+    public static class NeighbourLandlords
+    {
+        /// <summary>
+        /// Settles the owners' accounts, and adds by neighbour what the governed municipality took
+        /// from them (<paramref name="paidAtHome"/>, which it hands over) and what they owe there (<paramref name="owed"/>).
+        /// </summary>
+        /// <param name="charged">The homes as they were charged (<see cref="EconomyWorld.ChargedLetHomes"/>).</param>
+        /// <param name="home">The governed municipality's bill of the month just closed.</param>
+        /// <param name="neighbours">The bills of the neighbours with a budget of their own.</param>
+        public static void Settle(IReadOnlyList<LetHomes> charged, IHomeOwners owners, LocalTaxBill home, IReadOnlyDictionary<byte, LocalTaxBill> neighbours,
+            Func<MapPoint, byte> territoryAt, SortedDictionary<byte, long> paidAtHome, SortedDictionary<byte, long> owed)
+        {
+            if (charged == null || owners == null || home == null || territoryAt == null || neighbours.Count == 0) return;
+            foreach (LetHomes let in charged)
+            {
+                byte at = territoryAt(let.Position);
+                if (!neighbours.TryGetValue(at, out LocalTaxBill bill)) continue;
+                long paid = home.OnLetHomes(let), own = bill.OnLetHomes(let);
+                if (paid != own) owners.Charge(let.Id, own - paid);
+                paidAtHome[at] = (paidAtHome.TryGetValue(at, out long sum) ? sum : 0) + paid;
+                owed[at] = (owed.TryGetValue(at, out long due) ? due : 0) + own;
+            }
+        }
+    }
+
+    /// <summary>
     /// A voter directory that can give one municipality's households alone
     /// (issue #576): the people model's, which leaves the households of a
     /// neighbour governed by players out of the governed municipality's

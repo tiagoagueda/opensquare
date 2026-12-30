@@ -277,6 +277,7 @@ namespace OpenSquare.Core.Politics
             o.Weight[(int)Topic.Jobs] = v.Unemployed > 0 ? 250 : 80;
             o.Weight[(int)Topic.Commute] = v.CommuteMinutes > 0 ? 120 : 50;
             o.Weight[(int)Topic.Housing] = v.OwnsHome ? 70 : 160;
+            o.Weight[(int)Topic.Taxes] = 100 + Math.Max(0, o.Ideology.Economy) + TaxWeight(v);
 
             for (int t = 0; t < Topics.Count; t++)
             {
@@ -295,6 +296,15 @@ namespace OpenSquare.Core.Politics
 
             o.MoodBp = (int)(sum / Math.Max(1, weights));
         }
+
+        /// <summary>Local taxes a household takes for granted, basis points of its income; above it they weigh more and more on its mood.</summary>
+        public const int UsualTaxBp = 500;
+
+        /// <summary>Local taxes and fees as a share of income, basis points; 0 without an income.</summary>
+        static long TaxShareBp(in VoterHousehold v) => v.MonthlyIncomeCents <= 0 ? 0 : v.LocalTaxCents * 10_000 / v.MonthlyIncomeCents;
+
+        /// <summary>What heavy local taxes add to the topic's weight (issue #1787): 10 for each 1 % of income over the usual, up to half of it.</summary>
+        static int TaxWeight(in VoterHousehold v) => (int)(Math.Max(0, Math.Min(5_000, TaxShareBp(v)) - UsualTaxBp) / 10);
 
         /// <summary>How happy a household would be on a topic living as it does now.</summary>
         public static int Target(Topic topic, in VoterHousehold v)
@@ -317,7 +327,7 @@ namespace OpenSquare.Core.Politics
                     return v.Electors <= 0 ? 5_000 : PMath.Lerp(v.Unemployed * 10_000L / v.Electors, 0, 7_000, 10_000, 1_000);
                 default:
                     if (v.MonthlyIncomeCents <= 0) return 5_000;
-                    return PMath.Lerp(v.LocalTaxCents * 10_000 / v.MonthlyIncomeCents, 0, 8_000, 1_500, 2_000);
+                    return PMath.Lerp(TaxShareBp(v), 0, 8_000, 2_000, 0); // nothing left to like at a fifth of the income
             }
         }
 

@@ -55,6 +55,10 @@ namespace OpenSquare.Core.Services
         public static long CostCents(ServiceType type) =>
             type == null ? 0 : type.BuildCostCents * WingCostBp / 10_000;
 
+        /// <summary>What a building with <paramref name="wings"/> extensions has cost in all, cents (before the city's share of it): what its next one is judged with (issue #1786).</summary>
+        public static long TotalCents(ServiceType type, int wings) =>
+            type == null ? 0 : type.BuildCostCents + CostCents(type) * Math.Max(0, wings);
+
         /// <summary>What taking an extension away gives back, cents: <see cref="RefundBp"/> of what it cost (before the city's share of it).</summary>
         public static long RefundCents(ServiceType type) => CostCents(type) * RefundBp / 10_000;
 

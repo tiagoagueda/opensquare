@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Territory;
 
@@ -181,6 +182,89 @@ namespace OpenSquare.Tests
             Assert.AreEqual(10_000, paid.Find(p => p.AgreementId == region.Id).Cents, "up to the ceiling");
             Assert.AreEqual(150_000, region.PaidCents);
             Assert.That(book.Settle(3, month).Exists(p => p.AgreementId == region.Id), Is.False, "nothing once the ceiling is reached");
+        }
+
+        /// <summary>Issue #1786: the ceilings are a year's money, not refilled by ending an agreement or by spending it.</summary>
+        [Test]
+        public void AYearsFundsArePaidOnce()
+        {
+            var book = new AgreementBook(1);
+            AgreementPartner town = Town(2);
+            var roads = new SortedDictionary<string, long> { ["construction:roads"] = 1_000_000_000_000_00 };
+            foreach ((AgreementKind kind, AgreementPartner p) in new[] { (AgreementKind.RegionalFunding, Region), (AgreementKind.CostSharing, town) })
+            {
+                long all = book.MaxQuantity(kind, AgreementSide.CityProvides, p, City, 0);
+                Assert.IsNotNull(book.Sign(Funding(kind, p.Number, "roads", 1, all), p, City, 0, out _));
+                Assert.AreEqual(0, book.MaxQuantity(kind, AgreementSide.CityProvides, p, City, 0), "one fund for every kind of construction");
+            }
+
+            book.Settle(0, roads);
+            foreach (Agreement a in book.All.ToList())
+            {
+                Assert.AreEqual(a.Terms.Quantity, a.PaidCents);
+                Assert.IsTrue(book.End(a.Id));
+            }
+
+            using var bytes = new MemoryStream();
+            using (var w = new BinaryWriter(bytes, System.Text.Encoding.UTF8, true)) book.Write(w);
+            bytes.Position = 0;
+            AgreementBook loaded = AgreementBook.Read(new BinaryReader(bytes));
+            foreach (AgreementBook b in new[] { book, loaded })
+            {
+                Assert.AreEqual(0, b.MaxQuantity(AgreementKind.RegionalFunding, AgreementSide.CityProvides, Region, City, 11), "spent for the year");
+                Assert.AreEqual(0, b.MaxQuantity(AgreementKind.CostSharing, AgreementSide.CityProvides, town, City, 11));
+                Assert.AreEqual(City * Agreements.RegionalCentsPerResident, b.MaxQuantity(AgreementKind.RegionalFunding, AgreementSide.CityProvides, Region, City, 12), "the next year's");
+            }
+        }
+
+        /// <summary>Issue #1786: partners share in what the city pays itself, a neighbour only in works that serve it.</summary>
+        [Test]
+        public void PartnersShareInWhatTheCityPaysItself()
+        {
+            var book = new AgreementBook(1);
+            Agreement region = book.Sign(Funding(AgreementKind.RegionalFunding, AgreementBook.Region, "roads", 1, 1_000_000), Region, City, 0, out _);
+            Agreement town = book.Sign(Funding(AgreementKind.CostSharing, 2, "roads", 1, 1_000_000), Town(2), City, 0, out _);
+            region.Terms.SharePermille = 600;
+            town.Terms.SharePermille = 500;
+            long back = 40_000;
+            var works = new FundedWorks { NotTheCitys = tag => back, Serving = (partner, tag) => 10_000 };
+            var month = new SortedDictionary<string, long> { ["construction:roads"] = 100_000 };
+            List<AgreementPayment> paid = book.Settle(0, month, null, works);
+            Assert.AreEqual(36_000, paid.Find(p => p.AgreementId == region.Id).Cents, "60 % of the 60 000 the city paid itself");
+            Assert.AreEqual(4_000, paid.Find(p => p.AgreementId == town.Id).Cents, "the 40 % left, of the 10 000 near it");
+
+            back = 120_000;
+            paid = book.Settle(1, month, null, works);
+            Assert.AreEqual(-12_000, paid.Find(p => p.AgreementId == region.Id).Cents, "undone since: its share goes back");
+            Assert.AreEqual(24_000, region.PaidCents);
+            Assert.AreEqual(24_000, book.FundPaidCents(AgreementBook.Region, 1));
+            Assert.AreEqual(-4_000, paid.Find(p => p.AgreementId == town.Id).Cents, "no more than it paid");
+            Assert.AreEqual(0, town.PaidCents);
+        }
+
+        /// <summary>Issue #1786: what was built without saying where counts for every neighbour, as all of it did before places were kept.</summary>
+        [Test]
+        public void WorksOfUnknownPlaceCountForANeighbour()
+        {
+            var works = new List<MonthWork>
+            {
+                new MonthWork { Tag = "utilities", X = 100, Z = 0, Cents = 50_000, GrantedCents = 10_000 },
+                new MonthWork { Tag = "utilities", X = 9_000, Z = 0, Cents = 30_000 },
+                new MonthWork { Tag = "utilities", X = float.NaN, Z = float.NaN, Cents = 7_000 },
+                new MonthWork { Tag = "roads", X = 100, Z = 0, Cents = 1_000 },
+            };
+            var month = new BudgetMonth();
+            month.Expenses["construction:utilities"] = 87_000;
+            long Serving(string tag) => FundedWorks.ServingCents(month, works, tag, (x, z) => x < 2_000);
+            Assert.AreEqual(47_000, Serving("utilities"), "near it, and of unknown place; not the far one");
+
+            // A ferry stage and a ropeway only paid for, never reported; part of it undone since.
+            month.Expenses["construction:transport"] = 40_000;
+            Assert.AreEqual(40_000, Serving("transport"));
+            month.Income["refund:transport"] = 15_000;
+            Assert.AreEqual(25_000, Serving("transport"));
+            month.Income["refund:utilities"] = 90_000;
+            Assert.AreEqual(47_000, Serving("utilities"), "an older work given back takes nothing off these: the settlement does");
         }
 
         [Test]

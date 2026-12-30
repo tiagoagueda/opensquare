@@ -530,13 +530,13 @@ namespace OpenSquare.Tests
         public void TheCityPaysTheStateServicePerLandingUnlessItRunsAContractTower()
         {
             Airport regional = Preset("regional");
-            Assert.AreEqual(AerodromeRules.Current.Atc.AnspFeeCentsPerLanding, AirportCharges.BookAtc(regional, null));
+            Assert.AreEqual(AerodromeRules.Current.Atc.AnspFeeCentsPerLanding, AirportCharges.BookAtc(regional, null, AirportCharges.OneFlight));
             regional.Plan.ContractTower = true;
-            Assert.AreEqual(0, AirportCharges.BookAtc(regional, null), "the city pays the tower's posts instead");
+            Assert.AreEqual(0, AirportCharges.BookAtc(regional, null, AirportCharges.OneFlight), "the city pays the tower's posts instead");
             regional.Plan.ContractTower = false;
             regional.Plan.Ownership = AirportOwnership.Concession;
-            Assert.AreEqual(0, AirportCharges.BookAtc(regional, null), "the operator pays");
-            Assert.AreEqual(0, AirportCharges.BookAtc(Preset("ga-airfield"), null), "a windsock field has no air traffic service");
+            Assert.AreEqual(0, AirportCharges.BookAtc(regional, null, AirportCharges.OneFlight), "the operator pays");
+            Assert.AreEqual(0, AirportCharges.BookAtc(Preset("ga-airfield"), null, AirportCharges.OneFlight), "a windsock field has no air traffic service");
         }
     }
 }

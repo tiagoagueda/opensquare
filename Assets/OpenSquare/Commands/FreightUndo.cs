@@ -89,7 +89,7 @@ namespace OpenSquare.Commands
                 NetworkUndo.BuiltThen(em, part, undo, out NetworkBuilt built);
                 FreightEditor.Remove(em, part);
                 undone++;
-                refund += NetworkUndo.Refund(built, undo.Editor, RefundLine);
+                refund += NetworkUndo.Refund(built, undo.Editor, RefundLine, FreightCharges.Tags);
             }
 
             foreach (float3 p in undo.Points)
@@ -125,7 +125,7 @@ namespace OpenSquare.Commands
                 long paid = RoadCharges.PaidCents(em, segment);
                 if (!RoadNetworkEditor.Bulldoze(em, segment)) continue;
                 undone++;
-                refund += NetworkUndo.Refund(new NetworkBuilt { CalendarMs = undo.BuiltMs, PaidCents = paid }, undo.Editor, RefundLine);
+                refund += NetworkUndo.Refund(new NetworkBuilt { CalendarMs = undo.BuiltMs, PaidCents = paid }, undo.Editor, RefundLine, FreightCharges.Tags);
             }
 
             return new UndoOutcome(undone, refund, reason);
@@ -152,7 +152,7 @@ namespace OpenSquare.Commands
 
                 em.GetBuffer<FreightRoleChange>(segment).RemoveAt(index);
                 undone++;
-                refund += NetworkUndo.Refund(new NetworkBuilt { CalendarMs = change.CalendarMs, PaidCents = change.PaidCents }, undo.Editor, RefundLine);
+                refund += NetworkUndo.Refund(new NetworkBuilt { CalendarMs = change.CalendarMs, PaidCents = change.PaidCents }, undo.Editor, RefundLine, FreightCharges.Tags);
             }
 
             return new UndoOutcome(undone, refund, reason);
@@ -164,7 +164,7 @@ namespace OpenSquare.Commands
             if (place == Entity.Null) return default;
             NetworkUndo.BuiltThen(em, place, undo, out NetworkBuilt built);
             built.PaidCents = math.max(0L, built.PaidCents - FreightEditor.UndoPlace(em, place));
-            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, RefundLine));
+            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, RefundLine, FreightCharges.Tags));
         }
 
         static UndoOutcome Resize(UndoBuildCommand undo, EntityManager em)
@@ -176,7 +176,7 @@ namespace OpenSquare.Commands
             if (FreightQueries.RestoreRefusal(em, place, change.Before) is string refusal) return UndoOutcome.Refused(refusal);
             em.GetBuffer<FreightPlaceResize>(place).RemoveAt(index);
             FreightEditor.RestoreSize(em, place, change.Before);
-            return new UndoOutcome(1, NetworkUndo.Refund(new NetworkBuilt { CalendarMs = change.CalendarMs, PaidCents = change.PaidCents }, undo.Editor, RefundLine));
+            return new UndoOutcome(1, NetworkUndo.Refund(new NetworkBuilt { CalendarMs = change.CalendarMs, PaidCents = change.PaidCents }, undo.Editor, RefundLine, FreightCharges.Tags));
         }
 
         // The marks as they were; one put back asks what was built near since.
@@ -238,7 +238,7 @@ namespace OpenSquare.Commands
             if (part == Entity.Null) return default;
             NetworkUndo.BuiltThen(em, part, undo, out NetworkBuilt built);
             FreightEditor.Remove(em, part);
-            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, RefundLine));
+            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, RefundLine, FreightCharges.Tags));
         }
 
         /// <summary>What stands at a point and passes <paramref name="test"/>, the first in persistent-id order.</summary>

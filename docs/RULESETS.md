@@ -168,7 +168,9 @@ elections = {
 
 `approvals` maps a kind of decision to who must approve it. A decision can
 have tiers by cost: the first tier whose `up_to` (euros) covers the cost
-applies; the last tier has no `up_to`.
+applies; the last tier has no `up_to`. A loan is judged with what the city
+borrowed over the last twelve months, and an extension or a redrawn site with
+the whole of what it is part of, so neither is cut into slices (#1786).
 
 ```lua
 approvals = {
@@ -274,7 +276,13 @@ taxes = {
   `transfer` or `mutation` in it, or Portugal's `imt`, is the property
   transfer tax: the buyer of a home pays it on the price (issue #275), and
   the hook's `details` say `use = "own_home"` and `own_home = true` for a
-  home bought to live in.
+  home bought to live in, and `use = "home"` for one bought to let.
+- `rented_home_payer`: who bears an `assessed_value` tax on a rented home
+  (issue #1781): `owner` (the default, from the building owner's account),
+  `shared` (half the owner, half the household living in it) or `resident`
+  (all of it from the household, as France's TEOM). A household that owns
+  its home always pays its tax, and an empty home's owner too. An error on
+  a tax with another base.
 - `period`: `year` (default), `month` or `transaction`.
 
 Without a hook, the tax owed is `base * rate`. A `tax_due` hook can add
@@ -293,6 +301,12 @@ end,
 ```
 
 Negative results count as 0.
+
+For the property tax on a home the hook gets the whole year's assessed
+value, `use = "own_home"` or `"home"` (let or empty), `own_home` and
+`dependents` (children, and students up to 25, without a wage; 0 for a
+home that is not its owner's), so an allowance a year is written once; the
+game charges a twelfth of the result each month.
 
 ### Debt
 
@@ -539,12 +553,19 @@ Building costs are in euros (`cost_per_space` for each bay on a level,
 `cost_per_space` for every bay of every level, each level below the first
 `deeper_level_premium` dearer than the one above (0.15: the second level costs
 115 %, the third 130 %). Every entry and key is optional: what is left out
-keeps the game's defaults, which are the ones above. A car parked in a
+keeps the game's defaults, which are the ones above. A resident's car parked in a
 municipal car park, or on a kerb where `street_parking_fee_per_hour` is set,
-pays the charge for its stay into the municipal budget (`fee:parking`).
-An electric car that charges at a kerb charger pays for the energy it took,
-at `charging_fee_per_kwh` on AC or `fast_charging_fee_per_kwh` on DC, into
-`fee:charging`. `ev_share` is the share of private cars that are electric;
+pays into the municipal budget (`fee:parking`) once, as it parks: the charge for the
+hours its driver plans to stay (8.5 for work, 7 for school, 1 for shopping, 2 for
+leisure, a quarter for an escort), for every trip it stands for, the same at every
+pace of the calendar (#1785). A car kept at home in a municipal car park pays 12
+hours once a calendar day; on a kerb it pays its district's permit, if there is one,
+and nothing otherwise. A car park of another owner keeps its charge,
+a building's own bays are free, and who parks and rides pays that instead.
+An electric car that charges at a kerb charger pays for the energy it took, not the
+time, at `charging_fee_per_kwh` on AC or `fast_charging_fee_per_kwh` on DC, into
+`fee:charging`; residents' own electric cars do not use kerb chargers yet
+(docs/ROADS.md, "Electric cars"). `ev_share` is the share of private cars that are electric;
 `home_charger_share` and `work_charger_share` say how many of them charge at
 home or at work, so need the kerb chargers less (docs/ROADS.md, "Electric cars").
 

@@ -1,4 +1,5 @@
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Terrain;
@@ -102,7 +103,7 @@ namespace OpenSquare.Commands
                     return;
                 }
 
-                if (cost > 0 && !state) CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, cost, false);
+                if (cost > 0 && !state) CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, cost, false, new ProjectSite(null, dam.BedX, dam.BedZ));
                 DamSafetyWorks.Size(s, dam, years, s.MeanM3s, s.CatchmentM2);
             }
 
