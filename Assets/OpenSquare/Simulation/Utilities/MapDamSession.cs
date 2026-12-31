@@ -38,6 +38,9 @@ namespace OpenSquare.Simulation.Utilities
     {
         static DamWorks s_Works;
         static bool s_Placed;
+
+        /// <summary>The placed dams' reservoirs keep to their mapped lakes: so when placed; a game saved before that is looked at once (<see cref="HoldToLakes"/>).</summary>
+        static bool s_Held = true;
         static readonly Dictionary<int, MapDamInfo> s_Info = new Dictionary<int, MapDamInfo>();
 
         static void Bind(DamWorks works)
@@ -45,6 +48,7 @@ namespace OpenSquare.Simulation.Utilities
             if (ReferenceEquals(works, s_Works)) return;
             s_Works = works;
             s_Placed = false;
+            s_Held = true;
             s_Info.Clear();
         }
 
@@ -62,7 +66,14 @@ namespace OpenSquare.Simulation.Utilities
         public static void PlaceOnce(DamWorks works, long nowMs, EntityManager em, bool hasWorld)
         {
             Bind(works);
-            if (s_Placed || works == null) return;
+            if (works == null) return;
+            if (!s_Held)
+            {
+                s_Held = true;
+                HoldToLakes(works);
+            }
+
+            if (s_Placed) return;
             s_Placed = true;
 
             TerrainMap map = MapSession.Current;
@@ -95,7 +106,8 @@ namespace OpenSquare.Simulation.Utilities
                     if (reach >= 0) mean = flow.Reach(reach).YearlyMeanM3s;
                 }
 
-                DamPlan plan = OsmDams.Plan(site, d.SamplesX, d.SamplesZ, d.Min.x, d.Min.y, d.CellSize, (i, j) => map.Sample(0, i, j), GroundModel.Current, mean);
+                DamPlan plan = OsmDams.Plan(site, d.SamplesX, d.SamplesZ, d.Min.x, d.Min.y, d.CellSize, (i, j) => map.Sample(0, i, j), GroundModel.Current, mean,
+                    (i, j) => map.FixedWaterSample(0, i, j));
                 string label = site.Name != null ? $"{site.Kind} {site.OsmId} ({site.Name})" : $"{site.Kind} {site.OsmId}";
                 if (plan.Reason != null)
                 {
@@ -113,6 +125,7 @@ namespace OpenSquare.Simulation.Utilities
                     continue;
                 }
 
+                if (plan.Shore.Count > 0) UnityEngine.Debug.Log($"OpenSquare: {label}: the land round its lake is lower than its water; the reservoir is held to the mapped lake");
                 chosen[site.ReservoirId] = (site, plan);
             }
 
@@ -121,11 +134,40 @@ namespace OpenSquare.Simulation.Utilities
                 (MapDamSite site, DamPlan plan) = chosen[reservoir];
                 Dam dam = works.Add(plan, nowMs - plan.BuildDays * GameCalendar.MsPerDay, startFull: true);
                 OsmDams.ApplyPurposes(dam.Rules, site.Purposes);   // run for what it is mapped for (#582), saved with the dam's rules
+                OsmDams.StartOnItsRules(dam, plan, nowMs);
                 if (hasWorld) PlaceParts(em, dam, site);
                 s_Info[dam.Id] = new MapDamInfo { OsmId = site.OsmId, Name = site.Name, Purposes = site.Purposes };
             }
 
             UnityEngine.Debug.Log($"OpenSquare: {order.Count} of the map's {sites.Count} dams work as dams");
+        }
+
+        /// <summary>
+        /// A game saved before reservoirs were held to their mapped lakes: one that has spread over the land goes back to
+        /// its lake; one with no lake to go back to goes, and its water stays as the map has it. Once per game, at its first step.
+        /// </summary>
+        static void HoldToLakes(DamWorks works)
+        {
+            TerrainMap map = MapSession.Current;
+            if (map == null || s_Info.Count == 0) return;
+            PlayWater water = map.PlayWater;
+            foreach (Dam dam in new List<Dam>(works.Dams))
+            {
+                if (!s_Info.ContainsKey(dam.Id) || dam.BodyId == 0 || water.Get(dam.BodyId) == null) continue;
+                MapLakeHold hold = MapLakeHold.Of(dam, water, (i, j) => map.Sample(0, i, j), (i, j) => map.FixedWaterSample(0, i, j));
+                if (!hold.Spreads) continue;
+                if (hold.Held)
+                {
+                    works.HoldToLake(dam, hold, water);
+                    DamSafetySession.SizeAgain(dam);
+                    UnityEngine.Debug.Log($"OpenSquare: dam {dam.Id}'s reservoir had spread over the land; it is back in its mapped lake");
+                }
+                else
+                {
+                    works.Break(dam.Id, water, DamSession.ReleasedDam);
+                    UnityEngine.Debug.Log($"OpenSquare: dam {dam.Id}'s reservoir had spread over the land and has no mapped lake; the dam is gone");
+                }
+            }
         }
 
         /// <summary>
@@ -190,6 +232,7 @@ namespace OpenSquare.Simulation.Utilities
             DamWorks works = DamSession.Current;
             Bind(works);
             w.Write(s_Placed);
+            w.Write(s_Held);   // section version 2
             var kept = new List<KeyValuePair<int, MapDamInfo>>();
             foreach (KeyValuePair<int, MapDamInfo> kv in s_Info)
             {
@@ -207,11 +250,12 @@ namespace OpenSquare.Simulation.Utilities
             }
         }
 
-        public static void Read(System.IO.BinaryReader r)
+        public static void Read(System.IO.BinaryReader r, int version = 2)
         {
             Bind(DamSession.Current);
             s_Info.Clear();
             s_Placed = r.ReadBoolean();
+            s_Held = version >= 2 && r.ReadBoolean();
             int count = r.ReadInt32();
             for (int k = 0; k < count; k++)
             {
@@ -228,12 +272,14 @@ namespace OpenSquare.Simulation.Utilities
             Bind(DamSession.Current);
             s_Info.Clear();
             s_Placed = true;
+            s_Held = true;
         }
 
         public static void Reset()
         {
             s_Works = null;
             s_Placed = false;
+            s_Held = true;
             s_Info.Clear();
         }
 
@@ -251,14 +297,15 @@ namespace OpenSquare.Simulation.Utilities
     public sealed class MapDamSaveSection : SaveSection
     {
         public override string Id => "utilities.map-dams";
-        public override int Version => 1;
+        /// <summary>2: whether the reservoirs were held to their mapped lakes; a version 1 save is looked at once.</summary>
+        public override int Version => 2;
 
         /// <summary>After the dams (158).</summary>
         public override int Order => 159;
 
         public override void Write(SaveWriter w) => MapDamSession.Write(w.Out);
 
-        public override void Read(SaveReader r) => MapDamSession.Read(r.In);
+        public override void Read(SaveReader r) => MapDamSession.Read(r.In, r.Version);
 
         public override void ReadMissing(SaveReader r) => MapDamSession.ReadMissing();
     }

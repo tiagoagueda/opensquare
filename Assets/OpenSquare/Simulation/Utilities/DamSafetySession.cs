@@ -70,6 +70,14 @@ namespace OpenSquare.Simulation.Utilities
             DamSafetyWorks.Configure(s, dam, plan.DesignReturnYears, plan.Gated, plan.GateMode, s?.MeanM3s ?? plan.MeanInflowM3s, s?.CatchmentM2 ?? 0);
         }
 
+        /// <summary>Sizes a dam's spillway and outlet again, for the flood it was built for, once its reservoir is another size (<see cref="DamWorks.HoldToLake"/>).</summary>
+        internal static void SizeAgain(Dam d)
+        {
+            DamSafety s = Current?.Of(d.Id);
+            if (s == null) return;
+            DamSafetyWorks.Size(s, d, s.ReturnYears, s.CatchmentM2 > 0 ? s.MeanM3s : d.StandInMeanM3s, s.CatchmentM2);
+        }
+
         /// <summary>Links the dams to their safety before the water account (<see cref="DamSession.Step"/>).</summary>
         internal static void BeforeStep(DamWorks works)
         {

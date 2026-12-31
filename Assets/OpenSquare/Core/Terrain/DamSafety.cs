@@ -1529,6 +1529,12 @@ namespace OpenSquare.Core.Terrain
         /// <summary>A release this many times the river's mean flow is large: the banks below are warned.</summary>
         public const double LargeReleaseTimesMean = 3;
 
+        /// <summary>
+        /// A release smaller than this, m³/s, warns nobody, however many times the usual flow of a brook it is: over the
+        /// banks it would stand about a third of a metre deep (<see cref="OverBankDepthM"/>).
+        /// </summary>
+        public const double LeastReleaseM3s = 1;
+
         /// <summary>The alert is lifted once the release falls under this many times the mean.</summary>
         public const double ReleaseClearTimesMean = 2;
 
@@ -1585,7 +1591,8 @@ namespace OpenSquare.Core.Terrain
             if (d == null || s == null || !d.Built || s.Unlimited) return false;   // a weir passes the river as it comes
             double mean = MeanOf(d, s);
             if (!(mean > 0)) return false;
-            return ExpectedReleaseM3s(d) >= (standing ? ReleaseClearTimesMean : LargeReleaseTimesMean) * mean;
+            double release = ExpectedReleaseM3s(d);
+            return release >= LeastReleaseM3s && release >= (standing ? ReleaseClearTimesMean : LargeReleaseTimesMean) * mean;
         }
 
         /// <summary>Whether a dam is failing: an embankment overtopped and wearing away, a concrete wall deeply overtopped.</summary>
@@ -1720,7 +1727,7 @@ namespace OpenSquare.Core.Terrain
         {
             if (d == null || s == null || !d.Built || s.Unlimited) return false;
             double mean = MeanOf(d, s);
-            if (!(mean > 0) || peakM3s < LargeReleaseTimesMean * mean) return false;
+            if (!(mean > 0) || peakM3s < LargeReleaseTimesMean * mean || peakM3s < LeastReleaseM3s) return false;
             if (s.Gated && s.GateMode == DamGateMode.AheadOfFlood) return true;
             double floodM3 = (peakM3s - mean) * 86_400;   // a triangle two days long at its base: half the excess for two days
             double room = Math.Max(0, d.FullVolumeM3 - d.VolumeM3);
