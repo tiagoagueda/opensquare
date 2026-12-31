@@ -27,9 +27,12 @@ namespace OpenSquare.Core.Goals
         /// <summary>The newest layout this build reads and writes. A build reads every earlier one.</summary>
         public const byte Format = 2;
 
-        // What a code is written as: 1, which every game reads, or 2 for a map from generator 4 on (issue #1822). The parts are
-        // the same, but a game that knows only 1 does not look at the generator and would make other ground.
-        byte Written => HasMap && Ground.Shape >= 4 ? Format : (byte)1;
+        // What a code is written as: 1, which every game reads, or 2 for a map from generator 4 on (issue #1822) or with hazards
+        // other than the usual (issue #1819). A game that knows only 1 does not look at the generator and would make other
+        // ground, and would call a code with hazards damaged; of a 2 it says that a newer version made it.
+        byte Written => HasMap && (Ground.Shape >= 4 || HasHazards) ? Format : (byte)1;
+
+        bool HasHazards => !Disasters.PlaceHazards.IsUsual(Hazards);
 
         /// <summary>The longest text read, characters.</summary>
         public const int MaxLength = GoalRun.MaxCodeLength;
@@ -182,7 +185,7 @@ namespace OpenSquare.Core.Goals
                 | (s.Challenges ? Has.Challenges : 0) | (s.Career ? Has.Career : 0) | (s.AllRegions ? Has.AllRegions : 0)
                 | (s.Disasters == DisasterSetting.On ? Has.Disasters : 0) | (Any(s.DisasterKinds) ? Has.Kinds : 0)
                 | (Any(s.ChosenRegions) ? Has.Regions : 0) | (s.StarterArea ? Has.Starter : 0)
-                | (HasMap && !string.IsNullOrEmpty(Hazards) ? Has.Hazards : 0);
+                | (HasMap && HasHazards ? Has.Hazards : 0);
             o.Write((ushort)has);
             Text(o, GameVersion);
             o.Write(Packages);
@@ -208,7 +211,7 @@ namespace OpenSquare.Core.Goals
             o.Write((byte)Ground.Shape);
             Text(o, MapLayoutSpec.Format(Ground));
             Text(o, Climate);
-            if (!string.IsNullOrEmpty(Hazards)) Text(o, Hazards);
+            if (HasHazards) Text(o, Hazards);
         }
 
         static ChallengeCode ReadBody(BinaryReader i)
@@ -257,7 +260,11 @@ namespace OpenSquare.Core.Goals
             if (!MapLayoutSpec.TryParse(Text(i).Split(','), 0, ref ground, out string bad)) throw new InvalidDataException(bad);
             code.Ground = ground;
             code.Climate = Text(i);
-            if ((has & Has.Hazards) != 0) code.Hazards = Text(i);
+            if ((has & Has.Hazards) == 0) return code;
+            string hazards = Text(i);
+            Disasters.PlaceHazards.HazardType kind = Disasters.PlaceHazards.Type(hazards);
+            if (kind == null) return null; // a kind this game does not have: it would play the usual ones
+            code.Hazards = Disasters.PlaceHazards.IsUsual(kind.Id) ? string.Empty : kind.Id;
             return code;
         }
 

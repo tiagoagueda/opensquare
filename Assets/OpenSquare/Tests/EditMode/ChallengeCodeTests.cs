@@ -176,6 +176,42 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACodeOfTheFirstReleaseGivesItsGroundAndTheUsualHazards()
+        {
+            // Written by the code of 0.1.0-rc.1.
+            const string text = "OSQ-055002HG5RRJWC1DE9HJWCFFQTPXW68GCDQQ4S9EE1QQ4X3NCXGPRBVGEH6G0000002FPDVE000007G0CG068034001000108000007T8M080ET600000G8341SPRV3D5HP62TV55GR2WCSK5GP2RB1C5GP76VVDCMP6CSBQ5HQPW2BMCNPQ0SBJC5T6AMR0BVFG";
+            ChallengeCode read = ChallengeCode.Read(text, out string error);
+            Assert.That(read, Is.Not.Null, error);
+            Assert.That(read.Ground.Shape, Is.EqualTo(3), "its generator, not today's");
+            Assert.That(read.Hazards, Is.Empty);
+            Assert.That(Core.Disasters.PlaceHazards.OfType(read.Hazards), Is.Null, "the disasters' own figures, as then");
+            Assert.That(read.ToString(), Is.EqualTo(text), "shared again it is still one that game reads");
+        }
+
+        [Test]
+        public void WhatTheFirstReleaseWouldPlayDifferentlyHasAFormatItRefuses()
+        {
+            foreach (int shape in new[] { 1, 3, ProceduralSettings.CurrentShape })
+            foreach (string hazards in new[] { string.Empty, "usual", "quiet", "earthquakes" })
+            {
+                bool usual = Core.Disasters.PlaceHazards.IsUsual(hazards);
+                ChallengeCode made = Full();
+                made.Ground.Shape = shape;
+                made.Hazards = hazards;
+                Assert.That(FormatOf(made), Is.EqualTo(shape <= 3 && usual ? 1 : 2), $"generator {shape}, hazards '{hazards}'");
+                ChallengeCode read = ChallengeCode.Read(made.ToString(), out string error);
+                Assert.That(read, Is.Not.Null, error);
+                Assert.That(read.Ground, Is.EqualTo(made.Ground));
+                Assert.That(read.Hazards, Is.EqualTo(usual ? string.Empty : hazards));
+            }
+
+            ChallengeCode unknown = Full();
+            unknown.Hazards = "dragons";
+            Assert.That(ChallengeCode.Read(unknown.ToString(), out string why), Is.Null, "never the usual ones in their place");
+            Assert.That(why, Does.Contain("newer version"));
+        }
+
+        [Test]
         public void ACodeSharedBeforeTheLandformsMeansNone()
         {
             ProceduralSettings ground = ProceduralSettings.Default(4);

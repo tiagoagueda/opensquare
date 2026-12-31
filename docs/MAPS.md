@@ -2684,7 +2684,9 @@ older maps without them use the zone and climate of their place. See
 [SKY.md](SKY.md#time-and-place). An invented map with other natural hazards
 than the usual names them (`"Hazards": "earthquakes"`, one of
 `PlaceHazards.Types`: `usual`, `quiet`, `earthquakes`, `tornadoes`, `surges`);
-without it, as in older maps, they are the usual ones. A real map's come from
+without it, as in older maps, they are the usual ones. A map with others is
+`map.json` version 6, which 0.1.0-rc.1 and older games refuse, and one that
+names a kind this game does not have is refused too. A real map's come from
 its place ([design/DISASTERS.md](design/DISASTERS.md)).
 
 ## Trying it

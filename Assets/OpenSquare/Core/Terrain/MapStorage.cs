@@ -306,7 +306,8 @@ namespace OpenSquare.Core.Terrain
         /// <summary>
         /// The <c>map.json</c> version of an invented map from generator 4 on (<see cref="ProceduralSettings.Shape"/>, issue
         /// #1822), with or without landforms: a game that reads version 5 (0.1.0-rc.1) would make the ground of generator 3
-        /// from it. The newest version this game reads.
+        /// from it. Any map with natural hazards other than the usual (issue #1819) has it too: that game would play the usual
+        /// ones without a word. The newest version this game reads.
         /// </summary>
         const int WanderingMapVersion = 6;
         const uint Layer1Magic = 0x314C534F; // "OSL1"
@@ -863,6 +864,7 @@ namespace OpenSquare.Core.Terrain
             if (file.Source == "procedural" && (file.Procedural.Shape >= 3 || file.Procedural.Reserves != ReserveAmount.None)) file.Version = WornMapVersion;
             if (file.Source == "procedural" && file.Landforms != null && !file.Landforms.IsEmpty) file.Version = LandformMapVersion; // #961
             if (file.Source == "procedural" && file.Procedural.Shape >= 4) file.Version = WanderingMapVersion; // #1822
+            if (!Disasters.PlaceHazards.IsUsual(file.Hazards)) file.Version = WanderingMapVersion; // #1819, whatever its ground is kept as
             return file;
         }
 
@@ -882,7 +884,8 @@ namespace OpenSquare.Core.Terrain
         public static TerrainMap FromDescription(string json, string folder, out string name)
         {
             MapFile file = JsonUtility.FromJson<MapFile>(json);
-            if (file == null || file.Version > WanderingMapVersion || (file.Source == "procedural" && file.Procedural.Shape > ProceduralSettings.CurrentShape))
+            if (file == null || file.Version > WanderingMapVersion || (file.Source == "procedural" && file.Procedural.Shape > ProceduralSettings.CurrentShape)
+                || (!Disasters.PlaceHazards.IsUsual(file.Hazards) && Disasters.PlaceHazards.Type(file.Hazards) == null))
             {
                 throw new InvalidDataException($"{folder ?? "This"} is not a map this version can read.");
             }

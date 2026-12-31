@@ -90,6 +90,32 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AMapTheFirstReleaseWouldPlayDifferentlyHasAVersionItRefuses()
+        {
+            // 0.1.0-rc.1 reads map.json up to version 5 and looks at neither the generator nor the hazards.
+            MapDefinition d = MapDefinition.Create(2048f, 2048f, 8f);
+            foreach (int shape in new[] { 0, 3, ProceduralSettings.CurrentShape })
+            foreach (string hazards in new[] { null, "usual", "earthquakes" })
+            {
+                ProceduralSettings s = ProceduralSettings.Default(5);
+                s.Shape = shape;
+                using var map = new TerrainMap(d, new ProceduralHeightSource(s)) { HazardsId = hazards };
+                string json = MapStorage.Describe(map, "Invented");
+                bool same = shape <= 3 && hazards != "earthquakes";
+                Assert.That(json, Does.Contain(!same ? "\"Version\": 6" : shape == 3 ? "\"Version\": 4" : "\"Version\": 1"), $"generator {shape}, hazards {hazards}");
+                using TerrainMap read = MapStorage.FromDescription(json, null, out _);
+                Assert.That(((ProceduralHeightSource)read.Source).Settings.Shape, Is.EqualTo(shape));
+                Assert.That(read.HazardsId, Is.EqualTo(hazards));
+            }
+
+            // Whatever its ground is kept as; and a kind this game does not have is never played as the usual ones.
+            using var flat = new TerrainMap(d, new FlatHeightSource(10f)) { HazardsId = "quiet" };
+            string plain = MapStorage.Describe(flat, "Flat");
+            Assert.That(plain, Does.Contain("\"Version\": 6"));
+            Assert.Throws<InvalidDataException>(() => MapStorage.FromDescription(plain.Replace("\"quiet\"", "\"dragons\""), null, out _));
+        }
+
+        [Test]
         public void AHandEditedClimateFileIsUsedAndABrokenOneFallsBack()
         {
             MapDefinition d = MapDefinition.Create(1024f, 1024f, 8f);
