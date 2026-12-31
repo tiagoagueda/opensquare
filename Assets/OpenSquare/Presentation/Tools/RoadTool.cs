@@ -509,7 +509,7 @@ namespace OpenSquare.Presentation.Tools
         string m_WoodLocked;
         ulong m_PlannedWoods;
 
-        static ulong WoodsVersion() =>
+        internal static ulong WoodsVersion() =>
             Simulation.Zoning.ForestrySession.Current is { } stands ? unchecked((ulong)stands.Revision * 100_003UL + (ulong)stands.PermitCount) : 0UL;
         Entity m_HoverSegment;
         Entity m_HoverNode;

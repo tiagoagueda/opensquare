@@ -178,9 +178,11 @@ namespace OpenSquare.Presentation.Tools
             {
                 if (!plan.Valid || plan.Wood == null) continue;
                 wood.Add(plan.Wood);
-                m_GridWoodHectares += plan.Wood.Hectares;
-                m_GridWoodCents += plan.WoodCents;
             }
+
+            Core.Forestry.ForestStands.Felling all = Simulation.Zoning.WoodlandWorks.Together(wood); // the crossings once, as in the price
+            m_GridWoodHectares = all.Hectares;
+            m_GridWoodCents = Simulation.Zoning.WoodlandWorks.FeeCents(all);
 
             m_GridWoodLocked = FellingPermit.Refusal(Core.Politics.GovernanceSession.LocalPlayer, wood.ToArray()); // the click asks for it
         }
