@@ -1712,9 +1712,21 @@ namespace OpenSquare.Core.Terrain
         public static double PeakReleaseM3s(Dam d, DamSafety s, double areaM2, double minimumShare, int seasonPermille,
             IReadOnlyList<double> hours, IReadOnlyList<double> inflowM3s, IReadOnlyList<double> rainMmPerHour, int from = 0)
         {
-            if (d == null || s == null || !(d.FullVolumeM3 > 0)) return 0;
+            double peak = 0;
+            double[] release = ReleasesM3s(d, s, areaM2, minimumShare, seasonPermille, hours, inflowM3s, rainMmPerHour);
+            for (int k = from; k < release.Length; k++) peak = Math.Max(peak, release[k]);
+            return peak;
+        }
+
+        /// <summary>What a dam lets on down the river in each step (<see cref="PeakReleaseM3s"/>), m³/s: what comes in, for one that holds nothing back.</summary>
+        static double[] ReleasesM3s(Dam d, DamSafety s, double areaM2, double minimumShare, int seasonPermille,
+            IReadOnlyList<double> hours, IReadOnlyList<double> inflowM3s, IReadOnlyList<double> rainMmPerHour)
+        {
+            var releases = new double[hours.Count];
+            for (int k = 0; k < releases.Length; k++) releases[k] = d.Stage == DamStage.Emptying ? Math.Max(inflowM3s[k], d.ReleaseM3s) : inflowM3s[k];
+            if (s == null || !(d.FullVolumeM3 > 0) || d.Stage == DamStage.Emptying || (d.HoldFilling && d.Stage == DamStage.Filling)) return releases;
             DamSafety then = s.Copy();
-            double full = d.FullVolumeM3, v = Math.Min(d.VolumeM3, full + s.SurchargeM3), mean = MeanOf(d, s), peak = 0;
+            double full = d.FullVolumeM3, v = Math.Min(d.VolumeM3, full + s.SurchargeM3), mean = MeanOf(d, s);
             double targetV = full * d.TargetPermille / 1000d, outlet = Math.Max(s.OutletM3s, DamFloodDesign.OutletM3s(mean, full));
             for (int k = 0; k < hours.Count; k++)
             {
@@ -1739,10 +1751,10 @@ namespace OpenSquare.Core.Terrain
                 }
 
                 release += then.Route(ref v, full, areaM2, seconds, d.CrestLevel - d.FullLevel, d.LengthM, inflowM3s[k], seasonPermille);
-                if (k >= from) peak = Math.Max(peak, release);
+                releases[k] = release;
             }
 
-            return peak;
+            return releases;
         }
 
         /// <summary>
@@ -1751,27 +1763,39 @@ namespace OpenSquare.Core.Terrain
         /// (<see cref="LargeRelease"/>'s measure) on game day <paramref name="day"/> tells the valley, once for that day
         /// (<see cref="DamSafety.ForecastDay"/>). Not while its release alert already stands. <paramref name="inflows"/>
         /// gives a dam's inflow in each step, m³/s, null when no river runs into it: no flood comes to it.
-        /// <paramref name="from"/> is the day's first step.
+        /// <paramref name="from"/> is the day's first step. Dams on one stretch (<paramref name="chain"/>, as in
+        /// <see cref="DamWorks.Step"/>) take what the one above lets out.
         /// </summary>
         public static List<DamAlertEvent> Forecast(DamWorks works, long day, IReadOnlyList<double> hours, IReadOnlyList<double> rainMmPerHour, int from,
-            Func<Dam, IReadOnlyList<double>> inflows, Func<Dam, double> areaM2)
+            Func<Dam, IReadOnlyList<double>> inflows, Func<Dam, double> areaM2, Func<Dam, (int reach, double along)> chain = null)
         {
             var events = new List<DamAlertEvent>();
             if (works == null || hours == null || hours.Count == 0) return events;
-            foreach (Dam d in works.Dams)
+            foreach (List<Dam> group in works.Chains(chain))
             {
-                DamSafety s = d.Safety;
-                if (s == null || !d.Built || d.Stage == DamStage.Emptying || s.Unlimited || s.ReleaseAlert || s.ForecastDay >= day) continue;
-                double mean = MeanOf(d, s);
-                IReadOnlyList<double> inflow = mean > 0 ? inflows(d) : null;
-                if (inflow == null) continue;
-                double comes = 0;
-                for (int k = from; k < inflow.Count; k++) comes = Math.Max(comes, inflow[k]);
-                double release = PeakReleaseM3s(d, s, areaM2(d), works.MinimumFlowShare, works.SeasonPermille, hours, inflow, rainMmPerHour, from);
-                if (release < LeastReleaseM3s || release < LargeReleaseTimesMean * mean) continue;
-                s.ForecastDay = day;
-                double flood = Math.Max(comes, release);
-                events.Add(new DamAlertEvent { Kind = DamAlertKind.Forecast, DamId = d.Id, Type = d.Type, X = d.BedX, Z = d.BedZ, FlowM3s = flood, TimesMean = flood / mean });
+                IReadOnlyList<double> passing = null;
+                foreach (Dam d in group)
+                {
+                    if (!d.Built) continue;   // the river is led round the site
+                    DamSafety s = d.Safety;
+                    IReadOnlyList<double> inflow = passing ?? inflows(d);
+                    if (inflow == null) continue;
+                    double[] release = ReleasesM3s(d, s, areaM2(d), works.MinimumFlowShare, works.SeasonPermille, hours, inflow, rainMmPerHour);
+                    passing = release;
+                    double mean = MeanOf(d, s);
+                    if (s == null || !(mean > 0) || d.Stage == DamStage.Emptying || s.Unlimited || s.ReleaseAlert || s.ForecastDay >= day) continue;
+                    double comes = 0, most = 0;
+                    for (int k = from; k < release.Length; k++)
+                    {
+                        comes = Math.Max(comes, inflow[k]);
+                        most = Math.Max(most, release[k]);
+                    }
+
+                    if (most < LeastReleaseM3s || most < LargeReleaseTimesMean * mean) continue;
+                    s.ForecastDay = day;
+                    double flood = Math.Max(comes, most);
+                    events.Add(new DamAlertEvent { Kind = DamAlertKind.Forecast, DamId = d.Id, Type = d.Type, X = d.BedX, Z = d.BedZ, FlowM3s = flood, TimesMean = flood / mean });
+                }
             }
 
             return events;

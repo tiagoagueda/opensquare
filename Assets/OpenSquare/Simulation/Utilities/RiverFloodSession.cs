@@ -145,49 +145,84 @@ namespace OpenSquare.Simulation.Utilities
 
         static int Hours(double hours) => (int)Math.Max(1, Math.Round(Math.Min(1_000, hours)));
 
+        /// <summary>Where the city's buildings and roads stand, read once for all the stretches of a look.</summary>
+        sealed class City
+        {
+            public float3[] Buildings, Roads;
+        }
+
+        static City CityOf(EntityManager em)
+        {
+            var city = new City();
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityConsumer>()))
+            using (NativeArray<UtilityConsumer> buildings = query.ToComponentDataArray<UtilityConsumer>(Allocator.Temp))
+            {
+                city.Buildings = new float3[buildings.Length];
+                for (int k = 0; k < buildings.Length; k++) city.Buildings[k] = buildings[k].Position;
+            }
+
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>()))
+            using (NativeArray<RoadSegment> roads = query.ToComponentDataArray<RoadSegment>(Allocator.Temp))
+            {
+                city.Roads = new float3[roads.Length];
+                for (int k = 0; k < roads.Length; k++) city.Roads[k] = roads[k].Curve.Position(0.5f);
+            }
+
+            return city;
+        }
+
         /// <summary>What a stretch's flood reaches, or could: the measure of how loud it is told (<see cref="RiverFloodNews"/>).</summary>
-        static FloodStake StakeOf(EntityManager em, int r)
+        static FloodStake StakeOf(City city, int r)
         {
             RiverFlow flow = RiverFlowSession.Current;
             TerrainMap map = MapSession.Current;
             RiverFloodReach reach = Current?.Of(r);
-            if (em == default || flow == null || map == null || reach == null || r >= flow.Count) return FloodStake.Buildings;   // not known: told as if somebody lived there
+            if (city == null || flow == null || map == null || reach == null || r >= flow.Count) return FloodStake.Buildings;   // not known: told as if somebody lived there
 
-            var bodies = new HashSet<int>();
-            foreach (RiverFloodStation st in reach.Stations)
-            {
-                if (st.BodyId != 0) bodies.Add(st.BodyId);
-            }
-
+            // The box round this river's own water and its plain: most of the city lies outside it.
             PlayWater water = map.PlayWater;
             EvacuationZone plain = FloodPeopleSystem.PlainOf(map, flow.Reach(r), reach, 0);
-            var stake = FloodStake.None;
-            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityConsumer>()))
-            using (NativeArray<UtilityConsumer> buildings = query.ToComponentDataArray<UtilityConsumer>(Allocator.Temp))
+            var bodies = new HashSet<int>();
+            float2 min = float.MaxValue, max = float.MinValue;
+            foreach (RiverFloodStation st in reach.Stations)
             {
-                foreach (UtilityConsumer b in buildings)
-                {
-                    float3 at = b.Position;
-                    if (bodies.Count > 0)
-                    {
-                        // This river's own water, not the rain in the street before the door.
-                        int i = water.CellX(at.x), j = water.CellZ(at.z);
-                        if (bodies.Contains(water.BodyAt(i, j)) && water.SurfaceAt(i, j) > at.y) return FloodStake.Reached;
-                    }
+                WaterBody body = st.BodyId != 0 ? water.Get(st.BodyId) : null;
+                if (body == null) continue;
+                bodies.Add(st.BodyId);
+                var origin = new float2(water.OriginX, water.OriginZ);
+                min = math.min(min, origin + new float2(body.MinI - 1, body.MinJ - 1) * water.CellSize);
+                max = math.max(max, origin + new float2(body.MaxI + 1, body.MaxJ + 1) * water.CellSize);
+            }
 
-                    if (stake == FloodStake.None && Within(plain, at)) stake = FloodStake.Buildings;
+            if (plain != null)
+            {
+                foreach (EvacuationCircle c in plain.Circles)
+                {
+                    min = math.min(min, new float2(c.X, c.Z) - c.RadiusM);
+                    max = math.max(max, new float2(c.X, c.Z) + c.RadiusM);
                 }
             }
 
-            if (stake != FloodStake.None || plain == null) return stake;
-            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>()))
-            using (NativeArray<RoadSegment> roads = query.ToComponentDataArray<RoadSegment>(Allocator.Temp))
+            bool Outside(float3 at) => at.x < min.x || at.x > max.x || at.z < min.y || at.z > max.y;
+
+            var stake = FloodStake.None;
+            foreach (float3 at in city.Buildings)
             {
-                foreach (RoadSegment road in roads)
+                if (Outside(at)) continue;
+                if (bodies.Count > 0)
                 {
-                    float3 at = road.Curve.Position(0.5f);
-                    if (Within(plain, at) && math.abs(at.y - map.HeightAt(at.xz)) < OnGroundM) return FloodStake.Roads;   // not a bridge over the river, or a tunnel under it
+                    // This river's own water, not the rain in the street before the door.
+                    int i = water.CellX(at.x), j = water.CellZ(at.z);
+                    if (bodies.Contains(water.BodyAt(i, j)) && water.SurfaceAt(i, j) > at.y) return FloodStake.Reached;
                 }
+
+                if (stake == FloodStake.None && Within(plain, at)) stake = FloodStake.Buildings;
+            }
+
+            if (stake != FloodStake.None) return stake;
+            foreach (float3 at in city.Roads)
+            {
+                if (!Outside(at) && Within(plain, at) && math.abs(at.y - map.HeightAt(at.xz)) < OnGroundM) return FloodStake.Roads;   // not a bridge over the river, or a tunnel under it
             }
 
             return FloodStake.None;
@@ -221,14 +256,16 @@ namespace OpenSquare.Simulation.Utilities
             if (look) s_LookedHour = hour;
             if (events.Count == 0 && !look) return;
 
+            City city = null;
             var stakes = new Dictionary<int, FloodStake>();
             FloodStake Stake(int r)
             {
-                if (!stakes.TryGetValue(r, out FloodStake stake)) stakes[r] = stake = StakeOf(em, r);
+                if (city == null && em != default) city = CityOf(em);
+                if (!stakes.TryGetValue(r, out FloodStake stake)) stakes[r] = stake = StakeOf(city, r);
                 return stake;
             }
 
-            bool warned = s_News.Warned;
+            bool warned = s_News.Warned >= FloodStake.Buildings;
             foreach ((RiverFloodEvent e, RiverFloodSay say) in s_News.Sort(events, floods.Reaches, look, Stake))
             {
                 var where = new float3(e.X, 0f, e.Z);
@@ -238,7 +275,7 @@ namespace OpenSquare.Simulation.Utilities
                 switch (say)
                 {
                     case RiverFloodSay.Warning:
-                        warned = true;
+                        warned |= alert != AlertKind.None;
                         if (e.Dry)
                         {
                             // TRANSLATORS: A text in the river flood session. Short text: keep the translation short too
@@ -272,6 +309,7 @@ namespace OpenSquare.Simulation.Utilities
                             Translations.T("The river has burst its banks and is flooding the plain, {0} above them. Roads under water are closed; buildings in the water are damaged.",
                                 height), where, alert: alert);
                         break;
+                    case RiverFloodSay.Road:
                     case RiverFloodSay.Near:
                         // TRANSLATORS: A title in the news: a river has risen over its banks, but its water is at no building. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("River over its banks"),
@@ -318,14 +356,13 @@ namespace OpenSquare.Simulation.Utilities
             }
         }
 
-        /// <summary>The floods in words, for the console: the flood now, then each stretch warned of or over its banks.</summary>
+        /// <summary>The floods in words, for the console: the flood now, then each stretch warned of or over its banks. Only reads: the console is one player's.</summary>
         public static string Describe()
         {
             RiverFloods floods = Current;
             RiverFlow flow = RiverFlowSession.Current;
             if (floods == null) return Translations.T("No map is open.");
             if (flow == null) return Translations.T("This map has no rivers.");
-            floods.Attach(flow);
             string text = floods.Active
                 // TRANSLATORS: A text in the river flood session. {0} is a number; {1} is a number; {2} is a height
                 ? Translations.T("A river flood: {0} stretches over their banks now, {1} in this flood, the water at most {2} above them.",
@@ -336,7 +373,7 @@ namespace OpenSquare.Simulation.Utilities
                 : Translations.T("Flood gates are left as they are on a warning."));
             foreach (RiverFloodReach r in floods.Reaches)
             {
-                if (r.Stage == RiverFloodStage.Normal) continue;
+                if (r.Stage == RiverFloodStage.Normal || r.Reach >= flow.Count) continue;
                 RiverReach reach = flow.Reach(r.Reach);
                 text += "\n" + (r.Stage == RiverFloodStage.Flooding
                     // TRANSLATORS: A text in the river flood session. {0} is the to string; {1} is a flow; {2} is a flow; {3} is a height
@@ -362,8 +399,8 @@ namespace OpenSquare.Simulation.Utilities
         public static void Write(BinaryWriter w)
         {
             RiverFloods floods = Current ?? new RiverFloods();
-            floods.Write(w);
-            w.Write(s_News.Warned);
+            floods.Write(w, RiverFlowSession.Current);
+            w.Write((byte)s_News.Warned);
             w.Write((byte)s_News.Told);   // version 2; a bool, a flood told of, before
             w.Write(s_LookedHour);
         }
@@ -372,8 +409,9 @@ namespace OpenSquare.Simulation.Utilities
         {
             Reset();
             RiverFloods floods = Current ?? new RiverFloods();
-            floods.Read(r);
-            s_News.Warned = r.ReadBoolean();
+            floods.Read(r, RiverFlowSession.Current);
+            byte warned = r.ReadByte();
+            s_News.Warned = version >= 2 ? (FloodStake)warned : warned != 0 ? FloodStake.Buildings : FloodStake.None;
             byte told = r.ReadByte();
             s_News.Told = version >= 2 ? (RiverFloodSay)told : told != 0 ? RiverFloodSay.Alarm : RiverFloodSay.Plain;
             if (version >= 2) s_LookedHour = r.ReadInt64();

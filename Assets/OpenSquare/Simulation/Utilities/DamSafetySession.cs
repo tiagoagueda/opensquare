@@ -191,7 +191,11 @@ namespace OpenSquare.Simulation.Utilities
                 var inflow = new double[ahead.Count];
                 for (int k = 0; k < inflow.Length; k++) inflow[k] = ahead.InflowM3s[k][r];
                 return inflow;
-            }, d => map.PlayWater.Get(d.BodyId)?.Area ?? 0);
+            }, d => map.PlayWater.Get(d.BodyId)?.Area ?? 0, d =>
+            {
+                int r = DamSession.ReachOf(d, flow);
+                return r < 0 ? (-1, 0d) : (r, DamWorks.AlongReach(flow.Reach(r), d.BedX, d.BedZ));
+            });
         }
 
         /// <summary>

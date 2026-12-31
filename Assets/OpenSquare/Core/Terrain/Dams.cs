@@ -1623,7 +1623,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>The dams in chains: those on one stretch together, upstream first; each other dam alone. In order of the first dam's id.</summary>
-        List<List<Dam>> Chains(Func<Dam, (int reach, double along)> chain)
+        internal List<List<Dam>> Chains(Func<Dam, (int reach, double along)> chain)
         {
             var groups = new List<List<Dam>>();
             var byReach = new Dictionary<int, List<Dam>>();

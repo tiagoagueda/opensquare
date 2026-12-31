@@ -62,6 +62,9 @@ namespace OpenSquare.Simulation.Utilities
                     Build(map);
                 }
 
+                // Always the map's own, whoever asks first (the console, a disaster, the first solve after a load).
+                if (s_Flow != null) s_Flow.RunoffMmPerYear = RunoffMm();
+
                 return s_Flow;
             }
         }
@@ -118,8 +121,6 @@ namespace OpenSquare.Simulation.Utilities
             RiverFlow flow = Current;
             Ahead = null;
             if (flow == null) return;
-            if (s_Started) flow.RunoffMmPerYear = RunoffMm();   // a loaded game's rivers
-
             if (!s_Started)
             {
                 flow.WarmStart(RiverRegime.Permille(SkySession.Climate, nowMs), RunoffMm());

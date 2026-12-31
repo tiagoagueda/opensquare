@@ -619,6 +619,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OfTwoDamsOnAStretchTheLowerIsForecastFromWhatTheUpperLetsOut()
+        {
+            (DamWorks works, _, PlayWater water, Dam upper) = FullDam(years: 1000, mean: 1, catchment: 1e7);
+            DamPlan plan = DamPlanner.Plan(new DamRequest { Xs = new[] { 200f, 800f }, Zs = new[] { 300f, 300f }, CrestLevel = 16f, Type = DamType.Embankment },
+                N, N, 0f, 0f, Cell, Valley, new StandInGround());
+            Dam lower = works.Add(plan, 0, startFull: true);
+            lower.Rules.Mode = DamMode.Conserve;
+            works.Step(lower.DoneMs, 3_600, water, d => (0d, 0d), null);
+            new DamSafetyWorks().Attach(works, d => (1, 1e7));
+            DamSafetyWorks.Size(lower.Safety, lower, 1000, 1, 1e7);
+            upper.VolumeM3 = 0.05 * upper.FullVolumeM3;
+
+            var hours = new double[] { 3, 3, 3, 3, 3, 3 };
+            double flood = 0.7 * upper.FullVolumeM3 / (12 * 3_600d);
+            var inflow = new[] { 1, 1, flood, flood, flood, flood };
+            List<DamAlertEvent> Ask(long day, Func<Dam, (int reach, double along)> chain) => DamAlerts.Forecast(works, day, hours, new double[6], 0, d => inflow, d => 40_000, chain);
+            Assert.That(Ask(100, d => (0, d == upper ? 10 : 20)), Is.Empty, "the upper one has room for the flood, so none reaches the lower");
+            Assert.That(Ask(101, d => (0, d == upper ? 20 : 10)).Select(e => e.DamId), Is.EqualTo(new[] { lower.Id }), "the full one first: it lets the flood through, and the other holds it");
+        }
+
+        [Test]
         public void RoadsAreClosedAheadOfTheWaveAndOpenAfterItAndSaved()
         {
             (DamWorks works, DamSafetyWorks safety, PlayWater water, Dam dam) = FullDam(years: 100, mean: 0.05, catchment: 1e7);
