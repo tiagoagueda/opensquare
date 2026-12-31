@@ -86,7 +86,6 @@ namespace OpenSquare.Presentation.Tools
                 m_PricedWoods = WoodsVersion();
                 m_PricedClosed = CloseRoadForWorks;
                 m_RebuildBill = 0;
-                m_RebuildWoodLocked = null;
                 var wood = new System.Collections.Generic.List<Core.Forestry.ForestStands.Felling>();
                 TerraformContext context = GameSession.TerraformContext;
                 // In a tunnel (#1758): lanes that need wider bores are works that close it for days, or cannot be. Each
@@ -101,9 +100,10 @@ namespace OpenSquare.Presentation.Tools
                     if (context == TerraformContext.ScenarioEditor || RoadCosts.OwnerOf(next) != Core.Transport.TransportOwner.Municipal || next.HalfWidth <= old.HalfWidth + 0.01f) continue;
                     Core.Forestry.ForestStands.Felling felled = Simulation.Zoning.WoodlandWorks.OfSegments(em, new[] { piece }, next.HalfWidth);
                     wood.Add(felled);
-                    m_RebuildWoodLocked ??= FellingPermit.Refusal(Core.Politics.GovernanceSession.LocalPlayer, felled);   // each piece is a command of its own
                 }
 
+                m_RebuildWoodLocked = FellingPermit.Refusal(Core.Politics.GovernanceSession.LocalPlayer, wood.ToArray());   // the whole street is one work
+                m_RebuildBill -= Simulation.Zoning.WoodlandWorks.SharedCents(wood);   // felled once where its pieces meet
                 m_RebuildWoodNote = Simulation.Zoning.WoodlandWorks.Note(Simulation.Zoning.WoodlandWorks.Together(wood));
 
                 m_RebuildTunnelDays = tunnels.Days;

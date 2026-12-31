@@ -236,6 +236,98 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>Applies it, refused without a permit; the state allows what it asked for; applied again it must get past the permit.</summary>
+        T AskedAndAllowed<T>(System.Func<T> order, System.Func<T, string> reason) where T : ISimCommand
+        {
+            PoliticsSession.Start(new SimpleRules(), 42, Start);
+            GovernanceSession.Start(Town(), VacancyPolicy.AppointerActs, Start);
+            float2[] asked = null;
+            void Note(int issuer, float2[] stands) => asked = stands;
+            FellingPermit.Refused += Note;
+            try
+            {
+                long before = Money;
+                T refused = Apply(order(), 1_000);
+                Assert.That(reason(refused), Is.EqualTo("It would fell more than a hectare of wood: that needs a permit from the state."));
+                Assert.That(asked, Is.Not.Null.And.Not.Empty, "the tool can offer to ask for these stands");
+                Assert.That(Money, Is.EqualTo(before));
+                new StateAllowFellingCommand(asked).Apply(m_Em, 1_001);
+                Assert.That(ForestrySession.Current.PermitCount, Is.EqualTo(asked.Length));
+                return Apply(order(), 1_002);
+            }
+            finally
+            {
+                FellingPermit.Refused -= Note;
+            }
+        }
+
+        [Test]
+        public void APowerStationNeedsThePermitToo()
+        {
+            var at = new float3(200f, 10f, 200f);
+            ForestStands.Felling wood = WoodlandWorks.OfUtility(Core.Utilities.UtilityCatalog.Facility("power.gas_ccgt"), at.xz, 0f);
+            Assert.That(wood.Hectares, Is.GreaterThan(WoodlandFelling.PermitHectares));
+            PlaceUtilityFacilityCommand built = AskedAndAllowed(() => new PlaceUtilityFacilityCommand("power.gas_ccgt", at, 0f, editor: false, approved: true), c => c.Reason);
+            Assert.That(built.Placed, Is.Not.EqualTo(Entity.Null), built.Reason);
+            Assert.That(ForestrySession.Current.PermitCount, Is.EqualTo(0), "used");
+            Assert.That(ForestrySession.Current.StandsAt(at.x, at.z, out _), Is.False);
+        }
+
+        [Test]
+        public void ASolarFarmFellsItsWholeOutline()
+        {
+            Economy(logsCents: 0);
+            Apply(Street(500f, 15f), 100); // its service building needs a road
+            RoadWorksSystem.FinishAll(m_Em);
+            var outline = new[] { new float2(-200f, -200f), new float2(0f, -200f), new float2(0f, 0f), new float2(-200f, 0f) };
+            ForestStands.Felling wood = WoodlandWorks.OfSolar(outline);
+            Assert.That(wood.Hectares, Is.EqualTo(4.0).Within(0.3));
+            BuildSolarPlantCommand built = AskedAndAllowed(() => new BuildSolarPlantCommand(outline, null, editor: false, approved: true), c => c.Reason);
+            Assert.That(built.Built, Is.Not.EqualTo(Entity.Null), built.Reason);
+            Assert.That(ForestrySession.Current.StandsAt(-100f, -100f, out _), Is.False, "between the panels too");
+            long paid = Money;
+            WoodlandWorks.Reconcile(m_Em, m_Map, ForestrySession.Current, free: false);
+            Assert.That(Money, Is.EqualTo(paid), "the daily bill finds nothing left to fell");
+        }
+
+        [Test]
+        public void AWholeStreetWidenedIsOneWork()
+        {
+            // Blocks of a street through a wood: each takes under a hectare more, all of them together over it.
+            var pieces = new List<SetCrossSectionCommand>();
+            CrossSection wide = RoadPresets.Get(RoadPresets.Avenue);
+            for (int i = 0; i < 6; i++)
+            {
+                BuildRoadCommand block = Apply(Street(300f, i * 150f - 400f), (ulong)(100 + i));
+                Assert.That(block.SegmentsCreated, Is.GreaterThan(0), block.Reason);
+                pieces.Add(new SetCrossSectionCommand(new float3(20f, 10f, i * 150f - 400f), wide));
+            }
+
+            RoadWorksSystem.FinishAll(m_Em);
+            ForestStands.Felling[] wood = RebuildStreetCommand.WoodOf(m_Em, pieces);
+            Assert.That(wood.Length, Is.EqualTo(6));
+            Assert.That(wood.Max(w => w.Hectares), Is.LessThan(WoodlandFelling.PermitHectares));
+            Assert.That(wood.Sum(w => w.Hectares), Is.GreaterThan(WoodlandFelling.PermitHectares));
+            RebuildStreetCommand built = AskedAndAllowed(() => RebuildStreetCommand.Of(pieces).Single(), c => c.Reason);
+            Assert.That(built.Changed, Is.EqualTo(6), built.Reason);
+        }
+
+        [Test]
+        public void TwoRoadsOrderedInOneTickAreUndoneEachAlone()
+        {
+            BuildRoadCommand first = Apply(Street(300f), 100);
+            long afterFirst = WoodlandWorks.UndoCents(Player, WoodlandWorks.LastFelling);
+            BuildRoadCommand second = Apply(Street(200f, 200f), 100);
+            Assert.That(WoodlandWorks.UndoCents(Player, WoodlandWorks.LastFelling), Is.Not.EqualTo(0).And.Not.EqualTo(afterFirst), "the button shows its own amount");
+            UndoBuildCommand undo = BuildUndo.EntryFor(second, Now, 100, 0.0).Inverse;
+            undo.Issuer = Player;
+            Apply(undo, 200);
+            Assert.That(undo.Undone, Is.EqualTo(second.SegmentsCreated), undo.Reason);
+            Assert.That(ForestrySession.Current.StandsAt(4f, 204f, out _), Is.True);
+            Assert.That(ForestrySession.Current.StandsAt(4f, 4f, out _), Is.False, "the other road stands");
+            Assert.That(first.SegmentsCreated, Is.GreaterThan(0));
+        }
+
         [Test]
         public void ABlueprintIsOneWork()
         {

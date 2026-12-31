@@ -1,5 +1,6 @@
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
@@ -20,8 +21,11 @@ namespace OpenSquare.Commands
     /// it. The city pays <see cref="PlatformBuilds.PriceCents"/> (the tool's cost on the cursor, E3), nothing in the
     /// scenario editor; undone within the minute (<see cref="PlatformUndo"/>, <see cref="UndoKind.Platform"/>).
     /// </summary>
-    public sealed class DrawPlatformCommand : ISimCommand, IValidatedCommand
+    public sealed class DrawPlatformCommand : ISimCommand, IValidatedCommand, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): whether they need the state's permit to fell a wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly float3 TrackPoint;
         public readonly float From;
         public readonly float To;
@@ -95,15 +99,19 @@ namespace OpenSquare.Commands
             }
 
             long cost = Editor ? 0 : PlatformBuilds.PriceCents(plan, offer);
+            Core.Forestry.ForestStands.Felling wood = Simulation.Freight.FreightQueries.WoodOf(entityManager, segment, plan); // #1823
+            long bill = Editor ? 0 : cost + Simulation.Zoning.WoodlandWorks.FeeCents(wood);
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (cost > 0 && budget != null && !budget.CanAfford(cost))
+            if (bill > 0 && budget != null && !budget.CanAfford(bill))
             {
                 Reason = Translations.Mark("The city cannot afford it.");
                 return;
             }
 
+            if (!Editor && (Reason = FellingPermit.Refuse(Issuer, wood)) != null) return;
             Platform = StationEditor.CreatePlatform(entityManager, segment, plan.From, plan.To, plan.Side, plan.Width, plan.Kind, options, budget != null ? cost : 0);
             PlatformSites.Build(entityManager, Platform, plan, offer);   // #1398: the deck, the box or cavern, the cutting
+            Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor);
             float3 middle = PlatformBuilds.DeckMiddle(entityManager, Platform);
             if (cost > 0 && budget != null)
             {
@@ -125,8 +133,11 @@ namespace OpenSquare.Commands
     /// costs the difference over what was paid; a smaller one gives nothing back. Old stations' platforms (A4) and
     /// exempt ones (landmarks, B12) are not reshaped. Undone within the minute (<see cref="PlatformUndo"/>).
     /// </summary>
-    public sealed class ResizePlatformCommand : ISimCommand, IValidatedCommand
+    public sealed class ResizePlatformCommand : ISimCommand, IValidatedCommand, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): whether they need the state's permit to fell a wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly float3 Point;
         public readonly float From;
         public readonly float To;
@@ -215,18 +226,22 @@ namespace OpenSquare.Commands
 
             long price = PlatformBuilds.PriceCents(plan, offer);
             long charge = Editor ? 0 : PlatformDrawing.ResizeCents(p.CostCents, price);
+            Core.Forestry.ForestStands.Felling wood = Simulation.Freight.FreightQueries.WoodOf(entityManager, p.Segment, plan); // #1823: what the bigger platform takes
+            long bill = Editor ? 0 : charge + Simulation.Zoning.WoodlandWorks.FeeCents(wood);
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (charge > 0 && budget != null && !budget.CanAfford(charge))
+            if (bill > 0 && budget != null && !budget.CanAfford(bill))
             {
                 Reason = Translations.Mark("The city cannot afford it.");
                 return;
             }
 
+            if (!Editor && (Reason = FellingPermit.Refuse(Issuer, wood)) != null) return;
             var before = new PlatformResize { From = p.From, To = p.To, Width = p.Width, EndWidth = p.EndWidth, Step = PlatformCuttings.NextStep(entityManager) };
             before.Carried = entityManager.HasComponent<PlatformStructure>(platform);
             if (before.Carried) before.Structure = entityManager.GetComponentData<PlatformStructure>(platform);
             StationEditor.Reshape(entityManager, platform, plan.From, plan.To, plan.Width, plan.EndWidth);
             PlatformSites.Build(entityManager, platform, plan, offer, before.Step);   // #1398
+            Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor);
             Platform = platform;
             float3 middle = PlatformBuilds.DeckMiddle(entityManager, platform);
             if (charge > 0 && budget != null)

@@ -533,6 +533,16 @@ namespace OpenSquare.Commands
             Context = context;
         }
 
+        /// <summary>The wood the wider road fells at the city's cost (#1823), or null where the state pays or nothing is billed.</summary>
+        internal Core.Forestry.ForestStands.Felling WoodIn(EntityManager em)
+        {
+            if (Section == null || StatePays || Context == TerraformContext.ScenarioEditor || RoadCosts.OwnerOf(Section) != TransportOwner.Municipal) return null;
+            Entity segment = RoadNetworkEditor.FindSegment(em, Point, RoadSpec.SnapRadius, out _);
+            if (segment == Entity.Null) return null;
+            CrossSection becomes = AsState ? Section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(SegmentCrossSection.Read(em, segment), Section);
+            return Simulation.Zoning.WoodlandWorks.OfSegments(em, new[] { segment }, becomes.HalfWidth);
+        }
+
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Entity segment = RoadNetworkEditor.FindSegment(entityManager, Point, RoadSpec.SnapRadius, out _);

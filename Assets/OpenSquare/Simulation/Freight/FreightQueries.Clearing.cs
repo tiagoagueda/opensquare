@@ -35,6 +35,29 @@ namespace OpenSquare.Simulation.Freight
             }
         }
 
+        /// <summary>The ground of a drawn platform; one in a tunnel leaves the wood over it standing.</summary>
+        static void PlatformGround(EntityManager em, Entity segment, float from, float to, int side, float width, List<Rect2> into)
+        {
+            if (Stations.StationPartPlacer.LevelAt(em, segment, from, to, out _, out _) == Core.Transit.StationLevel.Underground) return;
+            Strip(Stations.StationQueries.Track(em, segment), from, to, side, width, into);
+        }
+
+        /// <summary>The wood on the ground of platforms beside tracks (issue #1823), what they share once.</summary>
+        public static Core.Forestry.ForestStands.Felling WoodOfPlatforms(EntityManager em, params (Entity segment, float from, float to, int side, float width)[] platforms)
+        {
+            var ground = new List<Rect2>();
+            foreach ((Entity segment, float from, float to, int side, float width) in platforms) PlatformGround(em, segment, from, to, side, width, ground);
+            return Zoning.WoodlandWorks.OfRects(ground);
+        }
+
+        /// <summary>The same for a platform as it was checked.</summary>
+        public static Core.Forestry.ForestStands.Felling WoodOf(EntityManager em, Entity segment, Core.Transit.PlatformPlan plan) =>
+            WoodOfPlatforms(em, (segment, plan.From, plan.To, plan.Side, plan.Width));
+
+        /// <summary>The same for the two faces of an island between two tracks.</summary>
+        public static Core.Forestry.ForestStands.Felling WoodOf(EntityManager em, Entity near, Entity far, Core.Transit.IslandPlan plan) =>
+            WoodOfPlatforms(em, (near, plan.Near.From, plan.Near.To, plan.Near.Side, plan.FaceWidth), (far, plan.Far.From, plan.Far.To, plan.Far.Side, plan.FaceWidth));
+
         /// <summary>Clears the ground of the platforms of drawn stations, <paramref name="margin"/> metres round each.</summary>
         public static void ClearPlatforms(EntityManager em, GroundClearing into, float margin)
         {
@@ -42,7 +65,7 @@ namespace OpenSquare.Simulation.Freight
             foreach (Entity e in All<Stations.Platform>(em))
             {
                 Stations.Platform p = em.GetComponentData<Stations.Platform>(e);
-                if (!p.Legacy) Strip(Stations.StationQueries.Track(em, p.Segment), p.From, p.To, p.Side, p.Width, ground); // an old one stands on its facility's ground
+                if (!p.Legacy) PlatformGround(em, p.Segment, p.From, p.To, p.Side, p.Width, ground); // an old one stands on its facility's ground
             }
 
             foreach (Rect2 r in ground) into.AddRect(r.Centre.x, r.Centre.y, r.HalfSize.y + margin, r.HalfSize.x + margin, r.Forward.x, r.Forward.y);

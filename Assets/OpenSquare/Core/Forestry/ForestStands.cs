@@ -181,6 +181,12 @@ namespace OpenSquare.Core.Forestry
         /// <summary>Changes when the canopy may look different (growth, a new layout); not saved.</summary>
         public uint Revision { get; private set; } = 1;
 
+        /// <summary>
+        /// Changes when trees may stand where there were none: growth, a new layout, ground given back; not when they only
+        /// go. What is built has to be looked at again only then (<see cref="Reconcile"/>). Not saved.
+        /// </summary>
+        public uint GrownRevision { get; private set; } = 1;
+
         public ForestStands(float originX, float originZ, float width, float length)
         {
             OriginX = originX;
@@ -415,7 +421,12 @@ namespace OpenSquare.Core.Forestry
 
             Seeded = true;
             m_FromOlderSave = false;
-            if (changed) Raise(everywhere: true);
+            if (changed)
+            {
+                GrownRevision++;
+                Raise(everywhere: true);
+            }
+
             return changed;
         }
 
@@ -474,6 +485,7 @@ namespace OpenSquare.Core.Forestry
                 if (m_Use[k] == StandUse.None || m_Gone[k] == ulong.MaxValue || m_Age[k] >= TreeKinds.CanopyCloseYears(m_Kind[k])) m_Scars.RemoveAt(n);
             }
 
+            GrownRevision++;
             Raise(everywhere: true);
         }
 
@@ -554,6 +566,7 @@ namespace OpenSquare.Core.Forestry
             }
 
             FelledTonnes += got;
+            if (got > 0) Raise(everywhere: false); // at once: a machine that joins works its tree cover out from the stands as they are
             return got;
         }
 
@@ -599,8 +612,42 @@ namespace OpenSquare.Core.Forestry
         /// </summary>
         public double BurnAt(float x, float z, double share)
         {
-            if (!(share > 0) || !CellOf(x, z, out int i, out int j)) return 0;
+            return share > 0 && CellOf(x, z, out int i, out int j) ? Burn(j * CellsX + i, share) : 0;
+        }
+
+        /// <summary>What a fire has burnt since the stands last lost it, in order: the stand and the share of its timber.</summary>
+        readonly List<(int stand, double share)> m_Burning = new List<(int stand, double share)>();
+        const int MaxBurning = 1 << 24;
+
+        /// <summary>The calendar hour burnt stands last lost their timber.</summary>
+        long m_BurntHour = long.MinValue;
+
+        /// <summary>
+        /// As <see cref="BurnAt"/>, but the timber and the canopy go together later, at most once a calendar hour
+        /// (<see cref="TakeBurnt"/>): each change of canopy costs a rebuild of the map's heat and fire risk. What waits is
+        /// saved, so a machine that joins meanwhile sees the same trees.
+        /// </summary>
+        public void BurnLater(float x, float z, double share)
+        {
+            if (!(share > 0) || !CellOf(x, z, out int i, out int j)) return;
             int k = j * CellsX + i;
+            if (m_Use[k] != StandUse.None && m_Burning.Count < MaxBurning) m_Burning.Add((k, share));
+        }
+
+        /// <summary>The stands lose what <see cref="BurnLater"/> noted: once in each calendar hour, or <paramref name="now"/>. Returns whether any did.</summary>
+        public bool TakeBurnt(long hour, bool now)
+        {
+            if (m_Burning.Count == 0 || !now && hour == m_BurntHour) return false;
+            m_BurntHour = hour;
+            double burnt = 0;
+            foreach ((int k, double share) in m_Burning) burnt += Burn(k, share);
+            m_Burning.Clear();
+            if (burnt > 0) Raise(everywhere: false);
+            return burnt > 0;
+        }
+
+        double Burn(int k, double share)
+        {
             if (m_Use[k] == StandUse.None || m_Gone[k] == ulong.MaxValue || m_Volume[k] <= 0f) return 0;
             if (share > 1) share = 1;
             Touch(k);

@@ -149,7 +149,7 @@ namespace OpenSquare.Tests
             Assert.That(felling.Hectares, Is.GreaterThan(1.0), "the fee is still due");
             s.Reconcile(Rect(0f, 0f, 16f, 16f));
             Assert.That(s.PermitCount, Is.EqualTo(4), "a small work beside it uses none");
-            s.OpenJournal(0, 1_000, 100);
+            s.OpenJournal(0, 100);
             s.FellBuilt(s.Survey(works));
             s.CloseJournal();
             Assert.That(s.PermitCount, Is.EqualTo(0));

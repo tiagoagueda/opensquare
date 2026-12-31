@@ -108,8 +108,9 @@ the drawn trees keep clear of (`WoodlandWorks.AddEverything`): roads and
 railways (not over deep tunnels), plots, services, placed things of 25 m² or
 more, goods terminals and yards, airports, heliports and seaplane bases, power
 stations and other utility buildings, depots, stations and platforms on the
-ground, and reservoirs at their full level. Not yet: the ground between the
-panels of a solar farm, dam walls and canals.
+ground (not those in tunnels), a solar farm's whole outline, a monorail depot,
+and reservoirs at their full level. Not yet: dam walls, canals, cable car
+stations, street lifts and the surface parts of tunnel halls.
 
 **The fee and the timber** are those of an area cleared with the bulldozer
 (`WoodlandFelling`): the ruleset's `road_costs.woodland.replanting_per_ha` for
@@ -126,27 +127,35 @@ without a fee. The bulldozer shows the timber's money beside the cost.
 | Public services | Whoever pays for the building, in its price | Comes with its approval |
 | Airports and their parts, heliports, seaplane bases | The city, in the price | Comes with their approval |
 | Goods terminals and freight yards | The city, in the price | From the state, above 1 ha for the whole yard |
-| Power stations and other utility buildings, depots | The city, in the price; under a concession nobody | None |
+| Power stations, solar farms and other utility buildings | The city, in the price; under a concession nobody | From the state, above 1 ha for each; under a concession none |
+| Depots, stations, platforms, stations from parts or a preset | The city, in the price, at the order | From the state, above 1 ha for each; a preset station counts as a whole |
 | Dams | Whoever pays for the dam, at the order, the streets it moves included | Comes with their approval |
-| Anything else (stations built from parts, props) | The city, once a day; under 0.1 ha nothing | None |
+| Anything else (props, what a scenario's script builds) | The city, once a day; under 0.1 ha nothing | None |
 
 **The permit** is asked for with "Ask the state to build this", after a click
-on a road or grid that needs it (`LobbyForFellingCommand`). It costs nothing,
+on a road, grid or building site that needs it (`LobbyForFellingCommand`). It costs nothing,
 fells nothing and marks the stands. It lasts until a work fells wood in the
 stand, and that uses it up; the next work there needs, and may ask for, its own.
 Whoever holds `state.oversight` needs none, nor does a game without politics.
-Roads, tracks, free paths, parallel strands and widened roads tell of it before
-the click. No roundabout is large enough to need one (the largest is 0.4 ha).
+The road, utility, station and transport tools tell of it before the click
+(`WoodOnClick`), with the fee, and the command refuses it again. It comes before
+any vote on the work itself. No roundabout is large enough to need one (the largest is 0.4 ha).
 
 One work is one command: a grid, a set of parallel strands or a pasted
 blueprint counts as a whole, and nothing of it is built when it needs a permit
-it has not got. Pieces of a road drawn one after the other are works of their
-own, each measured alone, as is each block of a street widened at once.
+it has not got. So does a whole street widened at once (`RebuildStreetCommand`;
+one of more than 256 pieces is sent, and counted, in several) and the roads
+swapped over an area. Pieces of a road drawn one after the other are works of
+their own, each measured alone.
 
 **An undo gives everything back**: the fee, the timber's money and the very
 same trees (`ForestStands.BeginTakingBack`). Each stand notes what a command
 felled for as long as it can be undone, in the save too, so every machine
-gives back the same. A road's ground works stay paid, as for any undo.
+gives back the same. Commands are told apart by a number
+(`ForestStands.LastFelling`), which the undo carries: those ordered while the
+game is paused all apply in one tick. Ground that works share comes back with
+the last of them to be undone, in any order, and the money goes to the
+municipality that paid. A road's ground works stay paid, as for any undo.
 
 **A dam's wood is felled at the order** and held as felled until its reservoir
 is there (`ForestStands.Hold`), so nothing else built there pays for it again;
@@ -158,7 +167,10 @@ with what stands on the map once a day (`WoodlandWorks.Reconcile`), and only
 when something that is built, the ground or the plan changed. A second look
 changes nothing, so a machine that joined and one that did not stay alike. Only
 the tree cover and green space round the stands that changed are worked out
-again (`GreenCover.Refresh`).
+again (`GreenCover.Refresh`), at once when a forestry firm or a work fells. What
+a wildfire burns the stands lose once a calendar hour, or when it is out
+(`ForestStands.BurnLater`, `TakeBurnt`), and what waits is saved: whoever joins
+sees the same trees.
 
 **An exported map or scenario** keeps the woods painted on open land: its cover
 says woods there (`LandCover.CoverWithPlanted`), or they would open as grassland.

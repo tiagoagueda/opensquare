@@ -142,6 +142,9 @@ namespace OpenSquare.Commands
         /// <summary>Who sent it: only the player who made the edit may undo it (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>The number of the command it takes back, for the wood that one felled (<see cref="Simulation.Zoning.WoodlandWorks.LastFelling"/>, #1823).</summary>
+        public long Felling { get; set; } = Simulation.Zoning.WoodlandWorks.LastFelling;
+
         UndoNetworkEditCommand(UndoKind kind, ulong builtTick, float3[] points, string[] wasTypes, string[] becameTypes,
             CrossSection[] wasSections, CrossSection[] becameSections, long[] roadPaid, long[] utilityPaid, TerraformContext context)
         {
@@ -282,7 +285,7 @@ namespace OpenSquare.Commands
             }
 
             // A wider road's wood comes back with it (#1823).
-            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, null, BuiltTick, () =>
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () =>
             {
                 if (Kind == UndoKind.LineChange) UndoLines(entityManager);
                 else UndoSections(entityManager);

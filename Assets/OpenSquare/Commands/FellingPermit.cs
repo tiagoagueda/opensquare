@@ -12,9 +12,10 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Commands
 {
-    // The state's permit to fell the wood a road or railway takes (issue #1823), above WoodlandFelling.PermitHectares.
-    // The municipality asks for it before it builds (LobbyForFellingCommand); the state, granting it, marks the stands
-    // (StateAllowFellingCommand), and nothing is felled until the road is built, which pays the felling fee itself.
+    // The state's permit to fell the wood a work of the city takes (issue #1823), above WoodlandFelling.PermitHectares:
+    // roads and railways, and what the utility and transport tools build. Service buildings, airports and dams have
+    // approvals of their own. The municipality asks for it before it builds (LobbyForFellingCommand); the state, granting
+    // it, marks the stands (StateAllowFellingCommand), and nothing is felled until the work is built, which pays the fee.
 
     /// <summary>Whether a work may fell the wood it takes.</summary>
     public static class FellingPermit
@@ -100,7 +101,7 @@ namespace OpenSquare.Commands
         }
     }
 
-    /// <summary>The mayor asks the state for a permit to fell the wood in some stands, for a road or railway through them.</summary>
+    /// <summary>The mayor asks the state for a permit to fell the wood in some stands, for a work there.</summary>
     public sealed class LobbyForFellingCommand : PoliticsCommand, IValidatedCommand
     {
         public readonly float2[] Stands;
@@ -115,9 +116,9 @@ namespace OpenSquare.Commands
             var spec = new LobbySpec
             {
                 Kind = LobbyKind.Works,
-                Title = new LocalText("A permit to fell wood for a road or railway"),
+                Title = new LocalText("A permit to fell wood for the city's works"),
                 Target = FellingPermit.Target,
-                CostCents = 1, // the permit costs nothing: the fee is part of the road's price
+                CostCents = 1, // the permit costs nothing: the fee is part of the work's price
                 CityPaysAll = true,
                 HasLocation = true,
                 Location = new MapPoint((int)Math.Round(middle.x), (int)Math.Round(middle.y)),

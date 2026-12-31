@@ -114,6 +114,12 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // Above a hectare of wood the state's permit comes first (#1823): nothing goes to a vote that could not be built then.
+            if (!free && (Reason = FellingRefusal(entityManager, type, wood, Issuer, refuse: true)) != null)
+            {
+                return;
+            }
+
             // A contested project (issue #315) needs consent first; only a site it could be built on is put to the vote.
             if (type != null && !free && !Approved && !GameSetup.Current.Has(Cheats.GodModeGovernment))
             {
@@ -168,6 +174,14 @@ namespace OpenSquare.Commands
         /// <summary>What felling the wood on a facility's ground costs the city, cents (issue #1823): nothing where a concessionaire builds.</summary>
         public static long WoodCost(EntityManager em, FacilityType type, Core.Forestry.ForestStands.Felling wood) =>
             type == null || wood == null || !wood.Any || UtilityEditor.OperatorOf(em, type.Layer) == UtilityOperator.Concession ? 0 : Simulation.Zoning.WoodlandWorks.FeeCents(wood);
+
+        /// <summary>
+        /// Why <paramref name="issuer"/> may not fell the wood on a facility's ground (<see cref="FellingPermit"/>), or null: the
+        /// city's own work needs the state's permit above a hectare, a concessionaire has its own. <paramref name="refuse"/>:
+        /// for the command that applies.
+        /// </summary>
+        public static string FellingRefusal(EntityManager em, FacilityType type, Core.Forestry.ForestStands.Felling wood, int issuer, bool refuse = false) =>
+            WoodCost(em, type, wood) <= 0 ? null : refuse ? FellingPermit.Refuse(issuer, wood) : FellingPermit.Refusal(issuer, wood);
 
         /// <summary>The copy politics carries out once it approves the facility.</summary>
         public PlaceUtilityFacilityCommand AsApproved() => new PlaceUtilityFacilityCommand(Type, Position, Yaw, Editor, CapacityOverride, approved: true) { Issuer = Issuer };

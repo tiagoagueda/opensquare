@@ -509,9 +509,12 @@ namespace OpenSquare.UI
             {
                 string reason = MonorailDepotEditor.Check(em, null, points[0], points[1], Editor, out MonorailDepotLayout layout, out int line);
                 if (reason != null) return (reason, null);
+                // The wood on its yard (#1823): a click on what is refused offers to ask the state for the permit.
+                WoodOnClick wood = Editor ? default : WoodOnClick.Of(Simulation.Zoning.WoodlandWorks.OfYard(layout));
+                if (wood.Locked != null) return (wood.Locked, null);
                 MonorailType type = MonorailCatalog.Type(em.GetComponentData<MonorailLine>(MonorailEditor.FindLine(em, line)).TypeId);
                 // TRANSLATORS: the monorail depot tool's preview; {0} the line's number, {1} a count of trains, {2} a length such as "150 m", {3} a price.
-                return (null, Translations.T("Depot for monorail {0}: {1} trains, a {2} ramp, {3}.", line, layout.Bays, DisplayUnits.Length(layout.RampMetres), Money(layout.BuildCents(type))));
+                return (null, Translations.T("Depot for monorail {0}: {1} trains, a {2} ramp, {3}.", line, layout.Bays, DisplayUnits.Length(layout.RampMetres), Money(layout.BuildCents(type) + wood.FeeCents)) + (string.IsNullOrEmpty(wood.Note) ? string.Empty : " " + wood.Note));
             },
             Overlay = (em, _) => MonorailSwitchMarks(em),
             Make = (points, _) => new AddMonorailDepotCommand(null, points[0], points[1]),

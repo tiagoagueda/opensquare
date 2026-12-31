@@ -2,6 +2,7 @@ using System;
 using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Forestry;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Undo;
@@ -33,18 +34,18 @@ namespace OpenSquare.Simulation.Zoning
         public static ForestStands BeginCommand(int issuer, in SimClock clock)
         {
             ForestStands stands = Ready;
-            stands?.OpenJournal(issuer, clock.CalendarMs, clock.Tick);
+            stands?.OpenJournal(issuer, clock.Tick, GovernanceSession.MunicipalityOf(issuer));
             return stands;
         }
 
         public static void EndCommand(ForestStands stands) => stands?.CloseJournal();
 
         /// <summary>
-        /// Runs <paramref name="undo"/>, which takes away what <paramref name="issuer"/>'s command at a calendar moment (or at a
-        /// tick) built, and gives back what that command's felling did: the wood, the permits, the money. Returns what the
-        /// city got, cents, timber taken off. One undo inside another leaves it to the outer one.
+        /// Runs <paramref name="undo"/>, which takes away what <paramref name="issuer"/>'s command built, and gives back what that
+        /// command's felling (<see cref="LastFelling"/> as it applied) did: the wood, the permits, the money, to the
+        /// municipality that paid. Returns what came back, cents, timber taken off. One undo inside another leaves it to the outer one.
         /// </summary>
-        public static long TakeBack(EntityManager em, int issuer, long? calendarMs, ulong? tick, Action undo)
+        public static long TakeBack(EntityManager em, int issuer, long felling, Action undo)
         {
             ForestStands stands = s_TakingBack ? null : Ready;
             if (stands == null)
@@ -62,7 +63,7 @@ namespace OpenSquare.Simulation.Zoning
                 return ground;
             }
 
-            ForestStands.TakingBack taking = stands.BeginTakingBack(issuer, calendarMs, tick, Ground);
+            ForestStands.TakingBack taking = stands.BeginTakingBack(issuer, felling, Ground);
             s_TakingBack = true;
             try
             {
@@ -76,18 +77,28 @@ namespace OpenSquare.Simulation.Zoning
             if (!taking.Any) return 0;
             ForestStands.FellingMoney money = stands.EndTakingBack(taking, Ground(taking.Area));
             GameSession.StateRoadSpent -= money.StateCents / 100.0;
-            MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (budget == null) return 0;
-            budget.Refund(RefundLine, money.FeeCents);
-            budget.Receive(WoodlandFelling.TimberLine, -money.TimberCents);
+            if (EconomySession.Current?.Budget == null) return 0;
+            foreach (System.Collections.Generic.KeyValuePair<byte, ForestStands.FellingMoney> paid in taking.ByPayer)
+            {
+                using (GovernanceSession.EnterMunicipality(paid.Key))
+                {
+                    MunicipalBudget budget = EconomySession.Current.Budget;
+                    budget.Refund(RefundLine, paid.Value.FeeCents);
+                    budget.Receive(WoodlandFelling.TimberLine, -paid.Value.TimberCents);
+                }
+            }
+
             return money.NetCents;
         }
 
         /// <summary>The same for work a command began and takes up again itself, because the rest of it cannot be built.</summary>
-        public static void TakeBackOpen(EntityManager em, Action takeUp) => TakeBack(em, ForestStands.DailyBill, long.MaxValue, ulong.MaxValue, takeUp);
+        public static void TakeBackOpen(EntityManager em, Action takeUp) => TakeBack(em, ForestStands.DailyBill, long.MaxValue, takeUp);
 
         /// <summary>What a command's felling cost the city, its timber taken off, cents: comes back with the undo of the command.</summary>
-        public static long UndoCents(int issuer, long calendarMs, ulong tick) => Ready?.JournalNetCents(issuer, calendarMs, tick) ?? 0;
+        public static long UndoCents(int issuer, long felling) => Ready?.JournalNetCents(issuer, felling) ?? 0;
+
+        /// <summary>The number of the command that applied last, for its undo to name (<see cref="ForestStands.LastFelling"/>); 0 without woods.</summary>
+        public static long LastFelling => Ready?.LastFelling ?? 0;
 
         /// <summary>While the state pays for works on the municipality's roads, the fee is its own and so is the timber. Dispose it when they are done.</summary>
         public static StatePaying PaidByState(bool state)

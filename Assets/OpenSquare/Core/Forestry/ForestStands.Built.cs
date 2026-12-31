@@ -256,7 +256,12 @@ namespace OpenSquare.Core.Forestry
                 changed = true;
             }
 
-            if (changed) Raise(everywhere: false);
+            if (changed)
+            {
+                GrownRevision++;
+                Raise(everywhere: false);
+            }
+
             Felling left = StandingOnCovered(wooded);
             Uncover();
             if (BuiltKnown) return left;

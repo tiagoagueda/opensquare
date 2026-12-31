@@ -245,7 +245,9 @@ anyone, the road's draft follows it unless the player has changed it. Where
 the street has more stretches built like this one, **This stretch** and
 **Whole street** choose what the rebuild takes (#412,
 `RoadTool.StreetPieces`): the whole street is priced for its length and sent
-as one command a stretch.
+as one work (`RebuildStreetCommand`, a `SetCrossSectionCommand` for each
+stretch), so the wood all of it fells counts together for the state's permit
+(#1823, [design/FORESTRY.md](design/FORESTRY.md) "Building in the woods").
 Railways and tram tracks keep the upgrade tool. For later
 tools: `LaneEditorHud.RegisterSection` adds a block under the selected
 strip's rows (it gets the road, the selected strip and an `Edit` that
@@ -1739,7 +1741,8 @@ own are left alone.
 
 **Roads** are rebuilt as by the upgrade tool (`ReplaceRoadsCommand`, a
 `SetCrossSectionCommand` each: price, earthworks, roadworks and rules). The
-city pays for all of them or, when it cannot, for none. What is the place's
+city pays for all of them or, when it cannot, for none; the wood they fell
+counts together for the state's permit (#1823). What is the place's
 rather than the type's stays (`AreaReplace.Keeping`): the lines under the road,
 lamps turned off, noise walls, trolleybus wires where buses still run, a slip
 road's mark, tram track's gauge, and the way a one-way street runs. A road the
@@ -2443,7 +2446,7 @@ changes and pays for it.
 | What | Who may | Paid by |
 | --- | --- | --- |
 | Build a road (`BuildRoadCommand`) | `roads.build`; a state road needs `state.roads` | Its owner |
-| Rebuild it (`SetCrossSectionCommand`, upgrade tool U) | `roads.build`; `state.roads` when it is, or becomes, a state road | The new owner |
+| Rebuild it (`SetCrossSectionCommand`, `RebuildStreetCommand`, upgrade tool U) | `roads.build`; `state.roads` when it is, or becomes, a state road | The new owner |
 | Build a roundabout (`BuildRoundaboutCommand`) | `roads.build`; `state.roads` when it takes in, or becomes, a state road | The ring's owner, for the ring alone; redesigning one (#737), less what the old ring gives back |
 | Remove it (`BulldozeRoadCommand`) | `roads.demolish`; `state.roads` for a state road | Its owner |
 | Set a junction or a toll (`SetJunctionCommand`, `SetJunctionArmCommand`, `ResetJunctionCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or for a toll or crossing along one | Nothing to pay |
@@ -2504,7 +2507,7 @@ before earthworks and viaducts, which are priced as before (terraforming,
   `state.roadline`; a permit to clear natural woodland, `state.woodland`, is
   asked the same way from the area bulldoze, above, and one to swap its trees,
   `state.woodland-swap`, from "Replacing in an area", and one to fell more than a
-  hectare of wood for the city's own road, `state.felling`,
+  hectare of wood for the city's own works, `state.felling`,
   [design/FORESTRY.md](design/FORESTRY.md) "Building in the woods"), and settles what it really spent; a work it can no longer
   build there is reported instead.
 - **Felling the wood** a road, track, roundabout or wider road takes is part of

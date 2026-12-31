@@ -5,6 +5,7 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Forestry;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
@@ -439,7 +440,7 @@ namespace OpenSquare.Simulation.Zoning
             if (TryClock(em, out SimClock clock))
             {
                 stands.ExpireJournal(clock.Tick, UndoTicks);
-                stands.OpenJournal(ForestStands.DailyBill, clock.CalendarMs, clock.Tick); // an undo within the minute gives the bill back too
+                stands.OpenJournal(ForestStands.DailyBill, clock.Tick, GovernanceSession.HomeMunicipality); // an undo within the minute gives the bill back too
             }
 
             foreach (int work in new List<int>(stands.Held))
@@ -488,7 +489,7 @@ namespace OpenSquare.Simulation.Zoning
             Mix(FacilitiesVersion(em));
             Mix(map.LandUsePlan.Revision);
             Mix(map.DeltaRevision); // the hill over a tunnel
-            Mix(stands.Revision); // trees come up where there were none
+            Mix(stands.GrownRevision); // trees come up where there were none
             Mix(unchecked((ulong)AssetCatalog.Generation)); // the size of what is placed
             DamWorks works = DamSession.Current;
             if (works == null) return v;

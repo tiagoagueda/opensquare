@@ -103,6 +103,9 @@ namespace OpenSquare.Commands
         /// <summary>Who sent it: a service building or zoning is undone only by the player who built it (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>The number of the command it takes back, for the wood that one felled (<see cref="Simulation.Zoning.WoodlandWorks.LastFelling"/>, #1823).</summary>
+        public long Felling { get; set; } = Simulation.Zoning.WoodlandWorks.LastFelling;
+
         UndoBuildCommand(UndoKind kind, long builtMs, ulong builtTick, float3[] points = null, int2[] cells = null, byte[] before = null, byte after = 0,
             int[] ids = null, float3[] splits = null)
         {
@@ -279,7 +282,7 @@ namespace OpenSquare.Commands
             }
 
             // With the wood it felled, the fee and the timber's money (#1823).
-            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, BuiltMs, BuiltTick, () => TakeAway(entityManager, tick, kept));
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => TakeAway(entityManager, tick, kept));
             RefundCents += wood;
             if (Undone == 0 && Reason == null)
             {
