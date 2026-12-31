@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Rendering;
 using OpenSquare.Core.Terrain;
@@ -60,10 +61,16 @@ namespace OpenSquare.Presentation.Terrain
             public ChunkKey Key;
             public Matrix4x4 Matrix;
             public int LastUsedFrame;
+
+            /// <summary>The place in line since the ground under it changed (0: up to date): drawn as it was until it is built again.</summary>
+            public long StaleSince;
         }
 
         readonly Dictionary<ChunkKey, Chunk> m_Chunks = new Dictionary<ChunkKey, Chunk>();
         readonly List<ChunkKey> m_Wanted = new List<ChunkKey>();
+        readonly List<ChunkKey> m_ToBuild = new List<ChunkKey>();
+        static readonly Func<Chunk, long> s_StaleSince = chunk => chunk.StaleSince;
+        long m_StaleRound;
         readonly List<ChunkKey> m_Draw = new List<ChunkKey>();
         readonly HashSet<ChunkKey> m_DrawSet = new HashSet<ChunkKey>();
         readonly HashSet<ChunkKey> m_Uncovered = new HashSet<ChunkKey>();
@@ -247,7 +254,7 @@ namespace OpenSquare.Presentation.Terrain
             Destroy(m_HoleMaterial);
         }
 
-        /// <summary>The areas changed since the chunks over them were last thrown away (issue #1100).</summary>
+        /// <summary>The areas changed since the chunks over them were last marked out of date (issue #1100).</summary>
         readonly List<float4> m_Changed = new List<float4>();
         readonly HashSet<ChunkKey> m_EvictSet = new HashSet<ChunkKey>();
         float m_NextHeldRedraw;
@@ -255,16 +262,18 @@ namespace OpenSquare.Presentation.Terrain
         /// <summary>While a city import's streets are coming, the ground under them is drawn again at most this often, seconds (issue #1100).</summary>
         const float HeldRedrawSeconds = 2f;
 
-        /// <summary>The changes the chunks were thrown away for since this started (issue #1100: for the network audit), and the chunks.</summary>
+        /// <summary>The changes that put chunks out of date since this started (issue #1100: for the network audit), and the chunks.</summary>
         public long ChangesApplied { get; private set; }
         public long ChunksThrownAway { get; private set; }
 
         // Noted, not acted on: a city import grades thousands of streets a second, each one a change, and each one
-        // looked through every cached chunk (issue #1100). The chunks are thrown away once a frame, before drawing.
+        // looked through every cached chunk (issue #1100). The chunks are marked once a frame, before drawing.
         void HandleTerrainChanged(float4 area) => m_Changed.Add(area);
 
         /// <summary>
-        /// Throws away every chunk, at any level, that overlaps a change since the last frame: found level by
+        /// Marks every chunk, at any level, that overlaps a change since the last frame as out of date. It is drawn as it
+        /// was until <see cref="BuildMissing"/> has built it again: thrown away at once, a flood that changes the ground
+        /// all over the view would leave holes until every chunk had its turn (issue #1780). Found level by
         /// level from the change's extent (<see cref="GridSpan"/>), or by looking through the cached chunks when
         /// that is fewer. While a city import's streets are still coming, at most every <see cref="HeldRedrawSeconds"/>,
         /// so ground its batches keep grading is drawn again once in that time, not once a street.
@@ -310,13 +319,15 @@ namespace OpenSquare.Presentation.Terrain
 
             ChangesApplied += m_Changed.Count;
             m_Changed.Clear();
+            m_StaleRound++;
             foreach (ChunkKey key in m_EvictSet)
             {
-                DestroyChunk(m_Chunks[key]);
-                m_Chunks.Remove(key);
+                Chunk chunk = m_Chunks[key];
+                if (chunk.StaleSince != 0) continue;   // it keeps its place in line
+                chunk.StaleSince = m_StaleRound;
+                ChunksThrownAway++;
             }
 
-            ChunksThrownAway += m_EvictSet.Count;
             m_EvictSet.Clear();
         }
 
@@ -423,24 +434,20 @@ namespace OpenSquare.Presentation.Terrain
 
         void BuildMissing()
         {
-            // Coarse chunks first, so there is always something on screen.
-            m_Wanted.Sort((a, b) => b.Level.CompareTo(a.Level));
+            TerrainStandIns.BuildOrder(m_Wanted, m_Chunks, s_StaleSince, m_ToBuild);
             m_Stopwatch.Restart();
             int pending = 0;
-            foreach (ChunkKey key in m_Wanted)
+            foreach (ChunkKey key in m_ToBuild)
             {
-                if (m_Chunks.ContainsKey(key))
-                {
-                    continue;
-                }
-
                 if (m_Stopwatch.Elapsed.TotalMilliseconds > m_BuildBudgetMs)
                 {
                     pending++;
                     continue;
                 }
 
-                m_Chunks[key] = BuildChunk(key);
+                Chunk built = BuildChunk(key);
+                if (m_Chunks.TryGetValue(key, out Chunk old)) DestroyChunk(old);
+                m_Chunks[key] = built;
             }
 
             PendingChunks = pending;
