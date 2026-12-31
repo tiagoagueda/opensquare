@@ -41,6 +41,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACodeCarriesTheMapsHazards()
+        {
+            ChallengeCode made = Full();
+            string usual = made.ToString();
+            Assert.That(ChallengeCode.Read(usual, out _).Hazards, Is.Empty, "the usual ones, as in codes made before #1819");
+            made.Hazards = "earthquakes";
+            Assert.That(ChallengeCode.Read(made.ToString(), out string error)?.Hazards, Is.EqualTo("earthquakes"), error);
+            made.Hazards = string.Empty;
+            Assert.That(made.ToString(), Is.EqualTo(usual));
+        }
+
+        [Test]
         public void ACodeCarriesEveryChoiceThere()
         {
             ChallengeCode made = Full();

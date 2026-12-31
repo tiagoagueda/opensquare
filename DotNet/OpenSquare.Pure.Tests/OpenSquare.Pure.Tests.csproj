@@ -543,6 +543,10 @@
     <Compile Include="$(OsDir)Tests\EditMode\BoatSpacingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DevelopmentDemandTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SkyTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WorldClimateTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RiverRegimeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlaceHazardsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SeasonalWaterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PhotoLightPresetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SessionRecapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ViewpointsTests.cs" />
@@ -1099,6 +1103,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\StreetStopTurnTests.cs" />
     <Compile Include="JunctionFixtures\*.cs" />
     <None Include="Fixtures\Osm\*.osm" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What a place is like: its climate, hazards and clocks (issue #1819). -->
+    <None Include="$(OsDir)Resources\Data\world_climate.bytes;$(OsDir)Resources\Data\time_zones.bytes" Link="Resources\Data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Height fixtures (#1254): an OSM clip and the surface model under it (Tools/osm/height_clips.tsv). -->
     <Compile Include="HeightFixtures\*.cs" />
     <None Include="Fixtures\Heights\*.osm;Fixtures\Heights\*.ground" CopyToOutputDirectory="PreserveNewest" />

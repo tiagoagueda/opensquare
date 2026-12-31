@@ -508,9 +508,11 @@ namespace OpenSquare.Core.Terrain.Import
                 attribution += " " + AttachSeaFloor(elevation, definition, seaFloor);
             }
 
+            // In a dry climate the rivers and lakes that come and go with the rain are dry (issue #1819).
+            bool dryLand = osmWaterFile != null && Sky.RiverRegime.IsDry(Sky.ClimateCatalog.ForPlace(latitude, longitude));
             if (osmWaterFile != null)
             {
-                water = WaterFeatures.LoadOsm(osmWaterFile, definition);
+                water = WaterFeatures.LoadOsm(osmWaterFile, definition, dryLand);
                 land = new WaterGround(elevation, definition);
                 water.ComputeLevels(land, definition);
                 attribution += " " + WaterFeatures.Attribution;
@@ -551,6 +553,7 @@ namespace OpenSquare.Core.Terrain.Import
 
                 // What covers the land, from the same file (issue #956): woods, heath, marsh, rock, drawn by WoodsPresenter.
                 var cover = LandUseFeatures.LoadCover(osmLandUseFile, definition);
+                if (dryLand) cover.AddDryBeds(osmWaterFile, definition);
                 if (cover.AreaCount > 0)
                 {
                     using var coverLayer = new Layers.CategoryLayer(LandCover.LayerName, definition, Layers.LandUsePlan.CellFactor, cover);

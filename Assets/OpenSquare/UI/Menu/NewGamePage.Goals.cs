@@ -243,7 +243,7 @@ namespace OpenSquare.UI
                     ProceduralSettings ground = code.Ground;
                     ground.Seed = setup.Seed;
                     if (GoalModifiers.Has(setup.Modifiers, GoalModifiers.Island)) GoalModifiers.ApplyIsland(ref ground);
-                    map = MapCreation.Generate(code.Width, code.Length, code.CellSize, ground, code.Climate, MenuLandforms(setup.EnabledMods));
+                    map = MapCreation.Generate(code.Width, code.Length, code.CellSize, ground, code.Climate, MenuLandforms(setup.EnabledMods), code.Hazards);
                     // TRANSLATORS: A text in the new game page. {0} is the seed
                     name = Translations.T("Generated map {0}", setup.Seed);
                 }

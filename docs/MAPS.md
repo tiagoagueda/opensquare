@@ -462,7 +462,8 @@ since #960 the small pictures of the sea sides show the coast chosen too
 
 The New game page copies a generated map as a short text (`MapCode`,
 Unity-free): `width,length,seed`, then the parts of `-osnewmap` through the
-climate and the grid, then the generator's `Shape`. Pasted there it sets the
+climate and the grid, then the generator's `Shape`, and the natural hazards
+when they are not the usual ones (issue #1819). Pasted there it sets the
 size, seed, ground, climate and grid, and the same text works after
 `-osnewmap` (which uses the newest generator when the last part is left out).
 A text with a size, climate or generator this game does
@@ -1815,7 +1816,8 @@ drains to it (issue #393; `Core/Terrain/RiverFlow.cs`, in play
 - **Rivers from beyond the map.** A line that starts within 100 m (or two
   grid cells) of the edge and that nothing flows into brings a river in, with
   a mean flow from its width, (width / 4.5 m)² m³/s (25 m wide: 31 m³/s),
-  times the season beyond the map (`StandInClimate.RiverFlowPermille`).
+  times the season beyond the map, from the map's own climate
+  (`RiverRegime`, [SKY.md](SKY.md), "The seasons of rivers").
   The map's real mean flow replaces it where the map gives one (below,
   "Real mean flows"); `RiverFlow.SetEdgeMean` sets one by hand.
 - **Flow from the weather.** The utility solve adds up the rain and melting
@@ -1917,6 +1919,15 @@ as 8 mm a day runs off its land (`RiverFloodDesign.BedRunsMmPerDay`), with the
 warnings and the damage of a river flood, and is dry ground again days later.
 Water works, ships and tutorials do not take it for water; the river panel
 says "Dry river bed".
+
+**On real maps** (issue #1819, `Import/SeasonalWater.cs`): where the climate is
+dry (`RiverRegime.IsDry`), a river or stream that OpenStreetMap tags
+`intermittent=yes` or `seasonal=*` (but `no`) is such a bed, with its name and
+width, and a lake or pond with those tags is dry ground: a salt pan (cover
+`Salt`) with `salt=yes`, else bare sand. Reservoirs, basins, canals and ditches
+keep their water, for people let it in. Elsewhere seasonal rivers and lakes are
+drawn wet, as they are most of the year. Maps imported before this keep the
+water they have.
 
 ### River floods
 
@@ -2656,7 +2667,11 @@ with (`"Climate": "mediterranean"`; older maps name a weather station,
 `"Porto"`); `climate.json` beside it holds the map's monthly
 climate normals. Real maps get both when they are built. Both are optional:
 older maps without them use the zone and climate of their place. See
-[SKY.md](SKY.md#time-and-place).
+[SKY.md](SKY.md#time-and-place). An invented map with other natural hazards
+than the usual names them (`"Hazards": "earthquakes"`, one of
+`PlaceHazards.Types`: `usual`, `quiet`, `earthquakes`, `tornadoes`, `surges`);
+without it, as in older maps, they are the usual ones. A real map's come from
+its place ([design/DISASTERS.md](design/DISASTERS.md)).
 
 ## Trying it
 

@@ -1753,7 +1753,10 @@ earthquakes = {
 },
 ```
 
-Every key is optional; without the table a game uses 0.10 g, magnitude
+`reference_pga`, `max_magnitude`, `region_km` and `depth_km` are for maps of the
+ruleset's own country and invented ones: a real map elsewhere has its place's
+(issue #1819), and so has any real map when the ruleset sets neither of the first
+two. Every key is optional; without the table a game uses 0.10 g, magnitude
 7.0, b = 1, 150 km, 10 km and the codes low from 1960, moderate from 1985
 and high (Eurocode 8) from 2010. Buildings and bridges built (or last
 renovated) before the first code have none. `core.rules-portugal` has

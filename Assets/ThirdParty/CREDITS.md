@@ -55,6 +55,35 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
   points next to land every 0.25 degrees, and only the M2, S2, N2, K1 and O1
   constituents, rounded to 1 mm and 0.01 degree. Built by
   `Tools/tides/build_tide_table.py`.
+- **World climate and hazards** (`Assets/OpenSquare/Resources/Data/world_climate.bytes`,
+  issue #1819), made by `Tools/climate/build_world_climate.py`, which rounds, averages and
+  joins these to grids of 0.5 to 2.5 degrees:
+  - Temperature, daily range, rain and wet days: CRU TS 4.09, 1991-2020. Climatic Research
+    Unit (University of East Anglia) and Met Office. Harris, I., Osborn, T. J., Jones, P.,
+    Lister, D. (2020). *Version 4 of the CRU TS monthly high-resolution gridded multivariate
+    climate dataset*. Scientific Data 7, 109. https://doi.org/10.1038/s41597-020-0453-3.
+    From https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/. Contains information licensed
+    under the Open Government Licence v3.0
+    (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+  - Wind: the NASA Langley Research Center (LaRC) POWER Project, version 10, climatology
+    2001-2020 from MERRA-2, funded through the NASA Earth Science/Applied Science Program,
+    https://power.larc.nasa.gov/. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  - Storm surges: COAST-RP version 2. Dullaart, J., Muis, S., Bloemendaal, N., Chertova, M.,
+    Couasnon, A., Aerts, J. (2021). *COAST-RP: a global COastal dAtaset of Storm Tide Return
+    Periods*. 4TU.ResearchData. https://doi.org/10.4121/13392314.v2. CC BY 4.0. Changes: less
+    the spring tide of EOT20 (above), fitted to a Gumbel law, by half degree.
+  - Height of the land: ETOPO 2022, 60 arc-second. NOAA National Centers for Environmental
+    Information. https://doi.org/10.25921/fd45-gt74. CC0 1.0.
+  - Earthquakes: ANSS Comprehensive Earthquake Catalog, U.S. Geological Survey,
+    https://doi.org/10.5066/F7MS3QZH, public domain; NCEI/WDS Global Significant Earthquake
+    Database, NOAA National Centers for Environmental Information,
+    https://doi.org/10.7289/V5TD9V7K, CC0 1.0.
+  - Tornadoes: Severe Weather Database, NOAA Storm Prediction Center,
+    https://www.spc.noaa.gov/wcm/, public domain. Not endorsed by NOAA or the USGS.
+- **Time zones of the world** (`Assets/OpenSquare/Resources/Data/time_zones.bytes`): made by
+  `Tools/climate/build_time_zones.py` from Natural Earth 5.1.1, 1:10m states and provinces
+  (https://www.naturalearthdata.com/), and the IANA Time Zone Database 2026f
+  (https://www.iana.org/time-zones), both public domain.
 - **Official place names** (names only, so the city name generator never gives
   a real municipality's, issue #828; docs/MAPS.md "City names"):
   - Portugal, `Assets/StreamingAssets/Packages/core.rules-portugal/city-names/pt-official.txt`:
