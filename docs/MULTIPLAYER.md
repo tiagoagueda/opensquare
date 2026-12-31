@@ -1037,8 +1037,9 @@ proof (issue #1070). Every undo is proved from state every machine has:
   sender's, no older than `MaxTicks`, and uses it up. The proofs are saved
   (`commands.undo-proofs`), so a joiner holds the same ones;
 - what each player's stroke of the terraform brush has relaid so far (#1808, `RelayStrokes`) is worked
-  out from the commands and their player, never sent, and saved while the stroke lasts
-  (`terrain.relay-strokes`), so every machine charges the same;
+  out from the commands, their player and the stroke's number in them, and saved
+  (`terrain.relay-strokes`), so every machine charges the same. A client that never raises the number
+  gains nothing over one who holds the button: a stroke ends after 3,000 steps or 144,000 ticks;
 - what moving pipes and cables cost under a placed or a service building
   (#1688) is kept with such a proof, by building. Placed buildings are undone
   without one, but that money comes back only with it, and only for those still

@@ -90,6 +90,9 @@ namespace OpenSquare.Commands
         public bool Navigable { get; private set; }
 
         public long CostCents { get; private set; }
+
+        /// <summary>The part of <see cref="CostCents"/> that relays the roads and poles going along (issue #1808): no part of what the canal itself cost.</summary>
+        public long RelayCents { get; private set; }
         public string Reason { get; private set; }
 
         public PlaceCanalLockCommand(int canalId, float2 at)
@@ -137,10 +140,10 @@ namespace OpenSquare.Commands
             if (!free && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor)) != null) return;
             plan.Lock.PaidCents = free ? 0 : cents;
             works.ApplyLockPlacement(plan, ground);
-            canal.CostCents += relay; // the undo takes all that was paid off it again
             asked.Follow(entityManager, slopes: false);
             CanalLockSession.Renumber(entityManager, CanalId, plan.Index, true);
             CostCents = free ? 0 : WaterworksCommandRules.Pay(cents, Editor);
+            RelayCents = relay;
             Index = plan.Index;
             Along = plan.Lock.Along;
             LiftM = plan.Lock.RiseM;
@@ -220,7 +223,8 @@ namespace OpenSquare.Commands
             }
 
             // The tick it names is the sender's word: the undo applies only with the proof its placing left (issue #1094).
-            if (undo && !UndoLedger.Take(entityManager, Issuer, tick, this))
+            byte[] kept = null;
+            if (undo && !UndoLedger.Take(entityManager, Issuer, tick, this, out kept))
             {
                 Reason = UndoLedger.NotYours;
                 return;
@@ -253,7 +257,7 @@ namespace OpenSquare.Commands
             if (undo && paid > 0)
             {
                 // Within the minute it is as if it was never placed: what was paid comes back, never more.
-                canal.CostCents = System.Math.Max(0L, canal.CostCents - paid);
+                Waterworks.TakeOffCost(canal, paid, UndoLedger.LockRelay(kept));
                 EconomySession.Current?.Budget?.Receive("refund:waterworks", paid);
                 RefundCents = paid;
             }

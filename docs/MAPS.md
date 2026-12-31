@@ -107,13 +107,15 @@ locks, and taking walls and canals away.
 
 A road or pole moved half a metre or more is relaid entirely, one moved less pays its share (`GroundRelay.FullM`,
 about the thickness of a road's own structure, 40 to 65 cm in the German RStO 12, table 6). What counts is how far it
-moved in sum **in one piece of work**: a wall is one, and so is a stroke of the brush, from the button going down until two
-seconds pass without a step (`RelayStrokes`). So holding the brush pays for each metre once at most, however long, and a
-new stroke is new work. The counts of a stroke under way are kept in the world and saved, so every machine charges the same. Roads that
+moved in sum **in one piece of work**: a wall is one, and so is a stroke of the brush, from the button going down to its going
+up. The tool numbers a player's strokes (`TerraformCommand.Stroke`), so a stroke is the same at any speed of the game and
+any frame rate, and in a paused shared game (`RelayStrokes`, `StrokeCount`). Holding the brush pays for each metre once at most, and a
+new stroke is new work. After 3,000 steps, five minutes of holding, the next step counts as a new stroke, and so it does
+144,000 ticks after the first (the same five minutes at 16x): no number makes relaying free for ever. A step without a number (from a switch or a script) pays for itself. The counts of each player's latest stroke are kept in the world and saved, so every machine charges the same. Roads that
 stay (bridges, tunnels, platforms, streets along spared plots) cost nothing, nor do pipes and cables in the ground. The one who moves the ground
 pays, whoever owns the road; works of the state cost the city nothing. It is free where moving the ground is: in the
 scenario editor and with the free earthworks cheat. Undoing gives it back: a lock taken out again within the minute returns
-all that was paid, and a wall or canal put back after the area bulldozer returns what relaying cost
+all that was paid (relaying is never part of the canal's own cost, its upkeep or its repairs), and a wall or canal put back after the area bulldozer returns what relaying cost
 when it went (`StoodBefore.PaidCents`). Strokes of the brush, slopes and walls built by hand have no undo.
 
 Two more tools in the terraforming menu (issue #699, no keys):

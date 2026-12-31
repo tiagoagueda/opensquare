@@ -502,7 +502,7 @@ namespace OpenSquare.Tests
             Assert.That(canal.Locks.Count, Is.EqualTo(1), "planning changes nothing");
 
             p.Lock.PaidCents = p.CostCents;
-            long before = canal.CostCents;
+            long before = canal.CostCents, upkeep = canal.UpkeepCentsPerMonth;
             Assert.That(works.ApplyLockPlacement(p, g), Is.True);
             Assert.That(canal.Locks.Count, Is.EqualTo(2));
             Assert.That(canal.Locks[0].ByHand, Is.True);
@@ -529,6 +529,12 @@ namespace OpenSquare.Tests
             Assert.That(canal.Locks.Count, Is.EqualTo(1));
             Assert.That(canal.Locks[0].RiseM, Is.EqualTo(8f).Within(0.01f));
             Assert.That(canal.Pounds.Select(q => q.Level), Is.EqualTo(new[] { 9.5f, 17.5f }).Within(0.01f));
+
+            // An undo gives back the relaying of roads too (#1808), but that was never on the canal's cost.
+            const long relay = 123_456_00;
+            Waterworks.TakeOffCost(canal, p.CostCents + relay, relay);
+            Assert.That(canal.CostCents, Is.EqualTo(before));
+            Assert.That(canal.UpkeepCentsPerMonth, Is.EqualTo(upkeep));
         }
 
         [Test]

@@ -63,6 +63,45 @@ namespace OpenSquare.Core.Terrain
     }
 
     /// <summary>
+    /// Which steps of a player's terraform brush make one stroke (issue #1808): those with one number, which the tool
+    /// raises as the button goes down. So a stroke is the same at any speed of the game and any frame rate, and while a
+    /// shared game is paused. None lasts for ever: after <see cref="MostSteps"/> or <see cref="LongestTicks"/> the next
+    /// step begins a new one, so a changed client that never raises its number pays as one who holds the button. Pure.
+    /// </summary>
+    public struct StrokeCount
+    {
+        /// <summary>Most steps of one stroke: five minutes of the button held, at the tool's ten a second.</summary>
+        public const int MostSteps = 3000;
+
+        /// <summary>The game's fastest speed (<c>GameSpeed.Fastest</c>).</summary>
+        public const int FastestSpeed = 16;
+
+        /// <summary>A stroke is over and forgotten this long after it began: the same five minutes with the game at its fastest.</summary>
+        public const ulong LongestTicks = 5 * 60 * SimConstants.TicksPerSecond * FastestSpeed;
+
+        /// <summary>The player's number for it, from 1; 0 for none.</summary>
+        public int Number;
+
+        /// <summary>The tick of its first step.</summary>
+        public ulong Began;
+
+        /// <summary>Its steps so far.</summary>
+        public int Steps;
+
+        /// <summary>Whether a step at a tick may still belong to it.</summary>
+        public bool Lasts(ulong tick) => Number > 0 && Steps < MostSteps && (tick < Began || tick - Began <= LongestTicks);
+
+        /// <summary>Whether a step with this number, at this tick, goes on with it.</summary>
+        public bool GoesOn(int number, ulong tick) => number == Number && Lasts(tick);
+
+        /// <summary>The stroke with one step more: this one, or a new one.</summary>
+        public StrokeCount With(int number, ulong tick) => new StrokeCount { Number = number, Began = GoesOn(number, tick) ? Began : tick, Steps = GoesOn(number, tick) ? Steps + 1 : 1 };
+
+        /// <summary>The number after a player's last.</summary>
+        public static int After(int last) => last < 1 || last == int.MaxValue ? 1 : last + 1;
+    }
+
+    /// <summary>
     /// How far one piece of work has moved each stretch of road and each pole
     /// so far: a wall is one, and so is a stroke of the terraform brush from the
     /// button going down to its going up. So each is relaid, and paid, once at

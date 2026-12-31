@@ -24,7 +24,7 @@ namespace OpenSquare.Simulation.Utilities
             /// <summary>The price of relaying what goes along, cents; 0 when refused, and with the cheat that makes moving earth free.</summary>
             /// <param name="work">What the same works moved before, added to here; null for works done at once.</param>
             /// <param name="times">How many such steps, for a price by the second.</param>
-            /// <param name="without">For works done after others have cleared their ground: the roads that are gone by then; what refuses them now is taken to be gone too. Null for works done now.</param>
+            /// <param name="without">For works done after others have cleared their ground: the roads, lines and facilities that are gone by then; what refuses them now is taken to be gone too. Null for works done now.</param>
             public long RelayCents(EntityManager em, RelayWork work = null, float times = 1f, HashSet<Entity> without = null) =>
                 without == null && !Verdict.Allowed || Moved == null || Moved.None || Terraformer.Price(1.0, TerraformContext.Game) == 0.0
                     ? 0
@@ -47,6 +47,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 foreach (Entity e in lines)
                 {
+                    if (without != null && without.Contains(e)) continue;
                     UtilityLine line = em.GetComponentData<UtilityLine>(e);
                     if (!em.HasComponent<UtilityPoint>(line.A) || !em.HasComponent<UtilityPoint>(line.B)) continue;
                     float2 a = em.GetComponentData<UtilityPoint>(line.A).Position.xz, b = em.GetComponentData<UtilityPoint>(line.B).Position.xz;
@@ -70,7 +71,7 @@ namespace OpenSquare.Simulation.Utilities
             foreach (KeyValuePair<Entity, double> support in supports)
             {
                 UtilityPoint p = em.GetComponentData<UtilityPoint>(support.Key);
-                if (p.Facility != Entity.Null && em.Exists(p.Facility)) continue; // its facility's ground stays
+                if (p.Facility != Entity.Null && em.Exists(p.Facility) && (without == null || !without.Contains(p.Facility))) continue; // its facility's ground stays
                 cents += Whole(work.Move(IdOf(em, support.Key), 0, 1, moved.At(p.Position.x, p.Position.z) * times, support.Value));
             }
 
