@@ -14090,6 +14090,11 @@ msgstr ""
 msgid "The state grants {0}"
 msgstr ""
 
+#. Inside a sentence such as "The mayor asks the state for {0}", "The state grants {0}" or "The state turns down {0}"
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "a permit to fell wood for the city's works"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Politics/NationalAssets.cs
 msgid "Ports and airports are not traded as national assets."
 msgstr ""
@@ -17727,11 +17732,11 @@ msgstr ""
 msgid "No type of dam suits this site."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Terrain/Dams.cs
+#: Assets/OpenSquare/Core/Terrain/Dams.cs Assets/OpenSquare/Core/Terrain/Import/MapLakeHold.cs
 msgid "No valley to hold water behind this wall."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Terrain/Dams.cs
+#: Assets/OpenSquare/Core/Terrain/Dams.cs Assets/OpenSquare/Core/Terrain/Import/MapLakeHold.cs
 msgid "Water would run round the ends of the wall: draw it from bank to bank, higher up the valley sides."
 msgstr ""
 
@@ -17865,6 +17870,24 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Terrain/GroundStanding.cs
 msgid "A bridge crosses there: the ground cannot rise into it."
+msgstr ""
+
+#. On the card by the cursor, under the price of one click of the tool that shapes the ground. {0} is an amount of money. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Terrain/GroundStroke.cs
+#, csharp-format
+msgid "{0} a second while held"
+msgstr ""
+
+#. On the card by the cursor: what shaping the ground has cost since the mouse button went down. {0} is an amount of money. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Terrain/GroundStroke.cs
+#, csharp-format
+msgid "This stroke: {0}"
+msgstr ""
+
+#. After the price of works that move the ground. {0} is an amount of money
+#: Assets/OpenSquare/Core/Terrain/GroundStroke.cs Assets/OpenSquare/UI/Hud/GroundHud.cs Assets/OpenSquare/UI/Hud/PathToolsHud.InTheWay.cs
+#, csharp-format
+msgid "{0} of it relays roads, tracks and poles."
 msgstr ""
 
 #. A name or label in the map dam readout. Short text: keep the translation short too
@@ -41942,12 +41965,6 @@ msgstr ""
 msgid "Brush {0}: a step digs {1} and fills {2} for {3}, a second costs {4}."
 msgstr ""
 
-#. After the price of works that move the ground. {0} is an amount of money
-#: Assets/OpenSquare/UI/Hud/GroundHud.cs Assets/OpenSquare/UI/Hud/PathToolsHud.InTheWay.cs
-#, csharp-format
-msgid "{0} of it relays roads, tracks and poles."
-msgstr ""
-
 #. A text in the ground hud: the earth moved since the mouse button went down. {0} and {1} are volumes of earth; {2} is an amount of money
 #: Assets/OpenSquare/UI/Hud/GroundHud.cs
 #, csharp-format
@@ -49305,6 +49322,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/RiverFlowOverlay.cs
 msgid "Very low: under a quarter of its mean"
+msgstr ""
+
+#. A class of the river flow map's key: a wadi, a river bed with no water but after storms, drawn as a dashed line
+#: Assets/OpenSquare/UI/Hud/RiverFlowOverlay.cs
+msgid "Dry bed (dashed): water only after hard rain"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/RiverFlowOverlay.cs
