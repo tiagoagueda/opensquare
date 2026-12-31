@@ -106,12 +106,17 @@ parts (8 m each) are built over. That share comes off its timber, its tree
 cover and its growth, and off what forestry finds there. The ground is the one
 the drawn trees keep clear of (`WoodlandWorks.AddEverything`): roads and
 railways (not over deep tunnels), plots, services, placed things of 25 m² or
-more, goods terminals, airports and reservoirs at their full level.
+more, goods terminals and yards, airports, heliports and seaplane bases, power
+stations and other utility buildings, depots, stations and platforms on the
+ground, and reservoirs at their full level. Not yet: the ground between the
+panels of a solar farm, dam walls and canals.
 
 **The fee and the timber** are those of an area cleared with the bulldozer
 (`WoodlandFelling`): the ruleset's `road_costs.woodland.replanting_per_ha` for
 each hectare with trees, and the logs sold once, at the price of logs
-(`sale:timber` in the budget).
+(`sale:timber` in the budget). Whoever pays the fee has the timber: the city
+sells nothing from a work the state pays for, nor from woods the state clears
+without a fee. The bulldozer shows the timber's money beside the cost.
 
 | What is built | Who pays the fee, and when | Permit |
 | --- | --- | --- |
@@ -119,17 +124,44 @@ each hectare with trees, and the logs sold once, at the price of logs
 | The state's roads and railways | The state | None |
 | Houses, shops, works on a plot | The developer, who keeps the timber | Comes with the building permit, so growth never waits for it |
 | Public services | Whoever pays for the building, in its price | Comes with its approval |
-| Airports and their parts, dams | The city, in the price | Comes with their approval |
-| Anything else (heliports, terminals, props) | The city, once a day; under 0.1 ha nothing | None |
+| Airports and their parts, heliports, seaplane bases | The city, in the price | Comes with their approval |
+| Goods terminals and freight yards | The city, in the price | From the state, above 1 ha for the whole yard |
+| Power stations and other utility buildings, depots | The city, in the price; under a concession nobody | None |
+| Dams | Whoever pays for the dam, at the order, the streets it moves included | Comes with their approval |
+| Anything else (stations built from parts, props) | The city, once a day; under 0.1 ha nothing | None |
 
 **The permit** is asked for with "Ask the state to build this", after a click
 on a road or grid that needs it (`LobbyForFellingCommand`). It costs nothing,
-fells nothing and marks the stands; building there uses it up. Whoever holds
-`state.oversight` needs none, nor does a game without politics.
+fells nothing and marks the stands. It lasts until a work fells wood in the
+stand, and that uses it up; the next work there needs, and may ask for, its own.
+Whoever holds `state.oversight` needs none, nor does a game without politics.
+Roads, tracks, free paths, parallel strands and widened roads tell of it before
+the click. No roundabout is large enough to need one (the largest is 0.4 ha).
+
+One work is one command: a grid, a set of parallel strands or a pasted
+blueprint counts as a whole, and nothing of it is built when it needs a permit
+it has not got. Pieces of a road drawn one after the other are works of their
+own, each measured alone, as is each block of a street widened at once.
+
+**An undo gives everything back**: the fee, the timber's money and the very
+same trees (`ForestStands.BeginTakingBack`). Each stand notes what a command
+felled for as long as it can be undone, in the save too, so every machine
+gives back the same. A road's ground works stay paid, as for any undo.
+
+**A dam's wood is felled at the order** and held as felled until its reservoir
+is there (`ForestStands.Hold`), so nothing else built there pays for it again;
+a dam given up lets it grow back.
 
 **When a work goes**, its parts grow back as young growth where the land is
 natural in the plan; elsewhere the ground stays bare. The stands are compared
-with what stands on the map once a day (`WoodlandWorks.Reconcile`).
+with what stands on the map once a day (`WoodlandWorks.Reconcile`), and only
+when something that is built, the ground or the plan changed. A second look
+changes nothing, so a machine that joined and one that did not stay alike. Only
+the tree cover and green space round the stands that changed are worked out
+again (`GreenCover.Refresh`).
+
+**An exported map or scenario** keeps the woods painted on open land: its cover
+says woods there (`LandCover.CoverWithPlanted`), or they would open as grassland.
 
 **The scenario editor** fells free of charge, and natural land painted there
 comes with a grown wood of mixed ages, which goes when it is painted over.
@@ -155,7 +187,8 @@ there are stands, then the format, the grid's origin and size, the last
 day trees grew, whether they were laid out, the tonnes felled and stands
 replanted all game, then every stand by index: use, kind, age, standing
 timber, site factor, the stands cleared with a permit, and (version 3) what
-is built over and which stands may be felled. A save without it lays the woods out afresh,
+is built over, which stands may be felled, what the last minutes' commands
+felled and paid (for their undo) and the ground held for dams. A save without it lays the woods out afresh,
 uneven-aged. On a growth day the layout catches up before the trees grow,
 so a loaded game grows as the saved one would.
 

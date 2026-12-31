@@ -1659,14 +1659,15 @@ a state permit"), and the button by the hint, "Ask the state to build this",
 asks the state for the permit as for a state road (`LobbyForWoodlandCommand`,
 `WoodlandPermit`). The permit costs the city a **replanting fee** for each
 hectare cleared (the ruleset's `road_costs.woodland.replanting_per_ha`; a stand
-is 0.41 ha), shown with the woods that stay, on the card by the cursor and in the
+is 0.41 ha, less what is already built over or felled), shown with the woods that stay, on the card by the cursor and in the
 panel before asking; the city pays all of it when the state grants the permit,
 whatever share it offered, so the share coin is not shown on this ask. The state refuses woods of more than 500 stands (about
 200 ha) in one permit, and never touches protected land's woods. Granted, the state clears the box as itself
 (`StateClearWoodlandCommand`, saved in a waiting request as the proposal
 payload `state.woodland`: two corners and the turn). Whoever holds the state's
 say (`state.oversight`, god mode) clears at once (`ClearWoodlandCommand`).
-Cleared woods are felled and the city sells the timber (issue #1823), and they grow again from bare
+Cleared woods are felled and the city, which paid the fee, sells the timber (issue #1823; the state's own
+clearing without a fee brings the city nothing), and they grow again from bare
 ground as a felled stand does (`WoodlandClearing`); there is no undo for them. While
 they regrow, households near them lose a little quality of life (up to the ruleset's
 `road_costs.woodland.wellbeing` points, 4 by default, which is two points of
