@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Terrain;
 
@@ -119,6 +120,33 @@ namespace OpenSquare.Tests
             moved = works.MovesOfRemoval(canal.Id, ground);
             works.RemoveCanal(canal.Id, null, ground);
             AssertMoves(moved, before, ground, "filling in what was graded twice");
+        }
+
+        [Test]
+        public void AQuayTakenAwayLeavesTheCanalItStoodAtAsItWas()
+        {
+            var ground = new Ground(); var works = new Waterworks();
+            CanalPlan channel = Waterworks.PlanCanal(ground, null, new[] { 112f, 112f }, new[] { 24f, 232f }, new[] { 32f }, new[] { 3f }, CanalBank.Earth, CanalUse.Navigation);
+            Assert.That(channel.Reason, Is.Null);
+            WaterCanal canal = works.BuildCanal(channel, ground, 0, false);
+            float level = canal.Pounds[0].Level;
+            float[] bed = Heights(ground);
+            WallPlan plan = Waterworks.PlanWall(ground, null, WallKind.Quay, null, new[] { 128f, 128f }, new[] { 48f, 208f }, float.NaN, 5f,
+                waterAt: (i, j) => Math.Abs(i * 8 - 112) <= 16 ? level : float.NaN);
+            Assert.That(plan.Reason, Is.Null);
+            int quay = works.BuildWall(plan, ground, 0, false).Id;
+            float[] before = Heights(ground);
+            Assert.That(before.Zip(bed, (a, b) => Math.Abs(a - b)).Max(), Is.GreaterThan(1f), "its berth is dredged");
+            MovedGround moved = works.MovesOfRemoval(quay, ground);
+            works.RemoveWall(quay, null, ground);
+            AssertMoves(moved, before, ground, "removing the quay");
+            Assert.That(Heights(ground), Is.EqualTo(bed).Within(.003f), "the canal's bed is as it was");
+
+            // The question as it is asked of the city: with the canal itself in it, it would never go.
+            var standing = new GroundStanding();
+            standing.AddLine("canal", canal.Xs, canal.Zs, 16f);
+            Assert.That(standing.Judge(moved, ground.Height).Reason, Is.EqualTo("canal"));
+            Assert.That(new GroundStanding().Judge(moved, ground.Height).Reason, Is.Null);
         }
 
         [Test]

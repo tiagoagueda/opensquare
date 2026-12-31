@@ -218,6 +218,37 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AQuayAtACanalsEdgeCanBeTakenAwayAndLeavesTheCanalAsItWas()
+        {
+            Waterworks works = WaterworksSession.Current;
+            var ground = WaterworksSession.Ground(m_Map);
+            CanalPlan channel = Waterworks.PlanCanal(ground, null, new[] { 0f, 0f }, new[] { -300f, 300f }, new[] { 40f }, new[] { 3f }, CanalBank.Earth, CanalUse.Navigation);
+            Assert.That(channel.Reason, Is.Null);
+            WaterCanal canal = works.BuildCanal(channel, ground, 0, false);
+            float level = canal.Pounds[0].Level;
+            float[] Bed()
+            {
+                var bed = new float[13 * 41];
+                for (int k = 0; k < bed.Length; k++) bed[k] = At(-24f + 4f * (k % 13), -100f + 5f * (k / 13));
+                return bed;
+            }
+
+            float[] before = Bed();
+            WallPlan plan = Waterworks.PlanWall(ground, null, WallKind.Quay, null, new[] { 20f, 20f }, new[] { -80f, 80f }, float.NaN, 5f,
+                waterAt: (i, j) => math.abs(ground.MinX + i * 8f) <= 20f && math.abs(ground.MinZ + j * 8f) <= 300f ? level : float.NaN);
+            Assert.That(plan.Reason, Is.Null);
+            Assert.That(StandingOnGround.Wall(Em, m_Map, plan).Verdict.Reason, Is.Null, "a quay is built at a canal's edge");
+            WaterWall quay = works.BuildWall(plan, ground, 0, false);
+            Assert.That(Bed(), Is.Not.EqualTo(before), "its berth is dredged");
+
+            var remove = new RemoveWallCommand(quay.Id);
+            remove.Apply(Em, 2);
+            Assert.That(remove.Reason, Is.Null);
+            Assert.That(remove.Removed, Is.True);
+            Assert.That(Bed(), Is.EqualTo(before).Within(0.01f), "the canal's bed is as it was");
+        }
+
+        [Test]
         public void AnUndoneCanalComesBackUnlessARoadWasBuiltSince()
         {
             int id = Dig(Line(0f, -100f, 0f, 100f)).Built;
