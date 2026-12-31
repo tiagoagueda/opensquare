@@ -157,6 +157,40 @@ namespace OpenSquare.Core.Geology
         public static NumberLayer EverDug(NumberLayerSet layers) =>
             layers.GetOrCreate(EverDugLayerName, NumberLayerKind.Saved, 0, baseline: 0f, min: 0f);
 
+        /// <summary>Whether a sample is a hole a pit left: dug by one once (<paramref name="everDug"/>), and lying lower than the original ground still (<paramref name="delta"/>).</summary>
+        public static bool IsHole(float everDug, float delta) => everDug > OpenPits.DisturbedDepth && delta < -OpenPits.DisturbedDepth;
+
+        /// <summary>
+        /// A number that stands for which samples are holes (<see cref="IsHole"/>), 0 for none. It follows from the
+        /// ground alone, whatever happened to it on the way, so every player's machine finds the same.
+        /// </summary>
+        public static ulong HolesStamp(NumberLayer ever, Func<int, int, float> delta)
+        {
+            if (ever == null || ever.IsEmpty) return 0;
+            ulong stamp = 0;
+            for (int tj = 0; tj < ever.TilesZ; tj++)
+            {
+                for (int ti = 0; ti < ever.TilesX; ti++)
+                {
+                    if (!ever.HasTile(ti, tj)) continue;
+                    int i0 = ti << NumberLayer.TileShift, j0 = tj << NumberLayer.TileShift;
+                    int i1 = Math.Min(ever.CellsX, i0 + NumberLayer.TileSize), j1 = Math.Min(ever.CellsZ, j0 + NumberLayer.TileSize);
+                    for (int j = j0; j < j1; j++)
+                    {
+                        for (int i = i0; i < i1; i++)
+                        {
+                            float dug = ever.Get(i, j);
+                            if (!(dug > OpenPits.DisturbedDepth) || !IsHole(dug, delta(i, j))) continue;
+                            stamp = (stamp ^ (((ulong)(uint)j << 32) + (uint)i + 1UL)) * 0x9E3779B97F4A7C15UL;
+                            stamp ^= stamp >> 29;
+                        }
+                    }
+                }
+            }
+
+            return stamp;
+        }
+
         public PitSite Find(string resource, MapPoint at)
         {
             foreach (PitSite s in m_Sites)
@@ -256,6 +290,7 @@ namespace OpenSquare.Core.Geology
             }
 
             ever?.Flush();
+            Version++;
         }
 
         public void Write(BinaryWriter w)

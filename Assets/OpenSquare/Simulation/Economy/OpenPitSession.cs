@@ -61,7 +61,27 @@ namespace OpenSquare.Simulation.Economy
             NumberLayer ever = map.NumberLayers.Get(PitBook.EverDugLayerName);
             if (ever == null || ever.IsEmpty) return false;
             ever.CellOf(at.x, at.y, out int i, out int j);
-            return ever.Get(i, j) > OpenPits.DisturbedDepth && map.Delta(i, j) < -OpenPits.DisturbedDepth;
+            return PitBook.IsHole(ever.Get(i, j), map.Delta(i, j));
+        }
+
+        static (TerrainMap map, uint ground, NumberLayer ever, uint dug) s_HolesOf;
+        static ulong s_Holes;
+
+        /// <summary>
+        /// Stands for the holes pits left in a map (<see cref="PitBook.HolesStamp"/>): what is laid out round them looks
+        /// again when one is filled back, by whatever moves the ground, and not when the ground moves elsewhere.
+        /// </summary>
+        public static ulong HolesStamp(TerrainMap map)
+        {
+            NumberLayer ever = map.NumberLayers.Get(PitBook.EverDugLayerName);
+            var of = (map, map.DeltaRevision, ever, ever?.Revision ?? 0u);
+            if (!s_HolesOf.Equals(of))
+            {
+                s_Holes = PitBook.HolesStamp(ever, map.Delta);
+                s_HolesOf = of;
+            }
+
+            return s_Holes;
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -69,6 +89,8 @@ namespace OpenSquare.Simulation.Economy
         {
             s_Book = null;
             s_Map = null;
+            s_HolesOf = default;
+            s_Holes = 0;
         }
     }
 

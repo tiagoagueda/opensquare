@@ -314,6 +314,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheStampOfTheHolesFollowsTheGroundAlone()
+        {
+            var pit = new Pit(permitM: 100);
+            NumberLayer ever = PitBook.EverDug(pit.Deposits.Layers);
+            ulong Stamp() => PitBook.HolesStamp(ever, pit.Ground.Delta);
+            Assert.That(Stamp(), Is.EqualTo(0UL));
+            pit.Work(300, 500.0);
+            ulong dug = Stamp();
+            Assert.That(dug, Is.Not.EqualTo(0UL));
+
+            pit.Ground.SetDelta(5, 5, -4f);
+            Assert.That(Stamp(), Is.EqualTo(dug), "a ditch elsewhere is no pit");
+            (int i, int j) = (-1, -1);
+            for (int n = 0; n < 1001 * 1001 && i < 0; n++)
+                if (PitBook.IsHole(ever.Get(n % 1001, n / 1001), pit.Ground.Delta(n % 1001, n / 1001))) (i, j) = (n % 1001, n / 1001);
+            float was = pit.Ground.Delta(i, j);
+            pit.Ground.SetDelta(i, j, was - 1f);
+            Assert.That(Stamp(), Is.EqualTo(dug), "deeper is as much a hole");
+            pit.Ground.SetDelta(i, j, 0f);
+            Assert.That(Stamp(), Is.Not.EqualTo(dug), "one sample filled back");
+            pit.Ground.SetDelta(i, j, was);
+            Assert.That(Stamp(), Is.EqualTo(dug), "and open again");
+
+            PitRestorationPlan plan = OpenPits.PlanRestoration(pit.Ground, (a, b) => ever.Get(a, b), pit.At.X, pit.At.Z, 100f, PitRestoration.Fill, float.NaN);
+            OpenPits.ApplyRestoration(pit.Ground, plan);
+            Assert.That(Stamp(), Is.EqualTo(0UL), "all filled back");
+        }
+
+        [Test]
         public void ASavedPitGoesOnExactlyAsItWas()
         {
             Pit Half()
