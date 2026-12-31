@@ -278,6 +278,13 @@ namespace OpenSquare.Core.Forestry
 
         public int PermitCount => m_Permits.Count;
 
+        /// <summary>Whether the stand under a point still waits for the state's permit to be felled: a wood without one.</summary>
+        public bool WaitsForPermit(float x, float z)
+        {
+            int k = IndexAt(x, z);
+            return k >= 0 && m_Use[k] != StandUse.None && m_Volume[k] > 0f && m_Gone[k] != ulong.MaxValue && !m_PaintedOnly.Contains(k) && !m_Permits.Contains(k);
+        }
+
         // ---------- Saving ----------
 
         void WriteBuilt(BinaryWriter w)

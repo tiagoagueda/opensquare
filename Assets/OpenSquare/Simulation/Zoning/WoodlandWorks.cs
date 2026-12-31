@@ -116,8 +116,8 @@ namespace OpenSquare.Simulation.Zoning
         }
 
         /// <summary>
-        /// The ground of everything that stands on the map: roads and railways, buildings, services, placed things, goods
-        /// terminals, and airports from the day they are ordered (issue #1703). <paramref name="plants"/>: trees placed by
+        /// The ground of everything that stands on the map: roads and railways, buildings, services, placed things, utility
+        /// and transport facilities, stations, goods terminals, and airports from the day they are ordered (issue #1703). <paramref name="plants"/>: trees placed by
         /// hand too, which hide the wild ones they stand among but fell none.
         /// </summary>
         public static void AddEverything(EntityManager em, TerrainMap map, GroundClearing into, bool plants)
@@ -149,6 +149,7 @@ namespace OpenSquare.Simulation.Zoning
                 AddAsset(definition, a.Position, a.Yaw, a.SizeFactor, 25f, into);
             }
 
+            AddFacilities(em, into);
             FreightQueries.Clear(em, into, BuildingMargin); // goods terminals (#1749)
             HeliShuttleSystem helicopters = HeliShuttleSystem.Of(em.World);
             if (helicopters != null)
@@ -167,14 +168,15 @@ namespace OpenSquare.Simulation.Zoning
             foreach (Core.Air.Airport a in book.All) Core.Air.AirportClearing.Add(a, into);
         }
 
-        /// <summary>The land under the reservoirs of dams, at their full levels.</summary>
-        static void AddReservoirs(TerrainMap map, GroundClearing into)
+        /// <summary>The land under the reservoirs of dams, at their full levels; <paramref name="stateOwned"/>: of the state's alone, or of the others alone.</summary>
+        static void AddReservoirs(TerrainMap map, GroundClearing into, bool? stateOwned = null)
         {
             DamWorks works = DamSession.Current;
             if (works == null) return;
             PlayWater water = map.PlayWater;
             foreach (Dam d in works.Dams)
             {
+                if (stateOwned.HasValue && DamSession.StateOwned(d) != stateOwned.Value) continue;
                 WaterBody body = d.BodyId != 0 ? water.Get(d.BodyId) : null;
                 if (body != null) AddWater(map, water.CellsOf(body.Id), body.FullLevel, into);
             }
@@ -364,14 +366,36 @@ namespace OpenSquare.Simulation.Zoning
         /// <summary>The same for a work the city pays for itself, or that costs nothing in the scenario editor.</summary>
         public static void FellForCity(ForestStands.Felling felling, bool editor) => Fell(felling, citySells: !editor, editor ? 0 : FeeCents(felling));
 
+        /// <summary>The city pays the fee for wood felled by a build that charged nothing, and sells its timber.</summary>
+        public static void Settle(ForestStands.Felling felling)
+        {
+            EconomySession.Current?.Budget?.Pay(WoodlandFelling.FeeLine, FeeCents(felling));
+            Sell(felling.Tonnes);
+        }
+
+        /// <summary>What logs fetch today, cents.</summary>
+        public static long TimberCents(double tonnes) =>
+            WoodlandFelling.TimberCents(tonnes, EconomySession.Current?.Catalog?.Good(WoodlandFelling.Good)?.WorldPriceCents ?? 0);
+
         /// <summary>The city sells logs, at the price of logs; what it gets, cents.</summary>
         public static long Sell(double tonnes)
         {
             EconomyWorld economy = EconomySession.Current;
-            long cents = WoodlandFelling.TimberCents(tonnes, economy?.Catalog?.Good(WoodlandFelling.Good)?.WorldPriceCents ?? 0);
+            long cents = TimberCents(tonnes);
             if (cents <= 0 || economy.Budget == null) return 0;
             economy.Budget.Receive(WoodlandFelling.TimberLine, cents);
             return cents;
+        }
+
+        /// <summary>
+        /// The wood a dam's reservoir will drown goes when the dam is ordered and its fee is paid with it, so nothing built
+        /// there before the water comes pays again. The city sells the timber of its own dams; the state's is the state's.
+        /// </summary>
+        public static void FellForDam(int dam, ForestStands.Felling wood, bool state)
+        {
+            if (Ready == null || wood == null) return;
+            Fell(wood, citySells: !state);
+            Ready.Hold(dam, wood);
         }
 
         /// <summary>A plot is built on: its wood is felled by the developer, who pays the fee and keeps the timber. The permit comes with the building permit.</summary>
@@ -406,7 +430,7 @@ namespace OpenSquare.Simulation.Zoning
         /// <summary>
         /// Brings the stands in line with everything built: ground cleared again grows back young where the plan keeps it
         /// natural, and wood under works without a bill of their own is felled now, the city paying the fee and selling the timber
-        /// (nothing in the scenario editor). A reservoir's fee was part of its dam's price.
+        /// (nothing in the scenario editor). A reservoir's fee was part of its dam's price (<see cref="FellForDam"/>).
         /// </summary>
         public static void Reconcile(EntityManager em, TerrainMap map, ForestStands stands, bool free)
         {
@@ -418,8 +442,21 @@ namespace OpenSquare.Simulation.Zoning
                 stands.OpenJournal(ForestStands.DailyBill, clock.CalendarMs, clock.Tick); // an undo within the minute gives the bill back too
             }
 
+            foreach (int work in new List<int>(stands.Held))
+            {
+                Dam dam = DamSession.Current?.Get(work);
+                if (dam == null || dam.BodyId != 0) stands.Release(work); // the reservoir is there, or never will be
+            }
+
+            // Reservoirs ordered before their wood was felled at the order: their owner paid with the dam and has the timber.
+            foreach (bool state in new[] { false, true })
+            {
+                var water = new GroundClearing();
+                AddReservoirs(map, water, state);
+                if (stands.BuiltKnown && water.Count > 0) Fell(stands.Survey(water, wooded), citySells: !free && !state);
+            }
+
             AddReservoirs(map, ground);
-            if (stands.BuiltKnown && ground.Count > 0) Fell(stands.Survey(ground, wooded), citySells: !free);
             AddEverything(em, map, ground, plants: false);
             ForestStands.Felling left = stands.Reconcile(ground, wooded);
             if (!left.IsEmpty)
@@ -448,6 +485,7 @@ namespace OpenSquare.Simulation.Zoning
             Mix(HeliShuttleSystem.Of(em.World)?.Heliports.Revision ?? 0u);
             Mix(SeaplaneSystem.Of(em.World)?.Book.Revision ?? 0u);
             Mix(unchecked((ulong)FreightQueries.Version));
+            Mix(FacilitiesVersion(em));
             Mix(map.LandUsePlan.Revision);
             Mix(map.DeltaRevision); // the hill over a tunnel
             Mix(stands.Revision); // trees come up where there were none

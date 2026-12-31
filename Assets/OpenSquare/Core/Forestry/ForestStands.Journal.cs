@@ -100,9 +100,36 @@ namespace OpenSquare.Core.Forestry
             return 0;
         }
 
+        // ---------- Works to come ----------
+
+        /// <summary>
+        /// Ground felled for a work that does not stand yet, by the work's number: a dam's reservoir from the order until it
+        /// is there. It is paid once, at the order, and does not grow back meanwhile.
+        /// </summary>
+        readonly SortedDictionary<int, SortedDictionary<int, ulong>> m_Held = new SortedDictionary<int, SortedDictionary<int, ulong>>();
+
+        public void Hold(int work, Felling felling)
+        {
+            if (felling == null || felling.IsEmpty) return;
+            var parts = new SortedDictionary<int, ulong>();
+            foreach ((int k, ulong p) in felling.Parts) parts[k] = p;
+            m_Held[work] = parts;
+        }
+
+        /// <summary>The works held for.</summary>
+        public IReadOnlyCollection<int> Held => m_Held.Keys;
+
+        /// <summary>The work stands now, or never will: from here on what stands decides.</summary>
+        public void Release(int work) => m_Held.Remove(work);
+
         ulong Kept(int k)
         {
             ulong parts = 0;
+            foreach (SortedDictionary<int, ulong> held in m_Held.Values)
+            {
+                if (held.TryGetValue(k, out ulong p)) parts |= p;
+            }
+
             foreach (Entry e in m_Journal)
             {
                 if (e.Parts.TryGetValue(k, out ulong p)) parts |= p;
@@ -233,14 +260,34 @@ namespace OpenSquare.Core.Forestry
                 w.Write(e.TimberCents);
                 w.Write(e.StateCents);
                 w.Write(e.Tonnes);
-                w.Write(e.Parts.Count);
-                foreach (KeyValuePair<int, ulong> p in e.Parts)
-                {
-                    w.Write(p.Key);
-                    w.Write(p.Value);
-                }
-
+                WriteParts(w, e.Parts);
                 WriteSet(w, e.Permits);
+            }
+
+            w.Write(m_Held.Count);
+            foreach (KeyValuePair<int, SortedDictionary<int, ulong>> work in m_Held)
+            {
+                w.Write(work.Key);
+                WriteParts(w, work.Value);
+            }
+        }
+
+        static void WriteParts(BinaryWriter w, SortedDictionary<int, ulong> parts)
+        {
+            w.Write(parts.Count);
+            foreach (KeyValuePair<int, ulong> p in parts)
+            {
+                w.Write(p.Key);
+                w.Write(p.Value);
+            }
+        }
+
+        void ReadParts(BinaryReader r, SortedDictionary<int, ulong> parts)
+        {
+            for (int p = Counted(r); p > 0; p--)
+            {
+                int k = Index(r);
+                parts[k] = r.ReadUInt64();
             }
         }
 
@@ -259,14 +306,19 @@ namespace OpenSquare.Core.Forestry
                     Issuer = r.ReadInt32(), Ms = r.ReadInt64(), Tick = r.ReadUInt64(), FeeCents = r.ReadInt64(), TimberCents = r.ReadInt64(),
                     StateCents = r.ReadInt64(), Tonnes = r.ReadDouble(),
                 };
-                for (int p = Counted(r); p > 0; p--)
-                {
-                    int k = Index(r);
-                    e.Parts[k] = r.ReadUInt64();
-                }
-
+                ReadParts(r, e.Parts);
                 for (int p = Counted(r); p > 0; p--) e.Permits.Add(Index(r));
                 m_Journal.Add(e);
+            }
+
+            n = r.ReadInt32();
+            if (n < 0 || n > MaxJournal) throw new InvalidDataException("Bad count of works to come.");
+            for (int i = 0; i < n; i++)
+            {
+                var parts = new SortedDictionary<int, ulong>();
+                int work = r.ReadInt32();
+                ReadParts(r, parts);
+                m_Held[work] = parts;
             }
         }
     }

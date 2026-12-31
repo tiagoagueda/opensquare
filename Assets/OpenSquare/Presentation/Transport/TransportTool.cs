@@ -631,6 +631,9 @@ namespace OpenSquare.Presentation.Transport
                 quote.CostCents = type.IsUndergroundStation ? m_StationCents
                     : type.IsUnderground ? TransportEditor.CostCents(em, type, m_Hover, m_Yaw, Levels, Mitigation)   // with the premium (issue #572)
                     : TransportEditor.CostCents(type, m_Hover, 0);
+                Core.Forestry.ForestStands.Felling wood = Simulation.Zoning.WoodlandWorks.OfTransport(type, m_Hover.xz, m_Yaw); // #1823
+                quote.CostCents += Simulation.Zoning.WoodlandWorks.FeeCents(wood);
+                quote.Note = Simulation.Zoning.WoodlandWorks.Note(wood);
             }
 
             if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);

@@ -722,7 +722,10 @@ namespace OpenSquare.Presentation.Utilities
             else if (CurrentMode == Mode.Facility && UtilityCatalog.Facility(TypeId) is FacilityType facility &&
                      (CompanyFor(facility) != null || !Transmission.IsStateWork(UtilityRules.Current, AsStateFor(facility), editor, facility)) && !Asks(facility))
             {
-                quote.CostCents = facility.CostCents;
+                Core.Forestry.ForestStands.Felling wood = Simulation.Zoning.WoodlandWorks.OfUtility(facility, m_Hover.xz, m_Yaw); // #1823
+                long felling = PlaceUtilityFacilityCommand.WoodCost(em, facility, wood);
+                quote.CostCents = facility.CostCents + felling;
+                if (felling > 0) quote.Note = Simulation.Zoning.WoodlandWorks.Note(wood);
                 quote.UpkeepPerYearCents = facility.CostCents * UtilityCosts.UpkeepBp(facility) / 10_000;
             }
             else if (CurrentMode == Mode.Remove && m_RemoveBuyOut > 0)

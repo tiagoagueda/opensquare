@@ -72,6 +72,7 @@ namespace OpenSquare.Presentation.Terrain
         uint m_Plan = uint.MaxValue, m_Ground = uint.MaxValue, m_Stands = uint.MaxValue;
         uint m_Roads = uint.MaxValue, m_Buildings = uint.MaxValue, m_Services = uint.MaxValue, m_Placed = uint.MaxValue, m_Airports = uint.MaxValue;
         int m_Terminals = int.MinValue;
+        ulong m_Facilities = ulong.MaxValue;
         AirportBook m_AirportBook;
         readonly uint[][] m_Keys = new uint[6][];
 
@@ -182,8 +183,10 @@ namespace OpenSquare.Presentation.Terrain
             uint roads = RoadVersion(em), buildings = BuildingPlacement.Version(em), services = ServiceBuildings.Version(em), placed = PlacedAssets.Version(em);
             AirportBook book = AirportSystem.Of(em.World)?.Book;
             uint airports = book?.Revision ?? 0u;
-            if (roads != m_Roads || buildings != m_Buildings || services != m_Services || placed != m_Placed || airports != m_Airports || book != m_AirportBook || m_Terminals != FreightQueries.Version)
+            ulong facilities = WoodlandWorks.FacilitiesVersion(em);
+            if (roads != m_Roads || buildings != m_Buildings || services != m_Services || placed != m_Placed || airports != m_Airports || book != m_AirportBook || m_Terminals != FreightQueries.Version || facilities != m_Facilities)
             {
+                m_Facilities = facilities;
                 m_Terminals = FreightQueries.Version;
                 m_Airports = airports;
                 m_AirportBook = book;

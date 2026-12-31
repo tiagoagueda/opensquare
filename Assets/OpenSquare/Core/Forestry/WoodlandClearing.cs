@@ -34,6 +34,18 @@ namespace OpenSquare.Core.Forestry
         public static long FeeCents(ForestStands forest, in AreaSelection area, long centsPerHectare) =>
             WoodlandFelling.FeeCents(Hectares(forest, Find(forest, area, out _)), centsPerHectare);
 
+        /// <summary>Logs clearing what <see cref="Find"/> finds in the area gives, tonnes.</summary>
+        public static double Tonnes(ForestStands forest, in AreaSelection area)
+        {
+            double sum = 0;
+            foreach (Cell c in Find(forest, area, out _))
+            {
+                if (forest.TryGet(c.I, c.J, out Stand s)) sum += s.Hectares * s.VolumePerHa * ForestStands.TonnesPerCubicMetre;
+            }
+
+            return sum;
+        }
+
         /// <summary>Hectares with trees in the stands found.</summary>
         public static double Hectares(ForestStands forest, List<Cell> cells)
         {
