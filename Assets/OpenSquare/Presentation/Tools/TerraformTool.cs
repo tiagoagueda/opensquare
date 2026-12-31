@@ -67,6 +67,7 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>What stands in the way where the pointer is (issue #1808), asked a few times a second: null while nothing was asked.</summary>
         GroundVerdict m_Verdict;
         float m_NextVerdict;
+        bool m_Around;
 
         /// <summary>The game was started with <c>-oseditor</c>: only then does F9 switch editor pricing (#1809). Not a player's key, so not in the key map.</summary>
         bool m_EditorSwitch;
@@ -124,7 +125,7 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Why the ground may not be moved where the pointer is (English, marked), or null.</summary>
         public string Refusal => m_HasHover ? m_Verdict?.Reason : null;
 
-        /// <summary>Asks what stands in the way: a few times a second, or <paramref name="now"/> before a step is sent.</summary>
+        /// <summary>Asks what stands in the way and what the brush would move and cost: a few times a second, or <paramref name="now"/> before a step is sent.</summary>
         void Ask(TerrainMap map, bool now, float2? slopeFrom = null)
         {
             if (!now && Time.unscaledTime < m_NextVerdict) return;
@@ -136,10 +137,17 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
-            m_Verdict = (slopeFrom is float2 from
+            StandingOnGround.Asked asked = slopeFrom is float2 from
                 ? StandingOnGround.Slope(world.EntityManager, map, from, m_Hover.xz, m_Radius)
-                : StandingOnGround.Brush(world.EntityManager, map, Brush())).Verdict;
+                : StandingOnGround.Brush(world.EntityManager, map, Brush());
+            m_Verdict = asked.Verdict;
+            m_Around = asked.Around;
+            // Priced for the ground that really moves, around the plots there.
+            if (slopeFrom == null) m_Estimate = Terraformer.Estimate(map, Brush(), GameSession.TerraformContext, asked.Spared);
         }
+
+        /// <summary>Whether the brush leaves plots under it as they are (issue #1808).</summary>
+        public bool Around => m_HasHover && m_Around && m_Mode != GroundMode.Slope;
 
         /// <summary>What the stroke has moved and cost so far; the last one's until the next begins.</summary>
         public GroundStroke Stroke => m_Stroke;
@@ -291,13 +299,13 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Estimate = default;
                 m_Verdict = null;
+                m_Around = false;
                 return;
             }
 
             // Before the button goes down the price is for flattening to the ground under the pointer, as a click would (issue #1810).
             m_Held = mouse.leftButton.isPressed && !mouse.leftButton.wasPressedThisFrame;
             m_FlattenTarget = GroundStroke.FlattenTo(m_Held, m_FlattenTarget, m_Hover.y);
-            m_Estimate = Terraformer.Estimate(map, Brush(), GameSession.TerraformContext);
 
             if (mouse.leftButton.wasPressedThisFrame)
             {

@@ -99,14 +99,15 @@ namespace OpenSquare.Core.Terrain
         static float MaxStep => FreeEarthworks ? FreeStepPerApplication : MaxStepPerApplication;
 
         /// <summary>The same, for who works out beforehand what a brush would move (issue #1808).</summary>
-        internal static float MostPerStep => MaxStep;
+        public static float MostPerStep => MaxStep;
 
-        public static TerraformResult Estimate(TerrainMap map, in TerraformBrush brush, TerraformContext context) =>
-            Run(map, brush, context, double.PositiveInfinity, apply: false);
+        /// <param name="spared">Ground to work around (issue #1808), or null.</param>
+        public static TerraformResult Estimate(TerrainMap map, in TerraformBrush brush, TerraformContext context, SparedGround spared = null) =>
+            Run(map, brush, context, double.PositiveInfinity, apply: false, spared);
 
         /// <summary>Applies the brush if it costs no more than the budget.</summary>
-        public static TerraformResult Apply(TerrainMap map, in TerraformBrush brush, TerraformContext context, double budget = double.PositiveInfinity) =>
-            Run(map, brush, context, budget, apply: true);
+        public static TerraformResult Apply(TerrainMap map, in TerraformBrush brush, TerraformContext context, double budget = double.PositiveInfinity, SparedGround spared = null) =>
+            Run(map, brush, context, budget, apply: true, spared);
 
         public static double Price(double volume, TerraformContext context) =>
             context == TerraformContext.ScenarioEditor || FreeEarthworks ? 0.0 : volume * GameCostPerCubicMetre;
@@ -129,7 +130,7 @@ namespace OpenSquare.Core.Terrain
             math.all(math.isfinite(brush.Centre)) && math.isfinite(brush.Strength) && math.isfinite(brush.TargetHeight) &&
             brush.Radius >= 0f && brush.Radius <= MaxBrushRadius;
 
-        static TerraformResult Run(TerrainMap map, TerraformBrush brush, TerraformContext context, double budget, bool apply)
+        static TerraformResult Run(TerrainMap map, TerraformBrush brush, TerraformContext context, double budget, bool apply, SparedGround spared)
         {
             if (!Runs(brush))
             {
@@ -138,15 +139,15 @@ namespace OpenSquare.Core.Terrain
 
             if (brush.Operation == TerraformOperation.Restore)
             {
-                return Restore(map, brush, context, budget, apply);
+                return Restore(map, brush, context, budget, apply, spared);
             }
 
             if (brush.DetailSpacing > 0 && map.Detail.Allows(brush.DetailSpacing))
             {
-                return RunDetail(map, brush, context, budget, apply);
+                return RunDetail(map, brush, context, budget, apply, spared);
             }
 
-            return RunLayer1(map, brush, context, budget, apply);
+            return RunLayer1(map, brush, context, budget, apply, spared);
         }
 
         /// <summary>
@@ -154,10 +155,10 @@ namespace OpenSquare.Core.Terrain
         /// ever, and the detail layer's residuals faded towards zero in the
         /// same circle, priced together and refused together.
         /// </summary>
-        static TerraformResult Restore(TerrainMap map, in TerraformBrush brush, TerraformContext context, double budget, bool apply)
+        static TerraformResult Restore(TerrainMap map, in TerraformBrush brush, TerraformContext context, double budget, bool apply, SparedGround spared)
         {
-            TerraformResult coarse = RunLayer1(map, brush, context, double.PositiveInfinity, apply: false);
-            List<(int spacing, int sx, int sz, float residual)> fine = RestoreDetailChanges(map, brush, out double fineVolume, out double fineFill);
+            TerraformResult coarse = RunLayer1(map, brush, context, double.PositiveInfinity, apply: false, spared);
+            List<(int spacing, int sx, int sz, float residual)> fine = RestoreDetailChanges(map, brush, spared, out double fineVolume, out double fineFill);
             double volume = coarse.Volume + fineVolume;
             double fill = coarse.Fill + fineFill;
             var result = new TerraformResult { Volume = volume, Cost = Price(volume, context), Cut = volume - fill, Fill = fill };
@@ -167,7 +168,7 @@ namespace OpenSquare.Core.Terrain
             }
 
             // Layer 1 first: residuals sit over it, so they keep their meaning.
-            RunLayer1(map, brush, context, double.PositiveInfinity, apply: true);
+            RunLayer1(map, brush, context, double.PositiveInfinity, apply: true, spared);
             if (fine.Count > 0)
             {
                 // Coarse grids first, so a sample that refines a block interpolates its new coarse samples.
@@ -196,7 +197,7 @@ namespace OpenSquare.Core.Terrain
         /// share it; and the earth that moves. In a fixed order: block by
         /// block (<see cref="TerrainDetail.BlocksIn"/>), samples row by row.
         /// </summary>
-        static List<(int, int, int, float)> RestoreDetailChanges(TerrainMap map, in TerraformBrush brush, out double volume, out double fill)
+        static List<(int, int, int, float)> RestoreDetailChanges(TerrainMap map, in TerraformBrush brush, SparedGround spared, out double volume, out double fill)
         {
             var changes = new List<(int, int, int, float)>();
             volume = fill = 0.0;
@@ -207,6 +208,7 @@ namespace OpenSquare.Core.Terrain
             }
 
             float radius = math.max(brush.Radius, 1f);
+            Func<float, float, float, float> limit = GroundMoves.RestoreLimit(map, brush, spared);
             var seen = new HashSet<long>();
             var blocks = new List<DetailBlock>();
             detail.BlocksIn(brush.Centre.x - radius, brush.Centre.y - radius, brush.Centre.x + radius, brush.Centre.y + radius, blocks);
@@ -234,6 +236,12 @@ namespace OpenSquare.Core.Terrain
                         float weight = 1f - math.smoothstep(radius * 0.5f, radius, distance);
                         float next = residual * (1f - math.saturate(brush.Strength * weight));
                         if (math.abs(next) < RestoreSnap) next = 0f;
+                        if (limit != null)
+                        {
+                            float whole = next - residual, some = limit(detail.MinX + hx * 0.5f, detail.MinZ + hz * 0.5f, whole);
+                            if (some != whole) next = residual + some;
+                        }
+
                         if (next == residual) continue;
 
                         int write = TerrainDetail.GridOf(hx, hz);
@@ -252,7 +260,7 @@ namespace OpenSquare.Core.Terrain
         /// at the brush's spacing, through <see cref="GradeDetail"/>, so they
         /// are priced per sample like any terraforming. Layer 1 is not touched.
         /// </summary>
-        static TerraformResult RunDetail(TerrainMap map, TerraformBrush brush, TerraformContext context, double budget, bool apply)
+        static TerraformResult RunDetail(TerrainMap map, TerraformBrush brush, TerraformContext context, double budget, bool apply, SparedGround spared)
         {
             int spacing = brush.DetailSpacing;
             float step = TerrainDetail.Metres(spacing);
@@ -281,15 +289,17 @@ namespace OpenSquare.Core.Terrain
                     default: change = 0f; break;
                 }
 
-                return ground + math.clamp(change, -MaxStep, MaxStep);
+                change = math.clamp(change, -MaxStep, MaxStep);
+                return ground + (spared?.Limit(p.x, p.y, change, SparedGround.ReachOf(step)) ?? change);
             }, context, budget, apply);
         }
 
         /// <summary>A large brush (or one with no detail spacing): layer 1 on the map's own cells.</summary>
-        static TerraformResult RunLayer1(TerrainMap map, TerraformBrush brush, TerraformContext context, double budget, bool apply)
+        static TerraformResult RunLayer1(TerrainMap map, TerraformBrush brush, TerraformContext context, double budget, bool apply, SparedGround spared)
         {
             MapDefinition d = map.Definition;
             float cell = d.CellSize;
+            float reach = GroundMoves.CoarseReach(cell, brush);
             brush.Radius = math.max(brush.Radius, cell);
 
             int2 lo = (int2)math.floor((brush.Centre - brush.Radius - d.Min) / cell);
@@ -330,6 +340,7 @@ namespace OpenSquare.Core.Terrain
                     float ground = map.BaseSample(0, i, j) + delta;
                     float change = Change(map, brush, i, j, ground, delta, weight);
                     change = math.clamp(change, -MaxStep, MaxStep);
+                    if (spared != null) change = spared.Limit(p.x, p.y, change, reach);
                     newDelta[index] = delta + change;
                     volume += math.abs(change) * cell * cell;
                     if (change > 0f) fill += change * cell * cell;

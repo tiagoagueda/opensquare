@@ -45,7 +45,20 @@ ground asks one check first (`GroundStanding`, filled from the city by
 canals; `WhyNotDig` answers point by point, for open pits. It holds for everybody: a game, god mode,
 the scenario editor and a new game.
 
-- **Under a building or structure** no ground moves, however little: grown and
+- **The terraform brush works around a building or structure** (`SparedGround`): its plot
+  keeps its ground and the rest of the stroke moves. The ground beside a plot may end no
+  further above or below the plot's edge than a 1:1.5 embankment reaches from there
+  (`SparedGround.Slope`, a road's own), counted from where the brush's samples can first move without
+  moving the plot (their diagonal: 1.4 m at 1 m detail, 11 m on 8 m cells). The rule is
+  about where the ground ends up and not about one step, so the slope begins further out the more is
+  moved, and a brush held down never leaves a sheer edge; ground that is steeper already may only
+  come nearer to it. A street along houses stays with them, and so does a road that would become too
+  steep only because something beside it stays. Price, volume and what is refused are those of the
+  ground that really moves. With nothing left to move the brush is refused, with the reason. It is
+  still refused at dams, walls, levees and canals, whose shape is the ground itself, at roads that lead to a bridge,
+  tunnel or platform, and where the stroke itself makes a road too steep or takes the cover of what lies below.
+- **Under a building or structure** no ground moves, however little, for every other tool (slopes, walls,
+  levees, canals, pits): grown and
   service buildings, placed landmarks, plants and solar sites, stations, stops and
   depots, goods yards, airports with their paving, dams, walls, levees and canals,
   and the masts and stations of cable cars, lifts, funiculars and ferries. Trees and props

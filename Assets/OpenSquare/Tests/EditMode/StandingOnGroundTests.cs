@@ -84,13 +84,66 @@ namespace OpenSquare.Tests
         static float2[] Line(float x0, float z0, float x1, float z1) => new[] { new float2(x0, z0), new float2(x1, z1) };
 
         [Test]
+        public void TheBrushShapesTheGroundAroundAHouse()
+        {
+            House(0f, 0f);
+            for (int k = 0; k < 20; k++) Assert.That(Brush(40f, 0f, -2f).Reason, Is.Null);
+            Assert.That(At(40f, 0f), Is.EqualTo(Ground - (34f - SparedGround.ReachOf(8f)) * SparedGround.Slope).Within(0.1f), "dug as deep as a slope from the plot's edge allows, not the forty metres");
+            for (float x = -6f; x <= 6f; x += 1.5f)
+            for (float z = -6f; z <= 6f; z += 1.5f) Assert.That(At(x, z), Is.EqualTo(Ground), $"the plot keeps its ground at {x}, {z}");
+            for (float x = 6f; x < 40f; x += 1f) Assert.That(At(x, 0f) - At(x + 1f, 0f), Is.LessThanOrEqualTo(SparedGround.Slope + 1e-2f), $"no sheer edge at {x}");
+        }
+
+        [Test]
+        public void WhatIsPricedAroundAHouseIsWhatIsMoved()
+        {
+            House(0f, 0f);
+            foreach (int spacing in new[] { 0, TerrainDetail.TwoMetres })
+            {
+                var brush = new TerraformBrush { Centre = new float2(20f, 4f), Radius = 30f, Strength = 1f, Operation = TerraformOperation.Raise, DetailSpacing = spacing };
+                StandingOnGround.Asked asked = StandingOnGround.Brush(Em, m_Map, brush);
+                Assert.That(asked.Around, Is.True);
+                TerraformResult whole = Terraformer.Estimate(m_Map, brush, TerraformContext.Game), quote = Terraformer.Estimate(m_Map, brush, TerraformContext.Game, asked.Spared);
+                Assert.That(quote.Volume, Is.GreaterThan(0.0).And.LessThan(whole.Volume));
+                float[] before = Heights(20f, -26f);
+                var c = new TerraformCommand(brush, TerraformContext.Game);
+                c.Apply(Em, 1);
+                Assert.That(c.Reason, Is.Null);
+                Assert.That(c.Result.Volume, Is.EqualTo(quote.Volume));
+                Assert.That(c.Result.Cost, Is.EqualTo(quote.Cost));
+                float[] after = Heights(20f, -26f);
+                for (int k = 0; k < before.Length; k++) Assert.That(asked.Moved.At(20f, -26f + 2.5f * k), Is.EqualTo(after[k] - before[k]).Within(0.05f), $"at {spacing}, point {k}");
+            }
+        }
+
+        [Test]
+        public void RestoringBesideAHousePutsItsPlotBackNowhere()
+        {
+            Brush(0f, 0f, 3f, 60f);
+            Terraformer.Apply(m_Map, new TerraformBrush { Centre = new float2(10f, 0f), Radius = 20f, Strength = 1f, Operation = TerraformOperation.Raise, DetailSpacing = TerrainDetail.TwoMetres }, TerraformContext.ScenarioEditor);
+            House(0f, 0f);
+            float corner = At(6f, 6f), middle = At(0f, 0f);
+            var brush = new TerraformBrush { Centre = new float2(10f, 0f), Radius = 60f, Strength = 0.35f, Operation = TerraformOperation.Restore };
+            for (int k = 0; k < 10; k++)
+            {
+                var c = new TerraformCommand(brush, TerraformContext.ScenarioEditor);
+                c.Apply(Em, 1);
+                Assert.That(c.Reason, Is.Null.Or.EqualTo(GroundStanding.NoSteeper));
+            }
+
+            Assert.That(At(6f, 6f), Is.EqualTo(corner).Within(1e-4f));
+            Assert.That(At(0f, 0f), Is.EqualTo(middle).Within(1e-4f));
+            Assert.That(At(34f, 0f), Is.LessThan(Ground + 1f), "the rest goes back");
+        }
+
+        [Test]
         public void NothingDigsUnderAHouse()
         {
             House(0f, 0f);
-            TerraformCommand brush = Brush(20f, 0f, -2f);
-            Assert.That(brush.Reason, Is.Not.Null);
+            TerraformCommand brush = Brush(0f, 0f, -2f, 8f);
+            Assert.That(brush.Reason, Is.Not.Null, "all of it lies on the plot, or as near as nothing may move");
             Assert.That(brush.Result.Applied, Is.False);
-            Assert.That(At(20f, 0f), Is.EqualTo(Ground), "nothing moved, not beside it either");
+            Assert.That(At(0f, 0f), Is.EqualTo(Ground));
             Assert.That(Brush(200f, 0f, -2f).Reason, Is.Null);
 
             var slope = new TerraformSlopeCommand(new float2(-100f, 0f), new float2(210f, 0f), 16f, TerraformContext.ScenarioEditor);
@@ -206,7 +259,7 @@ namespace OpenSquare.Tests
             var remove = new RemoveWallCommand(wall.Built);
             remove.Apply(Em, 2);
             Assert.That(remove.Removed, Is.False);
-            Assert.That(remove.Reason, Is.EqualTo(Brush(-10f, 0f, -1f).Reason));
+            Assert.That(remove.Reason, Is.EqualTo(Brush(-10f, 0f, -1f, 8f).Reason));
             Assert.That(At(-10f, 0f), Is.EqualTo(Ground + 3f).Within(0.05f));
 
             using (EntityQuery houses = Em.CreateEntityQuery(typeof(Building))) Em.DestroyEntity(houses);
@@ -299,6 +352,13 @@ namespace OpenSquare.Tests
         {
             var h = new float[32];
             for (int k = 0; k < h.Length; k++) h[k] = At(312f, HeightZ(k));
+            return h;
+        }
+
+        float[] Heights(float x, float z)
+        {
+            var h = new float[25];
+            for (int k = 0; k < h.Length; k++) h[k] = At(x, z + 2.5f * k);
             return h;
         }
     }

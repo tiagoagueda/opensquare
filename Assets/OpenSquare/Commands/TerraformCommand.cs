@@ -85,14 +85,14 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            // Not under what stands there, nor into what lies below; the same for the editor and god mode (issue #1808).
+            // Around the plots of what stands there, never into what lies below; the same for the editor and god mode (issue #1808).
             StandingOnGround.Asked ground = StandingOnGround.Brush(entityManager, MapSession.Current, Brush);
             if ((Reason = ground.Verdict.Reason) != null) return;
 
             MunicipalBudget budget = Context == TerraformContext.Game ? EconomySession.Current?.Budget : null;
             if (budget != null)
             {
-                TerraformResult quote = Terraformer.Estimate(MapSession.Current, Brush, Context);
+                TerraformResult quote = Terraformer.Estimate(MapSession.Current, Brush, Context, ground.Spared);
                 long cents = (long)math.round(quote.Cost * 100.0);
                 long pending = entityManager.World?.GetExistingSystemManaged<OpenSquare.Simulation.Economy.EconomySystem>()?.UnchargedConstructionCents ?? 0;
                 if (cents > 0 && !budget.CanAfford(cents + pending))
@@ -103,7 +103,7 @@ namespace OpenSquare.Commands
                 }
             }
 
-            Result = Terraformer.Apply(MapSession.Current, Brush, Context, Budget);
+            Result = Terraformer.Apply(MapSession.Current, Brush, Context, Budget, ground.Spared);
             if (Result.Applied)
             {
                 GameSession.TerraformSpent += Result.Cost;
