@@ -1274,6 +1274,34 @@ namespace OpenSquare.Simulation.Utilities
         }
 
         /// <summary>
+        /// What <see cref="Remove"/> would take at p: a facility with the lines that go with it, or a line. For what is
+        /// worked out before it is done (an area bulldoze's bill, issue #1808).
+        /// </summary>
+        public static void WouldRemove(EntityManager em, float3 p, float radius, bool takeStateLines, bool takeCompanyLines, ICollection<Entity> into)
+        {
+            Entity facility = FindFacility(em, p, radius);
+            if (facility == Entity.Null)
+            {
+                Entity line = FindLine(em, p, radius);
+                if (line != Entity.Null && !em.HasComponent<Roads.LandmarkUtilityRun>(line)) into.Add(line);
+                return;
+            }
+
+            into.Add(facility);
+            UtilityFacility f = em.GetComponentData<UtilityFacility>(facility);
+            string owner = TelecomCompanies.OwnerOf(em, facility);
+            using var query = em.CreateEntityQuery(typeof(UtilityLine));
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            using NativeArray<UtilityLine> lines = query.ToComponentDataArray<UtilityLine>(Allocator.Temp);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if ((Own(lines[i].A) || Own(lines[i].B)) && !Stays(em, entities[i], lines[i], takeStateLines, takeCompanyLines, owner)) into.Add(entities[i]);
+            }
+
+            bool Own(Entity point) => point != Entity.Null && (point == f.PointA || point == f.PointB) && em.Exists(point) && em.GetComponentData<UtilityPoint>(point).Facility == facility;
+        }
+
+        /// <summary>
         /// Removes this line, with the poles and joints only it held (undo,
         /// issue #902: the very line built, not the nearest one). False when it
         /// is not a line or is a landmark's (#591).
@@ -1355,6 +1383,15 @@ namespace OpenSquare.Simulation.Utilities
             return removed;
         }
 
+        /// <summary>Whether a line stays when the facility it is joined to goes, for it is another level's or another company's.</summary>
+        static bool Stays(EntityManager em, Entity line, in UtilityLine l, bool takeStateLines, bool takeCompanyLines, string owner)
+        {
+            string company = TelecomCompanies.OwnerOf(em, line);
+            return company != null
+                ? !takeCompanyLines && company != owner
+                : !takeStateLines && Transmission.StateOwns(UtilityRules.Current, UtilityCatalog.Line(l.Type.ToString()));
+        }
+
         /// <summary>Removes the lines at a point; false when some of another level's stay on it.</summary>
         static bool RemoveLinesAt(EntityManager em, Entity point, bool takeStateLines, bool takeCompanyLines, string owner)
         {
@@ -1367,10 +1404,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 if (lines[i].A == point || lines[i].B == point)
                 {
-                    string company = TelecomCompanies.OwnerOf(em, entities[i]);
-                    if (company != null
-                            ? !takeCompanyLines && company != owner
-                            : !takeStateLines && Transmission.StateOwns(UtilityRules.Current, UtilityCatalog.Line(lines[i].Type.ToString())))
+                    if (Stays(em, entities[i], lines[i], takeStateLines, takeCompanyLines, owner))
                     {
                         all = false;
                         continue;

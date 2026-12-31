@@ -140,26 +140,28 @@ namespace OpenSquare.Tests
             Assert.That(At(34f, 0f), Is.LessThan(Ground + 1f), "the rest goes back");
         }
 
-        /// <summary>An overhead line of 160 m at 15 kV along z = 12: two end poles, and one between them.</summary>
-        double Poles()
+        /// <summary>An overhead line of 160 m at 15 kV: two end poles, and one between them.</summary>
+        double Poles() => Poles(new float3(-80f, Ground, 212f), new float3(80f, Ground, 212f));
+
+        double Poles(float3 a, float3 b)
         {
             LineType type = UtilityCatalog.Line("power.mv_overhead");
-            Entity Point(float x)
+            Entity Point(float3 at)
             {
                 Entity e = Em.CreateEntity(typeof(UtilityPoint));
                 PersistentIds.Assign(Em, e);
-                Em.SetComponentData(e, new UtilityPoint { Position = new float3(x, Ground, 212f), Kind = UtilityKind.Power, Rating = type.Rating });
+                Em.SetComponentData(e, new UtilityPoint { Position = at, Kind = UtilityKind.Power, Rating = type.Rating });
                 return e;
             }
 
             Entity line = Em.CreateEntity(typeof(UtilityLine));
             PersistentIds.Assign(Em, line);
-            Em.SetComponentData(line, new UtilityLine { A = Point(-80f), B = Point(80f), Type = type.Id, Length = 160f });
+            Em.SetComponentData(line, new UtilityLine { A = Point(a), B = Point(b), Type = type.Id, Length = 160f });
             return GroundRelay.SupportCents(type);
         }
 
         [Test]
-        public void AStrokePaysForEachMetreOfRoadOnceHoweverLongItIsHeld()
+        public void AStrokePaysForEachMetreOfRoadOnceHoweverLongItIsHeldAndFastTheGameRuns()
         {
             Entity road = Road();
             double full = GroundRelay.CentsPerMetre(SegmentCrossSection.Read(Em, road)) * 300.0 / 100.0;
@@ -168,10 +170,10 @@ namespace OpenSquare.Tests
             for (int k = 0; k < 6; k++)
             {
                 // Even over the whole road, half way to a full relaying at each step.
-                var c = new TerraformCommand(new TerraformBrush { Centre = float2.zero, Radius = 400f, Strength = 0.25f, Operation = TerraformOperation.Raise }, TerraformContext.Game);
+                var c = new TerraformCommand(new TerraformBrush { Centre = float2.zero, Radius = 400f, Strength = 0.25f, Operation = TerraformOperation.Raise }, TerraformContext.Game, stroke: 5);
                 StandingOnGround.Asked asked = StandingOnGround.Brush(Em, m_Map, c.Brush);
-                long before = asked.RelayCents(Em, RelayStrokes.Of(Em, c.Issuer, (ulong)(10 + 3 * k)));
-                c.Apply(Em, (ulong)(10 + 3 * k));
+                long before = asked.RelayCents(Em, RelayStrokes.Of(Em, c.Issuer, 5, (ulong)(10 + 96 * k)));
+                c.Apply(Em, (ulong)(10 + 96 * k)); // 16x, five steps a second
                 Assert.That(c.Reason, Is.Null);
                 Assert.That(c.Result.Relay, Is.EqualTo(before / 100.0), "shown before, and charged");
                 Assert.That(c.Result.Cost, Is.EqualTo(c.Result.Volume * Terraformer.GameCostPerCubicMetre + c.Result.Relay).Within(0.01));
@@ -182,9 +184,17 @@ namespace OpenSquare.Tests
             Assert.That(first, Is.EqualTo(full / 2.0).Within(full * 0.01));
             Assert.That(relay, Is.EqualTo(full).Within(full * 0.01), "once, not three times");
 
-            var other = new TerraformCommand(new TerraformBrush { Centre = float2.zero, Radius = 400f, Strength = 0.25f, Operation = TerraformOperation.Lower }, TerraformContext.Game);
-            other.Apply(Em, 500);
-            Assert.That(other.Result.Relay, Is.EqualTo(full / 2.0).Within(full * 0.01), "a new stroke is new work");
+            var other = new TerraformCommand(new TerraformBrush { Centre = float2.zero, Radius = 400f, Strength = 0.25f, Operation = TerraformOperation.Lower }, TerraformContext.Game, stroke: RelayStrokes.Next(Em, Core.Politics.GovernanceActors.LocalPlayer, 0));
+            Assert.That(other.Stroke, Is.EqualTo(6));
+            other.Apply(Em, 490);
+            Assert.That(other.Result.Relay, Is.EqualTo(full / 2.0).Within(full * 0.01), "a new stroke is new work, in the same tick too, as in a paused shared game");
+            for (int k = 0; k < 2; k++)
+            {
+                var alone = new TerraformCommand(k == 0 ? new TerraformBrush { Centre = float2.zero, Radius = 400f, Strength = 0.25f, Operation = TerraformOperation.Raise } : other.Brush, TerraformContext.Game);
+                alone.Apply(Em, 490);
+                Assert.That(alone.Result.Relay, Is.EqualTo(full / 2.0).Within(full * 0.01), "a step without a number pays for itself");
+            }
+
             var editor = new TerraformCommand(other.Brush, TerraformContext.ScenarioEditor);
             editor.Apply(Em, 600);
             Assert.That(editor.Result.Cost, Is.Zero);
@@ -204,24 +214,44 @@ namespace OpenSquare.Tests
         {
             var work = new RelayWork();
             work.Move(7, 2, 5, 0.2f, 100.0);
-            RelayStrokes.Keep(Em, 3, 0, work);
+            RelayStrokes.Keep(Em, 3, 8, 0, work);
             var section = new RelayStrokesSaveSection();
             var bytes = new System.IO.MemoryStream();
             var warnings = new System.Collections.Generic.List<string>();
             section.Write(new SaveWriter(Em, bytes, warnings));
-            RelayStrokes.Keep(Em, 3, 1, new RelayWork());
+            RelayStrokes.Keep(Em, 3, 9, 1, new RelayWork());
             bytes.Position = 0;
             section.Read(new SaveReader(Em, bytes, section.Version, new System.Collections.Generic.Dictionary<ulong, Entity>(), warnings));
             Assert.That(bytes.Position, Is.EqualTo(bytes.Length));
-            Assert.That(RelayStrokes.Of(Em, 3, 1).PartsOf(7, 1), Is.EqualTo(5));
-            Assert.That(RelayStrokes.Of(Em, 3, 1).Move(7, 2, 5, 1f, 100.0), Is.EqualTo(60.0).Within(1e-3), "what is left of it");
-            Assert.That(RelayStrokes.Of(Em, 4, 1).Move(7, 2, 5, 1f, 100.0), Is.EqualTo(100.0).Within(1e-3), "another player's own");
-            Assert.That(RelayStrokes.Of(Em, 3, 1 + RelayStrokes.GapTicks).PartsOf(7, 1), Is.EqualTo(1), "ended");
+            Assert.That(RelayStrokes.Of(Em, 3, 8, 1).PartsOf(7, 1), Is.EqualTo(5));
+            Assert.That(RelayStrokes.Of(Em, 3, 8, 1).Move(7, 2, 5, 1f, 100.0), Is.EqualTo(60.0).Within(1e-3), "what is left of it");
+            Assert.That(RelayStrokes.Of(Em, 4, 8, 1).Move(7, 2, 5, 1f, 100.0), Is.EqualTo(100.0).Within(1e-3), "another player's own");
+            Assert.That(RelayStrokes.Of(Em, 3, 9, 1).PartsOf(7, 1), Is.EqualTo(1), "their next stroke");
+            Assert.That(RelayStrokes.Of(Em, 3, 8, 1 + StrokeCount.LongestTicks).PartsOf(7, 1), Is.EqualTo(1), "over");
+            Assert.That(RelayStrokes.All(Em)[0].stroke.Count.Steps, Is.EqualTo(1));
+            Assert.That(StrokeCount.FastestSpeed, Is.EqualTo(GameSpeed.Fastest));
+
+            // Version 1 had no number: its strokes are over.
+            var older = new System.IO.MemoryStream();
+            var o = new System.IO.BinaryWriter(older);
+            o.Write(1);
+            o.Write(3);
+            o.Write(0UL);
+            o.Write(1);
+            o.Write(7UL);
+            o.Write(2);
+            o.Write(5);
+            o.Write(0.2f);
+            older.Position = 0;
+            section.Read(new SaveReader(Em, older, 1, new System.Collections.Generic.Dictionary<ulong, Entity>(), warnings));
+            Assert.That(older.Position, Is.EqualTo(older.Length));
+            Assert.That(RelayStrokes.All(Em), Is.Empty);
+            RelayStrokes.Keep(Em, 3, 8, 0, work);
 
             using (EntityQuery q = Em.CreateEntityQuery(typeof(SimClock)))
             {
                 SimClock clock = q.GetSingleton<SimClock>();
-                clock.Tick = 1 + RelayStrokes.GapTicks;
+                clock.Tick = 1 + StrokeCount.LongestTicks;
                 q.SetSingleton(clock);
             }
 
@@ -263,6 +293,34 @@ namespace OpenSquare.Tests
             System.Array.Copy(remove.Stood, older, 16);
             Assert.That(StoodBefore.Read(older).WorkId, Is.EqualTo(wall.Built), "an undo kept by an older game");
             Assert.That(StoodBefore.Read(older).PaidCents, Is.Zero);
+        }
+
+        [Test]
+        public void TheBulldozesBillLeavesOutThePolesItTakesFirst()
+        {
+            EconomySession.Prepare(new GoodsCatalog(), new FixedFiscalRules());
+            MunicipalBudget budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
+            budget.Receive("grants:test", 1_000_000_00);
+            BuildWallCommand wall = Wall(WallKind.Retaining, Line(0f, -200f, 0f, 200f), Ground + 3f);
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-10f, Ground + 3f, -40f), new float3(-10f, Ground + 3f, 40f)));
+            float3 a = new float3(-6f, Ground + 3f, -80f), b = new float3(-6f, Ground + 3f, 80f);
+            double pole = Poles(a, b);
+            var line = new AreaBulldoze.Item(DemolitionFilter.Utilities, new RemoveUtilityCommand(math.lerp(a, b, 0.35f), 0.1f), Bezier3.Line(a, b), 1f);
+            var works = new AreaBulldoze.Item(DemolitionFilter.Utilities, new RemoveWallCommand(wall.Built), Bezier3.Line(a, b), 1f);
+
+            AreaBill alone = AreaBulldozeBill.Of(Em, new[] { works }), both = AreaBulldozeBill.Of(Em, new[] { line, works });
+            Assert.That(both.RelayCents, Is.GreaterThan(0), "the road stays, and is relaid");
+            Assert.That(alone.RelayCents - both.RelayCents, Is.EqualTo(3.0 * pole).Within(3.0), "the line goes first, with its three poles");
+
+            var first = new RemoveUtilityCommand(math.lerp(a, b, 0.35f), 0.1f);
+            first.Apply(Em, 2);
+            Assert.That(first.Removed, Is.Not.Null, first.Reason);
+            long before = budget.BalanceCents;
+            var remove = new RemoveWallCommand(wall.Built);
+            remove.Apply(Em, 2);
+            Assert.That(remove.Reason, Is.Null);
+            Assert.That(remove.CostCents, Is.EqualTo(both.RelayCents), "shown is paid");
+            Assert.That(before - budget.BalanceCents, Is.EqualTo(both.RelayCents));
         }
 
         [Test]

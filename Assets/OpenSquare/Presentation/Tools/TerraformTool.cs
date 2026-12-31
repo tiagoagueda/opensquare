@@ -61,6 +61,10 @@ namespace OpenSquare.Presentation.Tools
         float m_FlattenTarget;
         bool m_Held;
         readonly GroundStroke m_Stroke = new GroundStroke();
+
+        /// <summary>The button is down and its stroke has begun; and that stroke's number (<see cref="RelayStrokes"/>), the last one's until the next begins.</summary>
+        bool m_Down;
+        int m_StrokeNumber;
         float m_NextApplication;
         TerraformResult m_Estimate;
 
@@ -149,9 +153,15 @@ namespace OpenSquare.Presentation.Tools
             if (GameSession.TerraformContext != TerraformContext.Game) return;
 
             // And the roads, tracks and poles that go along, each once in a stroke (issue #1808).
-            RelayWork Stroke() => slopeFrom == null ? RelayStrokes.Of(world.EntityManager, Core.Politics.GovernanceSession.LocalPlayer, Tick(world.EntityManager)) : null;
+            RelayWork Stroke() => slopeFrom == null ? RelayStrokes.Of(world.EntityManager, Core.Politics.GovernanceSession.LocalPlayer, m_Down ? m_StrokeNumber : 0, Tick(world.EntityManager)) : null;
             m_Estimate = m_Estimate.WithRelay(asked.RelayCents(world.EntityManager, Stroke()));
             if (slopeFrom == null) m_SecondCost += asked.RelayCents(world.EntityManager, Stroke(), ApplicationsPerSecond) / 100.0;
+        }
+
+        int NextStroke()
+        {
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            return world == null || !world.IsCreated ? m_StrokeNumber + 1 : RelayStrokes.Next(world.EntityManager, Core.Politics.GovernanceSession.LocalPlayer, m_StrokeNumber);
         }
 
         static ulong Tick(Unity.Entities.EntityManager em)
@@ -268,6 +278,7 @@ namespace OpenSquare.Presentation.Tools
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             Mouse mouse = Mouse.current;
+            if (mouse == null || !mouse.leftButton.isPressed) m_Down = false;
             if (keyboard == null || mouse == null)
             {
                 return;
@@ -321,11 +332,13 @@ namespace OpenSquare.Presentation.Tools
             }
 
             // Before the button goes down the price is for flattening to the ground under the pointer, as a click would (issue #1810).
-            m_Held = mouse.leftButton.isPressed && !mouse.leftButton.wasPressedThisFrame;
+            m_Held = m_Down;
             m_FlattenTarget = GroundStroke.FlattenTo(m_Held, m_FlattenTarget, m_Hover.y);
 
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (mouse.leftButton.isPressed && !m_Down)
             {
+                m_Down = true;
+                m_StrokeNumber = NextStroke();
                 m_Stroke.Begin();
                 m_NextApplication = 0f;
             }
@@ -336,7 +349,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_NextApplication = Time.unscaledTime + 1f / ApplicationsPerSecond;
                 if (m_Verdict != null && !m_Verdict.Allowed) return; // the hint says why, once, not ten times a second
-                CommandQueue.Enqueue(new TerraformCommand(Brush(), GameSession.TerraformContext));
+                CommandQueue.Enqueue(new TerraformCommand(Brush(), GameSession.TerraformContext, stroke: m_StrokeNumber));
             }
         }
 

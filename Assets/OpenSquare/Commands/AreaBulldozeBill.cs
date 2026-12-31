@@ -75,7 +75,7 @@ namespace OpenSquare.Commands
             long compensation = 0;
             Dictionary<float2, Entity> buildings = null;
             HashSet<Entity> livedIn = null;
-            var goes = new HashSet<Entity>(); // roads taken down with the walls and canals beside them
+            var goes = new HashSet<Entity>(); // roads, lines and facilities taken down before the walls and canals beside them
             var asked = new List<StandingOnGround.Asked>();
             foreach (AreaBulldoze.Item item in items)
             {
@@ -91,6 +91,7 @@ namespace OpenSquare.Commands
                             buyBack += price;
                         }
 
+                        UtilityEditor.WouldRemove(em, utility.Point, utility.Radius, utility.Editor || utility.AsState, utility.Editor, goes);
                         break;
                     }
 
@@ -110,7 +111,9 @@ namespace OpenSquare.Commands
                         foreach (float3 point in platforms.Tracks)
                         {
                             roads++;
-                            refund += BulldozeRoadCommand.PreviewRefundCents(em, RoadNetworkEditor.FindSegment(em, point, AreaBulldoze.PickRadius, out _));
+                            Entity track = RoadNetworkEditor.FindSegment(em, point, AreaBulldoze.PickRadius, out _);
+                            goes.Add(track);
+                            refund += BulldozeRoadCommand.PreviewRefundCents(em, track);
                         }
 
                         break;

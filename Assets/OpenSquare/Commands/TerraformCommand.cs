@@ -47,7 +47,8 @@ namespace OpenSquare.Commands
             CommandLimits.Range("TargetHeight", Brush.TargetHeight, -MaxHeight, MaxHeight),
             KnownOperation(Brush.Operation) ? null : $"Operation {(int)Brush.Operation} is not a terraform operation",
             Brush.DetailSpacing == 0 || (TerrainDetail.IsSpacing(Brush.DetailSpacing) && Brush.DetailSpacing >= TerrainDetail.OneMetre)
-                ? null : $"DetailSpacing {Brush.DetailSpacing} is not 0, 2, 4 or 8 half-metres");
+                ? null : $"DetailSpacing {Brush.DetailSpacing} is not 0, 2, 4 or 8 half-metres",
+            Stroke >= 0 ? null : $"Stroke {Stroke} is below 0");
 
         /// <summary>Whether <paramref name="operation"/> is one the game names.</summary>
         public static bool KnownOperation(TerraformOperation operation) =>
@@ -65,7 +66,13 @@ namespace OpenSquare.Commands
         /// <summary>Most the player will pay for this application, in currency units; unlimited by default (the city budget still has to afford it). Infinity travels (issue #500).</summary>
         [Net.AllowNonFinite] public readonly double Budget;
 
-        /// <summary>Whose stroke this is a step of: what goes along is relaid, and paid, once in a stroke (<see cref="RelayStrokes"/>).</summary>
+        /// <summary>
+        /// Which of its player's strokes this is a step of, raised as the button goes down
+        /// (<see cref="RelayStrokes.Next"/>): what goes along is relaid, and paid, once in a stroke. 0 for a step on its own.
+        /// </summary>
+        public readonly int Stroke;
+
+        /// <summary>Whose stroke it is.</summary>
         [Net.NotSent] public int Issuer { get; set; } = Core.Politics.GovernanceActors.LocalPlayer;
 
         public TerraformResult Result { get; private set; }
@@ -73,8 +80,9 @@ namespace OpenSquare.Commands
         /// <summary>Why nothing moved, in English, or null.</summary>
         public string Reason { get; private set; }
 
-        public TerraformCommand(TerraformBrush brush, TerraformContext context, double budget = double.PositiveInfinity)
+        public TerraformCommand(TerraformBrush brush, TerraformContext context, double budget = double.PositiveInfinity, int stroke = 0)
         {
+            Stroke = stroke;
             Brush = brush;
             Context = context;
             Budget = budget;
@@ -93,7 +101,7 @@ namespace OpenSquare.Commands
             StandingOnGround.Asked ground = StandingOnGround.Brush(entityManager, MapSession.Current, Brush);
             if ((Reason = ground.Verdict.Reason) != null) return;
 
-            RelayWork stroke = RelayStrokes.Of(entityManager, Issuer, tick);
+            RelayWork stroke = RelayStrokes.Of(entityManager, Issuer, Stroke, tick);
             long relay = Context == TerraformContext.Game ? ground.RelayCents(entityManager, stroke) : 0;
             MunicipalBudget budget = Context == TerraformContext.Game ? EconomySession.Current?.Budget : null;
             if (budget != null)
@@ -113,7 +121,7 @@ namespace OpenSquare.Commands
             if (Result.Applied)
             {
                 GameSession.TerraformSpent += Result.Cost;
-                if (Context == TerraformContext.Game) RelayStrokes.Keep(entityManager, Issuer, tick, stroke);
+                if (Context == TerraformContext.Game) RelayStrokes.Keep(entityManager, Issuer, Stroke, tick, stroke);
                 ground.Follow(entityManager);
             }
         }
