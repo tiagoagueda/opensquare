@@ -73,6 +73,7 @@ namespace OpenSquare.Tests
             Assert.That(w.CityRequestAt(LobbyKind.Works, "power.substation_400", at, 60), Is.Null, "another kind");
             Assert.That(w.RequestNear(at, 40), Is.SameAs(r));
             Assert.That(PoliticsWorld.LobbyStatus(r), Does.StartWith("Asked"));
+            Assert.That(w.CityRequestAt(LobbyKind.Grid, "power.substation_400", at, 60, again: true), Is.SameAs(r), "it waits for its answer");
 
             Assert.That(w.WithdrawLobby(r.Id), Is.True);
             Assert.That(w.CityRequestAt(LobbyKind.Grid, "power.substation_400", at, 60), Is.Null, "withdrawn: it can be asked again");

@@ -54,6 +54,12 @@ namespace OpenSquare.Presentation.Tools
         bool m_GridPlanned;
         int m_GridStreets, m_GridBadStreets;
         double m_GridCost;
+
+        /// <summary>The wood the grid's streets take (issue #1823), and the woods it was planned with.</summary>
+        double m_GridWoodHectares;
+        long m_GridWoodCents;
+        string m_GridWoodLocked;
+        ulong m_GridPlannedWoods;
         long m_GridUpkeepCents;
 
         Mesh m_GridBadMesh;
@@ -123,7 +129,8 @@ namespace OpenSquare.Presentation.Tools
         void PlanGrid(EntityManager em)
         {
             uint version = RoadNetworkEditor.GetVersion(em);
-            if (m_GridPlanned && m_GridPlannedVersion == version && ReferenceEquals(m_GridPlannedSection, Section) &&
+            ulong woods = WoodsVersion();
+            if (m_GridPlanned && m_GridPlannedWoods == woods && m_GridPlannedVersion == version && ReferenceEquals(m_GridPlannedSection, Section) &&
                 ReferenceEquals(m_GridPlannedEdge, GridEdge) && Same(m_PlannedGrid, m_Grid))
             {
                 return;
@@ -131,6 +138,7 @@ namespace OpenSquare.Presentation.Tools
 
             m_GridPlanned = true;
             m_PlannedGrid = m_Grid;
+            m_GridPlannedWoods = woods;
             m_GridPlannedVersion = version;
             m_GridPlannedSection = Section;
             m_GridPlannedEdge = GridEdge;
@@ -161,6 +169,22 @@ namespace OpenSquare.Presentation.Tools
 
             // The price is the command's own sum (RoadBills.GridCents), from the plans just made: each street is planned once.
             m_GridCost = RoadBills.GridCents(plans, m_Grid, Section, GridEdge, GameSession.TerraformContext) / 100.0;
+            m_GridWoodHectares = 0;
+            m_GridWoodCents = 0;
+            m_GridWoodLocked = null;
+            if (GameSession.TerraformContext == TerraformContext.ScenarioEditor || GridAsksTheState()) return;
+            var wood = new List<Core.Forestry.ForestStands.Felling>();
+            foreach (RoadPlan plan in plans)
+            {
+                if (!plan.Valid || plan.Wood == null) continue;
+                wood.Add(plan.Wood);
+            }
+
+            Core.Forestry.ForestStands.Felling all = Simulation.Zoning.WoodlandWorks.Together(wood); // the crossings once, as in the price
+            m_GridWoodHectares = all.Hectares;
+            m_GridWoodCents = Simulation.Zoning.WoodlandWorks.FeeCents(all);
+
+            m_GridWoodLocked = FellingPermit.Refusal(Core.Politics.GovernanceSession.LocalPlayer, wood.ToArray()); // the click asks for it
         }
 
         static bool Same(in StreetGrid a, in StreetGrid b) =>
@@ -224,6 +248,9 @@ namespace OpenSquare.Presentation.Tools
                 line += " " + Translations.T("Costs {0}.", DisplayUnits.Money(m_GridCost));
                 // TRANSLATORS: A text in the road tool. {0} is an amount of money
                 line += " " + Translations.T("Upkeep {0} a year.", DisplayUnits.Money(m_GridUpkeepCents / 100.0));
+                string wood = Simulation.Zoning.WoodlandWorks.Note(m_GridWoodHectares, m_GridWoodCents); // #1823
+                if (wood.Length > 0) line += " " + wood;
+                if (m_GridWoodLocked != null) line += " " + Translations.T(m_GridWoodLocked);
             }
 
             if (m_GridBadStreets > 0)

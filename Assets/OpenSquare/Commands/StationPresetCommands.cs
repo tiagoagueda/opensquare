@@ -210,6 +210,12 @@ namespace OpenSquare.Commands
             {
                 Pieces.Issuer = Issuer;
                 Pieces.ApplyRoads(entityManager, tick);
+                if (Pieces.NeedsPermit != null)
+                {
+                    Reason = Pieces.NeedsPermit; // nothing of it was built yet
+                    return;
+                }
+
                 if (Pieces.ShortOfMoney)
                 {
                     TakeBack(entityManager, tick, before);
@@ -392,7 +398,7 @@ namespace OpenSquare.Commands
             /// Takes away what the undo of the preset's roads left of them, if anything: it finds every piece along their lines
             /// (#1604). A piece of a road that stood before stays.
             /// </summary>
-            public void RemoveNewRoads(EntityManager em)
+            public void RemoveNewRoads(EntityManager em) => Simulation.Zoning.WoodlandWorks.TakeBackOpen(em, () => // with the wood they felled (#1823)
             {
                 foreach (Entity s in RoadsOfNow(em))
                 {
@@ -401,7 +407,7 @@ namespace OpenSquare.Commands
                     if (m_RoadLines.Exists(line => line.DistanceXZ(middle) < UndoBuildCommand.SearchRadius)) continue;
                     RoadNetworkEditor.Bulldoze(em, s);
                 }
-            }
+            });
 
             public void PutBack()
             {
@@ -510,6 +516,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // One command built it all, so its wood comes back at once (#1823).
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, null, BuiltTick, () => TakeAway(entityManager, tick));
+            RefundCents += wood;
+        }
+
+        void TakeAway(EntityManager entityManager, ulong tick)
+        {
             int undone = StationPresets.Remove(entityManager, Platforms, Parts);
             long refund = 0;
             if (undone > 0)

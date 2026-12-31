@@ -736,7 +736,9 @@ ground by `InventedLandCoverTests`.
 
 #### Woods drawn (issue #956)
 
-Every map draws its land cover (`Presentation/Terrain/WoodsPresenter.cs`):
+Every map draws its land cover (`Presentation/Terrain/WoodsPresenter.cs`).
+Natural land whose cover is grassland is grass with lone trees, not woods
+(issue #1824):
 
 - **What grows** comes from data: each `vegetation/*.toml` of a package is
   a biome (`Core/Terrain/Vegetation.cs`, tested by `VegetationTests` in

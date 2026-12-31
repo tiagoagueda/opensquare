@@ -213,10 +213,19 @@ namespace OpenSquare.Commands
                     break;
             }
 
+            // The wood the change puts at risk (issue #1823): nothing is felled yet, but the neighbours and the town mind it.
+            double wood = 0;
+            if (use.HasValue && !Core.Terrain.LandCover.IsWild((byte)use.Value))
+            {
+                Simulation.Zoning.WoodlandWorks.AtRisk(map, cells, out wood, out _);
+                city[(int)Topic.Pollution] -= (int)Math.Min(2_000, wood * 20);   // 20 bp a hectare, as a dam's
+                local[(int)Topic.Pollution] -= (int)Math.Min(4_000, wood * 40);
+            }
+
             var location = new Core.Economy.MapPoint((int)Math.Round(centre.x), (int)Math.Round(centre.y));
             string english = use.HasValue ? Core.Terrain.Layers.LandUsePlan.Label(use.Value) : null;
             return PoliticsSession.Gate(PlayerRequests.LandUsePlanChange(sponsor ?? PoliticsSession.PlayerSponsor, english, hectares, location, radius,
-                stance, city, local, contested, approved), out answer);
+                stance, city, local, contested, approved, wood), out answer);
         }
     }
 

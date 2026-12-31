@@ -107,7 +107,9 @@ namespace OpenSquare.Commands
 
             // The state's work skips the municipality's checks and budget, like the editor's.
             bool free = Editor || StateWork(AsState, Editor, type);
-            if (type != null && (Reason = CannotAfford(entityManager, type.Layer, type.CostCents, free)) != null)
+            Core.Forestry.ForestStands.Felling wood = Simulation.Zoning.WoodlandWorks.OfUtility(type, Position.xz, Yaw); // #1823
+            long felling = free ? 0 : WoodCost(entityManager, type, wood);
+            if (type != null && (Reason = CannotAfford(entityManager, type.Layer, type.CostCents + felling, free)) != null)
             {
                 return;
             }
@@ -155,11 +157,17 @@ namespace OpenSquare.Commands
             Reason = reason;
             if (Placed != Entity.Null)
             {
+                // Whoever pays the fee has the timber: the city, or the state or the concessionaire that builds it.
+                Simulation.Zoning.WoodlandWorks.Fell(wood, citySells: felling > 0, felling);
                 CostCents = Charge(entityManager, type.Layer, cost, free, new ProjectSite(type.EnglishName, Position.x, Position.z));
                 NetworkBuilt.Stamp(entityManager, Placed, CostCents); // its build day and price, for undo (#902)
                 UndoPoints = new[] { entityManager.GetComponentData<UtilityFacility>(Placed).Position };
             }
         }
+
+        /// <summary>What felling the wood on a facility's ground costs the city, cents (issue #1823): nothing where a concessionaire builds.</summary>
+        public static long WoodCost(EntityManager em, FacilityType type, Core.Forestry.ForestStands.Felling wood) =>
+            type == null || wood == null || !wood.Any || UtilityEditor.OperatorOf(em, type.Layer) == UtilityOperator.Concession ? 0 : Simulation.Zoning.WoodlandWorks.FeeCents(wood);
 
         /// <summary>The copy politics carries out once it approves the facility.</summary>
         public PlaceUtilityFacilityCommand AsApproved() => new PlaceUtilityFacilityCommand(Type, Position, Yaw, Editor, CapacityOverride, approved: true) { Issuer = Issuer };

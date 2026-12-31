@@ -278,6 +278,17 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // With the wood it felled, the fee and the timber's money (#1823).
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, BuiltMs, BuiltTick, () => TakeAway(entityManager, tick, kept));
+            RefundCents += wood;
+            if (Undone == 0 && Reason == null)
+            {
+                Reason = Translations.Mark("Nothing of it is left to undo.");
+            }
+        }
+
+        void TakeAway(EntityManager entityManager, ulong tick, byte[] kept)
+        {
             switch (Kind)
             {
                 case UndoKind.Road:
@@ -303,11 +314,6 @@ namespace OpenSquare.Commands
                     }
 
                     break;
-            }
-
-            if (Undone == 0 && Reason == null)
-            {
-                Reason = Translations.Mark("Nothing of it is left to undo.");
             }
         }
 

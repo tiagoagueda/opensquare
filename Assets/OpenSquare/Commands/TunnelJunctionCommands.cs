@@ -167,7 +167,7 @@ namespace OpenSquare.Commands
             if (Validate() != null) return;
             Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick);
             if (Reason != null) return;
-            Undone = RoadNetworkEditor.UndoRoundaboutBelow(em, Centre, Size, Roads, Sections);
+            Simulation.Zoning.WoodlandWorks.TakeBack(em, Issuer, null, BuiltTick, () => Undone = RoadNetworkEditor.UndoRoundaboutBelow(em, Centre, Size, Roads, Sections)); // #1823
             if (!Undone)
             {
                 // TRANSLATORS: why an undo did nothing

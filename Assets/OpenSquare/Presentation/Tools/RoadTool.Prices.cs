@@ -28,10 +28,14 @@ namespace OpenSquare.Presentation.Tools
         CrossSection m_PricedSection;
         bool m_PricedStreet;
         uint m_PricedVersion;
+        ulong m_PricedWoods;
         bool m_PricedClosed;
         long m_RebuildBill;
         int m_RebuildTunnelDays;
         string m_RebuildTunnelRefusal;
+
+        /// <summary>The wood a widening fells, on the card, and the permit it lacks (#1823).</summary>
+        string m_RebuildWoodNote, m_RebuildWoodLocked;
 
         /// <summary>
         /// The upgrade tool and the lane editor close the road for its works: sooner and cheaper, with
@@ -73,14 +77,17 @@ namespace OpenSquare.Presentation.Tools
             bool street = KeyInput.Shift(keyboard);
             CrossSection chosen = Section;
             uint version = RoadNetworkEditor.GetDrawnVersion(em);
-            if (m_HoverSegment != m_PricedSegment || !ReferenceEquals(chosen, m_PricedSection) || street != m_PricedStreet || version != m_PricedVersion || CloseRoadForWorks != m_PricedClosed)
+            if (m_HoverSegment != m_PricedSegment || !ReferenceEquals(chosen, m_PricedSection) || street != m_PricedStreet || version != m_PricedVersion || WoodsVersion() != m_PricedWoods || CloseRoadForWorks != m_PricedClosed)
             {
                 m_PricedSegment = m_HoverSegment;
                 m_PricedSection = chosen;
                 m_PricedStreet = street;
                 m_PricedVersion = version;
+                m_PricedWoods = WoodsVersion();
                 m_PricedClosed = CloseRoadForWorks;
                 m_RebuildBill = 0;
+                m_RebuildWoodLocked = null;
+                var wood = new System.Collections.Generic.List<Core.Forestry.ForestStands.Felling>();
                 TerraformContext context = GameSession.TerraformContext;
                 // In a tunnel (#1758): lanes that need wider bores are works that close it for days, or cannot be. Each
                 // tunnel of the street pays its set-up once, as the commands charge it piece after piece.
@@ -91,14 +98,21 @@ namespace OpenSquare.Presentation.Tools
                     CrossSection next = KeepingPaint(old, RoadNetworkEditor.ForSegment(em, piece, chosen));
                     if (LaneDraft.Same(old, next) || RebuildAsksTheState(old, next)) continue;   // nothing to do, or the state's to pay
                     m_RebuildBill += RoadBills.PieceCents(em, piece, next, context, ActsAsState, CloseRoadForWorks, tunnels);
+                    if (context == TerraformContext.ScenarioEditor || RoadCosts.OwnerOf(next) != Core.Transport.TransportOwner.Municipal || next.HalfWidth <= old.HalfWidth + 0.01f) continue;
+                    Core.Forestry.ForestStands.Felling felled = Simulation.Zoning.WoodlandWorks.OfSegments(em, new[] { piece }, next.HalfWidth);
+                    wood.Add(felled);
+                    m_RebuildWoodLocked ??= FellingPermit.Refusal(Core.Politics.GovernanceSession.LocalPlayer, felled);   // each piece is a command of its own
                 }
+
+                m_RebuildWoodNote = Simulation.Zoning.WoodlandWorks.Note(Simulation.Zoning.WoodlandWorks.Together(wood));
 
                 m_RebuildTunnelDays = tunnels.Days;
                 m_RebuildTunnelRefusal = tunnels.Problem;
             }
 
             if (m_RebuildTunnelRefusal != null) CostPreview.Show(new CostQuote { Refusal = Translations.T(m_RebuildTunnelRefusal) }, Time.frameCount);
-            else if (m_RebuildBill > 0) CostPreview.Show(new CostQuote { CostCents = m_RebuildBill, BuildDays = m_RebuildTunnelDays }, Time.frameCount);
+            else if (m_RebuildWoodLocked != null) CostPreview.Show(new CostQuote { Refusal = Translations.T(m_RebuildWoodLocked) }, Time.frameCount);
+            else if (m_RebuildBill > 0) CostPreview.Show(new CostQuote { CostCents = m_RebuildBill, BuildDays = m_RebuildTunnelDays, Note = m_RebuildWoodNote }, Time.frameCount);
         }
     }
 }

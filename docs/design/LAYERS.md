@@ -233,7 +233,10 @@ Made from:
   out (#311, [FORESTRY.md](FORESTRY.md)), natural and protected land takes
   its stand's canopy instead (`ForestStands.CanopyAt`): 0.5 and 0.6 at most,
   rising as the trees grow, gone where they are felled, bare where land was
-  newly left to nature. Rebuilt whenever the stands grow (every 30 days).
+  newly left to nature or built over (#1823). Rebuilt whenever the stands grow
+  (every 30 days) or are felled. Natural land whose cover is grassland has 0.02
+  canopy and 0.9 green (#1824); wood still standing on land planned for
+  something else keeps its canopy.
   The beaches and dunes of a real map (its `cover` layer's sand, #1628, and
   pebbles, #1652) have
   neither canopy nor green, whatever the plan; nor have the dunes, salt pans
@@ -261,8 +264,7 @@ series of + and x (`GreenCover.SinCosDegrees`), not the platform's sine.
 Map mode: Overlays › Tree cover and green space, a green ramp with a legend;
 the legend's last row switches between the two layers.
 
-Not yet: buildings and roads do not clear the land-cover background (a road
-through a wood still reads as wooded); only placed assets count (by hand,
+Not yet: only placed assets count (by hand,
 in rows, or planted by the parallel tool), not trees drawn as decoration
 around buildings or OSM's single trees until those become placed assets;
 the canopy does not grow with the trees' age or change with the

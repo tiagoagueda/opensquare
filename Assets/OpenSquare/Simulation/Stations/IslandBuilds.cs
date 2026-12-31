@@ -522,10 +522,13 @@ namespace OpenSquare.Simulation.Stations
                     if (built == 0 || created.Count == 0)
                     {
                         moved.Refusal = RoadNetworkEditor.LastRefusedPlan != null ? RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section) : TrackSpread.NoRoom;
-                        foreach (Entity e in moved.Segments)
+                        Zoning.WoodlandWorks.TakeBackOpen(em, () => // with the wood they felled (#1823)
                         {
-                            if (em.Exists(e)) RoadNetworkEditor.Bulldoze(em, e);
-                        }
+                            foreach (Entity e in moved.Segments)
+                            {
+                                if (em.Exists(e)) RoadNetworkEditor.Bulldoze(em, e);
+                            }
+                        });
 
                         // The old stretch again, joining the cuts.
                         var again = new List<Entity>();

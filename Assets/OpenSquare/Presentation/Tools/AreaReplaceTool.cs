@@ -309,7 +309,7 @@ namespace OpenSquare.Presentation.Tools
             string asking = WoodlandPermit.Refusal(WoodlandWithoutPermit) is string refusal
                 ? Translations.T(refusal)
                 // TRANSLATORS: A text in the area replace tool. {0} is an amount of money
-                : Translations.T("Asking the state costs {0} in replanting.", DisplayUnits.Money(WoodlandPermit.FeeCents(WoodlandWithoutPermit) / 100.0));
+                : Translations.T("Asking the state costs {0} in replanting.", DisplayUnits.Money((To == null ? WoodlandPermit.FeeCents(m_Area) : WoodlandSwapPermit.FeeCents(m_Area, AreaReplace.WoodlandOf(To))) / 100.0));
             return stays + " " + asking;
         }
 

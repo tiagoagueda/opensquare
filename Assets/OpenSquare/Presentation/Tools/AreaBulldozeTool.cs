@@ -229,9 +229,9 @@ namespace OpenSquare.Presentation.Tools
             // What asking costs (the replanting fee, per hectare, the ruleset's) and what the neighbours put up with, or why the state would refuse.
             string asking = WoodlandPermit.Refusal(WoodlandWithoutPermit) is string refusal
                 ? Translations.T(refusal)
-                // TRANSLATORS: A text in the area bulldoze tool. {0} is an amount of money
-                : Translations.T("Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows.",
-                    DisplayUnits.Money(WoodlandPermit.FeeCents(WoodlandWithoutPermit) / 100.0));
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is an amount of money the city pays; {1} is one it gets for the logs
+                : Translations.T("Asking the state costs {0} in replanting, the timber brings {1}, and homes nearby mind the bare ground while it regrows.",
+                    DisplayUnits.Money(WoodlandPermit.FeeCents(m_Area) / 100.0), DisplayUnits.Money(WoodlandPermit.TimberCents(m_Area) / 100.0));
             return stays + " " + asking;
         }
 

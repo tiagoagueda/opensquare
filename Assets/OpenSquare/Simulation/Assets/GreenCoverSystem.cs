@@ -29,7 +29,12 @@ namespace OpenSquare.Simulation.Assets
         static uint s_PlanRevision;
         static int s_CatalogGeneration = int.MinValue;
         static Core.Forestry.ForestStands s_Forest;
+        static bool s_ForestSeeded;
         static uint s_ForestRevision;
+
+        /// <summary>The placed trees, green props and parks of the last rebuild, while none of them changed.</summary>
+        static readonly List<GreenCover.Source> s_Sources = new List<GreenCover.Source>();
+        static readonly List<LayerArea> s_Areas = new List<LayerArea>();
 
         /// <summary>Changes whenever the layers are rebuilt.</summary>
         public static uint Revision { get; private set; }
@@ -48,12 +53,13 @@ namespace OpenSquare.Simulation.Assets
             int serviceTypesVersion = services?.Version ?? 0;
             Core.Forestry.ForestStands forest = Zoning.ForestrySession.Current;
             uint forestRevision = forest?.Revision ?? 0u;
-            if (map == s_Map && forest == s_Forest && forestRevision == s_ForestRevision && trees == s_Trees && green == s_Green && version == s_AssetsVersion
+            bool onlyForest = map == s_Map && forest == s_Forest && trees == s_Trees && green == s_Green && version == s_AssetsVersion
                 && servicesVersion == s_ServicesVersion && serviceTypesVersion == s_ServiceTypesVersion
-                && plan.Revision == s_PlanRevision && AssetCatalog.Generation == s_CatalogGeneration)
-            {
-                return false;
-            }
+                && plan.Revision == s_PlanRevision && AssetCatalog.Generation == s_CatalogGeneration;
+            if (onlyForest && forestRevision == s_ForestRevision) return false;
+            // Some stands felled or given back: only the cells over them (issue #1823), to the same values as all over again.
+            bool seeded = forest != null && forest.Seeded;
+            bool partly = onlyForest && seeded && s_ForestSeeded && forest.ChangedSince(s_ForestRevision, s_Areas);
 
             s_Map = map;
             s_Trees = trees;
@@ -65,15 +71,37 @@ namespace OpenSquare.Simulation.Assets
             s_CatalogGeneration = AssetCatalog.Generation;
             s_Forest = forest;
             s_ForestRevision = forestRevision;
+            s_ForestSeeded = seeded;
+            if (!partly) FindSources(em, services);
 
+            // The forest stands' canopy on natural and protected land, as the trees grow and are felled (issue #311).
+            // Beaches and dunes are bare sand, not woods (issue #1628), as are an invented map's salt pans and fresh lava (issue #1651).
+            CategoryLayer cover = map.CoverForTrees;
+            System.Func<float, float, byte> planAt = (x, z) => TerrainMap.TreePlanAt(plan, cover, new float2(x, z));
+            System.Func<float, float, float> canopyAt = null, leftWoodAt = null;
+            if (seeded)
+            {
+                canopyAt = forest.CanopyAt;
+                // A wood on land planned for something else keeps its canopy until it is built on (issue #1823).
+                leftWoodAt = (x, z) => forest.StandsAt(x, z, out _) && TerrainMap.WoodedAt(plan, cover, forest, new float2(x, z)) ? forest.CanopyAt(x, z) : -1f;
+            }
+
+            if (partly) GreenCover.Refresh(trees, green, planAt, s_Sources, canopyAt, leftWoodAt, s_Areas);
+            else GreenCover.Rebuild(trees, green, planAt, s_Sources, canopyAt, leftWoodAt);
+            Revision++;
+            return true;
+        }
+
+        static void FindSources(EntityManager em, ServiceRegistry services)
+        {
             // By id, so every machine adds them in the same order.
             List<PlacedAsset> placed = PlacedAssets.All(em);
-            var sources = new List<GreenCover.Source>();
+            s_Sources.Clear();
             AssetCatalog catalog = AssetCatalog.Current;
             foreach (PlacedAsset a in placed)
             {
                 GreenCover.Source? s = GreenCover.SourceOf(catalog.Find(a.AssetKey)?.Definition, a.Position.x, a.Position.y, a.Yaw);
-                if (s.HasValue) sources.Add(s.Value);
+                if (s.HasValue) s_Sources.Add(s.Value);
             }
 
             // Then the public service buildings, by id: parks, squares and playgrounds
@@ -83,15 +111,8 @@ namespace OpenSquare.Simulation.Assets
                 ServiceType type = services?.Find(b.TypeKey);
                 int percent = type?.PointsOf(ServiceEffects.GreenSpace) ?? 0;
                 GreenCover.Source? s = GreenCover.ServiceSource(catalog.Find(b.AssetKey)?.Definition, b.Position.x, b.Position.y, b.Yaw, percent);
-                if (s.HasValue) sources.Add(s.Value);
+                if (s.HasValue) s_Sources.Add(s.Value);
             }
-
-            // The forest stands' canopy on natural and protected land, as the trees grow and are felled (issue #311).
-            // Beaches and dunes are bare sand, not woods (issue #1628), as are an invented map's salt pans and fresh lava (issue #1651).
-            CategoryLayer cover = map.CoverForTrees;
-            GreenCover.Rebuild(trees, green, (x, z) => TerrainMap.TreePlanAt(plan, cover, new float2(x, z)), sources, forest != null && forest.Seeded ? forest.CanopyAt : null);
-            Revision++;
-            return true;
         }
 
         // Enter Play Mode runs without a domain reload, so static state must be reset by hand.
@@ -108,6 +129,8 @@ namespace OpenSquare.Simulation.Assets
             s_CatalogGeneration = int.MinValue;
             s_Forest = null;
             s_ForestRevision = 0;
+            s_ForestSeeded = false;
+            s_Sources.Clear();
         }
     }
 

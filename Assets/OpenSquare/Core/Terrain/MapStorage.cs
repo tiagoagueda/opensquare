@@ -697,14 +697,21 @@ namespace OpenSquare.Core.Terrain
                     || layer == inventedPlan || layer == inventedReserves) layers.Add(layer);
             }
 
+            // Woods planned on open land are the map's own from now on, so its cover must say so, or they would open as grassland (#1824).
+            CategoryLayer plan = map.LandUsePlan;
+            CategoryLayer planted = invented == null && plan != null && plan.OverrideTileCount > 0 ? map.ImportedCover : null;
+            if (planted != null) layers.Remove(planted);
+
             if (sourceFolder != null && Directory.Exists(sourceFolder))
             {
                 var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { MapFileName };
+                if (planted != null) skip.Add(LayersFolder + "/" + planted.Name);
                 if (terraformed) skip.Add("layer0");
                 foreach (CategoryLayer layer in layers) skip.Add(LayersFolder + "/" + layer.Name);
                 CopyFolder(sourceFolder, folder, skip);
             }
 
+            if (planted != null) layers.Add(planted);
             foreach (CategoryLayer layer in layers)
             {
                 string attribution = null;
@@ -714,14 +721,16 @@ namespace OpenSquare.Core.Terrain
                     attribution = JsonUtility.FromJson<LayerFile>(File.ReadAllText(layerJson))?.Attribution;
                 }
 
-                using var edited = new CategoryLayer(layer.Name, map.Definition, layer.CellFactor, new EditedCategorySource(layer));
+                ICategorySource source = new EditedCategorySource(layer);
+                if (layer == planted) source = new PlantedCoverSource((EditedCategorySource)source, plan);
+                using var edited = new CategoryLayer(layer.Name, map.Definition, layer.CellFactor, source);
                 WriteCategoryLayer(folder, edited, attribution, skipEmpty: true);
             }
 
             if (invented != null)
             {
                 // What the woods are drawn from, and where no trees grow, as on a real map (#1821).
-                using var cover = new CategoryLayer(LandCover.LayerName, map.Definition, LandUsePlan.CellFactor, invented.WholeCover());
+                using var cover = new CategoryLayer(LandCover.LayerName, map.Definition, LandUsePlan.CellFactor, new PlantedCoverSource(invented.WholeCover(), plan));
                 WriteCategoryLayer(folder, cover);
             }
 
@@ -819,6 +828,42 @@ namespace OpenSquare.Core.Terrain
             public void Dispose()
             {
             }
+        }
+
+        /// <summary>A map's cover with the woods planned on its open land since (<see cref="LandCover.CoverWithPlanted"/>).</summary>
+        sealed class PlantedCoverSource : ISparseCategorySource
+        {
+            readonly ICategorySource m_Cover;
+            readonly CategoryLayer m_Plan;
+
+            public PlantedCoverSource(ICategorySource cover, CategoryLayer plan)
+            {
+                m_Cover = cover;
+                m_Plan = plan;
+            }
+
+            public byte Background => m_Cover is ISparseCategorySource sparse ? sparse.Background : (byte)0;
+
+            /// <summary>Every tile where what is left out would be open land, as woods may be planned there.</summary>
+            public IEnumerable<int2> ContentTiles(CategoryLayer layer, int level) =>
+                m_Cover is ISparseCategorySource sparse && sparse.Background != (byte)LandCoverKind.Open + 1 ? sparse.ContentTiles(layer, level) : null;
+
+            public void FillTile(CategoryLayer layer, TileKey key, byte[] cells)
+            {
+                m_Cover.FillTile(layer, key, cells);
+                for (int j = 0; j < CategoryLayer.Size; j++)
+                {
+                    for (int i = 0; i < CategoryLayer.Size; i++)
+                    {
+                        int k = (j << HeightTile.Shift) + i;
+                        if (cells[k] != (byte)LandCoverKind.Open + 1) continue;
+                        int2 at = m_Plan.Grid.CellAt(layer.CellPosition(key.Level, (key.X << HeightTile.Shift) + i, (key.Z << HeightTile.Shift) + j), 0);
+                        cells[k] = LandCover.CoverWithPlanted(cells[k], m_Plan.Get(0, at.x, at.y), m_Plan.Original(0, at.x, at.y));
+                    }
+                }
+            }
+
+            public void Dispose() => m_Cover.Dispose();
         }
 
         /// <summary>Opens a map folder.</summary>

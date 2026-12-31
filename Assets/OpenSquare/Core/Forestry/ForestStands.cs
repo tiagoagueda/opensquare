@@ -26,6 +26,12 @@ namespace OpenSquare.Core.Forestry
 
         /// <summary>Protected land (a reserve): it grows and is never felled.</summary>
         Reserve = 2,
+
+        /// <summary>
+        /// A wild wood left standing on land the plan has given to something else (issue #1823): it grows on, forestry
+        /// leaves it to whoever will build there, and it goes only when it is built on or cleared.
+        /// </summary>
+        Planned = 3,
     }
 
     /// <summary>A stand as read (<see cref="ForestStands.TryGet"/>).</summary>
@@ -37,14 +43,24 @@ namespace OpenSquare.Core.Forestry
         /// <summary>Years since it was planted or began to regrow.</summary>
         public readonly float AgeYears;
 
-        /// <summary>Standing timber, cubic metres a hectare.</summary>
+        /// <summary>Standing timber, cubic metres a hectare of the part that still stands (<see cref="Standing"/>).</summary>
         public readonly float VolumePerHa;
 
         /// <summary>How well trees grow on its soil, 0.35 to 1 (1 on prime soil, <see cref="ForestStands.SiteFactor"/>).</summary>
         public readonly float Site;
 
-        public Stand(StandUse use, TreeKind kind, float age, float volume, float site)
+        /// <summary>The share of the stand with its trees, 0 to 1: the rest is built over (issue #1823).</summary>
+        public readonly float Standing;
+
+        /// <summary>Hectares with trees.</summary>
+        public double Hectares => ForestStands.StandHectares * Standing;
+
+        /// <summary>Its standing timber, m³.</summary>
+        public double CubicMetres => VolumePerHa * Hectares;
+
+        public Stand(StandUse use, TreeKind kind, float age, float volume, float site, float standing = 1f)
         {
+            Standing = standing;
             Use = use;
             Kind = kind;
             AgeYears = age;
@@ -95,13 +111,16 @@ namespace OpenSquare.Core.Forestry
     /// 64 m stands over the natural and protected land of the land-use plan,
     /// each with its kind of trees, age and standing timber. Trees grow every
     /// 30 days (<see cref="StepDay"/>); land newly left to nature regrows from
-    /// bare ground; forestry fells mature managed stands, oldest first, and
+    /// bare ground; a wood on land planned for something else stays until it is
+    /// built on (<see cref="StandUse.Planned"/>), and what is built over is
+    /// kept per stand (ForestStands.Built.cs, issue #1823); forestry fells
+    /// mature managed stands, oldest first, and
     /// replants them (<see cref="Fell"/>); the tree cover follows
     /// (<see cref="CanopyAt"/>). Plain C#, deterministic (stands in index
     /// order, ages at the start from a hash of the index), saved by
     /// <see cref="Write"/>.
     /// </summary>
-    public sealed class ForestStands
+    public sealed partial class ForestStands
     {
         public const float CellMetres = 64f;
 
@@ -126,7 +145,13 @@ namespace OpenSquare.Core.Forestry
         // Land-use plan classes (OpenSquare.Core.Terrain.Layers.LandUse, part of the save format, so stable).
         public const byte LandNatural = 6, LandProtected = 7;
 
-        const byte Format = 2;
+        /// <summary>
+        /// For <see cref="Sync(Func{float, float, byte}, Func{float, float, float}, Climate)"/>: ground that bears no wood
+        /// whatever the plan says (sand, real grassland). A stand there goes at once, also one an older game laid out (issue #1824).
+        /// </summary>
+        public const byte LandTreeless = 255;
+
+        const byte Format = 3;
 
         public readonly float OriginX, OriginZ;
         public readonly int CellsX, CellsZ;
@@ -168,6 +193,7 @@ namespace OpenSquare.Core.Forestry
             m_Age = new float[n];
             m_Volume = new float[n];
             m_Site = new float[n];
+            m_Gone = new ulong[n];
         }
 
         ForestStands(float originX, float originZ, int cellsX, int cellsZ)
@@ -181,7 +207,7 @@ namespace OpenSquare.Core.Forestry
             CellsX == Math.Max(1, (int)Math.Ceiling(Math.Max(0f, width) / CellMetres)) &&
             CellsZ == Math.Max(1, (int)Math.Ceiling(Math.Max(0f, length) / CellMetres));
 
-        /// <summary>Stands there are.</summary>
+        /// <summary>Stands there are, as <see cref="TryGet"/> finds them.</summary>
         public int Count
         {
             get
@@ -189,7 +215,7 @@ namespace OpenSquare.Core.Forestry
                 int c = 0;
                 for (int k = 0; k < m_Use.Length; k++)
                 {
-                    if (m_Use[k] != StandUse.None) c++;
+                    if (TryGet(k % CellsX, k / CellsX, out _)) c++;
                 }
 
                 return c;
@@ -200,14 +226,15 @@ namespace OpenSquare.Core.Forestry
 
         public float CentreZ(int j) => OriginZ + (j + 0.5f) * CellMetres;
 
-        /// <summary>The stand at a cell; false when there is none.</summary>
+        /// <summary>The stand at a cell; false when there is none, or nothing of it is left standing.</summary>
         public bool TryGet(int i, int j, out Stand stand)
         {
             stand = default;
             if (i < 0 || j < 0 || i >= CellsX || j >= CellsZ) return false;
             int k = j * CellsX + i;
-            if (m_Use[k] == StandUse.None) return false;
-            stand = new Stand(m_Use[k], m_Kind[k], m_Age[k], m_Volume[k], m_Site[k]);
+            if (m_Use[k] == StandUse.None || m_Gone[k] == ulong.MaxValue) return false;
+            if (m_Use[k] == StandUse.Planned && m_Volume[k] <= 0f) return false; // cleared, and nothing is planted again there
+            stand = At(k);
             return true;
         }
 
@@ -262,7 +289,10 @@ namespace OpenSquare.Core.Forestry
         /// Brings the stands in line with the land-use plan
         /// (<paramref name="landUseAt"/>, sampled at each stand's centre):
         /// natural land holds managed stands, protected land reserves, other
-        /// land none (a stand built over or ploughed up goes). The first time,
+        /// land none of its own, though a wood already there stays as it is
+        /// (<see cref="StandUse.Planned"/>) until something is built on it, and
+        /// planning it back as nature makes it the same stand again (issue
+        /// #1823). Treeless ground (<see cref="LandTreeless"/>) holds none. The first time,
         /// the woods already there come uneven-aged (ages from a hash of the
         /// stand, standing timber by the curve); afterwards a new stand is land
         /// left to nature, regrowing from bare ground. Each stand's site factor
@@ -311,9 +341,11 @@ namespace OpenSquare.Core.Forestry
         /// <see cref="Sync(Func{float, float, byte}, Func{float, float, float}, Climate)"/>, with the stands that
         /// hold a painted wood (<see cref="PaintedWoods"/>, null for none): on land the plan leaves to neither
         /// nature nor a reserve such a stand is managed, so forestry fells it once mature and replants it
-        /// (issue #698); thinned below the count, or cleared, it goes as any stand whose land goes.
+        /// (issue #698); thinned below the count, or cleared, it goes.
+        /// <paramref name="grown"/>: new stands come grown and uneven-aged rather than as bare ground (the scenario
+        /// editor, where the designer paints woods that have always been there; issue #1823).
         /// </summary>
-        public bool Sync(Func<float, float, byte> landUseAt, Func<float, float, float> fertilityAt, Climate climate, HashSet<int> painted)
+        public bool Sync(Func<float, float, byte> landUseAt, Func<float, float, float> fertilityAt, Climate climate, HashSet<int> painted, bool grown = false)
         {
             if (landUseAt == null) throw new ArgumentNullException(nameof(landUseAt));
             int broadleaf = BroadleafPermille(climate);
@@ -327,15 +359,19 @@ namespace OpenSquare.Core.Forestry
                     int k = j * CellsX + i;
                     byte lu = landUseAt(x, z);
                     StandUse use = lu == LandNatural ? StandUse.Managed : lu == LandProtected ? StandUse.Reserve : StandUse.None;
-                    if (use == StandUse.None && painted != null && painted.Contains(k)) use = StandUse.Managed; // a painted wood (#698)
+                    if (use != StandUse.None) m_PaintedOnly.Remove(k); // a wild wood from now on
+                    else if (IsWood(k) && lu != LandTreeless) use = StandUse.Planned; // the plan fells nothing (#1823)
+                    else if (painted != null && painted.Contains(k)) // a painted wood (#698)
+                    {
+                        use = StandUse.Managed;
+                        m_PaintedOnly.Add(k);
+                    }
+
                     if (use == StandUse.None)
                     {
                         if (m_Use[k] != StandUse.None)
                         {
-                            m_Use[k] = StandUse.None;
-                            m_Age[k] = 0f;
-                            m_Volume[k] = 0f;
-                            m_Site[k] = 0f;
+                            Remove(k);
                             changed = true;
                         }
 
@@ -348,7 +384,7 @@ namespace OpenSquare.Core.Forestry
                         uint h = Hash(k);
                         TreeKind kind = (h >> 16) % 1000 < broadleaf ? TreeKind.Broadleaf : TreeKind.Conifer;
                         m_Kind[k] = kind;
-                        if (Seeded)
+                        if (Seeded && !grown)
                         {
                             m_Age[k] = 0f;
                             m_Volume[k] = 0f;
@@ -368,6 +404,8 @@ namespace OpenSquare.Core.Forestry
 
                     if (m_Use[k] != use || m_Site[k] != site)
                     {
+                        // Cleared while planned for something else, and nature's again: it starts regrowing now.
+                        if (m_Use[k] == StandUse.Planned && use != StandUse.Planned && m_Volume[k] <= 0f) m_Age[k] = 0f;
                         m_Use[k] = use;
                         m_Site[k] = site;
                         changed = true;
@@ -376,7 +414,8 @@ namespace OpenSquare.Core.Forestry
             }
 
             Seeded = true;
-            if (changed) Revision++;
+            m_FromOlderSave = false;
+            if (changed) Raise(everywhere: true);
             return changed;
         }
 
@@ -416,6 +455,13 @@ namespace OpenSquare.Core.Forestry
                 if (m_Use[k] == StandUse.None) continue;
                 TreeKind kind = m_Kind[k];
                 double a0 = m_Age[k], a1 = a0 + years;
+                if (m_Gone[k] == ulong.MaxValue) continue; // nothing of it stands
+                if (m_Use[k] == StandUse.Planned && m_Volume[k] <= 0f)
+                {
+                    m_Age[k] = (float)a1; // cleared land waiting for its building: no trees, only the scar closes
+                    continue;
+                }
+
                 double top = TreeKinds.MaxVolume(kind) * m_Site[k];
                 double v = m_Volume[k] + top * (TreeKinds.Curve(kind, a1) - TreeKinds.Curve(kind, a0));
                 m_Volume[k] = (float)Math.Min(top, Math.Max(0, v));
@@ -425,10 +471,10 @@ namespace OpenSquare.Core.Forestry
             for (int n = m_Scars.Count - 1; n >= 0; n--)
             {
                 int k = m_Scars[n];
-                if (m_Use[k] == StandUse.None || m_Age[k] >= TreeKinds.CanopyCloseYears(m_Kind[k])) m_Scars.RemoveAt(n);
+                if (m_Use[k] == StandUse.None || m_Gone[k] == ulong.MaxValue || m_Age[k] >= TreeKinds.CanopyCloseYears(m_Kind[k])) m_Scars.RemoveAt(n);
             }
 
-            Revision++;
+            Raise(everywhere: true);
         }
 
         /// <summary>Whether a stand may be felled now: managed, of rotation age, with timber.</summary>
@@ -454,7 +500,7 @@ namespace OpenSquare.Core.Forestry
                     float dx = CentreX(i) - x;
                     if (dx * dx + dz * dz > r2) continue;
                     int k = j * CellsX + i;
-                    if (m_Use[k] != StandUse.Managed || m_Volume[k] <= 0f || m_Age[k] < TreeKinds.RotationYears(m_Kind[k])) continue;
+                    if (m_Use[k] != StandUse.Managed || m_Gone[k] == ulong.MaxValue || m_Volume[k] <= 0f || m_Age[k] < TreeKinds.RotationYears(m_Kind[k])) continue;
                     list.Add(k);
                 }
             }
@@ -467,7 +513,7 @@ namespace OpenSquare.Core.Forestry
             return list;
         }
 
-        double TonnesOf(int k) => m_Volume[k] * StandHectares * TonnesPerCubicMetre;
+        double TonnesOf(int k) => m_Volume[k] * HectaresOf(k) * TonnesPerCubicMetre;
 
         /// <summary>Logs the mature managed stands within a radius would give, tonnes.</summary>
         public double MatureTonnes(float x, float z, float radius)
@@ -491,6 +537,7 @@ namespace OpenSquare.Core.Forestry
             {
                 double need = tonnes - got;
                 if (need <= 1e-9) break;
+                Touch(k);
                 double have = TonnesOf(k);
                 if (have <= need)
                 {
@@ -502,7 +549,7 @@ namespace OpenSquare.Core.Forestry
                 else
                 {
                     got += need;
-                    m_Volume[k] = (float)((have - need) / (StandHectares * TonnesPerCubicMetre));
+                    m_Volume[k] = (float)((have - need) / (HectaresOf(k) * TonnesPerCubicMetre));
                 }
             }
 
@@ -523,22 +570,22 @@ namespace OpenSquare.Core.Forestry
             double thrown = 0;
             for (int k = 0; k < m_Use.Length; k++)
             {
-                if (m_Use[k] == StandUse.None || m_Volume[k] <= 0f) continue;
+                if (m_Use[k] == StandUse.None || m_Gone[k] == ulong.MaxValue || m_Volume[k] <= 0f) continue;
                 double s = share(m_Kind[k]);
                 if (!(s > 0)) continue;
                 if (s > 1) s = 1;
                 double lost = m_Volume[k] * s;
-                thrown += lost * StandHectares;
+                thrown += lost * HectaresOf(k);
                 m_Volume[k] = (float)(m_Volume[k] - lost);
                 if (s >= 1 || m_Volume[k] < 1f)
                 {
-                    thrown += m_Volume[k] * StandHectares;
+                    thrown += m_Volume[k] * HectaresOf(k);
                     m_Volume[k] = 0f;
                     m_Age[k] = 0f;
                 }
             }
 
-            if (thrown > 0) Revision++;
+            if (thrown > 0) Raise(everywhere: true);
             return thrown;
         }
 
@@ -554,8 +601,9 @@ namespace OpenSquare.Core.Forestry
         {
             if (!(share > 0) || !CellOf(x, z, out int i, out int j)) return 0;
             int k = j * CellsX + i;
-            if (m_Use[k] == StandUse.None || m_Volume[k] <= 0f) return 0;
+            if (m_Use[k] == StandUse.None || m_Gone[k] == ulong.MaxValue || m_Volume[k] <= 0f) return 0;
             if (share > 1) share = 1;
+            Touch(k);
             double lost = m_Volume[k] * share;
             m_Volume[k] = (float)(m_Volume[k] - lost);
             if (m_Volume[k] < 1f)
@@ -565,7 +613,7 @@ namespace OpenSquare.Core.Forestry
                 m_Age[k] = 0f;
             }
 
-            return lost * StandHectares;
+            return lost * HectaresOf(k);
         }
 
         /// <summary>Stands cleared with a permit that are still regrowing.</summary>
@@ -617,12 +665,13 @@ namespace OpenSquare.Core.Forestry
             double expected = TreeKinds.VolumeAt(s.Kind, s.Site, s.AgeYears);
             double stocked = expected > 1e-6 ? Math.Min(1.0, s.VolumePerHa / expected) : 1.0;
             m_Kind[k] = kind;
+            Touch(k);
             m_Volume[k] = (float)(TreeKinds.VolumeAt(kind, s.Site, s.AgeYears) * stocked);
             return true;
         }
 
         /// <summary>Marks the canopy changed (after <see cref="BurnAt"/>), so the tree cover is worked out again.</summary>
-        public void CanopyChanged() => Revision++;
+        public void CanopyChanged() => Raise(everywhere: false);
 
         /// <summary>
         /// A stand's share of ground under canopy: the most for its use
@@ -640,8 +689,13 @@ namespace OpenSquare.Core.Forestry
             return (float)(most * closing * stocked);
         }
 
-        /// <summary>The canopy share of the stand under a point, or -1 where there is none (the land cover's default applies).</summary>
-        public float CanopyAt(float x, float z) => TryGetAt(x, z, out Stand s) ? CanopyOf(s) : -1f;
+        /// <summary>The canopy share of the stand under a point, 0 where it is built over, or -1 where there is none (the land cover's default applies).</summary>
+        public float CanopyAt(float x, float z)
+        {
+            int k = IndexAt(x, z);
+            if (k < 0 || m_Use[k] == StandUse.None) return -1f;
+            return IsGoneAt(k, x, z) ? 0f : CanopyOf(At(k));
+        }
 
         /// <summary>Totals over every stand: hectares, standing timber m³, and the mature part of it.</summary>
         public void Totals(out double hectares, out double cubicMetres, out double matureCubicMetres)
@@ -650,8 +704,10 @@ namespace OpenSquare.Core.Forestry
             for (int k = 0; k < m_Use.Length; k++)
             {
                 if (m_Use[k] == StandUse.None) continue;
-                hectares += StandHectares;
-                double v = m_Volume[k] * StandHectares;
+                if (m_Use[k] == StandUse.Planned && m_Volume[k] <= 0f) continue;
+                double ha = HectaresOf(k);
+                hectares += ha;
+                double v = m_Volume[k] * ha;
                 cubicMetres += v;
                 if (m_Use[k] == StandUse.Managed && m_Age[k] >= TreeKinds.RotationYears(m_Kind[k])) matureCubicMetres += v;
             }
@@ -669,7 +725,7 @@ namespace OpenSquare.Core.Forestry
             w.Write(Seeded);
             w.Write(FelledTonnes);
             w.Write(Fellings);
-            w.Write(Count);
+            w.Write(Laid);
             for (int k = 0; k < m_Use.Length; k++)
             {
                 if (m_Use[k] == StandUse.None) continue;
@@ -683,6 +739,7 @@ namespace OpenSquare.Core.Forestry
 
             w.Write(m_Scars.Count);
             foreach (int k in m_Scars) w.Write(k);
+            WriteBuilt(w);
         }
 
         public static ForestStands Read(BinaryReader r)
@@ -726,6 +783,8 @@ namespace OpenSquare.Core.Forestry
                 }
             }
 
+            if (format >= 3) s.ReadBuilt(r);
+            else s.m_FromOlderSave = true;
             return s;
         }
     }

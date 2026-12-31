@@ -320,6 +320,7 @@ namespace OpenSquare.Commands
             { typeof(LobbyForRebuildCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForRoadLineCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForWoodlandCommand), Permissions.PoliticsLobby }, // M13 w2 H2: a woodland permit asked of the state
+            { typeof(LobbyForFellingCommand), Permissions.PoliticsLobby }, // issue #1823: a permit to fell the wood a road takes (StateAllowFellingCommand names its own)
             { typeof(LobbyForWoodlandSwapCommand), Permissions.PoliticsLobby }, // issue #692: a permit to swap woodland's trees (StateSwapWoodlandCommand names its own)
             { typeof(StateStreetGridCommand), Permissions.StateRoads },
             { typeof(StateRoundaboutCommand), Permissions.StateRoads },

@@ -160,6 +160,14 @@ namespace OpenSquare.Commands
         public static long LineCost(ServiceType type, SitingVerdict below) =>
             type == null || below == null || below.Blocked || below.RelocateCents <= 0 ? 0 : ServiceOwnership.CityCost(type.CategoryId, below.RelocateCents);
 
+        /// <summary>What felling the wood on its ground costs the city, cents (issue #1823): its share, as of the building itself.</summary>
+        public static long WoodCost(ServiceType type, Core.Forestry.ForestStands.Felling wood) =>
+            type == null || wood == null || !wood.Any ? 0 : ServiceOwnership.CityCost(type.CategoryId, Simulation.Zoning.WoodlandWorks.FeeCents(wood));
+
+        /// <summary>The wood on the ground of a service's model at a place.</summary>
+        public static Core.Forestry.ForestStands.Felling WoodAt(CatalogAsset model, float2 position, float yaw) =>
+            Simulation.Zoning.WoodlandWorks.OfAsset(model, position, yaw);
+
         public string Permission => ServiceOwnership.BuildPermission(ServiceRegistry.Current.Find(Service) ?? ServiceRegistry.Current.ForAsset(Service));
 
         public void Apply(EntityManager entityManager, ulong tick)
@@ -205,7 +213,8 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             // The city pays its share only: nothing for a state-run or private service (god mode too).
             long lines = Editor ? 0 : LineCost(type, below);
-            long cost = Editor ? 0 : ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents) + lines;
+            Core.Forestry.ForestStands.Felling wood = WoodAt(ModelOf(type), Position, Yaw);
+            long cost = Editor ? 0 : ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents) + lines + WoodCost(type, wood);
             if (budget != null && cost > 0 && !budget.CanAfford(cost))
             {
                 Reason = Translations.Mark("The city cannot afford it.");
@@ -242,6 +251,11 @@ namespace OpenSquare.Commands
                 int today = q.TryGetSingleton(out SimClock clock) ? (int)clock.DayNumber : 0;
                 Placed = ServiceBuildings.Place(entityManager, type, asset?.Key ?? 0u, Position, Yaw, today);
             }
+
+            // Whoever pays the fee sells the timber; both by themselves, so that an undo gives them back exactly (#1823).
+            long felling = Editor ? 0 : WoodCost(type, wood);
+            cost -= felling;
+            if (Placed > 0) Simulation.Zoning.WoodlandWorks.Fell(wood, citySells: felling > 0, felling);
 
             if (budget != null && cost > 0)
             {

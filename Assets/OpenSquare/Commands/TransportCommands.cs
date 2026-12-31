@@ -91,9 +91,10 @@ namespace OpenSquare.Commands
                 if (Reason != null) return;
             }
 
+            Core.Forestry.ForestStands.Felling wood = Simulation.Zoning.WoodlandWorks.OfTransport(type, Position.xz, Yaw); // #1823
             if (type != null && !Editor && !Free)
             {
-                long estimate = TransportEditor.CostCents(entityManager, type, Position, Yaw, Levels, Mitigation);
+                long estimate = TransportEditor.CostCents(entityManager, type, Position, Yaw, Levels, Mitigation) + Simulation.Zoning.WoodlandWorks.FeeCents(wood);
                 MunicipalBudget budget = EconomySession.Current?.Budget;
                 if (budget != null && !budget.CanAfford(estimate))
                 {
@@ -104,6 +105,7 @@ namespace OpenSquare.Commands
 
             Placed = TransportEditor.Place(entityManager, type, Position, Yaw, Levels, Editor, out string reason, out long cost, Mitigation);
             Reason = reason;
+            if (Placed != Entity.Null) Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor || Free);
             if (Placed != Entity.Null && cost > 0 && !Free)
             {
                 CostCents = cost;

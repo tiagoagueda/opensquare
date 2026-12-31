@@ -224,7 +224,12 @@ namespace OpenSquare.Presentation.Transport
         void Send(ISimCommand command, string refused)
         {
             if (command != null) SentCommands.Send(command);
-            else if (!string.IsNullOrEmpty(refused)) SentCommands.Tell(refused);
+            else if (!string.IsNullOrEmpty(refused))
+            {
+                SentCommands.Tell(refused);
+                if (Draft.Offer?.NeedPermit is { } stands) StateAsks.OfferFelling(this, stands); // #1823
+            }
+
             Again();
         }
 
