@@ -12,7 +12,7 @@ namespace OpenSquare.Core.Sky
     /// <c>Tools/climate/build_world_climate.py</c>, which names every source):
     /// the 1991-2020 monthly normals of half-degree cells with the height they
     /// are for (CRU TS 4.09), the wind on a 2.5 degree grid (NASA POWER), and
-    /// by degree the earthquakes (USGS and NOAA catalogues) and tornadoes (NOAA
+    /// by degree the earthquakes (USGS and NOAA lists) and tornadoes (NOAA
     /// and national counts), with the storm surges of the coasts (COAST-RP).
     /// The file holds whole numbers only, and blending them needs no more than
     /// sums and products, so every machine reads the same climate.
@@ -295,12 +295,20 @@ namespace OpenSquare.Core.Sky
             return c * c / 16.0 / 1e6;
         }
 
-        /// <summary>The Gumbel location and scale of the year's largest storm surge on the nearest coast, metres; false inland.</summary>
+        /// <summary>A coast this near is a place's own, km: Kiel has the Baltic's surges, not the North Sea's behind it.</summary>
+        const double OwnCoastKm = 40;
+
+        /// <summary>
+        /// The Gumbel location and scale of the year's largest storm surge, metres: the nearest coast's when it is the
+        /// place's own (<see cref="OwnCoastKm"/>), else, for a town up an estuary, the one with the highest surge once
+        /// a century, each counting less the farther it is: Hamburg has the North Sea's from the mouth of its river,
+        /// not those of the nearer Baltic. False inland, beyond <see cref="SurgeKm"/>.
+        /// </summary>
         public bool TrySurge(double latitude, double longitude, out float location, out float scale)
         {
             location = scale = 0f;
-            double best = SurgeKm / 55.66; // in half degrees
-            best *= best;
+            const double cellKm = 55.66; // half a degree
+            double nearest = double.MaxValue, strongest = 0;
             double narrow = Math.Cos(latitude * Math.PI / 180);
             for (int i = 0; i < m_SurgeRow.Length; i++)
             {
@@ -308,9 +316,15 @@ namespace OpenSquare.Core.Sky
                 if (x > Columns / 2) x -= Columns;
                 if (x < -Columns / 2) x += Columns;
                 x *= narrow;
-                double d = x * x + y * y;
-                if (d >= best) continue;
-                best = d;
+                double km = Math.Sqrt(x * x + y * y) * cellKm;
+                if (km >= SurgeKm) continue;
+                bool own = km < OwnCoastKm;
+                if (own ? km >= nearest : nearest < OwnCoastKm) continue;
+                double century = m_SurgePlace[i] + 4.6 * m_SurgeScale[i]; // -ln(-ln(1 - 1/100))
+                double weight = century * (1 - km / (1.3 * SurgeKm));
+                if (!own && weight <= strongest) continue;
+                nearest = km;
+                strongest = weight;
                 location = m_SurgePlace[i] / 100f;
                 scale = m_SurgeScale[i] / 100f;
             }

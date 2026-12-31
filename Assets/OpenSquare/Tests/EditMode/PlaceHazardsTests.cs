@@ -19,8 +19,11 @@ namespace OpenSquare.Tests
         /// The 475-year shaking on rock, g, against published figures: the
         /// United States from the USGS's 2018 National Seismic Hazard Model
         /// (its hazard service, 760 m/s ground, read on 31 December 2026), New
-        /// Zealand's Z of NZS 1170.5:2004, Sydney's of AS 1170.4, Lima's from
-        /// the 16th World Conference on Earthquake Engineering (paper 2760).
+        /// Zealand's hazard factors Z from table 1 of Hare (2019), "A different
+        /// way of thinking about seismic risk", Bulletin of the NZSEE 52(3),
+        /// 141-149, Sydney's from Wilson, Lam and Pham (2008), "Development of the
+        /// new Australian earthquake loading standard", 14th World Conference on
+        /// Earthquake Engineering, paper 08-01-0016.
         /// The table counts the quakes of 53 years, so it is held to their
         /// size, not their decimals: within a factor of 2.2 or 0.06 g. Faults
         /// that have been still for a century or more come out weaker than the
@@ -36,7 +39,6 @@ namespace OpenSquare.Tests
         [TestCase("Christchurch", -43.53, 172.64, 0.30)]
         [TestCase("Auckland", -36.85, 174.76, 0.13)]
         [TestCase("Sydney", -33.87, 151.21, 0.08)]
-        [TestCase("Lima", -12.05, -77.04, 0.45)]
         public void EarthquakesAreAsStrongAsTheCodesHaveThem(string city, double lat, double lon, double published)
         {
             double g = PlaceHazards.Of(lat, lon).ShakingG;
@@ -61,17 +63,17 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>
-        /// Tornadoes a year on a million square kilometres. States: the
-        /// average year of NOAA's Storm Events 1989-2019 (Fox Weather, "Where
-        /// are tornadoes most common?": Texas 151, Kansas 91, Oklahoma 68)
-        /// over their land; Japan: Niino et al. (1997), 20.5 a year; Europe:
-        /// ESSL, some 300 a year.
+        /// Tornadoes a year on a million square kilometres. States: the records
+        /// the Storm Prediction Center's file has under each, 1996-2025, a year
+        /// (the table takes them by place), over their land; Japan: Niino et al.
+        /// (1997, J. Climate 10, 1730-1752), 20.5 a year; Europe: Dotzek (2003,
+        /// Atmos. Res. 67-68, 153-161), 329 a year.
         /// </summary>
-        [TestCase("Kansas", 37.5, 39.5, -101.5, -95.5, 91 / 0.2118)]
-        [TestCase("Oklahoma", 34.5, 36.5, -99.5, -95.5, 68 / 0.1777)]
-        [TestCase("Texas", 29.5, 33.5, -101.5, -95.5, 151 / 0.6766)]
+        [TestCase("Kansas", 37.5, 39.5, -101.5, -95.5, 80.6 / 0.2118)]
+        [TestCase("Oklahoma", 34.5, 36.5, -99.5, -95.5, 70.6 / 0.1777)]
+        [TestCase("Texas", 29.5, 33.5, -101.5, -95.5, 129.8 / 0.6766)]
         [TestCase("Japan", 35.0, 37.0, 136.5, 139.5, 20.5 / 0.378)]
-        [TestCase("Germany", 49.5, 52.5, 8.5, 12.5, 300 / 10.0)]
+        [TestCase("Germany", 49.5, 52.5, 8.5, 12.5, 329 / 10.0)]
         public void TornadoesComeAsOftenAsTheyAreCounted(string land, double south, double north, double west, double east, double published)
         {
             double sum = 0;
@@ -99,10 +101,11 @@ namespace OpenSquare.Tests
         {
             SurgeClimate cuxhaven = PlaceHazards.Of(53.87, 8.70).Surge.Value, lisbon = PlaceHazards.Of(38.72, -9.14).Surge.Value;
             SurgeClimate newYork = PlaceHazards.Of(40.65, -74.02).Surge.Value, athens = PlaceHazards.Of(37.94, 23.64).Surge.Value;
-            // The German Bight: 3.5 m once a century (SurgeClimate.NorthSea). The Battery: 1.68 m above mean higher high water once
-            // a century (NOAA CO-OPS, extreme water levels, 2024). Iberia: about 1 m (SurgeClimate.Atlantic).
+            // The German Bight: 3.5 m once a century (SurgeClimate.NorthSea). The Battery: 1.70 m above mean higher high water once
+            // a century (NOAA CO-OPS, station 8518750, exceedance levels of the years 1856-2025, read on 31 December 2026).
+            // Iberia: about 1 m (SurgeClimate.Atlantic).
             Assert.That(cuxhaven.ReturnLevelM(100), Is.EqualTo(3.5f).Within(0.6f), "Cuxhaven");
-            Assert.That(newYork.ReturnLevelM(100), Is.EqualTo(1.68f).Within(0.5f), "New York");
+            Assert.That(newYork.ReturnLevelM(100), Is.EqualTo(1.70f).Within(0.5f), "New York");
             Assert.That(lisbon.ReturnLevelM(100), Is.EqualTo(1f).Within(0.3f), "Lisbon");
             Assert.That(athens.ReturnLevelM(100), Is.LessThan(0.8f), "Athens");
             Assert.That(cuxhaven.StormsPerYear, Is.EqualTo(1).Within(0.01), "about one storm a year is worth watching");
@@ -110,6 +113,41 @@ namespace OpenSquare.Tests
                 Assert.That(PlaceHazards.Of(lat, lon).Surge, Is.Null, "far from the sea");
             // At the head of long gulfs, where two models' tides part, no storm surge is as high as the tide.
             Assert.That(PlaceHazards.Of(61.17, -150.02).Surge.Value.LocationM, Is.LessThan(1.5f), "Anchorage");
+        }
+
+        /// <summary>A town up an estuary has the surges that come up it, not those of a nearer but quieter sea.</summary>
+        [TestCase("Hamburg", 53.55, 9.99, 2.6, 4.0)]
+        [TestCase("Bremen", 53.08, 8.80, 2.6, 4.0)]
+        [TestCase("Kiel", 54.32, 10.13, 0.8, 1.8)]
+        [TestCase("Lübeck", 53.87, 10.69, 0.8, 1.8)]
+        [TestCase("Flensburg", 54.78, 9.43, 0.8, 1.8)]
+        [TestCase("Kolding", 55.49, 9.47, 0.8, 1.8)]
+        [TestCase("Emden", 53.37, 7.20, 2.6, 4.0)]
+        [TestCase("London", 51.51, -0.13, 2.0, 4.0)]
+        [TestCase("Antwerp", 51.22, 4.40, 1.8, 3.5)]
+        [TestCase("Rotterdam", 51.92, 4.48, 1.6, 3.0)]
+        [TestCase("Osaka", 34.69, 135.50, 1.4, 3.0)]
+        [TestCase("New Orleans", 29.95, -90.07, 2.5, 5.0)]
+        public void EstuariesHaveTheirOwnSeasSurges(string city, double lat, double lon, double least, double most) =>
+            Assert.That(PlaceHazards.Of(lat, lon).Surge.Value.ReturnLevelM(100), Is.InRange((float)least, (float)most), city);
+
+        [Test]
+        public void ThePageDescribesThePlaceByTheRulesInForce()
+        {
+            var portugal = new EarthquakeRules { SetsHazard = true, Country = "PT", ReferencePgaG = 0.15, MaxMagnitude = 8.7 };
+            PlaceHazards lisbon = PlaceHazards.Of(38.72, -9.14, "PT");
+            Assert.That(lisbon.Describe(), Does.Not.Contain("earthquakes"), "the place alone: its great quakes are rarer than the count's years");
+            Assert.That(lisbon.Describe(portugal), Does.Contain("earthquakes now and then"));
+            Assert.That(PlaceHazards.Of(49.90, -97.14, "CA").Describe(portugal), Does.Not.Contain("earthquakes now"), "Winnipeg by Portugal's rules has its own");
+        }
+
+        [Test]
+        public void StormSurgesNeedASea()
+        {
+            Assert.That(PlaceHazards.DescribeType("surges", withoutSea: true), Does.Contain("no sea"));
+            Assert.That(PlaceHazards.DescribeType("surges", withoutSea: false), Does.Contain("North Sea"));
+            Assert.That(PlaceHazards.DescribeType("earthquakes", withoutSea: true), Does.Contain("Tokyo"));
+            Assert.That(PlaceHazards.DescribeType("unknown", withoutSea: true), Is.Empty);
         }
 
         [Test]

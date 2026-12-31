@@ -111,7 +111,7 @@ namespace OpenSquare.Core.Sky
             new Zone("Europe/Tirane", 60, Eu),
             new Zone("Europe/Skopje", 60, Eu),
             new Zone("Arctic/Longyearbyen", 60, Eu),
-            new Zone("Africa/Casablanca", 60, No),
+            new Zone("Africa/Casablanca", 0, No),
             new Zone("Africa/Algiers", 60, No),
             new Zone("Africa/Tunis", 60, No),
             new Zone("Africa/Tripoli", 120, No),

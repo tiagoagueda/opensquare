@@ -1,24 +1,37 @@
 """Builds Assets/OpenSquare/Resources/Data/world_climate.bytes: the climate and the hazards of every place.
 
-Sources (all may be passed on; Assets/ThirdParty/CREDITS.md has the full citations):
+Sources, with the words that let the game pass them on (Assets/ThirdParty/CREDITS.md has the full citations):
   <raw>/cru_ts4.09.{1991.2000,2001.2010,2011.2020}.{tmp,dtr,pre,wet}.dat.nc.gz
-      CRU TS 4.09, 0.5 degree land grid, Open Government Licence v3 (as its own page says:
-      https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/; later releases have another licence)
+      CRU TS 4.09, 0.5 degree land grid, https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/ (later releases have another
+      licence): "These datasets are made available under the Open Government Licence. You are free to use this dataset but
+      you must acknowledge the source of the information. Please use the attribution Climatic Research Unit (University of
+      East Anglia) and Met Office."
+  <raw>/elev/halfdeg.elv.grid.dat
+      the height of its cells as CRU TS itself uses it: reference/halfdeg.elv.grid.dat of the code archive that the same page
+      offers under the same words, code_archives/archive.2503051245.updatedat.tar.gz. Whole metres, 360 rows of 720 from 90 S
+      and 180 W, -999 at sea
   <raw>/power/{WS10M,WD10M}/0.<i>.<j>
-      NASA POWER 10 (MERRA-2), 2001-2020 climatology of the wind at 10 m, CC BY 4.0: the chunks of
+      NASA POWER 10 (MERRA-2), 2001-2020 climatology of the wind at 10 m: the chunks of
       https://nasa-power.s3.amazonaws.com/merra2/temporal/power_merra2_climatology_temporal_utc.zarr
-  <raw>/etopo/z5.dods
-      ETOPO 2022, 60 arc-second surface heights, NOAA, public domain: every fifth row and column, from
-      https://www.ngdc.noaa.gov/thredds/dodsC/global/ETOPO2022/60s/60s_surface_elev_netcdf/
-      ETOPO_2022_v1_60s_N90W180_surface.nc.dods?z.z[2:5:10799][2:5:21599]
-  <raw>/quakes/m5_*.csv, m7_1900_1972.csv
-      ANSS Comprehensive Earthquake Catalog, USGS, public domain: magnitude 5 and more 1973-2025, 7 and more 1900-1972
+      https://nasa-power.s3.amazonaws.com/LICENSE.txt: "Attribution 4.0 International"; https://registry.opendata.aws/nasa-power/:
+      "There are no restrictions on the use, access, and/or download of data from the NASA POWER Project. We request that you
+      cite the NASA POWER Project when using the data provided from NASA POWER Project."
+  <raw>/quakes_us/m5_*.csv
+      Quakes of magnitude 5 and more, 1973-2025, as the USGS's National Earthquake Information Center published them
+      (catalog=us), whatever other networks give for the same quake: two years at a time from
+      https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&minmagnitude=5&catalog=us&orderby=time-asc&starttime=...
+      https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits: "USGS-authored or produced data and
+      information are considered to be in the U.S. Public Domain." The catalogue's other entries, ISC-GEM's among them, are not used.
   <raw>/quakes/noaa_significant.csv
-      NCEI/WDS Global Significant Earthquake Database, NOAA, public domain: year,latitude,longitude,depth,mag
+      NCEI/WDS Global Significant Earthquake Database, NOAA, doi:10.7289/V5TD9V7K: year,latitude,longitude,depth,mag. Its record
+      (gov.noaa.ngdc.mgg.hazards:G012153) names no licence; it says: "Access to this dataset is unrestricted"
   <raw>/tornado/1950-2025_actual_tornadoes.csv
-      Storm Prediction Center, NOAA, public domain
+      Storm Prediction Center, National Weather Service, https://www.spc.noaa.gov/wcm/
+      https://www.weather.gov/disclaimer: "The information on National Weather Service (NWS) Web pages are in the public domain,
+      unless specifically noted otherwise, and may be used without charge for any lawful purpose"
   <raw>/coastrp/COAST-RP.nc
-      COAST-RP v2, Dullaart et al. (2021), CC BY 4.0, doi:10.4121/13392314.v2
+      COAST-RP v2, Dullaart et al. (2022), https://doi.org/10.4121/13392314.v2: "Licence CC BY 4.0"
+  The tornado counts of other countries (TORNADOES below) are figures from the publications named there.
 
 Usage: python build_world_climate.py <raw folder> <tides_eot20.bytes> <output .bytes>
 Needs numpy, netCDF4 and numcodecs. Everything is summed in whole numbers, so
@@ -71,17 +84,11 @@ def cru(raw, name):
     return divide(total, years), land
 
 
-def heights(raw):
-    """The mean height of each cell's land, metres, from 36 points a cell."""
-    data = (raw / "etopo" / "z5.dods").read_bytes()
-    at = data.index(b"\nData:\n") + 7
-    count = struct.unpack(">I", data[at:at + 4])[0]
-    assert count == 2160 * 4320, count
-    z = np.rint(np.frombuffer(data, ">f4", count, at + 8).astype(np.float64)).astype(np.int64)
-    z = z.reshape(ROWS, 6, COLS, 6).swapaxes(1, 2).reshape(ROWS, COLS, 36)
-    dry = z > 0
-    count = dry.sum(axis=2)
-    return np.where(count > 0, divide(np.where(dry, z, 0).sum(axis=2), np.maximum(count, 1)), np.maximum(z.max(axis=2), -430))
+def heights(raw, land):
+    """The height of each cell, metres: the one CRU's own interpolation of the temperatures works with."""
+    z = np.array((raw / "elev" / "halfdeg.elv.grid.dat").read_text(encoding="ascii").split(), np.int64).reshape(ROWS, COLS)
+    assert (z[land] > -500).all(), "a cell with a climate and no height"      # -999 is the sea
+    return z
 
 
 def wet_days(rain, days):
@@ -165,21 +172,27 @@ def quakes(raw):
     """
     The shaking a place should expect (hundredths of g), the largest magnitude (tenths) and the usual depth (km).
 
+    The counts are the USGS's own quakes; the large old ones, for the largest magnitude, are in NOAA's list alone.
     The game draws a region's quakes from one figure, the 475-year shaking on rock, as SeismicHazard.YearlyRate has it:
     2 * g ^ 1.5 quakes of magnitude 5 or more a year within 150 km. Here the quakes are counted and the figure follows.
     Foreshocks and aftershocks do not count (the game makes its own).
     Quiet lands had none in the catalogue's 53 years: 50 more years at the rate of the 500 km around stand in for them.
     """
     lat, lon, depth, size, recent, when = [], [], [], [], [], []
-    for path in sorted((raw / "quakes").glob("*.csv")):
+    for path in sorted((raw / "quakes_us").glob("m5_*.csv")) + [raw / "quakes" / "noaa_significant.csv"]:
         with open(path, encoding="utf-8", newline="") as f:
             for row in csv.DictReader(f):
+                if row.get("type", "earthquake") != "earthquake":
+                    continue        # nuclear tests, volcanoes, mines
+                assert row.get("net", "us") == "us", "an entry the USGS only passes on"
                 lat.append(float(row["latitude"]))
                 lon.append(float(row["longitude"]))
                 depth.append(round(float(row["depth"])) if row["depth"] else -1)
                 size.append(round(float(row["mag"]) * 10))
                 recent.append(path.name.startswith("m5_"))
                 when.append(dt.date.fromisoformat(row["time"][:10]).toordinal() if "time" in row and row["time"] else 0)
+    counted_years = {dt.date.fromordinal(d).year for d, r in zip(when, recent) if r}
+    assert counted_years == set(range(1973, 2026)), "a year of the catalogue is missing"
     points, depth, size, recent = unit(lat, lon), np.array(depth), np.array(size), np.array(recent)
     counted = alone(points, size, np.array(when), recent & (size >= 50)) & (depth <= 200)
     years = 53
@@ -205,11 +218,11 @@ def quakes(raw):
 
 
 # Tornadoes a year on a million square kilometres, by box (south, north, west, east), where the United States' own
-# record does not reach; the last match counts. Goliger and Milford (1998), "A review of worldwide occurrence of tornadoes",
-# J. Wind Eng. Ind. Aerodyn. 74-76, 111-121, unless named: a country's yearly number over its area.
+# record does not reach; the last match counts. A country's yearly number over its area, from Goliger and Milford (1998), "A review
+# of worldwide occurrence of tornadoes", J. Wind Eng. Ind. Aerodyn. 74-76, 111-121, doi:10.1016/S0167-6105(98)00009-9, unless named.
 TORNADOES = [
     (-90, 90, -180, 180, 1),            # reported now and then nearly everywhere; no count
-    (35, 60, -11, 40, 30),              # Europe: ESSL's 300 or so a year, as Core/Disasters/Tornado.cs has it
+    (35, 60, -11, 40, 30),              # Europe: 329 a year seen (Dotzek 2003, Atmos. Res. 67-68, 153-161, doi:10.1016/S0169-8095(03)00049-8)
     (60, 71, 4, 32, 10),                # Scandinavia: fewer than 10 a year in Sweden
     (49, 59, -8, 2, 50),                # United Kingdom: 12 a year
     (42, 56, -125, -60, 30),            # Canada: some 60 a year, nearly all in its south
@@ -219,7 +232,7 @@ TORNADOES = [
     (-35, -22, 16, 33, 3),              # South Africa: 3 a year
     (20, 27, 86, 93, 13),               # Bangladesh and its neighbours: 13 in seven years
     (20, 48, 105, 130, 20),             # eastern China: up to 100 a year in the whole country
-    (30, 46, 129, 146, 54),             # Japan: 20.5 a year in 1961-1993 (Niino et al. 1997, Mon. Wea. Rev. 125)
+    (30, 46, 129, 146, 54),             # Japan: 20.5 a year in 1961-1993 (Niino et al. 1997, J. Climate 10, 1730-1752)
     (-44, -10, 112, 154, 2),            # Australia: 29 a year, few inland
     (-39, -24, 145, 154, 10),           # its south-east and south-west
     (-36, -28, 114, 119, 10),
@@ -326,7 +339,7 @@ def main(raw, tides, output):
     days, l4 = cru(raw, "wet")
     land &= l2 & l3 & l4
     wet = np.minimum(wet_days(rain, days), np.array(DAYS)[:, None, None] * 100)
-    height = heights(raw)
+    height = heights(raw, land)
     print(land.sum(), "cells")
 
     out = bytearray(b"OSWC") + struct.pack("<I", 1)

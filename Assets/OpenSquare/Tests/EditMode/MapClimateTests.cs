@@ -59,7 +59,7 @@ namespace OpenSquare.Tests
         [TestCase(55.76, 37.62, "Europe/Moscow", 180)]
         [TestCase(59.94, 30.31, "Europe/Moscow", 180)]
         [TestCase(35.90, 14.51, "CET", 60)] // Valletta
-        [TestCase(33.57, -7.59, "Africa/Casablanca", 60)]
+        [TestCase(33.57, -7.59, "Africa/Casablanca", 0)] // UTC again since September 2026
         [TestCase(40.71, -74.01, "America/New_York", -300)]
         [TestCase(33.45, -112.07, "America/Phoenix", -420)]
         [TestCase(34.05, -118.24, "America/Los_Angeles", -480)]
@@ -129,6 +129,28 @@ namespace OpenSquare.Tests
             Assert.That(TimeZones.TryFromId(id, out MapTimeZone named), Is.True, "a map can store it");
             Assert.That(named.StandardOffsetMinutes, Is.EqualTo(zone.StandardOffsetMinutes));
             Assert.That(named.Saving, Is.EqualTo(zone.Saving));
+        }
+
+        /// <summary>Parts of a country far from it keep their own clocks, and a map that stored the right nautical zone keeps the hour.</summary>
+        [TestCase(-20.88, 55.45, "Indian/Reunion", 240)]
+        [TestCase(-12.78, 45.23, "Indian/Mayotte", 180)]
+        [TestCase(16.24, -61.53, "America/Guadeloupe", -240)]
+        [TestCase(14.60, -61.07, "America/Martinique", -240)]
+        [TestCase(4.92, -52.31, "America/Cayenne", -180)]
+        [TestCase(12.15, -68.27, "America/Kralendijk", -240)] // Bonaire
+        [TestCase(17.63, -63.23, "America/Kralendijk", -240)] // Saba
+        [TestCase(17.48, -62.98, "America/Kralendijk", -240)] // St Eustatius
+        [TestCase(18.40, -75.01, "America/Port-au-Prince", -300)] // Navassa
+        [TestCase(-26.47, -105.36, "Pacific/Easter", -360)] // Salas y Gómez
+        [TestCase(68.36, -133.72, "America/Inuvik", -360)] // no longer changing its clocks since 2026
+        [TestCase(28.12, -15.43, "Atlantic/Canary", 0)]
+        [TestCase(37.74, -25.67, "Atlantic/Azores", -60)]
+        [TestCase(78.22, 15.65, "Arctic/Longyearbyen", 60)]
+        [TestCase(-21.13, -175.20, "Pacific/Tongatapu", 780)]
+        public void OverseasPartsKeepTheirOwnClocks(double lat, double lon, string id, int standardMinutes)
+        {
+            Assert.That(TimeZones.IdForPlace(lat, lon), Is.EqualTo(id));
+            Assert.That(TimeZones.ForPlace(lat, lon).StandardOffsetMinutes, Is.EqualTo(standardMinutes));
         }
 
         [Test]
@@ -252,6 +274,18 @@ namespace OpenSquare.Tests
 
             ClimateCatalog.ForPlace(38.75, -9.10, out string near);
             Assert.That(near, Does.StartWith("Weather station Lisboa"));
+        }
+
+        [Test]
+        public void AnEditedGenericClimateIsNoLongerTheGames()
+        {
+            foreach (double latitude in new[] { 19.08, -33.87, 52.5, 68.4 })
+            {
+                Climate read = ClimateFile.Read(ClimateFile.Write(ClimateCatalog.Generic(latitude), ClimateCatalog.GenericSource));
+                Assert.That(ClimateCatalog.IsGeneric(read, latitude), Is.True);
+                read.Precipitation[6] += 1f;
+                Assert.That(ClimateCatalog.IsGeneric(read, latitude), Is.False);
+            }
         }
 
         [Test]

@@ -896,6 +896,9 @@ namespace OpenSquare.UI
         /// <summary>Each ruleset's country, filled as the rulesets are listed (<see cref="FindRulesets"/>).</summary>
         static readonly Dictionary<string, string> s_RulesetCountries = new Dictionary<string, string>();
 
+        /// <summary>The earthquake rules of each ruleset that has any, with its country, filled beside <see cref="s_RulesetCountries"/>.</summary>
+        static readonly Dictionary<string, Core.Disasters.EarthquakeRules> s_RulesetQuakes = new Dictionary<string, Core.Disasters.EarthquakeRules>();
+
         TextField m_CityNameField;
         string m_TypedCityName;
         int m_NameRoll;
@@ -1364,14 +1367,31 @@ namespace OpenSquare.UI
             {
                 case Source.RealPlace:
                     return m_Picker == null ? string.Empty
-                        : Core.Disasters.PlaceHazards.Of(m_Picker.AreaLatitude, m_Picker.AreaLongitude)?.Describe() ?? string.Empty;
+                        : DescribeHazards(m_Picker.AreaLatitude, m_Picker.AreaLongitude);
                 case Source.Generated:
-                    return Core.Disasters.PlaceHazards.Type(m_GenHazards) is { } chosen ? Translations.T(chosen.Description) : string.Empty;
+                    return Core.Disasters.PlaceHazards.DescribeType(m_GenHazards, GeneratedWithoutSea());
                 default:
                     return m_SelectedMap != null && m_SelectedMap.Definition.IsGeographic
-                        ? Core.Disasters.PlaceHazards.Of(m_SelectedMap.Definition.CentreLatitude, m_SelectedMap.Definition.CentreLongitude)?.Describe() ?? string.Empty
+                        ? DescribeHazards(m_SelectedMap.Definition.CentreLatitude, m_SelectedMap.Definition.CentreLongitude)
                         : string.Empty;
             }
+        }
+
+        /// <summary>A real place's hazards in words, by the rules a game started now would have; while its country is not known, those of the place alone.</summary>
+        string DescribeHazards(double latitude, double longitude)
+        {
+            string country = MapCountry();
+            Core.Disasters.EarthquakeRules rules = null;
+            if (country != null) s_RulesetQuakes.TryGetValue(ShownRuleset(out _, out _), out rules);
+            return Core.Disasters.PlaceHazards.Of(latitude, longitude, country)?.Describe(rules) ?? string.Empty;
+        }
+
+        /// <summary>Whether the generated map as chosen has no sea: no side of it is sea, or where the seed decides, the preview shows no water at all.</summary>
+        bool GeneratedWithoutSea()
+        {
+            ProceduralSettings ground = GeneratedGround;
+            return ground.Layout == MapLayout.Sides ? MapLayouts.SidesOf(ground, SideKind.Sea) == MapSides.None
+                : m_Shown != null && m_Shown.Survey.DryShare >= 1.0;
         }
 
         // ---------- The rules of the map's country (#1795) ----------
@@ -2113,6 +2133,13 @@ namespace OpenSquare.UI
                 {
                     found.Add((r.FullId, $"{r.Name} ({r.FullId})"));
                     s_RulesetCountries[r.FullId] = r.Country;
+                    s_RulesetQuakes.Remove(r.FullId);
+                    if (r.Earthquakes?.Clone() is { } quakes)
+                    {
+                        quakes.Country = r.Country ?? string.Empty; // as Rules sets it when the game starts
+                        s_RulesetQuakes[r.FullId] = quakes;
+                    }
+
                     r.Dispose();
                 }
             }

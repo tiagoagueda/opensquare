@@ -58,28 +58,49 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
 - **World climate and hazards** (`Assets/OpenSquare/Resources/Data/world_climate.bytes`,
   issue #1819), made by `Tools/climate/build_world_climate.py`, which rounds, averages and
   joins these to grids of 0.5 to 2.5 degrees:
-  - Temperature, daily range, rain and wet days: CRU TS 4.09, 1991-2020. Climatic Research
-    Unit (University of East Anglia) and Met Office. Harris, I., Osborn, T. J., Jones, P.,
-    Lister, D. (2020). *Version 4 of the CRU TS monthly high-resolution gridded multivariate
-    climate dataset*. Scientific Data 7, 109. https://doi.org/10.1038/s41597-020-0453-3.
-    From https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/. Contains information licensed
-    under the Open Government Licence v3.0
+  - Temperature, daily range, rain, wet days and the height of the cells: CRU TS 4.09,
+    1991-2020. Climatic Research Unit (University of East Anglia) and Met Office. Harris, I.,
+    Osborn, T. J., Jones, P., Lister, D. (2020). *Version 4 of the CRU TS monthly
+    high-resolution gridded multivariate climate dataset*. Scientific Data 7, 109.
+    https://doi.org/10.1038/s41597-020-0453-3. From
+    https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/ (the heights from
+    `reference/halfdeg.elv.grid.dat` in its code archive): "These datasets are made available
+    under the Open Government Licence. You are free to use this dataset but you must
+    acknowledge the source of the information." Contains information licensed under the Open
+    Government Licence v3.0
     (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
-  - Wind: the NASA Langley Research Center (LaRC) POWER Project, version 10, climatology
-    2001-2020 from MERRA-2, funded through the NASA Earth Science/Applied Science Program,
-    https://power.larc.nasa.gov/. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
-  - Storm surges: COAST-RP version 2. Dullaart, J., Muis, S., Bloemendaal, N., Chertova, M.,
-    Couasnon, A., Aerts, J. (2021). *COAST-RP: a global COastal dAtaset of Storm Tide Return
-    Periods*. 4TU.ResearchData. https://doi.org/10.4121/13392314.v2. CC BY 4.0. Changes: less
-    the spring tide of EOT20 (above), fitted to a Gumbel law, by half degree.
-  - Height of the land: ETOPO 2022, 60 arc-second. NOAA National Centers for Environmental
-    Information. https://doi.org/10.25921/fd45-gt74. CC0 1.0.
-  - Earthquakes: ANSS Comprehensive Earthquake Catalog, U.S. Geological Survey,
-    https://doi.org/10.5066/F7MS3QZH, public domain; NCEI/WDS Global Significant Earthquake
-    Database, NOAA National Centers for Environmental Information,
-    https://doi.org/10.7289/V5TD9V7K, CC0 1.0.
-  - Tornadoes: Severe Weather Database, NOAA Storm Prediction Center,
-    https://www.spc.noaa.gov/wcm/, public domain. Not endorsed by NOAA or the USGS.
+  - Wind: NASA POWER Data v10, climatology 2001-2020 from MERRA-2. The data was obtained from
+    National Aeronautics and Space Administration (NASA) Langley Research Center's Prediction
+    Of Worldwide Energy Resources (POWER) project funded through the NASA Earth Science
+    Division. https://power.larc.nasa.gov/. Its LICENSE.txt
+    (https://nasa-power.s3.amazonaws.com/LICENSE.txt): "Attribution 4.0 International"
+    (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Changes: averaged to 2.5 degrees.
+  - Storm surges: Dullaart, Job; Muis, S. (Sanne); Bloemendaal, Nadia; Chertova, Maria;
+    Couasnon, Anais et. al. (2022): COAST-RP: A global COastal dAtaset of Storm Tide Return
+    Periods. Version 2. 4TU.ResearchData. dataset. https://doi.org/10.4121/13392314.v2.
+    "Licence CC BY 4.0" (https://creativecommons.org/licenses/by/4.0/). Changes: less the
+    spring tide of EOT20 (above), fitted to a Gumbel law, by half degree.
+  - Earthquakes: the U.S. Geological Survey's own entries of the ANSS Comprehensive Earthquake
+    Catalog, https://doi.org/10.5066/F7MS3QZH. "USGS-authored or produced data and information
+    are considered to be in the U.S. Public Domain."
+    (https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits).
+    Data courtesy of the U.S. Geological Survey.
+  - Largest earthquakes: National Geophysical Data Center / World Data Service (NGDC/WDS):
+    NCEI/WDS Global Significant Earthquake Database. NOAA National Centers for Environmental
+    Information. https://doi.org/10.7289/V5TD9V7K. Its record names no licence and says:
+    "Access to this dataset is unrestricted".
+  - Tornadoes of the United States: Severe Weather Database, NOAA Storm Prediction Center,
+    https://www.spc.noaa.gov/wcm/. "The information on National Weather Service (NWS) Web
+    pages are in the public domain, unless specifically noted otherwise, and may be used
+    without charge for any lawful purpose" (https://www.weather.gov/disclaimer).
+  - Tornadoes elsewhere, yearly numbers from: Goliger, A. M., Milford, R. V. (1998). *A review
+    of worldwide occurrence of tornadoes*. Journal of Wind Engineering and Industrial
+    Aerodynamics 74-76, 111-121. https://doi.org/10.1016/S0167-6105(98)00009-9. Niino, H.,
+    Fujitani, T., Watanabe, N. (1997). *A Statistical Study of Tornadoes and Waterspouts in
+    Japan from 1961 to 1993*. Journal of Climate 10, 1730-1752. Dotzek, N. (2003). *An updated
+    estimate of tornado occurrence in Europe*. Atmospheric Research 67-68, 153-161.
+    https://doi.org/10.1016/S0169-8095(03)00049-8.
+  - Not endorsed by NASA, NOAA or the USGS.
 - **Time zones of the world** (`Assets/OpenSquare/Resources/Data/time_zones.bytes`): made by
   `Tools/climate/build_time_zones.py` from Natural Earth 5.1.1, 1:10m states and provinces
   (https://www.naturalearthdata.com/), and the IANA Time Zone Database 2026f
