@@ -31,7 +31,7 @@ namespace OpenSquare.Simulation.Zoning
     /// before the player confirms, and the felling itself. Roads, services, airports and plots fell their own wood when
     /// they are ordered; <see cref="Reconcile"/> brings the stands in line with everything else once a day. Main thread.
     /// </summary>
-    public static class WoodlandWorks
+    public static partial class WoodlandWorks
     {
         /// <summary>How far round roads, buildings and services the trees stand back, metres.</summary>
         public const float RoadMargin = 2.5f, BuildingMargin = 2f;
@@ -150,6 +150,18 @@ namespace OpenSquare.Simulation.Zoning
             }
 
             FreightQueries.Clear(em, into, BuildingMargin); // goods terminals (#1749)
+            HeliShuttleSystem helicopters = HeliShuttleSystem.Of(em.World);
+            if (helicopters != null)
+            {
+                foreach (Core.Air.Heliport h in helicopters.Heliports.All) AddRects(HeliportEditor.GroundsOf(h.Plan.Parts), into);
+            }
+
+            SeaplaneSystem seaplanes = SeaplaneSystem.Of(em.World);
+            if (seaplanes != null)
+            {
+                foreach (Core.Air.SeaplaneBase b in seaplanes.Book.Bases) AddRects(SeaplaneSystem.GroundsOf(b.Plan.Parts), into);
+            }
+
             Core.Air.AirportBook book = AirportSystem.Of(em.World)?.Book;
             if (book == null) return;
             foreach (Core.Air.Airport a in book.All) Core.Air.AirportClearing.Add(a, into);
@@ -230,6 +242,18 @@ namespace OpenSquare.Simulation.Zoning
             return Survey(ground);
         }
 
+        /// <summary>The wood of several works built together: what they share counts once.</summary>
+        public static ForestStands.Felling Together(IEnumerable<ForestStands.Felling> works) => Ready?.Together(works) ?? new ForestStands.Felling();
+
+        /// <summary>What the fees of works planned one by one come to more than those of building them together, cents.</summary>
+        public static long SharedCents(IReadOnlyCollection<ForestStands.Felling> works)
+        {
+            if (works.Count < 2) return 0;
+            long apart = 0;
+            foreach (ForestStands.Felling f in works) apart += FeeCents(f);
+            return Math.Max(0, apart - FeeCents(Together(works)));
+        }
+
         /// <summary>The wood on built segments, as wide as <paramref name="halfWidth"/> (0: as they are).</summary>
         public static ForestStands.Felling OfSegments(EntityManager em, IReadOnlyList<Entity> segments, float halfWidth = 0f)
         {
@@ -270,6 +294,24 @@ namespace OpenSquare.Simulation.Zoning
             return Survey(ground);
         }
 
+        /// <summary>The wood on rectangles of ground (parts of terminals, heliports and seaplane bases), with their margin.</summary>
+        public static ForestStands.Felling OfRects(IEnumerable<Rect2> rects)
+        {
+            if (Ready == null) return new ForestStands.Felling();
+            var ground = new GroundClearing();
+            AddRects(rects, ground);
+            return Survey(ground);
+        }
+
+        static void AddRects(IEnumerable<Rect2> rects, GroundClearing into)
+        {
+            foreach (Rect2 r in rects)
+            {
+                if (r.HalfSize.x > 0f && r.HalfSize.y > 0f)
+                    into.AddRect(r.Centre.x, r.Centre.y, r.HalfSize.y + BuildingMargin, r.HalfSize.x + BuildingMargin, r.Forward.x, r.Forward.y);
+            }
+        }
+
         /// <summary>The wood on an airport's ground, not counting what its parts took before.</summary>
         public static ForestStands.Felling OfAirport(Core.Air.AirportLayout layout)
         {
@@ -302,21 +344,34 @@ namespace OpenSquare.Simulation.Zoning
                 // TRANSLATORS: A text on the price card of a road, a building or a dam that stands on woodland. {0} is an area; {1} is an amount of money, part of the price
                 : Translations.T("Fells {0} of wood: {1} of the price.", DisplayUnits.Area(hectares * 10_000.0), DisplayUnits.Money(feeCents / 100.0));
 
-        /// <summary>Fells the wood found. <paramref name="citySells"/>: the city sells the timber; otherwise it is the state's or the developer's, whose money is not modelled.</summary>
-        public static void Fell(ForestStands.Felling felling, bool citySells)
+        /// <summary>
+        /// Fells the wood found. <paramref name="citySells"/>: the city sells the timber; otherwise it is the state's or the
+        /// developer's, whose money is not modelled. <paramref name="cityFeeCents"/> is paid from the budget here;
+        /// <paramref name="stateFeeCents"/> only noted, for whoever adds it to the state's spending.
+        /// </summary>
+        public static void Fell(ForestStands.Felling felling, bool citySells, long cityFeeCents = 0, long stateFeeCents = 0)
         {
             ForestStands stands = Ready;
             if (stands == null || felling == null) return;
             double tonnes = stands.FellBuilt(felling);
-            if (citySells) Sell(tonnes);
+            long timber = citySells ? Sell(tonnes) : 0;
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            if (budget == null || cityFeeCents <= 0) cityFeeCents = 0;
+            else budget.Pay(WoodlandFelling.FeeLine, cityFeeCents);
+            stands.NoteMoney(cityFeeCents, timber, stateFeeCents);
         }
 
-        /// <summary>The city sells logs, at the price of logs.</summary>
-        public static void Sell(double tonnes)
+        /// <summary>The same for a work the city pays for itself, or that costs nothing in the scenario editor.</summary>
+        public static void FellForCity(ForestStands.Felling felling, bool editor) => Fell(felling, citySells: !editor, editor ? 0 : FeeCents(felling));
+
+        /// <summary>The city sells logs, at the price of logs; what it gets, cents.</summary>
+        public static long Sell(double tonnes)
         {
             EconomyWorld economy = EconomySession.Current;
             long cents = WoodlandFelling.TimberCents(tonnes, economy?.Catalog?.Good(WoodlandFelling.Good)?.WorldPriceCents ?? 0);
-            if (cents > 0) economy.Budget?.Receive(WoodlandFelling.TimberLine, cents);
+            if (cents <= 0 || economy.Budget == null) return 0;
+            economy.Budget.Receive(WoodlandFelling.TimberLine, cents);
+            return cents;
         }
 
         /// <summary>A plot is built on: its wood is felled by the developer, who pays the fee and keeps the timber. The permit comes with the building permit.</summary>
@@ -357,15 +412,23 @@ namespace OpenSquare.Simulation.Zoning
         {
             Func<float, float, bool> wooded = Wooded(map, stands);
             var ground = new GroundClearing();
+            if (TryClock(em, out SimClock clock))
+            {
+                stands.ExpireJournal(clock.Tick, UndoTicks);
+                stands.OpenJournal(ForestStands.DailyBill, clock.CalendarMs, clock.Tick); // an undo within the minute gives the bill back too
+            }
+
             AddReservoirs(map, ground);
             if (stands.BuiltKnown && ground.Count > 0) Fell(stands.Survey(ground, wooded), citySells: !free);
             AddEverything(em, map, ground, plants: false);
             ForestStands.Felling left = stands.Reconcile(ground, wooded);
-            if (left.IsEmpty) return;
-            bool billed = !free && left.Hectares >= UnbilledHectares;
-            long fee = billed ? FeeCents(left) : 0;
-            Fell(left, citySells: billed);
-            if (fee > 0) EconomySession.Current?.Budget?.Pay(WoodlandFelling.FeeLine, fee);
+            if (!left.IsEmpty)
+            {
+                bool billed = !free && left.Hectares >= UnbilledHectares;
+                Fell(left, citySells: billed, billed ? FeeCents(left) : 0);
+            }
+
+            stands.CloseJournal();
         }
 
         /// <summary>Changes whenever what stands on the map may have changed.</summary>
@@ -378,6 +441,8 @@ namespace OpenSquare.Simulation.Zoning
             Mix(ServiceBuildings.Version(em));
             Mix(PlacedAssets.Version(em));
             Mix(AirportSystem.Of(em.World)?.Book?.Revision ?? 0u);
+            Mix(HeliShuttleSystem.Of(em.World)?.Heliports.Revision ?? 0u);
+            Mix(SeaplaneSystem.Of(em.World)?.Book.Revision ?? 0u);
             Mix(unchecked((ulong)FreightQueries.Version));
             Mix(map.LandUsePlan.Revision);
             DamWorks works = DamSession.Current;

@@ -174,6 +174,30 @@ namespace OpenSquare.Commands
             new float3((float)c.A.X, 0f, (float)c.A.Z), new float3((float)c.B.X, 0f, (float)c.B.Z),
             new float3((float)c.C.X, 0f, (float)c.C.Z), new float3((float)c.D.X, 0f, (float)c.D.Z));
 
+        /// <summary>
+        /// The wood the city's road strands of <paramref name="plans"/> would fell (issue #1823), as <see cref="Apply"/> finds
+        /// it: for the tool, before the click. Strands that cannot be built are left out. None in the scenario editor.
+        /// </summary>
+        public List<Core.Forestry.ForestStands.Felling> WoodOf(EntityManager em, IEnumerable<StrandPlan> plans)
+        {
+            var wood = new List<Core.Forestry.ForestStands.Felling>();
+            if (Context == TerraformContext.ScenarioEditor) return wood;
+            foreach (StrandPlan p in plans)
+            {
+                if (!p.Ok || p.Strand.Kind != StrandKind.Road || (AlongExisting && OnGuide(p.Strand))) continue;
+                CrossSection section = ParallelStrandCatalog.Road(p.Strand.Preset);
+                if (RoadCosts.OwnerOf(section) != TransportOwner.Municipal) continue;
+                foreach (PlanarCubic piece in p.Path)
+                {
+                    Bezier3 curve = ToBezier(piece);
+                    RoadPlan plan = RoadNetworkEditor.WithEndpointSnap((float)p.SnapRadius, () => RoadNetworkEditor.Plan(em, curve, section, Vertical, Context, Dig, Layout, Shape));
+                    if (plan.Valid) wood.Add(plan.Wood);
+                }
+            }
+
+            return wood;
+        }
+
         public void Apply(EntityManager em, ulong tick)
         {
             if (Template == null || Guide.Length == 0)
@@ -272,6 +296,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            cityBill -= Simulation.Zoning.WoodlandWorks.SharedCents(wood); // what two strands share is felled once
             if (!RoadCharges.CanAfford(TransportOwner.Municipal, cityBill))
             {
                 Reason = Translations.T(RoadCharges.Refuse(em, Issuer, Translations.Mark("The city cannot afford these roads and lines.")));

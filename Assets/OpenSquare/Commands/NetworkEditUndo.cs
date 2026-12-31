@@ -281,8 +281,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            if (Kind == UndoKind.LineChange) UndoLines(entityManager);
-            else UndoSections(entityManager);
+            // A wider road's wood comes back with it (#1823).
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, null, BuiltTick, () =>
+            {
+                if (Kind == UndoKind.LineChange) UndoLines(entityManager);
+                else UndoSections(entityManager);
+            });
+            RefundCents += wood;
 
             if (Undone == 0 && Reason == null)
             {

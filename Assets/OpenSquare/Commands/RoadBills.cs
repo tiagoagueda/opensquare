@@ -252,6 +252,7 @@ namespace OpenSquare.Commands
             inner ??= RoadNetworkEditor.DefaultCrossSection();
             edge ??= inner;
             long municipal = 0;
+            wood ??= new List<Core.Forestry.ForestStands.Felling>();
             int index = 0;
             foreach (StreetGrid.Street street in grid.Streets())
             {
@@ -261,11 +262,11 @@ namespace OpenSquare.Commands
                 Bezier3 curve = BuildRoadGridCommand.CurveOf(street);
                 RoadPlan plan = plans != null ? plans[at] : RoadNetworkEditor.Plan(em, curve, section, RoadVerticalMode.FollowTerrain, context);
                 if (!plan.Valid) continue;
-                wood?.Add(plan.Wood);
+                wood.Add(plan.Wood);
                 municipal += StreetCents(plan, section, curve);
             }
 
-            return municipal;
+            return math.max(0L, municipal - Simulation.Zoning.WoodlandWorks.SharedCents(wood));   // the wood at the crossings is paid once (#1823)
         }
     }
 }

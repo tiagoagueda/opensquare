@@ -84,13 +84,14 @@ namespace OpenSquare.Commands
         {
             section ??= Footpath;
             long cents = 0;
+            wood ??= new List<Core.Forestry.ForestStands.Felling>();
             foreach (Bezier3 piece in pieces)
             {
                 cents += RoadBills.RoadCents(em, piece, section, RoadVerticalMode.FollowTerrain, context, out Core.Forestry.ForestStands.Felling felled);
-                wood?.Add(felled);
+                wood.Add(felled);
             }
 
-            return cents;
+            return math.max(0L, cents - Simulation.Zoning.WoodlandWorks.SharedCents(wood));   // #1823
         }
 
         public void Apply(EntityManager entityManager, ulong tick)

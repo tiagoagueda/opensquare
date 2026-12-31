@@ -220,6 +220,7 @@ namespace OpenSquare.Commands
                 }
             }
 
+            using Simulation.Zoning.WoodlandWorks.StatePaying felling = Simulation.Zoning.WoodlandWorks.PaidByState(StatePays);   // the state fells what it pays for (#1823)
             CrossSection section = Section ?? RoadNetworkEditor.DefaultCrossSection();
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(section);
             bool free = Context == TerraformContext.ScenarioEditor;
@@ -541,6 +542,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            using Simulation.Zoning.WoodlandWorks.StatePaying felling = Simulation.Zoning.WoodlandWorks.PaidByState(StatePays);   // #1823
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(Section);
             bool free = Context == TerraformContext.ScenarioEditor;
             CrossSection old = SegmentCrossSection.Read(entityManager, segment);
@@ -879,6 +881,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            using Simulation.Zoning.WoodlandWorks.StatePaying felling = Simulation.Zoning.WoodlandWorks.PaidByState(StatePays);   // #1823
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(Plan.Ring);
             long cents = Context == TerraformContext.ScenarioEditor ? 0 : Plan.Construction.Total + Plan.TunnelCents;
 

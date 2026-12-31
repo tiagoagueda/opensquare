@@ -160,7 +160,8 @@ namespace OpenSquare.Simulation.Zoning
             if (!stands.BuiltKnown || today != stands.LastBuiltDay)
             {
                 ulong built = WoodlandWorks.BuiltVersion(EntityManager, map);
-                if (!stands.BuiltKnown || stands != m_BuiltStands || built != m_BuiltVersion)
+                stands.ExpireJournal(SystemAPI.GetSingleton<SimClock>().Tick, WoodlandWorks.UndoTicks);
+                if (!stands.BuiltKnown || stands != m_BuiltStands || built != m_BuiltVersion || stands.JournalExpired)
                 {
                     WoodlandWorks.Reconcile(EntityManager, map, stands, free: GameSession.IsScenarioEditor);
                     m_BuiltStands = stands;

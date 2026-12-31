@@ -100,7 +100,7 @@ namespace OpenSquare.Commands
             }
 
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (!Editor && budget != null && !budget.CanAfford(SeaplanePartCatalog.PriceCents(part)))
+            if (!Editor && budget != null && !budget.CanAfford(SeaplanePartCatalog.PriceCents(part) + SeaplaneSystem.WoodCents(part)))
             {
                 Reason = Translations.Mark("The city cannot afford it.");
                 return;

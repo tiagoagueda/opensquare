@@ -222,7 +222,8 @@ namespace OpenSquare.Commands
                 UndoEntry<ISimCommand> entry = EntryOf(command, ms, tick, Now);
                 if (entry != null)
                 {
-                    s_History.Push(entry);
+                    long wood = Simulation.Zoning.WoodlandWorks.UndoCents(issuer, ms, tick); // the felling fee and the timber come back too (#1823)
+                    s_History.Push(wood == 0 ? entry : new UndoEntry<ISimCommand>(entry.Kind, entry.Count, entry.BuiltAt, System.Math.Max(0, entry.CostCents + wood), entry.Inverse));
                     Changed?.Invoke();
                 }
             }

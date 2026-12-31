@@ -300,16 +300,28 @@ namespace OpenSquare.Commands
             int undone = 0;
             long refund = 0;
             string first = null;
-            for (int i = Parts.Length - 1; i >= 0; i--)
+            UndoBuildCommand named = System.Array.Find(Parts, p => p != null);
+            if (named == null)
             {
-                UndoBuildCommand part = Parts[i];
-                if (part == null) continue;
-                part.Issuer = Issuer;
-                part.Apply(entityManager, tick);
-                undone += part.Undone;
-                refund += part.RefundCents;
-                first ??= part.Reason;
+                Reason = Translations.Mark("Nothing of the blueprint is left to undo.");
+                return;
             }
+
+            // One command built it all, so its wood comes back at once (#1823).
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, named.BuiltMs, named.BuiltTick, () =>
+            {
+                for (int i = Parts.Length - 1; i >= 0; i--)
+                {
+                    UndoBuildCommand part = Parts[i];
+                    if (part == null) continue;
+                    part.Issuer = Issuer;
+                    part.Apply(entityManager, tick);
+                    undone += part.Undone;
+                    refund += part.RefundCents;
+                    first ??= part.Reason;
+                }
+            });
+            refund += wood;
 
             Undone = undone;
             RefundCents = refund;

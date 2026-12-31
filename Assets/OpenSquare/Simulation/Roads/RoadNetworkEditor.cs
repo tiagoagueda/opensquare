@@ -1369,6 +1369,8 @@ namespace OpenSquare.Simulation.Roads
                 return 0;
             }
 
+            // Felled along the plan, before the ground moves: the price shown is the price paid (#1823).
+            Core.Forestry.ForestStands.Felling wood = Zoning.WoodlandWorks.OfPlan(checkedPlan, section);
             NoteOverLimit(checkedPlan);   // an imported piece built over its limit (#1245, RoadNetworkEditor.ImportOverLimit.cs)
             NoteThroughLandmark(checkedPlan);   // through a landmark's pier as mapped (#1212, RoadNetworkEditor.ImportLandmarks.cs)
             if (s_AllowSystemLinks) SystemLinksBuilt += checkedPlan.SystemLinks;
@@ -1547,7 +1549,7 @@ namespace OpenSquare.Simulation.Roads
                 bySides?.Add((segment, t0, t1));
             }
 
-            FellFor(Zoning.WoodlandWorks.OfSegments(em, pieces), section, context, ref grading);   // #1823
+            FellFor(wood, section, context, ref grading);   // #1823
 
             if (worksSegments != null && worksSegments.Count > 0)
             {
@@ -1571,14 +1573,16 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>
-        /// Fells the wood a road, track or roundabout takes (issue #1823): the fee goes with its earthworks, and the timber
-        /// of the municipality's roads is the city's to sell. In the scenario editor it just goes.
+        /// Fells the wood a road, track or roundabout takes (issue #1823). For the municipality's roads the city pays the fee
+        /// here and sells the timber; for the state's the fee goes with its earthworks. In the scenario editor it just goes.
         /// </summary>
         static void FellFor(Core.Forestry.ForestStands.Felling wood, CrossSection section, TerraformContext context, ref TerraformResult grading)
         {
             bool game = context == TerraformContext.Game;
-            if (game) grading.Cost += Zoning.WoodlandWorks.FeeCents(wood) / 100.0;
-            Zoning.WoodlandWorks.Fell(wood, citySells: game && RoadCosts.OwnerOf(section) == Core.Transport.TransportOwner.Municipal);
+            bool city = game && !Zoning.WoodlandWorks.StatePays && RoadCosts.OwnerOf(section) == Core.Transport.TransportOwner.Municipal;
+            long fee = game ? Zoning.WoodlandWorks.FeeCents(wood) : 0;
+            if (!city) grading.Cost += fee / 100.0;
+            Zoning.WoodlandWorks.Fell(wood, citySells: city, city ? fee : 0, city ? 0 : fee);
         }
 
         /// <summary>

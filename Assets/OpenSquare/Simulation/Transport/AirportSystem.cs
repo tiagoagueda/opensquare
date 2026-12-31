@@ -300,12 +300,11 @@ namespace OpenSquare.Simulation.Transport
             return new AirportLayout(a.Type, a.Runway, trial);
         }
 
-        /// <summary>Fells the wood on an airport's ground; its fee, cents (0 in the scenario editor).</summary>
-        static long FellFor(AirportLayout layout, bool editor)
+        /// <summary>Fells the wood on an airport's ground: the city pays the fee here, not with the airport's price, and sells the timber (nothing in the scenario editor).</summary>
+        static void FellFor(AirportLayout layout, bool editor)
         {
             Core.Forestry.ForestStands.Felling wood = Zoning.WoodlandWorks.OfAirport(layout);
-            Zoning.WoodlandWorks.Fell(wood, citySells: !editor);
-            return editor ? 0 : Zoning.WoodlandWorks.FeeCents(wood);
+            Zoning.WoodlandWorks.Fell(wood, citySells: !editor, editor ? 0 : Zoning.WoodlandWorks.FeeCents(wood));
         }
 
         /// <summary>Builds an airport; null and a reason (untranslated) when it cannot go there.</summary>
@@ -330,15 +329,14 @@ namespace OpenSquare.Simulation.Transport
 
             // Built over its construction time (#570); the scenario editor's stand ready.
             long opens = type.ConstructionDays > 0 ? OpenSquare.Core.Setup.ConstructionSpeeds.OpensDay(Today(em), type.ConstructionDays, editor) : long.MinValue;
-            long built = costCents;
-            costCents += FellFor(layout, editor); // #1823
+            FellFor(layout, editor); // #1823
 
             return system.Book.Add(new Airport
             {
                 TypeId = type.Id,
                 Runway = layout.Runway,
                 Side = layout.Side,
-                CostCents = built,
+                CostCents = costCents,
                 OpenedTick = tick,
                 OpensDay = opens,
             });
@@ -400,7 +398,8 @@ namespace OpenSquare.Simulation.Transport
                 if (editor) p.CostCents = 0;
             }
 
-            costCents = plan.CostCents + FellFor(layout, editor); // #1823
+            costCents = plan.CostCents;
+            FellFor(layout, editor); // #1823
             return system.Book.Add(new Airport
             {
                 TypeId = preset.TypeId,
@@ -487,7 +486,8 @@ namespace OpenSquare.Simulation.Transport
             AirportPart real = a.Plan.Add(part.Clone());
             real.CostCents = editor ? 0 : AirportPartCatalog.PriceCents(real);
             Schedule(real, Today(em), editor);
-            costCents = real.CostCents + FellFor(new AirportLayout(a.Type, a.Runway, a.Plan), editor); // #1823
+            costCents = real.CostCents;
+            FellFor(new AirportLayout(a.Type, a.Runway, a.Plan), editor); // #1823
             book.Touch(a);
             return real.Id;
         }

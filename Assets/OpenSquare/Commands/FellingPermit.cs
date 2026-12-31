@@ -32,8 +32,7 @@ namespace OpenSquare.Commands
         public static string Refusal(int issuer, params ForestStands.Felling[] wood)
         {
             if (PoliticsSession.Current == null || wood == null) return null;
-            double hectares = 0;
-            foreach (ForestStands.Felling f in wood) hectares += f?.UnpermittedHectares ?? 0;
+            double hectares = wood.Length == 1 ? wood[0]?.UnpermittedHectares ?? 0 : WoodlandWorks.Together(wood).UnpermittedHectares;
             if (!WoodlandFelling.NeedsPermit(hectares) || GovernanceSession.Allows(issuer, Permissions.StateOversight)) return null;
             return Translations.Mark("It would fell more than a hectare of wood: that needs a permit from the state.");
         }

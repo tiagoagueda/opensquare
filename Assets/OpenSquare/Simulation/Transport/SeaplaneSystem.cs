@@ -165,7 +165,7 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>What a preset would cost there, cents, or 0 when it cannot be built there.</summary>
         public static long PresetCostCents(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side) =>
-            CheckPreset(em, preset, centre, headingDeg, lengthM, side, true, out SeaplaneBase b) == null ? SeaplanePartCatalog.PlanPriceCents(b) : 0;
+            CheckPreset(em, preset, centre, headingDeg, lengthM, side, true, out SeaplaneBase b) == null ? SeaplanePartCatalog.PlanPriceCents(b) + WoodCents(b.Plan.Parts.ToArray()) : 0;
 
         /// <summary>Builds a ready-made base: each part in its own time, the base open when the last is. Null and a reason (untranslated) when it cannot go there.</summary>
         public static SeaplaneBase PlacePreset(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side, bool editor, out string reason, out long costCents)
@@ -194,7 +194,12 @@ namespace OpenSquare.Simulation.Transport
 
             costCents = editor ? 0 : SeaplanePartCatalog.PlanPriceCents(b);   // it counts a part of no price at its full one
             SeaplaneBase placed = system.Book.Add(b, out reason);
-            if (placed != null) NoteBuilt(em, SeaplaneBuildKind.Base, placed.Id, costCents, placed.Middle);
+            if (placed != null)
+            {
+                NoteBuilt(em, SeaplaneBuildKind.Base, placed.Id, costCents, placed.Middle);
+                Zoning.WoodlandWorks.FellForCity(Zoning.WoodlandWorks.OfRects(GroundsOf(placed.Plan.Parts)), editor); // #1823
+            }
+
             return placed;
         }
 

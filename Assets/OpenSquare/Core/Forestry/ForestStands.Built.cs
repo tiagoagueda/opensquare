@@ -26,7 +26,7 @@ namespace OpenSquare.Core.Forestry
         /// <summary>Stands that are only a painted wood on planned land (#698): their trees are placed things, with their own canopy and removal.</summary>
         readonly SortedSet<int> m_PaintedOnly = new SortedSet<int>();
 
-        /// <summary>Stands the state has allowed to be felled for a work (<see cref="Permit"/>); a stand leaves the day after something is built on it.</summary>
+        /// <summary>Stands the state has allowed to be felled for a work (<see cref="Permit"/>); a stand leaves once something is built on it.</summary>
         readonly SortedSet<int> m_Permits = new SortedSet<int>();
 
         /// <summary>Read from a save that did not tell painted woods apart: its managed stands on planned land are all painted, until the first sync.</summary>
@@ -145,19 +145,46 @@ namespace OpenSquare.Core.Forestry
             {
                 int k = j * CellsX + i;
                 if (m_Use[k] == StandUse.None || m_Gone[k] == ulong.MaxValue || m_PaintedOnly.Contains(k)) continue;
-                ulong parts = Covered(k, cleared, wooded) & ~m_Gone[k];
-                if (parts == 0) continue;
-                felling.Parts.Add((k, parts));
-                if (m_Volume[k] <= 0f) continue; // bare ground: it goes, but there is nothing to fell
-                double ha = Bits(parts) * PartHectares;
-                felling.Hectares += ha;
-                felling.Tonnes += ha * m_Volume[k] * TonnesPerCubicMetre;
-                if (m_Permits.Contains(k)) continue;
-                felling.UnpermittedHectares += ha;
-                felling.NeedPermit.Add((CentreX(i), CentreZ(j)));
+                Add(felling, k, Covered(k, cleared, wooded) & ~m_Gone[k]);
             }
 
             return felling;
+        }
+
+        void Add(Felling felling, int k, ulong parts)
+        {
+            if (parts == 0) return;
+            felling.Parts.Add((k, parts));
+            if (m_Volume[k] <= 0f) return; // bare ground: it goes, but there is nothing to fell
+            double ha = Bits(parts) * PartHectares;
+            felling.Hectares += ha;
+            felling.Tonnes += ha * m_Volume[k] * TonnesPerCubicMetre;
+            if (m_Permits.Contains(k)) return;
+            felling.UnpermittedHectares += ha;
+            felling.NeedPermit.Add((CentreX(k % CellsX), CentreZ(k / CellsX)));
+        }
+
+        /// <summary>The wood of several works built together: ground two of them share is felled, and paid, once.</summary>
+        public Felling Together(IEnumerable<Felling> works)
+        {
+            var parts = new SortedDictionary<int, ulong>();
+            foreach (Felling f in works)
+            {
+                if (f == null) continue;
+                foreach ((int k, ulong p) in f.Parts)
+                {
+                    parts.TryGetValue(k, out ulong had);
+                    parts[k] = had | p;
+                }
+            }
+
+            var all = new Felling();
+            foreach (KeyValuePair<int, ulong> p in parts)
+            {
+                if (m_Use[p.Key] != StandUse.None) Add(all, p.Key, p.Value & ~m_Gone[p.Key]);
+            }
+
+            return all;
         }
 
         static int Cell(float d) => (int)Math.Floor(Math.Max(-1e6f, Math.Min(1e6f, d)) / CellMetres);
@@ -188,8 +215,10 @@ namespace OpenSquare.Core.Forestry
             {
                 ulong now = parts & ~m_Gone[k];
                 if (now == 0 || m_Use[k] == StandUse.None) continue;
-                tonnes += Bits(now) * PartHectares * m_Volume[k] * TonnesPerCubicMetre;
+                double logs = Bits(now) * PartHectares * m_Volume[k] * TonnesPerCubicMetre;
+                tonnes += logs;
                 m_Gone[k] |= now;
+                Note(k, now, logs);
             }
 
             FelledTonnes += tonnes;
@@ -221,11 +250,11 @@ namespace OpenSquare.Core.Forestry
         public Felling Reconcile(GroundClearing cleared, Func<float, float, bool> wooded = null)
         {
             bool changed = false;
-            m_Permits.RemoveWhere(k => m_Gone[k] != 0); // used
+            JournalExpired = false;
             for (int k = 0; k < m_Use.Length; k++)
             {
                 if (m_Gone[k] == 0 || m_Use[k] == StandUse.None || m_Use[k] == StandUse.Planned) continue;
-                ulong free = m_Gone[k] & ~(cleared == null ? 0ul : Covered(k, cleared, null));
+                ulong free = m_Gone[k] & ~(cleared == null ? 0ul : Covered(k, cleared, null)) & ~Kept(k);
                 if (free == 0) continue;
                 int standing = PartsPerSide * PartsPerSide - Bits(m_Gone[k]), back = Bits(free);
                 float share = standing / (float)(standing + back);
@@ -278,6 +307,7 @@ namespace OpenSquare.Core.Forestry
             WriteSet(w, m_Permits);
             w.Write(BuiltKnown);
             w.Write(LastBuiltDay);
+            WriteJournal(w);
         }
 
         static void WriteSet(BinaryWriter w, SortedSet<int> set)
@@ -299,6 +329,7 @@ namespace OpenSquare.Core.Forestry
             for (int n = Counted(r); n > 0; n--) m_Permits.Add(Index(r));
             BuiltKnown = r.ReadBoolean();
             LastBuiltDay = r.ReadInt64();
+            ReadJournal(r);
         }
 
         int Counted(BinaryReader r)

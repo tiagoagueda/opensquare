@@ -252,7 +252,10 @@ namespace OpenSquare.Commands
                 Placed = ServiceBuildings.Place(entityManager, type, asset?.Key ?? 0u, Position, Yaw, today);
             }
 
-            if (Placed > 0) Simulation.Zoning.WoodlandWorks.Fell(wood, citySells: !Editor && WoodCost(type, wood) > 0); // whoever pays the fee sells the timber
+            // Whoever pays the fee sells the timber; both by themselves, so that an undo gives them back exactly (#1823).
+            long felling = Editor ? 0 : WoodCost(type, wood);
+            cost -= felling;
+            if (Placed > 0) Simulation.Zoning.WoodlandWorks.Fell(wood, citySells: felling > 0, felling);
 
             if (budget != null && cost > 0)
             {

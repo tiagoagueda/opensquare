@@ -104,7 +104,7 @@ namespace OpenSquare.Commands
             }
 
             MovePlacedAssetCommand back = Back();
-            back.Apply(entityManager, tick);
+            RefundCents = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, null, BuiltTick, () => back.Apply(entityManager, tick)); // the wood it moved into (#1823)
             if (!back.Moved)
             {
                 Reason = back.Reason;
@@ -116,7 +116,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (budget == null || refund <= 0) return;
             budget.Receive("refund:landmarks", refund);
-            RefundCents = refund;
+            RefundCents += refund;
         }
     }
 }
