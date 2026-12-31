@@ -61,8 +61,11 @@ namespace OpenSquare.Commands
     /// ground refuses is left out (<see cref="Reason"/> says why) and the rest
     /// still make the hub.
     /// </summary>
-    public sealed class PlaceHubCommand : ISimCommand, IGovernedCommand, IValidatedCommand
+    public sealed class PlaceHubCommand : ISimCommand, IGovernedCommand, IValidatedCommand, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): whether they need the state's permit to fell a wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.First(CommandLimits.Given("Parts", Parts), CommandLimits.Count("Parts", Parts, 256));
 
@@ -117,11 +120,16 @@ namespace OpenSquare.Commands
             if (!Editor)
             {
                 long estimate = 0;
+                var wood = new List<Core.Forestry.ForestStands.Felling>(); // its parts are one work (#1823)
                 foreach (Part p in Parts)
                 {
                     TransportFacilityType type = TransportCatalog.Type(p.Type);
-                    if (type != null) estimate += TransportEditor.CostCents(entityManager, type, p.Position, p.Yaw, p.Levels);
+                    if (type == null) continue;
+                    estimate += TransportEditor.CostCents(entityManager, type, p.Position, p.Yaw, p.Levels);
+                    wood.Add(Simulation.Zoning.WoodlandWorks.OfTransport(type, p.Position.xz, p.Yaw));
                 }
+
+                estimate += Simulation.Zoning.WoodlandWorks.FeeCents(Simulation.Zoning.WoodlandWorks.Together(wood));
 
                 MunicipalBudget budget = EconomySession.Current?.Budget;
                 if (budget != null && !budget.CanAfford(estimate))
@@ -129,13 +137,15 @@ namespace OpenSquare.Commands
                     Reason = Translations.Mark("The city cannot afford it.");
                     return;
                 }
+
+                if ((Reason = FellingPermit.Refuse(Issuer, wood.ToArray())) != null) return;
             }
 
             var members = new List<HubMember>();
             float3 centre = float3.zero;
             foreach (Part p in Parts)
             {
-                var place = new PlaceTransportFacilityCommand(p.Type, p.Position, p.Yaw, p.Levels, Editor);
+                var place = new PlaceTransportFacilityCommand(p.Type, p.Position, p.Yaw, p.Levels, Editor) { Issuer = Issuer };
                 place.Apply(entityManager, tick);
                 CostCents += place.CostCents;
                 if (place.Placed == Entity.Null)

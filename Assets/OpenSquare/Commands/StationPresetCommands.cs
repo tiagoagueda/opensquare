@@ -205,10 +205,25 @@ namespace OpenSquare.Commands
                 if (plan == null) return;
             }
 
+            // The whole station is one work: what its pieces, stops, platforms and parts fell counts together (#1823).
+            var wood = new List<Core.Forestry.ForestStands.Felling>();
+            if (!Editor)
+            {
+                foreach (PlaceTransportFacilityCommand t in Transport)
+                {
+                    if (!t.Editor) wood.Add(Simulation.Zoning.WoodlandWorks.OfTransport(Core.Transport.TransportCatalog.Type(t.Type), t.Position.xz, t.Yaw));
+                }
+
+                wood.Add(plan != null ? StationPresets.WoodOf(entityManager, plan) : StationPresets.WoodOf(Platforms, Parts));
+            }
+
+            if (Pieces == null && (Reason = FellingPermit.Refuse(Issuer, wood.ToArray())) != null) return;
+
             CityBefore before = Pieces != null || Transport.Length > 0 ? new CityBefore(entityManager, this) : null;
             if (Pieces != null)
             {
                 Pieces.Issuer = Issuer;
+                Pieces.WoodBesides = wood;
                 Pieces.ApplyRoads(entityManager, tick);
                 if (Pieces.NeedsPermit != null)
                 {
@@ -242,6 +257,7 @@ namespace OpenSquare.Commands
             bool shortOfMoney = Pieces != null && Pieces.ShortOfMoney;
             foreach (PlaceTransportFacilityCommand t in Transport)
             {
+                t.Issuer = Issuer;
                 t.Apply(entityManager, tick);
                 if (t.Placed != Entity.Null)
                 {
@@ -254,7 +270,7 @@ namespace OpenSquare.Commands
             }
 
             // Put down whole or not at all when the money is short: the pieces are paid by now, so what is left must do for the station.
-            if (shortOfMoney || (plan != null && !Affords(plan)))
+            if (shortOfMoney || (plan != null && !Affords(entityManager, plan)))
             {
                 TakeBack(entityManager, tick, before);
                 Reason = Translations.Mark("The city cannot afford it.");
@@ -263,7 +279,9 @@ namespace OpenSquare.Commands
 
             if (plan == null) return;
             long cost = Editor ? 0 : plan.Cents;
+            Core.Forestry.ForestStands.Felling under = StationPresets.WoodOf(entityManager, plan); // its pieces have felled theirs by now
             Built = StationPresets.Build(entityManager, plan, StationNames, exempt);
+            Simulation.Zoning.WoodlandWorks.FellForCity(under, Editor);
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (cost > 0 && budget != null) budget.Pay("construction:transport", cost);
             CostCents = cost;
@@ -284,9 +302,9 @@ namespace OpenSquare.Commands
             }
         }
 
-        bool Affords(PresetPlan plan)
+        bool Affords(EntityManager em, PresetPlan plan)
         {
-            long cost = Editor ? 0 : plan.Cents;
+            long cost = Editor ? 0 : plan.Cents + Simulation.Zoning.WoodlandWorks.FeeCents(StationPresets.WoodOf(em, plan));
             MunicipalBudget budget = EconomySession.Current?.Budget;
             return cost <= 0 || budget == null || budget.CanAfford(cost);
         }
@@ -295,7 +313,7 @@ namespace OpenSquare.Commands
         PresetPlan Checked(EntityManager em, bool exempt)
         {
             PresetPlan plan = StationPresets.Plan(em, Platforms, Parts, exempt);
-            Reason = !plan.Allowed ? plan.Reason : !Affords(plan) ? Translations.Mark("The city cannot afford it.") : null;
+            Reason = !plan.Allowed ? plan.Reason : !Affords(em, plan) ? Translations.Mark("The city cannot afford it.") : null;
             return Reason == null ? plan : null;
         }
 

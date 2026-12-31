@@ -23,8 +23,11 @@ namespace OpenSquare.Commands
     /// dry below the water table, the player's choice (issue #572), with its
     /// premium on the price.
     /// </summary>
-    public sealed class PlaceTransportFacilityCommand : ISimCommand, IValidatedCommand, IRegionalNetworkCommand
+    public sealed class PlaceTransportFacilityCommand : ISimCommand, IValidatedCommand, IRegionalNetworkCommand, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): whether they need the state's permit to fell a wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         /// <summary>A facility type the rules give the region (issue #1408).</summary>
         public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.IsRegional(TransportCatalog.Type(Type));
 
@@ -101,6 +104,8 @@ namespace OpenSquare.Commands
                     Reason = Translations.Mark("The city cannot afford it.");
                     return;
                 }
+
+                if ((Reason = FellingPermit.Refuse(Issuer, wood)) != null) return; // #1823
             }
 
             Placed = TransportEditor.Place(entityManager, type, Position, Yaw, Levels, Editor, out string reason, out long cost, Mitigation);

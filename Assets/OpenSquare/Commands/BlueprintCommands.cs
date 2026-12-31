@@ -170,20 +170,31 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>
-        /// Why none of it may be built: the roads and tracks of a paste are one work, so the wood they fell counts together
-        /// against the hectare that needs the state's permit (issue #1823). Marked for translation; null when it may (never sent).
+        /// Why none of it may be built: the roads, tracks and utility facilities of a paste are one work, so the wood they fell
+        /// counts together against the hectare that needs the state's permit (issue #1823). Marked for translation; null when it may (never sent).
         /// </summary>
         [Net.NotSent] public string NeedsPermit { get; private set; }
 
+        /// <summary>What a preset fells besides its pieces, counted with them: it is one work too. Set before it applies (never sent).</summary>
+        [Net.NotSent] internal List<Core.Forestry.ForestStands.Felling> WoodBesides { get; set; }
+
         string FellingRefusal(EntityManager em)
         {
-            var wood = new List<Core.Forestry.ForestStands.Felling>();
+            var wood = new List<Core.Forestry.ForestStands.Felling>(WoodBesides ?? new List<Core.Forestry.ForestStands.Felling>());
             foreach (BuildRoadCommand r in Roads)
             {
                 if (r == null || CommandLimits.Problem(r) != null || r.Context == Core.Terrain.TerraformContext.ScenarioEditor) continue;
                 Core.Roads.Lanes.CrossSection section = r.Section ?? Simulation.Roads.RoadNetworkEditor.DefaultCrossSection();
                 if (Core.Roads.RoadCosts.OwnerOf(section) != Core.Transport.TransportOwner.Municipal) continue; // the state's need none, as one by one
                 wood.Add(Simulation.Roads.RoadNetworkEditor.Plan(em, r.Curve, section, r.Vertical, r.Context, r.Dig, r.Layout, r.Shape).Wood);
+            }
+
+            foreach (PlaceUtilityFacilityCommand f in Facilities)
+            {
+                Core.Utilities.FacilityType type = f == null ? null : Core.Utilities.UtilityCatalog.Facility(f.Type);
+                if (type == null || f.Editor || PlaceUtilityFacilityCommand.StateWork(f.AsState, f.Editor, type)) continue;
+                Core.Forestry.ForestStands.Felling on = Simulation.Zoning.WoodlandWorks.OfUtility(type, f.Position.xz, f.Yaw);
+                if (PlaceUtilityFacilityCommand.WoodCost(em, type, on) > 0) wood.Add(on); // a concessionaire fells its own
             }
 
             return wood.Count == 0 ? null : FellingPermit.Refuse(Issuer, wood.ToArray());
