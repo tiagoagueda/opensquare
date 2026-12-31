@@ -163,6 +163,26 @@ namespace OpenSquare.Core.Terrain
             return true;
         }
 
+        /// <summary>
+        /// The last part of a map's code (<see cref="MapCode"/>) after <c>-osnewmap</c>, behind the grid (issue #1822):
+        /// the generator that makes the map, 0 to <see cref="ProceduralSettings.CurrentShape"/>; <paramref name="shape"/>
+        /// is kept when it is left out.
+        /// </summary>
+        public static bool TryParseShape(string[] parts, int first, ref int shape, out string error)
+        {
+            error = null;
+            int at = first + 14;
+            if (parts == null || parts.Length <= at || parts[at].Trim().Length == 0) return true;
+            if (!int.TryParse(parts[at].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int v) || v > ProceduralSettings.CurrentShape)
+            {
+                error = "generator '" + parts[at] + "': this game makes maps of 0 to " + ProceduralSettings.CurrentShape.ToString(CultureInfo.InvariantCulture);
+                return false;
+            }
+
+            shape = v;
+            return true;
+        }
+
         /// <summary>The words for <see cref="CoastKind"/> and <see cref="RiverSize"/>, in the order of their numbers.</summary>
         static readonly string[] CoastWords = { "beach", "cliffs", "rocky", "inlets" }, RiverWords = { "water", "narrow", "medium", "wide" },
             WoodsWords = { "bare", "some", "much" }, ReserveWords = { "none", "few", "many" }, LandformWords = { "off", "on" };
