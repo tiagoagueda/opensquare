@@ -450,6 +450,9 @@ namespace OpenSquare.Commands
         public long RefundCents { get; private set; }
         public string Reason { get; private set; }
 
+        /// <summary>The number of the command it takes back, for the wood that one felled (<see cref="Simulation.Zoning.WoodlandWorks.LastFelling"/>, #1823).</summary>
+        public long Felling { get; set; } = Simulation.Zoning.WoodlandWorks.LastFelling;
+
         public UndoPresetCommand(ulong builtTick, ulong[] platforms, ulong[] parts, long paidCents, UndoBuildCommand[] transport, UndoBlueprintCommand pieces)
             : this(builtTick, platforms, parts, paidCents, transport, pieces, GameSession.IsScenarioEditor)
         {
@@ -517,7 +520,7 @@ namespace OpenSquare.Commands
             }
 
             // One command built it all, so its wood comes back at once (#1823).
-            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, null, BuiltTick, () => TakeAway(entityManager, tick));
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => TakeAway(entityManager, tick));
             RefundCents += wood;
         }
 

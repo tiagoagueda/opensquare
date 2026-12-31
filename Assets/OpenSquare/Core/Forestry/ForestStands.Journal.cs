@@ -19,8 +19,16 @@ namespace OpenSquare.Core.Forestry
         sealed class Entry
         {
             public int Issuer;
-            public long Ms;
+
+            /// <summary>Which command it was, counted over the whole game (<see cref="LastFelling"/>).</summary>
+            public long Number;
             public ulong Tick;
+
+            /// <summary>The municipality that paid the fee and sold the timber.</summary>
+            public byte Payer;
+
+            /// <summary>Its work was undone, but other works still stood on part of the ground: that part comes back as they go.</summary>
+            public bool TakenUp;
             public long FeeCents, TimberCents, StateCents;
             public double Tonnes;
             public readonly SortedDictionary<int, ulong> Parts = new SortedDictionary<int, ulong>();
@@ -41,23 +49,40 @@ namespace OpenSquare.Core.Forestry
         readonly List<Entry> m_Journal = new List<Entry>();
         Entry m_Open;
 
+        /// <summary>
+        /// The number of the last command that could fell (<see cref="OpenJournal"/>), the same on every machine and saved.
+        /// Its undo carries it: commands given while the game is paused all apply in one tick, so the time does not tell them apart.
+        /// </summary>
+        public long LastFelling { get; private set; }
+
         /// <summary>Some felling left the journal since the last <see cref="Reconcile"/>: ground freed meanwhile may grow back now.</summary>
         public bool JournalExpired { get; private set; }
 
         public int JournalCount => m_Journal.Count;
 
-        /// <summary>A command begins: what it fells is noted as its issuer's.</summary>
-        public void OpenJournal(int issuer, long calendarMs, ulong tick) => m_Open = new Entry { Issuer = issuer, Ms = calendarMs, Tick = tick };
+        /// <summary>
+        /// A command begins: what it fells is noted as its issuer's, paid by a municipality. Returns the command's number.
+        /// The daily bill takes the last command's: a machine that has just joined does one more pass than the others, so it may not count.
+        /// </summary>
+        public long OpenJournal(int issuer, ulong tick, byte payer = 0)
+        {
+            if (issuer != DailyBill) LastFelling++;
+            m_Open = new Entry { Issuer = issuer, Number = LastFelling, Tick = tick, Payer = payer };
+            return LastFelling;
+        }
 
-        /// <summary>The command is done: the permits for the stands it felled in are used up.</summary>
+        /// <summary>The command is done: the permits for the stands it felled in are used up (not by the daily bill, which is for works that had none to ask for).</summary>
         public void CloseJournal()
         {
             Entry e = m_Open;
             m_Open = null;
             if (e == null || e.Parts.Count == 0) return;
-            foreach (int k in e.Parts.Keys)
+            if (e.Issuer != DailyBill)
             {
-                if (m_Permits.Remove(k)) e.Permits.Add(k);
+                foreach (int k in e.Parts.Keys)
+                {
+                    if (m_Permits.Remove(k)) e.Permits.Add(k);
+                }
             }
 
             m_Journal.Add(e);
@@ -88,13 +113,13 @@ namespace OpenSquare.Core.Forestry
             JournalExpired |= m_Journal.Count < before;
         }
 
-        /// <summary>The net price of what an issuer's command felled at a moment, cents (for the undo button).</summary>
-        public long JournalNetCents(int issuer, long calendarMs, ulong tick)
+        /// <summary>The net price of what an issuer's command felled, cents, by its number (for the undo button).</summary>
+        public long JournalNetCents(int issuer, long felling)
         {
             for (int i = m_Journal.Count - 1; i >= 0; i--)
             {
                 Entry e = m_Journal[i];
-                if (e.Issuer == issuer && e.Ms == calendarMs && e.Tick == tick) return e.FeeCents - e.TimberCents;
+                if (e.Issuer == issuer && e.Number == felling) return e.FeeCents - e.TimberCents;
             }
 
             return 0;
@@ -144,16 +169,19 @@ namespace OpenSquare.Core.Forestry
             internal readonly List<(object entry, Dictionary<int, ulong> covered)> Entries = new List<(object, Dictionary<int, ulong>)>();
             public bool Any => Entries.Count > 0;
 
+            /// <summary>The money <see cref="EndTakingBack"/> found, by the municipality that paid it.</summary>
+            public readonly SortedDictionary<byte, FellingMoney> ByPayer = new SortedDictionary<byte, FellingMoney>();
+
             /// <summary>The box round all of it: works that do not reach into it do not matter.</summary>
             public LayerArea Area { get; internal set; } = new LayerArea(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
         }
 
         /// <summary>
-        /// Before a command's work is taken away: the fellings of <paramref name="issuer"/>'s command at
-        /// <paramref name="calendarMs"/> (or at <paramref name="tick"/>, where that is all the undo knows), the daily bills
-        /// since, and those of the command applying now. <paramref name="ground"/> gives everything that stands, asked for only when there is any.
+        /// Before a command's work is taken away: the felling of <paramref name="issuer"/>'s command by its number
+        /// (<see cref="LastFelling"/>; 0: not known, so none), the daily bills since, what works undone before left under others,
+        /// and the felling of the command applying now. <paramref name="ground"/> gives everything that stands, asked for only when there is any.
         /// </summary>
-        public TakingBack BeginTakingBack(int issuer, long? calendarMs, ulong? tick, Func<LayerArea, GroundClearing> ground)
+        public TakingBack BeginTakingBack(int issuer, long felling, Func<LayerArea, GroundClearing> ground)
         {
             var taking = new TakingBack();
             void Add(Entry e)
@@ -169,9 +197,9 @@ namespace OpenSquare.Core.Forestry
 
             foreach (Entry e in m_Journal)
             {
-                bool own = e.Issuer == issuer && (calendarMs == null || e.Ms == calendarMs) && (tick == null || e.Tick == tick);
-                bool billedSince = e.Issuer == DailyBill && (calendarMs == null || e.Ms >= calendarMs) && (tick == null || e.Tick >= tick);
-                if (own || billedSince) Add(e);
+                bool own = e.Issuer == issuer && e.Number == felling;
+                bool billedSince = e.Issuer == DailyBill && felling > 0 && e.Number >= felling;
+                if (own || billedSince || e.TakenUp) Add(e);
             }
 
             if (m_Open != null && m_Open.Parts.Count > 0) Add(m_Open);
@@ -196,6 +224,7 @@ namespace OpenSquare.Core.Forestry
             foreach ((object entry, Dictionary<int, ulong> covered) in taking.Entries)
             {
                 var e = (Entry)entry;
+                e.TakenUp = true;
                 bool any = false;
                 var free = new List<(int k, ulong parts)>();
                 foreach (KeyValuePair<int, ulong> p in e.Parts)
@@ -231,12 +260,19 @@ namespace OpenSquare.Core.Forestry
                     return back;
                 }
 
-                money.FeeCents += Share(ref e.FeeCents);
-                money.TimberCents += Share(ref e.TimberCents);
-                money.StateCents += Share(ref e.StateCents);
+                long fee = Share(ref e.FeeCents), timber = Share(ref e.TimberCents), state = Share(ref e.StateCents);
+                money.FeeCents += fee;
+                money.TimberCents += timber;
+                money.StateCents += state;
+                taking.ByPayer.TryGetValue(e.Payer, out FellingMoney paid);
+                paid.FeeCents += fee;
+                paid.TimberCents += timber;
+                paid.StateCents += state;
+                taking.ByPayer[e.Payer] = paid;
                 double tonnes = given == left ? e.Tonnes : e.Tonnes * given / left;
                 e.Tonnes -= tonnes;
                 FelledTonnes -= tonnes;
+                GrownRevision++;
                 Raise(everywhere: false);
                 if (e.Parts.Count == 0 && e != m_Open) m_Journal.Remove(e);
             }
@@ -254,8 +290,10 @@ namespace OpenSquare.Core.Forestry
             foreach (Entry e in m_Journal)
             {
                 w.Write(e.Issuer);
-                w.Write(e.Ms);
+                w.Write(e.Number);
                 w.Write(e.Tick);
+                w.Write(e.Payer);
+                w.Write(e.TakenUp);
                 w.Write(e.FeeCents);
                 w.Write(e.TimberCents);
                 w.Write(e.StateCents);
@@ -270,6 +308,16 @@ namespace OpenSquare.Core.Forestry
                 w.Write(work.Key);
                 WriteParts(w, work.Value);
             }
+
+            w.Write(m_Burning.Count);
+            foreach ((int k, double share) in m_Burning)
+            {
+                w.Write(k);
+                w.Write(share);
+            }
+
+            w.Write(m_BurntHour);
+            w.Write(LastFelling);
         }
 
         static void WriteParts(BinaryWriter w, SortedDictionary<int, ulong> parts)
@@ -303,7 +351,7 @@ namespace OpenSquare.Core.Forestry
             {
                 var e = new Entry
                 {
-                    Issuer = r.ReadInt32(), Ms = r.ReadInt64(), Tick = r.ReadUInt64(), FeeCents = r.ReadInt64(), TimberCents = r.ReadInt64(),
+                    Issuer = r.ReadInt32(), Number = r.ReadInt64(), Tick = r.ReadUInt64(), Payer = r.ReadByte(), TakenUp = r.ReadBoolean(), FeeCents = r.ReadInt64(), TimberCents = r.ReadInt64(),
                     StateCents = r.ReadInt64(), Tonnes = r.ReadDouble(),
                 };
                 ReadParts(r, e.Parts);
@@ -320,6 +368,12 @@ namespace OpenSquare.Core.Forestry
                 ReadParts(r, parts);
                 m_Held[work] = parts;
             }
+
+            n = r.ReadInt32();
+            if (n < 0 || n > MaxBurning) throw new InvalidDataException("Bad count of burnt cells.");
+            for (int i = 0; i < n; i++) m_Burning.Add((Index(r), r.ReadDouble()));
+            m_BurntHour = r.ReadInt64();
+            LastFelling = r.ReadInt64();
         }
     }
 }

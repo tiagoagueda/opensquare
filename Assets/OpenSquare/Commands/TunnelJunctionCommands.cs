@@ -130,6 +130,9 @@ namespace OpenSquare.Commands
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>The number of the command it takes back, for the wood that one felled (<see cref="Simulation.Zoning.WoodlandWorks.LastFelling"/>, #1823).</summary>
+        public long Felling { get; set; } = Simulation.Zoning.WoodlandWorks.LastFelling;
+
         public UndoRoundaboutBelowCommand(RoundaboutPlan plan, ulong builtTick, long paidCents)
         {
             BuiltTick = builtTick;
@@ -167,7 +170,7 @@ namespace OpenSquare.Commands
             if (Validate() != null) return;
             Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick);
             if (Reason != null) return;
-            Simulation.Zoning.WoodlandWorks.TakeBack(em, Issuer, null, BuiltTick, () => Undone = RoadNetworkEditor.UndoRoundaboutBelow(em, Centre, Size, Roads, Sections)); // #1823
+            Simulation.Zoning.WoodlandWorks.TakeBack(em, Issuer, Felling, () => Undone = RoadNetworkEditor.UndoRoundaboutBelow(em, Centre, Size, Roads, Sections)); // #1823
             if (!Undone)
             {
                 // TRANSLATORS: why an undo did nothing

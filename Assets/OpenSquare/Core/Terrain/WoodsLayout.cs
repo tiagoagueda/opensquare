@@ -305,6 +305,40 @@ namespace OpenSquare.Core.Terrain
             AddRect((ax + bx) * 0.5f, (az + bz) * 0.5f, length * 0.5f + halfWidth, halfWidth, dx, dz);
         }
 
+        /// <summary>The depth of the strips an outline is cleared in, metres (<see cref="AddOutline"/>).</summary>
+        public const float StripMetres = 4f;
+
+        /// <summary>
+        /// Clears the ground inside an outline of corners in drawing order, first and last joined: strips from west to east,
+        /// each as wide as the outline is at its middle. One of fewer than three corners clears nothing.
+        /// </summary>
+        public void AddOutline(IReadOnlyList<float> xs, IReadOnlyList<float> zs)
+        {
+            int n = xs.Count;
+            if (n < 3 || zs.Count != n) return;
+            float min = float.MaxValue, max = float.MinValue;
+            foreach (float z in zs)
+            {
+                min = Math.Min(min, z);
+                max = Math.Max(max, z);
+            }
+
+            var cuts = new List<float>();
+            int first = Whole(min / StripMetres), last = Whole(max / StripMetres);
+            for (int strip = first; strip <= last; strip++)
+            {
+                float z = (strip + 0.5f) * StripMetres;
+                cuts.Clear();
+                for (int i = 0, j = n - 1; i < n; j = i++)
+                {
+                    if (zs[i] > z != zs[j] > z) cuts.Add((xs[j] - xs[i]) * (z - zs[i]) / (zs[j] - zs[i]) + xs[i]);
+                }
+
+                cuts.Sort();
+                for (int c = 0; c + 1 < cuts.Count; c += 2) AddRect((cuts[c] + cuts[c + 1]) * 0.5f, z, (cuts[c + 1] - cuts[c]) * 0.5f, StripMetres * 0.5f, 1f, 0f);
+            }
+        }
+
         /// <summary>Clears a disc, as a square around it.</summary>
         public void AddDisc(float x, float z, float radius) => AddRect(x, z, radius, radius, 1f, 0f);
 

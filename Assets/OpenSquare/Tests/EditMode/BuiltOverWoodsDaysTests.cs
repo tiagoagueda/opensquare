@@ -38,6 +38,17 @@ namespace OpenSquare.Tests
             return ms.ToArray();
         }
 
+        /// <summary>As saved, but for the count of commands (the last field), which an undo does not turn back.</summary>
+        static byte[] Trees(ForestStands s)
+        {
+            byte[] all = Bytes(s);
+            Array.Resize(ref all, all.Length - sizeof(long));
+            return all;
+        }
+
+        /// <summary>Where the tonnes felled are in the save: after the format, the extent, the day and whether it is seeded.</summary>
+        const int TonnesAt = 1 + 4 * 4 + 8 + 1;
+
         static ForestStands Read(byte[] bytes)
         {
             using var r = new BinaryReader(new MemoryStream(bytes));
@@ -45,17 +56,17 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>A command that builds on some ground: fells its wood, pays 1,000 for it and sells the timber for 400.</summary>
-        static double Build(ForestStands s, GroundClearing on, ulong tick, int issuer = Player)
+        static double Build(ForestStands s, GroundClearing on, ulong tick, int issuer = Player, byte payer = 1)
         {
-            s.OpenJournal(issuer, (long)tick * 10, tick);
+            s.OpenJournal(issuer, tick, payer);
             double tonnes = s.FellBuilt(s.Survey(on));
             if (tonnes > 0) s.NoteMoney(1_000, 400, 0);
             s.CloseJournal();
             return tonnes;
         }
 
-        static ForestStands.FellingMoney Undo(ForestStands s, ulong builtTick, GroundClearing before, GroundClearing after) =>
-            s.EndTakingBack(s.BeginTakingBack(Player, (long)builtTick * 10, builtTick, _ => before), after);
+        static ForestStands.FellingMoney Undo(ForestStands s, long felling, GroundClearing before, GroundClearing after) =>
+            s.EndTakingBack(s.BeginTakingBack(Player, felling, _ => before), after);
 
         [Test]
         public void NoRoundaboutFellsAHectare()
@@ -76,17 +87,18 @@ namespace OpenSquare.Tests
             ForestStands s = Woods();
             GroundClearing road = Rects((0f, 100f, 512f, 117f)), none = new GroundClearing();
             foreach ((float x, float z) in s.Survey(road).NeedPermit) s.Permit(x, z);
-            byte[] before = Bytes(s);
+            byte[] before = Trees(s);
             Assert.That(Build(s, road, 5), Is.GreaterThan(0));
+            long felling = s.LastFelling;
             Assert.That(s.PermitCount, Is.EqualTo(0), "used by the road");
-            Assert.That(s.JournalNetCents(Player, 50, 5), Is.EqualTo(600), "what the undo button promises");
+            Assert.That(s.JournalNetCents(Player, felling), Is.EqualTo(600), "what the undo button promises");
             s.Reconcile(road); // a day may end in between
             s = Read(Bytes(s)); // and a save
-            ForestStands.FellingMoney money = Undo(s, 5, road, none);
+            ForestStands.FellingMoney money = Undo(s, felling, road, none);
             Assert.That(money.FeeCents, Is.EqualTo(1_000));
             Assert.That(money.TimberCents, Is.EqualTo(400));
-            Assert.That(Bytes(s), Is.EqualTo(before), "the same trees, permits and tonnes");
-            Assert.That(Undo(s, 5, road, none).NetCents, Is.EqualTo(0), "only once");
+            Assert.That(Trees(s), Is.EqualTo(before), "the same trees, permits and tonnes");
+            Assert.That(Undo(s, felling, road, none).NetCents, Is.EqualTo(0), "only once");
         }
 
         [Test]
@@ -94,13 +106,13 @@ namespace OpenSquare.Tests
         {
             ForestStands s = Woods();
             GroundClearing both = Rects((0f, 0f, 64f, 16f), (128f, 0f, 192f, 16f)), one = Rects((0f, 0f, 64f, 16f));
-            byte[] before = Bytes(s);
+            byte[] before = Trees(s);
             Build(s, both, 5);
-            ForestStands.FellingMoney first = Undo(s, 5, both, one), second = Undo(s, 5, one, new GroundClearing());
+            ForestStands.FellingMoney first = Undo(s, s.LastFelling, both, one), second = Undo(s, s.LastFelling, one, new GroundClearing());
             Assert.That(first.FeeCents, Is.EqualTo(500));
             Assert.That(first.FeeCents + second.FeeCents, Is.EqualTo(1_000));
             Assert.That(first.TimberCents + second.TimberCents, Is.EqualTo(400));
-            Assert.That(Bytes(s), Is.EqualTo(before));
+            Assert.That(Trees(s), Is.EqualTo(before));
         }
 
         [Test]
@@ -110,7 +122,7 @@ namespace OpenSquare.Tests
             GroundClearing road = Rects((0f, 100f, 512f, 117f));
             Build(s, road, 5, issuer: 1);
             byte[] built = Bytes(s);
-            Assert.That(Undo(s, 5, road, new GroundClearing()).NetCents, Is.EqualTo(0));
+            Assert.That(Undo(s, s.LastFelling, road, new GroundClearing()).NetCents, Is.EqualTo(0));
             Assert.That(Bytes(s), Is.EqualTo(built));
         }
 
@@ -141,19 +153,147 @@ namespace OpenSquare.Tests
         {
             ForestStands s = Woods();
             GroundClearing thing = Rects((0f, 0f, 64f, 64f));
-            byte[] before = Bytes(s);
-            s.OpenJournal(ForestStands.DailyBill, 70, 7);
+            byte[] before = Trees(s);
+            Build(s, new GroundClearing(), 5); // the command that placed it felled nothing itself
+            long placed = s.LastFelling;
+            s.OpenJournal(ForestStands.DailyBill, 7);
             ForestStands.Felling left = s.Reconcile(thing);
             Assert.That(left.Any, Is.True, "nobody felled for it");
             s.FellBuilt(left);
             s.NoteMoney(1_000, 400, 0);
             s.CloseJournal();
             Assert.That(s.Reconcile(thing).IsEmpty, Is.True, "once");
-            Assert.That(Undo(s, 5, thing, new GroundClearing()).NetCents, Is.EqualTo(600), "the undo of what was built before the bill");
-            Assert.That(Bytes(s), Is.EqualTo(before));
+            Assert.That(Undo(s, placed, thing, new GroundClearing()).NetCents, Is.EqualTo(600), "the undo of what was built before the bill");
+            Assert.That(Trees(s), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void CommandsOfOneTickAreUndoneEachAlone()
+        {
+            // Orders given while the game is paused all apply in its next tick: a dam, then a road over its valley.
+            ForestStands s = Woods();
+            GroundClearing valley = Rects((0f, 0f, 300f, 300f)), road = Rects((0f, 400f, 512f, 417f)), none = new GroundClearing();
+            s.OpenJournal(Player, 100);
+            ForestStands.Felling wood = s.Survey(valley);
+            s.FellBuilt(wood);
+            s.NoteMoney(50_000, 9_000, 0);
+            s.Hold(7, wood);
+            s.CloseJournal();
+            long dam = s.LastFelling;
+            byte[] ordered = Trees(s);
+            Build(s, road, 100);
+            Assert.That(s.JournalNetCents(Player, s.LastFelling), Is.EqualTo(600), "the button shows the road's own amount");
+            Assert.That(s.JournalNetCents(Player, dam), Is.EqualTo(41_000));
+            s = Read(Bytes(s));
+            Assert.That(Undo(s, s.LastFelling, road, none).NetCents, Is.EqualTo(600));
+            Assert.That(Trees(s), Is.EqualTo(ordered), "the dam's valley stays felled");
+            Assert.That(Undo(s, 0, valley, none).NetCents, Is.EqualTo(0), "an undo that names no command takes nothing back");
+        }
+
+        [Test]
+        public void WorksOverOneAnotherComeBackInAnyOrder()
+        {
+            foreach (bool newestFirst in new[] { true, false })
+            {
+                ForestStands s = Woods();
+                byte[] before = Trees(s);
+                GroundClearing a = Rects((0f, 0f, 100f, 100f)), b = Rects((50f, 50f, 150f, 150f)), both = Rects((0f, 0f, 100f, 100f), (50f, 50f, 150f, 150f)), none = new GroundClearing();
+                Build(s, a, 5);
+                long first = s.LastFelling;
+                Build(s, b, 6, payer: 2);
+                long second = s.LastFelling;
+                long net = Undo(s, newestFirst ? second : first, both, newestFirst ? a : b).NetCents;
+                s = Read(Bytes(s));
+                net += Undo(s, newestFirst ? first : second, newestFirst ? a : b, none).NetCents;
+                Assert.That(net, Is.EqualTo(1_200), "every cent");
+                Assert.That(s.FelledTonnes, Is.EqualTo(0).Within(1e-9));
+                byte[] after = Trees(s);
+                Array.Clear(before, TonnesAt, sizeof(double));
+                Array.Clear(after, TonnesAt, sizeof(double)); // the sum may keep a rounding
+                Assert.That(after, Is.EqualTo(before), newestFirst ? "newest first" : "oldest first");
+            }
+        }
+
+        [Test]
+        public void TheMoneyGoesBackToWhoPaid()
+        {
+            // The bill of the day is the main municipality's, whoever undoes the work it was for.
+            ForestStands s = Woods();
+            GroundClearing thing = Rects((0f, 0f, 64f, 64f)), road = Rects((0f, 0f, 64f, 64f), (128f, 0f, 192f, 16f)), none = new GroundClearing();
+            Build(s, Rects((128f, 0f, 192f, 16f)), 5, payer: 3);
+            long felling = s.LastFelling;
+            s.OpenJournal(ForestStands.DailyBill, 7, 1);
+            s.FellBuilt(s.Reconcile(road));
+            s.NoteMoney(900, 100, 0);
+            s.CloseJournal();
+            s = Read(Bytes(s));
+            ForestStands.TakingBack taking = s.BeginTakingBack(Player, felling, _ => road);
+            Assert.That(s.EndTakingBack(taking, none).NetCents, Is.EqualTo(1_400));
+            Assert.That(taking.ByPayer.Count, Is.EqualTo(2));
+            Assert.That(taking.ByPayer[3].NetCents, Is.EqualTo(600));
+            Assert.That(taking.ByPayer[1].NetCents, Is.EqualTo(800));
         }
 
         // ---------- permits and joining ----------
+
+        [Test]
+        public void TheDailyBillUsesNoPermit()
+        {
+            ForestStands s = Woods();
+            Assert.That(s.Permit(10f, 10f), Is.True);
+            s.OpenJournal(ForestStands.DailyBill, 7);
+            Assert.That(s.FellBuilt(s.Reconcile(Rects((0f, 0f, 20f, 8f)))), Is.GreaterThan(0), "an edge of the stand");
+            s.CloseJournal();
+            Assert.That(s.PermitCount, Is.EqualTo(1), "the work it was given for is still to come");
+        }
+
+        /// <summary>The canopy in the middle of every part of the stands.</summary>
+        static List<float> Canopy(ForestStands s)
+        {
+            var all = new List<float>();
+            for (float z = 4f; z < 512f; z += 8f)
+            for (float x = 4f; x < 512f; x += 8f)
+                all.Add(s.CanopyAt(x, z));
+            return all;
+        }
+
+        [Test]
+        public void AFirmsFellingShowsAtOnceAndIsNoReasonToLookAtWhatIsBuilt()
+        {
+            ForestStands s = Woods();
+            uint seen = s.Revision, grown = s.GrownRevision;
+            Assert.That(s.Fell(256f, 256f, 400f, 300), Is.GreaterThan(0));
+            Assert.That(s.Revision, Is.Not.EqualTo(seen), "or a machine that joins has other trees than the host");
+            Assert.That(s.ChangedSince(seen, new List<LayerArea>()), Is.True, "only where it felled");
+            Assert.That(s.GrownRevision, Is.EqualTo(grown));
+            seen = s.Revision;
+            Assert.That(s.Fell(256f, 256f, 400f, 0), Is.EqualTo(0));
+            Assert.That(s.Revision, Is.EqualTo(seen));
+            s.Grow(1);
+            Assert.That(s.GrownRevision, Is.Not.EqualTo(grown));
+        }
+
+        [Test]
+        public void AFireTakesTheTreesOnceAnHourOnEveryMachine()
+        {
+            ForestStands host = Woods();
+            host.BurnLater(100f, 100f, 1.0);
+            Assert.That(host.TakeBurnt(5, now: false), Is.True, "the first at once");
+            uint seen = host.Revision;
+            List<float> shown = Canopy(host);
+            host.BurnLater(300f, 300f, 0.5);
+            Assert.That(host.TakeBurnt(5, now: false), Is.False);
+            Assert.That(host.Revision, Is.EqualTo(seen));
+            ForestStands joined = Read(Bytes(host));
+            Assert.That(Canopy(joined), Is.EqualTo(shown), "who joins in that hour sees what the host does");
+            Assert.That(joined.TakeBurnt(5, now: false), Is.False);
+            Assert.That(host.TakeBurnt(6, now: false), Is.True);
+            Assert.That(joined.TakeBurnt(6, now: false), Is.True);
+            Assert.That(Canopy(host), Is.Not.EqualTo(shown));
+            Assert.That(Bytes(joined), Is.EqualTo(Bytes(host)));
+            host.BurnLater(300f, 300f, 0.5);
+            Assert.That(host.TakeBurnt(6, now: true), Is.True, "the fire is out");
+        }
 
         [Test]
         public void APermitLastsUntilTheWorkIsBuilt()
@@ -204,7 +344,9 @@ namespace OpenSquare.Tests
                 GroundClearing ground = Rects(built.ToArray());
                 host.FellBuilt(host.Reconcile(ground));
                 ForestStands joined = Read(Bytes(host));
+                joined.OpenJournal(ForestStands.DailyBill, 1);
                 Assert.That(joined.Reconcile(ground).IsEmpty, Is.True, $"day {day}");
+                joined.CloseJournal();
                 Assert.That(Bytes(joined), Is.EqualTo(Bytes(host)), $"day {day}");
                 host.StepDay(day);
             }
@@ -258,6 +400,34 @@ namespace OpenSquare.Tests
             Assert.That(both.Hectares, Is.EqualTo(drawn.Hectares).Within(1e-9));
             Assert.That(both.Hectares, Is.LessThan(a.Hectares + b.Hectares));
             Assert.That(both.Tonnes, Is.EqualTo(drawn.Tonnes).Within(1e-6));
+        }
+
+        [Test]
+        public void AnOutlineClearsWhatIsInsideIt()
+        {
+            // An L with a slanting side, as a solar farm's site is drawn.
+            float[] xs = { 0f, 200f, 200f, 100f, 60f, 0f }, zs = { 0f, 0f, 100f, 100f, 220f, 200f };
+            var ground = new GroundClearing();
+            ground.AddOutline(xs, zs);
+            int inside = 0;
+            for (float z = -10f; z < 240f; z += 4f)
+            for (float x = -10.3f; x < 220f; x += 3.7f)
+            {
+                bool want = false;
+                float line = (float)Math.Floor(z / GroundClearing.StripMetres) * GroundClearing.StripMetres + 0.5f * GroundClearing.StripMetres;
+                for (int i = 0, j = xs.Length - 1; i < xs.Length; j = i++)
+                {
+                    if (zs[i] > line != zs[j] > line && x < (xs[j] - xs[i]) * (line - zs[i]) / (zs[j] - zs[i]) + xs[i]) want = !want;
+                }
+
+                if (want) inside++;
+                Assert.That(ground.Covers(x, z), Is.EqualTo(want), $"{x}, {z}");
+            }
+
+            Assert.That(inside * 4.0 * 3.7, Is.EqualTo(29_000.0).Within(1_500.0), "about its area");
+            var line2 = new GroundClearing();
+            line2.AddOutline(new[] { 0f, 10f }, new[] { 0f, 10f });
+            Assert.That(line2.Count, Is.EqualTo(0));
         }
 
         [Test]
@@ -324,7 +494,7 @@ namespace OpenSquare.Tests
                 uint seen = s.Revision;
                 float x = cell * 10f;
                 s.FellBuilt(s.Survey(Rects((0f, x, 1024f, x + 17f), (x, 0f, x + 30f, 200f))));
-                s.Fell(500f, 500f, 300f, 300); // a firm's felling is told with the next change
+                s.Fell(500f, 500f, 300f, 300); // a firm's felling is a change of its own
                 s.BurnAt(900f, 900f, 0.5);
                 s.CanopyChanged();
                 var areas = new List<LayerArea>();

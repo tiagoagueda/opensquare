@@ -50,7 +50,7 @@ namespace OpenSquare.Simulation.Services
         /// <summary>A fire this close to a building, metres, is a threat to the city: the warning goes out.</summary>
         public const float ThreatMetres = 300f;
 
-        /// <summary>Calendar hours between the canopy being worked out again while forests burn (it costs a whole-map rebuild).</summary>
+        /// <summary>Calendar hours between the burnt stands losing their trees while forests burn (a changed canopy costs a whole-map rebuild of heat and fire risk).</summary>
         public const int CanopyEveryHours = 1;
 
         ServiceDispatcher m_Handled;
@@ -58,8 +58,6 @@ namespace OpenSquare.Simulation.Services
         readonly HashSet<int> m_Threatened = new HashSet<int>();
         long m_LastDay = long.MinValue;
         FireDanger m_PostedDanger = FireDanger.Low;
-        bool m_ForestBurnt;
-        long m_ForestHour = long.MinValue;
         float m_Danger = 0.3f;
         Wildfires m_Seen;
         NumberLayer m_Display;
@@ -178,7 +176,7 @@ namespace OpenSquare.Simulation.Services
                         display.CellOf(e.X, e.Z, out int bi, out int bj);
                         display.Set(bi, bj, 0.5f * e.BurntShare);
                         touched = true;
-                        if (forest != null && forest.BurnAt(e.X, e.Z, cellShare * e.BurntShare) > 0) m_ForestBurnt = true;
+                        forest?.BurnLater(e.X, e.Z, cellShare * e.BurntShare);
                         break;
                     case WildfireEventKind.BuildingCaught:
                         if (buildingFires == null || !byId.TryGetValue(e.Building, out Entity b)) break;
@@ -262,7 +260,6 @@ namespace OpenSquare.Simulation.Services
         {
             if (inc == null) return;
             m_Threatened.Remove(inc.Id);
-            m_ForestBurnt |= inc.CellsBurnt > 0;
             // TRANSLATORS: A text in the wildfire system. Short text: keep the translation short too
             Post(clock, Importance.Notable, Translations.T("Wildfire out"),
                 // TRANSLATORS: A text in the wildfire system. {0} is an area; {1} is the count
@@ -270,16 +267,9 @@ namespace OpenSquare.Simulation.Services
                 + NaturalCasualties.Sentence(inc.Deaths, inc.Injured), inc.X, inc.Z);
         }
 
-        /// <summary>Works the tree cover out again from the burnt stands, at most once a calendar hour (or now, once every fire is out).</summary>
-        void CanopyCatchUp(in SimClock clock, bool now)
-        {
-            if (!m_ForestBurnt) return;
-            long hour = clock.CalendarMs / (3_600_000L * CanopyEveryHours);
-            if (!now && hour == m_ForestHour) return;
-            m_ForestHour = hour;
-            m_ForestBurnt = false;
-            ForestrySession.Current?.CanopyChanged();
-        }
+        /// <summary>The burnt stands lose their trees, at most once a calendar hour (or now, once every fire is out). What waits is the stands' to keep and save, so every machine does it at the same step.</summary>
+        static void CanopyCatchUp(in SimClock clock, bool now) =>
+            ForestrySession.Current?.TakeBurnt(clock.CalendarMs / (3_600_000L * CanopyEveryHours), now);
 
         /// <summary>
         /// A fierce building fire, not being fought, next to dry vegetation

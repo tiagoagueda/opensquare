@@ -337,7 +337,7 @@ namespace OpenSquare.Commands
             }
 
             // One command built it all, so its wood comes back at once (#1823).
-            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, named.BuiltMs, named.BuiltTick, () =>
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, named.Felling, () =>
             {
                 for (int i = Parts.Length - 1; i >= 0; i--)
                 {
