@@ -126,7 +126,10 @@ namespace OpenSquare.Simulation.Zoning
         uint m_PlanRevision;
         ForestStands m_Synced;
 
-        /// <summary>What was built when the stands last followed it (<see cref="WoodlandWorks.BuiltVersion"/>), and the stands that did.</summary>
+        /// <summary>
+        /// What was built when the stands last followed it (<see cref="WoodlandWorks.BuiltVersion"/>), and the stands that
+        /// did. Not saved: a machine that has just loaded does the pass once more, which changes nothing.
+        /// </summary>
         ulong m_BuiltVersion;
         ForestStands m_BuiltStands;
 
@@ -159,13 +162,12 @@ namespace OpenSquare.Simulation.Zoning
             // What is built comes off the stands, and what is gone grows back, once a day (issue #1823).
             if (!stands.BuiltKnown || today != stands.LastBuiltDay)
             {
-                ulong built = WoodlandWorks.BuiltVersion(EntityManager, map);
                 stands.ExpireJournal(SystemAPI.GetSingleton<SimClock>().Tick, WoodlandWorks.UndoTicks);
-                if (!stands.BuiltKnown || stands != m_BuiltStands || built != m_BuiltVersion || stands.JournalExpired)
+                if (!stands.BuiltKnown || stands != m_BuiltStands || stands.JournalExpired || WoodlandWorks.BuiltVersion(EntityManager, map, stands) != m_BuiltVersion)
                 {
                     WoodlandWorks.Reconcile(EntityManager, map, stands, free: GameSession.IsScenarioEditor);
                     m_BuiltStands = stands;
-                    m_BuiltVersion = built;
+                    m_BuiltVersion = WoodlandWorks.BuiltVersion(EntityManager, map, stands); // with what this very pass changed: the next would find nothing
                 }
 
                 stands.LastBuiltDay = today;

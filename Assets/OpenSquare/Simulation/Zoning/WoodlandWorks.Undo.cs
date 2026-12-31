@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Forestry;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Undo;
 using OpenSquare.Simulation.Economy;
 using Unity.Entities;
@@ -53,9 +54,9 @@ namespace OpenSquare.Simulation.Zoning
             }
 
             TerrainMap map = MapSession.Current;
-            GroundClearing Ground()
+            GroundClearing Ground(LayerArea area)
             {
-                var ground = new GroundClearing();
+                var ground = new GroundClearing { Within = area };
                 AddReservoirs(map, ground);
                 AddEverything(em, map, ground, plants: false);
                 return ground;
@@ -73,7 +74,7 @@ namespace OpenSquare.Simulation.Zoning
             }
 
             if (!taking.Any) return 0;
-            ForestStands.FellingMoney money = stands.EndTakingBack(taking, Ground());
+            ForestStands.FellingMoney money = stands.EndTakingBack(taking, Ground(taking.Area));
             GameSession.StateRoadSpent -= money.StateCents / 100.0;
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (budget == null) return 0;

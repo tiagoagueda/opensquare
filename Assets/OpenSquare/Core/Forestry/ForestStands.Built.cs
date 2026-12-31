@@ -26,7 +26,7 @@ namespace OpenSquare.Core.Forestry
         /// <summary>Stands that are only a painted wood on planned land (#698): their trees are placed things, with their own canopy and removal.</summary>
         readonly SortedSet<int> m_PaintedOnly = new SortedSet<int>();
 
-        /// <summary>Stands the state has allowed to be felled for a work (<see cref="Permit"/>); a stand leaves once something is built on it.</summary>
+        /// <summary>Stands the state has allowed to be felled for a work (<see cref="Permit"/>); a stand leaves once a work has felled in it (<see cref="CloseJournal"/>).</summary>
         readonly SortedSet<int> m_Permits = new SortedSet<int>();
 
         /// <summary>Read from a save that did not tell painted woods apart: its managed stands on planned land are all painted, until the first sync.</summary>
@@ -135,19 +135,10 @@ namespace OpenSquare.Core.Forestry
         /// </summary>
         public Felling Survey(GroundClearing cleared, Func<float, float, bool> wooded = null)
         {
-            var felling = new Felling();
-            if (cleared == null || cleared.Count == 0) return felling;
-            cleared.Bounds(out float x0, out float z0, out float x1, out float z1);
-            int i0 = Math.Max(0, Cell(x0 - OriginX)), i1 = Math.Min(CellsX - 1, Cell(x1 - OriginX));
-            int j0 = Math.Max(0, Cell(z0 - OriginZ)), j1 = Math.Min(CellsZ - 1, Cell(z1 - OriginZ));
-            for (int j = j0; j <= j1; j++)
-            for (int i = i0; i <= i1; i++)
-            {
-                int k = j * CellsX + i;
-                if (m_Use[k] == StandUse.None || m_Gone[k] == ulong.MaxValue || m_PaintedOnly.Contains(k)) continue;
-                Add(felling, k, Covered(k, cleared, wooded) & ~m_Gone[k]);
-            }
-
+            if (cleared == null || cleared.Count == 0) return new Felling();
+            Cover(cleared);
+            Felling felling = StandingOnCovered(wooded);
+            Uncover();
             return felling;
         }
 
@@ -187,17 +178,14 @@ namespace OpenSquare.Core.Forestry
             return all;
         }
 
-        static int Cell(float d) => (int)Math.Floor(Math.Max(-1e6f, Math.Min(1e6f, d)) / CellMetres);
-
-        ulong Covered(int k, GroundClearing cleared, Func<float, float, bool> wooded)
+        ulong Covered(int k, GroundClearing cleared)
         {
             float x0 = OriginX + k % CellsX * CellMetres, z0 = OriginZ + k / CellsX * CellMetres;
             if (!cleared.Touches(x0, z0, x0 + CellMetres, z0 + CellMetres)) return 0;
             ulong parts = 0;
             for (int p = 0; p < PartsPerSide * PartsPerSide; p++)
             {
-                float x = x0 + (p % PartsPerSide + 0.5f) * PartMetres, z = z0 + (p / PartsPerSide + 0.5f) * PartMetres;
-                if (cleared.Covers(x, z) && (wooded == null || wooded(x, z))) parts |= 1ul << p;
+                if (cleared.Covers(x0 + (p % PartsPerSide + 0.5f) * PartMetres, z0 + (p / PartsPerSide + 0.5f) * PartMetres)) parts |= 1ul << p;
             }
 
             return parts;
@@ -219,10 +207,11 @@ namespace OpenSquare.Core.Forestry
                 tonnes += logs;
                 m_Gone[k] |= now;
                 Note(k, now, logs);
+                if (logs > 0) Touch(k); // over bare ground nothing looks different
             }
 
             FelledTonnes += tonnes;
-            Revision++;
+            if (tonnes > 0) Raise(everywhere: false);
             return tonnes;
         }
 
@@ -251,21 +240,25 @@ namespace OpenSquare.Core.Forestry
         {
             bool changed = false;
             JournalExpired = false;
+            Cover(cleared);
             for (int k = 0; k < m_Use.Length; k++)
             {
                 if (m_Gone[k] == 0 || m_Use[k] == StandUse.None || m_Use[k] == StandUse.Planned) continue;
-                ulong free = m_Gone[k] & ~(cleared == null ? 0ul : Covered(k, cleared, null)) & ~Kept(k);
+                ulong free = m_Gone[k] & ~m_Covered[k];
+                if (free != 0) free &= ~Kept(k);
                 if (free == 0) continue;
                 int standing = PartsPerSide * PartsPerSide - Bits(m_Gone[k]), back = Bits(free);
                 float share = standing / (float)(standing + back);
                 m_Volume[k] *= share;
                 m_Age[k] *= share;
                 m_Gone[k] &= ~free;
+                Touch(k);
                 changed = true;
             }
 
-            if (changed) Revision++;
-            Felling left = Survey(cleared, wooded);
+            if (changed) Raise(everywhere: false);
+            Felling left = StandingOnCovered(wooded);
+            Uncover();
             if (BuiltKnown) return left;
             BuiltKnown = true;
             double before = FelledTonnes;

@@ -79,7 +79,9 @@ namespace OpenSquare.Presentation.Terrain
         Texture2D m_Tint;
         Color32[] m_TintPixels;
         float m_TintCell;
-        int m_TintRow = -1, m_TintGeneration = -1;
+        int m_TintRow = -1, m_TintEnd;
+        ForestStands m_StandsSeen;
+        readonly List<LayerArea> m_Areas = new List<LayerArea>();
 
         static readonly int s_CoverActive = Shader.PropertyToID("_OsCoverActive");
         static readonly int s_CoverRect = Shader.PropertyToID("_OsCoverRect");
@@ -159,10 +161,21 @@ namespace OpenSquare.Presentation.Terrain
             uint standsRevision = stands?.Revision ?? 0u;
             if (plan != m_Plan || ground != m_Ground || standsRevision != m_Stands)
             {
-                if (plan != m_Plan || standsRevision != m_Stands) m_TintRow = 0; // the tint follows the plan and the woods
+                // The tint follows the plan and the woods; some stands felled change only their own rows (issue #1823).
+                if (plan != m_Plan || stands == null || m_Stands == uint.MaxValue) TintAgain(0, int.MaxValue);
+                else if (standsRevision != m_Stands)
+                {
+                    if (stands != m_StandsSeen || !stands.ChangedSince(m_Stands, m_Areas)) TintAgain(0, int.MaxValue);
+                    else
+                    {
+                        foreach (LayerArea a in m_Areas) TintAgain((int)((a.MinZ - map.Definition.Min.y) / m_TintCell) - 1, (int)((a.MaxZ - map.Definition.Min.y) / m_TintCell) + 1);
+                    }
+                }
+
                 m_Plan = plan;
                 m_Ground = ground;
                 m_Stands = standsRevision;
+                m_StandsSeen = stands;
                 changed = true;
             }
 
@@ -362,8 +375,17 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             m_TintPixels = new Color32[w * h];
-            m_TintRow = 0;
+            TintAgain(0, int.MaxValue);
             Shader.SetGlobalFloat(s_CoverActive, 0f);
+        }
+
+        /// <summary>Rows of the tint to fill again, with those still waiting.</summary>
+        void TintAgain(int first, int last)
+        {
+            first = math.max(0, first);
+            int end = last == int.MaxValue ? last : last + 1;
+            m_TintEnd = m_TintRow < 0 ? end : math.max(m_TintEnd, end);
+            m_TintRow = m_TintRow < 0 ? first : math.min(m_TintRow, first);
         }
 
         /// <summary>Fills a few rows of the tint within the frame's budget; uploads it when whole.</summary>
@@ -371,7 +393,7 @@ namespace OpenSquare.Presentation.Terrain
         {
             if (m_TintPixels == null || m_TintRow < 0 || m_Map == null) return;
             MapDefinition d = m_Map.Definition;
-            int w = m_Tint.width, h = m_Tint.height;
+            int w = m_Tint.width, h = math.min(m_Tint.height, m_TintEnd);
             CategoryLayer coverLayer = m_Map.GeneratedCover == null ? m_Map.Layer(LandCover.LayerName) : null;
             ForestStands stands = ForestrySession.Current;
             while (m_TintRow < h && m_Watch.Elapsed.TotalMilliseconds < BudgetMs * 0.5)
@@ -393,7 +415,7 @@ namespace OpenSquare.Presentation.Terrain
             m_Tint.SetPixels32(m_TintPixels);
             m_Tint.Apply(false);
             Shader.SetGlobalTexture(s_CoverTex, m_Tint);
-            Shader.SetGlobalVector(s_CoverRect, new Vector4(d.Min.x, d.Min.y, 1f / (w * m_TintCell), 1f / (h * m_TintCell)));
+            Shader.SetGlobalVector(s_CoverRect, new Vector4(d.Min.x, d.Min.y, 1f / (w * m_TintCell), 1f / (m_Tint.height * m_TintCell)));
             Shader.SetGlobalFloat(s_CoverActive, 1f);
         }
 

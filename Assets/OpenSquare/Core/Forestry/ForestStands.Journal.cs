@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 
 namespace OpenSquare.Core.Forestry
 {
@@ -115,6 +116,9 @@ namespace OpenSquare.Core.Forestry
         {
             internal readonly List<(object entry, Dictionary<int, ulong> covered)> Entries = new List<(object, Dictionary<int, ulong>)>();
             public bool Any => Entries.Count > 0;
+
+            /// <summary>The box round all of it: works that do not reach into it do not matter.</summary>
+            public LayerArea Area { get; internal set; } = new LayerArea(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
         }
 
         /// <summary>
@@ -122,16 +126,18 @@ namespace OpenSquare.Core.Forestry
         /// <paramref name="calendarMs"/> (or at <paramref name="tick"/>, where that is all the undo knows), the daily bills
         /// since, and those of the command applying now. <paramref name="ground"/> gives everything that stands, asked for only when there is any.
         /// </summary>
-        public TakingBack BeginTakingBack(int issuer, long? calendarMs, ulong? tick, Func<GroundClearing> ground)
+        public TakingBack BeginTakingBack(int issuer, long? calendarMs, ulong? tick, Func<LayerArea, GroundClearing> ground)
         {
             var taking = new TakingBack();
-            GroundClearing now = null;
             void Add(Entry e)
             {
-                now ??= ground();
-                var covered = new Dictionary<int, ulong>();
-                foreach (KeyValuePair<int, ulong> p in e.Parts) covered[p.Key] = p.Value & Covered(p.Key, now, null);
-                taking.Entries.Add((e, covered));
+                taking.Entries.Add((e, new Dictionary<int, ulong>()));
+                foreach (int k in e.Parts.Keys)
+                {
+                    float x = OriginX + k % CellsX * CellMetres, z = OriginZ + k / CellsX * CellMetres;
+                    LayerArea a = taking.Area;
+                    taking.Area = new LayerArea(Math.Min(a.MinX, x), Math.Min(a.MinZ, z), Math.Max(a.MaxX, x + CellMetres), Math.Max(a.MaxZ, z + CellMetres));
+                }
             }
 
             foreach (Entry e in m_Journal)
@@ -142,6 +148,13 @@ namespace OpenSquare.Core.Forestry
             }
 
             if (m_Open != null && m_Open.Parts.Count > 0) Add(m_Open);
+            if (!taking.Any) return taking;
+            GroundClearing now = ground(taking.Area);
+            foreach ((object entry, Dictionary<int, ulong> covered) in taking.Entries)
+            {
+                foreach (KeyValuePair<int, ulong> p in ((Entry)entry).Parts) covered[p.Key] = p.Value & Covered(p.Key, now);
+            }
+
             return taking;
         }
 
@@ -160,7 +173,7 @@ namespace OpenSquare.Core.Forestry
                 var free = new List<(int k, ulong parts)>();
                 foreach (KeyValuePair<int, ulong> p in e.Parts)
                 {
-                    ulong open = p.Value & ~Covered(p.Key, ground, null);
+                    ulong open = p.Value & ~Covered(p.Key, ground);
                     covered.TryGetValue(p.Key, out ulong before);
                     ulong freed = open & before;
                     any |= freed != 0;
@@ -180,6 +193,7 @@ namespace OpenSquare.Core.Forestry
                     else e.Parts[k] = rest;
                     if (m_Use[k] == StandUse.None) continue;
                     m_Gone[k] &= ~parts;
+                    Touch(k);
                     if (e.Permits.Remove(k)) m_Permits.Add(k);
                 }
 
@@ -196,7 +210,7 @@ namespace OpenSquare.Core.Forestry
                 double tonnes = given == left ? e.Tonnes : e.Tonnes * given / left;
                 e.Tonnes -= tonnes;
                 FelledTonnes -= tonnes;
-                Revision++;
+                Raise(everywhere: false);
                 if (e.Parts.Count == 0 && e != m_Open) m_Journal.Remove(e);
             }
 

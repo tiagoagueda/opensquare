@@ -431,8 +431,12 @@ namespace OpenSquare.Simulation.Zoning
             stands.CloseJournal();
         }
 
-        /// <summary>Changes whenever what stands on the map may have changed.</summary>
-        public static ulong BuiltVersion(EntityManager em, TerrainMap map)
+        /// <summary>
+        /// Changes whenever something <see cref="Reconcile"/> reads may have: what stands on the map, the ground over
+        /// tunnels, the plan, the stands themselves. A machine that has just loaded reconciles whatever this says, so with
+        /// the same version a second pass must find nothing to do.
+        /// </summary>
+        public static ulong BuiltVersion(EntityManager em, TerrainMap map, ForestStands stands)
         {
             ulong v = 17;
             void Mix(ulong x) => v = unchecked(v * 1_000_003UL ^ x);
@@ -445,6 +449,9 @@ namespace OpenSquare.Simulation.Zoning
             Mix(SeaplaneSystem.Of(em.World)?.Book.Revision ?? 0u);
             Mix(unchecked((ulong)FreightQueries.Version));
             Mix(map.LandUsePlan.Revision);
+            Mix(map.DeltaRevision); // the hill over a tunnel
+            Mix(stands.Revision); // trees come up where there were none
+            Mix(unchecked((ulong)AssetCatalog.Generation)); // the size of what is placed
             DamWorks works = DamSession.Current;
             if (works == null) return v;
             foreach (Dam d in works.Dams) Mix(unchecked((ulong)d.BodyId));

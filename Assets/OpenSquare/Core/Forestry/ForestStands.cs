@@ -415,7 +415,7 @@ namespace OpenSquare.Core.Forestry
 
             Seeded = true;
             m_FromOlderSave = false;
-            if (changed) Revision++;
+            if (changed) Raise(everywhere: true);
             return changed;
         }
 
@@ -474,7 +474,7 @@ namespace OpenSquare.Core.Forestry
                 if (m_Use[k] == StandUse.None || m_Gone[k] == ulong.MaxValue || m_Age[k] >= TreeKinds.CanopyCloseYears(m_Kind[k])) m_Scars.RemoveAt(n);
             }
 
-            Revision++;
+            Raise(everywhere: true);
         }
 
         /// <summary>Whether a stand may be felled now: managed, of rotation age, with timber.</summary>
@@ -537,6 +537,7 @@ namespace OpenSquare.Core.Forestry
             {
                 double need = tonnes - got;
                 if (need <= 1e-9) break;
+                Touch(k);
                 double have = TonnesOf(k);
                 if (have <= need)
                 {
@@ -584,7 +585,7 @@ namespace OpenSquare.Core.Forestry
                 }
             }
 
-            if (thrown > 0) Revision++;
+            if (thrown > 0) Raise(everywhere: true);
             return thrown;
         }
 
@@ -602,6 +603,7 @@ namespace OpenSquare.Core.Forestry
             int k = j * CellsX + i;
             if (m_Use[k] == StandUse.None || m_Gone[k] == ulong.MaxValue || m_Volume[k] <= 0f) return 0;
             if (share > 1) share = 1;
+            Touch(k);
             double lost = m_Volume[k] * share;
             m_Volume[k] = (float)(m_Volume[k] - lost);
             if (m_Volume[k] < 1f)
@@ -663,12 +665,13 @@ namespace OpenSquare.Core.Forestry
             double expected = TreeKinds.VolumeAt(s.Kind, s.Site, s.AgeYears);
             double stocked = expected > 1e-6 ? Math.Min(1.0, s.VolumePerHa / expected) : 1.0;
             m_Kind[k] = kind;
+            Touch(k);
             m_Volume[k] = (float)(TreeKinds.VolumeAt(kind, s.Site, s.AgeYears) * stocked);
             return true;
         }
 
         /// <summary>Marks the canopy changed (after <see cref="BurnAt"/>), so the tree cover is worked out again.</summary>
-        public void CanopyChanged() => Revision++;
+        public void CanopyChanged() => Raise(everywhere: false);
 
         /// <summary>
         /// A stand's share of ground under canopy: the most for its use
