@@ -863,7 +863,9 @@ namespace OpenSquare.Core.Terrain
                 : (source as ProceduralHeightSource)?.WaterFor(file.Definition); // an invented map's rivers (issue #892)
             var map = new TerrainMap(file.Definition, source, water)
             {
-                TimeZoneId = string.IsNullOrEmpty(file.TimeZone) ? null : file.TimeZone,
+                TimeZoneId = string.IsNullOrEmpty(file.TimeZone) ? null
+                    : file.Definition.IsGeographic ? Sky.TimeZones.Known(file.TimeZone, file.Definition.CentreLatitude, file.Definition.CentreLongitude)
+                    : file.TimeZone,
                 ClimateName = string.IsNullOrEmpty(file.Climate) ? null : file.Climate,
             };
             if (source is ProceduralHeightSource invented) map.WaterLines = invented.RiverLines(file.Definition);

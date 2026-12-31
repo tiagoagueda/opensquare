@@ -12,7 +12,7 @@ by default.
 | Piece | File |
 | --- | --- |
 | Sun and moon positions, phases, sunrise and sunset | `Core/Sky/Astronomy.cs` |
-| Civil time zones and summer time (calendar time is local time) | `Core/Sky/TimeZones.cs` |
+| Civil time zones and summer time (calendar time is local time) | `Core/Sky/TimeZones.cs`; which place keeps which: `Core/Sky/WorldTimeZones.cs` |
 | Climate normals per month, and the shipped stations | `Core/Sky/Climate.cs`, `Core/Sky/ClimateCatalog.cs` |
 | A map's own climate file (`climate.json`) | `Core/Sky/ClimateFile.cs`; written and read by `Core/Terrain/MapStorage.cs` |
 | Weather state, the hourly weather model, its random stream | `Core/Sky/WeatherState.cs`, `WeatherModel.cs`, `SkyRandom.cs` |
@@ -47,24 +47,29 @@ map's longitude, so solar time is never confused with clock time: in Madrid,
 an hour west of its zone's meridian, the sun is highest at about 14:20 on a
 summer clock, as it is there.
 
-Zones are offline and compact, no time-zone database: `TimeZones` has a
-table of IANA zones (standard offset and summer-time rule) and boxes of
-latitude and longitude that pick one for a place. It covers Portugal
-(mainland, Madeira, the Azores), Spain and the Canaries, Ireland and Britain,
-France, Italy, Scandinavia, Iceland, the Baltic states, Kaliningrad, Belarus,
-Poland, Ukraine, Moldova, Romania, Bulgaria, Greece and its eastern islands,
-Albania, North Macedonia, Turkey, Cyprus, the Caucasus, western Russia, North
-Africa from Morocco to Libya and the United States (Arizona without summer
-time), with European and North American summer time (or none, where a
-country keeps one time all year). The rest of Central Europe is `CET`. Near a
-border a box may give the neighbour's zone name; the offsets agree there
-except at a few small towns. Elsewhere it uses the nautical zone (longitude
-/ 15, no summer time), named `Etc/GMT-1` and so on.
+Zones are offline and compact (issue #1819): `Resources/Data/time_zones.bytes`
+(159 KB, 281 zones) says for every twentieth of a degree of land, and some
+50 km of sea beside it, which IANA zone it keeps, with each zone's standard
+offset, to the minute (Mumbai's UTC+5:30, Kathmandu's +5:45), and its
+summer-time rule: European, North American, Australian, New Zealand's,
+Chilean, Cuban, Egyptian, Israeli, Lebanese or none (`DaylightSaving`; in the
+south it runs over the new year). `Tools/climate/build_time_zones.py` makes it
+from Natural Earth's states and provinces and the IANA database (2026f, both
+public domain). The rules are the ones in force at the end of 2026, for every
+year of the game: Manitoba, Alberta and British Columbia have since stopped
+changing their clocks. Morocco has UTC+1 without its pause in Ramadan, Lord Howe
+Island no half hour of summer time. China is on its one official time. The
+countries of Central Europe share the name `CET`, which the building styles
+read. Far out at sea it is the nautical zone (longitude / 15, no summer time),
+named `Etc/GMT-1` and so on.
 
 A real map records its zone's name in `map.json` (`"TimeZone":
 "Europe/Lisbon"`) when it is built, so the zone goes with the map and can be
 changed by hand; `TimeZones.ForMap` uses it when it knows the name and the
-place's zone otherwise (older maps have none). Invented maps sit in Lisbon
+place's zone otherwise (older maps have none). Maps made before the table
+stored the nautical zone for most of the world; when a map opens with just
+that name, it gets its place's zone (`TimeZones.Known`), and any other name
+stays. Invented maps sit in Lisbon
 and keep its clocks. (The tide still reads the calendar as UTC, which is the
 same thing in Lisbon in winter.)
 
