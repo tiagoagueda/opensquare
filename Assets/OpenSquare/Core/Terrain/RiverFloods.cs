@@ -392,7 +392,9 @@ namespace OpenSquare.Core.Terrain
                 s.Dry = flow.Reach(r).Dry;
                 s.CatchmentM2 = landUp[r] + RiverFloodDesign.CatchmentForMean(edgeUp[r], flow.RunoffMmPerYear);
                 double mean = Math.Max(1e-4, landMean[r] + edgeUp[r]);
-                if (!loaded || !(s.MeanM3s > 0) || (m_LoadedDryMeans && s.MeanM3s < mean && double.IsNaN(flow.Reach(r).GaugedMm))) s.MeanM3s = mean;
+                // Older games started every mean at a dry climate's, a gauged river's too, though its real mean is known.
+                bool dry = m_LoadedDryMeans && (s.MeanM3s < mean || !double.IsNaN(flow.Reach(r).GaugedMm));
+                if (!loaded || !(s.MeanM3s > 0) || dry) s.MeanM3s = mean;
                 Shape(s);
                 m_Reaches[r] = s;
             }
