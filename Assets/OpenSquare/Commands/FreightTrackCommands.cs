@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
