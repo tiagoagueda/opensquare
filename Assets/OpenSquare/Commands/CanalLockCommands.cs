@@ -131,15 +131,16 @@ namespace OpenSquare.Commands
             LockPlacement plan = works.PlanHandLock(ground, GroundModel.Current, CanalId, At.x, At.y, WaterworksSession.WaterAt(map), Editor);
             if ((Reason = plan.Reason) != null) return;
             bool free = canal.StateOwned || Editor;
-            if (!free && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
-
             StandingOnGround.Asked asked = StandingOnGround.CanalReshaped(entityManager, map, canal, plan.Plan); // issue #1808: its pounds' banks may rise
             if ((Reason = asked.Verdict.Reason) != null) return;
-            plan.Lock.PaidCents = free ? 0 : plan.CostCents;
+            long relay = free ? 0 : asked.RelayCents(entityManager), cents = plan.CostCents + relay;
+            if (!free && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor)) != null) return;
+            plan.Lock.PaidCents = free ? 0 : cents;
             works.ApplyLockPlacement(plan, ground);
+            canal.CostCents += relay; // the undo takes all that was paid off it again
             asked.Follow(entityManager, slopes: false);
             CanalLockSession.Renumber(entityManager, CanalId, plan.Index, true);
-            CostCents = free ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
+            CostCents = free ? 0 : WaterworksCommandRules.Pay(cents, Editor);
             Index = plan.Index;
             Along = plan.Lock.Along;
             LiftM = plan.Lock.RiseM;
@@ -239,16 +240,16 @@ namespace OpenSquare.Commands
             bool free = canal.StateOwned || Editor || undo;
             LockPlacement plan = works.PlanRemoveHandLock(ground, GroundModel.Current, CanalId, k, WaterworksSession.WaterAt(map), free);
             if ((Reason = plan.Reason) != null) return;
-            if (!free && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
-
             StandingOnGround.Asked asked = StandingOnGround.CanalReshaped(entityManager, map, canal, plan.Plan); // issue #1808
             if ((Reason = asked.Verdict.Reason) != null) return;
+            long cents = plan.CostCents + (free ? 0 : asked.RelayCents(entityManager));
+            if (!free && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor)) != null) return;
             long paid = canal.Locks[k].PaidCents;
             works.ApplyLockPlacement(plan, ground);
             asked.Follow(entityManager, slopes: false);
             CanalLockSession.Renumber(entityManager, CanalId, k, false);
             Removed = true;
-            CostCents = free ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
+            CostCents = free ? 0 : WaterworksCommandRules.Pay(cents, Editor);
             if (undo && paid > 0)
             {
                 // Within the minute it is as if it was never placed: what was paid comes back, never more.

@@ -264,6 +264,7 @@ namespace OpenSquare.Tests
             Assert.That(none.NetCents, Is.Zero);
             var some = new AreaBill(1, 500, 1, 200, 1, 100);
             Assert.That(some.NetCents, Is.EqualTo(200), "the roads' refund less the buy-back and the survey");
+            Assert.That(new AreaBill(1, 500, 1, 200, 1, 100, relayCents: 150).NetCents, Is.EqualTo(50), "and the roads relaid where a canal goes");
         }
 
         /// <summary>Issue #1786: a neighbour shares the cost of the mains beside its border, so the works say where they are.</summary>

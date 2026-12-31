@@ -27,17 +27,18 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <param name="standing">What <see cref="Near"/> gathered before the ground moved.</param>
         /// <param name="slopes">Whether ground beside a road is graded down to it; false for works whose own shape begins there (a canal's bank).</param>
-        public static void Follow(EntityManager em, GroundStanding standing, MovedGround moved, bool slopes = true)
+        /// <param name="spared">Plots whose ground is not graded either, or null: then what stands there, without its plot.</param>
+        public static void Follow(EntityManager em, GroundStanding standing, MovedGround moved, bool slopes = true, SparedGround spared = null)
         {
             if (moved == null || moved.None) return;
             // A pole goes as far as its ground really does: by the works, and by what is then graded back to a road.
             List<(Entity e, float ground)> poles = PolesNear(em, standing, moved);
-            FollowRoads(em, standing, moved, slopes);
+            FollowRoads(em, standing, moved, slopes, spared);
             FollowPoles(em, poles, moved);
             FollowForest(moved);
         }
 
-        static void FollowRoads(EntityManager em, GroundStanding standing, MovedGround moved, bool slopes)
+        static void FollowRoads(EntityManager em, GroundStanding standing, MovedGround moved, bool slopes, SparedGround spared)
         {
             var touched = new HashSet<Entity>();
             var nodes = new HashSet<Entity>();
@@ -70,7 +71,7 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             touched.Remove(Entity.Null);
-            foreach (RoadOnGround road in beds) Level(standing, road, moved, slopes);
+            foreach (RoadOnGround road in beds) Level(standing, road, moved, slopes, spared);
             if (touched.Count == 0) return;
 
             // Only heights changed: the kept index of where roads lie is still right for the brush's next step.
@@ -109,7 +110,7 @@ namespace OpenSquare.Simulation.Utilities
         /// with <paramref name="slopes"/> the cutting or embankment beside it; not
         /// under what stands there. In stretches, so a long road costs its strip.
         /// </summary>
-        static void Level(GroundStanding standing, RoadOnGround r, MovedGround moved, bool slopes)
+        static void Level(GroundStanding standing, RoadOnGround r, MovedGround moved, bool slopes, SparedGround spared)
         {
             TerrainMap map = MapSession.Current;
             int spacing = map != null ? Terraformer.GradingSpacing(map) : 0;
@@ -123,7 +124,7 @@ namespace OpenSquare.Simulation.Utilities
                 Terraformer.GradeDetail(map, new float4(at.MinX, at.MinZ, at.MaxX, at.MaxZ), spacing, (p, ground) =>
                 {
                     float height = RoadBed.Height(r, ys, at, p.x, p.y, ground, reach);
-                    return height == ground || standing.StandsNear(p.x, p.y, margin) ? ground : height; // a sample beside a house moves some of its ground too
+                    return height == ground || standing.StandsNear(p.x, p.y, margin) || spared != null && spared.OnPlot(p.x, p.y, SparedGround.ReachOf(margin)) ? ground : height; // a sample beside a house moves some of its ground too
                 }, TerraformContext.ScenarioEditor); // the price of the works was asked for the ground they move
             }
         }

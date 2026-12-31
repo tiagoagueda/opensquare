@@ -102,7 +102,8 @@ namespace OpenSquare.Core.Terrain
     /// </list>
     /// Decided 28 Dec 2026: no ground moves under a building or structure; under
     /// a road or track it may, while that stays within the steepest slope for
-    /// its type; what lies below keeps its cover. The same for everybody: a
+    /// its type; what lies below keeps its cover. The terraform brush works
+    /// around plots (<see cref="Spare"/>); every other tool is refused there. The same for everybody: a
     /// game, god mode, the scenario editor. Pure, with no order but the one
     /// things were added in, so every machine answers alike.
     /// </summary>
@@ -130,6 +131,12 @@ namespace OpenSquare.Core.Terrain
             public string Reason;
             public float[] Xs, Zs;
             public float MinX, MinZ, MaxX, MaxZ;
+
+            /// <summary>The ground the brush leaves as it is for it: its plot's outline, or its own.</summary>
+            public float[] PlotXs, PlotZs;
+
+            /// <summary>The brush does not work around it: a dam, wall, levee or canal, whose shape is the ground itself.</summary>
+            public bool Refuses;
         }
 
         readonly List<Site> m_Sites = new List<Site>();
@@ -144,15 +151,18 @@ namespace OpenSquare.Core.Terrain
         public static string AlongRoad => Translations.Mark("A road or railway runs there: draw the line beside it.");
         public static string TooSteep => Translations.Mark("The road or railway there would be too steep.");
         public static string RoadFixed => Translations.Mark("The road or railway there leads to a bridge, a tunnel or a platform, so its ground cannot move.");
+        public static string NoSteeper => Translations.Mark("The ground beside a building can be no steeper here.");
         public static string BuriesBridge => Translations.Mark("A bridge crosses there: the ground cannot rise into it.");
 
         // ------------------------------------------------------------------ gathering
 
         /// <summary>Something that stands on a site: its outline's corners, in order. Nothing may move under it.</summary>
-        public void AddSite(string reason, float[] xs, float[] zs)
+        /// <param name="plotXs">The outline of the plot it stands on, which the brush spares with it; null when that is its own.</param>
+        /// <param name="refuses">Whether the brush is refused there instead of working around it (<see cref="Spare"/>).</param>
+        public void AddSite(string reason, float[] xs, float[] zs, float[] plotXs = null, float[] plotZs = null, bool refuses = false)
         {
             if (xs == null || zs == null || xs.Length < 3 || xs.Length != zs.Length) return;
-            var s = new Site { Reason = reason, Xs = xs, Zs = zs, MinX = float.MaxValue, MinZ = float.MaxValue, MaxX = float.MinValue, MaxZ = float.MinValue };
+            var s = new Site { Reason = reason, Xs = xs, Zs = zs, MinX = float.MaxValue, MinZ = float.MaxValue, MaxX = float.MinValue, MaxZ = float.MinValue, PlotXs = plotXs ?? xs, PlotZs = plotZs ?? zs, Refuses = refuses };
             for (int k = 0; k < xs.Length; k++)
             {
                 s.MinX = Math.Min(s.MinX, xs[k]);
@@ -165,7 +175,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>Something that stands along a line (a wall, a canal, a dam): a site for each piece of it.</summary>
-        public void AddLine(string reason, float[] xs, float[] zs, float halfWidth)
+        public void AddLine(string reason, float[] xs, float[] zs, float halfWidth, bool refuses = false)
         {
             if (xs == null || zs == null) return;
             for (int k = 1; k < Math.Min(xs.Length, zs.Length); k++)
@@ -173,7 +183,7 @@ namespace OpenSquare.Core.Terrain
                 float dx = xs[k] - xs[k - 1], dz = zs[k] - zs[k - 1], len = (float)Math.Sqrt(dx * dx + dz * dz);
                 if (len < 1e-3f) continue;
                 float nx = -dz / len * halfWidth, nz = dx / len * halfWidth;
-                AddSite(reason, new[] { xs[k - 1] + nx, xs[k] + nx, xs[k] - nx, xs[k - 1] - nx }, new[] { zs[k - 1] + nz, zs[k] + nz, zs[k] - nz, zs[k - 1] - nz });
+                AddSite(reason, new[] { xs[k - 1] + nx, xs[k] + nx, xs[k] - nx, xs[k - 1] - nx }, new[] { zs[k - 1] + nz, zs[k] + nz, zs[k] - nz, zs[k - 1] - nz }, refuses: refuses);
             }
         }
 
@@ -219,6 +229,90 @@ namespace OpenSquare.Core.Terrain
         /// <summary>How far round one of its points a road covers the ground.</summary>
         static float Reach(RoadOnGround r, int k) => r.HalfWidth + (k > 0 ? 0.5f * Distance(r, k - 1, k) : 0f);
 
+        // ------------------------------------------------------------------ working around what stands there (the brush)
+
+        /// <summary>The plots the brush works around: every site's, but for dams, walls and canals, which refuse it.</summary>
+        public SparedGround Spare(Func<float, float, float> groundAt, float farM)
+        {
+            var spared = new SparedGround(groundAt, farM);
+            foreach (Site s in m_Sites)
+            {
+                if (!s.Refuses) spared.AddPlot(s.PlotXs, s.PlotZs);
+            }
+
+            return spared;
+        }
+
+        /// <summary>
+        /// Spares the roads and tracks too that working around plots would
+        /// spoil: one the spared ground makes too steep, which the whole move
+        /// would not have; and one that would end further above or below the
+        /// building beside it than an embankment between the two allows (a
+        /// street along its houses). True when any was added: then the move is
+        /// worked out again.
+        /// </summary>
+        /// <param name="whole">The move with nothing spared.</param>
+        /// <param name="moved">The move around what is spared so far.</param>
+        public bool SpareRoads(SparedGround spared, MovedGround whole, MovedGround moved, Func<float, float, float> groundAt)
+        {
+            if (spared == null || spared.None || moved == null || moved.None) return false;
+            var add = new List<RoadOnGround>();
+            foreach (RoadOnGround r in m_Roads)
+            {
+                if (r.Fixed || spared.Holds(r)) continue;
+                if (PastPlot(r, moved, spared, groundAt) || Refused(r, moved) == TooSteep && Refused(r, whole) != TooSteep) add.Add(r);
+            }
+
+            foreach (RoadOnGround r in add) spared.AddRoad(r);
+            return add.Count > 0;
+
+            string Refused(RoadOnGround r, MovedGround by)
+            {
+                var verdict = new GroundVerdict();
+                RoadMoved(r, by, groundAt, false, verdict);
+                return verdict.Reason;
+            }
+        }
+
+        static bool PastPlot(RoadOnGround r, MovedGround moved, SparedGround spared, Func<float, float, float> groundAt)
+        {
+            for (int k = 0; k < r.Xs.Length; k++)
+            {
+                if (r.Beds[k] != RoadOnGround.Bed.Ground) continue;
+                float move = RoadMove(r, k, moved);
+                if (Math.Abs(move) <= MovesM) continue;
+                float x = r.Xs[k], z = r.Zs[k];
+                if (Math.Abs(spared.Limit(x, z, move, r.HalfWidth, r.Ys[k] - groundAt(x, z), plotsOnly: true) - move) > 0.002f) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Why nothing is left to move once the plots are spared: what the brush lies on, or that the slopes beside it are as steep as they may be.</summary>
+        public GroundVerdict AllSpared(MovedGround whole)
+        {
+            GroundVerdict verdict = JudgeSites(whole, s => !s.Refuses);
+            if (verdict.Allowed && whole != null && !whole.None) verdict.Add(new StandingThing((whole.MinX + whole.MaxX) * 0.5f, (whole.MinZ + whole.MaxZ) * 0.5f, 3f, NoSteeper));
+            return verdict;
+        }
+
+        GroundVerdict JudgeSites(MovedGround moved, Func<Site, bool> which)
+        {
+            var verdict = new GroundVerdict();
+            if (moved == null || moved.None) return verdict;
+            float step = StepOf(moved);
+            foreach (Site s in m_Sites)
+            {
+                if (verdict.Things.Count >= MostListed) return verdict;
+                if (!which(s) || s.MaxX <= moved.MinX || s.MinX >= moved.MaxX || s.MaxZ <= moved.MinZ || s.MinZ >= moved.MaxZ) continue;
+                if (AnyPoint(s, moved.MinX, moved.MinZ, moved.MaxX, moved.MaxZ, step, (x, z) => Math.Abs(moved.At(x, z)) > MovesM)) verdict.Add(Mark(s));
+            }
+
+            return verdict;
+        }
+
+        static float StepOf(MovedGround moved) => Math.Max(0.5f, Math.Min(Lattice, moved.Cell * 0.5f));
+
         // ------------------------------------------------------------------ asking
 
         /// <summary>Whether the ground may move so. <paramref name="groundAt"/> is the ground as it is now.</summary>
@@ -232,15 +326,9 @@ namespace OpenSquare.Core.Terrain
         /// </param>
         public GroundVerdict Judge(MovedGround moved, Func<float, float, float> groundAt, bool keepsShape)
         {
-            var verdict = new GroundVerdict();
+            GroundVerdict verdict = JudgeSites(moved, s => true);
             if (moved == null || moved.None) return verdict;
-            float step = Math.Max(0.5f, Math.Min(Lattice, moved.Cell * 0.5f));
-            foreach (Site s in m_Sites)
-            {
-                if (verdict.Things.Count >= MostListed) return verdict;
-                if (s.MaxX <= moved.MinX || s.MinX >= moved.MaxX || s.MaxZ <= moved.MinZ || s.MinZ >= moved.MaxZ) continue;
-                if (AnyPoint(s, moved.MinX, moved.MinZ, moved.MaxX, moved.MaxZ, step, (x, z) => Math.Abs(moved.At(x, z)) > MovesM)) verdict.Add(Mark(s));
-            }
+            float step = StepOf(moved);
 
             foreach ((UndergroundVolume v, string reason) in m_Below)
             {
