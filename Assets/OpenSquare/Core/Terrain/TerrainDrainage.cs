@@ -74,11 +74,24 @@ namespace OpenSquare.Core.Terrain
         public float FillPerStep, MaxFill;
 
         /// <summary>
+        /// A hollow as deep and large as a lake keeps its bed (issue #1822): no sediment settles there. Otherwise it fills the
+        /// shore cell by cell into a bank a little over the water, straight along the grid. Smaller hollows silt up.
+        /// </summary>
+        public bool StillWaterKeepsItsBed;
+
+        /// <summary>
+        /// Not 0: over flat ground, where nothing says which way is down, the water wanders by this seed (issue #1822)
+        /// instead of running straight along the grid.
+        /// </summary>
+        public uint Wander;
+
+        /// <summary>
         /// The options for a water level from 0 to 1 (<see cref="ProceduralSettings.SeaShare"/>): more water, more
         /// rivers and lakes. <paramref name="shape"/> is the map's <see cref="ProceduralSettings.Shape"/>: from 2
-        /// the water lays its sediment down where it slows; 1 keeps the ground of the maps made before.
+        /// the water lays its sediment down where it slows; 1 keeps the ground of the maps made before. From 4 it
+        /// lays none in lakes and wanders over flat ground, by <paramref name="seed"/>.
         /// </summary>
-        public static DrainageOptions For(float waterLevel, int shape = ProceduralSettings.CurrentShape)
+        public static DrainageOptions For(float waterLevel, int shape = ProceduralSettings.CurrentShape, uint seed = 0)
         {
             float w = waterLevel < 0f ? 0f : waterLevel > 1f ? 1f : waterLevel;
             return new DrainageOptions
@@ -96,6 +109,8 @@ namespace OpenSquare.Core.Terrain
                 Settling = shape >= 2 ? 0.3f : 0f,
                 FillPerStep = 0.3f,
                 MaxFill = 6f,
+                StillWaterKeepsItsBed = shape >= 4,
+                Wander = shape >= 4 ? Geology.GeoNoise.Hash(seed, 0x3A7E51u) | 1u : 0u,
             };
         }
     }
@@ -191,6 +206,8 @@ namespace OpenSquare.Core.Terrain
         bool[] m_Closed;
         float[] m_Inflow;
         DrainageShaper m_Shaper; // null for none (issue #961)
+        float[] m_Rise; // how much the way over flat ground rises at each cell, in Epsilon; null for the same everywhere (#1822)
+        bool[] m_Still; // the cells under a lake when the wearing begins; null where sediment may fill them (#1822)
 
         /// <summary>The hollow with no way out each cell is in, or -1; null on a map with no landforms (issue #961).</summary>
         public int[] SinkOf { get; private set; }
@@ -290,6 +307,7 @@ namespace OpenSquare.Core.Terrain
                 if (!any) d.m_Closed = null;
             }
 
+            if (options.Wander != 0u) d.m_Rise = Wandering(width, length, options.Wander);
             var order = new int[n];
             var filled = new float[n];
             var receiver = new int[n];
@@ -303,6 +321,7 @@ namespace OpenSquare.Core.Terrain
                 d.Flood(d.Ground, Epsilon, filled, order);
                 d.Receivers(filled, receiver);
                 d.Accumulate(order, receiver, area);
+                if (step == 0 && settles && options.StillWaterKeepsItsBed) d.m_Still = d.Standing(filled);
                 if (settles) Array.Copy(d.Ground, before, n);
                 d.Incise(order, receiver, area, filled);
                 if (settles) d.Settle(order, receiver, area, filled, before, load);
@@ -386,6 +405,60 @@ namespace OpenSquare.Core.Terrain
         /// <summary>How much higher than the cell it came from the water routed over a hollow stands, metres: so every cell has a way down.</summary>
         const float Epsilon = 1e-3f;
 
+        /// <summary>
+        /// How much the way over flat ground rises at each cell, in <see cref="Epsilon"/> (issue #1822): patches some cells
+        /// across, easy and hard to cross, so the least way through them winds.
+        /// </summary>
+        static float[] Wandering(int width, int length, uint seed)
+        {
+            var rise = new float[width * length];
+            for (int j = 0; j < length; j++)
+            {
+                for (int i = 0; i < width; i++)
+                {
+                    double v = 0.65 * Geology.GeoNoise.Value(seed, i / 9.0, j / 9.0) + 0.35 * Geology.GeoNoise.Value(seed ^ 0x51C3u, i / 3.5, j / 3.5);
+                    rise[j * width + i] = (float)(0.15 + 6.0 * v * v);
+                }
+            }
+
+            return rise;
+        }
+
+        // The cells more than 5 cm under the water of a hollow as deep and large as a lake.
+        bool[] Standing(float[] filled)
+        {
+            var still = new bool[filled.Length];
+            var seen = new bool[filled.Length];
+            var hollow = new List<int>();
+            for (int start = 0; start < still.Length; start++)
+            {
+                if (seen[start] || !(filled[start] - Ground[start] > 0.05f)) continue;
+                hollow.Clear();
+                hollow.Add(start);
+                seen[start] = true;
+                float deepest = 0f;
+                for (int k = 0; k < hollow.Count; k++)
+                {
+                    int c = hollow[k], i = c % Width, j = c / Width;
+                    deepest = Math.Max(deepest, filled[c] - Ground[c]);
+                    for (int e = 0; e < 4; e++)
+                    {
+                        int ni = i + s_Dx[e], nj = j + s_Dz[e];
+                        if (ni < 0 || nj < 0 || ni >= Width || nj >= Length) continue;
+                        int nb = nj * Width + ni;
+                        if (seen[nb] || !(filled[nb] - Ground[nb] > 0.05f)) continue;
+                        seen[nb] = true;
+                        hollow.Add(nb);
+                    }
+                }
+
+                if (deepest < Options.LakeMinDepth || hollow.Count * Cell * Cell < Options.LakeMinArea) continue;
+                foreach (int c in hollow) still[c] = true;
+            }
+
+            return still;
+        }
+
         /// <summary>Whether water comes in at a cell from beyond the map (#958, <see cref="DrainageInputs.Inflow"/>).</summary>
         bool ComesIn(int c) => m_Inflow != null && m_Inflow[c] > 0f;
 
@@ -402,7 +475,8 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// Priority flood from the edges and the sea: fills every hollow to the level it spills at, raised by
-        /// <paramref name="epsilon"/> a cell along the way when it is above 0, and lists the cells in the order they
+        /// <paramref name="epsilon"/> a cell along the way when it is above 0 (more or less where the water wanders,
+        /// <see cref="DrainageOptions.Wander"/>), and lists the cells in the order they
         /// were reached, lowest first (so each cell comes after the one its water runs to).
         /// </summary>
         void Flood(float[] h, float epsilon, float[] filled, int[] order)
@@ -431,7 +505,7 @@ namespace OpenSquare.Core.Terrain
                     int nb = nj * Width + ni;
                     if (done[nb]) continue;
                     done[nb] = true;
-                    filled[nb] = Math.Max(h[nb], filled[c] + epsilon);
+                    filled[nb] = Math.Max(h[nb], filled[c] + (m_Rise == null ? epsilon : epsilon * m_Rise[nb]));
                     heap.Push(filled[nb], nb);
                 }
             }
@@ -505,7 +579,8 @@ namespace OpenSquare.Core.Terrain
         /// came from above; where it can carry less (a gentler slope, standing water) a share of the rest settles,
         /// at most <see cref="DrainageOptions.FillPerStep"/> a round, <see cref="DrainageOptions.MaxFill"/> in all
         /// above the ground given, and in a hollow at most half the depth of the water over it (water deeper than
-        /// half a metre carries nothing on). What reaches the sea or the map's
+        /// half a metre carries nothing on); from generator 4 none settles in a lake
+        /// (<see cref="DrainageOptions.StillWaterKeepsItsBed"/>). What reaches the sea or the map's
         /// edge is gone: the sea floor is never raised. Depths are metres over a cell, so the ground is conserved.
         /// </summary>
         void Settle(int[] order, int[] receiver, float[] area, float[] filled, float[] before, float[] load)
@@ -519,7 +594,7 @@ namespace OpenSquare.Core.Terrain
                 if (r < 0) continue;
                 float h = Ground[c];
                 float carried = load[c] + Math.Max(0f, before[c] - h);
-                if (h > SeaLevel && carried > 0f)
+                if (h > SeaLevel && carried > 0f && (m_Still == null || !m_Still[c]))
                 {
                     float still = filled[c] - h; // the depth of water standing over it, in a hollow
                     bool standing = still > 0.5f;

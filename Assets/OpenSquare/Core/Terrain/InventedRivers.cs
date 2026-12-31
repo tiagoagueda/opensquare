@@ -201,9 +201,10 @@ namespace OpenSquare.Core.Terrain
                 int[] cells = river.Cells;
                 var floors = new float[cells.Length];
                 float floor = river.FromLake >= 0 ? drainage.LakeLevels[river.FromLake] : float.MaxValue;
+                float least = s.Shape >= 4 ? LakeBelow(drainage, r) : float.MinValue;
                 for (int k = 0; k < cells.Length; k++)
                 {
-                    float ground = drainage.Ground[cells[k]];
+                    float ground = math.max(drainage.Ground[cells[k]], least);
                     if (k == cells.Length - 1 && river.End == DrainageEnd.Lake) ground = math.max(ground, drainage.LakeLevels[river.Into]);
                     if (k == cells.Length - 1 && river.End == DrainageEnd.Sink) ground = math.max(ground, PanAt(cells[k])); // a pan is flat: no bed runs on into it
                     floor = math.min(floor, ground);
@@ -345,6 +346,21 @@ namespace OpenSquare.Core.Terrain
             SetBounds(rivers.Water.Lines);
             foreach (Oxbow oxbow in oxbows) rivers.AddOxbow(oxbow, SurfaceNear(whole.Lines[oxbow.River], oxbow.By), worn);
             return rivers;
+        }
+
+        // The level of the lake a river's water runs into, itself or by the rivers it joins; no valley is cut below it, or the
+        // flat ground beside the lake would lie under its water and be dry (generator 4, #1822). The least number for no lake.
+        static float LakeBelow(TerrainDrainage drainage, int river)
+        {
+            for (int k = 0; k < drainage.Rivers.Count && river >= 0; k++)
+            {
+                DrainageRiver r = drainage.Rivers[river];
+                if (r.End == DrainageEnd.Lake) return drainage.LakeLevels[r.Into];
+                if (r.End != DrainageEnd.Joins) break;
+                river = r.Into;
+            }
+
+            return float.MinValue;
         }
 
         // A dry bed (#961): shallower than a river's, with no water of its own.

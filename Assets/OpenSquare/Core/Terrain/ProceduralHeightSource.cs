@@ -120,7 +120,7 @@ namespace OpenSquare.Core.Terrain
                 {
                     for (int i = 0; i < width; i++) raw[j * width + i] = Evaluate(s, d, d.Min + new float2(i, j) * cell);
                 });
-                DrainageOptions options = DrainageOptions.For(s.SeaShare, s.Shape);
+                DrainageOptions options = DrainageOptions.For(s.SeaShare, s.Shape, s.Seed);
                 DrainageInputs inputs = s.Layout == MapLayout.Sides ? SideInputs(s, d, width, length, cell, options) : null;
                 LandformField landforms = null;
                 if (Landforms != null)
