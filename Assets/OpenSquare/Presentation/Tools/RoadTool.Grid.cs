@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
@@ -60,6 +61,10 @@ namespace OpenSquare.Presentation.Tools
         long m_GridWoodCents;
         string m_GridWoodLocked;
         ulong m_GridPlannedWoods;
+
+        /// <summary>The grid drawn takes a wood the state has to permit first (#1823).</summary>
+        bool GridShowsRefused => m_PointCount == 2 && m_HasGrid && m_GridWoodLocked != null;
+
         long m_GridUpkeepCents;
 
         Mesh m_GridBadMesh;
@@ -89,6 +94,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_HasGrid = StreetGrid.FromCorners(m_Start.x, m_Start.z, m_GridSide.x, m_GridSide.z, m_Hover.x, m_Hover.z, GridBlockSize, GridBlockDepth, out m_Grid);
                 if (m_HasGrid) PlanGrid(em);
+                if (GridShowsRefused) CostPreview.Show(new CostQuote { Refusal = Translations.T(m_GridWoodLocked) }, Time.frameCount);
             }
 
             if (!mouse.leftButton.wasPressedThisFrame) return;
@@ -211,7 +217,7 @@ namespace OpenSquare.Presentation.Tools
                 }
             }
 
-            DrawGridMesh(m_Builder, m_PreviewMesh, GridAsksTheState() ? m_InvalidMaterial : m_ValidMaterial);
+            DrawGridMesh(m_Builder, m_PreviewMesh, GridAsksTheState() || GridShowsRefused ? m_InvalidMaterial : m_ValidMaterial);
             if (m_GridBadMesh == null)
             {
                 m_GridBadMesh = new Mesh { name = "Road Tool Grid Preview" };

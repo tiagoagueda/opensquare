@@ -981,10 +981,12 @@ namespace OpenSquare.Presentation.Utilities
                 }
                 case Mode.SolarSite:
                 {
-                    // The fence drawn so far, on to the cursor, and back to the first corner.
+                    // The fence drawn so far, on to the cursor, and back to the first corner; all of it refused while the state has to permit its wood.
+                    int drawn = m_Wood.Locked != null ? 1 : 0;
+                    bucket = math.max(bucket, drawn);
                     for (int i = 0; i + 1 < m_Corners.Count; i++)
                     {
-                        m_Builder.AddRibbon(0, m_Corners[i], m_Corners[i + 1], 0.8f, 0.6f);
+                        m_Builder.AddRibbon(drawn, m_Corners[i], m_Corners[i + 1], 0.8f, 0.6f);
                     }
 
                     if (m_Corners.Count > 0)

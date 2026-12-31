@@ -37,6 +37,9 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The wood a widening fells, on the card, and the permit it lacks (#1823).</summary>
         string m_RebuildWoodNote, m_RebuildWoodLocked;
 
+        /// <summary>The card says that the rebuild under the cursor needs the permit, so the road is drawn as refused.</summary>
+        bool RebuildShowsRefused { get; set; }
+
         /// <summary>
         /// The upgrade tool and the lane editor close the road for its works: sooner and cheaper, with
         /// the traffic sent round. Otherwise (the default) a lane stays open (issue #730).
@@ -73,6 +76,7 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Puts the rebuild's whole price on the card by the cursor: the road under it, or its whole street with Shift.</summary>
         void ShowRebuildPrice(EntityManager em, Keyboard keyboard)
         {
+            RebuildShowsRefused = false;
             if (m_HoverSegment == Entity.Null || !em.Exists(m_HoverSegment) || PickingLanes || (keyboard != null && keyboard.ctrlKey.isPressed)) return;
             bool street = KeyInput.Shift(keyboard);
             CrossSection chosen = Section;
@@ -110,6 +114,7 @@ namespace OpenSquare.Presentation.Tools
                 m_RebuildTunnelRefusal = tunnels.Problem;
             }
 
+            RebuildShowsRefused = m_RebuildTunnelRefusal == null && m_RebuildWoodLocked != null;
             if (m_RebuildTunnelRefusal != null) CostPreview.Show(new CostQuote { Refusal = Translations.T(m_RebuildTunnelRefusal) }, Time.frameCount);
             else if (m_RebuildWoodLocked != null) CostPreview.Show(new CostQuote { Refusal = Translations.T(m_RebuildWoodLocked) }, Time.frameCount);
             else if (m_RebuildBill > 0) CostPreview.Show(new CostQuote { CostCents = m_RebuildBill, BuildDays = m_RebuildTunnelDays, Note = m_RebuildWoodNote }, Time.frameCount);
