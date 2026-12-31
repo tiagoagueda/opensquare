@@ -466,9 +466,15 @@ namespace OpenSquare.Core.Terrain.Import
         /// </summary>
         public static void StartOnItsRules(Dam dam, DamPlan plan, long nowMs)
         {
-            if (dam == null || plan == null || dam.Rules.Mode == DamMode.Conserve || dam.Rules.Mode == DamMode.Manual) return;
-            dam.VolumeM3 = Math.Min(dam.VolumeM3, plan.StoredM3 * Math.Min(1000, dam.Rules.TargetAt(nowMs) + 10) / 1000d);
+            if (dam == null || plan == null) return;
+            int start = StartPermille(dam.Rules, nowMs);
+            dam.StartPermille = start;   // of the game's own reservoir, whose ground has the shore detail the plan's has not
+            if (start < 1000) dam.VolumeM3 = Math.Min(dam.VolumeM3, plan.StoredM3 * start / 1000d);
         }
+
+        /// <summary>How full a dam that has worked for years stands, thousandths: just above its rules' target; full when it saves its water or is worked by hand.</summary>
+        public static int StartPermille(DamRules rules, long nowMs) =>
+            rules.Mode == DamMode.Conserve || rules.Mode == DamMode.Manual ? 1000 : Math.Min(1000, rules.TargetAt(nowMs) + 10);
 
         /// <summary>The purposes the tags give (on the dam or the reservoir).</summary>
         public static MapDamPurposes ParsePurposes(Dictionary<string, string> tags)

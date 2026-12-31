@@ -1535,6 +1535,9 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public const double LeastReleaseM3s = 1;
 
+        /// <summary>A warning that stands is lifted under this, m³/s: lower than <see cref="LeastReleaseM3s"/>, so a release about there is one warning, not one an hour.</summary>
+        public const double LeastStandingReleaseM3s = 0.5;
+
         /// <summary>The alert is lifted once the release falls under this many times the mean.</summary>
         public const double ReleaseClearTimesMean = 2;
 
@@ -1592,7 +1595,7 @@ namespace OpenSquare.Core.Terrain
             double mean = MeanOf(d, s);
             if (!(mean > 0)) return false;
             double release = ExpectedReleaseM3s(d);
-            return release >= LeastReleaseM3s && release >= (standing ? ReleaseClearTimesMean : LargeReleaseTimesMean) * mean;
+            return release >= (standing ? LeastStandingReleaseM3s : LeastReleaseM3s) && release >= (standing ? ReleaseClearTimesMean : LargeReleaseTimesMean) * mean;
         }
 
         /// <summary>Whether a dam is failing: an embankment overtopped and wearing away, a concrete wall deeply overtopped.</summary>

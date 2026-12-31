@@ -785,8 +785,10 @@ see [SAVES.md](../SAVES.md)).
   of about 100 m in the west; its reservoir ran out there to the sea, 3,386 ha
   for a lake of 14.7 ha). So the plan floods the real ground and compares it
   with the map's own water (`TerrainMap.FixedWaterSample`): when more than
-  1 ha and more than a quarter of the lake's area lies on ground without water
-  at that level, the low samples around the lake become its closed shore
+  1 ha and more than a quarter of the lake's area lies on land that is dry on
+  the map, or over water more than 3 m below the full level (the two levels
+  are seldom equal: the freeboard follows the planned wall, a pond's water its
+  lowest rim), the low samples around the lake become its closed shore
   (`Dam.Shore`), a barrier as the wall is one but without a structure or a
   cost, and the area, volume and stand-in river are measured again inside it.
   A reservoir that keeps to its lake is not touched, and the player's own dams
@@ -795,7 +797,8 @@ see [SAVES.md](../SAVES.md)).
 - **Placed** (`MapDamSession.PlaceOnce`): once per game, finished and full
   (`DamWorks.Add(plan, now - BuildDays, startFull: true)`, so the next step
   makes its reservoir body and `Operating`), then set just above its
-  season's target (`OsmDams.StartOnItsRules`; one that saves its water, or is
+  season's target (`OsmDams.StartOnItsRules`, a share of the reservoir as the
+  game's ground, with its shore detail, makes it; one that saves its water, or is
   worked by hand, stays full), so a new city does not begin with every
   reservoir letting its flood space down the river. One working dam per
   reservoir: where several are mapped on one water (a main dam and saddle
@@ -810,8 +813,11 @@ see [SAVES.md](../SAVES.md)).
   (no `utilities.map-dams`) keeps its lakes too. A game saved while its
   mapped reservoirs could still spread (version 1 of `utilities.map-dams`)
   has them looked at once, at its first step (`MapDamSession.HoldToLakes`):
-  one that spread goes back to its lake, and where there is no lake the dam
-  is taken away and the map's water stays.
+  one that spread goes back to its lake, and one whose lake lay under that
+  flood, and so held nothing, is filled to its season's target
+  (`MapLakeHold.Repair`). A dam is taken away only when its reservoir lies
+  over more than 10 ha of dry land and has no lake to go back to; the player
+  gets a notice, and the map's water stays.
 
 - **An irrigation outlet** (issue #582): a dam mapped for irrigation gets an
   irrigation scheme fed from its outlet (#398, `MapDamSession.PlaceIrrigation`),
@@ -980,7 +986,8 @@ source ids of their own, `DamAlerts.IsDamZone`):
   (0.35 · Q^0.4 of what is beyond twice the mean), heard by the alerts' share
   (no sirens). Lifted with "Dam release over" once the release falls under
   twice the mean. Under 1 m³/s (`DamAlerts.LeastReleaseM3s`) nothing is said
-  or forecast: many times a brook is still a brook. A zone's outline is that
+  or forecast: many times a brook is still a brook. A warning that stands is
+  lifted under 0.5 m³/s, so a release about 1 m³/s is one warning. A zone's outline is that
   of all its stations together (`ZoneOutline`), not a ring for each.
 - **A failing dam**: an embankment overtopped and worn a quarter away, or a
   concrete wall with a metre of water over its crest, has the whole valley

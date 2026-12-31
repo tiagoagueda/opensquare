@@ -1119,6 +1119,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The reservoir's volume at full level, m³ (0 until built).</summary>
         public double FullVolumeM3 { get; internal set; }
 
+        /// <summary>How full its reservoir is made, thousandths, when it is made (a real map's dam, in the same step it is placed, so never saved); -1: as <see cref="VolumeM3"/> has it.</summary>
+        internal int StartPermille = -1;
+
         /// <summary>Water the river below went without since the month began, m³: the minimum flow not kept (fines, harm to the river).</summary>
         public double ShortM3 { get; internal set; }
 
@@ -1894,7 +1897,7 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// Holds a real map's reservoir that has spread over the land to its mapped lake (a game from before that was
-        /// checked): its water, as full as it was, its size and all that follows from it. Its body is made again at the next step.
+        /// checked): its water, as full as it was, its size and all that follows from it. What goes down the river is what comes in, until the next step.
         /// </summary>
         public void HoldToLake(Dam d, Import.MapLakeHold hold, PlayWater water)
         {
@@ -1910,7 +1913,26 @@ namespace OpenSquare.Core.Terrain
             d.VolumeM3 = hold.StoredM3 * share;
             d.StandInMeanM3s = DamPlanner.StandInMeanM3s(hold.AreaM2);
             d.Large = DamDesign.IsLarge(d.HeightM, hold.StoredM3);
-            d.ReleaseM3s = 0;
+            d.ReleaseM3s = d.InflowM3s;
+            if (water != null)
+            {
+                MakeBody(d, water);
+                d.FullVolumeM3 = water.Get(d.BodyId).Table.FullVolume;   // on the game's own ground
+                d.VolumeM3 = d.FullVolumeM3 * share;
+                water.SetVolume(d.BodyId, d.VolumeM3);
+            }
+
+            Revision++;
+        }
+
+        /// <summary>Fills a reservoir that has more room than it had to at least <paramref name="permille"/> of what it holds now.</summary>
+        internal void FillAgain(Dam d, int permille, PlayWater water)
+        {
+            WaterBody body = water?.Get(d.BodyId);
+            if (body == null) return;
+            d.FullVolumeM3 = body.Table.FullVolume;
+            d.VolumeM3 = Math.Min(d.FullVolumeM3, Math.Max(d.VolumeM3, d.FullVolumeM3 * permille / 1000d));
+            water.SetVolume(d.BodyId, d.VolumeM3);
             Revision++;
         }
 
@@ -1918,7 +1940,8 @@ namespace OpenSquare.Core.Terrain
         {
             WaterBody body = water.Add(WaterBodyKind.Reservoir, d.SeedI, d.SeedJ, d.MinI, d.MinJ, d.MaxI, d.MaxJ, d.FullLevel, float.NaN, HeldBy(d.Wall, d.Shore));
             d.BodyId = body.Id;
-            d.VolumeM3 = Math.Min(d.VolumeM3, body.Table.FullVolume);
+            d.VolumeM3 = d.StartPermille >= 0 ? body.Table.FullVolume * d.StartPermille / 1000d : Math.Min(d.VolumeM3, body.Table.FullVolume);
+            d.StartPermille = -1;
             water.SetVolume(body.Id, d.VolumeM3);
         }
 

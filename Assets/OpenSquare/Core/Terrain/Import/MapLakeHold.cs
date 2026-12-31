@@ -18,11 +18,27 @@ namespace OpenSquare.Core.Terrain.Import
         /// <summary>A reservoir keeps to its lake while the other ground under it is at most this share of the lake, or <see cref="SpareM2"/>.</summary>
         public const double SpareShare = 0.25, SpareM2 = 10_000;
 
-        /// <summary>The mapped water is the dam's when its level is this near the reservoir's full level, metres (a pond's is its lowest rim).</summary>
-        public const float LevelM = 1f;
+        /// <summary>
+        /// Mapped water this far under the reservoir's full level, metres, is other water; nearer, or above it, it is the
+        /// dam's lake. The two are seldom equal: the full level is the crest less a freeboard that follows the wall's height
+        /// as planned, not as tagged (1.4 m apart for a tag of 5 m where the ground falls 45 m), and a pond's water is its lowest rim.
+        /// </summary>
+        public const float FarBelowM = 3f;
+
+        /// <summary>A standing dam with no lake to hold its reservoir to goes only when that lies over more dry land than this, m².</summary>
+        public const double MuchDryM2 = 100_000;
+
+        /// <summary>
+        /// The lake's shore is closed where the ground is up to this far above the full level, metres: the game's ground has
+        /// the finer shore detail added to the samples this looks at, and can lie a little lower.
+        /// </summary>
+        const float ShoreDetailM = 2f;
 
         /// <summary>Samples of one lake differ by no more than this, metres (a step of the stored heights and its rounding).</summary>
         const float SameWaterM = 0.15f;
+
+        /// <summary>The land under the reservoir that is dry on the map, m².</summary>
+        public double DryM2 { get; private set; }
 
         /// <summary>The reservoir covers much more than its lake.</summary>
         public bool Spreads { get; private set; }
@@ -30,7 +46,7 @@ namespace OpenSquare.Core.Terrain.Import
         /// <summary>It was held to its lake: <see cref="Shore"/>, the seed and what it then holds are set. False when it spreads and has no lake.</summary>
         public bool Held { get; private set; }
 
-        /// <summary>The samples round the lake under the full level, not of the wall: the water does not pass them. In a fixed order.</summary>
+        /// <summary>The samples round the lake under the full level, or little above it, not of the wall: the water does not pass them. In a fixed order.</summary>
         public List<(int i, int j)> Shore { get; } = new List<(int i, int j)>();
 
         /// <summary>The lake's sample nearest the wall.</summary>
@@ -107,6 +123,70 @@ namespace OpenSquare.Core.Terrain.Import
             return hold;
         }
 
+        /// <summary>What <see cref="Repair"/> did to a dam.</summary>
+        public enum Mended : byte
+        {
+            /// <summary>Its reservoir had spread; it is back in its lake.</summary>
+            Held = 1,
+
+            /// <summary>Its lake lay under another's false flood; it is filled as its rules hold it.</summary>
+            Filled = 2,
+
+            /// <summary>Its reservoir had spread over much dry land and has no lake: the dam is gone.</summary>
+            Gone = 3,
+        }
+
+        /// <summary>
+        /// Puts the reservoirs of a running game's real dams (<paramref name="mapped"/>) right, from before they were held to
+        /// their lakes: each that has spread goes back to its lake; one whose lake another had flooded, and which so held
+        /// nothing, or too little, is filled to its season's target; one spread over much dry land with no lake to go back
+        /// to goes. Everything else stays as it is. Returns what was done, in dam order within each kind of work.
+        /// </summary>
+        public static List<(Dam dam, Mended what)> Repair(DamWorks works, Func<Dam, bool> mapped, PlayWater water,
+            Func<int, int, float> ground, Func<int, int, float> mappedWater, long nowMs, Action<Dam> released = null)
+        {
+            var done = new List<(Dam dam, Mended what)>();
+            var dams = new List<(Dam dam, double full)>();
+            foreach (Dam d in works.Dams)
+            {
+                if (d.Built && d.Stage != DamStage.Emptying && mapped(d) && d.BodyId != 0 && water.Get(d.BodyId) != null) dams.Add((d, water.Get(d.BodyId).Table.FullVolume));
+            }
+
+            // Twice: a reservoir that had no room beside another's flood may itself spread once that is gone.
+            var looked = new HashSet<int>();
+            for (int pass = 0; pass < 2; pass++)
+            {
+                foreach ((Dam d, double full) in dams)
+                {
+                    if (looked.Contains(d.Id) || (pass == 1 && !Grew(d, full))) continue;
+                    MapLakeHold hold = Of(d, water, ground, mappedWater);
+                    if (hold.Held)
+                    {
+                        works.HoldToLake(d, hold, water);
+                        done.Add((d, Mended.Held));
+                        looked.Add(d.Id);
+                    }
+                    else if (hold.Spreads && hold.DryM2 > MuchDryM2)
+                    {
+                        works.Break(d.Id, water, released);
+                        done.Add((d, Mended.Gone));
+                        looked.Add(d.Id);
+                    }
+                }
+            }
+
+            foreach ((Dam d, double full) in dams)
+            {
+                if (works.Get(d.Id) == null || !Grew(d, full)) continue;
+                works.FillAgain(d, OsmDams.StartPermille(d.Rules, nowMs), water);
+                done.Add((d, Mended.Filled));
+            }
+
+            return done;
+
+            bool Grew(Dam d, double before) => water.Get(d.BodyId) is WaterBody b && b.Table.FullVolume > before * 1.05 + 1;
+        }
+
         void Look(PlayWater water, int bodyId, List<(int i, int j)> wall, float upX, float upZ, float full, Func<int, int, float> ground, Func<int, int, float> mappedWater)
         {
             WaterBody body = water?.Get(bodyId);
@@ -114,19 +194,21 @@ namespace OpenSquare.Core.Terrain.Import
             float cell = water.CellSize;
 
             // Ground the map has no water on at the reservoir's level: dry land, or other water far below.
-            long other = 0;
+            long other = 0, dry = 0;
             foreach ((int i, int j, float _) in water.CellsOf(bodyId))
             {
                 float w = mappedWater(i, j);
-                if (!(Math.Abs(w - full) <= LevelM)) other++;
+                if (float.IsNaN(w)) dry++;
+                if (!(w >= full - FarBelowM)) other++;
             }
 
             double cellM2 = (double)cell * cell;
+            DryM2 = dry * cellM2;
             if (other * cellM2 <= SpareM2) return;
 
             var walls = new HashSet<long>();
             foreach ((int i, int j) in wall) walls.Add(Key(i, j));
-            List<(int i, int j)> lake = Lake(body, wall, walls, upX, upZ, full, cell, mappedWater);
+            List<(int i, int j)> lake = Lake(body, wall, walls, upX, upZ, full, cell, ground, mappedWater);
             if (lake != null && other <= SpareShare * lake.Count) return;
             Spreads = true;
             if (lake == null) return;
@@ -146,7 +228,7 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 if (i < body.MinI || j < body.MinJ || i > body.MaxI || j > body.MaxJ) return;
                 long key = Key(i, j);
-                if (inLake.Contains(key) || walls.Contains(key) || !(ground(i, j) < full)) return;
+                if (inLake.Contains(key) || walls.Contains(key) || !(ground(i, j) < full + ShoreDetailM)) return;
                 if (shore.Add(key)) Shore.Add((i, j));
             }
 
@@ -161,15 +243,14 @@ namespace OpenSquare.Core.Terrain.Import
         }
 
         /// <summary>
-        /// The mapped lake behind the wall inside the body's extent, the sample nearest the wall first: the water within
-        /// <see cref="OsmDams.JoinM"/> of the wall on its upstream side, at about the full level, and all that joins it. Null when there is none.
+        /// The mapped lake behind the wall inside the body's extent, its sample nearest the wall first: the water within
+        /// <see cref="OsmDams.JoinM"/> of the wall on its upstream side, not far below the full level, and all that joins
+        /// it. Of several there (a ditch or a puddle by the wall beside the reservoir) the largest. Null when there is none.
         /// </summary>
-        static List<(int i, int j)> Lake(WaterBody body, List<(int i, int j)> wall, HashSet<long> walls, float upX, float upZ, float full, float cell, Func<int, int, float> mappedWater)
+        static List<(int i, int j)> Lake(WaterBody body, List<(int i, int j)> wall, HashSet<long> walls, float upX, float upZ, float full, float cell, Func<int, int, float> ground, Func<int, int, float> mappedWater)
         {
             int reach = Math.Max(3, (int)Math.Ceiling(OsmDams.JoinM / cell) + 1);
-            bool found = false;
-            long best = long.MaxValue;
-            int si = 0, sj = 0;
+            var near = new Dictionary<long, long>();   // the samples to start from, with their nearest distance to the wall
             foreach ((int wi, int wj) in wall)
             {
                 for (int dj = -reach; dj <= reach; dj++)
@@ -177,41 +258,54 @@ namespace OpenSquare.Core.Terrain.Import
                     for (int di = -reach; di <= reach; di++)
                     {
                         int i = wi + di, j = wj + dj;
-                        long d = (long)di * di + (long)dj * dj;
-                        if (d > (long)reach * reach || d > best || di * upX + dj * upZ <= 0f) continue;
-                        if (i < body.MinI || j < body.MinJ || i > body.MaxI || j > body.MaxJ || walls.Contains(Key(i, j))) continue;
-                        if (d == best && (j > sj || (j == sj && i >= si))) continue;
-                        if (!(Math.Abs(mappedWater(i, j) - full) <= LevelM)) continue;
-                        found = true;
-                        best = d;
-                        si = i;
-                        sj = j;
+                        long d = (long)di * di + (long)dj * dj, key = Key(i, j);
+                        if (d > (long)reach * reach || di * upX + dj * upZ <= 0f) continue;
+                        if (near.TryGetValue(key, out long known))
+                        {
+                            if (d < known) near[key] = d;
+                            continue;
+                        }
+
+                        if (i < body.MinI || j < body.MinJ || i > body.MaxI || j > body.MaxJ || walls.Contains(key)) continue;
+                        if (!(mappedWater(i, j) >= full - FarBelowM) || !(ground(i, j) < full)) continue;
+                        near[key] = d;
                     }
                 }
             }
 
-            if (!found) return null;
-            float level = mappedWater(si, sj);
-            var lake = new List<(int i, int j)> { (si, sj) };
-            var seen = new HashSet<long> { Key(si, sj) };
-            for (int k = 0; k < lake.Count; k++)
+            var starts = new List<(long d, long key)>();
+            foreach (KeyValuePair<long, long> kv in near) starts.Add((kv.Value, kv.Key));
+            starts.Sort();   // nearest first, then by row and column
+
+            List<(int i, int j)> largest = null;
+            var seen = new HashSet<long>();
+            foreach ((long _, long start) in starts)
             {
-                (int i, int j) = lake[k];
-                Visit(i + 1, j);
-                Visit(i - 1, j);
-                Visit(i, j + 1);
-                Visit(i, j - 1);
+                if (!seen.Add(start)) continue;
+                int si = (int)(uint)start, sj = (int)(start >> 32);
+                float level = mappedWater(si, sj);
+                var lake = new List<(int i, int j)> { (si, sj) };
+                for (int k = 0; k < lake.Count; k++)
+                {
+                    (int i, int j) = lake[k];
+                    Visit(i + 1, j);
+                    Visit(i - 1, j);
+                    Visit(i, j + 1);
+                    Visit(i, j - 1);
+                }
+
+                if (largest == null || lake.Count > largest.Count) largest = lake;
+
+                void Visit(int i, int j)
+                {
+                    if (i < body.MinI || j < body.MinJ || i > body.MaxI || j > body.MaxJ) return;
+                    long key = Key(i, j);
+                    if (walls.Contains(key) || !(Math.Abs(mappedWater(i, j) - level) <= SameWaterM) || !seen.Add(key)) return;
+                    lake.Add((i, j));
+                }
             }
 
-            return lake;
-
-            void Visit(int i, int j)
-            {
-                if (i < body.MinI || j < body.MinJ || i > body.MaxI || j > body.MaxJ) return;
-                long key = Key(i, j);
-                if (walls.Contains(key) || !(Math.Abs(mappedWater(i, j) - level) <= SameWaterM) || !seen.Add(key)) return;
-                lake.Add((i, j));
-            }
+            return largest;
         }
     }
 }
