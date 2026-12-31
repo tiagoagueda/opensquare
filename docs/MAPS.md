@@ -1927,9 +1927,10 @@ dry (`RiverRegime.IsDry`), a river or stream that OpenStreetMap tags
 `intermittent=yes` or `seasonal=*` (but `no`) is such a bed, with its name and
 width, and a lake or pond with those tags is dry ground: a salt pan (cover
 `Salt`) with `salt=yes`, else bare sand. Reservoirs, basins, canals and ditches
-keep their water, for people let it in. Elsewhere seasonal rivers and lakes are
-drawn wet, as they are most of the year. Maps imported before this keep the
-water they have.
+keep their water, for people let it in. Where a river's surface and its centre
+line are tagged differently the line decides, for it carries the flow.
+Elsewhere seasonal rivers and lakes are drawn wet, as they are most of the
+year. Maps imported before this keep the water they have.
 
 ### River floods
 
@@ -2669,7 +2670,14 @@ with (`"Climate": "mediterranean"`; older maps name a weather station,
 `"Porto"`); `climate.json` beside it holds the map's monthly
 climate normals. Real maps get both when they are built. Both are optional:
 older maps without them use the zone and climate of their place. See
-[SKY.md](SKY.md#time-and-place). An invented map with other natural hazards
+[SKY.md](SKY.md#time-and-place). A real map also keeps a hash of the climate and
+the rivers and lakes it was built with (`"Data"`, `Import/BuiltData.cs`):
+OpenStreetMap changes, and so does the game, so the same place built twice need
+not be the same map. A player whose copy has another hash cannot join a game on
+it and is told why; one's own saved game opens on a map built again, with a line in
+the log. Maps built before have no hash and are compared by the rest of `map.json`
+alone. Editing `climate.json` by hand does not change the hash: give the whole
+folder to those you play with. An invented map with other natural hazards
 than the usual names them (`"Hazards": "earthquakes"`, one of
 `PlaceHazards.Types`: `usual`, `quiet`, `earthquakes`, `tornadoes`, `surges`);
 without it, as in older maps, they are the usual ones. A real map's come from
