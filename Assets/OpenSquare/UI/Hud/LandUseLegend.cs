@@ -64,6 +64,14 @@ namespace OpenSquare.UI
                 undo.SetEnabled(tool.CanUndo);
                 string said = tool.Status;
                 string text = said != null ? Translations.T(said) : string.Empty;
+                double wood = tool.WoodAtRisk;
+                if (wood >= 0.05)
+                {
+                    // TRANSLATORS: A text in the land use legend, while the brush is over woods. {0} is an area
+                    string risk = Translations.T("{0} of woods here could be built on. They stand until something is built.", DisplayUnits.Area(wood * 10_000.0));
+                    text = text.Length > 0 ? text + "\n" + risk : risk;
+                }
+
                 int pending = tool.PendingCount;
                 if (pending > 0)
                 {
