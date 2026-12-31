@@ -7,14 +7,27 @@ the tree cover follows the trees.
 Code: `Core/Forestry/ForestStands.cs` (`ForestStands`, `TreeKinds`,
 `ForestResources`), Unity-free and tested in .NET by `ForestryTests`;
 `Simulation/Zoning/ForestrySystem.cs` (`ForestrySession`, `ForestrySystem`,
-the `forestry.stands` save section).
+the `forestry.stands` save section). What is built over:
+`Core/Forestry/ForestStands.Built.cs`, `Core/Forestry/WoodlandFelling.cs`
+(both tested by `BuiltOverWoodsTests`) and `Simulation/Zoning/WoodlandWorks.cs`.
 
 ## Stands
 
 The map is cut into 64 m stands (`ForestStands.CellMetres`, 0.41 ha). What
 the land-use plan says at a stand's centre decides it: natural land (woods
 and heath) holds a **managed** stand, protected land a **reserve**, any
-other land none. A stand built over or ploughed up goes.
+other land none. Where the plan stops being natural the stand stays, as wood
+on land **planned** for something else (`StandUse.Planned`): it is drawn, grows
+and counts, forestry leaves it alone, and it goes when something is built there
+("Building in the woods" below).
+
+Land whose known cover is open holds no stand: sand and bare rock (below) and
+**grassland** (prairie, steppe, savanna, mountain pasture; issue #1824,
+`LandCover.TreePlan`, `LandCover.Grassland`). It is drawn as grass with lone
+trees, with a canopy of 2 %. "Woods" are drawn on natural land only where
+its cover is woods or not known. Grass that was not natural in the map's own plan and that
+the player plans as Natural grows into woods. In a game from before #1824 the
+woods wrongly standing on grassland go when it is loaded, without a sale.
 
 A wood painted with the props tool's forest brush (issue #698) is a stand
 too: a stand holding at least 41 trees placed by hand (100 a hectare,
@@ -82,6 +95,48 @@ fells nothing, as before.
 
 Logs go on to sawmills (lumber) as any other good.
 
+## Building in the woods (issue #1823)
+
+**A change of plan is free and fells nothing.** The same stand is there after a
+change and its undo. The plan's legend says how much wood the brush would open
+to building, and the request to the council says so too and is minded for it.
+
+**What is built fells the wood under it.** Each stand keeps which of its 64
+parts (8 m each) are built over. That share comes off its timber, its tree
+cover and its growth, and off what forestry finds there. The ground is the one
+the drawn trees keep clear of (`WoodlandWorks.AddEverything`): roads and
+railways (not over deep tunnels), plots, services, placed things of 25 m² or
+more, goods terminals, airports and reservoirs at their full level.
+
+**The fee and the timber** are those of an area cleared with the bulldozer
+(`WoodlandFelling`): the ruleset's `road_costs.woodland.replanting_per_ha` for
+each hectare with trees, and the logs sold once, at the price of logs
+(`sale:timber` in the budget).
+
+| What is built | Who pays the fee, and when | Permit |
+| --- | --- | --- |
+| The city's roads, tracks, roundabouts, wider roads | The city: part of the price shown before | From the state, above 1 ha of wood in one work |
+| The state's roads and railways | The state | None |
+| Houses, shops, works on a plot | The developer, who keeps the timber | Comes with the building permit, so growth never waits for it |
+| Public services | Whoever pays for the building, in its price | Comes with its approval |
+| Airports and their parts, dams | The city, in the price | Comes with their approval |
+| Anything else (heliports, terminals, props) | The city, once a day; under 0.1 ha nothing | None |
+
+**The permit** is asked for with "Ask the state to build this", after a click
+on a road or grid that needs it (`LobbyForFellingCommand`). It costs nothing,
+fells nothing and marks the stands; building there uses it up. Whoever holds
+`state.oversight` needs none, nor does a game without politics.
+
+**When a work goes**, its parts grow back as young growth where the land is
+natural in the plan; elsewhere the ground stays bare. The stands are compared
+with what stands on the map once a day (`WoodlandWorks.Reconcile`).
+
+**The scenario editor** fells free of charge, and natural land painted there
+comes with a grown wood of mixed ages, which goes when it is painted over.
+
+A game from before #1823 has everything already built taken off its stands on
+the first day, without a fee or a sale.
+
 ## Tree cover
 
 The tree cover layer (`tree-cover`, [LAYERS.md](LAYERS.md) "Tree cover and
@@ -95,11 +150,12 @@ follow within a month.
 
 ## Saving
 
-`forestry.stands` (version 1, Order 417, after the farm fields): whether
+`forestry.stands` (version 3, Order 417, after the farm fields): whether
 there are stands, then the format, the grid's origin and size, the last
 day trees grew, whether they were laid out, the tonnes felled and stands
 replanted all game, then every stand by index: use, kind, age, standing
-timber, site factor. A save without it lays the woods out afresh,
+timber, site factor, the stands cleared with a permit, and (version 3) what
+is built over and which stands may be felled. A save without it lays the woods out afresh,
 uneven-aged. On a growth day the layout catches up before the trees grow,
 so a loaded game grows as the saved one would.
 

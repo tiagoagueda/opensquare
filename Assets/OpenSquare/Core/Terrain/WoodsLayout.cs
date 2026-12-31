@@ -136,7 +136,7 @@ namespace OpenSquare.Core.Terrain
 
     /// <summary>
     /// The ground that roads, buildings, fields and placed things stand on (issue #956), so no wild tree is drawn
-    /// there: oriented rectangles in a bucket grid. Building only hides the drawn trees; the stands are not felled.
+    /// there: oriented rectangles in a bucket grid. The stands lose the same ground (<c>ForestStands.Survey</c>, issue #1823).
     /// Unity-free, tested in .NET (<c>WoodsLayoutTests</c>).
     /// </summary>
     public sealed class GroundClearing
@@ -154,8 +154,34 @@ namespace OpenSquare.Core.Terrain
 
         public int Count => m_Rects.Count;
 
+        float m_MinX = float.MaxValue, m_MinZ = float.MaxValue, m_MaxX = float.MinValue, m_MaxZ = float.MinValue;
+
+        /// <summary>The box round everything cleared; empty (min over max) when nothing is.</summary>
+        public void Bounds(out float minX, out float minZ, out float maxX, out float maxZ)
+        {
+            minX = m_MinX;
+            minZ = m_MinZ;
+            maxX = m_MaxX;
+            maxZ = m_MaxZ;
+        }
+
+        /// <summary>Whether anything may be cleared in a box: a quick test by buckets, before <see cref="Covers"/> for each point.</summary>
+        public bool Touches(float minX, float minZ, float maxX, float maxZ)
+        {
+            if (maxX < m_MinX || maxZ < m_MinZ || minX > m_MaxX || minZ > m_MaxZ) return false;
+            for (int j = (int)Math.Floor(minZ / Bucket); j <= (int)Math.Floor(maxZ / Bucket); j++)
+            for (int i = (int)Math.Floor(minX / Bucket); i <= (int)Math.Floor(maxX / Bucket); i++)
+            {
+                if (m_Buckets.ContainsKey(Key(i, j))) return true;
+            }
+
+            return false;
+        }
+
         public void Clear()
         {
+            m_MinX = m_MinZ = float.MaxValue;
+            m_MaxX = m_MaxZ = float.MinValue;
             m_Rects.Clear();
             m_Buckets.Clear();
         }
@@ -183,6 +209,10 @@ namespace OpenSquare.Core.Terrain
             int index = m_Rects.Count;
             m_Rects.Add(new Rect { X = x, Z = z, HalfLength = halfLength, HalfWidth = halfWidth, DirX = dirX, DirZ = dirZ });
             float ex = Math.Abs(dirX) * halfLength + Math.Abs(dirZ) * halfWidth, ez = Math.Abs(dirZ) * halfLength + Math.Abs(dirX) * halfWidth;
+            m_MinX = Math.Min(m_MinX, x - ex);
+            m_MaxX = Math.Max(m_MaxX, x + ex);
+            m_MinZ = Math.Min(m_MinZ, z - ez);
+            m_MaxZ = Math.Max(m_MaxZ, z + ez);
             int i0 = (int)Math.Floor((x - ex) / Bucket), i1 = (int)Math.Floor((x + ex) / Bucket);
             int j0 = (int)Math.Floor((z - ez) / Bucket), j1 = (int)Math.Floor((z + ez) / Bucket);
             for (int j = j0; j <= j1; j++)

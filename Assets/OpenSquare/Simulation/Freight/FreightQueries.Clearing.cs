@@ -12,7 +12,7 @@ namespace OpenSquare.Simulation.Freight
     {
         /// <summary>
         /// Clears the ground of every loading place, store, gate, other part and hump tower of the terminals, <paramref name="margin"/>
-        /// metres round each. Only the drawing, as under buildings and at airports: the stands of trees are not felled.
+        /// metres round each, for the drawing and for the stands (issue #1823).
         /// </summary>
         public static void Clear(EntityManager em, GroundClearing into, float margin)
         {

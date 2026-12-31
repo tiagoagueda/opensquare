@@ -10,7 +10,9 @@ namespace OpenSquare.Core.Forestry
     /// woodland is the forest stands on natural land (<see cref="ForestStands"/>):
     /// a stand whose centre is inside the rectangle and that still holds timber is
     /// cleared. Protected land's woods (a reserve) are never cleared. A cleared
-    /// stand starts again from bare ground, as one that is felled does. Pure, so
+    /// stand starts again from bare ground, as one that is felled does; its logs
+    /// are sold as those of land built on (<see cref="WoodlandFelling"/>, issue
+    /// #1823), so either way costs the same. Pure, so
     /// it is tested in .NET.
     /// </summary>
     public static class WoodlandClearing
@@ -26,11 +28,23 @@ namespace OpenSquare.Core.Forestry
         /// the hectares (a stand is <see cref="ForestStands.StandHectares"/>), rounded to the cent.
         /// </summary>
         public static long FeeCents(int stands, long centsPerHectare) =>
-            stands <= 0 || centsPerHectare <= 0 ? 0 : (long)Math.Round(stands * ForestStands.StandHectares * centsPerHectare);
+            WoodlandFelling.FeeCents(stands * ForestStands.StandHectares, centsPerHectare);
 
-        /// <summary>The fee for clearing what <see cref="Find"/> finds in the area.</summary>
+        /// <summary>The fee for clearing what <see cref="Find"/> finds in the area, by the hectares that still stand.</summary>
         public static long FeeCents(ForestStands forest, in AreaSelection area, long centsPerHectare) =>
-            FeeCents(Find(forest, area, out _).Count, centsPerHectare);
+            WoodlandFelling.FeeCents(Hectares(forest, Find(forest, area, out _)), centsPerHectare);
+
+        /// <summary>Hectares with trees in the stands found.</summary>
+        public static double Hectares(ForestStands forest, List<Cell> cells)
+        {
+            double sum = 0;
+            foreach (Cell c in cells)
+            {
+                if (forest.TryGet(c.I, c.J, out Stand s)) sum += s.Hectares;
+            }
+
+            return sum;
+        }
 
         /// <summary>
         /// The quality-of-life points a household at a place loses to woodland cleared with a permit that is still
@@ -96,16 +110,22 @@ namespace OpenSquare.Core.Forestry
         }
 
         /// <summary>
-        /// Clears them: the timber is lost (not felled, so it is not counted as logs) and the stands regrow from bare
+        /// Clears them: the timber is felled and the stands regrow from bare
         /// ground. Returns how many stands were cleared.
         /// </summary>
-        public static int Clear(ForestStands forest, in AreaSelection area)
+        public static int Clear(ForestStands forest, in AreaSelection area) => Clear(forest, area, out _);
+
+        /// <summary><see cref="Clear(ForestStands, in AreaSelection)"/>, with the logs it gives, tonnes, for the city to sell.</summary>
+        public static int Clear(ForestStands forest, in AreaSelection area, out double tonnes)
         {
+            tonnes = 0;
             List<Cell> cells = Find(forest, area, out _);
             int cleared = 0;
             foreach (Cell c in cells)
             {
-                if (forest.BurnAt(c.X, c.Z, 1.0) <= 0) continue;
+                double felled = forest.ClearFell(c.X, c.Z);
+                if (felled <= 0) continue;
+                tonnes += felled;
                 cleared++;
                 forest.MarkScar(c.X, c.Z);   // the neighbours mind it while it regrows (QualityPenalty)
             }

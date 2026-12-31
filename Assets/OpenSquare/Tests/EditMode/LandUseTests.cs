@@ -122,6 +122,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void GrasslandIsNotWoodsUnlessThePlayerPlansIt()
+        {
+            // Issue #1824: a steppe, and a hay meadow (farmland by the plan) the player leaves to nature later.
+            MapDefinition d = Map();
+            float2 steppe = float2.zero, meadow = new float2(900f, 0f);
+            string body = Square(d, steppe, 300f, "<tag k=\"natural\" v=\"grassland\"/>") + Square(d, meadow, 300f, "<tag k=\"landuse\" v=\"meadow\"/>");
+            using var plan = new CategoryLayer(LandUsePlan.LayerName, d, LandUsePlan.CellFactor, Load(d, body));
+            using var cover = new CategoryLayer(LandCover.LayerName, d, LandUsePlan.CellFactor, Load(d, body, cover: true));
+            Assert.That((LandUse)plan.At(steppe), Is.EqualTo(LandUse.Natural));
+            Assert.That(TerrainMap.TreePlanAt(plan, cover, steppe), Is.EqualTo(LandCover.Grassland));
+            Assert.That(TerrainMap.StandPlanAt(plan, cover, steppe, false), Is.EqualTo(Core.Forestry.ForestStands.LandTreeless));
+            plan.Paint(meadow, 100f, (byte)LandUse.Natural);
+            Assert.That(TerrainMap.TreePlanAt(plan, cover, meadow), Is.EqualTo((byte)LandUse.Natural));
+
+            var stands = new Core.Forestry.ForestStands(d.Min.x, d.Min.y, d.Width, d.Length);
+            stands.Sync((x, z) => TerrainMap.StandPlanAt(plan, cover, new float2(x, z), false), null, null);
+            Assert.That(stands.TryGetAt(steppe.x, steppe.y, out _), Is.False);
+            Assert.That(stands.TryGetAt(meadow.x, meadow.y, out _), Is.True);
+        }
+
+        [Test]
         public void ScreeMappedAsARelationIsRock()
         {
             // Issue #1652: a slope of scree mapped as a relation, with a wood in the hole. Its stands stay, as on scree mapped as a way.

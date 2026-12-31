@@ -148,7 +148,45 @@ namespace OpenSquare.Core.Terrain
         public static byte TreePlanAt(CategoryLayer plan, CategoryLayer cover, float2 xz)
         {
             byte use = plan.At(xz);
-            return cover != null && (use == (byte)LandUse.Natural || use == (byte)LandUse.Protected) ? LandCover.TreePlan(use, cover.At(xz)) : use;
+            return cover != null && LandCover.IsWild(use) ? LandCover.TreePlan(use, cover.At(xz), OriginalAt(plan, xz)) : use;
+        }
+
+        /// <summary>
+        /// Whether wild plants may stand at a point (issue #1823): the plan has it natural and trees can grow there, or the
+        /// plan has given it to something else but the wood that was there still stands. A stand is 64 m wide, so its
+        /// parts that were never natural are left out.
+        /// </summary>
+        public static bool WoodedAt(CategoryLayer plan, CategoryLayer cover, Forestry.ForestStands stands, float2 xz)
+        {
+            if (LandCover.IsWild(TreePlanAt(plan, cover, xz))) return true;
+            if (LandCover.IsWild(plan.At(xz)) || stands == null || !stands.StandsAt(xz.x, xz.y, out Forestry.StandUse use)) return false;
+            byte original = OriginalAt(plan, xz);
+            if (LandCover.IsWild(original)) return LandCover.IsWild(cover == null ? original : LandCover.TreePlan(original, cover.At(xz), original));
+            if (use != Forestry.StandUse.Planned) return false;
+            const float side = Forestry.ForestStands.CellMetres;
+            var centre = new float2(stands.OriginX + (math.floor((xz.x - stands.OriginX) / side) + 0.5f) * side, stands.OriginZ + (math.floor((xz.y - stands.OriginZ) / side) + 0.5f) * side);
+            return !LandCover.IsWild(OriginalAt(plan, centre)); // a wood the player grew
+        }
+
+        /// <summary>
+        /// The plan as the forest stands read it (<see cref="TreePlanAt"/>): ground that bears no wood, sand and real
+        /// grassland, is <see cref="Forestry.ForestStands.LandTreeless"/>, so a stand laid out there by an older game goes (issue #1824).
+        /// In the scenario editor (<paramref name="editor"/>) land that is natural neither by the plan nor by the map is
+        /// treeless too: woods the designer painted go when they are painted over.
+        /// </summary>
+        public static byte StandPlanAt(CategoryLayer plan, CategoryLayer cover, float2 xz, bool editor)
+        {
+            byte trees = TreePlanAt(plan, cover, xz);
+            if (LandCover.IsWild(trees)) return trees;
+            bool natural = LandCover.IsWild(plan.At(xz));
+            return natural || (editor && !LandCover.IsWild(OriginalAt(plan, xz))) ? Forestry.ForestStands.LandTreeless : trees;
+        }
+
+        /// <summary>The plan's class at a point before anyone changed it: what the import or the generator gave.</summary>
+        static byte OriginalAt(CategoryLayer plan, float2 xz)
+        {
+            int2 cell = plan.Grid.CellAt(xz, 0);
+            return plan.Original(0, cell.x, cell.y);
         }
 
         /// <summary>

@@ -45,6 +45,47 @@ namespace OpenSquare.Simulation.Zoning
         public static void Reset() => Set(null);
 
         /// <summary>
+        /// Brings the stands in line with the plan, the soil and the trees placed by hand. In the scenario editor
+        /// (<paramref name="editor"/>) land newly natural gets a grown wood, and one painted over goes again (issue #1823).
+        /// </summary>
+        public static void Sync(EntityManager em, bool editor)
+        {
+            ForestStands stands = Current;
+            if (stands == null) return;
+            TerrainMap map = MapSession.Current;
+            CategoryLayer plan = map.LandUsePlan;
+            NumberLayer soil = SoilFertilitySession.Layer(map);
+            float half = ForestStands.CellMetres * 0.5f;
+            CategoryLayer cover = map.CoverForTrees; // no stands on beaches and dunes (#1628), an invented map's salt and fresh lava (#1651) or real grassland (#1824)
+            Func<float, float, float> fertility = null;
+            if (soil != null) fertility = (x, z) => soil.Mean(new LayerArea(x - half, z - half, x + half, z + half));
+            stands.Sync((x, z) => TerrainMap.StandPlanAt(plan, cover, new float2(x, z), editor), fertility, SkySession.Climate, stands.PaintedWoods(PaintedTrees(em)), grown: editor);
+        }
+
+        /// <summary>
+        /// After the scenario editor changed the plan: the stands follow at once, so what it paints is a grown wood
+        /// whatever happens next. Nothing before they are laid out, when every wood comes grown anyway.
+        /// </summary>
+        public static void PlanEdited(EntityManager em)
+        {
+            if (Current?.Seeded == true) Sync(em, editor: true);
+        }
+
+        /// <summary>Where every tree placed by hand stands (painted with the forest brush or one by one), for the painted woods (issue #698).</summary>
+        static System.Collections.Generic.IEnumerable<(float x, float z)> PaintedTrees(EntityManager em)
+        {
+            var trees = new System.Collections.Generic.List<(float x, float z)>();
+            OpenSquare.Core.Assets.AssetCatalog catalog = OpenSquare.Core.Assets.AssetCatalog.Current;
+            if (catalog == null) return trees;
+            foreach (OpenSquare.Simulation.Assets.PlacedAsset a in OpenSquare.Simulation.Assets.PlacedAssets.All(em))
+            {
+                if (OpenSquare.Core.Assets.LivingMotion.SwaysAsTree(catalog.Find(a.AssetKey)?.Definition)) trees.Add((a.Position.x, a.Position.y));
+            }
+
+            return trees;
+        }
+
+        /// <summary>
         /// Quality of life a household at <paramref name="home"/> loses to natural woodland cleared with the state's permit
         /// that is still regrowing near it (M13 wave 2; <see cref="WoodlandClearing.QualityPenalty"/>, the ruleset's
         /// <c>road_costs.woodland.wellbeing</c>): a few points at most, fading as the woods regrow.
@@ -66,7 +107,8 @@ namespace OpenSquare.Simulation.Zoning
     /// Vegetation growth and forestry (issue #311; docs/design/FORESTRY.md).
     /// Each day: the stands follow the land-use plan when it changed (woods on
     /// natural land, reserves on protected land; land newly left to nature
-    /// regrows from bare ground), and every 30 days the trees grow by the soil
+    /// regrows from bare ground, and a wood on land planned for something else
+    /// stays), what is built is taken off them (<see cref="WoodlandWorks"/>), and every 30 days the trees grow by the soil
     /// under them. Forestry firms fell the mature stands within reach of their
     /// yard and replant them, through the economy's natural resources
     /// (<see cref="ForestResources"/>, hooked up by <c>FirmSitesHookupSystem</c>);
@@ -83,6 +125,10 @@ namespace OpenSquare.Simulation.Zoning
 
         uint m_PlanRevision;
         ForestStands m_Synced;
+
+        /// <summary>What was built when the stands last followed it (<see cref="WoodlandWorks.BuiltVersion"/>), and the stands that did.</summary>
+        ulong m_BuiltVersion;
+        ForestStands m_BuiltStands;
 
         /// <summary><see cref="OpenSquare.Simulation.Assets.PlacedAssets.Version"/> the painted woods were last counted at (issue #698).</summary>
         uint m_PlacedVersion = uint.MaxValue;
@@ -104,33 +150,27 @@ namespace OpenSquare.Simulation.Zoning
             bool due = stands.GrowthDue(today);
             if (due || planChanged || !stands.Seeded)
             {
-                Climate climate = SkySession.Climate;
-                NumberLayer soil = SoilFertilitySession.Layer(map);
-                float half = ForestStands.CellMetres * 0.5f;
-                CategoryLayer cover = map.CoverForTrees; // no stands on beaches and dunes (#1628), nor on an invented map's salt and fresh lava (#1651)
-                Func<float, float, float> fertility = null;
-                if (soil != null) fertility = (x, z) => soil.Mean(new LayerArea(x - half, z - half, x + half, z + half));
-                stands.Sync((x, z) => TerrainMap.TreePlanAt(plan, cover, new float2(x, z)), fertility, climate, stands.PaintedWoods(PaintedTrees(EntityManager)));
+                ForestrySession.Sync(EntityManager, GameSession.IsScenarioEditor);
                 m_Synced = stands;
                 m_PlanRevision = plan.Revision;
                 m_PlacedVersion = placed;
             }
 
-            stands.StepDay(today);
-        }
-
-        /// <summary>Where every tree placed by hand stands (painted with the forest brush or one by one), for the painted woods (issue #698).</summary>
-        static System.Collections.Generic.IEnumerable<(float x, float z)> PaintedTrees(EntityManager em)
-        {
-            var trees = new System.Collections.Generic.List<(float x, float z)>();
-            OpenSquare.Core.Assets.AssetCatalog catalog = OpenSquare.Core.Assets.AssetCatalog.Current;
-            if (catalog == null) return trees;
-            foreach (OpenSquare.Simulation.Assets.PlacedAsset a in OpenSquare.Simulation.Assets.PlacedAssets.All(em))
+            // What is built comes off the stands, and what is gone grows back, once a day (issue #1823).
+            if (!stands.BuiltKnown || today != stands.LastBuiltDay)
             {
-                if (OpenSquare.Core.Assets.LivingMotion.SwaysAsTree(catalog.Find(a.AssetKey)?.Definition)) trees.Add((a.Position.x, a.Position.y));
+                ulong built = WoodlandWorks.BuiltVersion(EntityManager, map);
+                if (!stands.BuiltKnown || stands != m_BuiltStands || built != m_BuiltVersion)
+                {
+                    WoodlandWorks.Reconcile(EntityManager, map, stands, free: GameSession.IsScenarioEditor);
+                    m_BuiltStands = stands;
+                    m_BuiltVersion = built;
+                }
+
+                stands.LastBuiltDay = today;
             }
 
-            return trees;
+            stands.StepDay(today);
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -148,7 +188,7 @@ namespace OpenSquare.Simulation.Zoning
     public sealed class ForestrySaveSection : SaveSection
     {
         public override string Id => "forestry.stands";
-        public override int Version => 2;   // 2: the stands cleared with a permit that still regrow (M13 wave 2); a version 1 save has none
+        public override int Version => 3;   // 2: the stands cleared with a permit that still regrow (M13 wave 2); 3: what is built over, painted woods and felling permits (#1823)
 
         /// <summary>After the map's plan and the farm fields.</summary>
         public override int Order => 417;

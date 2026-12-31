@@ -533,6 +533,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\IrrigationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ForestryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WoodlandClearingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BuiltOverWoodsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AreaReplaceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GrowableFitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AreaClearUndoKindsTests.cs" />

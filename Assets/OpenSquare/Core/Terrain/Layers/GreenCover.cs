@@ -47,6 +47,7 @@ namespace OpenSquare.Core.Terrain.Layers
         {
             Natural => 0.45f,
             Protected => 0.55f,
+            LandCover.Grassland => 0.02f, // a lone tree now and then (issue #1824)
             Park => 0.25f,
             Agricultural => 0.05f,
             _ => 0f,
@@ -57,6 +58,7 @@ namespace OpenSquare.Core.Terrain.Layers
         {
             Natural => 0.9f,
             Protected => 0.95f,
+            LandCover.Grassland => 0.9f,
             Park => 0.85f,
             Agricultural => 0.6f,
             _ => 0f,
@@ -158,15 +160,17 @@ namespace OpenSquare.Core.Terrain.Layers
         /// stand at a point, or below 0 where there is none; on natural and
         /// protected land it stands in for the class's default, so the cover
         /// follows the trees as they grow and are felled. Null: the defaults.
+        /// <paramref name="leftWoodCanopyAt"/> (issue #1823): the same for a wild
+        /// wood left on land planned for something else, below 0 where there is none.
         /// </summary>
         public static void Rebuild(NumberLayer treeCover, NumberLayer greenSpace, Func<float, float, byte> landUseAt, IReadOnlyList<Source> sources,
-            Func<float, float, float> standCanopyAt = null)
+            Func<float, float, float> standCanopyAt = null, Func<float, float, float> leftWoodCanopyAt = null)
         {
             if (treeCover == null) throw new ArgumentNullException(nameof(treeCover));
             if (greenSpace == null) throw new ArgumentNullException(nameof(greenSpace));
             sources ??= Array.Empty<Source>();
 
-            if (landUseAt != null) treeCover.Fill((x, z) => LandCanopy(landUseAt(x, z), x, z, standCanopyAt));
+            if (landUseAt != null) treeCover.Fill((x, z) => LandCanopy(landUseAt(x, z), x, z, standCanopyAt, leftWoodCanopyAt));
             else treeCover.Clear();
             for (int k = 0; k < sources.Count; k++)
             {
@@ -191,7 +195,7 @@ namespace OpenSquare.Core.Terrain.Layers
         }
 
         /// <summary>The canopy of land at a point: the forest stand's on natural and protected land where there is one, else the class's default.</summary>
-        static float LandCanopy(byte landUse, float x, float z, Func<float, float, float> standCanopyAt)
+        static float LandCanopy(byte landUse, float x, float z, Func<float, float, float> standCanopyAt, Func<float, float, float> leftWoodCanopyAt)
         {
             if (standCanopyAt != null && (landUse == Natural || landUse == Protected))
             {
@@ -199,7 +203,9 @@ namespace OpenSquare.Core.Terrain.Layers
                 if (c >= 0f) return Math.Min(1f, c);
             }
 
-            return LandTreeCover(landUse);
+            float land = LandTreeCover(landUse);
+            if (leftWoodCanopyAt == null || landUse == Natural || landUse == Protected) return land;
+            return Math.Min(1f, Math.Max(land, leftWoodCanopyAt(x, z)));
         }
 
         /// <summary>Samples per cell side: each cell's share of a footprint is counted on a 4x4 grid.</summary>
