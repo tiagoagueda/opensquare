@@ -526,6 +526,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void HighGroundHasAWayDownEverywhereToo()
+        {
+            // Above 4,096 m the least rise over flat ground is less than half a float's step (issue #1822).
+            const int n = 160;
+            foreach (float lift in new[] { 0f, 4200f, 5000f })
+            foreach (uint seed in new uint[] { 1, 2, 3, 4 })
+            {
+                float[] raw = Hills(n, n, seed, 60f, 0.004f);
+                for (int c = 0; c < raw.Length; c++) raw[c] += lift + 20f;
+                DrainageOptions o = DrainageOptions.For(0.5f, 4, seed);
+                o.RiverArea = 0.4e6f;
+                TerrainDrainage d = TerrainDrainage.Build(n, n, Cell, 0f, raw, o);
+                bool OnEdge(int c) => c % n == 0 || c / n == 0 || c % n == n - 1 || c / n == n - 1;
+                int stuck = 0;
+                for (int c = 0; c < raw.Length; c++)
+                    if (d.Receiver[c] < 0 && !OnEdge(c)) stuck++;
+                Assert.That(stuck, Is.EqualTo(0), $"cells with no way down, lift {lift}, seed {seed}");
+                Assert.That(d.Rivers, Is.Not.Empty);
+                foreach (DrainageRiver r in d.Rivers)
+                    if (r.End == DrainageEnd.Edge) Assert.That(OnEdge(r.Cells[r.Cells.Length - 1]), Is.True, $"a river ends inside the map, lift {lift}, seed {seed}");
+            }
+        }
+
+        [Test]
         public void NoSedimentFillsTheShoreOfStandingWater()
         {
             // Issue #1822: a bank a little over the water grew along the grid where a stream ran in.
