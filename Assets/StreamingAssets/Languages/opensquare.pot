@@ -5375,7 +5375,7 @@ msgstr ""
 
 #. two sentences of a check result, joined.
 #. a month and its year in a chart's tooltip: {0} month name, {1} year.
-#: Assets/OpenSquare/Core/Assets/AssetChecks.cs Assets/OpenSquare/Simulation/Utilities/DamSafetySession.cs Assets/OpenSquare/Simulation/Utilities/DamSession.cs Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/ChallengeViews.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/DamInspector.cs Assets/OpenSquare/UI/Inspect/FirmInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs Assets/OpenSquare/Simulation/Utilities/DamSafetySession.cs Assets/OpenSquare/Simulation/Utilities/DamSession.cs Assets/OpenSquare/Simulation/Utilities/MapDamSession.cs Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/ChallengeViews.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/DamInspector.cs Assets/OpenSquare/UI/Inspect/FirmInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 #, csharp-format
 msgid "{0} {1}"
 msgstr ""
@@ -28496,6 +28496,17 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Utilities/HydroSession.cs
 #, csharp-format
 msgid "Pumping: {0} MW now lifting {1}; {2} MWh taken this year."
+msgstr ""
+
+#. Title of a notice: a dam that came with a real map is taken out of the game. Short text: keep the translation short too
+#: Assets/OpenSquare/Simulation/Utilities/MapDamSession.cs
+msgid "Dam taken away"
+msgstr ""
+
+#. A notice's text. {0} is the dam's name
+#: Assets/OpenSquare/Simulation/Utilities/MapDamSession.cs
+#, csharp-format
+msgid "{0} did not hold its water back: it ran round the wall over dry land. The dam is gone, and the land is dry again."
 msgstr ""
 
 #. A text in the reservoir water session. {0} is the to string; {1} is a flow; {2} is a flow; {3} is the elevation; {4} is the is na n
