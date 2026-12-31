@@ -314,6 +314,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFullQuarryWithRockToSpareNeverSlowsBetweenBlasts()
+        {
+            var pit = new Pit(permitM: 800);
+            pit.Town.Money = 100_000_000_00;
+            PitWorks works = pit.Works;
+            double day = Quarry.FullYearTonnes / 365.0;
+            for (int n = 0; n < 3 * PitWorks.BlastDays; n++)
+            {
+                Assert.That(works.Remaining(Rock, pit.At, 8_000, Quarry), Is.GreaterThanOrEqualTo(Quarry.FullYearTonnes), $"day {n}: a year of output is left");
+                Assert.That(works.Haulage(Rock, pit.At, 8_000, day, Quarry), Is.EqualTo(day).Within(1e-6));
+            }
+        }
+
+        [Test]
         public void TheStampOfTheHolesFollowsTheGroundAlone()
         {
             var pit = new Pit(permitM: 100);
