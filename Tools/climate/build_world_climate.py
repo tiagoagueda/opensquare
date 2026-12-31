@@ -6,10 +6,12 @@ Sources, with the words that let the game pass them on (Assets/ThirdParty/CREDIT
       licence): "These datasets are made available under the Open Government Licence. You are free to use this dataset but
       you must acknowledge the source of the information. Please use the attribution Climatic Research Unit (University of
       East Anglia) and Met Office."
-  <raw>/elev/halfdeg.elv.grid.dat
-      the height of its cells as CRU TS itself uses it: reference/halfdeg.elv.grid.dat of the code archive that the same page
-      offers under the same words, code_archives/archive.2503051245.updatedat.tar.gz. Whole metres, 360 rows of 720 from 90 S
-      and 180 W, -999 at sea
+  <raw>/cop90.csv
+      The mean height of the land of its cells: what fetch_elevation.py makes of the Copernicus DEM GLO-90,
+      https://copernicus-dem-90m.s3.amazonaws.com/. Its licence (COP-DEM-GLO-90-F, "Global 90m Full, Free & Open") grants
+      "reproduction", "distribution", "communication to the General Public" and "adaptation, modification and combination with
+      other data and information", "worldwide and without limitation in time" and "free of charge", for two notices, which are
+      in CREDITS.md: "produced using Copernicus WorldDEM-90 ..." and that the Copernicus organisations are not liable
   <raw>/power/{WS10M,WD10M}/0.<i>.<j>
       NASA POWER 10 (MERRA-2), 2001-2020 climatology of the wind at 10 m: the chunks of
       https://nasa-power.s3.amazonaws.com/merra2/temporal/power_merra2_climatology_temporal_utc.zarr
@@ -85,10 +87,21 @@ def cru(raw, name):
 
 
 def heights(raw, land):
-    """The height of each cell, metres: the one CRU's own interpolation of the temperatures works with."""
-    z = np.array((raw / "elev" / "halfdeg.elv.grid.dat").read_text(encoding="ascii").split(), np.int64).reshape(ROWS, COLS)
-    assert (z[land] > -500).all(), "a cell with a climate and no height"      # -999 is the sea
-    return z
+    """The mean height of the land in each cell, metres, from the list fetch_elevation.py makes; 0 where the DEM has no land."""
+    total, weight = np.zeros((ROWS, COLS), np.int64), np.zeros((ROWS, COLS), np.int64)
+    for text in (raw / "cop90.csv").read_text(encoding="ascii").splitlines():
+        name, *sums = text.split(",")
+        parts = name.split("_")                                            # Copernicus_DSM_COG_30_N46_00_E008_00_DEM
+        south = int(parts[4][1:]) * (1 if parts[4][0] == "N" else -1)
+        west = int(parts[6][1:]) * (1 if parts[6][0] == "E" else -1)
+        assert len(sums) == 8, text
+        for k in range(4):                                                 # south-west, south-east, north-west, north-east
+            r, c = (south + 90) * 2 + k // 2, (west + 180) * 2 % COLS + k % 2
+            total[r, c], weight[r, c] = int(sums[2 * k]), int(sums[2 * k + 1])
+    none = land & (weight == 0)
+    print(none.sum(), "cells with a climate and no land in the DEM")
+    assert none.sum() < 200, "the list of heights is not whole"
+    return divide(total, np.maximum(weight, 1) * 100)
 
 
 def wet_days(rain, days):

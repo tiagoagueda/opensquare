@@ -63,14 +63,14 @@ changing their clocks, the Northwest Territories too (Inuvik is on UTC-6), and
 Morocco is back on UTC since 20 September 2026 (release 2026c of the IANA
 database: "Morocco moves to permanent +00 on 2026-09-20"; its source is decree
 2.26.530 in the kingdom's Bulletin officiel 7521,
-https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7521_Ar.pdf). Lord Howe Island has no half hour of summer time. China
-is on its one official time, so its far west is up to 3 hours ahead of the sun;
+https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7521_Ar.pdf). Lord Howe Island has no
+half hour of summer time. China is on its one official time, so its far west is up to 3 hours ahead of the sun;
 the only other clocks more than 2.5 hours off are those of the Northwest
 Territories, of the north of Greenland and of a few islands of Alaska. The
 overseas parts of France and of the Netherlands have their own zones, not their
 capitals'. The countries of Central Europe share the name `CET`, which the
-building styles read. Far out at sea it is the nautical zone (longitude / 15, no summer time),
-named `Etc/GMT-1` and so on.
+building styles read. Far out at sea it is the nautical zone (longitude / 15, no
+summer time), named `Etc/GMT-1` and so on.
 
 A real map records its zone's name in `map.json` (`"TimeZone":
 "Europe/Lisbon"`) when it is built, so the zone goes with the map and can be
@@ -140,7 +140,7 @@ reads the same climate.
 | What | Cells | Source | Licence |
 | --- | --- | --- | --- |
 | Mean temperature, daily range, rain and wet days of each month, 1991-2020 | 0.5° | CRU TS 4.09 (Harris et al. 2020), Climatic Research Unit, University of East Anglia, and Met Office | Open Government Licence v3 |
-| The height of the cells' land | 0.5° | CRU TS 4.09's own elevation file (`halfdeg.elv.grid.dat` in its code archive) | Open Government Licence v3 |
+| The height of the cells' land | 0.5° | Copernicus DEM GLO-90, the mean over the cell's land | Copernicus WorldDEM-90 licence: free, with notices |
 | Wind speed and direction of each month, 2001-2020 | 2.5° | NASA POWER 10 (MERRA-2) | CC BY 4.0 |
 | Earthquakes: 475-year shaking, largest magnitude, usual depth | 1° | the USGS's own entries of its catalogue (ComCat, `catalog=us`), 1973-2025; NOAA NCEI/WDS significant earthquakes for the largest magnitudes | public domain; "unrestricted" (no licence named) |
 | Tornadoes a year | 1° | NOAA Storm Prediction Center 1996-2025; elsewhere national counts: Japan from Niino et al. (1997), Europe from Dotzek (2003), the rest from Goliger and Milford (1998) | public domain; figures cited |
@@ -148,12 +148,17 @@ reads the same climate.
 
 The words that allow each:
 
-- **CRU TS 4.09** (https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/, the
-  elevation file too, which lies in the code archive on that page): "These
+- **CRU TS 4.09** (https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/): "These
   datasets are made available under the Open Government Licence. You are free to
   use this dataset but you must acknowledge the source of the information. Please
   use the attribution Climatic Research Unit (University of East Anglia) and Met
   Office."
+- **Copernicus DEM GLO-90** (licence COP-DEM-GLO-90-F, "Global 90m Full, Free &
+  Open", articles 3 to 6): the rights of "reproduction", "distribution",
+  "communication to the General Public" and "adaptation, modification and
+  combination with other data and information" are "worldwide and without
+  limitation in time" and "free of charge". It asks for a notice, for a sentence
+  on liability and that no endorsement is implied: all in CREDITS.md.
 - **NASA POWER** (https://nasa-power.s3.amazonaws.com/LICENSE.txt): "Attribution
   4.0 International"; "There are no restrictions on the use, access, and/or
   download of data from the NASA POWER Project. We request that you cite the NASA
@@ -190,10 +195,18 @@ January and July within 3 °C, the year's rain within 35 %. A cell is some 50 km
 across, so the rain of a place in the lee of hills or on a sharp coast can be
 well off: Reykjavik has 1,093 mm (798 at the station), Honolulu 1,747 (434).
 In the high valleys of the Andes the temperature may be 2 to 3 °C off (Quito,
-Bogotá). A map's `climate.json` can be edited where that matters.
+Bogotá). In some 200 cells, 0.3 % of the land, it may be 1 °C off or more, 7 °C
+at worst, because CRU's temperatures seem to have been worked out with another
+height than the ground's: mostly the south of Venezuela, the coasts of Greenland
+and the central Andes, then parts of Cameroon and Borneo. A map's `climate.json`
+can be edited where that matters.
 
 To make the tables again: `uv sync --extra climate`, then the two scripts in
-`Tools/climate`, whose headers name each file to download (about 2 GB).
+`Tools/climate`, whose headers name each file to download (about 2 GB). The
+heights come first, with `fetch_elevation.py`: it reads only the smallest overview
+in each tile of the DEM, an average of the full one, and leaves out the sea (a
+height of exactly 0) but not land below it. The DEM is of the surface, so woods
+and roofs count, a few metres at most in a cell's mean.
 
 ### The seasons of rivers (issue #1819)
 
