@@ -28525,16 +28525,6 @@ msgstr ""
 msgid "It can keep up {0} through a dry year. Restrictions: {1} ({2})."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
-msgid "Flood coming down the river"
-msgstr ""
-
-#. A text in the river flood session. {0} is the hours
-#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
-#, csharp-format
-msgid "Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hours."
-msgstr ""
-
 #. A text in the river flood session. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 msgid "Flash flood warning"
@@ -28543,8 +28533,10 @@ msgstr ""
 #. A text in the river flood session: a wadi, a river bed with no water but after storms. {0} is the hours
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
-msgid "A storm is filling a dry river bed: it is expected to run in about {0} hours. Keep out of it; roads under water will close."
-msgstr ""
+msgid "A storm is filling a dry river bed: it is expected to run in about {0} hour. Keep out of it; roads under water will close."
+msgid_plural "A storm is filling a dry river bed: it is expected to run in about {0} hours. Keep out of it; roads under water will close."
+msgstr[0] ""
+msgstr[1] ""
 
 #. A text in the river flood session. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
@@ -28554,8 +28546,10 @@ msgstr ""
 #. A text in the river flood session. {0} is the hours
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
-msgid "The river is rising and is expected to burst its banks in about {0} hours. Keep away from the riverside; roads under water will close."
-msgstr ""
+msgid "The river is rising and is expected to burst its banks in about {0} hour. Keep away from the riverside; roads under water will close."
+msgid_plural "The river is rising and is expected to burst its banks in about {0} hours. Keep away from the riverside; roads under water will close."
+msgstr[0] ""
+msgstr[1] ""
 
 #. A text in the river flood session. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
@@ -28574,19 +28568,55 @@ msgstr ""
 msgid "The river has burst its banks and is flooding the plain, {0} above them. Roads under water are closed; buildings in the water are damaged."
 msgstr ""
 
+#. A title in the news: a river has risen over its banks, but its water is at no building. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
-msgid "The river flood is over"
+msgid "River over its banks"
+msgstr ""
+
+#. A text in the news under "River over its banks". {0} is a height, such as 0.3 m
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+#, csharp-format
+msgid "The water stands {0} above the banks. It has reached no building so far. Roads under water are closed."
+msgstr ""
+
+#. A text in the news under "River over its banks". {0} is a height, such as 0.3 m
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+#, csharp-format
+msgid "The water stands {0} above the banks, where there are no buildings and no roads. Keep away from it."
 msgstr ""
 
 #. A text in the river flood session. {0} is a number; {1} is a height
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
-msgid "The rivers are back within their banks. {0} stretches went over them, the water at most {1} above them."
-msgstr ""
+msgid "The rivers are back within their banks. {0} stretch went over them, the water at most {1} above them."
+msgid_plural "The rivers are back within their banks. {0} stretches went over them, the water at most {1} above them."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 msgid "The rivers stayed within their banks; the warning is lifted."
 msgstr ""
+
+#. A sentence added when a river flood is over, or did not come, but there is still water in the streets
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+msgid "The water still in the streets is rain that the drains could not take."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+msgid "The river flood is over"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+msgid "Flood coming down the river"
+msgstr ""
+
+#. A text in the river flood session. {0} is the hours
+#: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
+#, csharp-format
+msgid "Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hour."
+msgid_plural "Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hours."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 msgid "Flood gates closed"
@@ -28595,8 +28625,10 @@ msgstr ""
 #. A text in the river flood session. {0} is a number
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
-msgid "{0} flood gates in the flood walls and levees were closed against the coming flood."
-msgstr ""
+msgid "{0} flood gate in the flood walls and levees was closed against the coming flood."
+msgid_plural "{0} flood gates in the flood walls and levees were closed against the coming flood."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 msgid "Flood gates opened"
@@ -28605,8 +28637,10 @@ msgstr ""
 #. A text in the river flood session. {0} is a number
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #, csharp-format
-msgid "The flood is over: {0} flood gates were opened again."
-msgstr ""
+msgid "The flood is over: {0} flood gate was opened again."
+msgid_plural "The flood is over: {0} flood gates were opened again."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs Assets/OpenSquare/UI/Hud/RiverFlowOverlay.cs
 msgid "This map has no rivers."
@@ -29006,7 +29040,7 @@ msgid "Fields are under water. The longer it stands on them, the more of the har
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.FloodDamage.cs
-msgid "The flood has gone down"
+msgid "The water has gone down"
 msgstr ""
 
 #. A text in the utility system. {0} is the buildings; {1} is the streets; {2} is the vehicles; {3} is an amount of money; {4} is an amount of money
