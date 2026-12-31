@@ -68,7 +68,7 @@ namespace OpenSquare.Core.Forestry
         void Cover(GroundClearing cleared)
         {
             m_Covered ??= new ulong[m_Use.Length];
-            cleared?.Mark(OriginX, OriginZ, CellMetres, CellsX, CellsZ, m_Covered, m_CoveredStands);
+            cleared?.Mark(OriginX, OriginZ, CellMetres, CellsX, CellsZ, m_Covered, m_CoveredStands, k => m_Use[k] != StandUse.None);
             m_CoveredStands.Sort();
         }
 

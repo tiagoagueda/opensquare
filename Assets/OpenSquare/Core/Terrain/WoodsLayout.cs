@@ -255,9 +255,10 @@ namespace OpenSquare.Core.Terrain
         /// Marks the parts of a grid of blocks whose centres are cleared, going from rectangle to rectangle and not from
         /// point to point, which is what makes a whole map quick. A block is 8 by 8 parts, a bit each, row by row from its
         /// corner; <paramref name="touched"/> gets each block with a bit once, in no order. The points and the test are
-        /// those of <see cref="Covers"/>, so both always agree.
+        /// those of <see cref="Covers"/>, so both always agree. Blocks <paramref name="wanted"/> says no to are left out
+        /// (null: none), which spares a city most of its works.
         /// </summary>
-        public void Mark(float originX, float originZ, float blockMetres, int blocksX, int blocksZ, ulong[] parts, List<int> touched)
+        public void Mark(float originX, float originZ, float blockMetres, int blocksX, int blocksZ, ulong[] parts, List<int> touched, Func<int, bool> wanted = null)
         {
             float part = blockMetres / 8f;
             foreach (Rect r in m_Rects)
@@ -270,18 +271,26 @@ namespace OpenSquare.Core.Terrain
                 b0 = Math.Max(0, b0);
                 a1 = Math.Min(blocksX * 8 - 1, a1);
                 b1 = Math.Min(blocksZ * 8 - 1, b1);
-                for (int b = b0; b <= b1; b++)
+                for (int bz = b0 >> 3; bz <= b1 >> 3 && b0 <= b1; bz++)
+                for (int bx = a0 >> 3; bx <= a1 >> 3 && a0 <= a1; bx++)
                 {
-                    float z = originZ + (b >> 3) * blockMetres + ((b & 7) + 0.5f) * part, pz = z - r.Z;
-                    for (int a = a0; a <= a1; a++)
+                    int k = bz * blocksX + bx;
+                    if (wanted != null && !wanted(k)) continue;
+                    ulong hit = 0;
+                    for (int b = Math.Max(b0, bz * 8); b <= Math.Min(b1, bz * 8 + 7); b++)
                     {
-                        float x = originX + (a >> 3) * blockMetres + ((a & 7) + 0.5f) * part, px = x - r.X;
-                        float along = px * r.DirX + pz * r.DirZ, across = -px * r.DirZ + pz * r.DirX;
-                        if (!(Math.Abs(along) <= r.HalfLength && Math.Abs(across) <= r.HalfWidth)) continue;
-                        int k = (b >> 3) * blocksX + (a >> 3);
-                        if (parts[k] == 0) touched.Add(k);
-                        parts[k] |= 1ul << ((b & 7) << 3 | (a & 7));
+                        float z = originZ + bz * blockMetres + ((b & 7) + 0.5f) * part, pz = z - r.Z;
+                        for (int a = Math.Max(a0, bx * 8); a <= Math.Min(a1, bx * 8 + 7); a++)
+                        {
+                            float x = originX + bx * blockMetres + ((a & 7) + 0.5f) * part, px = x - r.X;
+                            float along = px * r.DirX + pz * r.DirZ, across = -px * r.DirZ + pz * r.DirX;
+                            if (Math.Abs(along) <= r.HalfLength && Math.Abs(across) <= r.HalfWidth) hit |= 1ul << ((b & 7) << 3 | (a & 7));
+                        }
                     }
+
+                    if (hit == 0) continue;
+                    if (parts[k] == 0) touched.Add(k);
+                    parts[k] |= hit;
                 }
             }
         }
