@@ -557,6 +557,9 @@
 .os-shrink { flex-shrink: 1; }
 .os-wrap-items { flex-wrap: wrap; }
 .os-stretch { align-items: stretch; }
+/* The new-game page's seed and its buttons: they go on to a second line where the column is narrow or the words are long. */
+.os-seed-row { flex-wrap: wrap; flex-shrink: 1; flex-basis: 0; min-width: 0; }
+.os-root .os-seed-row > .unity-base-field { flex-basis: 130px; min-width: 130px; }
 .os-center { -unity-text-align: middle-center; }
 .os-mt-s { margin-top: 6px; }
 .os-mt-m { margin-top: 8px; }
