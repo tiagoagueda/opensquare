@@ -155,15 +155,44 @@ namespace OpenSquare.Commands
             ShortOfMoney = false;
             Reason = null;
             Done = m_Done;
+            NeedsPermit = FellingRefusal(entityManager);
+            if (NeedsPermit != null)
+            {
+                foreach (ISimCommand part in Parts()) Skipped += Pieces(part);
+                m_First = Reason = NeedsPermit;
+                return;
+            }
+
             foreach (ISimCommand part in Parts())
             {
                 if (part is BuildRoadCommand) ApplyPart(entityManager, tick, part);
             }
         }
 
+        /// <summary>
+        /// Why none of it may be built: the roads and tracks of a paste are one work, so the wood they fell counts together
+        /// against the hectare that needs the state's permit (issue #1823). Marked for translation; null when it may (never sent).
+        /// </summary>
+        [Net.NotSent] public string NeedsPermit { get; private set; }
+
+        string FellingRefusal(EntityManager em)
+        {
+            var wood = new List<Core.Forestry.ForestStands.Felling>();
+            foreach (BuildRoadCommand r in Roads)
+            {
+                if (r == null || CommandLimits.Problem(r) != null || r.Context == Core.Terrain.TerraformContext.ScenarioEditor) continue;
+                Core.Roads.Lanes.CrossSection section = r.Section ?? Simulation.Roads.RoadNetworkEditor.DefaultCrossSection();
+                if (Core.Roads.RoadCosts.OwnerOf(section) != Core.Transport.TransportOwner.Municipal) continue; // the state's need none, as one by one
+                wood.Add(Simulation.Roads.RoadNetworkEditor.Plan(em, r.Curve, section, r.Vertical, r.Context, r.Dig, r.Layout, r.Shape).Wood);
+            }
+
+            return wood.Count == 0 ? null : FellingPermit.Refuse(Issuer, wood.ToArray());
+        }
+
         /// <summary>The second half of <see cref="Apply"/>: lines, buildings and props, and what the paste says.</summary>
         internal void ApplyRest(EntityManager entityManager, ulong tick)
         {
+            if (NeedsPermit != null) return;
             foreach (ISimCommand part in Parts())
             {
                 if (part != null && !(part is BuildRoadCommand)) ApplyPart(entityManager, tick, part);

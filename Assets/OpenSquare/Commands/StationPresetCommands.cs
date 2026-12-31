@@ -210,6 +210,12 @@ namespace OpenSquare.Commands
             {
                 Pieces.Issuer = Issuer;
                 Pieces.ApplyRoads(entityManager, tick);
+                if (Pieces.NeedsPermit != null)
+                {
+                    Reason = Pieces.NeedsPermit; // nothing of it was built yet
+                    return;
+                }
+
                 if (Pieces.ShortOfMoney)
                 {
                     TakeBack(entityManager, tick, before);
