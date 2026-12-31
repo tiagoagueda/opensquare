@@ -307,6 +307,8 @@ namespace OpenSquare.Core.Terrain
             : Gated ? SpillwayM3s * Math.Max(1, Math.Pow(headM / DesignHeadM, 1.5))   // gates open: the whole capacity at once
             : SpillwayM3s * Math.Pow(headM / DesignHeadM, 1.5);
 
+        internal DamSafety Copy() => (DamSafety)MemberwiseClone();
+
         /// <summary>Whether an inspection is due on a game day.</summary>
         public bool InspectionDue(long day) =>
             InspectNow || (InspectedDay != long.MinValue && day - InspectedDay >= InspectionYears * 365L);
@@ -1699,66 +1701,77 @@ namespace OpenSquare.Core.Terrain
 
         // ---------------- a release forecast a day ahead
 
-        /// <summary>The share of the rain that runs off to the river: on dry ground, and on soaked ground.</summary>
-        public const double RunoffDry = 0.25, RunoffWet = 0.6;
-
-        /// <summary>A catchment's runoff in a year when none is known, metres: its area is the mean flow over this.</summary>
-        public const double StandInRunoffM = 0.3;
-
         /// <summary>
-        /// The flood a day's rain of <paramref name="rainMm"/> would bring to a dam, m³/s at its peak: the river's
-        /// mean, plus what runs off the catchment (a share from <see cref="RunoffDry"/> on dry ground to
-        /// <see cref="RunoffWet"/> on soaked, <paramref name="wetness"/> 0 to 1) coming down as a flood over about a
-        /// day, its peak twice the day's average (a triangle). Without the catchment's size, the area whose
-        /// <see cref="StandInRunoffM"/> a year makes the mean flow.
+        /// What a dam lets down the river at most in the hours to come, m³/s, from the water the rivers will bring it: its
+        /// reservoir's account (<see cref="DamWorks.Step"/>) run on without touching it: the rules' release, what is drawn
+        /// now, the gates and the spillway through the water standing above full. So a flood the reservoir has room for is
+        /// no release, and what is foreseen is what will be warned of. <paramref name="inflowM3s"/> and
+        /// <paramref name="rainMmPerHour"/> are means over each step's <paramref name="hours"/>; steps before
+        /// <paramref name="from"/> only fill it. <paramref name="areaM2"/>: the reservoir's surface.
         /// </summary>
-        public static double ForecastPeakM3s(double meanM3s, double catchmentM2, double rainMm, double wetness)
+        public static double PeakReleaseM3s(Dam d, DamSafety s, double areaM2, double minimumShare, int seasonPermille,
+            IReadOnlyList<double> hours, IReadOnlyList<double> inflowM3s, IReadOnlyList<double> rainMmPerHour, int from = 0)
         {
-            if (!(meanM3s >= 0) || !(rainMm > 0)) return Math.Max(0, meanM3s);
-            double area = catchmentM2 > 0 ? catchmentM2 : meanM3s * 365.25 * 86_400 / StandInRunoffM;
-            double share = RunoffDry + (RunoffWet - RunoffDry) * Math.Max(0, Math.Min(1, wetness));
-            return meanM3s + 2 * share * rainMm / 1000 * area / 86_400;
+            if (d == null || s == null || !(d.FullVolumeM3 > 0)) return 0;
+            DamSafety then = s.Copy();
+            double full = d.FullVolumeM3, v = Math.Min(d.VolumeM3, full + s.SurchargeM3), mean = MeanOf(d, s), peak = 0;
+            double targetV = full * d.TargetPermille / 1000d, outlet = Math.Max(s.OutletM3s, DamFloodDesign.OutletM3s(mean, full));
+            for (int k = 0; k < hours.Count; k++)
+            {
+                double seconds = hours[k] * 3_600d, v0 = v;
+                if (!(seconds > 0)) continue;
+                v += (inflowM3s[k] + rainMmPerHour[k] * areaM2 / 1000d / 3_600d) * seconds;
+                double Take(double want, double floor)
+                {
+                    double give = Math.Max(0, Math.Min(want, (v - floor) / seconds));
+                    v -= give * seconds;
+                    return give;
+                }
+
+                double release = Take(Math.Min(inflowM3s[k], minimumShare * mean), 0);
+                Take(d.DrawnM3s, 0);
+                release += Take(d.PowerM3s, 0);
+                if (d.Rules.Mode == DamMode.Manual) release += Take(Math.Min(outlet, d.Rules.ManualReleaseM3s), 0);
+                else if (d.Rules.Mode != DamMode.Conserve && v > targetV)
+                {
+                    double want = Math.Max(0, v - Math.Max(v0, targetV)) / seconds + Math.Max(0, v0 - targetV) / Math.Max(seconds, DamDesign.RuleDays * 86_400d);
+                    release += Take(Math.Min(outlet, want), targetV);
+                }
+
+                release += then.Route(ref v, full, areaM2, seconds, d.CrestLevel - d.FullLevel, d.LengthM, inflowM3s[k], seasonPermille);
+                if (k >= from) peak = Math.Max(peak, release);
+            }
+
+            return peak;
         }
 
         /// <summary>
-        /// Whether a flood peaking at <paramref name="peakM3s"/> would make dam <paramref name="d"/> let
-        /// <see cref="LargeReleaseTimesMean"/> times its mean or more down the river: its gates open ahead of such a
-        /// flood, or the flood's water above the mean (about a day of it at half the peak's excess) is more than the
-        /// room left in the reservoir, so it must pass it on.
+        /// The rivers a day ahead (issue #584), what the weather to come brings each dam by the rivers' own account
+        /// (<see cref="RiverFlow.Ahead"/>): a dam that will let a large release down the river
+        /// (<see cref="LargeRelease"/>'s measure) on game day <paramref name="day"/> tells the valley, once for that day
+        /// (<see cref="DamSafety.ForecastDay"/>). Not while its release alert already stands. <paramref name="inflows"/>
+        /// gives a dam's inflow in each step, m³/s, null when no river runs into it: no flood comes to it.
+        /// <paramref name="from"/> is the day's first step.
         /// </summary>
-        public static bool ReleaseLikely(Dam d, DamSafety s, double peakM3s)
-        {
-            if (d == null || s == null || !d.Built || s.Unlimited) return false;
-            double mean = MeanOf(d, s);
-            if (!(mean > 0) || peakM3s < LargeReleaseTimesMean * mean || peakM3s < LeastReleaseM3s) return false;
-            if (s.Gated && s.GateMode == DamGateMode.AheadOfFlood) return true;
-            double floodM3 = (peakM3s - mean) * 86_400;   // a triangle two days long at its base: half the excess for two days
-            double room = Math.Max(0, d.FullVolumeM3 - d.VolumeM3);
-            return floodM3 > room;
-        }
-
-        /// <summary>
-        /// Tomorrow's weather forecast (<paramref name="rainMm"/> of rain on game day <paramref name="day"/>, the
-        /// ground's <paramref name="wetness"/>): each dam that would have to let a large release down the river
-        /// tells the valley a day ahead, once for that day (<see cref="DamSafety.ForecastDay"/>). Not while its
-        /// release alert already stands.
-        /// </summary>
-        public static List<DamAlertEvent> Forecast(DamWorks works, long day, double rainMm, double wetness)
+        public static List<DamAlertEvent> Forecast(DamWorks works, long day, IReadOnlyList<double> hours, IReadOnlyList<double> rainMmPerHour, int from,
+            Func<Dam, IReadOnlyList<double>> inflows, Func<Dam, double> areaM2)
         {
             var events = new List<DamAlertEvent>();
-            if (works == null || !(rainMm > 0)) return events;
+            if (works == null || hours == null || hours.Count == 0) return events;
             foreach (Dam d in works.Dams)
             {
                 DamSafety s = d.Safety;
-                if (s == null || s.ReleaseAlert || s.ForecastDay >= day) continue;
+                if (s == null || !d.Built || d.Stage == DamStage.Emptying || s.Unlimited || s.ReleaseAlert || s.ForecastDay >= day) continue;
                 double mean = MeanOf(d, s);
-                double peak = ForecastPeakM3s(mean, s.CatchmentM2, rainMm, wetness);
-                if (!ReleaseLikely(d, s, peak)) continue;
+                IReadOnlyList<double> inflow = mean > 0 ? inflows(d) : null;
+                if (inflow == null) continue;
+                double comes = 0;
+                for (int k = from; k < inflow.Count; k++) comes = Math.Max(comes, inflow[k]);
+                double release = PeakReleaseM3s(d, s, areaM2(d), works.MinimumFlowShare, works.SeasonPermille, hours, inflow, rainMmPerHour, from);
+                if (release < LeastReleaseM3s || release < LargeReleaseTimesMean * mean) continue;
                 s.ForecastDay = day;
-                events.Add(new DamAlertEvent
-                {
-                    Kind = DamAlertKind.Forecast, DamId = d.Id, Type = d.Type, X = d.BedX, Z = d.BedZ, FlowM3s = peak, TimesMean = mean > 0 ? peak / mean : 0,
-                });
+                double flood = Math.Max(comes, release);
+                events.Add(new DamAlertEvent { Kind = DamAlertKind.Forecast, DamId = d.Id, Type = d.Type, X = d.BedX, Z = d.BedZ, FlowM3s = flood, TimesMean = flood / mean });
             }
 
             return events;

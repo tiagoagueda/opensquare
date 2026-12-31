@@ -351,7 +351,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 FloodDamageSession.Active = false;
                 FloodDamageSession.Fields.Clear();
-                NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Info, Translations.T("The flood has gone down"),
+                NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Info, Translations.T("The water has gone down"),
                     // TRANSLATORS: A text in the utility system. {0} is the buildings; {1} is the streets; {2} is the vehicles; {3} is an amount of money; {4} is an amount of money
                     Translations.T("It damaged {0} buildings, {1} streets and {2} cars: {3} of repairs, {4} of them paid by the city.",
                         flood.Buildings, flood.Streets, flood.Vehicles, MunicipalBudget.Money(flood.TotalCents), MunicipalBudget.Money(flood.CityCents)) + SparesText(flood));

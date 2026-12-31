@@ -2056,7 +2056,7 @@ basin outlets in `UtilitySystem.Drainage.cs`; Unity tests in
   shares a household cannot afford fall on owners the game does not keep
   (counted, not charged).
 - **Shown.** A "Flood damage" warning when a flood begins to do damage, and
-  "The flood has gone down" with what it cost and how much the city paid;
+  "The water has gone down" (it may have been rain the drains could not take) with what it cost and how much the city paid;
   the building inspect panel's utilities say how deep the water got in and
   what it did, or how long the repairs still take; `flood` lists the flood
   under way (or the last), every flood since the game began and who paid.

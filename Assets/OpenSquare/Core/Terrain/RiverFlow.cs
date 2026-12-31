@@ -192,6 +192,20 @@ namespace OpenSquare.Core.Terrain
         public float EndZ => Zs[Zs.Length - 1];
 
         internal float MinX, MinZ, MaxX, MaxZ;
+
+        internal RiverReach Copy() => (RiverReach)MemberwiseClone();
+    }
+
+    /// <summary>What the rivers will bring in the weather to come (<see cref="RiverFlow.Ahead"/>), step by step: each a mean over its hours, by stretch.</summary>
+    public sealed class RiverAhead
+    {
+        public double[] Hours;
+        public double[][] FlowM3s, InflowM3s;
+
+        /// <summary>Water reaching the ground in each step, mm an hour.</summary>
+        public double[] WaterMmPerHour;
+
+        public int Count => Hours?.Length ?? 0;
     }
 
     /// <summary>
@@ -266,7 +280,7 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The rain the crusted ground of dry land lets in, mm an hour, and the share of what falls faster that runs off into its dry beds (issue #961).</summary>
         public const double CrustSoaksMmPerHour = 1d, CrustRunoff = 0.5d;
 
-        /// <summary>Mean runoff a year that the warm start assumes, mm (a dry Mediterranean catchment).</summary>
+        /// <summary>Mean runoff a year that is assumed without a climate, mm, and the least (a dry Mediterranean catchment).</summary>
         public const double WarmStartRunoffMmPerYear = 200d;
 
         /// <summary>Format of <see cref="Write"/>.</summary>
@@ -912,15 +926,72 @@ namespace OpenSquare.Core.Terrain
 
         // ------------------------------------------------------------ stepping
 
+        /// <summary>What the map's land runs off in a year in its climate, mm: what a stretch's mean flow is taken from until it has run some years.</summary>
+        public double RunoffMmPerYear { get; set; } = WarmStartRunoffMmPerYear;
+
+        /// <summary>The runoff the gauged land's scales were set for, mm a year.</summary>
+        double m_CalibratedMm = WarmStartRunoffMmPerYear;
+
+        /// <summary>
+        /// Runs the rivers on through the weather to come and puts them back as they are: what each stretch will carry,
+        /// by the same account as <see cref="Step"/>, so a flood is foreseen as it will be. What dams let out,
+        /// <paramref name="exchanges"/> and what the edge brings are taken to stay as they are.
+        /// </summary>
+        public RiverAhead Ahead(IReadOnlyList<RiverWeather> steps, int edgePermille, IReadOnlyList<RiverExchange> exchanges = null)
+        {
+            int n = m_Reaches.Count, count = steps?.Count ?? 0;
+            var ahead = new RiverAhead { Hours = new double[count], WaterMmPerHour = new double[count], FlowM3s = new double[count][], InflowM3s = new double[count][] };
+            var now = new List<RiverReach>(m_Reaches);
+            uint revision = Revision;
+            int year = m_Year;
+            for (int r = 0; r < n; r++) m_Reaches[r] = now[r].Copy();
+            try
+            {
+                for (int k = 0; k < count; k++)
+                {
+                    ahead.Hours[k] = steps[k].Hours;
+                    ahead.WaterMmPerHour[k] = steps[k].Hours > 0d ? steps[k].WaterMm / steps[k].Hours : 0d;
+                    Step(steps[k], edgePermille, exchanges, year);
+                    var flow = new double[n];
+                    var inflow = new double[n];
+                    for (int r = 0; r < n; r++)
+                    {
+                        flow[r] = m_Reaches[r].FlowM3s;
+                        inflow[r] = m_Reaches[r].InflowM3s;
+                    }
+
+                    ahead.FlowM3s[k] = flow;
+                    ahead.InflowM3s[k] = inflow;
+                }
+            }
+            finally
+            {
+                for (int r = 0; r < n; r++) m_Reaches[r] = now[r];
+                Revision = revision;
+                m_Year = year;
+            }
+
+            return ahead;
+        }
+
         /// <summary>
         /// Starts the water account as if the rivers had run a long time at
-        /// <paramref name="seasonPermille"/> of their mean: the soil half full,
+        /// <paramref name="seasonPermille"/> of their mean, their land running off
+        /// <paramref name="runoffMmPerYear"/> (<see cref="Sky.RiverRegime.RunoffMmPerYear"/>): the soil half full,
         /// groundwater and channels holding what that flow needs.
         /// </summary>
-        public void WarmStart(int seasonPermille)
+        public void WarmStart(int seasonPermille, double runoffMmPerYear = WarmStartRunoffMmPerYear)
         {
+            // Rivers with a real mean: their land runs off so much less than this climate's as the mean says.
+            RunoffMmPerYear = Math.Max(1d, runoffMmPerYear);
+            foreach (Gauge g in m_Gauges)
+            {
+                foreach (int r in g.Own) m_Reaches[r].RunoffScale = Clamp(m_Reaches[r].RunoffScale * m_CalibratedMm / RunoffMmPerYear);
+            }
+
+            m_CalibratedMm = RunoffMmPerYear;
             double share = Math.Max(0, seasonPermille) / 1000d;
-            double baseMmPerHour = WarmStartRunoffMmPerYear / 8760d * share;
+            double baseMmPerHour = RunoffMmPerYear / 8760d * share;
             foreach (int r in m_Order)
             {
                 RiverReach reach = m_Reaches[r];

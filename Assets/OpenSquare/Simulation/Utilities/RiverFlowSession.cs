@@ -110,16 +110,19 @@ namespace OpenSquare.Simulation.Utilities
         /// Adds the weather of the last <paramref name="elapsedMs"/> and, once
         /// <see cref="StepHours"/> have gathered, moves the rivers on with the
         /// exchanges last set. <paramref name="waterMmPerHour"/> is rain and
-        /// melting snow reaching the ground.
+        /// melting snow reaching the ground. <paramref name="foresee"/>: look at the
+        /// weather to come too (<see cref="Ahead"/>).
         /// </summary>
-        public static void AddWeather(EntityManager em, long nowMs, long elapsedMs, double waterMmPerHour, double temperatureC)
+        public static void AddWeather(EntityManager em, long nowMs, long elapsedMs, double waterMmPerHour, double temperatureC, bool foresee = false)
         {
             RiverFlow flow = Current;
+            Ahead = null;
             if (flow == null) return;
+            if (s_Started) flow.RunoffMmPerYear = RunoffMm();   // a loaded game's rivers
 
             if (!s_Started)
             {
-                flow.WarmStart(RiverRegime.Permille(SkySession.Climate, nowMs));
+                flow.WarmStart(RiverRegime.Permille(SkySession.Climate, nowMs), RunoffMm());
                 s_Started = true;
             }
 
@@ -137,7 +140,57 @@ namespace OpenSquare.Simulation.Utilities
                 Array.Clear(s_Put, 0, s_Put.Length);
                 Array.Clear(s_Drained, 0, s_Drained.Length);
                 s_Pending = default;
+                Ahead = foresee ? LookAhead(em, flow, nowMs) : null;
             }
+        }
+
+        /// <summary>
+        /// What the weather to come brings the rivers until tomorrow is over, for the warnings: set in the solve the rivers
+        /// have just moved on in, null in every other. Worked out from what is saved (the rivers, the weather and the
+        /// seed), so a game loaded sees what it would have seen; never saved.
+        /// </summary>
+        public static RiverAhead Ahead { get; private set; }
+
+        /// <summary>The first step of <see cref="Ahead"/> that lies in tomorrow.</summary>
+        public static int AheadTomorrow { get; private set; }
+
+        /// <summary>Rain and melting snow reaching the ground in this weather, mm an hour.</summary>
+        public static float WaterMmPerHour(in WeatherState s)
+        {
+            float rain = s.PrecipitationKind == PrecipitationKind.Snow ? 0f : math.max(0f, s.PrecipitationRate);
+            float melt = s.SnowWater > 0f && s.Temperature > 0f ? math.min(s.SnowWater, 0.15f * s.Temperature) : 0f;
+            return rain + melt;
+        }
+
+        /// <summary>What the map's land runs off in a year, mm: its climate's, at least the dry one the rivers' numbers were made for.</summary>
+        static double RunoffMm() => Math.Max(RiverFlow.WarmStartRunoffMmPerYear, RiverRegime.RunoffMmPerYear(SkySession.Climate));
+
+        static RiverAhead LookAhead(EntityManager em, RiverFlow flow, long nowMs)
+        {
+            if (em == default || SkySession.Climate == null) return null;
+            using EntityQuery weather = em.CreateEntityQuery(ComponentType.ReadOnly<WeatherNow>());
+            using EntityQuery clocks = em.CreateEntityQuery(ComponentType.ReadOnly<OpenSquare.Core.SimClock>());
+            if (!weather.TryGetSingleton(out WeatherNow w) || !clocks.TryGetSingleton(out OpenSquare.Core.SimClock clock)) return null;
+
+            long hour = GameCalendar.FloorDiv(nowMs, GameCalendar.MsPerHour), tomorrow = (GameCalendar.DayNumber(nowMs) + 1) * 24;
+            WeatherState s = w.State;
+            var steps = new List<RiverWeather>();
+            var step = new RiverWeather();
+            bool wet = false;
+            AheadTomorrow = 0;
+            for (long h = hour + 1; h <= tomorrow + 24; h++)
+            {
+                WeatherModel.AdvanceTo(ref s, SkySession.Climate, clock.WorldSeed, h, SkySession.Settings);
+                float water = WaterMmPerHour(s);
+                wet |= water > 0f;
+                step.Add(1, water, s.Temperature);
+                if (step.Hours < StepHours && h < tomorrow + 24) continue;
+                if (h <= tomorrow) AheadTomorrow = steps.Count + 1;
+                steps.Add(step);
+                step = default;
+            }
+
+            return wet ? flow.Ahead(steps, EdgePermille(nowMs), s_Exchanges) : null;   // nothing rises in dry weather
         }
 
         /// <summary>

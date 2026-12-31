@@ -1,11 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Core.People;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Utilities;
+using OpenSquare.Simulation.Disasters;
+using Unity.Collections;
+using Unity.Entities;
 using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Utilities
@@ -26,7 +33,8 @@ namespace OpenSquare.Simulation.Utilities
         static RiverFloods s_Floods;
         static TerrainMap s_Map;
         static long s_NowMs = long.MinValue;
-        static bool s_WarnedThisFlood, s_FloodedThisFlood;
+        static readonly RiverFloodNews s_News = new RiverFloodNews();
+        static long s_LookedHour = long.MinValue;
 
         /// <summary>The river floods on the open map; null without a map.</summary>
         public static RiverFloods Current
@@ -39,7 +47,8 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     s_Floods = new RiverFloods();
                     s_Map = map;
-                    s_WarnedThisFlood = s_FloodedThisFlood = false;
+                    s_News.Clear();
+                    s_LookedHour = long.MinValue;
                 }
 
                 return s_Floods;
@@ -73,15 +82,15 @@ namespace OpenSquare.Simulation.Utilities
         }
 
         /// <summary>Moves the floods on once the rivers have (from the utility solve, after the dams); posts the notices.</summary>
-        public static void Step(long nowMs)
+        public static void Step(EntityManager em, long nowMs)
         {
             s_NowMs = nowMs;
             RiverFloods floods = Current;
             TerrainMap map = MapSession.Current;
             if (floods == null || map == null) return;
             floods.Step(RiverFlowSession.Current, nowMs, map.PlayWater, (x, z) => FixedSurfaceAt(map, x, z), (i, j) => map.Sample(0, i, j),
-                WaterworksSession.Current);
-            Notify(nowMs, floods.TakeEvents());
+                WaterworksSession.Current, RiverFlowSession.Ahead);
+            Notify(em, nowMs, floods.TakeEvents());
         }
 
         /// <summary>The water of floods coming down from upstream, for the rivers' next step (from the utility solve's exchanges).</summary>
@@ -105,7 +114,7 @@ namespace OpenSquare.Simulation.Utilities
             int reach = float.IsNaN(x) || float.IsNaN(z) ? -1 : flow.ReachAt(x, z, 1000f);
             RiverFloodSurge surge = floods.Trigger(flow, reach, years, hours, nowMs);
             if (s_NowMs == long.MinValue) s_NowMs = nowMs;
-            Notify(nowMs, floods.TakeEvents());
+            Notify(default, nowMs, floods.TakeEvents());
             return surge;
         }
 
@@ -134,53 +143,126 @@ namespace OpenSquare.Simulation.Utilities
             foreach (Disaster d in coming) scheduler.Warn(d, nowMs);
         }
 
-        static string Hours(double hours) => Core.Setup.DisplayUnits.Number(Math.Max(1, Math.Round(hours)), "#,0");
+        static int Hours(double hours) => (int)Math.Max(1, Math.Round(Math.Min(1_000, hours)));
 
-        static void Notify(long nowMs, List<RiverFloodEvent> events)
+        /// <summary>What a stretch's flood reaches, or could: the measure of how loud it is told (<see cref="RiverFloodNews"/>).</summary>
+        static FloodStake StakeOf(EntityManager em, int r)
         {
+            RiverFlow flow = RiverFlowSession.Current;
+            TerrainMap map = MapSession.Current;
+            RiverFloodReach reach = Current?.Of(r);
+            if (em == default || flow == null || map == null || reach == null || r >= flow.Count) return FloodStake.Buildings;   // not known: told as if somebody lived there
+
+            var bodies = new HashSet<int>();
+            foreach (RiverFloodStation st in reach.Stations)
+            {
+                if (st.BodyId != 0) bodies.Add(st.BodyId);
+            }
+
+            PlayWater water = map.PlayWater;
+            EvacuationZone plain = FloodPeopleSystem.PlainOf(map, flow.Reach(r), reach, 0);
+            var stake = FloodStake.None;
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityConsumer>()))
+            using (NativeArray<UtilityConsumer> buildings = query.ToComponentDataArray<UtilityConsumer>(Allocator.Temp))
+            {
+                foreach (UtilityConsumer b in buildings)
+                {
+                    float3 at = b.Position;
+                    if (bodies.Count > 0)
+                    {
+                        // This river's own water, not the rain in the street before the door.
+                        int i = water.CellX(at.x), j = water.CellZ(at.z);
+                        if (bodies.Contains(water.BodyAt(i, j)) && water.SurfaceAt(i, j) > at.y) return FloodStake.Reached;
+                    }
+
+                    if (stake == FloodStake.None && Within(plain, at)) stake = FloodStake.Buildings;
+                }
+            }
+
+            if (stake != FloodStake.None || plain == null) return stake;
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>()))
+            using (NativeArray<RoadSegment> roads = query.ToComponentDataArray<RoadSegment>(Allocator.Temp))
+            {
+                foreach (RoadSegment road in roads)
+                {
+                    float3 at = road.Curve.Position(0.5f);
+                    if (Within(plain, at) && math.abs(at.y - map.HeightAt(at.xz)) < OnGroundM) return FloodStake.Roads;   // not a bridge over the river, or a tunnel under it
+                }
+            }
+
+            return FloodStake.None;
+        }
+
+        /// <summary>A road this close to the ground's height lies on it, metres.</summary>
+        const float OnGroundM = 1.5f;
+
+        static bool Within(EvacuationZone plain, float3 at)
+        {
+            if (plain == null) return false;
+            foreach (EvacuationCircle c in plain.Circles)
+            {
+                if (c.Contains(at.x, at.z)) return true;
+            }
+
+            return false;
+        }
+
+        static void Notify(EntityManager em, long nowMs, List<RiverFloodEvent> events)
+        {
+            RiverFloods floods = Current;
             foreach (RiverFloodEvent e in events)
             {
+                if (e.Kind == RiverFloodEventKind.Warning || e.Kind == RiverFloodEventKind.Flooding) WarnDisasters(nowMs);
+            }
+
+            // The water rises on after the first hour: looked at again every hour of a flood.
+            long hour = GameCalendar.FloorDiv(nowMs, GameCalendar.MsPerHour);
+            bool look = em != default && floods.Flooding > 0 && hour != s_LookedHour;
+            if (look) s_LookedHour = hour;
+            if (events.Count == 0 && !look) return;
+
+            var stakes = new Dictionary<int, FloodStake>();
+            FloodStake Stake(int r)
+            {
+                if (!stakes.TryGetValue(r, out FloodStake stake)) stakes[r] = stake = StakeOf(em, r);
+                return stake;
+            }
+
+            bool warned = s_News.Warned;
+            foreach ((RiverFloodEvent e, RiverFloodSay say) in s_News.Sort(events, floods.Reaches, look, Stake))
+            {
                 var where = new float3(e.X, 0f, e.Z);
-                switch (e.Kind)
+                int hours = Hours(e.LeadHours);
+                string height = Core.Setup.DisplayUnits.Height(e.RiseM);
+                AlertKind alert = !warned && say != RiverFloodSay.Plain && say != RiverFloodSay.Over && Stake(e.Reach) >= FloodStake.Buildings ? AlertKind.DisasterWarning : AlertKind.None;
+                switch (say)
                 {
-                    case RiverFloodEventKind.Surge:
-                        NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Flood coming down the river"),
-                            // TRANSLATORS: A text in the river flood session. {0} is the hours
-                            Translations.T("Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hours.", Hours(e.LeadHours)),
-                            where);
-                        break;
-                    case RiverFloodEventKind.Warning:
-                        WarnDisasters(nowMs);
-                        if (s_WarnedThisFlood || s_FloodedThisFlood) break;
-                        s_WarnedThisFlood = true;
+                    case RiverFloodSay.Warning:
+                        warned = true;
                         if (e.Dry)
                         {
                             // TRANSLATORS: A text in the river flood session. Short text: keep the translation short too
                             NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Flash flood warning"),
                                 // TRANSLATORS: A text in the river flood session: a wadi, a river bed with no water but after storms. {0} is the hours
-                                Translations.T("A storm is filling a dry river bed: it is expected to run in about {0} hours. Keep out of it; roads under water will close.",
-                                    Hours(e.LeadHours)), where, alert: AlertKind.DisasterWarning);
+                                Translations.N(hours, "A storm is filling a dry river bed: it is expected to run in about {0} hour. Keep out of it; roads under water will close.",
+                                    "A storm is filling a dry river bed: it is expected to run in about {0} hours. Keep out of it; roads under water will close."), where, alert: alert);
                             break;
                         }
 
                         // TRANSLATORS: A text in the river flood session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Flood warning"),
                             // TRANSLATORS: A text in the river flood session. {0} is the hours
-                            Translations.T("The river is rising and is expected to burst its banks in about {0} hours. Keep away from the riverside; roads under water will close.",
-                                Hours(e.LeadHours)), where, alert: AlertKind.DisasterWarning);
+                            Translations.N(hours, "The river is rising and is expected to burst its banks in about {0} hour. Keep away from the riverside; roads under water will close.",
+                                "The river is rising and is expected to burst its banks in about {0} hours. Keep away from the riverside; roads under water will close."), where, alert: alert);
                         break;
-                    case RiverFloodEventKind.Flooding:
-                        WarnDisasters(nowMs);
-                        if (s_FloodedThisFlood) break;
-                        s_FloodedThisFlood = true;
+                    case RiverFloodSay.Alarm:
                         if (e.Dry)
                         {
                             // TRANSLATORS: A text in the river flood session. Short text: keep the translation short too
                             NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Flash flood"),
                                 // TRANSLATORS: A text in the river flood session: a wadi, a river bed with no water but after storms. {0} is a height
-                                Translations.T("A dry river bed is running after the storm, {0} deep. Roads under water are closed; buildings in the water are damaged.",
-                                    Core.Setup.DisplayUnits.Height(e.RiseM)), where,
-                                alert: s_WarnedThisFlood ? AlertKind.None : AlertKind.DisasterWarning);
+                                Translations.T("A dry river bed is running after the storm, {0} deep. Roads under water are closed; buildings in the water are damaged.", height),
+                                where, alert: alert);
                             break;
                         }
 
@@ -188,29 +270,49 @@ namespace OpenSquare.Simulation.Utilities
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("River flood"),
                             // TRANSLATORS: A text in the river flood session. {0} is a height
                             Translations.T("The river has burst its banks and is flooding the plain, {0} above them. Roads under water are closed; buildings in the water are damaged.",
-                                Core.Setup.DisplayUnits.Height(e.RiseM)), where,
-                            alert: s_WarnedThisFlood ? AlertKind.None : AlertKind.DisasterWarning);
+                                height), where, alert: alert);
                         break;
-                    case RiverFloodEventKind.Over:
-                        s_WarnedThisFlood = s_FloodedThisFlood = false;
-                        NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info, Translations.T("The river flood is over"),
-                            e.Count > 0
-                                // TRANSLATORS: A text in the river flood session. {0} is a number; {1} is a height
-                                ? Translations.T("The rivers are back within their banks. {0} stretches went over them, the water at most {1} above them.",
-                                    Core.Setup.DisplayUnits.Count(e.Count), Core.Setup.DisplayUnits.Height(e.RiseM))
-                                : Translations.T("The rivers stayed within their banks; the warning is lifted."),
-                            where);
+                    case RiverFloodSay.Near:
+                        // TRANSLATORS: A title in the news: a river has risen over its banks, but its water is at no building. Short text: keep the translation short too
+                        NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("River over its banks"),
+                            // TRANSLATORS: A text in the news under "River over its banks". {0} is a height, such as 0.3 m
+                            Translations.T("The water stands {0} above the banks. It has reached no building so far. Roads under water are closed.", height), where, alert: alert);
                         break;
-                    case RiverFloodEventKind.GatesClosed:
+                    case RiverFloodSay.Note:
+                        NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Notable, Translations.T("River over its banks"),
+                            // TRANSLATORS: A text in the news under "River over its banks". {0} is a height, such as 0.3 m
+                            Translations.T("The water stands {0} above the banks, where there are no buildings and no roads. Keep away from it.", height), where);
+                        break;
+                    case RiverFloodSay.Over:
+                        string over = e.Count > 0
+                            // TRANSLATORS: A text in the river flood session. {0} is a number; {1} is a height
+                            ? Translations.N(e.Count, "The rivers are back within their banks. {0} stretch went over them, the water at most {1} above them.",
+                                "The rivers are back within their banks. {0} stretches went over them, the water at most {1} above them.", height)
+                            : Translations.T("The rivers stayed within their banks; the warning is lifted.");
+                        if (StreetWater.DepthsUm.Count > 0)
+                        {
+                            // TRANSLATORS: A sentence added when a river flood is over, or did not come, but there is still water in the streets
+                            over += " " + Translations.T("The water still in the streets is rain that the drains could not take.");
+                        }
+
+                        NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info, Translations.T("The river flood is over"), over, where);
+                        break;
+                    case RiverFloodSay.Plain when e.Kind == RiverFloodEventKind.Surge:
+                        NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Flood coming down the river"),
+                            // TRANSLATORS: A text in the river flood session. {0} is the hours
+                            Translations.N(hours, "Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hour.",
+                                "Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hours."), where);
+                        break;
+                    case RiverFloodSay.Plain when e.Kind == RiverFloodEventKind.GatesClosed:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info, Translations.T("Flood gates closed"),
                             // TRANSLATORS: A text in the river flood session. {0} is a number
-                            Translations.T("{0} flood gates in the flood walls and levees were closed against the coming flood.", Core.Setup.DisplayUnits.Count(e.Count)),
-                            where);
+                            Translations.N(e.Count, "{0} flood gate in the flood walls and levees was closed against the coming flood.",
+                                "{0} flood gates in the flood walls and levees were closed against the coming flood."), where);
                         break;
-                    case RiverFloodEventKind.GatesOpened:
+                    case RiverFloodSay.Plain when e.Kind == RiverFloodEventKind.GatesOpened:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info, Translations.T("Flood gates opened"),
                             // TRANSLATORS: A text in the river flood session. {0} is a number
-                            Translations.T("The flood is over: {0} flood gates were opened again.", Core.Setup.DisplayUnits.Count(e.Count)));
+                            Translations.N(e.Count, "The flood is over: {0} flood gate was opened again.", "The flood is over: {0} flood gates were opened again."));
                         break;
                 }
             }
@@ -261,17 +363,20 @@ namespace OpenSquare.Simulation.Utilities
         {
             RiverFloods floods = Current ?? new RiverFloods();
             floods.Write(w);
-            w.Write(s_WarnedThisFlood);
-            w.Write(s_FloodedThisFlood);
+            w.Write(s_News.Warned);
+            w.Write((byte)s_News.Told);   // version 2; a bool, a flood told of, before
+            w.Write(s_LookedHour);
         }
 
-        public static void Read(BinaryReader r)
+        public static void Read(BinaryReader r, int version)
         {
             Reset();
             RiverFloods floods = Current ?? new RiverFloods();
             floods.Read(r);
-            s_WarnedThisFlood = r.ReadBoolean();
-            s_FloodedThisFlood = r.ReadBoolean();
+            s_News.Warned = r.ReadBoolean();
+            byte told = r.ReadByte();
+            s_News.Told = version >= 2 ? (RiverFloodSay)told : told != 0 ? RiverFloodSay.Alarm : RiverFloodSay.Plain;
+            if (version >= 2) s_LookedHour = r.ReadInt64();
         }
 
         /// <summary>No floods (a save without them): flood bodies of ours left in the water would be orphans, but a save without the section has none.</summary>
@@ -280,7 +385,8 @@ namespace OpenSquare.Simulation.Utilities
             s_Floods = null;
             s_Map = null;
             s_NowMs = long.MinValue;
-            s_WarnedThisFlood = s_FloodedThisFlood = false;
+            s_News.Clear();
+            s_LookedHour = long.MinValue;
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -298,14 +404,14 @@ namespace OpenSquare.Simulation.Utilities
     public sealed class RiverFloodSaveSection : SaveSection
     {
         public override string Id => "utilities.river-floods";
-        public override int Version => 1;
+        public override int Version => 2;
 
         /// <summary>After the rivers (157), the dams (158) and their safety (159).</summary>
         public override int Order => 160;
 
         public override void Write(SaveWriter w) => RiverFloodSession.Write(w.Out);
 
-        public override void Read(SaveReader r) => RiverFloodSession.Read(r.In);
+        public override void Read(SaveReader r) => RiverFloodSession.Read(r.In, r.Version);
 
         public override void ReadMissing(SaveReader r) => RiverFloodSession.Reset();
     }
