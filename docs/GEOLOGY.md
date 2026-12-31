@@ -771,7 +771,7 @@ place and depth) is a site with a bottom, a plan area and a perimeter.
   (`FirmSiteServices`, `FirmOutages`), so they make no sales until it is
   pumped dry. They also pay no rent.
 - **Still to do.** Slower traffic on roads broken by settlement (the traffic
-  agent's).
+  agent's); a console command for the sunken ground.
 
 Seen in the Groundwater map mode (sunken ground in purple over the table:
 light from 25 mm, dark from 50 mm) and in the building inspector (dewatering,
@@ -780,14 +780,6 @@ it has sunk). Integers, sites in key order and cells in index order, so
 every machine agrees. Saved by `utilities.groundwater-works` version 2 (the
 grid, the sunken cells, the tracked works, the damage assessed); a save on another grid drops the
 sunken cells; older saves start with nothing sunk.
-
-Still to do: settlement and flooding do not yet cost anything or change how
-buildings and streets work (a repair bill, closing a flooded car park or
-mall, slower traffic on broken roads); damage is by total settlement per
-64 m cell, not the differential settlement across a footprint; the player
-cannot choose the mitigation (a diaphragm wall or recharge wells) or a
-tanked basement instead of a drained one; tunnels' pumps do not follow
-their own power (`TunnelPower`); no console command.
 
 ## Where it is used
 

@@ -644,7 +644,7 @@ Nothing that stands changes by itself. The card offers its keeper "update to the
 
 ### 8.8 Undo, removal and money
 
-- **Undo** within the minute takes back everything, the earlier ground included, which is kept for that minute. (**New**: terraforming, dams, canals, walls and tunnels have no undo today.)
+- **Undo** within the minute takes back everything, the earlier ground included, which is kept for that minute. (**New**: terraforming, dams, canals, walls and tunnels have no undo today.) Not built for the ground yet: undo leaves it as the blueprint made it (#1657).
 - **Removal** later leaves the ground and filled reservoirs as they are, and fills canals in at a price.
 - **Refunds** follow every tool's rule: only what was paid for a piece, and only within the undo minute. Later a removed piece costs its demolition. Nothing comes back for pieces a new real-map game placed free, or the editor.
 - **A real landmark is not undone.** Built, it goes only as a landmark goes: removed for a price when public opinion agrees (section 9, #1662). A plain blueprint is put down as often as wanted, moved for a price, damaged and removed as its pieces are.

@@ -10,7 +10,8 @@ points are marked **Open**. Issues: #392 to #401 (table at the end).
   `Core/Terrain/WaterSource.cs`: "it does not change in play"); water that
   changes in play goes in a layer over it (#392, built). Reservoirs
   imported from OpenStreetMap (`landuse=reservoir`, see
-  [MAPS.md](../MAPS.md)) are lakes; the dam that holds them is not an object.
+  [MAPS.md](../MAPS.md)) are lakes; those joined to a mapped dam or weir
+  become working dams ("Real maps" below, #400).
 - River flow was one figure a month for the whole map
   (`StandInClimate.RiverFlowPermille`); since #393 each stretch of river
   has its own (below), and the monthly figure is left for maps without river

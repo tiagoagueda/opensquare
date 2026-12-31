@@ -451,7 +451,9 @@ A map laid out by the seed made from now on (`ProceduralSettings.Shape` 1,
 `ProceduralSettings.Fresh`: the New game page, the quick start and
 `-osnewmap`) is worn by water before it is played, and gets rivers and lakes
 where its water drains (`Core/Terrain/TerrainDrainage.cs`, tested in .NET by
-`TerrainDrainageTests`; on real ground by `InventedDrainageTests`):
+`TerrainDrainageTests`; on real ground by `InventedDrainageTests`). An
+`-osnewmap` map holds that water only with landforms on, in a hosted game or
+with `-osoutsideroad`; else the beds above the sea are dry (#1643):
 
 1. Once per map, the noise is sampled on a coarse grid, 256 cells across the
    longer side (31 m on an 8 km map, never under 16 m).
@@ -803,8 +805,8 @@ ground's heights alone, so the same map gets the same road: a cheapest-path
 search on a coarse grid (100 m, coarser past 25 km a side) that stays 1.5 m
 above the sea and avoids steep ground (on an invented map it takes the ground
 15 cm lower than the generator's managed heights, `MapCreation.TileHeightMargin`,
-as the drawn tiles come from Burst and can be up to 12 cm lower; see
-[TESTING.md](TESTING.md)), straightened where the straight line
+as the drawn tiles come from Burst and can be lower: up to 92 cm has been
+measured, #1630; see [TESTING.md](TESTING.md)), straightened where the straight line
 stays dry and cut into pieces of at most 250 m. A start is looked for within
 a third of the shorter side of the middle. A map where no dry route leads out
 from there (an island) gets a road that bridges water: the search is run again

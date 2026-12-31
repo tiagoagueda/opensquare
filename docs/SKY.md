@@ -293,8 +293,9 @@ functions in `WeatherEffects`, tested in .NET (`WeatherActivityTests`).
   hour. Heating, cooling and water demand were already weather-driven
   (utilities).
 
-Not yet: there is no tourism model to feed (`OutdoorFactor` is ready for
-it); household satisfaction does not count the weather; fine days do not add
+Tourism (`TourismSystem`) plans its day trips by the same day's weather.
+
+Not yet: household satisfaction does not count the weather; fine days do not add
 outings (bad days only take them away); farms read the weather of the hour
 they work in, not the day's; and the household inspector's preview of a
 day's trips ignores the weather.
@@ -571,5 +572,3 @@ is for the next look.
   they hide already follow `CloudLayer`); cloud shadows on the water.
 - More stations, and blending the nearest few for a real map's climate file;
   a full time-zone table beyond Europe and the United States.
-- Trees and fields changing with the seasons (with vegetation, M6).
-- Storm surge, floods and wildfire weather hooks (M9 disasters).
