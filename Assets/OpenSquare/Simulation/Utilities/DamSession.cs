@@ -6,6 +6,7 @@ using OpenSquare.Core.Networks;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
+using OpenSquare.Core.Sky;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Underground;
@@ -279,6 +280,7 @@ namespace OpenSquare.Simulation.Utilities
                 s_Along.Clear();
             }
 
+            works.SeasonPermille = RiverRegime.Permille(SkySession.Climate, nowMs);
             int season = RiverFlowSession.EdgePermille(nowMs);   // the season, less in a drought (issue #351)
             (double, double) River(Dam d)
             {

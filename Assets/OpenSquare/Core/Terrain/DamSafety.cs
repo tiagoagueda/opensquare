@@ -59,7 +59,7 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Gates on a spillway cost this much a m³/s of its capacity, cents (15 000 EUR), on top of the spillway (issue #584).</summary>
         public const long GateCentsPerM3s = 1_500_000;
 
-        /// <summary>A flood is on its way when the river comes in at this many times its mean flow: gates worked <see cref="DamGateMode.AheadOfFlood"/> open.</summary>
+        /// <summary>A flood is on its way when the river comes in at this many times its mean flow: gates worked <see cref="DamGateMode.AheadOfFlood"/> open. In the river's high season its usual flow then stands for the mean.</summary>
         public const double FloodAheadTimesMean = 3;
 
         /// <summary>Ahead of a flood the gates let the reservoir down by at most this share of its full volume, thousandths.</summary>
@@ -326,10 +326,10 @@ namespace OpenSquare.Core.Terrain
         /// weir spills all above full at once. Returns what went over the
         /// spillway and the crest, m³/s; leaves what still stands above full in <paramref name="v"/>.
         /// </summary>
-        internal double Route(ref double v, double full, double area, double seconds, double freeboardM, double lengthM, double inflowM3s = 0)
+        internal double Route(ref double v, double full, double area, double seconds, double freeboardM, double lengthM, double inflowM3s = 0, int seasonPermille = 1000)
         {
             OvertopM = OvertopM3s = OvertopSeconds = 0;
-            double ahead = AheadOfFlood(ref v, full, seconds, inflowM3s);
+            double ahead = AheadOfFlood(ref v, full, seconds, inflowM3s, seasonPermille);
             double spill;
             if (Unlimited || area <= 0 || seconds <= 0)
             {
@@ -381,15 +381,16 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// Gates worked <see cref="DamGateMode.AheadOfFlood"/> (issue #584): while the river comes in at
-        /// <see cref="DamFloodDesign.FloodAheadTimesMean"/> times its mean or more, they let the reservoir down
+        /// <see cref="DamFloodDesign.FloodAheadTimesMean"/> times its mean or more, and as many times what is usual in
+        /// the month (<paramref name="seasonPermille"/> of the mean: a monsoon or the thaw is no flood), they let the reservoir down
         /// towards <see cref="DamFloodDesign.FloodAheadPermille"/> below full, up to the spillway's capacity, so the
         /// flood finds room. Takes it out of <paramref name="v"/>; returns it, m³/s.
         /// </summary>
-        double AheadOfFlood(ref double v, double full, double seconds, double inflowM3s)
+        double AheadOfFlood(ref double v, double full, double seconds, double inflowM3s, int seasonPermille)
         {
             AheadM3s = 0;
             if (!Gated || GateMode != DamGateMode.AheadOfFlood || Unlimited || seconds <= 0 || !(MeanM3s > 0)
-                || inflowM3s < DamFloodDesign.FloodAheadTimesMean * MeanM3s)
+                || inflowM3s < DamFloodDesign.FloodAheadTimesMean * MeanM3s * Math.Max(1000, seasonPermille) / 1000d)
             {
                 AheadNoticed = false;
                 return 0;

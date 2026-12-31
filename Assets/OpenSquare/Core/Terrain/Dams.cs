@@ -1549,6 +1549,9 @@ namespace OpenSquare.Core.Terrain
             Revision++;
         }
 
+        /// <summary>What the rivers usually bring in the month it is, thousandths of their mean (<see cref="Sky.RiverRegime"/>); set before each step, never saved.</summary>
+        public int SeasonPermille = 1000;
+
         /// <summary>
         /// Moves the dams on by <paramref name="seconds"/> to <paramref name="nowMs"/>
         /// without weather and with each dam on its own (the account of #394's tests).
@@ -1760,7 +1763,7 @@ namespace OpenSquare.Core.Terrain
 
                 if (safety != null)
                 {
-                    spill = safety.Route(ref v, full, area, s, d.CrestLevel - d.FullLevel, d.LengthM, inflow);   // gates ahead of a flood (#584)   // #401: the spillway's capacity, overtopping
+                    spill = safety.Route(ref v, full, area, s, d.CrestLevel - d.FullLevel, d.LengthM, inflow, SeasonPermille);   // gates ahead of a flood (#584)   // #401: the spillway's capacity, overtopping
                 }
                 else if (v > full)
                 {
