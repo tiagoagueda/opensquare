@@ -382,7 +382,7 @@ namespace OpenSquare.Presentation.Tools
                 }
 
                 lineCents = PlaceServiceBuildingCommand.LineCost(type, below);
-                costCents = type.BuildCostCents + lineCents;
+                costCents = type.BuildCostCents + lineCents + PlaceServiceBuildingCommand.WoodCost(type, PlaceServiceBuildingCommand.WoodAt(asset, position, yawDegrees));
                 MunicipalBudget budget = EconomySession.Current?.Budget;
                 if (budget != null && costCents > 0 && !budget.CanAfford(costCents)) return Translations.Mark("The city cannot afford it.");
             }
@@ -509,7 +509,7 @@ namespace OpenSquare.Presentation.Tools
             if (UpdateRow(em, type, asset, keyboard, mouse, editor, asks)) return;
             m_InTheWay.Clear();
             Reason = Check(em, type, asset, Hover, Yaw, editor || asks, out _, out m_LineCents, UndergroundOf(em), m_InTheWay);
-            ShowPrice(type, editor, asks);
+            ShowPrice(type, asset, editor, asks);
             if (type != null) UpdatePreview(em, type);
             if (mouse.leftButton.wasPressedThisFrame && Reason == null)
             {
@@ -532,15 +532,18 @@ namespace OpenSquare.Presentation.Tools
         /// The card by the cursor (#463): why the spot is refused, else the price and the upkeep a year. Free in the
         /// scenario editor, and nothing to pay for what the state is asked for.
         /// </summary>
-        void ShowPrice(ServiceType type, bool editor, bool asks)
+        void ShowPrice(ServiceType type, CatalogAsset asset, bool editor, bool asks)
         {
             var quote = new CostQuote();
             if (Reason != null) quote.Refusal = Translations.T(Reason);
             else if (type != null && editor) quote.Note = Translations.T("Free in the scenario editor");
             else if (type != null && !asks)
             {
-                quote.CostCents = type.BuildCostCents + m_LineCents;
+                Core.Forestry.ForestStands.Felling wood = PlaceServiceBuildingCommand.WoodAt(asset, Hover, Yaw);
+                quote.CostCents = type.BuildCostCents + m_LineCents + PlaceServiceBuildingCommand.WoodCost(type, wood);
                 quote.Note = PropTool.LineNote(m_LineCents); // what of it is for the pipes and cables (#1688)
+                string felled = Simulation.Zoning.WoodlandWorks.Note(wood); // and for the wood (#1823)
+                if (felled.Length > 0) quote.Note = string.IsNullOrEmpty(quote.Note) ? felled : quote.Note + "\n" + felled;
             }
 
             if (type != null && !asks) quote.UpkeepPerYearCents = Difficulty.Upkeep(type.UpkeepCentsPerMonth) * 12;

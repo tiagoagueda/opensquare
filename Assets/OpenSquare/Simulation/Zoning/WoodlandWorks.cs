@@ -204,7 +204,7 @@ namespace OpenSquare.Simulation.Zoning
             get
             {
                 ForestStands s = ForestrySession.Current;
-                return s != null && s.Seeded && s.BuiltKnown ? s : null;
+                return s != null && s.Seeded && s.BuiltKnown && MapSession.HasMap ? s : null;
             }
         }
 

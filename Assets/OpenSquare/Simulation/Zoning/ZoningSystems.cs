@@ -421,6 +421,7 @@ namespace OpenSquare.Simulation.Zoning
             ulong buildingId = Core.Saving.PersistentIds.Assign(em, e);
             foreach (Core.Terrain.WaterWall wall in walls) wall.BuildingId = buildingId; // they come down with it (#1810)
             em.SetComponentData(e, building);
+            WoodlandWorks.FellPlot(building); // the wood goes now, not when the plan changed (#1823)
             BuildingOutlines.Attach(em, e, outline);
             // The instant-construction cheat: the site finishes on the next check.
             bool instant = GameSetup.Current.Has(Cheats.InstantConstruction);

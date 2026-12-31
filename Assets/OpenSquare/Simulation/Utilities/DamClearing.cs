@@ -154,6 +154,9 @@ namespace OpenSquare.Simulation.Utilities
 
             if (map != null)
             {
+                Core.Forestry.ForestStands.Felling wood = WoodlandWorks.OfReservoir(cells, fullLevel); // #1823
+                l.WoodHectares = wood.Hectares;
+                l.WoodFeeCents = WoodlandWorks.FeeCents(wood);
                 float cell = map.Definition.CellSize;
                 float2 origin = map.Definition.Min;
                 double m2 = cell * (double)cell;
