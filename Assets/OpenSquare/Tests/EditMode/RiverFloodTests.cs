@@ -655,10 +655,11 @@ namespace OpenSquare.Tests
             return ms.ToArray();
         }
 
-        static byte[] OldSave(RiverFlow flow)
+        static byte[] OldSave(RiverFlow flow, double mean = double.NaN)
         {
             var floods = new RiverFloods();
             floods.Attach(flow);
+            if (!double.IsNaN(mean)) floods.Of(0).MeanM3s = mean;
             return AsFormat1(Save(floods, flow));
         }
 
@@ -696,15 +697,18 @@ namespace OpenSquare.Tests
             Assert.That(attached.Of(0).MeanM3s, Is.EqualTo(RiverFloodDesign.MeanForCatchment(a.Reach(0).CatchmentM2, BergenMm)).Within(1e-9), "its channel put right");
         }
 
-        [Test]
-        public void ARiverWithARealMeanKeepsItsChannelInARainyClimate()
+        /// <summary>The mean an older game saved: the real one after some years, a dry climate's in a young game, or above the real one.</summary>
+        [TestCase(0.25)]
+        [TestCase(0.0185)]
+        [TestCase(0.6)]
+        public void ARiverWithARealMeanKeepsItsChannelInARainyClimate(double saved)
         {
             const double real = 0.25;
             RiverFlow Known() => new RiverFlow(new List<RiverLine> { Line(4f, 200f, 1000f, Side, 1000f) }, 0f, 0f, Side, Side, -100f, Ground,
                 new List<RiverMeanFlow> { new RiverMeanFlow(1900f, 1000f, real, "R") });
             RiverFlow before = Known();
             Assert.That(before.Gauged(0), Is.True);
-            byte[] rivers = Bytes(before), old = OldSave(before);
+            byte[] rivers = Bytes(before), old = OldSave(before, saved);
             RiverFlow now = Rainy(Known());
             using (var r = new BinaryReader(new MemoryStream(rivers))) Assert.That(now.Read(r), Is.True);
             RiverFloods loaded = Load(old, now);
