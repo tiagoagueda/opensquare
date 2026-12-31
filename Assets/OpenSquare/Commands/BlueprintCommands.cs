@@ -176,7 +176,7 @@ namespace OpenSquare.Commands
         [Net.NotSent] public string NeedsPermit { get; private set; }
 
         /// <summary>What a preset fells besides its pieces, counted with them: it is one work too. Set before it applies (never sent).</summary>
-        [Net.NotSent] internal List<Core.Forestry.ForestStands.Felling> WoodBesides { get; set; }
+        [Net.NotSent] internal IReadOnlyList<Core.Forestry.ForestStands.Felling> WoodBesides { get; set; }
 
         /// <summary>The same before it is sent, for the tool: marked for translation, null when <paramref name="issuer"/> may build it.</summary>
         public string PermitRefusal(EntityManager em, int issuer) => FellingPermit.Refusal(issuer, WoodOf(em));
@@ -185,7 +185,7 @@ namespace OpenSquare.Commands
 
         Core.Forestry.ForestStands.Felling[] WoodOf(EntityManager em)
         {
-            var wood = new List<Core.Forestry.ForestStands.Felling>(WoodBesides ?? new List<Core.Forestry.ForestStands.Felling>());
+            var wood = new List<Core.Forestry.ForestStands.Felling>(WoodBesides ?? System.Array.Empty<Core.Forestry.ForestStands.Felling>());
             foreach (BuildRoadCommand r in Roads)
             {
                 if (r == null || CommandLimits.Problem(r) != null || r.Context == Core.Terrain.TerraformContext.ScenarioEditor) continue;
