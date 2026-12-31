@@ -36,10 +36,24 @@ namespace OpenSquare.Tests
             Assert.That(Differences(b.Image, c.Image), Is.GreaterThan(0), "nature reserves");
             Assert.That(Differences(Make(some).Image, b.Image), Is.EqualTo(0), "the same choices, the same picture");
             Assert.That(b.Survey.DryShare, Is.InRange(0.25, 1.0));
-            Assert.That(b.Survey.Problems, Is.EqualTo(MapProblem.None), "the quick start's map");
+            Assert.That(b.Survey.Problems, Is.EqualTo(MapProblem.None), "the map the page opens on");
             OutsideRoadPlan road = b.FindRoad(CancellationToken.None);
             Assert.That(road, Is.Not.Null);
             Assert.That(Differences(b.WithRoad(road), b.Image), Is.GreaterThan(60), "the road out");
+        }
+
+        /// <summary>Fails when the generator, the landforms or the seed change the first map a new player sees: look at it again.</summary>
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void TheQuickStartsMapHasRoomForATown()
+        {
+            ProceduralSettings s = ProceduralSettings.Fresh(GameSetup.QuickStart(null).Seed);
+            string climate = Core.Sky.ClimateCatalog.DefaultTypeId;
+            MapPreview map = MapPreview.Make(NewGamePage.DefaultGeneratedSide, NewGamePage.DefaultGeneratedSide, s, climate, LandformSet.ForNewMap(s, climate), 128, CancellationToken.None);
+            Assert.That(map.FindRoad(CancellationToken.None), Is.Not.Null);
+            Assert.That(map.Survey.Problems, Is.EqualTo(MapProblem.None));
+            Assert.That(map.Survey.DryShare, Is.GreaterThan(0.5));
+            Assert.That(map.Survey.LevelShare, Is.GreaterThan(0.5), "ground to build on");
         }
 
         [Test]
