@@ -1087,12 +1087,13 @@ and `bus split <line>`; `SplitBusLineCommand`):
 - The first part keeps the number; the second is a new line with the same
   vehicles, operator, timetable, fares, name and colour, and the way out of
   the map if the line had one. Both run there and back. The vehicles are shared
-  by the number of stops, at least one each; a concession's contract is
-  shared alike.
+  by the number of stops, at least one each and as many as its depot has room
+  for; a concession's contract is shared alike.
 - Each morning `TransportEditor.JoinSplitLines` looks whether the whole line's
-  way is open again and its depot not wrecked, and makes it one line again, as it was, with the vehicles
-  of both. If the player changed the stops of a part or closed one meanwhile,
-  the two stay lines of their own.
+  way is open again and its depot not wrecked, and makes it one line again, as
+  it was, with all the vehicles it had, up to the room in its depot; when the
+  player gave a part more or fewer, with those of both. If the player changed
+  the stops of a part or closed one meanwhile, the two stay lines of their own.
 - Saved in `transport.split-lines`. A state line is the national operator's
   and is not split by the town.
 

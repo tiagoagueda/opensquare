@@ -286,6 +286,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheJoinedLineHasTheVehiclesItHadUnlessThePlayerChangedAPart()
+        {
+            Assert.That(LineSplit.Joined(10, 3, 1, 3, 1), Is.EqualTo(10), "the parts' depots had room for four");
+            Assert.That(LineSplit.Joined(1, 1, 1, 1, 1), Is.EqualTo(1), "a line of one got a second for its other part");
+            Assert.That(LineSplit.Joined(10, 3, 1, 5, 1), Is.EqualTo(6), "the first part was given more");
+            Assert.That(LineSplit.Joined(10, 5, 5, 5, 2), Is.EqualTo(7), "the second part was given fewer");
+        }
+
+        [Test]
         public void ALineWhoseDepotAloneIsCutOffIsServedWholeByAnother()
         {
             Assert.That(LineSplit.WholeFrom(3, depot => depot >= 1), Is.EqualTo(1), "the first that reaches it all");
