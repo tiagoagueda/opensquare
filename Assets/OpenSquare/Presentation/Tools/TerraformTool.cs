@@ -1,6 +1,8 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
@@ -414,12 +416,27 @@ namespace OpenSquare.Presentation.Tools
             };
         }
 
+        /// <summary>The card by the cursor: why the ground may not be moved here, else the price (free in the scenario editor, so none).</summary>
+        void ShowPrice()
+        {
+            CostQuote quote = default;
+            if (Refusal is string reason) quote.Refusal = Translations.T(reason);
+            else if (GameSession.TerraformContext == TerraformContext.Game)
+            {
+                quote = GroundStroke.Quote(m_Estimate.Cost, m_Estimate.Relay, m_Mode == GroundMode.Slope ? 0.0 : m_SecondCost, m_Down ? m_Stroke : null);
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
+        }
+
         void LateUpdate()
         {
             if (!m_HasHover)
             {
                 return;
             }
+
+            ShowPrice();
 
             m_Builder.Clear();
             m_Builder.AddRing(m_Hover, m_Radius, math.max(1.5f, m_Radius * 0.03f), 0.6f);

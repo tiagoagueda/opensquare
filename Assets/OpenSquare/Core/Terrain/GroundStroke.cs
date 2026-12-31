@@ -1,3 +1,8 @@
+using System;
+using OpenSquare.Core.Draw;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
+
 namespace OpenSquare.Core.Terrain
 {
     /// <summary>
@@ -28,6 +33,33 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>What a second of the button held costs, at a step's price and this many steps a second.</summary>
         public static double PerSecond(double stepCost, double stepsPerSecond) => stepCost * stepsPerSecond;
+
+        /// <summary>
+        /// The card by the cursor for works that move ground, prices in currency units: before the button goes down what a
+        /// click costs, with the relaying in it (<paramref name="relay"/>), and what a second of holding costs (0 for works
+        /// of one click); while it is held (<paramref name="under"/> is the stroke), what the stroke has come to.
+        /// </summary>
+        public static CostQuote Quote(double click, double relay, double perSecond, GroundStroke under = null)
+        {
+            var quote = new CostQuote();
+            string second = perSecond > 0.0
+                // TRANSLATORS: On the card by the cursor, under the price of one click of the tool that shapes the ground. {0} is an amount of money. Short text: keep the translation short too
+                ? Translations.T("{0} a second while held", DisplayUnits.Money(perSecond)) : null;
+            if (under != null && under.Any)
+            {
+                // TRANSLATORS: On the card by the cursor: what shaping the ground has cost since the mouse button went down. {0} is an amount of money. Short text: keep the translation short too
+                quote.Note = Translations.T("This stroke: {0}", DisplayUnits.Money(under.Cost));
+                quote.AfterPrice = second;
+                return quote;
+            }
+
+            quote.CostCents = (long)Math.Round(click * 100.0);
+            if (quote.CostCents <= 0) return quote;
+            // TRANSLATORS: After the price of works that move the ground. {0} is an amount of money
+            string moved = relay > 0.0 ? Translations.T("{0} of it relays roads, tracks and poles.", DisplayUnits.Money(relay)) : null;
+            quote.AfterPrice = moved != null && second != null ? moved + "\n" + second : moved ?? second;
+            return quote;
+        }
 
         /// <summary>
         /// The height a flattening brush works to: where the stroke started

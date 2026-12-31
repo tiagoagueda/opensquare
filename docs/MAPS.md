@@ -33,7 +33,9 @@ restore; `[` and `]` for brush size) reshapes the ground through
 `TerraformCommand`, ten applications a second while the button is held. Its
 panel shows what each step digs and fills, what it costs, what a second of
 holding the button costs, what the stroke has come to so far (`GroundStroke`,
-issue #1810), and how fine a small brush works. Before the button goes down,
+issue #1810), and how fine a small brush works. The card by the cursor has the price
+without the help key: what a click costs with the relaying in it and what a second of
+holding costs, then what the stroke has come to (`GroundStroke.Quote`), or why the ground may not be moved. Before the button goes down,
 Flatten is priced for the height under the pointer, where the stroke would start. The brush's radius runs from 16 to 400 m; a command
 with a larger brush, a strength over 10 m, a detail spacing other than 0, 2,
 4 or 8 half-metres (0, 1, 2 or 4 m) or an operation the game does not name is refused on every machine
