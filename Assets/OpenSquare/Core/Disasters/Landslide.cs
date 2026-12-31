@@ -287,9 +287,13 @@ namespace OpenSquare.Core.Disasters
 
         /// <summary>
         /// Rain water in the ground, millimetres, for a watch to begin and for one to stand. Dry slopes near the steepest
-        /// their ground can stand at are always under <see cref="WatchFs"/>, but only rain sets them off.
+        /// their ground can stand at are always under <see cref="WatchFs"/>, but only rain sets them off, and the watch says it
+        /// has soaked the hillsides. The least rain known to set off slides anywhere is a mean of 2.20 D^-0.44 mm/h over D
+        /// hours (the global threshold of Guzzetti et al. 2008, in table 1 of Brunetti et al. 2010, Nat. Hazards Earth Syst.
+        /// Sci. 10, 447): 24 mm over three days, of which 17.5 mm are still in the ground at their end
+        /// (<see cref="LandslideRisk.SoilWaterKeepPerHour"/>). A watch stands until half of that has drained, three dry days.
         /// </summary>
-        public const float WatchFromMm = 1f, WatchWhileMm = 0.5f;
+        public const float WatchFromMm = 17.5f, WatchWhileMm = 8.75f;
 
         /// <summary>
         /// Whether the landslide watch stands, given whether it did (<paramref name="on"/>), the weakest slope's factor of

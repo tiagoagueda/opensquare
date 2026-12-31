@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Import;
@@ -70,7 +72,7 @@ namespace OpenSquare.Simulation.Utilities
             if (!s_Held)
             {
                 s_Held = true;
-                HoldToLakes(works);
+                HoldToLakes(works, nowMs);
             }
 
             if (s_Placed) return;
@@ -143,30 +145,31 @@ namespace OpenSquare.Simulation.Utilities
         }
 
         /// <summary>
-        /// A game saved before reservoirs were held to their mapped lakes: one that has spread over the land goes back to
-        /// its lake; one with no lake to go back to goes, and its water stays as the map has it. Once per game, at its first step.
+        /// A game saved before reservoirs were held to their mapped lakes: its real dams are looked at and put right, once
+        /// per game, at its first step (<see cref="MapLakeHold.Repair"/>). The player is told of a dam that goes.
         /// </summary>
-        static void HoldToLakes(DamWorks works)
+        static void HoldToLakes(DamWorks works, long nowMs)
         {
             TerrainMap map = MapSession.Current;
             if (map == null || s_Info.Count == 0) return;
-            PlayWater water = map.PlayWater;
-            foreach (Dam dam in new List<Dam>(works.Dams))
+            foreach ((Dam dam, MapLakeHold.Mended what) in MapLakeHold.Repair(works, d => s_Info.ContainsKey(d.Id), map.PlayWater,
+                (i, j) => map.Sample(0, i, j), (i, j) => map.FixedWaterSample(0, i, j), nowMs, DamSession.ReleasedDam))
             {
-                if (!s_Info.ContainsKey(dam.Id) || dam.BodyId == 0 || water.Get(dam.BodyId) == null) continue;
-                MapLakeHold hold = MapLakeHold.Of(dam, water, (i, j) => map.Sample(0, i, j), (i, j) => map.FixedWaterSample(0, i, j));
-                if (!hold.Spreads) continue;
-                if (hold.Held)
+                if (what != MapLakeHold.Mended.Gone)
                 {
-                    works.HoldToLake(dam, hold, water);
                     DamSafetySession.SizeAgain(dam);
-                    UnityEngine.Debug.Log($"OpenSquare: dam {dam.Id}'s reservoir had spread over the land; it is back in its mapped lake");
+                    UnityEngine.Debug.Log($"OpenSquare: dam {dam.Id}: " + (what == MapLakeHold.Mended.Held
+                        ? "its reservoir had spread over the land; it is back in its mapped lake" : "its lake lay under another's flood; it is filled again"));
+                    continue;
                 }
-                else
-                {
-                    works.Break(dam.Id, water, DamSession.ReleasedDam);
-                    UnityEngine.Debug.Log($"OpenSquare: dam {dam.Id}'s reservoir had spread over the land and has no mapped lake; the dam is gone");
-                }
+
+                UnityEngine.Debug.Log($"OpenSquare: dam {dam.Id}'s reservoir had spread over the land and has no mapped lake; the dam is gone");
+                string name = s_Info[dam.Id].Name ?? Translations.T("{0} {1}", Translations.T(DamDesign.Name(dam.Type)), dam.Id);
+                // TRANSLATORS: Title of a notice: a dam that came with a real map is taken out of the game. Short text: keep the translation short too
+                NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Notable, Translations.T("Dam taken away"),
+                    // TRANSLATORS: A notice's text. {0} is the dam's name
+                    Translations.T("{0} did not hold its water back: it ran round the wall over dry land. The dam is gone, and the land is dry again.", name),
+                    new float3(dam.BedX, 0f, dam.BedZ));
             }
         }
 
