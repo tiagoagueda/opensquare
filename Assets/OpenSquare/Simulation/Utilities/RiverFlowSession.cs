@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Sky;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Import;
 using OpenSquare.Core.Terrain.Layers;
@@ -21,7 +22,7 @@ namespace OpenSquare.Simulation.Utilities
     /// <see cref="StepHours"/> game hours; the land's sealing and tree cover
     /// are read again each calendar month. Without river lines (invented
     /// maps, tests) <see cref="Current"/> is null and river producers keep
-    /// the stand-in seasonal curve (<see cref="StandInClimate.RiverFlowPermille"/>).
+    /// the seasonal curve of the map's climate (<see cref="RiverRegime"/>).
     /// Saved by <see cref="RiverFlowSaveSection"/>. Main thread.
     /// </summary>
     public static class RiverFlowSession
@@ -118,7 +119,7 @@ namespace OpenSquare.Simulation.Utilities
 
             if (!s_Started)
             {
-                flow.WarmStart(StandInClimate.RiverFlowPermille(nowMs));
+                flow.WarmStart(RiverRegime.Permille(SkySession.Climate, nowMs));
                 s_Started = true;
             }
 
@@ -141,12 +142,12 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <summary>
         /// What rivers bring in from beyond the map, thousandths of their
-        /// mean: the season (<see cref="StandInClimate.RiverFlowPermille"/>),
+        /// mean: the season in the map's climate (<see cref="RiverRegime"/>),
         /// less in a drought, whose land upstream is as dry (issue #351,
         /// <see cref="OpenSquare.Core.Disasters.Drought.EdgePermille"/>).
         /// </summary>
         public static int EdgePermille(long nowMs) =>
-            (int)((long)StandInClimate.RiverFlowPermille(nowMs) * OpenSquare.Core.Disasters.DroughtSession.Current.EdgePermille / 1000);
+            (int)((long)RiverRegime.Permille(SkySession.Climate, nowMs) * OpenSquare.Core.Disasters.DroughtSession.Current.EdgePermille / 1000);
 
         /// <summary>Sealing from the heat island layer (its sealed-ground warming), tree cover from the tree cover layer.</summary>
         static void RefreshCover(EntityManager em, RiverFlow flow)

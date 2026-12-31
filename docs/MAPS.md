@@ -1778,7 +1778,8 @@ drains to it (issue #393; `Core/Terrain/RiverFlow.cs`, in play
 - **Rivers from beyond the map.** A line that starts within 100 m (or two
   grid cells) of the edge and that nothing flows into brings a river in, with
   a mean flow from its width, (width / 4.5 m)² m³/s (25 m wide: 31 m³/s),
-  times the season beyond the map (`StandInClimate.RiverFlowPermille`).
+  times the season beyond the map, from the map's own climate
+  (`RiverRegime`, [SKY.md](SKY.md), "The seasons of rivers").
   The map's real mean flow replaces it where the map gives one (below,
   "Real mean flows"); `RiverFlow.SetEdgeMean` sets one by hand.
 - **Flow from the weather.** The utility solve adds up the rain and melting

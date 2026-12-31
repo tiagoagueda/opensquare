@@ -163,15 +163,6 @@ namespace OpenSquare.Core.Utilities
             return (int)(arch * seasonal / 1000 * clearness / 1000);
         }
 
-        /// <summary>Flow of rivers through the year, thousandths of the yearly mean: high in winter, low in late summer (Iberian regime).</summary>
-        public static int RiverFlowPermille(long calendarMs)
-        {
-            int month = GameCalendar.ToDate(calendarMs).Month - 1;
-            return s_RiverFlow[month];
-        }
-
-        static readonly int[] s_RiverFlow = { 1700, 1750, 1450, 1200, 900, 600, 400, 350, 400, 700, 1100, 1450 };
-
         static int Lerp(int from, int to, int t, int span) => from + (to - from) * t / span;
 
         static long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);

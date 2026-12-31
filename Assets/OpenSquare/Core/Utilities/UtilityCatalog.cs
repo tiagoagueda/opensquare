@@ -976,7 +976,7 @@ namespace OpenSquare.Core.Utilities
 
         /// <summary>
         /// Share of its capacity a water source may take now, thousandths, from
-        /// the rivers' flow (<see cref="StandInClimate.RiverFlowPermille"/>):
+        /// the rivers' flow (<see cref="Sky.RiverRegime"/>):
         /// river abstraction licences shrink in the dry season; a lake stores
         /// the winter's water and drops far less; anything else is constant.
         /// </summary>

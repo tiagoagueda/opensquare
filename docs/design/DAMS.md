@@ -12,7 +12,7 @@ points are marked **Open**. Issues: #392 to #401 (table at the end).
   imported from OpenStreetMap (`landuse=reservoir`, see
   [MAPS.md](../MAPS.md)) are lakes; the dam that holds them is not an object.
 - River flow was one figure a month for the whole map
-  (`StandInClimate.RiverFlowPermille`); since #393 each stretch of river
+  (`RiverRegime` since #1819); since #393 each stretch of river
   has its own (below), and the monthly figure is left for maps without river
   lines and for rivers coming in from beyond the map. It drives the producers with
   `OutputProfile.RiverFlow` in `UtilityCatalog.cs`: `power.small_hydro`
