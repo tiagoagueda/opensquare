@@ -1,9 +1,13 @@
 using OpenSquare.Core.Localization;
+using System.Collections.Generic;
 using System.Globalization;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Import;
+using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Debugging;
+using Unity.Collections;
+using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -92,7 +96,51 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             StartPoint = FindStartPoint(MapSession.Current);
-            FindAnyObjectByType<RtsCameraController>()?.SetView(StartPoint, 20f, 900f);
+            FindAnyObjectByType<RtsCameraController>()?.SetView(OpeningView(MapSession.Current), 20f, 900f);
+        }
+
+        /// <summary>
+        /// Where the camera looks first: the middle of the town that is already there (a scenario's starting city, a
+        /// saved game; #1793), or <see cref="StartPoint"/> on an empty map.
+        /// </summary>
+        static float3 OpeningView(TerrainMap map)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return StartPoint;
+            using EntityQuery query = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Building>());
+            using NativeArray<Building> buildings = query.ToComponentDataArray<Building>(Allocator.Temp);
+            var at = new List<float2>(buildings.Length);
+            foreach (Building b in buildings) at.Add(b.Footprint.Centre);
+            if (!TryMiddle(at, out float2 middle)) return StartPoint;
+            return new float3(middle.x, map.HeightAt(middle), middle.y);
+        }
+
+        /// <summary>The place nearest the median of these, so that a few far away do not pull it off the town; false with none.</summary>
+        public static bool TryMiddle(List<float2> places, out float2 middle)
+        {
+            middle = default;
+            if (places.Count == 0) return false;
+            var x = new List<float>(places.Count);
+            var z = new List<float>(places.Count);
+            foreach (float2 p in places)
+            {
+                x.Add(p.x);
+                z.Add(p.y);
+            }
+
+            x.Sort();
+            z.Sort();
+            var median = new float2(x[x.Count / 2], z[z.Count / 2]);
+            float best = float.MaxValue;
+            foreach (float2 p in places)
+            {
+                float d = math.distancesq(p, median);
+                if (d >= best) continue;
+                best = d;
+                middle = p;
+            }
+
+            return true;
         }
 
         /// <summary>Opens the map the command line names; true when it is a map folder (-osmap, -osrealmap).</summary>
