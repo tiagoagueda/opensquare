@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 
 namespace OpenSquare.Core.Air
 {
@@ -105,9 +106,9 @@ namespace OpenSquare.Core.Air
 
                 case AirportPartKind.ApproachLights:
                 {
-                    double h = p.HeadingDeg * Math.PI / 180;
+                    GreenCover.SinCosDegrees(p.HeadingDeg, out float sin, out float cos);
                     float length = AtcParts.LightsLengthM(p.Value);
-                    into.AddSegment(p.At.x, p.At.z, p.At.x - (float)Math.Sin(h) * length, p.At.z - (float)Math.Cos(h) * length, 15f);
+                    into.AddSegment(p.At.x, p.At.z, p.At.x - sin * length, p.At.z - cos * length, 15f);
                     return;
                 }
 
@@ -134,8 +135,8 @@ namespace OpenSquare.Core.Air
 
         static void Rect(GroundClearing into, float x, float z, float yawDeg, float width, float depth)
         {
-            double h = yawDeg * Math.PI / 180;
-            into.AddRect(x, z, depth * 0.5f + MarginM, width * 0.5f + MarginM, (float)Math.Sin(h), (float)Math.Cos(h));
+            GreenCover.SinCosDegrees(yawDeg, out float sin, out float cos); // the stands save what it clears: the same on every machine
+            into.AddRect(x, z, depth * 0.5f + MarginM, width * 0.5f + MarginM, sin, cos);
         }
 
         static void Along(GroundClearing into, IReadOnlyList<(float x, float z)> line, float half)

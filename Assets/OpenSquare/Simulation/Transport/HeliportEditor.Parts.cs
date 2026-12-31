@@ -107,8 +107,8 @@ namespace OpenSquare.Simulation.Transport
         static Rect2 GroundOf(AirportPart p)
         {
             (float w, float d) = HeliportCatalog.Size(p);
-            float yaw = math.radians(p.HeadingDeg);
-            return new Rect2(new float2(p.At.x, p.At.z), new float2(math.sin(yaw), math.cos(yaw)), new float2(w, d) * 0.5f);
+            Core.Terrain.Layers.GreenCover.SinCosDegrees(p.HeadingDeg, out float sin, out float cos); // the same on every machine (#1823)
+            return new Rect2(new float2(p.At.x, p.At.z), new float2(sin, cos), new float2(w, d) * 0.5f);
         }
 
         /// <summary>The ground a heliport's parts stand on; a way in or out through the air takes none.</summary>

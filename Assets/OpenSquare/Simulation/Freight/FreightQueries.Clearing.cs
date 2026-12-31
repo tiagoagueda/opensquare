@@ -20,8 +20,8 @@ namespace OpenSquare.Simulation.Freight
             foreach (Entity track in All<FreightTrack>(em))
             {
                 if (!TryTower(em, track, out float2 at, out float yaw)) continue;
-                float turned = math.radians(yaw);
-                into.AddRect(at.x, at.y, FreightPartModels.HumpTower.Length * 0.5f + margin, FreightPartModels.HumpTower.Width * 0.5f + margin, math.sin(turned), math.cos(turned));
+                Core.Terrain.Layers.GreenCover.SinCosDegrees(yaw, out float sin, out float cos); // the stands save what it clears: the same on every machine
+                into.AddRect(at.x, at.y, FreightPartModels.HumpTower.Length * 0.5f + margin, FreightPartModels.HumpTower.Width * 0.5f + margin, sin, cos);
             }
 
             if (!Any(em)) return;
@@ -33,6 +33,19 @@ namespace OpenSquare.Simulation.Freight
             {
                 if (r.HalfSize.x > 0f && r.HalfSize.y > 0f) into.AddRect(r.Centre.x, r.Centre.y, r.HalfSize.y + margin, r.HalfSize.x + margin, r.Forward.x, r.Forward.y);
             }
+        }
+
+        /// <summary>Clears the ground of the platforms of drawn stations, <paramref name="margin"/> metres round each.</summary>
+        public static void ClearPlatforms(EntityManager em, GroundClearing into, float margin)
+        {
+            var ground = new List<Rect2>();
+            foreach (Entity e in All<Stations.Platform>(em))
+            {
+                Stations.Platform p = em.GetComponentData<Stations.Platform>(e);
+                if (!p.Legacy) Strip(Stations.StationQueries.Track(em, p.Segment), p.From, p.To, p.Side, p.Width, ground); // an old one stands on its facility's ground
+            }
+
+            foreach (Rect2 r in ground) into.AddRect(r.Centre.x, r.Centre.y, r.HalfSize.y + margin, r.HalfSize.x + margin, r.Forward.x, r.Forward.y);
         }
 
         /// <summary>The wood on the ground a loading place would take (issue #1823): its rectangle, or its strip beside the track <paramref name="segment"/>. One on a platform takes none.</summary>
