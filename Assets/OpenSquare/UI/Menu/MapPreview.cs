@@ -40,10 +40,10 @@ namespace OpenSquare.UI
 
         public MapSurvey Survey { get; private set; }
 
-        /// <summary>The picture and the survey of a map with these choices. <paramref name="climateName"/> as for <see cref="MapCreation.Generate(float, float, float, ProceduralSettings, string, LandformCatalog)"/>.</summary>
-        public static MapPreview Make(float width, float length, ProceduralSettings settings, string climateName, LandformSet landforms, int maxSide, CancellationToken cancel)
+        /// <summary>The picture and the survey of a map with these choices, on the terrain grid it will have: the grid rounds its sides and the rivers' banks, and costs the picture nothing. <paramref name="climateName"/> as for <see cref="MapCreation.Generate(float, float, float, ProceduralSettings, string, LandformCatalog)"/>.</summary>
+        public static MapPreview Make(float width, float length, float cellSize, ProceduralSettings settings, string climateName, LandformSet landforms, int maxSide, CancellationToken cancel)
         {
-            var preview = new MapPreview { m_Definition = MapDefinition.Create(width, length), m_Source = new ProceduralHeightSource(settings, landforms) };
+            var preview = new MapPreview { m_Definition = MapDefinition.Create(width, length, cellSize), m_Source = new ProceduralHeightSource(settings, landforms) };
             preview.Draw(climateName, maxSide, cancel);
             return preview;
         }
@@ -183,9 +183,9 @@ namespace OpenSquare.UI
         /// Rolls for a seed whose map has room for a town and a road out (<see cref="MapSurvey.Roll"/>), the other
         /// choices as they are; <paramref name="landforms"/> are the climate's.
         /// </summary>
-        public static uint RollSeed(uint first, float width, float length, ProceduralSettings settings, LandformSet landforms, CancellationToken cancel)
+        public static uint RollSeed(uint first, float width, float length, float cellSize, ProceduralSettings settings, LandformSet landforms, CancellationToken cancel)
         {
-            MapDefinition d = MapDefinition.Create(width, length);
+            MapDefinition d = MapDefinition.Create(width, length, cellSize);
             ProceduralHeightSource Source(uint seed)
             {
                 cancel.ThrowIfCancellationRequested();

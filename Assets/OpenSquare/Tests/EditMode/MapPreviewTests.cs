@@ -14,7 +14,7 @@ namespace OpenSquare.Tests
     public class MapPreviewTests
     {
         static MapPreview Make(ProceduralSettings s, string climate = null, float side = 8000f) =>
-            MapPreview.Make(side, side, s, climate, null, 128, CancellationToken.None);
+            MapPreview.Make(side, side, 8f, s, climate, null, 128, CancellationToken.None);
 
         static int Differences(MapCreation.PreviewImage a, MapCreation.PreviewImage b)
         {
@@ -99,11 +99,22 @@ namespace OpenSquare.Tests
         {
             // 85638 is nearly all sea.
             Assert.That(Make(ProceduralSettings.Fresh(85638)).Survey.Problems, Is.Not.EqualTo(MapProblem.None));
-            uint seed = MapPreview.RollSeed(85638, 8000f, 8000f, ProceduralSettings.Fresh(0), null, CancellationToken.None);
+            uint seed = MapPreview.RollSeed(85638, 8000f, 8000f, 8f, ProceduralSettings.Fresh(0), null, CancellationToken.None);
             Assert.That(seed, Is.Not.EqualTo(85638u));
             MapPreview rolled = Make(ProceduralSettings.Fresh(seed));
             Assert.That(rolled.Survey.Problems, Is.EqualTo(MapProblem.None));
             Assert.That(rolled.FindRoad(CancellationToken.None), Is.Not.Null);
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void ThePictureIsOfTheMapOnItsOwnGrid()
+        {
+            // On a 32 m grid a map of 1 000 m is made 992 m wide: other ground than on the 8 m grid.
+            MapPreview On(float side, float cell) => MapPreview.Make(side, side, cell, ProceduralSettings.Fresh(2026), null, null, 128, CancellationToken.None);
+            MapPreview coarse = On(1000f, 32f);
+            Assert.That(Differences(coarse.Image, On(992f, 32f).Image), Is.EqualTo(0));
+            Assert.That(Differences(coarse.Image, On(1000f, 8f).Image), Is.GreaterThan(0));
         }
 
         [Test]
