@@ -325,7 +325,11 @@ namespace OpenSquare.Core.Saving
             {
                 var errors = new List<string>();
                 Reference found = Resolve(saved, errors) ?? throw new InvalidDataException(string.Join(" ", errors));
-                MapSession.Open(found.Open(out string name), name, found.Folder);
+                // A real place built again since (#1819) is open already, when the loader found it so: not a second time.
+                bool open = MapSession.HasMap && found.Folder != null && string.Equals(found.Folder, MapSession.Folder, PathComparison) &&
+                            Fingerprint(found.Description) == Fingerprint(DescriptionOf(MapSession.Current, MapSession.Name, MapSession.Folder)) &&
+                            !MapSession.Current.AllLayers.Any(l => l.OverrideTileCount > 0);
+                if (!open) MapSession.Open(found.Open(out string name), name, found.Folder);
             }
 
             MapStorage.ReadLayer1(MapSession.Current, r.In);
@@ -348,7 +352,7 @@ namespace OpenSquare.Core.Saving
         /// else any map folder under the maps folder with the same
         /// <c>map.json</c> (the map was moved), else from the description alone
         /// when the map needs no files. Null, with a reason, when it is missing.
-        /// A real place built again since has the same ground but perhaps other rivers or another climate
+        /// A real place built again since has the same ground but perhaps other rivers, land use or climate
         /// (<see cref="BuiltData"/>): one's own game opens on it, a <paramref name="shared"/> one, sent by
         /// another player, does not, as the two machines would part (issue #1819).
         /// </summary>
@@ -409,13 +413,13 @@ namespace OpenSquare.Core.Saving
             if (rebuilt != null && shared)
             {
                 // TRANSLATORS: Why a player cannot join a multiplayer game. {0} is the name of the map. The host is the player whose game it is; the maps folder is where the game keeps its maps on disk.
-                errors.Add(Translations.T("Your copy of the map {0} has another climate or other rivers than the host's: it was built on another day or by another version of the game. Ask the host for their map's folder and put it in your maps folder in place of yours.", saved.Name));
+                errors.Add(Translations.T("Your copy of the map {0} is not the same as the host's: its rivers, land use, boundaries or climate differ, because it was built on another day or by another version of the game. Ask the host for their map's folder and put it in your maps folder in place of yours.", saved.Name));
                 return null;
             }
 
             if (rebuilt != null)
             {
-                UnityEngine.Debug.LogWarning($"OpenSquare: the map '{saved.Name}' was built again since this game was saved; its climate or rivers may differ.");
+                UnityEngine.Debug.LogWarning($"OpenSquare: the map '{saved.Name}' was built again since this game was saved; its rivers, land use or climate may differ.");
                 return new Reference { Name = saved.Name, Folder = rebuilt, Description = File.ReadAllText(Path.Combine(rebuilt, MapStorage.MapFileName)), Fingerprint = saved.Fingerprint };
             }
 

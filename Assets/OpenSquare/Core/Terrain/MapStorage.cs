@@ -355,17 +355,19 @@ namespace OpenSquare.Core.Terrain
             public string Layers;
 
             /// <summary>
-            /// The climate and the water a real place was built with, as a hash (<see cref="Import.BuiltData"/>, issue
-            /// #1819); empty in maps built before, and in every other map. Two players' maps of one place are the same
-            /// only when this is: OpenStreetMap's rivers change from one day to the next.
+            /// What a real place was built with, as a hash (<see cref="Import.BuiltData"/>, issue #1819): its climate, water,
+            /// coastlines, category layers, municipalities, dams and plots, as far as a running game reads them from the
+            /// folder. Not in it: the ground, buildings, streets and transport routes (a game's host brings those in, as
+            /// commands). Empty in maps built before, and in every other map. Two players' maps of one place are the same
+            /// only when this is: OpenStreetMap changes from one day to the next.
             /// </summary>
             public string Data;
         }
 
         /// <summary>
         /// Records in a just-built real map's <c>map.json</c> the layers it was
-        /// built with (issue #1222), and the hash of its climate and water (issue #1819). Called on the staging folder, before the
-        /// build is moved into place.
+        /// built with (issue #1222), and the hash of the data it was built from (issue #1819). Called on the staging
+        /// folder when all else is written, before the build is moved into place.
         /// </summary>
         public static void RecordLayers(string folder, string layers)
         {
@@ -377,7 +379,22 @@ namespace OpenSquare.Core.Terrain
             WriteMapFile(folder, file);
         }
 
-        /// <summary>The hash of a map folder's climate and inland water (<see cref="Import.BuiltData"/>).</summary>
+        const string WaterOutlinesFile = "outlines.txt";
+
+        /// <summary>
+        /// Keeps the hash of the water's surfaces and coastlines as OpenStreetMap draws them, for <see cref="RecordLayers"/>:
+        /// the folder has them only as heights and wet samples, which come from sums over the elevation.
+        /// </summary>
+        public static void WriteWaterOutlines(string folder, Import.WaterFeatures water, in MapDefinition map)
+        {
+            var data = new Import.BuiltData();
+            water.AddOutlines(data, map);
+            string dir = Path.Combine(folder, WaterFolder);
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, WaterOutlinesFile), data.ToString());
+        }
+
+        /// <summary>The hash of what a map folder was built from (<see cref="Import.BuiltData"/>).</summary>
         static string HashData(string folder)
         {
             var data = new Import.BuiltData();
@@ -387,6 +404,7 @@ namespace OpenSquare.Core.Terrain
             {
                 data.Add(line.Kind);
                 data.Add(line.Width);
+                data.Add(line.Depth);
                 data.Add(line.Points.Length);
                 foreach (float2 p in line.Points)
                 {
@@ -397,7 +415,51 @@ namespace OpenSquare.Core.Terrain
 
             data.Add(WaterPonds.Read(Path.Combine(folder, WaterFolder)));
             data.Add(WaterPonds.Read(Path.Combine(folder, WaterFolder), WaterPonds.LakesFileName));
+            string outlines = Path.Combine(folder, WaterFolder, WaterOutlinesFile);
+            data.Add(File.Exists(outlines) ? File.ReadAllText(outlines) : null);
+            List<RiverMeanFlow> means = ReadRiverMeans(folder);
+            data.Add(means.Count);
+            foreach (RiverMeanFlow mean in means) data.AddRiverMean(mean.Name, mean.X, mean.Z, mean.M3s);
+            data.Add(Import.OsmDams.Load(folder));
+            data.Add(Import.RealPlots.Load(folder));
+
+            Territory.TerritorySet territory = ReadTerritory(folder);
+            data.Add(territory?.Country);
+            if (territory != null)
+            {
+                foreach (Territory.Municipality m in territory.All) // by number
+                {
+                    data.Add((int)m.Number);
+                    data.Add(m.Name);
+                    data.Add(m.OsmId);
+                    data.Add(m.AdminLevel);
+                    data.Add(Setup.DrivingSidesText.Write(m.Sides));
+                }
+            }
+
+            string layers = Path.Combine(folder, LayersFolder);
+            string[] names = Directory.Exists(layers) ? Directory.GetDirectories(layers) : Array.Empty<string>();
+            Array.Sort(names, StringComparer.Ordinal);
+            foreach (string dir in names)
+            {
+                string json = Path.Combine(dir, "layer.json");
+                if (!File.Exists(json)) continue;
+                LayerFile layer = JsonUtility.FromJson<LayerFile>(File.ReadAllText(json));
+                using var source = new TileFileCategorySource(dir, (byte)layer.Background);
+                data.AddLayer(Path.GetFileName(dir), layer.CellFactor, source.Background, Tiles(source));
+            }
+
             return data.ToString();
+
+            static IEnumerable<(int, int, byte[])> Tiles(TileFileCategorySource source)
+            {
+                foreach (int2 tile in source.ContentTiles(null, 0))
+                {
+                    var cells = new byte[CategoryLayer.Size * CategoryLayer.Size];
+                    source.FillTile(null, new TileKey(0, tile.x, tile.y), cells);
+                    yield return (tile.x, tile.y, cells);
+                }
+            }
         }
 
         public const string TerritoryFileName = "territory.json";
@@ -565,7 +627,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>The mean height of a map's land above the sea, metres, from its coarsest tile; NaN when it is all sea.</summary>
-        static double MeanLandHeight(TerrainMap map)
+        public static double MeanLandHeight(TerrainMap map)
         {
             int level = map.LevelCount - 1, columns = map.SamplesX(level), rows = map.SamplesZ(level);
             var heights = new float[HeightTile.Size * HeightTile.Size];
@@ -589,9 +651,11 @@ namespace OpenSquare.Core.Terrain
         /// <summary>
         /// Saves a map whose layer 0 is stored as tiles, writing every tile of every
         /// pyramid level from the given source (an importer, or a generator being baked).
+        /// <paramref name="climate"/> is a real place's climate and where it comes from, when the caller
+        /// has worked it out already; otherwise it is the place's at the map's height.
         /// </summary>
         public static void WriteTiles(string folder, string name, MapDefinition definition, IHeightSource source,
-            string attribution = null, Action<float> progress = null, IWaterSource water = null)
+            string attribution = null, Action<float> progress = null, IWaterSource water = null, (Sky.Climate Normals, string Source) climate = default)
         {
             Directory.CreateDirectory(folder);
             var map = new TerrainMap(definition, source, water) { MaxCachedTiles = 4 };
@@ -640,9 +704,12 @@ namespace OpenSquare.Core.Terrain
             // A real place keeps its climate with it: a near station's normals, or the world grid's at the map's height.
             if (definition.IsGeographic)
             {
-                Sky.Climate climate = Sky.ClimateCatalog.ForPlace(definition.CentreLatitude, definition.CentreLongitude, out string climateSource,
-                    MeanLandHeight(map));
-                WriteClimate(folder, climate, climateSource);
+                if (climate.Normals == null)
+                {
+                    climate.Normals = Sky.ClimateCatalog.ForPlace(definition.CentreLatitude, definition.CentreLongitude, out climate.Source, MeanLandHeight(map));
+                }
+
+                WriteClimate(folder, climate.Normals, climate.Source);
             }
         }
 

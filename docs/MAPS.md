@@ -2684,8 +2684,14 @@ with (`"Climate": "mediterranean"`; older maps name a weather station,
 `"Porto"`); `climate.json` beside it holds the map's monthly
 climate normals. Real maps get both when they are built. Both are optional:
 older maps without them use the zone and climate of their place. See
-[SKY.md](SKY.md#time-and-place). A real map also keeps a hash of the climate and
-the rivers and lakes it was built with (`"Data"`, `Import/BuiltData.cs`):
+[SKY.md](SKY.md#time-and-place). A real map also keeps a hash of what it was built from,
+as far as a running game reads it from the folder (`"Data"`,
+`Import/BuiltData.cs`): the climate, rivers, water surfaces and coastlines, the
+rivers' mean flows, every category layer, the municipalities, the dams and the
+plots. The ground itself, the buildings, the streets and the transport routes are
+not in it: the first comes from the same elevation files, and the others a
+game's host brings in as commands. Outlines count to a decimetre and water levels
+not at all, so two machines that build from the same data get the same hash.
 OpenStreetMap changes, and so does the game, so the same place built twice need
 not be the same map. A player whose copy has another hash cannot join a game on
 it and is told why; one's own saved game opens on a map built again, with a line in
