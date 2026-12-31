@@ -162,6 +162,55 @@ namespace OpenSquare.Core.Terrain.Import
         // Whether the place's rivers and lakes that are not there all year are dry (issue #1819, SeasonalWater).
         bool m_DryLand;
 
+        /// <summary>Lakes and river beds that are dry ground here, with what covers each: on dry land only.</summary>
+        public readonly List<(WaterArea Area, LandCoverKind Cover)> DryAreas = new List<(WaterArea, LandCoverKind)>();
+
+        /// <summary>
+        /// OpenStreetMap tags a river's surface and its centre line apart, and the two may disagree on whether it is
+        /// there all year. The line decides, as it carries the flow: a river area most of whose lines are dry beds is dry
+        /// ground, any other keeps its water. An area without a line, and a lake, goes by its own tags.
+        /// </summary>
+        void LetLinesDecide()
+        {
+            bool? DryByLine(WaterArea area)
+            {
+                if (area.Lake) return null;
+                double dry = 0, wet = 0;
+                foreach (WaterLine line in Lines)
+                {
+                    if (line.Kind != "river" && line.Kind != "stream" && !line.IsDry) continue;
+                    if (line.Bounds.x > area.Bounds.z || line.Bounds.z < area.Bounds.x || line.Bounds.y > area.Bounds.w || line.Bounds.w < area.Bounds.y) continue;
+                    for (int i = 1; i < line.Points.Length; i++)
+                    {
+                        float2 a = line.Points[i - 1], b = line.Points[i];
+                        if (!Inside(area, (a + b) * 0.5f)) continue;
+                        if (line.IsDry) dry += math.distance(a, b);
+                        else wet += math.distance(a, b);
+                    }
+                }
+
+                return dry + wet > 0 ? dry > wet : (bool?)null;
+            }
+
+            var toDry = new List<WaterArea>();
+            foreach (WaterArea area in Areas)
+                if (DryByLine(area) == true) toDry.Add(area);
+            var toWet = new List<WaterArea>();
+            foreach ((WaterArea area, _) in DryAreas)
+                if (DryByLine(area) == false) toWet.Add(area);
+            foreach (WaterArea area in toDry)
+            {
+                Areas.Remove(area);
+                DryAreas.Add((area, LandCoverKind.Sand));
+            }
+
+            foreach (WaterArea area in toWet)
+            {
+                DryAreas.RemoveAll(d => d.Area == area);
+                Areas.Add(area);
+            }
+        }
+
         /// <summary>
         /// Reads an OSM XML file with geometry (Overpass "out geom"). On <paramref name="dryLand"/>
         /// what holds water only for a season is dry (<see cref="SeasonalWater"/>).
@@ -225,6 +274,7 @@ namespace OpenSquare.Core.Terrain.Import
                 }
             }
 
+            if (dryLand) features.LetLinesDecide();
             return features;
         }
 
@@ -290,10 +340,9 @@ namespace OpenSquare.Core.Terrain.Import
             bool closed = nodes.Count > 3 && nodes[0].Equals(nodes[nodes.Count - 1]);
             if (closed && IsAreaTag(tags, out bool flowing))
             {
-                if (m_DryLand && SeasonalWater.IsDryArea(tags)) return; // its ground is in the land cover
                 var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing, Lake = IsLakeTag(tags), Ele = Elevation(tags) };
                 area.Rings.Add(ProjectAll(map, nodes));
-                AddArea(area, map);
+                AddArea(area, map, tags);
                 return;
             }
 
@@ -326,7 +375,7 @@ namespace OpenSquare.Core.Terrain.Import
 
         void AddRelation(in MapDefinition map, Dictionary<string, string> tags, List<List<double2>> members)
         {
-            if (Underground(tags) || !IsAreaTag(tags, out bool flowing) || (m_DryLand && SeasonalWater.IsDryArea(tags)))
+            if (Underground(tags) || !IsAreaTag(tags, out bool flowing))
             {
                 return;
             }
@@ -339,20 +388,21 @@ namespace OpenSquare.Core.Terrain.Import
 
             if (area.Rings.Count > 0)
             {
-                AddArea(area, map);
+                AddArea(area, map, tags);
             }
         }
 
         static float Elevation(Dictionary<string, string> tags) => tags.TryGetValue("ele", out string ele) ? WaterLevels.ParseElevation(ele) : float.NaN;
 
-        void AddArea(WaterArea area, in MapDefinition map)
+        void AddArea(WaterArea area, in MapDefinition map, Dictionary<string, string> tags)
         {
             var points = new List<float2>();
             foreach (float2[] ring in area.Rings) points.AddRange(ring);
             area.Bounds = BoundsOf(points.ToArray(), 0f);
             // Water that is nowhere near the map is of no use, and costs time to sample (issue #1073).
             if (!Overlaps(area.Bounds, map)) return;
-            Areas.Add(area);
+            if (m_DryLand && SeasonalWater.CoverOf(tags) is LandCoverKind cover) DryAreas.Add((area, cover)); // its ground is in the land cover
+            else Areas.Add(area);
         }
 
         /// <summary>Joins multipolygon member ways that share end points into closed rings.</summary>

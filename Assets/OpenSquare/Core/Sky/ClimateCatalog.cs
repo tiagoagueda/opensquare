@@ -263,6 +263,9 @@ namespace OpenSquare.Core.Sky
             return grid ?? Generic(latitude);
         }
 
+        /// <summary>Whether a climate file's values are those of <see cref="Generic"/>, untouched since the game wrote them.</summary>
+        public static bool IsGeneric(Climate climate, double latitude) => ClimateFile.Write(climate) == ClimateFile.Write(Generic(latitude));
+
         /// <summary>The shipped weather stations' names (real places, picked by a real map's location; older maps store one).</summary>
         public static string[] WeatherStationNames
         {

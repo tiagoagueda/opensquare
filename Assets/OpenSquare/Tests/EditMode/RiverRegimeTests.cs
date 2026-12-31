@@ -44,6 +44,19 @@ namespace OpenSquare.Tests
             Assert.That(singapore.Max(), Is.LessThan(2 * singapore.Min() + 100));
         }
 
+        /// <summary>A river that reaches a desert town comes from elsewhere: its flow never falls under half the mean, where intakes still take their fill.</summary>
+        [TestCase(30.04, 31.24, TestName = "The Nile at Cairo")]
+        [TestCase(32.72, -114.62, TestName = "The Colorado at Yuma")]
+        [TestCase(-28.45, 21.25, TestName = "The Orange at Upington")]
+        [TestCase(33.31, 44.37, TestName = "The Tigris at Baghdad")]
+        public void ADesertsRiverHardlyFollowsItsRain(double lat, double lon)
+        {
+            int[] shares = At(lat, lon);
+            Assert.That(shares.Min(), Is.GreaterThanOrEqualTo(500), string.Join(" ", shares));
+            Assert.That(shares.Average(), Is.EqualTo(1000).Within(1));
+            Assert.That(OpenSquare.Core.Utilities.UtilityCatalog.SeasonalPermille(OpenSquare.Core.Utilities.OutputProfile.RiverFlow, shares.Min()), Is.EqualTo(1000));
+        }
+
         [Test]
         public void PortugalsRiversKeepTheSeasonTheyHad()
         {

@@ -79,7 +79,11 @@ STATES = {
     **states("US", "America/Los_Angeles", "CA NV OR WA"), "US-AK": "America/Anchorage", "US-HI": "Pacific/Honolulu",
     "EC-W": "Pacific/Galapagos", "GL-UO": "America/Danmarkshavn", "PF-X05~": "Pacific/Marquesas", "FM-PNI": "Pacific/Pohnpei",
     "FM-KSA": "Pacific/Kosrae", "PG-NSB": "Pacific/Bougainville", "NZ-CIT": "Pacific/Chatham", "UA-43": "Europe/Moscow", "UA-40": "Europe/Moscow",
-    "UM-71": "Pacific/Pago_Pago", "UM-79": "Pacific/Wake",
+    # The overseas parts of France and the Netherlands that Natural Earth counts as their states; the islets of the French
+    # Southern Lands round Madagascar; Navassa beside Haiti.
+    "FR-GP": "America/Guadeloupe", "FR-MQ": "America/Martinique", "FR-GF": "America/Cayenne", "FR-RE": "Indian/Reunion", "FR-YT": "Indian/Mayotte",
+    **states("NL", "America/Kralendijk", "BQ1 BQ2 BQ3"), "TF-X03~": "Indian/Mayotte",
+    "UM-71": "Pacific/Pago_Pago", "UM-76": "America/Port-au-Prince", "UM-79": "Pacific/Wake",
     "-99-X04~": "Asia/Nicosia", "-99-X05~": "Asia/Almaty", "-99-X06~": "Asia/Kolkata", "-99-X11~": "Africa/Mogadishu",
     "-99-X13~": "America/New_York", "-99-X14~": "Indian/Christmas", "-99-X15~": "Indian/Cocos", "-99-X16~": "Asia/Nicosia", "-99-X17~": "Asia/Nicosia",
 }
@@ -116,7 +120,7 @@ PARTS = [
     ("BR-PE", -5, -2, -33.5, -32, "America/Noronha"),
     ("BR-RN", -5, -2, -34.5, -32, "America/Noronha"),
     ("ID-KB", -4, 3, 108, 115, "Asia/Jakarta"),
-    ("CL-VS", -28, -26, -110, -109, "Pacific/Easter"),
+    ("CL-VS", -28, -26, -110, -105, "Pacific/Easter"),
     ("GL", 68, 78, -80, -65, "America/Thule"),
     ("GL", 69, 72.5, -30, -20, "America/Scoresbysund"),
     ("KI", -12, 5, -162, -149, "Pacific/Kiritimati"),
@@ -130,8 +134,6 @@ PARTS = [
 
 # Zones whose summer time no rule of the game follows, and what is used.
 AS_IS = {
-    # One hour ahead but for Ramadan.
-    "Africa/Casablanca": (60, "None"),
     # Half an hour of summer time: the game has whole hours only.
     "Australia/Lord_Howe": (630, "None"),
     # As Israel, but for a few days (tzdata only predicts them).

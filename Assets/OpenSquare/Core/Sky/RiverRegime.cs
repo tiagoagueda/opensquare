@@ -41,6 +41,14 @@ namespace OpenSquare.Core.Sky
         /// <summary>The least a month has: deep springs, lakes and reservoirs upstream keep a river that reaches the map going.</summary>
         const int LeastPermille = 150;
 
+        /// <summary>
+        /// The least in a dry land (<see cref="IsDry"/>). A river that reaches a desert town comes from wetter land far
+        /// off, whose seasons its own sky does not tell, and nearly always by way of large dams (the Nile, the Colorado,
+        /// the Orange, the Euphrates). An assumption, not a measurement: half the mean, at which a river intake still
+        /// takes all it may (<see cref="Utilities.UtilityCatalog.SeasonalPermille"/>).
+        /// </summary>
+        const int LeastPermilleDry = 500;
+
         static Climate s_Of;
         static int[] s_Shares;
 
@@ -125,11 +133,12 @@ namespace OpenSquare.Core.Sky
 
             double year = 0;
             foreach (double f in flow) year += f;
+            int least = IsDry(climate) ? LeastPermilleDry : LeastPermille;
             var shares = new int[12];
             for (int m = 0; m < 12; m++)
             {
                 double share = year > 0.1 ? flow[m] * 12 / year : 1;
-                shares[m] = LeastPermille + (int)Math.Round((1000 - LeastPermille) * share);
+                shares[m] = least + (int)Math.Round((1000 - least) * share);
             }
 
             return shares;

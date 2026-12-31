@@ -353,11 +353,18 @@ namespace OpenSquare.Core.Terrain
             /// A new game reuses a built map only for the same place and layers.
             /// </summary>
             public string Layers;
+
+            /// <summary>
+            /// The climate and the water a real place was built with, as a hash (<see cref="Import.BuiltData"/>, issue
+            /// #1819); empty in maps built before, and in every other map. Two players' maps of one place are the same
+            /// only when this is: OpenStreetMap's rivers change from one day to the next.
+            /// </summary>
+            public string Data;
         }
 
         /// <summary>
         /// Records in a just-built real map's <c>map.json</c> the layers it was
-        /// built with (issue #1222). Called on the staging folder, before the
+        /// built with (issue #1222), and the hash of its climate and water (issue #1819). Called on the staging folder, before the
         /// build is moved into place.
         /// </summary>
         public static void RecordLayers(string folder, string layers)
@@ -366,7 +373,31 @@ namespace OpenSquare.Core.Terrain
             MapFile file = JsonUtility.FromJson<MapFile>(File.ReadAllText(path));
             if (file == null) return;
             file.Layers = layers;
+            file.Data = HashData(folder);
             WriteMapFile(folder, file);
+        }
+
+        /// <summary>The hash of a map folder's climate and inland water (<see cref="Import.BuiltData"/>).</summary>
+        static string HashData(string folder)
+        {
+            var data = new Import.BuiltData();
+            string climate = Path.Combine(folder, Sky.ClimateFile.FileName);
+            data.Add(File.Exists(climate) ? File.ReadAllText(climate) : null);
+            foreach (Import.WaterLine line in ReadWaterLines(folder))
+            {
+                data.Add(line.Kind);
+                data.Add(line.Width);
+                data.Add(line.Points.Length);
+                foreach (float2 p in line.Points)
+                {
+                    data.Add(p.x);
+                    data.Add(p.y);
+                }
+            }
+
+            data.Add(WaterPonds.Read(Path.Combine(folder, WaterFolder)));
+            data.Add(WaterPonds.Read(Path.Combine(folder, WaterFolder), WaterPonds.LakesFileName));
+            return data.ToString();
         }
 
         public const string TerritoryFileName = "territory.json";
@@ -525,7 +556,7 @@ namespace OpenSquare.Core.Terrain
             {
                 Debug.LogWarning($"OpenSquare: {path} is not used ({error}); the climate comes from the stations.");
             }
-            else if (definition.IsGeographic && source == Sky.ClimateCatalog.GenericSource)
+            else if (definition.IsGeographic && source == Sky.ClimateCatalog.GenericSource && Sky.ClimateCatalog.IsGeneric(climate, definition.CentreLatitude))
             {
                 return Sky.ClimateCatalog.ForPlace(definition.CentreLatitude, definition.CentreLongitude, out _, MeanLandHeight(map));
             }

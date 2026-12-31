@@ -607,7 +607,7 @@ namespace OpenSquare.UI
         {
             LoadTimings.CityAsked(); // menu-to-city time in the log (#1011)
             // Everything that can fail without changing the running game first.
-            MapSaveSection.Reference map = MapSaveSection.Resolve(file, errors);
+            MapSaveSection.Reference map = MapSaveSection.Resolve(file, errors, shared: quiet);
             if (map == null || !SectionsReadable(file, SaveRegistry.Sections, errors))
             {
                 return false;

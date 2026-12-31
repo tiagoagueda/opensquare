@@ -142,16 +142,29 @@ namespace OpenSquare.Core.Disasters
             }
         }
 
+        /// <summary>What the new-game page says of a kind; a coast's storm surges are nothing to a map <paramref name="withoutSea"/>.</summary>
+        public static string DescribeType(string id, bool withoutSea)
+        {
+            HazardType type = Type(id);
+            if (type == null) return string.Empty;
+            return withoutSea && type.Id == "surges"
+                // TRANSLATORS: On the new-game page, when the player chose the natural hazards "Storm surges" for a generated map without any sea
+                ? Translations.T("This map has no sea, so no storm surge can come. Give it a side with sea, or choose other hazards.")
+                : Translations.T(type.Description);
+        }
+
         // ---------- In words ----------
 
         /// <summary>
         /// What a real place has to fear, for the new-game page, in the
         /// player's language: the hazards worth a warning, or that there are none.
+        /// With the <paramref name="rules"/> the game will be played by, its quakes are
+        /// what these make of the place's (<see cref="Over"/>): Lisbon by Portugal's rules has Portugal's.
         /// </summary>
-        public string Describe()
+        public string Describe(EarthquakeRules rules = null)
         {
             var some = new List<string>();
-            double quakes = SeismicHazard.YearlyRate(new EarthquakeRules { ReferencePgaG = double.IsNaN(ShakingG) ? 0.1 : ShakingG, MaxMagnitude = 7 });
+            double quakes = SeismicHazard.YearlyRate(Over(rules ?? new EarthquakeRules()));
             // TRANSLATORS: One of the natural hazards of a place, in a list after "Here:"
             if (quakes >= 0.2) some.Add(Translations.T("strong earthquakes"));
             // TRANSLATORS: One of the natural hazards of a place, in a list after "Here:"

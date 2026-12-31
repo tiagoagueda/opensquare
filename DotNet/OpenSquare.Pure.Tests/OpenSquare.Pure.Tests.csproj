@@ -549,6 +549,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RiverRegimeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlaceHazardsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SeasonalWaterTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BuiltDataTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PhotoLightPresetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SessionRecapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ViewpointsTests.cs" />

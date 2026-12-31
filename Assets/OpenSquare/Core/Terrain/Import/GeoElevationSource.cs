@@ -553,7 +553,7 @@ namespace OpenSquare.Core.Terrain.Import
 
                 // What covers the land, from the same file (issue #956): woods, heath, marsh, rock, drawn by WoodsPresenter.
                 var cover = LandUseFeatures.LoadCover(osmLandUseFile, definition);
-                if (dryLand) cover.AddDryBeds(osmWaterFile, definition);
+                if (dryLand) cover.AddDryBeds(water, definition);
                 if (cover.AreaCount > 0)
                 {
                     using var coverLayer = new Layers.CategoryLayer(LandCover.LayerName, definition, Layers.LandUsePlan.CellFactor, cover);

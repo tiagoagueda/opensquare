@@ -50,7 +50,7 @@ an hour west of its zone's meridian, the sun is highest at about 14:20 on a
 summer clock, as it is there.
 
 Zones are offline and compact (issue #1819): `Resources/Data/time_zones.bytes`
-(159 KB, 281 zones) says for every twentieth of a degree of land, and some
+(159 KB, 287 zones) says for every twentieth of a degree of land, and some
 50 km of sea beside it, which IANA zone it keeps, with each zone's standard
 offset, to the minute (Mumbai's UTC+5:30, Kathmandu's +5:45), and its
 summer-time rule: European, North American, Australian, New Zealand's,
@@ -59,10 +59,14 @@ south it runs over the new year). `Tools/climate/build_time_zones.py` makes it
 from Natural Earth's states and provinces and the IANA database (2026f, both
 public domain). The rules are the ones in force at the end of 2026, for every
 year of the game: Manitoba, Alberta and British Columbia have since stopped
-changing their clocks. Morocco has UTC+1 without its pause in Ramadan, Lord Howe
-Island no half hour of summer time. China is on its one official time. The
-countries of Central Europe share the name `CET`, which the building styles
-read. Far out at sea it is the nautical zone (longitude / 15, no summer time),
+changing their clocks, the Northwest Territories too (Inuvik is on UTC-6), and
+Morocco is back on UTC. Lord Howe Island has no half hour of summer time. China
+is on its one official time, so its far west is up to 3 hours ahead of the sun;
+the only other clocks more than 2.5 hours off are those of the Northwest
+Territories, of the north of Greenland and of a few islands of Alaska. The
+overseas parts of France and of the Netherlands have their own zones, not their
+capitals'. The countries of Central Europe share the name `CET`, which the
+building styles read. Far out at sea it is the nautical zone (longitude / 15, no summer time),
 named `Etc/GMT-1` and so on.
 
 A real map records its zone's name in `map.json` (`"TimeZone":
@@ -133,11 +137,36 @@ reads the same climate.
 | What | Cells | Source | Licence |
 | --- | --- | --- | --- |
 | Mean temperature, daily range, rain and wet days of each month, 1991-2020 | 0.5° | CRU TS 4.09 (Harris et al. 2020), Climatic Research Unit, University of East Anglia, and Met Office | Open Government Licence v3 |
-| The height of the cells' land | 0.5° | ETOPO 2022, NOAA | CC0 |
+| The height of the cells' land | 0.5° | CRU TS 4.09's own elevation file (`halfdeg.elv.grid.dat` in its code archive) | Open Government Licence v3 |
 | Wind speed and direction of each month, 2001-2020 | 2.5° | NASA POWER 10 (MERRA-2) | CC BY 4.0 |
-| Earthquakes: 475-year shaking, largest magnitude, usual depth | 1° | USGS ComCat; NOAA NCEI/WDS significant earthquakes | public domain; CC0 |
-| Tornadoes a year | 1° | NOAA Storm Prediction Center 1996-2025; elsewhere national counts (Goliger and Milford 1998; Niino et al. 1997; ESSL) | public domain; figures cited |
-| Storm surges of the coasts | 0.5° | COAST-RP v2 (Dullaart et al. 2021), less the tide of EOT20 | CC BY 4.0 |
+| Earthquakes: 475-year shaking, largest magnitude, usual depth | 1° | the USGS's own entries of its catalogue (ComCat, `catalog=us`), 1973-2025; NOAA NCEI/WDS significant earthquakes for the largest magnitudes | public domain; "unrestricted" (no licence named) |
+| Tornadoes a year | 1° | NOAA Storm Prediction Center 1996-2025; elsewhere national counts: Japan from Niino et al. (1997), Europe from Dotzek (2003), the rest from Goliger and Milford (1998) | public domain; figures cited |
+| Storm surges of the coasts | 0.5° | COAST-RP v2 (Dullaart et al. 2022), less the tide of EOT20 | CC BY 4.0 |
+
+The words that allow each:
+
+- **CRU TS 4.09** (https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/, the
+  elevation file too, which lies in the code archive on that page): "These
+  datasets are made available under the Open Government Licence. You are free to
+  use this dataset but you must acknowledge the source of the information. Please
+  use the attribution Climatic Research Unit (University of East Anglia) and Met
+  Office."
+- **NASA POWER** (https://nasa-power.s3.amazonaws.com/LICENSE.txt): "Attribution
+  4.0 International"; "There are no restrictions on the use, access, and/or
+  download of data from the NASA POWER Project. We request that you cite the NASA
+  POWER Project" (https://registry.opendata.aws/nasa-power/).
+- **USGS** (https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits):
+  "USGS-authored or produced data and information are considered to be in the U.S.
+  Public Domain." The catalogue also holds entries of other networks, ISC-GEM's
+  (CC BY-SA) among them: none is used. The USGS published its own solution for
+  the quakes of California and Alaska too, so these regions keep their quakes.
+- **NOAA significant earthquakes** (record gov.noaa.ngdc.mgg.hazards:G012153,
+  https://doi.org/10.7289/V5TD9V7K): "Access to this dataset is unrestricted". It
+  names no licence and asks to be cited.
+- **Tornadoes** (https://www.weather.gov/disclaimer): "The information on National
+  Weather Service (NWS) Web pages are in the public domain, unless specifically
+  noted otherwise, and may be used without charge for any lawful purpose".
+- **COAST-RP** (https://doi.org/10.4121/13392314.v2): "Licence CC BY 4.0".
 
 Full citations are in `Assets/ThirdParty/CREDITS.md`; how each hazard is worked
 out is in [design/DISASTERS.md](design/DISASTERS.md) ("How strong a place's
@@ -171,7 +200,11 @@ mean, that average 1000. It is a monthly water balance after Thornthwaite and
 Mather (1955): rain and melting snow, less what the warmth evaporates
 (Holdridge 1967: 58.93 mm a year for each degree above freezing, up to 30), fill
 a soil that lets more run off the fuller it is, and springs give part of it
-back later. No month has less than 150: deep springs and lakes upstream. So a
+back later. No month has less than 150: deep springs and lakes upstream. In a
+dry land none has less than 500: a river that reaches a desert town comes from
+wetter land far off, whose seasons the town's own sky does not tell, and nearly
+always by way of large dams (the Nile, the Colorado). That figure is assumed, not
+measured. So a
 river floods with the monsoon in Delhi, at the thaw in Moscow, in winter in
 Lisbon and in June to September in Perth. The rivers' inflow, the start of a new
 map's reservoirs and the driest month a dam is planned for all use it.
@@ -219,7 +252,8 @@ station, else the weather stations near its place.
 A real map made before the world grid has `"Source": "Generic climate from the
 latitude"` in its file; when it opens it gets its place's climate from the grid
 instead, a running city's map too. The file itself is left alone, and one with
-any other source, such as an edited one, is used as it says.
+any other source, or whose numbers are no longer those the game wrote, is used as
+it says.
 A file that is missing, newer, or wrong (a series that is not twelve
 numbers, more wet days than days) is skipped with a warning and the stations
 are used. The text is written in a fixed order with invariant numbers to four

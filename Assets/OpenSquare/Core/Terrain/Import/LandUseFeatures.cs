@@ -83,9 +83,11 @@ namespace OpenSquare.Core.Terrain.Import
         public static LandUseFeatures LoadCover(string path, in MapDefinition map) =>
             Load(path, map, tags => CoverCell(tags) is byte cell && cell != 0 ? ((cell, 0f, false)) : ((byte, float, bool)?)null, 0, CoverTieRank);
 
-        /// <summary>Paints the beds of the water file's seasonal lakes over the cover, for a map on dry land (issue #1819, <see cref="SeasonalWater"/>).</summary>
-        public void AddDryBeds(string waterPath, in MapDefinition map) =>
-            m_Areas.AddRange(Load(waterPath, map, tags => SeasonalWater.CoverOf(tags) is LandCoverKind kind ? (((byte)((byte)kind + 1), 0f, false)) : ((byte, float, bool)?)null, 0).m_Areas);
+        /// <summary>Paints the dry lakes and river beds of the water over the cover (<see cref="WaterFeatures.DryAreas"/>), for a map on dry land (issue #1819).</summary>
+        public void AddDryBeds(WaterFeatures water, in MapDefinition map)
+        {
+            foreach ((WaterArea area, LandCoverKind cover) in water.DryAreas) Add(new Area { Value = (byte)((byte)cover + 1), Rings = area.Rings }, map);
+        }
 
         public const string ProtectedAttribution = "Protected areas: (c) OpenStreetMap contributors, ODbL 1.0.";
 

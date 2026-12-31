@@ -125,12 +125,31 @@ namespace OpenSquare.Tests
             {
                 LandUseFeatures cover = LandUseFeatures.LoadCover(path, d);
                 Assert.That(cover.AreaCount, Is.EqualTo(0));
-                cover.AddDryBeds(path, d);
+                cover.AddDryBeds(Load(d, osm, dryLand: true), d);
                 Assert.That(cover.AreaCount, Is.EqualTo(1));
             }
             finally
             {
                 File.Delete(path);
+            }
+        }
+
+        [TestCase(true, false, true)]
+        [TestCase(false, true, false)]
+        public void ARiversLineDecidesWhetherItsSurfaceIsDry(bool drySurface, bool dryLine, bool water)
+        {
+            MapDefinition d = Map();
+            string Seasonal(bool on) => on ? "<tag k=\"intermittent\" v=\"yes\"/>" : string.Empty;
+            string surface = Way(d, "<tag k=\"natural\" v=\"water\"/><tag k=\"water\" v=\"river\"/>" + Seasonal(drySurface),
+                new float2(-900f, -40f), new float2(900f, -40f), new float2(900f, 40f), new float2(-900f, 40f), new float2(-900f, -40f));
+            string line = Way(d, "<tag k=\"waterway\" v=\"river\"/>" + Seasonal(dryLine), new float2(-1500f, 0f), new float2(0f, 0f), new float2(1500f, 0f));
+            foreach (string osm in new[] { Osm(surface + line), Osm(line + surface) })
+            {
+                WaterFeatures features = Load(d, osm, dryLand: true);
+                Assert.That(features.Lines[0].IsDry, Is.EqualTo(dryLine));
+                Assert.That(features.Areas.Count, Is.EqualTo(water ? 1 : 0));
+                Assert.That(features.DryAreas.Count, Is.EqualTo(water ? 0 : 1));
+                Assert.That(float.IsNaN(At(features, new float2(100f, 0f)).surface), Is.EqualTo(!water));
             }
         }
 

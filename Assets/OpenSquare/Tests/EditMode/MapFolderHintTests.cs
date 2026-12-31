@@ -71,6 +71,49 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>
+        /// A real place built again on another day has the same ground and other rivers (issue #1819): one's own
+        /// save opens on it, another player's game does not, and says why.
+        /// </summary>
+        [Test]
+        public void AMapBuiltAgainOpensOnesOwnGameAndNotAnotherPlayers()
+        {
+            string name = "os-rebuilt-" + System.Guid.NewGuid().ToString("N"), folder = Path.Combine(MapStorage.DefaultMapsFolder, name);
+            MapSession.Close();
+            try
+            {
+                MapDefinition d = MapDefinition.Create(512f, 512f, 8f);
+                d.CentreLatitude = 28.61;
+                d.CentreLongitude = 77.21;
+                MapStorage.WriteTiles(folder, name, d, new FlatHeightSource(12f));
+                MapStorage.RecordLayers(folder, "water");
+                string json = Path.Combine(folder, MapStorage.MapFileName), first = File.ReadAllText(json);
+                Assert.That(first, Does.Contain("\"Data\": \"1-"));
+                var errors = new List<string>();
+                Assert.That(MapSaveSection.Resolve(Save("C:\\nowhere", first), errors, shared: true)?.Folder, Is.EqualTo(folder), "the same map");
+
+                MapStorage.WriteWaterLines(folder, new[]
+                {
+                    new Core.Terrain.Import.WaterLine
+                    {
+                        Kind = "river", Width = 25f, Depth = 3f, Surface = new float[2],
+                        Points = new[] { new Unity.Mathematics.float2(-200f, 0f), new Unity.Mathematics.float2(200f, 0f) },
+                    },
+                });
+                MapStorage.RecordLayers(folder, "water");
+                Assert.That(File.ReadAllText(json), Is.Not.EqualTo(first));
+                Assert.That(MapSaveSection.Resolve(Save("C:\\nowhere", first), errors)?.Folder, Is.EqualTo(folder), "one's own game");
+                Assert.That(errors, Is.Empty);
+                Assert.That(MapSaveSection.Resolve(Save("C:\\nowhere", first), errors, shared: true), Is.Null, "a game another player sent");
+                Assert.That(errors, Has.Count.EqualTo(1));
+                Assert.That(errors[0], Does.Contain("other rivers"));
+            }
+            finally
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            }
+        }
+
         /// <summary>A save whose core.map chunk names <paramref name="folder"/>, as MapSaveSection writes it.</summary>
         static SaveFile Save(string folder, string description)
         {

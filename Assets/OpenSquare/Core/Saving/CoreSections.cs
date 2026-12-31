@@ -4,8 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Import;
 using OpenSquare.Core.Terrain.Layers;
 using Unity.Entities;
 
@@ -346,8 +348,11 @@ namespace OpenSquare.Core.Saving
         /// else any map folder under the maps folder with the same
         /// <c>map.json</c> (the map was moved), else from the description alone
         /// when the map needs no files. Null, with a reason, when it is missing.
+        /// A real place built again since has the same ground but perhaps other rivers or another climate
+        /// (<see cref="BuiltData"/>): one's own game opens on it, a <paramref name="shared"/> one, sent by
+        /// another player, does not, as the two machines would part (issue #1819).
         /// </summary>
-        public static Reference Resolve(SaveFile file, List<string> errors)
+        public static Reference Resolve(SaveFile file, List<string> errors, bool shared = false)
         {
             SaveChunk chunk = file.Find("core.map");
             if (chunk == null)
@@ -365,7 +370,7 @@ namespace OpenSquare.Core.Saving
                     return null;
                 }
 
-                return Resolve(saved, errors);
+                return Resolve(saved, errors, shared);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidDataException || e is ArgumentException
                                       || e is NotSupportedException || e is System.Security.SecurityException)
@@ -377,7 +382,7 @@ namespace OpenSquare.Core.Saving
             }
         }
 
-        static Reference Resolve(Reference saved, List<string> errors)
+        static Reference Resolve(Reference saved, List<string> errors, bool shared = false)
         {
             // The stored folder is a hint (#1043): whoever made the file chose it, so it is read only
             // when it lies in the game's own folders, or is the folder of the map open now.
@@ -386,7 +391,7 @@ namespace OpenSquare.Core.Saving
                 return saved;
             }
 
-            string maps = MapStorage.DefaultMapsFolder;
+            string maps = MapStorage.DefaultMapsFolder, rebuilt = null;
             if (Directory.Exists(maps))
             {
                 foreach (string folder in Directory.GetDirectories(maps).OrderBy(f => f, StringComparer.Ordinal))
@@ -395,7 +400,23 @@ namespace OpenSquare.Core.Saving
                     {
                         return new Reference { Name = saved.Name, Folder = folder, Description = saved.Description, Fingerprint = saved.Fingerprint };
                     }
+
+                    string path = Path.Combine(folder, MapStorage.MapFileName);
+                    if (rebuilt == null && File.Exists(path) && BuiltData.DiffersInDataOnly(File.ReadAllText(path), saved.Description)) rebuilt = folder;
                 }
+            }
+
+            if (rebuilt != null && shared)
+            {
+                // TRANSLATORS: Why a player cannot join a multiplayer game. {0} is the name of the map. The host is the player whose game it is; the maps folder is where the game keeps its maps on disk.
+                errors.Add(Translations.T("Your copy of the map {0} has another climate or other rivers than the host's: it was built on another day or by another version of the game. Ask the host for their map's folder and put it in your maps folder in place of yours.", saved.Name));
+                return null;
+            }
+
+            if (rebuilt != null)
+            {
+                UnityEngine.Debug.LogWarning($"OpenSquare: the map '{saved.Name}' was built again since this game was saved; its climate or rivers may differ.");
+                return new Reference { Name = saved.Name, Folder = rebuilt, Description = File.ReadAllText(Path.Combine(rebuilt, MapStorage.MapFileName)), Fingerprint = saved.Fingerprint };
             }
 
             if (!MapStorage.NeedsFolder(saved.Description))

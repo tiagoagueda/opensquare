@@ -362,6 +362,26 @@ namespace OpenSquare.Tests
             Assert.That(Bytes(back), Is.EqualTo(Bytes(safety)));
         }
 
+        [Test]
+        public void AMonsoonIsNoFloodToRunAheadOf()
+        {
+            (DamWorks works, DamSafetyWorks safety, PlayWater water, Dam dam) = FullDam(DamType.Gravity, years: 1000, mean: 1);
+            DamSafetyWorks.Configure(dam.Safety, dam, 1000, true, DamGateMode.AheadOfFlood, 1, 1e7);
+            long now = dam.DoneMs;
+            works.SeasonPermille = 4000; // a month that usually brings four times the mean
+            Hour(works, safety, water, ref now, 4);
+            Assert.That(dam.Safety.AheadM3s, Is.Zero, "the usual flow of the month");
+            Hour(works, safety, water, ref now, 12.5);
+            Assert.That(dam.Safety.AheadM3s, Is.GreaterThan(0), "three times that is a flood");
+            works.SeasonPermille = 300;
+            (works, safety, water, dam) = FullDam(DamType.Gravity, years: 1000, mean: 1);
+            DamSafetyWorks.Configure(dam.Safety, dam, 1000, true, DamGateMode.AheadOfFlood, 1, 1e7);
+            now = dam.DoneMs;
+            works.SeasonPermille = 300;
+            Hour(works, safety, water, ref now, 2);
+            Assert.That(dam.Safety.AheadM3s, Is.Zero, "a wet week of the dry season is none");
+        }
+
         static byte[] Bytes(DamSafetyWorks safety)
         {
             var stream = new MemoryStream();

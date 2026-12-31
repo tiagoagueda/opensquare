@@ -74,6 +74,12 @@ namespace OpenSquare.Tests
             Assert.That(map.TimeZoneId, Is.EqualTo("Asia/Kolkata"));
             Assert.That(File.ReadAllText(file), Is.EqualTo(before), "the file stays as it was");
 
+            // One a player changed is the player's, though its source still says the game's.
+            Climate edited = ClimateCatalog.Generic(19.08);
+            edited.Precipitation[6] = 77f;
+            MapStorage.WriteClimate(m_Folder, edited, ClimateCatalog.GenericSource);
+            Assert.That(MapStorage.Load(m_Folder, out _).Climate.Precipitation[6], Is.EqualTo(77f).Within(1e-3f));
+
             // The same numbers from anywhere else are the player's.
             MapStorage.WriteClimate(m_Folder, ClimateCatalog.Generic(19.08), "edited");
             Assert.That(MapStorage.Load(m_Folder, out _).Climate.Precipitation[6], Is.EqualTo(ClimateCatalog.Generic(19.08).Precipitation[6]).Within(1e-3f));

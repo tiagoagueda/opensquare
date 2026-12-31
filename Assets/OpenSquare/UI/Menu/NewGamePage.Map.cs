@@ -151,6 +151,7 @@ namespace OpenSquare.UI
             StopDice();
             m_GeneratedBody.Clear();
             BuildGenerated(m_GeneratedBody);
+            m_ShowHazards?.Invoke(); // the code's, or the usual ones
             if (rolling) RollSeed();
         }
 
@@ -192,6 +193,7 @@ namespace OpenSquare.UI
                 {
                     m_Shown = made;
                     ShowPicture(made.Image);
+                    m_ShowHazards?.Invoke(); // whether it has a sea for storm surges
                     m_RoadJob.Run(made.FindRoad);
                     ShowMapFacts();
                 }

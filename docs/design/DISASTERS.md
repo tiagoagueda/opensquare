@@ -981,24 +981,29 @@ grid"): `PlaceHazards.Of`, set as `PlaceHazards.Current` when the map opens.
 The same map gives the same figures on every machine; nothing of it is saved,
 so a running city has them too from the next time it is loaded.
 
-- **Earthquakes.** The quakes of magnitude 5 and more in USGS's catalogue,
-  1973-2025, no deeper than 200 km and within 150 km of the place, without
+- **Earthquakes.** The quakes of magnitude 5 and more as the USGS itself published
+  them, 1973-2025, no deeper than 200 km and within 150 km of the place, without
   foreshocks and aftershocks (the windows of Gardner and Knopoff 1974), and 50
   more years at the rate of the 500 km around, so a quiet land is not a land
   without any. The 475-year shaking is the one whose rate that is
   (`2 × g^1.5` a year, "Earthquake" below), at most 0.63 g (one a year). The
   largest magnitude is the largest known within 250 km, NOAA's list of
-  historical quakes included, plus 0.2. Against national codes most cities come
+  significant earthquakes since antiquity included, plus 0.2; a large quake of
+  1900 to 1972 that did no harm is in neither list, so remote coasts and sea
+  floors may show less than they had. Against national codes most cities come
   out within a factor of two; faults that have been still for a century or more
-  come out too weak (Salt Lake City 0.08 g against 0.23 g, Lisbon 0.05 g against
+  come out too weak (Salt Lake City 0.09 g against 0.23 g, Lisbon 0.05 g against
   the code's 0.15 g).
 - **Tornadoes.** In the United States the Storm Prediction Center's records of
   1996-2025, elsewhere a country's or region's yearly count over its area (the
   table and its sources are in `Tools/climate/build_world_climate.py`).
 - **Storm surges.** COAST-RP's storm tides, less a high spring tide of the
   shipped tide table, as a Gumbel law (below), for maps within 100 km of a
-  coast. The two models' tides part in narrow gulfs, so the location is held
-  between 0.3 m and 0.3 m + 8 scales, and the scale is 0.08 m at least.
+  coast: a coast within 40 km is the place's own; a town farther up an estuary
+  has the strongest of those in reach, the far ones counting less (Hamburg has the
+  North Sea's surges, Kiel the Baltic's). The two models' tides part in narrow
+  gulfs, so the location is held between 0.3 m and 0.3 m + 8 scales, and the
+  scale is 0.08 m at least.
 
 **Rulesets** go before the table for the quakes of their own country only: a
 ruleset that sets `reference_pga` or `max_magnitude` in its `earthquakes` table
@@ -1008,7 +1013,8 @@ elsewhere the place's count, with the ruleset's building codes and costs.
 **Invented maps** have the kind the player picks on the new-game page (Natural
 hazards; `PlaceHazards.Types`): A bit of each (the defaults, as before), Quiet,
 Earthquakes (Tokyo's), Tornadoes (Oklahoma City's) or Storm surges (the North
-Sea's). For a real place the page says what there is to fear
+Sea's; a map generated without sea has none, and the page says so). For a real
+place the page says what there is to fear by the chosen country's rules
 (`PlaceHazards.Describe`). Tests: `PlaceHazardsTests`.
 
 ## Coastal flood and storm surge (issue #345)
