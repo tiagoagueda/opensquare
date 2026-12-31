@@ -263,6 +263,15 @@ namespace OpenSquare.Simulation.Zoning
             return cleared;
         }
 
+        /// <summary>Whether a building is abandoned, burnt out or destroyed by a disaster, protected or not: nobody is paid for it when it comes down (issue #1792).</summary>
+        public static bool IsRuined(EntityManager em, Entity e)
+        {
+            if (BuildingCondition.IsAbandoned(em, e) || BuildingFire.StateOf(em, e) == Core.Services.FireState.BurntOut) return true;
+            if (!em.HasComponent<PersistentId>(e)) return false;
+            Core.Disasters.DamageRecord damage = Disasters.DisasterDamage.City.Record(Core.Disasters.DamageTarget.Building, em.GetComponentData<PersistentId>(e).Value);
+            return damage != null && damage.PeakPermille >= Core.Disasters.DamageRules.DestroyedFrom;
+        }
+
         static bool IsRuin(EntityManager em, Entity e, ulong id)
         {
             Core.Services.FireState fire = BuildingFire.StateOf(em, e);

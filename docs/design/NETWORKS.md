@@ -1829,8 +1829,11 @@ concession`, `SetUtilityOperatorCommand`) runs under a contract
   signed in the month it is next stepped.
 - `utility operator` lists each contract: its end, terms, last month's
   service, rent and penalties paid, and what buying it out costs now.
-- **Not yet:** the ruleset's `concession` approval (who must approve
-  handing a layer over) is not asked; there is no tender or choice between
+- **Who decides** (issue #1792): the ruleset's `concession` approval, for
+  handing over, buying back and renewing, and for removing a conceded
+  facility ([POLITICS.md](../POLITICS.md), "Concessions"). Letting a
+  contract lapse needs none.
+- **Not yet:** there is no tender or choice between
   bidders for a whole layer (a project has bids), no tariff cap separate from the ruleset's tariffs, no
   notification when a contract renews, ends or is penalised, and no panel
   beyond the console.

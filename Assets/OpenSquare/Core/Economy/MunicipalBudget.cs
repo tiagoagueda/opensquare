@@ -472,8 +472,12 @@ namespace OpenSquare.Core.Economy
         // TRANSLATORS: Why the city cannot borrow. {0} is the name of a challenge rule chosen for the game, "Tight budget"
         public static string NoLoansReason => Translations.T("No bank lends to the city in this game: {0}", Goals.GoalModifiers.NameOf(Goals.GoalModifiers.TightBudget));
 
-        /// <summary>A new game on a scenario's starting city, whose budget comes with it: the money in it is cut under "Tight budget" (#654). Once, as the game starts.</summary>
-        public void CutStartingCity() => BalanceCents = Goals.GoalModifiers.TightStart(BalanceCents);
+        /// <summary>
+        /// A new game on a scenario's starting city, whose budget comes with it: it begins with the money the scenario
+        /// names (<paramref name="ownCents"/>, #1793), or with the city's own when it names none, cut under
+        /// "Tight budget" (#654). Once, as the game starts.
+        /// </summary>
+        public void OpenStartingCity(long? ownCents) => BalanceCents = Goals.GoalModifiers.TightStart(ownCents ?? BalanceCents);
 
         /// <summary>Borrows from a bank. Returns an error message, or null when the money arrived.</summary>
         public string TakeLoan(long amountCents, int years, long calendarMs)
@@ -720,6 +724,23 @@ namespace OpenSquare.Core.Economy
         // ---------- Month end ----------
 
         /// <summary>
+        /// The state's transfers this year in basis points of the ruleset's formula: one national government for the
+        /// main town, its neighbours and the region (issue #1794). 10 000 without politics.
+        /// </summary>
+        public static int StateTransferFactorBp => Politics.PoliticsSession.Home?.StateTransferFactorBp ?? EconomyMath.BasisPoints;
+
+        /// <summary>
+        /// The factor the transfers of a month in <paramref name="year"/> were paid with, for a label beside them: known for the
+        /// current budget year only (December's are still in the books when January sets a new one). 10 000 for any other year.
+        /// </summary>
+        public static int StateTransferFactorIn(int year) =>
+            Politics.PoliticsSession.Home?.National.BudgetTransferYear == year ? StateTransferFactorBp : EconomyMath.BasisPoints;
+
+        /// <summary>A transfer's yearly sum for so many residents, as this year's state budget pays it.</summary>
+        static long TransferCents(in TransferRule t, long residents) =>
+            EconomyMath.MulDiv(t.BasePerYearCents + t.PerResidentPerYearCents * residents, StateTransferFactorBp, EconomyMath.BasisPoints);
+
+        /// <summary>
         /// Closes the month: transfers, recurring costs, loan instalments,
         /// overdraft interest, grant decisions and deadlines, the debt limit.
         /// <paramref name="decide"/> draws whether a grant application succeeds (bp);
@@ -729,8 +750,7 @@ namespace OpenSquare.Core.Economy
         {
             foreach (TransferRule t in Rules.Transfers)
             {
-                long yearly = t.BasePerYearCents + t.PerResidentPerYearCents * population;
-                Receive("transfer:" + t.Id, yearly / 12);
+                Receive("transfer:" + t.Id, TransferCents(t, population) / 12);
             }
 
             // Each department within its budget share, when the budget is shared out (BudgetDepartments.cs).

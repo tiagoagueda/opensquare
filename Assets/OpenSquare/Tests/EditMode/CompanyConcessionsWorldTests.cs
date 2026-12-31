@@ -304,6 +304,53 @@ namespace OpenSquare.Tests
             Assert.That(ConcessionContracts.Offers(Em, Tower, p).Count, Is.EqualTo(others), "withdrawn");
         }
 
+        /// <summary>Issue #1792: the council decides on the bid it was shown, whatever the company offers by then.</summary>
+        [Test]
+        public void ItsBidStandsWhileTheCouncilDecides()
+        {
+            Govern("manager");
+            StartBudget();
+            var p = new float3(300, 0, 300);
+            Apply(new SetProjectBidCommand(Layer, 12, 3_000));
+            ConcessionBid own = ConcessionContracts.Offers(Em, Tower, p).Single(b => b.Bidder == ConcessionBids.CompanyBidder);
+            Apply(new SetProjectBidCommand(Layer, 20, 4_000));
+
+            var asked = new ConcedeFacilityCommand(Tower, p, 0f, own, editor: false);
+            Apply(asked);
+            Assert.That(asked.Reason, Is.Not.Null, "the old bid is no longer offered to who asks now");
+
+            var approved = new ConcedeFacilityCommand(Tower, p, 0f, own, editor: false, approved: true);
+            Apply(approved);
+            Assert.That(approved.Placed, Is.Not.EqualTo(Entity.Null), approved.Reason);
+            Assert.That(ConcessionContracts.TryGetProject(Em, PersistentIds.Of(Em, approved.Placed), out ConcessionContract c), Is.True);
+            Assert.That(c.Outside, Is.False);
+            Assert.That(c.FeeCents, Is.EqualTo(UtilityConcessions.SignProject(Layer, 1, approved.BuiltCents, own, UtilityRules.Current.Concessions, April).FeeCents), "on the terms approved");
+        }
+
+        [Test]
+        public void AnApprovedBidItCannotPayForSaysSo()
+        {
+            Govern("manager");
+            StartBudget();
+            var p = new float3(300, 0, 300);
+            Apply(new SetProjectBidCommand(Layer, 12, 3_000));
+            ConcessionBid own = ConcessionContracts.Offers(Em, Tower, p).Single(b => b.Bidder == ConcessionBids.CompanyBidder);
+            OrganisationDefinition org = CompanyBooks.OfLayer(Layer);
+            CompanyAccounts.Current.Book(org.Id, org.CapitalCents, CompanyBooks.MonthOf(April), CompanyMoney.Staff, org.CapitalCents);
+
+            var broke = new ConcedeFacilityCommand(Tower, p, 0f, own, editor: false, approved: true);
+            Apply(broke);
+            Assert.That(broke.Placed, Is.EqualTo(Entity.Null));
+            Assert.That(broke.Reason, Does.Contain("no longer pay"));
+
+            GovernanceSession.EndGame();
+            Govern(null);
+            var gone = new ConcedeFacilityCommand(Tower, p, 0f, own, editor: false, approved: true);
+            Apply(gone);
+            Assert.That(gone.Placed, Is.EqualTo(Entity.Null));
+            Assert.That(gone.Reason, Does.Contain("no longer in business"));
+        }
+
         [Test]
         public void ItBidsOnlyWhatItsCashPaysAndLosesToOthers()
         {

@@ -66,19 +66,8 @@ namespace OpenSquare.Commands
             // Who lives and works there joins the neighbour's record.
             var on = new HashSet<int2>(cells);
             CategoryLayer layer = change.Layer;
-            int residents = 0, jobs = 0;
-            var leaving = new List<Entity>();
-            using (NativeArray<Entity> households = HouseholdOps.SortedHouseholds(em, Allocator.Temp))
-            {
-                foreach (Entity e in households)
-                {
-                    Household h = em.GetComponentData<Household>(e);
-                    if (h.IsHomeless || !on.Contains(BoundaryOffers.CellOf(layer, h.HomePosition.xz))) continue;
-                    residents += em.GetBuffer<Person>(e, true).Length;
-                    leaving.Add(e);
-                }
-            }
-
+            int jobs = 0;
+            List<Entity> leaving = BoundaryOffers.HouseholdsOn(em, layer, on, out int residents);
             foreach (Entity e in leaving) HouseholdOps.Remove(em, e);
             using (EntityQuery buildings = em.CreateEntityQuery(ComponentType.ReadOnly<Core.Zoning.Building>()))
             using (NativeArray<Core.Zoning.Building> all = buildings.ToComponentDataArray<Core.Zoning.Building>(Allocator.Temp))
@@ -169,22 +158,26 @@ namespace OpenSquare.Commands
                 long cells = CountWithin(change, plan.Neighbour, centre, Radius);
                 int residents = NeighbourSet.ShareOf(change.Record.Population, cells, before);
                 var annex = new AnnexTerritoryCommand(plan.Neighbour, centre, Radius, approved: true);
-                if (PoliticsSession.Gate(PlayerRequests.Annexation(-1, change.Name, plan.Neighbour, BoundaryChanges.Hectares(cells, layer.CellSize), residents, at, (int)Radius, annex), out _))
+                if (PoliticsSession.Gate(PlayerRequests.Annexation(-1, change.Name, plan.Neighbour, BoundaryChanges.Hectares(cells, layer.CellSize), residents, at, (int)Radius, annex), out Proposal offered))
                 {
                     CommandQueue.EnqueueFromRules(annex);
                 }
+
+                if (offered?.Stage == ProposalStage.Rejected) return; // turned down here not long ago (issue #1789): nothing came of it
 
                 // TRANSLATORS: A text in the boundary offers. {0} is the name text
                 Post(change, Translations.T("{0} offers land to the municipality", change.NameText));
             }
             else
             {
-                long cells = CityCellsBordering(change, plan.Neighbour, centre, Radius).Count;
+                List<int2> asked = CityCellsBordering(change, plan.Neighbour, centre, Radius);
                 var cede = new CedeTerritoryCommand(plan.Neighbour, centre, Radius);
-                if (PoliticsSession.Gate(BoundaryVotes.Cession(change.Name, plan.Neighbour, BoundaryChanges.Hectares(cells, layer.CellSize), 0, at, (int)Radius, cede), out _))
+                if (PoliticsSession.Gate(CessionRequest(em, layer, asked, change.Name, cede), out Proposal cession))
                 {
                     CommandQueue.EnqueueFromRules(cede);
                 }
+
+                if (cession?.Stage == ProposalStage.Rejected) return;
 
                 // TRANSLATORS: A text in the boundary offers. {0} is the name text
                 Post(change, Translations.T("{0} asks for land of the municipality", change.NameText));
@@ -197,6 +190,31 @@ namespace OpenSquare.Commands
 
         /// <summary>The cell of the territory layer's finest level a map position lies in.</summary>
         public static int2 CellOf(CategoryLayer layer, float2 xz) => (int2)math.floor((xz - layer.Map.Min) / layer.CellSize);
+
+        /// <summary>What the council votes on when a neighbour asks for <paramref name="cells"/>: the land, and the people who go with it (issue #1796).</summary>
+        public static ProposalRequest CessionRequest(EntityManager em, CategoryLayer layer, List<int2> cells, object neighbourName, CedeTerritoryCommand cede)
+        {
+            HouseholdsOn(em, layer, new HashSet<int2>(cells), out int residents);
+            var at = new Core.Economy.MapPoint((int)math.round(cede.Centre.x), (int)math.round(cede.Centre.y));
+            return BoundaryVotes.Cession(neighbourName, cede.Neighbour, BoundaryChanges.Hectares(cells.Count, layer.CellSize), residents, at, (int)cede.Radius, cede);
+        }
+
+        /// <summary>The city's households with a home on <paramref name="cells"/>, in the order of their ids, and how many people they are.</summary>
+        public static List<Entity> HouseholdsOn(EntityManager em, CategoryLayer layer, HashSet<int2> cells, out int residents)
+        {
+            residents = 0;
+            var result = new List<Entity>();
+            using NativeArray<Entity> households = HouseholdOps.SortedHouseholds(em, Allocator.Temp);
+            foreach (Entity e in households)
+            {
+                Household h = em.GetComponentData<Household>(e);
+                if (h.IsHomeless || !cells.Contains(CellOf(layer, h.HomePosition.xz))) continue;
+                residents += em.GetBuffer<Person>(e, true).Length;
+                result.Add(e);
+            }
+
+            return result;
+        }
 
         /// <summary>The governed municipality's cells within the circle that border <paramref name="neighbour"/>'s land, sorted.</summary>
         internal static List<int2> CityCellsBordering(TerritoryChange change, byte neighbour, float2 centre, float radius)

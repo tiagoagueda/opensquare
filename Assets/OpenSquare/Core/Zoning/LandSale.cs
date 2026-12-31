@@ -37,6 +37,7 @@ namespace OpenSquare.Core.Zoning
                 HasLocation = true,
                 Location = at,
                 RadiusM = 300,
+                Matter = ProposalMatter.Building("sell", at),
                 SponsorParty = sponsor,
                 Stance = new Ideology(40, 0, 10, 0),
                 CityImpactBp = city,

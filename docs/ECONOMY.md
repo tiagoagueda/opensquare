@@ -479,7 +479,8 @@ it follows the saved fields.
   makes, orders, sells and hires nothing, goes on paying its staff, and
   looks each morning for other premises of its kind, smaller ones if need
   be; moving costs what any move costs, but at most a month's wages and
-  never more than the firm has, and nobody compensates it. After a whole
+  never more than the firm has. Only a firm that owned its building is
+  compensated, when the municipality pulls it down (issue #1792). After a whole
   month without any, at the second month end since it lost them, it closes
   with its own reason. The guests of a hotel whose building has gone leave
   the same morning. Site directories

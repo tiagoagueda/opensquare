@@ -213,6 +213,7 @@ namespace OpenSquare.UI.Economy
                         : Translations.T("Click to renew it at the end, in {0}, for another {1} years.", ends, c.TermYears);
                 }
 
+                if (!renews) Tooltips.SetExtra(renew, () => VoteForecasts.Words(w => ConcessionRequests.Renewal(w.PlayerPartyId, layer, c.TermYears, null)));
                 row.Add(renew);
             }
 
@@ -235,6 +236,7 @@ namespace OpenSquare.UI.Economy
                         ? Translations.T("Take it back now, for nothing.")
                         // TRANSLATORS: A tooltip in the concessions view. {0} is an amount of money
                         : Translations.T("Buy it back now for {0}.", Money(price));
+            if (canPay && !pending) Tooltips.SetExtra(buy, () => VoteForecasts.Words(w => ConcessionRequests.BuyBack(w.PlayerPartyId, ConcessionRequests.Name(of), price, null, project)));
             row.Add(buy);
             return row;
         }

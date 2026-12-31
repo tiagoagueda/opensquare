@@ -124,7 +124,7 @@ return {
 | `elected_by` | For an elected office: the body whose vote fills it; leave out for a direct election |
 | `appointed_by` | For an appointed office: the office whose holder appoints |
 | `holder_of` | For an ex officio office: whoever holds that office holds this one too |
-| `chosen_from` | The body appointees come from (recorded for the AI and the team panel) |
+| `chosen_from` | The body appointees come from (recorded only: appointments do not check it yet, issue #1796) |
 | `reports_to` | The office above in the chain of command. Default: `appointed_by` |
 | `dismissed_by` | Offices whose holder may remove this one's. Default: the appointer for appointed offices, nobody for elected ones. Anyone above an appointed office in the chain of command may also remove its holder |
 | `appointment_vote`, `dismissal_vote` | The change goes to politics first (kinds `office_appointment`, `office_dismissal`) |
@@ -154,7 +154,7 @@ A grant is a permission id, an area (`finance.*`) or everything (`*`).
 | `planning.zone` | Paint and remove zoning | `PaintZoneCommand`, `ZoneAreaCommand` (rectangle, strip along a road, block fill; issue #687); zoning tools |
 | `planning.land_use_plan` | Propose land-use plan changes; propose expropriating a private building (issue #324; pulling it down besides also needs `buildings.demolish`); ask for and revoke environmental permits for quarries, mines and fields (issue #136); grant oil pipeline routes and take pipelines out (issue #255: the oil companies build and pay for them); propose listing a building as heritage or lifting its listing (issue #277); declare and lift protected views, which set height limits (issue #119) | `ChangeLandUsePlanCommand`, `RestoreLandUsePlanCommand`, `SetHeritageListingCommand`, `ProtectViewCommand`, `RemoveProtectedViewCommand`, `ExpropriateBuildingCommand`, `RequestExtractionPermitCommand`, `RevokeExtractionPermitCommand`, `BuildOilPipelineCommand`, `RemoveOilPipelineCommand`, `SellPropertyCommand` (selling municipal property, `sell_land`, issue #579); land-use plan tool (and its undo); `expropriate`, `permit`, `pipeline`, `heritage list\|delist` and `heightlimit view` console commands |
 | `planning.districts` | Add, rename, recolour, paint and delete districts; mark and remove viewpoints (issue #790) | `CreateDistrictCommand`, `RenameDistrictCommand`, `SetDistrictColourCommand`, `PaintDistrictCommand`, `DeleteDistrictCommand`, `AddViewpointCommand`, `RemoveViewpointCommand`; district tool and panel, viewpoints panel |
-| `buildings.place`, `buildings.demolish` | Start and demolish buildings (a protected historic one through politics, `heritage_demolition`, issue #324); build and fill in underground malls | `PlaceBuildingCommand`, `DemolishBuildingCommand`, `PlaceUndergroundMallCommand`, `RemoveUndergroundMallCommand`; `SetClearRuinsCommand` (`buildings.demolish`: ruins pulled down on their own, issue #690) |
+| `buildings.place`, `buildings.demolish` | Start and demolish buildings (a private one in use is paid for, issue #1792; a protected historic one through politics, `heritage_demolition`, issue #324); build and fill in underground malls | `PlaceBuildingCommand`, `DemolishBuildingCommand`, `PlaceUndergroundMallCommand`, `RemoveUndergroundMallCommand`; `SetClearRuinsCommand` (`buildings.demolish`: ruins pulled down on their own, issue #690) |
 | `props.place` | Place, move and remove props and trees; paint ground, strips and stamps (issue #702: `PaintSurfaceCommand`, `RemoveSurfaceCommand`) | `PlaceAssetsCommand`, `RemovePlacedAssetsCommand`, `MovePlacedAssetCommand` and its undo, `UndoMoveAssetCommand` (#1688), `ClearPlacedAssetsCommand`; props tool; `ReplacePlacedAssetsCommand` and its undo, `UndoReplacedAssetsCommand` ("Replace in an area", issue #692; its roads, `ReplaceRoadsCommand`, need each road's own permission and the new type's) |
 | `utilities.build`, `utilities.remove` | Build and remove utility facilities and lines | `DigCanalTunnelCommand`, `RemoveCanalTunnelCommand` (issue #1679), `PlaceUtilityFacilityCommand`, `BuildSolarPlantCommand`, `BuildDamCommand` (weirs and small dams; a large dam the ruleset leaves to the state needs `state.grid`, as do power lines and substations on a layer the ruleset gives the state, such as the 150 to 400 kV grid, and gas pipelines, mains and stations where it gives the state or a private operator that gas layer, drawn, placed or laid under roads, when asked of the state with `AsState`), `RemoveDamCommand` (a dam the state keeps asks `state.grid` instead, whoever asks, issue #827; not in the scenario editor), `ChooseDamVillageCommand` (a dam's resettlement village, issue #583), `BuildUtilityLineCommand`, `ChangeUtilityLineTypeCommand` and `ChangeUtilityLinesCommand` (drawn lines, one or a run, changed to another type or voltage where they lie, issue #435; `state.grid` with `AsState` on another level's line), `UndoNetworkEditCommand` (the undo of these and of the road and track edits above, asking what the edit asked), `LayRoadUtilityCommand`, `RemoveUtilityCommand` (a facility under a project concession is bought back first, its price paid, M13 wave 2; another level's lines and facilities are not the municipality's to take out, issue #818: done with `AsState`, it asks `state.grid` instead when anything of the state's would go; the same flag makes `SetCrossSectionCommand`, `BulldozeRoadCommand`, `BuildRoundaboutCommand`, `SetJunctionRoundaboutCommand`, `RemovePlacedAssetsCommand`, `MovePlacedAssetCommand` and `ClearPlacedAssetsCommand` ask `state.grid` besides their own permission when a buried line of the state's would change or go; without it a rebuilt road keeps the line and the others are refused); flood walls, levees, quays and canals (issue #38: `BuildWallCommand`, `FloodGateCommand`, `RepairWallCommand`, `RemoveWallCommand`, `DigCanalCommand`, `ReprofileCanalCommand` (a canal's width and depth along its line, issue #571), `RemoveCanalCommand`; the river flood response, whether flood gates close on a warning, issue #344: `SetFloodResponseCommand`; `state.grid` instead where the ruleset gives the state storm drainage, for flood walls and levees, or water sources, for quays and canals); a utility company's upkeep of a network it runs, its say on another term and its bids for facilities (`SetConcessionUpkeepCommand`, `SetConcessionStanceCommand`, `SetProjectBidCommand`, issue #1412); utility tools |
 | `utilities.operator` | Choose who runs a municipal utility; hand one project to a concessionaire on the bid the mayor picks (with `utilities.build`), buy a concession back, renew one or let it lapse (M13 decision 6); buy and sell power and water with neighbours; keep the grid ready for storms (trees trimmed back from the lines, line crews on standby) | `SetUtilityOperatorCommand`, `ConcedeFacilityCommand`, `BuyBackConcessionCommand`, `SetConcessionRenewalCommand`, `SignTradeContractCommand`, `EndTradeContractCommand`, `SetStormReadinessCommand` |
@@ -260,6 +260,16 @@ decisions are the player's party's. A player who changed party
 and withdrawing a proposal act for the issuer's own party. A refusal is
 shown on the issuer's machine only.
 
+**A coalition partner's department** (issue #1790,
+`Core/Politics/Governance/GovernanceOffices.cs`). A partner may ask to run
+the town's money or its services. That is one of the offices above: the first
+appointed one of the town with `finance.taxes` or `services.build` of its own
+(a treasurer), else one they can be delegated to (a deputy's pelouro). The
+mayor appoints the party's colleague, the game, to it, with the powers it
+needs delegated; when the partner leaves the government the colleague is
+dismissed, or only those powers taken back when it holds others. See
+"Coalition partners" in [POLITICS.md](POLITICS.md).
+
 Every command that can go to politics as a proposal knows its issuer
 (`IIssuedCommand`), and its proposal is sponsored by the issuer's own party
 (`CommandSponsor.Of`). Those commands are:
@@ -277,7 +287,9 @@ A player still in the player's party sponsors as before. One who changed
 party sponsors for their new party, which is not the mayor's side, so even
 small works go to a vote. The rules and the game's AI sponsor as the
 player's party, unchanged. `Issuer` is never sent: `ApplyCommandsSystem`
-sets it from the turn's sender.
+sets it from the turn's sender. The approved copy a proposal carries keeps
+it (`AsApproved`), also in saved games, so the player who asked hears it
+when the approved order cannot be carried out after all.
 
 The console's `time +N` and `time hh:mm` say before trying when they are
 not allowed. Moving the calendar forward is one of the commands above that

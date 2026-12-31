@@ -72,6 +72,11 @@ return {
     agreement            = { { up_to = 1000000, by = "mayor" }, { by = "assembly" } },
   },
 
+  -- A proposal that was turned down (by a vote, the mayor, the state or a
+  -- court) cannot be put forward again for this many months; after a
+  -- referendum said no, longer (issue #1789). 0: at once.
+  proposals = { retry_months = 6, referendum_retry_months = 12 },
+
   -- Contested projects (issue #315): building one of these goes through
   -- the contested_project approval above (consultation, the assembly or a
   -- local referendum, then perhaps a court) and is built once approved.
@@ -85,6 +90,15 @@ return {
     "utility:power.waste_to_energy",
     "utility:sewage.treatment_large",
   },
+
+  -- The state's yearly transfers rise and fall with the national
+  -- government's economic line, 9 % either way at most, from January after
+  -- it takes office. Leave it out where a law fixes them by a formula.
+  government_sets_transfers = true,
+
+  -- The share of the electors who must vote for a local referendum's yes to
+  -- count, such as 0.5. Left out: no minimum.
+  -- referendum_min_turnout = 0.5,
 
   -- Taxes ------------------------------------------------------------------
   -- Every tax is local. The municipality picks the rate inside the range.

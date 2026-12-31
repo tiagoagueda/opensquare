@@ -22,7 +22,7 @@ namespace OpenSquare.Core.Economy
     /// fewest it can work with, laying off who does not fit. Until it finds
     /// some it makes, orders, sells and hires nothing, and pays its staff. After a whole
     /// month without, the review closes it (<see cref="ClosureReason.LostPremises"/>).
-    /// Nobody compensates it. A firm without premises is saved with site -1; in a
+    /// Only one that owned its building is paid for it, when the municipality pulls it down (<see cref="CompensateFirm"/>). A firm without premises is saved with site -1; in a
     /// save from before, it is found out the first morning.
     /// </summary>
     public sealed partial class EconomyWorld

@@ -239,6 +239,39 @@ contested. Dams decide it themselves (a large dam, or one drowning homes
 or much farmland, see [design/DAMS.md](design/DAMS.md)), and quarries and
 mines need an `environmental_permit` instead.
 
+#### State transfers and the national government
+
+`government_sets_transfers = true` (issue #1794) lets the national
+government's economic line move the state's yearly transfers
+(the economy's fiscal profile) by up to 9 % either way: a government of the left pays
+more, one of the right less. It is one government for the player's town,
+its neighbours and the region, and a new one's figure counts from its first
+budget year, the January after it takes office. Left out, or `false`, the
+transfers are the plain formula, as where a law fixes them (Portugal's and
+France's rules). The default rules have it on.
+
+#### Referendum turnout
+
+`referendum_min_turnout = 0.5` (issue #1796) makes a local referendum's yes
+count only when at least that share of the electors voted (0 to 1). Left out,
+there is no minimum, and more yes than no is enough. No shipped ruleset
+sets it.
+
+#### Proposals that were turned down
+
+`proposals` says how long a proposal waits before the same one may be put
+forward again by the same side (issue #1789): after an elected body, the
+mayor, the state or the region turned it down or a court annulled it, and
+after a local referendum said no. See "A proposal that was turned down" in
+[POLITICS.md](POLITICS.md).
+
+```lua
+proposals = {
+  retry_months = 6,              -- 0 to 60 (default 6; 0: at once)
+  referendum_retry_months = 12,  -- 0 to 60 (default 12)
+}
+```
+
 #### Public works
 
 The `works` tiers apply to what the municipality builds and pays for
@@ -283,7 +316,9 @@ taxes = {
   (all of it from the household, as France's TEOM). A household that owns
   its home always pays its tax, and an empty home's owner too. An error on
   a tax with another base.
-- `period`: `year` (default), `month` or `transaction`.
+- `period`: `year` (default), `month` or `transaction`. A description of the
+  real tax only: nothing reads it yet (issue #1796), and the base decides
+  when a tax is collected.
 
 Without a hook, the tax owed is `base * rate`. A `tax_due` hook can add
 brackets, allowances and deductions. It gets the tax id, the base in
@@ -521,7 +556,13 @@ The terms of a contract handing a municipal utility layer to a
 concessionaire (`utility operator <layer> concession`, issue #243), or one
 facility of it as a project (M13 decision 6). A
 contract keeps the terms it was signed under for its whole term. All keys
-are optional; the values above are the game's defaults. See "Concession
+are optional; the values above are the game's defaults. Who must agree is
+the approval of the kind `concession` ("Local government" above): it is
+asked for handing over a whole network, for a facility a concessionaire
+builds (tiered by all its fees together), for buying either back early
+(tiered by the price, also when a conceded facility is removed) and for
+renewing a contract; letting one lapse needs no approval. God mode and the
+scenario editor ask nobody (issue #1792). See "Concession
 contracts" in [design/NETWORKS.md](design/NETWORKS.md).
 
 ### Car parks, depots and stops
@@ -1412,7 +1453,7 @@ traffic = {
   transit_signal_priority = true,      -- trams, and buses on bus lanes, get green held or brought forward (default true)
   tram_priority = true,                -- trams have right of way at junctions without signals (default true)
   tram_signals = "bars",               -- tram signal heads (#1259): bars, bars_north_america, arrows, four_lights, t_lights (#1297), car_heads, or regions by country
-  min_driving_age = 18,
+  min_driving_age = 18,                -- recorded only: no rule of the game reads it yet (issue #1796)
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
   -- the ruleset's own country picks its region; a ruleset with no country goes by the map's (core.rules' default ruleset carries the world's table)
@@ -1421,7 +1462,7 @@ traffic = {
   motorcycle_filtering = "stopped",    -- none (the default), stopped, or { default = { up_to = 50, difference = 20 } } (km/h), or by country
   courier_motorcycle_share = 0.1,      -- share of loads up to 100 kg that go by motorcycle; left out, as motorcycle_share
   busy_hour_share = { cars = 0.1, lorries = 1.0 },   -- share of a day's trips that drives in an hour of play, 0.01 to 1 (issues #1949, #1783; default 1, all), each a number or by country
-  blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,
+  blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,   -- grams per litre; recorded only too
   lorry_delivery_window = { from = 7, to = 11 },   -- hours a district's delivery window takes when turned on (issue #182)
   min_curve_radius = { [40] = 55, [60] = 130, [120] = 700 },   -- design speed (km/h) = metres
   road_classes = {
@@ -1889,7 +1930,9 @@ used (its card says "Own map"):
   (`GameFlow.RestoreStartingCity`): everything in the city comes from the
   save, and the new game keeps its own setup (cheats, pace), editor or game
   mode, an empty timeline and nothing terraformed so far. The city goes on
-  from the day it was saved on, which wins over `start`'s date. The
+  from the day it was saved on, which wins over `start`'s date.
+  `start`'s `money` wins over the city's: without it the city keeps the
+  money it was saved with (#1793). The
   scenario's locks are queued before and apply on the first tick; real
   landmarks and the existing-city import are not placed again.
 
@@ -1927,10 +1970,11 @@ add them to the exported file by hand.
 
 ### The shipped scenarios' towns
 
-`core.scenarios` ships five short scenarios (#652), each on its own map
+`core.scenarios` ships six scenarios (#652, #1793), each on its own map
 with a starting town: Congested town, After the flood, Rail town, The
-island and Mill town. The towns are not drawn by hand: a scripted builder
-lays them, so that they can be made again after a change to the game.
+island, Mill town and River town. The towns are not drawn by hand: a
+scripted builder lays them, so that they can be made again after a change
+to the game.
 The plans (map layout and seed, ruleset, grid, residents, the twist) are
 data in `Core/Setup/ScenarioTowns.cs`; the builder is
 `UI/ScenarioTownBuilder.cs`, run from the player or the editor's player
@@ -1953,7 +1997,8 @@ with `-osscenariotown <id>` ([COMMANDS.md](COMMANDS.md)). It
    (`ScenarioTowns.Capacity`) against it;
 4. plays the twist (the river flood the week before; the works pulled
    down the month before, right after the town is built), then runs the
-   month to the scenario's start, 1 January 2026, flat out: each frame
+   month to the scenario's start (1 January 2026; 1 May for After the
+   flood, whose French town votes in March), flat out: each frame
    runs ticks for half a second, so the calendar goes as fast as the
    machine can take it. Nothing pauses it: an alert the settings pause for
    is logged and the game runs on;
@@ -1983,6 +2028,18 @@ plots. The builder now moves a grid laid on the road's end (a town with no
 twist, or Mill town's and its works) until nothing within 70 m of it is water
 or off the map (`ScenarioTowns.ClearOfWater`), leads the road on to it, and
 logs any streets of a grid it could not build. The rebuild held 8 035.
+
+Whether a scenario's goals can be met from its town in its time is checked
+by playing it: `-osscenariocheck <id>` (`UI/ScenarioCheck.cs`) starts the
+scenario as a player would and runs it to its end or its last deadline. Once a
+month a plain mayor (`Core/Setup/ScenarioGrowth.cs`, without chance, so two
+runs decide alike) adds blocks to the town's grid while three months' spending
+stay in the bank: homes, or work when more than 8 % have none, and the usual
+services as the town grows. Everything is paid, locked and voted on as for a
+player. It is a yardstick: a goal it reaches is within anybody's reach. It
+draws no lines, asks the state for nothing and repairs nothing, so a goal
+about those needs a person. Goals and deadlines are changed from such runs
+or from play, not from a sum on paper.
 
 The island's town has no bridge to the mainland: its scenario locks
 `tool.bridge` until the town has 8 000 people. While `tool.bridge` is
@@ -2162,7 +2219,7 @@ line. `game.query("career")` lists the steps for plugins.
 | `build_road` | `from`, `to` (places `{ x, z }`, metres, with `y` optional: the ground's height when left out), optional `via` (a place the road bends towards); at most 2 km, ends at least 1 m apart | Builds a road of the default kind, as the road tool does: graded, priced and paid by its owner |
 | `zone` | `at` (a place), `radius` (1 to 1000 m), `zone` (a zone id of the ruleset, or `"none"`) | Paints a zone, or removes zoning, where the land-use plan allows it |
 | `place_service_building` | `service` (a service type id or an asset's full id), `at` (a place), optional `yaw` (degrees, -360 to 360) | Places a service building as the service tool does; a contested one goes to politics first (from the rules it is already approved) |
-| `demolish_building` | `at` (a place) | Starts pulling down the building or site standing there; a protected historic building goes to a vote |
+| `demolish_building` | `at` (a place) | Starts pulling down the building or site standing there; a private building in use is paid for ([design/LAND.md](design/LAND.md), "Demolition"), and refused when the city cannot afford it; a protected historic building goes to a vote |
 | `trigger_disaster` | `kind` (a disaster's id, such as `"flood.river"`), optional `at` (a place), `severity` (0 to 1; the disaster's own draw when left out), `radius` (metres, up to 100 000) | Sets off a disaster now, even with disasters switched off. Rulesets and scenarios only, never plugins; an unknown kind is refused when it applies |
 
 A command with bad arguments stops the script with a message saying what

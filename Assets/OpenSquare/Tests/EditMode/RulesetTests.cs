@@ -185,6 +185,17 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>A referendum's minimum turnout is off unless a ruleset asks for it, and is a share (issue #1796).</summary>
+        [Test]
+        public void ARulesetMayAskForAReferendumTurnout()
+        {
+            using Ruleset def = LoadShipped("core.rules");
+            Assert.That(def.ReferendumMinTurnoutBp, Is.Zero);
+            using Ruleset half = Ruleset.FromSource("a.mod", "return { id = 'x', referendum_min_turnout = 0.5 }", "r.lua", Clock());
+            Assert.That(half.ReferendumMinTurnoutBp, Is.EqualTo(5_000));
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', referendum_min_turnout = 50 }", "r.lua", Clock()));
+        }
+
         [Test]
         public void ARulesetReadsRestDaysByCountry()
         {
@@ -1117,6 +1128,24 @@ namespace OpenSquare.Tests
             var e = Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", source, "r.lua", Clock()));
             Assert.That(e.Message, Does.Contain("at most").Or.Contain("values"), e.Message);
             Assert.That(watch.ElapsedMilliseconds, Is.LessThan(10_000));
+        }
+
+        [Test]
+        public void HowLongARefusedProposalWaitsIsTheRulesets()
+        {
+            using (Ruleset r = Ruleset.FromSource("a.mod", "return { id = 'x', proposals = { retry_months = 3, referendum_retry_months = 24 } }", "r.lua", Clock()))
+            {
+                Assert.That(r.RetryMonths, Is.EqualTo(3));
+                Assert.That(r.ReferendumRetryMonths, Is.EqualTo(24));
+            }
+
+            using (Ruleset r = Ruleset.FromSource("a.mod", "return { id = 'x' }", "r.lua", Clock()))
+            {
+                Assert.That(r.RetryMonths, Is.EqualTo(6));
+                Assert.That(r.ReferendumRetryMonths, Is.EqualTo(12));
+            }
+
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', proposals = { retry_months = -1 } }", "r.lua", Clock()));
         }
     }
 }

@@ -42,8 +42,12 @@ namespace OpenSquare.Core.Politics
         public Ideology Ideology;
         public long NextElectionDay;
 
-        /// <summary>How generous state transfers to municipalities are, in basis points of normal (the economy reads this).</summary>
+        /// <summary>How generous this government's transfers to municipalities are, in basis points of normal: paid from its next budget year (<see cref="PoliticsWorld.StateTransferFactorBp"/>).</summary>
         public int TransferFactorBp = 10_000;
+
+        /// <summary>The factor of the state's budget year now, and that year (0 before the first): this year's transfers, whoever takes office meanwhile (issue #1794).</summary>
+        public int BudgetTransferFactorBp = 10_000;
+        public int BudgetTransferYear;
 
         /// <summary>What the state sets aside for the municipality this year, and what it has granted (issue #325, Lobbying.cs).</summary>
         public StateBudget Budget { get; } = new StateBudget();
@@ -364,13 +368,15 @@ namespace OpenSquare.Core.Politics
             CheckPromises(false);
             JudgeOutages();
             StepLobbying(year, month, dom);
+            StepTransfers(year, month, dom);
 
             if (dom == 1)
             {
                 Monthly(year, month);
             }
 
-            if (Day == CampaignStartDay)
+            // On its first day, or late: a game may begin, or a save from before #1793 be opened, inside those weeks.
+            if (InCampaign && !CampaignBegun)
             {
                 StartCampaign();
             }
@@ -394,6 +400,20 @@ namespace OpenSquare.Core.Politics
             {
                 NationalElection();
             }
+        }
+
+        /// <summary>
+        /// The state's transfers for a town, in basis points of the ruleset's formula: the national government's
+        /// (<see cref="NationalGovernment.BudgetTransferFactorBp"/>) where the ruleset lets it decide, else the plain formula.
+        /// </summary>
+        public int StateTransferFactorBp => m_Rules.GovernmentSetsTransfers ? National.BudgetTransferFactorBp : 10_000;
+
+        /// <summary>A new budget year takes the government's factor on 2 January: December's transfers, paid as the month closes on the 1st, are still the old year's.</summary>
+        void StepTransfers(int year, int month, int dom)
+        {
+            if (year == National.BudgetTransferYear || (National.BudgetTransferYear != 0 && month == 1 && dom == 1)) return;
+            National.BudgetTransferYear = year;
+            National.BudgetTransferFactorBp = National.TransferFactorBp;
         }
 
         /// <summary>The assembly the game starts with: the player's party governs, often without a majority.</summary>
@@ -448,6 +468,7 @@ namespace OpenSquare.Core.Politics
             foreach (Party p in m_Parties)
             {
                 p.FundsCents += p.LastVotes * 25 + m_Poll[p.Id] * 2;
+                DriftTrust(p);
             }
 
             CitizenVoices();
@@ -456,11 +477,32 @@ namespace OpenSquare.Core.Politics
             {
                 AiMayor(month);
             }
+            else if (month == 1)
+            {
+                PartnerTreasury(); // a partner's department (issue #1790)
+            }
 
             if (month == 3)
             {
                 OppositionMotions();
             }
+
+            if (month % 3 == 1)
+            {
+                ReviewPartners(year, month);
+            }
+        }
+
+        /// <summary>
+        /// Voters forget (issue #1789): each month a party's trust moves back towards neutral (5 000) by three parts in
+        /// the months of a term, so a term later about a twentieth of what was won or lost is left.
+        /// </summary>
+        void DriftTrust(Party p)
+        {
+            int gap = 5_000 - p.TrustBp;
+            if (gap == 0 || (gap < 0 && AlwaysPopular)) return;
+            int step = gap * 3 / Math.Max(12, m_Rules.TermYears * 12);
+            p.TrustBp += step != 0 ? step : Math.Sign(gap);
         }
 
         // ------------------------------------------------------------------ proposals
@@ -472,49 +514,49 @@ namespace OpenSquare.Core.Politics
         /// <see cref="ProposalStage.Enacted"/> and the caller carries it out
         /// itself. Others go through consultation, a vote or referendum and
         /// maybe a court; <see cref="Enacted"/> fires when they pass.
+        /// Asking again for what the same party already has open returns that
+        /// proposal, and asking for another value of the same thing (a tax, a
+        /// fee, the budget shares...) changes it in place (issue #1791).
         /// </summary>
+        /// <remarks>
+        /// What was turned down recently comes back refused (<see cref="ProposalStage.Rejected"/>, never on the
+        /// agenda) until <see cref="RetryDay(ProposalRequest)"/> (issue #1789), also as a change of an open
+        /// proposal, which then stays as it was.
+        /// </remarks>
         public Proposal Submit(ProposalRequest r)
         {
-            var p = new Proposal
+            Proposal p = Draft(r);
+            bool atOnce = DecidedAtOnce(p);
+            Proposal open = OpenLike(r, out bool same);
+            if (same && !atOnce)
             {
-                Id = m_NextProposalId++,
-                Kind = r.Kind ?? Decisions.Works,
-                Title = new LocalText(r.Title ?? r.Kind, r.TitleArgs ?? Array.Empty<object>()),
-                CostCents = Math.Max(0, r.CostCents),
-                HasLocation = r.HasLocation,
-                Location = r.Location,
-                RadiusM = Math.Max(0, r.RadiusM),
-                Stance = r.Stance,
-                Contested = r.Contested,
-                Effect = r.Effect,
-                Payload = r.Payload,
-                SponsorParty = r.SponsorParty,
-                SubmittedDay = Day,
-            };
-            if (r.LocalImpactBp != null) Array.Copy(r.LocalImpactBp, p.LocalImpactBp, Math.Min(Topics.Count, r.LocalImpactBp.Length));
-            if (r.CityImpactBp != null) Array.Copy(r.CityImpactBp, p.CityImpactBp, Math.Min(Topics.Count, r.CityImpactBp.Length));
-            p.Rule = m_Rules.ApprovalFor(p.Kind, Math.Max(0, r.TierCents));
-            if (p.Kind == Decisions.NoConfidence)
-            {
-                p.Rule = new ApprovalRule { By = Approver.Body, BodyId = m_Rules.MayorFrom, Majority = VoteMajority.Absolute };
+                return open; // asked already; only who may now decide it alone has something new to say
             }
 
-            // A motion to declare bankruptcy from outside the mayor's side is never the mayor's alone to bury.
-            if (p.Kind == Decisions.Bankruptcy && p.Rule.By == Approver.Mayor && p.SponsorParty >= 0 && p.SponsorParty != MayorPartyId)
+            // What waits is turned away as a change of an open proposal too, which stays as it was: otherwise the wait
+            // is skipped by asking for something else and changing it into what was refused.
+            if (!atOnce && p.Kind != Decisions.NoConfidence && RetryDay(p) is long until && until > 0)
             {
-                p.Rule = new ApprovalRule { By = Approver.Body, BodyId = m_Rules.MayorFrom, Majority = VoteMajority.Simple };
+                p.Id = -1; // no number: it never was on the agenda
+                p.Stage = ProposalStage.Rejected;
+                p.SettledDay = Day;
+                TellRetry(p, until);
+                return p;
             }
 
-            p.Contested |= p.Kind == Decisions.ContestedProject || p.Rule.ConsultationDays > 0;
-            m_Proposals.Add(p);
-            m_Open[p.Id] = p;
+            if (open != null)
+            {
+                p.Id = open.Id;
+                TakePlaceOf(open, p);
+            }
+            else
+            {
+                p.Id = m_NextProposalId++;
+                m_Proposals.Add(p);
+                m_Open[p.Id] = p;
+            }
 
-            bool mayorsSide = p.SponsorParty < 0 || p.SponsorParty == MayorPartyId;
-            bool asState = p.Rule.By == Approver.State && HeadActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
-            bool decree = RuleByDecree && p.Rule.By != Approver.State && p.Kind != Decisions.NoConfidence
-                && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
-            bool opinions = p.Rule.StateOpinion || p.Rule.RegionOpinion;
-            if ((p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !opinions && mayorsSide) || asState || decree)
+            if (atOnce)
             {
                 p.Stage = ProposalStage.Enacted;
                 p.SettledDay = Day;
@@ -538,6 +580,54 @@ namespace OpenSquare.Core.Politics
                 AfterConsultation(p);
             }
 
+            return p;
+        }
+
+        /// <summary>Nobody else is asked: the mayor's own decision, the state's in the player's hands, or a decree.</summary>
+        bool DecidedAtOnce(Proposal p)
+        {
+            bool mayorsSide = p.SponsorParty < 0 || p.SponsorParty == MayorPartyId;
+            bool asState = p.Rule.By == Approver.State && HeadActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
+            bool decree = RuleByDecree && p.Rule.By != Approver.State && p.Kind != Decisions.NoConfidence
+                && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
+            bool opinions = p.Rule.StateOpinion || p.Rule.RegionOpinion;
+            return (p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !opinions && mayorsSide) || asState || decree;
+        }
+
+        /// <summary>A request as a proposal under the ruleset, not on any agenda and with no number yet.</summary>
+        Proposal Draft(ProposalRequest r)
+        {
+            var p = new Proposal
+            {
+                Kind = r.Kind ?? Decisions.Works,
+                Title = new LocalText(r.Title ?? r.Kind, r.TitleArgs ?? Array.Empty<object>()),
+                CostCents = Math.Max(0, r.CostCents),
+                HasLocation = r.HasLocation,
+                Location = r.Location,
+                RadiusM = Math.Max(0, r.RadiusM),
+                Stance = r.Stance,
+                Contested = r.Contested,
+                Effect = r.Effect,
+                Payload = r.Payload,
+                SponsorParty = r.SponsorParty,
+                Matter = r.Matter,
+                SubmittedDay = Day,
+            };
+            if (r.LocalImpactBp != null) Array.Copy(r.LocalImpactBp, p.LocalImpactBp, Math.Min(Topics.Count, r.LocalImpactBp.Length));
+            if (r.CityImpactBp != null) Array.Copy(r.CityImpactBp, p.CityImpactBp, Math.Min(Topics.Count, r.CityImpactBp.Length));
+            p.Rule = m_Rules.ApprovalFor(p.Kind, Math.Max(0, r.TierCents)); // not its cost alone: a loan with the year's others (#1786)
+            if (p.Kind == Decisions.NoConfidence)
+            {
+                p.Rule = new ApprovalRule { By = Approver.Body, BodyId = m_Rules.MayorFrom, Majority = VoteMajority.Absolute };
+            }
+
+            // A motion to declare bankruptcy from outside the mayor's side is never the mayor's alone to bury.
+            if (p.Kind == Decisions.Bankruptcy && p.Rule.By == Approver.Mayor && p.SponsorParty >= 0 && p.SponsorParty != MayorPartyId)
+            {
+                p.Rule = new ApprovalRule { By = Approver.Body, BodyId = m_Rules.MayorFrom, Majority = VoteMajority.Simple };
+            }
+
+            p.Contested |= p.Kind == Decisions.ContestedProject || p.Rule.ConsultationDays > 0;
             return p;
         }
 
@@ -843,11 +933,13 @@ namespace OpenSquare.Core.Politics
             long localOpposed = 0, localElectors = 0, cityFor = 0, cityAgainst = 0, ownFor = 0, ownAgainst = 0;
             IReadOnlyList<VoterHousehold> voters = Electorate.Voters;
             IReadOnlyList<HouseholdOpinion> opinions = Electorate.Opinions;
+            StartVoterCount(p);
             for (int i = 0; i < voters.Count; i++)
             {
                 VoterHousehold v = voters[i];
                 long stance = m_Stances[i] + GroupShift(opinions[i], p);
                 long e = Math.Max(0, v.Electors);
+                CountVoter(p, opinions[i], stance, e);
                 if (stance > StanceThreshold) cityFor += e;
                 else if (stance < -StanceThreshold) cityAgainst += e;
                 if (m_Stances[i] > StanceThreshold) ownFor += e;
@@ -991,9 +1083,17 @@ namespace OpenSquare.Core.Politics
 
             // TRANSLATORS: "Assembly approves {0} ({1} for": A heading in the politics world. {0} is a value; {1} is a value; {2} is a value | "Assembly rejects {0} ({1} for,": A heading in the politics world. {0} is a value; {1} is a value; {2} is a value
             Publish(NewsKind.Vote, record.Passed ? "Assembly approves {0} ({1} for, {2} against)" : "Assembly rejects {0} ({1} for, {2} against)",
-                Sponsor(p), record.Passed ? 1_000 : -1_000, 1, p, args: new object[] { p.Title, record.For, record.Against });
+                Sponsor(p), !Disputed(p) ? 0 : record.Passed ? 1_000 : -1_000, 1, p, args: new object[] { p.Title, record.For, record.Against }); // a routine vote moves no opinion (issue #1789)
             Decided(p, record.Passed, announce: false);
         }
+
+        /// <summary>
+        /// A decision the town argues about (issue #1790): a contested project, a change of the town's borders, or
+        /// anything with a petition against it or three tenths of its neighbours opposed. The rest is routine, even
+        /// after a public consultation.
+        /// </summary>
+        public static bool Disputed(Proposal p) =>
+            p.Kind == Decisions.ContestedProject || p.Kind == Decisions.Merger || p.Kind == Decisions.Annexation || p.Petition != null || p.LocalOppositionBp >= 3_000;
 
         static bool Passes(VoteMajority majority, VoteRecord r)
         {
@@ -1054,13 +1154,9 @@ namespace OpenSquare.Core.Politics
 
         PartyBallot Weigh(Party party, Proposal p)
         {
-            var b = new PartyBallot { Basis = VoteBasis.Weighed, Programme = party.Ideology.Agreement(p.Stance) / 2 };
-            // What its voters think, from the last count.
-            long ownFor = p.CityFor - p.GroupsFor, ownAgainst = p.CityAgainst - p.GroupsAgainst;
-            b.Voters = (int)((ownFor - ownAgainst) * 100 / Math.Max(1, ownFor + ownAgainst));
-            // Those their interest groups moved weigh by their share of the whole town (issue #756): where most are
-            // undecided, a few dozen members would otherwise be the town's whole opinion and turn every party.
-            b.Voters = (int)PMath.Clamp(b.Voters + (p.GroupsFor - p.GroupsAgainst) * 100 / Math.Max(1, Electorate.Electors), -100, 100);
+            // Its programme first (issue #1790): what it stands for moves it more than the town's mood of the day.
+            var b = new PartyBallot { Basis = VoteBasis.Weighed, Programme = (int)PMath.Clamp(party.Ideology.Agreement(p.Stance) * 3L / 2, -150, 150) };
+            b.Voters = VotersView(party, p);
             if (p.LocalOppositionBp >= 5_000) b.Neighbours = -40;
             if (p.SponsorParty == party.Id)
             {
@@ -1072,7 +1168,9 @@ namespace OpenSquare.Core.Politics
                 bool partner = m_Coalition.Contains(party.Id);
                 // The opposition leans against the mayor's side, but not so far that a proposal it has no
                 // view on is voted down: a mayor without a majority still gets plain works through (#619).
-                b.Government = partner ? 120 : -20;
+                // What the town argues about is another matter: there it votes against unless it is won over, so the
+                // mayor needs a majority (issue #1790).
+                b.Government = partner ? 120 : Disputed(p) ? -60 : -20;
                 b.Loyalty = partner ? VoteLoyalty.Partner : VoteLoyalty.Opposition;
             }
             else if (p.SponsorParty >= 0 && party.Id == MayorPartyId)
@@ -1082,6 +1180,49 @@ namespace OpenSquare.Core.Politics
             }
 
             return b;
+        }
+
+        /// <summary>
+        /// What a party's own voters think of a proposal (issue #1790), -100 to 100: three parts those who would vote
+        /// for it today (the last poll, <see cref="HouseholdOpinion.Intention"/>), one part the whole town. Shares of
+        /// all of them, so that a few decided among many who do not care turn nobody. A party nobody would vote for
+        /// goes by the town.
+        /// </summary>
+        int VotersView(Party party, Proposal p)
+        {
+            long town = (p.CityFor - p.CityAgainst) * 100 / Math.Max(1, Electorate.Electors);
+            if (p.VotersFor == null || p.VotersFor.Length != m_Parties.Count) CountVoters(p);
+            long own = p.VotersOf[party.Id] > 0 ? (p.VotersFor[party.Id] - p.VotersAgainst[party.Id]) * 100 / p.VotersOf[party.Id] : town;
+            return (int)PMath.Clamp((own * 3 + town) / 4, -100, 100);
+        }
+
+        /// <summary>The count for and against by the party each household would vote for, from the stances the town states.</summary>
+        void CountVoters(Proposal p)
+        {
+            StartVoterCount(p);
+            IReadOnlyList<VoterHousehold> voters = Electorate.Voters;
+            IReadOnlyList<HouseholdOpinion> opinions = Electorate.Opinions;
+            for (int i = 0; i < voters.Count; i++)
+            {
+                VoterHousehold v = voters[i];
+                CountVoter(p, opinions[i], Electorate.StatedStance(opinions[i], v, p), Math.Max(0, v.Electors));
+            }
+        }
+
+        void StartVoterCount(Proposal p)
+        {
+            p.VotersFor = new long[m_Parties.Count];
+            p.VotersAgainst = new long[m_Parties.Count];
+            p.VotersOf = new long[m_Parties.Count];
+        }
+
+        static void CountVoter(Proposal p, HouseholdOpinion o, long stance, long electors)
+        {
+            int party = o.Intention;
+            if (party < 0 || party >= p.VotersOf.Length) return;
+            p.VotersOf[party] += electors;
+            if (stance > StanceThreshold) p.VotersFor[party] += electors;
+            else if (stance < -StanceThreshold) p.VotersAgainst[party] += electors;
         }
 
         void Referendum(Proposal p)
@@ -1130,11 +1271,13 @@ namespace OpenSquare.Core.Politics
 
             var record = new VoteRecord
             {
-                Day = Day, Referendum = true, For = yes, Against = no, Abstain = electors - yes - no, Total = electors, Passed = yes > no, Reasons = reasons,
+                Day = Day, Referendum = true, For = yes, Against = no, Abstain = electors - yes - no, Total = electors, Reasons = reasons,
+                Passed = yes > no && (yes + no) * 10_000 >= electors * m_Rules.ReferendumMinTurnoutBp,
             };
             p.Vote = record;
+            // TRANSLATORS: "Referendum: too few voted on {0}": A heading: most said yes, but not enough people voted for it to count. {0} is the proposal
             // TRANSLATORS: "Referendum: yes to {0}": A heading in the politics world. {0} is a value | "Referendum: no to {0}": A heading in the politics world. {0} is a value
-            Publish(NewsKind.Referendum, record.Passed ? "Referendum: yes to {0}" : "Referendum: no to {0}", Sponsor(p), record.Passed ? 1_500 : -1_500, 2, p, args: p.Title);
+            Publish(NewsKind.Referendum, record.Passed ? "Referendum: yes to {0}" : record.TooFewVoted ? "Referendum: too few voted on {0}" : "Referendum: no to {0}", Sponsor(p), record.Passed ? 1_500 : -1_500, 2, p, args: p.Title);
             Decided(p, record.Passed, announce: false);
         }
 
@@ -1239,67 +1382,7 @@ namespace OpenSquare.Core.Politics
 
         // ------------------------------------------------------------------ coalitions
 
-        /// <summary>
-        /// The player, as mayor, asks a party to govern with them. The party
-        /// accepts when it stands close enough; its price is its top goal,
-        /// which becomes a coalition term the player must keep.
-        /// </summary>
-        public bool ProposeCoalition(int partyId, out string reason)
-        {
-            reason = null;
-            if (!PlayerIsMayor || partyId < 0 || partyId >= m_Parties.Count || partyId == PlayerPartyId || m_Coalition.Contains(partyId))
-            {
-                reason = Translations.Mark("Not possible now");
-                return false;
-            }
-
-            Party party = m_Parties[partyId];
-            int score = 380 - party.Ideology.DistanceTo(PlayerParty.Ideology) + (PlayerParty.TrustBp - 5_000) / 25;
-            if (!CoalitionHasMajority) score += 60;
-            if (score < 0)
-            {
-                reason = Translations.Mark("They stand too far from you");
-                // TRANSLATORS: A text in the politics world. {0} is a value; {1} is a value
-                Publish(NewsKind.Coalition, "{0} refuses to govern with {1}", -1, 0, 1, args: new[] { party.Name, PlayerParty.Name });
-                return false;
-            }
-
-            m_Coalition.Add(partyId);
-            if (party.Goals.Count > 0)
-            {
-                AddPromise(PlayerPartyId, party.Goals[0], coalitionWith: partyId);
-            }
-
-            // TRANSLATORS: A text in the politics world. {0} is a value; {1} is a value
-            Publish(NewsKind.Coalition, "{0} joins {1} in government", PlayerPartyId, 500, 1, args: new[] { party.Name, PlayerParty.Name });
-            return true;
-        }
-
-        /// <summary>The player, as mayor, ends the coalition with a party.</summary>
-        public bool EndCoalition(int partyId)
-        {
-            if (!PlayerIsMayor || partyId == PlayerPartyId || !m_Coalition.Remove(partyId))
-            {
-                return false;
-            }
-
-            DropCoalitionTerms(partyId);
-            // TRANSLATORS: A text in the politics world. {0} is a value
-            Publish(NewsKind.Coalition, "{0} leaves the government", -1, 0, 1, args: m_Parties[partyId].Name);
-            return true;
-        }
-
-        void DropCoalitionTerms(int partyId)
-        {
-            foreach (Promise pr in m_Promises)
-            {
-                if (pr.CoalitionTerm && pr.WithParty == partyId && pr.Status == PromiseStatus.Open)
-                {
-                    pr.Status = PromiseStatus.Lapsed;
-                    pr.SettledDay = Day;
-                }
-            }
-        }
+        // Asking a party, its price, ending it and the partners' own judgement: PoliticsWorld.Coalition.cs.
 
         void FormAiCoalition()
         {
@@ -1329,6 +1412,7 @@ namespace OpenSquare.Core.Politics
             List<PromiseSpec> all = PromiseCatalog.Options(m_Rules);
             all.AddRange(ProjectsToStop()); // what interest groups ask to stop (issue #756)
             all.RemoveAll(s => m_Promises.Any(p => p.PartyId == PlayerPartyId && p.Status == PromiseStatus.Open && p.Spec.Equals(s)));
+            all.RemoveAll(s => EmptyPromise(s) != null); // kept by doing nothing, or never (issue #1789)
             return all;
         }
 
@@ -1355,6 +1439,12 @@ namespace OpenSquare.Core.Politics
             {
                 // TRANSLATORS: A name or label in the politics world. Short text: keep the translation short too
                 reason = Translations.Mark("Already promised");
+                return false;
+            }
+
+            reason = EmptyPromise(spec);
+            if (reason != null)
+            {
                 return false;
             }
 
@@ -1393,8 +1483,8 @@ namespace OpenSquare.Core.Politics
                 MadeDay = Day,
                 CoalitionTerm = coalitionWith >= 0,
                 WithParty = coalitionWith,
-                // Campaign promises run for the term they are made for; coalition terms for the current one.
-                DueDay = coalitionWith >= 0 || !InCampaign ? NextElectionDay : ComputeNextElection(NextElectionDay + 1),
+                // Campaign promises run for the term they are made for; coalition terms to their own deadline in the current one (issue #1790).
+                DueDay = coalitionWith >= 0 ? Math.Min(NextElectionDay, Day + CoalitionTermDays) : !InCampaign ? NextElectionDay : ComputeNextElection(NextElectionDay + 1),
                 Baseline = Measure(spec),
             };
             m_Promises.Add(p);
@@ -1414,6 +1504,13 @@ namespace OpenSquare.Core.Politics
                 default: return 0;
             }
         }
+
+        /// <summary>
+        /// Whether the other parties have begun the campaign under way (<see cref="StartCampaign"/>):
+        /// they have set money aside for it or made their promises. Worked out, not saved, so that a
+        /// game that begins inside the campaign's weeks begins it on its first day (issue #1793).
+        /// </summary>
+        bool CampaignBegun => m_Parties.Any(p => !p.IsPlayer && (p.CampaignCents > 0 || CampaignPromisesMade(p.Id) > 0));
 
         void StartCampaign()
         {
@@ -1453,34 +1550,35 @@ namespace OpenSquare.Core.Politics
                 }
 
                 long now = Measure(p.Spec);
+                bool due = (eve && p.DueDay <= NextElectionDay) || (p.CoalitionTerm && Day >= p.DueDay); // a partner's deadline comes before the election (issue #1790)
                 PromiseStatus result = PromiseStatus.Open;
                 switch (p.Spec.Kind)
                 {
                     case PromiseKind.FreezeTax:
                         if (now > p.Baseline) result = PromiseStatus.Broken;
-                        else if (eve && p.DueDay <= NextElectionDay) result = PromiseStatus.Kept;
+                        else if (due) result = PromiseStatus.Kept;
                         break;
                     case PromiseKind.NoNewDebt:
                         if (now > DebtLimitCents(p.Baseline)) result = PromiseStatus.Broken;
-                        else if (eve && p.DueDay <= NextElectionDay) result = PromiseStatus.Kept;
+                        else if (due) result = PromiseStatus.Kept;
                         break;
                     case PromiseKind.Build:
                         if (now > p.Baseline) result = PromiseStatus.Kept;
-                        else if (eve && p.DueDay <= NextElectionDay) result = PromiseStatus.Broken;
+                        else if (due) result = PromiseStatus.Broken;
                         break;
                     case PromiseKind.BlockProject:
                         if (int.TryParse(p.Spec.Target, out int id) && Proposal(id) is Proposal target)
                         {
                             if (target.Stage == ProposalStage.Enacted) result = PromiseStatus.Broken;
-                            else if (target.Settled || (eve && p.DueDay <= NextElectionDay)) result = PromiseStatus.Kept;
+                            else if (target.Settled || due) result = PromiseStatus.Kept;
                         }
 
                         break;
                     default:
-                        if (eve && p.DueDay <= NextElectionDay)
+                        if (due)
                         {
-                            bool kept = p.Spec.Kind == PromiseKind.CutTax ? now < p.Baseline
-                                : p.Spec.Kind == PromiseKind.MoreJobs ? now < p.Baseline
+                            bool kept = p.Spec.Kind == PromiseKind.CutTax ? now <= CutTargetBp(p.Baseline)
+                                : p.Spec.Kind == PromiseKind.MoreJobs ? now <= p.Baseline - JobsTargetBp
                                 : now >= p.Baseline + ImproveTargetBp;
                             result = kept ? PromiseStatus.Kept : PromiseStatus.Broken;
                         }
@@ -1508,16 +1606,18 @@ namespace OpenSquare.Core.Politics
             Party party = m_Parties[p.PartyId];
             if (result == PromiseStatus.Kept)
             {
-                party.TrustBp = Math.Min(9_500, party.TrustBp + 600);
+                // Paid once for each thing in a term (issue #1789): the same small park, promised again to every partner, is no news.
+                bool thanked = ThankedThisTerm(p);
+                if (!thanked) party.TrustBp = Math.Min(9_500, party.TrustBp + 600);
                 // TRANSLATORS: A text in the politics world. {0} is a value
-                Publish(NewsKind.Promise, "Promise kept: {0}", party.Id, 3_000, 1, args: TextOf(p.Spec));
+                Publish(NewsKind.Promise, "Promise kept: {0}", party.Id, thanked ? 0 : 3_000, 1, args: TextOf(p.Spec));
                 return;
             }
 
             if (!AlwaysPopular) party.TrustBp = Math.Max(500, party.TrustBp - 1_200);
             // TRANSLATORS: A text in the politics world. {0} is a value
             Publish(NewsKind.Scandal, "Promise broken: {0}", party.Id, -5_000, 2, decayDays: 120, args: TextOf(p.Spec));
-            if (p.CoalitionTerm && p.WithParty >= 0 && m_Coalition.Remove(p.WithParty))
+            if (p.CoalitionTerm && p.WithParty >= 0 && LeaveGovernment(p.WithParty))
             {
                 // TRANSLATORS: A text in the politics world. {0} is a value
                 Publish(NewsKind.Coalition, "{0} leaves the government over a broken agreement", -1, 0, 2, args: m_Parties[p.WithParty].Name);
@@ -1577,17 +1677,30 @@ namespace OpenSquare.Core.Politics
                 int mover = m_Parties.Where(p => !m_Coalition.Contains(p.Id) && !p.IsPlayer).OrderByDescending(p => SeatsIn(m_Rules.MayorFrom).ElementAtOrDefault(p.Id)).Select(p => p.Id).DefaultIfEmpty(-1).First();
                 if (mover >= 0)
                 {
-                    TableNoConfidence(mover);
+                    TableNoConfidence(mover, newGround: true);
                 }
             }
         }
 
         public int Scandals { get; private set; }
 
-        /// <summary>A motion of no confidence in the mayor, tabled by a party (the player's, in opposition, too).</summary>
-        public Proposal TableNoConfidence(int byParty)
+        /// <summary>A party may table one motion of no confidence in so many days (issue #1796): each costs the mayor's party, win or lose.</summary>
+        public const int NoConfidenceIntervalDays = 365;
+
+        /// <summary>Whether a party tabled a motion of no confidence in the past year. Read from the proposals, so nothing of it is saved.</summary>
+        public bool TabledNoConfidenceLately(int party)
         {
-            if (byParty == MayorPartyId || m_Proposals.Any(p => p.Kind == Decisions.NoConfidence && p.IsOpen))
+            bool Lately(Proposal p) => p.Kind == Decisions.NoConfidence && p.SponsorParty == party && Day - p.SubmittedDay < NoConfidenceIntervalDays;
+            return m_Proposals.Any(Lately) || m_SettledHistory.Any(Lately);
+        }
+
+        /// <summary>A motion of no confidence in the mayor, tabled by a party (the player's, in opposition, too); null when it may not table one now.</summary>
+        public Proposal TableNoConfidence(int byParty) => TableNoConfidence(byParty, newGround: false);
+
+        /// <summary>As above; a new scandal (<paramref name="newGround"/>) does not wait for the year to pass.</summary>
+        Proposal TableNoConfidence(int byParty, bool newGround)
+        {
+            if (byParty == MayorPartyId || (!newGround && TabledNoConfidenceLately(byParty)) || m_Proposals.Any(p => p.Kind == Decisions.NoConfidence && p.IsOpen))
             {
                 return null;
             }
@@ -1618,6 +1731,8 @@ namespace OpenSquare.Core.Politics
             {
                 if (record.ByParty[x.Id] == Vote.For) m_Coalition.Add(x.Id);
             }
+
+            RenewPartners();
 
             // TRANSLATORS: A text in the politics world. {0} is a value
             Publish(NewsKind.Vote, "Motion of no confidence passes: {0} takes over the town", next.Id, 0, 3, args: next.Name);
@@ -1674,7 +1789,7 @@ namespace OpenSquare.Core.Politics
             foreach (Party party in m_Parties)
             {
                 int u = Electorate.Utility(o, party, this, m_Promises, m_Seed, salt);
-                if (freshCandidate && party.Id == MayorPartyId) u -= (o.ApprovalBp - 5_000) / 50;
+                if (freshCandidate && party.Id == MayorPartyId) u -= (o.ApprovalBp - 5_000) * (Electorate.RecordPoints / 2) / 5_000; // half the record is the old mayor's
                 if (u > bestU)
                 {
                     bestU = u;
@@ -1784,6 +1899,7 @@ namespace OpenSquare.Core.Politics
                 Publish(NewsKind.Election, "{0} wins the election; you lead the opposition", MayorPartyId, 2_000, 3, args: MayorParty.Name);
             }
 
+            RenewPartners();
             NextElectionDay = ComputeNextElection(day + 1);
             for (int i = 0; i < votes.Length; i++) m_Poll[i] = votes[i];
             GroupsNewTerm(newMayor);
@@ -1797,7 +1913,18 @@ namespace OpenSquare.Core.Politics
             National.Ideology = new Ideology(Shift(0, (int)k), Shift(1, (int)k), Shift(2, (int)k), Shift(3, (int)k));
             National.TransferFactorBp = 10_000 - National.Ideology.Economy * 10;
             National.NextElectionDay += 4 * 365 + 1;
-            Publish(NewsKind.National, "A new national government takes office", -1, 0, 1);
+            int now = (National.BudgetTransferFactorBp + 50) / 100, next = (National.TransferFactorBp + 50) / 100;
+            if (m_Rules.GovernmentSetsTransfers && now != next) // as the headline gives them: a change too small to show is no news
+            {
+                // TRANSLATORS: A headline. {0} and {1} are whole numbers: the state's yearly money for the town as a share of the usual amount, now and from next January
+                Publish(NewsKind.National, "A new national government takes office: from January state transfers go from {0} % to {1} % of the usual", -1, 0, 1,
+                    args: new object[] { now, next });
+            }
+            else
+            {
+                Publish(NewsKind.National, "A new national government takes office", -1, 0, 1);
+            }
+
             if (National.Budget.Year != 0)
             {
                 SetStateBudget(National.Budget.Year); // the new government's own line for the rest of the year
@@ -1834,19 +1961,33 @@ namespace OpenSquare.Core.Politics
                 return;
             }
 
+            MoveTaxes(mayor);
+        }
+
+        /// <summary>Puts every municipal tax halfway to a party's line, as the mayor's side's proposals; how many it put.</summary>
+        int MoveTaxes(Party line)
+        {
+            int moved = 0;
             foreach (TaxView tax in m_Rules.MunicipalTaxes)
             {
                 int now = m_Services.City.TaxRateBp(tax.Id);
                 if (now <= 0) now = tax.DefaultRateBp;
-                int target = TargetRate(tax, mayor.Ideology.Economy);
+                int target = TargetRate(tax, line.Ideology.Economy);
                 int step = (target - now) / 2;
-                if (Math.Abs(step) < 1 || m_Proposals.Any(p => p.IsOpen && p.Effect.Kind == Decisions.TaxRate && p.Effect.Target == tax.Id))
+                // Nobody in the mayor's government raises what the mayor promised to freeze.
+                if (step > 0 && m_Promises.Any(x => x.PartyId == MayorPartyId && x.Status == PromiseStatus.Open
+                    && x.Spec.Kind == PromiseKind.FreezeTax && x.Spec.Target == tax.Id && now + step > x.Baseline)) continue;
+                if (Math.Abs(step) < 1 || m_Proposals.Any(x => x.IsOpen && x.Effect.Kind == Decisions.TaxRate && x.Effect.Target == tax.Id))
                 {
                     continue;
                 }
 
-                SubmitTaxChange(tax, now + step, mayor.Id);
+                Proposal p = SubmitTaxChange(tax, now + step, MayorPartyId);
+                if (p.Stage == ProposalStage.Enacted) Enacted?.Invoke(p); // the mayor's alone under this ruleset: nobody else carries it out
+                if (p.IsOpen || p.Stage == ProposalStage.Enacted) moved++;
             }
+
+            return moved;
         }
 
         static int TargetRate(TaxView tax, int economy) =>

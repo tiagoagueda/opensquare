@@ -90,6 +90,62 @@ namespace OpenSquare.Tests
             Assert.That((int)b.Wings, Is.EqualTo(2), "the approved copy builds it");
         }
 
+        /// <summary>The assembly turned it down: asked again it is refused with the wait, not shown as proposed (issue #1789).</summary>
+        static void TurnDown(Proposal p)
+        {
+            p.Stage = ProposalStage.Rejected;
+            p.SettledDay = PoliticsSession.Current.Day;
+        }
+
+        [Test]
+        public void AnExtensionTurnedDownWaitsAndANeighboursDoesNot()
+        {
+            var registry = new ServiceRegistry();
+            registry.Register(new ServiceCategory("health", "Healthcare"));
+            var clinic = new ServiceType { Id = "health.clinic", Name = "Clinic", CategoryId = "health", Capacity = 100, Demand = ServiceDemand.Residents, BuildCostCents = 4_000_000_00 };
+            registry.Register(clinic);
+            ServiceRegistry.Current = registry;
+            int id = ServiceBuildings.Place(Em, clinic, 0u, float2.zero, 0f, 0);
+            int beside = ServiceBuildings.Place(Em, clinic, 0u, new float2(100f, 0f), 0f, 0);
+
+            MayorsLimit(1_00);
+            new ExpandServiceBuildingCommand(id).Apply(Em, 1);
+            TurnDown(PoliticsSession.Current.Proposals.Single(x => x.Payload is ExpandServiceBuildingCommand));
+
+            var again = new ExpandServiceBuildingCommand(id);
+            again.Apply(Em, 2);
+            Assert.That(again.Done, Is.False);
+            Assert.That(again.Proposed, Is.False);
+            Assert.That(again.Reason, Is.Not.Null);
+
+            var other = new ExpandServiceBuildingCommand(beside);
+            other.Apply(Em, 3);
+            Assert.That(other.Proposed, Is.True, "another building's extension is another matter");
+        }
+
+        [Test]
+        public void ASolarPlantTurnedDownIsNotShownAsProposed()
+        {
+            float2[] site = Square(0f, 300f);
+            Entity plant = Em.CreateEntity(typeof(UtilityFacility), typeof(SolarSite), typeof(SolarSiteCorner), typeof(SolarPanelRow));
+            Em.SetComponentData(plant, new UtilityFacility { Type = new FixedString64Bytes(SolarFarm.FacilityTypeId), Position = new float3(150f, 0f, 5f) });
+            Em.SetComponentData(plant, new SolarSite { Panels = 100 });
+            DynamicBuffer<SolarSiteCorner> corners = Em.GetBuffer<SolarSiteCorner>(plant);
+            foreach (float2 c in Square(100f, 160f)) corners.Add(new SolarSiteCorner { Xz = c });
+
+            MayorsLimit(1_00);
+            var first = new BuildSolarPlantCommand(site, new float2(130f, 30f), editor: false);
+            first.Apply(Em, 1);
+            Assert.That(first.Proposed, Is.True);
+            TurnDown(PoliticsSession.Current.Proposals.Single(x => x.Payload is BuildSolarPlantCommand));
+
+            var again = new BuildSolarPlantCommand(site, new float2(130f, 30f), editor: false);
+            again.Apply(Em, 2);
+            Assert.That(again.Proposed, Is.False);
+            Assert.That(again.Reason, Is.Not.Null);
+            Assert.That(Em.GetComponentData<SolarSite>(plant).Panels, Is.EqualTo(100));
+        }
+
         [Test]
         public void ARedrawnSolarPlantIsJudgedWithTheWholePlant()
         {

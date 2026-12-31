@@ -4,6 +4,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Politics;
 using Unity.Entities;
 
 namespace OpenSquare.Commands
@@ -139,8 +140,10 @@ namespace OpenSquare.Commands
     /// application. Refused, with the reason on the timeline, when there is no
     /// such offer or three challenges are under way.
     /// </summary>
-    public sealed class AcceptChallengeCommand : ISimCommand, IValidatedCommand
+    public sealed class AcceptChallengeCommand : ISimCommand, IValidatedCommand, IIssuedCommand
     {
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly string Id;
 
         /// <summary>Why it was refused, translated, or null.</summary>
@@ -158,14 +161,17 @@ namespace OpenSquare.Commands
             string why = Validate() != null ? "There is no such offer." : ChallengeBookState.Of(em).Accept(Id, ChallengeCommandUtil.Month(em));
             if (why == null) return;
             Error = Translations.T(why);
+            if (Issuer != GovernanceSession.LocalPlayer) return; // whoever gave the order hears it, nobody else (issue #1796)
             // TRANSLATORS: A text in the accept challenge command. Short text: keep the translation short too
             NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Warning, Translations.T("Not done"), Error, null, "finance");
         }
     }
 
     /// <summary>The city turns an offered challenge down (issue #651); the state may offer it again after its cooldown. Needs <c>finance.grants</c>.</summary>
-    public sealed class DeclineChallengeCommand : ISimCommand, IValidatedCommand
+    public sealed class DeclineChallengeCommand : ISimCommand, IValidatedCommand, IIssuedCommand
     {
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly string Id;
 
         [Net.NotSent] public string Error { get; private set; }
@@ -181,6 +187,7 @@ namespace OpenSquare.Commands
         {
             if (Validate() == null && ChallengeBookState.Of(em).Close(Id, ChallengeState.Declined, ChallengeCommandUtil.Month(em)) != null) return;
             Error = Translations.T("There is no such offer.");
+            if (Issuer != GovernanceSession.LocalPlayer) return;
             // TRANSLATORS: A text in the decline challenge command. Short text: keep the translation short too
             NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Warning, Translations.T("Not done"), Error, null, "finance");
         }

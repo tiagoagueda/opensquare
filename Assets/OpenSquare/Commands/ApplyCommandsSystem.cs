@@ -23,6 +23,12 @@ namespace OpenSquare.Commands
 
         protected override void OnUpdate()
         {
+            // A loaded game's politics, then its government, run from the start of its first tick, commands or none:
+            // else that tick's month or quarter closes without the state's budget (issue #1794) or the coalition's
+            // departments (issue #1790), unlike in the game it was saved from.
+            SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            PoliticsSession.StartBeforeCommands(clock.CalendarMs);
+            GovernanceSession.StartBeforeCommands(clock.CalendarMs, inSession: false);
             if (CommandQueue.PendingCount == 0)
             {
                 return;
@@ -33,10 +39,9 @@ namespace OpenSquare.Commands
             CompleteDependency();
             EntityManager.CompleteAllTrackedJobs();
 
-            SimClock clock = SystemAPI.GetSingleton<SimClock>();
             ulong tick = clock.Tick;
 
-            // A government loaded with a snapshot runs before the first command is checked (#1069 F58):
+            // In a multiplayer game a government runs before the first command is checked (#1069 F58):
             // not after this tick's commands, nor never while a shared pause runs only this system.
             GovernanceSession.StartBeforeCommands(clock.CalendarMs, Multiplayer.MultiplayerRuntime.InSession);
             while (CommandQueue.TryDequeue(out ISimCommand command, out int issuer))

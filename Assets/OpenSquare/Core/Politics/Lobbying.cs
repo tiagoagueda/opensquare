@@ -307,6 +307,16 @@ namespace OpenSquare.Core.Politics
         /// <summary>Every request made to the state, oldest first.</summary>
         public IReadOnlyList<LobbyRequest> Lobbies => m_Lobbies;
 
+        /// <summary>
+        /// What the state tab lists, still open first and then the newest: the city's requests, or the state's own
+        /// projects (<paramref name="fromState"/>, issue #1796), open or decided in the past year.
+        /// </summary>
+        public IEnumerable<LobbyRequest> ListedLobbies(bool fromState)
+        {
+            bool Open(LobbyRequest r) => r.IsWaiting || r.Stage == LobbyStage.Announced;
+            return m_Lobbies.Where(r => r.FromState == fromState && (Open(r) || Day - r.DecidedDay <= 365)).OrderByDescending(Open).ThenByDescending(r => r.SubmittedDay);
+        }
+
         public LobbyRequest Lobby(int id) => m_Lobbies.FirstOrDefault(r => r.Id == id);
 
         /// <summary>

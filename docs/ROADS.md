@@ -1643,8 +1643,9 @@ go with their station (Stops and stations).
 
 The card by the cursor gives the whole price (`AreaBulldozeBill`): what the
 roads give back, what buying back each facility under a project concession costs
-(as `RemoveUtilityCommand` does first), the survey fee of each protected
-building, and, for woods that need a permit, the replanting fee.
+(as `RemoveUtilityCommand` does first), what the owners of private buildings in
+use are paid ([design/LAND.md](design/LAND.md), "Demolition"), the survey fee of
+each protected building, and, for woods that need a permit, the replanting fee.
 
 Overhead lines, utility facilities and oil pipelines are on by default (the
 Utilities filter; #828). A line or facility the state owns is counted and left

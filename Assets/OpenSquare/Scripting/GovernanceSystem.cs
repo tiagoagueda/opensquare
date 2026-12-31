@@ -397,6 +397,7 @@ namespace OpenSquare.Scripting
             if (m_State == null || m_Ruleset != rules || GovernanceSession.Current != m_State || GovernanceSession.PendingLoad != null)
             {
                 m_NowMs = calendarMs;
+                m_WorldSeed = SystemAPI.GetSingleton<SimClock>().WorldSeed;
                 Begin(rules);
             }
         }

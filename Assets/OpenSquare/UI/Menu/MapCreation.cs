@@ -93,6 +93,10 @@ namespace OpenSquare.UI
             return MapReuse.Check(SafeName(name), request, folderName => ReadPlace(Path.Combine(mapsFolder, folderName)));
         }
 
+        /// <summary>The folder a real place of this name and grid is built in, there or not.</summary>
+        public static string RealPlaceFolder(string name, in RealPlaceRequest request) =>
+            Path.Combine(MapStorage.DefaultMapsFolder, GridSpacing.FolderName(SafeName(name), request.CellSize));
+
         /// <summary>
         /// The name to suggest for a real place: <paramref name="placeName"/>,
         /// or it with a number when that name holds a map of another place.

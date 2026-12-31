@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
@@ -475,10 +476,10 @@ namespace OpenSquare.Commands
                         return;
                     }
 
-                    if (!PoliticalGate.LandUsePlanChange(map, Use, cells, AsApproved(), CommandSponsor.Of(this)))
+                    if (!PoliticalGate.LandUsePlanChange(map, Use, cells, AsApproved(), out Proposal answer, CommandSponsor.Of(this)))
                     {
-                        Proposed = true;
-                        Reason = Translations.Mark("Proposed: the plan changes once it is approved.");
+                        Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                        Reason = why ?? Translations.Mark("Proposed: the plan changes once it is approved.");
                         return;
                     }
 
@@ -494,7 +495,7 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>The copy politics carries out once it approves the change.</summary>
-        public ChangeLandUsePlanCommand AsApproved() => new ChangeLandUsePlanCommand(Centres, Radius, Use, PlanAuthority.Politics, InScenarioEditor);
+        public ChangeLandUsePlanCommand AsApproved() => new ChangeLandUsePlanCommand(Centres, Radius, Use, PlanAuthority.Politics, InScenarioEditor) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.LandUsePlanChange).
         public string PayloadId => "landuse.change";
@@ -569,10 +570,10 @@ namespace OpenSquare.Commands
                 {
                     authority = PlanAuthority.ScenarioEditor;
                 }
-                else if (!PoliticalGate.LandUsePlanChange(map, null, Cells, AsApproved(), CommandSponsor.Of(this)))
+                else if (!PoliticalGate.LandUsePlanChange(map, null, Cells, AsApproved(), out Proposal answer, CommandSponsor.Of(this)))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: the plan changes once it is approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: the plan changes once it is approved.");
                     return;
                 }
                 else
@@ -588,7 +589,7 @@ namespace OpenSquare.Commands
             }
         }
 
-        public RestoreLandUsePlanCommand AsApproved() => new RestoreLandUsePlanCommand(Cells, PlanAuthority.Politics, InScenarioEditor);
+        public RestoreLandUsePlanCommand AsApproved() => new RestoreLandUsePlanCommand(Cells, PlanAuthority.Politics, InScenarioEditor) { Issuer = Issuer };
 
         public string PayloadId => "landuse.restore";
 
@@ -741,7 +742,7 @@ namespace OpenSquare.Commands
             if (index < PlotService.OccupiedCount)
             {
                 Reason = Translations.Mark("There is no free plot there.");
-                if (AssetId != null) Tell(entityManager);
+                if (AssetId != null) ExpropriationOps.Tell(entityManager, Reason, Issuer);
                 return;
             }
 
@@ -756,13 +757,7 @@ namespace OpenSquare.Commands
 
             Placed = BuildingPlacement.PlaceChosen(entityManager, layout.Plots[index], clock, map, Core.Assets.AssetCatalog.Current.Find(AssetId), out GrowableRefusal refusal);
             Reason = GrowableFit.Text(refusal);
-            Tell(entityManager);
-        }
-
-        // The player picked the building, so the player hears why it is not there.
-        void Tell(EntityManager em)
-        {
-            if (Issuer == GovernanceSession.LocalPlayer) ExpropriationOps.Tell(em, Reason);
+            ExpropriationOps.Tell(entityManager, Reason, Issuer); // the player picked the building, so the player hears why it is not there
         }
     }
 
@@ -773,7 +768,10 @@ namespace OpenSquare.Commands
     /// first goes to politics (<c>heritage_demolition</c>, issue #324) and
     /// costs <see cref="HeritageDemolition.CostCents"/> besides; its approved
     /// copy pulls it down once enacted. God mode skips the vote; the scenario
-    /// editor neither votes nor pays.
+    /// editor neither votes nor pays. A finished private building in use comes
+    /// down at once, but the city pays its owner its value
+    /// (<see cref="DemolitionCompensation"/>, issue #1792) and is refused when
+    /// it cannot, and the neighbours react (<see cref="DemolitionAnger"/>).
     /// </summary>
     public sealed class DemolishBuildingCommand : ISimCommand, IProposalPayload, IIssuedCommand
     {
@@ -800,6 +798,9 @@ namespace OpenSquare.Commands
         /// <summary>What pulling down a protected building cost, cents (0 for any other).</summary>
         public long CostCents { get; private set; }
 
+        /// <summary>What its owner was paid, cents (0 for a public, empty or ruined building, with god mode and in the editor).</summary>
+        public long CompensationCents { get; private set; }
+
         public DemolishBuildingCommand(float2 point) : this(point, GameSession.IsScenarioEditor)
         {
         }
@@ -814,21 +815,43 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            if (!ExpropriationOps.HeritageGate(entityManager, this, out long cost, out bool proposed, out string reason))
+            Entity building = HeritageProtection.BuildingAt(entityManager, Point);
+            long compensation = DemolitionCompensation.DueCents(entityManager, building, Editor);
+            if (!ExpropriationOps.HeritageGate(entityManager, this, compensation, out long cost, out bool proposed, out string reason))
             {
                 Proposed = proposed;
                 Reason = reason;
-                ExpropriationOps.Tell(entityManager, reason);
+                ExpropriationOps.Tell(entityManager, reason, Issuer);
                 return;
             }
 
-            Removed = BuildingPlacement.Demolish(entityManager, Point);
-            if (!Removed) Reason = Translations.Mark("There is no building to demolish there.");   // issue #632
+            if (building == Entity.Null || entityManager.HasComponent<UnderDemolition>(building))
+            {
+                Reason = Translations.Mark("There is no building to demolish there.");   // issue #632
+                return;
+            }
+
+            if (compensation > 0)
+            {
+                if (EconomySession.Current?.Budget is MunicipalBudget budget && !budget.CanAfford(cost + compensation))
+                {
+                    Reason = Translations.Mark("The city cannot afford it.");
+                    ExpropriationOps.Tell(entityManager, Reason, Issuer);
+                    return;
+                }
+
+                // Nothing refuses it from here on: the owner is paid while the building, its account and its deeds are still there.
+                if (!Approved) DemolitionCompensation.React(entityManager, building);   // after a vote the neighbours have had their say
+                DemolitionCompensation.Pay(entityManager, building, compensation);
+                CompensationCents = compensation;
+            }
+
+            Removed = BuildingPlacement.Demolish(entityManager, building);
             if (Removed && cost > 0) CostCents = ExpropriationOps.PayHeritageDemolition(cost);
         }
 
         /// <summary>The copy politics carries out once it approves pulling down the protected building <paramref name="buildingId"/>.</summary>
-        public DemolishBuildingCommand AsApproved(ulong buildingId) => new DemolishBuildingCommand(Point, Editor, approved: true, buildingId: buildingId);
+        public DemolishBuildingCommand AsApproved(ulong buildingId) => new DemolishBuildingCommand(Point, Editor, approved: true, buildingId: buildingId) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (heritage demolition).
         public string PayloadId => "buildings.demolish";

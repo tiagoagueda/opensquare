@@ -13,7 +13,7 @@ namespace OpenSquare.Commands
     /// <summary>
     /// What an area bulldoze would pay and take, worked out before the click for the card by the cursor
     /// (M13 wave 3): the roads' refunds, the buy-back of every project concession on a facility that goes,
-    /// and the survey fee for each protected building. The woodland's replanting fee is not here: it is paid
+    /// what the owners of private buildings in use are paid (issue #1792), and the survey fee for each protected building. The woodland's replanting fee is not here: it is paid
     /// by the permit the state grants (<see cref="WoodlandPermit.FeeCents"/>), and the card says it besides.
     /// Each sum is worked out by the rule the command itself applies.
     /// </summary>
@@ -31,7 +31,11 @@ namespace OpenSquare.Commands
         public readonly int Heritage;
         public readonly long HeritageCents;
 
-        public AreaBill(int roads, long roadRefundCents, int buyBacks, long buyBackCents, int heritage, long heritageCents)
+        /// <summary>Private buildings in use, and what their owners are paid, cents (<see cref="DemolitionCompensation.DueCents"/>).</summary>
+        public readonly int Compensated;
+        public readonly long CompensationCents;
+
+        public AreaBill(int roads, long roadRefundCents, int buyBacks, long buyBackCents, int heritage, long heritageCents, int compensated = 0, long compensationCents = 0)
         {
             Roads = roads;
             RoadRefundCents = roadRefundCents;
@@ -39,13 +43,18 @@ namespace OpenSquare.Commands
             BuyBackCents = buyBackCents;
             Heritage = heritage;
             HeritageCents = heritageCents;
+            Compensated = compensated;
+            CompensationCents = compensationCents;
         }
 
         /// <summary>What the city gets (positive) or pays (negative) in all, cents.</summary>
-        public long NetCents => RoadRefundCents - BuyBackCents - HeritageCents;
+        public long NetCents => RoadRefundCents - BuyBackCents - HeritageCents - CompensationCents;
+
+        /// <summary>Whether the city can pay it: all of it, what the roads give back counted.</summary>
+        public bool Affordable(Core.Economy.MunicipalBudget budget) => budget == null || NetCents >= 0 || budget.CanAfford(-NetCents);
 
         /// <summary>Whether anything in it has a price.</summary>
-        public bool Priced => Roads > 0 || BuyBackCents > 0 || HeritageCents > 0;
+        public bool Priced => Roads > 0 || BuyBackCents > 0 || HeritageCents > 0 || CompensationCents > 0;
     }
 
     public static class AreaBulldozeBill
@@ -56,7 +65,10 @@ namespace OpenSquare.Commands
             bool editor = GameSession.IsScenarioEditor;
             int roads = 0, buyBacks = 0, heritage = 0;
             long refund = 0, buyBack = 0, heritageCents = 0;
-            Dictionary<float2, float> protectedFloor = null;
+            int compensated = 0;
+            long compensation = 0;
+            Dictionary<float2, Entity> buildings = null;
+            HashSet<Entity> livedIn = null;
             foreach (AreaBulldoze.Item item in items)
             {
                 switch (item.Command)
@@ -87,32 +99,37 @@ namespace OpenSquare.Commands
 
                         break;
                     case DemolishBuildingCommand building when !editor:
-                        protectedFloor ??= ProtectedFloors(em);
-                        if (protectedFloor.TryGetValue(building.Point, out float floor))
+                        buildings ??= ByCentre(em);
+                        if (!buildings.TryGetValue(building.Point, out Entity standing)) break;
+                        if (HeritageProtection.IsProtected(em, standing))
                         {
                             heritage++;
-                            heritageCents += HeritageDemolition.CostCents(floor);
+                            heritageCents += HeritageDemolition.CostCents(em.GetComponentData<OpenSquare.Core.Zoning.Building>(standing).FloorArea);
+                        }
+
+                        livedIn ??= DemolitionCompensation.LivedIn(em);
+                        long due = DemolitionCompensation.DueCents(em, standing, false, livedIn);
+                        if (due > 0)
+                        {
+                            compensated++;
+                            compensation += due;
                         }
 
                         break;
                 }
             }
 
-            return new AreaBill(roads, refund, buyBacks, buyBack, heritage, heritageCents);
+            return new AreaBill(roads, refund, buyBacks, buyBack, heritage, heritageCents, compensated, compensation);
         }
 
-        // The protected buildings by the centre of their footprint (what the bulldoze's items are keyed by), with their floor area.
-        static Dictionary<float2, float> ProtectedFloors(EntityManager em)
+        // The buildings by the centre of their footprint, which the bulldoze's items are keyed by.
+        static Dictionary<float2, Entity> ByCentre(EntityManager em)
         {
-            var found = new Dictionary<float2, float>();
+            var found = new Dictionary<float2, Entity>();
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<OpenSquare.Core.Zoning.Building>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<OpenSquare.Core.Zoning.Building> buildings = query.ToComponentDataArray<OpenSquare.Core.Zoning.Building>(Allocator.Temp);
-            for (int i = 0; i < entities.Length; i++)
-            {
-                if (HeritageProtection.IsProtected(em, entities[i])) found[buildings[i].Footprint.Centre] = buildings[i].FloorArea;
-            }
-
+            for (int i = 0; i < entities.Length; i++) found[buildings[i].Footprint.Centre] = entities[i];
             return found;
         }
     }
