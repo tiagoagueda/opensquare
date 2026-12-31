@@ -81,7 +81,8 @@ namespace OpenSquare.Tests
         static void Economy(long logsCents)
         {
             var goods = new GoodsCatalog();
-            goods.Add(new GoodDef { Id = WoodlandFelling.Good, Name = "Logs", WorldPriceCents = logsCents });
+            // Without the good, timber sells for nothing (a good's price cannot be zero).
+            if (logsCents > 0) goods.Add(new GoodDef { Id = WoodlandFelling.Good, Name = "Logs", WorldPriceCents = logsCents });
             EconomySession.Reset();
             EconomySession.Prepare(goods, new FixedFiscalRules());
             EconomySession.Start(42, Start, false);
@@ -376,6 +377,7 @@ namespace OpenSquare.Tests
             // The hill over a tunnel decides whether woods stand on it.
             ulong version = WoodlandWorks.BuiltVersion(m_Em, m_Map, ForestrySession.Current);
             m_Map.SetDelta(10, 10, 5f);
+            m_Map.CommitDeltas(float4.zero);
             Assert.That(WoodlandWorks.BuiltVersion(m_Em, m_Map, ForestrySession.Current), Is.Not.EqualTo(version));
         }
 
