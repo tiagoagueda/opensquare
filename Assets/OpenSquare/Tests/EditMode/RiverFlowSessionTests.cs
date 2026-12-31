@@ -102,6 +102,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AskingTheConsoleForTheFloodsChangesNothing()
+        {
+            byte[] Floods()
+            {
+                using var ms = new MemoryStream();
+                using (var w = new BinaryWriter(ms)) RiverFloodSession.Write(w);
+                return ms.ToArray();
+            }
+
+            RiverFloodSession.Reset();
+            byte[] before = Floods();
+            RiverFloodSession.Describe();
+            Assert.That(Floods(), Is.EqualTo(before));
+            RiverFloodSession.Reset();
+        }
+
+        [Test]
         public void ASaveFromBeforeStormWaterStillReads()
         {
             Hours(0, 4, 2d);

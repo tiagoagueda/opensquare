@@ -261,8 +261,8 @@ namespace OpenSquare.Core.Terrain
     /// </summary>
     public sealed class RiverFloods
     {
-        /// <summary>2: when each stretch is expected over its banks; the mean flows of a version 1 save, begun from a dry climate's, are at least the map's climate's.</summary>
-        const byte FormatVersion = 2;
+        /// <summary>2: when each stretch is expected over its banks; the mean flows of a version 1 save, begun from a dry climate's, are at least the map's climate's. 3: whether they still have to be raised so, and whether the rivers were looked at since they last moved on.</summary>
+        const byte FormatVersion = 3;
 
         /// <summary>A warning from the weather to come stands this long past the time foreseen, hours.</summary>
         const double ExpectedGraceHours = 3;
@@ -285,7 +285,7 @@ namespace OpenSquare.Core.Terrain
         // A save read before the rivers were worked out: taken up at the next attach.
         uint m_LoadedSignature;
         RiverFloodReach[] m_Loaded;
-        bool m_LoadedDryMeans;
+        bool m_LoadedDryMeans, m_LoadedLooked;
 
         /// <summary>Close the gates of every flood wall and levee on a flood warning, and open them when it is over (the city's flood response).</summary>
         public bool CloseGates = true;
@@ -358,7 +358,7 @@ namespace OpenSquare.Core.Terrain
             foreach (RiverFloodReach old in m_Reaches) CollectBodies(old, m_Orphans);
             m_Signature = flow.Signature;
             m_Attached = true;
-            m_Looked = false;
+            m_Looked = false;   // a save's: below
 
             int n = flow.Count;
             var edgeUp = new double[n];
@@ -369,7 +369,7 @@ namespace OpenSquare.Core.Terrain
                 RiverReach reach = flow.Reach(r);
                 edgeUp[r] += reach.EdgeMeanM3s;
                 landUp[r] += reach.CatchmentM2;
-                landMean[r] += RiverFloodDesign.MeanForCatchment(reach.CatchmentM2, flow.RunoffMmPerYear) * reach.RunoffScale;
+                landMean[r] += RiverFloodDesign.MeanForCatchment(reach.CatchmentM2, double.IsNaN(reach.GaugedMm) ? flow.RunoffMmPerYear : reach.GaugedMm);
                 if (reach.Down >= 0)
                 {
                     edgeUp[reach.Down] += edgeUp[r];
@@ -392,13 +392,15 @@ namespace OpenSquare.Core.Terrain
                 s.Dry = flow.Reach(r).Dry;
                 s.CatchmentM2 = landUp[r] + RiverFloodDesign.CatchmentForMean(edgeUp[r], flow.RunoffMmPerYear);
                 double mean = Math.Max(1e-4, landMean[r] + edgeUp[r]);
-                if (!loaded || !(s.MeanM3s > 0) || (m_LoadedDryMeans && s.MeanM3s < mean)) s.MeanM3s = mean;
+                if (!loaded || !(s.MeanM3s > 0) || (m_LoadedDryMeans && s.MeanM3s < mean && double.IsNaN(flow.Reach(r).GaugedMm))) s.MeanM3s = mean;
                 Shape(s);
                 m_Reaches[r] = s;
             }
 
             m_Loaded = null;
             m_LoadedDryMeans = false;
+            m_Looked = loaded && m_LoadedLooked;
+            m_LoadedLooked = false;
             Revision++;
         }
 
@@ -872,8 +874,8 @@ namespace OpenSquare.Core.Terrain
 
         // ------------------------------------------------------------------ saving
 
-        /// <summary>The network's signature, each stretch's state and stations, the flood now, the floods from upstream and the gates closed; for <c>utilities.river-floods</c>.</summary>
-        public void Write(BinaryWriter w)
+        /// <summary>The network's signature, each stretch's state and stations, the flood now, the floods from upstream and the gates closed; for <c>utilities.river-floods</c>. <paramref name="flow"/>: the rivers as saved beside it.</summary>
+        public void Write(BinaryWriter w, RiverFlow flow = null)
         {
             w.Write(FormatVersion);
             w.Write(CloseGates);
@@ -904,6 +906,8 @@ namespace OpenSquare.Core.Terrain
                 }
             }
 
+            w.Write(!m_Attached && m_LoadedDryMeans);   // format 3
+            w.Write((m_Attached ? m_Looked : m_LoadedLooked) && flow != null && flow.Revision == m_FlowRevision);
             w.Write(m_LastMs);
             w.Write(Active);
             w.Write(StartMs);
@@ -936,8 +940,10 @@ namespace OpenSquare.Core.Terrain
         /// Reads what <see cref="Write"/> wrote. The stretches are taken up at
         /// the next <see cref="Attach"/>; saved for another network (the map's
         /// rivers changed), their flood bodies are taken away at the next step.
+        /// <paramref name="flow"/>: the rivers read before it, so that what was
+        /// looked at when it was saved is not looked at again, as in the game that ran on.
         /// </summary>
-        public void Read(BinaryReader r)
+        public void Read(BinaryReader r, RiverFlow flow = null)
         {
             byte version = r.ReadByte();
             if (version > FormatVersion) throw new InvalidDataException("River flood format " + version + " is newer than this game reads");
@@ -974,6 +980,9 @@ namespace OpenSquare.Core.Terrain
                 m_Loaded[k] = s;
             }
 
+            if (version >= 3) m_LoadedDryMeans = r.ReadBoolean();
+            m_LoadedLooked = version >= 3 && r.ReadBoolean() && flow != null;
+            m_FlowRevision = flow?.Revision ?? 0;
             m_LastMs = r.ReadInt64();
             Active = r.ReadBoolean();
             StartMs = r.ReadInt64();

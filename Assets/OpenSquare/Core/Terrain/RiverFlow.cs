@@ -149,6 +149,9 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public double RunoffScale { get; internal set; } = 1d;
 
+        /// <summary>What its land runs off in a year by its river's real mean, mm; NaN for land no gauge calibrates. From the map alone, so the same before and after a load.</summary>
+        internal double GaugedMm = double.NaN;
+
         /// <summary>Share of its land that is sealed (roofs, roads, paving), 0 to 1.</summary>
         public float SealedShare { get; internal set; }
 
@@ -771,6 +774,7 @@ namespace OpenSquare.Core.Terrain
                 {
                     owner[r] = m_Gauges.Count;
                     m_Reaches[r].RunoffScale = scale;
+                    m_Reaches[r].GaugedMm = WarmStartRunoffMmPerYear * scale;
                 }
 
                 m_Gauges.Add(new Gauge { Reach = at, MeanM3s = mean, Own = own.ToArray() });

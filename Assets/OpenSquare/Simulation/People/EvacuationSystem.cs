@@ -274,12 +274,7 @@ namespace OpenSquare.Simulation.People
                 var where = new float3(x, 0f, zz);
                 // TRANSLATORS: A text in the evacuation system. Short text: keep the translation short too
                 string why = string.IsNullOrEmpty(z.Reason) ? Translations.T("Evacuation") : Translations.T(z.Reason);
-                bool nobody = z.Households == 0 && z.Source == EvacuationSource.Warning;   // a warning's own zone in empty land is no news
-                if (!z.Announced && nobody)
-                {
-                    z.Announced = true;
-                }
-                else if (!z.Announced)
+                if (!z.Announced && (z.Households > 0 || z.Source != EvacuationSource.Warning))   // a warning's own zone in empty land is no news until somebody has to leave it
                 {
                     z.Announced = true;
                     string body = z.Households == 0
@@ -297,7 +292,7 @@ namespace OpenSquare.Simulation.People
                 if (!z.InForce && !z.LiftAnnounced)
                 {
                     z.LiftAnnounced = true;
-                    if (nobody) continue;
+                    if (!z.Announced) continue;
                     // TRANSLATORS: A text in the evacuation system. Short text: keep the translation short too
                     NotificationFeed.Post(nowMs, NotificationArea.Citizens, Importance.Notable, Translations.T("Evacuation lifted"),
                         // TRANSLATORS: A text in the evacuation system. {0} is the why

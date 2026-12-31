@@ -1007,7 +1007,8 @@ source ids of their own, `DamAlerts.IsDamZone`):
   the weather until tomorrow is over (`RiverFlowSession.Ahead`), which gives
   each dam's own inflow to come; its reservoir's account is run on with it on
   a copy (`DamAlerts.PeakReleaseM3s`: the rules' release, the draws, the
-  gates and the spillway). When what it lets down the river tomorrow passes
+  gates and the spillway; dams on one stretch in order, each taking what the
+  one above lets out). When what it lets down the river tomorrow passes
   the measure of the release alert itself (three times the mean and
   1 m³/s), "Dam release forecast", once for that day
   (`DamSafety.ForecastDay`, saved). A flood the reservoir has room for is no

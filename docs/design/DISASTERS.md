@@ -1173,13 +1173,14 @@ water reaches, not that a river is over its banks:
 
 The plain is the one the evacuation clears (`FloodPlain`: below twice the
 bankfull flow's level and half a metre). "Flood warning", with the hours,
-is given when a building or a road stands on the plain, once a flood and
-never together with the flood itself. Each is told once a flood; a stretch
+is given when a building or a road stands on the plain, never together with
+the flood itself, and in one flood only once, but again for buildings when
+only a road's was told of. Each is told once a flood; a stretch
 in flood is looked at again every hour, and told of again only when it gets
 worse. The end is told only of a flood that was told of, and says so when
 the water left in the streets is rain the drains could not take. A flood
 from upstream on its way is always told. A warning's evacuation zone where
-no household lives is not announced, nor lifted aloud.
+no household lives is not announced, nor lifted aloud, unless one moves in.
 
 **The response.** On the first warning of a flood every open gate of the
 flood walls and levees is closed and opened again when it is over
