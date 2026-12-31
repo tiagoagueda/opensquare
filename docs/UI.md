@@ -3286,7 +3286,7 @@ menu.
 
 **Quick start** on the main menu (issue #636, `NewGamePage.QuickStart`) opens
 a first city in one click, with no new-game screen: an 8 by 8 km generated
-map (always the same seed, 2026), its road to the outside and a planned
+map (always the same one, seed 20: `GameSetup.QuickStartSeed`), its road to the outside and a planned
 starter area beside it ([MAPS.md](MAPS.md)), Standard difficulty, sandbox
 with no cheats, and the first tutorial on (`core.tutorials/first-town`, else
 the first installed one). From the player's last new game it keeps only the
