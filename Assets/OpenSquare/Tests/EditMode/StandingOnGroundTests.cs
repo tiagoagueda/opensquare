@@ -2,6 +2,8 @@ using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
@@ -40,12 +42,14 @@ namespace OpenSquare.Tests
             MapSession.Open(m_Map, "Standing on ground");
             m_World = new World("Standing on ground test");
             m_World.CreateSystem<SimClockSystem>();
+            EconomySession.Reset();
         }
 
         [TearDown]
         public void TearDown()
         {
             UndergroundIndex.Unregister(Source);
+            EconomySession.Reset();
             m_World.Dispose();
             RoadEngineering.Reset();
             MapSession.Close();
@@ -134,6 +138,131 @@ namespace OpenSquare.Tests
             Assert.That(At(6f, 6f), Is.EqualTo(corner).Within(1e-4f));
             Assert.That(At(0f, 0f), Is.EqualTo(middle).Within(1e-4f));
             Assert.That(At(34f, 0f), Is.LessThan(Ground + 1f), "the rest goes back");
+        }
+
+        /// <summary>An overhead line of 160 m at 15 kV along z = 12: two end poles, and one between them.</summary>
+        double Poles()
+        {
+            LineType type = UtilityCatalog.Line("power.mv_overhead");
+            Entity Point(float x)
+            {
+                Entity e = Em.CreateEntity(typeof(UtilityPoint));
+                PersistentIds.Assign(Em, e);
+                Em.SetComponentData(e, new UtilityPoint { Position = new float3(x, Ground, 212f), Kind = UtilityKind.Power, Rating = type.Rating });
+                return e;
+            }
+
+            Entity line = Em.CreateEntity(typeof(UtilityLine));
+            PersistentIds.Assign(Em, line);
+            Em.SetComponentData(line, new UtilityLine { A = Point(-80f), B = Point(80f), Type = type.Id, Length = 160f });
+            return GroundRelay.SupportCents(type);
+        }
+
+        [Test]
+        public void AStrokePaysForEachMetreOfRoadOnceHoweverLongItIsHeld()
+        {
+            Entity road = Road();
+            double full = GroundRelay.CentsPerMetre(SegmentCrossSection.Read(Em, road)) * 300.0 / 100.0;
+            Assert.That(full, Is.GreaterThan(0.0));
+            double relay = 0.0, first = 0.0;
+            for (int k = 0; k < 6; k++)
+            {
+                // Even over the whole road, half way to a full relaying at each step.
+                var c = new TerraformCommand(new TerraformBrush { Centre = float2.zero, Radius = 400f, Strength = 0.25f, Operation = TerraformOperation.Raise }, TerraformContext.Game);
+                StandingOnGround.Asked asked = StandingOnGround.Brush(Em, m_Map, c.Brush);
+                long before = asked.RelayCents(Em, RelayStrokes.Of(Em, c.Issuer, (ulong)(10 + 3 * k)));
+                c.Apply(Em, (ulong)(10 + 3 * k));
+                Assert.That(c.Reason, Is.Null);
+                Assert.That(c.Result.Relay, Is.EqualTo(before / 100.0), "shown before, and charged");
+                Assert.That(c.Result.Cost, Is.EqualTo(c.Result.Volume * Terraformer.GameCostPerCubicMetre + c.Result.Relay).Within(0.01));
+                relay += c.Result.Relay;
+                if (k == 0) first = relay;
+            }
+
+            Assert.That(first, Is.EqualTo(full / 2.0).Within(full * 0.01));
+            Assert.That(relay, Is.EqualTo(full).Within(full * 0.01), "once, not three times");
+
+            var other = new TerraformCommand(new TerraformBrush { Centre = float2.zero, Radius = 400f, Strength = 0.25f, Operation = TerraformOperation.Lower }, TerraformContext.Game);
+            other.Apply(Em, 500);
+            Assert.That(other.Result.Relay, Is.EqualTo(full / 2.0).Within(full * 0.01), "a new stroke is new work");
+            var editor = new TerraformCommand(other.Brush, TerraformContext.ScenarioEditor);
+            editor.Apply(Em, 600);
+            Assert.That(editor.Result.Cost, Is.Zero);
+        }
+
+        [Test]
+        public void PolesArePaidOneByOne()
+        {
+            double pole = Poles();
+            var c = new TerraformCommand(new TerraformBrush { Centre = new float2(0f, 212f), Radius = 400f, Strength = 1f, Operation = TerraformOperation.Raise }, TerraformContext.Game);
+            c.Apply(Em, 1);
+            Assert.That(c.Result.Relay, Is.EqualTo(3.0 * pole / 100.0).Within(0.05));
+        }
+
+        [Test]
+        public void AStrokeUnderWayIsSavedAndAnEndedOneIsNot()
+        {
+            var work = new RelayWork();
+            work.Move(7, 2, 5, 0.2f, 100.0);
+            RelayStrokes.Keep(Em, 3, 0, work);
+            var section = new RelayStrokesSaveSection();
+            var bytes = new System.IO.MemoryStream();
+            var warnings = new System.Collections.Generic.List<string>();
+            section.Write(new SaveWriter(Em, bytes, warnings));
+            RelayStrokes.Keep(Em, 3, 1, new RelayWork());
+            bytes.Position = 0;
+            section.Read(new SaveReader(Em, bytes, section.Version, new System.Collections.Generic.Dictionary<ulong, Entity>(), warnings));
+            Assert.That(bytes.Position, Is.EqualTo(bytes.Length));
+            Assert.That(RelayStrokes.Of(Em, 3, 1).PartsOf(7, 1), Is.EqualTo(5));
+            Assert.That(RelayStrokes.Of(Em, 3, 1).Move(7, 2, 5, 1f, 100.0), Is.EqualTo(60.0).Within(1e-3), "what is left of it");
+            Assert.That(RelayStrokes.Of(Em, 4, 1).Move(7, 2, 5, 1f, 100.0), Is.EqualTo(100.0).Within(1e-3), "another player's own");
+            Assert.That(RelayStrokes.Of(Em, 3, 1 + RelayStrokes.GapTicks).PartsOf(7, 1), Is.EqualTo(1), "ended");
+
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(SimClock)))
+            {
+                SimClock clock = q.GetSingleton<SimClock>();
+                clock.Tick = 1 + RelayStrokes.GapTicks;
+                q.SetSingleton(clock);
+            }
+
+            var none = new System.IO.MemoryStream();
+            section.Write(new SaveWriter(Em, none, warnings));
+            Assert.That(none.Length, Is.Zero, "a save without a stroke has no such section");
+        }
+
+        [Test]
+        public void TakingATerraceAwayPaysForItsRoadAndTheUndoGivesItBack()
+        {
+            EconomySession.Prepare(new GoodsCatalog(), new FixedFiscalRules());
+            MunicipalBudget budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
+            BuildWallCommand wall = Wall(WallKind.Retaining, Line(0f, -200f, 0f, 200f), Ground + 3f);
+            Assert.That(wall.Reason, Is.Null);
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-10f, Ground + 3f, -40f), new float3(-10f, Ground + 3f, 40f)));
+            Entity road = RoadNetworkEditor.FindSegment(Em, new float3(-10f, Ground + 3f, 0f), 5f, out _);
+            double full = GroundRelay.CentsPerMetre(SegmentCrossSection.Read(Em, road)) * 80.0;
+            budget.Receive("grants:test", 1_000_000_00);
+            long start = budget.BalanceCents;
+
+            var remove = new RemoveWallCommand(wall.Built);
+            remove.Apply(Em, 2);
+            Assert.That(remove.Reason, Is.Null);
+            Assert.That(remove.CostCents, Is.EqualTo(full).Within(full * 0.02), "three metres down: relaid entirely");
+            Assert.That(budget.BalanceCents, Is.EqualTo(start - remove.CostCents));
+
+            var undo = new BuildWallCommand(WallKind.Retaining, Line(0f, -200f, 0f, 200f), Ground + 3f, float.NaN, null, true, float.NaN, false)
+            {
+                Free = true, Before = StoodBefore.Read(remove.Stood),
+            };
+            undo.Apply(Em, 3);
+            Assert.That(undo.Reason, Is.Null);
+            Assert.That(undo.CostCents, Is.Zero);
+            Assert.That(undo.RefundCents, Is.EqualTo(remove.CostCents));
+            Assert.That(budget.BalanceCents, Is.EqualTo(start));
+
+            var older = new byte[16];
+            System.Array.Copy(remove.Stood, older, 16);
+            Assert.That(StoodBefore.Read(older).WorkId, Is.EqualTo(wall.Built), "an undo kept by an older game");
+            Assert.That(StoodBefore.Read(older).PaidCents, Is.Zero);
         }
 
         [Test]

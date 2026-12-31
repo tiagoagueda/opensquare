@@ -144,7 +144,23 @@ namespace OpenSquare.Presentation.Tools
             m_Around = asked.Around;
             // Priced for the ground that really moves, around the plots there.
             if (slopeFrom == null) m_Estimate = Terraformer.Estimate(map, Brush(), GameSession.TerraformContext, asked.Spared);
+            double earth = m_Estimate.Cost;
+            m_SecondCost = GroundStroke.PerSecond(earth, ApplicationsPerSecond);
+            if (GameSession.TerraformContext != TerraformContext.Game) return;
+
+            // And the roads, tracks and poles that go along, each once in a stroke (issue #1808).
+            RelayWork Stroke() => slopeFrom == null ? RelayStrokes.Of(world.EntityManager, Core.Politics.GovernanceSession.LocalPlayer, Tick(world.EntityManager)) : null;
+            m_Estimate = m_Estimate.WithRelay(asked.RelayCents(world.EntityManager, Stroke()));
+            if (slopeFrom == null) m_SecondCost += asked.RelayCents(world.EntityManager, Stroke(), ApplicationsPerSecond) / 100.0;
         }
+
+        static ulong Tick(Unity.Entities.EntityManager em)
+        {
+            using Unity.Entities.EntityQuery q = em.CreateEntityQuery(Unity.Entities.ComponentType.ReadOnly<SimClock>());
+            return q.TryGetSingleton(out SimClock clock) ? clock.Tick : 0;
+        }
+
+        double m_SecondCost;
 
         /// <summary>Whether the brush leaves plots under it as they are (issue #1808).</summary>
         public bool Around => m_HasHover && m_Around && m_Mode != GroundMode.Slope;
@@ -153,7 +169,7 @@ namespace OpenSquare.Presentation.Tools
         public GroundStroke Stroke => m_Stroke;
 
         /// <summary>What a second of the button held costs here, in currency units.</summary>
-        public double CostPerSecond => GroundStroke.PerSecond(m_Estimate.Cost, ApplicationsPerSecond);
+        public double CostPerSecond => m_SecondCost;
 
         public bool IsActive => m_Active;
         public float Radius => m_Radius;
@@ -298,6 +314,7 @@ namespace OpenSquare.Presentation.Tools
             if (m_Mode == GroundMode.Level && m_LevelHeight == null)
             {
                 m_Estimate = default;
+                m_SecondCost = 0.0;
                 m_Verdict = null;
                 m_Around = false;
                 return;

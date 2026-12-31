@@ -685,13 +685,13 @@ namespace OpenSquare.UI
             Instructions = Translations.Mark("Click the wall's line, point by point; Enter builds it. Right click takes a point back."),
             Check = (em, points, _) =>
             {
-                InTheWay(null);
+                InTheWay(em, null);
                 WallPlan plan = WallOf(kind, Line(points), true).plan;
                 if (plan == null) return (Translations.Mark("No map is open."), null);
                 if (plan.Reason != null) return (plan.Reason, null);
-                if (InTheWay(StandingOnGround.Wall(em, MapSession.Current, plan)) is string stands) return (stands, null);   // #1808
+                if (InTheWay(em, StandingOnGround.Wall(em, MapSession.Current, plan), WaterworksSession.StateOwned(kind)) is string stands) return (stands, null);   // #1808
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is a height; {2} is an amount of money
-                return (null, Translations.T("{0} long, up to {1} high, {2}.", DisplayUnits.Length(plan.LengthM), DisplayUnits.Height(plan.MaxHeightM), Money(plan.CostCents)));
+                return (null, Translations.T("{0} long, up to {1} high, {2}.", DisplayUnits.Length(plan.LengthM), DisplayUnits.Height(plan.MaxHeightM), Money(plan.CostCents + s_RelayCents)) + RelayNote());
             },
             Overlay = (em, points) => InTheWayOutlines(),
             Make = (points, _) => WallOf(kind, Line(points), false).command,
@@ -711,15 +711,15 @@ namespace OpenSquare.UI
             Instructions = Translations.Mark("Click the canal's course from the water it fills from; Enter digs it. Locks or weirs go where the ground needs them."),
             Check = (em, points, _) =>
             {
-                InTheWay(null);
+                InTheWay(em, null);
                 (float[] widths, float[] depths, CanalBank bank) = CanalShape(use);
                 CanalPlan plan = WaterworksSession.PlanCanal(Line(points), widths, depths, bank, use, Editor);
                 ShowCanalLocks(plan);   // each lock and its lift (#842)
                 if (plan == null) return (Translations.Mark("No map is open."), null);
                 if (plan.Reason != null) return (plan.Reason, null);
-                if (InTheWay(StandingOnGround.Canal(em, MapSession.Current, plan)) is string stands) return (stands, null);   // #1808
+                if (InTheWay(em, StandingOnGround.Canal(em, MapSession.Current, plan), WaterworksSession.StateOwned(null)) is string stands) return (stands, null);   // #1808
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is the count; {2} is an amount of money
-                return (null, Translations.T("{0} long, {1} locks or weirs, {2}.", DisplayUnits.Length(plan.LengthM), plan.Locks.Count, Money(plan.CostCents)) + CanalLifts(plan));
+                return (null, Translations.T("{0} long, {1} locks or weirs, {2}.", DisplayUnits.Length(plan.LengthM), plan.Locks.Count, Money(plan.CostCents + s_RelayCents)) + RelayNote() + CanalLifts(plan));
             },
             Overlay = (em, points) => s_InTheWay.Count > 0 ? InTheWayOutlines() : CanalLockOutlines(),
             Make = (points, _) =>

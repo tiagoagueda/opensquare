@@ -456,6 +456,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\GroundStrokeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundStandingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SparedGroundTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundRelayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RestoreMovesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CanalLockTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WallPiecesTests.cs" />

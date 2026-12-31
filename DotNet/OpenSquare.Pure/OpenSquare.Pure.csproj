@@ -323,6 +323,7 @@
     <Compile Include="$(OsDir)Core\Terrain\GroundIndex.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundStanding.cs" />
     <Compile Include="$(OsDir)Core\Terrain\SparedGround.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\GroundRelay.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MovedGround.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RoadBed.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RestoreMoves.cs" />

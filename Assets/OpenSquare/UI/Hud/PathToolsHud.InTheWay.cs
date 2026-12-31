@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Utilities;
+using Unity.Entities;
 using Unity.Mathematics;
 
 namespace OpenSquare.UI
@@ -13,10 +15,15 @@ namespace OpenSquare.UI
     {
         static readonly List<StandingThing> s_InTheWay = new List<StandingThing>();
 
-        /// <summary>Keeps what is in the way to be drawn, and gives the reason; null (and nothing drawn) when nothing is.</summary>
-        static string InTheWay(StandingOnGround.Asked asked)
+        /// <summary>What relaying the roads and poles that go along with the works last asked about costs the city, cents.</summary>
+        static long s_RelayCents;
+
+        /// <summary>Keeps what is in the way to be drawn, and gives the reason; null (and nothing drawn) when nothing is. <see cref="s_RelayCents"/> is set too.</summary>
+        /// <param name="state">Whether the state pays.</param>
+        static string InTheWay(EntityManager em, StandingOnGround.Asked asked, bool state = false)
         {
             s_InTheWay.Clear();
+            s_RelayCents = asked == null || state || Editor ? 0 : asked.RelayCents(em);
             if (asked == null) s_AskedOf = null;
             if (asked == null || asked.Verdict.Allowed) return null;
             s_InTheWay.AddRange(asked.Verdict.Things);
@@ -31,22 +38,28 @@ namespace OpenSquare.UI
         /// wall away): it asks every frame, so the city is only looked at again for
         /// another <paramref name="work"/> or after half a second.
         /// </summary>
-        static string InTheWay(string work, Func<StandingOnGround.Asked> ask)
+        static string InTheWay(EntityManager em, string work, bool state, Func<StandingOnGround.Asked> ask)
         {
             if (work != s_AskedOf || UnityEngine.Time.unscaledTime > s_AskedTime + 0.5f || UnityEngine.Time.unscaledTime < s_AskedTime)
             {
                 s_AskedOf = work;
                 s_AskedTime = UnityEngine.Time.unscaledTime;
-                return InTheWay(ask());
+                return InTheWay(em, ask(), state);
             }
 
             return s_InTheWay.Count > 0 ? s_InTheWay[0].Reason : null;
         }
 
+        /// <summary>That the price has the relaying in it, or nothing.</summary>
+        static string RelayNote() => s_RelayCents <= 0 ? string.Empty
+            // TRANSLATORS: After the price of works that move the ground. {0} is an amount of money
+            : " " + Translations.T("{0} of it relays roads, tracks and poles.", Money(s_RelayCents));
+
         /// <summary>Points at none: nothing is in the way.</summary>
         static (string, ISimCommand) NoWork()
         {
             s_AskedOf = null;
+            s_RelayCents = 0;
             s_InTheWay.Clear();
             return (null, null);
         }

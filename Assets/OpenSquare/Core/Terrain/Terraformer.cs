@@ -60,6 +60,18 @@ namespace OpenSquare.Core.Terrain
         /// <summary>What it costs in the context it was asked in.</summary>
         public double Cost;
 
+        /// <summary>Of <see cref="Cost"/>, what relaying the roads and poles on the ground costs (<see cref="GroundRelay"/>): added by who knows what stands there.</summary>
+        public double Relay;
+
+        /// <summary>The same with that added, cents.</summary>
+        public TerraformResult WithRelay(long cents)
+        {
+            TerraformResult r = this;
+            r.Relay = cents / 100.0;
+            r.Cost += r.Relay;
+            return r;
+        }
+
         /// <summary>False when it was only estimated, or refused because it cost more than the budget.</summary>
         public bool Applied;
 

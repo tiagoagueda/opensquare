@@ -12,7 +12,7 @@ namespace OpenSquare.Simulation.Utilities
     public static partial class StandingOnGround
     {
         /// <summary>Works judged: the verdict, and what is needed to take along what stands there.</summary>
-        public sealed class Asked
+        public sealed partial class Asked
         {
             public GroundVerdict Verdict;
             public GroundStanding Standing;

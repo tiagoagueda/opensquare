@@ -15,10 +15,11 @@ namespace OpenSquare.Commands
     /// the city must afford it like any other build (issue #547): the stroke's
     /// price, on top of earthworks done this tick and not charged yet, within
     /// what <see cref="MunicipalBudget.CanAfford"/> allows, or nothing moves.
+    /// The price has the relaying of roads, tracks and poles in it (<see cref="GroundRelay"/>).
     /// It acts where the brush is (<see cref="IPlacedCommand"/>), so a
     /// territorial office may terraform only inside its district.
     /// </summary>
-    public sealed class TerraformCommand : ISimCommand, IPlacedCommand, IValidatedCommand
+    public sealed class TerraformCommand : ISimCommand, IPlacedCommand, IValidatedCommand, IIssuedCommand
     {
         /// <summary>The largest brush, metres: the terraform tool's (issue #1050).</summary>
         public const float MaxRadius = 400f;
@@ -64,6 +65,9 @@ namespace OpenSquare.Commands
         /// <summary>Most the player will pay for this application, in currency units; unlimited by default (the city budget still has to afford it). Infinity travels (issue #500).</summary>
         [Net.AllowNonFinite] public readonly double Budget;
 
+        /// <summary>Whose stroke this is a step of: what goes along is relaid, and paid, once in a stroke (<see cref="RelayStrokes"/>).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = Core.Politics.GovernanceActors.LocalPlayer;
+
         public TerraformResult Result { get; private set; }
 
         /// <summary>Why nothing moved, in English, or null.</summary>
@@ -89,10 +93,12 @@ namespace OpenSquare.Commands
             StandingOnGround.Asked ground = StandingOnGround.Brush(entityManager, MapSession.Current, Brush);
             if ((Reason = ground.Verdict.Reason) != null) return;
 
+            RelayWork stroke = RelayStrokes.Of(entityManager, Issuer, tick);
+            long relay = Context == TerraformContext.Game ? ground.RelayCents(entityManager, stroke) : 0;
             MunicipalBudget budget = Context == TerraformContext.Game ? EconomySession.Current?.Budget : null;
             if (budget != null)
             {
-                TerraformResult quote = Terraformer.Estimate(MapSession.Current, Brush, Context, ground.Spared);
+                TerraformResult quote = Terraformer.Estimate(MapSession.Current, Brush, Context, ground.Spared).WithRelay(relay);
                 long cents = (long)math.round(quote.Cost * 100.0);
                 long pending = entityManager.World?.GetExistingSystemManaged<OpenSquare.Simulation.Economy.EconomySystem>()?.UnchargedConstructionCents ?? 0;
                 if (cents > 0 && !budget.CanAfford(cents + pending))
@@ -103,10 +109,11 @@ namespace OpenSquare.Commands
                 }
             }
 
-            Result = Terraformer.Apply(MapSession.Current, Brush, Context, Budget, ground.Spared);
+            Result = Terraformer.Apply(MapSession.Current, Brush, Context, Budget - relay / 100.0, ground.Spared).WithRelay(relay);
             if (Result.Applied)
             {
                 GameSession.TerraformSpent += Result.Cost;
+                if (Context == TerraformContext.Game) RelayStrokes.Keep(entityManager, Issuer, tick, stroke);
                 ground.Follow(entityManager);
             }
         }
