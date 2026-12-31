@@ -185,9 +185,9 @@ pieces that make it up. Names in **bold** are other systems in this list.
   all layers), and a layer whose source says where it has content is
   sparse: it exists only where there is something to hold, in memory, in
   saves and in the map file (see "Cell sizes and sparse layers" in
-  [MAPS.md](MAPS.md)). To be added: **number layers**
-  beside today's category layers, with values blended between cells, for
-  the fields below. Layers that can be worked out from the city are rebuilt
+  [MAPS.md](MAPS.md)). Beside the category layers are
+  **number layers**, with values blended between cells
+  ([design/LAYERS.md](design/LAYERS.md)), for fields like those below. Layers that can be worked out from the city are rebuilt
   and never saved; only what players do and what changes slowly is saved.
   Proposed layers:
 
@@ -600,7 +600,8 @@ different roles (mayor, treasurer, transport manager, ...).
 
 Built: the network transport and lockstep sessions, serverless (mesh, the
 default) or with a server (star), with joins in progress, drops and hash
-exchange; not yet wired into the game loop (#371, [MULTIPLAYER.md](MULTIPLAYER.md)).
+exchange; the Multiplayer page hosts and joins games, which the game loop
+runs in step ([MULTIPLAYER.md](MULTIPLAYER.md)).
 
 ## Decisions
 
