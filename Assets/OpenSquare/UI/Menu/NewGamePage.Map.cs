@@ -66,10 +66,10 @@ namespace OpenSquare.UI
         {
             m_RollAgain = false;
             uint first = (uint)UnityEngine.Random.Range(1, int.MaxValue);
-            float width = m_GenWidth, length = m_GenLength;
+            float width = m_GenWidth, length = m_GenLength, cell = m_CellSize;
             ProceduralSettings ground = GeneratedGround;
             LandformSet landforms = LandformSet.ForNewMap(ground, m_GenClimate, MenuLandforms(m_Setup.EnabledMods));
-            m_DiceJob.Run(cancel => MapPreview.RollSeed(first, width, length, ground, landforms, cancel));
+            m_DiceJob.Run(cancel => MapPreview.RollSeed(first, width, length, cell, ground, landforms, cancel));
             m_Dice.SetEnabled(false); // until it has one: a large map takes some seconds
         }
 
@@ -158,12 +158,12 @@ namespace OpenSquare.UI
         public void UpdatePreview()
         {
             if (m_RollAgain) RollSeed();
-            float width = m_GenWidth, length = m_GenLength;
+            float width = m_GenWidth, length = m_GenLength, cell = m_CellSize;
             string climate = m_GenClimate;
             ProceduralSettings ground = GeneratedGround;
             LandformSet landforms = LandformSet.ForNewMap(ground, climate, MenuLandforms(m_Setup.EnabledMods));
             m_RoadJob.Cancel();
-            m_PreviewJob.Run(cancel => MapPreview.Make(width, length, ground, climate, landforms, MapPreview.PageSide, cancel));
+            m_PreviewJob.Run(cancel => MapPreview.Make(width, length, cell, ground, climate, landforms, MapPreview.PageSide, cancel));
         }
 
         /// <summary>Shows what the workers have ready: a rolled seed, the picture, the road.</summary>

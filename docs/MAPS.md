@@ -429,8 +429,8 @@ The New game page copies a generated map as a short text (`MapCode`,
 Unity-free): `width,length,seed`, then the parts of `-osnewmap` through the
 climate and the grid, then the generator's `Shape`. Pasted there it sets the
 size, seed, ground, climate and grid, and the same text works after
-`-osnewmap` (which leaves the last part out of account and always uses the
-newest generator). A text with a size, climate or generator this game does
+`-osnewmap` (which uses the newest generator when the last part is left out).
+A text with a size, climate or generator this game does
 not make is refused. A **challenge code** ([design/GOALS.md](design/GOALS.md))
 carries the rules too; since #1822 it says whether the map has landforms, and
 a code shared before, which did not, means none, as it always has.

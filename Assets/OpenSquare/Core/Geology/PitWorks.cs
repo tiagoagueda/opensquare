@@ -648,7 +648,7 @@ namespace OpenSquare.Core.Geology
             return all.KnownTonnes >= tonnes;
         }
 
-        /// <summary>What a pit can still take out, tonnes: exact when it is little, else at least two years of its first workers' output and one of a full site's.</summary>
+        /// <summary>What a pit can still take out, tonnes: exact when it is little, else at least two years of its first workers' output and one of a full site's, with what goes before it digs again.</summary>
         public double Remaining(string resource, MapPoint at, int floorAreaM2, in SiteOutput output)
         {
             PitSite site = Site(resource, at, floorAreaM2);
@@ -663,7 +663,11 @@ namespace OpenSquare.Core.Geology
             return site.LeftTonnes;
         }
 
-        static double Enough(in SiteOutput output) => Math.Max(2 * output.StartYearTonnes, output.FullYearTonnes);
+        /// <summary>
+        /// What is measured is at least a full site's year and what it hauls until the next blast measures again: a site
+        /// slows once less than a year is left (<see cref="EconomyTuning.ExhaustedPermille"/>), never for want of looking.
+        /// </summary>
+        static double Enough(in SiteOutput output) => Math.Max(2 * output.StartYearTonnes, output.FullYearTonnes * (1.0 + (BlastDays + 1) / 365.0));
 
         PitSite Site(string resource, MapPoint at, int floorAreaM2)
         {

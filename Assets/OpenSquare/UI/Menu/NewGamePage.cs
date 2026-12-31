@@ -462,13 +462,14 @@ namespace OpenSquare.UI
             return row;
         }
 
-        VisualElement CellSizeChooser()
+        VisualElement CellSizeChooser(Action changed)
         {
             var options = MapCreation.CellSizes.Select(s => (s, DisplayUnits.Height(s))).ToList();
             VisualElement chooser = Ui.Segmented(options, () => m_CellSize, v =>
             {
                 m_CellSize = v;
                 m_Settings.LastCellSize = v;
+                changed();
             });
             // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             var row = Ui.Field("Terrain grid", chooser);
@@ -533,7 +534,7 @@ namespace OpenSquare.UI
             body.Add(Ui.Field("Climate", climate));
             body.Add(climateNote);
             BuildGround(body, m_Preview, QueuePreview); // the preview, with what each side becomes around it
-            body.Add(CellSizeChooser());
+            body.Add(CellSizeChooser(QueuePreview));
             Image preview = m_Preview;
             preview.image = m_PreviewTexture; // the last one, until the new one is ready
             preview.schedule.Execute(() => TakePreview(preview)).Every(50);

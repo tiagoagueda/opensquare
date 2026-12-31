@@ -177,6 +177,63 @@ namespace OpenSquare.Tests
             Assert.That(RestorePitCommand.OutlineAt(ground, new float2(0f, -96f), 50f), Is.Not.Empty);
         }
 
+        /// <summary>A hole a closed pit left on the houses' land, as deep as this.</summary>
+        void HoleAmongTheHouses(float depth)
+        {
+            var ground = new TerrainPitGround(m_Map);
+            for (float z = 16f; z <= 48f; z += 8f)
+            for (float x = -80f; x <= 80f; x += 8f)
+                ground.SetDelta((int)((x - ground.MinX) / 8f), (int)((z - ground.MinZ) / 8f), -depth);
+            ground.Commit(-88f, 8f, 88f, 56f);
+        }
+
+        void SameAsLaidOutAfresh(string when)
+        {
+            List<ulong> kept = HousePlots();
+            PlotService.Clear();
+            Assert.That(kept, Is.EqualTo(HousePlots()), when);
+        }
+
+        [Test]
+        public void ThePlotsFollowTheGroundOfAnOldPitOnEveryMachine()
+        {
+            int all = HousePlots().Count;
+            NumberLayer ever = PitBook.EverDug(m_Map.NumberLayers);
+            var ground = new TerrainPitGround(m_Map);
+            for (float z = 16f; z <= 48f; z += 8f)
+            for (float x = -80f; x <= 80f; x += 8f)
+                ever.Set((int)((x - ground.MinX) / 8f), (int)((z - ground.MinZ) / 8f), 3f);
+            HoleAmongTheHouses(3f);
+            Assert.That(HousePlots().Count, Is.LessThan(all), "no house grows in the hole");
+            SameAsLaidOutAfresh("dug");
+
+            HousePlots();
+            int laidOut = PlotService.Rebuilds;
+            ground.SetDelta(10, 10, 2f);
+            ground.Commit(ground.MinX + 72f, ground.MinZ + 72f, ground.MinX + 88f, ground.MinZ + 88f);
+            HousePlots();
+            Assert.That(PlotService.Rebuilds, Is.EqualTo(laidOut), "ground moved elsewhere changes no plot");
+
+            HoleAmongTheHouses(0f);
+            Assert.That(HousePlots().Count, Is.EqualTo(all), "filled back");
+            SameAsLaidOutAfresh("filled back");
+        }
+
+        [Test]
+        public void ThePlotsFollowThePitsFoundInAnOlderSave()
+        {
+            OpenPitSession.Set(PitBook.FromOlderSave());
+            HoleAmongTheHouses(3f);
+            int all = HousePlots().Count;
+            NumberLayer taken = m_Deposits.Extracted(ResourceDeposits.ForIndustryResource(Rock).First());
+            for (int j = 0; j < taken.CellsZ; j++)
+            for (int i = 0; i < taken.CellsX; i++)
+                if (math.abs(taken.CellX(i)) <= 80f && taken.CellZ(j) >= 0f && taken.CellZ(j) <= 64f) taken.Set(i, j, 1_000f);
+            OpenPitSession.Current.Migrate(new TerrainPitGround(m_Map), m_Deposits);
+            Assert.That(HousePlots().Count, Is.LessThan(all), "the old pit is found");
+            SameAsLaidOutAfresh("found");
+        }
+
         [Test]
         public void TheSaveSectionBringsThePitBack()
         {

@@ -402,7 +402,7 @@ namespace OpenSquare.UI
         /// <summary>The preview's pixels for chosen settings, with the <paramref name="landforms"/> of its climate (issue #961; null for none). Safe on a worker thread.</summary>
         public static PreviewImage PreviewPixels(float width, float length, ProceduralSettings settings, int maxSide, CancellationToken cancel, LandformSet landforms = null)
         {
-            return MapPreview.Make(width, length, settings, null, landforms, maxSide, cancel).Image;
+            return MapPreview.Make(width, length, 8f, settings, null, landforms, maxSide, cancel).Image;
         }
 
         /// <summary>

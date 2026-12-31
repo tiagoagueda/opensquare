@@ -93,7 +93,7 @@ namespace OpenSquare.Simulation.Zoning
 
         static readonly PlotLayout s_Layout = new PlotLayout();
         static readonly List<Plot> s_Occupied = new List<Plot>();
-        static (TerrainMap map, uint roads, uint zoning, uint buildings, object zones, uint seed, int roadsSource, int catalog, object real, uint plazas, object pits, uint pitsVersion) s_Built;
+        static (TerrainMap map, uint roads, uint zoning, uint buildings, object zones, uint seed, int roadsSource, int catalog, object real, uint plazas, object pits, uint pitsVersion, ulong holes) s_Built;
 
         /// <summary>How many times the plots were rebuilt, for tests.</summary>
         public static int Rebuilds { get; private set; }
@@ -111,7 +111,7 @@ namespace OpenSquare.Simulation.Zoning
             Core.Surfaces.SurfaceLayer surfaces = Surfaces.SurfaceLayerState.Find(em);
             var key = (map, roads.Version, map.Zoning.Revision, BuildingPlacement.Version(em), (object)ZoneCatalog.Zones, seed,
                 RoadsOverride == null ? 0 : RoadsOverride.GetHashCode(), Core.Assets.AssetCatalog.Generation, (object)real, surfaces?.WalkableVersion ?? 0u,
-                (object)Economy.OpenPitSession.Current, Economy.OpenPitSession.Current.Version);
+                (object)Economy.OpenPitSession.Current, Economy.OpenPitSession.Current.Version, Economy.OpenPitSession.HolesStamp(map));
             if (s_Built.Equals(key) && Rebuilds > 0)
             {
                 return s_Layout;

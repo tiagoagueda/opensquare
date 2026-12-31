@@ -250,7 +250,7 @@ namespace OpenSquare.Presentation.Terrain
             string climate = null;
             float grid = 8f;
             string[] layout = spec?.Split(',');
-            if (layout != null && layout.Length > 3 && !(MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError) && MapLayoutSpec.TryParseClimate(layout, 3, out climate, out layoutError)
+            if (layout != null && layout.Length > 3 && !(MapLayoutSpec.TryParseShape(layout, 3, ref ground.Shape, out string layoutError) && MapLayoutSpec.TryParse(layout, 3, ref ground, out layoutError) && MapLayoutSpec.TryParseClimate(layout, 3, out climate, out layoutError)
                 && MapLayoutSpec.TryParseCell(layout, 3, ref grid, out layoutError)))
             {
                 Debug.LogWarning($"OpenSquare: -osnewmap layout ignored: {layoutError}");

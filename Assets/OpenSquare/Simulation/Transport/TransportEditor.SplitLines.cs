@@ -30,6 +30,11 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>How many of the whole line's first stops the first part has, and of its last stops the second.</summary>
         public int FirstStops;
         public int SecondStops;
+
+        /// <summary>The whole line's vehicles, and those each part was given: a depot may have had room for fewer.</summary>
+        public int Buses;
+        public int FirstBuses;
+        public int SecondBuses;
     }
 
     /// <summary>The whole line's stops, in order, and then its own stops of the way back (<see cref="BusLineReturnStop"/>), if it had any.</summary>
@@ -163,7 +168,7 @@ namespace OpenSquare.Simulation.Transport
                 BusLine moved = whole;
                 moved.Depot = plan.WholeDepot;
                 em.SetComponentData(e, moved);
-                em.AddComponentData(e, new SplitLine { Depot = whole.Depot, Shape = whole.Shape, OutsideAt = whole.OutsideAt, OutsideKm = whole.OutsideKm, FirstStops = stops.Count });
+                em.AddComponentData(e, new SplitLine { Depot = whole.Depot, Shape = whole.Shape, OutsideAt = whole.OutsideAt, OutsideKm = whole.OutsideKm, FirstStops = stops.Count, Buses = whole.Buses, FirstBuses = whole.Buses });
                 DynamicBuffer<SplitLineStop> all = em.AddBuffer<SplitLineStop>(e);
                 foreach (Entity stop in stops) all.Add(new SplitLineStop { Stop = stop });
                 Bump(em);
@@ -206,7 +211,7 @@ namespace OpenSquare.Simulation.Transport
             em.AddComponentData(e, new SplitLine
             {
                 Second = second.Number, Depot = whole.Depot, Shape = whole.Shape, OutsideAt = whole.OutsideAt, OutsideKm = whole.OutsideKm,
-                FirstStops = plan.First.Count, SecondStops = plan.Second.Count,
+                FirstStops = plan.First.Count, SecondStops = plan.Second.Count, Buses = whole.Buses, FirstBuses = first.Buses, SecondBuses = second.Buses,
             });
             DynamicBuffer<SplitLineStop> kept = em.AddBuffer<SplitLineStop>(e);
             foreach (Entity stop in stops) kept.Add(new SplitLineStop { Stop = stop });
@@ -266,13 +271,14 @@ namespace OpenSquare.Simulation.Transport
                 whole.Shape = split.Shape;
                 whole.OutsideAt = split.OutsideAt;
                 whole.OutsideKm = split.OutsideKm;
+                if (Disasters.DisasterDamage.IsCut(whole.Depot)) continue; // no vehicle leaves it: the parts run on
                 if (CannotReach(em, whole.Depot, stops, whole.VehicleTypeId, (LineShape)whole.Shape, OutsidePoint(em, whole)) != null) continue;
                 BusLine second = em.GetComponentData<BusLine>(other);
                 TransitVehicleType type = TransitVehicleCatalog.Type(whole.VehicleTypeId);
                 int gone = second.Depot == whole.Depot ? second.Buses : 0; // its places are free once it is closed
                 int room = (type != null ? RoomFor(em, whole.Depot, type, e) : FreeBays(em, whole.Depot, e)) + gone;
                 if (room < 1) continue;
-                whole.Buses = math.min(first.Buses + second.Buses, room);
+                whole.Buses = math.min(LineSplit.Joined(split.Buses, split.FirstBuses, split.SecondBuses, first.Buses, second.Buses), room);
 
                 if (CompanyTerms.Current.Line(whole.Number, whole.OperatorId) is LineTerms terms &&
                     CompanyTerms.Current.Line(second.Number, second.OperatorId) is LineTerms others)
@@ -430,6 +436,9 @@ namespace OpenSquare.Simulation.Transport
                 w.Out.Write(s.OutsideKm);
                 w.Out.Write(s.FirstStops);
                 w.Out.Write(s.SecondStops);
+                w.Out.Write(s.Buses);
+                w.Out.Write(s.FirstBuses);
+                w.Out.Write(s.SecondBuses);
                 DynamicBuffer<SplitLineStop> stops = em.GetBuffer<SplitLineStop>(e, true);
                 w.Out.Write(stops.Length);
                 foreach (SplitLineStop stop in stops)
@@ -443,7 +452,7 @@ namespace OpenSquare.Simulation.Transport
         public override void Read(SaveReader r)
         {
             EntityManager em = r.EntityManager;
-            int count = r.ReadCount(8 + 4 + 8 + 1 + 4 + 4 + 2 + 4 + 4 + 4, what: "lines split in two");
+            int count = r.ReadCount(8 + 4 + 8 + 1 + 4 + 4 + 2 + 4 + 4 + 4 + 4 + 4 + 4, what: "lines split in two");
             for (int i = 0; i < count; i++)
             {
                 Entity e = r.ReadEntity();
@@ -452,6 +461,7 @@ namespace OpenSquare.Simulation.Transport
                     Second = r.In.ReadInt32(), Depot = r.ReadEntity(), Shape = r.In.ReadByte(),
                     OutsideAt = new float2(r.In.ReadSingle(), r.In.ReadSingle()), OutsideKm = r.In.ReadUInt16(),
                     FirstStops = r.In.ReadInt32(), SecondStops = r.In.ReadInt32(),
+                    Buses = r.In.ReadInt32(), FirstBuses = r.In.ReadInt32(), SecondBuses = r.In.ReadInt32(),
                 };
                 int length = r.ReadCount(8 + 1, what: "a split line's stops");
                 var stops = new List<SplitLineStop>(length);

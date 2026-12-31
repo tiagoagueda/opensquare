@@ -67,15 +67,16 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <summary>A wall taken away: the ground it held goes back, if nothing was built on it.</summary>
         public static Asked WallGone(EntityManager em, TerrainMap map, Waterworks works, WaterWall wall) =>
-            Gone(em, map, works, wall.Id, wall.Xs, wall.Zs, math.max(WaterworksDesign.DefaultBerthWidthM, LeveeHalfWidth(wall.Kind == WallKind.Levee ? wall.MaxHeightM : 0f)));
+            Gone(em, map, works, wall.Id, wall.Xs, wall.Zs, math.max(WaterworksDesign.DefaultBerthWidthM, LeveeHalfWidth(wall.Kind == WallKind.Levee ? wall.MaxHeightM : 0f)),
+                canals: wall.Kind != WallKind.Quay); // asked as when it was built: the canal it stands at gets its own bed back
 
         /// <summary>A canal filled in.</summary>
         public static Asked CanalGone(EntityManager em, TerrainMap map, Waterworks works, WaterCanal canal) =>
             Gone(em, map, works, canal.Id, canal.Xs, canal.Zs, HalfWidth(canal.Widths, canal.MinWidthM));
 
-        static Asked Gone(EntityManager em, TerrainMap map, Waterworks works, int id, float[] xs, float[] zs, float reach) =>
+        static Asked Gone(EntityManager em, TerrainMap map, Waterworks works, int id, float[] xs, float[] zs, float reach, bool canals = true) =>
             Ask(em, map, works.MovesOfRemoval(id, WaterworksSession.Ground(map)), keepsShape: false,
-                new Asking { Work = id, Xs = xs, Zs = zs, ReachM = reach + 2f * map.Definition.CellSize });
+                new Asking { Work = id, Canals = canals, Xs = xs, Zs = zs, ReachM = reach + 2f * map.Definition.CellSize });
 
         static Asked Strip(EntityManager em, TerrainMap map, MovedGround moved, float[] xs, float[] zs, float half, float depthM, bool gates, string roadReason, Asking asking)
         {

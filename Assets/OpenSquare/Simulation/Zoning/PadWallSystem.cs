@@ -87,18 +87,22 @@ namespace OpenSquare.Simulation.Zoning
 
         static float2 Local(in Rect2 plot, float2 p) => new float2(math.dot(p - plot.Centre, plot.Right), math.dot(p - plot.Centre, plot.Forward));
 
-        /// <summary>Whether a developer's wall still holds the pad of a building that stands.</summary>
-        public static bool Held(EntityManager em, WaterWall wall)
+        /// <summary>
+        /// Whether a developer's wall still holds the pad of a building that stands. The first wall that needs them fills
+        /// <paramref name="standing"/> (null before) with the ids of all buildings, and the next ones look there.
+        /// </summary>
+        public static bool Held(EntityManager em, WaterWall wall, ref HashSet<ulong> standing)
         {
             if (wall.BuildingId == 0) return true; // not looked up yet: the day's round does
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<PersistentId>());
-            using NativeArray<PersistentId> ids = query.ToComponentDataArray<PersistentId>(Allocator.Temp);
-            foreach (PersistentId id in ids)
+            if (standing == null)
             {
-                if (id.Value == wall.BuildingId) return true;
+                standing = new HashSet<ulong>();
+                using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<PersistentId>());
+                using NativeArray<PersistentId> ids = query.ToComponentDataArray<PersistentId>(Allocator.Temp);
+                foreach (PersistentId id in ids) standing.Add(id.Value);
             }
 
-            return false;
+            return standing.Contains(wall.BuildingId);
         }
     }
 }
