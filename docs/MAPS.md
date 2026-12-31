@@ -1891,7 +1891,9 @@ names the reservoir it runs through (with a link to the dam).
   now (`RiverMap.HalfWidthM`: 3 m for a brook, about 12 m at 10 m³/s, 30 m
   at 1 000 m³/s, at most 40 m) and coloured by its flow against its yearly
   mean (`RiverMap.Band`: under a quarter red, under half orange, up to twice
-  blue, up to four times violet, beyond that purple, in flood); across a
+  blue, up to four times violet, beyond that purple, in flood; a dry bed
+  between its floods has a class of its own, dashed and brown,
+  `RiverMap.Dashes`); across a
   reservoir a narrower pale band on the water; each dam a white disc. The
   legend (`MapLegend`) counts the stretches very low and in flood. Built
   again when the flows move on or the water changes, at most once a second.
