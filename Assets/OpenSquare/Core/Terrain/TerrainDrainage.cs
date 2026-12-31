@@ -506,9 +506,20 @@ namespace OpenSquare.Core.Terrain
                     if (done[nb]) continue;
                     done[nb] = true;
                     filled[nb] = Math.Max(h[nb], filled[c] + (m_Rise == null ? epsilon : epsilon * m_Rise[nb]));
+                    // Above 4,096 m a float's step is 0.49 mm and the least rise rounds to nothing: the cell would have no way down
+                    // (generator 4, #1822). Read back from the array, so it is the stored float on Mono too. Lake levels (0) stay flat.
+                    if (m_Rise != null && epsilon > 0f && filled[nb] <= filled[c]) filled[nb] = NextUp(filled[c]);
                     heap.Push(filled[nb], nb);
                 }
             }
+        }
+
+        // The next float above a finite number.
+        static float NextUp(float v)
+        {
+            if (v == 0f) return float.Epsilon;
+            int bits = BitConverter.SingleToInt32Bits(v);
+            return BitConverter.Int32BitsToSingle(v > 0f ? bits + 1 : bits - 1);
         }
 
         /// <summary>Steepest way down over the filled ground, ties to the first neighbour in the fixed order; -1 for outlets.</summary>
