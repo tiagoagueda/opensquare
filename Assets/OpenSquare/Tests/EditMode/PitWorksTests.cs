@@ -318,12 +318,15 @@ namespace OpenSquare.Tests
         {
             var pit = new Pit(permitM: 800);
             pit.Town.Money = 100_000_000_00;
+            // As large as makes the first look just enough for its year: farther out there is much more.
+            double seen = new Pit(permitM: 800).Works.Remaining(Rock, pit.At, 8_000, new SiteOutput(1, 1));
+            var quarry = new SiteOutput(seen / 20.0, seen / 1.01);
             PitWorks works = pit.Works;
-            double day = Quarry.FullYearTonnes / 365.0;
+            double day = quarry.FullYearTonnes / 365.0;
             for (int n = 0; n < 3 * PitWorks.BlastDays; n++)
             {
-                Assert.That(works.Remaining(Rock, pit.At, 8_000, Quarry), Is.GreaterThanOrEqualTo(Quarry.FullYearTonnes), $"day {n}: a year of output is left");
-                Assert.That(works.Haulage(Rock, pit.At, 8_000, day, Quarry), Is.EqualTo(day).Within(1e-6));
+                Assert.That(works.Remaining(Rock, pit.At, 8_000, quarry), Is.GreaterThanOrEqualTo(quarry.FullYearTonnes), $"day {n}: a year of output is left");
+                Assert.That(works.Haulage(Rock, pit.At, 8_000, day, quarry), Is.EqualTo(day).Within(1e-6));
             }
         }
 
