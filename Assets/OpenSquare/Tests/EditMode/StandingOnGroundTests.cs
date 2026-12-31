@@ -249,6 +249,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheBuildingsArePutTogetherOnceForAllTheWallsOfTheirPads()
+        {
+            House(0f, 0f);
+            ulong house;
+            using (EntityQuery houses = Em.CreateEntityQuery(typeof(Building))) house = PersistentIds.Of(Em, houses.GetSingletonEntity());
+            System.Collections.Generic.HashSet<ulong> standing = null;
+            Assert.That(PadWallSystem.Held(Em, new WaterWall { BuildingId = 0 }, ref standing), Is.True, "not looked up yet");
+            Assert.That(standing, Is.Null, "and nothing asked for it");
+            Assert.That(PadWallSystem.Held(Em, new WaterWall { BuildingId = house }, ref standing), Is.True);
+            System.Collections.Generic.HashSet<ulong> first = standing;
+            Assert.That(PadWallSystem.Held(Em, new WaterWall { BuildingId = house + 1 }, ref standing), Is.False, "its building is gone");
+            Assert.That(standing, Is.SameAs(first));
+        }
+
+        [Test]
         public void AnUndoneCanalComesBackUnlessARoadWasBuiltSince()
         {
             int id = Dig(Line(0f, -100f, 0f, 100f)).Built;

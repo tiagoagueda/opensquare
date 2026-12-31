@@ -461,9 +461,10 @@ namespace OpenSquare.Commands
         {
             Waterworks works = WaterworksSession.Current;
             if (works == null) return;
+            HashSet<ulong> standing = null; // the buildings, looked up once for all walls
             foreach (WaterWall w in works.Walls)
             {
-                if (w.RoadId != 0 || !AllInside(area, w.Xs, w.Zs) || w.Private && Simulation.Zoning.PadWallSystem.Held(em, w)) continue;
+                if (w.RoadId != 0 || !AllInside(area, w.Xs, w.Zs) || w.Private && Simulation.Zoning.PadWallSystem.Held(em, w, ref standing)) continue;
                 Bezier3[] parts = Parts(w.Xs, w.Zs);
                 found.Items.Add(new Item(DemolitionFilter.Waterworks, new RemoveWallCommand(w.Id), parts[0], 1.5f, parts, remake: w.Private ? null : RemakeWall(w)));
             }
