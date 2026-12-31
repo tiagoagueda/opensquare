@@ -530,6 +530,18 @@ with `-osoutsideroad`; else the beds above the sea are dry (#1643):
    reaches the sea or the map's edge is gone: the sea floor is never raised.
    So the plains, the valley floors and the foot of slopes fill a little
    while the slopes are cut. A map of `Shape` 1 keeps its ground.
+7. **Shores and flat ground** (maps made from `Shape` 4 on, issue #1822).
+   Before, some shores and rivers ran dead straight along the coarse grid,
+   for up to some kilometres. Sediment filled a hollow's edge a column of
+   cells at a time into a bank a little over the water; now a hollow as deep
+   and large as a lake keeps its bed, and only smaller ones silt up. Over flat ground and filled hollows every way down is
+   as good as another, and the water took the grid's; now such ground rises
+   a little more here and less there, in patches some cells across that
+   follow from the seed (`DrainageOptions.Wander`), so rivers wind through
+   it. And no valley is cut below the lake its river runs into, itself or by
+   the rivers it joins, so no ground beside a lake lies under its water and
+   dry. Maps of `Shape` 1 to 3 keep every byte
+   (`OlderGeneratorsTests` in .NET holds prints of them).
 
 The road to the outside and the quick start's starter area see the rivers
 and lakes as water, so the road bridges them and the starter area stays dry.
@@ -811,7 +823,7 @@ the seed puts it, is within a bridge's reach. No combination is refused.
 `"BaseElevation"`, `"Coast"`, `"Rivers"`, as numbers). A map laid out by
 side is version 2, so a game from before layouts refuses it rather than
 making other ground from it; a map worn by water or with the new choices is
-version 3; one of `Shape` 3 or with nature reserves version 4 (#956, #958); one with landforms version 5 (#961); every other map stays version 1, and a map with
+version 3; one of `Shape` 3 or with nature reserves version 4 (#956, #958); one with landforms version 5 (#961); one of `Shape` 4, with landforms or without, version 6 (#1822), which 0.1.0-rc.1 and older games refuse; every other map stays version 1, and a map with
 no layout is made as before. These layouts were never released, so a
 version 2 map may change shape between builds. The rivers are rebuilt
 from the settings, as the ground is (an edited map writes its water with its tiles),
@@ -2672,7 +2684,9 @@ older maps without them use the zone and climate of their place. See
 [SKY.md](SKY.md#time-and-place). An invented map with other natural hazards
 than the usual names them (`"Hazards": "earthquakes"`, one of
 `PlaceHazards.Types`: `usual`, `quiet`, `earthquakes`, `tornadoes`, `surges`);
-without it, as in older maps, they are the usual ones. A real map's come from
+without it, as in older maps, they are the usual ones. A map with others is
+`map.json` version 6, which 0.1.0-rc.1 and older games refuse, and one that
+names a kind this game does not have is refused too. A real map's come from
 its place ([design/DISASTERS.md](design/DISASTERS.md)).
 
 ## Trying it

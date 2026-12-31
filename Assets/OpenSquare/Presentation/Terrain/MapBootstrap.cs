@@ -270,7 +270,7 @@ namespace OpenSquare.Presentation.Terrain
                 ? ProceduralHeightSource.NewMap(definition, ground, LandformSet.ForNewMap(ground, climate), climate)
                 : new TerrainMap(definition, new ProceduralHeightSource(ground));
             map.ClimateName = climate;
-            map.HazardsId = hazards;
+            map.HazardsId = Core.Disasters.PlaceHazards.IsUsual(hazards) ? null : hazards;
             map.Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length);
             // Named for the year the city starts; the seed is in the map's settings, not its name.
             int year = Core.Calendar.GameCalendar.YearOf(Core.Setup.GameSetup.Current.StartCalendarMs);

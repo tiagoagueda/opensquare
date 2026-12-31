@@ -251,7 +251,7 @@ namespace OpenSquare.UI
             TerrainMap map = ProceduralHeightSource.NewMap(definition, settings, LandformSet.ForNewMap(settings, climateName, landforms), climateName); // with its rivers, if it has any (issue #892)
             // Invented maps sit in Lisbon, so they keep its clocks; the climate is the one chosen.
             map.TimeZoneId = Core.Sky.TimeZones.DefaultId;
-            map.HazardsId = hazards == Core.Disasters.PlaceHazards.UsualId ? null : hazards;
+            map.HazardsId = Core.Disasters.PlaceHazards.IsUsual(hazards) ? null : hazards;
             // A municipality in the middle, neighbours around it (saves keep it through the map's description).
             map.Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length);
             return map;

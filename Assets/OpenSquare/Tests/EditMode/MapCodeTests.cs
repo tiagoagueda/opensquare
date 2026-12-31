@@ -43,6 +43,39 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AGeneratorAndHazardsStandSideBySideInACode()
+        {
+            foreach (int shape in new[] { 1, 3, ProceduralSettings.CurrentShape })
+            foreach (string hazards in new[] { null, "usual", "earthquakes" })
+            {
+                MapCode made = Made();
+                made.Ground.Shape = shape;
+                made.Hazards = hazards;
+                MapCode read = MapCode.Read(made.ToString());
+                Assert.That(read.Ground, Is.EqualTo(made.Ground));
+                Assert.That(read.Hazards, Is.EqualTo(hazards ?? "usual"));
+
+                // The same text after -osnewmap.
+                string[] parts = made.ToString().Split(',');
+                int generator = ProceduralSettings.CurrentShape;
+                Assert.That(MapLayoutSpec.TryParseShape(parts, 3, ref generator, out string error), Is.True, error);
+                Assert.That(MapLayoutSpec.TryParseHazards(parts, 3, out string kind, out error), Is.True, error);
+                Assert.That(generator, Is.EqualTo(shape));
+                Assert.That(kind ?? "usual", Is.EqualTo(hazards ?? "usual"));
+            }
+
+            // After -osnewmap the generator may be left empty before the hazards: then it is the newest.
+            string[] open = (Made() + ",tornadoes").Split(',');
+            open[open.Length - 2] = string.Empty;
+            int newest = ProceduralSettings.CurrentShape;
+            Assert.That(MapLayoutSpec.TryParseShape(open, 3, ref newest, out _), Is.True);
+            Assert.That(newest, Is.EqualTo(ProceduralSettings.CurrentShape));
+            Assert.That(MapLayoutSpec.TryParseHazards(open, 3, out string left, out _), Is.True);
+            Assert.That(left, Is.EqualTo("tornadoes"));
+            Assert.That(MapCode.Read(string.Join(",", open)), Is.Null, "a code always says its generator");
+        }
+
+        [Test]
         public void ACodeCarriesEveryFieldOfTheGround()
         {
             foreach (FieldInfo field in typeof(ProceduralSettings).GetFields(BindingFlags.Public | BindingFlags.Instance))

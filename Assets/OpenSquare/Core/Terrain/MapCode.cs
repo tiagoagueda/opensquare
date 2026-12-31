@@ -34,7 +34,7 @@ namespace OpenSquare.Core.Terrain
 
         public override string ToString()
         {
-            bool usual = string.IsNullOrEmpty(Hazards) || Hazards == Disasters.PlaceHazards.UsualId;
+            bool usual = Disasters.PlaceHazards.IsUsual(Hazards);
             var parts = new string[usual ? HazardsAt : HazardsAt + 1];
             for (int i = 0; i < parts.Length; i++) parts[i] = string.Empty;
             parts[0] = Number(Width);

@@ -116,6 +116,9 @@ namespace OpenSquare.Core.Disasters
             return null;
         }
 
+        /// <summary>Whether a map's or a code's hazards are the usual ones: none named, or <see cref="UsualId"/>. Older games know no others.</summary>
+        public static bool IsUsual(string id) => string.IsNullOrEmpty(id) || string.Equals(id, UsualId, StringComparison.OrdinalIgnoreCase);
+
         /// <summary>A kind's hazards; null, the defaults, for the usual one and for an unknown id.</summary>
         public static PlaceHazards OfType(string id)
         {
