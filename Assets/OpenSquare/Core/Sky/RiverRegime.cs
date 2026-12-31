@@ -51,6 +51,14 @@ namespace OpenSquare.Core.Sky
 
         static Climate s_Of;
         static int[] s_Shares;
+        static double s_RunoffMm;
+
+        /// <summary>What runs off this climate's land in a year, mm, by the same balance: some 200 in Lisbon, ten times that in Bergen.</summary>
+        public static double RunoffMmPerYear(Climate climate)
+        {
+            Shares(climate);
+            return s_RunoffMm;
+        }
 
         /// <summary>The flow at a moment, thousandths of the yearly mean.</summary>
         public static int Permille(Climate climate, long calendarMs) => Shares(climate)[GameCalendar.ToDate(calendarMs).Month - 1];
@@ -69,7 +77,7 @@ namespace OpenSquare.Core.Sky
             climate ??= ClimateCatalog.Lisbon;
             if (!ReferenceEquals(climate, s_Of))
             {
-                s_Shares = Balance(climate);
+                s_Shares = Balance(climate, out s_RunoffMm);
                 s_Of = climate;
             }
 
@@ -98,7 +106,7 @@ namespace OpenSquare.Core.Sky
 
         static double Evaporation(Climate climate, int month) => EvaporationPerDegree * Math.Max(0, Math.Min(30, climate.MeanTemperature[month]));
 
-        static int[] Balance(Climate climate)
+        static int[] Balance(Climate climate, out double year)
         {
             var flow = new double[12];
             double snow = 0, soil = 0, springs = 0;
@@ -131,7 +139,7 @@ namespace OpenSquare.Core.Sky
                 flow[m] = quick + surplus * (1 - SpringShare) + spring;
             }
 
-            double year = 0;
+            year = 0;
             foreach (double f in flow) year += f;
             int least = IsDry(climate) ? LeastPermilleDry : LeastPermille;
             var shares = new int[12];

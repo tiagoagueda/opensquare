@@ -1958,7 +1958,9 @@ move on, every stretch whose flow is over its bankfull flow (its 2-year
 flood) floods the plain beside it as `Flood` bodies at stations every
 400 m, the river's surface plus a rise that grows with the flow; flood
 walls and levees hold it below their crests. Warnings come when a river
-nears bankfull and rises, and close the flood gates. The water is in the
+nears bankfull and rises, or up to 12 hours before the rain to come sends it
+over, and close the flood gates; how loud a flood is told goes by what it
+reaches. The water is in the
 flood depth raster (#123, [design/LAYERS.md](design/LAYERS.md) "Flood
 depth"), which flood damage and traffic read. The whole model, the
 warning, the response and the disaster of a flood from upstream are in

@@ -1003,15 +1003,16 @@ source ids of their own, `DamAlerts.IsDamZone`):
   so a river's plain (#580) and a dam's valley stand until whoever ordered
   them lifts them.
 
-- **A day ahead**: each step the weather outlook for tomorrow
-  (`WeatherOutlook.TryForDay`, a plain function of the saved weather) gives
-  the day's rain; the flood it would bring to each dam
-  (`DamAlerts.ForecastPeakM3s`: the mean plus a quarter to six tenths of the
-  rain running off the catchment, by how wet the ground is, peaking at twice
-  the day's average) makes a large release likely when it is three times the
-  mean or more and either the gates open ahead of floods or its water above
-  the mean is more than the room left in the reservoir. Then "Dam release
-  forecast", once for that day (`DamSafety.ForecastDay`, saved).
+- **A day ahead**: each time the rivers have moved on they are run on over
+  the weather until tomorrow is over (`RiverFlowSession.Ahead`), which gives
+  each dam's own inflow to come; its reservoir's account is run on with it on
+  a copy (`DamAlerts.PeakReleaseM3s`: the rules' release, the draws, the
+  gates and the spillway). When what it lets down the river tomorrow passes
+  the measure of the release alert itself (three times the mean and
+  1 m³/s), "Dam release forecast", once for that day
+  (`DamSafety.ForecastDay`, saved). A flood the reservoir has room for is no
+  release, and a dam that no river of the map runs into has a steady inflow,
+  so none is forecast for it.
 - **Roads closed ahead of the water**: the roads whose middle lies where a
   failing dam's break would reach within half an hour, or where a break's
   wave arrives within half an hour until its water has gone, are closed

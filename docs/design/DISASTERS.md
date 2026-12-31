@@ -1124,8 +1124,11 @@ stretch's flow is set against its **bankfull flow**, the 2-year flood
 (`DamFloodDesign`): the mean flow times the index flood ratio of the land
 upstream (the part beyond the map's edge counted from what its river
 brings) times 0.9. The mean is the one the channel is shaped by: it starts
-at the stand-in climate's (200 mm of runoff a year) and follows the flows
-over about five years, so a wetter map gets bigger channels. Over bankfull
+at what the map's climate runs off its land in a year
+(`RiverRegime.RunoffMmPerYear`: some 200 mm in Lisbon, 2,400 in Bergen; at
+least 200) and follows the flows over about five years, so a wetter map has
+bigger channels from its first day, and ordinary rain does not send its
+brooks over their banks. Over bankfull
 the water rises as a wide channel's does by Manning (depth as flow^0.6)
 from the channel's depth at bankfull (0.27 Q^0.3 m, Leopold and Maddock),
 at most four times that depth or 8 m.
@@ -1150,11 +1153,33 @@ under it (`StreetWater.SetFlood`).
 bankfull and is rising, when what comes in from above will pass bankfull,
 or when the stretch above it floods; the warning stands while the flow
 stays over 70 %. Its lead is the hours until the rise passes bankfull at
-the rate it rises, or the travel time down the stretch (1 m/s). Notices:
-the first warning of a flood (with the hours), the first stretch over its
-banks (with the rise), the end (stretches flooded, the highest rise); a
-flood from upstream on its way. The river gauges' warning warns the
-disaster (`Scheduler.Warn`).
+the rate it rises, or the travel time down the stretch (1 m/s). It is warned
+of earlier, up to 12 hours before (`WarnAheadHours`), when the weather to
+come will send it over: each time the rivers move on they are run on over
+the coming hours' weather and put back (`RiverFlow.Ahead`,
+`RiverFlowSession.Ahead`; the game's weather is worked out from its seed, so
+what is foreseen comes), and the lead is then the time foreseen, which is
+saved. The river gauges' warning warns the disaster (`Scheduler.Warn`).
+
+**What is told** (`Core/Terrain/RiverFloodNews.cs`). The measure is what the
+water reaches, not that a river is over its banks:
+
+| Where the water is | Told as |
+|---|---|
+| This river's water at a building, however shallow | "River flood", critical: the city-wide alarm |
+| Buildings, or roads on the ground, on its plain, none reached | "River over its banks", a warning |
+| Nothing on its plain, 0.25 m or more over the banks (`FloodHazard.DangerFromDepthM`) | "River over its banks", one note |
+| Nothing on its plain, less than that | Nothing |
+
+The plain is the one the evacuation clears (`FloodPlain`: below twice the
+bankfull flow's level and half a metre). "Flood warning", with the hours,
+is given when a building or a road stands on the plain, once a flood and
+never together with the flood itself. Each is told once a flood; a stretch
+in flood is looked at again every hour, and told of again only when it gets
+worse. The end is told only of a flood that was told of, and says so when
+the water left in the streets is rain the drains could not take. A flood
+from upstream on its way is always told. A warning's evacuation zone where
+no household lives is not announced, nor lifted aloud.
 
 **The response.** On the first warning of a flood every open gate of the
 flood walls and levees is closed and opened again when it is over

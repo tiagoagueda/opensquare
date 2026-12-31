@@ -186,8 +186,9 @@ namespace OpenSquare.UI
 
         static string Flood()
         {
-            var streets = StreetWater.DepthsUm
-                .Select(kv => (segment: kv.Key, mm: (int)(kv.Value / 1000)))
+            // The rain the drains left, and flood water over the street (rivers, the sea, a dam break): the deeper, as traffic meets it.
+            var streets = StreetWater.DepthsUm.Keys.Union(StreetWater.FloodMm.Keys)
+                .Select(segment => (segment, mm: StreetWater.DepthMmOf(segment)))
                 .Where(x => x.mm >= StreetFlooding.DampMm)
                 .OrderByDescending(x => x.mm).ThenBy(x => x.segment.Index)
                 .ToList();
@@ -195,7 +196,7 @@ namespace OpenSquare.UI
             text.Append(streets.Count == 0
                 ? Translations.T("No streets under water.")
                 // TRANSLATORS: Console output in the utility console. {0} is the count; {1} is the closed segments
-                : Translations.T("{0} streets under water, {1} closed to cars:", streets.Count, UtilityStatus.ClosedSegments));
+                : Translations.T("{0} streets under water, {1} closed to cars:", streets.Count, streets.Count(x => !StreetFlooding.Passable(Wader.Car, x.mm))));
             foreach ((Entity segment, int mm) in streets.Take(12))
             {
                 string who = !StreetFlooding.Passable(Wader.Bus, mm) ? Translations.T("closed to everyone")

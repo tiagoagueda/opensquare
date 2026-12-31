@@ -169,7 +169,7 @@ namespace OpenSquare.Simulation.Disasters
         }
 
         /// <summary>The plain along a stretch, as circles every <see cref="FloodPlain.SpacingM"/>; null without a line.</summary>
-        static EvacuationZone PlainOf(TerrainMap map, RiverReach reach, RiverFloodReach r, int id)
+        internal static EvacuationZone PlainOf(TerrainMap map, RiverReach reach, RiverFloodReach r, int id)
         {
             int n = reach.PointCount;
             if (n < 2) return null;

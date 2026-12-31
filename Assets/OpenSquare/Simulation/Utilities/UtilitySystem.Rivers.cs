@@ -24,21 +24,19 @@ namespace OpenSquare.Simulation.Utilities
             double rainOnWater = water, humidity = 0.7, wind = 3;
             if (!TestWeather.HasValue && m_Weather.TryGetSingleton(out WeatherNow w))
             {
-                float rain = w.State.PrecipitationKind == PrecipitationKind.Snow ? 0f : math.max(0f, w.State.PrecipitationRate);
-                float melt = w.State.SnowWater > 0f && w.State.Temperature > 0f ? math.min(w.State.SnowWater, 0.15f * w.State.Temperature) : 0f;
-                water = rain + melt;
+                water = RiverFlowSession.WaterMmPerHour(w.State);
                 rainOnWater = math.max(0f, w.State.PrecipitationRate);   // snow falling on a reservoir melts into it
                 humidity = w.State.Humidity;
                 wind = w.State.WindSpeed;
             }
 
-            RiverFlowSession.AddWeather(em, now, elapsedMs, water, weather.TemperatureC);
+            RiverFlowSession.AddWeather(em, now, elapsedMs, water, weather.TemperatureC, foresee: !TestWeather.HasValue);
 
             // Dams (issues #394, #395): building stages, the reservoirs' water account, what each chain lets out below.
             DamSession.Step(now, elapsedMs, new DamWeather(rainOnWater, weather.TemperatureC, humidity, wind), em);
 
             // River floods (issue #344): rivers over their banks once they have moved on, before the walls are checked against the water.
-            RiverFloodSession.Step(now);
+            RiverFloodSession.Step(em, now);
 
             // Waterworks (issue #38): high waters rise and fall with the tide; flood walls and levees overtopped or breached.
             // Coastal floods coming (issue #345): forecasts, warnings, gates closed, shelter; before the high waters move.

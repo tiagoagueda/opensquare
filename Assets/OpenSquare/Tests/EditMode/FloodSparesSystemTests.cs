@@ -246,7 +246,7 @@ namespace OpenSquare.Tests
             Assert.That(FloodDamageSession.Active, Is.True, "after a load too");
             Assert.That(FloodDamageSession.Fields.Count, Is.EqualTo(1));
             Assert.That(FloodDamageSession.Event.Fields, Is.EqualTo(1), "counted once");
-            Assert.That(Notices("The flood has gone down"), Is.Zero);
+            Assert.That(Notices("The water has gone down"), Is.Zero);
         }
 
         [Test]
