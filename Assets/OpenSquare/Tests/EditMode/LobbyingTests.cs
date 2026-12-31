@@ -171,6 +171,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFellingPermitIsNamedInsideASentenceAndCostsNothing()
+        {
+            // Issue #1823: its card has a title with a capital, the news a text of its own.
+            PoliticsWorld w = World(out _);
+            LobbyRequest r = w.RequestFromState(new LobbySpec
+            {
+                Kind = LobbyKind.Works, Title = new LocalText("A permit to fell wood for the city's works"), Target = PoliticsWorld.FellingPermitTarget,
+                CostCents = 1, CityPaysAll = true, Stance = Along(w, 1),
+            }, out _);
+            Assert.IsNotNull(r);
+            Assert.IsTrue(r.IsFree);
+            Assert.AreEqual("A permit to fell wood for the city's works", r.Title.English);
+            NewsItem asked = w.News.Items.Last(n => n.Headline == "The mayor asks the state for {0}");
+            Assert.AreEqual("a permit to fell wood for the city's works", ((LocalText)asked.Args[0]).English);
+        }
+
+        [Test]
         public void AWoodlandPermitIsAskedForWithTheCityPayingAllOfIt()
         {
             // Issue #692: a mayor offers at most 90 %, but the replanting fee is the city's alone.

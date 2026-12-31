@@ -21,7 +21,7 @@ namespace OpenSquare.Commands
     public static class FellingPermit
     {
         /// <summary>What these permits' requests are for (<see cref="LobbySpec.Target"/>).</summary>
-        public const string Target = "felling-permit";
+        public const string Target = PoliticsWorld.FellingPermitTarget;
 
         /// <summary>The most stands one permit names; a road across the whole map crosses far fewer.</summary>
         public const int MaxStands = 2_000;
