@@ -973,6 +973,44 @@ the model, its response and its numbers are in
   the scene response; the health service (ambulances, beds) answers its
   cases. Its own notices come from the disease system.
 
+## How strong a place's hazards are (issue #1819)
+
+A real map has the earthquakes, tornadoes and storm surges of its place, from
+the world table that ships with the game ([SKY.md](../SKY.md), "The world
+grid"): `PlaceHazards.Of`, set as `PlaceHazards.Current` when the map opens.
+The same map gives the same figures on every machine; nothing of it is saved,
+so a running city has them too from the next time it is loaded.
+
+- **Earthquakes.** The quakes of magnitude 5 and more in USGS's catalogue,
+  1973-2025, no deeper than 200 km and within 150 km of the place, without
+  foreshocks and aftershocks (the windows of Gardner and Knopoff 1974), and 50
+  more years at the rate of the 500 km around, so a quiet land is not a land
+  without any. The 475-year shaking is the one whose rate that is
+  (`2 × g^1.5` a year, "Earthquake" below), at most 0.63 g (one a year). The
+  largest magnitude is the largest known within 250 km, NOAA's list of
+  historical quakes included, plus 0.2. Against national codes most cities come
+  out within a factor of two; faults that have been still for a century or more
+  come out too weak (Salt Lake City 0.08 g against 0.23 g, Lisbon 0.05 g against
+  the code's 0.15 g).
+- **Tornadoes.** In the United States the Storm Prediction Center's records of
+  1996-2025, elsewhere a country's or region's yearly count over its area (the
+  table and its sources are in `Tools/climate/build_world_climate.py`).
+- **Storm surges.** COAST-RP's storm tides, less a high spring tide of the
+  shipped tide table, as a Gumbel law (below), for maps within 100 km of a
+  coast. The two models' tides part in narrow gulfs, so the location is held
+  between 0.3 m and 0.3 m + 8 scales, and the scale is 0.08 m at least.
+
+**Rulesets** go before the table for the quakes of their own country only: a
+ruleset that sets `reference_pga` or `max_magnitude` in its `earthquakes` table
+has them on a real map of its country, or with no country known; on a map
+elsewhere the place's count, with the ruleset's building codes and costs.
+
+**Invented maps** have the kind the player picks on the new-game page (Natural
+hazards; `PlaceHazards.Types`): A bit of each (the defaults, as before), Quiet,
+Earthquakes (Tokyo's), Tornadoes (Oklahoma City's) or Storm surges (the North
+Sea's). For a real place the page says what there is to fear
+(`PlaceHazards.Describe`). Tests: `PlaceHazardsTests`.
+
 ## Coastal flood and storm surge (issue #345)
 
 A storm's wind and low pressure raise the sea (the surge) on top of the
@@ -1003,7 +1041,7 @@ The kind draws the surge from the climate (`DrawSeverity`); severity 0 is
 the threshold and 1 the ten-thousand-year surge (`SurgeOf`, `SeverityOf`).
 It lasts 12 to 36 hours (a third rising, a fifth at its height, the rest
 falling), so its peak may meet high or low water. The `surge climate`
-console command (`SetSurgeClimateCommand`, ungoverned like
+console command (`SetSurgeClimateCommand`, before the place's own; ungoverned like
 `StartHighWaterCommand`) sets another climate, saved.
 
 **The warning.** Surge models see a storm three days out (the lead time,
@@ -1377,8 +1415,10 @@ Code: `Core/Disasters/Tornado.cs` (pure: `TornadoScale`,
 (the funnel). Tests: `Tests/EditMode/TornadoTests.cs`.
 
 **How often.** Europe sees some 300 tornadoes a year over about ten
-million km² (ESSL), 3 × 10⁻⁵ a km² a year: `RateAt` is the map's area
-times that (a 20 km square: one in about 80 years at frequency 1). Severe
+million km² (ESSL), 3 × 10⁻⁵ a km² a year, the usual rate; a real map has its
+place's ("How strong a place's hazards are" above; Oklahoma City's is 15 times
+that). `RateAt` is the map's area times the rate (a 20 km square: one in about
+80 years at the usual one and frequency 1). Severe
 thunderstorms (#348) also set one off now and then
 (`StartChained(d, DisasterIds.Tornado, NaN, null, ...)` from
 `StormSystem`), anywhere on the map. `TornadoClimatology.ChancePerStormDay`
@@ -1774,7 +1814,9 @@ hazard `Shaking`); the physics is `Core/Disasters/Earthquakes.cs` (pure,
 tested by `EarthquakeTests`); the damage is
 `Simulation/Disasters/EarthquakeSystem.cs`. The region's hazard and the
 building codes come from the ruleset's `earthquakes` table (see
-"Earthquakes" in [RULESETS.md](../RULESETS.md); `EarthquakeRules.InForce`).
+"Earthquakes" in [RULESETS.md](../RULESETS.md); `EarthquakeRules.InForce`);
+on a real map outside the ruleset's country the hazard is the place's ("How
+strong a place's hazards are" above).
 
 - **Rate**: quakes of magnitude 5 or more within `region_km` of the map,
   `2 × reference_pga^1.5` a year (0.02 at 0.05 g, 0.06 at the default

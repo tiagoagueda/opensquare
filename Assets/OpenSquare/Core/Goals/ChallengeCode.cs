@@ -61,6 +61,9 @@ namespace OpenSquare.Core.Goals
         public ProceduralSettings Ground;
         public string Climate = string.Empty;
 
+        /// <summary>The map's natural hazards (<see cref="Disasters.PlaceHazards.Types"/>); empty for the usual ones (issue #1819).</summary>
+        public string Hazards = string.Empty;
+
         /// <summary>Puts the shared choices into a new game's setup. The player's own cheats go: a shared challenge has none.</summary>
         public void CopyTo(GameSetup setup)
         {
@@ -169,6 +172,7 @@ namespace OpenSquare.Core.Goals
             Kinds = 1 << 7,
             Regions = 1 << 8,
             Starter = 1 << 9,
+            Hazards = 1 << 10,
         }
 
         void WriteBody(BinaryWriter o)
@@ -177,7 +181,8 @@ namespace OpenSquare.Core.Goals
             Has has = (s.Mode == GameMode.Scenario ? Has.Scenario : 0) | (HasMap ? Has.Map : 0) | (s.ClimateChange ? Has.Climate : 0)
                 | (s.Challenges ? Has.Challenges : 0) | (s.Career ? Has.Career : 0) | (s.AllRegions ? Has.AllRegions : 0)
                 | (s.Disasters == DisasterSetting.On ? Has.Disasters : 0) | (Any(s.DisasterKinds) ? Has.Kinds : 0)
-                | (Any(s.ChosenRegions) ? Has.Regions : 0) | (s.StarterArea ? Has.Starter : 0);
+                | (Any(s.ChosenRegions) ? Has.Regions : 0) | (s.StarterArea ? Has.Starter : 0)
+                | (HasMap && !string.IsNullOrEmpty(Hazards) ? Has.Hazards : 0);
             o.Write((ushort)has);
             Text(o, GameVersion);
             o.Write(Packages);
@@ -203,6 +208,7 @@ namespace OpenSquare.Core.Goals
             o.Write((byte)Ground.Shape);
             Text(o, MapLayoutSpec.Format(Ground));
             Text(o, Climate);
+            if (!string.IsNullOrEmpty(Hazards)) Text(o, Hazards);
         }
 
         static ChallengeCode ReadBody(BinaryReader i)
@@ -251,6 +257,7 @@ namespace OpenSquare.Core.Goals
             if (!MapLayoutSpec.TryParse(Text(i).Split(','), 0, ref ground, out string bad)) throw new InvalidDataException(bad);
             code.Ground = ground;
             code.Climate = Text(i);
+            if ((has & Has.Hazards) != 0) code.Hazards = Text(i);
             return code;
         }
 

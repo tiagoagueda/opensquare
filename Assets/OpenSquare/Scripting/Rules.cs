@@ -124,6 +124,7 @@ namespace OpenSquare.Scripting
             Core.Traffic.TrafficPriorityRules.Current = ruleset == null ? null : TrafficPriorityRulesOf(ruleset);
             Core.Disasters.DisasterRules.Current = ruleset?.Disasters; // issue #342; null is the defaults
             Core.Disasters.EarthquakeRules.Current = ruleset?.Earthquakes?.Clone(); // issue #346; null is the defaults
+            if (Core.Disasters.EarthquakeRules.Current != null) Core.Disasters.EarthquakeRules.Current.Country = ruleset.Country ?? string.Empty; // issue #1819
             if (ruleset?.SchoolCalendar is Core.People.SchoolCalendar calendar) Core.People.SchoolCalendar.Current = calendar;
             else Core.People.SchoolCalendar.UseDefault();
             Core.People.PublicHolidayCalendar.Current = ruleset?.PublicHolidays; // issue #760; null is the default

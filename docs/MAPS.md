@@ -45,7 +45,20 @@ ground asks one check first (`GroundStanding`, filled from the city by
 canals; `WhyNotDig` answers point by point, for open pits. It holds for everybody: a game, god mode,
 the scenario editor and a new game.
 
-- **Under a building or structure** no ground moves, however little: grown and
+- **The terraform brush works around a building or structure** (`SparedGround`): its plot
+  keeps its ground and the rest of the stroke moves. The ground beside a plot may end no
+  further above or below the plot's edge than a 1:1.5 embankment reaches from there
+  (`SparedGround.Slope`, a road's own), counted from where the brush's samples can first move without
+  moving the plot (their diagonal: 1.4 m at 1 m detail, 11 m on 8 m cells). The rule is
+  about where the ground ends up and not about one step, so the slope begins further out the more is
+  moved, and a brush held down never leaves a sheer edge; ground that is steeper already may only
+  come nearer to it. A street along houses stays with them, and so does a road that would become too
+  steep only because something beside it stays. Price, volume and what is refused are those of the
+  ground that really moves. With nothing left to move the brush is refused, with the reason. It is
+  still refused at dams, walls, levees and canals, whose shape is the ground itself, at roads that lead to a bridge,
+  tunnel or platform, and where the stroke itself makes a road too steep or takes the cover of what lies below.
+- **Under a building or structure** no ground moves, however little, for every other tool (slopes, walls,
+  levees, canals, pits): grown and
   service buildings, placed landmarks, plants and solar sites, stations, stops and
   depots, goods yards, airports with their paving, dams, walls, levees and canals,
   and the masts and stations of cable cars, lifts, funiculars and ferries. Trees and props
@@ -74,12 +87,36 @@ Works are judged by the ground they really dig: they are tried on a copy of the 
 first (`TrialGround`), at the detail they are dug in, and what the copy then shows is what is
 asked about. A canal given another shape is judged only where its ground changes.
 
-When it is allowed the roads, tracks and poles go along, at no cost: a road that
+When it is allowed the roads, tracks and poles go along, and the player pays for relaying them
+(`GroundRelay`, decided 28 Dec 2026; see below): a road that
 follows the ground lies on it as before, one of even grade moves by its ends and the
 ground between is graded back to it (all along that road the ground is asked about, and it stays under a
 house beside it), and the bed is levelled across. A step of more than
 1.5 m uproots the trees of the forest there. Refused works move nothing and cost nothing; the
 tool turns to the colour of what cannot be built, rings what is in the way and says why.
+
+**Relaying what goes along** is in the price of the works, shown before with a line that says how much of it is
+relaying, and charged once with the earth: the brush, slopes, walls, levees, quays, canals, their reshaping and
+locks, and taking walls and canals away.
+
+| What | Price | Source |
+|---|---|---|
+| A road, street, tram street or path | 30 % of building it (`RoadCosts.Build`, without the pipes and cables in it), a metre | World Bank road works (ROCKS) in Policy Research Working Paper 7408 (2015), [table S.2](https://documents1.worldbank.org/curated/en/124841468185354669/pdf/WPS7408.pdf): reconstruction US$220,287 a km, a new two-lane highway US$750,396 |
+| A railway | 43 % of building it, a metre | European Commission, [Assessment of unit costs of rail projects](https://ec.europa.eu/regional_policy/sources/studies/assess_unit_cost_rail_en.pdf) (2018), figure 35: €3.1 million a km to rehabilitate, €7.2 million new |
+| A pole or pylon | One span of its line at the line's price: about €1,000 at low voltage, €3,600 at medium, €60,000 at 60 kV, €360,000 at 400 kV | The game's own line prices; compared with the US Department of Energy's [Utility Pole Maintenance and Upgrades](https://www.energy.gov/sites/default/files/2024-11/111524_Utility_Pole_Maintenance_and_Upgrades.pdf) (2024), table 2: $10,800 a distribution pole, $26,000 to $27,000 a transmission structure |
+
+A road or pole moved half a metre or more is relaid entirely, one moved less pays its share (`GroundRelay.FullM`,
+about the thickness of a road's own structure, 40 to 65 cm in the German RStO 12, table 6). What counts is how far it
+moved in sum **in one piece of work**: a wall is one, and so is a stroke of the brush, from the button going down to its going
+up. The tool numbers a player's strokes (`TerraformCommand.Stroke`), so a stroke is the same at any speed of the game and
+any frame rate, and in a paused shared game (`RelayStrokes`, `StrokeCount`). Holding the brush pays for each metre once at most, and a
+new stroke is new work. After 3,000 steps, five minutes of holding, the next step counts as a new stroke, and so it does
+144,000 ticks after the first (the same five minutes at 16x): no number makes relaying free for ever. A step without a number (from a switch or a script) pays for itself. The counts of each player's latest stroke are kept in the world and saved, so every machine charges the same. Roads that
+stay (bridges, tunnels, platforms, streets along spared plots) cost nothing, nor do pipes and cables in the ground. The one who moves the ground
+pays, whoever owns the road; works of the state cost the city nothing. It is free where moving the ground is: in the
+scenario editor and with the free earthworks cheat. Undoing gives it back: a lock taken out again within the minute returns
+all that was paid (relaying is never part of the canal's own cost, its upkeep or its repairs), and a wall or canal put back after the area bulldozer returns what relaying cost
+when it went (`StoodBefore.PaidCents`). Strokes of the brush, slopes and walls built by hand have no undo.
 
 Two more tools in the terraforming menu (issue #699, no keys):
 
@@ -427,7 +464,8 @@ since #960 the small pictures of the sea sides show the coast chosen too
 
 The New game page copies a generated map as a short text (`MapCode`,
 Unity-free): `width,length,seed`, then the parts of `-osnewmap` through the
-climate and the grid, then the generator's `Shape`. Pasted there it sets the
+climate and the grid, then the generator's `Shape`, and the natural hazards
+when they are not the usual ones (issue #1819). Pasted there it sets the
 size, seed, ground, climate and grid, and the same text works after
 `-osnewmap` (which uses the newest generator when the last part is left out).
 A text with a size, climate or generator this game does
@@ -1792,7 +1830,8 @@ drains to it (issue #393; `Core/Terrain/RiverFlow.cs`, in play
 - **Rivers from beyond the map.** A line that starts within 100 m (or two
   grid cells) of the edge and that nothing flows into brings a river in, with
   a mean flow from its width, (width / 4.5 m)² m³/s (25 m wide: 31 m³/s),
-  times the season beyond the map (`StandInClimate.RiverFlowPermille`).
+  times the season beyond the map, from the map's own climate
+  (`RiverRegime`, [SKY.md](SKY.md), "The seasons of rivers").
   The map's real mean flow replaces it where the map gives one (below,
   "Real mean flows"); `RiverFlow.SetEdgeMean` sets one by hand.
 - **Flow from the weather.** The utility solve adds up the rain and melting
@@ -1894,6 +1933,15 @@ as 8 mm a day runs off its land (`RiverFloodDesign.BedRunsMmPerDay`), with the
 warnings and the damage of a river flood, and is dry ground again days later.
 Water works, ships and tutorials do not take it for water; the river panel
 says "Dry river bed".
+
+**On real maps** (issue #1819, `Import/SeasonalWater.cs`): where the climate is
+dry (`RiverRegime.IsDry`), a river or stream that OpenStreetMap tags
+`intermittent=yes` or `seasonal=*` (but `no`) is such a bed, with its name and
+width, and a lake or pond with those tags is dry ground: a salt pan (cover
+`Salt`) with `salt=yes`, else bare sand. Reservoirs, basins, canals and ditches
+keep their water, for people let it in. Elsewhere seasonal rivers and lakes are
+drawn wet, as they are most of the year. Maps imported before this keep the
+water they have.
 
 ### River floods
 
@@ -2633,7 +2681,11 @@ with (`"Climate": "mediterranean"`; older maps name a weather station,
 `"Porto"`); `climate.json` beside it holds the map's monthly
 climate normals. Real maps get both when they are built. Both are optional:
 older maps without them use the zone and climate of their place. See
-[SKY.md](SKY.md#time-and-place).
+[SKY.md](SKY.md#time-and-place). An invented map with other natural hazards
+than the usual names them (`"Hazards": "earthquakes"`, one of
+`PlaceHazards.Types`: `usual`, `quiet`, `earthquakes`, `tornadoes`, `surges`);
+without it, as in older maps, they are the usual ones. A real map's come from
+its place ([design/DISASTERS.md](design/DISASTERS.md)).
 
 ## Trying it
 

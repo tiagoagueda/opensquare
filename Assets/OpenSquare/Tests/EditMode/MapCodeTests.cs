@@ -29,6 +29,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACodeCarriesTheHazardsWhenTheyAreNotTheUsual()
+        {
+            MapCode made = Made();
+            string usual = made.ToString();
+            Assert.That(usual.Split(',').Length, Is.EqualTo(18), "as codes were before the choice (issue #1819)");
+            Assert.That(MapCode.Read(usual).Hazards, Is.EqualTo("usual"));
+            made.Hazards = "tornadoes";
+            Assert.That(made.ToString(), Is.EqualTo(usual + ",tornadoes"));
+            Assert.That(MapCode.Read(made.ToString()).Hazards, Is.EqualTo("tornadoes"));
+            Assert.That(MapCode.Read(usual + ",dragons"), Is.Null);
+            Assert.That(MapCode.Read(usual + ",tornadoes,"), Is.Null);
+        }
+
+        [Test]
         public void ACodeCarriesEveryFieldOfTheGround()
         {
             foreach (FieldInfo field in typeof(ProceduralSettings).GetFields(BindingFlags.Public | BindingFlags.Instance))

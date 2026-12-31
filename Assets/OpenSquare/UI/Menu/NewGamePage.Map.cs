@@ -33,7 +33,7 @@ namespace OpenSquare.UI
         int m_GenShape = ProceduralSettings.CurrentShape;
 
         /// <summary>The generated map as chosen, to share or keep.</summary>
-        public MapCode GeneratedCode => new MapCode { Width = m_GenWidth, Length = m_GenLength, CellSize = m_CellSize, Ground = GeneratedGround, Climate = m_GenClimate };
+        public MapCode GeneratedCode => new MapCode { Width = m_GenWidth, Length = m_GenLength, CellSize = m_CellSize, Ground = GeneratedGround, Climate = m_GenClimate, Hazards = m_GenHazards };
 
         /// <summary>The seed, with the dice, the seeds before, the map's code and the way back to the usual ground.</summary>
         VisualElement SeedRow(IntegerField seed)
@@ -118,6 +118,7 @@ namespace OpenSquare.UI
             m_GenWidth = code.Width;
             m_GenLength = code.Length;
             m_GenClimate = code.Climate;
+            m_GenHazards = code.Hazards;
             m_CellSize = code.CellSize;
             StopDice(); // the code's seed is the one wanted
             if (IslandChosen && !GoalModifiers.IsIsland(code.Ground))
@@ -138,6 +139,7 @@ namespace OpenSquare.UI
             m_GenShape = ProceduralSettings.CurrentShape;
             m_GenWidth = m_GenLength = DefaultGeneratedSide;
             m_GenClimate = Core.Sky.ClimateCatalog.DefaultTypeId;
+            m_GenHazards = Core.Disasters.PlaceHazards.UsualId;
             m_CellSize = 8f;
             BuildGeneratedAgain();
         }

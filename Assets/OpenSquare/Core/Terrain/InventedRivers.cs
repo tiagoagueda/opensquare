@@ -313,7 +313,7 @@ namespace OpenSquare.Core.Terrain
                 float width = Width(cells[first]);
                 bool dry = Dry(cells[first]);
                 WaterLine piece = Piece(line, 0, line.Points.Length - 1, width);
-                if (dry) DryOut(piece);
+                if (dry) piece.DryOut();
                 rivers.Water.Lines.Add(piece);
                 rivers.m_RiverOf.Add(i);
                 int from = 0;
@@ -329,7 +329,7 @@ namespace OpenSquare.Core.Terrain
                     width = wider;
                     dry = dries;
                     piece = Piece(line, from, line.Points.Length - 1, width);
-                    if (dry) DryOut(piece);
+                    if (dry) piece.DryOut();
                     extra.Add(piece);
                     extraOf.Add(i);
                 }
@@ -361,13 +361,6 @@ namespace OpenSquare.Core.Terrain
             }
 
             return float.MinValue;
-        }
-
-        // A dry bed (#961): shallower than a river's, with no water of its own.
-        static void DryOut(WaterLine line)
-        {
-            line.Kind = WaterLine.WadiKind;
-            line.Depth = math.min(line.Depth, 1.6f);
         }
 
         // A bend a winding river has cut off (#961): its outline, the river beside it and the place on the river it lies by.

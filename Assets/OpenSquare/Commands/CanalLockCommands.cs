@@ -90,6 +90,9 @@ namespace OpenSquare.Commands
         public bool Navigable { get; private set; }
 
         public long CostCents { get; private set; }
+
+        /// <summary>The part of <see cref="CostCents"/> that relays the roads and poles going along (issue #1808): no part of what the canal itself cost.</summary>
+        public long RelayCents { get; private set; }
         public string Reason { get; private set; }
 
         public PlaceCanalLockCommand(int canalId, float2 at)
@@ -131,15 +134,16 @@ namespace OpenSquare.Commands
             LockPlacement plan = works.PlanHandLock(ground, GroundModel.Current, CanalId, At.x, At.y, WaterworksSession.WaterAt(map), Editor);
             if ((Reason = plan.Reason) != null) return;
             bool free = canal.StateOwned || Editor;
-            if (!free && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
-
             StandingOnGround.Asked asked = StandingOnGround.CanalReshaped(entityManager, map, canal, plan.Plan); // issue #1808: its pounds' banks may rise
             if ((Reason = asked.Verdict.Reason) != null) return;
-            plan.Lock.PaidCents = free ? 0 : plan.CostCents;
+            long relay = free ? 0 : asked.RelayCents(entityManager), cents = plan.CostCents + relay;
+            if (!free && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor)) != null) return;
+            plan.Lock.PaidCents = free ? 0 : cents;
             works.ApplyLockPlacement(plan, ground);
             asked.Follow(entityManager, slopes: false);
             CanalLockSession.Renumber(entityManager, CanalId, plan.Index, true);
-            CostCents = free ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
+            CostCents = free ? 0 : WaterworksCommandRules.Pay(cents, Editor);
+            RelayCents = relay;
             Index = plan.Index;
             Along = plan.Lock.Along;
             LiftM = plan.Lock.RiseM;
@@ -219,7 +223,8 @@ namespace OpenSquare.Commands
             }
 
             // The tick it names is the sender's word: the undo applies only with the proof its placing left (issue #1094).
-            if (undo && !UndoLedger.Take(entityManager, Issuer, tick, this))
+            byte[] kept = null;
+            if (undo && !UndoLedger.Take(entityManager, Issuer, tick, this, out kept))
             {
                 Reason = UndoLedger.NotYours;
                 return;
@@ -239,20 +244,20 @@ namespace OpenSquare.Commands
             bool free = canal.StateOwned || Editor || undo;
             LockPlacement plan = works.PlanRemoveHandLock(ground, GroundModel.Current, CanalId, k, WaterworksSession.WaterAt(map), free);
             if ((Reason = plan.Reason) != null) return;
-            if (!free && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
-
             StandingOnGround.Asked asked = StandingOnGround.CanalReshaped(entityManager, map, canal, plan.Plan); // issue #1808
             if ((Reason = asked.Verdict.Reason) != null) return;
+            long cents = plan.CostCents + (free ? 0 : asked.RelayCents(entityManager));
+            if (!free && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor)) != null) return;
             long paid = canal.Locks[k].PaidCents;
             works.ApplyLockPlacement(plan, ground);
             asked.Follow(entityManager, slopes: false);
             CanalLockSession.Renumber(entityManager, CanalId, k, false);
             Removed = true;
-            CostCents = free ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
+            CostCents = free ? 0 : WaterworksCommandRules.Pay(cents, Editor);
             if (undo && paid > 0)
             {
                 // Within the minute it is as if it was never placed: what was paid comes back, never more.
-                canal.CostCents = System.Math.Max(0L, canal.CostCents - paid);
+                Waterworks.TakeOffCost(canal, paid, UndoLedger.LockRelay(kept));
                 EconomySession.Current?.Budget?.Receive("refund:waterworks", paid);
                 RefundCents = paid;
             }

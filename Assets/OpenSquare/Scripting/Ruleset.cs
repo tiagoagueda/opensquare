@@ -1904,7 +1904,7 @@ namespace OpenSquare.Scripting
                 }
             }
 
-            var rules = new Core.Disasters.EarthquakeRules();
+            var rules = new Core.Disasters.EarthquakeRules { SetsHazard = t.Has("reference_pga") || t.Has("max_magnitude") };
             rules.ReferencePgaG = t.Fixed("reference_pga", 1000, (long)Math.Round(rules.ReferencePgaG * 1000), 0, 2000) / 1000d;
             rules.MaxMagnitude = t.Fixed("max_magnitude", 10, (long)Math.Round(rules.MaxMagnitude * 10), 40, 95) / 10d;
             rules.BValue = t.Fixed("b_value", 100, (long)Math.Round(rules.BValue * 100), 50, 200) / 100d;

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Utilities;
@@ -13,6 +14,7 @@ namespace OpenSquare.Commands
     /// <summary>
     /// What an area bulldoze would pay and take, worked out before the click for the card by the cursor
     /// (M13 wave 3): the roads' refunds, the buy-back of every project concession on a facility that goes,
+    /// relaying the roads and poles on ground that walls and canals give back (issue #1808),
     /// what the owners of private buildings in use are paid (issue #1792), and the survey fee for each protected building. The woodland's replanting fee is not here: it is paid
     /// by the permit the state grants (<see cref="WoodlandPermit.FeeCents"/>), and the card says it besides.
     /// Each sum is worked out by the rule the command itself applies.
@@ -35,8 +37,12 @@ namespace OpenSquare.Commands
         public readonly int Compensated;
         public readonly long CompensationCents;
 
-        public AreaBill(int roads, long roadRefundCents, int buyBacks, long buyBackCents, int heritage, long heritageCents, int compensated = 0, long compensationCents = 0)
+        /// <summary>Relaying the roads and poles on the ground that walls and canals give back, cents (issue #1808).</summary>
+        public readonly long RelayCents;
+
+        public AreaBill(int roads, long roadRefundCents, int buyBacks, long buyBackCents, int heritage, long heritageCents, int compensated = 0, long compensationCents = 0, long relayCents = 0)
         {
+            RelayCents = relayCents;
             Roads = roads;
             RoadRefundCents = roadRefundCents;
             BuyBacks = buyBacks;
@@ -48,13 +54,13 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>What the city gets (positive) or pays (negative) in all, cents.</summary>
-        public long NetCents => RoadRefundCents - BuyBackCents - HeritageCents - CompensationCents;
+        public long NetCents => RoadRefundCents - BuyBackCents - HeritageCents - CompensationCents - RelayCents;
 
         /// <summary>Whether the city can pay it: all of it, what the roads give back counted.</summary>
         public bool Affordable(Core.Economy.MunicipalBudget budget) => budget == null || NetCents >= 0 || budget.CanAfford(-NetCents);
 
         /// <summary>Whether anything in it has a price.</summary>
-        public bool Priced => Roads > 0 || BuyBackCents > 0 || HeritageCents > 0 || CompensationCents > 0;
+        public bool Priced => Roads > 0 || BuyBackCents > 0 || HeritageCents > 0 || CompensationCents > 0 || RelayCents > 0;
     }
 
     public static class AreaBulldozeBill
@@ -69,6 +75,8 @@ namespace OpenSquare.Commands
             long compensation = 0;
             Dictionary<float2, Entity> buildings = null;
             HashSet<Entity> livedIn = null;
+            var goes = new HashSet<Entity>(); // roads, lines and facilities taken down before the walls and canals beside them
+            var asked = new List<StandingOnGround.Asked>();
             foreach (AreaBulldoze.Item item in items)
             {
                 switch (item.Command)
@@ -83,18 +91,29 @@ namespace OpenSquare.Commands
                             buyBack += price;
                         }
 
+                        UtilityEditor.WouldRemove(em, utility.Point, utility.Radius, utility.Editor || utility.AsState, utility.Editor, goes);
                         break;
                     }
 
+                    case RemoveWallCommand wall when !editor && WaterworksSession.Current?.Wall(wall.WallId) is WaterWall w && !w.StateOwned:
+                        asked.Add(StandingOnGround.WallGone(em, MapSession.Current, WaterworksSession.Current, w));
+                        break;
+                    case RemoveCanalCommand canal when !editor && WaterworksSession.Current?.Canal(canal.CanalId) is WaterCanal c && !c.StateOwned:
+                        asked.Add(StandingOnGround.CanalGone(em, MapSession.Current, WaterworksSession.Current, c));
+                        break;
                     case BulldozeRoadCommand road:
                         roads++;
-                        refund += BulldozeRoadCommand.PreviewRefundCents(em, RoadNetworkEditor.FindSegment(em, road.Point, road.Radius, out _));
+                        Entity segment = RoadNetworkEditor.FindSegment(em, road.Point, road.Radius, out _);
+                        goes.Add(segment);
+                        refund += BulldozeRoadCommand.PreviewRefundCents(em, segment);
                         break;
                     case ClearPlatformsCommand platforms:   // the platforms themselves give nothing back (#1580)
                         foreach (float3 point in platforms.Tracks)
                         {
                             roads++;
-                            refund += BulldozeRoadCommand.PreviewRefundCents(em, RoadNetworkEditor.FindSegment(em, point, AreaBulldoze.PickRadius, out _));
+                            Entity track = RoadNetworkEditor.FindSegment(em, point, AreaBulldoze.PickRadius, out _);
+                            goes.Add(track);
+                            refund += BulldozeRoadCommand.PreviewRefundCents(em, track);
                         }
 
                         break;
@@ -119,7 +138,9 @@ namespace OpenSquare.Commands
                 }
             }
 
-            return new AreaBill(roads, refund, buyBacks, buyBack, heritage, heritageCents, compensated, compensation);
+            long relay = 0;
+            foreach (StandingOnGround.Asked works in asked) relay += works.RelayCents(em, without: goes);
+            return new AreaBill(roads, refund, buyBacks, buyBack, heritage, heritageCents, compensated, compensation, relay);
         }
 
         // The buildings by the centre of their footprint, which the bulldoze's items are keyed by.

@@ -16,11 +16,11 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Both layers' moves together, on a grid that has the map's own samples among its own.</summary>
         /// <param name="coarse">The move of the map's own samples.</param>
         /// <param name="radius">The brush's radius as the detail layer takes it.</param>
-        public static MovedGround Both(MovedGround coarse, TerrainDetail detail, float centreX, float centreZ, float radius, float strength)
+        /// <param name="limit">How much of a residual's change (x, z, metres) is made, or null for all of it.</param>
+        public static MovedGround Both(MovedGround coarse, TerrainDetail detail, float centreX, float centreZ, float radius, float strength, Func<float, float, float, float> limit = null)
         {
             float cell = coarse.Cell;
-            int parts = Math.Max(1, (int)Math.Ceiling(cell / Math.Max(1f, Math.Min(cell, radius / 32f))));
-            float step = cell / parts, reach = radius + TerrainDetail.Metres(TerrainDetail.CoarsestSpacing);
+            float step = limit == null ? StepOf(cell, radius) : StepBeside(cell, radius), reach = radius + TerrainDetail.Metres(TerrainDetail.CoarsestSpacing);
             float minX = centreX - reach, minZ = centreZ - reach, maxX = centreX + reach, maxZ = centreZ + reach;
             if (!coarse.None)
             {
@@ -38,15 +38,21 @@ namespace OpenSquare.Core.Terrain
                 for (int i = i0; i <= i1; i++)
                 {
                     float x = coarse.OriginX + i * step, z = coarse.OriginZ + j * step;
-                    both.Set(i, j, coarse.At(x, z) + Fine(detail, x, z, centreX, centreZ, radius, strength));
+                    both.Set(i, j, coarse.At(x, z) + Fine(detail, x, z, centreX, centreZ, radius, strength, limit));
                 }
             }
 
             return both;
         }
 
+        /// <summary>Metres between the samples of <see cref="Both"/>: a whole part of a cell, finer for a small brush.</summary>
+        public static float StepOf(float cell, float radius) => cell / Math.Max(1, (int)Math.Ceiling(cell / Math.Max(1f, Math.Min(cell, radius / 32f))));
+
+        /// <summary>The same beside spared plots, where a move may end between two samples: whole metres where the cell is, so on the detail's own samples.</summary>
+        public static float StepBeside(float cell, float radius) => cell / Math.Max(1, (int)Math.Ceiling(cell / (radius < 32f ? 1f : 2f)));
+
         /// <summary>The detail layer's own move at a point: between its block's samples, as the ground is.</summary>
-        public static float Fine(TerrainDetail detail, float x, float z, float centreX, float centreZ, float radius, float strength)
+        public static float Fine(TerrainDetail detail, float x, float z, float centreX, float centreZ, float radius, float strength, Func<float, float, float, float> limit = null)
         {
             DetailBlock block = detail.BlockAt(x, z);
             if (block == null) return 0f;
@@ -66,7 +72,8 @@ namespace OpenSquare.Core.Terrain
                 float t = Math.Max(0f, Math.Min(1f, (distance - radius * 0.5f) / (radius * 0.5f)));
                 float fade = Math.Max(0f, Math.Min(1f, strength * (1f - t * t * (3f - 2f * t))));
                 float next = residual * (1f - fade);
-                return (Math.Abs(next) < SnapM ? 0f : next) - residual;
+                float change = (Math.Abs(next) < SnapM ? 0f : next) - residual;
+                return limit?.Invoke(centreX + dx, centreZ + dz, change) ?? change;
             }
 
             float low = Sample(i, j) * (1f - tx) + Sample(i + 1, j) * tx, high = Sample(i, j + 1) * (1f - tx) + Sample(i + 1, j + 1) * tx;

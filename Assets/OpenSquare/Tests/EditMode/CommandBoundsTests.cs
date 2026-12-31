@@ -107,6 +107,8 @@ namespace OpenSquare.Tests
 
             b = Usual();
             Assert.That(new TerraformCommand(b, TerraformContext.Game).Validate(), Is.Null, "the tool's largest brush");
+            AssertRefusedOnTheWire(new TerraformCommand(b, TerraformContext.Game, stroke: -1), "a stroke numbered below 0");
+            Assert.That(((TerraformCommand)CommandCodec.Decode(CommandCodec.Encode(new TerraformCommand(b, TerraformContext.Game, stroke: 41)))).Stroke, Is.EqualTo(41), "every machine counts the same stroke");
             b.DetailSpacing = 2;
             b.Radius = 16f;
             Assert.That(new TerraformCommand(b, TerraformContext.Game).Validate(), Is.Null, "a small brush on the detail layer");

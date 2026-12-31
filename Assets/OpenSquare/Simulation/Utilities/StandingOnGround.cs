@@ -124,12 +124,29 @@ namespace OpenSquare.Simulation.Utilities
             public void Add(string reason, in Rect2 r)
             {
                 if (!Meets(r.Bounds())) return;
-                Span<float2> c = stackalloc float2[4];
-                r.Corners(c);
-                Into.AddSite(reason, new[] { c[0].x, c[1].x, c[2].x, c[3].x }, new[] { c[0].y, c[1].y, c[2].y, c[3].y });
+                (float[] xs, float[] zs) = Outline(r);
+                Into.AddSite(reason, xs, zs);
             }
 
-            public void AddLine(string reason, float[] xs, float[] zs, float halfWidth)
+            /// <summary>A building on its plot: the building stands in the way of works, and the brush spares all the plot.</summary>
+            public void Add(string reason, in Rect2 building, in Rect2 plot)
+            {
+                float4 a = building.Bounds(), b = plot.Bounds();
+                if (!Meets(new float4(math.min(a.xy, b.xy), math.max(a.zw, b.zw)))) return;
+                (float[] xs, float[] zs) = Outline(building);
+                (float[] plotXs, float[] plotZs) = Outline(plot);
+                Into.AddSite(reason, xs, zs, plotXs, plotZs);
+            }
+
+            static (float[] xs, float[] zs) Outline(in Rect2 r)
+            {
+                Span<float2> c = stackalloc float2[4];
+                r.Corners(c);
+                return (new[] { c[0].x, c[1].x, c[2].x, c[3].x }, new[] { c[0].y, c[1].y, c[2].y, c[3].y });
+            }
+
+            /// <param name="refuses">Whether the brush is refused there too, instead of working around it.</param>
+            public void AddLine(string reason, float[] xs, float[] zs, float halfWidth, bool refuses = false)
             {
                 if (xs == null || zs == null || xs.Length == 0) return;
                 var b = new float4(xs[0], zs[0], xs[0], zs[0]);
@@ -139,7 +156,7 @@ namespace OpenSquare.Simulation.Utilities
                     b.zw = math.max(b.zw, new float2(xs[k], zs[k]));
                 }
 
-                if (Meets(b, halfWidth)) Into.AddLine(reason, xs, zs, halfWidth);
+                if (Meets(b, halfWidth)) Into.AddLine(reason, xs, zs, halfWidth, refuses);
             }
         }
 
@@ -150,7 +167,11 @@ namespace OpenSquare.Simulation.Utilities
             using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Building>()))
             using (NativeArray<Building> all = q.ToComponentDataArray<Building>(Allocator.Temp))
             {
-                foreach (Building b in all) near.Add(BuildingThere, b.Footprint);
+                foreach (Building b in all)
+                {
+                    if (math.all(b.Plot.HalfSize > 0f)) near.Add(BuildingThere, b.Footprint, b.Plot);
+                    else near.Add(BuildingThere, b.Footprint);
+                }
             }
 
             foreach (ServiceBuilding b in ServiceBuildings.All(em))
@@ -363,7 +384,7 @@ namespace OpenSquare.Simulation.Utilities
             DamWorks dams = DamSession.Current;
             if (dams != null)
             {
-                foreach (Dam d in dams.Dams) near.AddLine(DamThere, d.Xs, d.Zs, 3f);
+                foreach (Dam d in dams.Dams) near.AddLine(DamThere, d.Xs, d.Zs, 3f, refuses: true);
             }
 
             Waterworks built = WaterworksSession.Current;
@@ -371,7 +392,7 @@ namespace OpenSquare.Simulation.Utilities
             bool Asked(int id) => id != asking.Work && !(id < asking.Before?.NextWork);
             void Add(string reason, float[] xs, float[] zs, float half)
             {
-                if (asking.Xs == null) near.AddLine(reason, xs, zs, half);
+                if (asking.Xs == null) near.AddLine(reason, xs, zs, half, refuses: true);
                 else foreach ((float[] px, float[] pz) in WorksJoins.Apart(xs, zs, half, asking.Xs, asking.Zs, asking.ReachM)) near.AddLine(reason, px, pz, half);
             }
 

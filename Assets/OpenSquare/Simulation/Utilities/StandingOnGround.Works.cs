@@ -12,17 +12,70 @@ namespace OpenSquare.Simulation.Utilities
     public static partial class StandingOnGround
     {
         /// <summary>Works judged: the verdict, and what is needed to take along what stands there.</summary>
-        public sealed class Asked
+        public sealed partial class Asked
         {
             public GroundVerdict Verdict;
             public GroundStanding Standing;
             public MovedGround Moved;
 
+            /// <summary>The ground the brush works around, for <see cref="Terraformer"/>; null for other works, which are refused there.</summary>
+            public SparedGround Spared;
+
+            /// <summary>Whether the brush touches ground it leaves as it is.</summary>
+            public bool Around;
+
             /// <summary>Call once the ground has moved.</summary>
-            public void Follow(EntityManager em, bool slopes = true) => StandingOnGround.Follow(em, Standing, Moved, slopes);
+            public void Follow(EntityManager em, bool slopes = true) => StandingOnGround.Follow(em, Standing, Moved, slopes, Spared);
         }
 
-        public static Asked Brush(EntityManager em, TerrainMap map, in TerraformBrush brush) => Ask(em, map, GroundMoves.Of(map, brush));
+        /// <summary>Most times the brush's move is worked out again for the roads that turn out to stay with the houses.</summary>
+        const int MostRounds = 12;
+
+        /// <summary>
+        /// The brush works around plots (decided 28 Dec 2026): <see cref="Asked.Spared"/> says which ground stays, and
+        /// <see cref="Asked.Moved"/> is what really moves. Refused when nothing would, or for what it does not work around.
+        /// </summary>
+        public static Asked Brush(EntityManager em, TerrainMap map, in TerraformBrush brush)
+        {
+            MovedGround whole = GroundMoves.Of(map, brush);
+            if (whole.None) return new Asked { Moved = whole, Standing = new GroundStanding(), Verdict = new GroundVerdict() };
+            float4 area = Bounds(whole);
+            float far = SparedGround.FarM(HeightsAround(map, area, brush), map.Definition.CellSize);
+            var asking = new Asking();
+            GroundStanding standing = Gathered(area + new float4(-far, -far, far, far), whole, a => Near(em, a, asking));
+            System.Func<float, float, float> ground = HeightOf(map);
+            SparedGround spared = standing.Spare(ground, far);
+            if (spared.None) return new Asked { Moved = whole, Standing = standing, Verdict = standing.Judge(whole, ground), Spared = spared };
+
+            MovedGround moved = GroundMoves.Of(map, brush, spared);
+            for (int round = 0; round < MostRounds && standing.SpareRoads(spared, whole, moved, ground); round++) moved = GroundMoves.Of(map, brush, spared);
+            GroundVerdict all = standing.AllSpared(whole);
+            return new Asked
+            {
+                Moved = moved, Standing = standing, Spared = spared, Around = all.Reason != GroundStanding.NoSteeper,
+                Verdict = moved.None ? all : standing.Judge(moved, ground),
+            };
+        }
+
+        /// <summary>
+        /// The difference between the highest and the lowest ground a brush and what is beside it may have, on a lattice of
+        /// 25 by 25 points: a peak between two of them only means that its slope is not held to a plot far away.
+        /// </summary>
+        static float HeightsAround(TerrainMap map, float4 area, in TerraformBrush brush)
+        {
+            const int n = 24;
+            area += new float4(-SparedGround.MostM, -SparedGround.MostM, SparedGround.MostM, SparedGround.MostM);
+            float low = float.MaxValue, high = float.MinValue;
+            for (int j = 0; j <= n; j++)
+            for (int i = 0; i <= n; i++)
+            {
+                float y = map.HeightAt(math.lerp(area.xy, area.zw, new float2(i, j) / n));
+                low = math.min(low, y);
+                high = math.max(high, y);
+            }
+
+            return high - low + math.min(math.abs(brush.Strength), Terraformer.MostPerStep) + 1f;
+        }
 
         public static Asked Slope(EntityManager em, TerrainMap map, float2 from, float2 to, float halfWidth) => Ask(em, map, GroundMoves.Slope(map, from, to, halfWidth));
 

@@ -7,15 +7,20 @@ namespace OpenSquare.Core.Sky
     /// <summary>
     /// Picks a map's climate from its place. Maps near one of the shipped
     /// stations get that station's normals (rounded from the published
-    /// 1981-2010 IPMA normals for Portugal); everywhere else gets a generic
-    /// climate built from the latitude. Invented maps have no place: the
+    /// 1981-2010 IPMA normals for Portugal); everywhere else on land gets the
+    /// normals of the shipped world grid at the map's own height
+    /// (<see cref="WorldClimate"/>, issue #1819), and only far out at sea and
+    /// in Antarctica a generic climate built from the latitude. Invented maps have no place: the
     /// player picks a climate type for them (<see cref="Types"/>, issue #595),
     /// Mediterranean unless they choose another.
     /// </summary>
     public static class ClimateCatalog
     {
-        /// <summary>How far a map may be from a station and still use its normals, km.</summary>
-        public const double StationRadiusKm = 120.0;
+        /// <summary>How far a map may be from a station and still use its normals, km: beyond, the world grid's half-degree cells are nearer.</summary>
+        public const double StationRadiusKm = 40.0;
+
+        /// <summary>The source recorded for a <see cref="Generic"/> climate; maps made before the world grid have it for most of the world.</summary>
+        public const string GenericSource = "Generic climate from the latitude";
 
         /// <summary>Where invented maps are, for the sky and the climate: Lisbon.</summary>
         public const double DefaultLatitude = 38.7223;
@@ -230,15 +235,32 @@ namespace OpenSquare.Core.Sky
         /// <summary>The climate of a place. NaN latitude or longitude (an invented map) means Lisbon.</summary>
         public static Climate ForPlace(double latitude, double longitude) => ForPlace(latitude, longitude, out _);
 
-        /// <summary>The climate of a place, and where its normals come from (for the map's climate file).</summary>
-        public static Climate ForPlace(double latitude, double longitude, out string source)
+        /// <summary>
+        /// The climate of a place, and where its normals come from (for the
+        /// map's climate file). <paramref name="height"/> is the mean height of
+        /// the map's land: the world grid's normals are brought to it, so a city
+        /// in a valley or on a plateau has its own air and not its cell's. NaN
+        /// leaves them at the grid's heights. A station's are its own.
+        /// </summary>
+        public static Climate ForPlace(double latitude, double longitude, out string source, double height = double.NaN)
         {
-            Climate climate = Nearest(latitude, longitude, out double km);
-            source = km >= 0
-                ? string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    "Weather station {0}, {1:0} km away: IPMA 1981-2010 normals, rounded", climate.Name, km)
-                : "Generic climate from the latitude";
-            return climate;
+            if (double.IsNaN(latitude) || double.IsNaN(longitude))
+            {
+                latitude = DefaultLatitude;
+                longitude = DefaultLongitude;
+            }
+
+            WeatherStation station = Nearest(latitude, longitude, out double km);
+            if (station != null)
+            {
+                source = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "Weather station {0}, {1:0} km away: IPMA 1981-2010 normals, rounded", station.Name, km);
+                return FromStation(station);
+            }
+
+            Climate grid = WorldClimate.Shipped?.ClimateAt(latitude, longitude, height);
+            source = grid != null ? WorldClimate.ClimateSource : GenericSource;
+            return grid ?? Generic(latitude);
         }
 
         /// <summary>The shipped weather stations' names (real places, picked by a real map's location; older maps store one).</summary>
@@ -258,8 +280,8 @@ namespace OpenSquare.Core.Sky
 
         /// <summary>
         /// The climate a map uses: its own climate file's when it has one, else
-        /// the named station's (a generated map's chosen climate), else the
-        /// nearest station's or the generic one for its place.
+        /// the named station's (a generated map's chosen climate), else its
+        /// place's (<see cref="ForPlace(double, double)"/>).
         /// </summary>
         public static Climate ForMap(Climate fromFile, string stationName, double latitude, double longitude)
         {
@@ -272,17 +294,11 @@ namespace OpenSquare.Core.Sky
             return named ?? ForPlace(latitude, longitude);
         }
 
-        /// <summary>The nearest station's climate within the radius (and its distance), or the generic one (distance -1).</summary>
-        static Climate Nearest(double latitude, double longitude, out double distanceKm)
+        /// <summary>The nearest station within the radius (and its distance), or null.</summary>
+        static WeatherStation Nearest(double latitude, double longitude, out double bestKm)
         {
-            if (double.IsNaN(latitude) || double.IsNaN(longitude))
-            {
-                latitude = DefaultLatitude;
-                longitude = DefaultLongitude;
-            }
-
             WeatherStation best = null;
-            double bestKm = StationRadiusKm;
+            bestKm = StationRadiusKm;
             foreach (WeatherStation s in s_Stations)
             {
                 double km = DistanceKm(latitude, longitude, s.Latitude, s.Longitude);
@@ -293,8 +309,7 @@ namespace OpenSquare.Core.Sky
                 }
             }
 
-            distanceKm = best != null ? bestKm : -1.0;
-            return best != null ? FromStation(best) : Generic(latitude);
+            return best;
         }
 
         /// <summary>
@@ -335,8 +350,8 @@ namespace OpenSquare.Core.Sky
         /// <summary>
         /// A rough climate from latitude alone: warmer towards the equator,
         /// stronger seasons towards the poles, wetter winters in the middle
-        /// latitudes, a summer rainy season in the tropics. Good enough for a
-        /// believable sky until a map ships its own normals.
+        /// latitudes, a summer rainy season in the tropics. For the places the
+        /// world grid leaves out.
         /// </summary>
         public static Climate Generic(double latitude)
         {
