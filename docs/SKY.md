@@ -14,6 +14,8 @@ by default.
 | Sun and moon positions, phases, sunrise and sunset | `Core/Sky/Astronomy.cs` |
 | Civil time zones and summer time (calendar time is local time) | `Core/Sky/TimeZones.cs`; which place keeps which: `Core/Sky/WorldTimeZones.cs` |
 | Climate normals per month, and the shipped stations | `Core/Sky/Climate.cs`, `Core/Sky/ClimateCatalog.cs` |
+| The world grid of climate and hazards that ships with the game | `Core/Sky/WorldClimate.cs`, written by `Tools/climate/build_world_climate.py` |
+| The seasons of rivers, and which lands are dry | `Core/Sky/RiverRegime.cs` |
 | A map's own climate file (`climate.json`) | `Core/Sky/ClimateFile.cs`; written and read by `Core/Terrain/MapStorage.cs` |
 | Weather state, the hourly weather model, its random stream | `Core/Sky/WeatherState.cs`, `WeatherModel.cs`, `SkyRandom.cs` |
 | What the weather means for other systems | `Core/Sky/WeatherEffects.cs` |
@@ -109,15 +111,74 @@ times, and the eclipses of 17 February and 3 March 2026.
 ## Climate
 
 `ClimateCatalog.ForPlace` gives a real map the normals of the nearest shipped
-weather station within 120 km (Lisboa, Porto, Faro, Bragança, Funchal, Ponta Delgada:
-rounded from the IPMA 1981-2010 normals), or a generic climate from the
-latitude elsewhere. A climate holds, per month: mean temperature, daily range,
+weather station within 40 km (Lisboa, Porto, Faro, Bragança, Funchal, Ponta Delgada:
+rounded from the IPMA 1981-2010 normals), and everywhere else on land those of
+the world grid ("The world grid" below). Only far out at sea and in Antarctica
+is it a generic climate from the latitude. A climate holds, per month: mean temperature, daily range,
 precipitation, wet days, fog days, thunder days, wind speed and its usual
 direction. Monthly values are blended day by day, so the seasons turn
 smoothly. Station height plus the standard lapse rate (6.5 °C per km) gives
 the temperature and the snow line at other heights.
 
 Adding a weather station is adding its normals to `ClimateCatalog`.
+
+### The world grid (issue #1819)
+
+`Resources/Data/world_climate.bytes` (925 KB) holds the climate and the
+natural hazards of the whole world, so a real map needs no network for them.
+`WorldClimate` reads it. The file holds whole numbers only, and a place is
+blended from the four cells around it with sums and products, so every machine
+reads the same climate.
+
+| What | Cells | Source | Licence |
+| --- | --- | --- | --- |
+| Mean temperature, daily range, rain and wet days of each month, 1991-2020 | 0.5° | CRU TS 4.09 (Harris et al. 2020), Climatic Research Unit, University of East Anglia, and Met Office | Open Government Licence v3 |
+| The height of the cells' land | 0.5° | ETOPO 2022, NOAA | CC0 |
+| Wind speed and direction of each month, 2001-2020 | 2.5° | NASA POWER 10 (MERRA-2) | CC BY 4.0 |
+| Earthquakes: 475-year shaking, largest magnitude, usual depth | 1° | USGS ComCat; NOAA NCEI/WDS significant earthquakes | public domain; CC0 |
+| Tornadoes a year | 1° | NOAA Storm Prediction Center 1996-2025; elsewhere national counts (Goliger and Milford 1998; Niino et al. 1997; ESSL) | public domain; figures cited |
+| Storm surges of the coasts | 0.5° | COAST-RP v2 (Dullaart et al. 2021), less the tide of EOT20 | CC BY 4.0 |
+
+Full citations are in `Assets/ThirdParty/CREDITS.md`; how each hazard is worked
+out is in [design/DISASTERS.md](design/DISASTERS.md) ("How strong a place's
+hazards are"). WorldClim, TerraClimate and the GEM hazard map were left out:
+their licences do not let the game pass them on, or not in every use. Later
+releases of CRU TS have another licence too: stay with 4.09.
+
+The temperature is brought from the cells' height to the map's mean land height
+at 6.5 °C a km (`ForPlace`'s `height`), so a city in a valley has its own air.
+A wet day has 1 mm of rain or more; CRU counts from 0.1 mm, and the script
+turns one into the other. No open grid has days of fog and thunder: they are
+estimated from the wet days and the warmth (`WorldClimate.ThunderDays`,
+`FogDays`).
+
+`WorldClimateTests` holds it to the published normals of 32 cities on every
+continent, from sea level to Lhasa (WMO World Weather Information Service):
+January and July within 3 °C, the year's rain within 35 %. A cell is some 50 km
+across, so the rain of a place in the lee of hills or on a sharp coast can be
+well off: Reykjavik has 1,093 mm (798 at the station), Honolulu 1,747 (434).
+In the high valleys of the Andes the temperature may be 2 to 3 °C off (Quito,
+Bogotá). A map's `climate.json` can be edited where that matters.
+
+To make the tables again: `uv sync --extra climate`, then the two scripts in
+`Tools/climate`, whose headers name each file to download (about 2 GB).
+
+### The seasons of rivers (issue #1819)
+
+`RiverRegime` works out from a climate how the rivers that come in over the
+map's edge swell and shrink through the year: twelve shares, thousandths of the
+mean, that average 1000. It is a monthly water balance after Thornthwaite and
+Mather (1955): rain and melting snow, less what the warmth evaporates
+(Holdridge 1967: 58.93 mm a year for each degree above freezing, up to 30), fill
+a soil that lets more run off the fuller it is, and springs give part of it
+back later. No month has less than 150: deep springs and lakes upstream. So a
+river floods with the monsoon in Delhi, at the thaw in Moscow, in winter in
+Lisbon and in June to September in Perth. The rivers' inflow, the start of a new
+map's reservoirs and the driest month a dam is planned for all use it.
+
+The same balance says which lands are dry (`RiverRegime.IsDry`: the year's rain
+is under half of what the warmth could evaporate). There a real map's seasonal
+rivers and lakes are dry ([MAPS.md](MAPS.md), "Dry river beds").
 
 **Climate types** (issue #595). An invented map has no place, so the player
 picks a climate type for it, named for anyone anywhere rather than by a
@@ -145,8 +206,8 @@ the station height, and where the numbers came from:
 }
 ```
 
-It is written when a real map is built (`MapStorage.WriteTiles`: the nearest
-station's normals, or the generic climate of its latitude) and when a
+It is written when a real map is built (`MapStorage.WriteTiles`: a near
+station's normals, or the world grid's at the map's height) and when a
 generated map is saved to a folder with its chosen climate
 (`MapStorage.WriteProcedural`). The new-game screen's generated map has a
 **Climate** choice of the climate types; the map keeps the type's id in its
@@ -155,6 +216,10 @@ folder. Maps and saves made before the types name a weather station there
 (`"Climate": "Porto"`), which still loads. When a map opens, `SkySession`
 takes the climate from its `climate.json`, else the chosen type or weather
 station, else the weather stations near its place.
+A real map made before the world grid has `"Source": "Generic climate from the
+latitude"` in its file; when it opens it gets its place's climate from the grid
+instead, a running city's map too. The file itself is left alone, and one with
+any other source, such as an edited one, is used as it says.
 A file that is missing, newer, or wrong (a series that is not twelve
 numbers, more wet days than days) is skipped with a warning and the stations
 are used. The text is written in a fixed order with invariant numbers to four
@@ -574,7 +639,7 @@ is for the next look.
 
 - Volumetric or layered clouds drawn in the sky (their shadows and the stars
   they hide already follow `CloudLayer`); cloud shadows on the water.
-- More stations, and blending the nearest few for a real map's climate file;
-  a full time-zone table beyond Europe and the United States.
+- Measured days of fog and thunder for the world grid; its rain on a finer grid
+  where hills change it within a few kilometres.
 - Trees and fields changing with the seasons (with vegetation, M6).
 - Storm surge, floods and wildfire weather hooks (M9 disasters).

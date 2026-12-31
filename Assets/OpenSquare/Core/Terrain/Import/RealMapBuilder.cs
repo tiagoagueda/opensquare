@@ -16,7 +16,7 @@ namespace OpenSquare.Core.Terrain.Import
     /// second map of the same area needs no network. Blocks until done; may
     /// run on a worker thread (the main menu does, behind a loading screen)
     /// as long as the builder is made on the main thread, which reads the
-    /// shipped tide table (issue #529). Answers that are errors, not data,
+    /// shipped tide and climate tables (issue #529). Answers that are errors, not data,
     /// are never cached (issue #527), and the map is written to a staging
     /// folder and moved into place only when complete (issue #530).
     /// </summary>
@@ -56,6 +56,7 @@ namespace OpenSquare.Core.Terrain.Import
         {
             CacheFolder = cacheFolder;
             Tides = tides;
+            _ = Sky.WorldClimate.Shipped; // read here for the worker that builds: whether the land is dry, and its climate (issue #1819)
         }
 
         /// <summary>The longitude/latitude rectangle a map covers, with a small margin: (west, south, east, north).</summary>

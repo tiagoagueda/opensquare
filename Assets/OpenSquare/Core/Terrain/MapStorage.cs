@@ -496,16 +496,21 @@ namespace OpenSquare.Core.Terrain
             File.WriteAllText(Path.Combine(folder, Sky.ClimateFile.FileName), Sky.ClimateFile.Write(climate, source));
         }
 
-        /// <summary>A map folder's own climate; null when it has no climate.json or one this version cannot use (the stations are used then).</summary>
-        public static Sky.Climate ReadClimate(string folder)
+        /// <summary>
+        /// A map folder's own climate; null when it has no climate.json or one this version cannot use (the stations are used then).
+        /// A real map made before the world grid has the generic climate of its latitude: it gets its place's (issue #1819). The
+        /// file stays as it is, and one from anywhere else, or edited, is used as it says.
+        /// </summary>
+        static Sky.Climate ReadClimate(string folder, TerrainMap map)
         {
             string path = folder != null ? Path.Combine(folder, Sky.ClimateFile.FileName) : null;
             if (path == null || !File.Exists(path))
             {
+            MapDefinition definition = map.Definition;
                 return null;
             }
 
-            Sky.Climate climate = Sky.ClimateFile.Read(File.ReadAllText(path), out string error);
+            Sky.Climate climate = Sky.ClimateFile.Read(File.ReadAllText(path), out string error, out string source);
             if (climate == null)
             {
                 Debug.LogWarning($"OpenSquare: {path} is not used ({error}); the climate comes from the stations.");
@@ -513,10 +518,36 @@ namespace OpenSquare.Core.Terrain
 
             return climate;
         }
+            else if (definition.IsGeographic && source == Sky.ClimateCatalog.GenericSource)
+            {
+                return Sky.ClimateCatalog.ForPlace(definition.CentreLatitude, definition.CentreLongitude, out _, MeanLandHeight(map));
+            }
 
         /// <summary>
         /// Saves a map whose layer 0 is stored as tiles, writing every tile of every
         /// pyramid level from the given source (an importer, or a generator being baked).
+        /// <summary>The mean height of a map's land above the sea, metres, from its coarsest tile; NaN when it is all sea.</summary>
+        static double MeanLandHeight(TerrainMap map)
+        {
+            int level = map.LevelCount - 1, columns = map.SamplesX(level), rows = map.SamplesZ(level);
+            var heights = new float[HeightTile.Size * HeightTile.Size];
+            map.Source.FillTile(map.Definition, new TileKey(level, 0, 0), heights);
+            double sum = 0;
+            int count = 0;
+            for (int z = 0; z < rows; z++)
+            {
+                for (int x = 0; x < columns; x++)
+                {
+                    float height = heights[z * HeightTile.Size + x] - map.Definition.SeaLevel;
+                    if (!(height > 0f)) continue;
+                    sum += height;
+                    count++;
+                }
+            }
+
+            return count > 0 ? sum / count : double.NaN;
+        }
+
         /// </summary>
         public static void WriteTiles(string folder, string name, MapDefinition definition, IHeightSource source,
             string attribution = null, Action<float> progress = null, IWaterSource water = null)
@@ -565,10 +596,11 @@ namespace OpenSquare.Core.Terrain
                 TimeZone = PlaceTimeZone(definition),
             });
 
-            // A real place keeps its climate with it: the nearest station's normals, or the generic ones for its latitude.
+            // A real place keeps its climate with it: a near station's normals, or the world grid's at the map's height.
             if (definition.IsGeographic)
             {
-                Sky.Climate climate = Sky.ClimateCatalog.ForPlace(definition.CentreLatitude, definition.CentreLongitude, out string climateSource);
+                Sky.Climate climate = Sky.ClimateCatalog.ForPlace(definition.CentreLatitude, definition.CentreLongitude, out string climateSource,
+                    MeanLandHeight(map));
                 WriteClimate(folder, climate, climateSource);
             }
         }
@@ -877,7 +909,7 @@ namespace OpenSquare.Core.Terrain
 
             if (folder != null)
             {
-                map.Climate = ReadClimate(folder);
+                map.Climate = ReadClimate(folder, map);
                 List<Import.WaterLine> lines = ReadWaterLines(folder);
                 if (lines.Count > 0 || !(source is ProceduralHeightSource)) map.WaterLines = lines;
                 map.WaterPonds = WaterPonds.Read(Path.Combine(folder, WaterFolder));   // issue #1117

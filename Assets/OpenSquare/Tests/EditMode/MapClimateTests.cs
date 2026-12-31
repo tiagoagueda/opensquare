@@ -240,7 +240,7 @@ namespace OpenSquare.Tests
         [Test]
         public void GenericClimatesSurviveTheFileToFourDecimals()
         {
-            Climate generic = ClimateCatalog.ForPlace(52.0, 13.0, out string source);
+            Climate generic = ClimateCatalog.ForPlace(-40.0, -120.0, out string source);
             Assert.That(source, Does.Contain("Generic"));
             Climate read = ClimateFile.Read(ClimateFile.Write(generic, source));
             Assert.That(read, Is.Not.Null);
