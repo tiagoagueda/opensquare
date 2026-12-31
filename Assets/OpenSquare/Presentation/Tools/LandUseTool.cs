@@ -20,7 +20,7 @@ namespace OpenSquare.Presentation.Tools
     /// its legend, where a class is picked as the brush (UI/Hud/LandUseLegend.cs).
     /// Painting goes through <see cref="ChangeLandUsePlanCommand"/>, so it is
     /// permission-checked, kept with the map in saved games and replayed like
-    /// any command. In the scenario editor (F9) the plan changes as the brush
+    /// any command. In the scenario editor the plan changes as the brush
     /// moves; in a game a whole stroke is one request, which goes through
     /// politics where the ruleset says (decision kind <c>land_use_plan_change</c>)
     /// and changes the plan once approved. Until then the change shows striped
