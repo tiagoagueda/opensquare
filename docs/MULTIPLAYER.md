@@ -817,9 +817,10 @@ It travels as a name under a root every machine has: `maps:Lisboa`,
 `cache`, `scenarios`, `exports`, `MultiplayerSnapshots.ContentRoots`). A
 folder anywhere else is not sent; the receiver then finds the map as the
 load dialog does, by its `map.json` under its Maps folder or from its
-description. A copy of the same real place with another climate or other rivers
-(the `"Data"` hash of `map.json` differs, [MAPS.md](MAPS.md)) is refused, and
-the player is told to ask the host for the map's folder (issue #1819).
+description. A copy of the same real place built from other data, such as other
+rivers, land use or climate (the `"Data"` hash of `map.json` differs,
+[MAPS.md](MAPS.md)), is refused, and the player is told to ask the host for the
+map's folder (issue #1819).
 
 **The loader** (`MultiplayerSnapshots.Load`, behind
 `MultiplayerRuntime.SnapshotLoader`). The bytes are untrusted:

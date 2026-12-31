@@ -508,11 +508,15 @@ namespace OpenSquare.Core.Terrain.Import
                 attribution += " " + AttachSeaFloor(elevation, definition, seaFloor);
             }
 
-            // In a dry climate the rivers and lakes that come and go with the rain are dry (issue #1819).
-            bool dryLand = osmWaterFile != null && Sky.RiverRegime.IsDry(Sky.ClimateCatalog.ForPlace(latitude, longitude));
+            // The map's climate, at the height of its land before the water is cut in. In a dry one the rivers and lakes that
+            // come and go with the rain are dry (issue #1819), so it is worked out once, for them and for climate.json.
+            Sky.Climate climate = Sky.ClimateCatalog.ForPlace(latitude, longitude, out string climateSource,
+                MapStorage.MeanLandHeight(new TerrainMap(definition, elevation) { MaxCachedTiles = 1 }));
+            bool dryLand = osmWaterFile != null && Sky.RiverRegime.IsDry(climate);
             if (osmWaterFile != null)
             {
                 water = WaterFeatures.LoadOsm(osmWaterFile, definition, dryLand);
+                MapStorage.WriteWaterOutlines(outputFolder, water, definition); // as mapped, before the levels change them
                 land = new WaterGround(elevation, definition);
                 water.ComputeLevels(land, definition);
                 attribution += " " + WaterFeatures.Attribution;
@@ -521,7 +525,7 @@ namespace OpenSquare.Core.Terrain.Import
 
             using var terrain = new ImportedTerrain(elevation, water);
             terrain.PrepareTide(definition, land);
-            MapStorage.WriteTiles(outputFolder, name, definition, terrain, attribution, progress, terrain);
+            MapStorage.WriteTiles(outputFolder, name, definition, terrain, attribution, progress, terrain, (climate, climateSource));
             cancel.ThrowIfCancellationRequested();
             if (water != null)
             {

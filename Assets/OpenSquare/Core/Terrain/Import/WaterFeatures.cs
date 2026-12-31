@@ -516,6 +516,27 @@ namespace OpenSquare.Core.Terrain.Import
             if (land.KnowsSea) FindInlandSea(land, map);
         }
 
+        /// <summary>
+        /// Adds the outlines of all water surfaces, and the coastlines, to the hash of what a map was built from (issue
+        /// #1819), as they reach the map. Call it before <see cref="ComputeLevels(WaterGround, in MapDefinition)"/>.
+        /// </summary>
+        public void AddOutlines(BuiltData data, in MapDefinition map)
+        {
+            static float[] Pairs(float2[] line)
+            {
+                var pairs = new float[line.Length * 2];
+                for (int i = 0; i < line.Length; i++) (pairs[2 * i], pairs[2 * i + 1]) = (line[i].x, line[i].y);
+                return pairs;
+            }
+
+            float2 min = map.Min - CoastReach, max = map.Max + CoastReach;
+            var surfaces = new List<(IReadOnlyList<float[]>, bool, bool, float, bool)>();
+            foreach (WaterArea area in Areas)
+                surfaces.Add((area.Rings.ConvertAll(Pairs), area.Flowing, area.Lake, area.Ele, Inside(area, (min + max) * 0.5f)));
+            data.Add(surfaces, min.x, min.y, max.x, max.y);
+            data.AddLines(Coastlines.ConvertAll(Pairs), min.x, min.y, max.x, max.y);
+        }
+
         static IEnumerable<(float x, float z)> ShoreOf(WaterArea area)
         {
             foreach (float2[] ring in area.Rings)
