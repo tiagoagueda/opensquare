@@ -41,13 +41,13 @@ namespace OpenSquare.Tests
             return text + tags + "</way>";
         }
 
-        static WaterFeatures Load(MapDefinition d, string osm)
+        static WaterFeatures Load(MapDefinition d, string osm, bool dryLand = false)
         {
             string path = Path.Combine(Path.GetTempPath(), "os_water_" + Guid.NewGuid().ToString("N") + ".osm");
             File.WriteAllText(path, osm);
             try
             {
-                WaterFeatures features = WaterFeatures.LoadOsm(path, d);
+                WaterFeatures features = WaterFeatures.LoadOsm(path, d, dryLand);
                 features.ComputeLevels(new Slope(), d);
                 return features;
             }
@@ -88,6 +88,50 @@ namespace OpenSquare.Tests
 
             // Downstream (+X, downhill) the water is lower.
             Assert.That(At(features, new float2(1000f, 0f)).surface, Is.LessThan(At(features, new float2(-1000f, 0f)).surface));
+        }
+
+        [Test]
+        public void ARiverOfTheRainsIsADryBedOnDryLandAndWaterElsewhere()
+        {
+            MapDefinition d = Map();
+            string osm = Osm(Way(d, "<tag k=\"waterway\" v=\"river\"/><tag k=\"width\" v=\"30\"/><tag k=\"name\" v=\"Oued\"/><tag k=\"intermittent\" v=\"yes\"/>",
+                new float2(-1500f, 0f), new float2(1500f, 0f)));
+
+            WaterLine bed = Load(d, osm, dryLand: true).Lines[0];
+            Assert.That(bed.IsDry, Is.True);
+            Assert.That(bed.Name, Is.EqualTo("Oued"));
+            Assert.That(bed.Width, Is.EqualTo(30f));
+            Assert.That(bed.Depth, Is.LessThanOrEqualTo(1.6f));
+            WaterFeatures wet = Load(d, osm);
+            Assert.That(wet.Lines[0].IsDry, Is.False);
+            Assert.That(float.IsNaN(At(wet, new float2(0f, 0f)).surface), Is.False);
+
+            // One that flows all year keeps its water in a desert.
+            Assert.That(Load(d, osm.Replace("v=\"yes\"", "v=\"no\""), dryLand: true).Lines[0].IsDry, Is.False);
+        }
+
+        [Test]
+        public void ALakeOfTheRainsIsASaltPanOnDryLandAndWaterElsewhere()
+        {
+            MapDefinition d = Map();
+            string osm = Osm(Way(d, "<tag k=\"natural\" v=\"water\"/><tag k=\"water\" v=\"lake\"/><tag k=\"salt\" v=\"yes\"/><tag k=\"intermittent\" v=\"yes\"/>",
+                new float2(-300f, -300f), new float2(300f, -300f), new float2(300f, 300f), new float2(-300f, 300f), new float2(-300f, -300f)));
+            Assert.That(Load(d, osm).Areas.Count, Is.EqualTo(1));
+            Assert.That(Load(d, osm, dryLand: true).Areas.Count, Is.EqualTo(0));
+
+            string path = Path.Combine(Path.GetTempPath(), "os_pan_" + Guid.NewGuid().ToString("N") + ".osm");
+            File.WriteAllText(path, osm);
+            try
+            {
+                LandUseFeatures cover = LandUseFeatures.LoadCover(path, d);
+                Assert.That(cover.AreaCount, Is.EqualTo(0));
+                cover.AddDryBeds(path, d);
+                Assert.That(cover.AreaCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
         }
 
         [Test]

@@ -24,6 +24,13 @@ namespace OpenSquare.Core.Terrain.Import
         /// <summary>True for a bed with no water of its own (<see cref="WadiKind"/>): nothing to draw, sail or pump from.</summary>
         public bool IsDry => Kind == WadiKind;
 
+        /// <summary>Makes it a bed with no water of its own, shallower than a river's; its name and width stay.</summary>
+        public void DryOut()
+        {
+            Kind = WadiKind;
+            Depth = math.min(Depth, 1.6f);
+        }
+
         public float2[] Points;
         public float Width;
         public float Depth;
@@ -152,10 +159,16 @@ namespace OpenSquare.Core.Terrain.Import
 
         // ------------------------------------------------------------------ OSM
 
-        /// <summary>Reads an OSM XML file with geometry (Overpass "out geom").</summary>
-        public static WaterFeatures LoadOsm(string path, in MapDefinition map)
+        // Whether the place's rivers and lakes that are not there all year are dry (issue #1819, SeasonalWater).
+        bool m_DryLand;
+
+        /// <summary>
+        /// Reads an OSM XML file with geometry (Overpass "out geom"). On <paramref name="dryLand"/>
+        /// what holds water only for a season is dry (<see cref="SeasonalWater"/>).
+        /// </summary>
+        public static WaterFeatures LoadOsm(string path, in MapDefinition map, bool dryLand = false)
         {
-            var features = new WaterFeatures();
+            var features = new WaterFeatures { m_DryLand = dryLand };
             using var stream = File.OpenRead(path);
             using XmlReader xml = XmlReader.Create(stream, new XmlReaderSettings { IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Ignore });
 
@@ -277,6 +290,7 @@ namespace OpenSquare.Core.Terrain.Import
             bool closed = nodes.Count > 3 && nodes[0].Equals(nodes[nodes.Count - 1]);
             if (closed && IsAreaTag(tags, out bool flowing))
             {
+                if (m_DryLand && SeasonalWater.IsDryArea(tags)) return; // its ground is in the land cover
                 var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing, Lake = IsLakeTag(tags), Ele = Elevation(tags) };
                 area.Rings.Add(ProjectAll(map, nodes));
                 AddArea(area, map);
@@ -301,6 +315,7 @@ namespace OpenSquare.Core.Terrain.Import
                     Name = tags.TryGetValue("name", out string name) ? name : null,
                     MeanFlowM3s = RiverMap.MeanFromTags(tags),   // a real mean flow where it is tagged (#581)
                 };
+                if (m_DryLand && SeasonalWater.IsDryBed(tags)) line.DryOut();
                 line.Bounds = BoundsOf(line.Points, Reach(line));
                 if (Overlaps(line.Bounds, map))
                 {
@@ -311,7 +326,7 @@ namespace OpenSquare.Core.Terrain.Import
 
         void AddRelation(in MapDefinition map, Dictionary<string, string> tags, List<List<double2>> members)
         {
-            if (Underground(tags) || !IsAreaTag(tags, out bool flowing))
+            if (Underground(tags) || !IsAreaTag(tags, out bool flowing) || (m_DryLand && SeasonalWater.IsDryArea(tags)))
             {
                 return;
             }
