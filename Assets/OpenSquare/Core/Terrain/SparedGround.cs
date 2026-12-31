@@ -13,8 +13,10 @@ namespace OpenSquare.Core.Terrain
     /// Ground that is steeper already may only come nearer to it.
     ///
     /// The one shape for the check, the price and the terraformer
-    /// (<see cref="GroundMoves"/>, <see cref="Terraformer"/>). Pure, and the
-    /// same on every machine.
+    /// (<see cref="GroundMoves"/>, <see cref="Terraformer"/>), which ask the
+    /// same of it in turn: it remembers its answers, so it holds for the ground
+    /// as it is and is made anew once that has moved. Pure, and the same on
+    /// every machine.
     /// </summary>
     public sealed class SparedGround
     {
@@ -36,6 +38,9 @@ namespace OpenSquare.Core.Terrain
 
             public float MinX, MinZ, MaxX, MaxZ;
 
+            /// <summary>How many shapes were there before it.</summary>
+            public int Index;
+
             /// <summary>Lowest and highest ground along its edge.</summary>
             public float Low = float.MaxValue, High = float.MinValue;
         }
@@ -44,7 +49,20 @@ namespace OpenSquare.Core.Terrain
         readonly float m_Far;
         readonly List<Shape> m_Shapes = new List<Shape>();
         readonly HashSet<object> m_Roads = new HashSet<object>();
-        readonly Dictionary<(int, int), Shape[]> m_Squares = new Dictionary<(int, int), Shape[]>();
+        readonly Dictionary<(int, int), List<Shape>> m_Squares = new Dictionary<(int, int), List<Shape>>();
+
+        /// <summary>Where a change asked about ends, as far as the first <see cref="Shapes"/> shapes go: only those added since are still to be looked at.</summary>
+        struct Answer
+        {
+            public float Before, After;
+            public int Shapes;
+
+            /// <summary>Nothing moves there, whatever is spared besides.</summary>
+            public bool Nothing;
+        }
+
+        readonly Dictionary<(float x, float z, float change, float reach, float moved, bool plotsOnly), Answer> m_Answers =
+            new Dictionary<(float, float, float, float, float, bool), Answer>();
 
         /// <param name="groundAt">The ground as it is before the works.</param>
         /// <param name="farM">Further from a plot than this its edge holds nothing back (<see cref="FarM"/>).</param>
@@ -118,8 +136,12 @@ namespace OpenSquare.Core.Terrain
             // What lies between the points looked at.
             s.Low -= 0.5f;
             s.High += 0.5f;
+            s.Index = m_Shapes.Count;
             m_Shapes.Add(s);
-            m_Squares.Clear();
+            foreach (KeyValuePair<(int, int), List<Shape>> square in m_Squares)
+            {
+                if (Reaches(s, square.Key.Item1, square.Key.Item2)) square.Value.Add(s);
+            }
         }
 
         static void See(Shape s, float height)
@@ -138,22 +160,49 @@ namespace OpenSquare.Core.Terrain
         public float Limit(float x, float z, float change, float reachM, float moved = 0f, bool plotsOnly = false)
         {
             if (None || change == 0f || float.IsNaN(change)) return change;
-            float before = m_Ground(x, z) + moved, after = before + change;
-            foreach (Shape s in Near(x, z))
+            var asked = (x, z, change, reachM, moved, plotsOnly);
+            if (!m_Answers.TryGetValue(asked, out Answer a))
             {
+                a.Before = m_Ground(x, z) + moved;
+                a.After = a.Before + change;
+            }
+
+            if (a.Nothing) return 0f;
+            if (a.Shapes < m_Shapes.Count)
+            {
+                Narrow(ref a, x, z, change > 0f, reachM, plotsOnly);
+                a.Shapes = m_Shapes.Count;
+                m_Answers[asked] = a;
+            }
+
+            return a.Nothing ? 0f : a.After - a.Before;
+        }
+
+        /// <summary>Holds a change back for the shapes added since it was last asked about.</summary>
+        void Narrow(ref Answer a, float x, float z, bool up, float reachM, bool plotsOnly)
+        {
+            List<Shape> near = Near(x, z);
+            int first = near.Count;
+            while (first > 0 && near[first - 1].Index >= a.Shapes) first--;
+            for (int k = first; k < near.Count; k++)
+            {
+                Shape s = near[k];
                 if (plotsOnly && s.Half >= 0f) continue;
                 float bx = Math.Max(0f, Math.Max(s.MinX - x, x - s.MaxX)), bz = Math.Max(0f, Math.Max(s.MinZ - z, z - s.MaxZ));
                 float least = Math.Max(0f, (float)Math.Sqrt(bx * bx + bz * bz) - reachM) * Slope;
-                if (least > 0f && after <= s.Low + least && after >= s.High - least) continue; // cannot bind, however its edge lies
+                if (least > 0f && a.After <= s.Low + least && a.After >= s.High - least) continue; // cannot bind, however its edge lies
                 float distance = Nearest(s, x, z, out float ex, out float ez);
                 if (distance > m_Far) continue;
-                if (distance <= reachM) return 0f;
-                float edge = m_Ground(ex, ez), room = (distance - reachM) * Slope;
-                after = change > 0f ? Math.Min(after, Math.Max(before, edge + room)) : Math.Max(after, Math.Min(before, edge - room));
-                if (Math.Abs(after - before) < LeastM) return 0f;
-            }
+                if (distance > reachM)
+                {
+                    float edge = m_Ground(ex, ez), room = (distance - reachM) * Slope;
+                    a.After = up ? Math.Min(a.After, Math.Max(a.Before, edge + room)) : Math.Max(a.After, Math.Min(a.Before, edge - room));
+                    if (Math.Abs(a.After - a.Before) >= LeastM) continue;
+                }
 
-            return after - before;
+                a.Nothing = true;
+                return;
+            }
         }
 
         /// <summary>Whether a point lies on, or within <paramref name="marginM"/> of, a spared plot.</summary>
@@ -168,20 +217,22 @@ namespace OpenSquare.Core.Terrain
             return false;
         }
 
-        Shape[] Near(float x, float z)
+        List<Shape> Near(float x, float z)
         {
             int a = (int)Math.Floor(x / SquareM), b = (int)Math.Floor(z / SquareM);
-            if (m_Squares.TryGetValue((a, b), out Shape[] found)) return found;
-            float minX = a * SquareM - m_Far, minZ = b * SquareM - m_Far, maxX = (a + 1) * SquareM + m_Far, maxZ = (b + 1) * SquareM + m_Far;
-            var near = new List<Shape>();
+            if (m_Squares.TryGetValue((a, b), out List<Shape> found)) return found;
+            m_Squares[(a, b)] = found = new List<Shape>();
             foreach (Shape s in m_Shapes)
             {
-                if (s.MaxX >= minX && s.MinX <= maxX && s.MaxZ >= minZ && s.MinZ <= maxZ) near.Add(s);
+                if (Reaches(s, a, b)) found.Add(s);
             }
 
-            m_Squares[(a, b)] = found = near.ToArray();
             return found;
         }
+
+        /// <summary>Whether a shape may hold back something in a square.</summary>
+        bool Reaches(Shape s, int a, int b) =>
+            s.MaxX >= a * SquareM - m_Far && s.MinX <= (a + 1) * SquareM + m_Far && s.MaxZ >= b * SquareM - m_Far && s.MinZ <= (b + 1) * SquareM + m_Far;
 
         /// <summary>How far a point is from a shape (0 within it), and the point of its edge nearest to it.</summary>
         static float Nearest(Shape s, float x, float z, out float ex, out float ez)

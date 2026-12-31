@@ -130,6 +130,44 @@ namespace OpenSquare.Tests
             Assert.That(moved.At(0f, -30f), Is.EqualTo(1f).Within(0.01f));
         }
 
+        /// <summary>It remembers its answers (issue #1808): asked again, and after a road is added, they are those of one asked for the first time.</summary>
+        [Test]
+        public void AnAnswerItRemembersIsTheOneItWouldGiveAnew()
+        {
+            var field = new Field((x, z) => 100f + 0.12f * x + 2f * (float)Math.Sin(z / 17f));
+            RoadOnGround[] roads = { Road(-80f, 0f, 15f), Road(0f, 80f, 40f), Road(-60f, 90f, -25f) };
+            SparedGround With(int count)
+            {
+                GroundStanding standing = WithHouse(-40f, -60f);
+                standing.AddSite(House, Box(30f, 50f, true), Box(70f, 90f, false));
+                SparedGround spared = standing.Spare(field.At, 80f);
+                for (int k = 0; k < count; k++) spared.AddRoad(roads[k]);
+                return spared;
+            }
+
+            SparedGround kept = With(0);
+            int held = 0;
+            for (int count = 0; count <= roads.Length; count++)
+            {
+                if (count > 0) kept.AddRoad(roads[count - 1]);
+                for (int twice = 0; twice < 2; twice++)
+                {
+                    SparedGround anew = With(count);
+                    for (float z = -120f; z <= 120f; z += 8f)
+                    for (float x = -120f; x <= 120f; x += 8f)
+                    foreach (float change in new[] { 3f, -3f, 0.2f })
+                    foreach (bool plotsOnly in new[] { false, true })
+                    {
+                        float some = kept.Limit(x, z, change, 5.7f, 0.1f, plotsOnly);
+                        Assert.That(some, Is.EqualTo(anew.Limit(x, z, change, 5.7f, 0.1f, plotsOnly)), $"{count} roads, {change} m at {x}, {z}"); // to the bit
+                        if (some != change) held++;
+                    }
+                }
+            }
+
+            Assert.That(held, Is.GreaterThan(1000));
+        }
+
         [Test]
         public void ARoadTheBrushItselfMakesTooSteepIsStillRefused()
         {
