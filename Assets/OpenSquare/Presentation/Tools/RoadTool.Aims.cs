@@ -1,5 +1,6 @@
 using OpenSquare.Core;
 using OpenSquare.Core.Draw;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -110,8 +111,13 @@ namespace OpenSquare.Presentation.Tools
             {
                 quote.Refusal = Problem(plan);
             }
+            else if (m_WoodLocked != null)
+            {
+                quote.Refusal = Translations.T(m_WoodLocked); // the state has to permit it first (#1823)
+            }
             else if (GameSession.TerraformContext != TerraformContext.ScenarioEditor)
             {
+                quote.Note = Simulation.Zoning.WoodlandWorks.Note(plan.Wood); // the wood it fells: its fee is in the price
                 quote.CostCents = (long)math.round(plan.TotalCost * 100.0);
                 quote.UpkeepPerYearCents = plan.UpkeepPerYearCents;
             }

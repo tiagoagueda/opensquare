@@ -368,6 +368,7 @@ namespace OpenSquare.Presentation.Transport
             }
 
             WoodOnClick wood = PartWood(m_Parts.Preview);
+            m_PartNeedsPermit = wood.Locked != null;
             if (clicked)
             {
                 bool first = StationPartCatalog.TwoClicks(m_Parts.Kind) && m_Parts.From == null;
@@ -390,6 +391,9 @@ namespace OpenSquare.Presentation.Transport
             plan == null || !plan.Allowed || Core.GameSession.IsScenarioEditor ? default : WoodOnClick.Of(Simulation.Zoning.WoodlandWorks.OfParts(new[] { plan.Part }));
 
         int m_LastTurn;
+
+        /// <summary>The part previewed takes a wood the state has to permit first (#1823): drawn as refused.</summary>
+        bool m_PartNeedsPermit;
 
         /// <summary>The card by the cursor for a part: its name and price and upkeep, or why it cannot go there.</summary>
         void ShowPartQuote(StationPartPlan plan, in WoodOnClick wood)
@@ -885,7 +889,7 @@ namespace OpenSquare.Presentation.Transport
             EntityManager em = maybe.Value;
             if (CurrentMode == Mode.Parts)
             {
-                m_Parts.Draw();
+                m_Parts.Draw(m_PartNeedsPermit);
                 return;
             }
 
@@ -909,7 +913,7 @@ namespace OpenSquare.Presentation.Transport
             else if (m_Island != null)
             {
                 // #1397: both faces, and the track moved apart (marked where it fits, red where it does not).
-                bool refused = m_Island.IslandRefusal != null;
+                bool refused = m_Island.IslandRefusal != null || m_Wood.Locked != null;
                 if (m_Plan != null && m_Plan.EdgePoints.Count >= 2) AddPlan(m_Plan, refused);
                 if (m_Island.Far != null && m_Island.Far.EdgePoints.Count >= 2) AddPlan(m_Island.Far, refused);
                 if (m_Island.NearSpread != null) AddLine(m_Island.NearSpread.Line, m_Island.NearSpread.Fits ? Held : Refused);
@@ -917,7 +921,7 @@ namespace OpenSquare.Presentation.Transport
             }
             else if (m_Plan != null && m_Plan.EdgePoints.Count >= 2)
             {
-                AddPlan(m_Plan, carrier: m_Offer?.Carrier);
+                AddPlan(m_Plan, m_Wood.Locked != null, m_Offer?.Carrier);
             }
 
             if (m_Sweep.Vertices.Count == 0) return;

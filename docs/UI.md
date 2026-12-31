@@ -1266,8 +1266,8 @@ there. There is no hint line above the toolbar any more. Tools and the HUD fill 
 stores each frame and the card only reads them, so a tool put down leaves
 nothing on screen. The card hides while the cursor is over a panel:
 
-- `CostPreview.Show(new CostQuote { Note, CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
-  a note of what it would be (already translated, one line each); the price;
+- `CostPreview.Show(new CostQuote { Note, CostCents, AfterPrice, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
+  a note of what it would be (already translated, one line each); the price; more about it (`AfterPrice`);
   a refund (a demolition's money back, or its price if negative); the upkeep a
   year; the days to build (`BuildDays`); or a refusal, which stands alone. "Can't afford it" is said plainly,
   and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot

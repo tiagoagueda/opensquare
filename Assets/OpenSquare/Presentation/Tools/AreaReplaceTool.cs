@@ -458,7 +458,7 @@ namespace OpenSquare.Presentation.Tools
                 }
             }
 
-            Draw(m_ItemBuilder, m_ItemMesh, m_ItemMaterial, m_ItemsStale);
+            Draw(m_ItemBuilder, m_ItemMesh, To != null && m_Quote.Refusal != null ? ViewColours.Unlit(ViewTone.Invalid) : m_ItemMaterial, m_ItemsStale);
             m_ItemsStale = false;
         }
 

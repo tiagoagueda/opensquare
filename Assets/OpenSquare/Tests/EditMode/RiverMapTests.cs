@@ -55,6 +55,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ADryBedIsAClassOfItsOwnBetweenItsFloods()
+        {
+            Assert.That(RiverMap.Band(0d, 0d, dryBed: true), Is.EqualTo(RiverFlowBand.Dry));
+            Assert.That(RiverMap.Band(0d, 0.5d, dryBed: true), Is.EqualTo(RiverFlowBand.Dry), "a flood this year does not make it a drought");
+            Assert.That(RiverMap.Band(0.1d, 0.5d, dryBed: true), Is.EqualTo(RiverFlowBand.Dry), "the last of a flood");
+            Assert.That(RiverMap.Band(20d, 0.5d, dryBed: true), Is.EqualTo(RiverFlowBand.Flood));
+            Assert.That(RiverMap.Band(0d, 0d), Is.EqualTo(RiverFlowBand.Dry), "fed by dry beds only");
+            Assert.That(RiverMap.Band(0d, 10d), Is.EqualTo(RiverFlowBand.VeryLow), "a river that always runs and has run dry");
+            Assert.That(RiverMap.Band(double.NaN, 10d, dryBed: true), Is.EqualTo(RiverFlowBand.Normal), "not worked out yet");
+        }
+
+        [Test]
+        public void TheDashesRunOnOverTheJointsOfALine()
+        {
+            Assert.That(RiverMap.Dashes(0f, 100f), Is.EqualTo(new List<(float, float)> { (0f, 30f), (50f, 80f) }));
+            Assert.That(RiverMap.Dashes(20f, 15f), Is.EqualTo(new List<(float, float)> { (0f, 10f) }));
+            Assert.That(RiverMap.Dashes(35f, 10f), Is.Empty, "all of it in a gap");
+            Assert.That(RiverMap.Dashes(45f, 20f), Is.EqualTo(new List<(float, float)> { (5f, 20f) }));
+        }
+
+        [Test]
         public void TheDrawnWidthGrowsWithTheFlowWithinItsLimits()
         {
             Assert.That(RiverMap.HalfWidthM(0d), Is.EqualTo(RiverMap.MinHalfWidthM));

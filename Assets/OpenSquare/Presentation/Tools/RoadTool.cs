@@ -507,6 +507,9 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>Why the wood the planned line takes may not be felled without a permit (issue #1823), or null; and the woods it was planned with.</summary>
         string m_WoodLocked;
+
+        /// <summary>Whether the line drawn is shown as one that cannot be built: a wood the state has to permit first counts too (#1823).</summary>
+        bool ShowsRefused => !m_PreviewValid || m_WoodLocked != null;
         ulong m_PlannedWoods;
 
         internal static ulong WoodsVersion() =>
@@ -1180,7 +1183,7 @@ namespace OpenSquare.Presentation.Tools
                 RoadSegment s = world.EntityManager.GetComponentData<RoadSegment>(m_HoverSegment);
                 float half = m_Mode == Mode.Upgrade ? Section.HalfWidth : SegmentCrossSection.HalfWidth(world.EntityManager, m_HoverSegment);
                 m_Builder.AddFlatStrip(s.Curve, s.Length, PreviewY, half);
-                material = m_Mode == Mode.Upgrade ? m_ValidMaterial
+                material = m_Mode == Mode.Upgrade ? RebuildShowsRefused ? m_InvalidMaterial : m_ValidMaterial
                     : BulldozeRefusal(world.EntityManager) != null ? m_InvalidMaterial : m_BulldozeMaterial;
             }
             else if (m_Mode == Mode.Junction)
@@ -1214,13 +1217,13 @@ namespace OpenSquare.Presentation.Tools
                     m_Builder.AddBridges(new BridgePath(points), spans, Section.HalfWidth, RoadMeshBuilder.MarkingSubMesh, RoadMeshBuilder.MarkingSubMesh);
                 }
 
-                material = m_PreviewValid ? m_ValidMaterial : m_InvalidMaterial;
+                material = ShowsRefused ? m_InvalidMaterial : m_ValidMaterial;
                 structures = true;
             }
             else if (m_HasPreviewCurve)
             {
                 m_Builder.AddFlatStrip(m_PreviewCurve, m_PreviewCurve.Length(), PreviewY, Section.HalfWidth);
-                material = m_PreviewValid ? m_ValidMaterial : m_InvalidMaterial;
+                material = ShowsRefused ? m_InvalidMaterial : m_ValidMaterial;
             }
             else
             {
@@ -1242,7 +1245,7 @@ namespace OpenSquare.Presentation.Tools
             Graphics.RenderMesh(renderParams, m_PreviewMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
             if (structures)
             {
-                var deckParams = new RenderParams(m_PreviewValid ? m_StructureMaterial : m_InvalidMaterial)
+                var deckParams = new RenderParams(ShowsRefused ? m_InvalidMaterial : m_StructureMaterial)
                 {
                     shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off,
                 };

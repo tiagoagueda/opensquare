@@ -461,6 +461,7 @@ namespace OpenSquare.Presentation.Transport
             AddWood(yard.Wood, permit: true);
             if (yard.Plan.Tracks.Count == 0) Line(lay.Request.First, 1.3f, 0.2f, Refused);
             else Lines(yard);
+            ShowPermit();
         }
 
         // Of the two ways a track beside the pointer runs, the one meant; a free end has one.
@@ -846,6 +847,19 @@ namespace OpenSquare.Presentation.Transport
             Offer.NeedPermit = FellingPermit.Stands(wood); // the click offers to ask for it
         }
 
+        /// <summary>What the state has to permit first is drawn as refused, whole; a track keeps its role's colour along the middle.</summary>
+        void ShowPermit()
+        {
+            if (Offer.NeedPermit == null) return;
+            foreach (FreightToolShape shape in Shapes)
+            {
+                for (int i = 0; i < shape.Colours.Count; i++)
+                {
+                    if (shape.Colours[i] == Ok || shape.Colours[i] == Warned) shape.Colours[i] = Refused;
+                }
+            }
+        }
+
         static int ColourOf(LimitVerdict verdict) => verdict == LimitVerdict.Refuse ? Refused : verdict == LimitVerdict.Warn ? Warned : Ok;
 
         void Gate(EntityManager em, float3 hit)
@@ -885,6 +899,7 @@ namespace OpenSquare.Presentation.Transport
             if (preset.Tracks != null) Lines(preset.Tracks);
             foreach (PresetOffer.Part part in preset.Parts) Square(part.Ground, ColourOf(part.Verdict));
             Zone(preset);
+            ShowPermit();
         }
 
         void Removing(EntityManager em, float3 hit)

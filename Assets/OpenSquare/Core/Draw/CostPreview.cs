@@ -27,6 +27,9 @@ namespace OpenSquare.Core.Draw
         /// canal, 2 locks"); one line each. Null for none.
         /// </summary>
         public string Note;
+
+        /// <summary>More about the price, already translated, right after it; one line each. Null for none.</summary>
+        public string AfterPrice;
     }
 
     /// <summary>
@@ -60,7 +63,7 @@ namespace OpenSquare.Core.Draw
 
         /// <summary>
         /// The lines of the label: a refusal alone; else the note, what it costs or gives back, "Can't afford" when it cannot
-        /// be paid, the upkeep and the days to build. Amounts through <see cref="DisplayUnits.Money"/>.
+        /// be paid, more about the price, the upkeep and the days to build. Amounts through <see cref="DisplayUnits.Money"/>.
         /// </summary>
         public static List<string> Lines(in CostQuote quote, bool affordable)
         {
@@ -77,6 +80,7 @@ namespace OpenSquare.Core.Draw
             if (quote.RefundCents > 0) lines.Add(Translations.T("Refund {0}", DisplayUnits.Money(quote.RefundCents / 100.0)));
             else if (quote.RefundCents < 0) lines.Add(DisplayUnits.Money(-quote.RefundCents / 100.0));
             if (!affordable) lines.Add(Translations.T("Can't afford it"));
+            if (!string.IsNullOrEmpty(quote.AfterPrice)) lines.AddRange(quote.AfterPrice.Split('\n'));
             // TRANSLATORS: A text in the cost preview. {0} is an amount of money
             if (quote.UpkeepPerYearCents > 0) lines.Add(Translations.T("Upkeep {0} a year.", DisplayUnits.Money(quote.UpkeepPerYearCents / 100.0)));
             // TRANSLATORS: A text in the cost preview. {0} is the count

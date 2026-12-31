@@ -343,6 +343,7 @@ namespace OpenSquare.Tests
             }
 
             var paste = new PasteBlueprintCommand(streets, null, null, null, null);
+            Assert.That(paste.PermitRefusal(m_Em, Player), Is.Not.Null, "said before the click");
             Apply(paste, 100);
             Assert.That(paste.NeedsPermit, Is.Not.Null);
             Assert.That(paste.Built, Is.EqualTo(0));

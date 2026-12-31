@@ -58,7 +58,7 @@ namespace OpenSquare.UI
             Button usual = Ui.IconButton(IconKind.ResetView, "Back to the usual size, climate and land", UsualMap);
             usual.name = "newgame.map-reset";
             seed.AddToClassList("os-grow");
-            return Ui.Box("os-row").With(seed, m_Dice, m_EarlierSeed, copy, paste, usual);
+            return Ui.Box("os-row", "os-seed-row").With(seed, m_Dice, m_EarlierSeed, copy, paste, usual);
         }
 
         /// <summary>Rolls for another map, passing over those with no room for a town or no road out.</summary>

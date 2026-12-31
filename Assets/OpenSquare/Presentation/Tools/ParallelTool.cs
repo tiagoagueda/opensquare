@@ -716,9 +716,10 @@ namespace OpenSquare.Presentation.Tools
 
             int ghosts = 0;
             int selected = Selected;
+            bool permit = m_WoodLocked != null && ParallelLayout.AllOk(m_Plans); // the state has to permit the wood first (#1823)
             foreach (StrandPlan p in m_Plans)
             {
-                RoadMeshBuilder builder = !p.Ok ? m_BadBuilder
+                RoadMeshBuilder builder = !p.Ok || permit ? m_BadBuilder
                     : p.Index == selected ? m_SelectedBuilder
                     : p.Strand.Kind == StrandKind.Rail ? m_LaterBuilder
                     : m_OkBuilder;

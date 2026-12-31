@@ -178,7 +178,12 @@ namespace OpenSquare.Commands
         /// <summary>What a preset fells besides its pieces, counted with them: it is one work too. Set before it applies (never sent).</summary>
         [Net.NotSent] internal List<Core.Forestry.ForestStands.Felling> WoodBesides { get; set; }
 
-        string FellingRefusal(EntityManager em)
+        /// <summary>The same before it is sent, for the tool: marked for translation, null when <paramref name="issuer"/> may build it.</summary>
+        public string PermitRefusal(EntityManager em, int issuer) => FellingPermit.Refusal(issuer, WoodOf(em));
+
+        string FellingRefusal(EntityManager em) => FellingPermit.Refuse(Issuer, WoodOf(em));
+
+        Core.Forestry.ForestStands.Felling[] WoodOf(EntityManager em)
         {
             var wood = new List<Core.Forestry.ForestStands.Felling>(WoodBesides ?? new List<Core.Forestry.ForestStands.Felling>());
             foreach (BuildRoadCommand r in Roads)
@@ -197,7 +202,7 @@ namespace OpenSquare.Commands
                 if (PlaceUtilityFacilityCommand.WoodCost(em, type, on) > 0) wood.Add(on); // a concessionaire fells its own
             }
 
-            return wood.Count == 0 ? null : FellingPermit.Refuse(Issuer, wood.ToArray());
+            return wood.ToArray();
         }
 
         /// <summary>The second half of <see cref="Apply"/>: lines, buildings and props, and what the paste says.</summary>
