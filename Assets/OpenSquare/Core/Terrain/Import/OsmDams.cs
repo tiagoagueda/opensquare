@@ -459,6 +459,17 @@ namespace OpenSquare.Core.Terrain.Import
             }
         }
 
+        /// <summary>
+        /// Puts a real dam's full reservoir just above the target its rules hold it at (<see cref="DamRules.TargetAt"/>), as
+        /// a dam that has worked for years stands: else each let the difference down the river in the game's first days, a
+        /// release nobody ordered. One that saves its water stays full. Call it after <see cref="ApplyPurposes"/>, before the first step.
+        /// </summary>
+        public static void StartOnItsRules(Dam dam, DamPlan plan, long nowMs)
+        {
+            if (dam == null || plan == null || dam.Rules.Mode == DamMode.Conserve || dam.Rules.Mode == DamMode.Manual) return;
+            dam.VolumeM3 = Math.Min(dam.VolumeM3, plan.StoredM3 * Math.Min(1000, dam.Rules.TargetAt(nowMs) + 10) / 1000d);
+        }
+
         /// <summary>The purposes the tags give (on the dam or the reservoir).</summary>
         public static MapDamPurposes ParsePurposes(Dictionary<string, string> tags)
         {
@@ -983,10 +994,11 @@ namespace OpenSquare.Core.Terrain.Import
         /// to the <c>height</c> tag when there is one. The tagged type is
         /// asked for; when the site does not allow it, the cheapest that fits
         /// (never a weir for a mapped dam, whose full level would be its crest).
-        /// The plan's reason says why it could not be made.
+        /// The plan's reason says why it could not be made. With <paramref name="mappedWater"/>, the map's own water
+        /// (NaN where dry), a reservoir that would spread over the land is held to its mapped lake (<see cref="MapLakeHold"/>).
         /// </summary>
         public static DamPlan Plan(MapDamSite site, int samplesX, int samplesZ, float originX, float originZ, float cellSize,
-            Func<int, int, float> ground, IGroundModel geology, double meanInflowM3s = double.NaN)
+            Func<int, int, float> ground, IGroundModel geology, double meanInflowM3s = double.NaN, Func<int, int, float> mappedWater = null)
         {
             bool weir = site.Kind == "weir" || site.Type == DamType.Weir;
             float full = site.FullLevel;
@@ -1082,6 +1094,7 @@ namespace OpenSquare.Core.Terrain.Import
                 }
             }
 
+            if (plan.Reason == null && mappedWater != null) MapLakeHold.Apply(plan, samplesX, samplesZ, originX, originZ, cellSize, ground, mappedWater, !(meanInflowM3s >= 0));
             return plan;
         }
     }

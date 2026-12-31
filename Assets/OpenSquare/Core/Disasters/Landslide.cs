@@ -285,6 +285,19 @@ namespace OpenSquare.Core.Disasters
         /// <summary>Under this the slopes are close to going: the civil protection's landslide watch.</summary>
         public const float WatchFs = 1.04f;
 
+        /// <summary>
+        /// Rain water in the ground, millimetres, for a watch to begin and for one to stand. Dry slopes near the steepest
+        /// their ground can stand at are always under <see cref="WatchFs"/>, but only rain sets them off.
+        /// </summary>
+        public const float WatchFromMm = 1f, WatchWhileMm = 0.5f;
+
+        /// <summary>
+        /// Whether the landslide watch stands, given whether it did (<paramref name="on"/>), the weakest slope's factor of
+        /// safety <paramref name="fs"/> and the rain water in the ground.
+        /// </summary>
+        public static bool Watch(bool on, float fs, float soilWaterMm) =>
+            on ? fs < WatchFs + 0.03f && soilWaterMm >= WatchWhileMm : fs < WatchFs && soilWaterMm >= WatchFromMm;
+
         /// <summary>Cells next to a failing one that go with it when their factor of safety is under this.</summary>
         public const float SpreadFs = 1.1f;
 

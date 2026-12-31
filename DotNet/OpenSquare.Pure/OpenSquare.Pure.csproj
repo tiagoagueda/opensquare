@@ -299,6 +299,8 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealPlots.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmDams.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\MapLakeHold.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\ZoneOutline.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\WaterLevels.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\InlandSea.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ElevationTiles.cs" />

@@ -371,7 +371,8 @@ namespace OpenSquare.Simulation.Disasters
             int weakest = LandslideTriggers.Weakest(hazard, rise, null, s_Resting.Keys, out float fs);
 
             // The watch: the civil protection's word that the soaked slopes are close to going.
-            if (!WatchOn && weakest >= 0 && fs < LandslideTriggers.WatchFs)
+            bool watch = weakest >= 0 && LandslideTriggers.Watch(WatchOn, fs, SoilWaterMm);
+            if (!WatchOn && watch)
             {
                 WatchOn = true;
                 // TRANSLATORS: A text in the landslide session. Short text: keep the translation short too
@@ -381,7 +382,7 @@ namespace OpenSquare.Simulation.Disasters
                         DisplayUnits.Millimetres(System.Math.Round(SoilWaterMm))),
                     Where(hazard, weakest), DisasterIds.Landslide);
             }
-            else if (WatchOn && (weakest < 0 || fs >= LandslideTriggers.WatchFs + 0.03f))
+            else if (WatchOn && !watch)
             {
                 WatchOn = false;
                 NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Info, Translations.T("Landslide watch lifted"),

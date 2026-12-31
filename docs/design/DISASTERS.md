@@ -1936,7 +1936,9 @@ any rain and shaking is `LandslideRisk.FactorOfSafety`.
   in (`SoilWaterMm`, the water table's rise `WaterRise`). Under a factor of
   safety of 1.04 somewhere (`LandslideTriggers.WatchFs`) the civil
   protection's **landslide watch** goes out (a notice, once, lifted when the
-  ground drains). With disasters on (`Settings.Natural`), the slopes under 1
+  ground drains), but only once at least 1 mm of rain is in the ground
+  (`WatchFromMm`; it ends under 0.5 mm): slopes steep enough to stand under
+  1.04 when dry are no news. With disasters on (`Settings.Natural`), the slopes under 1
   (`Seeds`: weakest first, at least five cells apart, at most three an
   hour, not resting) each go with a chance an hour of 0.2 just under 1,
   certain at 0.8 (`ChancePerHour`; drawn from (world seed, `RainStream`,
