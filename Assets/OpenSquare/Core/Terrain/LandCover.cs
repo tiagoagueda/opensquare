@@ -151,6 +151,14 @@ namespace OpenSquare.Core.Terrain
         public static byte TreePlan(byte plan, byte coverCell, byte originalPlan) =>
             IsWild(plan) && IsWild(originalPlan) && coverCell == (byte)LandCoverKind.Open + 1 ? Grassland : TreePlan(plan, coverCell);
 
+        /// <summary>
+        /// The cover cell to write into a map whose changed plan is written as if it had always been so (issue #1824): open
+        /// land that was planned natural after the map was made becomes woods, as <see cref="TreePlan(byte, byte, byte)"/>
+        /// would otherwise read it as grassland; every other cell stays.
+        /// </summary>
+        public static byte CoverWithPlanted(byte coverCell, byte plan, byte originalPlan) =>
+            coverCell == (byte)LandCoverKind.Open + 1 && IsWild(plan) && !IsWild(originalPlan) ? (byte)((byte)LandCoverKind.Woods + 1) : coverCell;
+
         /// <summary>Whether a class of the land-use plan is wild land: natural or protected.</summary>
         public static bool IsWild(byte plan) => plan == 6 || plan == 7;
 
