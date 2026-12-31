@@ -37,12 +37,13 @@ namespace OpenSquare.Commands
         public static string Refusal(int stands) =>
             stands > MaxStands ? Translations.Mark("The state will not clear woods as large as that in one go.") : null;
 
-        /// <summary>The replanting fee for clearing this many stands, cents (the ruleset's fee a hectare, <see cref="RoadCostRules.WoodlandReplantingCentsPerHa"/>).</summary>
-        public static long FeeCents(int stands) => WoodlandClearing.FeeCents(stands, RoadCostRules.Current.WoodlandReplantingCentsPerHa);
-
         /// <summary>The fee for the woods of an area as they stand, by the hectares with trees: what the city pays once the state clears it.</summary>
         public static long FeeCents(in AreaSelection area) =>
             WoodlandClearing.FeeCents(ForestrySession.Current, area, RoadCostRules.Current.WoodlandReplantingCentsPerHa);
+
+        /// <summary>What the city gets for the logs of an area's woods, cents.</summary>
+        public static long TimberCents(in AreaSelection area) =>
+            ForestrySession.Current == null ? 0 : WoodlandWorks.TimberCents(WoodlandClearing.Tonnes(ForestrySession.Current, area));
 
         /// <summary>The rectangle from two opposite corners (corners 0 and 2 of <see cref="AreaSelection.Corners"/>) and its turn.</summary>
         public static AreaSelection Area(float x0, float z0, float x1, float z1, float angleDegrees) =>
@@ -51,7 +52,7 @@ namespace OpenSquare.Commands
         /// <summary>The limits the rectangle's numbers keep to (issue #500).</summary>
         public static string Check(float x0, float z0, float x1, float z1, float angleDegrees)
         {
-            const float Edge = SimConstants.MapSizeMetres;
+            const float Edge = Core.Terrain.MapDefinition.MaxSide; // a map's corner may lie anywhere, but no farther than the largest is wide
             return CommandLimits.First(
                 CommandLimits.Range("X0", x0, -Edge, Edge), CommandLimits.Range("Z0", z0, -Edge, Edge),
                 CommandLimits.Range("X1", x1, -Edge, Edge), CommandLimits.Range("Z1", z1, -Edge, Edge),
@@ -87,8 +88,7 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            Cleared = WoodlandClearing.Clear(ForestrySession.Current, WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees), out double tonnes);
-            WoodlandWorks.Sell(tonnes); // the city's timber (#1823)
+            Cleared = WoodlandClearing.Clear(ForestrySession.Current, WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees)); // no fee, so the timber is the state's too (#1823)
             if (Cleared == 0) Reason = Translations.Mark("There is no woodland to clear there.");
         }
     }

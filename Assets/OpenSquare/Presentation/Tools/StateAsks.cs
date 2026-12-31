@@ -81,7 +81,7 @@ namespace OpenSquare.Presentation.Tools
         {
             if (!MayAsk || stands == null || stands.Length == 0 || stands.Length > FellingPermit.MaxStands) return;
             float until = Time.unscaledTime + FellingOfferSeconds;
-            Offer(owner, LobbyKind.Works, FellingPermit.Target, stands[stands.Length / 2], share => new LobbyForFellingCommand(stands), () => Time.unscaledTime < until, cityPaysAll: true);
+            Offer(owner, LobbyKind.Works, FellingPermit.Target, stands[stands.Length / 2], share => new LobbyForFellingCommand(stands), () => Time.unscaledTime < until && FellingPermit.Waits(stands), cityPaysAll: true);
         }
 
         /// <summary>A road, grid, path or rebuild of this player's was refused for want of the permit.</summary>
@@ -92,7 +92,7 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>The city's request for what a draft shows, or null while it has not been asked for.</summary>
         public static LobbyRequest RequestFor(Draft draft) =>
-            draft == null ? null : PoliticsSession.Current?.CityRequestAt(draft.Kind, draft.Target, draft.At, NearM);
+            draft == null ? null : PoliticsSession.Current?.CityRequestAt(draft.Kind, draft.Target, draft.At, NearM, again: draft.Target == FellingPermit.Target);
 
         /// <summary>Whether a request leaves nothing to ask: waiting for the state, or granted.</summary>
         public static bool Pending(LobbyRequest r) => r != null && (r.Stage == LobbyStage.Waiting || r.Stage == LobbyStage.Granted);

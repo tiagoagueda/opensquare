@@ -107,7 +107,7 @@ namespace OpenSquare.Tests
             var clear = new ClearWoodlandCommand(0f, 0f, 100f, 100f, 0f);
             Assert.That(CommandPermissions.For(clear), Is.EqualTo(Permissions.StateOversight));
             Assert.That(clear.Validate(), Is.Null);
-            Assert.That(new ClearWoodlandCommand(0f, 0f, 99999f, 100f, 0f).Validate(), Is.Not.Null, "off the map");
+            Assert.That(new ClearWoodlandCommand(0f, 0f, 999_999f, 100f, 0f).Validate(), Is.Not.Null, "off any map");
             Assert.That(CommandPermissions.For(new LobbyForWoodlandCommand(0f, 0f, 100f, 100f, 0f)), Is.EqualTo(Permissions.PoliticsLobby));
             Assert.That(CommandPermissions.For(new StateClearWoodlandCommand(0f, 0f, 100f, 100f, 0f)), Is.EqualTo(Permissions.StateOversight));
             Assert.That(new LobbyForWoodlandCommand(0f, 0f, 100f, 100f, 0f, 20000).Validate(), Is.Not.Null, "a share over 100 %");

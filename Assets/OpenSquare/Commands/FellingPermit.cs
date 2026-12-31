@@ -71,12 +71,25 @@ namespace OpenSquare.Commands
             return points.ToArray();
         }
 
+        /// <summary>Whether any of these stands still needs the permit: not once it was granted or the wood has gone.</summary>
+        public static bool Waits(float2[] stands)
+        {
+            ForestStands forest = ForestrySession.Current;
+            if (forest == null) return false;
+            foreach (float2 p in stands)
+            {
+                if (forest.WaitsForPermit(p.x, p.y)) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>The limits the stands' points keep to (issue #500).</summary>
         public static string Check(float2[] stands)
         {
             if (CommandLimits.Count("Stands", stands, MaxStands, nullable: false) is string problem) return problem;
             if (stands.Length == 0) return "Stands is empty";
-            const float Edge = SimConstants.MapSizeMetres;
+            const float Edge = Core.Terrain.MapDefinition.MaxSide; // a map's corner may lie anywhere, but no farther than the largest is wide
             foreach (float2 p in stands)
             {
                 problem = CommandLimits.First(CommandLimits.Range("Stands", p.x, -Edge, Edge), CommandLimits.Range("Stands", p.y, -Edge, Edge));

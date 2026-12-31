@@ -793,13 +793,15 @@ namespace OpenSquare.Core.Politics
         /// <summary>
         /// The city's newest request of a kind for a target within <paramref name="withinM"/> of a spot, not
         /// withdrawn, or null: how a tool tells that the line or place drawn has been asked for.
+        /// <paramref name="again"/>: what is asked for can be used up and asked for again (a permit), so one granted says
+        /// nothing about the next.
         /// </summary>
-        public LobbyRequest CityRequestAt(LobbyKind kind, string target, MapPoint at, int withinM)
+        public LobbyRequest CityRequestAt(LobbyKind kind, string target, MapPoint at, int withinM, bool again = false)
         {
             for (int i = m_Lobbies.Count - 1; i >= 0; i--)
             {
                 LobbyRequest r = m_Lobbies[i];
-                if (!r.FromState && r.Stage != LobbyStage.Withdrawn && r.Kind == kind && r.Target == target && Within(r, at, withinM)) return r;
+                if (!r.FromState && r.Stage != LobbyStage.Withdrawn && r.Kind == kind && r.Target == target && Within(r, at, withinM)) return again && r.Stage == LobbyStage.Granted ? null : r;
             }
 
             return null;
