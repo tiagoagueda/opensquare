@@ -49,7 +49,7 @@ namespace OpenSquare.Tests
         {
             ProceduralSettings s = ProceduralSettings.Fresh(GameSetup.QuickStart(null).Seed);
             string climate = Core.Sky.ClimateCatalog.DefaultTypeId;
-            MapPreview map = MapPreview.Make(NewGamePage.DefaultGeneratedSide, NewGamePage.DefaultGeneratedSide, s, climate, LandformSet.ForNewMap(s, climate), 128, CancellationToken.None);
+            MapPreview map = MapPreview.Make(NewGamePage.DefaultGeneratedSide, NewGamePage.DefaultGeneratedSide, 8f, s, climate, LandformSet.ForNewMap(s, climate), 128, CancellationToken.None);
             Assert.That(map.FindRoad(CancellationToken.None), Is.Not.Null);
             Assert.That(map.Survey.Problems, Is.EqualTo(MapProblem.None));
             Assert.That(map.Survey.DryShare, Is.GreaterThan(0.5));
