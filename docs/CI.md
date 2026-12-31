@@ -1149,7 +1149,7 @@ has a domain. Nothing is hosted on the project's own server.
 | Path | What it does |
 | --- | --- |
 | `site/build.py` | Writes the site into `site/_out/` (ignored by git). Standard library only, Python 3.11 or later. |
-| `site/site.toml` | The fact sheet, the features, the links and the contact address. |
+| `site/site.toml` | The fact sheet, the features, the links, the contact address and the donations of each month. |
 | `site/templates/`, `site/style/` | The pages, and their styles. Colours and fonts are all in `style/brand.css`, so the brand kit can replace them in one file. |
 | `site/media/` | Optional: `hero.png` (or `.jpg`, `.webp`) and `screenshots/*`. A screenshot's alt text comes from its file name (`02-traffic-at-dusk.png` becomes "Traffic at dusk"). |
 | `site/test_build.py` | Tests of the generator. |
@@ -1167,6 +1167,20 @@ and the wordmark and banners from `Branding/Wordmark/` and
 `Branding/Banners/` when they exist. Whatever is missing shows as a
 "Coming soon" box, and the build lists it as a warning; `--strict` turns the
 warnings into a failure.
+
+**Donations, every month** (issue #2114). Once a month is over, add it at the end of
+the `[[donations]]` entries of `site/site.toml`, also when nothing came in:
+
+```toml
+[[donations]]
+month = "2027-01"
+amount = "0.00"
+```
+
+The amount is one figure in euros for Bitcoin and Buy Me a Coffee together, after
+their fees, with Bitcoin at its euro rate of the day it arrived; no donor is
+named. The page adds up the total, and a month left out or written wrongly fails
+the build. The figure is on the site once `main` has it and the mirror has run.
 
 **Locally:** `python3 site/build.py`, then open `site/_out/index.html` in a
 browser. The pages use no JavaScript, no cookies and nothing from other

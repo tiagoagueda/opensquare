@@ -115,6 +115,13 @@ p { margin: 0 0 1rem; }
 .qr img { display: block; width: 100%; }
 .address { display: block; background: var(--sunken); border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem 0.75rem; margin-bottom: 1rem; }
 
+.support ~ h3 { margin-top: 2rem; }
+.donations { border-collapse: collapse; width: min(24rem, 100%); }
+.donations th, .donations td { padding: 0.4rem 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.donations td, .donations th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.donations thead th { color: var(--dim); font-weight: 600; }
+.donations tfoot th, .donations tfoot td { border-bottom: 0; font-weight: 700; }
+
 /* Lists */
 .plain { list-style: none; padding: 0; margin: 0; }
 .plain li { margin-bottom: 0.4rem; }
