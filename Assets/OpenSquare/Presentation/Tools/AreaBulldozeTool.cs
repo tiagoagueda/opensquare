@@ -231,7 +231,7 @@ namespace OpenSquare.Presentation.Tools
                 ? Translations.T(refusal)
                 // TRANSLATORS: A text in the area bulldoze tool. {0} is an amount of money
                 : Translations.T("Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows.",
-                    DisplayUnits.Money(WoodlandPermit.FeeCents(WoodlandWithoutPermit) / 100.0));
+                    DisplayUnits.Money(WoodlandPermit.FeeCents(m_Area) / 100.0));
             return stays + " " + asking;
         }
 

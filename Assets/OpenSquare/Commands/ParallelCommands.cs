@@ -199,6 +199,7 @@ namespace OpenSquare.Commands
             // The city's whole bill (issue #886): its road strands with their earthworks, bridges and tunnels
             // (paid after they are built), and the lines it pays for itself.
             long cityBill = 0;
+            var wood = new List<Core.Forestry.ForestStands.Felling>();
             foreach (StrandPlan p in plans)
             {
                 if (AlongExisting && OnGuide(p.Strand)) continue;
@@ -228,6 +229,7 @@ namespace OpenSquare.Commands
                             if (cityPays && Context != TerraformContext.ScenarioEditor)
                             {
                                 cityBill += RoadBills.StreetCents(plan, section, curve);
+                                wood.Add(plan.Wood);
                             }
                         }
 
@@ -262,6 +264,12 @@ namespace OpenSquare.Commands
 
                         break;
                 }
+            }
+
+            if (FellingPermit.Refuse(Issuer, wood.ToArray()) is string permit)   // #1823
+            {
+                Reason = Translations.T(permit);
+                return;
             }
 
             if (!RoadCharges.CanAfford(TransportOwner.Municipal, cityBill))

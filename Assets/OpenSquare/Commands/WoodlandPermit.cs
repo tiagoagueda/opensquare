@@ -40,6 +40,10 @@ namespace OpenSquare.Commands
         /// <summary>The replanting fee for clearing this many stands, cents (the ruleset's fee a hectare, <see cref="RoadCostRules.WoodlandReplantingCentsPerHa"/>).</summary>
         public static long FeeCents(int stands) => WoodlandClearing.FeeCents(stands, RoadCostRules.Current.WoodlandReplantingCentsPerHa);
 
+        /// <summary>The fee for the woods of an area as they stand, by the hectares with trees: what the city pays once the state clears it.</summary>
+        public static long FeeCents(in AreaSelection area) =>
+            WoodlandClearing.FeeCents(ForestrySession.Current, area, RoadCostRules.Current.WoodlandReplantingCentsPerHa);
+
         /// <summary>The rectangle from two opposite corners (corners 0 and 2 of <see cref="AreaSelection.Corners"/>) and its turn.</summary>
         public static AreaSelection Area(float x0, float z0, float x1, float z1, float angleDegrees) =>
             AreaSelection.Drag(x0, z0, x1, z1, angleDegrees);
@@ -83,7 +87,8 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            Cleared = WoodlandClearing.Clear(ForestrySession.Current, WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees));
+            Cleared = WoodlandClearing.Clear(ForestrySession.Current, WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees), out double tonnes);
+            WoodlandWorks.Sell(tonnes); // the city's timber (#1823)
             if (Cleared == 0) Reason = Translations.Mark("There is no woodland to clear there.");
         }
     }
@@ -117,7 +122,7 @@ namespace OpenSquare.Commands
                 Kind = LobbyKind.Works,
                 Title = new LocalText("A woodland clearing"),
                 Target = WoodlandPermit.Target,
-                CostCents = Math.Max(1, WoodlandPermit.FeeCents(stands)),
+                CostCents = Math.Max(1, WoodlandPermit.FeeCents(WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees))),
                 // The replanting fee is the city's: it pays all of it, whatever share it offered.
                 CityPaysAll = true,
                 HasLocation = true,
@@ -154,16 +159,18 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             AreaSelection area = WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees);
-            int cleared = 0;
+            long fee = 0;
             Reason = WoodlandPermit.Refusal(WoodlandClearing.Find(ForestrySession.Current, area, out _).Count);
             if (Reason == null)
             {
-                cleared = WoodlandClearing.Clear(ForestrySession.Current, area);
+                fee = WoodlandPermit.FeeCents(area);
+                int cleared = WoodlandClearing.Clear(ForestrySession.Current, area, out double tonnes);
+                WoodlandWorks.Sell(tonnes); // it pays the fee and sells the timber, as for wood built on (#1823)
                 Reason = cleared > 0 ? null : Translations.Mark("There is no woodland to clear there.");
             }
 
             // The city pays the replanting fee for the hectares cleared (its share of the request is all of it).
-            RoadStateAsks.Finish(entityManager, RequestId, Reason, WoodlandPermit.FeeCents(cleared), -1, Translations.Mark("the woodland clearing"));
+            RoadStateAsks.Finish(entityManager, RequestId, Reason, fee, -1, Translations.Mark("the woodland clearing"));
         }
 
         public string PayloadId => "state.woodland";

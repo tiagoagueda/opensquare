@@ -122,5 +122,24 @@ namespace OpenSquare.Tests
             using (var w = new System.IO.BinaryWriter(ms)) payload.WritePayload(w);
             Assert.That(ms.ToArray().Length, Is.EqualTo(5 * sizeof(float)));
         }
+
+        [Test]
+        public void APermitToFellWoodForARoadIsAskedOfTheStateAndNamesItsStands()
+        {
+            var stands = new[] { new float2(32f, 32f), new float2(96f, 32f), new float2(160f, 32f) };
+            var ask = new LobbyForFellingCommand(stands);
+            Assert.That(CommandPermissions.For(ask), Is.EqualTo(Permissions.PoliticsLobby));
+            Assert.That(ask.Validate(), Is.Null);
+            Assert.That(new LobbyForFellingCommand(new float2[0]).Validate(), Is.Not.Null, "no stands");
+            Assert.That(new LobbyForFellingCommand(new[] { new float2(999999f, 0f) }).Validate(), Is.Not.Null, "off the map");
+            Assert.That(new LobbyForFellingCommand(new float2[FellingPermit.MaxStands + 1]).Validate(), Is.Not.Null, "too many");
+
+            var allow = new StateAllowFellingCommand(stands);
+            Assert.That(CommandPermissions.For(allow), Is.EqualTo(Permissions.StateOversight));
+            Assert.That(allow.PayloadId, Is.EqualTo("state.felling"));
+            using var ms = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(ms)) allow.WritePayload(w);
+            Assert.That(ms.ToArray().Length, Is.EqualTo(sizeof(int) + 6 * sizeof(float)));
+        }
     }
 }

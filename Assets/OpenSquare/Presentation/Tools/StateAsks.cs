@@ -73,6 +73,23 @@ namespace OpenSquare.Presentation.Tools
                 Ask = ask, StillValid = stillValid, CityPaysAll = cityPaysAll,
             };
 
+        /// <summary>How long a permit to fell wood can be asked for after a click or a refusal, seconds.</summary>
+        const float FellingOfferSeconds = 120f;
+
+        /// <summary>Leaves the permit to fell the wood in some stands to be asked for (issue #1823): the city builds the road itself once it has it.</summary>
+        public static void OfferFelling(object owner, float2[] stands)
+        {
+            if (!MayAsk || stands == null || stands.Length == 0 || stands.Length > FellingPermit.MaxStands) return;
+            float until = Time.unscaledTime + FellingOfferSeconds;
+            Offer(owner, LobbyKind.Works, FellingPermit.Target, stands[stands.Length / 2], share => new LobbyForFellingCommand(stands), () => Time.unscaledTime < until, cityPaysAll: true);
+        }
+
+        /// <summary>A road, grid, path or rebuild of this player's was refused for want of the permit.</summary>
+        static void OnFellingRefused(int issuer, float2[] stands)
+        {
+            if (issuer == GovernanceSession.LocalPlayer) OfferFelling(null, stands);
+        }
+
         /// <summary>The city's request for what a draft shows, or null while it has not been asked for.</summary>
         public static LobbyRequest RequestFor(Draft draft) =>
             draft == null ? null : PoliticsSession.Current?.CityRequestAt(draft.Kind, draft.Target, draft.At, NearM);
@@ -96,6 +113,8 @@ namespace OpenSquare.Presentation.Tools
         {
             s_Draft = null;
             ShareBp = 0;
+            FellingPermit.Refused -= OnFellingRefused;
+            FellingPermit.Refused += OnFellingRefused;
         }
     }
 }

@@ -207,13 +207,20 @@ namespace OpenSquare.Commands
         /// <paramref name="section"/>: <see cref="StreetCents"/> of its plan. 0 in the scenario editor.
         /// </summary>
         public static long RoadCents(EntityManager em, in Bezier3 curve, CrossSection section, RoadVerticalMode vertical,
-            TerraformContext context, DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default)
+            TerraformContext context, DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default) =>
+            RoadCents(em, curve, section, vertical, context, out _, dig, layout, shape);
+
+        /// <summary>The same, with the wood the road would fell (issue #1823; null for the state's roads and in the scenario editor).</summary>
+        public static long RoadCents(EntityManager em, in Bezier3 curve, CrossSection section, RoadVerticalMode vertical,
+            TerraformContext context, out Core.Forestry.ForestStands.Felling wood, DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default)
         {
+            wood = null;
             if (context == TerraformContext.ScenarioEditor) return 0;
             section ??= RoadNetworkEditor.DefaultCrossSection();
             RoadPlan plan = RoadCosts.OwnerOf(section) == TransportOwner.Municipal
                 ? RoadNetworkEditor.Plan(em, curve, section, vertical, context, dig, layout, shape)
                 : null;
+            wood = plan != null && plan.Valid ? plan.Wood : null;
             return StreetCents(plan, section, curve);
         }
 
@@ -223,7 +230,11 @@ namespace OpenSquare.Commands
         /// state's, cost it nothing. 0 in the scenario editor.
         /// </summary>
         public static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context) =>
-            GridCents(em, grid, inner, edge, context, null);
+            GridCents(em, grid, inner, edge, context, null, null);
+
+        /// <summary>The same, adding the wood each of the city's streets would fell to <paramref name="wood"/> (issue #1823).</summary>
+        public static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context, List<Core.Forestry.ForestStands.Felling> wood) =>
+            GridCents(em, grid, inner, edge, context, null, wood);
 
         /// <summary>
         /// The same sum from the plans of the grid's streets already made, one for each street of
@@ -232,9 +243,10 @@ namespace OpenSquare.Commands
         /// preview and prices the grid from those plans, and gets the command's price.
         /// </summary>
         public static long GridCents(IReadOnlyList<RoadPlan> plans, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context) =>
-            GridCents(default, grid, inner, edge, context, plans);
+            GridCents(default, grid, inner, edge, context, plans, null);
 
-        static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context, IReadOnlyList<RoadPlan> plans)
+        static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context, IReadOnlyList<RoadPlan> plans,
+            List<Core.Forestry.ForestStands.Felling> wood)
         {
             if (context == TerraformContext.ScenarioEditor) return 0;
             inner ??= RoadNetworkEditor.DefaultCrossSection();
@@ -249,6 +261,7 @@ namespace OpenSquare.Commands
                 Bezier3 curve = BuildRoadGridCommand.CurveOf(street);
                 RoadPlan plan = plans != null ? plans[at] : RoadNetworkEditor.Plan(em, curve, section, RoadVerticalMode.FollowTerrain, context);
                 if (!plan.Valid) continue;
+                wood?.Add(plan.Wood);
                 municipal += StreetCents(plan, section, curve);
             }
 

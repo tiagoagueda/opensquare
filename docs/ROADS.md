@@ -1666,7 +1666,7 @@ whatever share it offered, so the share coin is not shown on this ask. The state
 (`StateClearWoodlandCommand`, saved in a waiting request as the proposal
 payload `state.woodland`: two corners and the turn). Whoever holds the state's
 say (`state.oversight`, god mode) clears at once (`ClearWoodlandCommand`).
-Cleared woods lose their timber, which is not logged, and grow again from bare
+Cleared woods are felled and the city sells the timber (issue #1823), and they grow again from bare
 ground as a felled stand does (`WoodlandClearing`); there is no undo for them. While
 they regrow, households near them lose a little quality of life (up to the ruleset's
 `road_costs.woodland.wellbeing` points, 4 by default, which is two points of
@@ -2502,8 +2502,13 @@ before earthworks and viaducts, which are priced as before (terraforming,
   payloads `state.streetgrid`, `state.roundabout`, `state.rebuild` and
   `state.roadline`; a permit to clear natural woodland, `state.woodland`, is
   asked the same way from the area bulldoze, above, and one to swap its trees,
-  `state.woodland-swap`, from "Replacing in an area"), and settles what it really spent; a work it can no longer
+  `state.woodland-swap`, from "Replacing in an area", and one to fell more than a
+  hectare of wood for the city's own road, `state.felling`,
+  [design/FORESTRY.md](design/FORESTRY.md) "Building in the woods"), and settles what it really spent; a work it can no longer
   build there is reported instead.
+- **Felling the wood** a road, track, roundabout or wider road takes is part of
+  its price, by the hectare as with the area bulldoze (issue #1823); above
+  1 ha in one work the city needs the state's permit first.
 - **Rebuilding** pays only for what grows (extra paving, added pipes, track,
   wires, chargers), plus 15 % of the new paving when the lanes change;
   nothing is paid back for what goes.

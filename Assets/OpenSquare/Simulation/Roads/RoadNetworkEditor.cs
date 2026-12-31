@@ -462,6 +462,9 @@ namespace OpenSquare.Simulation.Roads
                     plan.UpkeepPerYearCents += BridgeUpkeepPerYearCents(plan.Bridges, section.TotalWidth);   // #153
                 }
 
+                plan.Wood = Zoning.WoodlandWorks.OfPlan(plan, section);   // #1823
+                plan.WoodCents = Zoning.WoodlandWorks.FeeCents(plan.Wood);
+
                 if (context == TerraformContext.Game)
                 {
                     // How long the road outside its tunnels takes to build (#152), as BuildRoad will schedule it.
@@ -1460,6 +1463,7 @@ namespace OpenSquare.Simulation.Roads
 
             int created = 0;
             List<(Entity, float, float)> bySides = SidesMatter ? new List<(Entity, float, float)>() : null;   // #1729
+            var pieces = new List<Entity>();
             for (int i = 1; i < stops.Count; i++)
             {
                 (float t0, Entity n0) = stops[i - 1];
@@ -1492,6 +1496,7 @@ namespace OpenSquare.Simulation.Roads
                 phase = ImportPhases.Start();
                 Entity segment = CreateSegment(em, n0, n1, piece, pieceSection, pieceMode);
                 createdSegments?.Add(segment);
+                pieces.Add(segment);
                 if (stretch >= 0)
                 {
                     // Each piece of the tunnel carries its share of the tunnel's upkeep and load.
@@ -1542,6 +1547,8 @@ namespace OpenSquare.Simulation.Roads
                 bySides?.Add((segment, t0, t1));
             }
 
+            FellFor(Zoning.WoodlandWorks.OfSegments(em, pieces), section, context, ref grading);   // #1823
+
             if (worksSegments != null && worksSegments.Count > 0)
             {
                 // Built over the days its works take, closed to traffic meanwhile (RoadWorksSystem); tunnels have their own.
@@ -1561,6 +1568,17 @@ namespace OpenSquare.Simulation.Roads
             Commit(em, touched);
             ImportPhases.Stop("road: junction shapes of the touched nodes", phase);
             return created;
+        }
+
+        /// <summary>
+        /// Fells the wood a road, track or roundabout takes (issue #1823): the fee goes with its earthworks, and the timber
+        /// of the municipality's roads is the city's to sell. In the scenario editor it just goes.
+        /// </summary>
+        static void FellFor(Core.Forestry.ForestStands.Felling wood, CrossSection section, TerraformContext context, ref TerraformResult grading)
+        {
+            bool game = context == TerraformContext.Game;
+            if (game) grading.Cost += Zoning.WoodlandWorks.FeeCents(wood) / 100.0;
+            Zoning.WoodlandWorks.Fell(wood, citySells: game && RoadCosts.OwnerOf(section) == Core.Transport.TransportOwner.Municipal);
         }
 
         /// <summary>
@@ -1634,6 +1652,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             Regrade(em, segment, oldHalfWidth, section.HalfWidth, context, ref grading, ref structures, apply: true);
+            if (section.HalfWidth > oldHalfWidth + 0.01f) FellFor(Zoning.WoodlandWorks.OfSegments(em, new[] { segment }, section.HalfWidth), section, context, ref grading);   // #1823
             Transport.TransportEditor.RefitStreetStops(em, segment, old, section);   // drawn street stops follow their lanes (#1401)
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
@@ -1681,7 +1700,10 @@ namespace OpenSquare.Simulation.Roads
                 return false;   // #1401: likewise
             }
 
-            Regrade(em, segment, SegmentCrossSection.HalfWidth(em, segment), section.HalfWidth, context, ref grading, ref structures, apply: false);
+            float halfWidth = SegmentCrossSection.HalfWidth(em, segment);
+            Regrade(em, segment, halfWidth, section.HalfWidth, context, ref grading, ref structures, apply: false);
+            if (context == TerraformContext.Game && section.HalfWidth > halfWidth + 0.01f)
+                grading.Cost += Zoning.WoodlandWorks.FeeCents(Zoning.WoodlandWorks.OfSegments(em, new[] { segment }, section.HalfWidth)) / 100.0;   // #1823
             return true;
         }
 
