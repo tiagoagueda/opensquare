@@ -60,7 +60,10 @@ from Natural Earth's states and provinces and the IANA database (2026f, both
 public domain). The rules are the ones in force at the end of 2026, for every
 year of the game: Manitoba, Alberta and British Columbia have since stopped
 changing their clocks, the Northwest Territories too (Inuvik is on UTC-6), and
-Morocco is back on UTC. Lord Howe Island has no half hour of summer time. China
+Morocco is back on UTC since 20 September 2026 (release 2026c of the IANA
+database: "Morocco moves to permanent +00 on 2026-09-20"; its source is decree
+2.26.530 in the kingdom's Bulletin officiel 7521,
+https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7521_Ar.pdf). Lord Howe Island has no half hour of summer time. China
 is on its one official time, so its far west is up to 3 hours ahead of the sun;
 the only other clocks more than 2.5 hours off are those of the Northwest
 Territories, of the north of Greenland and of a few islands of Alaska. The
