@@ -266,6 +266,7 @@ namespace OpenSquare.Simulation.Transport
                 whole.Shape = split.Shape;
                 whole.OutsideAt = split.OutsideAt;
                 whole.OutsideKm = split.OutsideKm;
+                if (Disasters.DisasterDamage.IsCut(whole.Depot)) continue; // no vehicle leaves it: the parts run on
                 if (CannotReach(em, whole.Depot, stops, whole.VehicleTypeId, (LineShape)whole.Shape, OutsidePoint(em, whole)) != null) continue;
                 BusLine second = em.GetComponentData<BusLine>(other);
                 TransitVehicleType type = TransitVehicleCatalog.Type(whole.VehicleTypeId);

@@ -1090,7 +1090,7 @@ and `bus split <line>`; `SplitBusLineCommand`):
   by the number of stops, at least one each; a concession's contract is
   shared alike.
 - Each morning `TransportEditor.JoinSplitLines` looks whether the whole line's
-  way is open again and makes it one line again, as it was, with the vehicles
+  way is open again and its depot not wrecked, and makes it one line again, as it was, with the vehicles
   of both. If the player changed the stops of a part or closed one meanwhile,
   the two stay lines of their own.
 - Saved in `transport.split-lines`. A state line is the national operator's

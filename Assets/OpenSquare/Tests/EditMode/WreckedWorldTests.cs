@@ -180,6 +180,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASplitLineIsNotJoinedOntoADepotStillWrecked()
+        {
+            int number = City(farDepot: true, out Entity depot, out _);
+            DisasterDamage.Hit(Em, Middle(), 900, DisasterHazard.Ground, 1);
+            Step(m_World);
+            var split = new SplitBusLineCommand(number);
+            Apply(split);
+            Assert.That(split.Reason, Is.Null);
+            DisasterDamage.Hit(Em, depot, 900, DisasterHazard.Shaking, 1);
+            Assert.That(DisasterDamage.IsCut(depot), Is.True);
+            RoadWorksSystem.FinishAll(Em);
+            Step(m_World);
+            Assert.That(TransportEditor.JoinSplitLines(Em), Is.Empty, "the road is repaired, the depot is not");
+            Assert.That(TransportEditor.Lines(Em).Count, Is.EqualTo(2));
+
+            DisasterDamage.Restore(Em, depot, DisasterDamage.City.Records.Single(r => r.Id == PersistentIds.Of(Em, depot)), 2027);
+            Step(m_World);
+            Assert.That(TransportEditor.JoinSplitLines(Em), Is.EqualTo(new[] { number }), "both are");
+        }
+
+        [Test]
         public void ALineWithADepotOnOneSideOnlyStaysSuspended()
         {
             int number = City(farDepot: false, out _, out _);
