@@ -59,7 +59,7 @@ namespace OpenSquare.Tests
         /// Towns with a plan whose files the scripted builder has not made yet: their scenarios must not name them.
         /// Take a town out of here in the commit that adds its files.
         /// </summary>
-        static readonly string[] s_NotBuiltYet = { "river-town" };
+        static readonly string[] s_NotBuiltYet = { };
 
         [Test]
         public void EveryNewScenarioLoadsWithItsRulesetMapCityAndPicture()

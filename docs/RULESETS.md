@@ -1930,7 +1930,9 @@ used (its card says "Own map"):
   (`GameFlow.RestoreStartingCity`): everything in the city comes from the
   save, and the new game keeps its own setup (cheats, pace), editor or game
   mode, an empty timeline and nothing terraformed so far. The city goes on
-  from the day it was saved on, which wins over `start`'s date. The
+  from the day it was saved on, which wins over `start`'s date.
+  `start`'s `money` wins over the city's: without it the city keeps the
+  money it was saved with (#1793). The
   scenario's locks are queued before and apply on the first tick; real
   landmarks and the existing-city import are not placed again.
 
@@ -1968,12 +1970,11 @@ add them to the exported file by hand.
 
 ### The shipped scenarios' towns
 
-`core.scenarios` ships five short scenarios (#652), each on its own map
+`core.scenarios` ships six scenarios (#652, #1793), each on its own map
 with a starting town: Congested town, After the flood, Rail town, The
-island and Mill town. A sixth town, the village of River town (#1793), is
-planned the same way; until its files are made and added, River town names
-no map and plays on the one the player picks. The towns are not drawn by hand: a scripted builder
-lays them, so that they can be made again after a change to the game.
+island, Mill town and River town. The towns are not drawn by hand: a
+scripted builder lays them, so that they can be made again after a change
+to the game.
 The plans (map layout and seed, ruleset, grid, residents, the twist) are
 data in `Core/Setup/ScenarioTowns.cs`; the builder is
 `UI/ScenarioTownBuilder.cs`, run from the player or the editor's player
