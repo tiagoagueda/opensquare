@@ -58,17 +58,22 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
 - **World climate and hazards** (`Assets/OpenSquare/Resources/Data/world_climate.bytes`,
   issue #1819), made by `Tools/climate/build_world_climate.py`, which rounds, averages and
   joins these to grids of 0.5 to 2.5 degrees:
-  - Temperature, daily range, rain, wet days and the height of the cells: CRU TS 4.09,
-    1991-2020. Climatic Research Unit (University of East Anglia) and Met Office. Harris, I.,
+  - Temperature, daily range, rain and wet days: CRU TS 4.09, 1991-2020. Climatic Research Unit (University of East Anglia) and Met Office. Harris, I.,
     Osborn, T. J., Jones, P., Lister, D. (2020). *Version 4 of the CRU TS monthly
     high-resolution gridded multivariate climate dataset*. Scientific Data 7, 109.
     https://doi.org/10.1038/s41597-020-0453-3. From
-    https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/ (the heights from
-    `reference/halfdeg.elv.grid.dat` in its code archive): "These datasets are made available
+    https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/: "These datasets are made available
     under the Open Government Licence. You are free to use this dataset but you must
     acknowledge the source of the information." Contains information licensed under the Open
     Government Licence v3.0
     (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+  - The height of the cells: produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and
+    © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union
+    and ESA; all rights reserved. The organisations in charge of the Copernicus programme by
+    law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.
+    Changes: averaged over the land of each half degree. From
+    https://copernicus-dem-90m.s3.amazonaws.com/. Whoever passes the table on, changed or not,
+    keeps this notice (licence COP-DEM-GLO-90-F, article 6).
   - Wind: NASA POWER Data v10, climatology 2001-2020 from MERRA-2. The data was obtained from
     National Aeronautics and Space Administration (NASA) Langley Research Center's Prediction
     Of Worldwide Energy Resources (POWER) project funded through the NASA Earth Science
@@ -100,7 +105,8 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
     Japan from 1961 to 1993*. Journal of Climate 10, 1730-1752. Dotzek, N. (2003). *An updated
     estimate of tornado occurrence in Europe*. Atmospheric Research 67-68, 153-161.
     https://doi.org/10.1016/S0169-8095(03)00049-8.
-  - Not endorsed by NASA, NOAA or the USGS.
+  - Not endorsed by the Copernicus programme, the European Union, ESA, DLR, Airbus, NASA, NOAA
+    or the USGS.
 - **Time zones of the world** (`Assets/OpenSquare/Resources/Data/time_zones.bytes`): made by
   `Tools/climate/build_time_zones.py` from Natural Earth 5.1.1, 1:10m states and provinces
   (https://www.naturalearthdata.com/), and the IANA Time Zone Database 2026f
