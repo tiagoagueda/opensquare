@@ -138,6 +138,31 @@ namespace OpenSquare.Tests
             }
         }
 
+        // The bytes of a code: base 32 after the prefix.
+        static int FormatOf(ChallengeCode code)
+        {
+            string letters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+            string text = code.ToString().Substring(ChallengeCode.Prefix.Length).Replace("-", string.Empty);
+            return (letters.IndexOf(text[0]) << 3) | (letters.IndexOf(text[1]) >> 2);
+        }
+
+        [Test]
+        public void OnlyAMapOfTheNewGeneratorIsRefusedByAnOlderGame()
+        {
+            // 0.1.0-rc.1 reads format 1 and says of a higher one that a newer version made it; it never looks at the generator.
+            ChallengeCode made = Full();
+            Assert.That(made.Ground.Shape, Is.EqualTo(ProceduralSettings.CurrentShape));
+            Assert.That(FormatOf(made), Is.EqualTo(2));
+            made.Ground.Shape = 3;
+            Assert.That(FormatOf(made), Is.EqualTo(1), "a released game's map is a code it reads");
+            Assert.That(ChallengeCode.Read(made.ToString(), out string error)?.Ground.Shape, Is.EqualTo(3), error);
+            Assert.That(FormatOf(new ChallengeCode { Setup = new GameSetup { Mode = GameMode.Scenario, ScenarioId = "core.scenarios/river-town" } }), Is.EqualTo(1));
+
+            made.Ground.Shape = ProceduralSettings.CurrentShape + 1;
+            Assert.That(ChallengeCode.Read(made.ToString(), out error), Is.Null, "a generator this game does not have");
+            Assert.That(error, Does.Contain("newer version"));
+        }
+
         [Test]
         public void ACodeSharedBeforeTheLandformsMeansNone()
         {

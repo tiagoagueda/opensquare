@@ -453,7 +453,10 @@ with `OSQ-`: the scenario, or the generated map's size, grid, seed, ground and
 climate; the ruleset, difficulty, pace, sides, disasters, regions and
 modifiers; the years; and the game version and a fingerprint of the packages.
 Base 32 without look-alike letters, with a checksum, so a mistyped code is
-refused rather than played wrong. No server takes part. A map made from a real
+refused rather than played wrong. Its first byte is its format: 2 for a
+generated map of generator 4 or newer (#1822), so that 0.1.0-rc.1, which does
+not look at the generator, says a newer version made the code instead of making
+other ground; 1 for every other code. No server takes part. A map made from a real
 place, drawn by hand or saved has no code, as a text cannot carry it.
 
 Pasting it on the new-game page (or `-oschallenge`,
