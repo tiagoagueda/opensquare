@@ -329,6 +329,9 @@ namespace OpenSquare.Core.Terrain
             /// <summary>The station climate a generated map was made with ("Porto"); empty for the default.</summary>
             public string Climate;
 
+            /// <summary>The natural hazards chosen for an invented map ("earthquakes", issue #1819); empty for the usual ones, as in older maps.</summary>
+            public string Hazards;
+
             /// <summary>
             /// "default" for invented maps, which get TerritorySet.Default;
             /// empty for real maps (their boundaries are in territory.json and
@@ -503,10 +506,10 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         static Sky.Climate ReadClimate(string folder, TerrainMap map)
         {
+            MapDefinition definition = map.Definition;
             string path = folder != null ? Path.Combine(folder, Sky.ClimateFile.FileName) : null;
             if (path == null || !File.Exists(path))
             {
-            MapDefinition definition = map.Definition;
                 return null;
             }
 
@@ -515,17 +518,14 @@ namespace OpenSquare.Core.Terrain
             {
                 Debug.LogWarning($"OpenSquare: {path} is not used ({error}); the climate comes from the stations.");
             }
-
-            return climate;
-        }
             else if (definition.IsGeographic && source == Sky.ClimateCatalog.GenericSource)
             {
                 return Sky.ClimateCatalog.ForPlace(definition.CentreLatitude, definition.CentreLongitude, out _, MeanLandHeight(map));
             }
 
-        /// <summary>
-        /// Saves a map whose layer 0 is stored as tiles, writing every tile of every
-        /// pyramid level from the given source (an importer, or a generator being baked).
+            return climate;
+        }
+
         /// <summary>The mean height of a map's land above the sea, metres, from its coarsest tile; NaN when it is all sea.</summary>
         static double MeanLandHeight(TerrainMap map)
         {
@@ -548,6 +548,9 @@ namespace OpenSquare.Core.Terrain
             return count > 0 ? sum / count : double.NaN;
         }
 
+        /// <summary>
+        /// Saves a map whose layer 0 is stored as tiles, writing every tile of every
+        /// pyramid level from the given source (an importer, or a generator being baked).
         /// </summary>
         public static void WriteTiles(string folder, string name, MapDefinition definition, IHeightSource source,
             string attribution = null, Action<float> progress = null, IWaterSource water = null)
@@ -638,7 +641,7 @@ namespace OpenSquare.Core.Terrain
             var file = new MapFile
             {
                 Name = name, Definition = map.Definition, Attribution = original?.Attribution,
-                TimeZone = map.TimeZoneId, Climate = map.ClimateName,
+                TimeZone = map.TimeZoneId, Climate = map.ClimateName, Hazards = map.HazardsId,
                 Territory = map.Territory.Kind == Territory.TerritoryKind.Default ? DefaultTerritory : null,
             };
 
@@ -825,7 +828,7 @@ namespace OpenSquare.Core.Terrain
             // Keeps the zone and chosen climate, so a save rebuilds the same sky; a climate edited into a folder needs the folder.
             var file = new MapFile
             {
-                Name = name, Definition = map.Definition, TimeZone = map.TimeZoneId, Climate = map.ClimateName,
+                Name = name, Definition = map.Definition, TimeZone = map.TimeZoneId, Climate = map.ClimateName, Hazards = map.HazardsId,
                 Territory = map.Territory.Kind == Territory.TerritoryKind.Default ? DefaultTerritory : null,
             };
             switch (map.Source)
@@ -899,6 +902,7 @@ namespace OpenSquare.Core.Terrain
                     : file.Definition.IsGeographic ? Sky.TimeZones.Known(file.TimeZone, file.Definition.CentreLatitude, file.Definition.CentreLongitude)
                     : file.TimeZone,
                 ClimateName = string.IsNullOrEmpty(file.Climate) ? null : file.Climate,
+                HazardsId = string.IsNullOrEmpty(file.Hazards) ? null : file.Hazards,
             };
             if (source is ProceduralHeightSource invented) map.WaterLines = invented.RiverLines(file.Definition);
 

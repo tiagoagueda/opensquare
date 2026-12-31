@@ -69,6 +69,7 @@ namespace OpenSquare.UI
         // Generated.
         float m_GenWidth = DefaultGeneratedSide, m_GenLength = DefaultGeneratedSide;
         string m_GenClimate = Core.Sky.ClimateCatalog.DefaultTypeId;
+        string m_GenHazards = Core.Disasters.PlaceHazards.UsualId;
         Image m_Preview;
         IVisualElementScheduledItem m_PreviewUpdate;
         Texture2D m_PreviewTexture;
@@ -114,6 +115,7 @@ namespace OpenSquare.UI
             m_GenWidth = MapCode.CleanSide(m_Settings.LastGeneratedWidth, DefaultGeneratedSide);
             m_GenLength = MapCode.CleanSide(m_Settings.LastGeneratedLength, DefaultGeneratedSide);
             if (Core.Sky.ClimateCatalog.Type(m_Settings.LastGeneratedClimate) != null) m_GenClimate = m_Settings.LastGeneratedClimate;
+            if (Core.Disasters.PlaceHazards.Type(m_Settings.LastGeneratedHazards) != null) m_GenHazards = m_Settings.LastGeneratedHazards;
             m_CellSize = MapCreation.CellSizes.Contains(m_Settings.LastCellSize) ? m_Settings.LastCellSize : 8f;
             if (Core.Terrain.Import.GridSpacing.IsRealPlaceChoice(m_Settings.LastCellSize)) m_RealCellSize = m_Settings.LastCellSize;
             m_Source = startSource;
@@ -532,6 +534,17 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             body.Add(Ui.Field("Climate", climate));
             body.Add(climateNote);
+            // Its natural hazards (issue #1819), kept in map.json: a real place has its own.
+            List<string> hazardIds = Core.Disasters.PlaceHazards.Types.Select(t => t.Id).ToList();
+            string HazardName(string id) => Core.Disasters.PlaceHazards.Type(id) is { } t ? Translations.T(t.Name) : id;
+            var hazards = Ui.PlainChoices(new DropdownField(hazardIds, Math.Max(0, hazardIds.IndexOf(m_GenHazards)), HazardName, HazardName) { name = "newgame.hazards" });
+            hazards.RegisterValueChangedCallback(e =>
+            {
+                m_GenHazards = e.newValue;
+                m_ShowHazards?.Invoke();
+            });
+            // TRANSLATORS: The natural hazards (earthquakes, tornadoes, storm surges) of a generated map, on the new-game page. Short text: keep the translation short too
+            body.Add(Ui.Field("Natural hazards", hazards));
             BuildGround(body, m_Preview, QueuePreview); // the preview, with what each side becomes around it
             body.Add(CellSizeChooser());
             Image preview = m_Preview;
@@ -1171,6 +1184,15 @@ namespace OpenSquare.UI
 
             // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("DISASTERS", "os-h3"));
+            // What the chosen place has to fear (issue #1819).
+            Label here = Ui.Raw(string.Empty, "os-note");
+            here.name = "newgame.hazards-here";
+            m_ShowHazards = () =>
+            {
+                here.text = m_Setup.Mode == GameMode.Scenario ? string.Empty : HazardsHere();
+                here.SetShown(here.text.Length > 0);
+            };
+            side.Add(here);
             var frequency = new Slider(0.1f, 5f) { value = m_Setup.DisasterFrequency };
             var frequencyLabel = Ui.Raw(string.Empty, "os-dim");
             frequencyLabel.AddToClassList("os-slider-value");
@@ -1255,6 +1277,7 @@ namespace OpenSquare.UI
                 imposed.text = why;
                 imposed.SetShown(why.Length > 0);
                 ShowCityName(); // in the style of the ruleset's country
+                m_ShowHazards?.Invoke(); // and the place's natural hazards
             };
             side.Add(Ui.Text("Country and local rules (election terms, taxes, land-use classes) are Lua rulesets from packages.", "os-note"));
 
@@ -1328,6 +1351,26 @@ namespace OpenSquare.UI
                 ShowNameCheck(); // a scenario with its own map does not use the name's map (issue #1222)
             };
             m_ModeChanged();
+        }
+
+        // Says the natural hazards of the chosen map again, where disasters are switched on (issue #1819).
+        Action m_ShowHazards;
+
+        /// <summary>The natural hazards of the map as chosen now, in words; empty when there is none to speak of.</summary>
+        string HazardsHere()
+        {
+            switch (m_Source)
+            {
+                case Source.RealPlace:
+                    return m_Picker == null ? string.Empty
+                        : Core.Disasters.PlaceHazards.Of(m_Picker.AreaLatitude, m_Picker.AreaLongitude)?.Describe() ?? string.Empty;
+                case Source.Generated:
+                    return Core.Disasters.PlaceHazards.Type(m_GenHazards) is { } chosen ? Translations.T(chosen.Description) : string.Empty;
+                default:
+                    return m_SelectedMap != null && m_SelectedMap.Definition.IsGeographic
+                        ? Core.Disasters.PlaceHazards.Of(m_SelectedMap.Definition.CentreLatitude, m_SelectedMap.Definition.CentreLongitude)?.Describe() ?? string.Empty
+                        : string.Empty;
+            }
         }
 
         // ---------- The rules of the map's country (#1795) ----------
@@ -2097,6 +2140,7 @@ namespace OpenSquare.UI
                 m_Settings.LastGeneratedWidth = m_GenWidth;
                 m_Settings.LastGeneratedLength = m_GenLength;
                 m_Settings.LastGeneratedClimate = m_GenClimate;
+                m_Settings.LastGeneratedHazards = m_GenHazards;
                 m_Settings.LastCellSize = m_CellSize;
             }
 
@@ -2146,7 +2190,7 @@ namespace OpenSquare.UI
                     {
                         ProceduralSettings ground = GeneratedGround;
                         ground.Seed = setup.Seed;
-                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate, MenuLandforms(setup.EnabledMods));
+                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate, MenuLandforms(setup.EnabledMods), m_GenHazards);
                         // TRANSLATORS: A text in the new game page. {0} is the seed
                         Launch(setup, map, Translations.T("Generated map {0}", setup.Seed));
                         break;

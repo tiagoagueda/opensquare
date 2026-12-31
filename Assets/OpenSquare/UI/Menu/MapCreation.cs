@@ -235,20 +235,23 @@ namespace OpenSquare.UI
         /// An invented map, laid out by the seed and worn by water, with its rivers and lakes (issue #959);
         /// <paramref name="climateName"/> is the climate type it takes (issue #595), or an older map's station (null: Lisbon's).
         /// </summary>
-        public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null, LandformCatalog landforms = null) =>
-            Generate(width, length, cellSize, ProceduralSettings.Fresh(seed), climateName, landforms);
+        public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null, LandformCatalog landforms = null, string hazards = null) =>
+            Generate(width, length, cellSize, ProceduralSettings.Fresh(seed), climateName, landforms, hazards);
 
         /// <summary>
         /// An invented map made with chosen settings: water level, layout, hills and mountains (issue #892), and the
         /// shapes of its climate and rock out of <paramref name="landforms"/>, those of the packages the game will load
-        /// (issue #961; null: the ones loaded now).
+        /// (issue #961; null: the ones loaded now). <paramref name="hazards"/> is its kind of natural hazards
+        /// (<see cref="Core.Disasters.PlaceHazards.Types"/>, issue #1819; null: the usual ones).
         /// </summary>
-        public static TerrainMap Generate(float width, float length, float cellSize, ProceduralSettings settings, string climateName = null, LandformCatalog landforms = null)
+        public static TerrainMap Generate(float width, float length, float cellSize, ProceduralSettings settings, string climateName = null, LandformCatalog landforms = null,
+            string hazards = null)
         {
             MapDefinition definition = MapDefinition.Create(width, length, cellSize);
             TerrainMap map = ProceduralHeightSource.NewMap(definition, settings, LandformSet.ForNewMap(settings, climateName, landforms), climateName); // with its rivers, if it has any (issue #892)
             // Invented maps sit in Lisbon, so they keep its clocks; the climate is the one chosen.
             map.TimeZoneId = Core.Sky.TimeZones.DefaultId;
+            map.HazardsId = hazards == Core.Disasters.PlaceHazards.UsualId ? null : hazards;
             // A municipality in the middle, neighbours around it (saves keep it through the map's description).
             map.Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length);
             return map;

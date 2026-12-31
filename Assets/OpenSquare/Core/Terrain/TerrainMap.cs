@@ -100,6 +100,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The station climate a generated map was made with, from map.json ("Porto"); null for the default.</summary>
         public string ClimateName;
 
+        /// <summary>The natural hazards chosen for an invented map (<see cref="Disasters.PlaceHazards.Types"/>), from map.json; null for the usual ones.</summary>
+        public string HazardsId;
+
         /// <summary>The map folder's own climate (climate.json); null when it has none, and the stations are used.</summary>
         public Sky.Climate Climate;
 

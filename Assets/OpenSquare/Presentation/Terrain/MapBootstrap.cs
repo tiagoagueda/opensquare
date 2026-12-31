@@ -247,11 +247,11 @@ namespace OpenSquare.Presentation.Terrain
             ground.Woods = WoodsAmount.Bare; // scripted maps stay bare unless the woods part asks (#956)
             ground.Reserves = ReserveAmount.None; // and without reserves unless the reserves part asks
             ground.Landforms = LandformsChoice.Off; // and without landforms unless the landforms part asks (#961)
-            string climate = null;
+            string climate = null, hazards = null;
             float grid = 8f;
             string[] layout = spec?.Split(',');
             if (layout != null && layout.Length > 3 && !(MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError) && MapLayoutSpec.TryParseClimate(layout, 3, out climate, out layoutError)
-                && MapLayoutSpec.TryParseCell(layout, 3, ref grid, out layoutError)))
+                && MapLayoutSpec.TryParseCell(layout, 3, ref grid, out layoutError) && MapLayoutSpec.TryParseHazards(layout, 3, out hazards, out layoutError)))
             {
                 Debug.LogWarning($"OpenSquare: -osnewmap layout ignored: {layoutError}");
                 ground = ProceduralSettings.Fresh(seed);
@@ -270,6 +270,7 @@ namespace OpenSquare.Presentation.Terrain
                 ? ProceduralHeightSource.NewMap(definition, ground, LandformSet.ForNewMap(ground, climate), climate)
                 : new TerrainMap(definition, new ProceduralHeightSource(ground));
             map.ClimateName = climate;
+            map.HazardsId = hazards;
             map.Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length);
             // Named for the year the city starts; the seed is in the map's settings, not its name.
             int year = Core.Calendar.GameCalendar.YearOf(Core.Setup.GameSetup.Current.StartCalendarMs);
