@@ -12,9 +12,9 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Who a player's command is proposed by, when it goes to politics (issue
     /// #546): the issuer's own party (<see cref="GovernanceState.PartyOf"/>,
-    /// the one they changed to), else the player's party. The rules and the
-    /// game's AI propose as the player's party, as before; with no politics
-    /// running, <see cref="PoliticsSession.PlayerSponsor"/>.
+    /// the one they changed to), else the player's party. An office the game
+    /// runs works for the mayor and proposes as the mayor's party (issue
+    /// #1796), the rules as the player's; with no politics running, <see cref="PoliticsSession.PlayerSponsor"/>.
     /// </summary>
     public static class CommandSponsor
     {
@@ -28,7 +28,7 @@ namespace OpenSquare.Commands
 
             if (!GovernanceActors.IsHuman(issuer))
             {
-                return w.PlayerPartyId;
+                return issuer == GovernanceActors.Ai ? w.MayorPartyId : w.PlayerPartyId;
             }
 
             int changed = GovernanceSession.Current?.PartyOf(issuer) ?? -1;
@@ -43,64 +43,104 @@ namespace OpenSquare.Commands
     /// <summary>Puts player decisions through politics before they apply.</summary>
     public static class PoliticalGate
     {
-        /// <summary>True when the tax change may apply now; otherwise it is on its way as a proposal (or changes nothing).</summary>
-        public static bool TaxRate(EntityManager em, SetTaxRateCommand command)
+        /// <summary>Tells whoever gave the order, and nobody else, why politics did not take it (<see cref="PoliticsSession.StandsProposed"/>).</summary>
+        public static void TellTurnedDown(EntityManager em, int issuer, NotificationArea area, string source, string why)
         {
+            if (why == null || issuer != GovernanceSession.LocalPlayer) return;
+            // TRANSLATORS: A text in the economy command. Short text: keep the translation short too
+            NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), area, Importance.Info, Translations.T("Not done"), why, null, source);
+        }
+
+        /// <summary>True when the tax change may apply now; otherwise it is on its way as a proposal (or changes nothing).</summary>
+        public static bool TaxRate(EntityManager em, SetTaxRateCommand command, out Proposal answer)
+        {
+            answer = null;
             PoliticsWorld w = PoliticsSession.Current;
             TaxView tax = w.Rules.MunicipalTaxes.FirstOrDefault(t => t.Id == command.TaxId);
             int now = RulesStateAccess.TaxRateBp(em, command.TaxId, tax.Id != null ? tax.DefaultRateBp : command.RateBp);
             if (now == command.RateBp)
             {
+                w.WithdrawPending(command.ProposalSubject, CommandSponsor.Of(command)); // back to the rate in force: nothing left to ask (#1791)
                 return true;
             }
 
+            return PoliticsSession.Gate(TaxRateRequest(command, tax.Name, now), out answer);
+        }
+
+        /// <summary>What <see cref="TaxRate"/> asks politics, also to forecast the vote before it is asked (issue #1791); <paramref name="taxName"/> English.</summary>
+        public static ProposalRequest TaxRateRequest(SetTaxRateCommand command, string taxName, int now)
+        {
             bool raise = command.RateBp > now;
             var city = new int[Topics.Count];
             city[(int)Topic.Taxes] = raise ? -2_000 : 2_000;
             city[(int)Topic.Services] = raise ? 800 : -800;
             LocalText rate = LocalText.Hundredths(command.RateBp); // a value, written in the reader's language when shown (#1018)
-            var request = new ProposalRequest
+            return new ProposalRequest
             {
                 Kind = Decisions.TaxRate,
                 // TRANSLATORS: "Raise {0} to {1} %": A heading in the political gate. {0} is a value; {1} is a value | "Cut {0} to {1} %": A heading in the political gate. {0} is a value; {1} is a value
                 Title = raise ? "Raise {0} to {1} %" : "Cut {0} to {1} %",
-                TitleArgs = new object[] { tax.Name ?? command.TaxId, rate },
+                TitleArgs = new object[] { taxName ?? command.TaxId, rate },
                 SponsorParty = CommandSponsor.Of(command),
                 Stance = new Ideology(raise ? -50 : 50, 0, 0, 0),
                 CityImpactBp = city,
                 Effect = new ProposalEffect { Kind = Decisions.TaxRate, Target = command.TaxId, Value = command.RateBp },
                 Payload = command.AsApproved(),
             };
-            return PoliticsSession.Gate(request, out _);
         }
 
         /// <summary>
-        /// True when the loan may be taken now; otherwise it is on its way as a proposal (kind <c>loan</c>, by the amount's tier).
+        /// True when the loan may be taken now; otherwise it is on its way as a proposal (kind <c>loan</c>, by the tier for the
+        /// amount and what was borrowed over the last twelve months, issue #1786).
         /// A town's first, small loan is put without a stance, so the assembly lets it through (issue #882).
         /// </summary>
-        public static bool Loan(TakeLoanCommand command, Core.Economy.MunicipalBudget budget = null)
+        public static bool Loan(TakeLoanCommand command, out Proposal answer, Core.Economy.MunicipalBudget budget = null)
         {
             bool startUp = budget != null && PlayerRequests.IsStartUpLoan(budget.DebtCents, budget.DebtLimitCents, command.AmountCents);
-            return PoliticsSession.Gate(PlayerRequests.Loan(CommandSponsor.Of(command), command.AmountCents, command.Years, command.AsApproved(), startUp), out _);
+            return PoliticsSession.Gate(PlayerRequests.Loan(CommandSponsor.Of(command), command.AmountCents, command.Years, command.AsApproved(), startUp,
+                budget?.BorrowedLastYearCents ?? 0), out answer);
         }
 
         /// <summary>True when the fee may be set now; otherwise it is on its way as a proposal (kind <c>fees</c>).</summary>
-        public static bool Fee(SetFeeCommand command, string feeName, long nowCents) =>
-            PoliticsSession.Gate(PlayerRequests.Fee(CommandSponsor.Of(command), command.FeeId, feeName, nowCents, command.AmountCents, command.AsApproved()), out _);
+        public static bool Fee(SetFeeCommand command, string feeName, long nowCents, out Proposal answer) =>
+            PoliticsSession.Gate(PlayerRequests.Fee(CommandSponsor.Of(command), command.FeeId, feeName, nowCents, command.AmountCents, command.AsApproved()), out answer);
+
+        /// <summary>True when the service's level may be set now; otherwise it is on its way as a proposal (kind <c>service_level</c>, issue #1796).</summary>
+        public static bool ServiceLevel(SetServiceLevelCommand command, string categoryName, int nowBp, out Proposal answer) =>
+            PoliticsSession.Gate(PlayerRequests.ServiceLevel(CommandSponsor.Of(command), command.Category, categoryName, nowBp, command.LevelBp, command.AsApproved()), out answer);
+
+        /// <summary>As <see cref="ServiceLevel"/>, for the winter service.</summary>
+        public static bool WinterService(SetWinterServiceCommand command, Core.Sky.WinterServiceLevel now, out Proposal answer) =>
+            PoliticsSession.Gate(PlayerRequests.Winter(CommandSponsor.Of(command), Core.Sky.RoadSnow.Trucks(now), Core.Sky.RoadSnow.Trucks(command.Level),
+                (int)command.Level, command.AsApproved()), out answer);
+
+        /// <summary>Whether politics is still deciding a level of this service (a category, or <see cref="PlayerRequests.WinterService"/>).</summary>
+        public static bool ServiceLevelPending(string target)
+        {
+            PoliticsWorld w = PoliticsSession.Current;
+            if (w == null) return false;
+            foreach (Proposal p in w.Proposals)
+            {
+                if (p.IsOpen && p.Effect.Kind == Decisions.ServiceLevel && p.Effect.Target == target) return true;
+            }
+
+            return false;
+        }
 
         /// <summary>True when the budget shares may be set now; otherwise they are on their way as a proposal (kind <c>budget</c>).</summary>
-        public static bool BudgetShares(SetBudgetSharesCommand command, System.Collections.Generic.IReadOnlyList<int> nowShares) =>
-            PoliticsSession.Gate(PlayerRequests.BudgetShares(CommandSponsor.Of(command), nowShares, command.SharesBp, command.AsApproved()), out _);
+        public static bool BudgetShares(SetBudgetSharesCommand command, System.Collections.Generic.IReadOnlyList<int> nowShares, out Proposal answer) =>
+            PoliticsSession.Gate(PlayerRequests.BudgetShares(CommandSponsor.Of(command), nowShares, command.SharesBp, command.AsApproved()), out answer);
 
         /// <summary>True when the fares may be set now; otherwise they are on their way as a proposal (kind <c>fees</c>).</summary>
-        public static bool TransitFares(SetTransitFaresCommand command, long nowSingleCents, long singleCents, long passCents) =>
-            PoliticsSession.Gate(PlayerRequests.TransitFares(CommandSponsor.Of(command), nowSingleCents, singleCents, passCents, command.AsApproved()), out _);
+        public static bool TransitFares(SetTransitFaresCommand command, long nowSingleCents, long singleCents, long passCents, out Proposal answer, long nowPassCents = -1) =>
+            PoliticsSession.Gate(PlayerRequests.TransitFares(CommandSponsor.Of(command), nowSingleCents, singleCents, passCents, command.AsApproved(), nowPassCents), out answer);
 
         /// <summary>True when the line may open now; otherwise it is on its way as a proposal (kind <c>transit_line</c>).</summary>
-        public static bool TransitLine(AddBusLineCommand command)
+        public static bool TransitLine(AddBusLineCommand command, out Proposal answer)
         {
             var depot = new Core.Economy.MapPoint((int)Math.Round(command.Depot.x), (int)Math.Round(command.Depot.z));
-            return PoliticsSession.Gate(PlayerRequests.TransitLine(CommandSponsor.Of(command), command.Stops.Length, depot, command.AsApproved()), out _);
+            return PoliticsSession.Gate(PlayerRequests.TransitLine(CommandSponsor.Of(command), command.Stops.Length, depot, command.AsApproved(),
+                command.Stops.Select(s => new Core.Economy.MapPoint((int)Math.Round(s.x), (int)Math.Round(s.z))).ToList()), out answer);
         }
 
         /// <summary>
@@ -110,7 +150,7 @@ namespace OpenSquare.Commands
         /// null for putting cells back as they were (undo).
         /// </summary>
         public static bool LandUsePlanChange(Core.Terrain.TerrainMap map, Core.Terrain.Layers.LandUse? use,
-            System.Collections.Generic.IReadOnlyList<Core.Zoning.PlanCell> cells, object approved, int? sponsor = null)
+            System.Collections.Generic.IReadOnlyList<Core.Zoning.PlanCell> cells, object approved, out Proposal answer, int? sponsor = null)
         {
             Core.Terrain.Layers.CategoryLayer plan = map.LandUsePlan;
             Unity.Mathematics.float2 lo = float.MaxValue, hi = float.MinValue;
@@ -176,7 +216,7 @@ namespace OpenSquare.Commands
             var location = new Core.Economy.MapPoint((int)Math.Round(centre.x), (int)Math.Round(centre.y));
             string english = use.HasValue ? Core.Terrain.Layers.LandUsePlan.Label(use.Value) : null;
             return PoliticsSession.Gate(PlayerRequests.LandUsePlanChange(sponsor ?? PoliticsSession.PlayerSponsor, english, hectares, location, radius,
-                stance, city, local, contested, approved), out _);
+                stance, city, local, contested, approved), out answer);
         }
     }
 
@@ -408,7 +448,12 @@ namespace OpenSquare.Commands
     /// <summary>The issuer's party (the player's, or the one they changed to), in opposition, tables a motion of no confidence in the mayor.</summary>
     public sealed class NoConfidenceCommand : PoliticsCommand
     {
-        protected override string Act(PoliticsWorld w) =>
-            w.TableNoConfidence(PartyIn(w)) != null ? null : Translations.Mark("A motion cannot be tabled now");
+        protected override string Act(PoliticsWorld w)
+        {
+            int party = PartyIn(w);
+            // TRANSLATORS: Why the party may not table a motion of no confidence in the mayor now. Short text: keep the translation short too
+            if (w.TabledNoConfidenceLately(party)) return Translations.Mark("Your party tabled one in the past year");
+            return w.TableNoConfidence(party) != null ? null : Translations.Mark("A motion cannot be tabled now");
+        }
     }
 }

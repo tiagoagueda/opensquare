@@ -26,8 +26,14 @@ namespace OpenSquare.Core.Economy
         /// <summary>All income last month after tax (wages, pensions, benefits), in cents.</summary>
         public long MonthlyIncomeCents;
 
-        /// <summary>Assessed value of the home for property tax, in cents; 0 when someone else pays it.</summary>
+        /// <summary>Assessed value of the home for property tax, in cents; 0 for a home that pays none (homeless, or the municipality's own).</summary>
         public long HomeAssessedValueCents;
+
+        /// <summary>It owns the home it lives in, so it pays the property tax itself; what a tenant pays follows <see cref="TaxRate.RentedHomePayer"/> (issue #1781).</summary>
+        public bool OwnsHome;
+
+        /// <summary>Children and students without an income, for rules that tax a family's home less.</summary>
+        public int Dependants;
     }
 
     /// <summary>A person who wants a job, or a better one.</summary>
@@ -412,6 +418,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>True when the state sets the rate and the player cannot change it.</summary>
         public bool SetByState;
+
+        /// <summary>Who bears a property tax on a rented home (issue #1781).</summary>
+        public HomeTaxPayer RentedHomePayer;
     }
 
     public struct FeeRule
@@ -445,6 +454,8 @@ namespace OpenSquare.Core.Economy
         /// <summary>What must be built, as a tag the building systems report (for example "transit", "school").</summary>
         public string Requires;
         public int MinPopulation;
+        /// <summary>Years from the day the city got it until it may apply again (issue #1786); 0: as soon as it is settled.</summary>
+        public int AgainAfterYears;
     }
 
     /// <summary>Bank lending terms. The legal debt limit itself is <see cref="IFiscalRules.DebtLimitCents"/>.</summary>

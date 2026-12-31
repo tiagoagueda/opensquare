@@ -67,6 +67,18 @@ namespace OpenSquare.Core.Politics
         /// "service:garbage.landfill" or "utility:power.coal".
         /// </summary>
         IReadOnlyList<string> ContestedProjects { get; }
+
+        /// <summary>Whether the state's yearly transfers follow the national government's line (issue #1794), rather than a formula fixed by law.</summary>
+        bool GovernmentSetsTransfers { get; }
+
+        /// <summary>The share of the electors who must vote for a referendum's yes to count, basis points; 0: no minimum (issue #1796).</summary>
+        int ReferendumMinTurnoutBp { get; }
+
+        /// <summary>Months before a proposal an elected body, the mayor, the state or a court turned down may be put forward again (issue #1789).</summary>
+        int RetryMonths { get; }
+
+        /// <summary>The same after a referendum said no.</summary>
+        int ReferendumRetryMonths { get; }
     }
 
     // ---------------- People and households ----------------
@@ -154,6 +166,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>The town's districts and streets, for its neighbourhood associations and consultations by area (issues #756 and #757); null for none.</summary>
         public IPoliticalAreas Areas;
+
+        /// <summary>The town's offices, for the department a coalition partner asks to run (issue #1790); null for none: partners then ask for promises only.</summary>
+        public IPartnerOffices Offices;
     }
 
     // ---------------- Areas ----------------

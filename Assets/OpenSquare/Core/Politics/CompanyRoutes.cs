@@ -68,7 +68,7 @@ namespace OpenSquare.Core.Politics
             accounts.Book(org.Id, capital, month, CompanyMoney.Energy, (long)Math.Round(type.CostPerKmCents * Math.Max(0, km)));
             if (op.Kind == OperatorKind.Concession)
             {
-                accounts.Book(org.Id, capital, month, CompanyMoney.Contract, (long)Math.Round(op.PricePerKmCents * Math.Max(0, km)));
+                accounts.Book(org.Id, capital, month, CompanyMoney.Contract, (long)Math.Round(op.PricePerKmCents * Math.Max(0, km) * accounts.PriceBp(org.Id) / 10_000.0));
             }
 
             if (TransitRules.PaysTrackAccess(type.Mode))

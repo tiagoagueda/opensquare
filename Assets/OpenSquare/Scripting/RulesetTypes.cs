@@ -74,8 +74,10 @@ namespace OpenSquare.Scripting
         public int MunicipalShareBp { get; internal set; }
         /// <summary>What the rate applies to, for the economy: "assessed_value", "taxable_income", "taxable_profit", "sale_price", "income_tax_collected", "room_price" (the tourist tax), ...</summary>
         public string Base { get; internal set; }
-        /// <summary>How often it is charged: "year", "month" or "transaction".</summary>
+        /// <summary>How often it is charged: "year", "month" or "transaction". Recorded only: the base decides when it is collected (issue #1796).</summary>
         public string Period { get; internal set; }
+        /// <summary>Who bears a property tax on a rented home ("rented_home_payer", issue #1781).</summary>
+        public Core.Economy.HomeTaxPayer RentedHomePayer { get; internal set; }
 
         public bool MunicipalitySetsRate => SetBy == GovernmentLevel.Municipality;
     }
@@ -402,6 +404,7 @@ namespace OpenSquare.Scripting
 
         /// <summary><c>lamp_junction_reach</c>: how far from a junction a road with automatic street lamps is lit, metres (#1146). Default 60.</summary>
         public int LampJunctionReachMetres { get; internal set; } = (int)Core.Roads.LampRules.DefaultJunctionReach;
+        /// <summary>Recorded only, as the blood alcohol limits are: no rule of the game reads them yet (issue #1796).</summary>
         public int MinDrivingAge { get; internal set; }
         /// <summary>Blood alcohol limit in milligrams per litre of blood (0.5 g/l = 500).</summary>
         public int BloodAlcoholLimitMgPerL { get; internal set; }

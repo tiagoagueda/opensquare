@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Geology;
 using OpenSquare.Core.Utilities;
@@ -17,7 +18,7 @@ namespace OpenSquare.Simulation.Zoning
     /// value (issue #109), which takes in sewage problems and floods
     /// (<see cref="LandValueSession.PlotPermille(EntityManager, in Rect2)"/>).
     /// </summary>
-    public sealed class FirmSites : IFirmSites
+    public sealed class FirmSites : IFirmSites, IPremisesRegister
     {
         // Cents per m² per month, and assessed value in cents per m², by use, for an ordinary plot, a new building and base
         // rents. The value is worked out as the rent times RentMarket.PriceMonths, which gives these rates (issue #273).
@@ -136,6 +137,20 @@ namespace OpenSquare.Simulation.Zoning
             if (!m_EntityManager.HasComponent<FirmSiteSlot>(building) || !m_EntityManager.HasComponent<Building>(building)) return false;
             site = View(building, m_EntityManager.GetComponentData<Building>(building), m_EntityManager.GetComponentData<FirmSiteSlot>(building));
             return true;
+        }
+
+        /// <summary>
+        /// Every site standing: buildings with premises (they lose them when
+        /// they are pulled down, burn or are abandoned, issue #1784), shop units
+        /// of underground malls and units inside placed assets.
+        /// </summary>
+        public void GetSiteIds(HashSet<int> into)
+        {
+            using EntityQuery query = m_EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<FirmSiteSlot>());
+            using NativeArray<FirmSiteSlot> slots = query.ToComponentDataArray<FirmSiteSlot>(Allocator.Temp);
+            foreach (FirmSiteSlot slot in slots) into.Add(slot.Id);
+            Underground.UndergroundMallEditor.AddUnitSites(m_EntityManager, into);
+            Assets.AssetCommerceUnits.AddUnitSites(m_EntityManager, into);
         }
 
         public void Occupy(int siteId, int firmId) => SetFirm(siteId, firmId);
@@ -296,6 +311,9 @@ namespace OpenSquare.Simulation.Zoning
             {
                 services.Sites = new FirmSites(EntityManager, services);
             }
+
+            // Who pays property tax on the homes that are let or empty (issue #1781).
+            services.HomeOwners ??= new HomeOwnersLedger(EntityManager);
 
             // The map's deposits, which extraction sites reach and empty (issue #134).
             // Quarries and clay pits dig the ground of their permits (issues #135 and #1811).

@@ -41,7 +41,8 @@ namespace OpenSquare.Core.Politics
         /// <summary>At most this many players are seated in neighbours (a save holding more is refused).</summary>
         public const int MaxSeated = 1024;
 
-        const byte MunicipalitiesLayout = 2;
+        /// <summary>3 adds the fiscal standing to each neighbour's budget (issue #1796).</summary>
+        const byte MunicipalitiesLayout = 3;
 
         static readonly SortedDictionary<byte, GovernanceState> s_Neighbours = new SortedDictionary<byte, GovernanceState>();
         static readonly SortedDictionary<int, byte> s_Seated = new SortedDictionary<int, byte>();
@@ -198,7 +199,7 @@ namespace OpenSquare.Core.Politics
             {
                 o.Write(pair.Key);
                 pair.Value.Write(o);
-                WriteWorld(o, pair.Key);   // layout 2
+                WriteWorld(o, pair.Key);   // layouts 2 and 3
             }
 
             o.Write(s_Seated.Count);
@@ -247,7 +248,7 @@ namespace OpenSquare.Core.Politics
                 s_Neighbours[number] = GovernanceState.Read(i, definition);
                 if (layout >= 2)
                 {
-                    ReadWorld(i, number);   // layout 1: no budget, politics or census yet (made at the next tick)
+                    ReadWorld(i, number, layout);   // layout 1: no budget, politics or census yet (made at the next tick)
                 }
             }
 

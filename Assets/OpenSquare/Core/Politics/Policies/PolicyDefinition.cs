@@ -160,12 +160,27 @@ namespace OpenSquare.Core.Politics.Policies
         /// </summary>
         public int[][] ResidentChoiceBp;
 
+        /// <summary>The same for what the whole town expects of each choice, on top of <see cref="TownImpactBp"/> (issue #1789). Null for the same whatever the choice.</summary>
+        public int[][] TownChoiceBp;
+
         /// <summary><see cref="ResidentChoiceBp"/> of a value for a topic; 0 when choices do not differ.</summary>
-        public int ResidentChoice(int value, Topic topic)
+        public int ResidentChoice(int value, Topic topic) => OfChoice(ResidentChoiceBp, value, topic);
+
+        /// <summary><see cref="TownChoiceBp"/> of a value for a topic; 0 when choices do not differ.</summary>
+        public int TownChoice(int value, Topic topic) => OfChoice(TownChoiceBp, value, topic);
+
+        int OfChoice(int[][] byChoice, int value, Topic topic)
         {
             int i = value - Value.Min;
-            return ResidentChoiceBp != null && i >= 0 && i < ResidentChoiceBp.Length ? ResidentChoiceBp[i][(int)topic] : 0;
+            return byChoice != null && i >= 0 && i < byChoice.Length ? byChoice[i][(int)topic] : 0;
         }
+
+        /// <summary>
+        /// Whether its residents' effects reach only the homes inside the airports' noise contours
+        /// (issue #1789): the airport policies. The rest of the town feels its <see cref="TownImpactBp"/>.
+        /// </summary>
+        public bool ForAirportNoise => Mechanism == PolicyMechanism.AirportCurfew || Mechanism == PolicyMechanism.AirportMovementCap
+            || Mechanism == PolicyMechanism.AirportInsulation;
 
         /// <summary>
         /// Asset date lines it puts in force while enacted ("core.europe-vehicles/city-bus =
@@ -188,11 +203,13 @@ namespace OpenSquare.Core.Politics.Policies
         /// <summary>
         /// How strongly it is felt at <paramref name="value"/>, in basis points of the effects
         /// as given (at the default): the distance from neutral over the default's, from -2x
-        /// to 2x. A policy without a value, a choice, or one whose default is neutral is felt as given.
+        /// to 2x. A choice scales alike when its neutral is another choice than its default: a ban
+        /// is felt the other way from a permission (issue #1789). A policy without a value, or one
+        /// whose default is neutral, is felt as given, whatever its choices add of their own.
         /// </summary>
         public int EffectScaleBp(int value)
         {
-            if (!Value.Has || Value.IsChoice || Value.Default == Value.Neutral)
+            if (!Value.Has || Value.Default == Value.Neutral)
             {
                 return 10_000;
             }

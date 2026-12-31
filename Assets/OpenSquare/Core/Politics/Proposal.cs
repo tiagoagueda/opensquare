@@ -77,6 +77,16 @@ namespace OpenSquare.Core.Politics
         /// <summary>What it does to neighbours, per topic (index by <see cref="Topic"/>), -10 000 to 10 000.</summary>
         public int[] LocalImpactBp;
 
+        /// <summary>
+        /// What the ruleset's tiers judge it by when that is more than <see cref="CostCents"/> (issue #1786): a loan with
+        /// what was borrowed over the last year, an extension with the building it is part of. So a sum is not cut into slices
+        /// the mayor decides alone. 0: its own cost.
+        /// </summary>
+        public long JudgedCents;
+
+        /// <summary>The amount that picks the approval tier.</summary>
+        public long TierCents => Math.Max(CostCents, JudgedCents);
+
         /// <summary>What it does for the whole town, per topic.</summary>
         public int[] CityImpactBp;
 
@@ -97,6 +107,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>Who proposes it: a party id, or -1 for the mayor's office.</summary>
         public int SponsorParty;
+
+        /// <summary>What it is about, where the rest does not tell it from other proposals of its kind (issue #1789).</summary>
+        public ProposalMatter Matter;
     }
 
     /// <summary>
@@ -110,11 +123,11 @@ namespace OpenSquare.Core.Politics
     public static class PlayerRequests
     {
         /// <summary>
-        /// Borrowing from a bank: decided by the tier for the amount borrowed. Effect: the amount, and the years in <see cref="ProposalEffect.Target"/>.
+        /// Borrowing from a bank: decided by the tier for the amount borrowed, with <paramref name="borrowedThisYearCents"/> already borrowed over the last twelve months (issue #1786). Effect: the amount, and the years in <see cref="ProposalEffect.Target"/>.
         /// <paramref name="startUp"/> (issue #882): a town with no debt borrowing a small sum (<see cref="IsStartUpLoan"/>), which no party
         /// opposes on principle: its stance is neutral, so only loyalty and the residents move the parties, and the opposition abstains.
         /// </summary>
-        public static ProposalRequest Loan(int sponsor, long amountCents, int years, object payload, bool startUp = false)
+        public static ProposalRequest Loan(int sponsor, long amountCents, int years, object payload, bool startUp = false, long borrowedThisYearCents = 0)
         {
             var city = new int[Topics.Count];
             city[(int)Topic.Services] = 600;
@@ -126,6 +139,7 @@ namespace OpenSquare.Core.Politics
                 Title = "Take out a {1}-year loan of {0}",
                 TitleArgs = new object[] { LocalText.Money(amountCents), years },
                 CostCents = amountCents,
+                JudgedCents = amountCents + Math.Max(0, borrowedThisYearCents),
                 SponsorParty = sponsor,
                 Stance = startUp ? default : new Ideology(-30, 0, 20, 0),
                 CityImpactBp = city,
@@ -257,6 +271,45 @@ namespace OpenSquare.Core.Politics
         }
 
         /// <summary>
+        /// A public service's new level (decision kind <c>service_level</c>, issue #1796), basis points of its full
+        /// staff. Effect: the category's id and the new level.
+        /// </summary>
+        public static ProposalRequest ServiceLevel(int sponsor, string categoryId, string categoryName, int nowBp, int levelBp, object payload) =>
+            LevelChange(sponsor, categoryId, levelBp > nowBp
+                    // TRANSLATORS: A heading in the player requests. {0} is a public service; {1} is a percentage
+                    ? Translations.Mark("Raise {0} to a level of {1}")
+                    // TRANSLATORS: A heading in the player requests. {0} is a public service; {1} is a percentage
+                    : Translations.Mark("Cut {0} to a level of {1}"),
+                new object[] { new LocalText(categoryName ?? categoryId), LocalText.Percent(levelBp) }, levelBp > nowBp, levelBp, payload);
+
+        /// <summary>The <see cref="ProposalEffect.Target"/> of a change of the winter service, which is no service category.</summary>
+        public const string WinterService = "winter";
+
+        /// <summary>A new number of ploughs and gritters for the winter (decision kind <c>service_level</c> too). Effect: <see cref="WinterService"/> and the level.</summary>
+        public static ProposalRequest Winter(int sponsor, int nowTrucks, int trucks, int level, object payload) =>
+            // TRANSLATORS: A heading in the player requests. {0} is a number of ploughs and gritters
+            LevelChange(sponsor, WinterService, Translations.Mark("Keep {0} trucks for the winter service"), new object[] { trucks }, trucks > nowTrucks, level, payload, ProposalMatter.Change(WinterService, nowTrucks, trucks));
+
+        static ProposalRequest LevelChange(int sponsor, string target, string title, object[] args, bool raise, long value, object payload, ProposalMatter matter = default)
+        {
+            var city = new int[Topics.Count];
+            city[(int)Topic.Services] = raise ? 600 : -600;
+            city[(int)Topic.Taxes] = raise ? -200 : 200;
+            return new ProposalRequest
+            {
+                Kind = Decisions.ServiceLevel,
+                Title = title,
+                TitleArgs = args,
+                SponsorParty = sponsor,
+                Stance = new Ideology(raise ? -30 : 30, 0, 0, 0),
+                CityImpactBp = city,
+                Effect = new ProposalEffect { Kind = Decisions.ServiceLevel, Target = target, Value = value },
+                Matter = matter,
+                Payload = payload,
+            };
+        }
+
+        /// <summary>
         /// New budget shares per department (decision kind <c>budget</c>), in
         /// basis points in <see cref="Departments.All"/> order; <paramref name="nowShares"/>
         /// null when the budget is not shared out yet. Effect: the shares as
@@ -284,6 +337,7 @@ namespace OpenSquare.Core.Politics
                 Stance = new Ideology(moreOrLess > 0 ? -20 : moreOrLess < 0 ? 20 : 0, 0, 0, 0),
                 CityImpactBp = city,
                 Effect = new ProposalEffect { Kind = Decisions.Budget, Target = Departments.Format(shares), Value = total },
+                Matter = ProposalMatter.Budget(nowShares, shares),
                 Payload = payload,
             };
         }
@@ -293,10 +347,12 @@ namespace OpenSquare.Core.Politics
         /// fees are): the single ticket and the monthly pass. It has no
         /// <see cref="ProposalRequest.Effect"/>: the fares and zones are only in
         /// <paramref name="payload"/> (the player's command, kept by saved games).
+        /// <paramref name="nowPassCents"/> is the pass now, which tells a rise from a cut when the ticket stays (-1: not known).
         /// </summary>
-        public static ProposalRequest TransitFares(int sponsor, long nowSingleCents, long singleCents, long passCents, object payload)
+        public static ProposalRequest TransitFares(int sponsor, long nowSingleCents, long singleCents, long passCents, object payload, long nowPassCents = -1)
         {
-            bool raise = singleCents > nowSingleCents;
+            bool byPass = singleCents == nowSingleCents && nowPassCents >= 0;
+            bool raise = byPass ? passCents > nowPassCents : singleCents > nowSingleCents;
             var city = new int[Topics.Count];
             city[(int)Topic.Commute] = raise ? -600 : 600;
             city[(int)Topic.Services] = raise ? 300 : -300;
@@ -309,6 +365,7 @@ namespace OpenSquare.Core.Politics
                 SponsorParty = sponsor,
                 Stance = new Ideology(raise ? -30 : 30, 0, 0, 0),
                 CityImpactBp = city,
+                Matter = byPass ? ProposalMatter.Change("fares", nowPassCents, passCents) : ProposalMatter.Change("fares", nowSingleCents, singleCents),
                 Payload = payload,
             };
         }
@@ -317,8 +374,9 @@ namespace OpenSquare.Core.Politics
         /// A new transit line from a depot. It has no <see cref="ProposalRequest.Effect"/>:
         /// the line is only in <paramref name="payload"/>, which saved games keep
         /// when it is an <see cref="IProposalPayload"/> (the player's command is).
+        /// <paramref name="stopsAt"/> tells it from other lines of the depot (<see cref="ProposalMatter.Line"/>).
         /// </summary>
-        public static ProposalRequest TransitLine(int sponsor, int stops, MapPoint depot, object payload)
+        public static ProposalRequest TransitLine(int sponsor, int stops, MapPoint depot, object payload, IReadOnlyList<MapPoint> stopsAt = null)
         {
             var city = new int[Topics.Count];
             city[(int)Topic.Commute] = 1_000;
@@ -334,6 +392,7 @@ namespace OpenSquare.Core.Politics
                 SponsorParty = sponsor,
                 Stance = new Ideology(-10, 30, 20, 0),
                 CityImpactBp = city,
+                Matter = ProposalMatter.Line(stopsAt),
                 Payload = payload,
             };
         }
@@ -407,6 +466,9 @@ namespace OpenSquare.Core.Politics
 
         public bool Passed;
 
+        /// <summary>A referendum most voted yes in, but too few of the electors voted for it to count (issue #1796, <see cref="IPoliticalRules.ReferendumMinTurnoutBp"/>).</summary>
+        public bool TooFewVoted => Referendum && !Passed && For > Against;
+
         /// <summary>How each party voted, by party id (elected bodies only).</summary>
         public Vote[] ByParty = Array.Empty<Vote>();
 
@@ -447,6 +509,7 @@ namespace OpenSquare.Core.Politics
         public static string Why(VoteRecord v)
         {
             ReferendumReasons r = v?.Reasons;
+            if (v != null && v.TooFewVoted) return Translations.T("Most voted yes, but too few residents voted for it to count.");
             if (r == null) return null;
             int sign = v.Passed ? 1 : -1;
             string topic = r.Topic >= 0 && r.Topic < Topics.Count ? Translations.T(Topics.Name(Topics.All[r.Topic])) : null;
@@ -528,7 +591,7 @@ namespace OpenSquare.Core.Politics
         /// <summary>How the proposal fits its programme.</summary>
         public int Programme;
 
-        /// <summary>Whether the residents are for it or against it.</summary>
+        /// <summary>Whether its own voters, and a little the whole town, are for it or against it (issue #1790).</summary>
         public int Voters;
 
         /// <summary>The neighbours' opposition, when most are against.</summary>
@@ -571,7 +634,7 @@ namespace OpenSquare.Core.Politics
 
             Add(b.Government, LoyaltyReason(b.Loyalty));
             Add(b.Programme, b.Programme > 0 ? Translations.T("it fits their programme") : Translations.T("it goes against their programme"));
-            Add(b.Voters, b.Voters > 0 ? Translations.T("more residents are for it than against") : Translations.T("more residents are against it than for"));
+            Add(b.Voters, b.Voters > 0 ? Translations.T("more of their voters are for it than against") : Translations.T("more of their voters are against it than for"));
             Add(b.Neighbours, Translations.T("most of its neighbours are against it"));
             if (factors.Count == 0) return Translations.T("Nothing moved them either way");
 
@@ -621,6 +684,9 @@ namespace OpenSquare.Core.Politics
         public object Payload;
         public int SponsorParty;
 
+        /// <summary>See <see cref="ProposalRequest.Matter"/>.</summary>
+        public ProposalMatter Matter;
+
         public ApprovalRule Rule;
         public ProposalStage Stage;
         public long SubmittedDay;
@@ -653,6 +719,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>How many more electors are for, and against, in that count because of their interest groups (issue #756; fewer when negative). Not saved: 0 until the next day's count.</summary>
         public long GroupsFor, GroupsAgainst;
+
+        /// <summary>The same count by the party each household would vote for (issue #1790), by party id: for, against and all its electors. Not saved: null until the next count.</summary>
+        internal long[] VotersFor, VotersAgainst, VotersOf;
 
         /// <summary>The side each interest group took at the last count (issue #756), by group id: 1 for, -1 against; one with no side is not listed. Counted again each day, not saved.</summary>
         public readonly System.Collections.Generic.SortedDictionary<int, int> GroupSides = new System.Collections.Generic.SortedDictionary<int, int>();

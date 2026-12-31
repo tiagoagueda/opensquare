@@ -359,7 +359,7 @@ namespace OpenSquare.Commands
                 Entity line = UtilityEditor.WithEndpointSnap(JointSnap, () => UtilityEditor.BuildLine(em, type, a, b, Editor, out _, out cost));
                 if (line == Entity.Null) continue;
                 LineSpans++;
-                long paid = PlaceUtilityFacilityCommand.Charge(em, type.Layer, cost, Editor);
+                long paid = PlaceUtilityFacilityCommand.Charge(em, type.Layer, cost, Editor, RoadCharges.SiteAt((a + b) * 0.5f));
                 LinesPaidCents += paid;
                 NetworkBuilt.Stamp(em, line, paid); // its build day and price (#902)
                 UtilityLine built = em.GetComponentData<UtilityLine>(line);

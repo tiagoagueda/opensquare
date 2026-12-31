@@ -186,6 +186,7 @@
     <Compile Include="$(OsDir)Core\Zoning\BuildingOwnership.cs" />
     <Compile Include="$(OsDir)Core\Zoning\Expropriation.cs" />
     <Compile Include="$(OsDir)Core\Zoning\LandSale.cs" />
+    <Compile Include="$(OsDir)Core\Zoning\DemolitionRules.cs" />
     <Compile Include="$(OsDir)Core\Zoning\HeritageListing.cs" />
     <Compile Include="$(OsDir)Core\Freight\**\*.cs" />
     <Compile Include="$(OsDir)Core\Zoning\GrowableFit.cs" />
@@ -361,6 +362,7 @@
     <Compile Include="$(OsDir)Core\Rules\ScenarioLength.cs" />
     <Compile Include="$(OsDir)Core\Rules\BridgeLock.cs" />
     <Compile Include="$(OsDir)Core\Setup\ScenarioTowns.cs" />
+    <Compile Include="$(OsDir)Core\Setup\ScenarioGrowth.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveFile.cs" />
     <Compile Include="$(OsDir)Core\Saving\CitySaves.cs" />
     <Compile Include="$(OsDir)Core\Saving\NoSaves.cs" />

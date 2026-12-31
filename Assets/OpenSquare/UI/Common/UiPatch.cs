@@ -102,6 +102,12 @@ namespace OpenSquare.UI
                 live.tooltip = fresh.tooltip;
             }
 
+            Tooltips.TakeExtra(live, fresh);
+            if (live is SeatArc la && fresh is SeatArc fa)
+            {
+                la.Take(fa);
+            }
+
             if (live.enabledSelf != fresh.enabledSelf)
             {
                 live.SetEnabled(fresh.enabledSelf);

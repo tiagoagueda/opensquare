@@ -640,8 +640,50 @@ namespace OpenSquare.Core.Air
         /// <summary>The post id of an airport.</summary>
         public static int PostId(int number) => PostIdBase + number;
 
-        /// <summary>Books a landing's charges at the city's airport it landed at; nothing for an airfield that is none of the book's.</summary>
-        public static void Book(AirportBook book, MunicipalBudget budget, Aircraft plane)
+        /// <summary>One real flight, in the thousandths <see cref="RealFlightsMilli"/> counts them in.</summary>
+        public const long OneFlight = 1_000;
+
+        /// <summary><paramref name="cents"/> a flight, for <paramref name="flightsMilli"/> thousandths of flights.</summary>
+        public static long ForFlights(long cents, long flightsMilli) => (cents * Math.Max(0, flightsMilli) + OneFlight / 2) / OneFlight;
+
+        /// <summary>
+        /// How many real flights a plane that lands is charged for (#1782), thousandths. Planes fly on the movement
+        /// clock, so a drawn one stands for as many as the calendar runs faster (<see cref="FlightCargo.StandsFor"/>), while
+        /// the airport's wages and upkeep are a calendar month's.
+        /// <para>The timetable drawn is a busy day's (<see cref="FlightPlans.FlyingHoursPerDay"/> busy hours). A year has fewer
+        /// busy hours than 365 such days (<see cref="AirportCapacity.PassengersPerYear"/> over an hour's), so a landing
+        /// is charged for that part: a year's charges are then for the passengers a year the airport's card shows.</para>
+        /// <para>A night wave comes every night. A scheduled freighter on a freighter stand comes only for goods that are there,
+        /// a calendar's goods already: it stands for no more flights than they fill.</para>
+        /// </summary>
+        public static long RealFlightsMilli(AirportBook book, Aircraft plane)
+        {
+            Airport airport = book == null || plane == null || plane.AirfieldId <= 0 || plane.AirfieldId > int.MaxValue ? null : book.Find((int)plane.AirfieldId);
+            if (airport == null || plane.Type == null) return OneFlight;
+            long standsFor = Math.Max(1, plane.Cargo.StandsFor);
+            if (plane.Cargo.Class == MovementClass.NightWave) return standsFor * OneFlight;
+            if (plane.Type.Design.Freighter && AirportCargo.IsFreighterStand(airport.Plan?.Find(plane.Stand)))
+            {
+                long hold = AirportCargo.HoldKg(plane.Type.Design);
+                if (hold <= 0) return OneFlight;
+                long outbound = AirFreight.Current.Waiting(airport.Number, false, AirCargoOffer.Freighter)?.TotalKg ?? 0;
+                long kg = Math.Max(plane.Cargo.Load.TotalKg, outbound);
+                return Math.Max(1, Math.Min(standsFor, (kg + hold - 1) / hold)) * OneFlight;
+            }
+
+            AirportCapacity capacity = airport.Capacity;
+            if (capacity.PassengersPerHour <= 0) return standsFor * OneFlight;
+            double busyHours = capacity.PassengersPerYear / (double)capacity.PassengersPerHour;
+            double drawnHours = FlightPlans.FlyingHoursPerDay * 365;
+            return Math.Max(1, (long)Math.Round(standsFor * OneFlight * Math.Min(1, busyHours / drawnHours)));
+        }
+
+        /// <summary>
+        /// Books a landing's charges at the city's airport it landed at; nothing for an airfield that is none of the book's.
+        /// They are for <paramref name="flightsMilli"/> thousandths of real flights: one, or what the drawn plane stands
+        /// for (<see cref="RealFlightsMilli"/>).
+        /// </summary>
+        public static void Book(AirportBook book, MunicipalBudget budget, Aircraft plane, long flightsMilli)
         {
             if (book == null || budget == null || plane?.Type == null || plane.AirfieldId <= 0 || plane.AirfieldId > int.MaxValue) return;
             Airport airport = book.Find((int)plane.AirfieldId);
@@ -654,19 +696,19 @@ namespace OpenSquare.Core.Air
             if (airport.Plan != null && airport.Plan.Ownership == AirportOwnership.Concession)
             {
                 // The operator keeps the charges (and the shops' and car parks' takings) and pays the city its fee on them.
-                budget.Receive(ConcessionLine, (landing + passengers + retail + parking) * AerodromeRules.Current.ConcessionFeeBp / 10_000);
+                budget.Receive(ConcessionLine, ForFlights((landing + passengers + retail + parking) * AerodromeRules.Current.ConcessionFeeBp / 10_000, flightsMilli));
             }
             else
             {
-                budget.Receive(LandingLine, landing);
-                if (!freighter) budget.Receive(PassengerLine, passengers);
-                BookAtc(airport, budget);
-                if (retail > 0) budget.Receive(RetailLine, retail);
-                if (parking > 0) budget.Receive(ParkingLine, parking);
+                budget.Receive(LandingLine, ForFlights(landing, flightsMilli));
+                if (!freighter) budget.Receive(PassengerLine, ForFlights(passengers, flightsMilli));
+                BookAtc(airport, budget, flightsMilli);
+                if (retail > 0) budget.Receive(RetailLine, ForFlights(retail, flightsMilli));
+                if (parking > 0) budget.Receive(ParkingLine, ForFlights(parking, flightsMilli));
             }
 
-            BookFuel(airport, budget, plane.Type);
-            AirportHandling.Book(airport, budget, plane);
+            BookFuel(airport, budget, plane.Type, flightsMilli);
+            AirportHandling.Book(airport, budget, plane, null, flightsMilli);
         }
 
         /// <summary>What a freighter pays to land, cents: by the tonnes it can carry (<see cref="AirCargoRules.FreighterLandingEurT"/>).</summary>
@@ -685,13 +727,13 @@ namespace OpenSquare.Core.Air
         /// <see cref="AtcRules.AnspFeeCentsPerLanding"/> unless the city pays a
         /// contract tower's posts instead (<see cref="AirportPlan.ContractTower"/>).
         /// Only where something controls the traffic: an AFIS unit, a tower or a
-        /// remote tower. An old airport pays none (its staff are its type's). Cents paid.
+        /// remote tower. An old airport pays none (its staff are its type's). Cents paid, for <paramref name="flightsMilli"/> thousandths of landings.
         /// </summary>
-        public static long BookAtc(Airport airport, MunicipalBudget budget)
+        public static long BookAtc(Airport airport, MunicipalBudget budget, long flightsMilli)
         {
             if (airport?.Plan == null || airport.Plan.ContractTower || airport.Plan.Ownership != AirportOwnership.City) return 0;
             if (AtcSiting.ViewPoint(airport.Plan, airport.Today) == null) return 0;
-            long fee = AerodromeRules.Current.Atc.AnspFeeCentsPerLanding;
+            long fee = ForFlights(AerodromeRules.Current.Atc.AnspFeeCentsPerLanding, flightsMilli);
             if (fee > 0) budget?.Pay(AtcLine, fee);
             return fee;
         }
@@ -718,8 +760,10 @@ namespace OpenSquare.Core.Air
         /// an old airport (its fuel was never counted) or a concession's. With a
         /// fuel farm the litres come out of its stock (<see cref="AirportFuel.Draw"/>):
         /// only what the farm gave is bought and sold, the airlines' own fuel is not.
+        /// The money is for the <paramref name="flightsMilli"/> thousandths of flights the plane stands for (#1782). The
+        /// stock gives one plane's litres: at a month an hour a drawn plane's flights are weeks of a small tank's fuel at once.
         /// </summary>
-        public static (long bought, long sold) BookFuel(Airport airport, MunicipalBudget budget, AircraftType type)
+        public static (long bought, long sold) BookFuel(Airport airport, MunicipalBudget budget, AircraftType type, long flightsMilli)
         {
             if (airport?.Plan == null || type == null) return (0, 0);
             bool farm = AirportFuel.HasFarm(airport.Plan, airport.Today), supplier = farm;
@@ -736,8 +780,8 @@ namespace OpenSquare.Core.Air
             if (farm) litres = AirportFuel.Draw(airport.Plan, airport.Today, (long)Math.Round(litres), r);
             if (airport.Plan.Ownership != AirportOwnership.City) return (0, 0);
             long price = d.Avgas ? r.AvgasCentsPerLitre : r.JetFuelCentsPerLitre;
-            long bought = (long)Math.Round(litres * price);
-            long sold = (long)Math.Round(litres * (price + r.IntoPlaneFeeCentsPerLitre));
+            long bought = ForFlights((long)Math.Round(litres * price), flightsMilli);
+            long sold = ForFlights((long)Math.Round(litres * (price + r.IntoPlaneFeeCentsPerLitre)), flightsMilli);
             budget?.Pay(FuelPurchaseLine, bought);
             budget?.Receive(FuelSaleLine, sold);
             return (bought, sold);

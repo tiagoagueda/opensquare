@@ -212,6 +212,9 @@ namespace OpenSquare.Commands
     /// <summary>How the freight commands (#1363) charge the city: with its transport works, all or nothing.</summary>
     static class FreightCharges
     {
+        /// <summary>What its works count as towards grants; an undo takes off the same.</summary>
+        public static string[] Tags => ProjectTags.ForTransport(TransportFacilityKind.RailStation);
+
         /// <summary>Why the city cannot pay, or null.</summary>
         public static string Refusal(long cents, bool editor)
         {
@@ -225,7 +228,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (editor || cents <= 0 || budget == null) return 0;
             budget.Pay("construction:transport", cents);
-            budget.ReportProject(cents, new ProjectSite(what, at.x, at.z), ProjectTags.ForTransport(TransportFacilityKind.RailStation));
+            budget.ReportProject(cents, new ProjectSite(what, at.x, at.z), Tags);
             return cents;
         }
 

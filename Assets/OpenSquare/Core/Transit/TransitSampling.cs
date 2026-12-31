@@ -40,6 +40,15 @@ namespace OpenSquare.Core.Transit
         public static int RealTripsPerRider(long calendarMsPerTick, int tripWeight) =>
             Factor(calendarMsPerTick, tripWeight) * Math.Max(1, tripWeight);
 
+        /// <summary>
+        /// What a thing drawn on the movement clock comes to on the calendar (#1782): its money, its passengers, its hours,
+        /// times <paramref name="standsFor"/>, the real things it stands for (<see cref="Factor"/> of one trip). Costs a month
+        /// (wages, upkeep) are the calendar's, so whatever such a thing earns or costs is booked by this one rule or
+        /// the two drift apart as the pace changes. Never for what is already counted on the calendar: a trip with
+        /// its weight, a shipment's tonnes.
+        /// </summary>
+        public static long Real(long drawn, int standsFor) => drawn * Math.Max(1, standsFor);
+
         /// <summary>Whether a trip rides, from its id: a fixed one in <paramref name="factor"/>, the same in every replay.</summary>
         public static bool Rides(ulong tripId, ulong personId, int factor)
         {

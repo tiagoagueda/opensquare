@@ -329,7 +329,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(0, old.National.Budget.ProgrammeGrantedCents);
 
             // As the save section upgrades it: the old bytes with zeros for the programme (and, from versions 12 to 15, no state lines or ledger, no region's say, nobody answering for the state, no interest groups).
-            byte[] upgraded = saved.Take(saved.Length - 44 - PoliticsSaveBytes.Groups(a)).Concat(new byte[44 + 4 + 1]).ToArray(); // and the flag of the terms (#656), false
+            byte[] upgraded = saved.Take(saved.Length - 44 - PoliticsSaveBytes.Groups(a)).Concat(new byte[44 + 4 + 1 + PoliticsSaveBytes.EmptyVersion19]).ToArray(); // and the flag of the terms (#656), false, and no partners (#1790)
             PoliticsWorld migrated = Load(upgraded, PoliticsWorld.SaveVersion);
             Assert.AreEqual(StateBudget.ProgrammeFor(migrated.National.Ideology), migrated.National.Budget.ProgrammeYearCents);
             Assert.AreEqual(0, migrated.National.Budget.ProgrammeGrantedCents);
@@ -552,6 +552,8 @@ namespace OpenSquare.Tests
             Assert.AreEqual(cash + 700_000_00, budget.BalanceCents, "paid at once");
             Assert.AreEqual(1_000_000_00, g.RequiredSpendCents, "the state's 70 % and the city's 30 %");
             budget.ReportProject(ProjectTags.Roads, 1_000_000_00);
+            long now = Start;
+            for (int m = 0; m < 2; m++) budget.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true); // spent, then a month in which it could still be undone (#1786)
             Assert.AreEqual(GrantStatus.Completed, g.Status);
         }
 

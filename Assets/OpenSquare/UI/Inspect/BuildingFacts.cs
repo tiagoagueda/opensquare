@@ -148,6 +148,7 @@ namespace OpenSquare.UI
             "no water" => Translations.Mark("Held back today: no water"),
             "slow broadband" => Translations.Mark("Held back today: slow broadband"),
             "wrecked premises" => Translations.Mark("Shut today: the premises are being repaired"),
+            "no premises" => Translations.Mark("Held back today: no premises"),
             "flood repairs" => Translations.Mark("Held back today: flood repairs"),
             _ => Translations.Mark("Held back today"),
         };

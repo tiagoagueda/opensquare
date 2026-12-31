@@ -884,6 +884,8 @@ type), closes it on the first corner or with Enter, and the game does the rest
 - **Redrawing.** Drawing a site that starts inside a plant redraws that
   plant's site: the panels are laid out again, the service building stays
   (the new outline must keep it), and the city pays for the panels added.
+  New and redrawn plants are public works, judged by the whole plant's cost
+  (#1786): above the mayor's tier they are proposed and built once approved.
 - **Seen.** The rows of panels drawn tilted on the ground in steps, with
   their frames and the fence (`SolarPlantView`); a click on the site opens
   its panel: panels, peak, now and what this sun and cloud allow, the tilt,
@@ -1842,8 +1844,11 @@ concession`, `SetUtilityOperatorCommand`) runs under a contract
   signed in the month it is next stepped.
 - `utility operator` lists each contract: its end, terms, last month's
   service, rent and penalties paid, and what buying it out costs now.
-- **Not yet:** the ruleset's `concession` approval (who must approve
-  handing a layer over) is not asked; there is no tender or choice between
+- **Who decides** (issue #1792): the ruleset's `concession` approval, for
+  handing over, buying back and renewing, and for removing a conceded
+  facility ([POLITICS.md](../POLITICS.md), "Concessions"). Letting a
+  contract lapse needs none.
+- **Not yet:** there is no tender or choice between
   bidders for a whole layer (a project has bids), no tariff cap separate from the ruleset's tariffs, no
   notification when a contract renews, ends or is penalised, and no panel
   beyond the console.
@@ -1867,7 +1872,9 @@ pure C#, tested in `UtilityTradeTests`; booked by `UtilityCostSystem` and
   capacity (W or mL/s), for 6 to 120 months, at the price the neighbour
   offers when signed, which then holds for the term. There must be an
   interconnector of that utility towards the neighbour. `trade end` ends one
-  early, with no penalty yet; at the end of its term a contract ends.
+  early for an exit payment (`UtilityTrade.ExitCents`, issue #1786): a tenth
+  of what it could still have carried to the end of its term at its price
+  (`trade:exit`), refused when the city cannot pay; at the end of its term a contract ends.
 - **Offers** (`UtilityTrade.Offer`): prices follow the ruleset's bulk
   prices (`road_costs.bulk_supply`). A neighbour pays 85 % of them for what
   it buys and asks 95 % for what it sells, each neighbour up to 4 % either

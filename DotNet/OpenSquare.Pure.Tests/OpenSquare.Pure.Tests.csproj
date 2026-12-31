@@ -300,6 +300,10 @@
     <Compile Include="$(OsDir)Tests\EditMode\TelecomModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BroadbandDemandTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EconomyModelTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\HomeTaxesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NeighbourHandOverTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LostPremisesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TownBalanceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PublicStaffTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OutCommutingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SimLaneTests.cs" />
@@ -552,6 +556,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\RoadSnowTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadMudTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsModelTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PendingProposalsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ProposedAnswerTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\VotesAndCoalitionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WhyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaysOutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsLoadNoticeTests.cs" />
@@ -651,6 +658,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\TransitLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoachLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OutsideLineCostsTests.cs" />
+    <!-- A month of each service at every pace (#1782). -->
+    <Compile Include="$(OsDir)Tests\EditMode\ServiceClocksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RopewayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SpecialTransitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunRoundTests.cs" />
@@ -974,6 +983,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CultureNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ResidentNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionKitTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlaceRulesetTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WorldRegionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AmericasOceaniaLivestockPackTests.cs" />
@@ -1058,6 +1068,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SelfUpgradeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ReleaseSigningTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioTownsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ScenarioGrowthTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServedSharesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TubeProfileTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ChallengeTests.cs" />

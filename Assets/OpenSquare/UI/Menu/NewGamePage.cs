@@ -62,6 +62,10 @@ namespace OpenSquare.UI
         Button m_NameOffer;
         IVisualElementScheduledItem m_NameUpdate;
 
+        // The country of the place searched for, and its box (south, north, west, east): known while the area stays in it (issue #1795).
+        string m_FoundCountry;
+        double[] m_FoundBounds;
+
         // Generated.
         float m_GenWidth = DefaultGeneratedSide, m_GenLength = DefaultGeneratedSide;
         string m_GenClimate = Core.Sky.ClimateCatalog.DefaultTypeId;
@@ -182,6 +186,8 @@ namespace OpenSquare.UI
                             BuildExisting(body);
                             break;
                     }
+
+                    m_ShowRules?.Invoke(); // the rules of the map's country (#1795)
                 });
             left.Add(m_SourceTabs);
         }
@@ -235,6 +241,8 @@ namespace OpenSquare.UI
                             // The place's name, numbered if another place has it (issue #1222): the search names it, so it replaces a typed one.
                             m_PlaceBaseName = place.Name.Split(',')[0].Trim();
                             m_NameTyped = false;
+                            m_FoundCountry = place.Country;
+                            m_FoundBounds = place.Bounds;
                             UpdatePlaceName();
                         }, "os-search-result");
                         b.text = place.Name; // the search server's words, plain as Ui.Button makes it (#1051)
@@ -385,6 +393,7 @@ namespace OpenSquare.UI
             }
 
             ShowNameCheck();
+            m_ShowRules?.Invoke(); // a map already built under the name knows its country (#1795)
         }
 
         // True when Start would meet a map of another place under the name: the real place's tab, and no scenario bringing its own map.
@@ -901,8 +910,7 @@ namespace OpenSquare.UI
         {
             string typed = Core.Naming.CityNameCatalog.Clean(m_TypedCityName);
             if (typed.Length > 0) return typed;
-            string ruleset = m_Setup.Mode == GameMode.Scenario && SelectedScenario != null ? SelectedScenario.RulesetId
-                : string.IsNullOrEmpty(m_Setup.RulesetId) ? Rules.DefaultRulesetId : m_Setup.RulesetId;
+            string ruleset = m_Setup.Mode == GameMode.Scenario && SelectedScenario != null ? SelectedScenario.RulesetId : ShownRuleset(out _, out _);
             s_RulesetCountries.TryGetValue(ruleset ?? string.Empty, out string country);
             string[] enabled = m_Setup.EnabledMods ?? new string[0];
             Core.Naming.CityNameCatalog names = s_Listings.Get("city names:" + string.Join("\n", enabled), m_PackagesStamp, () => LoadCityNames(enabled));
@@ -980,7 +988,7 @@ namespace OpenSquare.UI
                 item.Add(text);
                 item.RegisterCallback<ClickEvent>(_ =>
                 {
-                    m_SelectedMap = m;
+                    PickMap(m);
                     foreach ((VisualElement e, MapListing l) in items) e.SetSelected(l == m);
                 });
                 items.Add((item, m));
@@ -989,6 +997,13 @@ namespace OpenSquare.UI
 
             m_SelectedMap = maps[0];
             items[0].Item1.SetSelected(true);
+        }
+
+        /// <summary>Picks an existing map, as a click on it does; its country's rules show in the list (#1795).</summary>
+        public void PickMap(MapListing map)
+        {
+            m_SelectedMap = map;
+            m_ShowRules?.Invoke();
         }
 
         // ---------- Cheats ----------
@@ -1204,16 +1219,43 @@ namespace OpenSquare.UI
             }
 
             // TRANSLATORS: A text in the new game page. {0} is the default ruleset id
-            var rules = new List<(string, string)> { (string.Empty, Translations.T("Default ({0})", Rules.DefaultRulesetId)) };
+            var rules = new List<(string, string)> { (Rules.DefaultRulesetId, Translations.T("Default ({0})", Rules.DefaultRulesetId)) };
             rules.AddRange(rulesets.Where(r => r.id != Rules.DefaultRulesetId).Select(r => (r.id, r.name)));
             var dropdown = Ui.PlainChoices(new DropdownField(rules.Select(r => r.Item2).ToList(), Math.Max(0, rules.FindIndex(r => r.Item1 == m_Setup.RulesetId)))
             {
                 name = "ruleset",
             }); // names from packages (#1051)
-            dropdown.RegisterValueChangedCallback(_ => { m_Setup.RulesetId = rules[dropdown.index].Item1; ShowCityName(); });
+            dropdown.RegisterValueChangedCallback(_ =>
+            {
+                if (dropdown.index >= 0 && dropdown.index < rules.Count) ChooseRuleset(rules[dropdown.index].Item1);
+            });
+            List<string> names = dropdown.choices;
+            // TRANSLATORS: The entry picked in the list of rulesets on the new-game page while the map's country is not known yet. Short text: keep the translation short too
+            string byCountry = Translations.T("The country's own rules, if any");
             side.Add(dropdown);
             var imposed = Ui.Raw(string.Empty, "os-note");
+            imposed.name = "ruleset-reason";
             side.Add(imposed);
+            // The ruleset in the list and why it is there: the scenario's, the player's, or that of the map's country (#1795).
+            m_ShowRules = () =>
+            {
+                bool scenario = m_Setup.Mode == GameMode.Scenario;
+                ScenarioInfo chosen = SelectedScenario;
+                string why = string.Empty;
+                // TRANSLATORS: A label in the new game page. {0} is the ruleset id
+                if (scenario) why = chosen != null ? Translations.T("Set by the scenario: {0}", chosen.RulesetId) : string.Empty;
+                else
+                {
+                    string shown = ShownRuleset(out why, out bool open);
+                    // An entry of its own while the country is not known, so that picking any ruleset, the last game's too, is a choice.
+                    dropdown.choices = open ? names.Append(byCountry).ToList() : names;
+                    dropdown.SetValueWithoutNotify(open ? byCountry : rules[Math.Max(0, rules.FindIndex(r => r.Item1 == shown))].Item2);
+                }
+
+                imposed.text = why;
+                imposed.SetShown(why.Length > 0);
+                ShowCityName(); // in the style of the ruleset's country
+            };
             side.Add(Ui.Text("Country and local rules (election terms, taxes, land-use classes) are Lua rulesets from packages.", "os-note"));
 
             int community = (m_Setup.EnabledMods ?? new string[0]).Length;
@@ -1256,11 +1298,8 @@ namespace OpenSquare.UI
                 scenarioPanel.SetShown(scenario);
                 dropdown.SetEnabled(!scenario);
                 year.SetEnabled(!scenario);
-                imposed.SetShown(scenario && chosen != null);
                 if (scenario && chosen != null)
                 {
-                    // TRANSLATORS: A label in the new game page. {0} is the ruleset id
-                    imposed.text = Translations.T("Set by the scenario: {0}", chosen.RulesetId);
                     m_Setup.StartCalendarMs = chosen.StartCalendarMs ?? GameCalendar.DefaultStartMs;
                     m_Setup.StartMoneyCents = chosen.StartMoneyCents ?? -1;
                 }
@@ -1284,11 +1323,112 @@ namespace OpenSquare.UI
                 m_StartMoneyRow?.SetEnabled(!(scenario && chosen?.StartMoneyCents != null));
                 m_ShowDifficulty?.Invoke();
                 m_RefreshScenarioList?.Invoke();
-                ShowCityName(); // a scenario's ruleset names in its own country's style
+                m_ShowRules(); // and the city's name in the style of its country
                 m_ShowModifiers?.Invoke(); // a scenario's own map is no generated one (#654)
                 ShowNameCheck(); // a scenario with its own map does not use the name's map (issue #1222)
             };
             m_ModeChanged();
+        }
+
+        // ---------- The rules of the map's country (#1795) ----------
+
+        // Whether the player picked a ruleset on this visit; until then the map's country does, else the last game's stands.
+        bool m_RulesetChosen;
+        Action m_ShowRules;
+
+        /// <summary>The player picks a ruleset ("package/ruleset"): it stands whatever map is picked next.</summary>
+        public void ChooseRuleset(string rulesetId)
+        {
+            m_Setup.RulesetId = rulesetId;
+            m_RulesetChosen = true;
+            m_ShowRules?.Invoke();
+        }
+
+        /// <summary>The country a map folder was made with, or null. Settable for tests.</summary>
+        public static Func<string, string> CountryOfMap = ReadCountry;
+
+        static string ReadCountry(string folder)
+        {
+            try
+            {
+                return MapStorage.ReadTerritory(folder)?.Country;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
+            {
+                return null; // unreadable: the game reads it again when it opens the map
+            }
+        }
+
+        /// <summary>The ISO 3166 code of the country the map picked now is in; empty for an invented map, null for a real place not known yet.</summary>
+        string MapCountry()
+        {
+            string country = string.Empty;
+            switch (m_Source)
+            {
+                case Source.Existing when m_SelectedMap != null && m_SelectedMap.Definition.IsGeographic:
+                    country = CountryOfMap(m_SelectedMap.Folder);
+                    break;
+                case Source.RealPlace when m_Picker != null:
+                    country = CountryOfMap(MapCreation.RealPlaceFolder(m_PlaceName?.value ?? string.Empty, CurrentRealPlace()));
+                    if (m_NameCheck?.Verdict == Core.Terrain.Import.MapReuseVerdict.OtherPlace) country = null;
+                    if (string.IsNullOrEmpty(country) && m_FoundCountry != null && m_FoundBounds != null &&
+                        m_Picker.AreaLatitude >= m_FoundBounds[0] && m_Picker.AreaLatitude <= m_FoundBounds[1] &&
+                        m_Picker.AreaLongitude >= m_FoundBounds[2] && m_Picker.AreaLongitude <= m_FoundBounds[3])
+                    {
+                        country = m_FoundCountry;
+                    }
+
+                    if (string.IsNullOrEmpty(country)) country = null;
+                    break;
+            }
+
+            return country;
+        }
+
+        /// <summary>The rules of a country among those a game started now would load.</summary>
+        Core.Regions.PlaceRuleset RulesOf(string country)
+        {
+            string[] enabled = m_Setup.EnabledMods ?? new string[0];
+            Core.Regions.RegionKitCatalog kits = s_Listings.Get("region kits:" + string.Join("\n", enabled), m_PackagesStamp,
+                () => FromPackages(enabled, packages => Core.Regions.RegionKitCatalog.Load(packages, null)));
+            bool Loads(string ruleset)
+            {
+                string package = ruleset.Split('/')[0];
+                return package.StartsWith(ModManifest.CorePrefix, StringComparison.Ordinal) || enabled.Contains(package);
+            }
+
+            return Core.Regions.PlaceRuleset.For(country, kits, s_Listings.Get("rulesets", m_PackagesStamp, FindRulesets)
+                .Where(r => Loads(r.id)).Select(r => (r.id, s_RulesetCountries.TryGetValue(r.id, out string of) ? of : string.Empty)));
+        }
+
+        /// <summary>The ruleset a sandbox game started now would play by, and why when the player did not pick it; <paramref name="open"/> while the map's country, not known yet, may still bring others.</summary>
+        string ShownRuleset(out string why, out bool open)
+        {
+            why = string.Empty;
+            open = false;
+            string last = string.IsNullOrEmpty(m_Setup.RulesetId) ? Rules.DefaultRulesetId : m_Setup.RulesetId;
+            if (m_RulesetChosen) return last;
+            string country = MapCountry();
+            if (country == null)
+            {
+                open = true;
+                // TRANSLATORS: Under the list of rulesets on the new-game page, for a real place whose map is not made yet.
+                why = Translations.T("If the place's country has rules of its own, the game starts with them.");
+                return last;
+            }
+
+            Core.Regions.PlaceRuleset place = RulesOf(country);
+            if (place.Missing != null)
+            {
+                // TRANSLATORS: Under the list of rulesets on the new-game page. {0} is the id of a ruleset ("package/ruleset")
+                why = Translations.T("The country's own rules ({0}) are not installed or are switched off.", place.Missing);
+                return place.RulesetId ?? Rules.DefaultRulesetId;
+            }
+
+            if (place.RulesetId == null) return last;
+            // TRANSLATORS: Under the list of rulesets on the new-game page. {0} is a country's two-letter code
+            why = Translations.T("The rules of the map's country ({0}).", country);
+            return place.RulesetId;
         }
 
         // ---------- World regions (#962) ----------
@@ -2037,6 +2177,13 @@ namespace OpenSquare.UI
         void Launch(GameSetup setup, TerrainMap map, string name, string folder = null)
         {
             var errors = new List<string>();
+            // Nobody picked rules: those of the map's country, where it has any, before the last game's (#1795).
+            if (setup.Mode == GameMode.Sandbox && !m_RulesetChosen && map?.Territory != null)
+            {
+                Core.Regions.PlaceRuleset place = RulesOf(map.Territory.Country);
+                if (place.RulesetId != null || place.Missing != null) setup.RulesetId = string.Empty;
+            }
+
             // The city's tutorial panel takes it when the city opens (never in the editor).
             Core.Tutorials.Tutorial tutorial = m_Editor ? null : m_Tutorials.Find(m_TutorialId);
             TutorialSession.Next = tutorial;

@@ -1,4 +1,5 @@
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
@@ -136,10 +137,10 @@ namespace OpenSquare.Commands
             {
                 ProposalRequest request = DamApproval.Request(CommandSponsor.Of(this), plan.HeightM, plan.AreaM2, losses, total,
                     plan.BedX, plan.BedZ, (int)math.ceil(math.max(plan.ReachUpstreamM, plan.LengthM)), AsApproved());
-                if (!PoliticsSession.Gate(request, out _))
+                if (!PoliticsSession.Gate(request, out Proposal answer))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: a contested project, the dam is built once it is approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: a contested project, the dam is built once it is approved.");
                     return;
                 }
             }
@@ -147,11 +148,11 @@ namespace OpenSquare.Commands
             Dam dam = DamSession.Build(entityManager, plan, Editor);
             if (!Editor) DamClearing.Track(dam);
             Built = dam.Id;
-            CostCents = state ? 0 : PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, total, Editor);
+            CostCents = state ? 0 : PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, total, Editor, new ProjectSite(null, plan.BedX, plan.BedZ));
         }
 
         /// <summary>The copy politics carries out once it approves the dam.</summary>
-        public BuildDamCommand AsApproved() => new BuildDamCommand(Wall, Crest, Type, Editor, approved: true, ReturnYears, Gated, GateMode);
+        public BuildDamCommand AsApproved() => new BuildDamCommand(Wall, Crest, Type, Editor, approved: true, ReturnYears, Gated, GateMode) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open.
         public string PayloadId => "utilities.dam";

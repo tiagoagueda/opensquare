@@ -2191,8 +2191,10 @@ like everyone else (capacity, dwell, crowding, the line's statistics); those
 who do not fit are not carried and do not wait for the next one. Each pays
 a ticket by distance (`OutsideLinks.FareCents`: coaches €2 + 6 c/km,
 commuter €1.50 + 8 c/km, intercity €3 + 9 c/km, high-speed €5 + 13 c/km),
-booked like other fares under the line's operator terms. Totals in
-`BusStats.OutsideIn`, `OutsideOut`, `OutsideTurnedAway` (`bus stats` in the
+booked like other fares under the line's operator terms. They come with the
+vehicle, so they are on its clock: each pays for as many people as the vehicle
+stands for, as its kilometres and hours do (#1782, "Two clocks" below). Totals,
+in real people, in `BusStats.OutsideIn`, `OutsideOut`, `OutsideTurnedAway` (`bus stats` in the
 console); saved in `transport.runs` version 3, and the groups on board are
 saved as riders. All in whole numbers from the vehicle, the hour and the
 place in the round, so runs replay the same.
@@ -2214,6 +2216,28 @@ the trains; a line passing through the map (in by one edge, out by
 another); freight trains that run to the economy's summed capacity (they run on
 the track since #207, see "Freight trains", but to a fixed headway); outside demand scaled by the size of the city and the far
 town.
+
+### Two clocks (issue #1782)
+
+Vehicles, planes and ships move on the movement clock, in real seconds; wages,
+upkeep and people's trips follow the calendar, which runs 24 times faster at a day
+an hour and 720 times at the default month an hour (`TransitSampling.Factor`). Money
+comes out right only when both sides are on one clock. One rule does it
+(`TransitSampling.Real`, `CarriedVehicles` for places and fares aboard):
+
+- **What moves on the movement clock** stands for that many real ones, so what it
+  earns and what it costs are booked that many times: a line's kilometres, hours and
+  passengers to and from beyond the map, a plane's landing, a ship's call, a shared
+  bike's day.
+- **What is already counted on the calendar** pays once: a trip with its weight (a
+  car on a shuttle, a shared bike's rider, a car parked), a shipment's tonnes.
+
+Never both for the same thing. `ServiceClocksTests` holds the rules in `Core` to it: a
+calendar month earns and costs the same at every pace they are given. That the
+systems of `Simulation` give them the game's pace has no test: a landing, a light
+aircraft or a ship's call booked without one does not compile, but
+`BikeShareFleet.TimeScale`, `AirTraffic.StandsFor` and `SeaFreightFleet.StandsFor` are
+1 until their system sets them each tick.
 
 ## High-speed lines and stations (issue #209)
 
@@ -4097,11 +4121,14 @@ nothing places yet.
   each started minute), and the better of bike and scooter. It weighs the walk
   double, the ride as cycling (in the weather) and the fare at the value of
   time, with `shared_bias`.
-- A trip that chooses one **takes** as many vehicles as it stands for
-  (sampled trips), keeps a dock at the far end for each bike, and the vehicles
-  arrive there when the ride ends, so stations empty and fill with use.
-  When fewer vehicles or docks are left than the trip stands for (those
-  before took them), as many ride as there are, paying a fare each, and the
+- A trip that chooses one **takes** vehicles for the riders it stands for. Trips
+  are the calendar's and bikes ride on the movement clock, so a bike serves
+  as many riders as the calendar runs faster (24 at a day an hour, 720 at a month
+  an hour; `CarriedVehicles.Places`, those who make up no bike yet counted for
+  the next, #1782), each paying a fare. A dock at the far end is kept for each
+  bike, and it arrives there when the ride ends, so stations empty and fill with use.
+  When fewer vehicles or docks are left than the riders need (those
+  before took them), as many ride as they carry, and the
   rest choose again as a trip of their own with the stations as they are
   now (its trip id tagged `TripSampling.SplitBit`, so it counts in the
   statistics by its weight but the household's commute only once); with none left, the whole trip chooses again without a shared one
@@ -4113,7 +4140,11 @@ nothing places yet.
 - **Money**: a `municipal` operator (Lisbon's GIRA) puts the fares under
   transit fares and pays `vehicle_per_day` a vehicle and
   `rebalance_per_vehicle` a move under transit operations; any other operator
-  is private and keeps both (`BikeShareStats` still counts them).
+  is private and keeps both (`BikeShareStats` still counts them). Both costs are
+  in calendar time: €1.50 a vehicle a calendar day, and a vans' round of the movement
+  clock for as many of the calendar's (#1782). When the pace changes, and once for a
+  save from before #1782, rides under way end and every station goes back to its target
+  free, so no vehicle moved at one pace is charged at another's.
 - A dock removed hands its bikes to the nearest station with room; rides
   heading to it end at the nearest with room.
 - **Routing hook** (issue #181): `BikeShareFleet.TryPickUp` and `TryDropOff`
@@ -4412,9 +4443,9 @@ On a line that leaves the map, riders to and from beyond it count first, as many
 as its vehicles carry over the timetable, each at the ticket beyond the map
 ("Lines beyond the map" above); riders in town pay what is left of the costs
 (#1650). They pay with free travel in town too, so there the figure shows only
-when they cover the costs alone. The accounts still book one fare for
-each simulated rider from beyond the map, whatever the pace (#1581), so such a
-line earns less than the figure takes it to.
+when they cover the costs alone. The accounts book their fares for as many
+people as each vehicle stands for (#1782), so such a line earns what the figure
+takes it to at every pace.
 
 All these figures are in real riders at every pace (#1627). Every real trip
 pays its fare and the costs are those of the calendar, so costs over a fare
@@ -4564,7 +4595,8 @@ headway give its punctuality, its riders against the town's its share. A
 private company, played or not, buys vehicles only out of its cash ("The
 company cannot afford it."), and one insolvent (four months overdrawn, or
 past its debt limit) hands its lines and vehicles to the town's own
-company. The town's own company's books mirror the town's budget.
+company and takes no line for three years (issue #1786); after that it asks
+10 % more per kilometre for each time it failed. The town's own company's books mirror the town's budget.
 
 **A concession's contract** (issue #1412, `Commands/LineContracts.cs`).
 While a player runs a private company, each line it operates under a
@@ -5833,7 +5865,9 @@ staff's wages as the recurring cost `transport.ports`, paid from the
 transport budget (`PortBudget.MonthlyCents`). Each cargo ship's call
 pays harbour dues (`SeaFreightFleet.Called`, `PortBudget.CargoCallDues`:
 1 000 € a call and 0.80 € a tonne lifted off or on), the budget line
-`tariff:harbour_dues`. Ferry fares already go through the transit fares
+`tariff:harbour_dues`. The dues for the call are for the real ships the drawn one
+stands for (`SeaFreightFleet.StandsFor`, #1782); the tonnes are real
+shipments and pay once. Ferry fares already go through the transit fares
 (`FerrySystem.ChargeFare`, `fee:transit_fares`, "Ferries" below), and
 cruise passengers pay their fee per head (`fee:cruise-passengers`).
 

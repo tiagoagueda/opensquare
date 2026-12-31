@@ -109,6 +109,7 @@ namespace OpenSquare.Core.Zoning
                 CityImpactBp = city,
                 LocalImpactBp = local,
                 Contested = households > 0,
+                Matter = ProposalMatter.Building(demolish ? "take_down" : "take", at),
                 Payload = payload,
             };
         }
@@ -167,6 +168,7 @@ namespace OpenSquare.Core.Zoning
                 HasLocation = true,
                 Location = at,
                 RadiusM = 500,
+                Matter = ProposalMatter.Building("pull_down", at),
                 SponsorParty = sponsor,
                 Stance = new Ideology(0, -20, 40, 0),
                 CityImpactBp = city,

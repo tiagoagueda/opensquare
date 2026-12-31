@@ -345,10 +345,14 @@ the ruleset (`ev_share`, `home_charger_share`, `work_charger_share`).
   (`ChargingGrid`), which the next power solve puts on the road's cable. A
   charger that loses power gives nothing to the cars plugged in.
 
-Households do not drive in traffic yet: the car trips are the stand-in random
-trips (`traffic trips`), a share of them electric, and the fleet is as large
-as the most electric cars out at once. When households drive, each one's car
-becomes an `EvCar` and the same rules apply. `parking ev` shows the figures.
+Only the stand-in random trips of the console (`traffic trips`) use the chargers
+so far, a share of them electric, and the fleet is as large as the most electric
+cars out at once. Households drive their own cars, but those have no battery of
+their own to follow: a household only knows how many of its cars are electric
+(`Household.ElectricCars`, for its bills and its choice of travel), they park in
+general bays only (`ParkingPlace.Takes`), and they never take a charging bay. So no
+energy is sold to residents at a kerb charger and `fee:charging` is owed nothing
+(checked for #1785). For that, each electric car has to become an `EvCar`. `parking ev` shows the figures.
 Electric cars are drawn as battery-car models. The fleet, every battery's
 charge and the cars on charge are saved with the traffic (`traffic.agents`).
 
@@ -1639,8 +1643,9 @@ go with their station (Stops and stations).
 
 The card by the cursor gives the whole price (`AreaBulldozeBill`): what the
 roads give back, what buying back each facility under a project concession costs
-(as `RemoveUtilityCommand` does first), the survey fee of each protected
-building, and, for woods that need a permit, the replanting fee.
+(as `RemoveUtilityCommand` does first), what the owners of private buildings in
+use are paid ([design/LAND.md](design/LAND.md), "Demolition"), the survey fee of
+each protected building, and, for woods that need a permit, the replanting fee.
 
 Overhead lines, utility facilities and oil pipelines are on by default (the
 Utilities filter; #828). A line or facility the state owns is counted and left
@@ -2019,7 +2024,9 @@ junctions between the pieces, where the tracks part for the island, goes with th
   waves.
 - **Crossings** per road: automatic, zebra (drivers give way, on a priority
   road too), unmarked (no priority: people wait for a gap) or none. A zebra on a straight road makes a node there.
-- **Tolls**: a price per vehicle, paid to the municipal budget (`fee:tolls`).
+- **Tolls**: a price per vehicle, paid to the road's owner (issue #1788): the
+  municipal budget (`fee:tolls`) where every road at the toll is the city's;
+  on the state's roads the state keeps it.
   A barrier stops every vehicle (12 s by default); a gantry charges at full
   speed. Route choice weighs each cent as 3 s.
 - **Roundabout**: the page's row under the controls rebuilds the junction as a compact,
