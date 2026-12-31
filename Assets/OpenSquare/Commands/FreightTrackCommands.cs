@@ -21,8 +21,11 @@ namespace OpenSquare.Commands
     /// each of <see cref="Roles"/> (<see cref="FreightTrackRole"/>). Checked and priced by <see cref="YardPlanner"/>; free
     /// in the scenario editor.
     /// </summary>
-    public sealed class LayYardCommand : ISimCommand, IValidatedCommand
+    public sealed class LayYardCommand : ISimCommand, IValidatedCommand, IIssuedCommand
     {
+        /// <summary>Who builds it: whether they need the state's permit to fell its wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         /// <summary>The most tracks one drag lays.</summary>
         public const int MaxTracks = 12;
 
@@ -91,7 +94,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            Reason = FreightCharges.Refusal(offer.CostCents, Editor);
+            Reason = (Editor ? null : FellingPermit.Refuse(Issuer, offer.Wood)) ?? FreightCharges.Refusal(offer.CostCents + offer.WoodCents, Editor); // with its wood (#1823)
             if (Reason != null) return;
             FreightEditor.FollowOldYards(entityManager);
             List<Entity> tracks = FreightEditor.LayYard(entityManager, offer, context, out string refused);

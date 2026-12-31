@@ -35,6 +35,19 @@ namespace OpenSquare.Simulation.Freight
             }
         }
 
+        /// <summary>The wood on the ground a loading place would take (issue #1823): its rectangle, or its strip beside the track <paramref name="segment"/>. One on a platform takes none.</summary>
+        public static Core.Forestry.ForestStands.Felling WoodOf(EntityManager em, Entity segment, LoadingPlacePlan plan)
+        {
+            LoadingPlaceRequest r = plan.Request;
+            var ground = new List<Rect2>();
+            if (r.Host == LoadingHost.Ground) ground.Add(r.Ground);
+            else if (r.Host != LoadingHost.Platform && segment != Entity.Null) Strip(Stations.StationQueries.Track(em, segment), r.From, r.To, r.Side, r.Width, ground);
+            return Zoning.WoodlandWorks.OfRects(ground);
+        }
+
+        /// <summary>The wood on the ground of a terminal's part or store.</summary>
+        public static Core.Forestry.ForestStands.Felling WoodOf(FreightPartPlan plan) => Zoning.WoodlandWorks.OfRects(new[] { plan.Ground });
+
         static void Footprints<T>(EntityManager em, List<Rect2> into) where T : unmanaged, IComponentData
         {
             foreach (Entity e in All<T>(em)) Footprint(em, e, into);
