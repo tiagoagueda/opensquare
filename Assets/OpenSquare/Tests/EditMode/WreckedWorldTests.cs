@@ -179,6 +179,65 @@ namespace OpenSquare.Tests
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TheVehiclesAFullDepotHadNoRoomForComeBackWithTheJoinedLine(bool changed)
+        {
+            int number = City(farDepot: true, out _, out _);
+            // The far depot is nearly full with a line of its own.
+            float3 far = new float3(400, 0, 60);
+            Entity farDepot = TransportEditor.FindFacility(Em, far, 40f);
+            int free = TransportEditor.FreeBays(Em, farDepot, Entity.Null);
+            Entity[] stops = new[] { 280f, 340f }.Select(x => Place("bus.stop", new float3(x, 0, -15))).ToArray();
+            Step(m_World);
+            var local = new AddBusLineCommand(At(farDepot), stops.Select(At).ToArray(), free - 1, 5f, editor: true, kind: TransitMode.Bus);
+            Apply(local);
+            Assert.That(local.Reason, Is.Null);
+            DisasterDamage.Hit(Em, Middle(), 900, DisasterHazard.Ground, 1);
+            Step(m_World);
+            var split = new SplitBusLineCommand(number);
+            Apply(split);
+            Assert.That(split.Reason, Is.Null);
+            SplitLine parts = Em.GetComponentData<SplitLine>(TransportEditor.FindLine(Em, number));
+            Assert.That((parts.Buses, parts.FirstBuses, parts.SecondBuses), Is.EqualTo((6, 3, 1)), "room for one");
+            if (changed) Assert.That(TransportEditor.SetLineBuses(Em, number, 2), Is.Null);
+
+            var warnings = new List<string>();
+            List<SaveChunk> chunks = WorldSaver.Capture(Em, SaveRegistry.Sections, warnings);
+            using World loaded = NewWorld("Loaded");
+            WorldSaver.Restore(loaded.EntityManager, chunks, SaveRegistry.Sections, warnings);
+            Assert.That(warnings, Is.Empty);
+            foreach (World world in new[] { m_World, loaded })
+            {
+                RoadWorksSystem.FinishAll(world.EntityManager);
+                Step(world);
+                Assert.That(TransportEditor.JoinSplitLines(world.EntityManager), Is.EqualTo(new[] { number }), world.Name);
+                BusLine whole = world.EntityManager.GetComponentData<BusLine>(TransportEditor.FindLine(world.EntityManager, number));
+                Assert.That(whole.Buses, Is.EqualTo(changed ? 3 : 6), world.Name);
+            }
+        }
+
+        [Test]
+        public void ASplitLineIsNotJoinedOntoADepotStillWrecked()
+        {
+            int number = City(farDepot: true, out Entity depot, out _);
+            DisasterDamage.Hit(Em, Middle(), 900, DisasterHazard.Ground, 1);
+            Step(m_World);
+            var split = new SplitBusLineCommand(number);
+            Apply(split);
+            Assert.That(split.Reason, Is.Null);
+            DisasterDamage.Hit(Em, depot, 900, DisasterHazard.Shaking, 1);
+            Assert.That(DisasterDamage.IsCut(depot), Is.True);
+            RoadWorksSystem.FinishAll(Em);
+            Step(m_World);
+            Assert.That(TransportEditor.JoinSplitLines(Em), Is.Empty, "the road is repaired, the depot is not");
+            Assert.That(TransportEditor.Lines(Em).Count, Is.EqualTo(2));
+
+            DisasterDamage.Restore(Em, depot, DisasterDamage.City.Records.Single(r => r.Id == PersistentIds.Of(Em, depot)), 2027);
+            Step(m_World);
+            Assert.That(TransportEditor.JoinSplitLines(Em), Is.EqualTo(new[] { number }), "both are");
+        }
+
         [Test]
         public void ALineWithADepotOnOneSideOnlyStaysSuspended()
         {

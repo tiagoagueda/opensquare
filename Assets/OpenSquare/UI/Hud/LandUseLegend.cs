@@ -12,7 +12,7 @@ namespace OpenSquare.UI
     /// <summary>
     /// The legend of the land-use plan (L): every class with its colour on the
     /// map. The rows are brushes: click one, then paint. In the scenario editor
-    /// (F9) the plan changes as the brush moves; in a game a stroke is a
+    /// the plan changes as the brush moves; in a game a stroke is a
     /// request that goes through politics where the ruleset says. Below the
     /// rows: the brush size, undo (Ctrl+Z), what came of the last request, and
     /// how many changes are waiting for a decision (striped on the map).

@@ -1259,7 +1259,9 @@ if (!w.Budget.CanAfford(cents)) { /* refuse the build */ }
 ```
 
 Terraforming and road grading (`GameSession.TerraformSpent`) are charged as
-`construction:ground` automatically.
+`construction:ground` automatically, with the relaying of the roads, tracks and poles that go along
+(`GroundRelay`, issue #1808; the prices and their sources are in [MAPS.md](MAPS.md)). For walls, canals and
+locks that relaying is on `construction:waterworks` with the works, and comes back as `refund:waterworks`.
 
 **Utility bills** (issue #242): when the month closes, each household and
 each firm's premises pays a month of what it used at the last utility solve,

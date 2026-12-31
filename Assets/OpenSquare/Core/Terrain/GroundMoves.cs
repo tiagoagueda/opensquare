@@ -1,3 +1,4 @@
+using System;
 using Unity.Mathematics;
 
 namespace OpenSquare.Core.Terrain
@@ -10,7 +11,31 @@ namespace OpenSquare.Core.Terrain
     public static class GroundMoves
     {
         /// <summary>One application of a brush.</summary>
-        public static MovedGround Of(TerrainMap map, TerraformBrush brush)
+        /// <param name="spared">Ground it works around, or null.</param>
+        public static MovedGround Of(TerrainMap map, TerraformBrush brush, SparedGround spared = null)
+        {
+            MovedGround moved = Layer(map, brush, spared);
+            // Restore puts the detail layer back at the same time, in the circle as that layer takes it.
+            return brush.Operation == TerraformOperation.Restore && map.Detail.TileCount > 0 && Terraformer.Runs(brush)
+                ? RestoreMoves.Both(moved, map.Detail, brush.Centre.x, brush.Centre.y, math.max(brush.Radius, 1f), brush.Strength, RestoreLimit(map, brush, spared))
+                : moved;
+        }
+
+        /// <summary>How near to a spared plot the map's own samples stay: a cell's diagonal, and for Restore one of the finer grid both its layers are judged on (<see cref="RestoreMoves"/>).</summary>
+        internal static float CoarseReach(float cell, in TerraformBrush brush) =>
+            SparedGround.ReachOf(brush.Operation == TerraformOperation.Restore ? cell + RestoreMoves.StepBeside(cell, math.max(brush.Radius, 1f)) : cell);
+
+        /// <summary>How much of a residual's change Restore makes beside spared ground, on top of what the map's own cells do; null when nothing is spared.</summary>
+        internal static Func<float, float, float, float> RestoreLimit(TerrainMap map, in TerraformBrush brush, SparedGround spared)
+        {
+            if (spared == null || spared.None) return null;
+            MovedGround coarse = Layer(map, brush, spared);
+            float reach = SparedGround.ReachOf(TerrainDetail.Metres(TerrainDetail.CoarsestSpacing) + RestoreMoves.StepBeside(map.Definition.CellSize, math.max(brush.Radius, 1f)));
+            return (x, z, change) => spared.Limit(x, z, change, reach, coarse.At(x, z));
+        }
+
+        /// <summary>The move of the layer a brush shapes; for Restore the map's own.</summary>
+        static MovedGround Layer(TerrainMap map, TerraformBrush brush, SparedGround spared)
         {
             float cell = map.Definition.CellSize;
             float2 corner = map.Definition.Min;
@@ -18,12 +43,28 @@ namespace OpenSquare.Core.Terrain
             bool restore = brush.Operation == TerraformOperation.Restore;
             bool fine = !restore && brush.DetailSpacing > 0 && map.Detail.Allows(brush.DetailSpacing);
             float step = fine ? TerrainDetail.Metres(brush.DetailSpacing) : cell;
-            float asked = brush.Radius;
             brush.Radius = math.max(brush.Radius, fine ? 2f * step : cell);
             float most = Terraformer.MostPerStep;
+            float reach = fine ? SparedGround.ReachOf(step) : CoarseReach(cell, brush);
             TerraformBrush b = brush;
             float Ground(float2 p) => fine ? map.HeightAt(p) : map.CoarseHeightAt(p); // the layer it shapes
-            MovedGround moved = Shaped(map, new float4(b.Centre - b.Radius, b.Centre + b.Radius), step, p =>
+            var area = new float4(b.Centre - b.Radius, b.Centre + b.Radius);
+            float Made(float2 p) => spared?.Limit(p.x, p.y, Change(p), reach) ?? Change(p);
+            MovedGround moved = Shaped(map, area, step, Made);
+            if (!fine || spared == null || spared.None) return moved;
+
+            // Beside a plot the move may end between two samples, so it is looked at where the ground really has them: finer in finer blocks.
+            int finest = map.Detail.FinestSpacingIn(area.x, area.y, area.z, area.w);
+            for (int s = b.DetailSpacing / 2; finest > 0 && s >= math.max(finest, TerrainDetail.OneMetre); s /= 2)
+            {
+                MovedGround coarser = moved;
+                int spacing = s;
+                moved = Shaped(map, area, TerrainDetail.Metres(s), p => map.Detail.BlockAt(p.x, p.y) is DetailBlock block && block.Spacing <= spacing ? Made(p) : coarser.At(p.x, p.y));
+            }
+
+            return moved;
+
+            float Change(float2 p)
             {
                 float distance = math.distance(p, b.Centre);
                 if (distance > b.Radius) return 0f;
@@ -41,10 +82,7 @@ namespace OpenSquare.Core.Terrain
                         return math.clamp((map.BaseHeightAt(p) - map.CoarseHeightAt(p)) * math.saturate(s), -most, most);
                     default: return 0f;
                 }
-            });
-
-            // Restore puts the detail layer back at the same time, in the circle as that layer takes it.
-            return restore && map.Detail.TileCount > 0 ? RestoreMoves.Both(moved, map.Detail, b.Centre.x, b.Centre.y, math.max(asked, 1f), b.Strength) : moved;
+            }
         }
 
         /// <summary>An even slope between two points (<see cref="Terraformer.GradeSlope"/>).</summary>
@@ -68,7 +106,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>The moves at the map's own places: samples lie where the map's do, so none falls between two of them.</summary>
-        static MovedGround Shaped(TerrainMap map, float4 area, float step, System.Func<float2, float> metres)
+        static MovedGround Shaped(TerrainMap map, float4 area, float step, Func<float2, float> metres)
         {
             float2 min = map.Definition.Min, max = map.Definition.Max;
             var moved = new MovedGround(min.x, min.y, step);

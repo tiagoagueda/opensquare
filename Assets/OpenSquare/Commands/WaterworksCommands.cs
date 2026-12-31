@@ -43,6 +43,14 @@ namespace OpenSquare.Commands
             return cents;
         }
 
+        /// <summary>Gives back what taking a work away cost to relay roads and poles, as an undo puts it back (issue #1808).</summary>
+        public static long GiveBack(StoodBefore before, bool free)
+        {
+            if (!free || !(before?.PaidCents > 0) || !(EconomySession.Current?.Budget is MunicipalBudget budget)) return 0;
+            budget.Receive("refund:waterworks", before.PaidCents);
+            return before.PaidCents;
+        }
+
         /// <summary>A command's line as the pure limits read it (<see cref="WorksLimits"/>); null stays null.</summary>
         public static (float x, float z)[] Pairs(float2[] line)
         {
@@ -117,6 +125,9 @@ namespace OpenSquare.Commands
         /// <summary>What stood there when it was taken away, for that undo (issue #1808). Never sent.</summary>
         [Net.NotSent] public StoodBefore Before { get; set; }
 
+        /// <summary>What that undo gave back: the relaying paid as it was taken away.</summary>
+        public long RefundCents { get; private set; }
+
         public BuildWallCommand(WallKind kind, float2[] line, float top, float foot = float.NaN, RetainingType? type = null,
             bool highSideLeft = true, float bandM = float.NaN)
             : this(kind, line, top, foot, type, highSideLeft, bandM, GameSession.IsScenarioEditor)
@@ -177,11 +188,13 @@ namespace OpenSquare.Commands
             StandingOnGround.Asked ground = StandingOnGround.Wall(entityManager, MapSession.Current, plan, Before); // issue #1808
             if ((Reason = ground.Verdict.Reason) != null) return;
             bool state = WaterworksSession.StateOwned(Kind);
-            if (!state && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor || Free)) != null) return;
+            long cents = plan.CostCents + (state || Editor || Free ? 0 : ground.RelayCents(entityManager)); // with the roads and poles that go along
+            if (!state && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor || Free)) != null) return;
             WaterWall wall = works.BuildWall(plan, WaterworksSession.Ground(MapSession.Current), WaterworksCommandRules.NowMs(entityManager), state, false, Before?.WorkId ?? 0);
             Built = wall.Id;
             ground.Follow(entityManager, slopes: false);
-            CostCents = state ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor || Free);
+            CostCents = state ? 0 : WaterworksCommandRules.Pay(cents, Editor || Free);
+            RefundCents = WaterworksCommandRules.GiveBack(Before, Free);
         }
     }
 
@@ -190,6 +203,9 @@ namespace OpenSquare.Commands
     {
         public readonly int WallId;
         public bool Removed { get; private set; }
+
+        /// <summary>What relaying the roads and poles on the ground it held cost (issue #1808).</summary>
+        public long CostCents { get; private set; }
         public string Reason { get; private set; }
 
         /// <summary>What builds it again as it stood, as the area bulldoze's undo does, or null: the proof that undo needs (issue #1070, <see cref="UndoLedger"/>).</summary>
@@ -219,9 +235,13 @@ namespace OpenSquare.Commands
 
             StandingOnGround.Asked ground = StandingOnGround.WallGone(entityManager, MapSession.Current, works, wall);
             if ((Reason = ground.Verdict.Reason) != null) return;
-            Stood = StoodBefore.Now(entityManager, works, WallId).Write();
+            bool free = wall.StateOwned || GameSession.IsScenarioEditor;
+            long cents = free ? 0 : ground.RelayCents(entityManager);
+            if ((Reason = WaterworksCommandRules.CannotAfford(cents, free)) != null) return;
+            Stood = StoodBefore.Now(entityManager, works, WallId, cents).Write();
             works.RemoveWall(WallId, MapSession.Current.PlayWater, WaterworksSession.Ground(MapSession.Current));
             ground.Follow(entityManager);
+            CostCents = WaterworksCommandRules.Pay(cents, free);
             Removed = true;
             Remake = remake;
         }
@@ -361,6 +381,9 @@ namespace OpenSquare.Commands
         /// <summary>What stood there when it was taken away, for that undo (issue #1808). Never sent.</summary>
         [Net.NotSent] public StoodBefore Before { get; set; }
 
+        /// <summary>What that undo gave back: the relaying paid as it was taken away.</summary>
+        public long RefundCents { get; private set; }
+
         public DigCanalCommand(float2[] line, float[] widths, float[] depths, CanalBank bank, CanalUse use)
             : this(line, widths, depths, bank, use, GameSession.IsScenarioEditor)
         {
@@ -405,11 +428,13 @@ namespace OpenSquare.Commands
             StandingOnGround.Asked ground = StandingOnGround.Canal(entityManager, MapSession.Current, plan, Before); // issue #1808
             if ((Reason = ground.Verdict.Reason) != null) return;
             bool state = WaterworksSession.StateOwned(null);
-            if (!state && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor || Free)) != null) return;
+            long cents = plan.CostCents + (state || Editor || Free ? 0 : ground.RelayCents(entityManager)); // as a wall
+            if (!state && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor || Free)) != null) return;
             WaterCanal canal = works.BuildCanal(plan, WaterworksSession.Ground(MapSession.Current), WaterworksCommandRules.NowMs(entityManager), state, Before?.WorkId ?? 0);
             Built = canal.Id;
             ground.Follow(entityManager, slopes: false);
-            CostCents = state ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor || Free);
+            CostCents = state ? 0 : WaterworksCommandRules.Pay(cents, Editor || Free);
+            RefundCents = WaterworksCommandRules.GiveBack(Before, Free);
 
             // Boats (#214) sail a navigable canal: it joins the water network, which saves it.
             Waterworks.LinkToShipping(Simulation.Shipping.ShippingSession.Network, canal);
@@ -510,10 +535,11 @@ namespace OpenSquare.Commands
             if ((Reason = plan.Reason) != null) return;
             StandingOnGround.Asked ground = StandingOnGround.CanalReshaped(entityManager, MapSession.Current, canal, plan); // issue #1808
             if ((Reason = ground.Verdict.Reason) != null) return;
-            if (!canal.StateOwned && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
+            long cents = plan.CostCents + (canal.StateOwned || Editor ? 0 : ground.RelayCents(entityManager));
+            if (!canal.StateOwned && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor)) != null) return;
             works.Reprofile(CanalId, plan, WaterworksSession.Ground(MapSession.Current));
             ground.Follow(entityManager, slopes: false);
-            CostCents = canal.StateOwned ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
+            CostCents = canal.StateOwned ? 0 : WaterworksCommandRules.Pay(cents, Editor);
 
             // Boats sail its new narrowest width and shallowest depth.
             if (canal.Navigable) Waterworks.LinkToShipping(Simulation.Shipping.ShippingSession.Network, canal);
@@ -525,6 +551,9 @@ namespace OpenSquare.Commands
     {
         public readonly int CanalId;
         public bool Removed { get; private set; }
+
+        /// <summary>As <see cref="RemoveWallCommand.CostCents"/>.</summary>
+        public long CostCents { get; private set; }
         public string Reason { get; private set; }
 
         /// <summary>What digs it again as it was, as the area bulldoze's undo does, or null: the proof that undo needs (issue #1070, <see cref="UndoLedger"/>).</summary>
@@ -554,9 +583,13 @@ namespace OpenSquare.Commands
 
             StandingOnGround.Asked ground = StandingOnGround.CanalGone(entityManager, MapSession.Current, works, canal); // as a wall
             if ((Reason = ground.Verdict.Reason) != null) return;
-            Stood = StoodBefore.Now(entityManager, works, CanalId).Write();
+            bool free = canal.StateOwned || GameSession.IsScenarioEditor;
+            long cents = free ? 0 : ground.RelayCents(entityManager);
+            if ((Reason = WaterworksCommandRules.CannotAfford(cents, free)) != null) return;
+            Stood = StoodBefore.Now(entityManager, works, CanalId, cents).Write();
             works.RemoveCanal(CanalId, MapSession.Current.PlayWater, WaterworksSession.Ground(MapSession.Current));
             ground.Follow(entityManager);
+            CostCents = WaterworksCommandRules.Pay(cents, free);
             Waterworks.UnlinkFromShipping(Simulation.Shipping.ShippingSession.Network, CanalId);
             Removed = true;
             Remake = remake;

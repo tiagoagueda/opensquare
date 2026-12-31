@@ -19,7 +19,7 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Shaking stronger than the dam was built for (#346).</summary>
         Earthquake = 3,
 
-        /// <summary>A landslide into the reservoir (not yet caused by anything in the game).</summary>
+        /// <summary>A landslide into the reservoir (<see cref="DamSafetyWorks.Slide"/>, #584).</summary>
         Landslide = 4,
 
         /// <summary>Set off on purpose: god mode, a scenario, the disasters of M9.</summary>

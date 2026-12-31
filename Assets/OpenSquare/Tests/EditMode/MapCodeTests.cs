@@ -71,6 +71,32 @@ namespace OpenSquare.Tests
             }
         }
 
+        [Test]
+        public void TheGeneratorOfACodeIsKeptAfterOsnewmapAndAnUnknownOneRefused()
+        {
+            MapCode made = Made();
+            made.Ground.Shape = 1; // an older game's map
+            string[] parts = made.ToString().Split(',');
+            int shape = ProceduralSettings.CurrentShape;
+            Assert.That(MapLayoutSpec.TryParseShape(parts, 3, ref shape, out string error), Is.True, error);
+            Assert.That(shape, Is.EqualTo(1));
+            ProceduralSettings ground = ProceduralSettings.Fresh(77);
+            ground.Shape = shape;
+            Assert.That(MapLayoutSpec.TryParse(parts, 3, ref ground, out error), Is.True, error);
+            Assert.That(ground, Is.EqualTo(made.Ground));
+
+            foreach (string unknown in new[] { (ProceduralSettings.CurrentShape + 1).ToString(), "-1", "new" })
+            {
+                parts[parts.Length - 1] = unknown;
+                Assert.That(MapLayoutSpec.TryParseShape(parts, 3, ref shape, out error), Is.False, unknown);
+                Assert.That(error, Does.Contain(unknown));
+                Assert.That(shape, Is.EqualTo(1), "as it was");
+            }
+
+            Assert.That(MapLayoutSpec.TryParseShape("8000,8000,7,any".Split(','), 3, ref shape, out error), Is.True, "left out");
+            Assert.That(shape, Is.EqualTo(1));
+        }
+
         [TestCase(null)]
         [TestCase("")]
         [TestCase("hello there")]

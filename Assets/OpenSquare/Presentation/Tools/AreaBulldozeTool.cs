@@ -275,6 +275,12 @@ namespace OpenSquare.Presentation.Tools
                     DisplayUnits.Count(bill.Compensated), DisplayUnits.Money(bill.CompensationCents / 100.0));
             }
 
+            if (bill.RelayCents > 0)
+            {
+                // TRANSLATORS: A text in the area bulldoze tool: walls and canals go, and the roads on their ground are laid again. {0} is an amount of money
+                quote.Note += "\n" + Translations.T("Relaying roads, tracks and poles costs {0}", DisplayUnits.Money(bill.RelayCents / 100.0));
+            }
+
             if (bill.Heritage > 0)
             {
                 // TRANSLATORS: A text in the area bulldoze tool. {0} is the count; {1} is a number

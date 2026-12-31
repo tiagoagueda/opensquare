@@ -151,23 +151,23 @@ namespace OpenSquare.UI
             (em, p) =>
             {
                 if (!(WallNear(p) is WaterWall w)) return NoWork();
-                if (InTheWay("-" + w.Id, () => StandingOnGround.WallGone(em, MapSession.Current, WaterworksSession.Current, w)) is string stands) return (Translations.T(stands), null);
+                if (InTheWay(em, "-" + w.Id, w.StateOwned, () => StandingOnGround.WallGone(em, MapSession.Current, WaterworksSession.Current, w)) is string stands) return (Translations.T(stands), null);
                 // TRANSLATORS: A text in the path tools hud. {0} is the t; {1} is a value
-                return (Translations.T("Remove {0} {1}.", Translations.T(WaterworksSession.KindName(w.Kind)), w.Id), new RemoveWallCommand(w.Id));
+                return (Translations.T("Remove {0} {1}.", Translations.T(WaterworksSession.KindName(w.Kind)), w.Id) + Cost(s_RelayCents) + RelayNote(), new RemoveWallCommand(w.Id));
             },
             // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
-            c => c is RemoveWallCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
+            c => c is RemoveWallCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") + Cost(r.CostCents) : null);
 
         static PathToolSpec RemoveCanal() => GroundPickSpec("waterworks.remove.canal", Translations.Mark("Click a canal to fill it in."),
             (em, p) =>
             {
                 if (!(WaterworksSession.Current?.CanalAt(p.x, p.z, 15f) is WaterCanal c)) return NoWork();
-                if (InTheWay("-" + c.Id, () => StandingOnGround.CanalGone(em, MapSession.Current, WaterworksSession.Current, c)) is string stands) return (Translations.T(stands), null);
+                if (InTheWay(em, "-" + c.Id, c.StateOwned, () => StandingOnGround.CanalGone(em, MapSession.Current, WaterworksSession.Current, c)) is string stands) return (Translations.T(stands), null);
                 // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a length
-                return (Translations.T("Fill in canal {0}, {1} long.", c.Id, DisplayUnits.Length(c.LengthM)), new RemoveCanalCommand(c.Id));
+                return (Translations.T("Fill in canal {0}, {1} long.", c.Id, DisplayUnits.Length(c.LengthM)) + Cost(s_RelayCents) + RelayNote(), new RemoveCanalCommand(c.Id));
             },
             // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
-            c => c is RemoveCanalCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
+            c => c is RemoveCanalCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") + Cost(r.CostCents) : null);
 
         /// <summary>The canal tool's reshaping click (issue #571): the point of a dug canal's line nearest the click takes the sizes row's width and depth.</summary>
         static PathToolSpec ReshapeCanal() => GroundPickSpec("waterworks.canal.reshape",
@@ -180,10 +180,10 @@ namespace OpenSquare.UI
                 if (plan == null) return (Translations.T("No map is open."), null);
                 if (plan.Reason != null) return (Translations.T(plan.Reason), null);
                 string shape = c.Id + "|" + string.Join("|", widths) + "|" + string.Join("|", depths);
-                if (InTheWay(shape, () => StandingOnGround.CanalReshaped(em, MapSession.Current, c, plan)) is string stands) return (Translations.T(stands), null);
+                if (InTheWay(em, shape, c.StateOwned, () => StandingOnGround.CanalReshaped(em, MapSession.Current, c, plan)) is string stands) return (Translations.T(stands), null);
                 // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a length; {2} is a height; {3} is an amount of money
                 return (Translations.T("Canal {0} {1} wide and {2} deep here, {3}.", c.Id, DisplayUnits.Length(s_CanalWidthM), DisplayUnits.Height(s_CanalDepthM),
-                    Money(plan.CostCents)), new ReprofileCanalCommand(c.Id, widths, depths));
+                    Money(plan.CostCents + s_RelayCents)) + RelayNote(), new ReprofileCanalCommand(c.Id, widths, depths));
             },
             c => c is ReprofileCanalCommand r && (r.Plan != null || r.Reason != null)
                 // TRANSLATORS: A text in the path tools hud. {0} is the canal id

@@ -69,6 +69,13 @@ namespace OpenSquare.Core.Transit
             return (first, Math.Max(1, vehicles - first));
         }
 
+        /// <summary>
+        /// The vehicles of the line joined again: all it had (<paramref name="whole"/>), even where a part's depot had room
+        /// for fewer. When the player gave a part another number than it got at the split, those of both parts.
+        /// </summary>
+        public static int Joined(int whole, int firstGiven, int secondGiven, int first, int second) =>
+            whole > 0 && first == firstGiven && second == secondGiven ? whole : first + second;
+
         static Part Longest(int most, int depots, Func<int, int, bool> runs, Func<int, int> from)
         {
             int best = 0, by = 0;

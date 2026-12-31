@@ -345,7 +345,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A text in the game flow. {0} is the city name or
                 Translations.T("Welcome to {0}", setup.CityNameOr(mapName)),
                 editor
-                    ? Translations.T("Scenario editor: terraforming and building are free. F9 switches to game prices.")
+                    ? Translations.T("Scenario editor: terraforming and building are free.")
                     : setup.Mode == GameMode.Sandbox || Scenarios.Current == null
                         // TRANSLATORS: A text in the game flow. {0} is the pace name
                         ? Translations.T("Sandbox: build what you like. Time runs at {0}.", PaceName(setup.Pace))

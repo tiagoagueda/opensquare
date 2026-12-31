@@ -76,6 +76,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NoAchievementCountsInTheEditorBeforeAnythingMarksTheCity()
+        {
+            bool editor = Core.GameSession.IsScenarioEditor;
+            try
+            {
+                Core.GameSession.IsScenarioEditor = true; // as the menu's Scenario editor and -oseditor open it
+                Assert.That(Scripting.GameAchievements.Blocked & Core.Achievements.AchievementBlock.Console, Is.EqualTo(Core.Achievements.AchievementBlock.Console));
+                Assert.That(GameSetup.Current.UsedScenarioEditor, Is.False);
+
+                Core.GameSession.IsScenarioEditor = false; // a scenario made there, played
+                Assert.That(Scripting.GameAchievements.Blocked & Core.Achievements.AchievementBlock.Console, Is.EqualTo(Core.Achievements.AchievementBlock.None));
+            }
+            finally
+            {
+                Core.GameSession.IsScenarioEditor = editor;
+            }
+        }
+
+        [Test]
         public void TheEditorMarkIsSavedAndAnOlderSaveHasItOnlyInTheEditor()
         {
             bool editor = Core.GameSession.IsScenarioEditor;

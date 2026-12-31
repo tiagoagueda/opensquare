@@ -470,13 +470,13 @@ no section of its own and no version bump. Saves from before #113 open with
 no contamination.
 
 Not yet: the ground does not spread contamination to the groundwater
-(`GroundwaterField` has its own sewage pollution) or along it; no landfill
-or fuel station exists in the simulation yet (they plug in through
-`Providers`); clean-up is instant rather than a works site that takes
-months; contamination does not yet harm health or land value (it lowers soil
-fertility, #120)
-(#109, #126 can read the layer); new games do not seed old contamination
-automatically (only the scenario editor's command does).
+(`GroundwaterField` has its own sewage pollution) or along it; fuel stations
+do not contaminate (landfills do, through `Providers`); clean-up is instant
+rather than a works site that takes months; contamination does not yet harm
+health or land value (it lowers soil fertility, #120, draws fewer households
+to homes and developers to plots on it, and counts in the wellbeing view);
+new games do not seed old contamination automatically (only the scenario
+editor's command does).
 
 ## Soil fertility (#120)
 
@@ -1298,9 +1298,6 @@ ground yet; Lua and mods cannot read it.
 
 ## Not done yet
 
-- Only tree cover, the heat island, fire risk (`FireRiskOverlay`), landslide risk (`LandslideRiskOverlay`) and air pollution (`AirPollutionOverlay`) have a map
-  mode so far: the other systems above add theirs, each with its own HUD
-  overlay entry and legend, as `GreenCoverOverlay` does.
 - No coarser levels: drawing a far chunk samples the layer at 64x64 points,
   which can miss features smaller than the spacing (a 16 m hot spot seen
   from 10 km). A mean pyramid can be added inside `NumberLayer` if it shows.

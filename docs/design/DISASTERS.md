@@ -1261,8 +1261,7 @@ them to the ground at a fallen one, and lying on the ground between two
 fallen ones.
 
 **Still to do:** pyroclastic flows and lahars (the deadly part of big
-eruptions); lava
-visibly molten (the presentation shows only the risen ground); the road
+eruptions); the road
 rebuilt at the level of the new ground (it keeps its own);
 a volcano monitoring station as a warning facility of its own (the
 `volcano` hazard's sensed lead in `WarningRules` is days already); a
@@ -1367,8 +1366,7 @@ next step, or a replay, does the same.
 the shaking of a large impact as a chained earthquake (#346) and an
 impact at sea as a tsunami (#352); craters filling with ground water into
 a lake; roads and services dug out by the crater are left as destroyed
-records (rebuilt where they were) rather than removed; people at work or
-on the move are counted at home.
+records (rebuilt where they were) rather than removed.
 
 ## Tornado (issue #349)
 
@@ -1423,8 +1421,8 @@ Overhead power lines whose span passes through a gust of 38 m/s (poles) or
 55 m/s (pylons, 60 kV and up) come down for the storm crews to mend
 (`StormSession.Lines`, #348).
 
-**Casualties** (issue #580, "Casualties" above). Each person at home in a
-building it damages further is drawn (`TornadoDamage.ChanceBetween`): 2 %
+**Casualties** (issue #580, "Casualties" above). Each person in a building
+it damages further, at home, at work or at school by the time of day, is drawn (`TornadoDamage.ChanceBetween`): 2 %
 of those in what is lost die, as the cube of the share lost; ten are hurt
 for each death; sheltering after a warning leaves 40 % of that. The dead
 leave their households, the hurt are health emergencies; counted on the
@@ -1463,8 +1461,8 @@ its own format byte (version 1). The movement clock is saved with the
 calendar (`core.clock`), so a loaded tornado goes on where it was.
 
 **Still to do:** trees thrown down in the forest stands, debris closing
-roads, and fires from broken gas lines; people at work or on the move are
-not counted (only those at home); a tornado's own sound and the darkened sky (presentation);
+roads, and fires from broken gas lines; people out on the move are not
+counted; a tornado's own sound and the darkened sky (presentation);
 waterspouts over the sea.
 
 ## Giant-monster attack (issue #356)
@@ -1534,7 +1532,7 @@ the last damage pass left it. A block it cannot read starts the walk
 afresh from the place.
 
 **Casualties** (issue #580, "Casualties" above): before each pass, each
-person at home where it treads is drawn by how much more of their building
+person at home, at work or at school where it treads is drawn by how much more of their building
 the pass ruins (`BuildingCasualties.Between`); the toll counts them.
 
 **Still to do:** people fleeing it, dust and tremors at its footfalls, its roar, and
@@ -1681,7 +1679,7 @@ in [SERVICES.md](SERVICES.md) "Wildfire"; in short, for the scheduler:
 - **Smoke** (issue #580): every burning cell is a source of the air
   pollution field (`WildfireSmoke`, `AirSourceKind.Fire`), carried
   downwind; see "Air pollution" in [ENVIRONMENT.md](ENVIRONMENT.md). Flames
-  drawn on the ground are still to do.
+  are drawn on the burning cells (`DisasterMarksPresenter`).
 
 ## Tsunami (issue #352)
 
@@ -1934,8 +1932,11 @@ any rain and shaking is `LandslideRisk.FactorOfSafety`.
 - **Saving**: `disasters.landslides` (see SAVES.md); each slide's record
   with its disaster.
 
-**Still to do:** a slide into a dam's reservoir raising a wave or breaking
-the dam (`DamFailureCause.Landslide` is waiting for it); slope drains,
+**Into a reservoir** (issue #584): the debris that lands in one raises a wave
+at its dam, which may go over the crest and break it
+(`DamSafetySession.SlideInto`).
+
+**Still to do:** slope drains,
 retaining walls and rock nets to make a slope safer (the risk map shows
 where they would go); debris drawn on the roads it closed; landslides
 damming rivers.
@@ -2149,7 +2150,3 @@ Read by `Ruleset.DisasterFrequency` and `Ruleset.DisasterKindFactor(id)`;
   changes faster (a fire's dry vegetation) reads its own state in
   `TryPlace` or `RateAt` instead.
 
-## Still to do
-
-- The disasters themselves (one issue each), evacuation, response,
-  damage and recovery (#358 to #360). Warnings (#357): done, above.

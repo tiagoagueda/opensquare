@@ -2,6 +2,8 @@ using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
@@ -40,12 +42,14 @@ namespace OpenSquare.Tests
             MapSession.Open(m_Map, "Standing on ground");
             m_World = new World("Standing on ground test");
             m_World.CreateSystem<SimClockSystem>();
+            EconomySession.Reset();
         }
 
         [TearDown]
         public void TearDown()
         {
             UndergroundIndex.Unregister(Source);
+            EconomySession.Reset();
             m_World.Dispose();
             RoadEngineering.Reset();
             MapSession.Close();
@@ -84,13 +88,191 @@ namespace OpenSquare.Tests
         static float2[] Line(float x0, float z0, float x1, float z1) => new[] { new float2(x0, z0), new float2(x1, z1) };
 
         [Test]
+        public void TheBrushShapesTheGroundAroundAHouse()
+        {
+            House(0f, 0f);
+            for (int k = 0; k < 20; k++) Assert.That(Brush(40f, 0f, -2f).Reason, Is.Null);
+            Assert.That(At(40f, 0f), Is.EqualTo(Ground - (34f - SparedGround.ReachOf(8f)) * SparedGround.Slope).Within(0.1f), "dug as deep as a slope from the plot's edge allows, not the forty metres");
+            for (float x = -6f; x <= 6f; x += 1.5f)
+            for (float z = -6f; z <= 6f; z += 1.5f) Assert.That(At(x, z), Is.EqualTo(Ground), $"the plot keeps its ground at {x}, {z}");
+            for (float x = 6f; x < 40f; x += 1f) Assert.That(At(x, 0f) - At(x + 1f, 0f), Is.LessThanOrEqualTo(SparedGround.Slope + 1e-2f), $"no sheer edge at {x}");
+        }
+
+        [Test]
+        public void WhatIsPricedAroundAHouseIsWhatIsMoved()
+        {
+            House(0f, 0f);
+            foreach (int spacing in new[] { 0, TerrainDetail.TwoMetres })
+            {
+                var brush = new TerraformBrush { Centre = new float2(20f, 4f), Radius = 30f, Strength = 1f, Operation = TerraformOperation.Raise, DetailSpacing = spacing };
+                StandingOnGround.Asked asked = StandingOnGround.Brush(Em, m_Map, brush);
+                Assert.That(asked.Around, Is.True);
+                TerraformResult whole = Terraformer.Estimate(m_Map, brush, TerraformContext.Game), quote = Terraformer.Estimate(m_Map, brush, TerraformContext.Game, asked.Spared);
+                Assert.That(quote.Volume, Is.GreaterThan(0.0).And.LessThan(whole.Volume));
+                float[] before = Heights(20f, -26f);
+                var c = new TerraformCommand(brush, TerraformContext.Game);
+                c.Apply(Em, 1);
+                Assert.That(c.Reason, Is.Null);
+                Assert.That(c.Result.Volume, Is.EqualTo(quote.Volume));
+                Assert.That(c.Result.Cost, Is.EqualTo(quote.Cost));
+                float[] after = Heights(20f, -26f);
+                for (int k = 0; k < before.Length; k++) Assert.That(asked.Moved.At(20f, -26f + 2.5f * k), Is.EqualTo(after[k] - before[k]).Within(0.05f), $"at {spacing}, point {k}");
+            }
+        }
+
+        [Test]
+        public void RestoringBesideAHousePutsItsPlotBackNowhere()
+        {
+            Brush(0f, 0f, 3f, 60f);
+            Terraformer.Apply(m_Map, new TerraformBrush { Centre = new float2(10f, 0f), Radius = 20f, Strength = 1f, Operation = TerraformOperation.Raise, DetailSpacing = TerrainDetail.TwoMetres }, TerraformContext.ScenarioEditor);
+            House(0f, 0f);
+            float corner = At(6f, 6f), middle = At(0f, 0f);
+            var brush = new TerraformBrush { Centre = new float2(10f, 0f), Radius = 60f, Strength = 0.35f, Operation = TerraformOperation.Restore };
+            for (int k = 0; k < 10; k++)
+            {
+                var c = new TerraformCommand(brush, TerraformContext.ScenarioEditor);
+                c.Apply(Em, 1);
+                Assert.That(c.Reason, Is.Null.Or.EqualTo(GroundStanding.NoSteeper));
+            }
+
+            Assert.That(At(6f, 6f), Is.EqualTo(corner).Within(1e-4f));
+            Assert.That(At(0f, 0f), Is.EqualTo(middle).Within(1e-4f));
+            Assert.That(At(34f, 0f), Is.LessThan(Ground + 1f), "the rest goes back");
+        }
+
+        /// <summary>An overhead line of 160 m at 15 kV along z = 12: two end poles, and one between them.</summary>
+        double Poles()
+        {
+            LineType type = UtilityCatalog.Line("power.mv_overhead");
+            Entity Point(float x)
+            {
+                Entity e = Em.CreateEntity(typeof(UtilityPoint));
+                PersistentIds.Assign(Em, e);
+                Em.SetComponentData(e, new UtilityPoint { Position = new float3(x, Ground, 212f), Kind = UtilityKind.Power, Rating = type.Rating });
+                return e;
+            }
+
+            Entity line = Em.CreateEntity(typeof(UtilityLine));
+            PersistentIds.Assign(Em, line);
+            Em.SetComponentData(line, new UtilityLine { A = Point(-80f), B = Point(80f), Type = type.Id, Length = 160f });
+            return GroundRelay.SupportCents(type);
+        }
+
+        [Test]
+        public void AStrokePaysForEachMetreOfRoadOnceHoweverLongItIsHeld()
+        {
+            Entity road = Road();
+            double full = GroundRelay.CentsPerMetre(SegmentCrossSection.Read(Em, road)) * 300.0 / 100.0;
+            Assert.That(full, Is.GreaterThan(0.0));
+            double relay = 0.0, first = 0.0;
+            for (int k = 0; k < 6; k++)
+            {
+                // Even over the whole road, half way to a full relaying at each step.
+                var c = new TerraformCommand(new TerraformBrush { Centre = float2.zero, Radius = 400f, Strength = 0.25f, Operation = TerraformOperation.Raise }, TerraformContext.Game);
+                StandingOnGround.Asked asked = StandingOnGround.Brush(Em, m_Map, c.Brush);
+                long before = asked.RelayCents(Em, RelayStrokes.Of(Em, c.Issuer, (ulong)(10 + 3 * k)));
+                c.Apply(Em, (ulong)(10 + 3 * k));
+                Assert.That(c.Reason, Is.Null);
+                Assert.That(c.Result.Relay, Is.EqualTo(before / 100.0), "shown before, and charged");
+                Assert.That(c.Result.Cost, Is.EqualTo(c.Result.Volume * Terraformer.GameCostPerCubicMetre + c.Result.Relay).Within(0.01));
+                relay += c.Result.Relay;
+                if (k == 0) first = relay;
+            }
+
+            Assert.That(first, Is.EqualTo(full / 2.0).Within(full * 0.01));
+            Assert.That(relay, Is.EqualTo(full).Within(full * 0.01), "once, not three times");
+
+            var other = new TerraformCommand(new TerraformBrush { Centre = float2.zero, Radius = 400f, Strength = 0.25f, Operation = TerraformOperation.Lower }, TerraformContext.Game);
+            other.Apply(Em, 500);
+            Assert.That(other.Result.Relay, Is.EqualTo(full / 2.0).Within(full * 0.01), "a new stroke is new work");
+            var editor = new TerraformCommand(other.Brush, TerraformContext.ScenarioEditor);
+            editor.Apply(Em, 600);
+            Assert.That(editor.Result.Cost, Is.Zero);
+        }
+
+        [Test]
+        public void PolesArePaidOneByOne()
+        {
+            double pole = Poles();
+            var c = new TerraformCommand(new TerraformBrush { Centre = new float2(0f, 212f), Radius = 400f, Strength = 1f, Operation = TerraformOperation.Raise }, TerraformContext.Game);
+            c.Apply(Em, 1);
+            Assert.That(c.Result.Relay, Is.EqualTo(3.0 * pole / 100.0).Within(0.05));
+        }
+
+        [Test]
+        public void AStrokeUnderWayIsSavedAndAnEndedOneIsNot()
+        {
+            var work = new RelayWork();
+            work.Move(7, 2, 5, 0.2f, 100.0);
+            RelayStrokes.Keep(Em, 3, 0, work);
+            var section = new RelayStrokesSaveSection();
+            var bytes = new System.IO.MemoryStream();
+            var warnings = new System.Collections.Generic.List<string>();
+            section.Write(new SaveWriter(Em, bytes, warnings));
+            RelayStrokes.Keep(Em, 3, 1, new RelayWork());
+            bytes.Position = 0;
+            section.Read(new SaveReader(Em, bytes, section.Version, new System.Collections.Generic.Dictionary<ulong, Entity>(), warnings));
+            Assert.That(bytes.Position, Is.EqualTo(bytes.Length));
+            Assert.That(RelayStrokes.Of(Em, 3, 1).PartsOf(7, 1), Is.EqualTo(5));
+            Assert.That(RelayStrokes.Of(Em, 3, 1).Move(7, 2, 5, 1f, 100.0), Is.EqualTo(60.0).Within(1e-3), "what is left of it");
+            Assert.That(RelayStrokes.Of(Em, 4, 1).Move(7, 2, 5, 1f, 100.0), Is.EqualTo(100.0).Within(1e-3), "another player's own");
+            Assert.That(RelayStrokes.Of(Em, 3, 1 + RelayStrokes.GapTicks).PartsOf(7, 1), Is.EqualTo(1), "ended");
+
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(SimClock)))
+            {
+                SimClock clock = q.GetSingleton<SimClock>();
+                clock.Tick = 1 + RelayStrokes.GapTicks;
+                q.SetSingleton(clock);
+            }
+
+            var none = new System.IO.MemoryStream();
+            section.Write(new SaveWriter(Em, none, warnings));
+            Assert.That(none.Length, Is.Zero, "a save without a stroke has no such section");
+        }
+
+        [Test]
+        public void TakingATerraceAwayPaysForItsRoadAndTheUndoGivesItBack()
+        {
+            EconomySession.Prepare(new GoodsCatalog(), new FixedFiscalRules());
+            MunicipalBudget budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
+            BuildWallCommand wall = Wall(WallKind.Retaining, Line(0f, -200f, 0f, 200f), Ground + 3f);
+            Assert.That(wall.Reason, Is.Null);
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-10f, Ground + 3f, -40f), new float3(-10f, Ground + 3f, 40f)));
+            Entity road = RoadNetworkEditor.FindSegment(Em, new float3(-10f, Ground + 3f, 0f), 5f, out _);
+            double full = GroundRelay.CentsPerMetre(SegmentCrossSection.Read(Em, road)) * 80.0;
+            budget.Receive("grants:test", 1_000_000_00);
+            long start = budget.BalanceCents;
+
+            var remove = new RemoveWallCommand(wall.Built);
+            remove.Apply(Em, 2);
+            Assert.That(remove.Reason, Is.Null);
+            Assert.That(remove.CostCents, Is.EqualTo(full).Within(full * 0.02), "three metres down: relaid entirely");
+            Assert.That(budget.BalanceCents, Is.EqualTo(start - remove.CostCents));
+
+            var undo = new BuildWallCommand(WallKind.Retaining, Line(0f, -200f, 0f, 200f), Ground + 3f, float.NaN, null, true, float.NaN, false)
+            {
+                Free = true, Before = StoodBefore.Read(remove.Stood),
+            };
+            undo.Apply(Em, 3);
+            Assert.That(undo.Reason, Is.Null);
+            Assert.That(undo.CostCents, Is.Zero);
+            Assert.That(undo.RefundCents, Is.EqualTo(remove.CostCents));
+            Assert.That(budget.BalanceCents, Is.EqualTo(start));
+
+            var older = new byte[16];
+            System.Array.Copy(remove.Stood, older, 16);
+            Assert.That(StoodBefore.Read(older).WorkId, Is.EqualTo(wall.Built), "an undo kept by an older game");
+            Assert.That(StoodBefore.Read(older).PaidCents, Is.Zero);
+        }
+
+        [Test]
         public void NothingDigsUnderAHouse()
         {
             House(0f, 0f);
-            TerraformCommand brush = Brush(20f, 0f, -2f);
-            Assert.That(brush.Reason, Is.Not.Null);
+            TerraformCommand brush = Brush(0f, 0f, -2f, 8f);
+            Assert.That(brush.Reason, Is.Not.Null, "all of it lies on the plot, or as near as nothing may move");
             Assert.That(brush.Result.Applied, Is.False);
-            Assert.That(At(20f, 0f), Is.EqualTo(Ground), "nothing moved, not beside it either");
+            Assert.That(At(0f, 0f), Is.EqualTo(Ground));
             Assert.That(Brush(200f, 0f, -2f).Reason, Is.Null);
 
             var slope = new TerraformSlopeCommand(new float2(-100f, 0f), new float2(210f, 0f), 16f, TerraformContext.ScenarioEditor);
@@ -206,7 +388,7 @@ namespace OpenSquare.Tests
             var remove = new RemoveWallCommand(wall.Built);
             remove.Apply(Em, 2);
             Assert.That(remove.Removed, Is.False);
-            Assert.That(remove.Reason, Is.EqualTo(Brush(-10f, 0f, -1f).Reason));
+            Assert.That(remove.Reason, Is.EqualTo(Brush(-10f, 0f, -1f, 8f).Reason));
             Assert.That(At(-10f, 0f), Is.EqualTo(Ground + 3f).Within(0.05f));
 
             using (EntityQuery houses = Em.CreateEntityQuery(typeof(Building))) Em.DestroyEntity(houses);
@@ -215,6 +397,52 @@ namespace OpenSquare.Tests
             Assert.That(remove.Reason, Is.Null);
             Assert.That(At(-10f, 0f), Is.EqualTo(Ground).Within(0.05f));
             Assert.That(Em.GetComponentData<UtilityPoint>(pole).Position.y, Is.EqualTo(Ground).Within(0.05f), "its pole goes down with it");
+        }
+
+        [Test]
+        public void AQuayAtACanalsEdgeCanBeTakenAwayAndLeavesTheCanalAsItWas()
+        {
+            Waterworks works = WaterworksSession.Current;
+            var ground = WaterworksSession.Ground(m_Map);
+            CanalPlan channel = Waterworks.PlanCanal(ground, null, new[] { 0f, 0f }, new[] { -300f, 300f }, new[] { 40f }, new[] { 3f }, CanalBank.Earth, CanalUse.Navigation);
+            Assert.That(channel.Reason, Is.Null);
+            WaterCanal canal = works.BuildCanal(channel, ground, 0, false);
+            float level = canal.Pounds[0].Level;
+            float[] Bed()
+            {
+                var bed = new float[13 * 41];
+                for (int k = 0; k < bed.Length; k++) bed[k] = At(-24f + 4f * (k % 13), -100f + 5f * (k / 13));
+                return bed;
+            }
+
+            float[] before = Bed();
+            WallPlan plan = Waterworks.PlanWall(ground, null, WallKind.Quay, null, new[] { 20f, 20f }, new[] { -80f, 80f }, float.NaN, 5f,
+                waterAt: (i, j) => math.abs(ground.MinX + i * 8f) <= 20f && math.abs(ground.MinZ + j * 8f) <= 300f ? level : float.NaN);
+            Assert.That(plan.Reason, Is.Null);
+            Assert.That(StandingOnGround.Wall(Em, m_Map, plan).Verdict.Reason, Is.Null, "a quay is built at a canal's edge");
+            WaterWall quay = works.BuildWall(plan, ground, 0, false);
+            Assert.That(Bed(), Is.Not.EqualTo(before), "its berth is dredged");
+
+            var remove = new RemoveWallCommand(quay.Id);
+            remove.Apply(Em, 2);
+            Assert.That(remove.Reason, Is.Null);
+            Assert.That(remove.Removed, Is.True);
+            Assert.That(Bed(), Is.EqualTo(before).Within(0.01f), "the canal's bed is as it was");
+        }
+
+        [Test]
+        public void TheBuildingsArePutTogetherOnceForAllTheWallsOfTheirPads()
+        {
+            House(0f, 0f);
+            ulong house;
+            using (EntityQuery houses = Em.CreateEntityQuery(typeof(Building))) house = PersistentIds.Of(Em, houses.GetSingletonEntity());
+            System.Collections.Generic.HashSet<ulong> standing = null;
+            Assert.That(PadWallSystem.Held(Em, new WaterWall { BuildingId = 0 }, ref standing), Is.True, "not looked up yet");
+            Assert.That(standing, Is.Null, "and nothing asked for it");
+            Assert.That(PadWallSystem.Held(Em, new WaterWall { BuildingId = house }, ref standing), Is.True);
+            System.Collections.Generic.HashSet<ulong> first = standing;
+            Assert.That(PadWallSystem.Held(Em, new WaterWall { BuildingId = house + 1 }, ref standing), Is.False, "its building is gone");
+            Assert.That(standing, Is.SameAs(first));
         }
 
         [Test]
@@ -299,6 +527,13 @@ namespace OpenSquare.Tests
         {
             var h = new float[32];
             for (int k = 0; k < h.Length; k++) h[k] = At(312f, HeightZ(k));
+            return h;
+        }
+
+        float[] Heights(float x, float z)
+        {
+            var h = new float[25];
+            for (int k = 0; k < h.Length; k++) h[k] = At(x, z + 2.5f * k);
             return h;
         }
     }

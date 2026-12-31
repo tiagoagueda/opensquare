@@ -1036,6 +1036,9 @@ proof (issue #1070). Every undo is proved from state every machine has:
   need one too. The undo applies only when it matches a proof of its
   sender's, no older than `MaxTicks`, and uses it up. The proofs are saved
   (`commands.undo-proofs`), so a joiner holds the same ones;
+- what each player's stroke of the terraform brush has relaid so far (#1808, `RelayStrokes`) is worked
+  out from the commands and their player, never sent, and saved while the stroke lasts
+  (`terrain.relay-strokes`), so every machine charges the same;
 - what moving pipes and cables cost under a placed or a service building
   (#1688) is kept with such a proof, by building. Placed buildings are undone
   without one, but that money comes back only with it, and only for those still

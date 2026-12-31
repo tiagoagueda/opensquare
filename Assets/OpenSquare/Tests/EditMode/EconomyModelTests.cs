@@ -397,13 +397,16 @@ namespace OpenSquare.Tests
             Assert.That(quick.StarterArea, Is.True);
             Assert.That(quick.Mode, Is.EqualTo(GameMode.Sandbox));
             Assert.That(quick.Cheats, Is.EqualTo(Cheats.None));
-            Assert.That(quick.Seed, Is.EqualTo(GameSetup.DefaultSeed));
+            Assert.That(quick.Seed, Is.EqualTo(GameSetup.QuickStartSeed), "its own map, not the last game's");
             Assert.That(Difficulty.Of(quick), Is.EqualTo(DifficultyPreset.Standard));
             Assert.That(quick.RulesetId, Is.EqualTo("p/rules"));
             Assert.That(quick.TrafficSides.Road, Is.EqualTo(TrafficSide.Left));
             Assert.That(quick.EnabledMods, Is.EqualTo(new[] { "p" }));
             Assert.That(quick.EnabledMods, Is.Not.SameAs(last.EnabledMods));
-            Assert.That(GameSetup.QuickStart(null).StarterArea, Is.True);
+            GameSetup first = GameSetup.QuickStart(null);
+            Assert.That(first.StarterArea, Is.True);
+            Assert.That(first.Seed, Is.EqualTo(GameSetup.QuickStartSeed));
+            Assert.That(new GameSetup().Seed, Is.EqualTo(GameSetup.DefaultSeed), "other games keep theirs");
         }
 
         [Test]

@@ -530,9 +530,12 @@ namespace OpenSquare.Tests
         public void TheQuickStartsMapHasARoadOutAndRoomForTheStarterArea()
         {
             GameSetup quick = GameSetup.QuickStart(null);
-            using var source = new Core.Terrain.ProceduralHeightSource(Core.Terrain.ProceduralSettings.Default(quick.Seed));
+            // The ground as NewGamePage.QuickStart makes it: worn by water, with the landforms of its climate.
+            Core.Terrain.ProceduralSettings settings = Core.Terrain.ProceduralSettings.Fresh(quick.Seed);
+            using var source = new Core.Terrain.ProceduralHeightSource(settings,
+                Core.Terrain.LandformSet.ForNewMap(settings, Core.Sky.ClimateCatalog.DefaultTypeId));
             Core.Terrain.MapDefinition d = Core.Terrain.MapDefinition.Create(NewGamePage.DefaultGeneratedSide, NewGamePage.DefaultGeneratedSide);
-            System.Func<double, double, double> ground = (x, z) => source.HeightAt(d, new float2((float)x, (float)z)) - d.SeaLevel;
+            System.Func<double, double, double> ground = MapCreation.GroundForRoad(source, d); // rivers and lakes are water
             OutsideRoadPlan road = OutsideRoadPlan.Find(d.Width, d.Length, ground);
             Assert.That(road, Is.Not.Null);
             Assert.That(road.StarterArea(d.Width, d.Length, ground).Count, Is.EqualTo(3), "homes, shops and light industry");
