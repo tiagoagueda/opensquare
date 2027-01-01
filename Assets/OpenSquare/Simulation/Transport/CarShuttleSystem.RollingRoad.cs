@@ -38,6 +38,14 @@ namespace OpenSquare.Simulation.Transport
             return false;
         }
 
+        /// <summary>Gives a rolling road another number (#2123: its terminal became part of another), with the lorries that wait, ride or are on their way to it; false when that one has a line.</summary>
+        internal bool Renumber(int from, int to)
+        {
+            if (!Shuttles.Renumber(from, to)) return false;
+            Journeys.Renumber(from, to);
+            return true;
+        }
+
         // The rolling roads whose terminal is outside its hours, by line, as the last step found them.
         readonly HashSet<int> m_ClosedRoads = new HashSet<int>();
 

@@ -43,6 +43,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>Its price with the markup, and its worth and its upkeep a year without.</summary>
         public long CostCents, ValueCents, UpkeepCentsPerYear;
 
+        /// <summary>The numbers of the terminals it makes one (#2123), the one that stays first; empty when it makes none so.</summary>
+        public int[] Joined = Array.Empty<int>();
+
         public bool Allowed => Verdict != LimitVerdict.Refuse;
         public bool Warns => Verdict == LimitVerdict.Warn;
 

@@ -107,12 +107,17 @@ namespace OpenSquare.Simulation.Freight
         // ---------------------------------------------------------------- places, stores, parts
 
         /// <summary>
-        /// Builds a checked loading place; it joins the terminal near it or starts one, makes ordinary track a loading track,
+        /// Builds a checked loading place; it joins the terminal near it, makes several near it one or starts one, makes ordinary track a loading track,
         /// and gives a terminal its first connection to the line (<see cref="FreightQueries.ConnectionToBuy"/>). A null
         /// segment for one on the ground.
         /// </summary>
-        public static Entity AddPlace(EntityManager em, Entity segment, LoadingPlacePlan plan, long valueCents, long paidCents, long firmBuilding = 0)
+        public static Entity AddPlace(EntityManager em, Entity segment, LoadingPlacePlan plan, long valueCents, long paidCents, long firmBuilding = 0) =>
+            AddPlace(em, segment, plan, valueCents, paidCents, firmBuilding, out _);
+
+        /// <param name="joined">What its undo needs when it made several terminals one (#2123, <see cref="TakeApart"/>); null otherwise.</param>
+        public static Entity AddPlace(EntityManager em, Entity segment, LoadingPlacePlan plan, long valueCents, long paidCents, long firmBuilding, out byte[] joined)
         {
+            joined = null;
             LoadingPlaceRequest r = plan.Request;
             var place = new LoadingPlace { Kind = r.Kind, Flags = r.Flags, Product = r.Product, Host = r.Host, ValueCents = valueCents, PaidCents = paidCents };
             var ground = new List<Rect2>();
@@ -134,9 +139,11 @@ namespace OpenSquare.Simulation.Freight
             }
 
             bool parcels = r.Kind == LoadingPlaceKind.ParcelPlatform;
-            Entity terminal = firmBuilding != 0 ? FirmsTerminal(em, firmBuilding) : parcels ? FreightQueries.JoinsParcels(em, ground)
-                : track ? FreightQueries.JoinsBeside(em, ground, segment) : FreightQueries.Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: true);
-            YardConnection connection = firmBuilding != 0 ? FreightQueries.SidingConnection(terminal) : track && !parcels ? FreightQueries.ConnectionToBuy(em, terminal, segment) : YardConnection.None;
+            List<Entity> near = firmBuilding != 0 || parcels ? new List<Entity>()
+                : track ? FreightQueries.JoinsBeside(em, ground, segment) : FreightQueries.JoinsAll(em, ground, FreightPartChecks.JoinReach, parcelsToo: true);
+            Entity terminal = firmBuilding != 0 ? FirmsTerminal(em, firmBuilding) : parcels ? FreightQueries.JoinsParcels(em, ground) : FreightQueries.First(near);
+            YardConnection connection = firmBuilding != 0 ? FreightQueries.SidingConnection(terminal) : track && !parcels ? FreightQueries.ConnectionToBuy(em, near, segment) : YardConnection.None;
+            joined = Join(em, near);
             if (terminal == Entity.Null) terminal = NewTerminal(em, firmBuilding);
             if (terminal == Entity.Null) return Entity.Null;
             place.Terminal = terminal;
@@ -261,15 +268,21 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>Builds a store; without a terminal named in it, it joins the one near it or starts one.</summary>
-        public static Entity AddStorage(EntityManager em, in FreightStorage storage)
+        public static Entity AddStorage(EntityManager em, in FreightStorage storage) => AddStorage(em, storage, out _);
+
+        /// <param name="joined">As for a place (<see cref="AddPlace(EntityManager, Entity, LoadingPlacePlan, long, long, long, out byte[])"/>).</param>
+        public static Entity AddStorage(EntityManager em, in FreightStorage storage, out byte[] joined)
         {
+            joined = null;
             FreightStorage s = storage;
             s.Centre = Round(s.Centre);
             s.Size = Round(s.Size);
             s.Yaw = FreightSpans.Round(s.Yaw);
             if (s.Terminal == Entity.Null)
             {
-                s.Terminal = FreightQueries.Joins(em, new List<Rect2> { FreightQueries.GroundOf(s.Centre, s.Size, s.Yaw) }, FreightPartChecks.JoinReach, parcelsToo: s.Kind == FreightStorageKind.Shed);
+                List<Entity> near = FreightQueries.JoinsAll(em, new List<Rect2> { FreightQueries.GroundOf(s.Centre, s.Size, s.Yaw) }, FreightPartChecks.JoinReach, parcelsToo: s.Kind == FreightStorageKind.Shed);
+                joined = Join(em, near);
+                s.Terminal = FreightQueries.First(near);
             }
 
             if (s.Terminal == Entity.Null) s.Terminal = NewTerminal(em, 0);
@@ -280,15 +293,21 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>Builds a gate; without a terminal named in it, it joins the one near it or starts one.</summary>
-        public static Entity AddPart(EntityManager em, in TerminalPart part)
+        public static Entity AddPart(EntityManager em, in TerminalPart part) => AddPart(em, part, out _);
+
+        /// <param name="joined">As for a place (<see cref="AddPlace(EntityManager, Entity, LoadingPlacePlan, long, long, long, out byte[])"/>).</param>
+        public static Entity AddPart(EntityManager em, in TerminalPart part, out byte[] joined)
         {
+            joined = null;
             TerminalPart p = part;
             p.Centre = Round(p.Centre);
             p.Yaw = FreightSpans.Round(p.Yaw);
             if (p.Terminal == Entity.Null)
             {
                 Rect2 ground = FreightPartChecks.GateGround(p.Centre, FreightQueries.GroundOf(p.Centre, default, p.Yaw).Forward, p.Lanes);
-                p.Terminal = FreightQueries.Joins(em, new List<Rect2> { ground }, FreightPartChecks.JoinReach, parcelsToo: true);
+                List<Entity> near = FreightQueries.JoinsAll(em, new List<Rect2> { ground }, FreightPartChecks.JoinReach, parcelsToo: true);
+                joined = Join(em, near);
+                p.Terminal = FreightQueries.First(near);
             }
 
             if (p.Terminal == Entity.Null) p.Terminal = NewTerminal(em, 0);

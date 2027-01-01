@@ -66,6 +66,7 @@ namespace OpenSquare.Simulation.Freight
             var ground = new List<Rect2>();
             bool drawn = track != null && math.isfinite(r.From) && math.isfinite(r.To) && math.isfinite(r.Width) && r.From >= -0.01f && r.To <= track.Length + 0.01f && r.To > r.From;
             if (drawn) Strip(track, r.From, r.To, r.Side, r.Width, ground);
+            var joined = new List<Entity>();
             Entity terminal;
             if (r.Id != 0)
             {
@@ -74,7 +75,8 @@ namespace OpenSquare.Simulation.Freight
             }
             else
             {
-                terminal = JoinsBeside(em, ground, segment);
+                joined = JoinsBeside(em, ground, segment);
+                terminal = First(joined);
             }
 
             string offLot = OnFirmLot(em, ground, ref r, ref terminal, out Entity lot);
@@ -91,13 +93,20 @@ namespace OpenSquare.Simulation.Freight
                 : terminal == Entity.Null && NoNumberLeft(em) ? TooMany
                 : SiteRefusal(em, ground, NodesOf(em, segment), segment, self, HeightOf(r.Kind), r.Kind == LoadingPlaceKind.ContainerGantry, lot: lot);
             if (reason != null) return plan.Refuse(reason);
-            if (r.Id == 0) plan.CostCents += FreightPartChecks.ConnectionCents(lot != Entity.Null ? SidingConnection(terminal) : ConnectionToBuy(em, terminal, segment));
+            if (r.Id == 0) plan.CostCents += FreightPartChecks.ConnectionCents(lot != Entity.Null ? SidingConnection(terminal) : ConnectionToBuy(em, joined, segment));
+            if (lot == Entity.Null) plan.Joined = NumbersOf(em, joined);
             return plan;
         }
 
-        /// <summary>The connection a place beside a track brings with it: the default one when its terminal has none yet, else None.</summary>
-        internal static YardConnection ConnectionToBuy(EntityManager em, Entity terminal, Entity segment) =>
-            terminal != Entity.Null && (em.GetComponentData<FreightTerminal>(terminal).Connection != YardConnection.None || em.GetComponentData<FreightTerminal>(terminal).LegacyAccess != 0)
+        internal static Entity First(List<Entity> terminals) => terminals.Count > 0 ? terminals[0] : Entity.Null;
+
+        // The numbers of the terminals a part makes one; none when it joins only one.
+        static int[] NumbersOf(EntityManager em, List<Entity> joined) =>
+            joined.Count < 2 ? Array.Empty<int>() : joined.ConvertAll(e => em.GetComponentData<FreightTerminal>(e).Number).ToArray();
+
+        /// <summary>The connection a place beside a track brings with it: the default one when none of the terminals it joins has one yet, else None.</summary>
+        internal static YardConnection ConnectionToBuy(EntityManager em, List<Entity> terminals, Entity segment) =>
+            terminals.Exists(e => em.GetComponentData<FreightTerminal>(e).Connection != YardConnection.None || em.GetComponentData<FreightTerminal>(e).LegacyAccess != 0)
                 ? YardConnection.None
                 : FreightPartChecks.DefaultConnection(LoadingTracksWith(em, segment));
 
@@ -108,11 +117,13 @@ namespace OpenSquare.Simulation.Freight
             var ground = new List<Rect2> { r.Ground };
             Entity self = r.Id != 0 ? ById<LoadingPlace>(em, r.Id) : Entity.Null;
             bool sane = Sane(r.Ground);
-            Entity terminal = self != Entity.Null ? TerminalOf(em, self) : sane ? Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: true) : Entity.Null;
+            List<Entity> joined = self == Entity.Null && sane ? JoinsAll(em, ground, FreightPartChecks.JoinReach, parcelsToo: true) : new List<Entity>();
+            Entity terminal = self != Entity.Null ? TerminalOf(em, self) : First(joined);
             Sorts(em, terminal, ref r);
             LoadingPlacePlan plan = LoadingPlaceChecks.OnGround(r, sane && FacesRoad(em, r.Ground), sane ? SlopeOf(r.Ground) : 0f, SitesFor(em, self), null, null);
             SayAround(em, plan, null, self);
             if (!plan.Allowed) return plan;
+            plan.Joined = NumbersOf(em, joined);
             string reason = terminal == Entity.Null && NoNumberLeft(em) ? TooMany : SiteRefusal(em, ground, null, Entity.Null, self, HeightOf(r.Kind), false);
             return reason == null ? plan : plan.Refuse(reason);
         }
@@ -242,12 +253,14 @@ namespace OpenSquare.Simulation.Freight
             r.Ground = FreightPartChecks.GroundOf(r.Kind, r.Step, r.Ground);
             var ground = new List<Rect2> { r.Ground };
             bool sane = Sane(r.Ground);
-            Entity terminal = sane ? Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: r.Kind == FreightStorageKind.Shed) : Entity.Null;
+            List<Entity> joined = sane ? JoinsAll(em, ground, FreightPartChecks.JoinReach, parcelsToo: r.Kind == FreightStorageKind.Shed) : new List<Entity>();
+            Entity terminal = First(joined);
             Sorts(em, terminal, ref r);
             FreightPartPlan plan = FreightPartChecks.Storage(r, sane ? SlopeOf(r.Ground) : 0f, Sites(em), null, null);
             if (!plan.Allowed) return plan;
             if (r.Classes != 0) plan.Say(FreightSurroundings.Of(em, ground, null).Judge(r.Ground));
             if (!plan.Allowed) return plan;
+            plan.Joined = NumbersOf(em, joined);
             string reason = terminal == Entity.Null && NoNumberLeft(em) ? TooMany : SiteRefusal(em, ground, null, Entity.Null, Entity.Null, HeightOf(r.Kind), false);
             return reason == null ? plan : plan.Refuse(reason);
         }
@@ -260,7 +273,9 @@ namespace OpenSquare.Simulation.Freight
             FreightPartPlan plan = FreightPartChecks.Gate(centre, r.Forward, lanes, sane && FacesRoad(em, r), sane ? SlopeOf(r) : 0f, null, null);
             if (!plan.Allowed) return plan;
             var ground = new List<Rect2> { r };
-            string reason = Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: true) == Entity.Null && NoNumberLeft(em) ? TooMany
+            List<Entity> joined = JoinsAll(em, ground, FreightPartChecks.JoinReach, parcelsToo: true);
+            plan.Joined = NumbersOf(em, joined);
+            string reason = joined.Count == 0 && NoNumberLeft(em) ? TooMany
                 : SiteRefusal(em, ground, null, Entity.Null, Entity.Null, 5f, false);
             return reason == null ? plan : plan.Refuse(reason);
         }
@@ -694,7 +709,49 @@ namespace OpenSquare.Simulation.Freight
         /// <param name="not">Terminals that are not to be joined either.</param>
         internal static Entity Joins(EntityManager em, List<Rect2> ground, float reach, bool parcelsToo, HashSet<Entity> not = null)
         {
-            if (ground.Count == 0 || !Any(em)) return Entity.Null;
+            Entity best = Entity.Null;
+            float nearest = float.PositiveInfinity;
+            int number = int.MaxValue;
+            foreach (KeyValuePair<Entity, float> near in Near(em, ground, reach, parcelsToo, not))
+            {
+                int n = em.GetComponentData<FreightTerminal>(near.Key).Number;
+                if (near.Value > nearest || (near.Value == nearest && n >= number)) continue;
+                nearest = near.Value;
+                number = n;
+                best = near.Key;
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// The public terminals a part on this ground makes one (#2123, <see cref="TerminalJoins"/>), the one that stays first:
+        /// one for a part that only joins it, none for one that starts its own.
+        /// </summary>
+        internal static List<Entity> JoinsAll(EntityManager em, List<Rect2> ground, float reach, bool parcelsToo)
+        {
+            Dictionary<Entity, float> found = Near(em, ground, reach, parcelsToo, null);
+            var joined = new List<Entity>();
+            if (found.Count == 0) return joined;
+            Sorted(em, out _, out HashSet<Entity> parcels);
+            var entities = new List<Entity>();
+            var near = new List<NearTerminal>();
+            foreach (KeyValuePair<Entity, float> n in found)
+            {
+                FreightTerminal t = em.GetComponentData<FreightTerminal>(n.Key);
+                entities.Add(n.Key);
+                near.Add(new NearTerminal { Number = t.Number, Distance = n.Value, Operator = t.Operator.ToString(), Parcels = parcels.Contains(n.Key), Yard = t.Yard != 0 });
+            }
+
+            foreach (int i in TerminalJoins.Of(near)) joined.Add(entities[i]);
+            return joined;
+        }
+
+        // Metres to each terminal within reach, from its nearest part.
+        static Dictionary<Entity, float> Near(EntityManager em, List<Rect2> ground, float reach, bool parcelsToo, HashSet<Entity> not)
+        {
+            var near = new Dictionary<Entity, float>();
+            if (ground.Count == 0 || !Any(em)) return near;
             var skipped = not != null ? new HashSet<Entity>(not) : new HashSet<Entity>();
             foreach (Entity e in All<FreightTerminal>(em))
             {
@@ -710,9 +767,6 @@ namespace OpenSquare.Simulation.Freight
 
             parts.AddRange(All<FreightStorage>(em));
             parts.AddRange(All<TerminalPart>(em));
-            Entity best = Entity.Null;
-            float nearest = float.PositiveInfinity;
-            int number = int.MaxValue;
             var theirs = new List<Rect2>();
             var box = new float4(float.PositiveInfinity, float.PositiveInfinity, float.NegativeInfinity, float.NegativeInfinity);
             foreach (Rect2 r in ground)
@@ -733,14 +787,11 @@ namespace OpenSquare.Simulation.Freight
                     foreach (Rect2 b in theirs) d = math.min(d, HazardZones.Distance(a, b));
                 }
 
-                int n = em.GetComponentData<FreightTerminal>(terminal).Number;
-                if (d > reach || d > nearest || (d == nearest && n >= number)) continue;
-                nearest = d;
-                number = n;
-                best = terminal;
+                if (d > reach || (near.TryGetValue(terminal, out float had) && had <= d)) continue;
+                near[terminal] = d;
             }
 
-            return best;
+            return near;
         }
 
         static List<HazardSite> Sites(EntityManager em)

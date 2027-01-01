@@ -292,6 +292,33 @@ namespace OpenSquare.Tests
             Only<FreightTerminal>();
         }
 
+        /// <summary>An older terminal that it becomes one with (#2123) takes the old yard over: its trains still reach it by that, and its goods know it by it.</summary>
+        [Test]
+        public void JoinedToAnOlderTerminalItKeepsTheOldYard()
+        {
+            Entity older = FreightEditor.NewTerminal(Em, 0);
+            Entity park = FreightEditor.AddStorage(Em, new FreightStorage { Kind = FreightStorageKind.LorryPark, Terminal = older, Centre = new float2(900f, 900f), Size = new float2(20f, 20f) });
+            Entity yard = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            Entity converted = FreightQueries.All<FreightTerminal>(Em)[1];
+            FreightTerminal was = Em.GetComponentData<FreightTerminal>(converted);
+            Assert.That(was.Facility, Is.EqualTo(yard));
+
+            byte[] kept = FreightEditor.Join(Em, new List<Entity> { older, converted });
+            FreightTerminal one = Em.GetComponentData<FreightTerminal>(Only<FreightTerminal>());
+            Assert.That((one.Number, one.Facility, one.LegacyAccess, one.GateX, one.GateZ), Is.EqualTo((1, yard, was.LegacyAccess, was.GateX, was.GateZ)));
+
+            FreightEditor.TakeApart(Em, kept);
+            List<Entity> two = FreightQueries.All<FreightTerminal>(Em);
+            Assert.That(two.Count, Is.EqualTo(2));
+            Assert.That(Em.GetComponentData<FreightTerminal>(older).Facility, Is.EqualTo(Entity.Null));
+            Assert.That(Em.GetComponentData<FreightTerminal>(older).LegacyAccess, Is.EqualTo(0));
+            FreightTerminal back = Em.GetComponentData<FreightTerminal>(two[1]);
+            Assert.That((back.Number, back.Facility, back.LegacyAccess, back.GateX, back.GateZ), Is.EqualTo((was.Number, yard, was.LegacyAccess, was.GateX, was.GateZ)));
+            Assert.That(FreightQueries.TerminalOf(Em, park), Is.EqualTo(older));
+            Assert.That(FreightQueries.TerminalOf(Em, Only<TerminalPart>()), Is.EqualTo(two[1]));
+        }
+
         [Test]
         public void ItsLastPartTakesTheOldYardAlong()
         {

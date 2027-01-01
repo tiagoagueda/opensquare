@@ -46,6 +46,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>The persistent id of the building on whose lot it lies, whose siding it is or would be; 0 for a place of a public terminal.</summary>
         public long FirmBuilding;
 
+        /// <summary>The numbers of the terminals it makes one (#2123), the one that stays first; empty when it makes none so.</summary>
+        public int[] Joined = Array.Empty<int>();
+
         /// <summary>Why it is refused, or warned about; English, translated when shown; empty when nothing is said.</summary>
         public string Reason = string.Empty;
 

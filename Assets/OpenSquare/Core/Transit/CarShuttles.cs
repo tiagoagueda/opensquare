@@ -734,6 +734,18 @@ namespace OpenSquare.Core.Transit
             return closed;
         }
 
+        /// <summary>Gives a line another number, with all that waits and rides (#2123); false when there is no such line or the number has one.</summary>
+        public bool Renumber(int from, int to)
+        {
+            int i = IndexOf(from), at = IndexOf(to);
+            if (i < 0 || at >= 0) return false;
+            ShuttleLine line = m_Lines[i];
+            m_Lines.RemoveAt(i);
+            line.Number = to;
+            m_Lines.Insert(~IndexOf(to), line);
+            return true;
+        }
+
         /// <summary>Closes line <paramref name="number"/> now: its vehicles are left behind.</summary>
         public bool Close(int number)
         {

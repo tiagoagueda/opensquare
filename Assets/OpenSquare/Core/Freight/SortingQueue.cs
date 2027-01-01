@@ -94,6 +94,14 @@ namespace OpenSquare.Core.Freight
         /// <summary>Wagons a yard was given to sort so far.</summary>
         public long Sorted(long yard) => m_Yards.TryGetValue(yard, out Yard y) ? y.Sorted : 0;
 
+        /// <summary>Gives a yard another key, with what it has in hand (#2123): in place of a yard that had that one.</summary>
+        public void Move(long from, long to)
+        {
+            if (from == to || !m_Yards.TryGetValue(from, out Yard y)) return;
+            m_Yards.Remove(from);
+            m_Yards[to] = y;
+        }
+
         /// <summary>Forgets a yard that is gone or switched off.</summary>
         public void Forget(long yard) => m_Yards.Remove(yard);
 

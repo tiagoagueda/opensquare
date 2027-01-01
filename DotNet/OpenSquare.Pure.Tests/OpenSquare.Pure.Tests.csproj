@@ -162,6 +162,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TerminalGroundTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightBookTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightRecordTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerminalJoinTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WagonloadTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\YardGoodsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\YardTrainTests.cs" />

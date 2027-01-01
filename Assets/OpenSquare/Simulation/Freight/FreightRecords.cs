@@ -239,7 +239,7 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>The terminal a part goes back to: itself, or built again with the yard it was made from when they went with their last part.</summary>
-        static Entity Again(EntityManager em, Entity terminal, in FreightTerminalState.Terminal t, in TransportFacility yard)
+        internal static Entity Again(EntityManager em, Entity terminal, in FreightTerminalState.Terminal t, in TransportFacility yard)
         {
             if (terminal != Entity.Null) return terminal;
             Entity facility = t.Facility != 0 ? FreightQueries.ById<TransportFacility>(em, (long)t.Facility) : Entity.Null;

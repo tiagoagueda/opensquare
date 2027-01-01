@@ -242,6 +242,15 @@ namespace OpenSquare.Simulation.Transport
 
         long NewTicket() => m_NextTicket++;
 
+        /// <summary>The journeys by a line whose number is another now (<see cref="CarShuttles.Renumber"/>).</summary>
+        internal void Renumber(int from, int to)
+        {
+            foreach (ShuttleJourney j in m_Journeys.Values)
+            {
+                if (j.Line == from) j.Line = to;
+            }
+        }
+
         /// <summary>
         /// A journey starts: it drives from <paramref name="from"/> to the terminal of end
         /// <paramref name="fromEnd"/> of the line (<paramref name="gate"/>), or, when

@@ -5554,6 +5554,25 @@ sorting yards" below).
 - **Stores and gates** (`PlaceFreightStorageCommand`,
   `PlaceTerminalPartCommand`): stacks, piles, sheds and car parks by their
   area, silos and tanks by a size of their own, a gate by its lanes.
+- **Terminals that become one** (#2123, `TerminalJoins`, `FreightEditor.Join`).
+  A place, a store or a gate within 40 m of several terminals joins them all, if
+  the same organisation runs them and they are for whole goods. The one with the
+  lowest number stays, with its number, name, hours and train, and the dearest of
+  their connections to the line; the text by the cursor says so first. A parcel
+  terminal and a firm's siding stay apart, and so does a second sorting yard. The
+  goods in store, aboard, on lorries and still to come are then the terminal's
+  that stays (`RailFreightBook.Hand`), and the trains run on for it as far as it
+  has use for them (`BusService.TakeJoinedTrains`); the goods of the others wait
+  again. Lorries on their way drive on to the gate they set out for. Lorry trains
+  take the number of the one that stays if it has none; else the lorries of the
+  ones that go drive on by road. Undoing the part takes them apart
+  (`FreightEditor.TakeApart`): each gets its number, its settings, the parts that
+  still stand and its goods back, by the record kept with the undo's proof
+  (`TerminalJoinRecord`, `UndoLedger`). What was drawn or booked since stays.
+  Bulldozing the part later leaves one terminal. A ready-made terminal is always
+  one of its own, and reshaping a part, a yard found by its tracks and parts an
+  undo of the area bulldozer brings back join nothing; the next part drawn near
+  them does.
 - **The points to the line** (`SetTerminalConnectionCommand`): a ground frame
   or signals. The first place beside a track brings and pays for one: a ground
   frame for one loading track, signals for more.

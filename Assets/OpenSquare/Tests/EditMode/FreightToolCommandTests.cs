@@ -145,6 +145,30 @@ namespace OpenSquare.Tests
                 TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
         }
 
+        /// <summary>A part within reach of two terminals makes them one (#2123), and the cursor names the one that stays.</summary>
+        [Test]
+        public void ThePointerSaysWhichTerminalsBecomeOne()
+        {
+            foreach (float z in new[] { 100f, 180f })
+            {
+                var park = new PlaceFreightStorageCommand(new float2(300f, z), new float2(20f, 20f), 0f, FreightStorageKind.LorryPark, 0, TankProduct.None, PlaceFlags.None);
+                park.Apply(Em, 1);
+                Assert.That(park.Reason, Is.Null);
+            }
+
+            List<Entity> terminals = FreightQueries.All<FreightTerminal>(Em);
+            Assert.That(terminals.Count, Is.EqualTo(2));
+            m_Draft.SetMode(FreightToolMode.Storage);
+            m_Draft.Store = FreightStorageKind.LorryPark;
+            string note = FreightToolText.Joins(2, FreightQueries.NameOf(Em.GetComponentData<FreightTerminal>(terminals[0])));
+            m_Draft.Look(Em, At(300f, 30f));
+            Assert.That(m_Draft.Offer.Note.Contains(note), Is.False, "near one only");
+            ISimCommand between = Drag(At(292f, 132f), At(308f, 148f));
+            Assert.That(m_Draft.Offer.Note, Does.Contain(note));
+            Assert.That(Paid<PlaceFreightStorageCommand>(between).Reason, Is.Null);
+            Only<FreightTerminal>();
+        }
+
         [Test]
         public void AYardCostsWhatTheCursorShowed()
         {

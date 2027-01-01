@@ -656,6 +656,7 @@ namespace OpenSquare.Presentation.Transport
             Strip(m_Track, m_Side, plan);
             Zone(plan);
             Lot(em, plan);
+            Joins(em, plan.Joined);
         }
 
         void Dock(EntityManager em, float3 hit)
@@ -698,6 +699,7 @@ namespace OpenSquare.Presentation.Transport
             AddWood(FreightQueries.WoodOf(em, Entity.Null, plan));
             Square(ground, ColourOf(plan));
             Zone(plan);
+            Joins(em, plan.Joined);
         }
 
         // Where the parts that lie the same way begin and end along a line.
@@ -839,6 +841,7 @@ namespace OpenSquare.Presentation.Transport
             int bays = m_Store == FreightStorageKind.LorryPark ? FreightPlaceRules.Current.LorryBays(plan.Ground.Area) : 0;
             // TRANSLATORS: By the cursor, for a waiting area for lorries at a railway terminal (#1363). {0} is how many lorries can wait there.
             if (bays > 0) Offer.Note += "\n" + Translations.N(bays, "Room for {0} lorry to wait", "Room for {0} lorries to wait");
+            Joins(em, plan.Joined);
             Square(plan.Ground, ColourOf(plan.Verdict));
         }
 
@@ -895,6 +898,7 @@ namespace OpenSquare.Presentation.Transport
             // TRANSLATORS: What the gate tool would build at a railway goods terminal, by the cursor (#1363). {0} is the number of lorry lanes
             Offer = OfferOf(plan, Translations.N(m_Lanes, "Lorry gate, {0} lane", "Lorry gate, {0} lanes", DisplayUnits.Count(m_Lanes)));
             AddWood(FreightQueries.WoodOf(plan));
+            Joins(em, plan.Joined);
             Square(plan.Ground, ColourOf(plan.Verdict));
         }
 

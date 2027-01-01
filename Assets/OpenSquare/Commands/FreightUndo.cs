@@ -20,7 +20,7 @@ namespace OpenSquare.Commands
     /// loading place drawn (one point) or reshaped (two), a store, a gate, a whole ready-made terminal, a terminal's dangerous goods marks (#1695) or its sorting of wagons (#1364). Named by where it stands and
     /// when it was built, never by entity ids.
     /// </summary>
-    sealed class FreightUndo : IUndoKind
+    sealed class FreightUndo : IKeptUndoKind
     {
         const string RefundLine = "refund:transport";
 
@@ -60,7 +60,17 @@ namespace OpenSquare.Commands
             foreach (float3 p in undo.Points) yield return p.xz;
         }
 
-        public UndoOutcome Apply(UndoBuildCommand undo, EntityManager em)
+        public UndoOutcome Apply(UndoBuildCommand undo, EntityManager em) => Apply(undo, em, null);
+
+        /// <param name="kept">The terminals the part made one (#2123): they are taken apart again with it.</param>
+        public UndoOutcome Apply(UndoBuildCommand undo, EntityManager em, byte[] kept)
+        {
+            UndoOutcome outcome = TakeBack(undo, em);
+            if (outcome.Undone > 0 && kept != null) FreightEditor.TakeApart(em, kept);
+            return outcome;
+        }
+
+        UndoOutcome TakeBack(UndoBuildCommand undo, EntityManager em)
         {
             if (undo.Points == null || undo.Points.Length == 0) return default;
             switch (Kind)
