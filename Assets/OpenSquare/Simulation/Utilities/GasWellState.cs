@@ -9,7 +9,8 @@ namespace OpenSquare.Simulation.Utilities
     /// A gas well's running state (issue #256, <see cref="GasWells"/>): the gas
     /// it has given since it last took from the deposits, and what was left
     /// in its reach then, from which its rate follows until the next. Added by
-    /// <see cref="UtilitySystem"/> at a well's first solve, saved by
+    /// <see cref="UtilitySystem"/> at a well's first solve. Geothermal plants (issue
+    /// #1812, <see cref="GeothermalWells"/>) keep theirs in it too, in MWh of heat. Saved by
     /// <see cref="GasWellSaveSection"/>.
     /// </summary>
     public struct GasWellState : IComponentData

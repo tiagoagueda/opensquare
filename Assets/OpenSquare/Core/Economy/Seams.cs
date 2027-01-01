@@ -26,8 +26,14 @@ namespace OpenSquare.Core.Economy
         /// <summary>All income last month after tax (wages, pensions, benefits), in cents.</summary>
         public long MonthlyIncomeCents;
 
-        /// <summary>Assessed value of the home for property tax, in cents; 0 when someone else pays it.</summary>
+        /// <summary>Assessed value of the home for property tax, in cents; 0 for a home that pays none (homeless, or the municipality's own).</summary>
         public long HomeAssessedValueCents;
+
+        /// <summary>It owns the home it lives in, so it pays the property tax itself; what a tenant pays follows <see cref="TaxRate.RentedHomePayer"/> (issue #1781).</summary>
+        public bool OwnsHome;
+
+        /// <summary>Children and students without an income, for rules that tax a family's home less.</summary>
+        public int Dependants;
     }
 
     /// <summary>A person who wants a job, or a better one.</summary>
@@ -188,6 +194,9 @@ namespace OpenSquare.Core.Economy
         /// </summary>
         public int FloodDamagePermille;
 
+        /// <summary>The premises are out of use until a disaster's damage is repaired (#1816): no work at all.</summary>
+        public bool Wrecked;
+
         public static SiteServices All => new SiteServices { Power = true, Water = true, Broadband = true };
     }
 
@@ -279,6 +288,19 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Adds the ids of shipments that have arrived since the last call, in arrival order.</summary>
         void CollectDelivered(long calendarMs, List<long> deliveredIds);
+    }
+
+    /// <summary>
+    /// Optional, beside <see cref="IFreightCarrier"/> (issue #1694): how long goods by road are on their way where the calendar
+    /// runs faster than the traffic, so that firms order that much ahead. Goods by rail say so when they are booked.
+    /// </summary>
+    public interface IDeliveryDays
+    {
+        /// <summary>Whether goods by road are days on the way at all now; not where an hour of play is a day.</summary>
+        bool RoadTakesDays { get; }
+
+        /// <summary>Calendar days until the goods of the shipment dispatched last are at the buyer's, the nearest whole number; 0 for any other, or one not by road.</summary>
+        int DaysOnTheWay(long shipment);
     }
 
     /// <summary>Travel times over the networks, from traffic and pathfinding.</summary>
@@ -409,6 +431,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>True when the state sets the rate and the player cannot change it.</summary>
         public bool SetByState;
+
+        /// <summary>Who bears a property tax on a rented home (issue #1781).</summary>
+        public HomeTaxPayer RentedHomePayer;
     }
 
     public struct FeeRule
@@ -442,6 +467,8 @@ namespace OpenSquare.Core.Economy
         /// <summary>What must be built, as a tag the building systems report (for example "transit", "school").</summary>
         public string Requires;
         public int MinPopulation;
+        /// <summary>Years from the day the city got it until it may apply again (issue #1786); 0: as soon as it is settled.</summary>
+        public int AgainAfterYears;
     }
 
     /// <summary>Bank lending terms. The legal debt limit itself is <see cref="IFiscalRules.DebtLimitCents"/>.</summary>

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
@@ -27,8 +28,11 @@ namespace OpenSquare.Commands
     /// the minute as a platform (<see cref="PlatformUndo"/>): the island goes, its faces' price and the ground their
     /// cuttings dug (#1609) come back, the track stays where it was moved.
     /// </summary>
-    public sealed class DrawIslandCommand : ISimCommand, IValidatedCommand
+    public sealed class DrawIslandCommand : ISimCommand, IValidatedCommand, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): whether they need the state's permit to fell a wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly float3 TrackPoint;
         public readonly float3 FarPoint;
         public readonly float From;
@@ -124,12 +128,16 @@ namespace OpenSquare.Commands
             bool free = Editor || Context == TerraformContext.ScenarioEditor;
             long faces = free ? 0 : PlatformBuilds.PriceCents(plan.Near, nearOffer) + PlatformBuilds.PriceCents(plan.Far, farOffer);
             long spread = free ? 0 : plan.SpreadCents;
+            Core.Forestry.ForestStands.Felling wood = Simulation.Freight.FreightQueries.WoodOf(em, near, far, plan); // #1823
+            long bill = free ? 0 : faces + spread + Simulation.Zoning.WoodlandWorks.FeeCents(wood);
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (faces + spread > 0 && budget != null && !budget.CanAfford(faces + spread))
+            if (bill > 0 && budget != null && !budget.CanAfford(bill))
             {
                 Reason = Translations.Mark("The city cannot afford it.");
                 return;
             }
+
+            if (!free && (Reason = FellingPermit.Refuse(Issuer, wood)) != null) return;
 
             // The tracks moved apart first; each face then stands beside its track's new stretch.
             (Entity segment, float from, float to, int side) nearFace = (near, plan.Near.From, plan.Near.To, plan.Near.Side);
@@ -154,6 +162,7 @@ namespace OpenSquare.Commands
             Core.Networks.NetworkBuilt.Stamp(em, Platform, CostCents); // its build day and the faces' price, for undo
             Core.Networks.NetworkBuilt.Stamp(em, other, 0); // so the ground its cutting digs is kept too (#1609); the near face has the price
             PlatformSites.BuildIsland(em, Platform, nearOffer, other, farOffer);
+            FellUnder(em, Platform, other, free);
             float3 middle = PlatformBuilds.DeckMiddle(em, Platform);
             if (budget != null && !free)
             {
@@ -214,6 +223,13 @@ namespace OpenSquare.Commands
             return true;
         }
 
+        /// <summary>Fells the wood under an island where it stands now: its tracks may have moved since it was planned (#1823).</summary>
+        internal static void FellUnder(EntityManager em, Entity near, Entity far, bool free)
+        {
+            Platform a = em.GetComponentData<Platform>(near), b = em.GetComponentData<Platform>(far);
+            Simulation.Zoning.WoodlandWorks.FellForCity(Simulation.Freight.FreightQueries.WoodOfPlatforms(em, (a.Segment, a.From, a.To, a.Side, a.Width), (b.Segment, b.From, b.To, b.Side, b.Width)), free);
+        }
+
         /// <summary>How a face's track came to be where it is (<see cref="Platform.IslandMade"/>).</summary>
         internal static void MarkMade(EntityManager em, Entity face, byte made)
         {
@@ -233,8 +249,11 @@ namespace OpenSquare.Commands
     /// was paid (a smaller island gives nothing back) and the track laid again. Refused, with <see cref="Reason"/>, as a
     /// draw is, and while station parts stand on it when its track is laid again. Not undone: the track has moved.
     /// </summary>
-    public sealed class ResizeIslandCommand : ISimCommand, IValidatedCommand
+    public sealed class ResizeIslandCommand : ISimCommand, IValidatedCommand, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): whether they need the state's permit to fell a wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly float3 Point;
         public readonly float From;
         public readonly float To;
@@ -320,12 +339,16 @@ namespace OpenSquare.Commands
             long price = PlatformBuilds.PriceCents(plan.Near, nearOffer) + PlatformBuilds.PriceCents(plan.Far, farOffer);
             long faces = free ? 0 : PlatformDrawing.ResizeCents(near.CostCents + far.CostCents, price);
             long spread = free ? 0 : plan.SpreadCents;
+            Core.Forestry.ForestStands.Felling wood = Simulation.Freight.FreightQueries.WoodOf(em, near.Segment, far.Segment, plan); // #1823
+            long bill = free ? 0 : faces + spread + Simulation.Zoning.WoodlandWorks.FeeCents(wood);
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (faces + spread > 0 && budget != null && !budget.CanAfford(faces + spread))
+            if (bill > 0 && budget != null && !budget.CanAfford(bill))
             {
                 Reason = Translations.Mark("The city cannot afford it.");
                 return;
             }
+
+            if (!free && (Reason = FellingPermit.Refuse(Issuer, wood)) != null) return;
 
             var grading = new TerraformResult();
             var structures = new RoadGrading.StructureResult();
@@ -388,6 +411,7 @@ namespace OpenSquare.Commands
             }
 
             PlatformSites.BuildIsland(em, b.Near, nearOffer, b.Far, farOffer);   // #1609
+            DrawIslandCommand.FellUnder(em, b.Near, b.Far, free);
             Platform = b.Near;
             if (budget != null && !free)
             {

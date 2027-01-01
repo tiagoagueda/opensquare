@@ -117,6 +117,19 @@ namespace OpenSquare.Core.Farming
         /// <summary>Of what a river carries above its minimum flow, the share an intake may take, thousandths.</summary>
         public const int RiverTakePermille = 500;
 
+        /// <summary>
+        /// What the irrigation intakes on a stretch may take together, m³/s:
+        /// <see cref="RiverTakePermille"/> of what the river carries
+        /// (<paramref name="flowM3s"/>, before anyone takes theirs) above its
+        /// minimum flow, and no more than the towns' intakes leave of it
+        /// (<paramref name="townM3s"/>: drinking water goes first).
+        /// </summary>
+        public static double RiverAvailableM3s(double flowM3s, double minimumM3s, double townM3s)
+        {
+            double spare = Math.Max(0d, flowM3s - minimumM3s);
+            return Math.Max(0d, Math.Min(spare * RiverTakePermille / 1000d, spare - Math.Max(0d, townM3s)));
+        }
+
         /// <summary>A lined canal with its branches and gates, cents a metre; the outlet or intake works.</summary>
         public const long CanalCentsPerM = 25_000, WorksCents = 5_000_000;
 

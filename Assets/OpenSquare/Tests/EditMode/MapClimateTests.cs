@@ -59,7 +59,7 @@ namespace OpenSquare.Tests
         [TestCase(55.76, 37.62, "Europe/Moscow", 180)]
         [TestCase(59.94, 30.31, "Europe/Moscow", 180)]
         [TestCase(35.90, 14.51, "CET", 60)] // Valletta
-        [TestCase(33.57, -7.59, "Africa/Casablanca", 60)]
+        [TestCase(33.57, -7.59, "Africa/Casablanca", 0)] // UTC again since September 2026
         [TestCase(40.71, -74.01, "America/New_York", -300)]
         [TestCase(33.45, -112.07, "America/Phoenix", -420)]
         [TestCase(34.05, -118.24, "America/Los_Angeles", -480)]
@@ -87,11 +87,105 @@ namespace OpenSquare.Tests
             Assert.That(TimeZones.IsSummerTime(athens, Local(2026, 3, 29, 4)), Is.True);
         }
 
-        [Test]
-        public void ElsewhereTheNauticalZoneHasAName()
+        // The rest of the world (issue #1819): 31 cities, with half hours, both summer times and none. Offsets as in the IANA database 2026f.
+        [TestCase(35.68, 139.69, "Asia/Tokyo", 540, 540)]
+        [TestCase(37.57, 126.98, "Asia/Seoul", 540, 540)]
+        [TestCase(39.90, 116.40, "Asia/Shanghai", 480, 480)]
+        [TestCase(43.83, 87.62, "Asia/Shanghai", 480, 480)] // Ürümqi: all of China keeps one official time
+        [TestCase(1.35, 103.82, "Asia/Singapore", 480, 480)]
+        [TestCase(-6.21, 106.85, "Asia/Jakarta", 420, 420)]
+        [TestCase(14.60, 120.98, "Asia/Manila", 480, 480)]
+        [TestCase(19.08, 72.88, "Asia/Kolkata", 330, 330)]
+        [TestCase(27.72, 85.32, "Asia/Kathmandu", 345, 345)]
+        [TestCase(16.84, 96.17, "Asia/Yangon", 390, 390)]
+        [TestCase(34.56, 69.21, "Asia/Kabul", 270, 270)]
+        [TestCase(35.69, 51.39, "Asia/Tehran", 210, 210)]
+        [TestCase(25.20, 55.27, "Asia/Dubai", 240, 240)]
+        [TestCase(30.04, 31.24, "Africa/Cairo", 120, 180)]
+        [TestCase(6.52, 3.38, "Africa/Lagos", 60, 60)]
+        [TestCase(-1.29, 36.82, "Africa/Nairobi", 180, 180)]
+        [TestCase(-33.93, 18.42, "Africa/Johannesburg", 120, 120)]
+        [TestCase(43.65, -79.38, "America/Toronto", -300, -240)]
+        [TestCase(49.90, -97.14, "America/Winnipeg", -300, -300)] // Manitoba stopped changing its clocks in 2026
+        [TestCase(50.45, -104.62, "America/Regina", -360, -360)]
+        [TestCase(47.56, -52.71, "America/St_Johns", -210, -150)]
+        [TestCase(19.43, -99.13, "America/Mexico_City", -360, -360)]
+        [TestCase(4.71, -74.07, "America/Bogota", -300, -300)]
+        [TestCase(-22.90, -43.20, "America/Sao_Paulo", -180, -180)]
+        [TestCase(-34.60, -58.38, "America/Argentina/Buenos_Aires", -180, -180)]
+        [TestCase(21.31, -157.86, "Pacific/Honolulu", -600, -600)]
+        // Southern summer time: the offset in July is the standard one.
+        [TestCase(-33.87, 151.21, "Australia/Sydney", 660, 600)]
+        [TestCase(-34.93, 138.60, "Australia/Adelaide", 630, 570)]
+        [TestCase(-12.46, 130.84, "Australia/Darwin", 570, 570)]
+        [TestCase(-36.85, 174.76, "Pacific/Auckland", 780, 720)]
+        [TestCase(-33.45, -70.67, "America/Santiago", -180, -240)]
+        public void CitiesOfEveryContinentKeepTheirClocks(double lat, double lon, string id, int january, int july)
         {
-            Assert.That(TimeZones.IdForPlace(35.68, 139.69), Is.EqualTo("Etc/GMT-9"), "Tokyo by longitude");
-            Assert.That(TimeZones.IdForPlace(-22.9, -43.2), Is.EqualTo("Etc/GMT+3"), "Rio by longitude");
+            Assert.That(TimeZones.IdForPlace(lat, lon), Is.EqualTo(id));
+            MapTimeZone zone = TimeZones.ForPlace(lat, lon);
+            Assert.That(TimeZones.OffsetMinutes(zone, Local(2026, 1, 15, 12)), Is.EqualTo(january), id + " in January");
+            Assert.That(TimeZones.OffsetMinutes(zone, Local(2026, 7, 15, 12)), Is.EqualTo(july), id + " in July");
+            Assert.That(TimeZones.TryFromId(id, out MapTimeZone named), Is.True, "a map can store it");
+            Assert.That(named.StandardOffsetMinutes, Is.EqualTo(zone.StandardOffsetMinutes));
+            Assert.That(named.Saving, Is.EqualTo(zone.Saving));
+        }
+
+        /// <summary>Parts of a country far from it keep their own clocks, and a map that stored the right nautical zone keeps the hour.</summary>
+        [TestCase(-20.88, 55.45, "Indian/Reunion", 240)]
+        [TestCase(-12.78, 45.23, "Indian/Mayotte", 180)]
+        [TestCase(16.24, -61.53, "America/Guadeloupe", -240)]
+        [TestCase(14.60, -61.07, "America/Martinique", -240)]
+        [TestCase(4.92, -52.31, "America/Cayenne", -180)]
+        [TestCase(12.15, -68.27, "America/Kralendijk", -240)] // Bonaire
+        [TestCase(17.63, -63.23, "America/Kralendijk", -240)] // Saba
+        [TestCase(17.48, -62.98, "America/Kralendijk", -240)] // St Eustatius
+        [TestCase(18.40, -75.01, "America/Port-au-Prince", -300)] // Navassa
+        [TestCase(-26.47, -105.36, "Pacific/Easter", -360)] // Salas y Gómez
+        [TestCase(68.36, -133.72, "America/Inuvik", -360)] // no longer changing its clocks since 2026
+        [TestCase(28.12, -15.43, "Atlantic/Canary", 0)]
+        [TestCase(37.74, -25.67, "Atlantic/Azores", -60)]
+        [TestCase(78.22, 15.65, "Arctic/Longyearbyen", 60)]
+        [TestCase(-21.13, -175.20, "Pacific/Tongatapu", 780)]
+        public void OverseasPartsKeepTheirOwnClocks(double lat, double lon, string id, int standardMinutes)
+        {
+            Assert.That(TimeZones.IdForPlace(lat, lon), Is.EqualTo(id));
+            Assert.That(TimeZones.ForPlace(lat, lon).StandardOffsetMinutes, Is.EqualTo(standardMinutes));
+        }
+
+        [Test]
+        public void SouthernSummerTimeRunsOverTheNewYear()
+        {
+            // Sydney: from the first Sunday of October to the first of April (4 October 2026, 5 April 2026).
+            MapTimeZone sydney = TimeZones.ForPlace(-33.87, 151.21);
+            Assert.That(TimeZones.IsSummerTime(sydney, Local(2026, 4, 4, 12)), Is.True);
+            Assert.That(TimeZones.IsSummerTime(sydney, Local(2026, 4, 5, 12)), Is.False);
+            Assert.That(TimeZones.IsSummerTime(sydney, Local(2026, 10, 3, 12)), Is.False);
+            Assert.That(TimeZones.IsSummerTime(sydney, Local(2026, 10, 4, 12)), Is.True);
+            Assert.That(TimeZones.IsSummerTime(sydney, Local(2026, 12, 31, 23)), Is.True);
+            Assert.That(TimeZones.IsSummerTime(sydney, Local(2027, 1, 1, 1)), Is.True);
+            // Auckland: from the last Sunday of September (27 September 2026).
+            MapTimeZone auckland = TimeZones.ForPlace(-36.85, 174.76);
+            Assert.That(TimeZones.IsSummerTime(auckland, Local(2026, 9, 26, 12)), Is.False);
+            Assert.That(TimeZones.IsSummerTime(auckland, Local(2026, 9, 27, 12)), Is.True);
+        }
+
+        [Test]
+        public void AnOldMapsNauticalNameBecomesItsPlacesZone()
+        {
+            Assert.That(TimeZones.Known("Etc/GMT-9", 35.68, 139.69), Is.EqualTo("Asia/Tokyo"), "a Tokyo map made before the table");
+            Assert.That(TimeZones.Known("Etc/GMT-5", 19.08, 72.88), Is.EqualTo("Asia/Kolkata"), "Mumbai was half an hour out");
+            Assert.That(TimeZones.Known("Etc/GMT-3", 35.68, 139.69), Is.EqualTo("Etc/GMT-3"), "one a player put there stays");
+            Assert.That(TimeZones.Known("Europe/Lisbon", 35.68, 139.69), Is.EqualTo("Europe/Lisbon"));
+            Assert.That(TimeZones.Known("Etc/GMT", 0.0, 3.0), Is.EqualTo("Etc/GMT"), "at sea");
+            Assert.That(TimeZones.Known(null, 35.68, 139.69), Is.Null);
+        }
+
+        [Test]
+        public void AtSeaTheNauticalZoneHasAName()
+        {
+            Assert.That(TimeZones.IdForPlace(30.0, -150.0), Is.EqualTo("Etc/GMT+10"));
+            Assert.That(TimeZones.IdForPlace(-40.0, 88.0), Is.EqualTo("Etc/GMT-6"));
             Assert.That(TimeZones.IdForPlace(0.0, 3.0), Is.EqualTo("Etc/GMT"));
             Assert.That(TimeZones.IdForPlace(double.NaN, double.NaN), Is.EqualTo("Etc/UTC"));
 
@@ -168,7 +262,7 @@ namespace OpenSquare.Tests
         [Test]
         public void GenericClimatesSurviveTheFileToFourDecimals()
         {
-            Climate generic = ClimateCatalog.ForPlace(52.0, 13.0, out string source);
+            Climate generic = ClimateCatalog.ForPlace(-40.0, -120.0, out string source);
             Assert.That(source, Does.Contain("Generic"));
             Climate read = ClimateFile.Read(ClimateFile.Write(generic, source));
             Assert.That(read, Is.Not.Null);
@@ -180,6 +274,18 @@ namespace OpenSquare.Tests
 
             ClimateCatalog.ForPlace(38.75, -9.10, out string near);
             Assert.That(near, Does.StartWith("Weather station Lisboa"));
+        }
+
+        [Test]
+        public void AnEditedGenericClimateIsNoLongerTheGames()
+        {
+            foreach (double latitude in new[] { 19.08, -33.87, 52.5, 68.4 })
+            {
+                Climate read = ClimateFile.Read(ClimateFile.Write(ClimateCatalog.Generic(latitude), ClimateCatalog.GenericSource));
+                Assert.That(ClimateCatalog.IsGeneric(read, latitude), Is.True);
+                read.Precipitation[6] += 1f;
+                Assert.That(ClimateCatalog.IsGeneric(read, latitude), Is.False);
+            }
         }
 
         [Test]

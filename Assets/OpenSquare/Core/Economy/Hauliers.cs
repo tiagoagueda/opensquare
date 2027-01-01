@@ -301,6 +301,8 @@ namespace OpenSquare.Core.Economy
                 s.DispatchedMs = NowMs;
                 if (m_InTransit.ContainsKey(s.Id)) m_InTransit[s.Id] = s;
                 Services.Freight.Dispatch(s);
+                int days = DaysByRoad(s); // as Order does with one that leaves at once (#1694)
+                if (days >= 0) m_Firms[s.ToFirm].DeliveryDays[s.Good] = Math.Max(days, m_Firms[s.ToFirm].DeliveryDays[s.Good] / 2);
             }
         }
 

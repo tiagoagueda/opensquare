@@ -5,6 +5,8 @@ using System.IO.Compression;
 using System.Text;
 using System.Threading;
 using NUnit.Framework;
+using OpenSquare.Core.Modding;
+using OpenSquare.Core.Terrain.Import;
 using OpenSquare.Core.Updates;
 
 namespace OpenSquare.Tests.EditMode
@@ -143,6 +145,18 @@ namespace OpenSquare.Tests.EditMode
 
         // ---------- the download ----------
 
+        static readonly Lazy<ModSigningKey> s_Key = new Lazy<ModSigningKey>(() => ModSigningKey.Generate("Test", 2048));
+
+        static PlayerPlatform PlatformOf(string archiveName) => archiveName == Tar ? PlayerPlatform.LinuxX64 : PlayerPlatform.WindowsX64;
+
+        static string SignatureUrl(string archiveName) =>
+            ReleaseFiles.Url(ReleaseFiles.DefaultDownloads, ReleaseVersion.Parse(Version), ReleaseSigning.SignatureName(archiveName));
+
+        /// <summary>The upgrade as the game runs it, with the tests' key in place of the game's.</summary>
+        static SelfUpgrade.Pending Prepare(IHttpTransport web, ReleaseInfo release, string downloads, PlayerPlatform platform, string install, CancellationToken cancel,
+            Action<string> downloading = null, Action<string> markExecutable = null) =>
+            SelfUpgrade.Prepare(web, release, downloads, platform, install, cancel, downloading, markExecutable, new[] { s_Key.Value.PublicKey.Text });
+
         UpdateCheckTests.ScriptedWeb Serve(string archiveName, byte[] archive, out ReleaseInfo release, string sumsDigest = null, string notesDigest = null, byte[] served = null)
         {
             string digest = Sha(archive);
@@ -150,6 +164,7 @@ namespace OpenSquare.Tests.EditMode
             ReleaseVersion v = ReleaseVersion.Parse(Version);
             web.Files[ReleaseFiles.Url(ReleaseFiles.DefaultDownloads, v, Sums)] = B((sumsDigest ?? digest) + "  " + archiveName + "\n");
             web.Files[ReleaseFiles.Url(ReleaseFiles.DefaultDownloads, v, archiveName)] = served ?? archive;
+            web.Files[SignatureUrl(archiveName)] = B(ReleaseSigning.Sign(s_Key.Value, Version, PlatformOf(archiveName), sumsDigest ?? digest));
             release = new ReleaseInfo { Version = v };
             release.NoteDigests[archiveName] = notesDigest ?? digest;
             return web;
@@ -169,7 +184,7 @@ namespace OpenSquare.Tests.EditMode
             byte[] zip = GoodZip(); // once: each build stamps its entries with the time, so a second one can differ
             UpdateCheckTests.ScriptedWeb web = Serve(Zip, zip, out ReleaseInfo release);
             string seen = null;
-            SelfUpgrade.Pending pending = SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None, path => seen = path);
+            SelfUpgrade.Pending pending = Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None, path => seen = path);
             Assert.That(pending.Version, Is.EqualTo(Version));
             Assert.That(pending.Sha256, Is.EqualTo(Sha(zip)));
             Assert.That(seen, Does.EndWith(Zip));
@@ -179,7 +194,44 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(SelfUpgrade.ReadPending(m_Install).Version, Is.EqualTo(Version));
             Assert.That(File.ReadAllText(Path.Combine(m_Install, "OpenSquare.exe")), Is.EqualTo("the old player"), "nothing is replaced while the game runs");
             Assert.That(web.Asked[0], Does.EndWith(Sums), "the checksum file first, so a bad one costs no download");
+            Assert.That(web.Asked[1], Does.EndWith(Zip + ".sig"), "then the signature, for the same reason");
             Assert.That(web.Posts, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void APlayerWithoutAGoodSignatureIsRefusedBeforeTheDownload()
+        {
+            byte[] zip = GoodZip();
+            string url = SignatureUrl(Zip);
+            UpdateCheckTests.ScriptedWeb web = Serve(Zip, zip, out ReleaseInfo release);
+            byte[] good = web.Files[url];
+            void Refused(string because)
+            {
+                web.Asked.Clear();
+                Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None), because);
+                Assert.That(web.Asked, Has.None.EndsWith(Zip), because + ": the archive was never asked for");
+                AssertNothingLeft();
+            }
+
+            web.Files.Remove(url);
+            Refused("no signature");
+            web.Files[url] = B(ReleaseSigning.Sign(ModSigningKey.Generate("Other", 2048), Version, PlayerPlatform.WindowsX64, Sha(zip)));
+            Refused("another's key");
+            web.Files[url] = B(ReleaseSigning.Sign(s_Key.Value, "0.1.0", PlayerPlatform.WindowsX64, Sha(zip)));
+            Refused("an older version's");
+            web.Files[url] = B(ReleaseSigning.Sign(s_Key.Value, Version, PlayerPlatform.LinuxX64, Sha(zip)));
+            Refused("another system's");
+
+            // Both servers in one hand: the notes and the checksum file agree on another player, and only the signature tells.
+            byte[] evil = MakeZip(("OpenSquare.exe", "another player"), ("OpenSquare_Data/a", "a"));
+            web = Serve(Zip, evil, out release);
+            web.Files[url] = good;
+            Refused("a changed player");
+
+            // The game's own key is the one asked for when no other is given.
+            web = Serve(Zip, zip, out release);
+            Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
+            AssertNothingLeft();
         }
 
         [Test]
@@ -188,7 +240,7 @@ namespace OpenSquare.Tests.EditMode
             byte[] tgz = Gzip(GoodTar());
             UpdateCheckTests.ScriptedWeb web = Serve(Tar, tgz, out ReleaseInfo release);
             var executables = new List<string>();
-            SelfUpgrade.Prepare(web, release, null, PlayerPlatform.LinuxX64, m_Install, CancellationToken.None, null, executables.Add);
+            Prepare(web, release, null, PlayerPlatform.LinuxX64, m_Install, CancellationToken.None, null, executables.Add);
             Assert.That(File.ReadAllText(Path.Combine(Stage, "new", "OpenSquare.x86_64")), Is.EqualTo("the new player"));
             Assert.That(executables.Count, Is.EqualTo(1));
             Assert.That(executables[0], Does.EndWith("OpenSquare.x86_64"));
@@ -199,7 +251,7 @@ namespace OpenSquare.Tests.EditMode
         {
             string wrong = new string('0', 64);
             UpdateCheckTests.ScriptedWeb web = Serve(Zip, GoodZip(), out ReleaseInfo release, wrong, wrong);
-            var e = Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
+            var e = Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
             Assert.That(e.Message, Does.Contain("does not match"));
             AssertNothingLeft();
         }
@@ -208,13 +260,13 @@ namespace OpenSquare.Tests.EditMode
         public void NotesAndChecksumFileThatDisagreeAreRefusedBeforeTheDownload()
         {
             UpdateCheckTests.ScriptedWeb web = Serve(Zip, GoodZip(), out ReleaseInfo release, null, new string('f', 64));
-            var e = Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
+            var e = Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
             Assert.That(e.Message, Does.Contain("different"));
             Assert.That(web.Asked.Count, Is.EqualTo(1), "the archive was never asked for");
             AssertNothingLeft();
 
             release.NoteDigests.Clear();
-            Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None), "notes without the value");
+            Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None), "notes without the value");
             AssertNothingLeft();
         }
 
@@ -225,7 +277,7 @@ namespace OpenSquare.Tests.EditMode
             var cut = new byte[zip.Length / 2];
             Array.Copy(zip, cut, cut.Length);
             UpdateCheckTests.ScriptedWeb web = Serve(Zip, zip, out ReleaseInfo release, served: cut);
-            Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
+            Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
             AssertNothingLeft();
         }
 
@@ -234,10 +286,10 @@ namespace OpenSquare.Tests.EditMode
         {
             UpdateCheckTests.ScriptedWeb web = Serve(Zip, GoodZip(), out ReleaseInfo release);
             web.Files[ReleaseFiles.Url(ReleaseFiles.DefaultDownloads, release.Version, Sums)] = B("<html>not found</html>");
-            Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
+            Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
             AssertNothingLeft();
             web.Files.Remove(ReleaseFiles.Url(ReleaseFiles.DefaultDownloads, release.Version, Sums));
-            Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None),
+            Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None),
                 "unreachable");
             AssertNothingLeft();
         }
@@ -247,7 +299,7 @@ namespace OpenSquare.Tests.EditMode
         {
             UpdateCheckTests.ScriptedWeb web = Serve(Zip, GoodZip(), out ReleaseInfo release);
             web.TooLarge = true;
-            Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
+            Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
             AssertNothingLeft();
         }
 
@@ -257,7 +309,7 @@ namespace OpenSquare.Tests.EditMode
             UpdateCheckTests.ScriptedWeb web = Serve(Zip, GoodZip(), out ReleaseInfo release);
             using var cancel = new CancellationTokenSource();
             cancel.Cancel();
-            Assert.Throws<OperationCanceledException>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, cancel.Token));
+            Assert.Throws<OperationCanceledException>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, cancel.Token));
             AssertNothingLeft();
         }
 
@@ -291,7 +343,7 @@ namespace OpenSquare.Tests.EditMode
             if (names[0] == "OpenSquare.exe") entries.RemoveAt(0);
             byte[] zip = MakeZip(entries.ToArray());
             UpdateCheckTests.ScriptedWeb web = Serve(Zip, zip, out ReleaseInfo release);
-            Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None), string.Join(", ", names));
+            Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None), string.Join(", ", names));
             AssertNothingLeft();
         }
 
@@ -300,7 +352,7 @@ namespace OpenSquare.Tests.EditMode
         {
             byte[] zip = MakeZip(("readme.txt", "hello"));
             UpdateCheckTests.ScriptedWeb web = Serve(Zip, zip, out ReleaseInfo release);
-            var e = Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
+            var e = Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
             Assert.That(e.Message, Does.Contain("OpenSquare.exe"));
             AssertNothingLeft();
         }
@@ -432,7 +484,7 @@ namespace OpenSquare.Tests.EditMode
         public void AGzipThatIsNotOneIsRefused()
         {
             UpdateCheckTests.ScriptedWeb web = Serve(Tar, B("not gzip at all"), out ReleaseInfo release);
-            Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.LinuxX64, m_Install, CancellationToken.None));
+            Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.LinuxX64, m_Install, CancellationToken.None));
             AssertNothingLeft();
         }
 
@@ -547,7 +599,7 @@ namespace OpenSquare.Tests.EditMode
         {
             Directory.CreateDirectory(Path.Combine(Stage, "old"));
             UpdateCheckTests.ScriptedWeb web = Serve(Zip, GoodZip(), out ReleaseInfo release);
-            Assert.Throws<UpgradeRefused>(() => SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
+            Assert.Throws<UpgradeRefused>(() => Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None));
             Assert.That(web.Asked, Is.Empty);
         }
 

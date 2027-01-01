@@ -59,6 +59,21 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>Storm pumps by a pond (issue #571): what it would pump out drains back into the same pond, so it takes nothing from it.</summary>
         public bool PumpsInCircle;
 
+        /// <summary>River intakes and small hydro plants: how many of its kind share its stretch of river, itself included; 0 with no river line in reach (issue #1813).</summary>
+        public int RiverSharers;
+
+        /// <summary>Small hydro plants away from a dam: the head they work across, metres (<see cref="RiverFall"/>).</summary>
+        public float RiverHeadM;
+
+        /// <summary>A power station that needs a dam and has none in reach, so it gives nothing (issue #1813).</summary>
+        public bool WithoutDam;
+
+        /// <summary>A small hydro plant with neither a river nor a dam in reach, so it gives nothing (issue #1813).</summary>
+        public bool WithoutRiver;
+
+        /// <summary>River waterworks with only the sea by them, so they give nothing (issue #1813).</summary>
+        public bool OnSeaWater;
+
         /// <summary>Treatment works: millilitres per second spilled untreated.</summary>
         public long Overflow;
 

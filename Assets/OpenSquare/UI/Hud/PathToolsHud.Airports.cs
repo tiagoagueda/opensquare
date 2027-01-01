@@ -125,7 +125,7 @@ namespace OpenSquare.UI
 
                 // TRANSLATORS: A text in the path tools hud. {0} is a name (of the runway); {1} is a height; {2} is the stands; {3} is an amount of money
                 return (null, Translations.T("Runway {0}, {1}, {2} stands, {3}.", layout.Runway.Name, DisplayUnits.Height(layout.Runway.LengthM), layout.Stands.Count,
-                    Money(layout.Plan.CostCents)) + GradingQuote(levelling, levelling != null ? null : AirportEditor.GradientFindings(layout)) + PresetWarnings(em, layout));
+                    Money(layout.Plan.CostCents + AirportEditor.WoodCents(layout))) + WoodQuote(AirportEditor.WoodCents(layout)) + GradingQuote(levelling, levelling != null ? null : AirportEditor.GradientFindings(layout)) + PresetWarnings(em, layout));
             },
             Make = (points, _) =>
             {

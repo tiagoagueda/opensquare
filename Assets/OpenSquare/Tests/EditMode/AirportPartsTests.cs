@@ -622,13 +622,13 @@ namespace OpenSquare.Tests
             book.Add(a);
             AircraftType t = TypeOf(Airports.Aircraft[Airports.Aircraft.Count - 1]);
             Assert.NotNull(t);
-            (long bought, long sold) = AirportCharges.BookFuel(a, null, t);
+            (long bought, long sold) = AirportCharges.BookFuel(a, null, t, AirportCharges.OneFlight);
             Assert.That(bought, Is.GreaterThan(0));
             double litres = Turnaround.FuelUplift(t.Design, AerodromeRules.Current);
             Assert.AreEqual(litres * AerodromeRules.Current.JetFuelCentsPerLitre, bought, 1);
             Assert.AreEqual(litres * AerodromeRules.Current.IntoPlaneFeeCentsPerLitre, sold - bought, 2, "the margin is the into-plane fee");
             a.Plan.Ownership = AirportOwnership.Concession;
-            Assert.AreEqual((0L, 0L), AirportCharges.BookFuel(a, null, t));
+            Assert.AreEqual((0L, 0L), AirportCharges.BookFuel(a, null, t, AirportCharges.OneFlight));
         }
 
         // ---------------------------------------------------------------- the turnaround

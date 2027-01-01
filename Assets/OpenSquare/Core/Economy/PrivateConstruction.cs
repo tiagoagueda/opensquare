@@ -165,8 +165,8 @@ namespace OpenSquare.Core.Economy
             if (rate <= 0) return 0;
             foreach (GoodRate r in f.Industry.Inputs)
             {
-                if (Catalog.Goods[r.Good].IsService || r.MuPerWorkerDay <= 0) continue;
-                can = Math.Min(can, EconomyMath.MulDiv(f.Stock[r.Good], rate, r.MuPerWorkerDay));
+                if (Catalog.Goods[r.Good].IsService || r.MicroPerWorkerDay <= 0) continue;
+                can = Math.Min(can, EconomyMath.MulDiv(f.Stock[r.Good], rate, r.MicroPerWorkerDay));
             }
 
             return can;
@@ -183,17 +183,18 @@ namespace OpenSquare.Core.Economy
             foreach (GoodRate r in f.Industry.Inputs)
             {
                 if (Catalog.Goods[r.Good].IsService) continue;
-                long used = Math.Min(f.Stock[r.Good], EconomyMath.MulDiv(qty, r.MuPerWorkerDay, rate));
+                long used = Math.Min(f.Stock[r.Good], EconomyMath.MulDiv(qty, r.MicroPerWorkerDay, rate));
                 f.Stock[r.Good] -= used;
                 m_ThisMonth[r.Good].ConsumedMu += used;
             }
         }
 
+        /// <summary>What a worker makes of a good a day, millionths of a unit.</summary>
         static long OutputRate(IndustryDef industry, int good)
         {
             foreach (GoodRate r in industry.Outputs)
             {
-                if (r.Good == good) return r.MuPerWorkerDay;
+                if (r.Good == good) return r.MicroPerWorkerDay;
             }
 
             return 0;

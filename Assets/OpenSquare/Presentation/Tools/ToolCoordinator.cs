@@ -68,7 +68,14 @@ namespace OpenSquare.Presentation.Tools
         public static bool PlainKeys(Keyboard keyboard) =>
             keyboard != null && !keyboard.ctrlKey.isPressed && !keyboard.altKey.isPressed;
 
-        public static void Activate(object tool) => Activated?.Invoke(tool);
+        /// <summary>The tool taken up last; whether it is still in hand is <see cref="ToolInHand"/>.</summary>
+        public static object Latest { get; private set; }
+
+        public static void Activate(object tool)
+        {
+            Latest = tool;
+            Activated?.Invoke(tool);
+        }
 
         /// <summary>Whether a screen position (origin bottom left, as the Input System reports it) is over a panel.</summary>
         public static bool IsOverPanel(Vector2 screen)
@@ -80,6 +87,7 @@ namespace OpenSquare.Presentation.Tools
         static void ResetStatics()
         {
             Activated = null;
+            Latest = null;
             PointerOverUi = null;
             GameUiShowsToolbar = false;
             TextInputActive = false;

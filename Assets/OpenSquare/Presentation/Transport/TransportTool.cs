@@ -500,8 +500,11 @@ namespace OpenSquare.Presentation.Transport
                     var mitigation = type.IsUnderground || type.IsUndergroundStation ? Mitigation : Core.Underground.GroundMitigation.Auto;
                     long estimate = 0;
                     m_Asks = !editor && Asks(em, type, ground, levels, mitigation, out estimate);
+                    m_Wood = m_Reason != null || editor || m_Asks ? default : WoodOnClick.Of(Simulation.Zoning.WoodlandWorks.OfTransport(type, m_Hover.xz, m_Yaw)); // #1823
+                    m_Reason ??= m_Wood.Locked;
                     m_Valid = m_Reason == null;
                     ShowPrice(em, type, editor);
+                    if (mouse.leftButton.wasPressedThisFrame && m_Wood.Locked != null) m_Wood.Ask(this);
                     if (mouse.leftButton.wasPressedThisFrame && m_Valid)
                     {
                         if (m_Asks) OfferToTheState(type, ground, m_Yaw, levels, mitigation, estimate);
@@ -631,10 +634,15 @@ namespace OpenSquare.Presentation.Transport
                 quote.CostCents = type.IsUndergroundStation ? m_StationCents
                     : type.IsUnderground ? TransportEditor.CostCents(em, type, m_Hover, m_Yaw, Levels, Mitigation)   // with the premium (issue #572)
                     : TransportEditor.CostCents(type, m_Hover, 0);
+                quote.CostCents += m_Wood.FeeCents;
+                quote.Note = m_Wood.Note;
             }
 
             if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
         }
+
+        /// <summary>The wood the next click fells (#1823).</summary>
+        WoodOnClick m_Wood;
 
         void OfferToTheState(TransportFacilityType type, float3 at, float yaw, int levels, Core.Underground.GroundMitigation mitigation, long estimate)
         {

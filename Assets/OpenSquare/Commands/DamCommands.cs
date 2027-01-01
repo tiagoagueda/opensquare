@@ -1,4 +1,5 @@
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
@@ -136,22 +137,31 @@ namespace OpenSquare.Commands
             {
                 ProposalRequest request = DamApproval.Request(CommandSponsor.Of(this), plan.HeightM, plan.AreaM2, losses, total,
                     plan.BedX, plan.BedZ, (int)math.ceil(math.max(plan.ReachUpstreamM, plan.LengthM)), AsApproved());
-                if (!PoliticsSession.Gate(request, out _))
+                if (!PoliticsSession.Gate(request, out Proposal answer))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: a contested project, the dam is built once it is approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: a contested project, the dam is built once it is approved.");
                     return;
                 }
             }
 
+            // Seen before the wall stands on some of it, as the losses were.
+            Core.Forestry.ForestStands.Felling wood = Editor || plan.Preview == null || plan.PreviewBody == 0
+                ? null
+                : Simulation.Zoning.WoodlandWorks.OfReservoir(plan.Preview.CellsOf(plan.PreviewBody), plan.FullLevel);
             Dam dam = DamSession.Build(entityManager, plan, Editor);
-            if (!Editor) DamClearing.Track(dam);
+            if (!Editor)
+            {
+                DamClearing.Track(dam);
+                Simulation.Zoning.WoodlandWorks.FellForDam(dam.Id, wood, state); // its fee is in the total (#1823)
+            }
+
             Built = dam.Id;
-            CostCents = state ? 0 : PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, total, Editor);
+            CostCents = state ? 0 : PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, total, Editor, new ProjectSite(null, plan.BedX, plan.BedZ));
         }
 
         /// <summary>The copy politics carries out once it approves the dam.</summary>
-        public BuildDamCommand AsApproved() => new BuildDamCommand(Wall, Crest, Type, Editor, approved: true, ReturnYears, Gated, GateMode);
+        public BuildDamCommand AsApproved() => new BuildDamCommand(Wall, Crest, Type, Editor, approved: true, ReturnYears, Gated, GateMode) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open.
         public string PayloadId => "utilities.dam";

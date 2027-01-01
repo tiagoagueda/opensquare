@@ -169,6 +169,31 @@ namespace OpenSquare.Tests
             Assert.IsNotNull(b.DeclareBankruptcy(now, false), "already bankrupt");
         }
 
+        /// <summary>Issue #1786: every incentive is withdrawn, and everything the city chooses to spend once counts against the ceiling.</summary>
+        [Test]
+        public void ItsProgrammesEndAndEveryOneOffCostCounts()
+        {
+            long now = Start;
+            MunicipalBudget b = Insolvent(ref now);
+            b.Programmes.SetLandOffer("industrial", 5_000, 5);
+            b.Programmes.TakeUpLand(3, "industrial", now);
+            b.Programmes.SetTraining(5, 1_500_00);
+            b.Programmes.SetRenovationGrant(5_000);
+            Assert.IsNull(b.DeclareBankruptcy(now, false));
+            Assert.IsNull(b.Programmes.LandOfferFor("industrial"));
+            Assert.AreEqual(0, b.Programmes.TrainingSeats);
+            Assert.AreEqual(0, b.Programmes.RenovationGrantBp);
+            Assert.IsTrue(b.Programmes.Leases.ContainsKey(3), "a promise already made is kept");
+
+            long cap = b.OversightSpendingCapCents;
+            b.Receive("tax:income", 100 * cap);
+            foreach (string forced in new[] { "flood:roads", "clawback:state_roads", "principal:1", "upkeep:roads" }) b.Pay(forced, cap);
+            Assert.AreEqual(0, b.OneOffSpentThisMonthCents, "nobody chose these");
+            foreach (string chosen in new[] { "transit:vehicles", IncentiveProgrammes.TrainingLine, "property:expropriation", "property:demolition", "construction:roads" }) b.Pay(chosen, cap / 5);
+            Assert.AreEqual(cap / 5 * 5, b.OneOffSpentThisMonthCents);
+            Assert.IsFalse(b.CanAfford(1_00), "the ceiling is spent, whatever it went on");
+        }
+
         [Test]
         public void TheRecoveryProgrammeEndsWhenTheFinancesAreSoundLongEnough()
         {

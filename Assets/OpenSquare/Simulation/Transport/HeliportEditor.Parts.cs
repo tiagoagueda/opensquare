@@ -107,9 +107,21 @@ namespace OpenSquare.Simulation.Transport
         static Rect2 GroundOf(AirportPart p)
         {
             (float w, float d) = HeliportCatalog.Size(p);
-            float yaw = math.radians(p.HeadingDeg);
-            return new Rect2(new float2(p.At.x, p.At.z), new float2(math.sin(yaw), math.cos(yaw)), new float2(w, d) * 0.5f);
+            Core.Terrain.Layers.GreenCover.SinCosDegrees(p.HeadingDeg, out float sin, out float cos); // the same on every machine (#1823)
+            return new Rect2(new float2(p.At.x, p.At.z), new float2(sin, cos), new float2(w, d) * 0.5f);
         }
+
+        /// <summary>The ground a heliport's parts stand on; a way in or out through the air takes none.</summary>
+        public static IEnumerable<Rect2> GroundsOf(IEnumerable<AirportPart> parts)
+        {
+            foreach (AirportPart p in parts)
+            {
+                if (p.Kind != AirportPartKind.HeliApproach && p.Points.Count > 0) yield return GroundOf(p);
+            }
+        }
+
+        /// <summary>What felling the wood under some parts costs the city, cents (#1823).</summary>
+        public static long WoodCents(IEnumerable<AirportPart> parts) => Zoning.WoodlandWorks.FeeCents(Zoning.WoodlandWorks.OfRects(GroundsOf(parts)));
 
         /// <summary>Whether a footprint is on the ground of a heliport's part, one standing alone or an airport's own.</summary>
         internal static bool OverlapsPart(EntityManager em, Rect2 footprint)
@@ -287,6 +299,7 @@ namespace OpenSquare.Simulation.Transport
             if (reason != null) return 0;
             long price = 0;
             foreach (AirportPart p in tried) price += p.CostCents;
+            if (!editor) price += WoodCents(tried); // #1823
             if (!editor && price > 0 && canPay != null && !canPay(price))
             {
                 // TRANSLATORS: Refusal of a tool that builds: the municipality has not enough money.
@@ -312,6 +325,7 @@ namespace OpenSquare.Simulation.Transport
                 costCents += p.CostCents;
             }
 
+            Zoning.WoodlandWorks.FellForCity(Zoning.WoodlandWorks.OfRects(GroundsOf(added)), editor); // paid by itself, beside the parts' price
             Changed(system, airports, target);
             heliport = target.Heliport?.Number ?? 0;
             return added[0].Id;

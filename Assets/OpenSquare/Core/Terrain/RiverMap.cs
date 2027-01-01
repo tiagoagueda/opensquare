@@ -21,6 +21,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>Over four times its mean: in flood.</summary>
         Flood,
+
+        /// <summary>A bed with no water but after hard rain (<see cref="RiverReach.Dry"/>), or no river that runs at all.</summary>
+        Dry,
     }
 
     /// <summary>
@@ -32,9 +35,18 @@ namespace OpenSquare.Core.Terrain
     /// </summary>
     public static class RiverMap
     {
-        /// <summary>The band of a flow against its yearly mean; Normal when the mean is not known yet.</summary>
-        public static RiverFlowBand Band(double nowM3s, double meanM3s)
+        /// <summary>Less than this is no water to see, m³/s (a litre a second).</summary>
+        public const double TrickleM3s = 0.001d;
+
+        /// <summary>
+        /// The band of a flow against its yearly mean; Normal when the mean is not known yet. A dry river bed
+        /// (<paramref name="dryBed"/>) is Dry between its floods, for little water in it is no drought; so is a river
+        /// that has no water and no mean. A river that always runs and has run dry stays VeryLow.
+        /// </summary>
+        public static RiverFlowBand Band(double nowM3s, double meanM3s, bool dryBed = false)
         {
+            if (nowM3s < TrickleM3s && (dryBed || !(meanM3s >= TrickleM3s))) return RiverFlowBand.Dry;
+            if (dryBed && nowM3s < meanM3s * 0.25d) return RiverFlowBand.Dry;
             if (!(meanM3s > 0d) || double.IsNaN(nowM3s)) return RiverFlowBand.Normal;
             double ratio = nowM3s / meanM3s;
             return ratio < 0.25d ? RiverFlowBand.VeryLow
@@ -57,6 +69,27 @@ namespace OpenSquare.Core.Terrain
             if (!(flowM3s > 0d)) return MinHalfWidthM;
             double w = MinHalfWidthM + 9d * Math.Log10(1d + flowM3s);
             return (float)Math.Min(MaxHalfWidthM, Math.Max(MinHalfWidthM, w));
+        }
+
+        /// <summary>The dashes a dry bed is drawn with and the gaps between them, metres.</summary>
+        public const float DashM = 30f, GapM = 20f;
+
+        /// <summary>
+        /// The dashes on a piece of a line <paramref name="length"/> metres long that starts
+        /// <paramref name="along"/> metres down it, from and to in metres on the piece: they run on over the
+        /// joints between pieces, so a line of many short ones is dashed as evenly as a straight one.
+        /// </summary>
+        public static List<(float from, float to)> Dashes(float along, float length)
+        {
+            const float Step = DashM + GapM;
+            var dashes = new List<(float, float)>();
+            for (int k = Math.Max(0, (int)(along / Step)); k * Step < along + length; k++)
+            {
+                float from = Math.Max(0f, k * Step - along), to = Math.Min(length, k * Step + DashM - along);
+                if (to > from) dashes.Add((from, to));
+            }
+
+            return dashes;
         }
 
         /// <summary>

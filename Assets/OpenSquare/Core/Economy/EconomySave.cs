@@ -40,8 +40,9 @@ namespace OpenSquare.Core.Economy
         /// forecast, issue #667) follow the hauliers.
         /// 13: the treasury's daily balances and big movements (<see cref="Treasury"/>, issue #415) follow the closed rates.
         /// 14: the days each firm's orders are on the way (<see cref="Firm.DeliveryDays"/>, issue #1694) follow the treasury.
+        /// 15: the monthly history keeps the money of imports and of exports (<see cref="EconomyMonth"/>, issue #1788).
         /// </summary>
-        public const int SaveVersion = 14;
+        public const int SaveVersion = 15;
 
         public void Write(BinaryWriter w)
         {
@@ -326,8 +327,10 @@ namespace OpenSquare.Core.Economy
                     Population = r.ReadInt32(),
                 };
                 region.Price = ReadLongs(r, goodMap, Catalog.Goods.Select(g => g.WorldPriceCents).ToArray());
-                region.DemandMuPerDay = ReadLongs(r, goodMap);
-                region.SupplyMuPerDay = ReadLongs(r, goodMap);
+                // The world trades goods new since the save without a limit too; the neighbours' figures are worked out again.
+                long[] trade = Enumerable.Repeat(region.Kind == RegionKind.OutsideWorld ? long.MaxValue : 0L, Catalog.Goods.Count).ToArray();
+                region.DemandMuPerDay = ReadLongs(r, goodMap, trade);
+                region.SupplyMuPerDay = ReadLongs(r, goodMap, trade);
                 region.BoughtToday = ReadLongs(r, goodMap);
                 region.SoldToday = ReadLongs(r, goodMap);
                 for (int s = 0; s < GoodDef.SkillCount; s++)
@@ -382,6 +385,15 @@ namespace OpenSquare.Core.Economy
                         MonthlyWageCents = r.ReadInt64(),
                         RegionId = r.ReadInt32(),
                     });
+                }
+
+                // An input new since the save (coal for steel, salt for food; issue #1812): enough to work while the first order comes.
+                if (industry != null)
+                {
+                    foreach (GoodRate input in industry.Inputs)
+                    {
+                        if (Array.IndexOf(goodMap, input.Good) < 0) f.Stock[input.Good] = input.MuKept(f.Workers) * Tuning.InputStockDays;
+                    }
                 }
 
                 f.ThisMonth = ReadAccounts(r);
@@ -451,7 +463,7 @@ namespace OpenSquare.Core.Economy
             }
 
             // Saves from before the history (version 1) start with none.
-            if (version >= 2) ReadHistory(r);
+            if (version >= 2) ReadHistory(r, version);
             else m_MonthHistory.Clear();
 
             // Saves from before budget shares (version 2 and older): not shared out, nothing behind.

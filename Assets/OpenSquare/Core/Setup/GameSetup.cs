@@ -369,6 +369,9 @@ namespace OpenSquare.Core.Setup
     {
         public const uint DefaultSeed = 2026;
 
+        /// <summary>The quick start's map (#1822): two lakes, sea on one side and four fifths dry land round the town, where <see cref="DefaultSeed"/>'s is only a quarter dry.</summary>
+        public const uint QuickStartSeed = 20;
+
         public GameMode Mode = GameMode.Sandbox;
 
         /// <summary>Scenario package and id when <see cref="Mode"/> is Scenario; empty in sandbox.</summary>
@@ -436,8 +439,8 @@ namespace OpenSquare.Core.Setup
         [NonSerialized] public bool StarterArea;
 
         /// <summary>
-        /// What the quick start plays (#636): a new game's usual choices, with
-        /// the starter area, keeping from the player's last game only what
+        /// What the quick start plays (#636): a new game's usual choices, on
+        /// its own map (<see cref="QuickStartSeed"/>) with the starter area, keeping from the player's last game only what
         /// belongs to where they play: the ruleset, the sides of the road and
         /// the packages.
         /// </summary>
@@ -445,6 +448,7 @@ namespace OpenSquare.Core.Setup
         {
             GameSetup setup = ForNewGame();
             setup.StarterArea = true;
+            setup.Seed = QuickStartSeed;
             if (last == null) return setup;
             setup.RulesetId = last.RulesetId ?? string.Empty;
             setup.TrafficSides = last.TrafficSides;
@@ -555,6 +559,16 @@ namespace OpenSquare.Core.Setup
         /// (version 9 of <c>core.game</c>), and it turns off every achievement, like a cheat.
         /// </summary>
         public bool UsedConsoleTools;
+
+        /// <summary>
+        /// The city was built in the scenario editor's pricing for a while and then played (issue #1809). Latched and
+        /// saved (version 10 of <c>core.game</c>). Shown as a small mark by the score, which still counts; achievements
+        /// do not, as after <see cref="UsedConsoleTools"/> (<see cref="TurnsOffAchievements"/>).
+        /// </summary>
+        public bool UsedScenarioEditor;
+
+        /// <summary>Whether what was done in this game turns off its achievements for good: a console tool (#894) or the scenario editor's pricing (#1809).</summary>
+        public bool TurnsOffAchievements => UsedConsoleTools || UsedScenarioEditor;
 
         /// <summary>
         /// The world regions whose content the game shows (#962, <c>Core.Regions.ActiveRegions</c>):

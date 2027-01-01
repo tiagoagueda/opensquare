@@ -24,23 +24,25 @@ namespace OpenSquare.UI
             var row = Ui.Box("os-row", "os-hidden");
             row.style.justifyContent = Justify.Center;
             StateAsks.Draft sent = null;
-            Button button = Ui.Button("Ask the state to build this", () =>
+            var button = new Button(() =>
             {
                 StateAsks.Draft draft = StateAsks.Current;
                 if (draft == null || StateAsks.Pending(StateAsks.RequestFor(draft))) return;
                 SentCommands.Send(draft.Ask(StateAsks.ShareBp));
                 sent = draft;
-            }, "os-panel");
+            });
+            button.AddToClassList("os-row");
             button.name = "state.ask"; // for scripted runs (-osuiscript)
 
             // A line asked of the state (#893): a train, its words on mouse-over, and no share (the state pays it all).
             VisualElement lineIcon = new Icon(IconKind.Train).Classes("os-lead-sm");
             button.Add(lineIcon);
-            string buildText = button.text;
+            // A label of its own: a button with something in it is as big as that, and not as its own text.
+            Label words = Ui.Text("Ask the state to build this");
+            button.Add(words);
 
             Label shareText = Ui.Raw(string.Empty);
             Button share = new Button(() => StateAsks.ShareBp = PoliticsWorld.NextOfferedShareBp(StateAsks.ShareBp));
-            share.AddToClassList("os-panel");
             share.AddToClassList("os-row");
             share.name = "state.ask.share";
             share.Add(new Icon(IconKind.Money).Classes("os-lead-sm"));
@@ -62,7 +64,7 @@ namespace OpenSquare.UI
                 bool pending = StateAsks.Pending(r);
                 bool line = draft.Kind == LobbyKind.Line;
                 button.SetEnabled(!pending);
-                button.text = line ? string.Empty : buildText;
+                words.SetShown(!line);
                 lineIcon.SetShown(line);
                 button.tooltip = r != null ? Translations.T(PoliticsWorld.LobbyStatus(r))
                     : line ? Translations.T("Ask the state to run this line: it buys the trains, pays to run them and keeps the fares.") : null;

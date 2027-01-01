@@ -7,7 +7,8 @@ using Unity.Mathematics;
 namespace OpenSquare.Simulation.Traffic
 {
     // Slow supply lines (issue #1694, docs/ECONOMY.md "The days on the way"): a drawn lorry at a freight yard stands for as many
-    // real ones as the calendar runs faster than the traffic. Lorries straight by road, of ships and of planes stand for themselves.
+    // real ones as the calendar runs faster than the traffic. Straight by road only some are drawn (TrafficEconomy.Reckoned.cs);
+    // those of ships and of planes stand for themselves.
     public sealed partial class TrafficFreightCarrier
     {
         /// <summary>How many times as fast as the traffic and the trains the calendar runs: 1 without one.</summary>
@@ -20,8 +21,8 @@ namespace OpenSquare.Simulation.Traffic
         int m_LastLorry = -1;
         ulong m_LastAt;
 
-        /// <summary>How many real ones a lorry between a yard and a firm may stand for; 1 for every other.</summary>
-        int PaceOf(int agent, Vehicle v) => v.Terminal != 0 || Rail.TryLorry(agent, out _) ? Pace : 1;
+        /// <summary>How many times as fast as it drives a lorry is unloaded: by the calendar between a yard and a firm, where it stands for so many, and by <see cref="RoadPace"/> for every other.</summary>
+        int PaceOf(int agent, Vehicle v) => v.Terminal != 0 || Rail.TryLorry(agent, out _) ? Pace : RoadPace;
 
         /// <summary>
         /// The goods one buyer has more of the same off the same train as <paramref name="first"/> of those that came off, taken
@@ -96,21 +97,26 @@ namespace OpenSquare.Simulation.Traffic
 
         readonly List<(long shipment, long kg)> m_Parts = new();
 
-        /// <summary>How many real vans and lorries those on the road and loading stand for (<see cref="DeliveryLoad.StandsFor"/>).</summary>
+        /// <summary>How many real vans and lorries those on the road and loading stand for (<see cref="TrafficAgent.StandsFor"/>; of a game from before that, by their loads).</summary>
         public long LorriesStoodFor
         {
             get
             {
                 long sum = 0;
-                foreach (Vehicle v in m_InTransit.Values) sum += v.Load.StandsFor;
+                foreach (KeyValuePair<int, Vehicle> kv in m_InTransit)
+                {
+                    int drawnFor = m_Bound != null && (uint)kv.Key < (uint)m_Bound.Agents.Count ? m_Bound.Agents[kv.Key].StandsFor : 1;
+                    sum += math.max(drawnFor, kv.Value.Load.StandsFor);
+                }
+
                 return sum;
             }
         }
 
         /// <summary>The version of <see cref="WriteSupply"/>.</summary>
-        internal const int SupplyVersion = 1;
+        internal const int SupplyVersion = 2;
 
-        /// <summary>Writes which lorries carry several shipments (FreightSupplySaveSection).</summary>
+        /// <summary>Writes which lorries carry several shipments, and since version 2 the loads that are not drawn (FreightSupplySaveSection).</summary>
         internal void WriteSupply(BinaryWriter w)
         {
             w.Write(m_With.Count);
@@ -124,12 +130,14 @@ namespace OpenSquare.Simulation.Traffic
                     w.Write(kg);
                 }
             }
+
+            WriteReckoned(w);
         }
 
         /// <summary>Reads what <see cref="WriteSupply"/> wrote, after the lorries themselves; what a lorry the traffic no longer has carried is delivered now.</summary>
-        internal void ReadSupply(BinaryReader r)
+        internal void ReadSupply(BinaryReader r, int version = SupplyVersion)
         {
-            m_With.Clear();
+            ForgetSupply();
             ulong now = m_Tick();
             int lorries = Core.Saving.BoundedRead.Count(r, 8, what: "the lorries with several shipments");
             for (int i = 0; i < lorries; i++)
@@ -141,9 +149,17 @@ namespace OpenSquare.Simulation.Traffic
                 m_With[agent] = with;
                 if (!m_InTransit.ContainsKey(agent)) FinishWith(agent, now);
             }
+
+            if (version >= 2) ReadReckoned(r);
         }
 
-        /// <summary>A save from before lorries were shared: each has one shipment.</summary>
-        internal void ForgetSupply() => m_With.Clear();
+        /// <summary>A save from before lorries were shared: each has one shipment, and every load was drawn.</summary>
+        internal void ForgetSupply()
+        {
+            m_With.Clear();
+            m_Reckoned.Clear();
+            Sampling.Clear();
+            Stats.Reckoned = 0;
+        }
     }
 }

@@ -12,8 +12,10 @@ by default.
 | Piece | File |
 | --- | --- |
 | Sun and moon positions, phases, sunrise and sunset | `Core/Sky/Astronomy.cs` |
-| Civil time zones and summer time (calendar time is local time) | `Core/Sky/TimeZones.cs` |
+| Civil time zones and summer time (calendar time is local time) | `Core/Sky/TimeZones.cs`; which place keeps which: `Core/Sky/WorldTimeZones.cs` |
 | Climate normals per month, and the shipped stations | `Core/Sky/Climate.cs`, `Core/Sky/ClimateCatalog.cs` |
+| The world grid of climate and hazards that ships with the game | `Core/Sky/WorldClimate.cs`, written by `Tools/climate/build_world_climate.py` |
+| The seasons of rivers, and which lands are dry | `Core/Sky/RiverRegime.cs` |
 | A map's own climate file (`climate.json`) | `Core/Sky/ClimateFile.cs`; written and read by `Core/Terrain/MapStorage.cs` |
 | Weather state, the hourly weather model, its random stream | `Core/Sky/WeatherState.cs`, `WeatherModel.cs`, `SkyRandom.cs` |
 | What the weather means for other systems | `Core/Sky/WeatherEffects.cs` |
@@ -47,24 +49,36 @@ map's longitude, so solar time is never confused with clock time: in Madrid,
 an hour west of its zone's meridian, the sun is highest at about 14:20 on a
 summer clock, as it is there.
 
-Zones are offline and compact, no time-zone database: `TimeZones` has a
-table of IANA zones (standard offset and summer-time rule) and boxes of
-latitude and longitude that pick one for a place. It covers Portugal
-(mainland, Madeira, the Azores), Spain and the Canaries, Ireland and Britain,
-France, Italy, Scandinavia, Iceland, the Baltic states, Kaliningrad, Belarus,
-Poland, Ukraine, Moldova, Romania, Bulgaria, Greece and its eastern islands,
-Albania, North Macedonia, Turkey, Cyprus, the Caucasus, western Russia, North
-Africa from Morocco to Libya and the United States (Arizona without summer
-time), with European and North American summer time (or none, where a
-country keeps one time all year). The rest of Central Europe is `CET`. Near a
-border a box may give the neighbour's zone name; the offsets agree there
-except at a few small towns. Elsewhere it uses the nautical zone (longitude
-/ 15, no summer time), named `Etc/GMT-1` and so on.
+Zones are offline and compact (issue #1819): `Resources/Data/time_zones.bytes`
+(159 KB, 287 zones) says for every twentieth of a degree of land, and some
+50 km of sea beside it, which IANA zone it keeps, with each zone's standard
+offset, to the minute (Mumbai's UTC+5:30, Kathmandu's +5:45), and its
+summer-time rule: European, North American, Australian, New Zealand's,
+Chilean, Cuban, Egyptian, Israeli, Lebanese or none (`DaylightSaving`; in the
+south it runs over the new year). `Tools/climate/build_time_zones.py` makes it
+from Natural Earth's states and provinces and the IANA database (2026f, both
+public domain). The rules are the ones in force at the end of 2026, for every
+year of the game: Manitoba, Alberta and British Columbia have since stopped
+changing their clocks, the Northwest Territories too (Inuvik is on UTC-6), and
+Morocco is back on UTC since 20 September 2026 (release 2026c of the IANA
+database: "Morocco moves to permanent +00 on 2026-09-20"; its source is decree
+2.26.530 in the kingdom's Bulletin officiel 7521,
+https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7521_Ar.pdf). Lord Howe Island has no
+half hour of summer time. China is on its one official time, so its far west is up to 3 hours ahead of the sun;
+the only other clocks more than 2.5 hours off are those of the Northwest
+Territories, of the north of Greenland and of a few islands of Alaska. The
+overseas parts of France and of the Netherlands have their own zones, not their
+capitals'. The countries of Central Europe share the name `CET`, which the
+building styles read. Far out at sea it is the nautical zone (longitude / 15, no
+summer time), named `Etc/GMT-1` and so on.
 
 A real map records its zone's name in `map.json` (`"TimeZone":
 "Europe/Lisbon"`) when it is built, so the zone goes with the map and can be
 changed by hand; `TimeZones.ForMap` uses it when it knows the name and the
-place's zone otherwise (older maps have none). Invented maps sit in Lisbon
+place's zone otherwise (older maps have none). Maps made before the table
+stored the nautical zone for most of the world; when a map opens with just
+that name, it gets its place's zone (`TimeZones.Known`), and any other name
+stays. Invented maps sit in Lisbon
 and keep its clocks. (The tide still reads the calendar as UTC, which is the
 same thing in Lisbon in winter.)
 
@@ -104,15 +118,116 @@ times, and the eclipses of 17 February and 3 March 2026.
 ## Climate
 
 `ClimateCatalog.ForPlace` gives a real map the normals of the nearest shipped
-weather station within 120 km (Lisboa, Porto, Faro, Bragança, Funchal, Ponta Delgada:
-rounded from the IPMA 1981-2010 normals), or a generic climate from the
-latitude elsewhere. A climate holds, per month: mean temperature, daily range,
+weather station within 40 km (Lisboa, Porto, Faro, Bragança, Funchal, Ponta Delgada:
+rounded from the IPMA 1981-2010 normals), and everywhere else on land those of
+the world grid ("The world grid" below). Only far out at sea and in Antarctica
+is it a generic climate from the latitude. A climate holds, per month: mean temperature, daily range,
 precipitation, wet days, fog days, thunder days, wind speed and its usual
 direction. Monthly values are blended day by day, so the seasons turn
 smoothly. Station height plus the standard lapse rate (6.5 °C per km) gives
 the temperature and the snow line at other heights.
 
 Adding a weather station is adding its normals to `ClimateCatalog`.
+
+### The world grid (issue #1819)
+
+`Resources/Data/world_climate.bytes` (925 KB) holds the climate and the
+natural hazards of the whole world, so a real map needs no network for them.
+`WorldClimate` reads it. The file holds whole numbers only, and a place is
+blended from the four cells around it with sums and products, so every machine
+reads the same climate.
+
+| What | Cells | Source | Licence |
+| --- | --- | --- | --- |
+| Mean temperature, daily range, rain and wet days of each month, 1991-2020 | 0.5° | CRU TS 4.09 (Harris et al. 2020), Climatic Research Unit, University of East Anglia, and Met Office | Open Government Licence v3 |
+| The height of the cells' land | 0.5° | Copernicus DEM GLO-90, the mean over the cell's land | Copernicus WorldDEM-90 licence: free, with notices |
+| Wind speed and direction of each month, 2001-2020 | 2.5° | NASA POWER 10 (MERRA-2) | CC BY 4.0 |
+| Earthquakes: 475-year shaking, largest magnitude, usual depth | 1° | the USGS's own entries of its catalogue (ComCat, `catalog=us`), 1973-2025; NOAA NCEI/WDS significant earthquakes for the largest magnitudes | public domain; "unrestricted" (no licence named) |
+| Tornadoes a year | 1° | NOAA Storm Prediction Center 1996-2025; elsewhere national counts: Japan from Niino et al. (1997), Europe from Dotzek (2003), the rest from Goliger and Milford (1998) | public domain; figures cited |
+| Storm surges of the coasts | 0.5° | COAST-RP v2 (Dullaart et al. 2022), less the tide of EOT20 | CC BY 4.0 |
+
+The words that allow each:
+
+- **CRU TS 4.09** (https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/): "These
+  datasets are made available under the Open Government Licence. You are free to
+  use this dataset but you must acknowledge the source of the information. Please
+  use the attribution Climatic Research Unit (University of East Anglia) and Met
+  Office."
+- **Copernicus DEM GLO-90** (licence COP-DEM-GLO-90-F, "Global 90m Full, Free &
+  Open", articles 3 to 6): the rights of "reproduction", "distribution",
+  "communication to the General Public" and "adaptation, modification and
+  combination with other data and information" are "worldwide and without
+  limitation in time" and "free of charge". It asks for a notice, for a sentence
+  on liability and that no endorsement is implied: all in CREDITS.md.
+- **NASA POWER** (https://nasa-power.s3.amazonaws.com/LICENSE.txt): "Attribution
+  4.0 International"; "There are no restrictions on the use, access, and/or
+  download of data from the NASA POWER Project. We request that you cite the NASA
+  POWER Project" (https://registry.opendata.aws/nasa-power/).
+- **USGS** (https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits):
+  "USGS-authored or produced data and information are considered to be in the U.S.
+  Public Domain." The catalogue also holds entries of other networks, ISC-GEM's
+  (CC BY-SA) among them: none is used. The USGS published its own solution for
+  the quakes of California and Alaska too, so these regions keep their quakes.
+- **NOAA significant earthquakes** (record gov.noaa.ngdc.mgg.hazards:G012153,
+  https://doi.org/10.7289/V5TD9V7K): "Access to this dataset is unrestricted". It
+  names no licence and asks to be cited.
+- **Tornadoes** (https://www.weather.gov/disclaimer): "The information on National
+  Weather Service (NWS) Web pages are in the public domain, unless specifically
+  noted otherwise, and may be used without charge for any lawful purpose".
+- **COAST-RP** (https://doi.org/10.4121/13392314.v2): "Licence CC BY 4.0".
+
+Full citations are in `Assets/ThirdParty/CREDITS.md`; how each hazard is worked
+out is in [design/DISASTERS.md](design/DISASTERS.md) ("How strong a place's
+hazards are"). WorldClim, TerraClimate and the GEM hazard map were left out:
+their licences do not let the game pass them on, or not in every use. Later
+releases of CRU TS have another licence too: stay with 4.09.
+
+The temperature is brought from the cells' height to the map's mean land height
+at 6.5 °C a km (`ForPlace`'s `height`), so a city in a valley has its own air.
+A wet day has 1 mm of rain or more; CRU counts from 0.1 mm, and the script
+turns one into the other. No open grid has days of fog and thunder: they are
+estimated from the wet days and the warmth (`WorldClimate.ThunderDays`,
+`FogDays`).
+
+`WorldClimateTests` holds it to the published normals of 32 cities on every
+continent, from sea level to Lhasa (WMO World Weather Information Service):
+January and July within 3 °C, the year's rain within 35 %. A cell is some 50 km
+across, so the rain of a place in the lee of hills or on a sharp coast can be
+well off: Reykjavik has 1,093 mm (798 at the station), Honolulu 1,747 (434).
+In the high valleys of the Andes the temperature may be 2 to 3 °C off (Quito,
+Bogotá). In some 200 cells, 0.3 % of the land, it may be 1 °C off or more, 7 °C
+at worst, because CRU's temperatures seem to have been worked out with another
+height than the ground's: mostly the south of Venezuela, the coasts of Greenland
+and the central Andes, then parts of Cameroon and Borneo. A map's `climate.json`
+can be edited where that matters.
+
+To make the tables again: `uv sync --extra climate`, then the two scripts in
+`Tools/climate`, whose headers name each file to download (about 2 GB). The
+heights come first, with `fetch_elevation.py`: it reads only the smallest overview
+in each tile of the DEM, an average of the full one, and leaves out the sea (a
+height of exactly 0) but not land below it. The DEM is of the surface, so woods
+and roofs count, a few metres at most in a cell's mean.
+
+### The seasons of rivers (issue #1819)
+
+`RiverRegime` works out from a climate how the rivers that come in over the
+map's edge swell and shrink through the year: twelve shares, thousandths of the
+mean, that average 1000. It is a monthly water balance after Thornthwaite and
+Mather (1955): rain and melting snow, less what the warmth evaporates
+(Holdridge 1967: 58.93 mm a year for each degree above freezing, up to 30), fill
+a soil that lets more run off the fuller it is, and springs give part of it
+back later. No month has less than 150: deep springs and lakes upstream. In a
+dry land none has less than 500: a river that reaches a desert town comes from
+wetter land far off, whose seasons the town's own sky does not tell, and nearly
+always by way of large dams (the Nile, the Colorado). That figure is assumed, not
+measured. So a
+river floods with the monsoon in Delhi, at the thaw in Moscow, in winter in
+Lisbon and in June to September in Perth. The rivers' inflow, the start of a new
+map's reservoirs and the driest month a dam is planned for all use it.
+
+The same balance says which lands are dry (`RiverRegime.IsDry`: the year's rain
+is under half of what the warmth could evaporate). There a real map's seasonal
+rivers and lakes are dry ([MAPS.md](MAPS.md), "Dry river beds").
 
 **Climate types** (issue #595). An invented map has no place, so the player
 picks a climate type for it, named for anyone anywhere rather than by a
@@ -140,8 +255,8 @@ the station height, and where the numbers came from:
 }
 ```
 
-It is written when a real map is built (`MapStorage.WriteTiles`: the nearest
-station's normals, or the generic climate of its latitude) and when a
+It is written when a real map is built (`MapStorage.WriteTiles`: a near
+station's normals, or the world grid's at the map's height) and when a
 generated map is saved to a folder with its chosen climate
 (`MapStorage.WriteProcedural`). The new-game screen's generated map has a
 **Climate** choice of the climate types; the map keeps the type's id in its
@@ -150,6 +265,11 @@ folder. Maps and saves made before the types name a weather station there
 (`"Climate": "Porto"`), which still loads. When a map opens, `SkySession`
 takes the climate from its `climate.json`, else the chosen type or weather
 station, else the weather stations near its place.
+A real map made before the world grid has `"Source": "Generic climate from the
+latitude"` in its file; when it opens it gets its place's climate from the grid
+instead, a running city's map too. The file itself is left alone, and one with
+any other source, or whose numbers are no longer those the game wrote, is used as
+it says.
 A file that is missing, newer, or wrong (a series that is not twelve
 numbers, more wet days than days) is skipped with a warning and the stations
 are used. The text is written in a fixed order with invariant numbers to four
@@ -293,8 +413,9 @@ functions in `WeatherEffects`, tested in .NET (`WeatherActivityTests`).
   hour. Heating, cooling and water demand were already weather-driven
   (utilities).
 
-Not yet: there is no tourism model to feed (`OutdoorFactor` is ready for
-it); household satisfaction does not count the weather; fine days do not add
+Tourism (`TourismSystem`) plans its day trips by the same day's weather.
+
+Not yet: household satisfaction does not count the weather; fine days do not add
 outings (bad days only take them away); farms read the weather of the hour
 they work in, not the day's; and the household inspector's preview of a
 day's trips ignores the weather.
@@ -569,7 +690,5 @@ is for the next look.
 
 - Volumetric or layered clouds drawn in the sky (their shadows and the stars
   they hide already follow `CloudLayer`); cloud shadows on the water.
-- More stations, and blending the nearest few for a real map's climate file;
-  a full time-zone table beyond Europe and the United States.
-- Trees and fields changing with the seasons (with vegetation, M6).
-- Storm surge, floods and wildfire weather hooks (M9 disasters).
+- Measured days of fog and thunder for the world grid; its rain on a finer grid
+  where hills change it within a few kilometres.

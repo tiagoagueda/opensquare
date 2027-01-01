@@ -20,7 +20,7 @@ namespace OpenSquare.Presentation.Tools
     /// its legend, where a class is picked as the brush (UI/Hud/LandUseLegend.cs).
     /// Painting goes through <see cref="ChangeLandUsePlanCommand"/>, so it is
     /// permission-checked, kept with the map in saved games and replayed like
-    /// any command. In the scenario editor (F9) the plan changes as the brush
+    /// any command. In the scenario editor the plan changes as the brush
     /// moves; in a game a whole stroke is one request, which goes through
     /// politics where the ruleset says (decision kind <c>land_use_plan_change</c>)
     /// and changes the plan once approved. Until then the change shows striped
@@ -116,6 +116,31 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>The brush radius in metres.</summary>
         public float Radius => m_Radius;
+
+        double m_WoodAtRisk;
+        (float2 at, int points, float radius, LandUse? use, uint woods, long plan) m_WoodKey;
+
+        /// <summary>
+        /// Hectares of standing woods the stroke being painted, or the brush where it hovers, would open to building (issue
+        /// #1823): the plan change is free and fells nothing. 0 for natural land and reserves. Worked out when asked.
+        /// </summary>
+        public double WoodAtRisk
+        {
+            get
+            {
+                if (m_Brush == null || !MapSession.HasMap || LandCover.IsWild((byte)m_Brush.Value) || (!m_HasHover && m_StrokePoints.Count == 0)) return 0;
+                TerrainMap map = MapSession.Current;
+                float2 at = m_StrokePoints.Count > 0 ? default : m_Hover.xz;
+                var key = (at, m_StrokePoints.Count, m_Radius, m_Brush, (uint)(Simulation.Zoning.ForestrySession.Current?.Revision ?? 0), (long)map.LandUsePlan.Revision);
+                if (key.Equals(m_WoodKey)) return m_WoodAtRisk;
+                m_WoodKey = key;
+                var centres = new List<float2>();
+                foreach (float3 p in m_StrokePoints) centres.Add(p.xz);
+                if (centres.Count == 0) centres.Add(at);
+                Simulation.Zoning.WoodlandWorks.AtRisk(map, LandUsePlanning.CellsToChange(map, centres, m_Radius, m_Brush.Value), out m_WoodAtRisk, out _);
+                return m_WoodAtRisk;
+            }
+        }
 
         /// <summary>Picks a class to paint, or none; picking makes this the active tool.</summary>
         public void Pick(LandUse? use)

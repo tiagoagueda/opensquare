@@ -19,7 +19,7 @@ namespace OpenSquare.Core.Achievements
         /// <summary>Community packages (assets, Lua or C#) are loaded.</summary>
         Mods = 2,
 
-        /// <summary>A console tool that changes the game was used (issue #894); no achievement allows it.</summary>
+        /// <summary>A console tool that changes the game was used (issue #894), or the scenario editor's pricing (issue #1809); no achievement allows it.</summary>
         Console = 4,
     }
 

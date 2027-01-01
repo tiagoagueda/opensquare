@@ -700,7 +700,8 @@ service and acts only through commands:
 
 Commands: `SetBusLineServiceCommand` (vehicle, shape, operator, colour),
 `SetBusLineBusesCommand`, `SetBusLineTimetableCommand`,
-`SetBusLineStopsCommand`, `RemoveBusLineCommand`, `SetTransitFaresCommand`,
+`SetBusLineStopsCommand`, `SplitBusLineCommand` (#1816),
+`RemoveBusLineCommand`, `SetTransitFaresCommand`,
 `SetTransitLineNameCommand` (issue #721; `transport.lines`); for the other
 lines `SetFerryTimetableCommand`, `SetFerryColourCommand`,
 `SetCableCarColourCommand`, `SetFunicularColourCommand`,
@@ -1035,6 +1036,66 @@ A stop takes as many buses at once as it has **bays** (`StopBerths`,
   lay-by itself (the paved bay) is not drawn, only the stop set back; buses
   are drawn in the traffic lane. Multimodal hubs (#195) build on the
   interchange.
+
+## Wrecked stops
+
+What a disaster put out of use (`DamageState.Unusable` or worse) among stops,
+stations, depots and car parks (#1816, `BusService.Wrecked.cs`,
+`TransportSystem.Wrecked.cs`), until its repair is done, not only until the
+damage left is small (`DamageRecord.OutOfUse`):
+
+- **A stop or station**: a line whose road or track is whole keeps running and
+  passes it by, driving straight to the next stop in use. Those waiting there
+  leave (their journeys fail), those aboard for it get off where the vehicle
+  leaves from, and the journey planner knows no stop there, so riders take
+  others. A terminus is not skipped: the vehicle drives there, nobody gets on
+  or off, and it turns round. A leg over passed stops costs its metres and is
+  not learnt from.
+- **A depot**: no vehicle leaves it; those on the road go on.
+- **A car park**: closed, as a flooded one (`ParkingTraffic.RefreshClosures`):
+  no car goes in, and those inside stay until it opens.
+
+One notice names the lines, and another says when they are back. What is
+shut is not saved: the damage records are (`disasters.damage`), and the lines and
+car parks read it from them after a load and at every rebuild. The metres of the
+stops a vehicle is passing right now are saved with it (`transport.runs` version 11). Drawn stations
+and platforms (#1346), ferries and airports take no damage yet, so they are
+never wrecked (#1831).
+
+## A line whose way is cut
+
+A line whose vehicles cannot get from one stop to the next is suspended, and
+runs again by itself when the way is open. When its own way goes over a road or
+track closed by a disaster's damage (`CutWay`: the shortest way over everything
+built uses one; damage elsewhere in the city does not count) the notice says that
+it waits for the repair, and where it
+can, offers to **split it in two** (#1816; also a button on the line's card,
+and `bus split <line>`; `SplitBusLineCommand`):
+
+- `LineSplit.TryPlan` (pure) finds the longest first part from the first stop
+  and the longest second part to the last one that each have a depot whose
+  vehicles reach every stop and get back: the line's own depot first, then up
+  to eleven more of its kind the town may use, in use and with room, nearest
+  the line first. Each part has two stops or more; stops between two cuts are
+  left out for now. No depot for a part: no split, the line stays suspended.
+- Where another of those depots, with room for all its vehicles, reaches every
+  stop (only the way to its own depot is cut), nothing is split: the notice and
+  the button offer to run the whole line from that depot
+  (`LineSplit.WholeFrom`), and it goes back to its own the morning after the way
+  is open and there is room.
+- A line of fewer than four stops cannot be split, and is told so.
+- The first part keeps the number; the second is a new line with the same
+  vehicles, operator, timetable, fares, name and colour, and the way out of
+  the map if the line had one. Both run there and back. The vehicles are shared
+  by the number of stops, at least one each and as many as its depot has room
+  for; a concession's contract is shared alike.
+- Each morning `TransportEditor.JoinSplitLines` looks whether the whole line's
+  way is open again and its depot not wrecked, and makes it one line again, as
+  it was, with all the vehicles it had, up to the room in its depot; when the
+  player gave a part more or fewer, with those of both. If the player changed
+  the stops of a part or closed one meanwhile, the two stay lines of their own.
+- Saved in `transport.split-lines`. A state line is the national operator's
+  and is not split by the town.
 
 ## Where a bus stop may go
 
@@ -2131,8 +2192,10 @@ like everyone else (capacity, dwell, crowding, the line's statistics); those
 who do not fit are not carried and do not wait for the next one. Each pays
 a ticket by distance (`OutsideLinks.FareCents`: coaches €2 + 6 c/km,
 commuter €1.50 + 8 c/km, intercity €3 + 9 c/km, high-speed €5 + 13 c/km),
-booked like other fares under the line's operator terms. Totals in
-`BusStats.OutsideIn`, `OutsideOut`, `OutsideTurnedAway` (`bus stats` in the
+booked like other fares under the line's operator terms. They come with the
+vehicle, so they are on its clock: each pays for as many people as the vehicle
+stands for, as its kilometres and hours do (#1782, "Two clocks" below). Totals,
+in real people, in `BusStats.OutsideIn`, `OutsideOut`, `OutsideTurnedAway` (`bus stats` in the
 console); saved in `transport.runs` version 3, and the groups on board are
 saved as riders. All in whole numbers from the vehicle, the hour and the
 place in the round, so runs replay the same.
@@ -2154,6 +2217,28 @@ the trains; a line passing through the map (in by one edge, out by
 another); freight trains that run to the economy's summed capacity (they run on
 the track since #207, see "Freight trains", but to a fixed headway); outside demand scaled by the size of the city and the far
 town.
+
+### Two clocks (issue #1782)
+
+Vehicles, planes and ships move on the movement clock, in real seconds; wages,
+upkeep and people's trips follow the calendar, which runs 24 times faster at a day
+an hour and 720 times at the default month an hour (`TransitSampling.Factor`). Money
+comes out right only when both sides are on one clock. One rule does it
+(`TransitSampling.Real`, `CarriedVehicles` for places and fares aboard):
+
+- **What moves on the movement clock** stands for that many real ones, so what it
+  earns and what it costs are booked that many times: a line's kilometres, hours and
+  passengers to and from beyond the map, a plane's landing, a ship's call, a shared
+  bike's day.
+- **What is already counted on the calendar** pays once: a trip with its weight (a
+  car on a shuttle, a shared bike's rider, a car parked), a shipment's tonnes.
+
+Never both for the same thing. `ServiceClocksTests` holds the rules in `Core` to it: a
+calendar month earns and costs the same at every pace they are given. That the
+systems of `Simulation` give them the game's pace has no test: a landing, a light
+aircraft or a ship's call booked without one does not compile, but
+`BikeShareFleet.TimeScale`, `AirTraffic.StandsFor` and `SeaFreightFleet.StandsFor` are
+1 until their system sets them each tick.
 
 ## High-speed lines and stations (issue #209)
 
@@ -4037,11 +4122,14 @@ nothing places yet.
   each started minute), and the better of bike and scooter. It weighs the walk
   double, the ride as cycling (in the weather) and the fare at the value of
   time, with `shared_bias`.
-- A trip that chooses one **takes** as many vehicles as it stands for
-  (sampled trips), keeps a dock at the far end for each bike, and the vehicles
-  arrive there when the ride ends, so stations empty and fill with use.
-  When fewer vehicles or docks are left than the trip stands for (those
-  before took them), as many ride as there are, paying a fare each, and the
+- A trip that chooses one **takes** vehicles for the riders it stands for. Trips
+  are the calendar's and bikes ride on the movement clock, so a bike serves
+  as many riders as the calendar runs faster (24 at a day an hour, 720 at a month
+  an hour; `CarriedVehicles.Places`, those who make up no bike yet counted for
+  the next, #1782), each paying a fare. A dock at the far end is kept for each
+  bike, and it arrives there when the ride ends, so stations empty and fill with use.
+  When fewer vehicles or docks are left than the riders need (those
+  before took them), as many ride as they carry, and the
   rest choose again as a trip of their own with the stations as they are
   now (its trip id tagged `TripSampling.SplitBit`, so it counts in the
   statistics by its weight but the household's commute only once); with none left, the whole trip chooses again without a shared one
@@ -4053,7 +4141,11 @@ nothing places yet.
 - **Money**: a `municipal` operator (Lisbon's GIRA) puts the fares under
   transit fares and pays `vehicle_per_day` a vehicle and
   `rebalance_per_vehicle` a move under transit operations; any other operator
-  is private and keeps both (`BikeShareStats` still counts them).
+  is private and keeps both (`BikeShareStats` still counts them). Both costs are
+  in calendar time: €1.50 a vehicle a calendar day, and a vans' round of the movement
+  clock for as many of the calendar's (#1782). When the pace changes, and once for a
+  save from before #1782, rides under way end and every station goes back to its target
+  free, so no vehicle moved at one pace is charged at another's.
 - A dock removed hands its bikes to the nearest station with room; rides
   heading to it end at the nearest with room.
 - **Routing hook** (issue #181): `BikeShareFleet.TryPickUp` and `TryDropOff`
@@ -4352,9 +4444,9 @@ On a line that leaves the map, riders to and from beyond it count first, as many
 as its vehicles carry over the timetable, each at the ticket beyond the map
 ("Lines beyond the map" above); riders in town pay what is left of the costs
 (#1650). They pay with free travel in town too, so there the figure shows only
-when they cover the costs alone. The accounts still book one fare for
-each simulated rider from beyond the map, whatever the pace (#1581), so such a
-line earns less than the figure takes it to.
+when they cover the costs alone. The accounts book their fares for as many
+people as each vehicle stands for (#1782), so such a line earns what the figure
+takes it to at every pace.
 
 All these figures are in real riders at every pace (#1627). Every real trip
 pays its fare and the costs are those of the calendar, so costs over a fare
@@ -4504,7 +4596,8 @@ headway give its punctuality, its riders against the town's its share. A
 private company, played or not, buys vehicles only out of its cash ("The
 company cannot afford it."), and one insolvent (four months overdrawn, or
 past its debt limit) hands its lines and vehicles to the town's own
-company. The town's own company's books mirror the town's budget.
+company and takes no line for three years (issue #1786); after that it asks
+10 % more per kilometre for each time it failed. The town's own company's books mirror the town's budget.
 
 **A concession's contract** (issue #1412, `Commands/LineContracts.cs`).
 While a player runs a private company, each line it operates under a
@@ -5213,8 +5306,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   other in calendar time (`Deliveries.HandlingSeconds` with the pace), so a gate
   handles the same tonnes a calendar day at every pace. The goods one buyer has more of the
   same off one train share its lorries and arrive with them (`TrafficEconomy.Supply.cs`,
-  saved in `freight.supply`). Lorries straight by road, to a port or to an airport
-  stand for themselves.
+  saved in `freight.supply`). Lorries to a port or to an airport stand for themselves;
+  straight by road some are drawn for the others (docs/ECONOMY.md, "The days on the way").
   Trains load first come first served up to what they carry (960 t for the
   container train, the wagons' payload for a yard's own); what does not fit is split
   and the rest waits for the next train (the shipment arrives in one more
@@ -5774,7 +5867,9 @@ staff's wages as the recurring cost `transport.ports`, paid from the
 transport budget (`PortBudget.MonthlyCents`). Each cargo ship's call
 pays harbour dues (`SeaFreightFleet.Called`, `PortBudget.CargoCallDues`:
 1 000 € a call and 0.80 € a tonne lifted off or on), the budget line
-`tariff:harbour_dues`. Ferry fares already go through the transit fares
+`tariff:harbour_dues`. The dues for the call are for the real ships the drawn one
+stands for (`SeaFreightFleet.StandsFor`, #1782); the tonnes are real
+shipments and pay once. Ferry fares already go through the transit fares
 (`FerrySystem.ChargeFare`, `fee:transit_fares`, "Ferries" below), and
 cruise passengers pay their fee per head (`fee:cruise-passengers`).
 

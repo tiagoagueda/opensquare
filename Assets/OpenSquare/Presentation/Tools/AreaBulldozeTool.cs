@@ -22,7 +22,7 @@ namespace OpenSquare.Presentation.Tools
     /// goes is found by <see cref="AreaBulldoze"/> and removed by the ordinary
     /// commands, one each, at most <see cref="AreaSelection.MaxItems"/> a go.
     /// The rotate key turns the rectangle (issue #828); the card by the cursor
-    /// gives the whole price (roads, buy-backs, protected buildings, woodland fee); and the props and trees it takes
+    /// gives the whole price (roads, buy-backs, owners' compensation, protected buildings, woodland fee); and the props and trees it takes
     /// can be put back with undo for a minute (<see cref="AreaClearUndo"/>),
     /// and so can the stops, walls and canals. Natural woodland goes only with
     /// a state permit (<see cref="WoodlandPermit"/>): without one the woods are
@@ -64,6 +64,9 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>Stands of natural woodland in the rectangle that stay because the player holds no state permit (M13 wave 2).</summary>
         public int WoodlandWithoutPermit { get; private set; }
+
+        /// <summary>The city cannot pay what clearing the rectangle costs (the owners of its buildings, buy-backs, protected buildings): nothing goes.</summary>
+        public bool TooDear { get; private set; }
 
         /// <summary>How far the next (or the waiting) rectangle is turned, degrees.</summary>
         public float AngleDegrees => m_Angle;
@@ -146,7 +149,7 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Removes what is chosen: looked up again first, as the city went on while the panel was up.</summary>
         public void Confirm()
         {
-            if (!Waiting || !Look()) return;
+            if (!Waiting || !Look() || TooDear) return;
             AreaClearUndo.Keep(m_Chosen);   // the props and trees can come back for a minute (#828)
             foreach (AreaBulldoze.Item item in m_Chosen) CommandQueue.Enqueue(item.Command);
             Clear();
@@ -226,9 +229,9 @@ namespace OpenSquare.Presentation.Tools
             // What asking costs (the replanting fee, per hectare, the ruleset's) and what the neighbours put up with, or why the state would refuse.
             string asking = WoodlandPermit.Refusal(WoodlandWithoutPermit) is string refusal
                 ? Translations.T(refusal)
-                // TRANSLATORS: A text in the area bulldoze tool. {0} is an amount of money
-                : Translations.T("Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows.",
-                    DisplayUnits.Money(WoodlandPermit.FeeCents(WoodlandWithoutPermit) / 100.0));
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is an amount of money the city pays; {1} is one it gets for the logs
+                : Translations.T("Asking the state costs {0} in replanting, the timber brings {1}, and homes nearby mind the bare ground while it regrows.",
+                    DisplayUnits.Money(WoodlandPermit.FeeCents(m_Area) / 100.0), DisplayUnits.Money(WoodlandPermit.TimberCents(m_Area) / 100.0));
             return stays + " " + asking;
         }
 
@@ -236,6 +239,7 @@ namespace OpenSquare.Presentation.Tools
         CostQuote Quote(World world)
         {
             var quote = new CostQuote();
+            TooDear = false;
             string permit = WoodlandReason();
             if (m_Chosen.Count == 0 || world == null || !world.IsCreated)
             {
@@ -246,7 +250,8 @@ namespace OpenSquare.Presentation.Tools
             // The whole price (M13 wave 3): the roads' refunds, the buy-back of conceded facilities and the survey fee of
             // protected buildings; the woodland's replanting fee is in the permit's line.
             AreaBill bill = AreaBulldozeBill.Of(world.EntityManager, m_Chosen);
-            quote.RefundCents = bill.NetCents;
+            if (bill.NetCents < 0) quote.CostCents = -bill.NetCents;   // a price the city may not have, with the ways out (#1792)
+            else quote.RefundCents = bill.NetCents;
             // TRANSLATORS: A text in the area bulldoze tool. {0} is the count
             quote.Note = Translations.N(m_Chosen.Count, "{0} thing to clear", "{0} things to clear", DisplayUnits.Count(m_Chosen.Count));
             if (bill.Roads > 0)
@@ -263,6 +268,19 @@ namespace OpenSquare.Presentation.Tools
                     DisplayUnits.Count(bill.BuyBacks), DisplayUnits.Money(bill.BuyBackCents / 100.0));
             }
 
+            if (bill.Compensated > 0)
+            {
+                // TRANSLATORS: A text in the area bulldoze tool: private buildings are pulled down and their owners are paid what they are worth. {0} is the count; {1} is an amount of money
+                quote.Note += "\n" + Translations.N(bill.Compensated, "The owner of {0} building is paid {1}", "The owners of {0} buildings are paid {1}",
+                    DisplayUnits.Count(bill.Compensated), DisplayUnits.Money(bill.CompensationCents / 100.0));
+            }
+
+            if (bill.RelayCents > 0)
+            {
+                // TRANSLATORS: A text in the area bulldoze tool: walls and canals go, and the roads on their ground are laid again. {0} is an amount of money
+                quote.Note += "\n" + Translations.T("Relaying roads, tracks and poles costs {0}", DisplayUnits.Money(bill.RelayCents / 100.0));
+            }
+
             if (bill.Heritage > 0)
             {
                 // TRANSLATORS: A text in the area bulldoze tool. {0} is the count; {1} is a number
@@ -271,6 +289,7 @@ namespace OpenSquare.Presentation.Tools
             }
 
             if (permit != null) quote.Note += "\n" + permit;
+            TooDear = !bill.Affordable(Core.Economy.EconomySession.Current?.Budget);
             return quote;
         }
 

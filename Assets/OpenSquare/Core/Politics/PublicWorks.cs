@@ -81,9 +81,11 @@ namespace OpenSquare.Core.Politics
         /// within <paramref name="radiusM"/> (0: none) feel it a little, as
         /// building works nearby. <paramref name="payload"/> is the command
         /// that builds it once enacted (an <see cref="IProposalPayload"/>, so
-        /// saved games keep it).
+        /// saved games keep it). <paramref name="judgedCents"/>, when more than
+        /// the cost, is what the tier goes by: works that add to a building are
+        /// judged with what it has cost so far (issue #1786).
         /// </summary>
-        public static ProposalRequest Request(int sponsor, string whatEnglish, long costCents, float x, float z, int radiusM, object payload)
+        public static ProposalRequest Request(int sponsor, string whatEnglish, long costCents, float x, float z, int radiusM, object payload, long judgedCents = 0)
         {
             long cost = Math.Max(0, costCents);
             var city = new int[Topics.Count];
@@ -101,6 +103,7 @@ namespace OpenSquare.Core.Politics
                 // TRANSLATORS: A heading in the public works. Short text: keep the translation short too
                 TitleArgs = new object[] { new LocalText(string.IsNullOrEmpty(whatEnglish) ? "Public building" : whatEnglish), LocalText.Money(cost) },
                 CostCents = cost,
+                JudgedCents = Math.Max(cost, judgedCents),
                 HasLocation = true,
                 Location = new MapPoint((int)Math.Round(x), (int)Math.Round(z)),
                 RadiusM = Math.Max(0, radiusM),

@@ -9,6 +9,7 @@ using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.People;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Lanes = OpenSquare.Core.Roads.Lanes;
@@ -404,6 +405,126 @@ namespace OpenSquare.Tests
 
             // A trip to the offices' parking by the stand-in kind of car trip never takes their bays.
             Assert.That(parking.Supply.NearestFree(-6, -150, 50)?.Private ?? false, Is.False);
+        }
+
+        const long CarPark = 77, HourMs = 3_600_000;
+
+        /// <summary>A car park by the offices, which have no yard, and kerbs dearer than it.</summary>
+        static ParkingTraffic CarParkByTheOffices(TrafficSim sim, long carParkFee, TransportOwner owner)
+        {
+            var parking = new ParkingTraffic();
+            var lot = new TransportFacility { Type = new FixedString64Bytes("parking.surface"), Position = new float3(-30, 0, -150), Yaw = math.PI * 0.5f, Levels = 1 };
+            TransportRules rules = TransportRules.Default();
+            rules.ParkingFeePerHourCents = carParkFee;
+            rules.StreetParkingFeePerHourCents = 900;
+            rules.ParkingOwner = owner;
+            parking.Rebuild(sim, new List<(long, TransportFacility)> { (CarPark, lot) }, rules, Buildings(officeYard: 0));
+            return parking;
+        }
+
+        static Core.Economy.MunicipalBudget NewBudget() => Core.Economy.EconomySession.Start(42, Core.Calendar.GameCalendar.DefaultStartMs, false).Budget;
+
+        static long ParkingFees(Core.Economy.MunicipalBudget budget) => budget.Current.Income.TryGetValue("fee:parking", out long cents) ? cents : 0;
+
+        /// <summary>
+        /// What the city's parking earned from an hour's shopping that starts at 08:00, the calendar running
+        /// <paramref name="scale"/> times as fast as the cars: each trip is handed out when the calendar says so, wherever the
+        /// car is, and the daily round comes every midnight, for twenty minutes of traffic.
+        /// </summary>
+        static long ParkingIncome(int scale, long carParkFee, TransportOwner owner, bool withCar, out HouseholdTraffic trips)
+        {
+            var sim = new TrafficSim(Street());
+            ParkingTraffic parking = CarParkByTheOffices(sim, carParkFee, owner);
+            trips = new HouseholdTraffic { Parking = parking };
+            trips.Follow(sim, 0);
+            Core.Economy.MunicipalBudget budget = NewBudget();
+            var households = new List<(uint id, HouseholdCars cars)> { (5, Owner(1)) };
+            trips.Sweep(0, 0, households);
+
+            TripRequest go = Trip(1, 5, PeopleMode.Car, Home, Work, weight: 30);
+            go.Purpose = TripPurpose.Shopping;
+            go.DepartCalendarMs = 8 * HourMs;
+            TripRequest back = BackHome(2, 5, go.PersonId, PeopleMode.Walk);
+            back.Weight = 30;
+            back.DepartCalendarMs = 9 * HourMs;
+            if (withCar) Assert.That(trips.TryHandOver(ref go, Owner(1), 0), Is.True);
+            var ended = new List<TripOutcome>();
+            bool sentBack = false;
+            for (ulong tick = 0; tick < Minutes(20);)
+            {
+                tick = Run(sim, trips, tick, 1, ended);
+                long now = 8 * HourMs + (long)tick * 1000 * scale / SimConstants.TicksPerSecond;
+                long day = now / Core.Calendar.GameCalendar.MsPerDay;
+                if (trips.SweepDue(day)) trips.Sweep(day, now, households);
+                if (!sentBack && now >= back.DepartCalendarMs)
+                {
+                    sentBack = true;
+                    if (withCar && scale == 720) Assert.That(trips.CarsOut(5), Is.EqualTo(1), "still driving there when the trip home is due");
+                    trips.TryHandOver(ref back, Owner(1), tick);
+                }
+            }
+
+            Assert.That(sentBack, Is.True);
+            Assert.That(trips.CarsAway(5), Is.Zero, "driven or fetched home");
+            return ParkingFees(budget);
+        }
+
+        /// <summary>Runs a test with an economy of its own, and puts the one before back.</summary>
+        static void WithAnEconomy(System.Action test)
+        {
+            Core.Economy.GoodsCatalog catalog = Core.Economy.EconomySession.Catalog;
+            Core.Economy.IFiscalRules fiscal = Core.Economy.EconomySession.Rules;
+            Core.Economy.EconomySession.Prepare(new Core.Economy.GoodsCatalog(), new Core.Economy.FixedFiscalRules());
+            try
+            {
+                test();
+            }
+            finally
+            {
+                Core.Economy.EconomySession.Reset();
+                Core.Economy.EconomySession.Prepare(catalog, fiscal);
+            }
+        }
+
+        /// <summary>Issue #1785: a resident's car pays the town's car park once for the stay planned, times the trips it stands for, whether or not the trip home finds it there.</summary>
+        [Test]
+        public void ACarParkingInACarParkPaysForItsStayAtEveryPace([Values(24, 720)] int scale)
+        {
+            WithAnEconomy(() =>
+            {
+                Assert.That(ParkingIncome(scale, 120, TransportOwner.Municipal, true, out HouseholdTraffic trips), Is.EqualTo(120 * 30), "an hour at €1.20 for thirty cars");
+                Assert.That(trips.Parking.Zones.Stats.CarsCharged, Is.Zero, "the zones' figures are the kerbs'");
+                Assert.That(ParkingIncome(scale, 0, TransportOwner.Municipal, true, out _), Is.Zero, "a free car park brings nothing");
+                Assert.That(ParkingIncome(scale, 120, TransportOwner.Private, true, out _), Is.Zero, "nor one that is not the town's");
+                // Who parks and rides pays as they set off and leaves no car of the household's here: nothing more on the way home.
+                Assert.That(ParkingIncome(scale, 120, TransportOwner.Municipal, false, out _), Is.Zero);
+            });
+        }
+
+        /// <summary>A car kept at home in the town's car park pays for a night once a calendar day, and nothing more as it drives off.</summary>
+        [Test]
+        public void ACarKeptAtHomeInACarParkPaysOnceADay()
+        {
+            WithAnEconomy(() =>
+            {
+                var sim = new TrafficSim(Street());
+                var trips = new HouseholdTraffic { Parking = CarParkByTheOffices(sim, 120, TransportOwner.Municipal) };
+                trips.Follow(sim, 0);
+                Core.Economy.MunicipalBudget budget = NewBudget();
+                var owner = new HouseholdCars { Cars = 2, HomeId = 1, Home = new float2(-30, -150) };
+                var households = new List<(uint id, HouseholdCars cars)> { (5, owner) };
+                const long Night = 12 * 120;
+                for (int day = 0; day < 3; day++)
+                {
+                    trips.Sweep(day, day * Core.Calendar.GameCalendar.MsPerDay, households);
+                    Assert.That(trips.CarsOf(5).TrueForAll(car => car.place == CarPark), Is.True);
+                    Assert.That(ParkingFees(budget), Is.EqualTo((day + 1) * 2 * Night), "two cars, a night each");
+                }
+
+                TripRequest go = Trip(1, 5, PeopleMode.Car, new float3(-30, 0, -150), Home);
+                Assert.That(trips.TryHandOver(ref go, owner, 0), Is.True);
+                Assert.That(ParkingFees(budget), Is.EqualTo(3 * 2 * Night));
+            });
         }
 
         [Test]

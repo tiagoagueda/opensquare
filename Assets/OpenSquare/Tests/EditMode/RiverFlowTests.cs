@@ -142,6 +142,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void DrainedRainIsAddedUpByTheStretchItsLandDrainsTo()
+        {
+            RiverFlow flow = Valley();
+            int north = flow.DrainsTo(2000f, 3000f), east = flow.DrainsTo(3500f, 2000f);
+            Assert.That(north, Is.GreaterThanOrEqualTo(0));
+            Assert.That(east, Is.GreaterThanOrEqualTo(0).And.Not.EqualTo(north));
+            var drained = new OpenSquare.Core.Utilities.DrainedLand();
+            drained.Add(flow, 2000f, 3000f, 300);
+            drained.Add(flow, 2000f, 3000f, 200);
+            drained.Add(flow, 3500f, 2000f, 40);
+            drained.Add(flow, 2000f, 3000f, 0);
+            drained.Add(flow, -9000f, 0f, 70);   // off the map
+            drained.Add(null, 2000f, 3000f, 70);
+            Assert.That(drained.MlPerS.Count, Is.EqualTo(2));
+            Assert.That(drained.MlPerS[north], Is.EqualTo(500));
+            Assert.That(drained.MlPerS[east], Is.EqualTo(40));
+        }
+
+        [Test]
         public void FlowsAddUpDownstream()
         {
             RiverFlow flow = Valley();
@@ -336,12 +355,110 @@ namespace OpenSquare.Tests
         {
             FacilityType works = UtilityCatalog.Facility("water.river_works");
             FacilityType hydro = UtilityCatalog.Facility("power.small_hydro");
-            Assert.That(RiverIntakes.FullAtM3s(works), Is.EqualTo(0.2 / RiverIntakes.WaterTakeShare).Within(1e-9));
-            Assert.That(RiverIntakes.Permille(works, 30d), Is.EqualTo(1000));
-            Assert.That(RiverIntakes.Permille(works, 0.2), Is.EqualTo(300));
-            Assert.That(RiverIntakes.Permille(works, 0d), Is.EqualTo(0));
-            Assert.That(RiverIntakes.Permille(hydro, 30d), Is.EqualTo(1000));
-            Assert.That(RiverIntakes.Permille(hydro, 1d), Is.LessThan(100));
+            int Water(double m3s) => RiverIntakes.SharePermille(RiverIntakes.AllowedMlPerS(m3s, 0d, 100), RiverIntakes.NeedMlPerS(works, 0d));
+            int Power(double m3s, double head) => RiverIntakes.SharePermille(RiverIntakes.DivertedMlPerS(m3s), RiverIntakes.NeedMlPerS(hydro, head));
+            Assert.That(Water(30d), Is.EqualTo(1000));
+            Assert.That(Water(0.2), Is.EqualTo(300));
+            Assert.That(Water(0d), Is.EqualTo(0));
+            Assert.That(Power(30d, 15d), Is.EqualTo(1000));
+            Assert.That(Power(1d, 15d), Is.LessThan(100));
+            Assert.That(Power(30d, 3d), Is.InRange(200, 300), "a flat river gives a fifth of what a steep one does");
+            Assert.That(Power(30d, 0.5d), Is.EqualTo(0), "no fall to speak of, no power");
+        }
+
+        [Test]
+        public void DrainedRainReachesTheRiverOnce()
+        {
+            // A town seals a third of the land; 30 mm of rain in three hours, then twenty dry days.
+            (double local, double total, double peak) Storm(Func<int, long> putLitres, long drainedLitres)
+            {
+                RiverFlow flow = Valley();
+                flow.RefreshCover((x, z) => (0.33f, 0f));
+                double localM3 = 0, outM3 = 0, top = 0;
+                int reach = flow.ReachAt(3000f, 2000f, 100f);
+                for (int step = 0; step < 160; step++)
+                {
+                    var put = new long[flow.Count];
+                    var drained = new long[flow.Count];
+                    put[reach] = putLitres(step);
+                    if (step == 0) drained[reach] = drainedLitres;
+                    flow.Step(Weather(3d, step == 0 ? 10d : 0d, 0d), 0, null, 2030, put, drained);
+                    localM3 += flow.Reach(reach).LocalM3s * 3d * 3600d;
+                    outM3 += flow.Reach(reach).InflowM3s * 3d * 3600d;
+                    top = Math.Max(top, flow.Reach(reach).InflowM3s);
+                }
+
+                return (localM3, outM3, top);
+            }
+
+            const long caught = 40_000_000;   // 40 000 m³ into the storm drains
+            (double local, double total, double peak) none = Storm(_ => 0L, 0L);
+            (double local, double total, double peak) outfall = Storm(step => step == 0 ? caught : 0L, caught);
+            (double local, double total, double peak) basin = Storm(step => step < 40 ? caught / 40 : 0L, caught);
+            Assert.That(none.local, Is.GreaterThan(caught / 1000d), "there is that much to catch");
+            Assert.That(none.local - outfall.local, Is.EqualTo(caught / 1000d).Within(caught / 1000d * 0.001), "what the drains took does not run off as well");
+            Assert.That(outfall.total, Is.EqualTo(none.total).Within(none.total * 0.001), "the same water in and out, sooner");
+            Assert.That(basin.total, Is.EqualTo(none.total).Within(none.total * 0.001), "and with a basin, later");
+            Assert.That(basin.peak, Is.LessThan(none.peak * 0.8), "a basin lowers the flood");
+            Assert.That(basin.peak, Is.LessThan(outfall.peak * 0.8));
+
+            RiverFlow dry = Valley();
+            dry.Step(Weather(3d, 0d, 0d), 1000, null, 2030, null, new long[] { caught, caught, caught });
+            foreach (RiverReach r in dry.Reaches) Assert.That(r.LocalM3s, Is.GreaterThanOrEqualTo(0d), "never below nothing");
+        }
+
+        [Test]
+        public void ManyIntakesOnAStretchShareWhatMayBeTaken()
+        {
+            FacilityType works = UtilityCatalog.Facility("water.river_works"), raw = UtilityCatalog.Facility("water.river_intake");
+            long need = 4 * works.Capacity + raw.Capacity;   // 1.1 m³/s
+            foreach (double river in new[] { 0.3d, 1d, 2.5d, 40d })
+            {
+                long allowed = RiverIntakes.AllowedMlPerS(river, 1d, 100);
+                int share = RiverIntakes.SharePermille(allowed, need);
+                long given = 4 * (works.Capacity * share / 1000) + raw.Capacity * share / 1000;
+                Assert.That(given, Is.LessThanOrEqualTo(allowed), "five intakes give no more than the river may lose");
+                Assert.That(river * 1e6 - given, Is.GreaterThanOrEqualTo(100_000d), "the minimum flow, a tenth of the mean, stays");
+            }
+
+            Assert.That(RiverIntakes.AllowedMlPerS(0.1, 1d, 100), Is.EqualTo(0L), "at the minimum flow nothing may be taken");
+            Assert.That(RiverIntakes.AllowedMlPerS(0.11, 1d, 100), Is.EqualTo(10_000L).Within(1L), "just above it, only what is over");
+            Assert.That(RiverIntakes.SharePermille(RiverIntakes.AllowedMlPerS(40d, 1d, 100), need), Is.EqualTo(1000));
+        }
+
+        [Test]
+        public void IntakesDoNotChaseTheirOwnTakeDown()
+        {
+            // An intake that takes what it may, step after step: the river it reads stays the same.
+            RiverFlow flow = Valley(0f);
+            Run(flow, 40, 0d, 15d);
+            FacilityType raw = UtilityCatalog.Facility("water.river_intake");
+            long need = 20 * raw.Capacity;
+            int reach = flow.ReachAt(3000f, 2000f, 100f);
+            double first = double.NaN;
+            for (int step = 0; step < 20; step++)
+            {
+                RiverReach r = flow.Reach(reach);
+                double take = RiverIntakes.SharePermille(RiverIntakes.AllowedMlPerS(r.InflowM3s + r.TakenM3s, r.YearlyMeanM3s, 100), need) * need / 1000 / 1e6d;
+                if (step == 0) first = take;
+                Assert.That(take, Is.EqualTo(first).Within(first * 0.05), "step " + step);
+                Run(flow, 1, 0d, 15d, new[] { new RiverExchange(reach, -take) });
+            }
+
+            Assert.That(first, Is.GreaterThan(0d));
+        }
+
+        [Test]
+        public void ASmallHydroPlantGetsTheRiversRealFall()
+        {
+            // The valley falls 10 m a kilometre along the river.
+            RiverFlow flow = Valley(0f);
+            int reach = flow.ReachAt(3000f, 2000f, 100f);
+            Assert.That(RiverFall.FallM(flow, reach, 3000f, 2040f, 1000d, Ground), Is.EqualTo(10d).Within(0.05));
+            Assert.That(RiverFall.HeadM(flow, reach, 3000f, 2040f, Ground), Is.EqualTo(10d + RiverFall.WeirM).Within(0.05));
+            Assert.That(RiverFall.HeadM(flow, reach, 3000f, 2040f, (x, z) => 3f), Is.EqualTo(RiverFall.WeirM).Within(1e-6), "a level river: only the weir");
+            Assert.That(RiverFall.FallM(flow, flow.ReachAt(300f, 2000f, 50f), 300f, 2000f, 1000d, Ground), Is.EqualTo(3d).Within(0.05), "only from where the river enters the map");
+            Assert.That(RiverFall.FallM(flow, reach, 3000f, 2000f, 1000d, (x, z) => x), Is.EqualTo(0d), "never uphill");
         }
     }
 }

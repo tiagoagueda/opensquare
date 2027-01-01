@@ -13,7 +13,7 @@ namespace OpenSquare.Tests
     /// A carrier for the tests of terminals and trade (#1363): goods by rail go through the freight book as the game's
     /// carrier sends them, with lorries that take a fixed time; everything by another way arrives an hour later.
     /// </summary>
-    sealed class BookCarrier : IFreightCarrier
+    sealed class BookCarrier : IFreightCarrier, IDeliveryDays
     {
         public const int LorryTicks = 100;
 
@@ -21,6 +21,14 @@ namespace OpenSquare.Tests
         public readonly TerminalRooms Rooms;
         public readonly List<Shipment> Sent = new List<Shipment>();
         public long InKg, OutKg, ReleasedKg;
+
+        /// <summary>The days it says goods by road are on the way (#1694); 0: none, as at a day an hour. They come an hour later all the same.</summary>
+        public int RoadDays;
+
+        public bool RoadTakesDays => RoadDays > 0;
+
+        public int DaysOnTheWay(long shipment) => RoadDays;
+
         public ulong Now;
 
         /// <summary>The town it carries for: its firms' own sidings need no lorry, and their goods go on by another terminal when one closes.</summary>

@@ -37,6 +37,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EditorPricingIsNoKeyOfThePlayers()
+        {
+            // Issue #1809: F9 made everything free in any city; it is the developer's, behind a start switch.
+            Assert.That(KeyMap.Find("terrain.scenarioEditor"), Is.Null);
+            Assert.That(KeyMap.All.Where(a => a.Default.Key == "F9"), Is.Empty);
+            Assert.That(KeyBindings.FromSettings(new[] { "terrain.scenarioEditor=Alt+F9" }).ToSettings(), Is.Empty, "a changed key of before is let go");
+        }
+
+        [Test]
         public void TheClashesTheIssueNamedAreGone()
         {
             Assert.That(KeyMap.Find(KeyIds.Lens3).Default, Is.Not.EqualTo(KeyMap.Find(KeyIds.DebugOverlay).Default), "F3");

@@ -365,8 +365,8 @@ namespace OpenSquare.Tests
             var budget = new Core.Economy.MunicipalBudget(new Core.Economy.FixedFiscalRules(), Core.Calendar.GameCalendar.DefaultStartMs);
             long before = budget.BalanceCents;
             var plane = new Aircraft { AirfieldId = a.Number, Type = new AircraftType { Length = narrow.LengthM } };
-            AirportCharges.Book(book, budget, plane);
-            AirportCharges.Book(book, budget, new Aircraft { AirfieldId = 99, Type = plane.Type }); // another source's airfield: none of ours
+            AirportCharges.Book(book, budget, plane, AirportCharges.OneFlight);
+            AirportCharges.Book(book, budget, new Aircraft { AirfieldId = 99, Type = plane.Type }, AirportCharges.OneFlight); // another source's airfield: none of ours
             Assert.AreEqual(before + landing + passengers, budget.BalanceCents);
             Assert.AreEqual(landing, budget.Current.Income[AirportCharges.LandingLine]);
             Assert.AreEqual(passengers, budget.Current.Income[AirportCharges.PassengerLine]);

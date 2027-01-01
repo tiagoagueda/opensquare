@@ -91,12 +91,23 @@ namespace OpenSquare.Tests
         {
             var rules = new FixedFiscalRules { StartingCashCents = 1_000_000_00 };
             var budget = new MunicipalBudget(rules, GameCalendar.DefaultStartMs);
-            budget.CutStartingCity();
+            budget.OpenStartingCity(null);
             Assert.That(budget.BalanceCents, Is.EqualTo(1_000_000_00), "without the modifier nothing changes");
             Play(GoalModifiers.TightBudget);
-            budget.CutStartingCity();
+            budget.OpenStartingCity(null);
             Assert.That(budget.BalanceCents, Is.EqualTo(250_000_00));
             Assert.That(GoalModifiers.TightStart(-500), Is.EqualTo(-500), "a debt stays whole");
+        }
+
+        [Test]
+        public void AStartingCityBeginsWithTheMoneyItsScenarioNames()
+        {
+            var budget = new MunicipalBudget(new FixedFiscalRules { StartingCashCents = 1_000_000_00 }, GameCalendar.DefaultStartMs);
+            budget.OpenStartingCity(200_000_00);
+            Assert.That(budget.BalanceCents, Is.EqualTo(200_000_00), "River town's card and its treasury agree (#1793)");
+            Play(GoalModifiers.TightBudget);
+            budget.OpenStartingCity(200_000_00);
+            Assert.That(budget.BalanceCents, Is.EqualTo(50_000_00));
         }
 
         [Test]

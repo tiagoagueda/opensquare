@@ -104,6 +104,7 @@ namespace OpenSquare.Tests
             b.ReportProject(g.RequiredSpendCents, ProjectTags.ForService("education.daycare"));
             Assert.That(g.SpentCents, Is.Zero, "a day care centre does not count");
             b.ReportProject(g.RequiredSpendCents, ProjectTags.ForService("education.primary"));
+            for (int m = 0; m < 2; m++) b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true); // spent, then a month in which it could still be undone (#1786)
             Assert.That(g.Status, Is.EqualTo(GrantStatus.Completed));
         }
     }

@@ -229,6 +229,7 @@ namespace OpenSquare.Presentation.Utilities
             "power.coal" => 45f,
             "power.nuclear" => 40f,
             "power.biomass" => 25f,
+            "power.geothermal" => 12f,
             "power.large_hydro" => 20f,
             "power.wind_substation" => 8f,
             "power.wind_substation_mv" => 6f,

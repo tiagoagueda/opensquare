@@ -55,6 +55,62 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
   points next to land every 0.25 degrees, and only the M2, S2, N2, K1 and O1
   constituents, rounded to 1 mm and 0.01 degree. Built by
   `Tools/tides/build_tide_table.py`.
+- **World climate and hazards** (`Assets/OpenSquare/Resources/Data/world_climate.bytes`,
+  issue #1819), made by `Tools/climate/build_world_climate.py`, which rounds, averages and
+  joins these to grids of 0.5 to 2.5 degrees:
+  - Temperature, daily range, rain and wet days: CRU TS 4.09, 1991-2020. Climatic Research Unit (University of East Anglia) and Met Office. Harris, I.,
+    Osborn, T. J., Jones, P., Lister, D. (2020). *Version 4 of the CRU TS monthly
+    high-resolution gridded multivariate climate dataset*. Scientific Data 7, 109.
+    https://doi.org/10.1038/s41597-020-0453-3. From
+    https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.09/: "These datasets are made available
+    under the Open Government Licence. You are free to use this dataset but you must
+    acknowledge the source of the information." Contains information licensed under the Open
+    Government Licence v3.0
+    (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+  - The height of the cells: produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and
+    © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union
+    and ESA; all rights reserved. The organisations in charge of the Copernicus programme by
+    law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.
+    Changes: averaged over the land of each half degree. From
+    https://copernicus-dem-90m.s3.amazonaws.com/. Whoever passes the table on, changed or not,
+    keeps this notice (licence COP-DEM-GLO-90-F, article 6).
+  - Wind: NASA POWER Data v10, climatology 2001-2020 from MERRA-2. The data was obtained from
+    National Aeronautics and Space Administration (NASA) Langley Research Center's Prediction
+    Of Worldwide Energy Resources (POWER) project funded through the NASA Earth Science
+    Division. https://power.larc.nasa.gov/. Its LICENSE.txt
+    (https://nasa-power.s3.amazonaws.com/LICENSE.txt): "Attribution 4.0 International"
+    (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Changes: averaged to 2.5 degrees.
+  - Storm surges: Dullaart, Job; Muis, S. (Sanne); Bloemendaal, Nadia; Chertova, Maria;
+    Couasnon, Anais et. al. (2022): COAST-RP: A global COastal dAtaset of Storm Tide Return
+    Periods. Version 2. 4TU.ResearchData. dataset. https://doi.org/10.4121/13392314.v2.
+    "Licence CC BY 4.0" (https://creativecommons.org/licenses/by/4.0/). Changes: less the
+    spring tide of EOT20 (above), fitted to a Gumbel law, by half degree.
+  - Earthquakes: the U.S. Geological Survey's own entries of the ANSS Comprehensive Earthquake
+    Catalog, https://doi.org/10.5066/F7MS3QZH. "USGS-authored or produced data and information
+    are considered to be in the U.S. Public Domain."
+    (https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits).
+    Data courtesy of the U.S. Geological Survey.
+  - Largest earthquakes: National Geophysical Data Center / World Data Service (NGDC/WDS):
+    NCEI/WDS Global Significant Earthquake Database. NOAA National Centers for Environmental
+    Information. https://doi.org/10.7289/V5TD9V7K. Its record names no licence and says:
+    "Access to this dataset is unrestricted".
+  - Tornadoes of the United States: Severe Weather Database, NOAA Storm Prediction Center,
+    https://www.spc.noaa.gov/wcm/. "The information on National Weather Service (NWS) Web
+    pages are in the public domain, unless specifically noted otherwise, and may be used
+    without charge for any lawful purpose" (https://www.weather.gov/disclaimer).
+  - Tornadoes elsewhere, yearly numbers from: Goliger, A. M., Milford, R. V. (1998). *A review
+    of worldwide occurrence of tornadoes*. Journal of Wind Engineering and Industrial
+    Aerodynamics 74-76, 111-121. https://doi.org/10.1016/S0167-6105(98)00009-9. Niino, H.,
+    Fujitani, T., Watanabe, N. (1997). *A Statistical Study of Tornadoes and Waterspouts in
+    Japan from 1961 to 1993*. Journal of Climate 10, 1730-1752. Dotzek, N. (2003). *An updated
+    estimate of tornado occurrence in Europe*. Atmospheric Research 67-68, 153-161.
+    https://doi.org/10.1016/S0169-8095(03)00049-8.
+  - Not endorsed by the Copernicus programme, the European Union, ESA, DLR, Airbus, NASA, NOAA
+    or the USGS.
+- **Time zones of the world** (`Assets/OpenSquare/Resources/Data/time_zones.bytes`): made by
+  `Tools/climate/build_time_zones.py` from Natural Earth 5.1.1, 1:10m states and provinces
+  (https://www.naturalearthdata.com/), and the IANA Time Zone Database 2026f
+  (https://www.iana.org/time-zones), both public domain.
 - **Official place names** (names only, so the city name generator never gives
   a real municipality's, issue #828; docs/MAPS.md "City names"):
   - Portugal, `Assets/StreamingAssets/Packages/core.rules-portugal/city-names/pt-official.txt`:
@@ -72,7 +128,8 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
 
 ## Data downloaded when making a map (not shipped)
 
-- **Elevation**: Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 and (c) Airbus
+- **Elevation**: Copernicus DEM GLO-30, and GLO-90 for the squares with no
+  public 30 m tile (docs/MAPS.md "Real places", #1820), (c) DLR e.V. 2010-2014 and (c) Airbus
   Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European
   Union and ESA. Each imported map records this in its `map.json`.
 - **Sea floor** (docs/MAPS.md "The sea floor", #1266): NOAA National Centers

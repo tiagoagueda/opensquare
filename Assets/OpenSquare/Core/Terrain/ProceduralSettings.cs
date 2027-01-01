@@ -113,7 +113,8 @@ namespace OpenSquare.Core.Terrain
         /// water once (<see cref="TerrainDrainage"/>) and gets rivers and lakes where its water drains; from 2, the
         /// water also lays its sediment down where it slows; from 3, a map laid out by side is worn by water too, its
         /// rivers following the drainage, and it may stand at a base elevation, from which the geology's uplands are
-        /// reckoned. Old maps keep their number, so their ground never changes.
+        /// reckoned; from 4, water standing in a hollow keeps its bed, wanders over flat ground and stands to its rivers'
+        /// valleys, so shores and rivers do not run straight along the drainage's grid (issue #1822). Old maps keep their number, so their ground never changes.
         /// </summary>
         public int Shape;
 
@@ -146,7 +147,7 @@ namespace OpenSquare.Core.Terrain
         public LandformsChoice Landforms;
 
         /// <summary>The <see cref="Shape"/> new maps are made with.</summary>
-        public const int CurrentShape = 3;
+        public const int CurrentShape = 4;
 
         /// <summary>
         /// The settings of a map made from now on: <see cref="Default"/> with the current <see cref="Shape"/>.

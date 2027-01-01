@@ -63,9 +63,10 @@ namespace OpenSquare.Simulation.Disasters
         }
 
         /// <summary>
-        /// The sea's surge climate: set by hand, else by the map's tide (a sea
-        /// with under 0.3 m of tide is an enclosed one; else the Atlantic's);
-        /// none without a map.
+        /// The sea's surge climate: set by hand, else its coast's or the
+        /// player's choice (<see cref="PlaceHazards"/>), else by the map's tide
+        /// (a sea with under 0.3 m of tide is an enclosed one; else the
+        /// Atlantic's); none without a map.
         /// </summary>
         public SurgeClimate Climate
         {
@@ -74,6 +75,7 @@ namespace OpenSquare.Simulation.Disasters
                 if (s_ClimateSet) return s_Climate;
                 TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
                 if (map == null) return SurgeClimate.None;
+                if (PlaceHazards.Current?.Surge is { } here) return here;
                 return map.Definition.Tide.MaxRise < 0.3f ? SurgeClimate.Enclosed : SurgeClimate.Atlantic;
             }
         }

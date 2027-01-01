@@ -1230,6 +1230,21 @@ namespace OpenSquare.Core.Transit
             Reconcile(null);
         }
 
+        /// <summary>Writes goods that are in no book now, as those of a lorry on its way to a yard that is not drawn (#1694), with the layout they are in.</summary>
+        public static void WriteLoose(BinaryWriter w, in Consignment goods)
+        {
+            w.Write(BookLayout);
+            WriteGoods(w, goods, BookLayout);
+        }
+
+        /// <summary>Reads what <see cref="WriteLoose"/> wrote.</summary>
+        public static Consignment ReadLoose(BinaryReader r)
+        {
+            byte layout = r.ReadByte();
+            if (layout < 1 || layout > BookLayout) throw new InvalidDataException($"The freight goods were saved by a newer version of the game (layout {layout}).");
+            return ReadGoods(r, layout);
+        }
+
         static void WriteGoods(BinaryWriter w, in Consignment c, byte layout)
         {
             w.Write(c.Shipment);

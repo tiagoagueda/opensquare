@@ -117,6 +117,43 @@ namespace OpenSquare.Simulation.Stations
     /// </summary>
     public static class StationPresets
     {
+        /// <summary>The wood under a checked preset's platforms and parts (issue #1823).</summary>
+        public static Core.Forestry.ForestStands.Felling WoodOf(EntityManager em, PresetPlan plan)
+        {
+            var platforms = new List<(Entity, float, float, int, float)>();
+            foreach (PresetPlan.PlatformPiece p in plan.Platforms) platforms.Add((p.Segment, p.Plan.From, p.Plan.To, p.Plan.Side, p.Plan.Width));
+            var parts = new List<StationPart>();
+            foreach (PresetPlan.PartPiece p in plan.Parts) parts.Add(p.Part);
+            return Zoning.WoodlandWorks.Together(new[] { Freight.FreightQueries.WoodOfPlatforms(em, platforms.ToArray()), Zoning.WoodlandWorks.OfParts(parts) });
+        }
+
+        /// <summary>
+        /// About the same before its own track is laid, so that it cannot be checked yet: each platform straight from end to
+        /// end beside its track, and the parts that stand by themselves.
+        /// </summary>
+        public static Core.Forestry.ForestStands.Felling WoodOf(PresetPlatformOrder[] platforms, PresetPartOrder[] parts)
+        {
+            var ground = new List<Core.Zoning.Rect2>();
+            foreach (PresetPlatformOrder p in platforms)
+            {
+                float2 along = p.B.xz - p.A.xz;
+                float length = math.length(along);
+                if (!(length > 0f) || !(p.Width > 0f)) continue;
+                along /= length;
+                float2 aside = new float2(along.y, -along.x) * p.Side; // to the right of its direction
+                float2 middle = (p.A.xz + p.B.xz) * 0.5f + aside * (PlatformGeometry.TrackToEdge + p.Width * 0.5f);
+                ground.Add(new Core.Zoning.Rect2(middle, along, new float2(p.Width * 0.5f, length * 0.5f)));
+            }
+
+            var own = new List<StationPart>();
+            foreach (PresetPartOrder p in parts)
+            {
+                if (p.Platform < 0 && !p.OnTrack) own.Add(new StationPart { Position = p.Position, Yaw = p.Yaw, Level = p.Level, Length = p.Length, Width = p.Width });
+            }
+
+            return Zoning.WoodlandWorks.Together(new[] { Zoning.WoodlandWorks.OfRects(ground), Zoning.WoodlandWorks.OfParts(own) });
+        }
+
         /// <summary>How far from the cursor a track is looked for to fit a preset onto, metres.</summary>
         public const float FitRadius = 30f;
 

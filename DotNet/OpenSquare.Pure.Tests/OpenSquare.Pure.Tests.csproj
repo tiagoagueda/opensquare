@@ -296,9 +296,14 @@
     <Compile Include="$(OsDir)Tests\EditMode\DrainageModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FloodingModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FloodDamageTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FloodSparesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TelecomModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BroadbandDemandTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EconomyModelTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\HomeTaxesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NeighbourHandOverTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LostPremisesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TownBalanceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PublicStaffTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OutCommutingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SimLaneTests.cs" />
@@ -409,11 +414,17 @@
     <Compile Include="$(OsDir)Tests\EditMode\OutsideRoadPlanTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapLayoutsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapLayoutSpecTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MapCodeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MapSurveyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDrainageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LandCoverTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SandCoverTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LandformsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundLookTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\DryLandTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SeaShoreTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WaterLevelsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ElevationTilesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VegetationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WoodsLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParallelLayoutTests.cs" />
@@ -439,6 +450,14 @@
     <Compile Include="$(OsDir)Tests\EditMode\WaterShoreLevelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterworksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterworksDetailTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WorksLimitsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PadWallTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WorksJoinsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundStrokeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundStandingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SparedGroundTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundRelayTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RestoreMovesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CanalLockTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WallPiecesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FallenSupportsTests.cs" />
@@ -463,9 +482,13 @@
     <Compile Include="$(OsDir)Tests\EditMode\StormTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TornadoTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DisasterEffectsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\DisasterTollTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundReachTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WreckedStopsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HydroPowerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ReservoirIntakeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapDamTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MapLakeHoldTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AccessibilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ColourPaletteTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UiColourRulesTests.cs" />
@@ -513,6 +536,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\IrrigationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ForestryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WoodlandClearingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BuiltOverWoodsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BuiltOverWoodsDaysTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AreaReplaceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GrowableFitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AreaClearUndoKindsTests.cs" />
@@ -521,6 +546,11 @@
     <Compile Include="$(OsDir)Tests\EditMode\BoatSpacingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DevelopmentDemandTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SkyTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WorldClimateTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RiverRegimeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlaceHazardsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SeasonalWaterTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BuiltDataTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PhotoLightPresetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SessionRecapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ViewpointsTests.cs" />
@@ -536,6 +566,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\RoadSnowTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadMudTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsModelTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PendingProposalsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ProposedAnswerTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\VotesAndCoalitionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WhyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaysOutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsLoadNoticeTests.cs" />
@@ -635,6 +668,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\TransitLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoachLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OutsideLineCostsTests.cs" />
+    <!-- A month of each service at every pace (#1782). -->
+    <Compile Include="$(OsDir)Tests\EditMode\ServiceClocksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RopewayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SpecialTransitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunRoundTests.cs" />
@@ -735,6 +770,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\ExtractionPermitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FillAreaTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OpenPitsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PitWorksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CoalSaltAndHeatTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrenchesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LithologyMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeologyBrushTests.cs" />
@@ -811,6 +848,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\BikeRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LorryRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MotorcycleRulesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BusyHourTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RoadSamplingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MotorcycleParkingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MotorcycleFilteringTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LorryBansTests.cs" />
@@ -955,6 +994,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CultureNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ResidentNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionKitTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlaceRulesetTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WorldRegionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AmericasOceaniaLivestockPackTests.cs" />
@@ -1032,12 +1072,16 @@
   <ItemGroup>
     <!-- .NET only: the culture OPENSQUARE_TEST_CULTURE names (docs/CI.md, issue #525). -->
     <Compile Include="TestCulture.cs" />
+    <!-- Pins bytes that only .NET gives: Unity's Mono rounds floats differently. -->
+    <Compile Include="OlderGeneratorsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SwitchPartsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SleeperLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundWatchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UpdateCheckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SelfUpgradeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ReleaseSigningTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioTownsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ScenarioGrowthTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServedSharesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TubeProfileTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ChallengeTests.cs" />
@@ -1066,6 +1110,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\StreetStopTurnTests.cs" />
     <Compile Include="JunctionFixtures\*.cs" />
     <None Include="Fixtures\Osm\*.osm" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What a place is like: its climate, hazards and clocks (issue #1819). -->
+    <None Include="$(OsDir)Resources\Data\world_climate.bytes;$(OsDir)Resources\Data\time_zones.bytes" Link="Resources\Data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Height fixtures (#1254): an OSM clip and the surface model under it (Tools/osm/height_clips.tsv). -->
     <Compile Include="HeightFixtures\*.cs" />
     <None Include="Fixtures\Heights\*.osm;Fixtures\Heights\*.ground" CopyToOutputDirectory="PreserveNewest" />

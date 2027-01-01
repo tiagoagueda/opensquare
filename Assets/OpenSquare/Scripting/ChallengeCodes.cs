@@ -44,6 +44,7 @@ namespace OpenSquare.Scripting
                 code.CellSize = map.Definition.CellSize;
                 code.Ground = source.Settings;
                 code.Climate = map.ClimateName ?? string.Empty;
+                code.Hazards = map.HazardsId ?? string.Empty;
             }
 
             try

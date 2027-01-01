@@ -41,7 +41,7 @@ Everything is a whole number, so every machine computes the same city
 | Quantity | Unit |
 | --- | --- |
 | Money | cents (`long`) |
-| Goods | milli-units: 1 t = 1000 (a kilogram), 1 h of service = 1000 |
+| Goods | milli-units: 1 t = 1000 (a kilogram), 1 h of service = 1000. An industry's rates per worker and day are kept in millionths of a unit (`GoodRate`): what comes to less than a milli-unit a day falls on some days and not on others, so nothing rounds away; a rate under a millionth is refused |
 | Prices | cents per whole unit (per tonne, hour, item) |
 | Rates and shares | basis points (100 = 1 %) |
 | Positions | whole metres on the map |
@@ -92,14 +92,36 @@ the buyer uses the goods. By rail, the economy reckons with that:
 - **With what it can spare.** What is ordered for the way comes after the usual
   stock and is bought only with cash beyond a month's wages and rent. From a
   seller in town it is at most one usual stock at a time, and a link that does not
-  go by the calendar (road, sea, air, pipelines) brings only the usual.
+  go by the calendar (sea, air, pipelines) brings only the usual.
 - **Terminals take more.** Between two drawn trains many real ones would come and go,
   so the caps of a drawn terminal count once for each day on the way and once more
   (`TerminalStock.SetTurns`), as the airports' sheds do.
 - **A drawn train and a lorry at a yard stand for several** (docs/TRANSIT.md, "Freight trains").
 
 Exports need no more than the room: a firm sells what is over 6 days' output
-whenever a terminal has room for it. Goods by road, sea and pipeline are as they were.
+whenever a terminal has room for it. Goods by sea and pipeline are as they were.
+
+By road the lorry itself really drives, but the hour it would spend at bays is not
+to become a month:
+
+- **Bays work by the calendar** (`TrafficFreightCarrier.RoadPace`: the calendar days in
+  an hour of play, 1, 7, 30 or 90). Loading and unloading take that many times less, so
+  a bay handles as many tonnes in a calendar day at every pace. At a day an hour nothing
+  changes.
+- **Some loads are drawn, the others reckoned.** An hour of play at a month an hour has 30
+  days' loads, which no street carries in an hour. So one van or lorry in 30 is drawn and
+  stands for the others (docs/design/TRAFFIC.md, "A vehicle stands for several"). One that is
+  not drawn takes its turn at the same bays, keeps to the same delivery windows and bans, and
+  is on the way as long as its own route takes at the speeds of today
+  (`TrafficEconomy.Reckoned.cs`). Goods and money know no difference.
+- **Firms order the days on the way ahead**, as by rail. The carrier tells them as the
+  goods leave (`IDeliveryDays`): loading, the wait for a delivery window, the drive, the queue
+  at the buyer's bay as it is then, and unloading, of the slowest load, in whole calendar
+  days. Goods that wait for a haulier's lorry say so when it sets off. At a day an hour it is
+  0 and firms order as ever.
+
+`RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
+a quarter an hour. `RoadDeliveryDaysBenchmarks` writes the figures.
 
 ## Goods and industries
 
@@ -107,15 +129,26 @@ Content, not code: package `core.economy` lists `economy = ["economy/goods.lua"]
 in its manifest, and mods add goods and industries the same way (their own
 `economy` files, loaded in package order; an id defined twice is an error).
 The format is documented at the top of that file and in
-`GoodsContentReader`. The base game has 34 goods (11 primary, 15
+`GoodsContentReader`. The base game has 36 goods (13 primary, 15
 manufactured, 8 services, 3 of them private alternatives to public services)
-and 38 industries:
+and 41 industries:
 
 - **Producers** turn inputs into outputs at a rate per worker and day;
   primary producers need a natural **resource** at their site (aggregates,
-  clay, metal ore, oil and gas, forest, fish).
+  clay, metal ore, coal, salt, oil and gas, forest, fish).
+  **Coal** goes to steel mills and power plants, **salt** to chemical plants
+  and food factories (issue #1812). Once a day `PlantCoalSystem` buys the
+  coal the plants burn from the town's own mines first
+  (`EconomyWorld.BuyPlantFuel`, 8.1 kWh a kilogram, at most the €121.50 a
+  tonne the plants' fuel bill already pays, haul included); the rest counts
+  as bought in, which makes room for a mine. A firm of a save from before a
+  good gets four days' stock of it, so nothing stops while the first order
+  comes.
 - **Retail** buys goods in and sells them to households with a markup, up to
-  what its staff can handle in a day.
+  what its staff can handle in a day (`sales_per_worker_day`): customers
+  beyond that go to the next shop in reach, or out of town. Fuel and cars
+  are not limited so: each household's are booked once a month, and only the
+  seller's stock and the distance count.
 - **Services** (restaurants, salons) make hours of service households come in
   for; private schools, clinics and security firms are services households
   subscribe to (see "Private services"); **offices** make business services firms buy. Services are never
@@ -470,6 +503,19 @@ it follows the saved fields.
   workers; **move** to bigger premises when they outgrow theirs.
 - **Close** after four idle months, three loss-making months with no cash,
   or debts above three months of wages.
+- **Lost premises** (issue #1784, `LostPremises.cs`): when a firm's building
+  is pulled down, redeveloped, abandoned, burnt or ruined, the firm has no
+  site from the next morning (`Firm.HasPremises`, site -1 in the save). It
+  makes, orders, sells and hires nothing, goes on paying its staff, and
+  looks each morning for other premises of its kind, smaller ones if need
+  be; moving costs what any move costs, but at most a month's wages and
+  never more than the firm has. Only a firm that owned its building is
+  compensated, when the municipality pulls it down (issue #1792). After a whole
+  month without any, at the second month end since it lost them, it closes
+  with its own reason. The guests of a hotel whose building has gone leave
+  the same morning. Site directories
+  whose buildings can go say what stands through `IPremisesRegister`. Firms
+  left without a building in an older save start looking the first morning.
 - **Outages** at their premises slow or shut them (`FirmOutages`), checked
   every morning through `ISiteServices`. Without power, factories, shops,
   services and offices stop; farms carry on at 70 %, quarries and forestry
@@ -1097,11 +1143,18 @@ fund") adds `relief:set-aside` and `relief:payout`.
 **Taxes and the legal debt limit come from the ruleset** (see
 [RULESETS.md](RULESETS.md)); the rate the player sets lives in the game's
 rule state (`SetTaxRateCommand`, `RulesStateAccess.TaxRateBp`), and the
-economy reads it every hour. How each tax's `base` is charged:
+economy reads it every hour. What is charged monthly (these taxes and the
+fees) is charged at the rate set when the month began: a change counts from
+the next month (issue #1786; `MunicipalBudget.ChargedTaxRateBp`,
+`MonthlyTaxesOn`), and the budget panel shows both until then. The districts' changes to the
+property tax are kept from the start of the month too
+(`ChargedPropertyRateBp`), saved with the rates. In a new
+town's first month the rates count at once. How each tax's `base` is
+charged:
 
 | `base` | Charged on | When |
 | --- | --- | --- |
-| `assessed_value` | Homes (household pays) and business premises (firm pays), rate per year. The id decides which: `residential`/`home` homes only, `business`/`commercial`/`industrial` premises only, `rural` farmland and natural land, `urban` everything else, otherwise all | Monthly, a twelfth |
+| `assessed_value` | Homes (the household that owns its home; for a rented one its owner, the tenant or both, by the ruleset's `rented_home_payer`; an empty one its owner) and business premises (firm pays), rate per year. A home's value is the asking price of its building's homes; homes of the municipality or the state and the stand-in flats pay none (`HomeTaxes`, issue #1781). The id decides which: `residential`/`home` homes only, `business`/`commercial`/`industrial` premises only, `rural` farmland and natural land, `urban` everything else, otherwise all | Monthly, a twelfth |
 | `taxable_income` | Residents' wages; workers are paid net of it | Monthly |
 | `income_tax_collected` | The state's income tax on residents' wages (wages times the profile's `state_income_tax`); paid by the state, not the worker | Monthly |
 | `taxable_profit` | Firms' monthly profit, when positive | Monthly |
@@ -1113,7 +1166,8 @@ id, or Portugal's `imt`: France's droits de mutation, the default ruleset's
 property transfer tax) are charged when a household buys a home, on the
 price, paid by the buyer (issue #275; `TaxBase.PropertyTransfer`,
 `Core.Zoning.PropertyTransferTax`; the hook sees `details.use = "own_home"`,
-so IMT applies its own-home brackets). See [design/LAND.md](design/LAND.md),
+so IMT applies its own-home brackets, and `"home"` for a home bought to
+let, which no household does yet). See [design/LAND.md](design/LAND.md),
 "Owners". Whoever pays a tax pays all of it; only its
 `municipal_share` reaches the budget, the rest goes to the state. State-set
 taxes (`set_by = "state"`) are shown in the budget panel but cannot be
@@ -1128,9 +1182,9 @@ profiles the same way):
 | --- | --- |
 | `fees` | Per household and month (waste collection) |
 | `transfers` | From higher government by formula: `base_per_year` plus `per_resident_per_year` (Portugal: FEF and FSM) |
-| `grants` | `amount`, `co_funding` share, `deadline_months`, `requires` (a project tag), `min_population` |
+| `grants` | `amount`, `co_funding` share, `deadline_months`, `requires` (a project tag), `min_population`, `again_after_years` (years from the day the city got it until it may apply again; 5 when left out, 0 for no wait) |
 | `bank` | `base_interest`, `risk_premium`, `max_years`, `overdraft_interest` |
-| `minimum_wage_month`, `starting_cash`, `state_income_tax` | A scenario's `start.money` replaces `starting_cash`. The shipped profiles start a town with 15 million (7.5 million on Hard, the same in every region; issue #882): enough for a first small neighbourhood before taxes come in (about 2 km of local street with its water main and 400 V cable, the sewer, a kiosk, the 15 kV and water feeders, and a reserve). The new-game **Start money** slider scales it |
+| `minimum_wage_month`, `starting_cash`, `state_income_tax` | A scenario's `start.money` replaces `starting_cash`. The shipped profiles start a town with 10 million (the same in every region; issue #882): enough for a first small neighbourhood before taxes come in (about 2 km of local street with its water main and 400 V cable, the sewer, a kiosk, the 15 kV and water feeders, and a reserve). The new-game **Start money** slider scales it |
 | `recovery` | The state's help after a disaster (issue #360): `min_loss` for a calamity, `public_share` of the city's repairs refunded (income `recovery:<id>`), `private_aid` to owners, `delay_days`. See "Recovery funds" in [design/DISASTERS.md](design/DISASTERS.md); disaster repairs are paid on `damage:buildings`, `damage:roads` and `damage:networks` |
 
 The economy gives rulesets and scenarios the statistics `money`, `debt`,
@@ -1143,12 +1197,19 @@ budget's yearly revenue (taxes, fees, utility tariffs and transfers), with at le
 starting cash, so a new town can borrow to start. **A town's first, small
 loan** (no debt yet, and at most half the debt limit) is put to the vote with
 no stance of its own, so no party opposes it on principle: the opposition
-abstains and it passes with the mayor's side (issue #882). **Loans** are annuities;
+abstains and it passes with the mayor's side (issue #882). Which tier of the
+ruleset's `loan` approval decides a loan goes by its amount together with
+everything borrowed in the month running and the twelve before it, repaid
+since or not (`MunicipalBudget.BorrowedLastYearCents`, #1786). **Loans** are annuities;
 the bank's rate is the base rate plus what the credit rating costs, and no
 loan may take debt over the limit.
 **Grants** are decided about two months after applying, paid at once, and
 clawed back unless the whole project (grant plus co-funding) is reported spent
-on the required tag by the deadline. The state's co-funding the mayor
+on the required tag by the deadline. What is undone or removed for a refund
+counts no more (`MunicipalBudget.Refund`), so a grant is kept only at a month
+end a whole month after the last of it was spent (#1786). A grant the city
+had, kept or paid back, cannot be applied for again until
+`again_after_years` have passed. The state's co-funding the mayor
 lobbied for (issue #325, [POLITICS.md](POLITICS.md)) is paid the same way
 once the state grants it (`MunicipalBudget.AwardGrant`, line
 `grant:state_<tag>`, 24 months); the city's share of state works it
@@ -1205,7 +1266,7 @@ The tags a finished project reports (`ProjectTags`), and so what a grant's
 | `school` | Schools: every `education.*` category but day care and higher education, as promises count them (issue #577) |
 
 A project's cost counts once, towards the first approved grant that requires
-any of its tags. Every shipped grant must name one of the fixed tags
+any of its tags and is not all spent yet. Every shipped grant must name one of the fixed tags
 (`ProjectTags.All`) or a tag a shipped service building reports; the test
 `EconomyContentTests.EveryShippedGrantCanBeMet` checks it.
 
@@ -1220,7 +1281,9 @@ if (!w.Budget.CanAfford(cents)) { /* refuse the build */ }
 ```
 
 Terraforming and road grading (`GameSession.TerraformSpent`) are charged as
-`construction:ground` automatically.
+`construction:ground` automatically, with the relaying of the roads, tracks and poles that go along
+(`GroundRelay`, issue #1808; the prices and their sources are in [MAPS.md](MAPS.md)). For walls, canals and
+locks that relaying is on `construction:waterworks` with the works, and comes back as `refund:waterworks`.
 
 **Utility bills** (issue #242): when the month closes, each household and
 each firm's premises pays a month of what it used at the last utility solve,
@@ -1328,9 +1391,12 @@ the government with seats in the mayor's body, or an AI mayor's office
 - sets every municipal tax to its `MaxRateBp`; `TaxFloorBp` keeps it there
   (`SetTaxRate`, `SyncTaxRate` and `SetTaxRateCommand` refuse to go below);
   the command also writes the maxima into the rule state;
-- withdraws the incentives and refuses new ones and new loans;
-- under oversight `CanAfford` also needs the month's `construction:` lines
-  plus the cost to stay within `OversightSpendingCapCents` (`OversightSpendingBp`
+- withdraws the incentives (tax relief, rent help, land offers, training,
+  renovation grants; firms keep what they were already promised) and
+  refuses new ones and new loans;
+- under oversight `CanAfford` also needs the month's one-off spending
+  (`ChosenOneOff`: building, vehicles, property, training, renovation
+  grants, events..., not disasters or money given back) plus the cost to stay within `OversightSpendingCapCents` (`OversightSpendingBp`
   = 10 % of the operating budget). Everything that asks `CanAfford`
   (repairs, vehicle purchases) waits for the next month once the ceiling is
   spent.
@@ -1410,9 +1476,14 @@ of a term) and its project concessions' facilities become the town's. A
 telecom operator's masts and cables go to whoever the ruleset gives their
 layer, and its prices back to the customary ones
 ([NETWORKS.md](design/NETWORKS.md), "A private telecom operator"). Its
-debts are written off and its owners start it again with its capital
-(`Insolvencies` counts it); its offices keep their holders, and the town may
-hand it lines again by tender. A notice tells each step (finance area).
+debts are written off, and it is out of business for three years
+(`CompanyAccounts.YearsOut`, issue #1786): the town cannot hand it lines or
+networks, it builds and buys nothing, and other firms bid for projects.
+Then its owners start it again with its capital, and the town may hand it
+lines again by tender, dearer: each insolvency (`Insolvencies` counts them)
+adds 10 % to its price per kilometre and its project margins, and takes as
+much off the rent it pays for a network, up to 50 % (`CompanyBook.PriceBp`).
+Its offices keep their holders. A notice tells each step (finance area).
 
 **Advisors** (`Core/Advisors/CompanyChecks.cs`; [ADVISORS.md](ADVISORS.md)):
 `finance.company_profit` (a loss last month; overdrawn, with the months left
@@ -1483,7 +1554,11 @@ All need the `finance.incentives` permission, are saved with the economy
 - **Tax relief and rent subsidy by industry** (`SetIncentiveCommand`,
   `Incentive`): firms of the industry (or every industry, `*`) founded while
   it is on pay a share of their business taxes for its years, and the budget
-  pays a share of their rent then (`incentive:rent`).
+  pays a share of their rent then (`incentive:rent`). Such firms are
+  founded more often, by the rent share and by the relief times how high the
+  municipality's own business taxes stand within the law's range
+  (`MunicipalBudget.IncentiveBoostBp`, issue #1786): waiving next to nothing
+  draws next to nobody.
 - **Cheap or free land by land use** (`SetLandIncentiveCommand`,
   `IncentiveProgrammes.LandOffer`, issue #312): a firm founded on premises
   of the land-use group (`industrial`, `commercial`, `office`...) while the
@@ -1493,7 +1568,8 @@ All need the `finance.incentives` permission, are saved with the economy
   more often, by the discount's share of their chance.
 - **Training** (`SetTrainingProgrammeCommand`, issue #312): each month, up
   to the seats given, unskilled job seekers (in person-id order) take a
-  course at the given cost (`incentive:training`) and come out skilled. The
+  course at the given cost (`incentive:training`, at least 500 each:
+  `MinTrainingCostCents`) and come out skilled. The
   people model (`ISkillTraining`, `HouseholdDirectory.Train`) gives them a
   secondary-level vocational qualification and counts the course as three
   years' experience, so the monthly skill update keeps them skilled. No
@@ -1538,7 +1614,8 @@ The statistics window (see [UI.md](UI.md), "Statistics window") charts the
 budget's three years of `BudgetMonth` history and the economy's own monthly
 history, `EconomyWorld.History` (Core/Economy/EconomyHistory.cs): when each
 month closes, the firms open, residents working, workers commuting in, jobs
-open, people looking for work and what the month's imports cost are noted;
+open, people looking for work and the money of the month's imports and exports
+(`ImportCents`, `ExportCents`, no shortages; issue #1788) are noted;
 the last 36 months are kept.
 
 ### Trade dashboard (issue #748)
@@ -1552,8 +1629,8 @@ buyers paid at their price, before freight, and hotel guests' rooms).
 a new firm. The panel shows last month (the running one in a city's first
 month): total exports, imports and balance, then each traded good, the most
 traded first, with the quantities in its tooltip
-(`EconomyWorld.TradeLines`). Not yet: trade by partner region or by link,
-and a chart of the balance over months.
+(`EconomyWorld.TradeLines`). The statistics window charts imports and exports by
+month. Not yet: trade by partner region or by link.
 
 ### Why firms close (issue #749)
 
@@ -1561,7 +1638,8 @@ Each closure at the monthly review is noted (`FirmClosures.cs`,
 `EconomyWorld.Closures`): month, industry, place, jobs lost, cash, last
 month's books, and the reason from the figures the review went by: no
 workers for four months, no sales for four months, losses with no cash left,
-or debts above three months of wages. Twelve months are kept, at most 400.
+debts above three months of wages, or premises lost and none found in a
+month (issue #1784). Twelve months are kept, at most 400.
 The panel counts them by reason, with what would help in each tooltip, and
 lists the latest eight, each with its books and a "Go to" button. Not yet:
 what lay behind a reason (an outage, a rent or tax rise, a lost supplier),
@@ -1579,7 +1657,8 @@ service or office whose trade is weak (the review's own test) is short of
 customers: homes and better roads or transit nearby help; a factory or farm
 whose stock piles up needs freight links to its buyers. A firm held back by an
 outage is listed with what to restore. Firms under a month old are not judged
-on custom. The list is worst first (most workers missing), then by kind and
+on custom. A firm whose building has gone is listed as without premises and
+nothing else. The list is worst first (most workers missing), then by kind and
 firm id, so every machine lists it alike. The economy panel shows the first
 eight, each with a "Go to" button and the help in its tooltip. A works with
 workers but under a day's stock of a good it makes things from is short of that
