@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Terrain;
@@ -18,6 +20,7 @@ namespace OpenSquare.Tests
         {
             var contents = files.ToDictionary(f => f, _ => "not really audio");
             contents[AudioCatalog.FileName] = audioToml;
+            contents[AudioCatalog.CreditsName] = "Made for the test.";
             return ModPackage.FromMemory($"id = \"{id}\"\nversion = \"1.0.0\"\n", contents);
         }
 
@@ -158,6 +161,77 @@ x = 1
         }
 
         [Test]
+        public void AMusicFileCanBeGivenALevel()
+        {
+            ModPackage mod = Package("someone.soundtrack", "[music]\n\"m/one.ogg\" = \"One\"\n\"two.ogg\" = \"Two\"\n[gain]\n\"m/one.ogg\" = 0.5\n",
+                "m/one.ogg", "two.ogg");
+            var errors = new List<string>();
+            AudioCatalog catalog = AudioCatalog.Build(new[] { mod }, errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            Assert.That(catalog.Music.Select(m => m.Gain), Is.EqualTo(new[] { 0.5f, 1f }));
+        }
+
+        [Test]
+        public void AGainAboveOneIsTakenAsOneAndReported()
+        {
+            ModPackage mod = Package("someone.loud", "[sounds]\n\"ui.click\" = \"a.ogg\"\n[gain]\n\"ui.click\" = 2\n", "a.ogg");
+            var errors = new List<string>();
+            AudioCatalog catalog = AudioCatalog.Build(new[] { mod }, errors);
+            Assert.That(catalog.TryGet("ui.click", out SoundDefinition click));
+            Assert.That(click.Gain, Is.EqualTo(1f));
+            Assert.That(errors.Single(), Does.Contain("make the file itself louder"));
+        }
+
+        [Test]
+        public void APackageWithoutCreditsIsReportedAndStillPlays()
+        {
+            ModPackage mod = ModPackage.FromMemory("id = \"someone.uncredited\"\nversion = \"1.0.0\"\n", new Dictionary<string, string>
+            {
+                [AudioCatalog.FileName] = "[sounds]\n\"ui.click\" = \"a.ogg\"\n",
+                ["a.ogg"] = "not really audio",
+            });
+            var errors = new List<string>();
+            AudioCatalog catalog = AudioCatalog.Build(new[] { mod }, errors);
+            Assert.That(errors.Single(), Does.Contain(AudioCatalog.CreditsName));
+            Assert.That(catalog.TryGet("ui.click", out _));
+        }
+
+        [Test]
+        public void TracksThatCannotBeReadLeaveThePlaylist()
+        {
+            ModPackage mod = Package("someone.locked", "[music]\n\"one.ogg\" = \"One\"\n\"two.ogg\" = \"Two\"\n", "one.ogg", "two.ogg");
+            // A folder where the cached copy should be written: reading the track fails.
+            string cache = Path.Combine(Application.temporaryCachePath, "Audio", "someone.locked-1.0.0");
+            Directory.CreateDirectory(Path.Combine(cache, "one.ogg"));
+            Directory.CreateDirectory(Path.Combine(cache, "two.ogg"));
+            var host = new GameObject("music test") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                AudioSystem.Load(new[] { mod });
+                var player = host.AddComponent<MusicPlayer>(); // outside play mode it stays asleep: the test drives it
+                player.Rescan();
+                List<MusicTrack> ofMod = player.Tracks.Where(t => t.File?.Package == mod).ToList();
+                Assert.That(ofMod.Count, Is.EqualTo(2));
+
+                var load = typeof(MusicPlayer).GetMethod("Load", BindingFlags.NonPublic | BindingFlags.Instance);
+                foreach (MusicTrack track in ofMod)
+                {
+                    Assert.That(((IEnumerator)load.Invoke(player, new object[] { track })).MoveNext(), Is.False);
+                }
+
+                Assert.That(player.Tracks.Any(t => t.File?.Package == mod), Is.False);
+                player.Rescan();
+                Assert.That(player.Tracks.Any(t => t.File?.Package == mod), Is.False, "not tried again when the list is read again");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+                AudioSystem.Load(Array.Empty<ModPackage>());
+                Directory.Delete(cache, true);
+            }
+        }
+
+        [Test]
         public void SoundsPlayOnTheChannelTheirNameSays()
         {
             Assert.That(AudioCatalog.ChannelOf("ui.click"), Is.EqualTo(AudioChannel.Interface));
@@ -193,7 +267,7 @@ x = 1
             }
 
             Assert.That(catalog.Music, Is.Not.Empty);
-            Assert.That(File.Exists(Path.Combine(folder, "CREDITS.md")), "every audio package credits its files");
+            Assert.That(File.Exists(Path.Combine(folder, AudioCatalog.CreditsName)), "every audio package credits its files");
         }
 
         // ------------------------------------------------------------------ music

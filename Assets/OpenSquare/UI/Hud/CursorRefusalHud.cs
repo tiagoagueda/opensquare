@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Presentation.Audio;
 using OpenSquare.Presentation.Cameras;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -20,6 +21,7 @@ namespace OpenSquare.UI
         const float OffsetX = 18f, OffsetY = 22f;
 
         readonly CursorMessage m_Message = new CursorMessage();
+        readonly RefusalSoundRules m_Sound = new RefusalSoundRules();
         VisualElement m_Root;
         Label m_Label;
 
@@ -74,6 +76,11 @@ namespace OpenSquare.UI
         void OnRefusal(string text)
         {
             m_Message.Show(text, Time.unscaledTimeAsDouble);
+            if (m_Sound.Sounds(text, Time.unscaledTimeAsDouble))
+            {
+                UiSounds.Play("ui.error"); // #1931
+            }
+
             try
             {
                 Shown?.Invoke(text);
