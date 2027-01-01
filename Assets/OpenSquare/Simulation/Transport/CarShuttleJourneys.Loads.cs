@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Transit;
@@ -30,16 +31,15 @@ namespace OpenSquare.Simulation.Transport
 
         TrainForLorry Take(CarShuttles shuttles, in LorryForTrain lorry, in ShuttleQuote quote, float2 from, float2 to, float2 gate, bool fromBeyond, bool toBeyond, ulong tick)
         {
-            var load = new ShuttleGoods { Shipment = lorry.Shipment.Id, Kg = Math.Max(0L, lorry.Load.MassKg) };
-            var train = new TrainForLorry { Taken = true, Seconds = quote.Seconds + lorry.HandlingSeconds };
+            var load = new ShuttleGoods { Shipment = lorry.Shipment.Id, Kg = Math.Max(0L, lorry.Load.MassKg), LoadSeconds = lorry.LoadSeconds, UnloadSeconds = lorry.UnloadSeconds };
+            var train = new TrainForLorry { Taken = true, Seconds = quote.Seconds + lorry.LoadSeconds + lorry.UnloadSeconds };
             if (quote.Ticket != 0)
             {
                 if (!m_Journeys.TryGetValue(quote.Ticket, out ShuttleJourney shared)) return default;
                 shared.Loads.Add(load);
-                // Its part of a bay's time: together as long as they all take there, one after the other.
-                shared.HandlingSeconds += lorry.HandlingSeconds;
                 shared.RoadSeconds = Math.Max(shared.RoadSeconds, lorry.RoadSeconds);
-                train.Seconds = quote.Seconds + shared.HandlingSeconds;
+                List<ulong> done = HandledAfter(shared); // those before it have their turn first
+                train.Seconds = quote.Seconds + done[done.Count - 1] / (float)SimConstants.TicksPerSecond;
                 // From the terminal on, the lorry they share drives for all of them. To it, it set off before.
                 train.Undrawn = !fromBeyond;
                 return train;
@@ -48,11 +48,31 @@ namespace OpenSquare.Simulation.Transport
             Start(new ShuttleJourney
             {
                 Rider = ShuttleRider.Lorry, Line = quote.Line, From = (byte)quote.From, Kind = ShuttleVehicle.Lorry, Count = 1, To = to, ToBeyond = toBeyond, Loads = { load },
-                Vehicle = lorry.Load.Vehicle, HandlingSeconds = lorry.HandlingSeconds, RoadSeconds = lorry.RoadSeconds, Good = lorry.Good,
+                Vehicle = lorry.Load.Vehicle, RoadSeconds = lorry.RoadSeconds, Good = lorry.Good,
                 FromFirm = lorry.Shipment.FromFirm, ToFirm = lorry.Shipment.ToFirm, Start = fromBeyond ? float2.zero : from,
             }, shuttles, from, gate, quote.DriveThereSeconds, fromBeyond, tick);
             return train;
         }
+
+        /// <summary>
+        /// The ticks after the way is done until each load is unloaded (#1694), in the order of the loads. The real lorries of a
+        /// place are loaded and unloaded in turn at the firms' bays, side by side where there are several, as they would be had
+        /// each come by road. So the first does not wait for the last.
+        /// </summary>
+        static List<ulong> HandledAfter(ShuttleJourney j)
+        {
+            BaySchedule seller = TrafficFreightCarrier.FreeBaysOf(j.FromFirm), buyer = TrafficFreightCarrier.FreeBaysOf(j.ToFirm);
+            var done = new List<ulong>(j.Loads.Count);
+            foreach (ShuttleGoods g in j.Loads)
+            {
+                ulong loaded = seller.Book(0, Ticks(g.LoadSeconds), out _, out _);
+                done.Add(buyer.Book(loaded, Ticks(g.UnloadSeconds), out _, out _));
+            }
+
+            return done;
+        }
+
+        static ulong Ticks(float seconds) => (ulong)math.max(0L, (long)math.ceil(seconds * SimConstants.TicksPerSecond));
 
         /// <summary>
         /// The lorries booked before whose place one may share, for a quote (<see cref="CarShuttles.BestTrip"/>,
@@ -120,12 +140,12 @@ namespace OpenSquare.Simulation.Transport
         /// The load of a lorry saved before its load was (#1695): one shipment, on one real lorry as full as it may be. The
         /// economy, read before this, has the shipment's good unless it is bound beyond the map.
         /// </summary>
-        void LoadOfOld(ShuttleJourney j, long shipment)
+        void LoadOfOld(ShuttleJourney j, long shipment, float handling)
         {
             j.Good = GoodOf?.Invoke(shipment);
             long kg = Deliveries.PayloadKg(j.Vehicle);
             if (EconomySession.Current != null && EconomySession.Current.TryGetShipment(shipment, out Shipment s)) kg = Math.Min(kg, Math.Max(0L, s.MassKg));
-            j.Loads.Add(new ShuttleGoods { Shipment = shipment, Kg = kg });
+            j.Loads.Add(new ShuttleGoods { Shipment = shipment, Kg = kg, UnloadSeconds = handling });
         }
     }
 }

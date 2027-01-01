@@ -105,7 +105,7 @@ namespace OpenSquare.Tests
                 Carrier.RollingRoad = (lorry, now) =>
                 {
                     lorry.Good = Load;
-                    lorry.HandlingSeconds = 60f;
+                    lorry.LoadSeconds = lorry.UnloadSeconds = 30f;
                     return Shuttles.TakeRollingRoad(lorry, driving, now);
                 };
                 Shuttles = NewWorld();

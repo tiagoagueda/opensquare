@@ -7859,7 +7859,10 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   that place are ahead of it; one whose drive to the terminal is longer than the wait for the
   train does not join. It still weighs the train against the road as one real lorry. Places,
   booths and lanes count drawn lorries. Each real lorry's load stays apart
-  (`ShuttleJourney.Loads`) and is delivered once.
+  (`ShuttleJourney.Loads`) and is delivered once, at its own turn: the lorries of a place
+  are loaded and unloaded one after another at the firm's bays, side by side where it
+  has several, and beyond the map all at once, as straight by road
+  (`CarShuttleJourneys.HandledAfter`). So the first does not wait for the last.
 - **On the streets** the drawn lorry stands for those it has when it sets off: one
   on its way to the terminal, all of them on the way from it. Those that join one
   that has set off are added to the lorries not drawn (`RoadSampling`), which the next one

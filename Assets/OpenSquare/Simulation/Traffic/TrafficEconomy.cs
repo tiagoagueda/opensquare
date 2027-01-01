@@ -610,10 +610,11 @@ namespace OpenSquare.Simulation.Traffic
                 var byRoad = new List<DeliveryLoad>(loads.Count);
                 foreach (DeliveryLoad load in loads)
                 {
-                    float handling = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId), roadPace) + Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId), roadPace);
                     // A rolling road (#1363) for a lorry to or from beyond the map, by the good it carries; vans never.
                     // Real road links only: the lorry that brings a ship's oil in comes from the port, not from beyond the map.
-                    var lorry = new LorryForTrain { Shipment = shipment, Load = load, Good = GoodOf(shipment.Good), HandlingSeconds = handling, Most = roadPace,
+                    var lorry = new LorryForTrain { Shipment = shipment, Load = load, Good = GoodOf(shipment.Good), Most = roadPace,
+                        LoadSeconds = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId), roadPace),
+                        UnloadSeconds = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId), roadPace),
                         RoadSeconds = RoadTakesDays ? EstimateSeconds(shipment.From, shipment.To, TransportMode.Road) : 0f };
                     TrainForLorry train = default;
                     if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && shipment.LinkId < RoadExternalConnections.RailIdBase && RollingRoad != null) train = RollingRoad(lorry, now);

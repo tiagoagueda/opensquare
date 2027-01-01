@@ -37,7 +37,7 @@ namespace OpenSquare.Tests
         static LorryForTrain Lorry(long shipment, GoodDef good, long kg) => new LorryForTrain
         {
             Shipment = new Shipment { Id = shipment, FromFirm = 1, ToFirm = 2, LinkId = -1, To = new MapPoint(2000, 0), Mode = TransportMode.Road },
-            Load = new DeliveryLoad { Vehicle = DeliveryVehicle.ArticulatedLorry, MassKg = kg }, Good = good, HandlingSeconds = 60f, Most = 1,
+            Load = new DeliveryLoad { Vehicle = DeliveryVehicle.ArticulatedLorry, MassKg = kg }, Good = good, LoadSeconds = 20f, UnloadSeconds = 40f, Most = 1,
         };
 
         [Test]
@@ -76,10 +76,11 @@ namespace OpenSquare.Tests
 
                 ShuttleJourney now = Read(saved, new CarShuttleSaveSection().Version);
                 Assert.That((now.Good?.Id, now.LoadKg), Is.EqualTo(("fuel", 20_000L)));
+                Assert.That((now.Loads[0].LoadSeconds, now.Loads[0].UnloadSeconds), Is.EqualTo((20f, 40f)));
                 Assert.That(now.Loads.ConvertAll(g => (g.Shipment, g.Kg)), Is.EqualTo(new[] { (5L, 18_000L), (6L, 2_000L) }));
 
                 // Version 2 had a lorry's shipment, vehicle and handling seconds; what comes before them is the same.
-                int lorry = 1 + 4 + ("fuel".Length + 1) + 4 + 2 * 16 + 20;
+                int lorry = 1 + ("fuel".Length + 1) + 4 + 2 * 24 + 20;
                 byte[] older;
                 using (var ms = new MemoryStream())
                 {
@@ -93,7 +94,7 @@ namespace OpenSquare.Tests
                 }
 
                 ShuttleJourney old = Read(older, 2);
-                Assert.That((old.HandlingSeconds, old.Good), Is.EqualTo((60f, (GoodDef)null)), "nobody knows the shipment here");
+                Assert.That((old.Loads[0].LoadSeconds + old.Loads[0].UnloadSeconds, old.Good), Is.EqualTo((60f, (GoodDef)null)), "nobody knows the shipment here");
                 Assert.That(old.Loads.ConvertAll(g => (g.Shipment, g.Kg)), Is.EqualTo(new[] { (5L, Deliveries.PayloadKg(DeliveryVehicle.ArticulatedLorry)) }), "one real lorry's");
                 Assert.That(warnings, Is.Empty);
             }

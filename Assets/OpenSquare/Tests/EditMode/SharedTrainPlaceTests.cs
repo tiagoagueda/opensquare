@@ -52,7 +52,7 @@ namespace OpenSquare.Tests
         static LorryForTrain Lorry(long id, bool import, int firm = 3, GoodDef good = null, int most = Month, DeliveryVehicle vehicle = DeliveryVehicle.ArticulatedLorry, long kg = 20_000) => new LorryForTrain
         {
             Shipment = new Shipment { Id = id, FromFirm = import ? -1 : firm, ToFirm = import ? firm : -1, LinkId = 5, From = import ? Away : Firm, To = import ? Firm : Away, Mode = TransportMode.Road },
-            Load = new DeliveryLoad { Vehicle = vehicle, MassKg = kg }, Good = good ?? Cloth, HandlingSeconds = 10f, RoadSeconds = most > 1 ? 1_000f : 0f, Most = most,
+            Load = new DeliveryLoad { Vehicle = vehicle, MassKg = kg }, Good = good ?? Cloth, LoadSeconds = 4f, UnloadSeconds = 6f, RoadSeconds = most > 1 ? 1_000f : 0f, Most = most,
         };
 
         /// <summary>As the system asks: first for a place to share, then for one of its own.</summary>
@@ -95,7 +95,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(Sharing, Is.EqualTo(new[] { 1, 1, 1 }));
-            Assert.That(m_Journeys.Journeys.Values.Select(j => j.HandlingSeconds), Is.All.EqualTo(10f));
+            Assert.That(m_Journeys.Journeys.Values.SelectMany(j => j.Loads).Select(g => (g.LoadSeconds, g.UnloadSeconds)), Is.All.EqualTo((4f, 6f)));
         }
 
         [Test]
@@ -105,7 +105,6 @@ namespace OpenSquare.Tests
             Assert.That(Sharing, Is.EqualTo(new[] { 30, 1 }));
             ShuttleJourney first = m_Journeys.Journeys.Values.First();
             Assert.That(first.Loads.Select(g => (g.Shipment, g.Kg)), Is.EqualTo(Ids(1, 30).Select(i => (i, 1_000L + i))), "each with its own kilograms");
-            Assert.That(first.HandlingSeconds, Is.EqualTo(300f).Within(0.01f), "at the bay one after the other");
             Assert.That(m_Shuttles.Find(Rolling).Ends[import ? 1 : 0].Vehicles, Is.EqualTo(2), "two drawn");
         }
 
@@ -186,7 +185,7 @@ namespace OpenSquare.Tests
             Assert.That(m_Shuttles.Work(line, 0, 0, m_Now, Second), Is.EqualTo(1));
             List<ShuttleFreightArrival> off = Step();
             Assert.That(off.Select(a => a.Shipment), Is.EqualTo(Ids(1, 5)));
-            Assert.That(off.Select(a => a.Tick), Is.All.EqualTo(m_Now + 50 * Second), "unloaded together");
+            Assert.That(off.Select(a => a.Tick), Is.EqualTo(new[] { 10, 16, 22, 28, 34 }.Select(s => m_Now + (ulong)(s * Second))), "unloaded in turn, and loaded beyond the map all at once");
             Assert.That(Step(), Is.Empty);
         }
 
@@ -198,8 +197,108 @@ namespace OpenSquare.Tests
             List<ShuttleFreightArrival> off = Step();
             Assert.That(off.Select(a => a.Shipment), Is.EqualTo(Ids(1, 3)));
             ulong lost = 100; // the line was seen last then
-            Assert.That(off.Select(a => a.Tick), Is.All.EqualTo(lost + (ulong)(several ? 1_030 : 10) * Second), "at a day an hour at once, as ever");
+            int[] after = several ? new[] { 1_010, 1_016, 1_022 } : new[] { 10, 10, 10 };
+            Assert.That(off.Select(a => a.Tick), Is.EqualTo(after.Select(s => lost + (ulong)(s * Second))), "at a day an hour at once, as ever");
             Assert.That(m_Journeys.Journeys, Is.Empty);
+        }
+
+        [Test]
+        public void TheyUseTheFirmsBaysSideBySide()
+        {
+            var catalog = new GoodsCatalog();
+            catalog.Add(new GoodDef { Id = "cloth", WorldPriceCents = 100_00 });
+            var works = new IndustryDef { Id = "works", StartWorkers = 1 };
+            works.Outputs.Add(new GoodRate(0, 1_000));
+            catalog.Add(works);
+            var sites = new VirtualSites();
+            try
+            {
+                EconomySession.Reset();
+                EconomySession.Prepare(catalog, new FixedFiscalRules());
+                EconomySession.Services.Sites = sites;
+                EconomyWorld world = EconomySession.Start(1, 0, true);
+                Assert.That(sites.TryFindSite(works.LandUse, works.PollutionClass, 3_000, null, Firm, out FirmSite site), Is.True);
+                Firm firm = world.Found(works, site);
+                Assert.That(Deliveries.BaysFor(firm.Industry.Kind, firm.FloorAreaM2), Is.EqualTo((BayKind.Dock, 3)));
+                for (int i = 1; i <= 5; i++) Send(Lorry(i, true, firm: firm.Id));
+                m_Shuttles.Close(Rolling);
+                Assert.That(Step().Select(a => (long)(a.Tick - 100) / Second), Is.EqualTo(new[] { 1_010L, 1_010L, 1_010L, 1_016L, 1_016L }));
+            }
+            finally
+            {
+                EconomySession.Reset();
+            }
+        }
+
+        /// <summary>
+        /// Ten shipments of 50 t each, sent at once at a month an hour between a firm and a place beyond the map, and one more when
+        /// they are aboard: by the train that comes every twenty minutes, or straight by road. The second each is delivered.
+        /// </summary>
+        SortedDictionary<long, int> TenThroughTheCarrier(bool import, bool train, bool saved)
+        {
+            const int Period = 1_200;
+            var beyond = new MapPoint(197, 50);
+            SetUp();
+            m_Now = 0;
+            var sim = new TrafficSim(GridNetwork.Build(new GridNetwork.Options()));
+            ShuttleLine line = m_Shuttles.Find(Rolling);
+            m_Journeys.Follow(sim, m_Now);
+            var carrier = new TrafficFreightCarrier(() => sim, () => m_Now) { Calendar = () => (m_Now, (long)m_Now * 720 * 1_000 / Second, 720 * 1_000 / Second) };
+            if (train)
+            {
+                carrier.RollingRoad = (lorry, _) =>
+                {
+                    lorry.Good = Cloth;
+                    return Send(lorry);
+                };
+            }
+
+            void Dispatch(long id) => carrier.Dispatch(new Shipment
+            {
+                Id = id, Good = -1, MassKg = 50_000, From = import ? beyond : Firm, To = import ? Firm : beyond, FromFirm = import ? -1 : 3, ToFirm = import ? 3 : -1, LinkId = 5, Mode = TransportMode.Road,
+            });
+            for (int i = 1; i <= 10; i++) Dispatch(i);
+            if (train) Assert.That(Sharing, Is.EqualTo(new[] { 20 }), "twenty lorries, one drawn");
+            bool another = !train;
+            var at = new SortedDictionary<long, int>();
+            var delivered = new List<long>();
+            for (int s = 1; s <= 4 * 3_600; s++)
+            {
+                for (int i = 0; i < Second; i++) sim.Step(++m_Now);
+                if (train && s % Period == Period / 2) m_Shuttles.Work(line, 0, 0, m_Now, Second);
+                if (train && s % Period == 0) m_Shuttles.CarryBeyond(line, 0, m_Now);
+                if (!another && line.Runs.Sum(r => r.Aboard) > 0)
+                {
+                    another = true;
+                    Dispatch(12);
+                    Assert.That(Sharing, Is.EqualTo(new[] { 20, 2 }), "nobody joins one aboard");
+                    if (saved)
+                    {
+                        using var ms = new MemoryStream();
+                        m_Journeys.Write(new SaveWriter(default, ms, new List<string>()));
+                        m_Journeys = Read(ms.ToArray(), new CarShuttleSaveSection().Version);
+                        m_Journeys.Adopt(sim, true, m_Now);
+                    }
+                }
+
+                carrier.ShuttleArrivals(Step());
+                delivered.Clear();
+                carrier.CollectDelivered(0, delivered);
+                foreach (long id in delivered) at.Add(id, s); // throws when one comes twice
+            }
+
+            Assert.That(m_Journeys.Journeys, Is.Empty);
+            Assert.That(line.Stranded, Is.Zero);
+            return at;
+        }
+
+        [Test]
+        public void ThroughTheCarrierEachIsDeliveredOnceAndInTurnAsByRoad([Values] bool import, [Values] bool saved)
+        {
+            SortedDictionary<long, int> train = TenThroughTheCarrier(import, true, saved), road = TenThroughTheCarrier(import, false, false);
+            Assert.That(train.Keys, Is.EqualTo(Ids(1, 10).Append(12L)), "each once");
+            Assert.That(road.Keys, Is.EqualTo(Ids(1, 10)));
+            for (int i = 2; i <= 10; i++) Assert.That(train[i] - train[1], Is.EqualTo(road[i] - road[1]).Within(3), $"shipment {i}: as long after the first as by road");
         }
 
         // ------------------------------------------------------------ on the streets
@@ -295,8 +394,21 @@ namespace OpenSquare.Tests
             Send(Lorry(3, false));
             Assert.That(Sharing, Is.EqualTo(new[] { 3 }), "sold beyond the map: only the save knows whose it is");
 
-            // Version 3: the same without the firms, where it set off and the seconds by road.
-            m_Journeys = Read(saved.Take(saved.Length - 20).ToArray(), 3);
+            // Version 4 had the seconds of all its loads together, after the vehicle. Version 3 had not the firms, where it set off and the seconds by road.
+            byte[] Older(int version)
+            {
+                int vehicle = 12 + 41, goods = vehicle + 1, loads = goods + 1 + "cloth".Length + 4;
+                IEnumerable<byte> b = saved.Take(goods).Concat(BitConverter.GetBytes(20f)).Concat(saved.Skip(goods).Take(loads - goods));
+                for (int l = 0; l < 2; l++) b = b.Concat(saved.Skip(loads + l * 24).Take(16));
+                return (version == 4 ? b.Concat(saved.Skip(loads + 2 * 24)) : b).ToArray();
+            }
+
+            m_Journeys = Read(Older(4), 4);
+            j = m_Journeys.Journeys.Values.Single();
+            Assert.That((j.FromFirm, j.ToFirm, j.RoadSeconds), Is.EqualTo((3, -1, 1_000f)));
+            Assert.That(j.Loads.Select(g => (g.Shipment, g.LoadSeconds + g.UnloadSeconds)), Is.EqualTo(new[] { (1L, 10f), (2L, 10f) }), "shared alike");
+
+            m_Journeys = Read(Older(3), 3);
             j = m_Journeys.Journeys.Values.Single();
             Assert.That((j.FromFirm, j.ToFirm, j.RoadSeconds), Is.EqualTo((ShuttleJourney.NotKnown, ShuttleJourney.NotKnown, 0f)));
             Send(Lorry(3, false));
@@ -311,7 +423,7 @@ namespace OpenSquare.Tests
             m_Journeys.Write(new SaveWriter(default, ms, new List<string>()));
             byte[] bytes = ms.ToArray();
             BitConverter.GetBytes(float.NaN).CopyTo(bytes, bytes.Length - 4);
-            Assert.Throws<InvalidDataException>(() => Read(bytes, 4));
+            Assert.Throws<InvalidDataException>(() => Read(bytes, new CarShuttleSaveSection().Version));
         }
     }
 }
