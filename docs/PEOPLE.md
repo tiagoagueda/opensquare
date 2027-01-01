@@ -210,8 +210,8 @@ month, as they would have started.
 number of cars: per adult, about a third on pensions or benefits (under 600 a
 month per adult), 0.6 under 1 000, 0.8 under 1 600 and 0.95 above; a tenth
 more with children; times 0.6 where shops are under 500 m away (dense), 0.85
-under 1 500 m and 1.05 further or with no shops (the walk to the household's
-shops stands in for density until buildings know theirs). Never more than its
+under 1 500 m and 1.05 further or with no open shop within the shopping distance
+(the distance to the nearest one stands in for density, #1863). Never more than its
 adults, nor three. The household's seed (from its id) rounds the fraction, so
 the same household always wants the same and the city averages out. Each
 month a household short of cars buys one with a 20 % chance if it has 2 000
@@ -385,8 +385,8 @@ Portugal), and far fewer under three when an adult of the household is
 retired or looking for work. Day care is a service (#292,
 [design/SERVICES.md](design/SERVICES.md#education-day-care-primary-and-secondary-schools-292)):
 an infant's place (`Person.School`, given with the household's other places
-each month) is the day care centre serving the home, else the stand-in's
-school place. Infants are always taken there; with nobody to take them they
+each month) is the day care centre serving the home, else one in a
+neighbouring town (#1863). Infants are always taken there; with nobody to take them they
 stay home.
 
 **Escorts.** Pupils under 10 (`DayPlanner.EscortAge`) and infants in day
@@ -415,11 +415,12 @@ trips home) by the day's outlook, and mode choice puts people off walking and
 cycling in rain, snow, heat and wind. Heat waves and hard frost raise the
 day's deaths. Details in [SKY.md](SKY.md#weather-in-peoples-days-building-sites-and-the-economy-issue-339).
 
-**Where trips go** (issue #297). Every trip goes to a real place where the
-city has one, else to the household's stand-in place as before:
+**Where trips go** (issue #297). Every trip goes to a real place, out of the
+map, or for a walk near home; none to a fixed point of the map (#1863):
 - Work: the firm's premises; school, university and day care (and the
   escort's stops): the building assigned to each child (`Person.School`, the
-  school of their level serving the home, #292).
+  school of their level serving the home, #292), else a neighbouring town's,
+  by the road or railway out of the map nearest home.
 - Shopping, nights out and some evening outings: after the weather,
   `DayPlanSystem` sorts the day's new trips and `TripDestinations.Resolve`
   moves each to a firm of the economy (`TripVenues`, built that morning from
@@ -442,17 +443,23 @@ city has one, else to the household's stand-in place as before:
   (a score is at least the distance), so a day's 20 000 outings no longer
   each look at every venue (issue #556); the picks are exactly a full scan's
   (`TripVenuesTests.PicksBySquaresAreThePicksOfAFullScan`).
-- Daytime outings, and the other evening outings: the park serving the
-  home (#294).
+  With none open and in reach (no shops yet, Sunday), a shopping trip leaves
+  the map by the road or railway nearest home that carries people.
+- Daytime outings, and the other evening outings: a park, sports ground,
+  library or other service building with `leisure` points that reaches the
+  home, the best by its points, distance and how busy it is that day
+  (`LeisurePlaces`, see [design/SERVICES.md](design/SERVICES.md)).
+- With none of these, and at night with nothing open, a walk near home, on
+  foot: 250 to 600 m in a direction by person and day, on dry land
+  (`TripDestinations.WalkNear`); so too a shopping trip on a map with no way
+  out.
 - Viewpoints (issue #790, `Core/People/ViewpointVisits.cs`): one daytime
   outing from home in five (a draw by person and day, 06:00 to 18:00) goes
   instead to one of the city's viewpoints within reach (1.5 km in a straight
   line on foot, 8 km with a car) that has a street within 400 m, and the trip
   home leaves from there. No firm or service takes the visit. See
   [CAMERA.md](CAMERA.md), "Viewpoints".
-Where no such firm is open and in reach (no shops yet, Sunday, the middle of
-the night) the trip keeps the household's place, so a city without them
-lives as before. Deterministic (candidates in firm order, trips in schedule
+Deterministic (candidates in firm order, trips in schedule
 order); nothing new is saved: the picks are in the saved schedule.
 `DayPlanSystem.Venues` holds the day's venues and visits planned to each.
 The household then buys at the shop its trip went to (issue #303): the
@@ -694,7 +701,7 @@ The people model asks for homes, jobs and services through interfaces in
 | --- | --- | --- |
 | `IHousingMarket` | Zoning and buildings: vacant homes, moving in and out, rent | `ZonedHousingMarket` over the zoned buildings; `StubHousingMarket` (flats on a grid, added with `people stub`) only as its fallback |
 | `IJobMarket` | Firms (the economy) | `StubJobMarket`: jobs by skill at 2025 Portuguese wages, added with `people stub` |
-| `ICityLife` | Services and environment: quality of life, healthcare, schools, shops, leisure, places of worship | `ServiceCityLife` over the city's service buildings (installed by `ServiceMonthSystem`, see [design/SERVICES.md](design/SERVICES.md)), with `StubCityLife` (an ordinary town) answering wherever no service does |
+| `ICityLife` | Services and environment: quality of life, healthcare, schools, shops, leisure, places of worship | `ServiceCityLife` over the city's service buildings (installed by `ServiceMonthSystem`, see [design/SERVICES.md](design/SERVICES.md)), with `StubCityLife` (an ordinary town) answering for the quality of life, health and worship wherever no service does; its places, fixed points of the map, are only used without a city (tests) |
 | `IShelters` | Services: shelter beds for the homeless (#268) | `StubShelters`: a city-wide count of beds, none until `people shelter` adds some |
 
 All calls happen on the main thread in a fixed order; implementations must be

@@ -865,7 +865,8 @@ couple of years. The target (`Crime.Target`):
   eight around it; nothing while every road is lit), unless
   `CrimeSession.Darkness` is set in its place.
 - **Police**: the `safety` service effect (`Crime.SafetyEffect`, 0 to 100
-  points at the cell's centre from `ServiceCoverageMap.Score`) plus a
+  points at the cell's centre from `ServiceCoverageMap.Score`: the best
+  station with room, #1864) plus a
   quarter of the patrols' recent presence (the `police-presence` layer of
   #285, read by name; `Crime.Safety`), at most 100 points, takes up to
   70 % off. A police type only needs to declare `effects = { safety = N }`;
@@ -955,7 +956,7 @@ The index is 50 + 50 x the weighted mean of all eight parts:
 | --- | --- | --- | --- |
 | Environment | 2 | The worse of noise (`TrafficNoise.LevelAt`) and air (`air-pollution`), less what contaminated ground (`ground-contamination`, nothing up to the target value, -1 at the intervention value) and sewage in water within 32 m (`water-pollution`, `ShoreNuisancePermille`) take off | Noise 45, 55, 70 dB(A); air 2, 10, 35 µg/m³ |
 | Access on foot | 1 | `walkability` | 80 %, 40 %, 0 % of the needs |
-| Public services | 1 | The mean, over the `school`, `healthcare`, `leisure` and `quality` effects some open building has, of `ServiceCoverageMap.Score` (read on 128 m cells: each read asks every serving building) | 80, 30, 0 points |
+| Public services | 1 | The mean, over the `school`, `healthcare`, `leisure` and `quality` effects some open building has, of `ServiceCoverageMap.Score` (the best building in each category for the effect, #1864; read on 128 m cells: each read asks every serving building) | 80, 30, 0 points |
 | Safety | 1.5 | `crime` | Index 5, 20, 60 |
 | Green space | 1 | `green-space`, the mean over a 200 m square; +0.25 with a nature reserve (#118, the `protected` category layer) within 200 m | 50 %, 20 %, 0 % green |
 | Heat | 0.5 | `heat-island` (the still, clear day reference) | +0.5, +2, +6 °C |
