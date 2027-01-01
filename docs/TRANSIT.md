@@ -5873,7 +5873,7 @@ transport budget (`PortBudget.MonthlyCents`). Each cargo ship's call
 pays harbour dues (`SeaFreightFleet.Called`, `PortBudget.CargoCallDues`:
 1 000 € a call and 0.80 € a tonne lifted off or on), the budget line
 `tariff:harbour_dues`. The dues for the call are for the real ships the drawn one
-stands for (`SeaFreightFleet.StandsFor`, #1782); the tonnes are real
+stands for (`SeaFreightFleet.CallsOf`, #1782); the tonnes are real
 shipments and pay once. Ferry fares already go through the transit fares
 (`FerrySystem.ChargeFare`, `fee:transit_fares`, "Ferries" below), and
 cruise passengers pay their fee per head (`fee:cruise-passengers`).
@@ -6354,6 +6354,17 @@ go by container ship, in the same shipment model as the freight trains
   1.3 times the straight line; 5 km when nothing says, `TrafficFreightCarrier.SeaMetres`
   for the shipping lanes' own lengths); then the port. New services start
   their ships spread over the round, so they come in one after another.
+- **At faster paces** (issue #1694; `SeaFreightFleet.Pace`, the calendar days
+  in an hour of play: 7, 30 or 90) the time beyond the map and alongside goes
+  by the calendar: it is divided by the pace. The voyage in the map is sailed
+  as it is seen, so it takes more calendar days; they come off the time beyond
+  the map, down to 35 hours of the calendar. So a round takes as many calendar
+  days as at a day an hour (`SeaFreight.RoundSecondsAt`). The ships of a service
+  come in at even times, whatever held one up: a ship back from the far port
+  takes the next time no other has. Where the voyage in the map is too long for
+  such a round, a ship carries, and its call stands for, as many shiploads as
+  are due (`SeaFreight.ShiploadsAt`). When the pace changes the ships beyond the
+  map spread again, and what is left of a ship's time alongside changes with it.
 - **Port handling**: a ship finding every berth taken waits at anchor
   (first come first served; the time is counted). As a boat (#955) it learns
   this 2 km before the quay (`SeaFreightBoats.DecideMetres`): with a berth
@@ -6379,9 +6390,9 @@ go by container ship, in the same shipment model as the freight trains
   at once, never lost.
 - **No service** (no port deep enough, no sea link with freight): the
   shipment arrives after the sea estimate, as before.
-- **Saved** in `freight.sea` (version 3, after `transport.runs`): the
+- **Saved** in `freight.sea` (version 4, after `transport.runs`): the
   services, each ship's phase and when it began and ends, its boat and its
-  berth or place at anchor (#955), the totals, and the goods (waiting, aboard, unloaded, on lorries to a port). A save without it
+  berth or place at anchor (#955), the totals, the goods (waiting, aboard, unloaded, on lorries to a port) and the pace its times are at. A save without it
   starts the ships from the next sea shipment.
 
 `transit freight` adds the cargo ships' line: services, ships at sea,

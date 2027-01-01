@@ -25,7 +25,7 @@ namespace OpenSquare.Tests
         /// <summary>The days it says goods by road are on the way (#1694); 0: none, as at a day an hour. They come an hour later all the same.</summary>
         public int RoadDays;
 
-        public bool RoadTakesDays => RoadDays > 0;
+        public bool TakesDays => RoadDays > 0;
 
         public int DaysOnTheWay(long shipment) => RoadDays;
 
