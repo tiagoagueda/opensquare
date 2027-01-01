@@ -292,8 +292,9 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
-            bool changed = m_WorkingGround.Moved(map);
-            if (!changed && m_WorkingAround != m_Around)
+            bool changed = m_WorkingGround.Moved(map), another = m_WorkingAround != m_Around;
+            m_WorkingAround = null;   // a copy of the whole city: not kept longer than it is needed
+            if (!changed && another)
             {
                 // Another round began, for something in the city did: mostly nothing near the terminal.
                 TerminalSite now = FreightQueries.PavingOf(em, terminal, Around(em));
