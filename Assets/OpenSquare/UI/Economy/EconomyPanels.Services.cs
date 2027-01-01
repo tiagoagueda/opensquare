@@ -149,8 +149,8 @@ namespace OpenSquare.UI.Economy
             line.Add(Fig(IconKind.Expense, Money(row.CostCents), Translations.T("What the city pays a month for it at this level, wages included"), null));
             line.Add(Fig(IconKind.Home, double.IsNaN(row.Served) ? "–" : DisplayUnits.Permille((int)System.Math.Round(row.Served * 1000.0)),
                 double.IsNaN(row.Served)
-                    ? Translations.T("Households served: it serves the whole town, or no home here")
-                    : Translations.T("Households served within its reach"), null));
+                    ? Translations.T("Served: it is for the whole town, or nobody here needs it")
+                    : Translations.T("Of those it is for (pupils, residents...), the share with a place"), null));
             // TRANSLATORS: A text in the economy panels, beside the clock icon. {0} is a number
             line.Add(Fig(IconKind.Clock, double.IsNaN(row.ResponseMinutes) ? "–" : Translations.T("{0} min", DisplayUnits.Number(row.ResponseMinutes, "0.#")),
                 double.IsNaN(row.ResponseMinutes)
@@ -230,13 +230,14 @@ namespace OpenSquare.UI.Economy
             if (coverage == null) return null;
             IReadOnlyList<ServiceCategory> services = ServiceRegistry.Current.Categories;
             var comparison = new DistrictComparison(services.Count);
+            System.Func<ServiceSite, int>[] clients = Core.Goals.ServedShares.ClientsByCategory(ServiceRegistry.Current);
             foreach (ServiceSite site in ServiceMonthSystem.Sites(em))
             {
                 byte district = DistrictLayer.At(map, new float2(site.X, site.Z));
                 if (!map.Districts.Contains(district)) district = DistrictSet.None;
                 for (int i = 0; i < services.Count; i++)
                 {
-                    comparison.AddService(district, i, site.Households, coverage.ServedBy(site.X, site.Z, services[i].Id) != 0);
+                    comparison.AddService(district, i, clients[i](site), coverage.ServedBy(site.X, site.Z, services[i].Id) != 0);
                 }
             }
 

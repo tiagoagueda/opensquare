@@ -126,12 +126,13 @@ namespace OpenSquare.UI
             if (state.IsEmpty) return comparison;
             ServiceCoverageMap coverage = ServiceBuildings.Coverage(em);
             if (coverage == null) return comparison;
+            System.Func<ServiceSite, int>[] clients = Core.Goals.ServedShares.ClientsByCategory(ServiceRegistry.Current);
             foreach (ServiceSite site in ServiceMonthSystem.Sites(em))
             {
                 byte district = DistrictLayer.At(map, new float2(site.X, site.Z));
                 for (int i = 0; i < services.Count; i++)
                 {
-                    comparison.AddService(district, i, site.Households, coverage.ServedBy(site.X, site.Z, services[i].Id) != 0);
+                    comparison.AddService(district, i, clients[i](site), coverage.ServedBy(site.X, site.Z, services[i].Id) != 0);
                 }
             }
 
@@ -175,7 +176,7 @@ namespace OpenSquare.UI
             body.Add(head);
             foreach (DistrictRow row in rows) body.Add(Line(row, rows, comparison, services, true));
             body.Add(Line(comparison.Total(Translations.T("The whole municipality")), rows, comparison, services, false));
-            body.Add(Ui.Text("Click a heading to sort by it. Green is the best district, red the worst. Happiness and crime are out of 100, counted where people live; land value where the buildings stand; coverage is the share of households served, averaged over the services that reach any home; the home standard is out of 5.",
+            body.Add(Ui.Text("Click a heading to sort by it. Green is the best district, red the worst. Happiness and crime are out of 100, counted where people live; land value where the buildings stand; coverage is the share with a place of those each service is for, averaged over the services that reach any home; the home standard is out of 5.",
                 "os-note", "os-wrap"));
         }
 
