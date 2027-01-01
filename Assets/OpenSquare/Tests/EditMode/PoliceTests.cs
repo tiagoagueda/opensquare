@@ -402,7 +402,7 @@ namespace OpenSquare.Tests
             ServiceRegistry r = Registry();
             var d = new ServiceDispatcher();
             NumberLayer missed = Crime.ResponseLayer(new NumberLayerSet(0f, 0f, 1024f, 1024f, 8f), Crime.MissedLayer);
-            var police = new PoliceDepartment { StateOnDuty = true, MissedCalls = missed };
+            var police = new PoliceDepartment { StateOnDuty = () => true, MissedCalls = missed };
             police.Attach(d);
             d.SetBuildings(new ServicePoint[0], r);
             police.Report(d, 500f, 500f, IncidentSeverity.Serious, 0, 3);

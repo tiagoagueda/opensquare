@@ -39,7 +39,10 @@ namespace OpenSquare.Simulation.Services
         int m_PendingArrests;
 
         /// <summary>The world's police: incidents, totals, arrests (subscribe to <see cref="PoliceDepartment.Arrested"/>).</summary>
-        public PoliceDepartment Department { get; } = new PoliceDepartment();
+        public PoliceDepartment Department { get; } = new PoliceDepartment
+        {
+            StateOnDuty = () => ServiceOwnership.OwnerIn(PoliceRules.Category) == ServiceOwner.State,
+        };
 
         protected override void OnCreate()
         {
@@ -87,14 +90,13 @@ namespace OpenSquare.Simulation.Services
         }
 
         /// <summary>
-        /// Who runs the police, and the map's layers they mark: presence (made with the first police), arrests and missed calls (#1867).
+        /// The map's layers the police mark: presence (made with the first police), arrests and missed calls (#1867).
         /// Also right after a load, so the first tick marks them as it does in the game that went on.
         /// </summary>
         NumberLayerSet BindLayers()
         {
             NumberLayerSet layers = MapSession.HasMap ? MapSession.Current.NumberLayers : null;
             Department.Presence = layers?.Get(PoliceRules.PresenceLayer);
-            Department.StateOnDuty = ServiceOwnership.OwnerIn(PoliceRules.Category) == ServiceOwner.State;
             Department.ArrestsMade = layers == null ? null : Crime.ResponseLayer(layers, Crime.ArrestsLayer);
             Department.MissedCalls = layers == null ? null : Crime.ResponseLayer(layers, Crime.MissedLayer);
             return layers;

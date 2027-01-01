@@ -385,9 +385,9 @@ namespace OpenSquare.Core.Services
 
         /// <summary>
         /// Whether the state runs the police here (issue #1867): a crime no car of the city comes to is then seen to by the
-        /// state's own, later (<see cref="PoliceRules.StateResponseSeconds"/>), and is no missed call. Set from the ruleset, not saved.
+        /// state's own, later (<see cref="PoliceRules.StateResponseSeconds"/>), and is no missed call. Asked each time, as a load restores the rules after the police; null: it does not.
         /// </summary>
-        public bool StateOnDuty { get; set; }
+        public Func<bool> StateOnDuty { get; set; }
 
         /// <summary>
         /// Raised for every incident with arrests (<see cref="PoliceArrest.Weight"/>), inside the dispatcher's update. The courts
@@ -520,7 +520,7 @@ namespace OpenSquare.Core.Services
         /// </summary>
         void GiveUp(in PoliceIncident incident)
         {
-            if (StateOnDuty)
+            if (StateOnDuty != null && StateOnDuty())
             {
                 Stats.StateAnswered += incident.Weight;
                 Harm(incident, PoliceRules.HarmPercent(PoliceRules.StateResponseSeconds));
