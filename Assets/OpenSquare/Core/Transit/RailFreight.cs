@@ -765,8 +765,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>A lorry (traffic agent) taking goods to the yard for a train: they are handed in when it has unloaded (<see cref="TakeLorry"/>).</summary>
         public void AddLorry(int agent, Consignment goods) => m_Lorries[agent] = Classed(goods);
 
-        // Goods booked without a class (#1363) get their cargo's: a train made up for one class would leave them behind for good.
-        static Consignment Classed(Consignment goods)
+        /// <summary>Goods booked without a class (#1363) with their cargo's: a train made up for one class would leave them behind for good.</summary>
+        public static Consignment Classed(Consignment goods)
         {
             if (goods.Stock == StockClass.None) goods.Stock = StockClasses.Of(goods.Cargo);
             return goods;

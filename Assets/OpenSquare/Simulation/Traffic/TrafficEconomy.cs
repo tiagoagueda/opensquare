@@ -319,6 +319,7 @@ namespace OpenSquare.Simulation.Traffic
             Rail.Goods = GoodOf; // #1363: explosives keep their distance in a train; a ship has holds, not wagons
             Rooms = new Freight.FreightTerminalRooms(this);
             Air.Clock = tick; // #1421
+            Air.AddOnTheWay = AddReckonedForAir;
         }
 
         /// <summary>The city's freight terminals as the economy asks them (#1363): what they take and have room for. Counted again each time the economy collects.</summary>
@@ -769,7 +770,8 @@ namespace OpenSquare.Simulation.Traffic
         /// vehicle's load is handed to the freight trains when unloaded at the yard,
         /// instead of being delivered. <paramref name="stock"/>: what the goods ride the train as, for lorries that leave or
         /// fetch a trailer at the yard (#1363). <paramref name="packed"/>: air cargo, in no tank (#1421). To and from a railway's yard
-        /// each stands for several (<see cref="Pace"/>, #1694); others are each a real one, at bays that work by the calendar (<see cref="RoadPace"/>). Returns the vehicles sent.
+        /// each stands for several (<see cref="Pace"/>, #1694); of the others some are drawn and the rest reckoned, at bays that work by the calendar
+        /// (<see cref="RoadPace"/>), as straight by road. Returns the vehicles sent.
         /// </summary>
         int Drive(long id, MapPoint from, int fromFirm, int fromLink, MapPoint to, int toFirm, int toLink, CargoClass cargo, long massKg, ulong start, Consignment? thenByRail,
             Core.Underground.AdrTunnelCode adr, GoodDef good, Core.Freight.StockClass stock, long terminal = 0, bool packed = false)
@@ -783,7 +785,7 @@ namespace OpenSquare.Simulation.Traffic
                 Stats.Vehicles[(int)load.Vehicle]++;
             }
 
-            int sent = 0;
+            int sent = 0, realPerDrawn = byYard ? 1 : RealPerDrawn;
             if (m_Bound != null && m_Locator != null && !NoRoadFreight
                 && m_Locator.TryNearest(new float2(from.X, from.Z), TravelMode.Car, MaxAccessMetres, out int fromLane, out float fromAlong, out _)
                 && m_Locator.TryNearest(new float2(to.X, to.Z), TravelMode.Car, MaxAccessMetres, out int toLane, out float toAlong, out _))
@@ -792,8 +794,31 @@ namespace OpenSquare.Simulation.Traffic
                 {
                     ulong loaded = Handle(SiteOf(fromFirm, fromLink, from), from, load, cargo, InWindow(load.Vehicle, from, start), out _, out Booked booked, stock, pace);
                     ulong handling = m_LastHandling;
-                    int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, DepartFor(load.Vehicle, from, to, loaded, out ulong windowWait),
-                        ProfileWith(good, load.Vehicle, adr, cargo, packed, id), standsFor: (int)math.min(int.MaxValue, load.StandsFor));
+                    ulong depart = DepartFor(load.Vehicle, from, to, loaded, out ulong windowWait);
+                    AgentProfile profile = ProfileWith(good, load.Vehicle, adr, cargo, packed, id);
+                    int standsFor = byYard ? (int)math.min(int.MaxValue, load.StandsFor) : Sampling.StandsFor(load.Vehicle, realPerDrawn);
+                    if (standsFor == 0)
+                    {
+                        // Not drawn (#1694), as straight by road: what it hands in for a ship or a plane goes with it.
+                        float drive = m_Bound.RouteSeconds(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, profile);
+                        if (drive < 0f)
+                        {
+                            Unbook(booked);
+                            break;
+                        }
+
+                        CountDepartWait(windowWait);
+                        Sampling.Count(load.Vehicle, 0);
+                        Stats.Reckoned++;
+                        m_LastLorry = -1;
+                        m_LastAt = depart + (ulong)math.ceil(drive * SimConstants.TicksPerSecond);
+                        AddReckoned(new ReckonedLoad { Tick = m_LastAt, Sequence = m_Sequence++, Shipment = id, Load = load, Cargo = cargo, ToFirm = toFirm, LinkId = toLink, To = to,
+                            Goods = thenByRail.HasValue ? RailFreightBook.Classed(Part(thenByRail.Value, load.MassKg)) : (Consignment?)null });
+                        sent++;
+                        continue;
+                    }
+
+                    int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, depart, profile, standsFor: standsFor);
                     m_LastLorry = agent;
                     if (agent < 0)
                     {
@@ -802,7 +827,7 @@ namespace OpenSquare.Simulation.Traffic
                     }
 
                     CountDepartWait(windowWait);
-
+                    if (!byYard) Sampling.Count(load.Vehicle, standsFor);
                     m_InTransit[agent] = new Vehicle { Shipment = id, Load = load, Cargo = cargo, ToFirm = toFirm, LinkId = toLink, To = to, Good = good?.Id ?? string.Empty, Origin = from, LoadFrom = loaded - handling, LoadTo = loaded, Terminal = terminal, Stock = stock };
                     StandToLoad(agent, m_InTransit[agent], fromLane, fromAlong);
                     if (thenByRail.HasValue)

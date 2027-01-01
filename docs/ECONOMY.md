@@ -119,7 +119,9 @@ to become a month:
   stands for the others (docs/design/TRAFFIC.md, "A vehicle stands for several"). One that is
   not drawn takes its turn at the same bays, keeps to the same delivery windows and bans, and
   is on the way as long as its own route takes at the speeds of today
-  (`TrafficEconomy.Reckoned.cs`). Goods and money know no difference.
+  (`TrafficEconomy.Reckoned.cs`). Goods and money know no difference. Vans and lorries to and
+  from a port or an airport go the same way, at its gates and truck docks too; an export is
+  handed in for the ship or the plane when it is unloaded there, drawn or not.
 - **Firms order the days on the way ahead**, as by rail. The carrier tells them as the
   goods leave (`IDeliveryDays`): loading, the wait for a delivery window, the drive, the queue
   at the buyer's bay as it is then, and unloading, of the slowest load, in whole calendar
