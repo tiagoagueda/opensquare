@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core;
@@ -79,7 +80,16 @@ namespace OpenSquare.Tests
             var sections = new SaveSection[] { new ServiceBuildingSaveSection(), new ServiceLevelSaveSection() };
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(m_World.EntityManager, sections, warnings);
-            chunks.Single(c => c.Id == "services.buildings").Version = buildingsVersion;
+            SaveChunk buildings = chunks.Single(c => c.Id == "services.buildings");
+            buildings.Version = buildingsVersion;
+            if (buildingsVersion < 4)
+            {
+                // Who is served by what comes last, and was written by category before #1864: here no categories, homes or loads.
+                using var coverage = new MemoryStream();
+                using (var w = new BinaryWriter(coverage)) ServiceBuildings.Coverage(m_World.EntityManager).Write(w);
+                buildings.Data = buildings.Data.Take(buildings.Data.Length - coverage.ToArray().Length).Concat(new byte[3 * sizeof(int)]).ToArray();
+            }
+
             chunks.Single(c => c.Id == "services.levels").Version = levelsVersion;
             using World loaded = NewWorld();
             WorldSaver.Restore(loaded.EntityManager, chunks, sections, warnings);
@@ -100,9 +110,12 @@ namespace OpenSquare.Tests
         [Test]
         public void ASaveOfTodayStaysAsItIs()
         {
-            (string[] open, string[] full) = Load(3, 2);
-            Assert.That(open, Is.Empty);
-            Assert.That(full, Is.Empty);
+            foreach (int version in new[] { 3, 4 })
+            {
+                (string[] open, string[] full) = Load(version, 2);
+                Assert.That(open, Is.Empty);
+                Assert.That(full, Is.Empty);
+            }
         }
 
         [Test]
