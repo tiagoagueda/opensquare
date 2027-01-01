@@ -71,7 +71,10 @@ namespace OpenSquare.Core.Economy
     /// a new haulier). A vehicle is away for the seconds its trip takes on the
     /// roads and at the bays as they are when it is booked
     /// (<see cref="IRoadTimes"/>); with a carrier that has no roads, for the
-    /// straight line at the road speed of <see cref="DirectFreight"/>.
+    /// straight line at the road speed of <see cref="DirectFreight"/>. Routes
+    /// cost time to search, so the hauliers are ranked by the straight line
+    /// and the roads are asked for the chosen one only, and for the next when
+    /// that one cannot be there in time (<see cref="HauliersTried"/>).
     /// Deterministic; saved with the economy.
     /// </summary>
     public sealed partial class EconomyWorld
@@ -82,10 +85,13 @@ namespace OpenSquare.Core.Economy
         /// <summary>Longest a haulier lets a shipment wait for its vehicles before it turns the job down.</summary>
         public const long HaulBookingHorizonMs = 12 * EconomyMath.MsPerHour;
 
+        /// <summary>Most hauliers whose trip is looked up on the roads for one job, the best by the straight line first; then it goes with outside hauliers.</summary>
+        public const int HauliersTried = 3;
+
         readonly SortedDictionary<int, HaulierFleet> m_Fleets = new SortedDictionary<int, HaulierFleet>();
         readonly SortedDictionary<(long pickupMs, long id), Shipment> m_WaitingForVehicles = new SortedDictionary<(long, long), Shipment>();
-        List<(int vehicle, long freeAtMs)> m_HaulPlan = new List<(int, long)>();
-        List<(int vehicle, long freeAtMs)> m_BestHaulPlan = new List<(int, long)>();
+        readonly List<(int vehicle, long freeAtMs)> m_HaulPlan = new List<(int, long)>();
+        readonly List<(Firm haulier, long charge, long pickupMs)> m_HaulQuotes = new List<(Firm, long, long)>();
         long[] m_FreeScratch = new long[16];
         readonly HaulLegs?[] m_LegsScratch = new HaulLegs?[3];
 
@@ -182,9 +188,10 @@ namespace OpenSquare.Core.Economy
         /// When the fleet's vehicles could be at the pickup for all the loads, and
         /// which vehicle takes each (and is then free again); false when no
         /// vehicle of the fleet is big enough for a load, or none is free within
-        /// <see cref="HaulBookingHorizonMs"/>. Changes nothing.
+        /// <see cref="HaulBookingHorizonMs"/>. By the straight line without
+        /// <paramref name="roads"/>. Changes nothing.
         /// </summary>
-        bool PlanHaul(HaulierFleet fleet, Firm depot, in Shipment s, List<DeliveryLoad> loads, List<(int, long)> plan, out long pickupMs)
+        bool PlanHaul(HaulierFleet fleet, Firm depot, in Shipment s, List<DeliveryLoad> loads, IRoadTimes roads, List<(int, long)> plan, out long pickupMs)
         {
             plan.Clear();
             pickupMs = NowMs;
@@ -193,7 +200,6 @@ namespace OpenSquare.Core.Economy
             if (m_FreeScratch.Length < n) m_FreeScratch = new long[Math.Max(n, m_FreeScratch.Length * 2)];
             for (int v = 0; v < n; v++) m_FreeScratch[v] = fleet.Vehicles[v].FreeAtMs;
 
-            var roads = Services.Freight as IRoadTimes;
             Array.Clear(m_LegsScratch, 0, m_LegsScratch.Length);
             foreach (DeliveryLoad load in loads)
             {
@@ -250,8 +256,11 @@ namespace OpenSquare.Core.Economy
             long outsideRate = Tuning.FreightCentsPerTonneKm[(int)TransportMode.Road] * 1000;
             if (m_OfferingDirty) RebuildOffering();
 
-            Firm best = null;
-            long bestCharge = 0;
+            // First by the straight line, with no route searched: the cheapest; at the same price the one at the
+            // door first (then the older firm, by the order of the offers).
+            var roads = Services.Freight as IRoadTimes;
+            int most = roads == null ? 1 : HauliersTried;
+            m_HaulQuotes.Clear();
             List<DeliveryLoad> loads = null;
             foreach (Firm h in m_Offering[g])
             {
@@ -260,18 +269,26 @@ namespace OpenSquare.Core.Economy
                 // never more than the outside rate; nor is the charge, whatever the rounding.
                 if (h.Price[g] > outsideRate) continue;
                 long charge = Math.Min(outsideCharge, handling + EconomyMath.MulDiv(kgKm, h.Price[g], 1_000_000));
-                if (best != null && charge > bestCharge) continue;
+                if (m_HaulQuotes.Count == most && charge > m_HaulQuotes[most - 1].charge) continue;
                 loads ??= Deliveries.Split(s.MassKg);
                 HaulierFleet fleet = SyncFleet(h);
-                if (!PlanHaul(fleet, h, s, loads, m_HaulPlan, out long pickup) || pickup - NowMs > HaulBookingHorizonMs) continue;
-                // The cheapest; at the same price the one at the door first (then the older firm, by the order of the offers).
-                if (best == null || charge < bestCharge || pickup < pickupMs)
-                {
-                    best = h;
-                    bestCharge = charge;
-                    pickupMs = pickup;
-                    (m_HaulPlan, m_BestHaulPlan) = (m_BestHaulPlan, m_HaulPlan);
-                }
+                if (!PlanHaul(fleet, h, s, loads, null, m_HaulPlan, out long pickup) || pickup - NowMs > HaulBookingHorizonMs) continue;
+                int at = m_HaulQuotes.Count;
+                while (at > 0 && (charge < m_HaulQuotes[at - 1].charge || charge == m_HaulQuotes[at - 1].charge && pickup < m_HaulQuotes[at - 1].pickupMs)) at--;
+                if (at == most) continue;
+                if (m_HaulQuotes.Count == most) m_HaulQuotes.RemoveAt(most - 1);
+                m_HaulQuotes.Insert(at, (h, charge, pickup));
+            }
+
+            // Then the roads, in that order: the first whose vehicles are there in time by them has the job.
+            Firm best = null;
+            long bestCharge = 0;
+            foreach ((Firm haulier, long charge, _) in m_HaulQuotes)
+            {
+                if (!PlanHaul(m_Fleets[haulier.Id], haulier, s, loads, roads, m_HaulPlan, out pickupMs) || pickupMs - NowMs > HaulBookingHorizonMs) continue;
+                best = haulier;
+                bestCharge = charge;
+                break;
             }
 
             if (best == null)
@@ -286,7 +303,7 @@ namespace OpenSquare.Core.Economy
             }
 
             HaulierFleet booked = m_Fleets[best.Id];
-            foreach ((int vehicle, long freeAtMs) in m_BestHaulPlan)
+            foreach ((int vehicle, long freeAtMs) in m_HaulPlan)
             {
                 HaulVehicle v = booked.Vehicles[vehicle];
                 v.FreeAtMs = freeAtMs;
@@ -294,7 +311,7 @@ namespace OpenSquare.Core.Economy
             }
 
             booked.Jobs++;
-            booked.Loads += m_BestHaulPlan.Count;
+            booked.Loads += m_HaulPlan.Count;
             booked.KgKm += kgKm;
             booked.WaitMs += pickupMs - NowMs;
             HaulsByLocalHauliers++;

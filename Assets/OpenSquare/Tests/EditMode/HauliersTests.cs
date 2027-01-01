@@ -216,7 +216,15 @@ namespace OpenSquare.Tests
             public const int Loading = 300, Unloading = 420;
             public readonly List<(bool unloading, long inSeconds)> Asked = new List<(bool, long)>();
 
-            public int DriveSeconds(MapPoint from, MapPoint to, DeliveryVehicle vehicle) => Drive;
+            /// <summary>Depots a day's drive away by road, however near they look, and every trip asked for.</summary>
+            public readonly HashSet<MapPoint> Cut = new HashSet<MapPoint>();
+            public readonly List<(MapPoint from, MapPoint to)> Drives = new List<(MapPoint, MapPoint)>();
+
+            public int DriveSeconds(MapPoint from, MapPoint to, DeliveryVehicle vehicle)
+            {
+                Drives.Add((from, to));
+                return Cut.Contains(from) ? 24 * 3_600 : Drive;
+            }
 
             public int BaySeconds(in Shipment shipment, DeliveryLoad load, bool unloading, long inSeconds)
             {
@@ -257,6 +265,64 @@ namespace OpenSquare.Tests
             Assert.That(straight.away, Is.GreaterThan(30L * 60), "half an hour to load, and the way");
             Assert.That(FirstJob(new RoadLorries()), Is.EqualTo(straight));
             Assert.That(FirstJob(new DirectFreight()), Is.EqualTo(straight));
+        }
+
+        /// <summary>The first job in a town of one lorry per haulier, the nearest first, when the first <paramref name="cut"/> cannot be there in time by road: who has it (-1 is outside) and the depots whose drives were asked for.</summary>
+        static (int taken, int[] asked, int drives) FirstJobOf(int cut, int hauliers, bool roads = true, int cheapest = -1)
+        {
+            (EconomyWorld w, _, Firm first, _) = Town(new[] { 0, 500, 0 }, 1_000, 1);
+            var all = new List<Firm> { first };
+            for (int i = 1; i < hauliers; i++) all.Add(Open(w, "haulier", "industrial", new MapPoint(1_000 + 1_000 * i, 0), 2));
+            var lorries = new RoadLorries { Drive = 600 };
+            for (int i = 0; i < cut; i++) lorries.Cut.Add(all[i].Position);
+            if (roads) w.Services.Freight = lorries;
+            for (int h = 0; h < 48 && w.HaulsByLocalHauliers + w.HaulsByOutsideHauliers == 0; h++)
+            {
+                for (int i = 0; i < all.Count; i++) all[i].Price[Haulage] = i == cheapest ? 90_00 : 100_00;
+                RunHours(w, 1);
+            }
+
+            Assert.That(w.HaulsByLocalHauliers + w.HaulsByOutsideHauliers, Is.EqualTo(1), "one job");
+            int taken = all.FindIndex(f => (w.FleetOf(f.Id)?.Jobs ?? 0) > 0);
+            int[] asked = lorries.Drives.Select(d => all.FindIndex(f => f.Position.Equals(d.from))).Where(i => i >= 0).ToArray();
+            return (taken, asked, lorries.Drives.Count);
+        }
+
+        [Test]
+        public void RoutesAreSearchedOnlyForTheHaulierChosen()
+        {
+            (int taken, int[] asked, int drives) = FirstJobOf(0, 5);
+            Assert.That(taken, Is.EqualTo(0), "the nearest by the straight line");
+            Assert.That(asked, Is.EqualTo(new[] { 0 }));
+            Assert.That(drives, Is.EqualTo(3), "to the pickup, loaded, and back: nobody else's");
+
+            (taken, asked, drives) = FirstJobOf(0, 5, cheapest: 3);
+            Assert.That(taken, Is.EqualTo(3), "a lower price goes before a nearer depot");
+            Assert.That(asked, Is.EqualTo(new[] { 3 }));
+            Assert.That(drives, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void WhenTheChosenCannotBeThereByRoadTheNextIsTriedUpToThree()
+        {
+            (int taken, int[] asked, _) = FirstJobOf(1, 5);
+            Assert.That(taken, Is.EqualTo(1));
+            Assert.That(asked, Is.EqualTo(new[] { 0, 1 }));
+
+            (taken, asked, _) = FirstJobOf(2, 5, cheapest: 1);
+            Assert.That(taken, Is.EqualTo(2));
+            Assert.That(asked, Is.EqualTo(new[] { 1, 0, 2 }), "the cheapest, then the nearest");
+
+            (taken, asked, _) = FirstJobOf(EconomyWorld.HauliersTried, 5);
+            Assert.That(taken, Is.EqualTo(-1), "the fourth could, but is not looked up: outside hauliers");
+            Assert.That(asked, Is.EqualTo(new[] { 0, 1, 2 }));
+        }
+
+        [Test]
+        public void WithoutRoadsTheChoiceIsTheSame()
+        {
+            Assert.That(FirstJobOf(0, 5, roads: false).taken, Is.EqualTo(0));
+            Assert.That(FirstJobOf(0, 5, roads: false, cheapest: 3).taken, Is.EqualTo(3));
         }
 
         [Test]

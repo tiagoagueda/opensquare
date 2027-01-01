@@ -368,7 +368,10 @@ thousand tonne-km (world price 120: the outside road rate of 0.12 a tonne-km).
   the leg between a road link and the firm) goes to the local haulier that
   quotes least, handling plus its price per tonne-km over the route, at no
   more than the outside rate, and whose vans and lorries can be at the
-  seller's door within 12 hours; at the same price, the one there first.
+  seller's door within 12 hours; at the same price, the one there first by
+  the straight line. Only for that one are routes searched; when it cannot
+  be there in time by the roads the next is tried, three at most
+  (`EconomyWorld.HauliersTried`), and then the job goes outside.
   The shipment is split into vehicle loads as the traffic splits it
   (`Deliveries.Split`), and each load goes on the vehicle free soonest that
   takes it (the smallest on a tie): out from the depot to the pickup,
@@ -378,10 +381,10 @@ thousand tonne-km (world price 120: the outside road rate of 0.12 a tonne-km).
   today, and at both bays its loading or unloading, at a firm's after what is
   left of the queue when it gets there (`IRoadTimes`, which the traffic's carrier
   answers, `TrafficEconomy.Hauls.cs`). At the edge of the map the queue is left
-  out: the docks there stand for every place beyond the map. So jams, detours and full bays cost
-  a haulier time. The queue is the one of when it is booked; delivery
-  windows and the other loads of the same job are not counted. Where no road
-  leads there, as with a carrier without roads, it is 30 minutes of loading
+  out: the docks there stand for every place beyond the map. So jams,
+  detours and full bays cost a haulier time. The queue is the one of when it
+  is booked; delivery windows and the other loads of the same job are not
+  counted. Where no road leads there, as with a carrier without roads, it is 30 minutes of loading
   and 40 km/h over the straight distance times 1.3. On empty streets the
   drives come to about the same as that line; the bays are what differs. A
   job of 1 km out, 3 km loaded and back between two yards is 23 minutes for
