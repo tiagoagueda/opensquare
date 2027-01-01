@@ -211,7 +211,8 @@ namespace OpenSquare.Core.Economy
             Treasury.Write(w);
             WriteDays(w, f => f.DeliveryDays);
             WriteAhead(w);
-            WriteDays(w, f => f.QuickDays);
+            int pace = PaceNow;
+            WriteDays(w, f => f.QuickDays.Select(d => AtPace(d, pace)).ToArray());
             WriteLate(w);
         }
 
@@ -233,6 +234,7 @@ namespace OpenSquare.Core.Economy
         void SetLate(long id)
         {
             if (!m_InTransit.TryGetValue(id, out Shipment s) || s.Late) return;
+            if (s.ToFirm < 0 || s.ToFirm >= m_Firms.Count) throw new InvalidDataException("The save is damaged (the buyer of a shipment).");
             s.Late = true;
             m_InTransit[id] = s;
             CountLate(s, s.QuantityMu);
@@ -609,9 +611,10 @@ namespace OpenSquare.Core.Economy
             // Saves from before orders ahead (version 13 and older): each firm's next order tells it how long the way is.
             if (version >= 14) ReadDays(r, goodMap, f => f.DeliveryDays);
 
-            // Saves from before that was noted (version 15 and older): what is on the way now, so that the next review sees no jump.
+            // Saves from before that was noted (version 15 and older) or from before it counted late goods in stock (16): what it is
+            // now, so that the next review sees no jump.
             if (version >= 16) ReadAhead(r);
-            else foreach (Firm f in m_Firms) f.AheadCents = f.State == FirmState.Active ? AheadCents(f) : 0;
+            if (version < 17) foreach (Firm f in m_Firms) f.AheadCents = f.State == FirmState.Active ? AheadCents(f) : 0;
 
             // Saves from before a quicker way was used beside a slow one (version 16 and older): the first order by it tells. What
             // comes by train or ship counts as late if the days its buyer reckons with are (LateMu).
@@ -621,6 +624,7 @@ namespace OpenSquare.Core.Economy
                 ReadLate(r);
             }
             else foreach (Shipment s in m_InTransit.Values.Where(s => s.Mode == TransportMode.Rail || s.Mode == TransportMode.Sea).ToList()) SetLate(s.Id);
+            m_QuickPace = PaceNow; // they were written for the pace the city was saved at
 
             AssignLinkRegions();
 

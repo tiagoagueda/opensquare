@@ -154,6 +154,8 @@ namespace OpenSquare.Tests
                 m_Carrier.Dispatch(shipment);
             }
 
+            public int Pace => ((IDeliveryDays)m_Carrier).Pace;
+
             public bool TakesDays => ((IDeliveryDays)m_Carrier).TakesDays;
 
             public int DaysOnTheWay(long shipment) => ((IDeliveryDays)m_Carrier).DaysOnTheWay(shipment);
