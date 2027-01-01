@@ -105,6 +105,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheMenusSetInTheMenuAndTheCitysInACity()
+        {
+            Assert.That(SoundPackages.SetFor(true, false, false), Is.EqualTo(SoundSet.Menu));
+            Assert.That(SoundPackages.SetFor(true, true, true), Is.EqualTo(SoundSet.Menu), "the last city is still loaded");
+            Assert.That(SoundPackages.SetFor(false, false, false), Is.EqualTo(SoundSet.Menu), "no city yet");
+            Assert.That(SoundPackages.SetFor(false, true, false), Is.EqualTo(SoundSet.City));
+            Assert.That(SoundPackages.SetFor(false, true, true), Is.EqualTo(SoundSet.CityFromDisk));
+        }
+
+        [Test]
         public void ARunningGamesPackagesAreRenewedFromTheSamePlaceOnly()
         {
             string one = FolderPackage("someone.one", "x"), two = FolderPackage("someone.two", "x");

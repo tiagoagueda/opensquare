@@ -9,6 +9,19 @@ using OpenSquare.Core.Modding;
 
 namespace OpenSquare.Presentation.Audio
 {
+    /// <summary>Whose sounds are to be heard.</summary>
+    public enum SoundSet
+    {
+        /// <summary>The game's own packages and those switched on.</summary>
+        Menu,
+
+        /// <summary>The city's packages as it loaded them.</summary>
+        City,
+
+        /// <summary>The city's packages as they are on disk now.</summary>
+        CityFromDisk,
+    }
+
     /// <summary>
     /// Which packages are heard, and whether their sounds changed since they
     /// were last read (#1935): only the game's own and those switched on, never
@@ -23,6 +36,10 @@ namespace OpenSquare.Presentation.Audio
 
         static readonly ConditionalWeakTable<ModPackage, Seen> s_Seen = new ConditionalWeakTable<ModPackage, Seen>();
         static int s_InMemory;
+
+        /// <summary>The menu's set in the menu and until a city has loaded, else the city's.</summary>
+        public static SoundSet SetFor(bool inMenu, bool cityLoaded, bool fromDisk) =>
+            inMenu || !cityLoaded ? SoundSet.Menu : fromDisk ? SoundSet.CityFromDisk : SoundSet.City;
 
         /// <summary>
         /// The game's own packages and those in <paramref name="enabled"/>, in

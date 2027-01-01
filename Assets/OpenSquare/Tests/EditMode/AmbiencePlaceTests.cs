@@ -1,5 +1,7 @@
 using System;
 using NUnit.Framework;
+using OpenSquare.Core;
+using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
@@ -55,6 +57,23 @@ namespace OpenSquare.Tests
         {
             TerrainAmbience.Instance.BeginPass(null, 0.0);
             IndustryAmbience.Instance.Clear();
+        }
+
+        [Test]
+        public void AWarningSirenInAMountainTownIsMeasuredFromItsGround()
+        {
+            MapSession.Open(Map(_ => 1500f), "mountain");
+            try
+            {
+                var siren = new WarningSiren { Id = 1, X = 0f, Z = 0f, Metres = 1500f };
+                // 100 m beside it, 40 m above its ground.
+                Assert.That(AlertSoundPlayer.HearWarning(siren, new float3(100f, 1540f, 0f), new float2(1f, 0f), out HeardVehicle heard), Is.True);
+                Assert.That(heard.Volume, Is.GreaterThan(0.4f));
+            }
+            finally
+            {
+                MapSession.Close();
+            }
         }
 
         [Test]

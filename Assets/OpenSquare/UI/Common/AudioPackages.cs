@@ -110,14 +110,15 @@ namespace OpenSquare.UI
         /// <summary>Uses the packages of the city, or those of the menu. With <paramref name="fromDisk"/>, a city's packages as they are on disk now.</summary>
         static bool Follow(bool fromDisk)
         {
-            ModResolution city = GameFlow.InMenu ? null : GameContent.Loaded;
-            if (city == null)
+            ModResolution city = GameContent.Loaded;
+            SoundSet set = SoundPackages.SetFor(GameFlow.InMenu, city != null, fromDisk);
+            if (set == SoundSet.Menu)
             {
                 GameSetup setup = UserSettings.Current.LastSetup;
                 return AudioSystem.UseInstalled(setup.EnabledMods, setup.LoadLast);
             }
 
-            if (!fromDisk) return AudioSystem.Use(city.LoadOrder);
+            if (set == SoundSet.City) return AudioSystem.Use(city.LoadOrder);
             var errors = new List<string>();
             return AudioSystem.Use(SoundPackages.Renewed(city.LoadOrder, InstalledPackages.Open(errors)), errors);
         }
