@@ -5221,6 +5221,13 @@ drawn along the ways they take, as bands on the ground
   yard, a port or an airport is a lorry like any other: its road is orange, and
   its load counts in the road's tonnes as well as in the train's, ship's or
   plane's, because each figure is what that carrier has to do.
+- **Lorries that are not drawn** count too (#2131). Where the calendar runs faster
+  than the traffic one van or lorry is drawn for many (at a month an hour, for
+  thirty), and carries only its own goods. The others have no vehicle to follow: the
+  view looks for the way each takes between its two ends, as its time on the way was
+  reckoned (`CargoWays.Of`), and keeps it until the roads change. In a loaded game
+  those to and from ports and airports that were under way no longer know where they
+  set off: they count in the tonnes, without a band.
 - **Trains** follow their service's track between the yard and the map edge
   (`BusService.TryFreightWay`), with everything that still goes by that service or
   came by it and is on a lorry from the yard now. A single track is one band,
@@ -5240,7 +5247,8 @@ drawn along the ways they take, as bands on the ground
   it. Nothing is written on the map otherwise.
 
 The view reads the simulation and changes nothing. A new map's lorries are read
-100 a frame, and the mesh is made again, 150 bands a frame, only when a band
+100 a frame, new ways of lorries that are not drawn are looked for during 1.5 ms of a
+frame at most (always at least one), and the mesh is made again, 150 bands a frame, only when a band
 appears, goes or changes width by a quarter of a metre, or the roads, the ground
 or the camera's height step change. With the map mode off it costs nothing.
 Not yet: which way the goods go along a band.

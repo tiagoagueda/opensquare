@@ -257,6 +257,32 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheLensHasThoseNotDrawnOnTheirWayToAndFromThePortAndTheAirport([Values(false, true)] bool air, [Values(false, true)] bool import)
+        {
+            // #2131: the road has their goods as well as the ship or the plane.
+            TrafficFreightCarrier carrier = Carrier(Month);
+            carrier.Air.Refresh(m_Airports, null, 800);
+            Shipment[] sent = Enumerable.Range(1, 65).Select(i => air ? Air(i, 600, import) : Sea(i, 600, import)).ToArray();
+            foreach (Shipment s in sent) carrier.Dispatch(s);
+            if (import) Bring(carrier, air);
+            Collect(carrier, m_Tick, new Dictionary<long, ulong>());
+
+            var lorries = new List<CargoLorry>();
+            carrier.AddLorries(lorries);
+            Assert.That(lorries.Count(l => !l.Drawn), Is.EqualTo(63));
+            var map = new CargoLensMap(sent, default, lorries, _ => -1);
+            Assert.That(map.KilosByMode[(int)TransportMode.Road], Is.EqualTo(65 * 600L));
+            Assert.That(map.KilosByMode[(int)(air ? TransportMode.Air : TransportMode.Sea)], Is.EqualTo(65 * 600L));
+            foreach (CargoLorry l in map.Lorries.Where(l => !l.Drawn))
+            {
+                Assert.That(l.From.HasValue, Is.True);
+                Assert.That(import ? l.To : l.From.Value, Is.EqualTo(Firm));
+                Assert.That(import ? l.From.Value : l.To, Is.Not.EqualTo(Away), "from the gate, not from beyond the map");
+                Assert.That(CargoWays.Of(m_Sim, carrier.LocatorOn(m_Network), l.From.Value, l.To, TrafficFreightCarrier.ProfileOf(l), TrafficFreightCarrier.MaxAccessMetres), Is.Not.Null);
+            }
+        }
+
+        [Test]
         public void TheDocksWorkByTheCalendar([Values(false, true)] bool air)
         {
             // The same lorry drawn at a day and at a month an hour: its two bays take a thirtieth, its drive as long.

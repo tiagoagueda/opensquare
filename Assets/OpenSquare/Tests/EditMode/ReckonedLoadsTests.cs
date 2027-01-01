@@ -347,6 +347,91 @@ namespace OpenSquare.Tests
             Assert.That(sim.Agents.Count, Is.EqualTo(1), "asking adds nobody");
         }
 
+        // ------------------------------------------------------------ the goods lens (#2131)
+
+        static List<CargoLorry> Lorries(TrafficFreightCarrier carrier)
+        {
+            var list = new List<CargoLorry>();
+            carrier.AddLorries(list);
+            return list;
+        }
+
+        /// <summary>The goods on every lane that lorries not drawn take, as the lens adds them up, and whether each has a way.</summary>
+        List<CargoStretch> Bands(TrafficFreightCarrier carrier, IEnumerable<CargoLorry> lorries)
+        {
+            var bands = new CargoBands();
+            foreach (CargoLorry l in lorries.Where(l => !l.Drawn))
+            {
+                Assert.That(l.From.HasValue, Is.True);
+                Route way = CargoWays.Of(m_Sim, carrier.LocatorOn(m_Network), l.From.Value, l.To, TrafficFreightCarrier.ProfileOf(l), TrafficFreightCarrier.MaxAccessMetres);
+                Assert.That(way, Is.Not.Null, "its way is known: no dashed line");
+                Assert.That(CargoWays.Add(bands, m_Network, way, TransportMode.Road, l.MassKg, lane => lane, (lane, _, metres) => metres / m_Network.PathOf(lane).Length), Is.True);
+            }
+
+            return bands.Stretches();
+        }
+
+        [Test]
+        public void TheLensHasTheGoodsOfThoseNotDrawnOnTheWayOfThoseDrawn()
+        {
+            TrafficFreightCarrier carrier = Carrier(Month);
+            Shipment[] sent = Enumerable.Range(1, 65).Select(i => Road(i, 500, West, East)).ToArray();
+            foreach (Shipment s in sent) carrier.Dispatch(s);
+            List<CargoLorry> lorries = Lorries(carrier);
+            Assert.That(lorries.Count(l => l.Drawn), Is.EqualTo(2));
+            Assert.That(lorries.Count(l => !l.Drawn), Is.EqualTo(63));
+            Assert.That(lorries.Select(l => l.Shipment), Is.EquivalentTo(sent.Select(s => s.Id)), "each once");
+            Assert.That(lorries.Sum(l => l.MassKg), Is.EqualTo(65 * 500L), "all the goods on the road");
+            Assert.That(new CargoLensMap(sent, default, lorries, _ => -1).KilosByMode[(int)TransportMode.Road], Is.EqualTo(65 * 500L));
+
+            List<CargoStretch> bands = Bands(carrier, lorries);
+            Assert.That(bands.Select(b => b.MassKg), Is.All.EqualTo(63 * 500L));
+            Route drawn = m_Sim.Agents[0].Route;
+            Assert.That(bands.Select(b => b.Way), Is.EquivalentTo(drawn.Steps.Select(s => s.Traversable).Where(t => !m_Network.IsTurnTraversable(t))), "the same streets");
+
+            Run(carrier, 65);
+            Assert.That(Lorries(carrier), Is.Empty, "all there");
+        }
+
+        [Test]
+        public void TheLensIsTheSameInALoadedGameButForWhereTheySetOff()
+        {
+            TrafficFreightCarrier carrier = Carrier(Month);
+            for (int i = 1; i <= 50; i++) carrier.Dispatch(Road(i, 500, West, East, i));
+            var r = new BinaryReader(new MemoryStream(Save(carrier, m_Sim)));
+            List<CargoLorry> before = Lorries(carrier);
+            TrafficSim back = TrafficSim.ReadState(r, m_Network);
+            TrafficFreightCarrier loaded = Carrier(Month, back);
+            loaded.ReadState(r, back);
+            loaded.ReadSupply(r);
+            List<CargoLorry> after = Lorries(loaded);
+            Assert.That(after.Select(l => (l.Shipment, l.MassKg)), Is.EqualTo(before.Select(l => (l.Shipment, l.MassKg))));
+            Assert.That(after.Where(l => !l.Drawn).All(l => !l.From.HasValue && l.To.Equals(East) && l.Vehicle == DeliveryVehicle.Van), Is.True);
+        }
+
+        [Test]
+        public void LookingAtTheLensChangesNothing()
+        {
+            var ends = new List<Dictionary<long, ulong>>();
+            var saves = new List<byte[]>();
+            foreach (bool look in new[] { false, true })
+            {
+                TrafficFreightCarrier carrier = Carrier(Month);
+                for (int i = 1; i <= 65; i++)
+                {
+                    carrier.Dispatch(Road(i, i % 3 == 0 ? 6_000 : 500, i % 2 == 0 ? West : North, East, i));
+                    if (look) Bands(carrier, Lorries(carrier));
+                    m_Sim.Step(++m_Tick);
+                }
+
+                saves.Add(Save(carrier, m_Sim));
+                ends.Add(Run(carrier, 65));
+            }
+
+            Assert.That(saves[1], Is.EqualTo(saves[0]), "the same bytes");
+            Assert.That(ends[1], Is.EquivalentTo(ends[0]), "each there at the same tick");
+        }
+
         // ------------------------------------------------------------ saved games
 
         static byte[] Save(TrafficFreightCarrier carrier, TrafficSim sim)

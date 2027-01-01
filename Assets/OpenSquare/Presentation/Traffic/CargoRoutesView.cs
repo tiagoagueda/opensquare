@@ -34,6 +34,10 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>Lorries, freight services and bands looked at in a frame.</summary>
         const int LorriesAFrame = 100, ServicesAFrame = 2, BandsAFrame = 150;
 
+        /// <summary>Milliseconds a frame for finding the ways of lorries that are not drawn (at least one is found), and the ways kept before those no longer used are dropped.</summary>
+        const double WaysMs = 1.5;
+        const int WaysKept = 2_000;
+
         /// <summary>Frames after the lens last asked for it that the view still draws.</summary>
         const int StaleFrames = 5;
 
@@ -125,6 +129,19 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>Each freight service's routes on this network; null for one whose track does not reach.</summary>
         readonly Dictionary<int, List<Route>> m_ServiceWays = new Dictionary<int, List<Route>>();
 
+        /// <summary>A way of lorries that are not drawn (#2131): null where no road joins its ends. <see cref="Map"/>: the last map it was on.</summary>
+        sealed class LorryWay
+        {
+            public Route Route;
+            public int Map;
+        }
+
+        /// <summary>Those ways on this network, by their ends and what drives there: each is looked for once.</summary>
+        readonly Dictionary<(MapPoint from, MapPoint to, AgentProfile profile), LorryWay> m_LorryWays = new Dictionary<(MapPoint, MapPoint, AgentProfile), LorryWay>();
+        readonly List<(MapPoint, MapPoint, AgentProfile)> m_Unused = new List<(MapPoint, MapPoint, AgentProfile)>();
+        LaneLocator m_Locator;
+        int m_MapNumber;
+
         // ---- What is being built, and what is drawn.
         List<CargoStretch> m_Building;
         long m_BuildingHeaviest;
@@ -160,6 +177,8 @@ namespace OpenSquare.Presentation.Traffic
             m_Map = null;
             m_Network = m_DrawnNetwork = null;
             m_Traffic = null;
+            m_Locator = null;
+            m_LorryWays.Clear();
             m_Bands.Clear();
             m_Pieces.Clear();
             m_Roads.Clear();
@@ -204,6 +223,8 @@ namespace OpenSquare.Presentation.Traffic
                 m_Roads.Clear();
                 m_RoadWays.Clear();
                 m_ServiceWays.Clear();
+                m_LorryWays.Clear();
+                m_Locator = null;
                 m_Stage = Stage.Idle;
                 m_Map = null;
             }
@@ -259,19 +280,39 @@ namespace OpenSquare.Presentation.Traffic
                 if (m_ServiceWays.TryGetValue(line, out List<Route> way) && way == null) m_ServiceWays.Remove(line);
             }
 
+            if (m_LorryWays.Count > WaysKept)
+            {
+                m_Unused.Clear();
+                foreach (KeyValuePair<(MapPoint, MapPoint, AgentProfile), LorryWay> way in m_LorryWays)
+                {
+                    if (way.Value.Map != m_MapNumber) m_Unused.Add(way.Key);
+                }
+
+                foreach ((MapPoint, MapPoint, AgentProfile) key in m_Unused) m_LorryWays.Remove(key);
+            }
+
+            m_MapNumber++;
             m_Stage = Stage.Lorries;
             ReadLorries(traffic);
         }
 
-        /// <summary>The next lorries' roads, from where each set off to where it stops.</summary>
+        /// <summary>The next lorries' roads, from where each set off to where it stops. Those not drawn go on until the next map, if they have come by then.</summary>
         void ReadLorries(TrafficSystem traffic)
         {
             IReadOnlyList<CargoLorry> lorries = m_Map.Lorries;
             IReadOnlyList<TrafficAgent> agents = traffic.Sim.Agents;
             int stop = math.min(lorries.Count, m_Next + LorriesAFrame);
+            long searchUntil = 0;
             for (; m_Next < stop; m_Next++)
             {
                 CargoLorry lorry = lorries[m_Next];
+                if (!lorry.Drawn)
+                {
+                    if (!TryLorryWay(traffic, lorry, ref searchUntil, out Route way)) return; // from this one on in the next frame
+                    if (way != null && Follow(traffic, way, TransportMode.Road, lorry.MassKg)) m_Known.Add(lorry.Shipment);
+                    continue;
+                }
+
                 if (traffic.Freight == null || !traffic.Freight.Carries(lorry.Agent, lorry.Shipment))
                 {
                     m_Known.Add(lorry.Shipment); // it has arrived since the map was made
@@ -286,6 +327,27 @@ namespace OpenSquare.Presentation.Traffic
             if (m_Next < lorries.Count) return;
             m_Next = 0;
             m_Stage = Stage.Trains;
+        }
+
+        /// <summary>The way of a lorry that is not drawn, null when it has none. False when it is still to be found and this frame's time for that is up.</summary>
+        bool TryLorryWay(TrafficSystem traffic, in CargoLorry lorry, ref long searchUntil, out Route route)
+        {
+            route = null;
+            if (!lorry.From.HasValue || traffic.Freight == null) return true;
+            (MapPoint from, MapPoint to, AgentProfile profile) key = (lorry.From.Value, lorry.To, TrafficFreightCarrier.ProfileOf(lorry));
+            if (!m_LorryWays.TryGetValue(key, out LorryWay way))
+            {
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (searchUntil == 0) searchUntil = now + (long)(WaysMs / 1_000 * System.Diagnostics.Stopwatch.Frequency);
+                else if (now > searchUntil) return false;
+                m_Locator ??= traffic.Freight.LocatorOn(m_Network) ?? new LaneLocator(m_Network);
+                way = new LorryWay { Route = CargoWays.Of(traffic.Sim, m_Locator, key.from, key.to, key.profile, TrafficFreightCarrier.MaxAccessMetres) };
+                m_LorryWays.Add(key, way);
+            }
+
+            way.Map = m_MapNumber;
+            route = way.Route;
+            return true;
         }
 
         /// <summary>The next freight services' track. True when all are read.</summary>

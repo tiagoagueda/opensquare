@@ -524,10 +524,13 @@ namespace OpenSquare.Simulation.Traffic
         public float RouteSeconds(TravelMode mode, int startLane, float startDist, int endLane, float endDist, AgentProfile profile = null)
         {
             profile ??= AgentProfile.For(mode);
-            Route route = m_Pathfinder.Find(mode, profile.MaxSpeed, startLane, startDist, endLane, endDist, profile.BannedTurns, profile.LaneFilter,
-                profile.ClassFor(mode), profile.RoadClassCost);
+            Route route = RouteFor(mode, startLane, startDist, endLane, endDist, profile);
             return route == null ? -1f : m_Pathfinder.DrivingSeconds(mode, route, profile.ClassFor(mode));
         }
+
+        /// <summary>The route a trip as <see cref="AddTrip"/> takes would drive if it set off now, or null. A search changes nothing any other depends on, so views may ask too (#2131).</summary>
+        public Route RouteFor(TravelMode mode, int startLane, float startDist, int endLane, float endDist, AgentProfile profile) =>
+            m_Pathfinder.Find(mode, profile.MaxSpeed, startLane, startDist, endLane, endDist, profile.BannedTurns, profile.LaneFilter, profile.ClassFor(mode), profile.RoadClassCost);
 
         /// <summary>The seconds an agent's own route takes to drive (<see cref="RouteSeconds"/>).</summary>
         public float DrivingSeconds(int agent)

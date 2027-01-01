@@ -2,6 +2,7 @@ using System;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
+using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Traffic
 {
@@ -39,5 +40,15 @@ namespace OpenSquare.Simulation.Traffic
 
             return any;
         }
+
+        /// <summary>
+        /// The way a van or lorry that is not drawn takes between two places (#2131), as its time on the way was reckoned by; null when
+        /// no street is within <paramref name="access"/> metres of one or none joins them. A path search: keep it until the roads change.
+        /// </summary>
+        public static Route Of(TrafficSim sim, LaneLocator locator, MapPoint from, MapPoint to, AgentProfile profile, float access) =>
+            locator.TryNearest(new float2(from.X, from.Z), TravelMode.Car, access, out int fromLane, out float fromAlong, out _)
+            && locator.TryNearest(new float2(to.X, to.Z), TravelMode.Car, access, out int toLane, out float toAlong, out _)
+                ? sim.RouteFor(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, profile)
+                : null;
     }
 }
