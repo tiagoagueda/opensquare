@@ -133,20 +133,22 @@ namespace OpenSquare.Simulation.Disasters
             BridgeUpkeepSession.Put(segment, c);
         }
 
-        /// <summary>A bridge mended: new when it was rebuilt from nothing, else as it was before, with an inspection due. The road network is committed.</summary>
+        /// <summary>A bridge mended: new when all of it was rebuilt from nothing, else as it was before, its rebuilt spans new (#1818), with an inspection due. The road network is committed.</summary>
         public static void Mended(EntityManager em, Entity segment, DamageRecord r)
         {
             if (!BridgeOperations.IsBridged(em, segment)) return;
             long day = BridgeOperations.Today(em);
             if (!BridgeUpkeepSession.TryGet(segment, out BridgeCell c)) c = BridgeCell.New(day);
-            if (r.PeakPermille >= DamageRules.DestroyedFrom)
+            bool rebuilt = r.PeakPermille >= DamageRules.DestroyedFrom;
+            float share = r.Reached?.Covered ?? 1f;
+            if (rebuilt && share > 0.999f)
             {
                 c.Works = BridgeWorksKind.Replacement;
                 BridgeOperations.WorksDone(ref c, day, BridgeUpkeep.Current);
             }
             else
             {
-                if (r.Before >= 0) c.Decay = math.saturate(1f - r.Before / 1000f);
+                if (r.Before >= 0) c.Decay = math.saturate((1f - r.Before / 1000f) * (rebuilt ? 1f - share : 1f));
                 if (!c.AsBefore) c.InspectedDay = math.min(c.InspectedDay, day - BridgeUpkeep.Current.InspectionYearsHere * (long)BridgeUpkeep.DaysPerYear);
             }
 

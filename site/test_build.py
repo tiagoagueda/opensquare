@@ -122,6 +122,29 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             build.check_links(self.out)
 
+    def test_donations_show_newest_first_with_their_total(self):
+        text = build.donations_html([{"month": "2026-12", "amount": "0.00"}, {"month": "2027-01", "amount": "1234.50"},
+                                     {"month": "2027-02", "amount": "0.10"}])
+        places = [text.index(t) for t in ("February 2027", "January 2027", "December 2026", "Total")]
+        self.assertEqual(places, sorted(places))
+        self.assertIn("<td>&euro;1,234.50</td>", text)
+        self.assertIn('Total</th><td>&euro;1,234.60</td>', text)
+        self.assertEqual(build.donations_html([]), "")
+
+    def test_wrong_donations_stop_the_build(self):
+        good = {"month": "2026-12", "amount": "0.00"}
+        for entries in ([{"month": "2026-13", "amount": "0.00"}], [{"month": "December", "amount": "0.00"}],
+                        [{"month": "2026-12", "amount": "0,00"}], [{"month": "2026-12", "amount": "-1.00"}],
+                        [{"month": "2026-12"}], [good, good], [good, {"month": "2027-02", "amount": "0.00"}]):
+            with self.subTest(entries=entries), self.assertRaises(SystemExit):
+                build.donations_html(entries)
+
+    def test_the_page_reports_the_donations(self):
+        build.build(self.out, os.path.join(self.tmp.name, "absent.md"), "")
+        index = read(self.out, "index.html")
+        self.assertIn('id="donations"', index)
+        self.assertIn("December 2026", index)
+
     def test_alt_text_comes_from_alts_file_or_from_the_name(self):
         path = os.path.join(self.tmp.name, "alts.txt")
         with open(path, "w", encoding="utf-8") as f:

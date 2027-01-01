@@ -34,6 +34,10 @@ namespace OpenSquare.Simulation.Freight
         public string Reason = string.Empty;
         public long CostCents;
 
+        /// <summary>The wood the tracks fell (#1823) and its fee, cents: on top of <see cref="CostCents"/>, paid as it is felled.</summary>
+        public Core.Forestry.ForestStands.Felling Wood;
+        public long WoodCents;
+
         /// <summary>The free ends of other track that each track runs on from; null for none.</summary>
         internal readonly List<(Entity start, Entity end)> Ends = new List<(Entity, Entity)>();
 
@@ -70,7 +74,7 @@ namespace OpenSquare.Simulation.Freight
             }
             else
             {
-                terminal = Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: false);
+                terminal = JoinsBeside(em, ground, segment);
             }
 
             string offLot = OnFirmLot(em, ground, ref r, ref terminal, out Entity lot);
@@ -352,6 +356,7 @@ namespace OpenSquare.Simulation.Freight
 
             (offer.StartY, offer.EndY) = YardTracks.Level(ground, grade);
             double works = 0;
+            var wood = new List<Core.Forestry.ForestStands.Felling>();
             for (int i = 0; i < offer.Plan.Tracks.Count; i++)
             {
                 YardTrackPlan t = offer.Plan.Tracks[i];
@@ -377,7 +382,11 @@ namespace OpenSquare.Simulation.Freight
                     RoadNetworkEditor.Plan(em, t.Curve, offer.Section, RoadVerticalMode.ConstantSlopeGraded, context, null, TunnelLayout.Auto, ShapeOf(offer, t.Curve)));
                 if (!road.Valid) return offer.Refuse(RoadPlanText.Why(road, offer.Section));
                 works += road.Earthworks.Cost + road.Structures.Cost;
+                wood.Add(road.Wood);
             }
+
+            offer.Wood = Zoning.WoodlandWorks.Together(wood); // the tracks lie close: what two of them share is felled once (#1823)
+            offer.WoodCents = context == TerraformContext.ScenarioEditor ? 0 : Zoning.WoodlandWorks.FeeCents(offer.Wood);
 
             offer.CostCents = context == TerraformContext.ScenarioEditor ? 0 : offer.Plan.CostCents + (long)math.round(works * 100.0);
             return offer;

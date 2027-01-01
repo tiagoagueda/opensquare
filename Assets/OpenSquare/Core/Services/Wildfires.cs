@@ -223,6 +223,17 @@ namespace OpenSquare.Core.Services
         /// <summary>The buildings it set alight, by persistent id, in the order they caught.</summary>
         public List<ulong> Buildings { get; } = new List<ulong>();
 
+        /// <summary>The people it killed and hurt (issue #1817): counted here too, as a fire of its own has no disaster to count them on.</summary>
+        public int Deaths { get; private set; }
+        public int Injured { get; private set; }
+
+        /// <summary>Counts people it killed and hurt.</summary>
+        public void Take(int deaths, int injured)
+        {
+            Deaths += Math.Max(0, deaths);
+            Injured += Math.Max(0, injured);
+        }
+
         /// <summary>It reached the city: it set a building alight.</summary>
         public bool ReachedCity => Buildings.Count > 0;
 
@@ -319,7 +330,7 @@ namespace OpenSquare.Core.Services
     public sealed class Wildfires : ServiceJobHandler
     {
         /// <summary>Layout of <see cref="Write"/>.</summary>
-        public const int SaveVersion = 1;
+        public const int SaveVersion = 2;
 
         /// <summary>Random streams. Never reuse them for something else.</summary>
         public const uint SpreadStream = 0xF12E0347u;
@@ -1006,9 +1017,12 @@ namespace OpenSquare.Core.Services
                 w.Write(c.X);
                 w.Write(c.Z);
             }
+
+            w.Write(inc.Deaths);
+            w.Write(inc.Injured);
         }
 
-        static WildfireIncident ReadIncident(BinaryReader r)
+        static WildfireIncident ReadIncident(BinaryReader r, int version)
         {
             var inc = new WildfireIncident
             {
@@ -1020,9 +1034,11 @@ namespace OpenSquare.Core.Services
             for (int k = 0; k < buildings; k++) inc.Buildings.Add(r.ReadUInt64());
             int crews = r.ReadInt32();
             for (int k = 0; k < crews; k++) inc.Crews.Add(new WildfireCrew { Job = r.ReadInt64(), X = r.ReadSingle(), Z = r.ReadSingle() });
+            if (version >= 2) inc.Take(r.ReadInt32(), r.ReadInt32());
             return inc;
         }
 
+        /// <summary>Layout 2 (issue #1817) has the people each fire killed and hurt; older ones read as nobody.</summary>
         public void Read(BinaryReader r, int version)
         {
             if (version < 1 || version > SaveVersion) throw new InvalidDataException($"wildfires: unknown layout {version}");
@@ -1036,12 +1052,12 @@ namespace OpenSquare.Core.Services
             int active = r.ReadInt32();
             for (int k = 0; k < active; k++)
             {
-                WildfireIncident inc = ReadIncident(r);
+                WildfireIncident inc = ReadIncident(r, version);
                 m_Incidents[inc.Id] = inc;
             }
 
             int history = r.ReadInt32();
-            for (int k = 0; k < history; k++) m_History.Add(ReadIncident(r));
+            for (int k = 0; k < history; k++) m_History.Add(ReadIncident(r, version));
             int cells = r.ReadInt32();
             for (int k = 0; k < cells; k++)
             {

@@ -128,9 +128,17 @@ namespace OpenSquare.Commands
 
             var sign = new SignAgreementCommand(Reply.Terms);
             if (!GameSession.IsScenarioEditor && PoliticsSession.Current != null &&
-                !PoliticsSession.Gate(Agreements.Request(CommandSponsor.Of(this), Reply.Terms, partner.IsRegion ? null : partner.Name, sign), out _))
+                !PoliticsSession.Gate(Agreements.Request(CommandSponsor.Of(this), Reply.Terms, partner.IsRegion ? null : partner.Name, sign), out Proposal answer))
             {
-                Proposed = true;
+                Proposed = PoliticsSession.StandsProposed(answer, out string refused);
+                if (!Proposed)
+                {
+                    Reason = refused;
+                    // TRANSLATORS: A text in the negotiate agreement command. {0} is a name
+                    AgreementContext.Post(nowMs, Importance.Info, Translations.T("No agreement with {0}", name), refused);
+                    return;
+                }
+
                 // TRANSLATORS: A text in the negotiate agreement command. {0} is a name
                 AgreementContext.Post(nowMs, Importance.Info, Translations.T("{0} accepts", name),
                     // TRANSLATORS: A text in the negotiate agreement command. {0} is the describe

@@ -38,7 +38,7 @@ or farther with none. Both play in CI after the pictures and, for now, only warn
 Heights of the default map, and anything else made of `Unity.Mathematics`
 noise, are not the same number everywhere. In wave 5 heights pinned from a
 .NET build differed from Unity's by 12 cm at (0, 0), and Burst's tiles differ
-from Mono's by up to 12 cm on steep ground.
+from Mono's by up to 92 cm on invented maps (#1630).
 
 **Versions.** None of the projects in `DotNet/` references `Unity.Mathematics`:
 `OpenSquare.Pure` compiles files that use none (terrain and `Scripting/` stay

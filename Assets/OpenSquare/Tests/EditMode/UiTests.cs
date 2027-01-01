@@ -257,6 +257,55 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void APlaceFoundKeepsItsCountry()
+        {
+            const string json = "[{\"display_name\":\"Lisboa, Portugal\",\"lat\":\"38.7\",\"lon\":\"-9.1\",\"address\":{\"city\":\"Lisboa\",\"country_code\":\"pt\"}}," +
+                                "{\"display_name\":\"The sea\",\"lat\":\"30\",\"lon\":\"-40\"}]";
+            List<PlaceSearch.Result> results = PlaceSearch.Parse(json);
+            Assert.That(results[0].Country, Is.EqualTo("PT"));
+            Assert.That(results[1].Country, Is.Null);
+        }
+
+        [Test]
+        public void TheNewGamePagePicksTheRulesOfTheMapsCountryUntilThePlayerDoes()
+        {
+            System.Func<string, string> before = NewGamePage.CountryOfMap;
+            try
+            {
+                NewGamePage.CountryOfMap = folder => folder == "lisbon" ? "PT" : folder == "paris" ? "FR" : null;
+                var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Existing);
+                var rules = page.Root.Q<DropdownField>("ruleset");
+                var why = page.Root.Q<Label>("ruleset-reason");
+                var definition = Core.Terrain.MapDefinition.Create(8_000, 8_000);
+                definition.CentreLatitude = 38.7;
+                definition.CentreLongitude = -9.1;
+
+                page.PickMap(new MapListing { Folder = "lisbon", Name = "Lisbon", Definition = definition });
+                Assert.That(rules.value, Does.Contain("core.rules-portugal/portugal"));
+                Assert.That(why.text, Does.Contain("PT"), "and it says why");
+                page.PickMap(new MapListing { Folder = "paris", Name = "Paris", Definition = definition });
+                Assert.That(rules.value, Does.Contain("core.rules-france/france"));
+
+                // A country not known yet: no ruleset is shown as picked, so any of them, the default too, can be.
+                page.PickMap(new MapListing { Folder = "elsewhere", Name = "Elsewhere", Definition = definition });
+                Assert.That(rules.value, Does.Not.Contain(Scripting.Rules.DefaultRulesetId));
+                Assert.That(rules.choices.Last(), Is.EqualTo(rules.value), "an entry of its own");
+                Assert.That(why.text, Is.Not.Empty);
+
+                page.ChooseRuleset(Scripting.Rules.DefaultRulesetId);
+                page.PickMap(new MapListing { Folder = "lisbon", Name = "Lisbon", Definition = definition });
+                Assert.That(rules.value, Does.Contain(Scripting.Rules.DefaultRulesetId), "the player's choice stands");
+                page.PickMap(new MapListing { Folder = "elsewhere", Name = "Elsewhere", Definition = definition });
+                Assert.That(rules.value, Does.Contain(Scripting.Rules.DefaultRulesetId), "there too");
+                Assert.That(why.text, Is.Empty);
+            }
+            finally
+            {
+                NewGamePage.CountryOfMap = before;
+            }
+        }
+
+        [Test]
         public void ListsMapFoldersWithTheirSize()
         {
             string root = Path.Combine(Path.GetTempPath(), "os-ui-maps-" + System.Guid.NewGuid().ToString("N"));
@@ -481,9 +530,12 @@ namespace OpenSquare.Tests
         public void TheQuickStartsMapHasARoadOutAndRoomForTheStarterArea()
         {
             GameSetup quick = GameSetup.QuickStart(null);
-            using var source = new Core.Terrain.ProceduralHeightSource(Core.Terrain.ProceduralSettings.Default(quick.Seed));
+            // The ground as NewGamePage.QuickStart makes it: worn by water, with the landforms of its climate.
+            Core.Terrain.ProceduralSettings settings = Core.Terrain.ProceduralSettings.Fresh(quick.Seed);
+            using var source = new Core.Terrain.ProceduralHeightSource(settings,
+                Core.Terrain.LandformSet.ForNewMap(settings, Core.Sky.ClimateCatalog.DefaultTypeId));
             Core.Terrain.MapDefinition d = Core.Terrain.MapDefinition.Create(NewGamePage.DefaultGeneratedSide, NewGamePage.DefaultGeneratedSide);
-            System.Func<double, double, double> ground = (x, z) => source.HeightAt(d, new float2((float)x, (float)z)) - d.SeaLevel;
+            System.Func<double, double, double> ground = MapCreation.GroundForRoad(source, d); // rivers and lakes are water
             OutsideRoadPlan road = OutsideRoadPlan.Find(d.Width, d.Length, ground);
             Assert.That(road, Is.Not.Null);
             Assert.That(road.StarterArea(d.Width, d.Length, ground).Count, Is.EqualTo(3), "homes, shops and light industry");

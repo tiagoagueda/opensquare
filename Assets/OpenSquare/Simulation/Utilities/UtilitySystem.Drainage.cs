@@ -238,6 +238,9 @@ namespace OpenSquare.Simulation.Utilities
             /// <summary>Storm outfalls that let into a pond behind a flood defence (#571), not a river.</summary>
             public readonly HashSet<Entity> OutfallsIntoPonds = new HashSet<Entity>();
 
+            /// <summary>Rain the drains and combined sewers took off the land of each river stretch (#1814).</summary>
+            public readonly DrainedLand Drained = new DrainedLand();
+
             /// <summary>Water standing in junctions (road nodes), micrometres, written by <see cref="StepStreetWater"/>; wet ones only.</summary>
             public readonly Dictionary<Entity, long> JunctionDepths = new Dictionary<Entity, long>();
 
@@ -566,6 +569,8 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            OpenSquare.Core.Terrain.RiverFlow rivers = RiverFlowSession.Current;   // the land the drained rain fell on (#1814)
+
             // ---- streets whose drains or combined sewers cannot take the rain: what they leave stands on the street
             for (int i = 0; i < outcome.Streets.Count; i++)
             {
@@ -579,6 +584,7 @@ namespace OpenSquare.Simulation.Utilities
                 long flow = (street.Kind == UtilityKind.Sewage ? sewer : storm).Graph.Inflows[street.Inflow].Flow;
                 long left = flow - r.InflowServed[street.Inflow];
                 outcome.StormBackedUp += left;
+                outcome.Drained.Add(rivers, street.Middle.x, street.Middle.z, r.InflowServed[street.Inflow]);
                 if (left > 0 && flow > 0)
                 {
                     street.ExcessDeciMmPerHour = (int)(runoff * left / flow);
@@ -610,6 +616,7 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     DrainageResult r = Result(kind);
                     outcome.StormBackedUp += (kind == UtilityKind.Sewage ? sewer : storm).Graph.Inflows[index].Flow - r.InflowServed[index];
+                    outcome.Drained.Add(rivers, consumers[i].Position.x, consumers[i].Position.z, r.InflowServed[index]);
                 }
             }
 

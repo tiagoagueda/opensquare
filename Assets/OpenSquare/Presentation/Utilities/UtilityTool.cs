@@ -528,7 +528,11 @@ namespace OpenSquare.Presentation.Utilities
                     bool asks = Asks(type);
                     string company = CompanyFor(type);
                     m_Reason = company != null ? TelecomCompanies.CheckFacility(em, type, ground) : UtilityEditor.PreviewFacility(em, type, ground, editor, AsStateFor(type) || asks);
+                    m_Wood = m_Reason != null || editor || company != null || asks || Transmission.IsStateWork(UtilityRules.Current, AsStateFor(type), editor, type) ? default
+                        : WoodOnClick.Of(Simulation.Zoning.WoodlandWorks.OfUtility(type, ground.xz, m_Yaw), em, type); // #1823
+                    m_Reason ??= m_Wood.Locked;
                     m_Valid = m_Reason == null;
+                    if (mouse.leftButton.wasPressedThisFrame && m_Wood.Locked != null) m_Wood.Ask(this);
                     if (mouse.leftButton.wasPressedThisFrame && m_Valid)
                     {
                         if (company != null) Send(new PlaceTelecomFacilityCommand(company, TypeId, ground, m_Yaw));
@@ -638,12 +642,25 @@ namespace OpenSquare.Presentation.Utilities
                     // inside a standing plant redraws that plant's site and lays its panels out again.
                     bool closes = m_Corners.Count >= 3 && math.distance(ground.xz, m_Corners[0].xz) < 10f;
                     m_Reason = m_Corners.Count >= 2 ? SiteOutlineReason(closes ? null : (float3?)ground) : null;
+                    if (m_Corners.Count < 2 || editor || m_Reason != null) m_Wood = default;
+                    else if (Time.unscaledTime - m_SiteWoodAt > SiteWoodEvery || Time.unscaledTime < m_SiteWoodAt)
+                    {
+                        m_SiteWoodAt = Time.unscaledTime;
+                        m_Wood = WoodOnClick.Of(Simulation.Zoning.WoodlandWorks.OfSolar(SiteOutline(closes ? null : (float3?)ground)), em, SolarPlants.Type); // #1823
+                    }
+
                     m_Valid = m_Reason == null;
                     if (m_Corners.Count >= 3 && ((closes && mouse.leftButton.wasPressedThisFrame) || KeyInput.Pressed(KeyIds.Confirm, keyboard)))
                     {
+                        WoodOnClick site = editor ? default : WoodOnClick.Of(Simulation.Zoning.WoodlandWorks.OfSolar(SiteOutline(null)), em, SolarPlants.Type);
                         if (SiteOutlineReason(null) is string why)
                         {
                             LastMessage = Translations.T(why);
+                        }
+                        else if (site.Locked != null)
+                        {
+                            LastMessage = Translations.T(site.Locked);
+                            site.Ask(this); // the corners stay: it can be built once the state permits it
                         }
                         else
                         {
@@ -668,6 +685,11 @@ namespace OpenSquare.Presentation.Utilities
 
             ShowPrice(em, editor);
         }
+
+        /// <summary>The wood the next click fells (#1823); a solar site's is worked out again at most this often while it is drawn, seconds.</summary>
+        WoodOnClick m_Wood;
+        const float SiteWoodEvery = 0.2f;
+        float m_SiteWoodAt;
 
         /// <summary>
         /// The drawing aids from the start of the piece being drawn (#598): Shift and Alt move the end the cursor
@@ -722,8 +744,15 @@ namespace OpenSquare.Presentation.Utilities
             else if (CurrentMode == Mode.Facility && UtilityCatalog.Facility(TypeId) is FacilityType facility &&
                      (CompanyFor(facility) != null || !Transmission.IsStateWork(UtilityRules.Current, AsStateFor(facility), editor, facility)) && !Asks(facility))
             {
-                quote.CostCents = facility.CostCents;
+                quote.CostCents = facility.CostCents + m_Wood.FeeCents;
+                quote.Note = m_Wood.Note;
                 quote.UpkeepPerYearCents = facility.CostCents * UtilityCosts.UpkeepBp(facility) / 10_000;
+            }
+            else if (CurrentMode == Mode.SolarSite && m_Corners.Count >= 2)
+            {
+                // The panels are priced once the site is laid out; the wood it fells is known before.
+                if (m_Wood.Locked != null) quote.Refusal = Translations.T(m_Wood.Locked);
+                else quote.Note = m_Wood.Note;
             }
             else if (CurrentMode == Mode.Remove && m_RemoveBuyOut > 0)
             {
@@ -952,10 +981,12 @@ namespace OpenSquare.Presentation.Utilities
                 }
                 case Mode.SolarSite:
                 {
-                    // The fence drawn so far, on to the cursor, and back to the first corner.
+                    // The fence drawn so far, on to the cursor, and back to the first corner; all of it refused while the state has to permit its wood.
+                    int drawn = m_Wood.Locked != null ? 1 : 0;
+                    bucket = math.max(bucket, drawn);
                     for (int i = 0; i + 1 < m_Corners.Count; i++)
                     {
-                        m_Builder.AddRibbon(0, m_Corners[i], m_Corners[i + 1], 0.8f, 0.6f);
+                        m_Builder.AddRibbon(drawn, m_Corners[i], m_Corners[i + 1], 0.8f, 0.6f);
                     }
 
                     if (m_Corners.Count > 0)

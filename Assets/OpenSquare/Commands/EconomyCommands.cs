@@ -30,7 +30,7 @@ namespace OpenSquare.Commands
         {
             EconomyWorld world = EconomySession.Current;
             Error = world == null ? Translations.T("The economy has not started yet.") : Run(world);
-            if (Error != null)
+            if (Error != null && Issuer == GovernanceSession.LocalPlayer) // whoever gave the order hears it, nobody else (issue #1796)
             {
                 NotificationFeed.Post(world?.NowMs ?? 0, NotificationArea.Finance, Importance.Warning,
                     // TRANSLATORS: A text in the economy command. Short text: keep the translation short too
@@ -53,7 +53,7 @@ namespace OpenSquare.Commands
     /// anyway is refused at once, without a proposal. The scenario editor
     /// and approved copies apply at once.
     /// </summary>
-    public sealed class SetFeeCommand : EconomyCommand, IProposalPayload
+    public sealed class SetFeeCommand : EconomyCommand, IProposalPayload, IProposalSubject
     {
         public readonly string FeeId;
         public readonly long AmountCents;
@@ -75,12 +75,14 @@ namespace OpenSquare.Commands
         protected override string Run(EconomyWorld world)
         {
             if (!Approved && PoliticsSession.Current != null && NeedsDeciding(world.Budget, out FeeRule fee)
-                && !PoliticalGate.Fee(this, fee.Name, world.Budget.FeeCents(FeeId)))
+                && !PoliticalGate.Fee(this, fee.Name, world.Budget.FeeCents(FeeId), out Proposal answer))
             {
-                Proposed = true;
-                return null;
+                Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                return why;
             }
 
+            // Back to the fee in force: nothing left to ask (#1791).
+            if (!Approved && AmountCents == world.Budget.FeeCents(FeeId)) PoliticsSession.Current?.WithdrawPending(ProposalSubject, CommandSponsor.Of(this));
             return world.Budget.SetFee(FeeId, AmountCents);
         }
 
@@ -100,10 +102,12 @@ namespace OpenSquare.Commands
             return false;
         }
 
-        public SetFeeCommand AsApproved() => new SetFeeCommand(FeeId, AmountCents, approved: true);
+        public SetFeeCommand AsApproved() => new SetFeeCommand(FeeId, AmountCents, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.Fee).
         public string PayloadId => "economy.fee";
+
+        public string ProposalSubject => ProposalSubjects.Fee(FeeId);
 
         public void WritePayload(BinaryWriter o)
         {
@@ -173,16 +177,16 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = world.Budget;
             bool allowed = !MunicipalBudget.NoLoans && AmountCents > 0 && Years >= 1 && Years <= budget.Rules.Debt.MaxYears && (budget.DebtCents + AmountCents <= budget.DebtLimitCents || MunicipalBudget.NoDebtLimit)
                 && (!budget.UnderOversight || MunicipalBudget.NoDebtLimit);
-            if (!Approved && allowed && PoliticsSession.Current != null && !PoliticalGate.Loan(this, budget))
+            if (!Approved && allowed && PoliticsSession.Current != null && !PoliticalGate.Loan(this, out Proposal answer, budget))
             {
-                Proposed = true;
-                return null;
+                Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                return why;
             }
 
             return budget.TakeLoan(AmountCents, Years, world.NowMs);
         }
 
-        public TakeLoanCommand AsApproved() => new TakeLoanCommand(AmountCents, Years, approved: true);
+        public TakeLoanCommand AsApproved() => new TakeLoanCommand(AmountCents, Years, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.Loan).
         public string PayloadId => "economy.loan";
@@ -282,6 +286,8 @@ namespace OpenSquare.Commands
             if (!known) return Translations.T("No industry uses '{0}' land.", LandUse ?? string.Empty);
             if (DiscountBp < 0 || DiscountBp > 10_000) return Translations.T("The discount runs from 0 to 100 %.");
             if (Years < 0 || Years > IncentiveProgrammes.MaxYears || DiscountBp > 0 && Years == 0) return Translations.T("Land offers last 1 to 20 years.");
+            if (world.Budget.UnderOversight && DiscountBp > 0)
+                return Translations.T("Under the state's recovery programme there are no new incentives.");
             world.Budget.Programmes.SetLandOffer(LandUse, DiscountBp, Years);
             return null;
         }
@@ -310,6 +316,11 @@ namespace OpenSquare.Commands
             if (CostCents < 0 || CostCents > IncentiveProgrammes.MaxTrainingCostCents)
                 // TRANSLATORS: A text in the set training programme command. {0} is an amount of money
                 return Translations.T("A course may cost up to {0}.", MunicipalBudget.Money(IncentiveProgrammes.MaxTrainingCostCents));
+            if (Seats > 0 && CostCents < IncentiveProgrammes.MinTrainingCostCents)
+                // TRANSLATORS: A text in the set training programme command. {0} is an amount of money
+                return Translations.T("A course costs at least {0}.", MunicipalBudget.Money(IncentiveProgrammes.MinTrainingCostCents));
+            if (world.Budget.UnderOversight && Seats > 0)
+                return Translations.T("Under the state's recovery programme there are no new incentives.");
             world.Budget.Programmes.SetTraining(Seats, CostCents);
             return null;
         }
@@ -328,6 +339,8 @@ namespace OpenSquare.Commands
         protected override string Run(EconomyWorld world)
         {
             if (GrantBp < 0 || GrantBp > 10_000) return Translations.T("The grant runs from 0 to 100 % of the cost.");
+            if (world.Budget.UnderOversight && GrantBp > 0)
+                return Translations.T("Under the state's recovery programme there are no new incentives.");
             world.Budget.Programmes.SetRenovationGrant(GrantBp);
             return null;
         }
@@ -342,7 +355,7 @@ namespace OpenSquare.Commands
     /// the rules would refuse anyway (not one per department, over 100 %) are
     /// refused at once. The scenario editor and approved copies apply at once.
     /// </summary>
-    public sealed class SetBudgetSharesCommand : EconomyCommand, IProposalPayload
+    public sealed class SetBudgetSharesCommand : EconomyCommand, IProposalPayload, IProposalSubject
     {
         public readonly int[] SharesBp;
 
@@ -364,12 +377,14 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = world.Budget;
             if (SharesBp != null && Departments.Check(SharesBp) is string error) return error;
             if (!Approved && PoliticsSession.Current != null && SharesBp != null && !Same(budget.Shares, SharesBp)
-                && !PoliticalGate.BudgetShares(this, budget.Shares))
+                && !PoliticalGate.BudgetShares(this, budget.Shares, out Proposal answer))
             {
-                Proposed = true;
-                return null;
+                Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                return why;
             }
 
+            // Back to the shares in force, or no longer sharing out: nothing left to ask (#1791).
+            if (!Approved) PoliticsSession.Current?.WithdrawPending(ProposalSubject, CommandSponsor.Of(this));
             return budget.SetBudgetShares(SharesBp);
         }
 
@@ -384,10 +399,12 @@ namespace OpenSquare.Commands
             return true;
         }
 
-        public SetBudgetSharesCommand AsApproved() => new SetBudgetSharesCommand(SharesBp, approved: true);
+        public SetBudgetSharesCommand AsApproved() => new SetBudgetSharesCommand(SharesBp, approved: true) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.BudgetShares).
         public string PayloadId => "economy.budget_shares";
+
+        public string ProposalSubject => ProposalSubjects.Budget;
 
         public void WritePayload(BinaryWriter o)
         {

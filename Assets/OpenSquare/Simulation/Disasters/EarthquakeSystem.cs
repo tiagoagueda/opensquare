@@ -238,11 +238,20 @@ namespace OpenSquare.Simulation.Disasters
                 Entity e = entities[i];
                 if (em.HasComponent<RoadWorks>(e) && em.GetComponentData<RoadWorks>(e).Kind == RoadWorksKind.Construction) continue;
                 RoadSegment seg = segments[i];
-                float3 mid = seg.Curve.Position(0.5f);
-                EarthquakeShaking s = q.At(mid.x, mid.z);
-                if (s.PgaG < IgnoreBelowG) continue;
-
+                // Where along it the ground shakes hardest (#1818); a road in a tunnel only where the ground turns liquid.
                 bool bridged = em.HasBuffer<RoadBridgeSpan>(e) && em.GetBuffer<RoadBridgeSpan>(e, true).Length > 0;
+                bool tunnelled = !bridged && seg.Vertical.Tunnels();
+                Bezier3 curve = seg.Curve;
+                LengthHit shaken = LengthHit.Along(seg.Length, t =>
+                {
+                    float3 p = curve.Position(t);
+                    EarthquakeShaking here = q.At(p.x, p.z);
+                    if (here.PgaG < IgnoreBelowG || (tunnelled && !here.Liquefies)) return 0;
+                    return bridged ? 1 + (int)math.round(here.PgaG * 1000.0) : (int)math.round(SeismicFragility.RoadWear(here) * 1000f);
+                }, bridged ? 1 : DamageRules.DamagedFrom);
+                if (shaken.None) continue;
+                float3 at = curve.Position(shaken.At);
+                EarthquakeShaking s = q.At(at.x, at.z);
                 int severity;
                 QuakeDamage damage = QuakeDamage.None;
                 if (bridged)
@@ -260,12 +269,11 @@ namespace OpenSquare.Simulation.Disasters
                 }
                 else
                 {
-                    if (seg.Vertical.Tunnels() && !s.Liquefies) continue;
-                    severity = (int)math.round(SeismicFragility.RoadWear(s) * 1000f);
+                    severity = shaken.Strongest;
                 }
 
                 if (severity < DamageRules.DamagedFrom) continue;
-                DamageOutcome o = DisasterDamage.Hit(em, e, severity, DisasterHazard.Shaking, disasterId);
+                DamageOutcome o = DisasterDamage.HitLength(em, e, severity, bridged ? null : shaken.Reached, DisasterHazard.Shaking, disasterId);
                 if (!o.Worse) continue;
                 if (bridged) losses.Bridges[(int)damage]++;
                 else losses.RoadsDamaged++;
@@ -285,7 +293,9 @@ namespace OpenSquare.Simulation.Disasters
                 UtilityLine l = lines[i];
                 float3 a = em.Exists(l.A) && em.HasComponent<UtilityPoint>(l.A) ? em.GetComponentData<UtilityPoint>(l.A).Position : float3.zero;
                 float3 b = em.Exists(l.B) && em.HasComponent<UtilityPoint>(l.B) ? em.GetComponentData<UtilityPoint>(l.B).Position : a;
-                EarthquakeShaking s = q.At((a.x + b.x) * 0.5f, (a.z + b.z) * 0.5f);
+                LengthHit shaken = AlongLength.OnLine(a, b, l.Length, (x, z) => 1 + (int)math.round(q.At(x, z).PgaG * 1000.0)); // where it shakes hardest (#1818)
+                float3 at = math.lerp(a, b, shaken.At);
+                EarthquakeShaking s = q.At(at.x, at.z);
                 if (s.PgaG < IgnoreBelowG) continue;
                 DisasterRandom random = Draw(seed, q, ids[i].Value, 4);
                 QuakeDamage damage = SeismicFragility.Line(s, random.NextDouble());

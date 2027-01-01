@@ -10,6 +10,7 @@ kind = ["assets"]
 category = "other"
 guide = [
   "guide/approval-and-elections.toml",
+  "guide/bridges.toml",
   "guide/calendar-and-pace.toml",
   "guide/calendar.toml",
   "guide/city-problems.toml",

@@ -362,6 +362,26 @@ namespace OpenSquare.Tests
             Assert.That(Bytes(back), Is.EqualTo(Bytes(safety)));
         }
 
+        [Test]
+        public void AMonsoonIsNoFloodToRunAheadOf()
+        {
+            (DamWorks works, DamSafetyWorks safety, PlayWater water, Dam dam) = FullDam(DamType.Gravity, years: 1000, mean: 1);
+            DamSafetyWorks.Configure(dam.Safety, dam, 1000, true, DamGateMode.AheadOfFlood, 1, 1e7);
+            long now = dam.DoneMs;
+            works.SeasonPermille = 4000; // a month that usually brings four times the mean
+            Hour(works, safety, water, ref now, 4);
+            Assert.That(dam.Safety.AheadM3s, Is.Zero, "the usual flow of the month");
+            Hour(works, safety, water, ref now, 12.5);
+            Assert.That(dam.Safety.AheadM3s, Is.GreaterThan(0), "three times that is a flood");
+            works.SeasonPermille = 300;
+            (works, safety, water, dam) = FullDam(DamType.Gravity, years: 1000, mean: 1);
+            DamSafetyWorks.Configure(dam.Safety, dam, 1000, true, DamGateMode.AheadOfFlood, 1, 1e7);
+            now = dam.DoneMs;
+            works.SeasonPermille = 300;
+            Hour(works, safety, water, ref now, 2);
+            Assert.That(dam.Safety.AheadM3s, Is.Zero, "a wet week of the dry season is none");
+        }
+
         static byte[] Bytes(DamSafetyWorks safety)
         {
             var stream = new MemoryStream();
@@ -533,22 +553,90 @@ namespace OpenSquare.Tests
             Assert.That(zone.InForce, Is.False, "lifted once the wave has passed");
         }
 
+        /// <summary>A forecast over two days in steps of 3 hours, tomorrow from the third on, with this inflow at the peak of tomorrow's flood.</summary>
+        static List<DamAlertEvent> Forecast(DamWorks works, long day, double peakM3s, double mean = 1, bool river = true)
+        {
+            var hours = new double[10];
+            var inflow = new double[10];
+            var rain = new double[10];
+            for (int k = 0; k < 10; k++)
+            {
+                hours[k] = 3;
+                inflow[k] = k >= 4 && k < 8 ? peakM3s : mean;
+                rain[k] = k >= 3 && k < 7 ? 3 : 0;
+            }
+
+            return DamAlerts.Forecast(works, day, hours, rain, 2, d => river ? inflow : null, d => 40_000);
+        }
+
         [Test]
-        public void TomorrowsHeavyRainOnAFullReservoirIsForecastADayAhead()
+        public void TomorrowsLargeReleaseIsForecastADayAhead()
         {
             (DamWorks works, _, _, Dam dam) = FullDam(years: 1000, mean: 1, catchment: 1e7);
-            Assert.That(DamAlerts.ForecastPeakM3s(1, 1e7, 100, 1), Is.GreaterThan(DamAlerts.ForecastPeakM3s(1, 1e7, 100, 0)), "soaked ground runs off more");
-            Assert.That(DamAlerts.ForecastPeakM3s(1, 1e7, 0, 1), Is.EqualTo(1d), "no rain: the river's mean");
-            Assert.That(DamAlerts.ForecastPeakM3s(1, 0, 10, 0.5), Is.GreaterThan(1d), "a stand-in catchment from the mean flow");
-
-            Assert.That(DamAlerts.Forecast(works, 100, 1, 0.5), Is.Empty, "a little rain the reservoir holds");
-            List<DamAlertEvent> events = DamAlerts.Forecast(works, 100, 120, 1);
+            double volume = dam.VolumeM3, head = dam.Safety.HeadM;
+            Assert.That(Forecast(works, 100, 1.5), Is.Empty, "ordinary rain");
+            Assert.That(Forecast(works, 100, 120, river: false), Is.Empty, "no river of the map runs into it: its inflow is steady");
+            List<DamAlertEvent> events = Forecast(works, 100, 40);
             Assert.That(events.Count, Is.EqualTo(1));
             Assert.That(events[0].Kind, Is.EqualTo(DamAlertKind.Forecast));
             Assert.That(events[0].TimesMean, Is.GreaterThanOrEqualTo(DamAlerts.LargeReleaseTimesMean));
+            Assert.That(events[0].FlowM3s, Is.EqualTo(40).Within(0.2), "the flood the rivers will bring, not one of its own making");
             Assert.That(dam.Safety.ForecastDay, Is.EqualTo(100L));
-            Assert.That(DamAlerts.Forecast(works, 100, 120, 1), Is.Empty, "said once for that day");
-            Assert.That(DamAlerts.Forecast(works, 101, 120, 1).Count, Is.EqualTo(1), "and again for the next");
+            Assert.That(dam.VolumeM3, Is.EqualTo(volume), "only looked at");
+            Assert.That(dam.Safety.HeadM, Is.EqualTo(head));
+            Assert.That(Forecast(works, 100, 40), Is.Empty, "said once for that day");
+            Assert.That(Forecast(works, 101, 40).Count, Is.EqualTo(1), "and again for the next");
+        }
+
+        [Test]
+        public void AFloodTheReservoirHasRoomForIsNotForecastAsARelease()
+        {
+            (DamWorks works, _, _, Dam dam) = FullDam(years: 1000, mean: 1, catchment: 1e7);
+            dam.VolumeM3 = 0.05 * dam.FullVolumeM3;
+            double peak = 0.7 * dam.FullVolumeM3 / (12 * 3_600d);   // most of the room in the reservoir in twelve hours
+            Assert.That(peak, Is.GreaterThan(3), "several times the river's mean");
+            Assert.That(Forecast(works, 100, peak), Is.Empty);
+        }
+
+        [Test]
+        public void TheReleaseForecastIsTheOneThatComes()
+        {
+            (DamWorks works, DamSafetyWorks safety, PlayWater water, Dam dam) = FullDam(years: 1000, mean: 1, catchment: 1e7);
+            var hours = new double[24];
+            var inflow = new double[24];
+            for (int k = 0; k < 24; k++)
+            {
+                hours[k] = 1;
+                inflow[k] = k >= 6 && k < 14 ? 30 : 1;
+            }
+
+            double foreseen = DamAlerts.PeakReleaseM3s(dam, dam.Safety, water.Get(dam.BodyId).Area, works.MinimumFlowShare, works.SeasonPermille, hours, inflow, new double[24]);
+            long now = dam.DoneMs;
+            double came = 0;
+            for (int k = 0; k < 24; k++) came = Math.Max(came, Hour(works, safety, water, ref now, inflow[k]));
+            Assert.That(came, Is.GreaterThan(3));
+            Assert.That(foreseen, Is.EqualTo(came).Within(0.15 * came));
+        }
+
+        [Test]
+        public void OfTwoDamsOnAStretchTheLowerIsForecastFromWhatTheUpperLetsOut()
+        {
+            (DamWorks works, _, PlayWater water, Dam upper) = FullDam(years: 1000, mean: 1, catchment: 1e7);
+            DamPlan plan = DamPlanner.Plan(new DamRequest { Xs = new[] { 200f, 800f }, Zs = new[] { 300f, 300f }, CrestLevel = 16f, Type = DamType.Embankment },
+                N, N, 0f, 0f, Cell, Valley, new StandInGround());
+            Dam lower = works.Add(plan, 0, startFull: true);
+            lower.Rules.Mode = DamMode.Conserve;
+            works.Step(lower.DoneMs, 3_600, water, d => (0d, 0d), null);
+            new DamSafetyWorks().Attach(works, d => (1, 1e7));
+            DamSafetyWorks.Size(lower.Safety, lower, 1000, 1, 1e7);
+            upper.VolumeM3 = 0.05 * upper.FullVolumeM3;
+
+            var hours = new double[] { 3, 3, 3, 3, 3, 3 };
+            double flood = 0.7 * upper.FullVolumeM3 / (12 * 3_600d);
+            var inflow = new[] { 1, 1, flood, flood, flood, flood };
+            List<DamAlertEvent> Ask(long day, Func<Dam, (int reach, double along)> chain) => DamAlerts.Forecast(works, day, hours, new double[6], 0, d => inflow, d => 40_000, chain);
+            Assert.That(Ask(100, d => (0, d == upper ? 10 : 20)), Is.Empty, "the upper one has room for the flood, so none reaches the lower");
+            Assert.That(Ask(101, d => (0, d == upper ? 20 : 10)).Select(e => e.DamId), Is.EqualTo(new[] { lower.Id }), "the full one first: it lets the flood through, and the other holds it");
         }
 
         [Test]

@@ -98,12 +98,19 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>What the municipality would pay for the pieces, each with its earthworks and bridges; 0 in the scenario editor.</summary>
-        public static long BillCents(EntityManager em, IReadOnlyList<FreePathRoad> pieces, CrossSection section, TerraformContext context)
+        public static long BillCents(EntityManager em, IReadOnlyList<FreePathRoad> pieces, CrossSection section, TerraformContext context,
+            List<Core.Forestry.ForestStands.Felling> wood = null)
         {
             section ??= Footpath;
             long cents = 0;
-            foreach (FreePathRoad piece in pieces) cents += RoadBills.RoadCents(em, piece.Curve, section, piece.Vertical, context, shape: piece.Shape);
-            return cents;
+            wood ??= new List<Core.Forestry.ForestStands.Felling>();
+            foreach (FreePathRoad piece in pieces)
+            {
+                cents += RoadBills.RoadCents(em, piece.Curve, section, piece.Vertical, context, out Core.Forestry.ForestStands.Felling felled, shape: piece.Shape);
+                wood.Add(felled);
+            }
+
+            return math.max(0L, cents - Simulation.Zoning.WoodlandWorks.SharedCents(wood));   // #1823
         }
 
         public void Apply(EntityManager entityManager, ulong tick)
@@ -117,10 +124,21 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            if (Context != TerraformContext.ScenarioEditor && !RoadCharges.CanAfford(RoadCosts.OwnerOf(section), BillCents(entityManager, pieces, section, Context)))
+            if (Context != TerraformContext.ScenarioEditor)
             {
-                Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this path."));
-                return;
+                var wood = new List<Core.Forestry.ForestStands.Felling>();
+                long bill = BillCents(entityManager, pieces, section, Context, wood);
+                if (FellingPermit.Refuse(Issuer, wood.ToArray()) is string permit)   // the whole path is one work (#1823)
+                {
+                    Reason = permit;
+                    return;
+                }
+
+                if (!RoadCharges.CanAfford(RoadCosts.OwnerOf(section), bill))
+                {
+                    Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this path."));
+                    return;
+                }
             }
 
             var points = new List<float3>();

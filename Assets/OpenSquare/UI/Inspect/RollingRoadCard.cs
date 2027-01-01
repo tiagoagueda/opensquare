@@ -38,17 +38,18 @@ namespace OpenSquare.UI
             string ramp = FreightGlyphs.Of(LoadingPlaceKind.RollingRoadRamp), park = FreightGlyphs.Of(FreightStorageKind.LorryPark);
             VisualElement queue = Ui.Box("os-dock-option-row");
             (int here, int coming) = RollingRoadLines.Queue(line.Ends[end], world.GetExistingSystemManaged<TrafficSystem>()?.Tick ?? 0);
-            queue.Add(FreightTerminalInspector.Shown(null, IconKind.Freight, RollingRoadFacts.Queue(here, coming), false));
+            queue.Add(FreightTerminalInspector.Shown(null, IconKind.Freight, With(RollingRoadFacts.Queue(here, coming), Waiting(system, line.Ends[end])), false));
             long metres = line.Ends[end].QueueMetres(system.Shuttles.Rules);
             queue.Add(FreightTerminalInspector.Shown(park, IconKind.Wait, RollingRoadFacts.CheckIn(figures, metres, system.Shuttles.Rules.LorryMetres), metres >= figures.LaneMetres));
             queue.Add(FreightTerminalInspector.Shown(ramp, IconKind.Train, RollingRoadFacts.TrainOf(figures), false));
             queue.Add(FreightTerminalInspector.Shown(FreightGlyphs.Of(PlaceFlags.DangerousGoods), IconKind.Warning, HazardFacts.RollingRoad(terminal), !terminal.RollingRoadTakesDangerous));
+            if (RollingRoadLines.OnlyRamp(terminal)) FreightTerminalInspector.AddBarred(terminal, queue); // else with its goods trains
             view.Add(queue);
 
             if (line.Runs.Count > 0)
             {
                 VisualElement trains = Ui.Box("os-dock-option-row", "os-dock-option-row-next");
-                foreach (ShuttleRun r in line.Runs) trains.Add(FreightTerminalInspector.Shown(null, IconKind.Train, RollingRoadFacts.Train(r, line.Train?.Places ?? 0, end), false));
+                foreach (ShuttleRun r in line.Runs) trains.Add(FreightTerminalInspector.Shown(null, IconKind.Train, With(RollingRoadFacts.Train(r, line.Train?.Places ?? 0, end), Aboard(system, r)), false));
                 view.Add(trains);
             }
 
@@ -67,9 +68,37 @@ namespace OpenSquare.UI
             ShuttleRun aboard = lorries?.FindRun(line.Runs.IndexOf(run));
             view.Row(IconKind.Freight, RollingRoadFacts.Train(aboard, places, on),
                 // TRANSLATORS: A row in the vehicle inspector, for a train that carries lorries with their drivers.
-                Translations.T("One lorry on each wagon; it runs between its terminal in town and the railway out of the map"));
+                With(Translations.T("One lorry on each wagon; it runs between its terminal in town and the railway out of the map"), Aboard(system, aboard)));
             DangerousLoadCard.Lorries(world, aboard, view);
         }
+
+        // The real lorries that wait at an end or drive there, and those aboard a train, where the calendar is fast (#1694).
+        static string Waiting(CarShuttleSystem system, ShuttleTerminal end)
+        {
+            int drawn = 0, real = 0;
+            long kg = 0;
+            foreach (ShuttleArrival a in end.Waiting) Count(system, a.Ticket, a.Count, ref drawn, ref real, ref kg);
+            return RollingRoadFacts.DrawnFor(drawn, real, kg);
+        }
+
+        static string Aboard(CarShuttleSystem system, ShuttleRun run)
+        {
+            if (system == null || run == null) return null;
+            int drawn = 0, real = 0;
+            long kg = 0;
+            foreach (ShuttleLoad t in run.Tickets) Count(system, t.Ticket, t.Count, ref drawn, ref real, ref kg);
+            return RollingRoadFacts.DrawnFor(drawn, real, kg);
+        }
+
+        static void Count(CarShuttleSystem system, long ticket, int count, ref int drawn, ref int real, ref long kg)
+        {
+            (int lorries, long goods) = system.Journeys.Real(ticket, count);
+            drawn += count;
+            real += lorries;
+            kg += goods;
+        }
+
+        static string With(string text, string more) => more == null ? text : text + "\n" + more;
 
         static void Heading(InspectView view) =>
             // TRANSLATORS: Heading on the card of a railway terminal, and of a train: trains that carry whole lorries with their drivers.

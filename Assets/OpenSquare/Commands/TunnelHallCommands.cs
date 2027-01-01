@@ -175,7 +175,7 @@ namespace OpenSquare.Commands
             TransportOwner owner = Kind == TunnelHallKind.Rescue ? RoadCosts.OwnerOf(SegmentCrossSection.Read(em, segment)) : TransportOwner.Municipal;
             TunnelHallEditor.TakeBack(em, hall, segment, UpkeepPerYearCents, LoadKw, BuiltMs);
             Undone = true;
-            RoadCharges.Pay(owner, -PaidCents);
+            RoadCharges.Pay(owner, -PaidCents, SegmentCrossSection.Read(em, segment));
         }
     }
 }

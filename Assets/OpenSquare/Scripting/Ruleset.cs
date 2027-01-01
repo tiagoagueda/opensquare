@@ -200,6 +200,38 @@ namespace OpenSquare.Scripting
         /// </summary>
         public IReadOnlyList<string> ContestedProjects { get; private set; } = Core.Politics.ContestedProjects.Defaults;
 
+        /// <summary>
+        /// Whether the state's transfers to municipalities and the region rise and fall with the national
+        /// government's line (issue #1794), from <c>government_sets_transfers</c>; false when the ruleset says
+        /// nothing: a formula fixed by law.
+        /// </summary>
+        public bool GovernmentSetsTransfers { get; private set; }
+
+        /// <summary>
+        /// The share of the electors who must vote for a referendum's yes to count (issue #1796), basis points,
+        /// from <c>referendum_min_turnout</c> (0.5: half of them); 0, no minimum, when the ruleset says nothing.
+        /// </summary>
+        public int ReferendumMinTurnoutBp { get; private set; }
+
+        /// <summary>
+        /// Months a proposal waits after it was turned down before the same one may be put forward again
+        /// (<c>proposals.retry_months</c>, issue #1789), and after a referendum said no
+        /// (<c>proposals.referendum_retry_months</c>). 0: at once.
+        /// </summary>
+        public int RetryMonths { get; private set; } = DefaultRetryMonths;
+
+        public int ReferendumRetryMonths { get; private set; } = DefaultReferendumRetryMonths;
+
+        public const int DefaultRetryMonths = 6, DefaultReferendumRetryMonths = 12;
+
+        void ReadProposals(LuaTableReader root)
+        {
+            LuaTableReader p = root.Table("proposals");
+            if (p == null) return;
+            RetryMonths = (int)p.Integer("retry_months", DefaultRetryMonths, 0, 60);
+            ReferendumRetryMonths = (int)p.Integer("referendum_retry_months", DefaultReferendumRetryMonths, 0, 60);
+        }
+
         /// <summary>Loads every ruleset the packages declare, in load order.</summary>
         public static List<Ruleset> LoadAll(IEnumerable<ModPackage> loadOrder, in SimClock clock, List<string> errors = null)
         {
@@ -301,6 +333,9 @@ namespace OpenSquare.Scripting
                 r.Construction = ZoneRulesReader.ReadConstruction(reader);
                 r.ReadApprovals(reader);
                 r.ContestedProjects = ReadContestedProjects(reader);
+                r.GovernmentSetsTransfers = reader.Bool("government_sets_transfers", false);
+                r.ReferendumMinTurnoutBp = (int)reader.Fixed("referendum_min_turnout", 10_000, 0, 0, 10_000);
+                r.ReadProposals(reader);
                 r.Services = ReadServices(reader);
                 r.ReadNetworks(reader);
                 r.Concessions = ReadConcessions(reader);
@@ -555,6 +590,12 @@ namespace OpenSquare.Scripting
                 if (tax.Period != "year" && tax.Period != "month" && tax.Period != "transaction")
                 {
                     throw t.Error("'period' must be \"year\", \"month\" or \"transaction\"");
+                }
+
+                tax.RentedHomePayer = t.Enum("rented_home_payer", Core.Economy.HomeTaxPayer.Owner);
+                if (t.Has("rented_home_payer") && tax.Base != "assessed_value")
+                {
+                    throw t.Error("'rented_home_payer' belongs to a tax on \"assessed_value\"");
                 }
 
                 taxes.Add(tax);
@@ -854,6 +895,16 @@ namespace OpenSquare.Scripting
             });
             rules.MotorcycleFiltering = ReadByCountry(t, "motorcycle_filtering", Core.Traffic.FilteringRule.None, ReadFiltering);
             rules.CourierMotorcyclePermille = t.Has("courier_motorcycle_share") ? (int)t.Fixed("courier_motorcycle_share", 1000, 0, 0, 1000) : (int?)null;
+        }
+
+        /// <summary><c>busy_hour_share = { cars = 0.1, lorries = 0.1 }</c> (issues #1949, #1783): each a number, or a <c>default</c> and regions, each a <c>rule</c> and its <c>countries</c>.</summary>
+        static void ReadBusyHour(LuaTableReader t, TrafficRules rules)
+        {
+            if (!t.Has("busy_hour_share")) return;
+            LuaTableReader shares = t.Table("busy_hour_share");
+            static int Share(LuaTableReader r, string key) => (int)r.Fixed(key, 1000, Core.Traffic.BusyHour.All, Core.Traffic.BusyHour.Least, Core.Traffic.BusyHour.All);
+            rules.CarsBusyHourPermille = ReadByCountry(shares, "cars", Core.Traffic.BusyHour.All, Share);
+            rules.LorriesBusyHourPermille = ReadByCountry(shares, "lorries", Core.Traffic.BusyHour.All, Share);
         }
 
         /// <summary>One filtering rule: "none", "stopped", or <c>{ up_to = 50, difference = 20 }</c>, km/h.</summary>
@@ -1170,7 +1221,8 @@ namespace OpenSquare.Scripting
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
             };
             ReadMotorcycleShares(t, rules); // issue #926
-            ReadMotorcycleTreatment(t, rules); // issue #935
+            ReadMotorcycleTreatment(t, rules);
+            ReadBusyHour(t, rules); // issue #935
             ReadTramSignals(t, rules); // #1259
             rules.NoviceBloodAlcoholLimitMgPerL = (int)t.Fixed("novice_blood_alcohol_limit", 1000, rules.BloodAlcoholLimitMgPerL, 0, 5000);
 
@@ -1853,7 +1905,7 @@ namespace OpenSquare.Scripting
                 }
             }
 
-            var rules = new Core.Disasters.EarthquakeRules();
+            var rules = new Core.Disasters.EarthquakeRules { SetsHazard = t.Has("reference_pga") || t.Has("max_magnitude") };
             rules.ReferencePgaG = t.Fixed("reference_pga", 1000, (long)Math.Round(rules.ReferencePgaG * 1000), 0, 2000) / 1000d;
             rules.MaxMagnitude = t.Fixed("max_magnitude", 10, (long)Math.Round(rules.MaxMagnitude * 10), 40, 95) / 10d;
             rules.BValue = t.Fixed("b_value", 100, (long)Math.Round(rules.BValue * 100), 50, 200) / 100d;

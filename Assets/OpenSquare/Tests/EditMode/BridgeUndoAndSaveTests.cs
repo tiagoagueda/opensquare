@@ -275,6 +275,12 @@ namespace OpenSquare.Tests
             Entity road = Viaduct();
             BridgeOperations.KeepRulesOfOldSaves(Em);
             BridgeDamage.Mended(Em, road, new DamageRecord { Before = 380, PeakPermille = 300 });
+            // Half of it rebuilt from nothing (#1818) leaves the other half as worn as it was.
+            var half = new LengthSpans();
+            half.Add(0f, 0.5f);
+            BridgeDamage.Mended(Em, road, new DamageRecord { Before = 380, PeakPermille = 1000, Reached = half });
+            Assert.That(State(road).Decay, Is.EqualTo(0.31f).Within(1e-4f));
+            BridgeDamage.Mended(Em, road, new DamageRecord { Before = 380, PeakPermille = 300 });
             Assert.That(State(road).InspectedDay, Is.EqualTo(Today), "no inspection of the new rules is called for");
             Assert.That(State(road).Decay, Is.EqualTo(0.62f).Within(1e-4f));
             BridgeUpkeepSystem.Step(Em, Start + GameCalendar.MsPerDay, 1, null, BridgeUpkeep.Current);

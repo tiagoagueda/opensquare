@@ -339,6 +339,12 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public int BuildDays;
 
-        public double TotalCost => Earthworks.Cost + Structures.Cost + Tunnel.Cost + Construction.Total / 100.0;
+        /// <summary>The wood it would fell (issue #1823), in a game only; null when not worked out.</summary>
+        public Core.Forestry.ForestStands.Felling Wood;
+
+        /// <summary>The felling fee for <see cref="Wood"/>, cents; paid with the earthworks.</summary>
+        public long WoodCents;
+
+        public double TotalCost => Earthworks.Cost + Structures.Cost + Tunnel.Cost + (Construction.Total + WoodCents) / 100.0;
     }
 }

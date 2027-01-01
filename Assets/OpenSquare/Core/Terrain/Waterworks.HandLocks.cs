@@ -239,6 +239,14 @@ namespace OpenSquare.Core.Terrain
             return true;
         }
 
+        /// <summary>
+        /// A lock's price comes off its canal's cost again as its placing is undone: what was paid, without the relaying of
+        /// roads and poles beside it (issue #1808), which is no part of the canal and never went on its cost, its upkeep and
+        /// the price of mending it.
+        /// </summary>
+        public static void TakeOffCost(WaterCanal c, long paidCents, long relayCents) =>
+            c.CostCents = Math.Max(0L, c.CostCents - Math.Max(0L, paidCents - Math.Max(0L, relayCents)));
+
         /// <summary>The index of a canal's lock placed by hand at <paramref name="along"/> (within a metre), or -1.</summary>
         public static int HandLockAt(WaterCanal c, float along)
         {

@@ -56,6 +56,10 @@ namespace OpenSquare.Presentation.Tools
         List<Bezier3> m_Pieces = new List<Bezier3>();
         string m_Reason;
         long m_Cents;
+
+        /// <summary>The wood the path fells, on the card (#1823), and the stands that need the state's permit first, or null.</summary>
+        string m_WoodNote;
+        float2[] m_NeedPermit;
         float m_PlannedAt;
         bool m_Unplanned;
         float2? m_Hover;
@@ -179,13 +183,18 @@ namespace OpenSquare.Presentation.Tools
             {
                 var quote = new CostQuote();
                 if (m_Reason != null) quote.Refusal = m_Reason;
-                else quote.CostCents = m_Cents;
+                else (quote.CostCents, quote.Note) = (m_Cents, m_WoodNote);
                 if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
             }
 
             if (!letGo) return;
             if (m_Pieces.Count > 0 && m_Reason == null) SentCommands.Send(new BuildFreePathCommand(m_Pieces.ToArray(), Section, GameSession.TerraformContext, Over, Bridges));
-            else if (m_Reason != null) SentCommands.Tell(m_Reason);
+            else if (m_Reason != null)
+            {
+                SentCommands.Tell(m_Reason);
+                if (m_NeedPermit != null) StateAsks.OfferFelling(this, m_NeedPermit); // the button by the hint asks for it (#1823)
+            }
+
             Drop();
         }
 
@@ -199,7 +208,10 @@ namespace OpenSquare.Presentation.Tools
             m_Raised = Gap = 0f;
             m_Main = default;
             m_Roads.Clear();
+            m_WoodNote = null;
+            m_NeedPermit = null;
             CrossSection section = Section;
+            var wood = new List<Core.Forestry.ForestStands.Felling>();
             foreach (Bezier3 piece in m_Pieces)
             {
                 if (BuildRoadCommand.OnMap(piece)) continue;
@@ -235,7 +247,18 @@ namespace OpenSquare.Presentation.Tools
                     return;
                 }
 
-                if (GameSession.TerraformContext != TerraformContext.ScenarioEditor) m_Cents += RoadBills.StreetCents(plan, section, piece);
+                if (GameSession.TerraformContext == TerraformContext.ScenarioEditor) continue;
+                m_Cents += RoadBills.StreetCents(plan, section, piece);
+                if (RoadCosts.OwnerOf(section) == Core.Transport.TransportOwner.Municipal) wood.Add(plan.Wood);
+            }
+
+            // The whole path is one work (#1823): its wood is part of the price, and needs the state's permit above a hectare.
+            m_Cents = math.max(0L, m_Cents - Simulation.Zoning.WoodlandWorks.SharedCents(wood));
+            m_WoodNote = Simulation.Zoning.WoodlandWorks.Note(Simulation.Zoning.WoodlandWorks.Together(wood));
+            if (FellingPermit.Refusal(Core.Politics.GovernanceSession.LocalPlayer, wood.ToArray()) is string permit)
+            {
+                m_Reason = Translations.T(permit);
+                m_NeedPermit = FellingPermit.Stands(wood.ToArray());
             }
         }
 

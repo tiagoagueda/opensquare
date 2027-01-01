@@ -70,7 +70,7 @@ namespace OpenSquare.Core.Keys
 
         // Terrain tools
         public const string TerrainRaise = "terrain.raise", TerrainLower = "terrain.lower", TerrainFlatten = "terrain.flatten",
-            TerrainSmooth = "terrain.smooth", TerrainRestore = "terrain.restore", ScenarioEditor = "terrain.scenarioEditor";
+            TerrainSmooth = "terrain.smooth", TerrainRestore = "terrain.restore";
 
         // Pipes and cables, transport, service buildings, props
         public const string UtilityOverhead = "utility.overhead", UtilityMains = "utility.mains", TransportMitigation = "transport.mitigation",
@@ -230,8 +230,6 @@ namespace OpenSquare.Core.Keys
             Add(KeyIds.TerrainFlatten, Translations.Mark("Flatten the ground"), E, "Digit6");
             Add(KeyIds.TerrainSmooth, Translations.Mark("Smooth the ground"), E, "Digit7");
             Add(KeyIds.TerrainRestore, Translations.Mark("Restore the ground"), E, "Digit8");
-            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
-            Add(KeyIds.ScenarioEditor, Translations.Mark("Scenario editor"), E, "F9");
 
             // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.UtilityOverhead, Translations.Mark("Overhead lines"), KeyContexts.Utility, "Digit9");

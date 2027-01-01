@@ -31,6 +31,7 @@ namespace OpenSquare.UI
             s_Frame?.Dispose();
             // TRANSLATORS: The title of the list of the city's bridges, and its button. Short text: keep the translation short too
             var frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.RoadElevated, "Bridges");
+            frame.SetHelp();
             s_Frame = frame;
             frame.Root.schedule.Execute(() =>
             {

@@ -35,7 +35,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>The wagons of a mixed train in their order (<see cref="TransitVehicleType.WagonGroups"/>, without their payload); null for a train of one class.</summary>
         public WagonGroup[] Groups;
 
-        /// <summary>How many real trains this one stands for (#1694), 1 or more; nothing makes it another number yet.</summary>
+        /// <summary>How many real trains this one stands for (#1694), 1 or more.</summary>
         public int RealTrains;
 
         /// <summary>The most real trains one may stand for in a save.</summary>

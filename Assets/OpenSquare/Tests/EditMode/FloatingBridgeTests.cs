@@ -214,7 +214,7 @@ namespace OpenSquare.Tests
             weather.Add(0.001, 0, 10);
             flow.Step(weather, 1000, null, 2027);
             foreach (RiverReach reach in flow.Reaches) reach.FlowM3s = reach.InflowM3s = 20_000;
-            RiverFloodSession.Step(Start);
+            RiverFloodSession.Step(Em, Start);
             Assert.That(RiverFloodSession.Active, Is.True);
 
             BridgeOperations.FloodDay(Em, BridgeOperations.Bridges(Em), 7, Start, BridgeUpkeep.Current);

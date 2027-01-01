@@ -51,6 +51,8 @@ namespace OpenSquare.UI
             string name = Translations.T(StockClasses.Name(use.Stock));
             // TRANSLATORS: On a railway goods terminal's card. {0} is a kind of goods (Containers, Bulk goods...), {1} the weight that lies there and {2} the most there is room for.
             string text = Translations.T("{0}: {1} of {2}", name, Tonnes(use.Kg), Tonnes(use.CapKg));
+            // TRANSLATORS: On a railway goods terminal's card, under "0 t of 36,720 t": why the room is larger than its stores. Time in the city runs much faster than the trains. {0} is how many times; {1} is a weight, what fits in the stores at once.
+            if (use.Turns > 1 && use.CapKg > 0) text += "\n" + Translations.N(use.Turns, "Its stores keep {1} at once, filled up to {0} time while a train is on its way", "Its stores keep {1} at once, filled up to {0} times while a train is on its way", Tonnes(use.CapKg / use.Turns));
             // TRANSLATORS: On a railway goods terminal's card, after the weight that lies there. {0} is a weight of goods on lorries and trains to it.
             if (use.OnTheWayKg > 0) text += "\n" + Translations.T("{0} on the way", Tonnes(use.OnTheWayKg));
             // TRANSLATORS: On a railway goods terminal's card: more goods lie there than it has room for, so it takes no more until trains or lorries have fetched some.
@@ -74,6 +76,14 @@ namespace OpenSquare.UI
         public static string NoWagon(StockClass stock) =>
             // TRANSLATORS: On a railway goods terminal's card. {0} is a kind of goods (Containers, Timber...): no wagon for them exists yet or runs on the terminal's track.
             Translations.T("{0}: no wagon for them on this track", Translations.T(StockClasses.Name(stock)));
+
+        /// <summary>The same at a terminal: nothing hauls it, or its wagons are too long for the terminal's short track (#1364).</summary>
+        public static string NoWagon(TerminalModel work, StockClass stock) => !work.IsTooLong(stock) ? NoWagon(stock) : TooLong(Translations.T(StockClasses.Name(stock)));
+
+        /// <summary>Why goods, a class or a list of them, do not go by a terminal's trains: its track is too short for their wagons.</summary>
+        public static string TooLong(string goods) =>
+            // TRANSLATORS: On the card of a railway goods terminal or a firm's own siding. {0} is a kind of goods (Containers, Timber...) or a list of dangerous goods, such as "Fuel (UN 1203)": the track is so short that no train with a wagon for them fits, so they go by road.
+            Translations.T("{0}: the track is too short for a train with their wagons", goods);
 
         /// <summary>The classes a terminal's places work but no wagon carries.</summary>
         public static List<StockClass> WithoutWagon(TerminalModel work)

@@ -100,6 +100,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The station climate a generated map was made with, from map.json ("Porto"); null for the default.</summary>
         public string ClimateName;
 
+        /// <summary>The natural hazards chosen for an invented map (<see cref="Disasters.PlaceHazards.Types"/>), from map.json; null for the usual ones.</summary>
+        public string HazardsId;
+
         /// <summary>The map folder's own climate (climate.json); null when it has none, and the stations are used.</summary>
         public Sky.Climate Climate;
 
@@ -148,7 +151,45 @@ namespace OpenSquare.Core.Terrain
         public static byte TreePlanAt(CategoryLayer plan, CategoryLayer cover, float2 xz)
         {
             byte use = plan.At(xz);
-            return cover != null && (use == (byte)LandUse.Natural || use == (byte)LandUse.Protected) ? LandCover.TreePlan(use, cover.At(xz)) : use;
+            return cover != null && LandCover.IsWild(use) ? LandCover.TreePlan(use, cover.At(xz), OriginalAt(plan, xz)) : use;
+        }
+
+        /// <summary>
+        /// Whether wild plants may stand at a point (issue #1823): the plan has it natural and trees can grow there, or the
+        /// plan has given it to something else but the wood that was there still stands. A stand is 64 m wide, so its
+        /// parts that were never natural are left out.
+        /// </summary>
+        public static bool WoodedAt(CategoryLayer plan, CategoryLayer cover, Forestry.ForestStands stands, float2 xz)
+        {
+            if (LandCover.IsWild(TreePlanAt(plan, cover, xz))) return true;
+            if (LandCover.IsWild(plan.At(xz)) || stands == null || !stands.StandsAt(xz.x, xz.y, out Forestry.StandUse use)) return false;
+            byte original = OriginalAt(plan, xz);
+            if (LandCover.IsWild(original)) return LandCover.IsWild(cover == null ? original : LandCover.TreePlan(original, cover.At(xz), original));
+            if (use != Forestry.StandUse.Planned) return false;
+            const float side = Forestry.ForestStands.CellMetres;
+            var centre = new float2(stands.OriginX + (math.floor((xz.x - stands.OriginX) / side) + 0.5f) * side, stands.OriginZ + (math.floor((xz.y - stands.OriginZ) / side) + 0.5f) * side);
+            return !LandCover.IsWild(OriginalAt(plan, centre)); // a wood the player grew
+        }
+
+        /// <summary>
+        /// The plan as the forest stands read it (<see cref="TreePlanAt"/>): ground that bears no wood, sand and real
+        /// grassland, is <see cref="Forestry.ForestStands.LandTreeless"/>, so a stand laid out there by an older game goes (issue #1824).
+        /// In the scenario editor (<paramref name="editor"/>) land that is natural neither by the plan nor by the map is
+        /// treeless too: woods the designer painted go when they are painted over.
+        /// </summary>
+        public static byte StandPlanAt(CategoryLayer plan, CategoryLayer cover, float2 xz, bool editor)
+        {
+            byte trees = TreePlanAt(plan, cover, xz);
+            if (LandCover.IsWild(trees)) return trees;
+            bool natural = LandCover.IsWild(plan.At(xz));
+            return natural || (editor && !LandCover.IsWild(OriginalAt(plan, xz))) ? Forestry.ForestStands.LandTreeless : trees;
+        }
+
+        /// <summary>The plan's class at a point before anyone changed it: what the import or the generator gave.</summary>
+        static byte OriginalAt(CategoryLayer plan, float2 xz)
+        {
+            int2 cell = plan.Grid.CellAt(xz, 0);
+            return plan.Original(0, cell.x, cell.y);
         }
 
         /// <summary>
@@ -354,6 +395,25 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Small water bodies with their outlines, drawn to the outline instead of as squares of the water grid (issue #1117); none for maps imported before they were kept.</summary>
         public IReadOnlyList<WaterPond> WaterPonds { get; internal set; } = Array.Empty<WaterPond>();
 
+        /// <summary>The outlines of an imported map's lakes and reservoirs wider than a pond (issue #1814); none for maps imported before they were kept.</summary>
+        public IReadOnlyList<WaterPond> WaterLakes { get; internal set; } = Array.Empty<WaterPond>();
+
+        /// <summary>Whether a lake, reservoir or pond of an imported map stands over a point, by their outlines.</summary>
+        public bool InLakeOutline(float x, float z)
+        {
+            foreach (WaterPond lake in WaterLakes)
+            {
+                if (lake.Contains(x, z)) return true;
+            }
+
+            foreach (WaterPond pond in WaterPonds)
+            {
+                if (pond.Contains(x, z)) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Real mean flows of the map's rivers (issue #581, <c>water/river-means.json</c>); empty when the map gives none.</summary>
         public IReadOnlyList<RiverMeanFlow> RiverMeans { get; internal set; } = Array.Empty<RiverMeanFlow>();
         public IWaterSource WaterSource => m_Water;
@@ -497,6 +557,15 @@ namespace OpenSquare.Core.Terrain
             return b == null ? (0, float.NaN) : (body, b.Level);
         }
 
+        /// <summary>The water surface at a point as it is without flood water standing there (NaN where dry): what a waterworks can count on (issue #1813).</summary>
+        public float LastingSurfaceAt(float2 xz)
+        {
+            int body = PlayWaterBodyAt(xz.x, xz.y).body;
+            if (body == 0 || m_PlayWater.Get(body).Kind is not (WaterBodyKind.Flood or WaterBodyKind.Pond)) return WaterSurfaceAt(xz);
+            float2 g = (Definition.Clamp(xz) - Definition.Min) / Definition.CellSize;
+            return FixedWaterSample(0, (int)math.round(g.x), (int)math.round(g.y));
+        }
+
         /// <summary>Play-time water at sample (i, j) of a level, NaN where there is none.</summary>
         float PlayWaterSample(int level, int i, int j) =>
             m_PlayWater == null || m_PlayWater.Count == 0 ? float.NaN : m_PlayWater.SurfaceAt(i << level, j << level);
@@ -559,6 +628,16 @@ namespace OpenSquare.Core.Terrain
             float surface = WaterSurfaceAt(xz);
             if (Definition.IsTidal(surface)) surface -= Definition.Tide.MaxRise;
             return float.IsNaN(surface) ? 0f : math.max(0f, surface - HeightAt(xz));
+        }
+
+        /// <summary>
+        /// The highest effective water surface of the four level-0 samples round a world position, NaN when all are
+        /// dry: for ground below sea level, which is dry land or the edge of a bed (<see cref="DryLand"/>, issue #1820).
+        /// </summary>
+        public float WaterSurfaceRound(float2 xz)
+        {
+            int2 g = (int2)math.floor((Definition.Clamp(xz) - Definition.Min) / Definition.CellSize);
+            return DryLand.Highest(WaterSample(0, g.x, g.y), WaterSample(0, g.x + 1, g.y), WaterSample(0, g.x, g.y + 1), WaterSample(0, g.x + 1, g.y + 1));
         }
 
         /// <summary>Whether there is water standing over the ground at a world position.</summary>
@@ -761,6 +840,15 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>Original (layer 0) height at a world position.</summary>
         public float BaseHeightAt(float2 xz) => Interpolate(xz, includeDelta: false);
+
+        /// <summary>The level of the map's own water at a point, or of its ground before any work where dry, metres: what a river really falls (issue #1813).</summary>
+        public float FixedLevelAt(float x, float z)
+        {
+            var xz = new float2(x, z);
+            float2 g = (Definition.Clamp(xz) - Definition.Min) / Definition.CellSize;
+            float water = FixedWaterSample(0, (int)math.round(g.x), (int)math.round(g.y));
+            return float.IsNaN(water) ? BaseHeightAt(xz) : water;
+        }
 
         float Interpolate(float2 xz, bool includeDelta)
         {

@@ -108,6 +108,7 @@ namespace OpenSquare.UI
 
             if (DisasterDamage.RecordOf(em, e) != null) view.Row(IconKind.Warning, Translations.T("Damaged, being repaired"), null, FactTone.Warning);
             if (b.Shut) view.Row(IconKind.Ban, Translations.T("Drained: no boat crosses"), Translations.T("The stop gates at its ends keep the water in the canal."), FactTone.Warning);
+            // TRANSLATORS: A row on a canal bridge's card, with the button that shuts or opens the gates at its ends that hold the canal's water back. Short text: keep the translation short too
             VisualElement row = view.Row(IconKind.Water, Translations.T("Stop gates"), Translations.T("Shut, they keep the canal's water in while the trough is empty."));
             row.Add(Ui.Box("os-grow"));
             bool shut = !b.Shut;

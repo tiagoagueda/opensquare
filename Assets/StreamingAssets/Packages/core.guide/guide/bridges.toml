@@ -1,0 +1,27 @@
+# Guide page: Bridges (issue #1765). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/ROADS.md 'Bridge upkeep'
+#   - UI/Hud/BridgesPanel.cs, UI/Inspect/RoadInspector.Bridges.cs
+#   - Core/Roads/Bridges/BridgeUpkeep.cs, BridgeLife.cs (the ruleset sets the figures, so the page names none)
+title = "Bridges"
+summary = "The city's bridges and viaducts from the worst condition, and how to keep them open."
+keywords = ["bridges", "bridge", "viaduct", "condition", "inspection", "repair", "renewal", "upkeep", "limit", "lorries", "demolish"]
+panels = ["city.bridges"]
+related = ["repairs", "finances", "traffic-and-gridlock"]
+picture = "construction"
+
+[[section]]
+title = "The list"
+text = "Open **Bridges** in the City tools. The bridges in the worst condition come first, each with its condition as a bar. The picture in front shows a closed bridge, one with a limit, or works under way. Click a name to open the bridge's card."
+
+[[section]]
+title = "Wear and repairs"
+text = "A bridge costs upkeep that grows with its age, and it wears, faster while the roads department has maintenance put off. The department inspects it every few years, as the country asks, and an inspection that finds it worn calls for repairs. Both wait while the city cannot pay. After repairs the bridge is sound again.\nThe deck, the joints and the machinery of a movable span wear out by themselves. A notice says when they are due, and you renew them on the card."
+
+[[section]]
+title = "Limits"
+text = "A bridge in serious condition takes no lorries and slows everyone else. Worse, it opens only half of its lanes, and then it closes, until it is repaired or replaced. You can set a stricter limit on the card, but never a laxer one. Strong wind also keeps lorries off a bridge, or closes it for some hours."
+
+[[section]]
+title = "Works on a bridge"
+text = "On the card you can inspect, repair or renew the bridge, close it, or build another design in its place. Rest the pointer on a button to see the price and the days. Works can close the whole bridge, one half at a time, or only at night. An older bridge that you bulldoze is taken down by works too, and stays closed until they end."

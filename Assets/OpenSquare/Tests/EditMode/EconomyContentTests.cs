@@ -33,7 +33,7 @@ namespace OpenSquare.Tests
         public void BaseGoodsAndIndustriesLoad()
         {
             GoodsCatalog c = BaseCatalog();
-            Assert.That(c.Goods.Count(g => !g.IsPrivateService && g.Id != EconomyWorld.HaulageGoodId), Is.InRange(20, 30), "the design asks for about 20 to 30 basic goods");
+            Assert.That(c.Goods.Count(g => !g.IsPrivateService && g.Id != EconomyWorld.HaulageGoodId), Is.InRange(20, 35), "the design asks for about 20 to 30 basic goods; coal and salt came on top (#1812)");
             Assert.That(c.Industry("haulier").IsHaulier, "hauliers run fleets (issue #301)");
             Assert.That(c.Goods.Where(g => g.IsPrivateService).Select(g => g.Private.Effect),
                 Is.EquivalentTo(new[] { "school", "healthcare", "safety" }), "private schools, clinics and security (issue #298)");
@@ -49,13 +49,46 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryResourceWithAPermitHasSomethingThatUsesIt()
+        {
+            GoodsCatalog c = BaseCatalog();
+            foreach (string resource in Core.Geology.ExtractionPermits.Resources)
+            {
+                bool industry = c.Industries.Any(i => i.Resource == resource);
+                bool plant = resource == Core.Utilities.GeothermalWells.Resource && Core.Utilities.UtilityCatalog.Facilities.Any(Core.Utilities.GeothermalWells.IsWell);
+                Assert.That(industry || plant, Is.True, $"nothing works {resource}");
+                Assert.That(Core.Geology.ResourceDeposits.ForIndustryResource(resource), Is.Not.Empty, resource);
+            }
+
+            foreach (string id in new[] { "coal", "salt" })
+            {
+                int good = c.Good(id).Index;
+                Assert.That(c.Industries.Count(i => i.Inputs.Any(r => r.Good == good)), Is.GreaterThan(0), $"nobody buys {id}");
+            }
+        }
+
+        [Test]
+        public void NoRateOfTheBaseGameRoundsToNothing()
+        {
+            // Issue #1788: medicines at clinics and livestock farms, electronics at offices, schools and security firms.
+            GoodsCatalog c = BaseCatalog();
+            foreach (IndustryDef i in c.Industries)
+            {
+                foreach (GoodRate r in i.Inputs.Concat(i.Outputs)) Assert.That(r.MicroPerWorkerDay, Is.GreaterThan(0), $"{i.Id}: {c.Goods[r.Good].Id}");
+            }
+
+            GoodRate computers = c.Industry("office").Inputs.Single(r => c.Goods[r.Good].Id == "electronics");
+            Assert.That(computers.MicroPerWorkerDay, Is.EqualTo(200));
+        }
+
+        [Test]
         public void EveryIndustryAddsRealisticValue()
         {
             GoodsCatalog c = BaseCatalog();
             foreach (IndustryDef i in c.Industries.Where(i => i.Kind != IndustryKind.Retail))
             {
-                long added = i.Outputs.Sum(r => EconomyMath.Value(r.MuPerWorkerDay, c.Goods[r.Good].WorldPriceCents))
-                             - i.Inputs.Sum(r => EconomyMath.Value(r.MuPerWorkerDay, c.Goods[r.Good].WorldPriceCents));
+                long added = i.Outputs.Sum(r => r.ValuePerWorkerDay(c.Goods[r.Good].WorldPriceCents))
+                             - i.Inputs.Sum(r => r.ValuePerWorkerDay(c.Goods[r.Good].WorldPriceCents));
                 Assert.That(added, Is.InRange(50_00, 1_000_00), $"{i.Id} adds {added / 100} a worker a day");
             }
         }
@@ -144,9 +177,13 @@ namespace OpenSquare.Tests
             Assert.That(imt.Base, Is.EqualTo(TaxBase.PropertyTransfer));
             Assert.That(imt.SetByState && imt.MunicipalShareBp == 10_000, "the state sets IMT, the municipality receives it in full");
             // IMT on a 200 000 € own home has its own brackets (2026 table): 200 000 x 7 % - 10 457.96 = 3 542.04 €;
-            // other urban property pays 6.5 % (the game passes "other_urban" for anything not an own home).
+            // a home bought to let pays the table for other homes, 7 % less 9 394.50 (issue #1781), not other urban property's 6.5 %.
             Assert.That(rules.TransferTaxDue("imt", 20_000_000, imt.RateBp, true), Is.EqualTo(354_204));
-            Assert.That(rules.TransferTaxDue("imt", 20_000_000, imt.RateBp, false), Is.EqualTo(1_300_000));
+            Assert.That(rules.TransferTaxDue("imt", 20_000_000, imt.RateBp, false), Is.EqualTo(460_550));
+            // IMI on a 150 000 € home at 0.3 % is 450 € a year; IMI familiar takes 70 € off once a year for two dependants, on an own home only.
+            Assert.That(rules.HomeTaxDue("imi_urban", 15_000_000, 30, true, 2), Is.EqualTo(38_000 / 12));
+            Assert.That(rules.HomeTaxDue("imi_urban", 15_000_000, 30, true, 0), Is.EqualTo(45_000 / 12));
+            Assert.That(rules.HomeTaxDue("imi_urban", 15_000_000, 30, false, 2), Is.EqualTo(45_000 / 12));
             Assert.That(rules.StateIncomeTaxBp, Is.GreaterThan(0));
             Assert.That(rules.MinimumWageMonthCents, Is.EqualTo(920_00));
         }
@@ -222,6 +259,7 @@ namespace OpenSquare.Tests
             b.ReportProject(g.RequiredSpendCents, ProjectTags.ForService("education.daycare"));
             Assert.That(g.SpentCents, Is.Zero);
             b.ReportProject(g.RequiredSpendCents, ProjectTags.ForService("education.primary"));
+            for (int m = 0; m < 2; m++) b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true); // spent, then a month in which it could still be undone (#1786)
             Assert.That(g.Status, Is.EqualTo(GrantStatus.Completed));
         }
 

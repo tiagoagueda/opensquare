@@ -108,7 +108,7 @@ A manager panel calls `frame.SetHelp()` once, after making its frame
 `core.guide` is in the checkout, for one with no page that lists it under
 `panels`. The ids today:
 
-`economy.budget`, `economy.economy`, `city.problems`,
+`economy.budget`, `economy.economy`, `city.problems`, `city.bridges`,
 `city.options`, `districts.compare`, `planning.districts`, `emergency`,
 `transport.lines.panel`, `people`, `city.repairs`, `city.preparedness`, `statistics`,
 `notifications`, `city.tourism`, `weather.forecast`, `calendar`, `politics.panel`,

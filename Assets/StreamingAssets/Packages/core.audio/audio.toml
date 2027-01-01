@@ -83,6 +83,7 @@
 BuildRoadCommand = "city.road.build"
 BuildRoadGridCommand = "city.road.build"
 BuildFreePathCommand = "city.road.build"
+BuildCrossingBridgeCommand = "city.road.build"
 BuildRoundaboutCommand = "city.road.build"
 BuildTunnelCrossoverCommand = "city.road.build"
 BuildParallelCommand = "city.road.build"

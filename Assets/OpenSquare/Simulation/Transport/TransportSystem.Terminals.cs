@@ -50,13 +50,15 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// The drawn terminals by key: each is added to <paramref name="yards"/> where its trains stop, to
         /// <paramref name="info"/> and, with its usual train, to <paramref name="trains"/>. <paramref name="made"/>: the trains
-        /// each sends. A terminal made from an old yard has the yard's key.
+        /// each sends. A terminal made from an old yard has the yard's key. <paramref name="sorting"/>: those where wagons are sorted
+        /// (#1364, TransportSystem.Sorting.cs), sorting yards and goods terminals alike.
         /// </summary>
         static Dictionary<long, TerminalModel> Terminals(EntityManager em, TrafficSim sim, Dictionary<Entity, long> keys, List<(long key, float2 at)> yards, Dictionary<long, FreightYard> info,
-            Dictionary<long, string> trains, out Dictionary<long, TerminalTrains> made)
+            Dictionary<long, string> trains, out Dictionary<long, TerminalTrains> made, out SortingWork sorting)
         {
             var terminals = new Dictionary<long, TerminalModel>();
             made = new Dictionary<long, TerminalTrains>();
+            sorting = new SortingWork();
             if (!FreightQueries.Any(em)) return terminals;
             var models = new List<TerminalModel>();
             FreightQueries.Models(em, models);
@@ -64,10 +66,13 @@ namespace OpenSquare.Simulation.Transport
             var facilities = new Dictionary<long, Entity>();
             foreach (KeyValuePair<Entity, long> kv in keys) facilities[kv.Value] = kv.Key;
             Dictionary<int, string> choices = Choices(em);
+            sorting.Chosen.UnionWith(choices.Keys);
             long? year = TerminalTrains.YearStart(CalendarMsOf(em));
             FreightTrackRules rules = FreightTrackRules.Current;
             foreach (TerminalModel t in models)
             {
+                if (t.Sorts) sorting.Yards.Add(t);
+                if (t.IsYard) continue;   // no goods change to the road at a sorting yard, so none is a freight yard (#1364)
                 Entity old = facilities.TryGetValue(t.Key, out Entity e) && em.HasComponent<TransportFacility>(e) ? e : Entity.Null;
                 // Until tracks of its own reach the line, a converted yard's trains come in where the yard's did.
                 bool asBefore = old != Entity.Null && t.LegacyAccess && !t.Connected;
@@ -81,6 +86,7 @@ namespace OpenSquare.Simulation.Transport
                 float train = sent.Default.LengthMetres;
                 terminals[t.Key] = t;
                 made[t.Key] = sent;
+                BarWaiting(em, sim, t, at, sent.Default.Id, TerminalServiceKind.Goods);
                 yards.Add((t.Key, at));
                 trains[t.Key] = sent.Default.Id;
                 // A parcel train stands at its platform, on the running line, and never in sidings.
@@ -88,6 +94,97 @@ namespace OpenSquare.Simulation.Transport
             }
 
             return terminals;
+        }
+
+        /// <summary>
+        /// A freight train's line between a yard and a railway end, as <see cref="AddFreightServices"/>, <see cref="BarWaiting"/> and
+        /// <see cref="SortingWork"/> ask for it; without an end, one that stays on the map (#1364), whose other stop is still to be added.
+        /// </summary>
+        static BusLineInput FreightInput(int number, long yard, float2 at, string train, float2? edge, int count, int headway)
+        {
+            var input = new BusLineInput
+            {
+                Number = number,
+                Shape = LineShape.TwoWay,
+                Timetable = RailFreight.Timetable(headway),
+                VehicleType = train,
+                Operator = "freight",
+                Depot = (yard, at),
+                Buses = count,
+            };
+            if (edge is float2 end)
+            {
+                input.Outside = (CoachLinks.EdgeKey(number), end);
+                input.OutsideKm = RailFreight.OutsideKm;
+            }
+
+            input.Stops.Add((yard, at));
+            return input;
+        }
+
+        /// <summary>
+        /// Notes on which tracks of a terminal no train of a service would wait (<see cref="BusService.WaitBars(TrafficSim, BusLineInput)"/>),
+        /// by the nearest railway end its trains come from: they are no room for one.
+        /// </summary>
+        static void BarWaiting(EntityManager em, TrafficSim sim, TerminalModel t, float2 at, string train, TerminalServiceKind service)
+        {
+            if (sim?.Network == null) return;
+            List<StandTrack> stands = TerminalStands.Tracks(t, FreightTrackRules.Current);
+            if (!stands.Exists(s => s.Waits)) return;
+            var ends = new List<(long id, MapPoint at)>();
+            var edges = new List<float2>();
+            foreach ((long id, float x, float z) in TransportEditor.MapEdgeEnds(em, Core.Roads.Lanes.TrackNetwork.Rail))
+            {
+                ends.Add((id, new MapPoint((int)math.round(x), (int)math.round(z))));
+                edges.Add(new float2(x, z));
+            }
+
+            List<int> nearest = RailFreight.NearestFirst(ends, t.Gate);
+            for (int i = 0; i < nearest.Count && i < FreightRouting.EndsTried; i++)
+            {
+                int end = nearest[i];
+                BusLineInput input = FreightInput(RailFreight.LineNumberFor(ends[end].id), t.Key, at, train, edges[end], 1, RailFreight.HeadwaySeconds);
+                input.Service = service;
+                input.Stands = stands;
+                Dictionary<long, WaitBar> bars = BusService.WaitBars(sim, input);
+                if (bars == null) continue;
+                t.SetBars(service == TerminalServiceKind.RollingRoad, bars);
+                return;
+            }
+        }
+
+        /// <summary>
+        /// Why no train would wait on some of these tracks if they had a role, by the track; empty where trains would, or the
+        /// role is not for waiting. For the role tool: asked of the trains that run to the terminal now.
+        /// </summary>
+        public static Dictionary<Entity, WaitBar> BarsWith(EntityManager em, IReadOnlyList<Entity> tracks, FreightTrackRole role)
+        {
+            var barred = new Dictionary<Entity, WaitBar>();
+            BusService buses = Of(em.World)?.Buses;
+            if (buses == null || tracks.Count == 0 || !FreightTrackRoles.ForWaiting(role) || !FreightQueries.Any(em)) return barred;
+            var given = new Dictionary<Entity, FreightTrackRole>();
+            var ids = new Dictionary<long, Entity>();
+            foreach (Entity e in tracks)
+            {
+                given[e] = role;
+                ids[(long)Core.Saving.PersistentIds.Of(em, e)] = e;
+            }
+
+            var models = new List<TerminalModel>();
+            FreightQueries.Models(em, models, given);
+            foreach (TerminalModel t in models)
+            {
+                if (!t.Tracks.Exists(k => ids.ContainsKey(k.Segment))) continue;
+                List<StandTrack> stands = TerminalStands.Tracks(t, FreightTrackRules.Current);
+                t.SetBars(false, buses.WaitBars(t.Key, false, stands));
+                t.SetBars(true, buses.WaitBars(t.Key, true, stands));
+                foreach (TerminalTrack k in t.Tracks)
+                {
+                    if (ids.TryGetValue(k.Segment, out Entity e) && TerminalModel.BarOf(k) is WaitBar bar && bar > WaitBar.None) barred[e] = bar;
+                }
+            }
+
+            return barred;
         }
 
         /// <summary>The trains the player chose, by the terminal's number.</summary>

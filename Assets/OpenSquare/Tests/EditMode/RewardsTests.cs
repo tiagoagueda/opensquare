@@ -275,6 +275,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheUtilitiesEverywhereCheatLeavesNoUtilityToAskFor()
+        {
+            CityFacts city = Town();
+            city.HasPower = city.HasWater = false;
+            city.PowerSupplied = city.WaterSupplied = city.SewageCollected = 0;
+            city.NoPower = city.NoWater = city.NoSewer = new CityBlock { Count = 4 };
+            Assert.That(NextGoals.Suggest(city).Select(g => g.Id), Does.Contain("power.first"), "no power station and no cheat");
+
+            city.UtilitiesEverywhere = true;
+            Assert.That(NextGoals.Suggest(city).Select(g => g.Id), Is.EqualTo(new[] { "population.1000" }));
+        }
+
+        [Test]
         public void ADismissedSuggestionIsNotOfferedAgain()
         {
             CityFacts city = Town();

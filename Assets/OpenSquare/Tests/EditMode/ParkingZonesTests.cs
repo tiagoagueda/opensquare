@@ -115,6 +115,32 @@ namespace OpenSquare.Tests
 
         static byte DistrictAt(double x, double z) => x < 200 ? (byte)1 : (byte)2;
 
+        /// <summary>Issue #1785: the stay planned, times the cars it stands for, wherever the town charges; a car kept at home by the day, in car parks only.</summary>
+        [Test]
+        public void TheTownGetsTheStayPlannedInItsCarParksAndOnItsKerbs()
+        {
+            ParkingSupply s = Supply();
+            var zones = new ParkingZoneSet();
+            zones.Set(1, new ParkingZoneRules(250, 0, ParkingPermits.ResidentsExempt, 1_200));
+            s.ApplyZones(DistrictAt, zones.Of);
+            foreach (ParkingPlace p in s.Places) p.Municipal = p.Kind != ParkingPlaceKind.Building;
+            ParkingPlace kerb = s.ByKey(-10), carPark = s.ByKey(77), loading = s.ByKey(-12), yard = s.BuildingPlace(9, false);
+
+            Assert.That(carPark.StayCents(false, 8.5, false, 30), Is.EqualTo(850 * 30));
+            Assert.That(carPark.StayCents(true, 8.5, false, 30), Is.EqualTo(850 * 30), "a kerb's permit is not for it");
+            Assert.That(carPark.StayCents(false, 8.5, true, 30), Is.EqualTo(283 * 30), "a third for a motorcycle");
+            Assert.That(kerb.StayCents(false, 2, false, 30), Is.EqualTo(500 * 30));
+            Assert.That(kerb.StayCents(true, 2, false, 30), Is.Zero, "on a permit");
+            loading.FeePerHourCents = 100;
+            Assert.That(loading.StayCents(false, 2, false, 30), Is.Zero, "not a household's bay");
+            Assert.That(yard.StayCents(false, 2, false, 30), Is.Zero);
+
+            Assert.That(carPark.HomeDayCents(true, 12, false), Is.EqualTo(1_200), "one real car");
+            Assert.That(kerb.HomeDayCents(false, 12, false), Is.Zero, "residents pay for a permit there");
+            carPark.Municipal = kerb.Municipal = false;
+            Assert.That(carPark.StayCents(false, 8.5, false, 30) + carPark.HomeDayCents(false, 12, false) + kerb.StayCents(false, 2, false, 30), Is.Zero, "another owner keeps it");
+        }
+
         [Test]
         public void ZoneRulesCoverTheGeneralKerbBaysOfTheirDistrictOnly()
         {

@@ -106,14 +106,13 @@ namespace OpenSquare.Tests
             return w;
         }
 
-        /// <summary><c>Electorate.UpdateApproval</c>'s sum for one household as it was before the split (#664).</summary>
+        /// <summary><c>Electorate.UpdateApproval</c>'s sum for one household as it was before the split (#664), without the trust in the mayor's party, which counts once, in the vote (#1789).</summary>
         static int OldApproval(HouseholdOpinion o, in VoterHousehold v, PoliticsWorld world)
         {
             Party mayor = world.MayorParty;
             int approval = 5_000 + (o.MoodBp - 6_000) * 3 / 2;
             if (mayor != null)
             {
-                approval += (mayor.TrustBp - 5_000) / 2;
                 approval += (150 - o.Ideology.DistanceTo(mayor.Ideology)) * 12;
                 approval += world.News.EffectOn(mayor.Id, v.Home, world.Day);
             }
@@ -190,8 +189,8 @@ namespace OpenSquare.Tests
                     PremisesWantedM2 = Enumerable.Range(0, DevelopmentDemand.UseCount).Select(_ => (long)random.Next(0, 90_000)).ToArray(),
                     PremisesVacantM2 = Enumerable.Range(0, DevelopmentDemand.UseCount).Select(_ => (long)random.Next(0, 40_000)).ToArray(),
                     PremisesBuildingM2 = Enumerable.Range(0, DevelopmentDemand.UseCount).Select(_ => (long)random.Next(0, 20_000)).ToArray(),
-                    ResidentTaxPermille = random.Next(0, 2_000),
-                    BusinessTaxPermille = random.Next(0, 2_000),
+                    ResidentTaxExcessBp = random.Next(-500, 2_600),
+                    BusinessTaxExcessBp = random.Next(-1_500, 9_000),
                     DemandPercent = random.Next(0, 3) * 50,
                 };
                 DevelopmentDemand d = DevelopmentDemand.Compute(input);

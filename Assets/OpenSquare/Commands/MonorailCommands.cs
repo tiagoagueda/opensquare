@@ -155,8 +155,11 @@ namespace OpenSquare.Commands
     /// refused, with <see cref="Reason"/>, when it cannot afford it or the depot cannot be
     /// built there.
     /// </summary>
-    public sealed class AddMonorailDepotCommand : ISimCommand
+    public sealed class AddMonorailDepotCommand : ISimCommand, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): whether they need the state's permit to fell a wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         /// <summary>The monorail type it must serve, or null for the line's.</summary>
         public readonly string Type;
         public readonly float3 Click;
@@ -184,14 +187,17 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (!Editor && budget != null)
+            MonorailDepotLayout layout = MonorailDepotEditor.Plan(entityManager, Click, Yard, out int _, out MonorailType type);
+            Core.Forestry.ForestStands.Felling wood = Simulation.Zoning.WoodlandWorks.OfYard(layout); // #1823
+            if (!Editor)
             {
-                MonorailDepotLayout layout = MonorailDepotEditor.Plan(entityManager, Click, Yard, out int _, out MonorailType type);
-                if (layout.Ok && type != null && !budget.CanAfford(layout.BuildCents(type)))
+                if (budget != null && layout.Ok && type != null && !budget.CanAfford(layout.BuildCents(type) + Simulation.Zoning.WoodlandWorks.FeeCents(wood)))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
                     return;
                 }
+
+                if ((Reason = FellingPermit.Refuse(Issuer, wood)) != null) return;
             }
 
             Entity e = MonorailDepotEditor.AddDepot(entityManager, Type, Click, Yard, Editor, out string reason, out long cost);
@@ -201,6 +207,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor);
             MonorailDepot depot = entityManager.GetComponentData<MonorailDepot>(e);
             Number = depot.Number;
             CostCents = cost;

@@ -179,7 +179,7 @@ namespace OpenSquare.Commands
             n.Version++;
             em.SetComponentData(networks, n);
 
-            long paid = PlaceUtilityFacilityCommand.Charge(em, type.Layer, cost, free);
+            long paid = PlaceUtilityFacilityCommand.Charge(em, type.Layer, cost, free, RoadCharges.SiteAt(p));
             Changed++;
             CostCents += paid;
             Edits.Add(new SectionEdit(p, was, SegmentCrossSection.Read(em, segment), 0, paid));

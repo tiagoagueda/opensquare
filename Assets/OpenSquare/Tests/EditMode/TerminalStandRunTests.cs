@@ -69,13 +69,17 @@ namespace OpenSquare.Tests
         sealed class Site
         {
             readonly Track[] m_Tracks;
-            readonly bool m_Loop, m_InSeries, m_Bypass;
+            readonly bool m_Loop, m_InSeries, m_Bypass, m_BothArrivals;
             readonly YardConnection m_Connection;
             readonly int m_Goods, m_Lorries;
             public readonly RailFreightBook Book = new RailFreightBook();
             public TrafficSim Sim;
             public BusService Service;
             public ulong Tick;
+
+            /// <summary>The terminal as its card has it, and what its lines were built from.</summary>
+            public TerminalModel Work;
+            public List<BusLineInput> Inputs;
 
             /// <summary>Whether the trains are given tracks of their own; before, they were not.</summary>
             public bool Stands = true;
@@ -91,7 +95,8 @@ namespace OpenSquare.Tests
             /// <param name="loop">The line has a passing loop on its way.</param>
             /// <param name="inSeries">The last track lies on the way to the others.</param>
             /// <param name="bypass">The last track lies beside the way to the others, joined to it at both ends.</param>
-            public Site(Track[] tracks, int goods = 1, int lorries = 0, bool loop = false, bool inSeries = false, bool bypass = false, YardConnection connection = YardConnection.Signalled, bool stands = true)
+            /// <param name="bothArrivals">With <paramref name="bypass"/>, the way beside it is an arrival track too.</param>
+            public Site(Track[] tracks, int goods = 1, int lorries = 0, bool loop = false, bool inSeries = false, bool bypass = false, bool bothArrivals = false, YardConnection connection = YardConnection.Signalled, bool stands = true)
             {
                 m_Tracks = tracks;
                 m_Goods = goods;
@@ -99,6 +104,7 @@ namespace OpenSquare.Tests
                 m_Loop = loop;
                 m_InSeries = inSeries;
                 m_Bypass = bypass;
+                m_BothArrivals = bothArrivals;
                 m_Connection = connection;
                 Stands = stands;
                 Sim = new TrafficSim(Railway(out TerminalModel work));
@@ -160,7 +166,8 @@ namespace OpenSquare.Tests
                     float end = Points + last.Metres + 100f;
                     int from = Node(Points + 50f, 20f), to = Node(end - 50f, 20f);
                     lead = Node(end, 0f);
-                    Join(points, lead);
+                    long direct = Join(points, lead);
+                    if (m_BothArrivals) Add(Arrival(end - Points), direct, direct, end - Points, false, default, default, points + 1, lead + 1);
                     Join(points, from);
                     long id = Join(from, to);
                     Join(to, lead);
@@ -221,6 +228,7 @@ namespace OpenSquare.Tests
                 });
                 Service.SetTerminalTrains(new Dictionary<long, TerminalTrains> { [Yard] = trains });
                 var lines = new List<BusLineInput>();
+                (Work, Inputs) = (work, lines);
                 void Line(TerminalServiceKind kind, int count)
                 {
                     if (count == 0) return;
@@ -469,6 +477,45 @@ namespace OpenSquare.Tests
             site.StepUntil(() => first.Agent >= 0, 60, "the first gets out");
         }
 
+        [TestCase("beside the way, joined at both ends", 2, new[] { WaitBar.None })]
+        [TestCase("a dead end", 1, new[] { WaitBar.LeadsNowhere })]
+        [TestCase("the only way out", 1, new[] { WaitBar.ShutsIn })]
+        [TestCase("both ways out", 2, new[] { WaitBar.None, WaitBar.ShutsIn })]
+        public void TheCardHasRoomForAsManyTrainsAsEverStandThere(string arrivals, int room, WaitBar[] bars)
+        {
+            bool both = bars.Length == 2, beside = both || bars[0] == WaitBar.None;
+            var site = new Site(new[] { Loading(330f), Arrival(330f) }, goods: 3, bypass: beside, bothArrivals: both, inSeries: bars[0] == WaitBar.ShutsIn);
+            site.Work.SetBars(false, BusService.WaitBars(site.Sim, site.Inputs[0]));
+            List<TerminalTrack> found = site.Work.Tracks.Where(t => t.Role == FreightTrackRole.Arrival).OrderBy(t => t.Length).ToList();
+            Assert.That(found.Select(TerminalModelBar), Is.EqualTo(bars), arrivals);
+            Assert.That(site.Work.Tracks.Where(t => t.HasPlace).Select(TerminalModelBar), Is.All.EqualTo(WaitBar.Unknown), "trains are worked there");
+            Assert.That(site.Work.Holds(null, site.Length), Is.EqualTo(room), arrivals);
+
+            // The trains that run now say the same, for the tool that gives tracks a role.
+            Dictionary<long, WaitBar> running = site.Service.WaitBars(Yard, false, TerminalStands.Tracks(site.Work, null));
+            foreach (TerminalTrack t in found) Assert.That(running[t.Segment], Is.EqualTo(t.Bar), $"track {t.Segment}");
+            Assert.That(site.Service.WaitBars(Yard, true, TerminalStands.Tracks(site.Work, null)), Is.Null, "no rolling road runs there");
+            var barred = new Dictionary<long, WaitBar>();
+            site.Service.AddBarred(barred);
+            Assert.That(barred.Keys, Is.EquivalentTo(found.Where(t => t.Bar > WaitBar.None).Select(t => t.Segment)));
+
+            // And so do the trains themselves: the first is loaded for ever, the others come as soon as they can.
+            site.StepUntil(() => site.There == 1 && site.Away == 2, 5, "one is there");
+            BusService.Run first = site.Line.Runs.Single(r => r.At == 0);
+            first.ReadyTick = ulong.MaxValue;
+            int most = 0;
+            for (int i = 0; i < 180 * 60 * SimConstants.TicksPerSecond; i++)
+            {
+                site.Step();
+                if (i % 60 == 0) site.ExpectNoneInAnother();
+                most = math.max(most, site.There + site.Waiting);
+            }
+
+            Assert.That(most, Is.EqualTo(room), $"{arrivals}\n{site.Report()}");
+        }
+
+        static WaitBar TerminalModelBar(TerminalTrack t) => TerminalModel.BarOf(t);
+
         [Test]
         public void ALongTrainStandsDividedAndLeavesWhole()
         {
@@ -537,6 +584,73 @@ namespace OpenSquare.Tests
             Func<float, (float3 at, float3 dir, bool onSurface)> pose = site.Service.StandingPose(site.Line, site.Train(0));
             float a = pose(0f).at.x, b = pose(site.Length).at.x;
             Assert.That(math.min(a, b), Is.EqualTo(-300f + 1f).Within(0.6f), "in line with it, a metre short");
+        }
+
+        static Track Ramp(float metres, bool twoPieces = false) => new Track { Role = FreightTrackRole.Loading, Metres = metres, Place = true, Ramp = true, TwoPieces = twoPieces };
+
+        /// <summary>#2069: the locomotive in front, away from the ramp at x = <paramref name="foot"/>, and the last wagon a metre from its foot.</summary>
+        static void ExpectWagonsAtTheRamp(Site site, float foot)
+        {
+            Func<float, (float3 at, float3 dir, bool onSurface)> pose = site.Service.StandingPose(site.Line, site.Train(0));
+            float length = site.Line.ProfileFor(site.Train(0)).Length;
+            Assert.That(pose(length).at.x, Is.EqualTo(foot + 1f).Within(0.6f), $"its last wagon, a metre short\n{site.Report()}");
+            Assert.That(pose(0f).at.x, Is.EqualTo(foot + 1f + length).Within(0.6f), $"its locomotive at the other end\n{site.Report()}");
+            Assert.That(pose(0f).dir.x, Is.GreaterThan(0.9f), "facing the line");
+            Assert.That(BusService.TurnedAtRamp(site.Train(0)), Is.True);
+        }
+
+        [Test]
+        public void ALorryTrainFromTheEdgeOfTheMapHasItsLastWagonAtTheRamp(
+            [Values(YardConnection.Signalled, YardConnection.GroundFrame)] YardConnection connection, [Values] bool twoPieces)
+        {
+            var site = new Site(new[] { Ramp(330f, twoPieces) }, goods: 0, lorries: 1, connection: connection);
+            site.StepUntil(() => site.There == 1, 5, "a new train is there");
+            ExpectWagonsAtTheRamp(site, -300f);
+            for (int round = 0; round < 2; round++)
+            {
+                site.StepUntil(() => site.Away == 1, 240, "it leaves the map");
+                site.StepUntil(() => site.There == 1 && site.Train(0).InSiding, 240, "it comes in from the edge");
+                ExpectWagonsAtTheRamp(site, -300f);
+                string before = site.State();
+                site.SaveAndLoad();
+                Assert.That(site.State(), Is.EqualTo(before));
+                site.EditRoads();
+                Assert.That(site.State(), Is.EqualTo(before));
+                ExpectWagonsAtTheRamp(site, -300f);
+            }
+        }
+
+        /// <summary>A game saved with the locomotive at the ramp: the train is turned as it is loaded, and leaves.</summary>
+        [Test]
+        public void ALorryTrainSavedTheOtherWayRoundIsTurned()
+        {
+            var site = new Site(new[] { Ramp(330f) }, goods: 0, lorries: 1);
+            site.StepUntil(() => site.There == 1, 5, "it is there");
+            BusService.Run train = site.Train(0);
+            BusService.StandLanes on = train.Stand.Tracks[0];
+            int nose = 1 - on.FromRamp;
+            (train.Lane, train.Distance) = on.At(nose, on.Front(nose, site.Length, true));
+            Assert.That(BusService.TurnedAtRamp(train), Is.False);
+            site.SaveAndLoad();
+            ExpectWagonsAtTheRamp(site, -300f);
+            site.StepUntil(() => site.Away == 1, 240, "it gets out");
+        }
+
+        [Test]
+        public void ADividedLorryTrainHasWagonsAtEachRamp()
+        {
+            var site = new Site(new[] { Ramp(180f), Ramp(180f) }, goods: 0, lorries: 1);
+            Assert.That(site.Length, Is.GreaterThan(150f), "longer than either track has beside its ramp");
+            site.StepUntil(() => site.There == 1, 5, "a new train is there");
+            site.StepUntil(() => site.Away == 1, 240, "it leaves the map");
+            site.StepUntil(() => site.There == 1 && site.Train(0).InSiding, 240, "it comes in from the edge");
+            Assert.That(site.Train(0).Stand.Tracks.Count, Is.EqualTo(2), site.Report());
+            Func<float, (float3 at, float3 dir, bool onSurface)> pose = site.Service.StandingPose(site.Line, site.Train(0));
+            List<float2> under = site.Under(0);
+            Assert.That(under.Min(p => p.x), Is.GreaterThan(-150f), $"nothing on a ramp\n{site.Report()}");
+            foreach (float side in new[] { -1f, 1f }) Assert.That(under.Where(p => p.y * side > 0f).Min(p => p.x), Is.LessThan(-140f), $"no gap to either\n{site.Report()}");
+            Assert.That(pose(0f).dir.x, Is.GreaterThan(0.9f), "its locomotive faces the line");
+            site.StepUntil(() => site.Away == 1, 240, "it gets out");
         }
 
         [Test]

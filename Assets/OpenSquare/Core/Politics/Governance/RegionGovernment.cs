@@ -121,8 +121,8 @@ namespace OpenSquare.Core.Politics
     /// </summary>
     public sealed class RegionGovernment
     {
-        /// <summary>Layout of the region block of the <c>governance</c> section.</summary>
-        public const byte Layout = 1;
+        /// <summary>Layout of the region block of the <c>governance</c> section; 2 adds the budget's fiscal standing (issue #1796).</summary>
+        public const byte Layout = 2;
 
         /// <summary>Even standing: half the voters for the region's head, half against.</summary>
         public const int EvenBp = 5_000;
@@ -146,6 +146,7 @@ namespace OpenSquare.Core.Politics
         readonly SortedDictionary<byte, RegionTown> m_Towns = new SortedDictionary<byte, RegionTown>();
         readonly HashSet<string> m_Offices;
         byte[] m_PendingBudget;
+        bool m_PendingStanding; // whether the standing follows the budget in it (layout 2)
 
         RegionGovernment(GovernanceDefinition definition, OfficeDefinition head, GovernanceState state)
         {
@@ -414,6 +415,7 @@ namespace OpenSquare.Core.Politics
                     using (var reader = new Saving.BoundedBinaryReader(new MemoryStream(pending)))
                     {
                         budget.Read(reader);
+                        if (m_PendingStanding) budget.ReadStanding(reader);
                     }
                 }
                 catch (Exception e) when (!(e is OutOfMemoryException))
@@ -513,11 +515,18 @@ namespace OpenSquare.Core.Politics
             }
 
             byte[] budget = m_PendingBudget;
+            bool standing = m_PendingStanding;
             if (Budget != null)
             {
                 using var m = new MemoryStream();
-                using (var b = new BinaryWriter(m)) Budget.Write(b);
+                using (var b = new BinaryWriter(m))
+                {
+                    Budget.Write(b);
+                    Budget.WriteStanding(b);
+                }
+
                 budget = m.ToArray();
+                standing = true;
             }
 
             o.Write(budget != null);
@@ -525,6 +534,7 @@ namespace OpenSquare.Core.Politics
             {
                 o.Write(budget.Length);
                 o.Write(budget);
+                o.Write(standing);
             }
         }
 
@@ -582,6 +592,7 @@ namespace OpenSquare.Core.Politics
             }
 
             byte[] budget = null;
+            bool standing = false;
             if (i.ReadBoolean())
             {
                 int length = i.ReadInt32();
@@ -595,6 +606,8 @@ namespace OpenSquare.Core.Politics
                 {
                     throw new EndOfStreamException("the region's saved budget is cut short");
                 }
+
+                standing = layout >= 2 && i.ReadBoolean();
             }
 
             OfficeDefinition head = HeadOf(d);
@@ -603,7 +616,7 @@ namespace OpenSquare.Core.Politics
                 return null;   // the hierarchy has no region to play any more: it is dropped
             }
 
-            var region = new RegionGovernment(d, head, state) { ElectionPlayer = electionPlayer, NextElectionDay = next, LastVote = last, m_PendingBudget = budget };
+            var region = new RegionGovernment(d, head, state) { ElectionPlayer = electionPlayer, NextElectionDay = next, LastVote = last, m_PendingBudget = budget, m_PendingStanding = standing };
             foreach (RegionTown t in towns)
             {
                 region.m_Towns[t.Number] = t;

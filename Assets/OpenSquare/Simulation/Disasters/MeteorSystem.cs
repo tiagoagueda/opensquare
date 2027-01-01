@@ -261,7 +261,7 @@ namespace OpenSquare.Simulation.Disasters
                     p => (float)c.ShapeAt(Distance(p.x, p.y, x, z)), out moved);
             }
 
-            GroundSettled dug = GroundSettling.ClearBowl(em, x, z, (float)crater.RadiusM, DisasterHazard.Impact, disasterId);
+            GroundSettled dug = GroundSettling.ClearBowl(em, x, z, (float)crater.RadiusM, DisasterHazard.Impact, disasterId, moved);
             GroundSettled rest = GroundSettling.Settle(em, moved, DisasterHazard.Impact, disasterId);
             dug.Damage.Add(rest.Damage);
             dug.Reseated += rest.Reseated;

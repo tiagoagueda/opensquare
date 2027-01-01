@@ -6,7 +6,8 @@ namespace OpenSquare.Simulation.Traffic
 {
     /// <summary>
     /// The lorries that carry several shipments off one train (issue #1694) in saved games: for each its traffic agent and the
-    /// shipments besides its own. Read after the traffic (520), whose lorries they are. A save without it has none.
+    /// shipments besides its own. Since version 2 the vans and lorries straight by road that are not drawn too: how many were left
+    /// out, and the loads on their way (TrafficEconomy.Reckoned.cs). Read after the traffic (520), whose lorries they are. A save without it has none.
     /// </summary>
     [SaveSection]
     public sealed class FreightSupplySaveSection : SaveSection
@@ -30,7 +31,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             if (!r.In.ReadBoolean()) return;
             TrafficFreightCarrier freight = Freight(r.EntityManager) ?? throw new InvalidDataException("The save has shared lorries, but the game has no traffic.");
-            freight.ReadSupply(r.In);
+            freight.ReadSupply(r.In, r.Version);
         }
 
         public override void ReadMissing(SaveReader r) => Freight(r.EntityManager)?.ForgetSupply();

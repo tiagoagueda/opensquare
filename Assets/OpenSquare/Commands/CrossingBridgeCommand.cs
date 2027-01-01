@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
@@ -79,16 +80,21 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>What the municipality would pay for <paramref name="plan"/>; 0 in the scenario editor.</summary>
-        public static long BillCents(EntityManager em, CrossingBridgePlan plan, TerraformContext context)
+        public static long BillCents(EntityManager em, CrossingBridgePlan plan, TerraformContext context, List<Core.Forestry.ForestStands.Felling> wood = null)
         {
             if (context == TerraformContext.ScenarioEditor || plan.Reason != null) return 0;
             long cents = LiftsCents(plan);
+            wood ??= new List<Core.Forestry.ForestStands.Felling>();
             using (RoadNetworkEditor.AsIfGone(plan.Path))
             {
-                foreach ((FreePathRoad road, CrossSection section) in plan.Roads) cents += RoadBills.RoadCents(em, road.Curve, section, road.Vertical, context, shape: road.Shape);
+                foreach ((FreePathRoad road, CrossSection section) in plan.Roads)
+                {
+                    cents += RoadBills.RoadCents(em, road.Curve, section, road.Vertical, context, out Core.Forestry.ForestStands.Felling felled, shape: road.Shape);
+                    wood.Add(felled);
+                }
             }
 
-            return cents;
+            return math.max(0L, cents - Simulation.Zoning.WoodlandWorks.SharedCents(wood));   // #1823
         }
 
         static long LiftsCents(CrossingBridgePlan plan)
@@ -109,7 +115,15 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            if (!RoadCharges.CanAfford(TransportOwner.Municipal, BillCents(entityManager, plan, Context)))
+            var wood = new List<Core.Forestry.ForestStands.Felling>();
+            long bill = BillCents(entityManager, plan, Context, wood);
+            if (FellingPermit.Refuse(Issuer, wood.ToArray()) is string permit)   // the whole bridge is one work (#1823)
+            {
+                Reason = permit;
+                return;
+            }
+
+            if (!RoadCharges.CanAfford(TransportOwner.Municipal, bill))
             {
                 Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this path."));
                 return;

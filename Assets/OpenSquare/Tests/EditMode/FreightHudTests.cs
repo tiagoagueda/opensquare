@@ -51,6 +51,16 @@ namespace OpenSquare.Tests
             Assert.That(FreightTerminalFacts.Use(use).Split('\n').Length, Is.EqualTo(3), "what lies there, what is on its way, and that it is too much");
         }
 
+        /// <summary>At a fast pace the room counts many times over (#1694): the card said "0 t of 36,720 t" over a store of 540 t, and not why.</summary>
+        [Test]
+        public void RoomThatCountsSeveralTimesOverIsExplained()
+        {
+            var use = new TerminalUse { Stock = StockClass.General, CapKg = 36_720_000, Turns = 68 };
+            Assert.That(FreightTerminalFacts.Use(use), Does.EndWith("Its stores keep 540 t at once, filled up to 68 times while a train is on its way"));
+            use.Turns = 1;
+            Assert.That(FreightTerminalFacts.Use(use).Split('\n').Length, Is.EqualTo(1));
+        }
+
         [Test]
         public void AFullShedIsSaidForBothKindsOfGoodsInIt()
         {
@@ -81,6 +91,13 @@ namespace OpenSquare.Tests
             Assert.That(FreightTerminalFacts.WithoutWagon(work), Is.Empty);
             work.Wagons = 1u << (int)StockClass.Box;
             Assert.That(FreightTerminalFacts.WithoutWagon(work), Is.EqualTo(new[] { StockClass.Timber }), "not the kinds it does not work");
+            string none = FreightTerminalFacts.NoWagon(work, StockClass.Timber);
+
+            // A wagon there is, but the siding is too short for a train with it (#1364).
+            work.Wagons = uint.MaxValue;
+            work.TooLong = 1u << (int)StockClass.Timber;
+            Assert.That(FreightTerminalFacts.WithoutWagon(work), Is.EqualTo(new[] { StockClass.Timber }));
+            Assert.That(FreightTerminalFacts.NoWagon(work, StockClass.Timber), Is.Not.EqualTo(none), "another reason");
         }
 
         [Test]

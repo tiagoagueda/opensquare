@@ -11,7 +11,7 @@ namespace OpenSquare.Simulation.Freight
     /// Follows the tracks of freight terminals (#1363): when an edit of the network changes a terminal's tracks or its way to
     /// the line (<see cref="TerminalModel.TracksMark"/>), whoever keeps something worked out from the terminals works it out
     /// again (<see cref="FreightQueries.Version"/>), its trains in the same tick; an edit elsewhere changes nothing. A converted yard whose own tracks reach the line now gives up the old yard's stopping place; and one whose
-    /// facility was taken away goes with it (<see cref="FreightEditor.FollowFacilities"/>).
+    /// facility was taken away goes with it (<see cref="FreightEditor.FollowFacilities"/>). Tracks that make a sorting yard get a terminal of their own (<see cref="FreightEditor.FollowYards"/>).
     /// </summary>
     [UpdateInGroup(typeof(SimulationTickGroup))]
     [UpdateAfter(typeof(SimTickBeginGroup))]
@@ -38,6 +38,7 @@ namespace OpenSquare.Simulation.Freight
             if (now == roads && facilities == transport && FreightQueries.Version == terminals) return;
             if (facilities != transport) FreightEditor.FollowFacilities(em);
             if (FreightQueries.Any(em)) FreightEditor.FollowPlatforms(em);
+            FreightEditor.FollowYards(em);
             transport = TransportEditor.Version(em);
             roads = now;
             ulong mark = 0;

@@ -2,6 +2,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
@@ -79,7 +80,7 @@ namespace OpenSquare.Simulation.Underground
                 Unity.Mathematics.float3 at = em.GetComponentData<RoadSegment>(segment).Curve.Position(atEnd ? 1f : 0f);
                 if (change.Problem != null)
                 {
-                    PayBack(RoadCosts.OwnerOf(SegmentCrossSection.Read(em, segment)), paid);
+                    PayBack(SegmentCrossSection.Read(em, segment), paid);
                     PostGivenUp(nowMs, change.Problem, paid, at);
                     continue;
                 }
@@ -90,17 +91,17 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>Gives a road's owner back what was paid for works that were not done, on the lines it was paid from.</summary>
-        static void PayBack(TransportOwner owner, long cents)
+        static void PayBack(CrossSection section, long cents)
         {
             if (cents <= 0) return;
-            if (owner != TransportOwner.Municipal)
+            if (RoadCosts.OwnerOf(section) != TransportOwner.Municipal)
             {
                 GameSession.StateRoadSpent -= cents / 100.0;
                 return;
             }
 
             GameSession.RoadSpent -= cents / 100.0;
-            EconomySession.Current?.Budget?.Receive("refund:roads", cents);
+            EconomySession.Current?.Budget?.Refund("refund:roads", cents, ProjectTags.ForRoad(section != null && (section.Has(LaneType.LightRail) || section.Has(LaneType.Rail))));   // off what grants counted (#1786)
         }
 
         /// <summary>Tells the player that the way to an entrance stays as it was, why, and what was paid back.</summary>

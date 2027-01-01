@@ -155,9 +155,20 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            foreach ((float3 p, CrossSection was, CrossSection next) in chosen)
+            // One work: the wood all of them fell counts together for the state's permit (#1823).
+            var works = new List<SetCrossSectionCommand>();
+            foreach ((float3 p, CrossSection was, CrossSection next) in chosen) works.Add(new SetCrossSectionCommand(p, next, Context) { Issuer = Issuer });
+            if (FellingPermit.Refuse(Issuer, RebuildStreetCommand.WoodOf(em, works)) is string permit)
             {
-                var rebuild = new SetCrossSectionCommand(p, next, Context) { Issuer = Issuer };
+                Skipped += chosen.Count;
+                Reason = permit;
+                return;
+            }
+
+            for (int i = 0; i < chosen.Count; i++)
+            {
+                (float3 p, CrossSection was, CrossSection _) = chosen[i];
+                SetCrossSectionCommand rebuild = works[i];
                 rebuild.Apply(em, tick);
                 if (!rebuild.Applied)
                 {

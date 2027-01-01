@@ -104,6 +104,47 @@ namespace OpenSquare.Tests
             return all[0];
         }
 
+        /// <summary>A terminal at the end of an electrified single track, and a second one beside that track nearer the map's edge, which every train of the first passes.</summary>
+        [Test]
+        public void ThePointerSaysThatTrainsWaitUnderWiresToo()
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(8000f, 8000f, 8f), new FlatHeightSource(0f)), "A single track to the edge");
+            try
+            {
+                Lay(Bezier3.Line(At(0f, -3992f), At(0f, -2500f)));
+                Lay(Bezier3.Line(At(0f, -2500f), At(0f, -450f)));
+                Lay(Bezier3.FromQuadratic(At(0f, -1400f), At(12f, -1292f), At(12f, -1232f)));
+                Lay(Bezier3.Line(At(12f, -1232f), At(12f, -450f)));
+                m_Draft.SetMode(FreightToolMode.Place);
+                m_Draft.Kind = LoadingPlaceKind.ContainerPad;
+                Assert.That(Paid<DrawLoadingPlaceCommand>(Drag(At(-9f, -560f), At(-9f, -470f))).Reason, Is.Null);
+                Assert.That(Paid<DrawLoadingPlaceCommand>(Drag(At(21f, -560f), At(21f, -470f))).Reason, Is.Null);
+                Assert.That(FreightQueries.TryModel(Em, Only<FreightTerminal>(), out TerminalModel first), Is.True);
+                Assert.That(first.BlocksLine, Is.False, "each stands beside the other's way");
+
+                m_Draft.Look(Em, At(-9f, -3500f));
+                Assert.That(m_Draft.Offer.Allowed, Is.True, m_Draft.Offer.Reason);
+                Assert.That(m_Draft.Offer.Said().Split('\n'), Is.EqualTo(new[] { LoadingPlaceChecks.UnderWires, LoadingPlaceChecks.OnRunningLine }), "both, by the pointer");
+                ISimCommand pad = Drag(At(-9f, -3550f), At(-9f, -3450f));
+                Assert.That(m_Draft.Offer.Said(), Does.Contain(LoadingPlaceChecks.OnRunningLine), "and as it is drawn");
+                Assert.That(Paid<DrawLoadingPlaceCommand>(pad).Reason, Is.Null);
+                List<Entity> terminals = FreightQueries.All<FreightTerminal>(Em);
+                Assert.That(terminals.Count, Is.EqualTo(2));
+                foreach (Entity t in terminals)
+                {
+                    Assert.That(FreightQueries.TryModel(Em, t, out TerminalModel model), Is.True);
+                    Assert.That(model.BlocksLine, Is.EqualTo(model.Number == 2), $"the card of terminal {model.Number}");
+                }
+            }
+            finally
+            {
+                MapSession.Close();
+            }
+
+            void Lay(Bezier3 curve) => Assert.That(RoadNetworkEditor.BuildRoad(Em, curve, RoadPresets.Get(RailPresets.Compose(RailKind.Commuter, 1, Electrification.Overhead, RailRules.Current).Id),
+                TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+        }
+
         [Test]
         public void AYardCostsWhatTheCursorShowed()
         {

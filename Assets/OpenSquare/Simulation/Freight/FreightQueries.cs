@@ -123,8 +123,8 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>A rectangle by its centre, its size (along its front, then its depth) and its yaw in degrees.</summary>
         public static Rect2 GroundOf(float2 centre, float2 size, float yaw)
         {
-            float a = math.radians(yaw);
-            return new Rect2(centre, new float2(math.sin(a), math.cos(a)), size * 0.5f);
+            Core.Terrain.Layers.GreenCover.SinCosDegrees(yaw, out float sin, out float cos); // the wood under it is saved: the same on every machine
+            return new Rect2(centre, new float2(sin, cos), size * 0.5f);
         }
 
         /// <summary>The ground a stretch beside a track covers, in pieces that follow its bends.</summary>
@@ -291,7 +291,7 @@ namespace OpenSquare.Simulation.Freight
                 var arc = new YardArc
                 {
                     Segment = (long)PersistentIds.Of(em, e), Start = (long)PersistentIds.Of(em, s.Start), End = (long)PersistentIds.Of(em, s.End), Role = role,
-                    Freight = rail != null && (rail.Kind == RailKind.Heavy || rail.Kind == RailKind.Commuter),
+                    Freight = rail != null && (rail.Kind == RailKind.Heavy || rail.Kind == RailKind.Commuter), Metres = s.Length,
                 };
                 arcs.Add(arc);
                 if (!arc.Freight && role == FreightTrackRole.None) continue;
@@ -324,11 +324,12 @@ namespace OpenSquare.Simulation.Freight
         // ---------------------------------------------------------------- terminals as data
 
         /// <summary>Every terminal as the economy and the trains know it, by key.</summary>
-        public static void Models(EntityManager em, List<TerminalModel> into)
+        /// <param name="roleOf">Roles to read tracks with instead of their own, for a tool that would give them.</param>
+        public static void Models(EntityManager em, List<TerminalModel> into, IReadOnlyDictionary<Entity, FreightTrackRole> roleOf = null)
         {
             into.Clear();
             if (!Any(em)) return;
-            foreach ((Entity _, TerminalModel m) in ModelsOf(em)) into.Add(m);
+            foreach ((Entity _, TerminalModel m) in ModelsOf(em, roleOf)) into.Add(m);
             into.Sort((a, b) => a.Key.CompareTo(b.Key));
         }
 
@@ -344,7 +345,7 @@ namespace OpenSquare.Simulation.Freight
             return model != null;
         }
 
-        internal static List<(Entity terminal, TerminalModel model)> ModelsOf(EntityManager em)
+        internal static List<(Entity terminal, TerminalModel model)> ModelsOf(EntityManager em, IReadOnlyDictionary<Entity, FreightTrackRole> roleOf = null)
         {
             FreightPlaceRules rules = FreightPlaceRules.Current;
             IReadOnlyList<GoodDef> goods = EconomySession.Catalog?.Goods;
@@ -359,6 +360,7 @@ namespace OpenSquare.Simulation.Freight
                     // A converted yard keeps the key its goods and trains know it by.
                     Key = facility != 0 ? facility : (long)PersistentIds.Of(em, e), Number = t.Number, Gate = new MapPoint(t.GateX, t.GateZ), Facility = facility, Firm = t.FirmBuilding,
                     Connection = t.Connection, LegacyAccess = t.LegacyAccess != 0,
+                    Yard = t.Yard != 0, Sorts = t.Sorts != 0,
                 };
                 of[e] = m;
                 models.Add((e, m));
@@ -428,14 +430,19 @@ namespace OpenSquare.Simulation.Freight
             }
 
             foreach (Entity e in All<FreightTrack>(em)) segments[(long)PersistentIds.Of(em, e)] = e;
-            YardTracks tracks = TracksFrom(em);
+            if (roleOf != null)
+            {
+                foreach (Entity e in roleOf.Keys) segments[(long)PersistentIds.Of(em, e)] = e;
+            }
+
+            YardTracks tracks = TracksFrom(em, roleOf?.Keys, roleOf);
             var sidings = new HashSet<int>();
             foreach ((Entity _, TerminalModel m) in models)
             {
                 if (m.Firm != 0) sidings.Add(m.Number);
             }
 
-            Dictionary<int, List<long>> own = tracks.TracksOf(beside, sidings);
+            Dictionary<int, List<long>> own = OwnTracks(em, tracks, beside, sidings);   // a sorting yard's too: FreightQueries.Yards.cs
             var ends = new List<long>();
             foreach ((long id, float _, float _) in TransportEditor.MapEdgeEnds(em, TrackNetwork.Rail)) ends.Add(id);
             HashSet<long> reached = tracks.Reached(ends);
@@ -472,6 +479,7 @@ namespace OpenSquare.Simulation.Freight
                     track.OnLine = (track.HasPlace || track.HasRamp) && tracks.CutsLine(id, BusyFor(busy, m.Number));
                     m.Tracks.Add(track);
                     m.Connected |= track.HasPlace && reached.Contains(id);
+                    m.ArrivalsConnected |= arc.Role == FreightTrackRole.Arrival && reached.Contains(id);
                     m.RampConnected |= track.HasRamp && reached.Contains(id);
                 }
 
@@ -567,6 +575,7 @@ namespace OpenSquare.Simulation.Freight
 
                 foreach (Entity e in Of<LoadingPlace>(em, terminal)) Along(e);
                 foreach (Entity e in Of<FreightStorage>(em, terminal)) Along(e);
+                if (longest <= 0f && model.IsYard) longest = AlongYard(em, model, out a, out b);
                 float power = TerminalBudget.NoiseDb(model, costs);
                 if (power <= 0f || longest <= 0f) continue;
                 into.Add(new NoiseLine(a.x, MapSession.GroundHeight(a.x, a.y) + NoiseHeight, a.y, b.x, MapSession.GroundHeight(b.x, b.y) + NoiseHeight, b.y, power - 10f * math.log10(math.max(1f, longest))));
