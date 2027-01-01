@@ -28,7 +28,7 @@ namespace OpenSquare.Tests
         /// <summary>How long goods by any way but the trains take.</summary>
         public ulong RoadTicks = 150;
 
-        public bool RoadTakesDays => RoadDays > 0;
+        public bool TakesDays => RoadDays > 0;
 
         public int DaysOnTheWay(long shipment) => RoadDays;
 
