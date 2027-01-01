@@ -5565,10 +5565,24 @@ sorting yards" below).
   has use for them (`BusService.TakeJoinedTrains`); the goods of the others wait
   again. Lorries on their way drive on to the gate they set out for. Lorry trains
   take the number of the one that stays if it has none; else the lorries of the
-  ones that go drive on by road. Undoing the part takes them apart
+  ones that go drive on by road. The people at the others' posts work on at the
+  one that stays (`EconomyWorld.MovePublicStaff`), as many as it has posts for.
+  If one of them sorts wagons, by a yard's tracks or by its switch alone, the one
+  that stays does so from then on, with its wagons and its queue; if several do,
+  it has the wagons and queues of all, each lot done when it was to be
+  (`SortingQueue.Move`). The lines are built by the command itself and not with
+  the next tick (`FreightEditor.RunNow`), as when an old yard is converted, so a
+  game saved or joined in a pause loses no train. Undoing the part takes them apart
   (`FreightEditor.TakeApart`): each gets its number, its settings, the parts that
   still stand and its goods back, by the record kept with the undo's proof
-  (`TerminalJoinRecord`, `UndoLedger`). What was drawn or booked since stays.
+  (`TerminalJoinRecord`, `UndoLedger`), with an old yard's own gauge, power and
+  train and as many of its people as still work there. What was drawn or booked
+  since stays. The sorting goes back to the one that did it, but where the one that
+  stayed sorted too, the wagons there and the queue stay with it. The better
+  connection stays as well if anything was drawn or joined since. Trains under way
+  stay with the one that stayed, and goods aboard them for the other wait again.
+  An old yard another terminal has by then is not taken from it: the one that
+  comes back is a terminal of its parts alone.
   Bulldozing the part later leaves one terminal. A ready-made terminal is always
   one of its own, and reshaping a part, a yard found by its tracks and parts an
   undo of the area bulldozer brings back join nothing; the next part drawn near

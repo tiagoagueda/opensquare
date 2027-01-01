@@ -11,6 +11,7 @@ using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -212,6 +213,63 @@ namespace OpenSquare.Tests
             t.FirmBuilding = 77;
             Em.SetComponentData(second, t);
             Do(Park(60f));
+            Assert.That(Numbers(), Is.EqualTo(new[] { 1, 2 }));
+        }
+
+        void Change(Entity terminal, System.Func<FreightTerminal, FreightTerminal> change) => Em.SetComponentData(terminal, change(Em.GetComponentData<FreightTerminal>(terminal)));
+
+        FreightTerminal Of(Entity part) => Em.GetComponentData<FreightTerminal>(FreightQueries.TerminalOf(Em, part));
+
+        /// <summary>A goods terminal with the tracks for it sorts by its switch alone, without being found by a track of its own.</summary>
+        [Test]
+        public void ATerminalThatSortsTakesItsSwitchAlongAndBack()
+        {
+            Entity pad = Pad();
+            Do(Park(100f));
+            Entity south = FreightQueries.All<FreightStorage>(Em)[0];
+            Change(FreightQueries.TerminalOf(Em, south), t => { t.Sorts = 1; return t; });
+            PlaceFreightStorageCommand between = Do(Park(60f));
+            Assert.That((Of(pad).Sorts, Of(pad).Yard), Is.EqualTo(((byte)1, (byte)0)));
+            Undo(between);
+            Assert.That((Of(pad).Sorts, Of(south).Sorts), Is.EqualTo(((byte)0, (byte)1)));
+
+            // Both sort: one does for both, and each on its own again after.
+            Change(FreightQueries.TerminalOf(Em, pad), t => { t.Sorts = 1; return t; });
+            between = Do(Park(60f));
+            Assert.That(Of(pad).Sorts, Is.EqualTo(1));
+            Undo(between);
+            Assert.That((Of(pad).Sorts, Of(south).Sorts), Is.EqualTo(((byte)1, (byte)1)));
+        }
+
+        /// <summary>Undone by two players out of turn: what a part drawn since may need, or a third terminal has paid for, stays.</summary>
+        [Test]
+        public void AnUndoLeavesAConnectionThatIsStillNeeded([Values] bool drawnSince)
+        {
+            Entity pad = Pad();
+            Do(Park(100f));
+            Entity south = FreightQueries.All<FreightStorage>(Em)[0];
+            Change(FreightQueries.TerminalOf(Em, south), t => { t.Connection = YardConnection.Signalled; return t; });
+            PlaceFreightStorageCommand between = Do(Park(60f));
+            Assert.That(Of(pad).Connection, Is.EqualTo(YardConnection.Signalled));
+            if (drawnSince) Do(Park(140f));
+            Undo(between);
+            Assert.That(Of(pad).Connection, Is.EqualTo(drawnSince ? YardConnection.Signalled : YardConnection.GroundFrame));
+            Assert.That(Of(south).Connection, Is.EqualTo(YardConnection.Signalled));
+        }
+
+        /// <summary>In a pause no tick builds the lines: the command does, and nothing is left for later that a save would not have.</summary>
+        [Test]
+        public void NothingWaitsForTheNextTick()
+        {
+            m_World.CreateSystemManaged<LaneNetworkSystem>();
+            m_World.CreateSystemManaged<Simulation.Traffic.TrafficSystem>();
+            BusService trains = m_World.CreateSystemManaged<TransportSystem>().Buses;
+            Pad();
+            Do(Park(100f));
+            PlaceFreightStorageCommand between = Do(Park(60f));
+            Assert.That(trains.HandsOver, Is.False);
+            Undo(between);
+            Assert.That(trains.HandsOver, Is.False);
             Assert.That(Numbers(), Is.EqualTo(new[] { 1, 2 }));
         }
 

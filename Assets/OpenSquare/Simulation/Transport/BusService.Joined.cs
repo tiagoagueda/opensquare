@@ -6,22 +6,16 @@ namespace OpenSquare.Simulation.Transport
     // The trains of goods terminals that became one (#2123): they run on, on the lines of the one that stays.
     public sealed partial class BusService
     {
-        // Terminals whose key is another now, in the order that happened; until the lines are built again.
+        // Terminals whose key is another now, in the order that happened; until the lines are built again, which the command that joins them does.
         readonly List<(long from, long to)> m_Joined = new List<(long, long)>();
+
+        /// <summary>Whether a <see cref="Hand"/> still waits for the lines to be built; a save then would lose its trains.</summary>
+        internal bool HandsOver => m_Joined.Count > 0;
 
         /// <summary>The trains of a goods terminal are another's from the next <see cref="Rebuild"/> on, by their keys.</summary>
         internal void Hand(long from, long to)
         {
             if (from != to) m_Joined.Add((from, to));
-        }
-
-        /// <summary>Takes back the last <see cref="Hand"/> between the two while the lines have not been built again since (the game is paused); false when they have.</summary>
-        internal bool Unhand(long from, long to)
-        {
-            int i = m_Joined.LastIndexOf((from, to));
-            if (i < 0) return false;
-            m_Joined.RemoveAt(i);
-            return true;
         }
 
         // The old lines stop at the terminal that stayed.

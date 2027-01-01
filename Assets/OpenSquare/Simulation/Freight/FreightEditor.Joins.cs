@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Saving;
 using OpenSquare.Simulation.Traffic;
@@ -11,21 +12,32 @@ namespace OpenSquare.Simulation.Freight
 {
     /// <summary>
     /// A part drawn within reach of several terminals makes them one (#2123, <see cref="TerminalJoins"/>), and its undo takes
-    /// them apart again. The oldest stays, with its number, name, hours, train and staff; the others' parts and goods, their trains
+    /// them apart again. The oldest stays, with its number, name, hours and train; the others' parts, staff and goods, their trains
     /// and lorries, are its own from then on.
     /// </summary>
     public static partial class FreightEditor
     {
-        /// <summary>Makes terminals one: the first stays, the others go. Gives back what <see cref="TakeApart"/> needs; null when there is only one.</summary>
+        /// <summary>
+        /// Builds the trains' lines now and not with the next tick, for terminals whose trains run on under another terminal or
+        /// number: a game saved or joined in a pause has only the lines there are, and would lose the trains of those gone.
+        /// </summary>
+        internal static void RunNow(EntityManager em) => em.World?.GetExistingSystemManaged<TransportSystem>()?.Refresh();
+
+        /// <summary>
+        /// Makes terminals one: the first stays, the others go. Where several sort wagons, the one that stays sorts for all, and has
+        /// all their wagons and queues. Gives back what <see cref="TakeApart"/> needs; null when there is only one. Once the part
+        /// that joins them stands too, <see cref="RunNow"/> follows.
+        /// </summary>
         internal static byte[] Join(EntityManager em, List<Entity> terminals)
         {
             if (terminals.Count < 2) return null;
             Entity stays = terminals[0];
             FreightTerminal t = em.GetComponentData<FreightTerminal>(stays);
             var record = new TerminalJoinRecord { Stays = FreightRecords.OfTerminal(em, stays) };
+            foreach (Entity part in PartsOf(em, stays)) record.Had.Add(PersistentIds.Of(em, part));
             long key = KeyOf(em, stays);
             var hand = new TerminalHandover(em.World);
-            var keys = new List<(long key, bool yard)>();
+            var keys = new List<long>();
             var yards = new List<Entity>();
             for (int i = 1; i < terminals.Count; i++)
             {
@@ -47,13 +59,9 @@ namespace OpenSquare.Simulation.Freight
                 }
 
                 // No track has two yards (TerminalJoins), so there is never another in the way.
-                bool yard = other.Yard != 0;
-                if (yard)
-                {
-                    (t.Yard, t.YardTrack, t.YardAt) = (1, other.YardTrack, other.YardAt);
-                    t.Sorts |= other.Sorts;
-                }
-
+                if (other.Yard != 0) (t.Yard, t.YardTrack, t.YardAt) = (1, other.YardTrack, other.YardAt);
+                // One may sort without that: a goods terminal with arrival and departure tracks.
+                t.Sorts |= other.Sorts;
                 t.Connection = TerminalJoins.Better(t.Connection, other.Connection);
                 t.LegacyAccess |= other.LegacyAccess;
                 if (other.Facility != Entity.Null && t.Facility == Entity.Null)
@@ -65,19 +73,32 @@ namespace OpenSquare.Simulation.Freight
                 {
                     TransportFacility f = em.GetComponentData<TransportFacility>(other.Facility);
                     (gone.YardType, gone.YardX, gone.YardY, gone.YardZ, gone.YardYaw, gone.YardLevels) = (f.Type.ToString(), f.Position.x, f.Position.y, f.Position.z, f.Yaw, f.Levels);
+                    if (em.HasComponent<FreightYardTrack>(other.Facility))
+                    {
+                        FreightYardTrack track = em.GetComponentData<FreightYardTrack>(other.Facility);
+                        (gone.TrackGaugeMm, gone.TrackWired, gone.TrackThirdRail) = (track.GaugeMm, track.Wired, track.ThirdRail);
+                    }
+
+                    if (em.HasComponent<FreightYardTrain>(other.Facility))
+                    {
+                        FreightYardTrain train = em.GetComponentData<FreightYardTrain>(other.Facility);
+                        (gone.YardLocomotive, gone.YardWagons) = (train.Locomotive.ToString(), train.Wagons.ToString());
+                    }
+
                     yards.Add(other.Facility);
                 }
 
+                gone.Staff = MoveStaff(gone.Terminal.Id, record.Stays.Id, null);
                 record.Went.Add(gone);
-                keys.Add((its, yard));
+                keys.Add(its);
                 em.DestroyEntity(goes);
             }
 
             em.SetComponentData(stays, t);
             foreach (Entity yard in yards) TransportEditor.Remove(em, yard);
             long now = KeyOf(em, stays);
-            hand.All(key, now, record.Stays.Yard);
-            foreach ((long its, bool yard) in keys) hand.All(its, now, yard);
+            hand.All(key, now);
+            foreach (long its in keys) hand.All(its, now);
             FreightQueries.Changed();
             return record.ToBytes();
         }
@@ -85,7 +106,8 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>
         /// Takes terminals apart that <see cref="Join"/> made one, once the part that did it is gone. Each gets its number back, the parts
         /// it had that still stand, its settings as they were and the goods it had that are still there; what was drawn or booked since stays
-        /// with the terminal that stayed. One without any part or yard left does not come back.
+        /// with the terminal that stayed. One without any part or yard left does not come back. The sorting goes back to the one
+        /// that did it; where the one that stayed did too, the wagons there and the queue stay with it.
         /// </summary>
         internal static void TakeApart(EntityManager em, byte[] kept)
         {
@@ -93,22 +115,25 @@ namespace OpenSquare.Simulation.Freight
             if (record == null) return;
             Entity stayed = FreightQueries.ById<FreightTerminal>(em, (long)record.Stays.Id);
             var hand = new TerminalHandover(em.World);
-            foreach (TerminalJoinRecord.Gone gone in record.Went) Apart(em, record, gone, stayed, hand);
+            TerminalJoinRecord.Gone sorter = record.Stays.Sorts ? null
+                : (record.Stays.Yard ? null : record.Went.Find(g => g.Terminal.Yard)) ?? record.Went.Find(g => g.Terminal.Sorts);
+            foreach (TerminalJoinRecord.Gone gone in record.Went) Apart(em, record, gone, stayed, gone == sorter, hand);
             if (stayed != Entity.Null && em.Exists(stayed))
             {
                 FreightTerminal t = em.GetComponentData<FreightTerminal>(stayed);
                 YardConnection joined = record.Stays.Connection;
                 foreach (TerminalJoinRecord.Gone gone in record.Went) joined = TerminalJoins.Better(joined, gone.Terminal.Connection);
-                // One the player has bought since is the player's.
-                if (t.Connection == joined) t.Connection = record.Stays.Connection;
+                // One the player has bought since is the player's, and what was drawn or joined since may have paid for it or need it.
+                if (t.Connection == joined && PartsOf(em, stayed).TrueForAll(part => record.Had.Contains(PersistentIds.Of(em, part)))) t.Connection = record.Stays.Connection;
                 em.SetComponentData(stayed, t);
                 Refresh(em, stayed);
             }
 
             FreightQueries.Changed();
+            RunNow(em);
         }
 
-        static void Apart(EntityManager em, TerminalJoinRecord record, TerminalJoinRecord.Gone gone, Entity stayed, TerminalHandover hand)
+        static void Apart(EntityManager em, TerminalJoinRecord record, TerminalJoinRecord.Gone gone, Entity stayed, bool sorter, TerminalHandover hand)
         {
             var parts = new List<Entity>();
             Entity holder = stayed;
@@ -127,12 +152,24 @@ namespace OpenSquare.Simulation.Freight
             FreightTerminal from = em.GetComponentData<FreightTerminal>(holder);
             FreightTerminalState.Terminal was = gone.Terminal;
             bool yard = was.Yard && from.Yard != 0 && !record.Stays.Yard;
+            // In one it was joined to later, nobody knows who sorts there but the yard with a track of its own: the wagons stay.
+            if (holder != stayed) sorter = yard;
             Entity again = FreightQueries.ById<FreightTerminal>(em, (long)was.Id);
             if (again == holder || (parts.Count == 0 && !yard)) return;
 
             long key = KeyOf(em, holder);
             bool ownYard = was.Facility != 0 && from.Facility != Entity.Null && PersistentIds.Of(em, from.Facility) == was.Facility;
-            if (again == Entity.Null)
+            bool anew = again == Entity.Null;
+            if (sorter && anew) was.Sorts = from.Sorts != 0;
+            if (ownYard)
+            {
+                // It is free for the one that had it.
+                FreightTerminal without = from;
+                without.Facility = Entity.Null;
+                em.SetComponentData(holder, without);
+            }
+
+            if (anew)
             {
                 var old = default(TransportFacility);
                 if (!string.IsNullOrEmpty(gone.YardType))
@@ -145,18 +182,14 @@ namespace OpenSquare.Simulation.Freight
                 was.Yard = yard;
                 was.YardTrack = yard ? PersistentIds.Of(em, from.YardTrack) : 0;
                 (was.YardX, was.YardZ) = yard ? (from.YardAt.x, from.YardAt.y) : (0f, 0f);
-                if (yard) was.Sorts = from.Sorts != 0;
                 if (ownYard) was.LegacyAccess = from.LegacyAccess != 0;
                 again = FreightRecords.Again(em, Entity.Null, was, old);
+                if (!string.IsNullOrEmpty(gone.YardType)) SetUp(em, em.GetComponentData<FreightTerminal>(again).Facility, gone);
                 foreach ((long ms, bool before) in gone.Switched) FreightBuilds.Note(em, again, new FreightSortingChange { CalendarMs = ms, Before = (byte)(before ? 1 : 0) });
             }
 
-            if (yard)
-            {
-                (from.Yard, from.YardTrack, from.YardAt) = (0, Entity.Null, float2.zero);
-                from.Sorts = (byte)(record.Stays.Sorts ? 1 : 0);
-            }
-
+            if (yard) (from.Yard, from.YardTrack, from.YardAt) = (0, Entity.Null, float2.zero);
+            if (sorter) from.Sorts = 0;
             if (ownYard) from.Facility = Entity.Null;
             if (ownYard || (was.LegacyAccess && !record.Stays.LegacyAccess)) from.LegacyAccess = 0;
             em.SetComponentData(holder, from);
@@ -166,20 +199,44 @@ namespace OpenSquare.Simulation.Freight
             var had = new HashSet<long>(gone.Shipments);
             if (its != key)
             {
-                hand.Some(key, its, had.Contains, yard);
-                hand.LinesBack(its, key);
+                hand.Some(key, its, had.Contains, sorter);
             }
             else
             {
                 // The one that comes back has the key both had: the other goods and trains go.
-                hand.Some(key, rest, shipment => !had.Contains(shipment), from.Yard != 0);
-                if (!hand.LinesBack(rest, key)) hand.Lines(key, rest);
+                hand.Some(key, rest, shipment => !had.Contains(shipment), !sorter);
+                hand.Lines(key, rest);
             }
 
-            if (gone.Ramp) hand.MoveRamp(from.Number, was.Number);
+            if (anew) MoveStaff(PersistentIds.Of(em, holder), was.Id, gone.Staff);
+            // With a ramp drawn at the other since, nobody knows whose lorries they are: they stay.
+            if (gone.Ramp && HasRamp(em, again) && !HasRamp(em, holder)) hand.MoveRamp(from.Number, was.Number);
             Refresh(em, holder);
             Refresh(em, again);
         }
+
+        // The gauge, power and train the player gave an old yard, on that yard built again.
+        static void SetUp(EntityManager em, Entity facility, TerminalJoinRecord.Gone gone)
+        {
+            if (facility == Entity.Null) return;
+            if (gone.TrackGaugeMm > 0 && !em.HasComponent<FreightYardTrack>(facility))
+            {
+                em.AddComponentData(facility, new FreightYardTrack { GaugeMm = gone.TrackGaugeMm, Wired = gone.TrackWired, ThirdRail = gone.TrackThirdRail });
+            }
+
+            if (string.IsNullOrEmpty(gone.YardLocomotive) || em.HasComponent<FreightYardTrain>(facility)) return;
+            var train = new FreightYardTrain();
+            train.Locomotive.CopyFromTruncated(gone.YardLocomotive);
+            train.Wagons.CopyFromTruncated(gone.YardWagons);
+            em.AddComponentData(facility, train);
+        }
+
+        // The people at a terminal's posts work at another's from now on; how many, by skill.
+        static int[] MoveStaff(ulong from, ulong to, int[] most) =>
+            EconomySession.Current?.MovePublicStaff(TerminalBudget.PostId(from), TerminalBudget.PostId(to), most) ?? System.Array.Empty<int>();
+
+        static bool HasRamp(EntityManager em, Entity terminal) =>
+            FreightQueries.Of<LoadingPlace>(em, terminal).Exists(e => em.GetComponentData<LoadingPlace>(e).Kind == LoadingPlaceKind.RollingRoadRamp);
 
         /// <summary>The key goods and trains know a terminal by, as <see cref="TerminalModel.Key"/>.</summary>
         static long KeyOf(EntityManager em, Entity terminal)
@@ -246,19 +303,16 @@ namespace OpenSquare.Simulation.Freight
             }
         }
 
-        internal void All(long from, long to, bool yard)
+        internal void All(long from, long to)
         {
             if (from == to) return;
-            m_Carrier?.Hand(from, to, null, yard);
+            m_Carrier?.Hand(from, to, null, yard: true);
             Lines(from, to);
         }
 
         internal void Some(long from, long to, System.Predicate<long> which, bool yard) => m_Carrier?.Hand(from, to, which, yard);
 
         internal void Lines(long from, long to) => m_Trains?.Hand(from, to);
-
-        /// <summary>The trains of two terminals joined while the game was paused are still their own; false when they run together by now.</summary>
-        internal bool LinesBack(long from, long to) => m_Trains != null && m_Trains.Unhand(from, to);
 
         /// <summary>Gives the line of a terminal's lorry trains another's number, when that has none: who waits and rides keeps the place. False when nothing was moved.</summary>
         internal bool MoveRamp(int from, int to)

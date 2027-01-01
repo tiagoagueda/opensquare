@@ -273,6 +273,53 @@ namespace OpenSquare.Core.Economy
             }
         }
 
+        /// <summary>
+        /// Gives the people at one public service building's posts, with the posts they fill, to another's (#2123: two freight
+        /// terminals that are one, or one that is two again), where they work on from the same day.
+        /// </summary>
+        /// <param name="most">The most of each skill to move, the last that came; null for all, when the first building goes.</param>
+        /// <returns>The people moved, by skill.</returns>
+        public int[] MovePublicStaff(int from, int to, IReadOnlyList<int> most = null)
+        {
+            var moved = new int[GoodDef.SkillCount];
+            PublicEmployer old = PublicStaff.Find(from);
+            if (old == null || from == to) return moved;
+            PublicEmployer now = PublicStaff.Find(to);
+            if (now == null)
+            {
+                now = PublicStaff.GetOrAdd(to);
+                now.Position = old.Position;
+                now.Hours = old.Hours;
+            }
+
+            var go = new List<Employee>();
+            for (int i = old.Employees.Count - 1; i >= 0; i--)
+            {
+                int skill = (int)old.Employees[i].Skill;
+                if (most != null && (skill >= most.Count || moved[skill] >= most[skill])) continue;
+                moved[skill]++;
+                go.Add(old.Employees[i]);
+                old.Employees.RemoveAt(i);
+            }
+
+            for (int i = go.Count - 1; i >= 0; i--)
+            {
+                now.Employees.Add(go[i]);
+                if (go[i].HouseholdId >= 0) EmployPublic(go[i].PersonId, now, go[i].MonthlyWageCents);
+            }
+
+            for (int s = 0; s < GoodDef.SkillCount; s++)
+            {
+                int posts = most == null ? old.Posts[s] : Math.Min(moved[s], old.Posts[s]);
+                old.Posts[s] -= posts;
+                now.Posts[s] += posts;
+            }
+
+            if (most == null) PublicStaff.Remove(from);
+            PublicStaff.Version++;
+            return moved;
+        }
+
         /// <summary>Lays off, last hired first, the staff of each skill beyond the posts; true if anyone went.</summary>
         bool TrimPublicStaff(PublicEmployer e)
         {

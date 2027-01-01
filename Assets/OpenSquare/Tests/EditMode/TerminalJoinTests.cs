@@ -68,7 +68,9 @@ namespace OpenSquare.Tests
         static TerminalJoinRecord Record()
         {
             var r = new TerminalJoinRecord { Stays = Terminal(11, 1, "North") };
-            var one = new TerminalJoinRecord.Gone { Terminal = Terminal(22, 2, "South"), YardType = "rail.yard", YardX = 1f, YardY = 2f, YardZ = 3f, YardYaw = 0.5f, YardLevels = 1, Ramp = true };
+            var one = new TerminalJoinRecord.Gone { Terminal = Terminal(22, 2, "South"), YardType = "rail.yard", YardX = 1f, YardY = 2f, YardZ = 3f, YardYaw = 0.5f, YardLevels = 1, Ramp = true,
+                TrackGaugeMm = 1_668, TrackWired = true, YardLocomotive = "core:loco", YardWagons = "core:wagon", Staff = new[] { 4, 0, 1 } };
+            r.Had.AddRange(new ulong[] { 3, 4 });
             one.Parts.AddRange(new ulong[] { 5, 1UL << 40 });
             one.Shipments.AddRange(new long[] { 7, 1L << 35 });
             one.Switched.Add((1L << 41, true));
@@ -90,6 +92,11 @@ namespace OpenSquare.Tests
             Assert.That(b.Went[0].YardType, Is.EqualTo("rail.yard"));
             Assert.That(b.Went[0].YardYaw, Is.EqualTo(0.5f));
             Assert.That(b.Went[0].Ramp, Is.True);
+            Assert.That(b.Had, Is.EqualTo(a.Had));
+            Assert.That((b.Went[0].TrackGaugeMm, b.Went[0].TrackWired, b.Went[0].TrackThirdRail), Is.EqualTo((1_668, true, false)));
+            Assert.That((b.Went[0].YardLocomotive, b.Went[0].YardWagons), Is.EqualTo(("core:loco", "core:wagon")));
+            Assert.That(b.Went[0].Staff, Is.EqualTo(new[] { 4, 0, 1 }));
+            Assert.That(b.Went[1].Staff, Is.Empty);
             Assert.That(b.Went[1].Terminal.Number, Is.EqualTo(300));
             Assert.That(b.ToBytes(), Is.EqualTo(a.ToBytes()));
         }
@@ -273,6 +280,67 @@ namespace OpenSquare.Tests
             Assert.That(queue.Sort(A, 0, 100, 5), Is.EqualTo(free));
             queue.Move(B, A);
             Assert.That(queue.Sorted(A), Is.EqualTo(10), "nothing to move");
+        }
+
+        static byte[] Bytes(SortingQueue queue)
+        {
+            var stream = new MemoryStream();
+            queue.Write(new BinaryWriter(stream));
+            return stream.ToArray();
+        }
+
+        /// <summary>A working terminal sorts by its switch alone, without a track that makes it a yard: whoever goes takes the sorting along, queue and all.</summary>
+        [Test]
+        public void ATerminalThatGoesAlwaysHandsItsSortingOn()
+        {
+            RailFreightBook book = Sorted(out FreightRoute trip, out FreightRoute through);
+            book.Consign(ByYard(Import(51, 7, A, GateA, EndB), 7, EndB, B));
+            ulong free = book.Sorting.Sort(B, 10, 100, 5);
+            book.Hand(B, 303, null, false);
+            Assert.That(book.TryYard(B, out _), Is.False);
+            Assert.That(book.TryYard(303, out _), Is.True);
+            Assert.That((book.Sorting.Sorted(B), book.Sorting.Sorted(303)), Is.EqualTo((0L, 10L)));
+            Assert.That(book.Sorting.Sort(303, 0, 100, 5), Is.EqualTo(free));
+            Assert.That(book.Waiting[0].AlightKey, Is.EqualTo(303), "it is sorted there now");
+            trip.EdgeKey = through.YardKey = 303;
+            book.SetYards(new[] { new SortingYard { Key = 303, Number = 2, At = GateB, Open = true, WagonsPerDay = 100, TrainsHeld = 2, WagonsHeld = 60, TrainWagons = 30 } });
+            book.SetRoutes(new[] { trip, through });
+            Assert.That(book.Sorting.Sorted(303), Is.EqualTo(10));
+            Assert.That((book.Waiting.Count, book.Stats.Released), Is.EqualTo((1, 0)));
+        }
+
+        [Test]
+        public void TwoQueuesBecomeOneAndNoWagonIsLost()
+        {
+            var queue = new SortingQueue();
+            ulong a = queue.Sort(A, 10, 100, 0), b = queue.Sort(B, 10, 200, 0), last = queue.Sort(B, 20, 200, 0);
+            queue.Move(B, A);
+            Assert.That((queue.Sorted(A), queue.Sorted(B)), Is.EqualTo((40L, 0L)));
+            Assert.That(queue.Sort(A, 0, 300, 0), Is.EqualTo(System.Math.Max(a, last)), "all is done when it was to be");
+
+            // A saved queue must have its lots in order, each done once.
+            byte[] bytes = Bytes(queue);
+            var read = new SortingQueue();
+            read.Read(new BinaryReader(new MemoryStream(bytes)));
+            Assert.That(Bytes(read), Is.EqualTo(bytes));
+
+            // At one rate all the work is what both had: 10 wagons at 100 a day and 30 at 200, of 40.
+            Dictionary<ulong, ulong> moved = queue.Retime(A, 300, 0);
+            Assert.That(moved.Keys, Is.SupersetOf(new[] { a, b, last }));
+            Assert.That((double)moved[last], Is.EqualTo((double)SortingQueue.TicksOf(40, 300)).Within(5.0));
+        }
+
+        [Test]
+        public void AnIdleQueueTakesNothingFromTheOther()
+        {
+            var queue = new SortingQueue();
+            queue.Sort(A, 1, 100, 0);
+            ulong late = queue.Sort(B, 50, 100, 0);
+            queue.Retime(B, 200, late + 10);
+            queue.Move(B, A);
+            byte[] bytes = Bytes(queue);
+            Assert.DoesNotThrow(() => new SortingQueue().Read(new BinaryReader(new MemoryStream(bytes))));
+            Assert.That(queue.Sorted(A), Is.EqualTo(51));
         }
 
         // ---- lorry trains ------------------------------------------------------------------

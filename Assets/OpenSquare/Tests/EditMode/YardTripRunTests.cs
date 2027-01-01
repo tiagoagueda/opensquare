@@ -298,6 +298,110 @@ namespace OpenSquare.Tests
             StepUntil(() => Trip.Runs[0].At == 0 && Trip.Runs[0].InSiding, 120, "and goes home");
         }
 
+        // Terminals with trains of their own to the map's edge, each on the given loading tracks.
+        void Terminals(params (long key, int line, int[] tracks)[] terminals)
+        {
+            var yards = new Dictionary<long, FreightYard>();
+            var trains = new Dictionary<long, TerminalTrains>();
+            var lines = new List<BusLineInput>();
+            foreach ((long key, int number, int[] tracks) in terminals)
+            {
+                TerminalModel work = Terminal(key, new MapPoint(-150, (int)m_Work.Tracks[tracks[0]].SpotZ), 300f, Place(LoadingPlaceKind.ContainerPad));
+                work.Connection = YardConnection.Signalled;
+                work.Tracks.Clear();
+                foreach (int t in tracks) work.Tracks.Add(m_Work.Tracks[t]);
+                trains[key] = TerminalTrains.Of(AssetCatalog.Current, new YardTrack(RailRules.StandardGaugeMm, false, false), work, null, null, null);
+                work.Wagons = trains[key].Classes;
+                yards[key] = new FreightYard { TrainsHeld = tracks.Length, SecondsPerWagon = RailFreight.SecondsPerWagon, LorryGates = 1, Cranes = 1, Gate = work.Gate, Work = work };
+                var at = new float2(work.Tracks[0].SpotX, work.Tracks[0].SpotZ);
+                var line = new BusLineInput
+                {
+                    Number = number, Shape = LineShape.TwoWay, Timetable = RailFreight.Timetable(), VehicleType = m_Trains.Usual(Metres).Id, Operator = "freight", Depot = (key, at), Buses = tracks.Length,
+                    Outside = (CoachLinks.EdgeKey(number), EdgeAt), OutsideKm = RailFreight.OutsideKm, Stands = TerminalStands.Tracks(work, null),
+                };
+                line.Stops.Add((key, at));
+                lines.Add(line);
+            }
+
+            m_Service.SetSortingYards(null);
+            m_Service.SetFreightYards(yards);
+            m_Service.SetTerminalTrains(trains);
+            m_Service.Rebuild(m_Sim, lines, m_Tick);
+            Assert.That(m_Service.Lines.Count, Is.EqualTo(lines.Count), "the trains find their way");
+        }
+
+        /// <summary>
+        /// Two terminals made one in a pause (#2123): the command builds the lines at once (FreightEditor.RunNow), so a game saved
+        /// before the next tick, or joined then, has the train of the one that went and its goods, and goes on as the other does.
+        /// </summary>
+        [Test]
+        public void TerminalsJoinedInAPauseKeepTheirTrainsInASave()
+        {
+            const long Older = 901, Younger = 902;
+            const int OlderLine = 5_003, YoungerLine = 5_004;
+            Terminals((Older, OlderLine, new[] { 0 }), (Younger, YoungerLine, new[] { 1 }));
+            long kg = m_Trains.WagonKg(StockClass.Box) * 2;
+            Assert.That(m_Book.TryRoute(new MapPoint((int)EdgeAt.x, 0), Younger, out FreightRoute way), Is.True);
+            m_Book.Consign(new Consignment
+            {
+                Shipment = 7, Line = way.Line, BoardKey = way.YardKey, AlightKey = way.EdgeKey, Yard = way.Yard, Stock = StockClass.Box, Cargo = CargoClass.General, MassKg = kg, ToFirm = -1,
+                To = new MapPoint((int)EdgeAt.x, 0), ReadyTick = m_Tick,
+            });
+            BusService.Run Train() => m_Service.Lines.Single(l => l.Number == YoungerLine).Runs[0];
+            StepUntil(() => m_Book.AboardKg(YoungerLine, 0) == kg && Train().Agent >= 0 && m_Sim.Agents[Train().Agent].Spawned, 24 * 60, "it has left with its goods");
+            int agent = Train().Agent;
+
+            m_Book.Hand(Younger, Older, null, yard: true);
+            m_Service.Hand(Younger, Older);
+            Terminals((Older, OlderLine, new[] { 0, 1 }));
+            List<BusService.Run> runs = m_Service.Lines.Single().Runs;
+            Assert.That((runs.Count, runs[1].Agent, m_Book.AboardKg(OlderLine, 1)), Is.EqualTo((2, agent, kg)), "the train runs on under the other's number");
+
+            byte[] Saved()
+            {
+                using var ms = new MemoryStream();
+                using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true))
+                {
+                    m_Sim.WriteState(w);
+                    m_Service.WriteState(w);
+                    m_Book.Write(w, RailFreightBook.BookLayout);
+                }
+
+                return ms.ToArray();
+            }
+
+            (string, long) After()
+            {
+                for (int i = 0; i < 20 * 60 * SimConstants.TicksPerSecond; i++)
+                {
+                    m_Sim.Step(++m_Tick);
+                    m_Service.Update(m_Tick, Night);
+                }
+
+                return (State(), m_Book.AboardKg(OlderLine, 1));
+            }
+
+            string now = State();
+            byte[] save = Saved();
+            ulong tick = m_Tick;
+            (string, long) without = After();
+
+            m_Service.FreightBook = null;
+            m_Tick = tick;
+            m_Book = new RailFreightBook();
+            m_Service = new BusService { FreightBook = m_Book };
+            using (var r = new BinaryReader(new MemoryStream(save)))
+            {
+                m_Sim = TrafficSim.ReadState(r, Railway());
+                Terminals((Older, OlderLine, new[] { 0, 1 }));
+                m_Service.ReadState(r);
+                m_Book.Read(r, RailFreightBook.BookLayout);
+            }
+
+            Assert.That((State(), m_Book.AboardKg(OlderLine, 1)), Is.EqualTo((now, kg)));
+            Assert.That(After(), Is.EqualTo(without));
+        }
+
         [Test]
         public void WithTheYardSwitchedOffItsTrainsAreGone()
         {

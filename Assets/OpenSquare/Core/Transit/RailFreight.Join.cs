@@ -41,10 +41,11 @@ namespace OpenSquare.Core.Transit
         /// (<see cref="SetRoutes"/>) those of the one are the other's; only then do the goods find their new trains.
         /// </summary>
         /// <param name="which">The shipments to hand on; null for all, when the first terminal goes.</param>
-        /// <param name="yard">Whether its sorting yard goes with them: the wagons there and its queue.</param>
+        /// <param name="yard">Whether its sorting of wagons goes with them: the wagons there and its queue. It always does when the terminal goes.</param>
         public void Hand(long from, long to, Predicate<long> which, bool yard)
         {
             if (from == to || from == 0 || to == 0) return;
+            yard |= which == null;
             m_Bound.Clear();
             if (which != null)
             {
@@ -72,7 +73,7 @@ namespace OpenSquare.Core.Transit
                 {
                     m_Yards.Remove(from);
                     y.Key = to;
-                    m_Yards[to] = y;
+                    m_Yards.TryAdd(to, y);
                 }
             }
 

@@ -91,6 +91,7 @@ namespace OpenSquare.Simulation.Freight
             if (em.HasComponent<Core.Networks.NetworkBuilt>(facility)) em.RemoveComponent<Core.Networks.NetworkBuilt>(facility);
             TransportEditor.Bump(em);
             FreightQueries.Changed();
+            FreightEditor.RunNow(em);
             return terminal;
         }
 

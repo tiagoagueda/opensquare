@@ -251,6 +251,8 @@ namespace OpenSquare.Simulation.Freight
                 TransportEditor.Bump(em);
             }
 
+            // Another terminal has taken the yard over since (#2123): goods and trains know a terminal by its yard, so no two have one.
+            if (facility != Entity.Null && YardConversion.ConvertedFacilities(em).Contains(facility)) facility = Entity.Null;
             (FreightTerminal data, FreightTerminalTrain train) = ToTerminal(t, facility, t.YardTrack != 0 ? FreightQueries.ById<RoadSegment>(em, (long)t.YardTrack) : Entity.Null);
             if (facility == Entity.Null) data.LegacyAccess = 0;
             Entity e = FreightEditor.Again(em, data, t.Id, "Freight terminal");

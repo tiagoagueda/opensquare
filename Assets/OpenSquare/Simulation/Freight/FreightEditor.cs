@@ -162,6 +162,7 @@ namespace OpenSquare.Simulation.Freight
             }
 
             Refresh(em, terminal);
+            if (joined != null) RunNow(em);
             return e;
         }
 
@@ -289,6 +290,7 @@ namespace OpenSquare.Simulation.Freight
             if (s.Terminal == Entity.Null) return Entity.Null;
             Entity e = New(em, s, "Freight store");
             Refresh(em, s.Terminal);
+            if (joined != null) RunNow(em);
             return e;
         }
 
@@ -314,6 +316,7 @@ namespace OpenSquare.Simulation.Freight
             if (p.Terminal == Entity.Null) return Entity.Null;
             Entity e = New(em, p, "Freight terminal part");
             Refresh(em, p.Terminal);
+            if (joined != null) RunNow(em);
             return e;
         }
 

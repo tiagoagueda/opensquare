@@ -319,6 +319,59 @@ namespace OpenSquare.Tests
             Assert.That(FreightQueries.TerminalOf(Em, Only<TerminalPart>()), Is.EqualTo(two[1]));
         }
 
+        /// <summary>The gauge and train the player gave an old yard that went with its terminal are there again after the undo.</summary>
+        [Test]
+        public void AnOldYardThatWentComesBackAsThePlayerSetIt()
+        {
+            Entity first = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            Entity older = Only<FreightTerminal>();
+            Entity second = Em.CreateEntity(typeof(TransportFacility));
+            Em.SetComponentData(second, new TransportFacility { Type = new FixedString64Bytes(Shed), Position = YardAt + new float3(0f, 0f, 900f), Yaw = 0.4f });
+            PersistentIds.Assign(Em, second);
+            Do(new ConvertYardCommand(YardAt + new float3(0f, 0f, 900f)));
+            Entity younger = FreightQueries.All<FreightTerminal>(Em)[1];
+            ulong id = PersistentIds.Of(Em, second);
+            Em.AddComponentData(second, new FreightYardTrack { GaugeMm = 1_668, ThirdRail = true });
+            Em.AddComponentData(second, new FreightYardTrain { Locomotive = "a:loco", Wagons = "a:wagon" });
+
+            byte[] kept = FreightEditor.Join(Em, new List<Entity> { older, younger });
+            Assert.That(Em.Exists(second), Is.False);
+            FreightEditor.TakeApart(Em, kept);
+            Entity back = FreightQueries.ById<TransportFacility>(Em, (long)id);
+            Assert.That(back, Is.Not.EqualTo(Entity.Null));
+            FreightYardTrack track = Em.GetComponentData<FreightYardTrack>(back);
+            FreightYardTrain train = Em.GetComponentData<FreightYardTrain>(back);
+            Assert.That((track.GaugeMm, track.Wired, track.ThirdRail), Is.EqualTo((1_668, false, true)));
+            Assert.That((train.Locomotive.ToString(), train.Wagons.ToString()), Is.EqualTo(("a:loco", "a:wagon")));
+            Assert.That(Em.GetComponentData<FreightTerminal>(older).Facility, Is.EqualTo(first));
+        }
+
+        /// <summary>Two joins undone out of turn: the old yard goes back to the terminal made from it, and the one between does not get it too.</summary>
+        [Test]
+        public void NoTwoTerminalsHaveOneOldYard()
+        {
+            Entity Lone(float x)
+            {
+                Entity e = FreightEditor.NewTerminal(Em, 0);
+                FreightEditor.AddStorage(Em, new FreightStorage { Kind = FreightStorageKind.LorryPark, Terminal = e, Centre = new float2(x, 900f), Size = new float2(20f, 20f) });
+                return e;
+            }
+
+            Entity oldest = Lone(900f), middle = Lone(1_100f);
+            Entity yard = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            Entity converted = FreightQueries.All<FreightTerminal>(Em)[2];
+            byte[] one = FreightEditor.Join(Em, new List<Entity> { middle, converted });
+            byte[] two = FreightEditor.Join(Em, new List<Entity> { oldest, middle });
+            FreightEditor.TakeApart(Em, one);
+            FreightEditor.TakeApart(Em, two);
+
+            List<Entity> all = FreightQueries.All<FreightTerminal>(Em);
+            Assert.That(all.Select(e => Em.GetComponentData<FreightTerminal>(e).Number), Is.EqualTo(new[] { 1, 2, 3 }));
+            Assert.That(all.Select(e => Em.GetComponentData<FreightTerminal>(e).Facility), Is.EqualTo(new[] { Entity.Null, Entity.Null, yard }));
+        }
+
         [Test]
         public void ItsLastPartTakesTheOldYardAlong()
         {

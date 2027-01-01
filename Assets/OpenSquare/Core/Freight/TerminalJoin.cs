@@ -68,7 +68,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>The most shipments noted of one terminal; those beyond stay with the terminal that stayed.</summary>
         public const int MaxShipments = 8_192;
 
-        const int MaxTerminals = 1_024, MaxParts = 1 << 16;
+        const int MaxTerminals = 1_024, MaxParts = 1 << 16, MaxSkills = 64;
 
         /// <summary>A terminal that went.</summary>
         public sealed class Gone
@@ -89,12 +89,23 @@ namespace OpenSquare.Core.Freight
             public float YardX, YardY, YardZ, YardYaw;
             public byte YardLevels;
 
+            /// <summary>The gauge and power the player set for that yard, and its own train; a gauge of 0 and empty names for none.</summary>
+            public int TrackGaugeMm;
+            public bool TrackWired, TrackThirdRail;
+            public string YardLocomotive = string.Empty, YardWagons = string.Empty;
+
+            /// <summary>The people who worked there, by skill: as many come back with it, if they still work at the one that stayed.</summary>
+            public int[] Staff = Array.Empty<int>();
+
             /// <summary>Its lorry trains' line took the number of the terminal that stayed, which had none.</summary>
             public bool Ramp;
         }
 
         /// <summary>The terminal that stayed, as it was.</summary>
         public FreightTerminalState.Terminal Stays;
+
+        /// <summary>The places, stores and gates it had itself.</summary>
+        public readonly List<ulong> Had = new List<ulong>();
 
         public readonly List<Gone> Went = new List<Gone>();
 
@@ -108,6 +119,8 @@ namespace OpenSquare.Core.Freight
             terminals.Terminals.Add(Stays);
             foreach (Gone g in Went) terminals.Terminals.Add(g.Terminal);
             terminals.Write(w);
+            w.Write(Had.Count);
+            foreach (ulong id in Had) w.Write(id);
             foreach (Gone g in Went)
             {
                 w.Write(g.Parts.Count);
@@ -127,6 +140,13 @@ namespace OpenSquare.Core.Freight
                 w.Write(g.YardZ);
                 w.Write(g.YardYaw);
                 w.Write(g.YardLevels);
+                w.Write(g.TrackGaugeMm);
+                w.Write(g.TrackWired);
+                w.Write(g.TrackThirdRail);
+                w.Write(g.YardLocomotive ?? string.Empty);
+                w.Write(g.YardWagons ?? string.Empty);
+                w.Write(g.Staff.Length);
+                foreach (int people in g.Staff) w.Write(people);
                 w.Write(g.Ramp);
             }
 
@@ -145,6 +165,7 @@ namespace OpenSquare.Core.Freight
                 FreightTerminalState terminals = FreightTerminalState.Read(r, r.ReadByte());
                 if (terminals.Terminals.Count < 2 || terminals.Terminals.Count > MaxTerminals) return null;
                 var record = new TerminalJoinRecord { Stays = terminals.Terminals[0] };
+                for (int n = BoundedRead.Count(r, 8, MaxParts, "a terminal's parts"); n > 0; n--) record.Had.Add(r.ReadUInt64());
                 for (int i = 1; i < terminals.Terminals.Count; i++)
                 {
                     var g = new Gone { Terminal = terminals.Terminals[i] };
@@ -157,6 +178,13 @@ namespace OpenSquare.Core.Freight
                     g.YardZ = r.ReadSingle();
                     g.YardYaw = r.ReadSingle();
                     g.YardLevels = r.ReadByte();
+                    g.TrackGaugeMm = r.ReadInt32();
+                    g.TrackWired = r.ReadBoolean();
+                    g.TrackThirdRail = r.ReadBoolean();
+                    g.YardLocomotive = BoundedRead.String(r, 512);
+                    g.YardWagons = BoundedRead.String(r, 512);
+                    g.Staff = new int[BoundedRead.Count(r, 4, MaxSkills, "a terminal's staff")];
+                    for (int s = 0; s < g.Staff.Length; s++) g.Staff[s] = r.ReadInt32();
                     g.Ramp = r.ReadBoolean();
                     record.Went.Add(g);
                 }
