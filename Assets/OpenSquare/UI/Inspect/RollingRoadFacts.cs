@@ -78,6 +78,18 @@ namespace OpenSquare.UI
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains: how many drove on, drove off, and were left behind when it stopped running (their goods come by road).
             Translations.T("Lorries driven on {0}, driven off {1}, left behind {2}", DisplayUnits.Count(line.Boarded), DisplayUnits.Count(line.DrivenOff), DisplayUnits.Count(line.Stranded));
 
+        /// <summary>Where nobody queues, whether any lorry has come by and why the last went by road (#2126); null when the last one took the train.</summary>
+        public static string NobodyQueues(ShuttleLine line) =>
+            // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains, when none queues there.
+            line.Asked == 0 ? Translations.T("No lorry with goods to or from beyond the map has come by yet")
+            // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains, when none queues there. {0} is the reason, a sentence of its own such as "The road is better for this lorry".
+            : line.WentByRoad != null ? Translations.T("The last lorry went by road. {0}", Translations.T(line.WentByRoad)) : null;
+
+        /// <summary>How many real lorries weighed the train against the road since the city was opened, and how many took it.</summary>
+        public static string Choices(ShuttleLine line) =>
+            // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains, and in the console. {0} is how many lorries could have taken the train since this city was opened, {1} how many of them did.
+            Translations.N(line.Asked, "{0} lorry could choose the train since the city was opened, {1} took it", "{0} lorries could choose the train since the city was opened, {1} took it", DisplayUnits.Count(line.Taken));
+
         /// <summary>Its line of the <c>shuttle</c> console command. <paramref name="closed"/>: its terminal is outside its hours.</summary>
         public static string Line(ShuttleLine line, bool closed)
         {

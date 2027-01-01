@@ -160,10 +160,20 @@ namespace OpenSquare.Core.Freight
         /// <summary>It stands at least this long at the terminal: wedges, checks and the brake test.</summary>
         public int StandSeconds = 45 * 60;
 
-        /// <summary>The fare of a lorry, and what a kilometre by road costs one: weights in its choice, paid to nobody.</summary>
+        /// <summary>The fare of a lorry, and what a kilometre by road costs one (fuel, wear and toll, no wages): weights in its choice, paid to nobody.</summary>
         public long FareCents = 4_000, LorryCentsPerKm = 120;
 
-        /// <summary>The road's speed beyond the map edge, over the stretch the train covers there (<see cref="RailFreight.OutsideKm"/>).</summary>
+        /// <summary>
+        /// A lorry's own value of time, apart from the passengers' (#2126): an hour at the wheel costs its driver and the
+        /// vehicle; one in the queue and on the train the vehicle alone, for the driver neither drives nor works then.
+        /// The Netherlands' cost figures for road freight (Panteia for KiM, 2023, table 4.4; docs/TRANSIT.md, "Rolling roads").
+        /// </summary>
+        public long LorryCentsPerHour = 3_600, LorryWaitingCentsPerHour = 680;
+
+        /// <summary>How far beyond the map edge its trains run, and the road it saves a lorry there.</summary>
+        public int BeyondKm = RailFreight.OutsideKm;
+
+        /// <summary>The road's speed over those kilometres.</summary>
         public float BeyondKmh = 80f;
 
         /// <summary>Queueing lane the gate itself has, metres, beside the lorry park's bays.</summary>

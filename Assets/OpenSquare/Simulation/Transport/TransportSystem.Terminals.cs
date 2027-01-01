@@ -32,6 +32,7 @@ namespace OpenSquare.Simulation.Transport
         bool TerminalsChanged()
         {
             Buses.DutyOf ??= DutyNow;
+            Buses.ClosedAgo ??= ClosedAgo;
             int version = FreightQueries.Version;
             int year = CalendarMsOf(EntityManager) is long now ? GameCalendar.YearOf(now) : 0;
             bool changed = version != m_TerminalsVersion || (year != m_TerminalsYear && FreightQueries.Any(EntityManager));
@@ -45,6 +46,13 @@ namespace OpenSquare.Simulation.Transport
         {
             using EntityQuery q = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             return q.TryGetSingleton(out SimClock clock) ? FreightTerminalStaff.DutyOf(terminal, EconomySession.Current, clock.CalendarMs, clock.CalendarMsPerTick) : new TerminalDuty { Staffing = 1f };
+        }
+
+        // How long a terminal was still closed so many ticks ago, at the calendar's pace now (#2126).
+        int ClosedAgo(TerminalModel terminal, ulong ticks)
+        {
+            using EntityQuery q = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.TryGetSingleton(out SimClock clock) ? TerminalBudget.SecondsUntilOpen(terminal.Hours, clock.CalendarMs - (long)ticks * clock.CalendarMsPerTick, clock.CalendarMsPerTick) : 0;
         }
 
         /// <summary>

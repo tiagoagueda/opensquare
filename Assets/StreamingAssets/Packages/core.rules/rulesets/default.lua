@@ -927,8 +927,15 @@ return {
     preferred_dangerous_zone = 15, dangerous_zone = 7.6,           -- metres kept clear around dangerous goods
     siding_handling = 2.50,                                        -- a tonne on a firm's own siding
     trailer_drop_minutes = 10, parcel_t_per_m2 = 0.15, shunt_minutes = 5, parcel_shunt_minutes = 2,
-    -- Whole lorries with their drivers by train; the fare and the lorry's own cost weigh in its choice, nobody is paid.
-    rolling_road = { train_length = 500, stand_minutes = 45, fare = 40, lorry_per_km = 1.20, beyond_kmh = 80, lane_buffer_m = 200 },
+    -- Whole lorries with their drivers by train; the fare and the lorry's own costs weigh in its choice, nobody is paid.
+    -- A lorry's hour and kilometre: Panteia for KiM, "Cost figures for freight transport" (2023), table 4.4, tractor and
+    -- trailer with mixed goods, 2021: driver 29.25 and vehicle 6.81 an hour, fuel and wear 0.68 a km; the rest of the 1.20 is
+    -- toll, a little under Austria's for the heaviest lorries. Queueing and aboard the driver does not work: the vehicle alone.
+    rolling_road = {
+      train_length = 500, stand_minutes = 45, lane_buffer_m = 200,
+      fare = 40, lorry_per_km = 1.20, lorry_per_hour = 36, lorry_waiting_per_hour = 6.80,
+      beyond_km = 40, beyond_kmh = 80,                             -- how far its trains run beyond the map, and the road's speed there
+    },
     places = {
       container_gantry = { load_tph = 600, unload_tph = 600, metres_per_position = 250, min_length = 250, preferred_width = 30, min_width = 22, max_width = 46 },   -- 25 boxes of 24 t an hour
       container_pad = { load_tph = 480, unload_tph = 480, metres_per_position = 100, min_length = 100, preferred_width = 20, min_width = 15, max_width = 60 },

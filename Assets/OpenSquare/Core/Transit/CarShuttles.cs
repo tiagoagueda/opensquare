@@ -445,6 +445,22 @@ namespace OpenSquare.Core.Transit
         public long Boarded, DrivenOff, Stranded;
 
         /// <summary>
+        /// A rolling road's (#2126): the real lorries that weighed its train against the road and those that took it, since
+        /// the city was opened, and why the last one went by road (English, translated when shown; null when it took the train).
+        /// Not saved: they are for its card.
+        /// </summary>
+        public long Asked, Taken;
+        public string WentByRoad;
+
+        /// <summary>Notes a lorry's answer: <paramref name="reason"/> is why it goes by road, null when it takes the train.</summary>
+        public void Note(string reason)
+        {
+            Asked++;
+            if (reason == null) Taken++;
+            WentByRoad = reason;
+        }
+
+        /// <summary>
         /// The end beyond the map edge (#1197: 0 or 1), or -1 when both are on the map. Its terminal
         /// is the rules' (<see cref="ShuttleTerminal.Set(ShuttleRules)"/>); the trains are away there, so
         /// what they carry there drives off and what waits there drives on all at once

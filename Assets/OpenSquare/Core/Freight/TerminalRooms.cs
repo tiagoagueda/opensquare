@@ -173,13 +173,14 @@ namespace OpenSquare.Core.Freight
         }
 
         // The one choice every answer comes from; false: the link is not known here. Nor is one where only firms' own sidings
-        // are served and none of them can have the goods: it is as if they were not there.
+        // are served and none of them can have the goods: it is as if they were not there. One where only a rolling road runs is
+        // known and takes nothing: its trains carry lorries, which are for goods priced by road (#2126).
         bool Ask(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, bool withRoom, out RouteCandidate chosen, out bool taken)
         {
             chosen = default;
             taken = false;
             List<RouteCandidate> at = At(linkId);
-            if (at.Count == 0) return false;
+            if (at.Count == 0) return m_LinkAt(linkId, out MapPoint link) && m_Book.HasLorryTrains(link);
             m_AskedOf = at;
             m_Good = good;
             m_Direction = direction;

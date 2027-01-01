@@ -250,7 +250,9 @@ need no link (remote work).
 By rail, the drawn freight terminals at the link's railway end say what they
 take and how much more (`IFreightTerminals`, #1363): a link whose terminals do
 not take a good does not carry it, and one whose terminals are full is passed
-over until there is room. Liquids and gas are taken where there is a rack for
+over until there is room. An end that only rolling roads leave by carries no goods: they are
+priced by road, and their lorries choose the train or the road (#2126, [TRANSIT.md](TRANSIT.md), "Rolling
+roads"). An end without any service takes everything. Liquids and gas are taken where there is a rack for
 their product, dangerous goods in containers or loose where place and store have
 the dangerous goods flag, chilled goods where the place has the reefer flag. Where that end has an open parcel terminal, the good's
 share for parcels and mail is booked there, once a trade and up to its room, and

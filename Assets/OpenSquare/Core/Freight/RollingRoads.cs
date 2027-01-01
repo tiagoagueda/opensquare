@@ -81,6 +81,22 @@ namespace OpenSquare.Core.Freight
             return f;
         }
 
+        /// <summary>
+        /// The tick a train's stand is over with the staff there now (#2126): staff that come while it stands make it shorter,
+        /// as if they had been there from its start, and staff that go never make it longer.
+        /// </summary>
+        /// <param name="ends">When it was to be over as reckoned before.</param>
+        /// <param name="arrived">When the train came.</param>
+        /// <param name="closedSeconds">How long the terminal was still closed then: no one worked the train meanwhile.</param>
+        /// <param name="standSeconds">Its stand with the staff there now (<see cref="Figures"/>).</param>
+        /// <param name="least">It stands until then whoever is there: the points, the locomotive's run round.</param>
+        public static ulong StandEnds(ulong ends, ulong arrived, int closedSeconds, int standSeconds, ulong least, ulong now, int ticksPerSecond)
+        {
+            if (ends <= now) return ends;
+            ulong stands = ((ulong)Math.Max(0, closedSeconds) + (ulong)Math.Max(0, standSeconds)) * (ulong)Math.Max(1, ticksPerSecond);
+            return Math.Min(ends, Math.Max(Math.Max(arrived + stands, least), now));
+        }
+
         /// <summary>Whether a lorry with a good may ride at a site at all: dangerous goods where its ramp and lorry park take them, any division of class 1 never.</summary>
         public static bool MayRide(GoodDef good, in RollingRoadSite site) =>
             good != null && (!good.IsDangerous || (site.DangerousGoods && (good.UnClasses & UnClassSet.Class1) == 0));
@@ -89,21 +105,23 @@ namespace OpenSquare.Core.Freight
         /// The train a lorry takes instead of the road, or not Ok (the road is cheaper, or no train takes it). A lorry on its
         /// way out drives to the terminal and leaves with the train; one coming in is booked beyond the map and drives on
         /// from the terminal. Both ways count their time, their kilometres and, by train, the fare; the road also counts
-        /// the stretch beyond the map that the train covers. Only terminals on the way; the first by line among equals.
+        /// the stretch beyond the map that the train covers (<see cref="RollingRoadRule.BeyondKm"/>). Time is the lorry's own
+        /// (#2126): at the wheel the driver and the vehicle, in the queue and aboard the vehicle alone. Only terminals on the
+        /// way; the first by line among equals.
         /// </summary>
         /// <param name="gateway">Where the road the goods were priced for leaves the map.</param>
         /// <param name="dangerous">The good's UN class: explosives never ride, others only where the site takes them.</param>
         /// <param name="drive">Seconds by road between two points, below 0 where there is no way.</param>
         /// <param name="join">A lorry booked before whose place it may share on a line, from an end, its own drive there so many seconds (#1694): asked before a place of its own. Not Ok when there is none.</param>
         public static ShuttleQuote Best(CarShuttles shuttles, IReadOnlyList<RollingRoadSite> sites, MapPoint firm, MapPoint gateway, FreightDirection direction, UnClass dangerous,
-            Func<MapPoint, MapPoint, int> drive, long valueOfTimeCentsPerHour, RollingRoadRule rule, ulong now, int ticksPerSecond,
+            Func<MapPoint, MapPoint, int> drive, RollingRoadRule rule, ulong now, int ticksPerSecond,
             Func<ShuttleLine, int, float, ShuttleQuote> join = null)
         {
             var none = new ShuttleQuote { From = -1, GeneralisedSeconds = float.PositiveInfinity, Reason = NoneBetter };
             if (shuttles == null || sites == null || drive == null || UnClassSet.Has(UnClassSet.Class1, dangerous)) return none;
             rule ??= FreightPlaceRules.Current.RollingRoad;
             bool export = direction == FreightDirection.Export;
-            double perSecond = Math.Max(1, valueOfTimeCentsPerHour) / 3600.0;
+            double perSecond = Math.Max(1, rule.LorryCentsPerHour) / 3600.0, waitingPerSecond = Math.Max(0, rule.LorryWaitingCentsPerHour) / 3600.0;
             double direct = Metres(firm, gateway);
             int tps = Math.Max(1, ticksPerSecond);
             int DriveSeconds(MapPoint at) => export ? drive(firm, at) : drive(at, firm);
@@ -112,7 +130,7 @@ namespace OpenSquare.Core.Freight
             int road = DriveSeconds(gateway);
             double roadCents = road < 0
                 ? double.PositiveInfinity
-                : perSecond * (road + RailFreight.OutsideKm * 3600.0 / Math.Max(1f, rule.BeyondKmh)) + KmCents(direct) + rule.LorryCentsPerKm * RailFreight.OutsideKm;
+                : perSecond * (road + rule.BeyondKm * 3600.0 / Math.Max(1f, rule.BeyondKmh)) + KmCents(direct) + rule.LorryCentsPerKm * (double)rule.BeyondKm;
 
             ShuttleQuote best = none;
             double bestCents = roadCents;
@@ -138,9 +156,9 @@ namespace OpenSquare.Core.Freight
                 }
 
                 q.DriveThereSeconds = export ? there : 0f;
-                q.Seconds += there;
                 q.FareCents = FareCents(rule);
-                double cents = perSecond * q.Seconds + KmCents(toTerminal) + q.FareCents;
+                double cents = waitingPerSecond * q.Seconds + perSecond * there + KmCents(toTerminal) + q.FareCents;
+                q.Seconds += there;
                 q.GeneralisedSeconds = (float)(cents / perSecond);
                 if (cents >= bestCents) continue;
                 best = q;
@@ -165,7 +183,11 @@ namespace OpenSquare.Core.Freight
 
         // TRANSLATORS: what a railway terminal for lorries still needs before it opens: a gate where lorries check in.
         static readonly string NoGate = Translations.Mark("It needs a gate for the lorries");
+        // TRANSLATORS: why a lorry does not take the train that carries lorries: the terminal is outside its opening hours.
+        public static readonly string ClosedNow = Translations.Mark("The terminal was closed");
+        // TRANSLATORS: why a lorry does not take the train that carries lorries.
+        public static readonly string TooDangerous = Translations.Mark("Its goods are dangerous, and the trains here do not take them");
         // TRANSLATORS: why a lorry does not take the train that carries lorries: driving is better.
-        static readonly string NoneBetter = Translations.Mark("The road is better for this lorry");
+        public static readonly string NoneBetter = Translations.Mark("The road is better for this lorry");
     }
 }

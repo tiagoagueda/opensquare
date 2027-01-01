@@ -1268,8 +1268,9 @@ built, under the second a loading place or a platform is warned about; what stan
 already stays when a scenario changes them), `siding_handling` (euros a tonne on a firm's own siding),
 `trailer_drop_minutes`, `parcel_t_per_m2`, `shunt_minutes`,
 `parcel_shunt_minutes`, and `rolling_road` (`train_length`, `stand_minutes`,
-`fare`, `lorry_per_km`, `beyond_kmh`, `lane_buffer_m`; the fare and the
-lorry's kilometre only weigh in its choice, nobody is paid).
+`fare`, `lorry_per_km`, `lorry_per_hour`, `lorry_waiting_per_hour`, `beyond_km`, `beyond_kmh`,
+`lane_buffer_m`; the fare and the lorry's kilometre and hours, at the wheel and in the queue or aboard, only weigh in
+its choice, nobody is paid; `beyond_km` is how far its trains run beyond the map, and the road they save a lorry).
 
 - `places`, by kind (`container_gantry`, `container_pad`, `container_platform`,
   `trailer_transfer`, `rolling_road_ramp`, `goods_dock_rail`,

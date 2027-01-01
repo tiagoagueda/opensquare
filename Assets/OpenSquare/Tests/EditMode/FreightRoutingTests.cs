@@ -291,10 +291,11 @@ namespace OpenSquare.Tests
             ShuttleLine line = s.Keep(7, train, gate.X, gate.Z, 20_000f, 0f, 600f, 600f, 1_200, 0);
             s.SetEnds(line, (2, 400, 2), (0, 0, 0), 1, 0);
             var sites = new[] { new RollingRoadSite { Line = 7, Gate = gate, RailwayEnd = new MapPoint(20_000, 0), DangerousGoods = takesDanger } };
-            var rule = new RollingRoadRule { FareCents = fare };
+            // An hour in the queue and aboard as dear as one at the wheel, to weigh one thing at a time.
+            var rule = new RollingRoadRule { FareCents = fare, LorryCentsPerHour = 3_000, LorryWaitingCentsPerHour = 3_000 };
             if (queued > 0) Assert.That(s.Book(7, 0, ShuttleVehicle.Lorry, queued, 0, Tps, ticket: 9), Is.True);
             Func<ShuttleLine, int, float, ShuttleQuote> shared = (l, from, there) => s.QuoteWith(l, from, ShuttleVehicle.Lorry, 9, true, there, 0, Tps);
-            return RollingRoads.Best(s, sites, new MapPoint(0, 0), new MapPoint(20_000, 0), direction, dangerous, drive ?? DriveAnywhere, 3_000, rule, 0, Tps, join ? shared : null);
+            return RollingRoads.Best(s, sites, new MapPoint(0, 0), new MapPoint(20_000, 0), direction, dangerous, drive ?? DriveAnywhere, rule, 0, Tps, join ? shared : null);
         }
 
         [Test]
@@ -310,6 +311,106 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(Best(FreightDirection.Export, UnClass.None, false, 0, new MapPoint(-50_000, 0)).Ok, Is.False, "the other way");
+        }
+
+        // The mill town of the play of #2126: a works 1 km from the terminal and 3 km from the road out, two trains, by the shipped rules.
+        static (ShuttleQuote quote, float road) MillTown(FreightDirection way, int beyondKm, int trains = 2)
+        {
+            MapPoint works = new MapPoint(1_016, 199), gate = new MapPoint(2_059, 74), railway = new MapPoint(2_099, 3_994), gateway = new MapPoint(3_992, -455);
+            var rule = new RollingRoadRule { BeyondKm = beyondKm };
+            int outside = OutsideLinks.OutsideSeconds(TransitMode.Freight, beyondKm);
+            float ride = RollingRoadLines.RideSeconds(3_920f, outside);
+            var s = new CarShuttles();
+            ShuttleTrain train = ShuttleTrain.Of(new Core.Assets.VehicleSpec { CarriesVehicles = new[] { "lorry" } }, 5);
+            ShuttleLine line = s.Keep(7, train, gate.X, gate.Z, railway.X, railway.Z, ride, ride, RollingRoadLines.HeadwaySeconds(trains, 3_920f, outside, 2_700), 0);
+            s.SetEnds(line, (1, 400, 1), (0, 0, 0), 1, 0);
+            var sites = new[] { new RollingRoadSite { Line = 7, Gate = gate, RailwayEnd = railway } };
+            int Drive(MapPoint a, MapPoint b) => a.Equals(gateway) || b.Equals(gateway) ? 210 : 102;
+            ShuttleQuote q = RollingRoads.Best(s, sites, works, gateway, way, UnClass.None, Drive, rule, 0, Tps);
+            double metres = Math.Sqrt(Math.Pow(works.X - gateway.X, 2) + Math.Pow(works.Z - gateway.Z, 2));
+            return (q, (float)((210 + beyondKm * 45.0) * rule.LorryCentsPerHour / 3_600 + rule.LorryCentsPerKm * (1.3 * metres / 1_000 + beyondKm)));
+        }
+
+        [Test]
+        public void TheTrainWinsClearlyWhereTheRoadBeyondTheMapIsLongAndLosesWhereItIsShort()
+        {
+            // #2126: by the passengers' value of time it won by one part in a hundred, and at a lorry's own it lost.
+            foreach (FreightDirection way in new[] { FreightDirection.Export, FreightDirection.Import })
+            {
+                foreach (int km in new[] { 40, 100, 300 })
+                {
+                    (ShuttleQuote q, float road) = MillTown(way, km);
+                    Assert.That(q.Ok, Is.True, $"{way} {km} km: {q.Reason}");
+                    Assert.That(q.GeneralisedSeconds * 1f, Is.LessThan(0.85f * road), $"{way} {km} km, in cents at a cent a second");
+                }
+
+                Assert.That(MillTown(way, 40, 1).quote.Ok, Is.True, way + ": one train, twice the wait");
+                ShuttleQuote near = MillTown(way, 15).quote;
+                Assert.That(near.Ok, Is.False, way + ": 15 km beyond the map");
+                Assert.That(near.Reason, Is.EqualTo(RollingRoads.NoneBetter));
+            }
+        }
+
+        [Test]
+        public void TheLorrysHoursWeighByWhatTheDriverDoes()
+        {
+            // At a cent a second at the wheel and a tenth of it in the queue and aboard.
+            var rule = new RollingRoadRule { FareCents = 0, LorryCentsPerKm = 0, LorryCentsPerHour = 3_600, LorryWaitingCentsPerHour = 360, BeyondKm = 400 };
+            var s = new CarShuttles();
+            ShuttleLine line = s.Keep(7, ShuttleTrain.Of(new Core.Assets.VehicleSpec { CarriesVehicles = new[] { "lorry" } }, 10), 2_000f, 0f, 20_000f, 0f, 600f, 600f, 1_200, 0);
+            s.SetEnds(line, (2, 400, 2), (0, 0, 0), 1, 0);
+            var sites = new[] { new RollingRoadSite { Line = 7, Gate = new MapPoint(2_000, 0), RailwayEnd = new MapPoint(20_000, 0) } };
+            ShuttleQuote q = RollingRoads.Best(s, sites, new MapPoint(0, 0), new MapPoint(20_000, 0), FreightDirection.Export, UnClass.None, DriveAnywhere, rule, 0, Tps);
+            Assert.That(q.Ok, Is.True, q.Reason);
+            Assert.That(q.GeneralisedSeconds, Is.EqualTo(100f + (q.Seconds - 100f) / 10f).Within(0.5f), "100 s of driving; the days on the way count them all");
+        }
+
+        [Test]
+        public void StaffThatComeMakeATrainLeaveSoonerAndNeverLater()
+        {
+            const ulong tps = Tps;
+            ulong At(int seconds) => (ulong)seconds * tps;
+            // It came at 1 000 s to a quarter of the staff: 10 800 s. All have come by 2 000 s: 2 700 s from its start.
+            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, 0, At(2_000), Tps), Is.EqualTo(At(3_700)));
+            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, 0, At(5_000), Tps), Is.EqualTo(At(5_000)), "they come late: at once, not in the past");
+            Assert.That(RollingRoads.StandEnds(At(3_700), At(1_000), 0, 10_800, 0, At(2_000), Tps), Is.EqualTo(At(3_700)), "staff that go");
+            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 600, 2_700, 0, At(2_000), Tps), Is.EqualTo(At(4_300)), "nobody worked it before the terminal opened, 600 s after it came");
+            Assert.That(RollingRoads.StandEnds(At(11_800), At(1_000), 0, 2_700, At(4_000), At(2_000), Tps), Is.EqualTo(At(4_000)), "not before its locomotive has run round");
+            Assert.That(RollingRoads.StandEnds(At(1_500), At(1_000), 0, 2_700, 0, At(2_000), Tps), Is.EqualTo(At(1_500)), "over already");
+        }
+
+        [Test]
+        public void AnEndWithOnlyARollingRoadCarriesNoGoodsAndABareOneTakesEverything()
+        {
+            MapPoint lorries = new MapPoint(0, 4_000), bare = new MapPoint(9_000, 0);
+            var book = new RailFreightBook();
+            var rooms = new TerminalRooms(book, (int id, out MapPoint at) => { at = id == 1 ? lorries : bare; return id is 1 or 2; }, () => 500);
+            GoodDef cloth = Good("textiles");
+            var firm = new MapPoint(100, 0);
+            void Takes(int link, bool takes, string why)
+            {
+                rooms.Refresh(0);
+                foreach (FreightDirection way in new[] { FreightDirection.Export, FreightDirection.Import })
+                {
+                    Assert.That(rooms.Carries(link, cloth, firm, -1, way), Is.EqualTo(takes), $"{why}, {way}");
+                    Assert.That(rooms.RoomKg(link, cloth, firm, -1, way, 20_000) > 0, Is.EqualTo(takes), $"room: {why}, {way}");
+                }
+            }
+
+            Takes(1, true, "no service at all yet");
+            book.SetLorryEnds(new[] { new MapPoint(1, 4_000) });
+            Takes(1, false, "only a rolling road");
+            Takes(2, true, "another end without a service");
+            Takes(3, true, "a link that is not by rail");
+
+            TerminalModel pad = Terminal(5, new MapPoint(500, 0), 760f, Place(LoadingPlaceKind.ContainerPad), Place(LoadingPlaceKind.GoodsDockRail));
+            book.SetRoutes(new[] { new FreightRoute { Line = 9, YardKey = 5, Yard = pad.Gate, EdgeKey = 50, Edge = lorries, Trains = 2, Work = pad } });
+            bool goods = pad.Takes(cloth, FreightDirection.Export) && pad.Takes(cloth, FreightDirection.Import);
+            Takes(1, goods, "a goods service beside it");
+            Assert.That(goods, Is.True);
+            book.SetRoutes(null);
+            book.SetLorryEnds(null);
+            Takes(1, true, "the rolling road is gone");
         }
 
         [Test]

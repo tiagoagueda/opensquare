@@ -82,6 +82,9 @@ namespace OpenSquare.Tests
             public ulong Tick;
             public bool Closed;
 
+            /// <summary>The share of its staff that is there.</summary>
+            public float Staffing = 1f;
+
             /// <summary>How many times as fast as the traffic the calendar runs (#1694): a day an hour.</summary>
             public int Pace = 24;
 
@@ -153,7 +156,7 @@ namespace OpenSquare.Tests
             /// <summary>The city's lines as they are built after every edit: with the rolling road, or without.</summary>
             public void Build(bool withLine)
             {
-                Service.DutyOf = _ => new TerminalDuty { Staffing = 1f, ClosedSeconds = Closed ? 3_600 : 0 };
+                Service.DutyOf = _ => new TerminalDuty { Staffing = Staffing, ClosedSeconds = Closed ? 3_600 : 0 };
                 var yard = new FreightYard { TrainsHeld = 1, SecondsPerWagon = RailFreight.SecondsPerWagon, LorryGates = 1, Cranes = 1, Gate = Gate, Work = m_Work };
                 Service.SetFreightYards(new Dictionary<long, FreightYard> { [Yard] = yard });
                 int number = FreightRouting.LineOf(1, TerminalServiceKind.RollingRoad);
@@ -332,6 +335,41 @@ namespace OpenSquare.Tests
             Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(4), "open again");
             site.RunUntil(() => site.Delivered.Contains(1L), 480, "those who waited rode");
             Assert.That(site.Line.Stranded, Is.Zero);
+        }
+
+        [Test]
+        public void ATrainThatStandsForWantOfStaffLeavesWhenTheyHaveCome()
+        {
+            var site = new Site(m_Worlds) { Staffing = 0f };
+            BusService.Run train = site.Service.Lines[0].Runs[0];
+            site.RunUntil(() => site.Service.Lines[0].IsAway(train), 480, "the train is beyond the map");
+            site.RunUntil(() => train.Agent < 0 && train.At == 0, 480, "it is back");
+            ulong with = train.RestedTick - train.ArrivedTick;
+            Assert.That(with, Is.GreaterThan((ulong)(2_000 * Second)), "four times the ten minutes");
+            site.Staffing = 1f;
+            site.Run(2);
+            Assert.That(train.RestedTick - train.ArrivedTick, Is.LessThan(with / 2), "they have come");
+            ulong all = train.RestedTick;
+            site.Staffing = 0f;
+            site.Run(2);
+            Assert.That(train.RestedTick, Is.EqualTo(all), "gone again: no longer");
+        }
+
+        [Test]
+        public void TheLineKnowsWhoAskedAndWhyTheLastDrove()
+        {
+            var site = new Site(m_Worlds);
+            Assert.That(site.Line.Asked, Is.Zero);
+            site.Send(1, false);
+            Assert.That((site.Line.Asked, site.Line.Taken, site.Line.WentByRoad), Is.EqualTo((2L, 2L, (string)null)));
+            site.Load = Made("acid", CargoClass.Liquid, UnClass.C8);
+            site.Send(2, false);
+            Assert.That((site.Line.Asked, site.Line.Taken, site.Line.WentByRoad), Is.EqualTo((4L, 2L, RollingRoads.TooDangerous)));
+            site.Load = Made("cloth", CargoClass.General);
+            FreightPlaceRules.Current.RollingRoad.LorryCentsPerKm = 0;
+            FreightPlaceRules.Current.RollingRoad.FareCents = 100_000;
+            site.Send(3, false);
+            Assert.That(site.Line.WentByRoad, Is.EqualTo(RollingRoads.NoneBetter));
         }
 
         [Test]

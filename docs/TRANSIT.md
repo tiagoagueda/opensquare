@@ -7895,7 +7895,9 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   (`RollingRoadLines.HeadwaySeconds`).
 - **At the terminal** a train stands 45 minutes, or as long as its lorries take
   to drive off and on when that is longer, 10 minutes more for each cut, and
-  longer when the terminal is short of staff. Outside its hours nobody
+  longer when the terminal is short of staff. Staff that come while it stands make
+  it leave sooner, as if they had been there from its start; staff that
+  go never keep it longer (`RollingRoads.StandEnds`, asked once a second, #2126). Outside its hours nobody
   sets out for it and nobody boards; the lorries queueing wait (a night is under
   a minute of their clock, and trains are an hour apart), and a train that comes
   in is unloaded.
@@ -7906,11 +7908,39 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   dangerous goods flag (`TerminalModel.RollingRoadTakesDangerous`); without a
   lorry park they drive, and class 1 always does. On the roads to and from the
   terminal such a lorry keeps out of the tunnels its load may not use.
-- **The choice** (`RollingRoads.Best`) comes before the car shuttles': time at
-  the value of time, kilometres and the fare by train, against time and
-  kilometres by road, beyond the map too. The ride is the way to the map edge
+- **The goods are priced by road** (#2126). A railway end that only rolling roads
+  leave by carries no goods (`RailFreightBook.HasLorryTrains`): they would else go
+  by rail, for a link without a service takes everything, and no lorry would ever
+  be asked. With a goods service at the same end, or no service at all, nothing changes.
+- **The choice** (`RollingRoads.Best`) comes before the car shuttles': time,
+  kilometres and the fare by train, against time and
+  kilometres by road, beyond the map too (`rolling_road.beyond_km`, 40, at
+  `beyond_kmh`, 80). The ride is the way to the map edge
   and half of the train's trip beyond it, both ways
-  (`RollingRoadLines.RideSeconds`). A refused quote (full lanes, closed,
+  (`RollingRoadLines.RideSeconds`), over the same kilometres.
+- **A lorry's hour** is its own, not the passengers' (#2126; the car shuttles keep
+  theirs): €36.00 at the wheel, for the driver and the vehicle (`lorry_per_hour`), and €6.80 in
+  the queue and on the train, for the vehicle alone (`lorry_waiting_per_hour`). There the
+  driver neither drives nor works: under Directive 2002/15/EC, article 3(b), going along with a
+  vehicle on a train is a period of availability, not working time. Source of the figures: Panteia for the Netherlands Institute for
+  Transport Policy Analysis (KiM), *Cost figures for freight transport*, 2023, table 4.4, tractor
+  and trailer with mixed goods, in euros of 2021: staff 29.25 and vehicle 6.81 an hour, overheads left
+  out. Its fuel, tyres, repairs and wear are €0.68 a kilometre; the rest of `lorry_per_km`, €1.20, is
+  toll, somewhat under Austria's for the heaviest lorries (€0.57 in 2026).
+- **Where it pays**: the fare, €40, is the same however far the train runs, and €1.00 a
+  kilometre over the usual 40; the real line over the Brenner asks €117 to €204 for lorries up to 40 t
+  over some 95 km (ROLA tariff, 2026). With a works 1 km from the terminal and 3 km from the road out, and
+  two trains, one lorry weighs, the same at every pace:
+
+  | Beyond the map | By road | By train | |
+  |---|---|---|---|
+  | 15 km | €31.60 | €49.68 | the road |
+  | 25 km | €48.10 | €51.14 | the road |
+  | 30 km | €56.35 | €51.87 | the train, by 8 % |
+  | 40 km (usual) | €72.85 | €53.32 | the train, by 27 % |
+  | 100 km | €171.85 | €62.07 | the train, by 64 % |
+
+  A refused quote (full lanes, closed,
   no train) means the lorry drives.
 - **The journey** is a car shuttle's (`CarShuttleJourneys.StartRollingRoad`): out,
   the lorry drives to the gate and its load is delivered beyond the map; in, it is
@@ -7940,6 +7970,9 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   the tonnes in all of them are on mouse-over where there are more
   (`RollingRoadFacts.DrawnFor`, `CarShuttleJourneys.Real`). A lorry's own card and the placards
   for dangerous goods have the load of the one drawn (`ShuttleJourney.OwnKg`).
+- **Where nobody queues** the card says so in a line (#2126): none has come by yet, or the last
+  lorry went by road, and why. On mouse-over, and in the `shuttle` command, are the real
+  lorries that could choose and those that took the train, since the city was opened (`ShuttleLine.Note`; not saved).
 - **Days on the way**: the quote's time and the bays' is what the buyer orders ahead
   for ([ECONOMY.md](ECONOMY.md), "The days on the way").
 - **Left behind**, a lorry's loads are delivered at once at a day an hour. At a faster

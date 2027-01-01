@@ -43,6 +43,9 @@ namespace OpenSquare.UI
                 if (system.IsRollingRoad(l.Number))
                 {
                     sb.Append(RollingRoadFacts.Line(l, system.RollingRoadClosed(l.Number))).Append('\n');
+                    sb.Append("  ").Append(RollingRoadFacts.Choices(l));
+                    if (RollingRoadFacts.NobodyQueues(l) is string why) sb.Append(". ").Append(why);
+                    sb.Append('\n');
                     continue;
                 }
 

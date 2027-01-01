@@ -64,13 +64,14 @@ namespace OpenSquare.Simulation.Transport
             input.VehicleType = terminal.Train.Id;
             input.Timetable = RailFreight.Timetable(headwaySeconds);
             input.Depot = (yard, terminal.At);
+            if (input.Outside is not null) input.OutsideKm = FreightPlaceRules.Current.RollingRoad.BeyondKm;
             input.Stops.Clear();
             input.Stops.Add((yard, terminal.At));
             return input;
         }
 
         static int RollingRoadHeadway(in FreightLinePlan plan, RollingRoadTerminal terminal, float2 edge) => RollingRoadLines.HeadwaySeconds(plan.Trains, math.distance(terminal.At, edge),
-            OutsideLinks.OutsideSeconds(TransitMode.Freight, RailFreight.OutsideKm), terminal.Figures.StandSeconds);
+            OutsideLinks.OutsideSeconds(TransitMode.Freight, FreightPlaceRules.Current.RollingRoad.BeyondKm), terminal.Figures.StandSeconds);
 
         /// <summary>Tells the car shuttles which rolling roads run, for the lorries that choose one.</summary>
         void PublishRollingRoads(List<FreightLinePlan> plan, Dictionary<long, RollingRoadTerminal> rolling, Dictionary<long, float2> edges)

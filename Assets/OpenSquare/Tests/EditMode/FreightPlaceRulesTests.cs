@@ -145,6 +145,7 @@ namespace OpenSquare.Tests
             RollingRoadRule a = code.RollingRoad, b = shipped.RollingRoad;
             Assert.That((b.TrainLength, b.StandSeconds, b.FareCents, b.LorryCentsPerKm, b.BeyondKmh, b.LaneBufferMetres),
                 Is.EqualTo((a.TrainLength, a.StandSeconds, a.FareCents, a.LorryCentsPerKm, a.BeyondKmh, a.LaneBufferMetres)));
+            Assert.That((b.LorryCentsPerHour, b.LorryWaitingCentsPerHour, b.BeyondKm), Is.EqualTo((a.LorryCentsPerHour, a.LorryWaitingCentsPerHour, a.BeyondKm)));
 
             var places = (IDictionary<string, object>)table["places"];
             foreach (LoadingPlaceKind kind in LoadingPlaceKinds.Drawn)
