@@ -911,7 +911,8 @@ no crime, which builds up over the first months.
 first month after a load).
 
 Events: the police (#285, docs/design/SERVICES.md) draw incidents each hour
-from this layer and send cars to them.
+from this layer and send cars to them (at the faster paces to one in 7, 30 or
+90, standing for all of them, #1862).
 
 Not yet: crimes at a given building (burglaries, shop thefts) and their
 victims (households robbed lose money), street lighting

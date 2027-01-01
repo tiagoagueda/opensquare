@@ -135,6 +135,118 @@ namespace OpenSquare.Tests
             Assert.That(ledger.Deceased, Is.Empty);
         }
 
+        /// <summary>Three quarters of the content's crematorium: 2 hearses, 20 minutes at each home, 150 cremations a month.</summary>
+        [TestCase(1, 3600)]
+        [TestCase(7, 514)]
+        [TestCase(30, 120)]
+        [TestCase(90, 40)]
+        public void AFullyStaffedCrematoriumLaysACitysDeadToRestAtEveryPace(int weight, int secondsPerDay)
+        {
+            var r = new ServiceRegistry();
+            r.Register(new ServiceCategory(Deathcare.Category, "Deathcare"));
+            r.Register(new ServiceType
+            {
+                Id = "deathcare.crematorium", CategoryId = Deathcare.Category, Demand = ServiceDemand.Cremations, Capacity = 150, RangeMetres = 5000,
+                Vehicles = new ServiceVehicles { Count = 2, Kind = "car", SpeedKmh = 90f, ServiceSeconds = 1200 },
+            });
+            (DeathcareLedger ledger, ServiceDispatcher d) = City(r, Point(r, "deathcare.crematorium", 1, 0, 0));
+            ulong tick = 0;
+            int days = System.Math.Max(60, 6 * 3600 / secondsPerDay), died = 0;
+            for (int day = 1; day <= days; day++)
+            {
+                if (day % 30 == 1) ledger.NewMonth();
+                for (; died < day * 110 / 30; died++) ledger.Died(died * 37 % 1500, died * 91 % 1500, day, 1);
+                ledger.Day(day, d, tick, weight);
+                for (ulong end = tick + (ulong)secondsPerDay * Second; tick < end; tick += Second) d.Update(tick, null);
+            }
+
+            int open = 0;
+            foreach (Deceased _ in ledger.Deceased) open++;
+            Assert.That(ledger.Stats.Cremated + ledger.Stats.Elsewhere + open, Is.EqualTo(died), "nobody lost or counted twice");
+            Assert.That(ledger.Stats.Elsewhere, Is.LessThanOrEqualTo(died / 50));
+            Assert.That(ledger.CareShare, Is.GreaterThanOrEqualTo(95));
+        }
+
+        [Test]
+        public void OneCallCollectsSeveralAndTheHearseComesForTheOthersWhenOneGoes()
+        {
+            ServiceRegistry r = Registry(graves: 100);
+            (DeathcareLedger ledger, ServiceDispatcher d) = City(r, Point(r, "deathcare.cemetery", 1, 0, 0));
+            long first = ledger.Died(100, 0, 1, 1);
+            for (uint h = 2; h <= 4; h++) ledger.Died(100, 0, 5, h);
+            ledger.Day(5, d, 0, 3);
+            Assert.That(d.Waiting, Is.EqualTo(2), "four of the dead, three to a call");
+
+            // The first has waited its ten days with a hearse called: the region takes them, the call stays for the others.
+            ledger.Day(1 + Deathcare.MaxWaitDays, d, 0, 3);
+            Assert.That(ledger.Find(first), Is.Null);
+            Assert.That(ledger.Stats.Overdue, Is.EqualTo(1));
+            Assert.That(d.Waiting, Is.EqualTo(2));
+            Run(d, 0, 300 * Second);
+            Assert.That(ledger.Stats.Buried, Is.EqualTo(3));
+            Assert.That(ledger.Deceased, Is.Empty);
+        }
+
+        [Test]
+        public void TheDaysInTheHearseAreNoWait()
+        {
+            ServiceRegistry r = Registry(graves: 1);
+            (DeathcareLedger ledger, ServiceDispatcher d) = City(r, Point(r, "deathcare.cemetery", 1, 0, 0));
+            ledger.Died(100, 0, 1, 1);
+            long second = ledger.Died(100, 0, 1, 2);
+            ledger.Day(1, d, 0, 2);
+            Run(d, 0, 6 * Second); // there, collecting both
+            Assert.That(ledger.Find(second).State, Is.EqualTo(DeceasedState.InHearse));
+            for (int day = 2; day <= 30; day++) ledger.Day(day, d, 6 * Second, 90); // a month passes meanwhile
+            Run(d, 7 * Second, 300 * Second);
+            Assert.That(ledger.Find(second).State, Is.EqualTo(DeceasedState.Stored), "one grave");
+            ledger.Day(29 + Deathcare.MaxWaitDays, d, 301 * Second);
+            Assert.That(ledger.Find(second), Is.Not.Null, "nine days of its own");
+            ledger.Day(30 + Deathcare.MaxWaitDays, d, 301 * Second);
+            Assert.That(ledger.Find(second), Is.Null);
+            Assert.That(ledger.Stats.Overdue, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheRegionsUndertakersArePaidAndTheCityGainsFromItsOwn()
+        {
+            ServiceRegistry r = Registry(graves: 100, hearses: 0);
+            var paid = new System.Collections.Generic.List<string>();
+            var none = new DeathcareLedger { Pay = (line, cents) => paid.Add($"{line} {cents}") };
+            none.SetBuildings(null, r);
+            none.Died(0, 0, 1, 1);
+            Assert.That(paid, Is.EqualTo(new[] { $"{Deathcare.RegionLine} {Deathcare.RegionCentsPerBody}" }));
+            none.NewMonth();
+            Assert.That(Deathcare.QualityBonus(none.CareShare), Is.Zero);
+
+            (DeathcareLedger ledger, ServiceDispatcher d) = City(r, Point(r, "deathcare.cemetery", 1, 0, 0));
+            ledger.Pay = (line, cents) => Assert.Fail("nothing to pay");
+            ledger.Died(0, 0, 1, 1);
+            ledger.Day(1, d, 0);
+            ledger.NewMonth();
+            Assert.That(Deathcare.QualityBonus(ledger.CareShare), Is.EqualTo(Deathcare.CareQuality));
+            ledger.NewMonth();
+            Assert.That(ledger.CareShare, Is.EqualTo(100), "a month without deaths changes nothing");
+        }
+
+        [Test]
+        public void AnOldSaveReadsItsShareFromTheTotals()
+        {
+            using var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            w.Write(9L);
+            w.Write(40);
+            foreach (int n in new[] { 8, 4, 2, 2, 1 }) w.Write(n); // deaths, buried, cremated, elsewhere, overdue
+            w.Write(0);
+            w.Write(0);
+            w.Write(0);
+            ms.Position = 0;
+            var ledger = new DeathcareLedger();
+            ledger.Read(new BinaryReader(ms), 1);
+            Assert.That(ms.Position, Is.EqualTo(ms.Length));
+            Assert.That(ledger.CareShare, Is.EqualTo(75));
+        }
+
         [Test]
         public void SavedAndLoadedTheLedgerGoesOnTheSame()
         {

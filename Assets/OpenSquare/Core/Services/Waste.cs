@@ -32,11 +32,23 @@ namespace OpenSquare.Core.Services
         /// <summary>Waiting calls give up after this long on the movement clock (an hour; the building calls again the next day).</summary>
         public const ulong CallExpiresTicks = 3600UL * SimConstants.TicksPerSecond;
 
+        /// <summary>A stop stands for the buildings within this of each other (farther for one that stands for several stops, <see cref="ServiceRounds.Reach"/>), metres...</summary>
+        public const float StopMetres = 150f;
+
+        /// <summary>...at most this many buildings (more only when there are too few trucks, up to this times the stop's weight)...</summary>
+        public const int StopBuildings = 25;
+
+        /// <summary>...and at most this much waste (times its weight), kilograms; one building with more is a stop of its own.</summary>
+        public const int StopKilograms = 3_000;
+
         /// <summary>Waste of up to this many days of the building's own output does no harm; it is in the bins.</summary>
         public const int NuisanceFromDays = 3;
 
         /// <summary>At this many days' worth piled up the nuisance is full (100).</summary>
         public const int NuisanceFullDays = 14;
+
+        /// <summary>A truck called has this long, seconds of the movement clock, before the days that pass meanwhile count (at the fastest pace, 15 of them).</summary>
+        public const int TruckSeconds = 600;
 
         /// <summary>Quality of life points (and so satisfaction) lost at full nuisance.</summary>
         public const int QualityLoss = 20;
@@ -55,12 +67,13 @@ namespace OpenSquare.Core.Services
         /// How bad a pile is, 0 to 100: nothing up to <see cref="NuisanceFromDays"/>
         /// of the building's own output, full at <see cref="NuisanceFullDays"/>.
         /// A building that makes nothing (emptied) but still has a pile counts it against a resident's output.
+        /// <paramref name="graceDays"/> more do no harm at the faster paces of the calendar (<see cref="TruckSeconds"/>).
         /// </summary>
-        public static int Nuisance(long grams, int dailyGrams)
+        public static int Nuisance(long grams, int dailyGrams, int graceDays = 0)
         {
             if (grams <= 0) return 0;
             long daily = Math.Max(dailyGrams, ResidentGramsPerDay);
-            long over = grams * 100 / daily - NuisanceFromDays * 100L; // hundredths of a day
+            long over = grams * 100 / daily - (NuisanceFromDays + Math.Max(0, graceDays)) * 100L; // hundredths of a day
             if (over <= 0) return 0;
             long n = over / (NuisanceFullDays - NuisanceFromDays);
             return (int)Math.Min(100, n);
@@ -105,8 +118,21 @@ namespace OpenSquare.Core.Services
         /// <summary>The collection call made for it (<see cref="ServiceDispatcher"/> job id), or 0.</summary>
         public long Job { get; internal set; }
 
+        /// <summary>Days more its pile may wait (<see cref="WasteLedger.GraceDays"/>).</summary>
+        internal int GraceDays;
+
         /// <summary>How bad its pile is, 0 to 100 (<see cref="WasteRules.Nuisance"/>).</summary>
-        public int Nuisance => WasteRules.Nuisance(Grams, DailyGrams);
+        public int Nuisance => WasteRules.Nuisance(Grams, DailyGrams, GraceDays);
+    }
+
+    /// <summary>A stop of a refuse truck (issue #1862): the buildings it collects from, and the one it parks at.</summary>
+    public sealed class WasteStop
+    {
+        /// <summary>The building nearest the middle of them.</summary>
+        public WasteSite At;
+
+        public readonly List<WasteSite> Sites = new List<WasteSite>();
+        public long Grams;
     }
 
     /// <summary>A truckload of waste brought back to a depot, for a <see cref="IWasteSink"/> to take.</summary>
@@ -199,6 +225,9 @@ namespace OpenSquare.Core.Services
     {
         readonly SortedDictionary<ulong, WasteSite> m_Sites = new SortedDictionary<ulong, WasteSite>();
         readonly Dictionary<long, ulong> m_ByPlace = new Dictionary<long, ulong>();
+
+        /// <summary>The buildings each open call collects from, by plot key: the sites' <see cref="WasteSite.Job"/> the other way round. Not saved.</summary>
+        readonly Dictionary<long, SortedSet<ulong>> m_ByJob = new Dictionary<long, SortedSet<ulong>>();
         readonly ExportWasteSink m_Export = new ExportWasteSink();
 
         /// <summary>Where collected waste goes, tried in order before it is trucked out (<see cref="ExportWasteSink"/>). Not saved.</summary>
@@ -216,6 +245,21 @@ namespace OpenSquare.Core.Services
 
         /// <summary>Changes whenever a pile changes, for caches (land value, maps). Not saved.</summary>
         public int Version { get; private set; }
+
+        int m_GraceDays;
+
+        /// <summary>Calendar days that pass while a truck called is on its way, at the pace now (<see cref="WasteRules.TruckSeconds"/>): no nuisance for them (issue #1862). Saved.</summary>
+        public int GraceDays
+        {
+            get => m_GraceDays;
+            set
+            {
+                if (value == m_GraceDays) return;
+                m_GraceDays = value;
+                foreach (WasteSite s in m_Sites.Values) s.GraceDays = value;
+                Version++;
+            }
+        }
 
         public WasteSite Site(ulong plot) => m_Sites.TryGetValue(plot, out WasteSite s) ? s : null;
 
@@ -240,8 +284,8 @@ namespace OpenSquare.Core.Services
         /// <summary>
         /// One day: every building in <paramref name="sources"/> makes its day's
         /// waste (sources on the same plot together); buildings no longer there
-        /// are dropped with their waste. Returns the collection calls of dropped
-        /// buildings, to cancel, in plot order.
+        /// are dropped with their waste. Returns the collection calls that have no
+        /// building left, to cancel, in the plot order of their last one.
         /// </summary>
         public List<long> Day(IEnumerable<WasteSource> sources)
         {
@@ -273,7 +317,9 @@ namespace OpenSquare.Core.Services
             foreach (ulong plot in gone)
             {
                 WasteSite s = m_Sites[plot];
-                if (s.Job != 0) cancel.Add(s.Job);
+                long job = s.Job;
+                SetJob(plot, 0);
+                if (job != 0 && !m_ByJob.ContainsKey(job)) cancel.Add(job);
                 Stats.LostGrams += s.Grams;
                 m_Sites.Remove(plot);
             }
@@ -284,7 +330,7 @@ namespace OpenSquare.Core.Services
                 if (!m_Sites.TryGetValue(src.Plot, out WasteSite site))
                 {
                     if (daily <= 0) continue;
-                    site = new WasteSite { Plot = src.Plot };
+                    site = new WasteSite { Plot = src.Plot, GraceDays = m_GraceDays };
                     m_Sites[src.Plot] = site;
                 }
 
@@ -321,16 +367,148 @@ namespace OpenSquare.Core.Services
             return due;
         }
 
-        /// <summary>Notes the call made for a building.</summary>
+        /// <summary>
+        /// Today's stops (issue #1862): each building that is due, in plot order, with
+        /// its nearest neighbours that have waste and no call out, due or not (the truck
+        /// is in the street anyway), within <see cref="WasteRules.StopMetres"/> and up to
+        /// <see cref="WasteRules.StopBuildings"/> and <see cref="WasteRules.StopKilograms"/>.
+        /// A stop that stands for <paramref name="weight"/> stops covers that many times
+        /// the ground and the waste; and as many buildings as it takes for the
+        /// <paramref name="trucks"/> free now to get round to all of them, up to that many times.
+        /// </summary>
+        public List<WasteStop> Stops(int weight, int trucks)
+        {
+            int w = Math.Max(1, weight);
+            var stops = new List<WasteStop>();
+            List<WasteSite> due = Due();
+            if (due.Count == 0) return stops;
+            float reach = ServiceRounds.Reach(WasteRules.StopMetres, w);
+            long mostGrams = WasteRules.StopKilograms * 1000L * w;
+            int n = Math.Max(1, trucks);
+            int most = (int)Math.Max(WasteRules.StopBuildings, Math.Min((long)WasteRules.StopBuildings * w, (due.Count + (long)n - 1) / n));
+
+            // Buildings with waste and no call, in squares as wide as the reach.
+            var squares = new Dictionary<(int, int), List<WasteSite>>();
+            (int, int) SquareOf(WasteSite s) => ((int)Math.Floor(s.X / reach), (int)Math.Floor(s.Z / reach));
+            foreach (WasteSite s in m_Sites.Values)
+            {
+                if (s.Job != 0 || s.Grams <= 0) continue;
+                (int, int) at = SquareOf(s);
+                if (!squares.TryGetValue(at, out List<WasteSite> list)) squares[at] = list = new List<WasteSite>();
+                list.Add(s);
+            }
+
+            var taken = new HashSet<ulong>();
+            var near = new List<(float d, WasteSite s)>();
+            foreach (WasteSite seed in due)
+            {
+                if (taken.Contains(seed.Plot)) continue;
+                near.Clear();
+                (int qx, int qz) = SquareOf(seed);
+                for (int x = qx - 1; x <= qx + 1; x++)
+                {
+                    for (int z = qz - 1; z <= qz + 1; z++)
+                    {
+                        if (!squares.TryGetValue((x, z), out List<WasteSite> list)) continue;
+                        // Those a stop has already are dropped as they are met: later stops do not look at them again.
+                        list.RemoveAll(s => taken.Contains(s.Plot));
+                        foreach (WasteSite s in list)
+                        {
+                            float dx = s.X - seed.X, dz = s.Z - seed.Z, d = dx * dx + dz * dz;
+                            if (s != seed && d <= reach * reach) near.Add((d, s));
+                        }
+                    }
+                }
+
+                near.Sort((a, b) => a.d != b.d ? a.d.CompareTo(b.d) : a.s.Plot.CompareTo(b.s.Plot));
+                var stop = new WasteStop();
+                void Take(WasteSite s)
+                {
+                    stop.Sites.Add(s);
+                    stop.Grams += s.Grams;
+                    taken.Add(s.Plot);
+                }
+
+                Take(seed);
+                foreach ((_, WasteSite s) in near)
+                {
+                    if (stop.Sites.Count >= most) break;
+                    if (stop.Grams + s.Grams <= mostGrams) Take(s);
+                }
+
+                double mx = 0, mz = 0;
+                foreach (WasteSite s in stop.Sites)
+                {
+                    mx += s.X;
+                    mz += s.Z;
+                }
+
+                mx /= stop.Sites.Count;
+                mz /= stop.Sites.Count;
+                double best = double.MaxValue;
+                foreach (WasteSite s in stop.Sites)
+                {
+                    double dx = s.X - mx, dz = s.Z - mz, d = dx * dx + dz * dz;
+                    if (d > best || (d == best && s.Plot > stop.At.Plot)) continue;
+                    best = d;
+                    stop.At = s;
+                }
+
+                stops.Add(stop);
+            }
+
+            return stops;
+        }
+
+        /// <summary>Notes the call made for a building (0: none).</summary>
         public void SetJob(ulong plot, long job)
         {
-            if (m_Sites.TryGetValue(plot, out WasteSite s)) s.Job = job;
+            if (!m_Sites.TryGetValue(plot, out WasteSite s) || s.Job == job) return;
+            if (s.Job != 0 && m_ByJob.TryGetValue(s.Job, out SortedSet<ulong> old))
+            {
+                old.Remove(plot);
+                if (old.Count == 0) m_ByJob.Remove(s.Job);
+            }
+
+            s.Job = job;
+            if (job != 0) Index(s);
+        }
+
+        void Index(WasteSite s)
+        {
+            if (!m_ByJob.TryGetValue(s.Job, out SortedSet<ulong> of)) m_ByJob[s.Job] = of = new SortedSet<ulong>();
+            of.Add(s.Plot);
+        }
+
+        /// <summary>The buildings a call collects from, by plot key.</summary>
+        public List<ulong> PlotsOf(long job) => m_ByJob.TryGetValue(job, out SortedSet<ulong> of) ? new List<ulong>(of) : new List<ulong>();
+
+        /// <summary>
+        /// A truck at a call's stop takes the waste of its buildings, up to
+        /// <paramref name="roomGrams"/>, in plot order; they may call again. Returns grams taken.
+        /// </summary>
+        public long CollectStop(long job, long roomGrams)
+        {
+            long taken = 0;
+            foreach (ulong plot in PlotsOf(job))
+            {
+                taken += Collect(plot, roomGrams - taken);
+                Release(plot, job);
+            }
+
+            return taken;
+        }
+
+        /// <summary>A call ended without a truck: its buildings may call again.</summary>
+        public void ReleaseStop(long job)
+        {
+            foreach (ulong plot in PlotsOf(job)) Release(plot, job);
         }
 
         /// <summary>The call for a building ended (failed or done): it may call again.</summary>
         public void Release(ulong plot, long job)
         {
-            if (m_Sites.TryGetValue(plot, out WasteSite s) && s.Job == job) s.Job = 0;
+            if (m_Sites.TryGetValue(plot, out WasteSite s) && s.Job == job) SetJob(plot, 0);
         }
 
         /// <summary>A truck takes up to <paramref name="roomGrams"/> of a building's waste; returns grams taken.</summary>
@@ -396,8 +574,8 @@ namespace OpenSquare.Core.Services
 
         // ---------------------------------------------------------------- saved games
 
-        /// <summary>Format of <see cref="Write"/>; 1 is the first.</summary>
-        public const int SaveVersion = 1;
+        /// <summary>Format of <see cref="Write"/>; 1 is the first, 2 the days of grace (issue #1862).</summary>
+        public const int SaveVersion = 2;
 
         /// <summary>Writes the totals and every site, by plot. Not the sinks.</summary>
         public void Write(BinaryWriter w)
@@ -407,6 +585,7 @@ namespace OpenSquare.Core.Services
             w.Write(Stats.DeliveredGrams);
             w.Write(Stats.DisposalCents);
             w.Write(Stats.LostGrams);
+            w.Write(m_GraceDays);
             w.Write(m_Sites.Count);
             foreach (WasteSite s in m_Sites.Values)
             {
@@ -424,6 +603,7 @@ namespace OpenSquare.Core.Services
         public void Read(BinaryReader r, int version = SaveVersion)
         {
             m_Sites.Clear();
+            m_ByJob.Clear();
             Stats = new WasteStats
             {
                 GeneratedGrams = r.ReadInt64(),
@@ -432,6 +612,7 @@ namespace OpenSquare.Core.Services
                 DisposalCents = r.ReadInt64(),
                 LostGrams = r.ReadInt64(),
             };
+            m_GraceDays = version >= 2 ? r.ReadInt32() : 0;
             int n = r.ReadInt32();
             for (int i = 0; i < n; i++)
             {
@@ -444,8 +625,10 @@ namespace OpenSquare.Core.Services
                     DailyGrams = r.ReadInt32(),
                     Days = r.ReadInt32(),
                     Job = r.ReadInt64(),
+                    GraceDays = m_GraceDays,
                 };
                 m_Sites[s.Plot] = s;
+                if (s.Job != 0) Index(s);
             }
 
             Reindex();
@@ -455,6 +638,8 @@ namespace OpenSquare.Core.Services
         public void Clear()
         {
             m_Sites.Clear();
+            m_ByJob.Clear();
+            m_GraceDays = 0;
             Stats = new WasteStats();
             Reindex();
         }
@@ -462,9 +647,9 @@ namespace OpenSquare.Core.Services
 
     /// <summary>
     /// What refuse trucks do at their calls (registered for <see cref="WasteRules.CallKind"/>):
-    /// on arrival they take what is there, up to the room left (call amounts and
-    /// truck capacity are kilograms); back at the depot, each stop's load goes
-    /// to the sinks. A failed call lets the building call again.
+    /// on arrival they take what is there at the stop's buildings, up to the room left
+    /// (call amounts and truck capacity are kilograms); back at the depot, each stop's load goes
+    /// to the sinks. A failed call lets the buildings call again.
     /// </summary>
     public sealed class WasteCollectionHandler : ServiceJobHandler
     {
@@ -480,12 +665,10 @@ namespace OpenSquare.Core.Services
 
         public override void Arrived(ServiceDispatcher dispatcher, ServiceJob job, ulong tick)
         {
-            ulong plot = (ulong)job.Call.Target;
             int roomKg = dispatcher.RoomLeft(job);
-            long taken = m_Ledger.Collect(plot, roomKg == int.MaxValue ? long.MaxValue : roomKg * 1000L);
+            long taken = m_Ledger.CollectStop(job.Id, roomKg == int.MaxValue ? long.MaxValue : roomKg * 1000L);
             // Loads are whole kilograms: what is short of a kilogram is rounded up.
             dispatcher.SetLoaded(job, (int)Math.Min(int.MaxValue, (taken + 999) / 1000));
-            m_Ledger.Release(plot, job.Id);
         }
 
         public override void Returned(ServiceDispatcher dispatcher, ServiceJob job, ulong tick)
@@ -505,6 +688,6 @@ namespace OpenSquare.Core.Services
         }
 
         public override void Failed(ServiceDispatcher dispatcher, ServiceJob job, ServiceJobEnd why, ulong tick) =>
-            m_Ledger.Release((ulong)job.Call.Target, job.Id);
+            m_Ledger.ReleaseStop(job.Id);
     }
 }

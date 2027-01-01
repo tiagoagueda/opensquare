@@ -1501,6 +1501,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             CancelRequest(agent);
+            agent.Distance = CurrentDistance(agent); // where it was, for whoever sent it: out of its queue nothing else tells (#1867)
             Leave(agent);
             Finish(agent);
         }

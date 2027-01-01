@@ -54,7 +54,7 @@ namespace OpenSquare.Core.Services
         public const int PatrolSeconds = 45;
 
         /// <summary>Seconds a planned patrol may wait for a car before it is dropped.</summary>
-        public const int PatrolPatienceSeconds = 30;
+        public const int PatrolPatienceSeconds = 45;
 
         /// <summary>Patrols are planned this often, seconds of the movement clock.</summary>
         public const int PatrolRoundSeconds = 30;
@@ -151,10 +151,13 @@ namespace OpenSquare.Core.Services
 
         /// <summary>Movement-clock tick it was reported.</summary>
         public ulong Tick;
+
+        /// <summary>Incidents it stands for (issue #1862): one in this many is driven to at the calendar's pace; at least 1.</summary>
+        public int Weight;
     }
 
     /// <summary>
-    /// An arrest: one offender taken in at an incident. What the courts
+    /// An arrest: an offender taken in at an incident (at an incident that stands for several, <see cref="Weight"/> of them). What the courts
     /// (issue #286) hear about through <see cref="PoliceDepartment.Arrested"/>.
     /// </summary>
     public readonly struct PoliceArrest
@@ -169,8 +172,12 @@ namespace OpenSquare.Core.Services
         /// <summary>Movement-clock tick.</summary>
         public readonly ulong Tick;
 
-        public PoliceArrest(long incident, float x, float z, IncidentSeverity severity, int building, ulong tick)
+        /// <summary>Offenders taken in, at least 1.</summary>
+        public readonly int Weight;
+
+        public PoliceArrest(long incident, float x, float z, IncidentSeverity severity, int building, ulong tick, int weight = 1)
         {
+            Weight = Math.Max(1, weight);
             Incident = incident;
             X = x;
             Z = z;
@@ -217,6 +224,9 @@ namespace OpenSquare.Core.Services
         readonly PatrolHandler m_PatrolHandler;
         long m_NextIncident = 1;
 
+        /// <summary>Incidents drawn since the last one a car was called to: the next stands for them too.</summary>
+        int m_Held;
+
         public PoliceDepartment()
         {
             m_IncidentHandler = new IncidentHandler(this);
@@ -235,7 +245,7 @@ namespace OpenSquare.Core.Services
         public NumberLayer Presence;
 
         /// <summary>
-        /// Raised for every arrest, inside the dispatcher's update. The courts
+        /// Raised for every incident with arrests (<see cref="PoliceArrest.Weight"/>), inside the dispatcher's update. The courts
         /// (#286) subscribe when their world is created (code, not state).
         /// </summary>
         public event Action<PoliceArrest> Arrested;
@@ -255,12 +265,13 @@ namespace OpenSquare.Core.Services
         /// <summary>
         /// Reports a crime: the police are called to it as an emergency.
         /// Crime (#287) or a mod may call it with incidents of its own;
-        /// <see cref="RollIncidents"/> draws the ordinary ones. Returns the incident's id.
+        /// <see cref="RollIncidents"/> draws the ordinary ones. It may stand for
+        /// <paramref name="weight"/> incidents, all with its response (issue #1862). Returns the incident's id.
         /// </summary>
-        public long Report(ServiceDispatcher dispatcher, float x, float z, IncidentSeverity severity, ulong tick)
+        public long Report(ServiceDispatcher dispatcher, float x, float z, IncidentSeverity severity, ulong tick, int weight = 1)
         {
-            var incident = new PoliceIncident { Id = m_NextIncident++, X = x, Z = z, Severity = severity, Tick = tick };
-            Stats.Incidents++;
+            var incident = new PoliceIncident { Id = m_NextIncident++, X = x, Z = z, Severity = severity, Tick = tick, Weight = Math.Max(1, weight) };
+            Stats.Incidents += incident.Weight;
             m_Open[incident.Id] = incident;
             incident.Job = dispatcher.Call(new ServiceCall
             {
@@ -272,6 +283,7 @@ namespace OpenSquare.Core.Services
                 ServiceSeconds = PoliceRules.IncidentSeconds,
                 Target = incident.Id,
                 Amount = (int)severity,
+                Weight = incident.Weight,
                 ExpiresAfterTicks = (ulong)PoliceRules.IncidentPatienceSeconds * SimConstants.TicksPerSecond,
             }, tick);
             m_Open[incident.Id] = incident;
@@ -281,10 +293,11 @@ namespace OpenSquare.Core.Services
         /// <summary>
         /// Draws the incidents of every game hour since the last, up to
         /// <paramref name="hour"/> (at most <see cref="PoliceRules.MaxHoursCaughtUp"/>),
-        /// from the crime layer, and reports them. The first call only sets
+        /// from the crime layer, and reports one in <paramref name="weight"/> of them,
+        /// standing for those since the last (issue #1862). The first call only sets
         /// the hour. Returns how many were reported.
         /// </summary>
-        public int RollIncidents(ServiceDispatcher dispatcher, NumberLayer crime, long hour, ulong tick)
+        public int RollIncidents(ServiceDispatcher dispatcher, NumberLayer crime, long hour, ulong tick, int weight = 1)
         {
             if (LastHour < 0 || hour < LastHour)
             {
@@ -300,7 +313,9 @@ namespace OpenSquare.Core.Services
             {
                 foreach ((float x, float z, IncidentSeverity severity) in Draw(crime, Seed, h))
                 {
-                    Report(dispatcher, x, z, severity, tick);
+                    if (++m_Held < weight) continue;
+                    Report(dispatcher, x, z, severity, tick, m_Held);
+                    m_Held = 0;
                     reported++;
                 }
             }
@@ -355,16 +370,19 @@ namespace OpenSquare.Core.Services
         /// presence, cells of the crime layer; spots of one round at least
         /// <see cref="PoliceRules.PatrolSpacing"/> apart), or, with no crime
         /// there, a point of its area drawn from the seed. No patrols while
-        /// incidents wait for a car. Returns the patrols called.
+        /// incidents wait for a car; one no road leads to (issue #1867) holds nobody back,
+        /// and a spot like it is passed over while its call waits. Returns the patrols called.
         /// </summary>
         public int PlanPatrols(ServiceDispatcher dispatcher, IReadOnlyList<ServicePoint> buildings, NumberLayer crime, long round, ulong tick)
         {
+            var chosen = new List<(float x, float z)>();
             foreach (ServiceJob j in dispatcher.Jobs)
             {
-                if (j.Status == ServiceJobStatus.Waiting && j.Call.Category == PoliceRules.Category) return 0;
+                if (j.Status != ServiceJobStatus.Waiting || j.Call.Category != PoliceRules.Category) continue;
+                if (j.RetryTick == 0) return 0;
+                chosen.Add((j.Call.X, j.Call.Z));
             }
 
-            var chosen = new List<(float x, float z)>();
             var sorted = new List<ServicePoint>(buildings ?? Array.Empty<ServicePoint>());
             sorted.Sort((a, b) => a.Id.CompareTo(b.Id));
             int called = 0;
@@ -454,7 +472,11 @@ namespace OpenSquare.Core.Services
             return false;
         }
 
-        /// <summary>Presence fades: call once a game day.</summary>
+        /// <summary>
+        /// Presence fades: call once a game day. At the faster paces patrols pass as often by the
+        /// movement clock and less often by the calendar, each standing for several days' patrols:
+        /// call it only every so many days then.
+        /// </summary>
         public void FadePresence() => Presence?.Decay(PoliceRules.PresenceKeptPerDay);
 
         void LeavePresence(float x, float z, float points) =>
@@ -469,23 +491,26 @@ namespace OpenSquare.Core.Services
             public override void Arrived(ServiceDispatcher dispatcher, ServiceJob job, ulong tick)
             {
                 PoliceDepartment d = m_Police;
-                d.Stats.Answered++;
+                int stands = job.Call.Stands;
+                d.Stats.Answered += stands;
                 ulong response = tick >= job.CalledTick ? tick - job.CalledTick : 0;
-                d.Stats.ResponseTicks += response;
+                d.Stats.ResponseTicks += response * (ulong)stands;
                 d.LeavePresence(job.Call.X, job.Call.Z, PoliceRules.IncidentPresence);
                 long id = job.Call.Target;
                 if (!d.m_Open.TryGetValue(id, out PoliceIncident incident)) return;
                 d.m_Open.Remove(id);
                 int seconds = (int)Math.Min(int.MaxValue, response / SimConstants.TicksPerSecond);
                 ulong roll = PoliceRules.Hash(d.Seed, 0xA77E57UL, (ulong)id);
-                if ((int)(roll % 10_000UL) >= PoliceRules.ArrestChanceBp(seconds)) return;
-                d.Stats.Arrests++;
-                d.Arrested?.Invoke(new PoliceArrest(id, incident.X, incident.Z, incident.Severity, job.Building, tick));
+                // The chance of each times how many, rounded up or down by the draw: for one incident, yes or no.
+                int arrests = (int)(((long)stands * PoliceRules.ArrestChanceBp(seconds) + 9_999 - (long)(roll % 10_000UL)) / 10_000);
+                if (arrests <= 0) return;
+                d.Stats.Arrests += arrests;
+                d.Arrested?.Invoke(new PoliceArrest(id, incident.X, incident.Z, incident.Severity, job.Building, tick, arrests));
             }
 
             public override void Failed(ServiceDispatcher dispatcher, ServiceJob job, ServiceJobEnd why, ulong tick)
             {
-                if (m_Police.m_Open.Remove(job.Call.Target)) m_Police.Stats.Unanswered++;
+                if (m_Police.m_Open.Remove(job.Call.Target)) m_Police.Stats.Unanswered += job.Call.Stands;
             }
         }
 
@@ -504,8 +529,8 @@ namespace OpenSquare.Core.Services
 
         // ---------------------------------------------------------------- saved games
 
-        /// <summary>Format of <see cref="Write"/>; 1 is the first.</summary>
-        public const int SaveVersion = 1;
+        /// <summary>Format of <see cref="Write"/>; 1 is the first, 2 incidents that stand for several (issue #1862).</summary>
+        public const int SaveVersion = 2;
 
         /// <summary>Writes the counters, the totals, the hour and every open incident. Not the handlers, the seed or the layers (the presence layer is a saved number layer).</summary>
         public void Write(BinaryWriter w)
@@ -518,6 +543,7 @@ namespace OpenSquare.Core.Services
             w.Write(Stats.Unanswered);
             w.Write(Stats.Patrols);
             w.Write(Stats.ResponseTicks);
+            w.Write(m_Held);
             w.Write(m_Open.Count);
             foreach (PoliceIncident i in m_Open.Values)
             {
@@ -527,6 +553,7 @@ namespace OpenSquare.Core.Services
                 w.Write((byte)i.Severity);
                 w.Write(i.Job);
                 w.Write(i.Tick);
+                w.Write(i.Weight);
             }
         }
 
@@ -544,6 +571,7 @@ namespace OpenSquare.Core.Services
                 Patrols = r.ReadInt32(),
                 ResponseTicks = r.ReadUInt64(),
             };
+            if (version >= 2) m_Held = r.ReadInt32();
             int open = r.ReadInt32();
             for (int k = 0; k < open; k++)
             {
@@ -555,6 +583,7 @@ namespace OpenSquare.Core.Services
                     Severity = (IncidentSeverity)r.ReadByte(),
                     Job = r.ReadInt64(),
                     Tick = r.ReadUInt64(),
+                    Weight = version >= 2 ? r.ReadInt32() : 1,
                 };
                 m_Open[i.Id] = i;
             }
@@ -565,6 +594,7 @@ namespace OpenSquare.Core.Services
         {
             m_Open.Clear();
             m_NextIncident = 1;
+            m_Held = 0;
             LastHour = -1;
             Stats = new PoliceStats();
         }
@@ -583,8 +613,8 @@ namespace OpenSquare.Core.Services
 
             foreach (long id in gone)
             {
+                Stats.Unanswered += m_Open[id].Weight;
                 m_Open.Remove(id);
-                Stats.Unanswered++;
             }
         }
     }

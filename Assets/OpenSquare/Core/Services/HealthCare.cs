@@ -288,7 +288,13 @@ namespace OpenSquare.Core.Services
         /// <summary>Answered by the region's (no fleet, none free in time).</summary>
         public int ByRegion;
 
-        /// <summary>Sum of response times of the city's ambulances, seconds.</summary>
+        /// <summary>Of <see cref="ByAmbulance"/>: those an ambulance was driven to. Only they are timed: an estimate is no measurement (issue #1867).</summary>
+        public int Timed;
+
+        /// <summary>Of <see cref="ByRegion"/>: those an ambulance was called to and none came in time.</summary>
+        public int Missed;
+
+        /// <summary>Sum of response times of the ambulances driven (<see cref="Timed"/>), seconds.</summary>
         public long ResponseSeconds;
 
         /// <summary>How many of those were within <see cref="HealthRules.TargetResponseSeconds"/>.</summary>
@@ -300,7 +306,7 @@ namespace OpenSquare.Core.Services
         public int Deaths;
         public int Critical;
 
-        public int MeanResponseSeconds => ByAmbulance > 0 ? (int)(ResponseSeconds / ByAmbulance) : 0;
+        public int MeanResponseSeconds => Timed > 0 ? (int)(ResponseSeconds / Timed) : 0;
 
         internal void Write(BinaryWriter w)
         {
@@ -314,9 +320,20 @@ namespace OpenSquare.Core.Services
             w.Write(Regional);
             w.Write(Deaths);
             w.Write(Critical);
+            w.Write(Timed);
+            w.Write(Missed);
         }
 
-        internal static HealthStats Read(BinaryReader r) => new HealthStats
+        internal static HealthStats Read(BinaryReader r, int version)
+        {
+            HealthStats s = ReadFirst(r);
+            // Before version 2 estimates were counted among the timed ones, and missed calls not at all.
+            s.Timed = version >= 2 ? r.ReadInt32() : s.ByAmbulance;
+            s.Missed = version >= 2 ? r.ReadInt32() : 0;
+            return s;
+        }
+
+        static HealthStats ReadFirst(BinaryReader r) => new HealthStats
         {
             Emergencies = r.ReadInt32(),
             ByAmbulance = r.ReadInt32(),
@@ -344,7 +361,7 @@ namespace OpenSquare.Core.Services
     /// </summary>
     public sealed class HealthCare
     {
-        public const int SaveVersion = 1;
+        public const int SaveVersion = 2;
 
         long m_NextId = 1;
         readonly List<Emergency> m_Pending = new List<Emergency>();
@@ -434,13 +451,15 @@ namespace OpenSquare.Core.Services
         /// The ambulance of <paramref name="job"/> takes its patient to its own
         /// hospital (<paramref name="building"/>), or the one with most free beds
         /// if that has none; <paramref name="regional"/>: no city ambulance came,
-        /// the region's took over after <paramref name="regionalSeconds"/>.
+        /// the region's took over after <paramref name="regionalSeconds"/>;
+        /// <paramref name="missed"/>: because none of the city's came in time.
         /// </summary>
-        public void Finish(long job, int building, bool regional = false, int regionalSeconds = HealthRules.RegionalResponseSeconds)
+        public void Finish(long job, int building, bool regional = false, int regionalSeconds = HealthRules.RegionalResponseSeconds, bool missed = false)
         {
             Emergency e = ByJob(job);
             if (e == null) return;
             m_OnCall.Remove(e.Id);
+            if (missed) Month.Missed++;
             if (regional || e.ResponseSeconds <= 0) Resolve(e, regionalSeconds, 0, false);
             else Resolve(e, e.ResponseSeconds, building, true);
         }
@@ -451,17 +470,21 @@ namespace OpenSquare.Core.Services
         /// (from its <see cref="Emergency.Draw"/>). Queues the outcome and
         /// admits the patient. <paramref name="byAmbulance"/>: one of the city's
         /// came (else the region's); <paramref name="hospital"/>: the ambulance's
-        /// building, or 0.
+        /// building, or 0; <paramref name="estimated"/>: the response is an estimate, left out of the times measured.
         /// </summary>
-        public HealthOutcome Resolve(Emergency e, int responseSeconds, int hospital, bool byAmbulance)
+        public HealthOutcome Resolve(Emergency e, int responseSeconds, int hospital, bool byAmbulance, bool estimated = false)
         {
             Month.Emergencies++;
             if (e.Critical) Month.Critical++;
             if (byAmbulance)
             {
                 Month.ByAmbulance++;
-                Month.ResponseSeconds += responseSeconds;
-                if (responseSeconds <= HealthRules.TargetResponseSeconds) Month.OnTime++;
+                if (!estimated)
+                {
+                    Month.Timed++;
+                    Month.ResponseSeconds += responseSeconds;
+                    if (responseSeconds <= HealthRules.TargetResponseSeconds) Month.OnTime++;
+                }
             }
             else
             {
@@ -620,11 +643,39 @@ namespace OpenSquare.Core.Services
             }
         }
 
+        /// <summary>
+        /// An emergency no vehicle is sent to at this pace of the calendar goes as those that are
+        /// (issue #1867): the same share of them, by its draw, is left to the region's ambulance after
+        /// the wait for one of the city's (<see cref="MissedBp"/>), the others get the mean response.
+        /// A city without ambulances (<paramref name="fleet"/>) leaves it to the region at once.
+        /// </summary>
+        public HealthOutcome ResolveUndriven(Emergency e, bool fleet)
+        {
+            if (!fleet) return Resolve(e, HealthRules.RegionalResponseSeconds, 0, false);
+            if ((int)(PoliceRules.Hash(e.Draw, (ulong)e.Id, 0x4D155EDUL) % 10_000UL) < MissedBp)
+            {
+                return Resolve(e, HealthRules.RegionalResponseSeconds + HealthRules.ExpireSeconds, 0, false);
+            }
+
+            return Resolve(e, EstimatedResponseSeconds, 0, true, estimated: true);
+        }
+
+        /// <summary>Of the emergencies ambulances were called to, the share none came to in time, basis points: this month's once there are a few, else last month's.</summary>
+        public int MissedBp
+        {
+            get
+            {
+                HealthStats s = Month.Timed + Month.Missed >= 5 || LastMonth.Timed + LastMonth.Missed == 0 ? Month : LastMonth;
+                int called = s.Timed + s.Missed;
+                return called == 0 ? 0 : (int)(s.Missed * 10_000L / called);
+            }
+        }
+
         /// <summary>A response time to use for an emergency not sent to a vehicle: this or last month's mean, else the target plus half.</summary>
         public int EstimatedResponseSeconds =>
-            Month.ByAmbulance >= 5 ? Month.MeanResponseSeconds
-            : LastMonth.ByAmbulance > 0 ? LastMonth.MeanResponseSeconds
-            : Month.ByAmbulance > 0 ? Month.MeanResponseSeconds
+            Month.Timed >= 5 ? Month.MeanResponseSeconds
+            : LastMonth.Timed > 0 ? LastMonth.MeanResponseSeconds
+            : Month.Timed > 0 ? Month.MeanResponseSeconds
             : HealthRules.TargetResponseSeconds * 3 / 2;
 
         /// <summary>A new month: this month's numbers become last month's.</summary>
@@ -699,8 +750,8 @@ namespace OpenSquare.Core.Services
             Clear();
             m_NextId = r.ReadInt64();
             Today = r.ReadInt32();
-            Month = HealthStats.Read(r);
-            LastMonth = HealthStats.Read(r);
+            Month = HealthStats.Read(r, version);
+            LastMonth = HealthStats.Read(r, version);
             int n = r.ReadInt32();
             for (int i = 0; i < n; i++) m_Pending.Add(ReadEmergency(r));
             n = r.ReadInt32();
@@ -789,7 +840,7 @@ namespace OpenSquare.Core.Services
         public override void Failed(ServiceDispatcher dispatcher, ServiceJob job, ServiceJobEnd why, ulong tick)
         {
             int waited = (int)((tick - job.CalledTick) / SimConstants.TicksPerSecond);
-            m_Care.Finish(job.Id, 0, true, HealthRules.RegionalResponseSeconds + (why == ServiceJobEnd.NoFleet ? 0 : waited));
+            m_Care.Finish(job.Id, 0, true, HealthRules.RegionalResponseSeconds + (why == ServiceJobEnd.NoFleet ? 0 : waited), missed: why == ServiceJobEnd.Expired);
         }
     }
 }

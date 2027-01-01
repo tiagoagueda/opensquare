@@ -112,6 +112,7 @@ namespace OpenSquare.Tests
             Assert.That(HealthFacts.OnTimePercent(care.Month), Is.EqualTo(-1), "no ambulance has answered yet");
             care.Month.Emergencies = 4;
             care.Month.ByAmbulance = 4;
+            care.Month.Timed = 4;
             care.Month.OnTime = 3;
             Assert.That(HealthFacts.OnTimePercent(care.Month), Is.EqualTo(75));
             Assert.That(HealthFacts.Figures(care), Is.SameAs(care.Month));
