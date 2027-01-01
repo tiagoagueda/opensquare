@@ -76,7 +76,8 @@ namespace OpenSquare.Simulation.People
 
         /// <summary>
         /// Cars the household wants now (see <see cref="CarOwnership.Target"/>):
-        /// by its income, adults and children, and how near its shops are.
+        /// by its income, adults and children, and how near the nearest open
+        /// shop is (none in reach counts as sparse, #1863).
         /// </summary>
         public static int CarTarget(in Household household, NativeArray<Person> members, int today)
         {
@@ -87,7 +88,7 @@ namespace OpenSquare.Simulation.People
                 if (HouseholdRules.IsAdult(members[i], today)) adults++;
             }
 
-            int shopsMetres = household.Shops.IsSet ? (int)math.distance(household.HomePosition.xz, household.Shops.Position.xz) : -1;
+            int shopsMetres = household.Shops.IsSet && household.Shops.Id != TripDestinations.NoPlace ? (int)math.distance(household.HomePosition.xz, household.Shops.Position.xz) : -1;
             int target = CarOwnership.Target(household.MonthlyIncomeCents, adults, members.Length - adults, CarOwnership.DensityFrom(shopsMetres), CarOwnership.HouseholdSeed(household.Id));
             // Shared cars near home (#424): some households keep one car fewer.
             return Core.Transit.CarShareOwnership.TargetAt(target, household.HomePosition.x, household.HomePosition.z, CarOwnership.HouseholdSeed(household.Id));

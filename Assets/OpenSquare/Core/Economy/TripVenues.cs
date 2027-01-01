@@ -274,7 +274,55 @@ namespace OpenSquare.Core.Economy
             }
         }
 
-        static long Spread(uint seed, ulong personKey, int firmId)
+        /// <summary>
+        /// The venue of <paramref name="kind"/> nearest a place in a straight
+        /// line within <paramref name="reach"/> metres, whatever the hour (ties:
+        /// firm order); false when there is none. Counts no visit.
+        /// </summary>
+        public bool TryNearest(VenueKind kind, MapPoint from, long reach, out Venue venue)
+        {
+            List<Venue> list = m_ByKind[(int)kind];
+            int best = -1;
+            long bestD = long.MaxValue;
+            void Look(int i)
+            {
+                long d = list[i].Position.DistanceTo(from);
+                if (d > reach || d > bestD || d == bestD && i > best) return;
+                best = i;
+                bestD = d;
+            }
+
+            if (list.Count < ScanBelow)
+            {
+                for (int i = 0; i < list.Count; i++) Look(i);
+            }
+            else
+            {
+                Dictionary<long, List<int>> grid = GridOf(kind);
+                long cx = EconomyMath.FloorDiv(from.X, GridMetres), cz = EconomyMath.FloorDiv(from.Z, GridMetres);
+                long rings = System.Math.Max(0, reach) / GridMetres + 1;
+                for (long ring = 0; ring <= rings; ring++)
+                {
+                    for (long dx = -ring; dx <= ring; dx++)
+                    {
+                        for (long dz = -ring; dz <= ring; dz++)
+                        {
+                            if (System.Math.Abs(dx) != ring && System.Math.Abs(dz) != ring) continue;
+                            if (!grid.TryGetValue(SquareKey(cx + dx, cz + dz), out List<int> square)) continue;
+                            foreach (int i in square) Look(i);
+                        }
+                    }
+
+                    if (best >= 0 && bestD < ring * GridMetres) break; // a further ring is farther
+                }
+            }
+
+            venue = best < 0 ? default : list[best];
+            return best >= 0;
+        }
+
+        /// <summary>The metres a person adds to a place of theirs, 0 to <see cref="SpreadMetres"/>: always the same for the two.</summary>
+        internal static long Spread(uint seed, ulong personKey, int firmId)
         {
             unchecked
             {

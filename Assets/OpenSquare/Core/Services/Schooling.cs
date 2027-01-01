@@ -85,6 +85,21 @@ namespace OpenSquare.Core.Services
         }
 
         /// <summary>
+        /// What a place at an open, staffed city school counts: never less than
+        /// one in the neighbouring towns (#1869), however short of staff it is.
+        /// </summary>
+        public static int CityPlaceQuality(int schoolPoints, int staffingBp) => Math.Max(StandInQuality, PlaceQuality(schoolPoints, staffingBp));
+
+        /// <summary>Days of experience a training course counts for more, by point of the <c>learning</c> effect at home.</summary>
+        public const int StudyDaysPerPoint = 30;
+
+        /// <summary>A place's quality with the library near home (<see cref="ServiceEffects.Learning"/>): its points on top, whichever school it is.</summary>
+        public static int LearningBonus(int quality, int learningPoints) => Math.Max(0, Math.Min(100, quality + Math.Max(0, learningPoints)));
+
+        /// <summary>The experience a trainee living where the <c>learning</c> effect has these points gains besides the course's, days.</summary>
+        public static int StudyDays(int learningPoints) => Math.Max(0, Math.Min(100, learningPoints)) * StudyDaysPerPoint;
+
+        /// <summary>
         /// One more month at a place of this quality: the running mean
         /// (<paramref name="meanHundredths"/>, quality times 100) over the
         /// months so far, then over about <see cref="MeanMonths"/>.

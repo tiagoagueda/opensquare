@@ -284,7 +284,8 @@ namespace OpenSquare.Simulation.Services
     {
         public override string Id => "services.buildings";
         // 3: written since the ruleset decides who runs schools and universities (#1583); the layout is version 2's.
-        public override int Version => 3;
+        // 4: who serves each home for each effect, not only for each category (#1864).
+        public override int Version => 4;
 
         /// <summary>After the zoned buildings (410), before the households (450).</summary>
         public override int Order => 430;
@@ -372,7 +373,7 @@ namespace OpenSquare.Simulation.Services
                 em.SetComponentData(regEntity, reg);
             }
 
-            ServiceBuildings.SetCoverage(em, ServiceCoverageMap.Read(i, ServiceRegistry.Current, ServiceBuildings.Points(em), ServiceBuildings.Reach));
+            ServiceBuildings.SetCoverage(em, ServiceCoverageMap.Read(i, ServiceRegistry.Current, ServiceBuildings.Points(em), ServiceBuildings.Reach, byCategory: r.Version < 4));
             foreach (string id in missing)
             {
                 r.Warnings.Add($"service '{id}' is not declared by the loaded packages; its buildings serve nobody until its package is back");

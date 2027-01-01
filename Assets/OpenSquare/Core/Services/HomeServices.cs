@@ -22,7 +22,6 @@ namespace OpenSquare.Core.Services
         {
             public HomeNeeds Need;
             public readonly HashSet<int> Ids = new HashSet<int>();
-            public readonly List<string> Categories = new List<string>();
             public readonly List<(ServiceType Type, ServicePoint Point)> WithRoom = new List<(ServiceType Type, ServicePoint Point)>();
         }
 
@@ -41,7 +40,6 @@ namespace OpenSquare.Core.Services
                     ServiceType type = map.Registry.Find(p.TypeKey);
                     if (!p.Open || !Meets(type, need)) continue;
                     kind.Ids.Add(p.Id);
-                    if (!kind.Categories.Contains(type.CategoryId)) kind.Categories.Add(type.CategoryId);
                     ServiceType grown = ServiceGrowth.Of(type, p.Wings);
                     long room = (long)grown.Capacity * Math.Max(0, Math.Min(10_000, p.StaffingBp)) / 10_000;
                     if (map.Load(p.Id) < room) kind.WithRoom.Add((type, p));
@@ -81,11 +79,7 @@ namespace OpenSquare.Core.Services
 
         bool Serves(Kind kind, float x, float z)
         {
-            foreach (string category in kind.Categories)
-            {
-                if (kind.Ids.Contains(m_Map.ServedBy(x, z, category))) return true;
-            }
-
+            if (m_Map.ServedByAnyOf(x, z, kind.Ids)) return true;
             foreach ((ServiceType type, ServicePoint point) in kind.WithRoom)
             {
                 if (m_Map.Reach.TryReach(type, point, x, z, out _, out _)) return true;

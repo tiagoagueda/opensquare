@@ -160,7 +160,7 @@ namespace OpenSquare.Simulation.Disasters
             long day = Core.Calendar.GameCalendar.DayNumber(ms);
             int minute = (int)((ms - day * Core.Calendar.GameCalendar.MsPerDay) / DisasterTime.Minute);
             bool hasWork = p.JobId >= 0 && p.Work.IsSet;
-            bool hasSchool = (p.Activity == Activity.Pupil || p.Activity == Activity.Student) && p.School.IsSet;
+            bool hasSchool = (p.Activity == Activity.Pupil || p.Activity == Activity.Student) && p.School.Kind == PlaceKind.School; // not one outside the city (#1863)
             DisasterRandom random = DisasterRandom.For(clock.WorldSeed, WhereaboutsStream, Core.Calendar.GameCalendar.FloorDiv(ms, WhereaboutsPeriodMs), p.Id);
             double u = random.NextDouble();
             Whereabouts where = PeopleWhereabouts.Of(hasWork, p.ShiftStartMinute, hasSchool, minute, PeopleWhereabouts.IsWorkday(day) && !PublicHolidayCalendar.Current.IsHoliday((int)day), u);

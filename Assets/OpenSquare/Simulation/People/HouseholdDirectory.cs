@@ -318,7 +318,10 @@ namespace OpenSquare.Simulation.People
             Person p = members[index];
             if (p.Activity != Activity.JobSeeking || p.Skill >= SkillLevel.Skilled) return false;
             p.Education = TrainedEducation(p.Education);
-            p.DaysWorked = math.max(p.DaysWorked, TrainingExperienceDays);
+            // Those living near a library study there besides (#1864).
+            int studied = CityMarkets.Life is Services.ServiceCityLife life
+                ? Core.Services.Schooling.StudyDays(life.Score(Em.GetComponentData<Household>(e).HomePosition, Core.Services.ServiceEffects.Learning)) : 0;
+            p.DaysWorked = math.max(p.DaysWorked, TrainingExperienceDays + studied);
             p.Skill = Demography.SkillFor(p.Education, p.DaysWorked);
             members[index] = p;
             return true;
