@@ -5810,6 +5810,51 @@ or store that has the mark, and of each rack and tank but those for food
 where there is free ground near it (`FreightQueries.TryTower`; no part, nothing
 keeps its ground free). Buffer stops are the railway's.
 
+**The ground** (`TerminalGroundView`, #2068). Under each part lies a surface by
+what stands on it (`TerminalPaving`): concrete under containers, trailers,
+lorries, tanks and buildings, asphalt under cars, gravel under logs and bulk.
+`TerminalGround` works out the pieces and `TerminalWays` the lorries' way; both
+are plain code in `Core/Freight`, fed by `FreightQueries.PavingOf`. It is a
+picture only: no rule, price or save knows of it, lorries are not driven along
+the way, and rain runs off it as off grass.
+
+- It is laid by the surface layer's `SurfaceMesher` in the roads' own materials
+  ([SURFACES.md](SURFACES.md)), cut to follow the ground. Places on the ground lie
+  on it; a place beside a track lies at the track's height, where its machines
+  stand, with an edge down to the ground where that is lower. The models are
+  lifted by the same 5 cm, and so is a lorry that is loaded beside the road where
+  that is on the paving of a gate or dock or before it (`LiftAt`; the only lorries
+  of the traffic that leave the road there).
+- Nothing is in one plane with anything else: pieces over one another get a level
+  each (1.3 cm), and all lie 5 to 15 cm up, under the paving of roads and the
+  ballast of tracks at 25 cm. So a rolling road's track and ramp show on top of
+  their surface; the ground behind its track is paved too where it is free.
+- The gate, and the lorry docks by a road, are paved up to that road.
+- The way is 6 m wide and goes from the gate to each loading place and to the
+  stores lorries stand on (container stacks, car, trailer and lorry parks); to a
+  dock from its back, which may be the shed right behind it. It
+  keeps off buildings and their plots, services, placed things, other terminals,
+  roads, bridges, water and slopes over 12 %, and goes on from a place or way it
+  has reached. It goes round tracks, or straight over the terminal's own where
+  that saves more than 60 m a track: square to them, level 2 cm under the top of
+  the rails with a ramp on each side, and off switches, buffer stops, humps,
+  sorting tracks, live rails and running lines. Of several tracks close together
+  it crosses all in one line.
+- **Where no clear way exists, none is drawn**: at a place shut in by tracks or
+  buildings, without a gate, with no room behind the gate, or in a terminal so
+  large (over about 90 hectares with its surroundings) that it would take too long
+  to look. The places keep their surfaces.
+- It is worked out when a terminal changes, when the ground under it moves, and at
+  most every 5 seconds when something else was built in the city, one terminal at a
+  time, and only when what stands round the terminal is not as it was. What stands
+  there and a copy of the ground (`GroundSnapshot`) are taken on the main thread,
+  the copy in steps of 1.5 ms a frame; the pieces, the way and their triangles are
+  worked out on a worker (`LatestJob`), and the mesh is made when they are ready.
+  The old one stays until then. A result whose terminal changed meanwhile is
+  dropped and worked out again, and closing the city ends the work.
+- Each terminal is one mesh, not drawn when it is under 1 % of the screen's height.
+  No wild tree is drawn on a way; the wood itself stays.
+
 **Removing.** Each part goes by hand (`RemoveLoadingPlaceCommand`,
 `RemoveFreightStorageCommand`, `RemoveTerminalPartCommand`) or with the area
 bulldozer ([ROADS.md](ROADS.md), "Clearing an area"), which can be undone.

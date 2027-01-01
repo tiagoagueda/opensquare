@@ -2724,7 +2724,9 @@ those about a place have a button that moves the camera there, the card's
 own cross hides it until the city is opened again, and **Settings →
 Next-goal card** turns it off for good. It steps aside while the selected
 card is open. It reads the simulation every five seconds and changes nothing;
-nothing of it is saved.
+nothing of it is saved. With the cheat "utilities everywhere" it asks for no
+electricity, water or sewers, and the statistics and the advisors count every
+building as supplied (`UtilityTotals.SupplyAll`, #2070).
 
 **Promises as goals** (issue #657). While the player's party has open
 promises, the same card lists them above the ideas, in scenarios too and
@@ -3389,7 +3391,7 @@ the highlighted button while there is no save to continue.
   each time.
 - **The generated map's preview is computed off the main thread** (issue
   #815): `MapPreview.Make` runs on a worker through
-  `UI/Common/LatestJob`, where a newer choice cancels the one before, and
+  `Core/LatestJob`, where a newer choice cancels the one before, and
   the picture is made on the main thread when it is ready; the previous one
   stays until then.
 - **What the picture says** (issue #1822, `UI/Menu/MapPreview`,
