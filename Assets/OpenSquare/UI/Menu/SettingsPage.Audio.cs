@@ -140,7 +140,7 @@ namespace OpenSquare.UI
             scroll.Add(controls);
             scroll.Add(list);
             scroll.Add(Ui.Box("os-row").With(
-                Ui.Button("Look for new tracks", player.Rescan),
+                Ui.Button("Look for new tracks", AudioPackages.LookAgain),
                 Ui.Button("Open the music folder", () =>
                 {
                     Directory.CreateDirectory(MusicPlayer.UserFolder);

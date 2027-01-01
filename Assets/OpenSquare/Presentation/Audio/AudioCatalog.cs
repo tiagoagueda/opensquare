@@ -168,6 +168,11 @@ namespace OpenSquare.Presentation.Audio
                     errors?.Add($"{package.Id}: {FileName} {e.Message}");
                     continue;
                 }
+                catch (Exception e) when (e is ModException || e is IOException || e is UnauthorizedAccessException || e is InvalidDataException)
+                {
+                    errors?.Add($"{package.Id}: {FileName} could not be read: {e.Message}"); // a damaged package: the others still sound (#1935)
+                    continue;
+                }
 
                 catalog.Packages.Add(package);
                 if (!package.Exists(CreditsName))
@@ -180,6 +185,11 @@ namespace OpenSquare.Presentation.Audio
 
             return catalog;
         }
+
+        /// <summary>A text that is the same for two catalogs that sound the same: their packages, in order, and every file as it is on disk (#1935).</summary>
+        public string Fingerprint() => SoundPackages.Fingerprint(
+            Packages.Select(p => (p, FileName))
+                .Concat(m_Sounds.Values.SelectMany(s => s.Variants).Concat(m_Music.Select(t => t.File)).Select(f => (f.Package, f.Path))));
 
         void Read(ModPackage package, Dictionary<string, object> toml, List<string> errors)
         {

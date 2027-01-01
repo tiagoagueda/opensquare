@@ -50,6 +50,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASecondClickOnARefusedPlaceIsHeardAgain()
+        {
+            var rules = new RefusalSoundRules();
+            const string text = "There is no road there.";
+            Assert.That(rules.Sounds(text, 10.0, 600), Is.True);
+            Assert.That(rules.Sounds(text, 11.0, 600), Is.False, "the button is still held");
+            Assert.That(rules.Sounds(text, 11.2, 672), Is.True, "another click");
+            Assert.That(rules.Sounds(text, 11.5, 690), Is.False, "clicked again too soon");
+            Assert.That(rules.Sounds(text, 12.0, 690), Is.True, "and that click is still unanswered");
+            Assert.That(rules.Sounds(text, 13.0, 690), Is.False);
+            Assert.That(rules.Sounds(text, 15.1, 690), Is.True, "held for three seconds");
+        }
+
+        [Test]
         public void EveryInterfaceSoundHasACaller()
         {
             string root = Root();
