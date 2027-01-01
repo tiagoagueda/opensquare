@@ -31,6 +31,9 @@ namespace OpenSquare.Core.Underground
 
             /// <summary>Metres on from this end to the nearest daylight: 0 at an open mouth, infinite when there is none that way.</summary>
             public float BeyondStart, BeyondEnd;
+
+            /// <summary>The same for all bores one can go between without daylight: <see cref="SameTunnel"/>.</summary>
+            public int Way;
         }
 
         sealed class Source
@@ -139,7 +142,50 @@ namespace OpenSquare.Core.Underground
 
             Join();
             Enter();
+            Group();
         }
+
+        /// <summary>Numbers the tunnels: bores joined end to end, or running through the same room, share one.</summary>
+        static void Group()
+        {
+            foreach (Entry e in s_Entries) e.Way = -1;
+            var open = new Stack<Entry>();
+            int ways = 0;
+
+            void Take(Entry e)
+            {
+                if (e.Way >= 0) return;
+                e.Way = ways;
+                open.Push(e);
+            }
+
+            foreach (Entry first in s_Entries)
+            {
+                if (first.Way >= 0) continue;
+                Take(first);
+                while (open.Count > 0)
+                {
+                    TunnelBore bore = open.Pop().Bore;
+                    for (int i = 0; i < 2; i++)
+                    {
+                        if (i == 0 ? bore.Start.Open : bore.End.Open) continue;
+                        foreach ((Entry other, bool _) in Joined(bore, i == 1)) Take(other);
+                    }
+
+                    foreach ((TunnelBore through, float _, float _) in Through(bore)) Take(s_ByBore[through]);
+                    foreach ((TunnelBore room, float _, float _) in Rooms(bore)) Take(s_ByBore[room]);
+                }
+
+                ways++;
+            }
+        }
+
+        /// <summary>
+        /// Whether two bores are one tunnel: the same bore, joined ones, or ones through the same station room.
+        /// Worked out when the bores change, so it costs two look-ups.
+        /// </summary>
+        public static bool SameTunnel(TunnelBore a, TunnelBore b) =>
+            a != null && b != null && s_ByBore.TryGetValue(a, out Entry one) && s_ByBore.TryGetValue(b, out Entry other) && one.Way == other.Way;
 
         /// <summary>Finds which bores run in which rooms.</summary>
         static void Enter()

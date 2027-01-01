@@ -1,5 +1,4 @@
 using OpenSquare.Core.Terrain;
-using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Traffic;
 using OpenSquare.Presentation.Underground;
 using OpenSquare.Simulation.Traffic;
@@ -19,10 +18,8 @@ namespace OpenSquare.Presentation.Audio
         {
             // Where it is drawn: a long road's line may run metres under the hill it lies on.
             float3 p = TrafficPresenter.OnLane(sim.Network, agent.CurrentStep.Traversable, position, agent.Mode);
-            bool inBore = TunnelBoreRegistry.TryLocate(new System.Numerics.Vector3(p.x, p.y + 0.5f, p.z), 0.5f, out BoreSpot spot);
-            float toDaylight = inBore ? TunnelBoreRegistry.ToDaylight(spot.Bore, spot.Along) : 0f;
-            SoundWhere where = HeardUnderground.Where(p.y, MapSession.GroundHeight(p.x, p.z), inBore, toDaylight, TrafficPresenter.BelowGroundFrom);
-            return HeardUnderground.Heard(TunnelPresenter.CameraInside, where);
+            return HeardUnderground.HeardAt(new System.Numerics.Vector3(p.x, p.y, p.z), MapSession.GroundHeight(p.x, p.z),
+                TrafficPresenter.BelowGroundFrom, TunnelPresenter.CameraBore);
         }
 
         /// <summary>
