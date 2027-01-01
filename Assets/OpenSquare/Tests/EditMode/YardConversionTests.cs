@@ -409,9 +409,9 @@ namespace OpenSquare.Tests
             Assert.That(budget.BalanceCents, Is.EqualTo(had), "all of the price comes back");
         }
 
-        // A good of a mod: its pads and stacks get a zone, which a house beside them is in.
+        // A good of a mod: its pads and stacks get a zone. One with a house in it goes without the mark, the others keep theirs (#2128).
         [Test]
-        public void AReadyMadeTerminalWithADangerousBoxedGoodIsRefusedByAHouse()
+        public void APartOfAReadyMadeTerminalBesideAHouseGoesWithoutTheDangerousMark()
         {
             RoadInFront();
             GoodsCatalog goods = FreightFixtures.ReadGoods();
@@ -429,8 +429,32 @@ namespace OpenSquare.Tests
             var at = new Core.Zoning.Rect2(new float2(b.x - 3f - 5f, (b.y + b.w) / 2f), new float2(0f, 1f), new float2(5f, 5f));
             Em.SetComponentData(house, new Core.Zoning.Building { Plot = at, Footprint = at, Floors = 2, GroundFloorHeight = 3f, UpperFloorHeight = 3f });
             offer = FreightQueries.CheckPreset(Em, Sidings, YardAt.xz, 0f, TerraformContext.Game);
-            Assert.That(offer.Allowed, Is.False);
-            Assert.That(offer.Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers));
+            Assert.That(offer.Allowed, Is.True, offer.Reason);
+            Assert.That(offer.Unmarked, Is.EqualTo(new[] { FreightStorageKinds.Name(FreightStorageKind.ContainerStack) }));
+            PresetOffer.Part Of(FreightStorageKind kind) => offer.Parts.Single(p => p.Declared.Store == kind);
+            Assert.That(Of(FreightStorageKind.ContainerStack).Flags & PlaceFlags.DangerousGoods, Is.EqualTo(PlaceFlags.None));
+            Assert.That(offer.Parts.Single(p => p.Declared.Place == LoadingPlaceKind.ContainerPad).Flags & PlaceFlags.DangerousGoods, Is.Not.EqualTo(PlaceFlags.None));
+            Assert.That(Do(new PlaceTerminalPresetCommand(Sidings, YardAt.xz, 0f, false)).Reason, Is.Null);
+            foreach (Entity e in FreightQueries.All<FreightStorage>(Em))
+            {
+                FreightStorage built = Em.GetComponentData<FreightStorage>(e);
+                Assert.That(built.Flags, Is.EqualTo(Of(built.Kind).Flags), $"{built.Kind}: what the tool showed");
+            }
+        }
+
+        // A tank wagon rack is for dangerous goods with or without a mark: it is refused, and named.
+        [Test]
+        public void AHouseByTheTankRackRefusesAReadyMadeTerminalAndSaysWhichPart()
+        {
+            RoadInFront();
+            PresetOffer.Part rack = FreightQueries.CheckPreset(Em, Sidings, YardAt.xz, 0f, TerraformContext.Game).Parts.First(p => p.Declared.Place == LoadingPlaceKind.TankRack);
+            float4 b = rack.Ground.Bounds();
+            Entity house = Em.CreateEntity(typeof(Core.Zoning.Building));
+            var at = new Core.Zoning.Rect2(new float2(b.x - 3f - 5f, (b.y + b.w) / 2f), new float2(0f, 1f), new float2(5f, 2f));
+            Em.SetComponentData(house, new Core.Zoning.Building { Plot = at, Footprint = at, Floors = 2, GroundFloorHeight = 3f, UpperFloorHeight = 3f });
+            PresetOffer offer = FreightQueries.CheckPreset(Em, Sidings, YardAt.xz, 0f, TerraformContext.Game);
+            Assert.That((offer.Allowed, offer.Reason, offer.About), Is.EqualTo((false, FreightPlaceRules.TooNearOthers, LoadingPlaceKinds.Name(LoadingPlaceKind.TankRack))));
+            Assert.That(offer.Parts.Count(p => p.Verdict == LimitVerdict.Refuse), Is.LessThanOrEqualTo(2), "only the rack and its tank are red");
             Assert.That(Do(new PlaceTerminalPresetCommand(Sidings, YardAt.xz, 0f, false)).Reason, Is.EqualTo(offer.Reason), "the click says the same");
         }
 
@@ -439,6 +463,7 @@ namespace OpenSquare.Tests
         {
             PresetOffer offer = FreightQueries.CheckPreset(Em, Shed, YardAt.xz, 0f, TerraformContext.Game);
             Assert.That(offer.Allowed, Is.False, "no road at its gate");
+            Assert.That(offer.Reason, Is.EqualTo(FreightQueries.PresetNeedsRoad));
             Assert.That(Do(new PlaceTerminalPresetCommand(Shed, YardAt.xz, 0f, false)).Reason, Is.EqualTo(offer.Reason));
             Assert.That(FreightQueries.Any(Em), Is.False);
 
@@ -446,6 +471,7 @@ namespace OpenSquare.Tests
             Track(YardAt + new float3(0f, 0f, -60f), YardAt + new float3(0f, 0f, 60f));
             offer = FreightQueries.CheckPreset(Em, Shed, YardAt.xz - new float2(0f, 35f), 0f, TerraformContext.Game);
             Assert.That(offer.Allowed, Is.False, "a track runs through it");
+            Assert.That(offer.About, Is.EqualTo(FreightTrackRoles.Name(FreightTrackRole.Loading)), "its track is what meets it");
             Assert.That(FreightQueries.CheckPreset(Em, "bus.depot", YardAt.xz, 0f, TerraformContext.Game).Allowed, Is.False, "not a yard");
         }
 

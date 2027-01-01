@@ -8,7 +8,6 @@ using OpenSquare.Core.Transport;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Stations;
-using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -183,52 +182,6 @@ namespace OpenSquare.Simulation.Freight
             }
 
             return front.Gap - nearest;
-        }
-
-        /// <summary>
-        /// Where a ready-made terminal lies for the pointer: its tracks running on from a free end of track near, else its
-        /// front to the nearest railway, else to the north; its yaw in degrees.
-        /// </summary>
-        /// <param name="turn">Degrees the player turned it; then it runs on from nothing.</param>
-        public static (float2 at, float yaw) PresetAt(EntityManager em, string facilityType, float2 p, float turn)
-        {
-            var forward = new float2(0f, 1f);
-            Entity rail = RoadNetworkEditor.FindSegment(em, new float3(p.x, 0f, p.y), 150f, out float t, TrackNetwork.Rail);
-            if (rail != Entity.Null)
-            {
-                Bezier3 curve = em.GetComponentData<RoadSegment>(rail).Curve;
-                float2 along = math.normalizesafe(curve.Direction(t).xz, new float2(1f, 0f)), across = new float2(along.y, -along.x);
-                forward = math.dot(across, curve.Position(t).xz - p) < 0f ? -across : across;
-            }
-
-            if (math.abs(turn) > 0.01f) return (p, Within(FreightDrawing.YawOf(forward) + turn));
-            List<DeclaredPart> tracks = DeclaredGround.TracksOf(TerminalLayouts.Preset(TransportCatalog.Type(facilityType)));
-            float reach = 0f, best = 20f;
-            foreach (DeclaredPart track in tracks) reach = math.max(reach, math.length(new float2(math.abs(track.X) + track.Length / 2f, track.Z)) + best);
-            (float2 at, float2 forward) found = (p, forward);
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>());
-            using NativeArray<Entity> nodes = query.ToEntityArray(Allocator.Temp);
-            using NativeArray<RoadNode> all = query.ToComponentDataArray<RoadNode>(Allocator.Temp);
-            for (int i = 0; tracks.Count > 0 && i < nodes.Length; i++)
-            {
-                float2 end = all[i].Position.xz;
-                if (math.distance(end, p) > reach || !FreeWay(em, nodes[i], out float2 way)) continue;
-                for (int sign = -1; sign <= 1; sign += 2)
-                {
-                    // Its right is along its tracks: from their left ends on, or from their right ends back.
-                    float2 right = way * sign, looks = new float2(-right.y, right.x);
-                    foreach (DeclaredPart track in tracks)
-                    {
-                        float2 at = end - right * (track.X - sign * track.Length / 2f) - looks * track.Z;
-                        float d = math.distance(at, p);
-                        if (d >= best) continue;
-                        best = d;
-                        found = (at, looks);
-                    }
-                }
-            }
-
-            return (found.at, Within(FreightDrawing.YawOf(found.forward)));
         }
 
         static float Within(float yaw) => FreightSpans.Round(yaw - 360f * math.floor((yaw + 180f) / 360f));

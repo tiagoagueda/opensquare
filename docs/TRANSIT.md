@@ -5689,8 +5689,9 @@ what it holds of each kind, its trains and wagons, its posts and its bill.
 **Ready-made terminals** (`PlaceTerminalPresetCommand`,
 `FreightQueries.CheckPreset`). The same two yards at true size (`preset` in
 their type), put down in one go: every part is checked and priced as if drawn,
-and one that is refused refuses the whole. Parts of a kind the ruleset does not
-enable are left out. Every part that can have a mark has it, that for dangerous goods
+and one that is refused refuses the whole; the card at the cursor names it and it
+alone is red, with the gate first when it has no road. Parts of a kind the ruleset
+does not enable are left out. Every part that can have a mark has it, that for dangerous goods
 too (#1728, `PresetMarks`), and keeps the distances of a marked part drawn by hand
 (below), also towards the others: the tool shows the lines round them and the refusal
 before the click. With the goods of the base game all parts have the mark. Where a mod
@@ -5701,6 +5702,28 @@ one undo takes it all back at its full price. The way to the line is not part of
 it or of its price: the player joins its tracks and pays for the points
 (`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
 stays closed until then.
+
+Where it goes for the pointer (#2128, `TerminalPresetPlacing`, `FreightQueries.PresetAt`),
+within about 60 m:
+
+1. Its tracks run on from a free end of track, where all of it is then clear and its
+   gate and lorry docks have a road within 40 m.
+2. Else its gate turns to a road, on the side the pointer is on, and it stands just
+   off it: as far back as the road's width and bends, other roads, railways and other
+   terminals ask for. Where it does not fit there it moves along the road by up to
+   60 m, or over to the other side if that is as near. Motorways, bridges and tunnels
+   are no roads for a gate. Where it fits nowhere it is shown at the nearest road.
+3. Else its front looks to the nearest railway within 150 m, or north.
+
+The turn key turns it from there by 15 degrees a time; then it lies at the pointer and
+snaps to nothing. The roads and tracks near are read once and kept until they or the
+terminals change or the pointer has gone 50 m, and what may stand in the way is asked
+of all parts together before it is asked of each.
+
+A part that stands too near a building, a public road, a platform or another site for
+the mark for dangerous goods is built without it, and the cursor says which. A rack or
+tank for oil or chemicals is dangerous without a mark and is refused. Houses, water
+and slopes are not avoided by themselves: the part that meets them is red.
 
 **A firm's own siding** (`FirmLots`, `FreightQueries.Sidings.cs`,
 `FirmSidingWatch`). A loading place beside a track, at least half of which lies on

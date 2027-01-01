@@ -41,6 +41,9 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>The free ends of other track that each track runs on from; null for none.</summary>
         internal readonly List<(Entity start, Entity end)> Ends = new List<(Entity, Entity)>();
 
+        /// <summary>Which of its tracks was looked at last: the one that is refused, when one is; -1 for none.</summary>
+        public int Looked = -1;
+
         internal YardOffer Refuse(string reason)
         {
             Allowed = false;
@@ -360,8 +363,10 @@ namespace OpenSquare.Simulation.Freight
             ends.Clear();
             var ground = new List<(float start, float end, float length)>();
             float grade = float.PositiveInfinity;
+            offer.Looked = -1;
             foreach (YardTrackPlan t in offer.Plan.Tracks)
             {
+                offer.Looked++;
                 if (!OnMap(t.Curve)) return offer.Refuse(OutsideMap);
                 if (!FreeEnd(em, t.Curve.A, out Entity start) || !FreeEnd(em, t.Curve.D, out Entity end)) return offer.Refuse(MakesPoints);
                 ends.Add((start, end));
@@ -375,6 +380,7 @@ namespace OpenSquare.Simulation.Freight
             for (int i = 0; i < offer.Plan.Tracks.Count; i++)
             {
                 YardTrackPlan t = offer.Plan.Tracks[i];
+                offer.Looked = i;
                 Bezier3 lying = t.Curve;
                 lying.A.y = ends[i].start != Entity.Null ? ground[i].start : offer.StartY;
                 lying.D.y = ends[i].end != Entity.Null ? ground[i].end : offer.EndY;

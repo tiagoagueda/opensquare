@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
@@ -36,6 +37,14 @@ namespace OpenSquare.Simulation.Freight
             /// <summary>Why it may not stand there, or is warned about; English, translated when shown; empty when nothing is said.</summary>
             public LimitVerdict Verdict;
             public string Reason;
+
+            /// <summary>It needs a road in front of it and has none.</summary>
+            internal bool NoRoad;
+
+            /// <summary>The ground it takes, in pieces, how high it is, and whether it spans tracks: what may be in its way is looked for together.</summary>
+            internal List<Rect2> Footing;
+            internal float Height;
+            internal bool OverRails;
         }
 
         public YardOffer Tracks;
@@ -44,6 +53,12 @@ namespace OpenSquare.Simulation.Freight
 
         /// <summary>The first reason it is refused, else the first warning; empty when nothing is said.</summary>
         public string Reason = string.Empty;
+
+        /// <summary>The name of the part or track that is said of, English, translated when shown; empty when it is of the whole.</summary>
+        public string About = string.Empty;
+
+        /// <summary>The names of the parts that go without their mark for dangerous goods for what stands around them (#2128), each once; English, translated when shown.</summary>
+        public readonly List<string> Unmarked = new List<string>();
         public long CostCents;
 
         /// <summary>The wood the tracks and the parts fell together (#1823), its fee, cents, and that of the parts alone: on top of <see cref="CostCents"/>, paid as it is felled.</summary>
@@ -53,10 +68,11 @@ namespace OpenSquare.Simulation.Freight
         internal DeclaredGround Ground;
         internal List<DeclaredPart> DeclaredTracks;
 
-        internal void Say(LimitVerdict verdict, string reason)
+        internal void Say(LimitVerdict verdict, string reason, string about = "")
         {
             if (string.IsNullOrEmpty(reason) || (Reason.Length > 0 && (!Allowed || verdict != LimitVerdict.Refuse))) return;
             Reason = reason;
+            About = about;
             Allowed = verdict != LimitVerdict.Refuse;
         }
     }
@@ -81,28 +97,42 @@ namespace OpenSquare.Simulation.Freight
 
             offer.Say(LimitVerdict.Refuse, NumberRefusal(em));
             offer.Tracks = CheckTracks(em, offer.Ground.Yard(offer.DeclaredTracks, YardSection()), context, FreightTrackRules.Current.Spacing.Hard);
-            offer.Say(offer.Tracks.Allowed ? LimitVerdict.Warn : LimitVerdict.Refuse, offer.Tracks.Reason);
-
             FreightPlaceRules rules = FreightPlaceRules.Current;
             List<HazardSite> sites = Sites(em);
             var own = new List<HazardSite>();
-            var drawn = new List<DeclaredPart>();
-            foreach (DeclaredPart p in parts)
-            {
-                if (p.Place != LoadingPlaceKind.None ? rules.Of(p.Place)?.Enabled == true : p.Store != FreightStorageKind.None ? rules.Of(p.Store)?.Enabled == true : p.IsGate) drawn.Add(p);
-            }
-
+            List<DeclaredPart> drawn = Drawn(parts);
+            drawn.RemoveAll(p => p.IsTrack);
             List<PlaceFlags> flags = PresetFlags(drawn, rules);
+            // Read once for all its parts, and only if one of them has dangerous goods: it looks at every building.
+            FreightSurroundings around = null;
+            FreightSurroundings Around() => around ??= FreightSurroundings.Of(em, drawn.ConvertAll(p => offer.Ground.GroundOf(p)), null);
             for (int i = 0; i < drawn.Count; i++)
             {
                 DeclaredPart p = drawn[i];
-                PresetOffer.Part part = p.Place != LoadingPlaceKind.None ? PresetPlace(em, offer, p, flags[i], sites) : PresetPart(em, offer, p, flags[i], sites);
-                part.Flags = flags[i];
-                KeepApart(em, p, ref part, own);
+                PresetOffer.Part part = PresetPiece(em, offer, p, flags[i], sites, own, Around);
+                if (part.Verdict == LimitVerdict.Refuse && (flags[i] & PlaceFlags.DangerousGoods) != 0)
+                {
+                    // Better without the mark than not at all (#2128); what refuses it still is then the reason.
+                    part = PresetPiece(em, offer, p, flags[i] & ~PlaceFlags.DangerousGoods, sites, own, Around);
+                    if (part.Verdict != LimitVerdict.Refuse && !offer.Unmarked.Contains(NameOf(p))) offer.Unmarked.Add(NameOf(p));
+                }
+
+                if (!p.IsGate) own.Add(part.Site);
                 offer.Parts.Add(part);
                 offer.CostCents += part.CostCents;
-                offer.Say(part.Verdict, part.Reason);
             }
+
+            InTheWay(em, offer);
+            // The gate first: without a road the rest does not matter. Then the tracks, and the parts as they are declared.
+            foreach (PresetOffer.Part part in offer.Parts)
+            {
+                if (part.NoRoad) offer.Say(LimitVerdict.Refuse, PresetNeedsRoad);
+            }
+
+            YardOffer tracks = offer.Tracks;
+            offer.Say(tracks.Allowed ? LimitVerdict.Warn : LimitVerdict.Refuse, tracks.Reason,
+                tracks.Looked >= 0 && tracks.Looked < offer.DeclaredTracks.Count ? FreightTrackRoles.Name(offer.DeclaredTracks[tracks.Looked].Role) : string.Empty);
+            foreach (PresetOffer.Part part in offer.Parts) offer.Say(part.Verdict, part.Reason, NameOf(part.Declared));
 
             offer.CostCents = context == TerraformContext.ScenarioEditor ? 0 : offer.CostCents + offer.Tracks.CostCents;
             offer.PartsWood = Zoning.WoodlandWorks.OfRects(offer.Parts.ConvertAll(part => part.Ground));
@@ -167,6 +197,7 @@ namespace OpenSquare.Simulation.Freight
             Rect2 whole = offer.Ground.GroundOf(p);
             var ground = new List<Rect2>();
             LoadingPlacePlan plan;
+            bool faces = true;
             if (p.Track > 0)
             {
                 DeclaredPart on = offer.DeclaredTracks[p.Track - 1];
@@ -184,37 +215,68 @@ namespace OpenSquare.Simulation.Freight
                 r.Ground = whole;
                 ground.Add(whole);
                 Sorts(em, Entity.Null, ref r);
-                plan = LoadingPlaceChecks.OnGround(r, FacesRoad(em, whole), SlopeOf(whole), sites, null, null);
+                faces = FacesRoad(em, whole);
+                plan = LoadingPlaceChecks.OnGround(r, faces, SlopeOf(whole), sites, null, null);
             }
 
-            string site = plan.Allowed ? SiteRefusal(em, ground, null, Entity.Null, Entity.Null, HeightOf(p.Place), p.Place == LoadingPlaceKind.ContainerGantry) : null;
             return new PresetOffer.Part
             {
                 Declared = p, Ground = whole, CostCents = plan.CostCents, ValueCents = ValueOf(plan),
-                Verdict = site != null || !plan.Allowed ? LimitVerdict.Refuse : string.IsNullOrEmpty(plan.Reason) ? LimitVerdict.Ok : LimitVerdict.Warn, Reason = site ?? plan.Reason,
+                Verdict = !plan.Allowed ? LimitVerdict.Refuse : string.IsNullOrEmpty(plan.Reason) ? LimitVerdict.Ok : LimitVerdict.Warn, Reason = plan.Reason,
+                NoRoad = !faces, Footing = ground, Height = HeightOf(p.Place), OverRails = p.Place == LoadingPlaceKind.ContainerGantry,
             };
         }
 
-        // A part of a ready-made terminal against the parts of it before, and what stands around it, if it has dangerous goods.
-        static void KeepApart(EntityManager em, in DeclaredPart p, ref PresetOffer.Part part, List<HazardSite> own)
+        // A part with some marks: by itself, against the parts of it before, and against what stands around it if it has dangerous goods.
+        static PresetOffer.Part PresetPiece(EntityManager em, PresetOffer offer, in DeclaredPart p, PlaceFlags flags, List<HazardSite> sites, List<HazardSite> own, Func<FreightSurroundings> around)
         {
-            if (p.IsGate) return;
-            HazardSite site = PresetSite(p, part.Flags, part.Ground, FreightPlaceRules.Current);
+            PresetOffer.Part part = p.Place != LoadingPlaceKind.None ? PresetPlace(em, offer, p, flags, sites) : PresetPart(em, offer, p, flags, sites);
+            part.Flags = flags;
+            if (p.IsGate) return part;
+            HazardSite site = PresetSite(p, flags, part.Ground, FreightPlaceRules.Current);
             site.GroundY = MapSession.GroundHeight(part.Ground.Centre.x, part.Ground.Centre.y);
-            Judgement j = HazardZones.Site(site, own);
-            if (site.Classes != 0) j = Judgement.Worst(j, FreightSurroundings.Of(em, new List<Rect2> { part.Ground }, null).Judge(part.Ground));
-            own.Add(site);
             part.Site = site;
+            Judgement j = HazardZones.Site(site, own);
+            if (site.Classes != 0) j = Judgement.Worst(j, around().Judge(part.Ground));
             if (j.Verdict > part.Verdict) (part.Verdict, part.Reason) = (j.Verdict, j.Reason);
+            return part;
         }
+
+        // What stands where its parts would: asked of all of them together, and one by one only if something does, for each time the whole city is looked through.
+        static void InTheWay(EntityManager em, PresetOffer offer)
+        {
+            var all = new List<Rect2>();
+            float height = 0f;
+            bool spans = false;
+            foreach (PresetOffer.Part part in offer.Parts)
+            {
+                if (part.Verdict == LimitVerdict.Refuse) continue;
+                all.AddRange(part.Footing);
+                height = math.max(height, part.Height);
+                spans |= part.OverRails;
+            }
+
+            if (!spans && SiteRefusal(em, all, null, Entity.Null, Entity.Null, height, false) == null) return;
+            for (int i = 0; i < offer.Parts.Count; i++)
+            {
+                PresetOffer.Part part = offer.Parts[i];
+                if (part.Verdict == LimitVerdict.Refuse || !(SiteRefusal(em, part.Footing, null, Entity.Null, Entity.Null, part.Height, part.OverRails) is string site)) continue;
+                (part.Verdict, part.Reason) = (LimitVerdict.Refuse, site);
+                offer.Parts[i] = part;
+            }
+        }
+
+        static string NameOf(in DeclaredPart p) => p.IsGate ? GateName : p.Place != LoadingPlaceKind.None ? LoadingPlaceKinds.Name(p.Place) : FreightStorageKinds.Name(p.Store);
 
         static PresetOffer.Part PresetPart(EntityManager em, PresetOffer offer, in DeclaredPart p, PlaceFlags flags, List<HazardSite> sites)
         {
             Rect2 whole = offer.Ground.GroundOf(p);
             FreightPartPlan plan;
+            bool faces = true;
             if (p.IsGate)
             {
-                plan = FreightPartChecks.Gate(whole.Centre, whole.Forward, math.max(1, p.Count), FacesRoad(em, whole), SlopeOf(whole), null, null);
+                faces = FacesRoad(em, whole);
+                plan = FreightPartChecks.Gate(whole.Centre, whole.Forward, math.max(1, p.Count), faces, SlopeOf(whole), null, null);
             }
             else
             {
@@ -225,14 +287,18 @@ namespace OpenSquare.Simulation.Freight
                 }, SlopeOf(whole), sites, null, null);
             }
 
-            string site = plan.Allowed ? SiteRefusal(em, new List<Rect2> { whole }, null, Entity.Null, Entity.Null, p.IsGate ? 5f : HeightOf(p.Store), false) : null;
             return new PresetOffer.Part
             {
-                Declared = p, Ground = whole, CostCents = plan.CostCents, ValueCents = plan.ValueCents, Verdict = site != null ? LimitVerdict.Refuse : plan.Verdict, Reason = site ?? plan.Reason,
+                Declared = p, Ground = whole, CostCents = plan.CostCents, ValueCents = plan.ValueCents, Verdict = plan.Verdict, Reason = plan.Reason,
+                NoRoad = !faces, Footing = new List<Rect2> { whole }, Height = p.IsGate ? 5f : HeightOf(p.Store),
             };
         }
 
         // TRANSLATORS: why a ready-made railway goods terminal cannot be put down: the game has none of the kind asked for.
         static readonly string NoPreset = Translations.Mark("There is no ready-made terminal of this kind");
+        // TRANSLATORS: why a ready-made railway goods terminal cannot be put down where the player points: lorries could not reach it.
+        public static readonly string PresetNeedsRoad = Translations.Mark("Its lorry gate must face a road: point nearer to one, or turn it");
+        // TRANSLATORS: a part of a railway goods terminal: the gate lorries drive in by.
+        static readonly string GateName = Translations.Mark("Lorry gate");
     }
 }
