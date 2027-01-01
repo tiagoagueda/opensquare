@@ -6426,9 +6426,9 @@ go by container ship, in the same shipment model as the freight trains
 - **Port handling**: a ship finding every berth taken waits at anchor
   (first come first served; the time is counted). As a boat (#955) it learns
   this 2 km before the quay (`SeaFreightBoats.DecideMetres`): with a berth
-  free it holds it and sails on to it (`ShipPhase.Approach`; berths side by
-  side, 35 m apart), coming alongside when it gets there; without, it stops
-  at its place at anchor on its way in (the first 400 m short of the quay,
+  free it holds it and sails on to it (`ShipPhase.Approach`; its berth is
+  one of the port's, side by side), coming alongside when it gets there;
+  without, it stops at its place at anchor on its way in (the first 400 m short of the quay,
   each next 200 m further out), and when a berth frees it weighs anchor and
   sails to it. Alongside it takes 30
   minutes to moor, unloads the goods for the port (they come off when the
@@ -6456,6 +6456,23 @@ go by container ship, in the same shipment model as the freight trains
 `transit freight` adds the cargo ships' line: services, ships at sea,
 alongside and at anchor, shipments by sea, port calls and tonnes lifted off
 and on, tonnes waiting, waits at anchor.
+
+**Alongside** (issue #2127, `Core/Shipping/BerthCourse.cs`): a ship lies
+parallel to the quay on its water side, its hull 1.5 m off the front edge,
+the middle of it at its berth (`ShipPlace`; the port's berths share the
+quay's length evenly). Its course as a boat still ends at the middle of the
+quay, so its times, goods and dues are what they were; over the last lengths
+of it the ship is drawn on another way instead: it turns on the water until
+it is parallel to the quay and goes sideways to its place, as with tugs, and
+the same backwards when it leaves. The way is the first of these whose hull
+touches neither the quay, another berth's place nor land: a curve; a straight
+way on which tugs turn it; out of a basin too narrow to turn in, stern first
+until there is room. Where none is clear it takes the one that is most so.
+At a quay shorter than the ship it lies up to 12 m further out where its ends
+would touch the shore. Nothing of this is saved: it follows from the course,
+the quay and the water, so the ships of an older save lie right at once. A
+port with no quay placed (at a sea link) has no such place. Cruise ships and
+tankers go the same way to theirs (`ShipCourses` in the views).
 
 **The ships are boats** (issue #955, `Core/Transit/SeaFreightBoats.cs`):
 each ship in the map is a container feeder of `BoatTraffic` (owner
@@ -7192,8 +7209,10 @@ replay spills the same.
 - **Tankers drawn at sea** (`TankerShipView`): the trade keeps its last
   64 port calls (jetty, class, when; `TankerTrade.Calls`, saved). Each
   call's ship is drawn with its class's model coming in straight off the
-  jetty's front over its last 6 km, alongside at the head of the trestle
-  while it pumps, and going out again (`TankerTrade.ShipAt`). The calls
+  jetty's front over its last 6 km, turning on the water to lie alongside at
+  the head of the trestle while it pumps, its hull 1.5 m off it (see
+  "Alongside" under "Cargo ships"), and going out again
+  (`TankerTrade.ShipAt`). The calls
   come from the shiploads the trade books, not from the sea lanes'
   services, so tankers do not use the container feeder's routes or
   anchorage.
