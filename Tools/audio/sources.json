@@ -1,24 +1,26 @@
 {
  "files": {
   "ambience/birds-breeze.ogg": {
-   "sha256": "60ce36d542bf4b13c140bdfcc65a4a978626b01ed460a45b2e2c6a27bbcaccb5",
+   "sha256": "2aefe5ccff750580b44d66cb7685e505b07c3caa0f2b33f67b61806ac963cf52",
    "origin": "recording",
    "author": "ezwa",
    "licence": "Public domain",
    "page": "https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg",
    "checked": "2027-01-01",
    "archive": "http://web.archive.org/web/20261214180421/https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg",
-   "original_sha256": "399c31051dfe42f5f5af4bb2334b16aee9263ceaf594158654fa6f06d036d483"
+   "original_sha256": "399c31051dfe42f5f5af4bb2334b16aee9263ceaf594158654fa6f06d036d483",
+   "recipe": "level"
   },
   "ambience/birds-dawn.ogg": {
-   "sha256": "07b703e73a7ea1a09d6526736954991f0bb48fede28f7c5a2fe8faa1ed4f848b",
+   "sha256": "757b8881589dd91df6f0c5ca775844137648fe6fabf8049349da5739a1d20c1f",
    "origin": "recording",
    "author": "DivyaCM",
    "licence": "CC BY 4.0",
    "page": "https://commons.wikimedia.org/wiki/File:Dawn_chorus_at_Glencairnie_big_bungalow_Craigmore_DM.ogg",
    "checked": "2027-01-01",
    "archive": "http://web.archive.org/web/20261214180413/https://commons.wikimedia.org/wiki/File:Dawn_chorus_at_Glencairnie_big_bungalow_Craigmore_DM.ogg",
-   "original_sha256": "58c80c0e90546df7dab0f8af1407fd31d8c4bed755fc7e6d35063f3a8244c417"
+   "original_sha256": "58c80c0e90546df7dab0f8af1407fd31d8c4bed755fc7e6d35063f3a8244c417",
+   "recipe": "level"
   },
   "ambience/birds-detail-1.ogg": {
    "sha256": "44dfa1a0a3a1a0f87bd075cfc326b85057809d2294b423dc8824090c4967ab3d",
@@ -103,10 +105,11 @@
    "licence": "CC0 1.0"
   },
   "ambience/sea.ogg": {
-   "sha256": "c947d1fed5b81f384770f37b1700556e8d4f9e49666fed4585969b630983e695",
+   "sha256": "82b56b4474935a23f37fe4ad6cd059cd68e1643a0e88fe51acbebaf23097ab87",
    "origin": "synth",
    "author": "OpenSquare",
-   "licence": "CC0 1.0"
+   "licence": "CC0 1.0",
+   "recipe": "near"
   },
   "ambience/traffic-detail-1.ogg": {
    "sha256": "ac14eed2541912a27f95c63399b9ed2ea2d8304fda235b506c1a8d354f5f6803",
@@ -126,6 +129,13 @@
    "author": "OpenSquare",
    "licence": "CC0 1.0"
   },
+  "ambience/water-calm.ogg": {
+   "sha256": "f9fdc3ac57ed7b61db2d0977dcf869e7cb184ede0a872dd18705b831ebffadf4",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0",
+   "recipe": "shore"
+  },
   "ambience/water-detail-1.ogg": {
    "sha256": "94d808f8edf542197c96461cac71af22d72657014bee025282460768ef384ba5",
    "origin": "synth",
@@ -139,14 +149,15 @@
    "licence": "CC0 1.0"
   },
   "ambience/water-river.ogg": {
-   "sha256": "ac1d8dfe61bb894ac085138472ab6efcc1ff41a437a09ab2e6426174ddb042d7",
+   "sha256": "5b5a7384a1224bff403cb019a30153bf282a0598db220869c1e7405ecf16680c",
    "origin": "recording",
    "author": "jackthemurray",
    "licence": "CC0 1.0",
    "page": "https://commons.wikimedia.org/wiki/File:433589_jackthemurray_stream-river-water-up-close.wav",
    "checked": "2027-01-01",
    "archive": "http://web.archive.org/web/20261223142707/https://commons.wikimedia.org/wiki/File:433589_jackthemurray_stream-river-water-up-close.wav",
-   "original_sha256": "be201d2fd0d110fc3ef5d8af060e5ac48439fd54e9f26ce6b69825182748a95b"
+   "original_sha256": "be201d2fd0d110fc3ef5d8af060e5ac48439fd54e9f26ce6b69825182748a95b",
+   "recipe": "level"
   },
   "ambience/wind.ogg": {
    "sha256": "b578830b2ccb30a08d6669c731f5de67dfe7994c1a6642101bd7c0ee5a351375",
@@ -221,10 +232,11 @@
    "licence": "CC0 1.0"
   },
   "sounds/city/build.ogg": {
-   "sha256": "4cb7175cd8269ef84a5a8cdb3cbfac433caf2cf60c2f7050560ad377176cb54e",
+   "sha256": "5e20e435203fa3dff45a7ca0f356e44b5a7d9c7c4cf9ffc77af1a376deffa52c",
    "origin": "synth",
    "author": "OpenSquare",
-   "licence": "CC0 1.0"
+   "licence": "CC0 1.0",
+   "recipe": "level"
   },
   "sounds/city/bulldoze.ogg": {
    "sha256": "c7542ef7cfd61f996ee1eeca45a36b0aac88342abe1a8303f620580c3e590d66",
@@ -233,10 +245,11 @@
    "licence": "CC0 1.0"
   },
   "sounds/city/remove.ogg": {
-   "sha256": "663514c716864010b386956c3b972f8dca7212bc8eb6f25f61399a988cd14dc7",
+   "sha256": "f3ad2308a734461e1e8990bc05a045c63cb683976d7f52bb6bffe90c13a441f4",
    "origin": "synth",
    "author": "OpenSquare",
-   "licence": "CC0 1.0"
+   "licence": "CC0 1.0",
+   "recipe": "level"
   },
   "sounds/city/road-build-1.ogg": {
    "sha256": "700dab13a38dc3aa86ee7f81c66bd92e17a6acbdbe970f266301df80acd19327",
@@ -275,10 +288,11 @@
    "licence": "CC0 1.0"
   },
   "sounds/city/utility.ogg": {
-   "sha256": "d0dc74b121b24a9da9453c3176eade3540c0b872338788058184cc0f3c05679e",
+   "sha256": "606c071bb52459d8a7bed4556bc9b2323c1e7404fde2d577fa758da48979868a",
    "origin": "synth",
    "author": "OpenSquare",
-   "licence": "CC0 1.0"
+   "licence": "CC0 1.0",
+   "recipe": "level"
   },
   "sounds/city/zone.ogg": {
    "sha256": "1f1ea35234bd0b46c0436f55adbb28e8f6c900f6673bc96db2d6e87fca993ea2",
@@ -417,16 +431,18 @@
    "original_sha256": ""
   },
   "sounds/ui/notify-critical.ogg": {
-   "sha256": "aaedf42f3ff9cedfd3a9d9597b7529bbed08ca5e91d2579657e5a754fe52ab02",
+   "sha256": "4c93eb79b103fd14059bfddf197eda9f1c2b716e022025d3587d39621deabd88",
    "origin": "synth",
    "author": "OpenSquare",
-   "licence": "CC0 1.0"
+   "licence": "CC0 1.0",
+   "recipe": "level"
   },
   "sounds/ui/notify-warning.ogg": {
-   "sha256": "f5402f5bcdccff254b97b6e6fe53ab78da87d203efc3585793f5b499f3a104c4",
+   "sha256": "8efd4e2b243c0893de88ef67ca29e529803e8efb9723b1b434106fd2d88b8f49",
    "origin": "synth",
    "author": "OpenSquare",
-   "licence": "CC0 1.0"
+   "licence": "CC0 1.0",
+   "recipe": "level"
   }
  }
 }

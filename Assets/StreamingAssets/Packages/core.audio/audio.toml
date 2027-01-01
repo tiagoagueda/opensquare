@@ -46,8 +46,8 @@
 "ambience.sea" = "ambience/sea.ogg"
 "ambience.sea.detail" = ["ambience/sea-detail-1.ogg", "ambience/sea-detail-2.ogg"]
 "ambience.water" = "ambience/water-river.ogg"
-# Still water: harbours, bays and lakes. The river until its own loop is made (#1932).
-"ambience.calmwater" = "ambience/water-river.ogg"
+# Still water: harbours, bays and lakes.
+"ambience.calmwater" = "ambience/water-calm.ogg"
 "ambience.water.detail" = ["ambience/water-detail-1.ogg", "ambience/water-detail-2.ogg"]
 "ambience.birds" = ["ambience/birds-dawn.ogg", "ambience/birds-breeze.ogg"]
 "ambience.birds.detail" = ["ambience/birds-detail-1.ogg", "ambience/birds-detail-2.ogg", "ambience/birds-detail-3.ogg"]
@@ -73,10 +73,13 @@
 "ui.open" = 0.6
 "ui.close" = 0.6
 "ui.notify.info" = 0.7
-"ambience.birds.detail" = 0.6
-"city.zone" = 0.7
-"city.remove" = 0.8
+"ui.notify.notable" = 0.39
+"ambience.birds.detail" = 0.35
+"city.bulldoze" = 0.69
+"city.transit" = 0.75
 "ambience.insects.detail" = 0.6
+# One track is mastered louder than the other five.
+"music/local-forecast-slower.mp3" = 0.54
 
 # A sound for every build action (#792), played when the command is applied
 # (once per stroke for brushes). Policies and settings make no sound.

@@ -1,6 +1,17 @@
 {
  "synth.py": "29672150b57b0680df69faadd1e2159c521fb20e227d28b4bffd67aaf3786062",
- "sounds": 38,
+ "sounds": 39,
  "loop_recordings.py": "5331327dd80863275f6886050279df33b52b8e6a0d0b8fbf8b07b1f3fb093c6f",
- "recipes": {}
+ "recipes": {
+  "ambience/birds-breeze.ogg": "level",
+  "ambience/birds-dawn.ogg": "level",
+  "ambience/sea.ogg": "near",
+  "ambience/water-calm.ogg": "shore",
+  "ambience/water-river.ogg": "level",
+  "sounds/city/build.ogg": "level",
+  "sounds/city/remove.ogg": "level",
+  "sounds/city/utility.ogg": "level",
+  "sounds/ui/notify-critical.ogg": "level",
+  "sounds/ui/notify-warning.ogg": "level"
+ }
 }
