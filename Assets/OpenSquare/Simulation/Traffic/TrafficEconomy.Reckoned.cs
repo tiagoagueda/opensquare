@@ -91,25 +91,49 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
-        // The shipment by road dispatched last, and the ticks until the last of its loads is unloaded, as far as can be told then. Not saved: it is asked for at once.
+        // The shipment by road or by sea dispatched last, and the ticks until the last of its loads is unloaded, as far as can be told then. Not saved: it is asked for at once.
         long m_WayOf = -1;
         ulong m_WayTicks;
+        bool m_WayByShip;
 
-        public bool RoadTakesDays => RoadPace > 1;
+        // The tick the sea services were last brought up to date for a shipment or a question.
+        ulong m_SeaAsked = ulong.MaxValue;
+
+        public bool TakesDays => RoadPace > 1;
 
         public int DaysOnTheWay(long shipment) =>
-            RoadTakesDays && shipment == m_WayOf ? Core.Freight.DeliveryTimes.Days((long)(m_WayTicks / SimConstants.TicksPerSecond), Pace) : 0;
+            (TakesDays || m_WayByShip) && shipment == m_WayOf ? Core.Freight.DeliveryTimes.Days((long)(m_WayTicks / SimConstants.TicksPerSecond), Pace) : 0;
 
         void NoteWay(long shipment, ulong ticks)
         {
             m_WayTicks = shipment == m_WayOf ? math.max(m_WayTicks, ticks) : ticks;
             m_WayOf = shipment;
+            m_WayByShip = false;
+        }
+
+        void NoteSeaWay(in Shipment shipment, in FreightRoute route)
+        {
+            NoteWay(shipment.Id, (ulong)SeaSeconds(route, shipment.To) * SimConstants.TicksPerSecond);
+            m_WayByShip = true;
+        }
+
+        int SeaSeconds(in FreightRoute route, MapPoint buyer) =>
+            Sea.TryService(route.Line, out Core.Transit.SeaService service) ? Core.Freight.DeliveryTimes.SeaSeconds(service, buyer, RoadPace) : 0;
+
+        public int SeaDays(MapPoint link, GoodDef good, MapPoint buyer)
+        {
+            if (OpenSquare.Simulation.Transport.TankerSession.Takes(good.Cargo, good.FoodGrade)) return 0;
+            ulong now = m_Tick();
+            FreightRoute route;
+            // A firm asks for each link and good: once a tick is often enough to look at the ports.
+            if (now == m_SeaAsked ? !Sea.Book.TryRoute(link, out route) : !TrySeaRoute(link, now, out route)) return 0;
+            return Core.Freight.DeliveryTimes.Days(SeaSeconds(route, buyer), Pace);
         }
 
         /// <summary>Notes a load that is at the buyer's so many ticks from now: with the queue there as it is now, and its unloading.</summary>
         void NoteWay(in Shipment shipment, DeliveryLoad load, CargoClass cargo, ulong ticks)
         {
-            if (!RoadTakesDays || shipment.ToFirm < 0) return;
+            if (!TakesDays || shipment.ToFirm < 0) return;
             BaySchedule bays = BaysAt(SiteOf(shipment.ToFirm, shipment.LinkId, shipment.To));
             ulong there = m_Tick() + ticks, free = bays.Kind == BayKind.Kerbside ? there : bays.FreeAt(0);
             for (int i = 1; i < bays.Bays && free > there; i++) free = math.min(free, bays.FreeAt(i));

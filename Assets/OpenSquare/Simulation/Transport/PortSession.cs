@@ -418,12 +418,11 @@ namespace OpenSquare.Simulation.Transport
                     m_Freight = freight;
                     PortSession.CargoShipsBerthed = freight.Sea.Berthed;
                     Core.Transit.SeaFreightFleet sea = freight.Sea;
-                    m_Dues = (service, kgOff, kgOn) => EconomySession.Current?.Budget?.Receive(PortBudget.DuesLine, PortBudget.CargoCallDues(kgOff, kgOn, sea.StandsFor));
+                    m_Dues = (service, kgOff, kgOn) => EconomySession.Current?.Budget?.Receive(PortBudget.DuesLine, PortBudget.CargoCallDues(kgOff, kgOn, sea.CallsOf(service)));
                 }
 
                 // Each cargo ship's call pays the harbour dues (#570).
                 freight.Sea.Called = m_Dues;
-                if (hasClock) freight.Sea.StandsFor = Core.Transit.TransitSampling.Factor(clock.CalendarMsPerTick, 1);
             }
         }
 

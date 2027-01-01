@@ -9,10 +9,10 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Traffic;
+using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Scripting;
 using OpenSquare.Simulation.Traffic;
-using UnityEngine;
 
 namespace OpenSquare.Tests
 {
@@ -20,7 +20,8 @@ namespace OpenSquare.Tests
     /// Measures what the pace of the calendar does to goods by road (#1783): a small town with the shipped goods, its farms,
     /// works and shops supplied by the game's own lorries on real streets, at a day an hour and at a month an hour. Writes the
     /// days on the way, the works short of inputs and what the households buy outside. It records and does not judge: it holds
-    /// whatever the figures are.
+    /// whatever the figures are. The same for the town on an island, with all from outside by cargo ship, and for a refinery and
+    /// a fuel station on oil pipelines (#1694).
     /// </summary>
     [Category(Benchmark.Category)]
     [Category(TestCategories.Slow)]
@@ -39,6 +40,20 @@ namespace OpenSquare.Tests
             ("supermarket", 2_400, 400), ("general_store", 2_400, 200),
         };
 
+        /// <summary>How goods come from outside.</summary>
+        public enum Supply
+        {
+            Road,
+            Sea,
+
+            /// <summary>Crude oil and fuel by pipeline to <see cref="OilFirms"/>, the rest by road.</summary>
+            Pipeline,
+        }
+
+        static readonly (string industry, int x, int z)[] OilFirms = { ("refinery", 2_800, 400), ("fuel_station", 2_400, 400) };
+
+        const int SeaLink = (2 << 20) + 3;
+
         [TearDown]
         public void TearDown() => EconomySession.Reset();
 
@@ -46,14 +61,31 @@ namespace OpenSquare.Tests
         [Timeout(TestTimeouts.Slow)]
         public void ATownSuppliedByRoad([Values(CalendarPace.DayPerHour, CalendarPace.MonthPerHour)] CalendarPace pace)
         {
-            string path = Path.Combine(Application.streamingAssetsPath, "Packages", "core.economy", "economy", "goods.lua");
-            Figures f = Measure(File.ReadAllText(path), pace);
+            Figures f = Measure(Goods(), pace);
             TestContext.Out.WriteLine(f.ToString());
             Assert.That(f.Days, Is.Not.Empty, "goods came");
             Assert.That(f.ByEstimate, Is.Zero, "and all of them were driven");
             Assert.That(f.WorksDays, Is.GreaterThan(0));
             Assert.That(f.BoughtCents, Is.GreaterThan(0), "the households bought something");
         }
+
+        [Test]
+        [Timeout(TestTimeouts.Slow)]
+        public void ATownSuppliedByShip([Values(CalendarPace.DayPerHour, CalendarPace.WeekPerHour, CalendarPace.MonthPerHour, CalendarPace.QuarterPerHour)] CalendarPace pace)
+        {
+            // Ships come weeks apart, so it runs longer before and while it is counted.
+            TestContext.Out.WriteLine(Measure(Goods(), pace, Supply.Sea, 90, 60).ToString());
+        }
+
+        [Test]
+        [Timeout(TestTimeouts.Slow)]
+        public void ARefineryOnAPipeline([Values(CalendarPace.DayPerHour, CalendarPace.WeekPerHour, CalendarPace.MonthPerHour, CalendarPace.QuarterPerHour)] CalendarPace pace)
+        {
+            TestContext.Out.WriteLine(Measure(Goods(), pace, Supply.Pipeline).ToString());
+        }
+
+        /// <summary>The text of the base game's goods.lua.</summary>
+        public static string Goods() => File.ReadAllText(Path.Combine(Core.Modding.ModPaths.BasePackagesFolder, "core.economy", "economy", "goods.lua"));
 
         /// <summary>What the measured days gave.</summary>
         public sealed class Figures
@@ -62,6 +94,9 @@ namespace OpenSquare.Tests
 
             /// <summary>Calendar days on the way of each shipment that came to a firm, with its kilograms, from a firm in town or from outside.</summary>
             public readonly List<(double days, long kg, bool fromOutside)> Days = new List<(double, long, bool)>();
+
+            /// <summary>The same for those that came by pipeline.</summary>
+            public readonly List<(double days, long kg, bool fromOutside)> Piped = new List<(double, long, bool)>();
             public int StillOnTheWay, ByEstimate;
 
             /// <summary>Days of works with workers that use goods, and those of them short of an input (<see cref="FirmNeedKind.Inputs"/>).</summary>
@@ -90,6 +125,7 @@ namespace OpenSquare.Tests
                 Way("all", Days);
                 Way("from a firm in town", Days.Where(x => !x.fromOutside));
                 Way("from outside", Days.Where(x => x.fromOutside));
+                Way("by pipeline", Piped);
                 Way("up to 1.4 t", Days.Where(x => x.kg <= Deliveries.PayloadKg(DeliveryVehicle.Van)));
                 Way("1.4 to 9 t", Days.Where(x => x.kg > Deliveries.PayloadKg(DeliveryVehicle.Van) && x.kg <= Deliveries.PayloadKg(DeliveryVehicle.RigidLorry)));
                 Way("over 9 t", Days.Where(x => x.kg > Deliveries.PayloadKg(DeliveryVehicle.RigidLorry)));
@@ -118,9 +154,13 @@ namespace OpenSquare.Tests
                 m_Carrier.Dispatch(shipment);
             }
 
-            public bool RoadTakesDays => ((IDeliveryDays)m_Carrier).RoadTakesDays;
+            public int Pace => ((IDeliveryDays)m_Carrier).Pace;
+
+            public bool TakesDays => ((IDeliveryDays)m_Carrier).TakesDays;
 
             public int DaysOnTheWay(long shipment) => ((IDeliveryDays)m_Carrier).DaysOnTheWay(shipment);
+
+            public int SeaDays(MapPoint link, GoodDef good, MapPoint buyer) => ((IDeliveryDays)m_Carrier).SeaDays(link, good, buyer);
 
             public void CollectDelivered(long calendarMs, List<long> deliveredIds)
             {
@@ -135,8 +175,8 @@ namespace OpenSquare.Tests
             }
         }
 
-        /// <summary>Runs the town at a pace; <paramref name="goods"/> is the text of goods.lua.</summary>
-        public static Figures Measure(string goods, CalendarPace pace)
+        /// <summary>Runs the town at a pace; <paramref name="goods"/> is the text of goods.lua, <paramref name="seaMetres"/> the voyage in the map (0: as where nothing says), <paramref name="mostDays"/> how far firms order ahead at most (0: as the game does).</summary>
+        public static Figures Measure(string goods, CalendarPace pace, Supply by = Supply.Road, int warmUpDays = WarmUpDays, int measuredDays = MeasuredDays, long seaMetres = 0, int mostDays = 0)
         {
             var catalog = new GoodsCatalog();
             EconomyContent.AddSource(catalog, "core.economy", goods, "economy/goods.lua", SimClock.Create(42, Start));
@@ -153,17 +193,43 @@ namespace OpenSquare.Tests
 
             var sites = new VirtualSites();
             var links = new FixedConnections();
-            links.Set(new[] { new ExternalLinkView { Id = 1, Mode = TransportMode.Road, Position = new MapPoint(0, 400) } });
+            var way = new List<ExternalLinkView>();
+            var gate = new MapPoint(0, 400);
+            OilPipelines pipes = null;
+            if (by == Supply.Sea)
+            {
+                // A port with one cargo berth at the west edge of the streets, its sea link at it. Milk comes too, as it does where there are food tanks.
+                way.Add(new ExternalLinkView { Id = SeaLink, Mode = TransportMode.Sea, Position = gate, CapacityKgPerDay = SeaLinkCapacity.KgPerCargoBerthPerDay, CommutersPerDay = -1, FoodGrade = true });
+                lorries.CargoPorts = () => new[] { CargoPort.At(gate, 1) };
+                lorries.SeaMetres = (link, port) => seaMetres;
+            }
+            else
+            {
+                way.Add(new ExternalLinkView { Id = 1, Mode = TransportMode.Road, Position = gate });
+            }
+
+            if (by == Supply.Pipeline)
+            {
+                pipes = new OilPipelines();
+                pipes.SetBounds(new MapPoint(0, -2_000), new MapPoint(10_000, 8_000));
+                foreach ((string type, int firm) in new[] { ("oil.crude_300", 0), ("oil.products_250", 1) })
+                    Assert.That(pipes.Build(type, new MapPoint(0, OilFirms[firm].z), new MapPoint(OilFirms[firm].x, OilFirms[firm].z), 0, out string reason), Is.Not.Null, reason);
+                pipes.GetLinks(way);
+            }
+
+            links.Set(way);
             EconomySession.Reset();
             EconomySession.Prepare(catalog, new FixedFiscalRules());
             EconomySession.Services.Households = new SyntheticHouseholds(300, new MapPoint(2_400, 400), 800, 1783);
             EconomySession.Services.Sites = sites;
             EconomySession.Services.Connections = links;
             EconomySession.Services.Freight = carrier;
+            EconomySession.Services.Pipelines = pipes;
             EconomyWorld world = EconomySession.Start(1783, Start, true);
+            if (mostDays > 0) world.Tuning.MostDeliveryDays = mostDays;
             world.Tuning.FoundingsBase = 0; // no other firms open
             world.Tuning.ResidentsPerFounding = int.MaxValue;
-            foreach ((string industry, int x, int z) in Firms)
+            foreach ((string industry, int x, int z) in by == Supply.Pipeline ? OilFirms : Firms)
             {
                 IndustryDef def = catalog.Industry(industry);
                 Assert.That(sites.TryFindSite(def.LandUse, def.PollutionClass, def.StartWorkers * def.FloorAreaPerWorkerM2, null, new MapPoint(x, z), out FirmSite site), Is.True, industry);
@@ -174,7 +240,10 @@ namespace OpenSquare.Tests
             bool counting = false;
             carrier.Came = (s, ms) =>
             {
-                if (counting) figures.Days.Add(((ms - s.DispatchedMs) / (double)EconomyMath.MsPerDay, s.MassKg, s.FromFirm < 0));
+                if (!counting) return;
+                (double days, long kg, bool fromOutside) came = ((ms - s.DispatchedMs) / (double)EconomyMath.MsPerDay, s.MassKg, s.FromFirm < 0);
+                figures.Days.Add(came);
+                if (s.Mode == TransportMode.Pipeline) figures.Piped.Add(came);
             };
 
             List<Firm> shops = world.Firms.Where(f => f.Industry.Kind == IndustryKind.Retail).ToList();
@@ -186,10 +255,10 @@ namespace OpenSquare.Tests
             var soldBefore = shops.Select(_ => new long[n]).ToArray();
             var needs = new List<FirmNeed>();
             int ticksPerHour = (int)(EconomyMath.MsPerHour / msPerTick);
-            for (int hour = 1; hour <= (WarmUpDays + MeasuredDays) * 24; hour++)
+            for (int hour = 1; hour <= (warmUpDays + measuredDays) * 24; hour++)
             {
                 for (int i = 0; i < ticksPerHour; i++) traffic.Step(++tick);
-                counting = hour > WarmUpDays * 24;
+                counting = hour > warmUpDays * 24;
                 int estimatedBefore = lorries.Stats.Estimated;
                 long now = Start + hour * EconomyMath.MsPerHour;
                 bool newDay = hour % 24 == 0, newMonth = GameCalendar.MonthNumber(now) != GameCalendar.MonthNumber(now - EconomyMath.MsPerHour);

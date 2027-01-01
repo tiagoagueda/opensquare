@@ -468,7 +468,7 @@ namespace OpenSquare.Presentation.Transport
             YardOffer yard = FreightQueries.CheckYard(em, lay.Request, Context);
             Command = lay;
             // TRANSLATORS: What the freight yard tool would lay, by the cursor (#1363). {0} is the number of tracks; {1} is their length
-            string note = Translations.N(Tracks, "{0} track, {1} long", "{0} tracks, {1} long", DisplayUnits.Count(Tracks), DisplayUnits.Length(lay.Request.First.Length()));
+            string note = Translations.N(Tracks, "{0} track, {1} long", "{0} tracks, {1} long", DisplayUnits.Length(lay.Request.First.Length()));
             Offer = new FreightToolOffer { Allowed = yard.Allowed, Reason = yard.Reason, CostCents = yard.CostCents, UpkeepCentsPerYear = Editor ? 0 : yard.Plan.UpkeepCentsPerYear, Note = note };
             AddWood(yard.Wood, permit: true);
             if (yard.Plan.Tracks.Count == 0) Line(lay.Request.First, 1.3f, 0.2f, Refused);

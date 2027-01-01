@@ -51,19 +51,30 @@ namespace OpenSquare.Simulation.Transport
         {
             seconds = 0;
             gate = default;
-            PortCargo port = cargo == CargoClass.Gas ? PortCargo.Gas : cargo == CargoClass.Liquid ? PortCargo.Liquid : PortCargo.None;
             PortFacilities ports = PortSession.Current;
-            if (port == PortCargo.None || ports == null) return false;
+            PortLine line = JettyFor(ports, cargo, foodGrade, out PortCargo port, out TankerType type, out PortFacility farm);
+            if (line == null) return false;
+            seconds = Trade.Book(line.Id, line.X, line.Z, port, kg, type, line.PerHour[(int)PortUnit.Tonnes], PortSession.NowMs);
+            gate = GateOf(ports, line, farm);
+            return true;
+        }
+
+        /// <summary>Whether <see cref="TryShip(CargoClass, bool, long, out double, out MapPoint)"/> would take a cargo; nothing is booked.</summary>
+        public static bool Takes(CargoClass cargo, bool foodGrade) => JettyFor(PortSession.Current, cargo, foodGrade, out _, out _, out _) != null;
+
+        static PortLine JettyFor(PortFacilities ports, CargoClass cargo, bool foodGrade, out PortCargo port, out TankerType type, out PortFacility farm)
+        {
+            type = null;
+            farm = null;
+            port = cargo == CargoClass.Gas ? PortCargo.Gas : cargo == CargoClass.Liquid ? PortCargo.Liquid : PortCargo.None;
+            if (port == PortCargo.None || ports == null) return null;
             foreach (PortLine line in ports.Handling(port))
             {
-                TankerType type = TankerTerminals.TankerAt(ports, line, port, TankerTerminals.Types, foodGrade, out PortFacility farm);
-                if (type == null) continue;
-                seconds = Trade.Book(line.Id, line.X, line.Z, port, kg, type, line.PerHour[(int)PortUnit.Tonnes], PortSession.NowMs);
-                gate = GateOf(ports, line, farm);
-                return true;
+                type = TankerTerminals.TankerAt(ports, line, port, TankerTerminals.Types, foodGrade, out farm);
+                if (type != null) return line;
             }
 
-            return false;
+            return null;
         }
 
         /// <summary>Where the cargo comes ashore at a jetty line: its tank farm when it has one, else behind the jetty on land (the tank lorries' gate and the pipelines' end).</summary>

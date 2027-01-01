@@ -107,6 +107,53 @@ namespace OpenSquare.Core.Transit
         /// <summary>Seconds from leaving the map to coming back: out to the far port, lying there, and in again.</summary>
         public static int AwaySeconds => VoyageSeconds(2L * OutsideKm * 1000) + FarPortHours * 3600;
 
+        /// <summary>
+        /// Seconds of a ship's round where an hour of play is <paramref name="pace"/> days of the calendar (#1694). Nobody sees a
+        /// ship beyond the map, so its time there goes by the calendar: the round is as many calendar days as at a day an hour, and
+        /// what the voyage of <paramref name="voyageSeconds"/> in the map, which is sailed as it is seen, takes more of them comes
+        /// off the time beyond it. Of that at least <see cref="LeastAwaySeconds"/> is left, and some time for boats in the way.
+        /// </summary>
+        public static int RoundSecondsAt(int voyageSeconds, int pace)
+        {
+            pace = Math.Max(1, pace);
+            return (int)((RoundByCalendar(voyageSeconds, pace) + pace - 1) / pace);
+        }
+
+        // The round's seconds times the pace.
+        static long RoundByCalendar(int voyageSeconds, int pace)
+        {
+            long sailing = 2L * voyageSeconds, usual = AwaySeconds + sailing + 2 * MooringMinutes * 60;
+            return pace <= 1 ? usual : Math.Max(usual, LeastAwaySeconds(1) + (sailing + sailing / 8) * pace + 2 * MooringMinutes * 60);
+        }
+
+        /// <summary>The least seconds a ship is beyond the map at a pace: <see cref="AwaySeconds"/> by the calendar itself, in which a day an hour has 24.</summary>
+        public static int LeastAwaySeconds(int pace) => (AwaySeconds + 24 * Math.Max(1, pace) - 1) / (24 * Math.Max(1, pace));
+
+        /// <summary>
+        /// Shiploads a ship carries where an hour of play is <paramref name="pace"/> days (#1694): as many as a ship would bring at a
+        /// day an hour in the days its round takes, rounded up so that none are left over. 1 but where the voyage in the map is long.
+        /// </summary>
+        public static int ShiploadsAt(int voyageSeconds, int pace)
+        {
+            long usual = RoundByCalendar(voyageSeconds, 1);
+            // An eighth more days are no second ship.
+            return (int)Math.Max(1, Math.Min(1_000, (RoundByCalendar(voyageSeconds, Math.Max(1, pace)) + usual * 7 / 8 - 1) / usual));
+        }
+
+        /// <summary>
+        /// Real calls that one call of a ship stands for where an hour of play is <paramref name="pace"/> days (#1694), to the
+        /// nearest: <see cref="CallsAtADayAnHour"/>, times the days its round takes over those it takes at a day an hour. So a
+        /// calendar month has as many at every pace.
+        /// </summary>
+        public static int CallsAt(int voyageSeconds, int pace)
+        {
+            long usual = RoundByCalendar(voyageSeconds, 1);
+            return (int)Math.Min(int.MaxValue, (CallsAtADayAnHour * RoundByCalendar(voyageSeconds, Math.Max(1, pace)) + usual / 2) / usual);
+        }
+
+        /// <summary>Real calls that one stands for at a day an hour (#1782): the ships keep to the movement clock there, which has an hour while the calendar has a day.</summary>
+        public const int CallsAtADayAnHour = 24;
+
         /// <summary>Metres ships sail between two places over water: the straight line with <see cref="DetourMilli"/>, at least <see cref="AtPortMetres"/>.</summary>
         public static long LaneMetres(MapPoint from, MapPoint to) => Math.Max(AtPortMetres, from.DistanceTo(to) * DetourMilli / 1000);
 
@@ -265,6 +312,16 @@ namespace OpenSquare.Core.Transit
         /// <summary>Seconds from the sea link to the port's berths, and back.</summary>
         public int VoyageSeconds;
 
+        /// <summary>
+        /// Seconds its ships' boats need for that voyage at the speed limits on their way (#1694,
+        /// <see cref="SeaFreightBoats.SailSeconds"/>), or 0 till one has sailed it. The fleet learns it, so it does not make a
+        /// service another one (<see cref="SameAs"/>).
+        /// </summary>
+        public int SailedSeconds;
+
+        /// <summary>Seconds to reckon the voyage in the map at: on a river or a canal it takes longer than at service speed.</summary>
+        public int ReckonedSeconds => Math.Max(VoyageSeconds, SailedSeconds);
+
         /// <summary>The service as the freight book knows it: the port is its yard, the sea link its end.</summary>
         public FreightRoute Route => new FreightRoute
         {
@@ -358,6 +415,10 @@ namespace OpenSquare.Core.Transit
     /// handed in meanwhile as far as it has room when it leaves. Pure and
     /// deterministic; saved by the carrier (freight.sea).
     ///
+    /// <para>Where the calendar runs faster than a day an hour (<see cref="Pace"/>, #1694) a ship is away and alongside by the
+    /// calendar, and sails in the map as it is seen. The ships of a service then come in at even times (<see cref="ComesIn"/>): the
+    /// time beyond the map, in which they would spread, may be short.</para>
+    ///
     /// <para>With <see cref="Boats"/> set (issue #955) each ship is a boat
     /// on the water: the fleet still says when it sails and where to, but the
     /// boats' traffic moves it, so its voyages in and out last as long as its
@@ -369,8 +430,8 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public sealed class SeaFreightFleet
     {
-        /// <summary>Layout of <see cref="Write"/>: 2 adds each ship's boat and place (#955), 3 the goods' ids and classes (#1363, <see cref="RailFreightBook.BookLayout"/> 2).</summary>
-        public const byte SaveVersion = 3;
+        /// <summary>Layout of <see cref="Write"/>: 2 adds each ship's boat and place (#955), 3 the goods' ids and classes (#1363, <see cref="RailFreightBook.BookLayout"/> 2), 4 the pace and the services' <see cref="SeaService.SailedSeconds"/> (#1694).</summary>
+        public const byte SaveVersion = 4;
 
         readonly List<SeaService> m_Services = new List<SeaService>();
         readonly List<CargoShip> m_Ships = new List<CargoShip>();
@@ -389,11 +450,78 @@ namespace OpenSquare.Core.Transit
         public Action<SeaService, long, long> Called;
 
         /// <summary>
-        /// How many real ships one of these stands for (#1782): they sail on the movement clock, so as many as the calendar runs
-        /// faster. The one place that says it; what a ship itself costs or pays (its dues for a call) goes by it, its goods do not.
-        /// Not saved: whoever sets <see cref="Called"/> sets it too.
+        /// Calendar days in an hour of play, at least 1 (#1694): what a ship's time beyond the map and alongside is divided by.
+        /// Saved, as the ships' times are.
         /// </summary>
-        public int StandsFor = 1;
+        public int Pace { get; private set; } = 1;
+
+        /// <summary>
+        /// How many real ships' calls one call of this service stands for (#1782, <see cref="SeaFreight.CallsAt"/>), at the pace the
+        /// ships' times are at. What a ship itself pays (its dues for a call) goes by it, its goods do not.
+        /// </summary>
+        public int CallsOf(in SeaService s) => SeaFreight.CallsAt(s.ReckonedSeconds, Pace);
+
+        /// <summary>
+        /// The pace from <paramref name="now"/> on. What a ship has left alongside becomes as much longer or shorter as the whole of
+        /// it does; the ships beyond the map come in one after the other, in the order they would have: at even times, or, at a day an
+        /// hour, as far apart as they were by the calendar, all of a service closer where the last would be away for longer than
+        /// <see cref="SeaFreight.AwaySeconds"/>. Goods already put on the quay keep their time.
+        /// </summary>
+        public void SetPace(int pace, ulong now)
+        {
+            pace = Math.Max(1, pace);
+            if (pace == Pace) return;
+            Advance(now);
+            ulong old = (ulong)Pace;
+            Pace = pace;
+            var away = new List<(ulong until, int ship)>();
+            for (int i = 0; i < m_Ships.Count; i++)
+            {
+                CargoShip c = m_Ships[i];
+                if (c.UntilTick <= now || c.UntilTick == ulong.MaxValue) continue;
+                if (c.Phase == ShipPhase.Away) away.Add((c.UntilTick, i));
+                else if (c.Phase == ShipPhase.Berthed) Set(i, c.Phase, c.SinceTick, now + Math.Max(1, (c.UntilTick - now) * old / (ulong)pace));
+            }
+
+            away.Sort((a, b) => a.until != b.until ? a.until.CompareTo(b.until) : a.ship.CompareTo(b.ship));
+            foreach ((ulong _, int i) in away) Set(i, ShipPhase.Away, m_Ships[i].SinceTick, ulong.MaxValue);
+            ulong most = Ticks(SeaFreight.AwaySeconds);
+            var longest = new Dictionary<int, ulong>();
+            foreach ((ulong until, int i) in away) longest[m_Ships[i].Line] = until - now;
+            foreach ((ulong until, int i) in away)
+            {
+                CargoShip c = m_Ships[i];
+                ulong last = longest[c.Line];
+                if (!TryService(c.Line, out SeaService s)) Set(i, c.Phase, c.SinceTick, now + 1);
+                else Set(i, c.Phase, c.SinceTick, pace > 1 ? ComesIn(s, now + 1) : now + (last * old > most ? Math.Max(1, (until - now) * most / last) : (until - now) * old));
+            }
+        }
+
+        /// <summary>
+        /// When a ship of a service beyond the map comes in, at <paramref name="from"/> or later, at a pace above a day an hour: the
+        /// service's ships at even times, and no other within half the time between two. So they stay apart whatever held one up, also
+        /// where the others still come at the times of a voyage reckoned before (<see cref="SeaService.SailedSeconds"/>).
+        /// </summary>
+        ulong ComesIn(in SeaService s, ulong from)
+        {
+            ulong apart = Math.Max(1, Ticks(SeaFreight.RoundSecondsAt(s.ReckonedSeconds, Pace)) / (ulong)Math.Max(1, s.Ships));
+            ulong at = (from + apart - 1) / apart * apart;
+            for (int i = 0; i < m_Ships.Count; i++)
+            {
+                if (m_Ships[i].Line != s.Line || m_Ships[i].Phase != ShipPhase.Away) continue;
+                ulong other = m_Ships[i].UntilTick;
+                if ((other > at ? other - at : at - other) >= (apart + 1) / 2) continue;
+                at += apart;
+                i = -1;
+            }
+
+            return at;
+        }
+
+        /// <summary>Ticks that so many seconds alongside take at the pace.</summary>
+        ulong Alongside(long seconds) => (Ticks(seconds) + (ulong)(Pace - 1)) / (ulong)Pace;
+
+        static long HoldKg(in SeaService s, int pace) => SeaFreight.ShipKg * SeaFreight.ShiploadsAt(s.ReckonedSeconds, pace);
 
         /// <summary>
         /// The ships as boats on the water (issue #955), or null for the
@@ -427,6 +555,19 @@ namespace OpenSquare.Core.Transit
             return false;
         }
 
+        /// <summary>Notes the seconds a service's boats need for the voyage in the map.</summary>
+        void Sailed(int line, int seconds)
+        {
+            for (int i = 0; i < m_Services.Count; i++)
+            {
+                SeaService s = m_Services[i];
+                if (s.Line != line) continue;
+                s.SailedSeconds = seconds;
+                m_Services[i] = s;
+                return;
+            }
+        }
+
         /// <summary>
         /// The services now, from <paramref name="now"/>. A service unchanged
         /// keeps its ships where they are; a new or changed one starts its ships
@@ -442,9 +583,13 @@ namespace OpenSquare.Core.Transit
             if (Same(next)) return false;
 
             var keep = new HashSet<int>();
-            foreach (SeaService s in next)
+            for (int i = 0; i < next.Count; i++)
             {
-                if (TryService(s.Line, out SeaService old) && old.SameAs(s)) keep.Add(s.Line);
+                SeaService s = next[i];
+                bool same = TryService(s.Line, out SeaService old) && old.SameAs(s);
+                if (same) keep.Add(s.Line);
+                s.SailedSeconds = same ? old.SailedSeconds : 0;
+                next[i] = s;
             }
 
             foreach (CargoShip ship in m_Ships)
@@ -455,16 +600,16 @@ namespace OpenSquare.Core.Transit
             m_Ships.RemoveAll(ship => !keep.Contains(ship.Line));
             m_Services.Clear();
             m_Services.AddRange(next);
-            ulong away = Ticks(SeaFreight.AwaySeconds);
             foreach (SeaService s in m_Services)
             {
                 if (keep.Contains(s.Line)) continue;
+                ulong away = Ticks(SeaFreight.AwaySeconds);
                 for (int k = 0; k < s.Ships; k++)
                 {
                     m_Ships.Add(new CargoShip
                     {
                         Line = s.Line, Index = k, Phase = ShipPhase.Away, SinceTick = now,
-                        UntilTick = now + 1 + away * (ulong)(2 * k + 1) / (ulong)(2 * s.Ships),
+                        UntilTick = Pace > 1 ? ComesIn(s, now + 1) : now + 1 + away * (ulong)(2 * k + 1) / (ulong)(2 * s.Ships),
                     });
                 }
             }
@@ -572,10 +717,16 @@ namespace OpenSquare.Core.Transit
             {
                 case ShipPhase.Away:
                     // In at the sea link with the imports handed in there (loaded at the far port).
-                    Book.Load(s.Line, ship.Index, linkKey, t, SeaFreight.ShipKg);
                     {
                         // As a boat (#955) the voyage lasts till it nears the port; otherwise the fleet's own time.
                         int boat = BoatsReady ? Boats.SailIn(s, ship.Index) : 0;
+                        if (boat > 0)
+                        {
+                            s.SailedSeconds = SeaFreightBoats.SailSeconds(Boats.Find(boat, s.Line, ship.Index));
+                            Sailed(s.Line, s.SailedSeconds);
+                        }
+
+                        Book.Load(s.Line, ship.Index, linkKey, t, HoldKg(s, Pace));
                         Set(i, ShipPhase.Inbound, t, boat > 0 ? ulong.MaxValue : t + Ticks(s.VoyageSeconds));
                         SetBoat(i, boat > 0 ? boat : BoatsReady ? -1 : 0);
                     }
@@ -606,7 +757,7 @@ namespace OpenSquare.Core.Transit
 
                 case ShipPhase.Berthed:
                     // Goods handed in while it was worked go too, as far as it has room.
-                    Book.Load(s.Line, ship.Index, s.Port.Key, t, SeaFreight.ShipKg);
+                    Book.Load(s.Line, ship.Index, s.Port.Key, t, HoldKg(s, Pace));
                     if (ship.BoatId > 0 && BoatsReady && Boats.SailOut(Boats.Find(ship.BoatId, ship.Line, ship.Index), s))
                     {
                         Set(i, ShipPhase.Outbound, t, ulong.MaxValue);
@@ -625,7 +776,7 @@ namespace OpenSquare.Core.Transit
                     Book.Unload(s.Line, ship.Index, linkKey, t);
                     Stats.Voyages++;
                     Boats?.Remove(ship.BoatId, ship.Line, ship.Index);
-                    Set(i, ShipPhase.Away, t, t + Ticks(SeaFreight.AwaySeconds));
+                    Set(i, ShipPhase.Away, t, Pace > 1 ? ComesIn(s, t + Ticks(SeaFreight.LeastAwaySeconds(Pace))) : t + Ticks(SeaFreight.AwaySeconds));
                     SetBoat(i, 0);
                     break;
 
@@ -757,14 +908,14 @@ namespace OpenSquare.Core.Transit
         {
             CargoShip ship = m_Ships[i];
             long off = Book.KgToUnload(s.Line, ship.Index, s.Port.Key);
-            ulong unloaded = t + Ticks(SeaFreight.MooringMinutes * 60 + SeaFreight.HandlingSeconds(off, s.Port.CranesPerBerth, s.Port.SecondsPerMove));
+            ulong unloaded = t + Alongside(SeaFreight.MooringMinutes * 60 + SeaFreight.HandlingSeconds(off, s.Port.CranesPerBerth, s.Port.SecondsPerMove));
             Book.Unload(s.Line, ship.Index, s.Port.Key, unloaded);
-            long on = Book.Load(s.Line, ship.Index, s.Port.Key, t, SeaFreight.ShipKg);
+            long on = Book.Load(s.Line, ship.Index, s.Port.Key, t, HoldKg(s, Pace));
             Stats.PortCalls++;
             Stats.KgOff += off;
             Stats.KgOn += on;
             Called?.Invoke(s, off, on);
-            Set(i, ShipPhase.Berthed, t, t + Ticks(SeaFreight.BerthSeconds(off, on, s.Port)));
+            Set(i, ShipPhase.Berthed, t, t + Alongside(SeaFreight.BerthSeconds(off, on, s.Port)));
         }
 
         /// <summary>Ships at anchor off a port take the berths free at <paramref name="t"/>, the longest waiting first (then line, then ship).</summary>
@@ -815,6 +966,7 @@ namespace OpenSquare.Core.Transit
             m_Services.Clear();
             m_Ships.Clear();
             Book.Clear();
+            Pace = 1;
             Stats.PortCalls = Stats.AnchorWaits = Stats.Voyages = 0;
             Stats.KgOff = Stats.KgOn = Stats.AnchorSeconds = 0;
         }
@@ -866,6 +1018,8 @@ namespace OpenSquare.Core.Transit
             }
 
             Book.Write(w, 2);
+            w.Write(Pace);
+            foreach (SeaService s in m_Services) w.Write(s.SailedSeconds);
         }
 
         /// <summary>Reads what <see cref="Write"/> wrote, in place of what there was.</summary>
@@ -928,6 +1082,16 @@ namespace OpenSquare.Core.Transit
             SortShips();
             PublishRoutes();
             Book.Read(r, version >= 3 ? (byte)2 : (byte)1);
+
+            // Before layout 4 the ships kept the times of a day an hour at every pace.
+            if (version < 4) return;
+            Pace = Math.Max(1, r.ReadInt32());
+            for (int i = 0; i < m_Services.Count; i++)
+            {
+                SeaService s = m_Services[i];
+                s.SailedSeconds = Math.Max(0, r.ReadInt32());
+                m_Services[i] = s;
+            }
         }
     }
 }

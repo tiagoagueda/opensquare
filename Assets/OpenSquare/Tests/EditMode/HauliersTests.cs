@@ -188,8 +188,10 @@ namespace OpenSquare.Tests
         {
             readonly DirectFreight m_Lorries = new DirectFreight();
             public int Days;
-            public bool RoadTakesDays => Days > 0;
+            public bool TakesDays => Days > 0;
+            public int Pace => 1;
             public int DaysOnTheWay(long shipment) => Days;
+            public int SeaDays(MapPoint link, GoodDef good, MapPoint buyer) => Days;
             public void Dispatch(in Shipment shipment) => m_Lorries.Dispatch(shipment);
             public void CollectDelivered(long calendarMs, List<long> deliveredIds) => m_Lorries.CollectDelivered(calendarMs, deliveredIds);
         }

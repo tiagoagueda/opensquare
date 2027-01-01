@@ -2237,8 +2237,9 @@ Never both for the same thing. `ServiceClocksTests` holds the rules in `Core` to
 calendar month earns and costs the same at every pace they are given. That the
 systems of `Simulation` give them the game's pace has no test: a landing, a light
 aircraft or a ship's call booked without one does not compile, but
-`BikeShareFleet.TimeScale`, `AirTraffic.StandsFor` and `SeaFreightFleet.StandsFor` are
-1 until their system sets them each tick.
+`BikeShareFleet.TimeScale` and `AirTraffic.StandsFor` are 1 until their system sets
+them each tick. Cargo ships reckon their calls from their own pace
+(`SeaFreightFleet.CallsOf`).
 
 ## High-speed lines and stations (issue #209)
 
@@ -5810,6 +5811,55 @@ or store that has the mark, and of each rack and tank but those for food
 where there is free ground near it (`FreightQueries.TryTower`; no part, nothing
 keeps its ground free). Buffer stops are the railway's.
 
+**The ground** (`TerminalGroundView`, #2068). Under each part lies a surface by
+what stands on it (`TerminalPaving`): concrete under containers, trailers,
+lorries, tanks and buildings, asphalt under cars, gravel under logs and bulk.
+`TerminalGround` works out the pieces and `TerminalWays` the lorries' way; both
+are plain code in `Core/Freight`, fed by `FreightQueries.PavingOf`. It is a
+picture only: no rule, price or save knows of it, lorries are not driven along
+the way, and rain runs off it as off grass.
+
+- It is laid by the surface layer's `SurfaceMesher` in the roads' own materials
+  ([SURFACES.md](SURFACES.md)), cut to follow the ground. Places on the ground lie
+  on it; a place beside a track lies at the track's height, where its machines
+  stand, with an edge down to the ground where that is lower. The models are
+  lifted by the same 5 cm, and so is a lorry that is loaded beside the road where
+  that is on the paving of a gate or dock or before it (`LiftAt`; the only lorries
+  of the traffic that leave the road there).
+- Nothing is in one plane with anything else: pieces over one another get a level
+  each (1.3 cm), and all lie 5 to 15 cm up, under the paving of roads and the
+  ballast of tracks at 25 cm. So a rolling road's track and ramp show on top of
+  their surface; the ground behind its track is paved too where it is free.
+- The gate, and the lorry docks by a road, are paved up to that road.
+- The way is 6 m wide and goes from the gate to each loading place and to the
+  stores lorries stand on (container stacks, car, trailer and lorry parks); to a
+  dock from its back, which may be the shed right behind it. It
+  keeps off buildings and their plots, services, placed things, other terminals,
+  roads, bridges, water and slopes over 12 %, and goes on from a place or way it
+  has reached. It goes round tracks, or straight over the terminal's own where
+  that saves more than 60 m a track: square to them, level 2 cm under the top of
+  the rails with a ramp on each side, and off switches, buffer stops, humps,
+  sorting tracks, live rails and running lines. Of several tracks close together
+  it crosses all in one line.
+- **Where no clear way exists, none is drawn**: at a place shut in by tracks or
+  buildings, without a gate, with no room behind the gate, or in a terminal so
+  large (over about 90 hectares with its surroundings) that it would take too long
+  to look. The places keep their surfaces.
+- It is worked out when a terminal changes, when the ground under it moves, and at
+  most every 5 seconds when something else was built in the city, one terminal at a
+  time, and only when what stands round the terminal is not as it was. What stands
+  there and a copy of the ground (`GroundSnapshot`) are taken on the main thread,
+  the copy in steps of 1.5 ms a frame; the pieces, the way and their triangles are
+  worked out on a worker (`LatestJob`), and the mesh is made when they are ready.
+  The old one stays until then. A result whose terminal changed meanwhile is
+  dropped and worked out again, and closing the city ends the work. What stands in
+  the city is read once for all terminals of a round (`PavingObstacles`). Water that
+  rises or falls in the game is compared every 5 seconds while it does, and only a
+  terminal with other places wet is worked out again.
+- Each terminal is one mesh, not drawn when it is under 1 % of the screen's height.
+  No wild tree is drawn on a way; the wood itself stays. The trees are told once,
+  when all terminals are done, and only if a way changed.
+
 **Removing.** Each part goes by hand (`RemoveLoadingPlaceCommand`,
 `RemoveFreightStorageCommand`, `RemoveTerminalPartCommand`) or with the area
 bulldozer ([ROADS.md](ROADS.md), "Clearing an area"), which can be undone.
@@ -5873,7 +5923,7 @@ transport budget (`PortBudget.MonthlyCents`). Each cargo ship's call
 pays harbour dues (`SeaFreightFleet.Called`, `PortBudget.CargoCallDues`:
 1 000 € a call and 0.80 € a tonne lifted off or on), the budget line
 `tariff:harbour_dues`. The dues for the call are for the real ships the drawn one
-stands for (`SeaFreightFleet.StandsFor`, #1782); the tonnes are real
+stands for (`SeaFreightFleet.CallsOf`, #1782); the tonnes are real
 shipments and pay once. Ferry fares already go through the transit fares
 (`FerrySystem.ChargeFare`, `fee:transit_fares`, "Ferries" below), and
 cruise passengers pay their fee per head (`fee:cruise-passengers`).
@@ -6354,12 +6404,31 @@ go by container ship, in the same shipment model as the freight trains
   1.3 times the straight line; 5 km when nothing says, `TrafficFreightCarrier.SeaMetres`
   for the shipping lanes' own lengths); then the port. New services start
   their ships spread over the round, so they come in one after another.
+- **At faster paces** (issue #1694; `SeaFreightFleet.Pace`, the calendar days
+  in an hour of play: 7, 30 or 90) the time beyond the map and alongside goes
+  by the calendar: it is divided by the pace. The voyage in the map is sailed
+  as it is seen, so it takes more calendar days; they come off the time beyond
+  the map, down to 35 hours of the calendar. So a round takes as many calendar
+  days as at a day an hour (`SeaFreight.RoundSecondsAt`). The ships of a service
+  come in at even times, whatever held one up: a ship back from the far port
+  takes the next time no other has. Where the voyage in the map is too long for
+  such a round, a ship carries as many shiploads as are due, rounded up
+  (`SeaFreight.ShiploadsAt`), and its call pays for as many real calls as the
+  round is longer, to the nearest (`SeaFreight.CallsAt`), so a calendar month
+  pays the same dues at every pace. The voyage is reckoned at service speed
+  (26 km/h) until a ship's boat has sailed it, then at the speed limits on its
+  way where they make it longer, as on rivers and canals
+  (`SeaService.SailedSeconds`). When the pace changes the ships beyond the map
+  spread again, and what is left of a ship's time alongside changes with it;
+  back at a day an hour they keep their order and, by the calendar, the time
+  between them, or all a little less of it where the last would be away for
+  longer than a ship ever is. Goods just lifted off keep the time they had.
 - **Port handling**: a ship finding every berth taken waits at anchor
   (first come first served; the time is counted). As a boat (#955) it learns
   this 2 km before the quay (`SeaFreightBoats.DecideMetres`): with a berth
-  free it holds it and sails on to it (`ShipPhase.Approach`; berths side by
-  side, 35 m apart), coming alongside when it gets there; without, it stops
-  at its place at anchor on its way in (the first 400 m short of the quay,
+  free it holds it and sails on to it (`ShipPhase.Approach`; its berth is
+  one of the port's, side by side), coming alongside when it gets there;
+  without, it stops at its place at anchor on its way in (the first 400 m short of the quay,
   each next 200 m further out), and when a berth frees it weighs anchor and
   sails to it. Alongside it takes 30
   minutes to moor, unloads the goods for the port (they come off when the
@@ -6379,14 +6448,31 @@ go by container ship, in the same shipment model as the freight trains
   at once, never lost.
 - **No service** (no port deep enough, no sea link with freight): the
   shipment arrives after the sea estimate, as before.
-- **Saved** in `freight.sea` (version 3, after `transport.runs`): the
+- **Saved** in `freight.sea` (version 4, after `transport.runs`): the
   services, each ship's phase and when it began and ends, its boat and its
-  berth or place at anchor (#955), the totals, and the goods (waiting, aboard, unloaded, on lorries to a port). A save without it
+  berth or place at anchor (#955), the totals, the goods (waiting, aboard, unloaded, on lorries to a port), the pace its times are at and the seconds its boats need in the map. A save without it
   starts the ships from the next sea shipment.
 
 `transit freight` adds the cargo ships' line: services, ships at sea,
 alongside and at anchor, shipments by sea, port calls and tonnes lifted off
 and on, tonnes waiting, waits at anchor.
+
+**Alongside** (issue #2127, `Core/Shipping/BerthCourse.cs`): a ship lies
+parallel to the quay on its water side, its hull 1.5 m off the front edge,
+the middle of it at its berth (`ShipPlace`; the port's berths share the
+quay's length evenly). Its course as a boat still ends at the middle of the
+quay, so its times, goods and dues are what they were; over the last lengths
+of it the ship is drawn on another way instead: it turns on the water until
+it is parallel to the quay and goes sideways to its place, as with tugs, and
+the same backwards when it leaves. The way is the first of these whose hull
+touches neither the quay, another berth's place nor land: a curve; a straight
+way on which tugs turn it; out of a basin too narrow to turn in, stern first
+until there is room. Where none is clear it takes the one that is most so.
+At a quay shorter than the ship it lies up to 12 m further out where its ends
+would touch the shore. Nothing of this is saved: it follows from the course,
+the quay and the water, so the ships of an older save lie right at once. A
+port with no quay placed (at a sea link) has no such place. Cruise ships and
+tankers go the same way to theirs (`ShipCourses` in the views).
 
 **The ships are boats** (issue #955, `Core/Transit/SeaFreightBoats.cs`):
 each ship in the map is a container feeder of `BoatTraffic` (owner
@@ -7123,8 +7209,10 @@ replay spills the same.
 - **Tankers drawn at sea** (`TankerShipView`): the trade keeps its last
   64 port calls (jetty, class, when; `TankerTrade.Calls`, saved). Each
   call's ship is drawn with its class's model coming in straight off the
-  jetty's front over its last 6 km, alongside at the head of the trestle
-  while it pumps, and going out again (`TankerTrade.ShipAt`). The calls
+  jetty's front over its last 6 km, turning on the water to lie alongside at
+  the head of the trestle while it pumps, its hull 1.5 m off it (see
+  "Alongside" under "Cargo ships"), and going out again
+  (`TankerTrade.ShipAt`). The calls
   come from the shiploads the trade books, not from the sea lanes'
   services, so tankers do not use the container feeder's routes or
   anchorage.

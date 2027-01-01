@@ -41,9 +41,9 @@ namespace OpenSquare.UI
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains. {0} is how many lanes its gate has.
             string text = Translations.N(figures.Booths, "Lorries check in at {0} gate lane", "Lorries check in at {0} gate lanes");
             int room = figures.LaneMetres / System.Math.Max(1, lorryMetres);
-            // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains. {0} and {1} are lengths of queueing lane, with their units; {2} is how many lorries fit there.
-            return text + "\n" + Translations.N(room, "{0} of {1} of queueing lane taken; room for {2} lorry", "{0} of {1} of queueing lane taken; room for {2} lorries",
-                DisplayUnits.Length(queueMetres), DisplayUnits.Length(figures.LaneMetres), DisplayUnits.Count(room));
+            // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries fit there; {1} and {2} are lengths of queueing lane, with their units: how much is taken, and how much there is.
+            return text + "\n" + Translations.N(room, "{1} of {2} of queueing lane taken; room for {0} lorry", "{1} of {2} of queueing lane taken; room for {0} lorries",
+                DisplayUnits.Length(queueMetres), DisplayUnits.Length(figures.LaneMetres));
         }
 
         /// <summary>What one of its trains is and how long it stands.</summary>

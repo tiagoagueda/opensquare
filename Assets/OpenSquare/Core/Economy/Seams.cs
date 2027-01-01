@@ -274,6 +274,9 @@ namespace OpenSquare.Core.Economy
         /// <see cref="Terminal"/> is then that airport's number. Null: no shed. Used while it is dispatched, never saved.
         /// </summary>
         public Air.AirCargoLoad ByAir;
+
+        /// <summary>It comes later than its buyer's usual stock lasts (#2121), as known when it was ordered: that stock does not wait for it.</summary>
+        public bool Late;
     }
 
     /// <summary>
@@ -292,15 +295,24 @@ namespace OpenSquare.Core.Economy
 
     /// <summary>
     /// Optional, beside <see cref="IFreightCarrier"/> (issue #1694): how long goods by road are on their way where the calendar
-    /// runs faster than the traffic, so that firms order that much ahead. Goods by rail say so when they are booked.
+    /// runs faster than the traffic, and goods by sea always, so that firms order that much ahead. Goods by rail say so when they are booked.
     /// </summary>
     public interface IDeliveryDays
     {
-        /// <summary>Whether goods by road are days on the way at all now; not where an hour of play is a day.</summary>
-        bool RoadTakesDays { get; }
+        /// <summary>How many times as fast as the traffic the calendar runs: 24 at a day an hour.</summary>
+        int Pace { get; }
 
-        /// <summary>Calendar days until the goods of the shipment dispatched last are at the buyer's, the nearest whole number; 0 for any other, or one not by road.</summary>
+        /// <summary>Whether goods by road are ordered for the days on the way at all now; not where an hour of play is a day.</summary>
+        bool TakesDays { get; }
+
+        /// <summary>Calendar days until the goods of the shipment dispatched last are at the buyer's, the nearest whole number; 0 for any other, or one by neither.</summary>
         int DaysOnTheWay(long shipment);
+
+        /// <summary>
+        /// Calendar days until goods ordered now by the sea link at <paramref name="link"/> are at the buyer's (#2121), at any pace:
+        /// ships come weeks apart. 0 where it cannot say, and for what tankers bring: a jetty has it in store.
+        /// </summary>
+        int SeaDays(MapPoint link, GoodDef good, MapPoint buyer);
     }
 
     /// <summary>

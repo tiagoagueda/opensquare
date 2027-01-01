@@ -132,6 +132,17 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <summary>Power: what the lines lose carrying it, watts, lower the higher their voltage (<see cref="Core.Utilities.Transmission"/>, issue #249).</summary>
         public long Losses;
+
+        /// <summary>
+        /// The totals under the utilities-everywhere cheat (#2070): every consumer has the service, so nothing that reads them (statistics,
+        /// advisors, the next-goal card) asks for plants the city does without. The capacity stays what was built.
+        /// </summary>
+        public void SupplyAll()
+        {
+            Served = Demand;
+            Ok = Consumers;
+            Problems = NotConnected = 0;
+        }
     }
 
     /// <summary>

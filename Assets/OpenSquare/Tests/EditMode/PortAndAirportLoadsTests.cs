@@ -183,6 +183,46 @@ namespace OpenSquare.Tests
         // ------------------------------------------------------------ faster paces
 
         [Test]
+        public void TheCarrierSaysTheDaysAShipTakesAtEveryPace()
+        {
+            TrafficFreightCarrier carrier = Carrier(Month);
+            carrier.Dispatch(Sea(1, 600, true));
+            Assert.That(carrier.Sea.Pace, Is.EqualTo(30));
+            int days = Core.Freight.DeliveryTimes.Days(Core.Freight.DeliveryTimes.SeaSeconds(carrier.Sea.Services[0], Firm, 30), Month);
+            Assert.That(days, Is.GreaterThan(10));
+            Assert.That(carrier.DaysOnTheWay(1), Is.EqualTo(days));
+            Assert.That(carrier.SeaDays(Away, EconomySession.Current.Catalog.Goods[0], Firm), Is.EqualTo(days), "and before it is ordered");
+            carrier.Dispatch(Sea(2, 600, false));
+            Assert.That(carrier.DaysOnTheWay(2), Is.Zero, "nobody waits for an export");
+
+            carrier = Carrier(Day);
+            carrier.Dispatch(Sea(1, 600, true));
+            Assert.That(carrier.Sea.Pace, Is.EqualTo(1));
+            Assert.That(carrier.TakesDays, Is.False, "by road");
+            days = Core.Freight.DeliveryTimes.Days(Core.Freight.DeliveryTimes.SeaSeconds(carrier.Sea.Services[0], Firm, 1), Day);
+            Assert.That(days, Is.GreaterThan(10), "ships come weeks apart");
+            Assert.That(carrier.DaysOnTheWay(1), Is.EqualTo(days));
+            Assert.That(carrier.SeaDays(Away, EconomySession.Current.Catalog.Goods[0], Firm), Is.EqualTo(days));
+        }
+
+        [Test]
+        public void OilIsInThePipesAsManyCalendarHoursAtEveryPace([Values(1, 7, 30, 90)] int days)
+        {
+            TrafficFreightCarrier carrier = Carrier(Day * days);
+            Shipment oil = Sea(1, 40_000, true);
+            oil.Mode = TransportMode.Pipeline;
+            carrier.Dispatch(oil);
+            ulong there = (ulong)math.ceil(TrafficFreightCarrier.EstimateSeconds(oil.From, oil.To, TransportMode.Pipeline) / days * Second);
+            var at = new Dictionary<long, ulong>();
+            m_Tick = there - 1;
+            Collect(carrier, m_Tick, at);
+            Assert.That(at, Is.Empty);
+            m_Tick = there;
+            Collect(carrier, m_Tick, at);
+            Assert.That(at.Keys, Is.EqualTo(new[] { 1L }));
+        }
+
+        [Test]
         public void AtAMonthAnHourOneInThirtyIsDrawnEachWay([Values(false, true)] bool air, [Values(false, true)] bool import)
         {
             TrafficFreightCarrier carrier = Carrier(Month);

@@ -569,7 +569,7 @@ namespace OpenSquare.Simulation.Traffic
                     Stats.Estimated++;
                     m_ByEstimate.Add(shipment.Id);
                     m_Remaining[shipment.Id] = (m_Remaining.TryGetValue(shipment.Id, out int parts) ? parts : 0) + 1;
-                    m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(landLeg.From, landLeg.To, TransportMode.Pipeline) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
+                    m_Arrivals.Add((now + (ulong)math.ceil(PipelineSeconds(landLeg.From, landLeg.To) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
                 }
 
                 return;
@@ -578,6 +578,7 @@ namespace OpenSquare.Simulation.Traffic
             // Sea shipments by cargo ship (issue #216): the same, between the sea link and its port.
             if (shipment.Mode == TransportMode.Sea && TrySeaRoute(shipment.FromFirm < 0 ? shipment.From : shipment.To, now, out FreightRoute byShip))
             {
+                if (shipment.ToFirm >= 0) NoteSeaWay(shipment, byShip);
                 DispatchByRail(shipment, byShip, cargo, now);
                 return;
             }
@@ -585,13 +586,13 @@ namespace OpenSquare.Simulation.Traffic
             // By air from an airport with a cargo shed (issue #1421): lorries at its truck docks and its planes; from any other, the estimate below.
             if (shipment.Mode == TransportMode.Air && shipment.ByAir != null && DispatchByAir(shipment, now)) return;
 
-            // Oil pipelines (issue #255): nothing drives; the oil flows through at pipeline speed, in one part.
+            // Oil pipelines (issue #255): nothing drives; the oil flows through at pipeline speed by the calendar, in one part.
             if (shipment.Mode == TransportMode.Pipeline)
             {
                 Stats.Estimated++;
                 m_ByEstimate.Add(shipment.Id);
                 m_Remaining[shipment.Id] = 1;
-                m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(shipment.From, shipment.To, shipment.Mode) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
+                m_Arrivals.Add((now + (ulong)math.ceil(PipelineSeconds(shipment.From, shipment.To) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
                 return;
             }
 
@@ -615,7 +616,7 @@ namespace OpenSquare.Simulation.Traffic
                     var lorry = new LorryForTrain { Shipment = shipment, Load = load, Good = GoodOf(shipment.Good), Most = roadPace,
                         LoadSeconds = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId), roadPace),
                         UnloadSeconds = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId), roadPace),
-                        RoadSeconds = RoadTakesDays ? EstimateSeconds(shipment.From, shipment.To, TransportMode.Road) : 0f };
+                        RoadSeconds = TakesDays ? EstimateSeconds(shipment.From, shipment.To, TransportMode.Road) : 0f };
                     TrainForLorry train = default;
                     if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && shipment.LinkId < RoadExternalConnections.RailIdBase && RollingRoad != null) train = RollingRoad(lorry, now);
                     if (!train.Taken && Shuttle != null) train = Shuttle(lorry, now);
@@ -717,7 +718,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             ulong ticks = (ulong)math.ceil(seconds * SimConstants.TicksPerSecond);
-            if (shipment.Mode == TransportMode.Road) NoteWay(shipment.Id, ticks);
+            if (shipment.Mode == TransportMode.Road || shipment.Mode == TransportMode.Sea) NoteWay(shipment.Id, ticks);
             m_Arrivals.Add((now + ticks, m_Sequence++, shipment.Id));
         }
 
@@ -1082,6 +1083,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             IReadOnlyList<CargoPort> ports = CargoPorts?.Invoke() ?? CargoPort.FromLinks(m_SeaLinks);
+            Sea.SetPace(RoadPace, now);
             Sea.SetServices(SeaFreight.Services(ports, m_SeaLinks, SeaMetres), now);
             Sea.Advance(now);
         }
@@ -1103,12 +1105,14 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             Sea.Boats.ExitOf = SeaExit;
+            Sea.SetPace(RoadPace, now);
             Sea.Advance(now);
         }
 
         bool TrySeaRoute(MapPoint link, ulong now, out FreightRoute route)
         {
             UpdateSea(now);
+            m_SeaAsked = now;
             return Sea.Book.TryRoute(link, out route);
         }
 
@@ -1373,6 +1377,9 @@ namespace OpenSquare.Simulation.Traffic
             };
             return math.max(60f, from.DistanceTo(to) * 1.3f / (kmh / 3.6f));
         }
+
+        /// <summary>How long oil is in the pipes: as many calendar hours at every pace (#1694), for nobody sees it flow.</summary>
+        float PipelineSeconds(MapPoint from, MapPoint to) => EstimateSeconds(from, to, TransportMode.Pipeline) / RoadPace;
 
         /// <summary>
         /// Follows the traffic now (#540): called by the traffic right after a road edit replaced it

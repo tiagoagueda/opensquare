@@ -209,14 +209,17 @@ namespace OpenSquare.Core.Freight
         };
 
         /// <summary>The ground a stretch of a place covers beside its track: from the track's edge out, or on both sides of it.</summary>
-        public static Rect2 StretchOf(PlatformTrack track, float ta, float tb, int side, float width)
+        public static Rect2 StretchOf(PlatformTrack track, float ta, float tb, int side, float width) =>
+            StretchOf(track, ta, tb, side, width, side == 0 || track.Section == null ? float.NaN : PlatformGeometry.EdgeOffset(track.Section, side));
+
+        /// <summary>As above with the platform edge's distance from the track known (NaN: the usual one): reads no rules, so it may run on a worker.</summary>
+        public static Rect2 StretchOf(PlatformTrack track, float ta, float tb, int side, float width, float edge)
         {
             float3 a = track.Curve.Position(ta), b = track.Curve.Position(tb);
             float2 along = b.xz - a.xz;
             float length = math.length(along);
             float2 forward = length > 1e-4f ? along / length : track.Curve.Direction(ta).xz;
             float2 right = new float2(forward.y, -forward.x);
-            float edge = side == 0 || track.Section == null ? float.NaN : PlatformGeometry.EdgeOffset(track.Section, side);
             float across = side == 0 ? 0f : side * ((float.IsNaN(edge) ? PlatformGeometry.TrackToEdge : edge) + width / 2f);
             return new Rect2((a.xz + b.xz) / 2f + right * across, forward, new float2(width / 2f, math.max(length, 0.01f) / 2f));
         }

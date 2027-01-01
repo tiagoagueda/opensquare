@@ -85,6 +85,24 @@ the buyer uses the goods. By rail, the economy reckons with that:
   unloading, and the lorry), are kept for each firm and good (`Firm.DeliveryDays`),
   and halve with each order that comes quicker. Where the calendar runs as slowly
   as the trains they are 0 and nothing changes.
+- **Its usual stock does not wait for a slow way** (issue #2121). Where goods by train or ship
+  take longer than that stock lasts, the days on the way go by it and what the stock
+  lacks until they are there comes by a quicker way, if there is one: by road, or from a
+  firm in town. What is late (`Shipment.Late`) counts for that only when it has come. The firm keeps the
+  days of the quicker way apart (`Firm.QuickDays`) and orders for them too. So a works goes
+  on while the first train of a new terminal is on its way, and when one is late. With
+  the slow way alone it orders as before. What is for the days of the quicker way is bought with what the firm
+  can spare, as below. Those days are for the calendar's pace: when it is slowed they are made as many times
+  fewer, rounded up.
+- **Sellers in town with little each** do not keep a firm from the rest of its order. It buys in three rounds, the
+  cheapest first, and one that sold all it had takes none of them; after six such the rest comes from elsewhere.
+- **At a day an hour** a train from the map's edge takes 2 or 3 days, less than any usual stock, and nothing
+  changes. Wagons that change trains at a sorting yard can take 5 (one train each way on both lines, and some
+  9 km to the map's edge): then a works, which keeps 4 days' inputs, buys its usual stock by road and the days
+  ahead by rail, and a shop, which keeps 5 days' goods, does not. A ship is late there too.
+- **No further ahead than 60 days**, even where the way is longer. Small works with a road beside the
+  railway were measured with 120 and 180 days as well: at a quarter an hour they then had their money on the
+  rails and made less (71 to 74 % and 51 to 71 % of what they could, for 82 to 86 %).
 - **A shortage is of the usual stock.** Where nobody offers a good at all (its
   railway is gone), a firm counts as short of what its usual stock lacks, not of the
   days on the way: those would be asked for anew every day, and new makers are
@@ -93,19 +111,22 @@ the buyer uses the goods. By rail, the economy reckons with that:
   stock and is bought only with cash beyond a month's wages and rent, and beyond what
   its other goods lack of their usual stock (issue #1783). From a
   seller in town it is at most one usual stock at a time, and a link that does not
-  go by the calendar (sea, air, pipelines) brings only the usual.
+  go by the calendar (air, pipelines) brings only the usual.
 - **Paid is not lost.** Firms pay when they order, so the first long orders cost a
   month's goods or more at once. The monthly review counts the rise in what is on the way
   for the days ahead as kept (`Firm.AheadCents`): no worker goes for it, and no month of loss
   is counted. When less is on the way than a month ago, that much was used and counts as
-  spent. The accounts shown and the taxes stay as paid.
+  spent. The accounts shown and the taxes stay as paid. Goods that come later than the usual
+  stock lasts come a month's or more at once, so what the firm has of them beyond that stock
+  counts as well: a train that came in is no loss (issue #2121).
 - **Terminals take more.** Between two drawn trains many real ones would come and go,
   so the caps of a drawn terminal count once for each day on the way and once more
   (`TerminalStock.SetTurns`), as the airports' sheds do.
 - **A drawn train and a lorry at a yard stand for several** (docs/TRANSIT.md, "Freight trains").
 
 Exports need no more than the room: a firm sells what is over 6 days' output
-whenever a terminal has room for it. Goods by sea and pipeline are as they were.
+whenever a terminal has room for it. Oil in a pipeline
+is there in as many calendar hours at every pace, most often within the day, so nobody orders ahead for it.
 
 By road the lorry itself really drives, but the hour it would spend at bays is not
 to become a month:
@@ -136,11 +157,27 @@ to become a month:
   in a calendar day at every pace ([TRANSIT.md](TRANSIT.md), "Rolling roads"). Their days on the
   way are the train's: the wait, the ride and the drives.
 
+By sea the ship sails in the map as it is seen, and nobody sees it beyond:
+
+- **Away and alongside by the calendar.** A cargo ship's round takes as many calendar days at every pace, about 35,
+  so a port's ships call as often in a calendar month ([TRANSIT.md](TRANSIT.md), "Cargo ships").
+- **Firms order the days ahead**, by `IDeliveryDays` too: a full wait between two ships, the voyage in the map,
+  coming alongside, and the lorry (`DeliveryTimes.SeaSeconds`). With one berth's two ships that is some 27 days at a
+  month an hour and 44 at a quarter, 3 km from the port. Liquids and gases that come by tanker take the days of their way
+  from the jetty.
+- **At a day an hour too**: a ship's round is as long there, so firms order the days ahead by sea at every pace
+  (`IDeliveryDays.SeaDays` says them before the order). What has a road or a railway beside the port gets its usual
+  stock by that.
+- **A long way in at a quarter an hour is too long.** With 20 km from the map's edge to the port a town on ships alone
+  gets nothing in time: works idle for four months close.
+
 - **The firm's card** has a small lorry and the days beside each good it buys whose orders take a
   day or more; how far ahead it orders is on mouse-over (`FirmFacts.OrdersAhead`).
 
-`RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
-a quarter an hour. `RoadDeliveryDaysBenchmarks` writes the figures.
+`RailOpensTests` holds that small works with little money make as much after a goods terminal
+opens as by road alone, from a day to a quarter an hour. `RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
+a quarter an hour, `ShipAndPipelineSupplyTests` that one supplied by ship alone
+does at every pace, and a refinery on a pipeline. `RoadDeliveryDaysBenchmarks` writes the figures.
 
 ## Goods and industries
 
@@ -434,8 +471,8 @@ gas network), not these lines.
 - **Trade inside the city.** When a seller and a buyer of a good are on the
   same network of its product and it has room today, the good goes through it
   at the pipeline rate (0.02 a tonne-km, against 0.12 by road) with no lorries
-  (traffic counts it arriving at 8 km/h over the straight line times 1.3, in
-  one part); otherwise by road as before.
+  (it arrives at 8 km/h over the straight line times 1.3, in one part, and at
+  paces faster than a day an hour in as many calendar hours as there, #1694); otherwise by road as before.
 - **Tank farms** (issue #428). A sea shipment of crude or fuel lands at a
   tanker jetty; when a network reaches the jetty's gate (its tank farm)
   and the firm, its land leg goes through the pipeline instead of by tank

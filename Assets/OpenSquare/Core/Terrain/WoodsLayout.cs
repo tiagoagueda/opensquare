@@ -232,6 +232,26 @@ namespace OpenSquare.Core.Terrain
             ez = Math.Abs(r.DirZ) * r.HalfLength + Math.Abs(r.DirX) * r.HalfWidth;
         }
 
+        /// <summary>Adds what is cleared, as rectangles on the ground.</summary>
+        public void CopyTo(List<Zoning.Rect2> into)
+        {
+            foreach (Rect r in m_Rects)
+            {
+                into.Add(new Zoning.Rect2(new Unity.Mathematics.float2(r.X, r.Z), new Unity.Mathematics.float2(r.DirX, r.DirZ), new Unity.Mathematics.float2(r.HalfWidth, r.HalfLength)));
+            }
+        }
+
+        /// <summary>As <see cref="CopyTo(List{Zoning.Rect2})"/>, but only what reaches into a box: the same, in the same order, as if <see cref="Within"/> had been that box.</summary>
+        public void CopyTo(List<Zoning.Rect2> into, in LayerArea box)
+        {
+            foreach (Rect r in m_Rects)
+            {
+                Reach(r, out float ex, out float ez);
+                if (r.X + ex < box.MinX || r.X - ex > box.MaxX || r.Z + ez < box.MinZ || r.Z - ez > box.MaxZ) continue;
+                into.Add(new Zoning.Rect2(new Unity.Mathematics.float2(r.X, r.Z), new Unity.Mathematics.float2(r.DirX, r.DirZ), new Unity.Mathematics.float2(r.HalfWidth, r.HalfLength)));
+            }
+        }
+
         /// <summary>Sorts the rectangles added since the last time into the buckets.</summary>
         void Index()
         {

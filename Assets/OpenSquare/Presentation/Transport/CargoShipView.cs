@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Terrain;
@@ -20,9 +21,9 @@ namespace OpenSquare.Presentation.Transport
     /// (<see cref="ShippingSession.RouteBetween"/>; a straight line when the
     /// water does not join them), as far through the voyage as
     /// <see cref="CargoShip.Progress"/> says; at anchor in line off the port;
-    /// alongside at the quay. The ships' rounds stay the fleet's own; this only
-    /// reads them. A ship that is a boat on the water (issue #955,
-    /// <see cref="CargoShip.BoatId"/>) is drawn with the boats (<see cref="BoatView"/>);
+    /// near and alongside the quay as <see cref="ShipCourses"/> says.
+    /// The ships' rounds stay the fleet's own; this only reads them.
+    /// A ship that is a boat on the water (issue #955, <see cref="CargoShip.BoatId"/>) is drawn with the boats (<see cref="BoatView"/>);
     /// this draws only those keeping the fleet's own timing.
     /// </summary>
     public sealed class CargoShipView : MonoBehaviour
@@ -31,7 +32,7 @@ namespace OpenSquare.Presentation.Transport
         const float AnchorOffM = 400f;
         const float AnchorGapM = 200f;
 
-        /// <summary>Metres between ships alongside, side by side.</summary>
+        /// <summary>Metres between ships at a port no quay is placed for, side by side.</summary>
         const float BerthGapM = 35f;
 
         EntityQuery m_Clock;
@@ -111,11 +112,27 @@ namespace OpenSquare.Presentation.Transport
                 }
 
                 p += new Vector2(heading.Y, -heading.X) * side;
+                if (ShipCourses.TryShip(ship, service, reverse ? Reversed(route) : route.Points, length - along, feeder, out Vector2 near, out Vector2 bow))
+                {
+                    p = near;
+                    heading = bow;
+                }
+
                 var xz = new float2(p.X, p.Y);
                 float surface = map.WaterSurfaceAt(xz);
                 float y = float.IsNaN(surface) || map.Definition.IsTidal(surface) ? sea : surface;
                 AssetModels.Draw(SeaFreight.AssetId, new Vector3(p.X, y, p.Y), AssetModels.YawOf(new float2(heading.X, heading.Y)));
             }
+        }
+
+        readonly List<Vector2> m_Out = new List<Vector2>();
+
+        /// <summary>A route in, the other way; its points are read before the next is asked for.</summary>
+        List<Vector2> Reversed(WaterwayRoute route)
+        {
+            m_Out.Clear();
+            for (int i = route.Points.Count - 1; i >= 0; i--) m_Out.Add(route.Points[i]);
+            return m_Out;
         }
     }
 }

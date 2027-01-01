@@ -151,12 +151,16 @@
     <Compile Include="$(OsDir)Tests\EditMode\TankTownFixture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DangerousGoodsTradeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SupplyTrainTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RailOpensFixture.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RailOpensTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SlowWayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DangerousGoodsRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParcelServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundFrameTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SeaCargoTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalLorryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalLayoutsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerminalGroundTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightBookTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightRecordTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WagonloadTests.cs" />
@@ -333,6 +337,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\EuropePeoplePackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropePortsPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PortFacilitiesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BerthCourseTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeAirportsPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeRailwaysPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeBlocksPackTests.cs" />

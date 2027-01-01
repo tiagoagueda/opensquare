@@ -519,29 +519,40 @@ namespace OpenSquare.Core.Economy
                 ToTerminal = toTerminal,
                 Stock = booking.Stock,
                 ByAir = booking.ByAir,
+                Late = toFirm >= 0 && m_ShipsLate,
             };
             if (toFirm >= 0) m_InTransit.Add(s.Id, s);
             else m_Leaving.Add(s.Id, s);
+            CountLate(s, qty);
             if (mode == TransportMode.Road && payer != null && ArrangeHaulage(s, payer, freightPaid, out long pickupMs) && WaitForVehicles(s, pickupMs))
             {
                 // How long it takes is known when it leaves: until then the buyer reckons with the days it did.
-                if (toFirm >= 0 && RoadTakesDays) m_OrderDays = Math.Max(m_OrderDays, m_Firms[toFirm].DeliveryDays[good]);
+                if (toFirm >= 0 && TakesDays) m_WaitsForLorry = true;
                 return s.Id;
             }
 
             Services.Freight.Dispatch(s);
-            m_OrderDays = Math.Max(m_OrderDays, DaysByRoad(s));
+            m_OrderDays = Math.Max(m_OrderDays, DaysByCarrier(s));
             return s.Id;
         }
 
         /// <summary>Whether goods by road are days on the way (<see cref="IDeliveryDays"/>, #1694).</summary>
-        bool RoadTakesDays => Services.Freight is IDeliveryDays d && d.RoadTakesDays;
+        bool TakesDays => Services.Freight is IDeliveryDays d && d.TakesDays;
 
-        /// <summary>The days a shipment by road just dispatched to a firm is on the way; -1 for any other.</summary>
-        int DaysByRoad(in Shipment s) => s.ToFirm >= 0 && s.Mode == TransportMode.Road && RoadTakesDays ? ((IDeliveryDays)Services.Freight).DaysOnTheWay(s.Id) : -1;
+        /// <summary>The days a shipment by road or by sea just dispatched to a firm is on the way; -1 for any other.</summary>
+        int DaysByCarrier(in Shipment s) => s.ToFirm >= 0 && (s.Mode == TransportMode.Sea || (s.Mode == TransportMode.Road && TakesDays)) && Services.Freight is IDeliveryDays d ? d.DaysOnTheWay(s.Id) : -1;
 
-        /// <summary>Whether firms order ahead by a link (#1694): its goods are days on the way, by a terminal's trains or by road.</summary>
-        bool OrdersAhead(ExternalLink l) => ByTerminal(l) || (l.View.Mode == TransportMode.Road && RoadTakesDays);
+        /// <summary>Whether firms order ahead by a link (#1694): its goods are days on the way, by a terminal's trains, by road or by sea.</summary>
+        bool OrdersAhead(ExternalLink l, GoodDef good, Firm buyer) =>
+            ByTerminal(l) || (l.View.Mode == TransportMode.Road && TakesDays) || (l.View.Mode == TransportMode.Sea && (TakesDays || SeaDays(l, good, buyer) > 0));
+
+        /// <summary>The days goods by a sea link ordered now are on the way, at any pace; 0 where the carrier does not say.</summary>
+        int SeaDays(ExternalLink l, GoodDef good, Firm buyer) => Services.Freight is IDeliveryDays d ? d.SeaDays(l.View.Position, good, buyer.Position) : 0;
+
+        /// <summary>The days goods by a link ordered now are on the way, where that is known before they are (#2121): by a terminal's trains and by cargo ships. Else 0.</summary>
+        int DaysBy(ExternalLink l, GoodDef good, Firm buyer) =>
+            ByTerminal(l) ? Services.Terminals.Days(l.Id, good, buyer.Position, buyer.SiteId, Freight.FreightDirection.Import)
+            : l.View.Mode == TransportMode.Sea ? SeaDays(l, good, buyer) : 0;
 
         readonly List<Freight.TerminalBooking> m_Bookings = new List<Freight.TerminalBooking>();
 
@@ -605,6 +616,7 @@ namespace OpenSquare.Core.Economy
                 m_Leaving.Remove(id);
                 if (!m_InTransit.TryGetValue(id, out Shipment s)) continue;
                 m_InTransit.Remove(id);
+                CountLate(s, -s.QuantityMu);
                 Firm to = m_Firms[s.ToFirm];
                 to.InTransit[s.Good] = Math.Max(0, to.InTransit[s.Good] - s.QuantityMu);
                 if (to.State == FirmState.Active) to.Stock[s.Good] += s.QuantityMu;
@@ -627,6 +639,7 @@ namespace OpenSquare.Core.Economy
             NowMs = calendarMs;
 
             RefreshLinks();
+            FollowPace();
             CollectDeliveries();
             DispatchCollectedHauls(); // shipments whose hauliers' vehicles are at the door now leave (issue #301)
 
@@ -1100,23 +1113,105 @@ namespace OpenSquare.Core.Economy
         /// was on the way (#1694), whenever two fifths of the usual are gone. What it orders for the way comes after the usual.
         /// A quicker order than the last halves the days it reckons with: one seller in town with some to spare is no reason to
         /// let the stock for a slow railway run down. While nothing can be bought they stay: they change nothing then.
+        /// <para>Its usual stock never waits for a way that takes longer than that stock lasts (#2121): what is missing of it is
+        /// bought by a quicker way if there is one, whatever is on its way by the slow one, which brings the goods for later.</para>
         /// </summary>
         void Order(Firm f, int good, long daily, long usual)
         {
+            long late = LateMu(f, good);
+            if (late > 0) OrderQuickly(f, good, daily, usual, f.Stock[good] + f.InTransit[good] - late);
             long target = usual + daily * Math.Min(Tuning.MostDeliveryDays, f.DeliveryDays[good]);
             long have = f.Stock[good] + f.InTransit[good];
             if (have * 10 >= target * 10 - usual * 4) return;
             m_OrderDays = -1;
+            int before = f.Late[good] == 0 && f.QuickDays[good] == 0 ? f.DeliveryDays[good] : 0;
             Buy(f, good, target - have, usual, Math.Max(0, usual - have));
-            if (m_OrderDays >= 0) f.DeliveryDays[good] = Math.Max(m_OrderDays, f.DeliveryDays[good] / 2);
+            if (m_PassedDays > 0 && m_BoughtQuickly)
+            {
+                // A late way is the cheapest, and its stock was bought by a quicker one: from now on it orders ahead by the late one.
+                f.DeliveryDays[good] = Math.Max(Math.Max(m_PassedDays, m_OrderDays), f.DeliveryDays[good] / 2);
+                if (m_QuickOrderDays >= 0) f.QuickDays[good] = Math.Max(Math.Max(1, m_QuickOrderDays), f.QuickDays[good] / 2);
+                return;
+            }
+
+            if (m_OrderDays >= 0) LearnDays(f, good, m_OrderDays, m_BoughtLate);
+            if (before > 0 && before * 2 <= m_OrderDays && LateMu(f, good) > 0) f.QuickDays[good] = before; // its first order by a late way: until now all came by the quicker way
+        }
+
+        // What a firm has and gets soon, kept at its usual stock and the days of the quicker way, as Order does. The first time
+        // those are not known: it asks at once, before its stock is down.
+        void OrderQuickly(Firm f, int good, long daily, long usual, long soon)
+        {
+            int days = f.QuickDays[good];
+            long target = usual + daily * Math.Min(Tuning.MostDeliveryDays, days);
+            if (soon * 10 >= target * 10 - (days > 0 ? usual * 4 : 0)) return;
+            m_OrderDays = -1;
+            Buy(f, good, target - soon, usual, Math.Max(0, usual - soon), true);
+            if (m_OrderDays >= 0) LearnDays(f, good, m_OrderDays);
+        }
+
+        /// <summary>Whether goods so many days on the way come later than a firm's usual stock lasts, and than those by the quicker way it knows (#2121).</summary>
+        bool IsLate(Firm f, int good, int days) =>
+            days > (f.Industry.Kind == IndustryKind.Retail ? Tuning.RetailStockDays : Tuning.InputStockDays) && days > f.QuickDays[good];
+
+        /// <summary>What a firm has on its way that its usual stock cannot wait for: what comes by a train or a ship that is late.</summary>
+        long LateMu(Firm f, int good) => IsLate(f, good, f.DeliveryDays[good]) ? Math.Min(f.InTransit[good], f.Late[good]) : 0;
+
+        // The pace the days of the quicker ways are for (0: no hour has gone by yet). Not saved: they are written for the pace then.
+        int m_QuickPace;
+
+        int PaceNow => Services.Freight is IDeliveryDays d ? Math.Max(1, d.Pace) : 1;
+
+        /// <summary>
+        /// Days of a quicker way at the pace now (#2121). In a slower calendar the same way takes fewer days, rounded up: were they
+        /// to stay, a train or a ship would no longer count as late beside them. In a faster one its next order says how many more.
+        /// </summary>
+        int AtPace(int days, int pace) => days <= 0 || m_QuickPace <= pace ? days : (int)(((long)days * pace + m_QuickPace - 1) / m_QuickPace);
+
+        void FollowPace()
+        {
+            int pace = PaceNow;
+            if (pace == m_QuickPace) return;
+            foreach (Firm f in m_Firms)
+                for (int g = 0; g < f.QuickDays.Length; g++) f.QuickDays[g] = AtPace(f.QuickDays[g], pace);
+            m_QuickPace = pace;
+        }
+
+        void CountLate(in Shipment s, long qty)
+        {
+            if (s.Late) m_Firms[s.ToFirm].Late[s.Good] += qty;
+        }
+
+        // Whether what Buy ships now goes by a way that is late for its buyer (IsLate).
+        bool m_ShipsLate;
+
+        /// <summary>The days a firm reckons with after an order took so many. What it buys by a quicker way until late goods come (#2121) says nothing about those: it has days of its own.</summary>
+        /// <param name="late">Whether some of it came by a late way, whose days these then are.</param>
+        void LearnDays(Firm f, int good, int days, bool late = false)
+        {
+            if (days < f.DeliveryDays[good] && !late && LateMu(f, good) > 0)
+            {
+                f.QuickDays[good] = Math.Max(Math.Max(1, days), f.QuickDays[good] / 2);
+                return;
+            }
+
+            f.DeliveryDays[good] = Math.Max(days, f.DeliveryDays[good] / 2);
         }
 
         // The longest any part of the order being made is on its way, in calendar days; -1: nothing was bought yet.
         int m_OrderDays;
 
+        // Of the last Buy: the days of the late way that was the cheapest but not taken for the stock (0: none), and the longest what
+        // came by other ways takes (-1: none of it says so yet).
+        int m_PassedDays, m_QuickOrderDays;
+
+        // Whether the last Buy bought any by another way than a late one and any by a late one, and whether what it shipped last waits for a haulier's lorry.
+        bool m_BoughtQuickly, m_BoughtLate, m_WaitsForLorry;
+
         /// <summary>
         /// What a firm keeps of its cash when it orders a good for the way (#1694): the month's wages, the rent as it last was, and
         /// what its other goods lack of their usual stock (#1783), so that the first it orders does not take the money for the next.
+        /// What is late (#2121) is not there for that stock.
         /// </summary>
         long KeptCash(Firm f, int good)
         {
@@ -1134,11 +1229,12 @@ namespace OpenSquare.Core.Economy
         }
 
         long LackingCents(Firm f, int good, long usual) =>
-            EconomyMath.Value(Math.Max(0, usual - f.Stock[good] - f.InTransit[good]), Catalog.Goods[good].WorldPriceCents);
+            EconomyMath.Value(Math.Max(0, usual - f.Stock[good] - f.InTransit[good] + LateMu(f, good)), Catalog.Goods[good].WorldPriceCents);
 
         /// <summary>
         /// What a firm has paid for goods on the way that it ordered ahead (#1694), at about what they cost: for each good at most
-        /// the use of the days it reckons with. 0 for one whose goods all come within the day.
+        /// the use of the days it reckons with. 0 for one whose goods all come within the day. Goods that come later than its usual
+        /// stock lasts come many at a time: what it has of them beyond that stock counts too, or each train would bring a loss (#2121).
         /// </summary>
         long AheadCents(Firm f)
         {
@@ -1156,7 +1252,12 @@ namespace OpenSquare.Core.Economy
         }
 
         long AheadCents(Firm f, int good, long daily, long price) =>
-            EconomyMath.Value(Math.Min(f.InTransit[good], daily * Math.Min(Tuning.MostDeliveryDays, f.DeliveryDays[good])), price);
+            EconomyMath.Value(IsLate(f, good, f.DeliveryDays[good])
+                ? Math.Max(0, f.Stock[good] + f.InTransit[good] - daily * (f.Industry.Kind == IndustryKind.Retail ? Tuning.RetailStockDays : Tuning.InputStockDays))
+                : Math.Min(f.InTransit[good], daily * Math.Min(Tuning.MostDeliveryDays, f.DeliveryDays[good])), price);
+
+        // Sellers in town that one order may take all from, beside its three rounds.
+        const int MostSoldOut = 6;
 
         void Buy(Firm buyer, int good, long need) => Buy(buyer, good, need, need, need);
 
@@ -1165,13 +1266,20 @@ namespace OpenSquare.Core.Economy
         /// for its stock; the rest is for the days on the way (#1694): bought with what it can spare
         /// (<see cref="KeptCash"/>), at most <paramref name="usual"/> of it at a time from a firm in town, whose other buyers
         /// want some too, and by no other link that is there within the day. It waits rather for room on the slow one.
+        /// The sure part goes by a late way (<see cref="IsLate"/>, #2121) only when there is no other.
         /// </summary>
-        void Buy(Firm buyer, int good, long need, long usual, long sure)
+        /// <param name="quick">By no late way at all: nothing is bought when there is no other.</param>
+        void Buy(Firm buyer, int good, long need, long usual, long sure, bool quick = false)
         {
             GoodDef g = Catalog.Goods[good];
             bool anyOffer = false;
             m_SharedOut.Clear();
             StartAirTrade();
+            bool quickly = quick, onlyLate = false;
+            m_PassedDays = 0;
+            m_QuickOrderDays = -1;
+            m_BoughtQuickly = m_BoughtLate = false;
+            int soldOut = 0;
             for (int round = 0; round < 3 + m_AirRounds && need > 0; round++)
             {
                 m_AirSharesOnly = false;
@@ -1186,12 +1294,14 @@ namespace OpenSquare.Core.Economy
                 {
                     if (s == buyer || s.Industry.Kind == IndustryKind.Retail || s.Industry.Kind == IndustryKind.Service || s.Stock[good] <= 0) continue;
                     anyOffer = true;
+                    if (soldOut >= MostSoldOut) break;
                     long freight = FreightPerUnit(g, s.Position.DistanceTo(buyer.Position), TransportMode.Road);
                     // Both on one oil pipeline network with room today (issue #255): through it, cheaper, with no lorries.
                     int pipeline = PipelineBetween(s, buyer, g);
                     if (pipeline >= 0) freight = Math.Min(freight, FreightPerUnit(g, s.Position.DistanceTo(buyer.Position), TransportMode.Pipeline));
                     // From its own siding to the buyer's (#1364), when that is cheaper than lorries.
-                    if (BySidings(g, s, buyer, freight, out Freight.SidingTrip trip, out long byRail))
+                    if (BySidings(g, s, buyer, freight, out Freight.SidingTrip trip, out long byRail) && quickly && IsLate(buyer, good, trip.Days)) trip = default;
+                    else if (trip.From != 0)
                     {
                         freight = byRail;
                         pipeline = -1;
@@ -1224,7 +1334,7 @@ namespace OpenSquare.Core.Economy
 
                 foreach (ExternalLink l in m_Links)
                 {
-                    if (g.IsService || !LinkCarries(l, g, buyer, Freight.FreightDirection.Import)) continue;
+                    if (g.IsService || !LinkCarries(l, g, buyer, Freight.FreightDirection.Import) || (quickly && IsLate(buyer, good, DaysBy(l, g, buyer)))) continue;
                     long freight = -1, room = -1;
                     for (int k = 0; k < l.RegionCount; k++)
                     {
@@ -1249,18 +1359,37 @@ namespace OpenSquare.Core.Economy
                     }
                 }
 
-                if (bestFirm == null && bestLink == null && !bestRemote) break;
-                if (SharesByAir(g, buyer, Freight.FreightDirection.Import, need, ref bestLink, ref bestRegion, ref bestFreight)) bestCost = bestRegion.Price[good] + bestFreight;
+                // The cheapest way is a late one: first look for what its stock needs by the others, and if there are none take it after all.
+                bool none = bestFirm == null && bestLink == null && !bestRemote;
+                int wayDays = bestLink != null ? DaysBy(bestLink, g, buyer) : bestTrip.Days;
+                bool late = !none && IsLate(buyer, good, wayDays);
+                if (quickly ? none && !quick : late && sure > 0 && !onlyLate)
+                {
+                    m_PassedDays = quickly ? 0 : wayDays;
+                    onlyLate = quickly;
+                    quickly = !quickly;
+                    round--;
+                    continue;
+                }
 
-                long qty = need;
+                if (none) break;
+                if (SharesByAir(g, buyer, Freight.FreightDirection.Import, quickly && !quick ? sure : need, ref bestLink, ref bestRegion, ref bestFreight))
+                {
+                    bestCost = bestRegion.Price[good] + bestFreight;
+                    late = false;
+                }
+
+                bool instead = quickly && !quick; // the stock's part, by another way than the late one
+                long qty = instead ? sure : need;
                 long affordable = buyer.Cash > 0 ? EconomyMath.Affordable(buyer.Cash, bestCost) : 0;
                 qty = Math.Min(qty, affordable);
                 if (qty > sure)
                 {
-                    if (sure <= 0 && bestLink != null && !OrdersAhead(bestLink)) break;
+                    bool onlySure = bestLink != null && !OrdersAhead(bestLink, g, buyer);
+                    if (sure <= 0 && onlySure) break;
                     long spare = buyer.Cash - KeptCash(buyer, good), ahead = spare > 0 ? EconomyMath.Affordable(spare, bestCost) : 0;
                     if (bestFirm != null) ahead = Math.Min(ahead, usual);
-                    qty = bestLink != null && !OrdersAhead(bestLink) ? sure : Math.Min(qty, Math.Max(sure, ahead));
+                    qty = onlySure ? sure : Math.Min(qty, Math.Max(sure, ahead));
                 }
 
                 if (bestFirm != null)
@@ -1277,8 +1406,21 @@ namespace OpenSquare.Core.Economy
                 }
 
                 if (qty <= 0 && PassOverAir(bestLink)) continue;
+                if (qty <= 0 && instead)
+                {
+                    // Nothing by that way after all: the late one takes it.
+                    onlyLate = true;
+                    quickly = false;
+                    round--;
+                    continue;
+                }
+
                 if (qty <= 0) break;
 
+                m_ShipsLate = late;
+                int daysBefore = m_OrderDays;
+                m_OrderDays = -1;
+                m_WaitsForLorry = false;
                 long price = bestCost - bestFreight;
                 long value = EconomyMath.Value(qty, price);
                 long freightCost = EconomyMath.Value(qty, bestFreight);
@@ -1334,15 +1476,41 @@ namespace OpenSquare.Core.Economy
                     ShipByLink(good, qty, buyer, bestLink, Freight.FreightDirection.Import, freightCost);
                 }
 
+                m_ShipsLate = false;
                 m_OrderDays = Math.Max(m_OrderDays, 0); // by a way that knows better, Ship or ShipByLink has said so
+                if (late) m_BoughtLate = true;
+                else
+                {
+                    // One that waits for a haulier's lorry says its days when it leaves; until then what was known stays.
+                    m_BoughtQuickly = true;
+                    if (!m_WaitsForLorry) m_QuickOrderDays = Math.Max(m_QuickOrderDays, m_OrderDays);
+                }
+
+                if (m_WaitsForLorry) m_OrderDays = Math.Max(m_OrderDays, buyer.DeliveryDays[good]);
+                m_OrderDays = Math.Max(m_OrderDays, daysBefore);
                 need -= qty;
                 sure = Math.Max(0, sure - qty);
+                quickly = quick;
+
+                // Sellers in town with little each do not use up the rounds: after so many that sold all they had the rest comes
+                // from elsewhere. And the last round is for the late way that was passed.
+                if (bestFirm != null && !g.IsService && bestFirm.Stock[good] <= 0)
+                {
+                    soldOut++;
+                    round--;
+                }
+                else if (instead && round == 2 + m_AirRounds)
+                {
+                    onlyLate = true;
+                    round--;
+                }
+
                 if (buyer.Cash <= 0) break;
             }
 
             // Short is what is missing from its usual stock, once it would order for that alone (two fifths gone, as in Order): the
             // days on the way (#1694) are asked for anew each day and are nobody's need yet, nor a sign that a maker is wanted.
-            if (!anyOffer && sure * 10 > usual * 4)
+            if (!anyOffer && !quick && sure * 10 > usual * 4)
             {
                 m_ThisMonth[good].UnmetMu += sure;
                 m_ThisMonth[good].ImportValueCents += EconomyMath.Value(sure, g.WorldPriceCents) / 4;
@@ -2569,6 +2737,8 @@ namespace OpenSquare.Core.Economy
                 Stock = new long[n],
                 InTransit = new long[n],
                 DeliveryDays = new int[n],
+                QuickDays = new int[n],
+                Late = new long[n],
                 Price = new long[n],
                 UnitCost = new long[n],
                 SoldToday = new long[n],
