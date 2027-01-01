@@ -67,7 +67,7 @@ namespace OpenSquare.Simulation.People
             OpenSquare.Simulation.Transport.PortSession.Refresh(em); // the tanker terminals' safety distances as placed now (#428)
             // Schools shut by an epidemic teach less (issue #1869).
             bool schoolsShut = Core.Services.EpidemicRules.SchoolsShut(
-                OpenSquare.Simulation.Services.DiseaseSystem.Of(World)?.Response ?? Core.Services.EpidemicResponse.None);
+                OpenSquare.Simulation.Services.DiseaseSystem.Of(em.World)?.Response ?? Core.Services.EpidemicResponse.None);
             var movers = new List<(Person person, uint fromHousehold)>();
             var singles = new List<(ulong personId, Entity e, Sex sex)>();
             long qualitySum = 0;
