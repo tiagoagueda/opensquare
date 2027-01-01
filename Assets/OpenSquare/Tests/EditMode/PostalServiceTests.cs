@@ -234,6 +234,23 @@ namespace OpenSquare.Tests
             Assert.That(back.Delivered(12), Is.True, "the van out when saved still delivers");
         }
 
+        /// <summary>A place coverage did not assign takes the nearest post office, never a nearer sorting centre: it has no rounds (#1868).</summary>
+        [Test]
+        public void ASortingCentreIsNobodysPostOffice()
+        {
+            var registry = new ServiceRegistry();
+            registry.Register(new ServiceCategory(PostalRules.Category, "Post"));
+            registry.Register(new ServiceType { Id = "post.office", CategoryId = PostalRules.Category, Demand = ServiceDemand.Households, Capacity = 5000, RangeMetres = 2000 });
+            registry.Register(new ServiceType { Id = "post.sorting", CategoryId = PostalRules.Category, Demand = ServiceDemand.Mail, Capacity = 100_000, RangeMetres = 5000 });
+            ServicePoint office = Office(1, 0, 0);
+            office.TypeKey = registry.Find("post.office").Key;
+            ServicePoint sorting = Office(2, 900, 0);
+            sorting.TypeKey = registry.Find("post.sorting").Key;
+            ServiceCoverageMap map = ServiceCoverageMap.Assign(registry, new ServiceSite[0], new[] { office, sorting });
+            Assert.That(map.ServedBy(800, 0, PostalRules.Category), Is.EqualTo(1), "a firm beside the sorting centre");
+            Assert.That(map.ServedBy(3000, 0, PostalRules.Category), Is.Zero, "only the sorting centre reaches it");
+        }
+
         /// <summary>Rounds through the generic dispatcher (#281): a post office's vans do them and the ledger hears it.</summary>
         [Test]
         public void VansDoTheRoundsThroughTheDispatcher()

@@ -267,6 +267,11 @@ and an upgrade or relocate action.
   buildings cost less; the city's share (`ServiceOwnership.CityCost`)
   applies to the whole. The workers are paid their wage, net of income
   tax, by the economy at the month's end.
+- **What the cards show** (issue #1868): a building's card and the card by
+  the cursor show what the budget books, not the type's declared upkeep: the
+  city's share of the running costs and wages, at the game's upkeep scale
+  (`ServiceUpkeep.CityMonthlyCents`). Before placing, the wages are those of
+  all the posts at today's wages (`ServiceUpkeep.PlannedMonthlyCents`).
 - **Service level per category** (issue #282): `SetServiceLevelCommand`
   sets the share of a category's staff the city pays for, 0 to 100 %
   (`ServiceLevels`, full by default, saved in `services.levels`). The
@@ -1023,7 +1028,8 @@ system is `Simulation/Services/PostalSystem.cs`.
   coverage is assigned): every household gets 25 items a month, every
   active firm 20 per worker (at least 30). Mail goes to the post office
   serving the place (`ServedBy(x, z, "post")`: the month's assignment for
-  homes, the nearest office in reach for firms); mail no office serves is
+  homes, the nearest office in reach for firms, never a sorting centre,
+  which has no rounds); mail no office serves is
   counted as unserved and is not the city's to deliver.
 - **Sorting**: the share of the served mail the city's open sorting
   centres can sort (capacity times staffing over the mail,

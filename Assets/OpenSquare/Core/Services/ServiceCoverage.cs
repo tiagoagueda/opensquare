@@ -326,7 +326,8 @@ namespace OpenSquare.Core.Services
             foreach (ServicePoint p in m_Points)
             {
                 ServiceType t = m_Registry.Find(p.TypeKey);
-                if (!p.Open || t == null) continue;
+                // A mail sorting centre serves no address: it has no delivery rounds (issue #1868).
+                if (!p.Open || t == null || t.Demand == ServiceDemand.Mail) continue;
                 if (categoryId != null && t.CategoryId != categoryId) continue;
                 if (effect != null && !t.Has(effect)) continue;
                 if (!m_Reach.TryReach(t, p, x, z, out _, out long order) || order >= bestOrder) continue;
@@ -459,6 +460,38 @@ namespace OpenSquare.Core.Services
     /// <summary>Staff and upkeep of service buildings, for the budget.</summary>
     public static class ServiceUpkeep
     {
+        /// <summary>
+        /// What the town pays a month for one building, cents: what the budget books for it
+        /// (<see cref="MonthlyByCategory"/>, the city's share, at the game's upkeep scale), for
+        /// the cards that show it (issue #1868). A category's line adds its buildings up before
+        /// rounding, so it may differ from their sum by a cent or two.
+        /// </summary>
+        public static long CityMonthlyCents(ServiceRegistry registry, ServicePoint building, ServiceLevels levels = null, Func<int, long> staffWages = null)
+        {
+            long cents = 0;
+            foreach ((ServiceCategory _, long c) in MonthlyByCategory(registry, new[] { building }, levels, cityShareOnly: true, staffWages: staffWages)) cents += c;
+            return Core.Setup.Difficulty.Upkeep(cents);
+        }
+
+        /// <summary>
+        /// <see cref="CityMonthlyCents"/> of a building not yet placed, once it has all the staff
+        /// its service level pays for, hired at today's wages (<paramref name="departmentBp"/>:
+        /// the services department's level). Without an economy, the declared upkeep.
+        /// </summary>
+        public static long PlannedMonthlyCents(ServiceRegistry registry, ServiceType type, ServiceLevels levels, int departmentBp, EconomyWorld economy)
+        {
+            if (type == null) return 0;
+            Func<int, long> wages = null;
+            if (economy != null)
+            {
+                int levelBp = levels?.StaffingBp(type.CategoryId, departmentBp) ?? departmentBp;
+                long month = ServiceStaffing.WagesCents(type, levelBp, economy);
+                wages = _ => month;
+            }
+
+            return CityMonthlyCents(registry, new ServicePoint { TypeKey = type.Key, Open = true }, levels, wages);
+        }
+
         /// <summary>Workers at a building running at <paramref name="staffingBp"/> of its staff.</summary>
         public static int Staffed(ServiceType type, int staffingBp) =>
             type == null ? 0 : (int)EconomyMath.MulDiv(type.Staff, Math.Max(0, Math.Min(EconomyMath.BasisPoints, staffingBp)), EconomyMath.BasisPoints);

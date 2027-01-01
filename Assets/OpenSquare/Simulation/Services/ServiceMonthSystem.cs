@@ -164,10 +164,13 @@ namespace OpenSquare.Simulation.Services
         /// With <paramref name="staff"/> (issue #299), the wage share of the
         /// upkeep is replaced by the wages of the staff actually employed.
         /// </summary>
-        public static void Book(MunicipalBudget budget, IReadOnlyList<ServicePoint> points, HashSet<string> booked, ServiceLevels levels = null, PublicStaff staff = null)
+        public static void Book(MunicipalBudget budget, IReadOnlyList<ServicePoint> points, HashSet<string> booked, ServiceLevels levels = null, PublicStaff staff = null) =>
+            BookWages(budget, points, booked, levels, staff == null ? null : (Func<int, long>)staff.MonthlyWagesCents);
+
+        /// <summary><see cref="Book"/> with each building's wages a month by its id.</summary>
+        public static void BookWages(MunicipalBudget budget, IReadOnlyList<ServicePoint> points, HashSet<string> booked, ServiceLevels levels, Func<int, long> wages)
         {
             var now = new HashSet<string>();
-            Func<int, long> wages = staff == null ? null : (Func<int, long>)staff.MonthlyWagesCents;
             foreach ((ServiceCategory category, long cents) in ServiceUpkeep.MonthlyByCategory(ServiceRegistry.Current, points, levels, cityShareOnly: true, staffWages: wages))
             {
                 budget.SetRecurring(category.CostId, category.Name, cents);

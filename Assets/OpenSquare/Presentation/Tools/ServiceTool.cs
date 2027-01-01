@@ -509,7 +509,7 @@ namespace OpenSquare.Presentation.Tools
             if (UpdateRow(em, type, asset, keyboard, mouse, editor, asks)) return;
             m_InTheWay.Clear();
             Reason = Check(em, type, asset, Hover, Yaw, editor || asks, out _, out m_LineCents, UndergroundOf(em), m_InTheWay);
-            ShowPrice(type, asset, editor, asks);
+            ShowPrice(em, type, asset, editor, asks);
             if (type != null) UpdatePreview(em, type);
             if (mouse.leftButton.wasPressedThisFrame && Reason == null)
             {
@@ -532,7 +532,7 @@ namespace OpenSquare.Presentation.Tools
         /// The card by the cursor (#463): why the spot is refused, else the price and the upkeep a year. Free in the
         /// scenario editor, and nothing to pay for what the state is asked for.
         /// </summary>
-        void ShowPrice(ServiceType type, CatalogAsset asset, bool editor, bool asks)
+        void ShowPrice(EntityManager em, ServiceType type, CatalogAsset asset, bool editor, bool asks)
         {
             var quote = new CostQuote();
             if (Reason != null) quote.Refusal = Translations.T(Reason);
@@ -546,8 +546,16 @@ namespace OpenSquare.Presentation.Tools
                 if (felled.Length > 0) quote.Note = string.IsNullOrEmpty(quote.Note) ? felled : quote.Note + "\n" + felled;
             }
 
-            if (type != null && !asks) quote.UpkeepPerYearCents = Difficulty.Upkeep(type.UpkeepCentsPerMonth) * 12;
+            if (type != null && !asks) quote.UpkeepPerYearCents = MonthlyCost(em, type) * 12;
             if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
+        }
+
+        /// <summary>What the town will pay a month for one built now: its share of the wages and other costs (#1868).</summary>
+        static long MonthlyCost(EntityManager em, ServiceType type)
+        {
+            EconomyWorld economy = EconomySession.Current;
+            return ServiceUpkeep.PlannedMonthlyCents(ServiceRegistry.Current, type, ServiceLevelStore.Of(em),
+                economy?.Budget.ServiceLevelBp(Departments.Services) ?? EconomyMath.BasisPoints, economy);
         }
 
         void OfferToTheState(string service, ServiceType type, float2 at, float yaw)
