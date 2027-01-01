@@ -29,6 +29,47 @@ namespace OpenSquare.Core.Economy
             return best;
         }
 
+        /// <summary>
+        /// The private school that teaches a household's pupils (issue #1869), or null when it is not enrolled
+        /// (<see cref="PrivateServices.Enrolled"/>) or no firm within reach teaches: the one it would buy from
+        /// (<see cref="ShopPrivate"/>'s choice, whatever room is left today). Worked out from saved state only, not stored.
+        /// </summary>
+        public Firm PrivateSchoolOf(int householdId, MapPoint home)
+        {
+            foreach (GoodDef g in PrivateGoods)
+            {
+                if (g.Private.Effect != PrivateServices.School) continue;
+                PrivateServiceUse.Entry e = PrivateUse.Get(householdId, g.Index);
+                if (e == null || !PrivateServices.Enrolled(e.DaysLastMonth)) continue;
+                if (m_OfferingDirty) RebuildOffering();
+                Firm school = NearestOffer(g, home, 0);
+                if (school != null) return school;
+            }
+
+            return null;
+        }
+
+        /// <summary>The cheapest firm offering a private service within reach of <paramref name="home"/>, counting 5 % a kilometre, with at least <paramref name="qty"/> left; null if none.</summary>
+        Firm NearestOffer(GoodDef g, MapPoint home, long qty)
+        {
+            Firm provider = null;
+            long bestScore = long.MaxValue;
+            foreach (Firm s in m_Offering[g.Index])
+            {
+                if (s.Industry.Kind != IndustryKind.Service || s.WorkPermille == 0 || s.Stock[g.Index] < qty) continue;
+                long d = s.Position.DistanceTo(home);
+                if (d > Tuning.MaxShoppingDistanceM) continue;
+                long score = s.Price[g.Index] * (20_000 + d) / 20_000;
+                if (score < bestScore || score == bestScore && provider != null && s.Id < provider.Id)
+                {
+                    bestScore = score;
+                    provider = s;
+                }
+            }
+
+            return provider;
+        }
+
         long IncomeRatioMilli(in HouseholdView h) =>
             EconomyMath.Clamp(h.MonthlyIncomeCents / Math.Max(1, h.Persons) * 1000 / Math.Max(1, Tuning.ReferenceIncomePerPersonCents), 250, 4000);
 
@@ -65,21 +106,7 @@ namespace OpenSquare.Core.Economy
                 if (plan == null || plan.Clients <= 0) continue;
                 long qty = plan.Clients * g.Private.MuPerClientDay;
 
-                Firm provider = null;
-                long bestScore = long.MaxValue;
-                foreach (Firm s in m_Offering[g.Index])
-                {
-                    if (s.Industry.Kind != IndustryKind.Service || s.WorkPermille == 0 || s.Stock[g.Index] < qty) continue;
-                    long d = s.Position.DistanceTo(h.Home);
-                    if (d > Tuning.MaxShoppingDistanceM) continue;
-                    long score = s.Price[g.Index] * (20_000 + d) / 20_000;
-                    if (score < bestScore || score == bestScore && provider != null && s.Id < provider.Id)
-                    {
-                        bestScore = score;
-                        provider = s;
-                    }
-                }
-
+                Firm provider = NearestOffer(g, h.Home, qty);
                 if (provider == null)
                 {
                     // No place free nearby: the want shows as room for a new school, clinic or firm.

@@ -269,10 +269,12 @@ namespace OpenSquare.Simulation.Services
                             && (m.Activity == Activity.Retired || m.Activity == Activity.JobSeeking);
                     }
 
+                    // Pupils of a private school take no place of the city's (issue #1869).
+                    bool isPrivate = HouseholdOps.TryPrivateSchool(h, out _);
                     for (int i = 0; i < members.Length; i++)
                     {
                         Person m = members[i];
-                        if (m.Activity == Activity.Pupil)
+                        if (m.Activity == Activity.Pupil && !isPrivate)
                         {
                             s.Pupils++;
                             if (dated && Demography.AgeOn(m.BirthDay, today) >= Schooling.SecondaryAge) s.SecondaryPupils++;

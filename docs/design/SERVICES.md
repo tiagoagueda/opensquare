@@ -478,6 +478,10 @@ demand). The pure rules are `Core/Services/Schooling.cs`:
   times its staffing (a budget cut that leaves it short of staff teaches
   worse); a place elsewhere counts `Schooling.StandInQuality` (50).
   Distance does not change the teaching, only the trip.
+- **Private schools** (#1869): pupils of a household enrolled at one
+  (docs/ECONOMY.md, "Private services") go to that firm and take no city
+  place. While an epidemic keeps schools shut, a month counts for
+  `Schooling.ClosedQualityPercent` (50 %) of the place's quality.
 - **Outcomes**: every month a pupil counts their place's quality into a
   running mean (`Person.SchoolMonths`, `Person.SchoolQuality`, over about
   two years, restarted when basic school ends and when secondary does).

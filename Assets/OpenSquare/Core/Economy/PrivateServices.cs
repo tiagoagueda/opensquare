@@ -117,6 +117,14 @@ namespace OpenSquare.Core.Economy
         /// <summary>The share of a month served, basis points, from the days it was: all of it from <see cref="FullMonthDays"/>.</summary>
         public static int ServedBp(int days) => (int)Math.Min(EconomyMath.BasisPoints, (long)Math.Max(0, days) * EconomyMath.BasisPoints / FullMonthDays);
 
+        /// <summary>
+        /// Days served last month from which a pupil goes to the private school instead of the city's (issue #1869):
+        /// half a month, so a household that hardly got a place keeps its public one.
+        /// </summary>
+        public const int EnrolledDays = FullMonthDays / 2;
+
+        public static bool Enrolled(int daysLastMonth) => daysLastMonth >= EnrolledDays;
+
         /// <summary>A service's effect points for a household served <paramref name="days"/> days last month.</summary>
         public static int PointsFor(PrivateServiceDef def, int days) =>
             def == null ? 0 : (int)((long)Math.Max(0, Math.Min(100, def.Points)) * ServedBp(days) / EconomyMath.BasisPoints);
