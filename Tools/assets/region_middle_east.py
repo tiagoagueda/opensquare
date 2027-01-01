@@ -857,7 +857,7 @@ return {{
 
     {{ id = "me.health.hospital", name = "General hospital", category = "hospitals",
       assets = {{ "{p}/wing-hospital" }},
-      demand = "residents", capacity = 120000, beds = 400, staff = 1700,
+      demand = "residents", capacity = 130000, beds = 400, staff = 1700,
       upkeep = 5000000, build_cost = 80000000,
       range = 12000, travel = "drive", minutes = 20,
       effects = {{ healthcare = 30, quality = 2 }},

@@ -106,6 +106,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFullHospitalSendsTheAmbulanceToOneWithAFreeBed()
+        {
+            var care = new HealthCare { Today = 100 };
+            care.SetHospitals(new[]
+            {
+                new HospitalBeds { Id = 1, Beds = 1 },
+                new HospitalBeds { Id = 2, Beds = 5 },
+            });
+            for (int i = 0; i < 2; i++)
+            {
+                Emergency e = care.Report((uint)(i + 1), (ulong)(i + 1), 70, EmergencyCause.Illness, true, 0, 0, 0, uint.MaxValue);
+                care.TakeDue(0);
+                care.Resolve(e, 300, 1, true);
+            }
+
+            Assert.That(care.Inpatients[0].Hospital, Is.EqualTo(1), "its own while a bed is free");
+            Assert.That(care.Inpatients[1].Hospital, Is.EqualTo(2));
+            Assert.That(care.Month.Corridor, Is.EqualTo(0));
+
+            Assert.That(care.InpatientPeople(100), Is.EquivalentTo(new ulong[] { 1, 2 }));
+            Assert.That(care.InpatientPeople(100 + HealthRules.StayDays(true)), Is.Empty, "discharged that day");
+        }
+
+        [Test]
+        public void EmergenciesAreNotCountedTwiceInTheBeds()
+        {
+            Assert.That(HealthRules.BackgroundInpatients(100_000) + HealthRules.EmergencyInpatientsPer100k, Is.EqualTo(HealthRules.InpatientsPer100k));
+        }
+
+        [Test]
         public void WithoutHospitalsTheRegionTakesThem()
         {
             var care = new HealthCare();

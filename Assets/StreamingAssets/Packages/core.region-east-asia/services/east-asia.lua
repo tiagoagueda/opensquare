@@ -42,7 +42,7 @@ return {
 
     { id = "health.hospital.east-asia", name = "General hospital", category = "hospitals",
       assets = { "core.region-east-asia/ea-hospital" },
-      demand = "residents", capacity = 150000, beds = 500, staff = 1800,
+      demand = "residents", capacity = 165000, beds = 500, staff = 1800,
       upkeep = 6500000, build_cost = 110000000,
       range = 12000, travel = "drive", minutes = 20,
       effects = { healthcare = 30, quality = 2 },

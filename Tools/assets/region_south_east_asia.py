@@ -2196,7 +2196,7 @@ return {
 
     { id = "health.hospital-sea", name = "District hospital", category = "hospitals",
       assets = { P .. "sea-hospital" },
-      demand = "residents", capacity = 120000, beds = 400, staff = 1300,
+      demand = "residents", capacity = 130000, beds = 400, staff = 1300,
       upkeep = 3800000, build_cost = 60000000,
       range = 12000, travel = "drive", minutes = 20,
       effects = { healthcare = 30, quality = 2 },

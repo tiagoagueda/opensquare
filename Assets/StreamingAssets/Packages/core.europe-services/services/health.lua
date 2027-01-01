@@ -38,7 +38,7 @@ return {
 
     { id = "health.hospital", name = "District hospital", category = "hospitals",
       assets = { "core.europe-city/hospital" },
-      demand = "residents", capacity = 120000, beds = 350, staff = 1600,
+      demand = "residents", capacity = 115000, beds = 350, staff = 1600,
       upkeep = 5500000, build_cost = 90000000,
       range = 12000, travel = "drive", minutes = 20,
       effects = { healthcare = 30, quality = 2 },

@@ -295,6 +295,9 @@ namespace OpenSquare.Simulation.People
             // The ill stay at home (issue #290): no work, school, shopping or outings today.
             planned = KeepForIllness(planned, OpenSquare.Simulation.Services.DiseaseSession.Ill);
 
+            // So do hospital patients (issue #1869).
+            planned = KeepForIllness(planned, OpenSquare.Simulation.Services.HealthSystem.CareOf(World)?.InpatientPeople((int)clock.DayNumber));
+
             // Households evacuated (issue #358) make no trips of their own while away.
             planned = KeepForEvacuation(planned, EvacuationSystem.Of(World));
 
