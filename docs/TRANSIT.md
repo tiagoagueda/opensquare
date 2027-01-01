@@ -5307,8 +5307,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   other in calendar time (`Deliveries.HandlingSeconds` with the pace), so a gate
   handles the same tonnes a calendar day at every pace. The goods one buyer has more of the
   same off one train share its lorries and arrive with them (`TrafficEconomy.Supply.cs`,
-  saved in `freight.supply`). Lorries to a port or to an airport stand for themselves;
-  straight by road some are drawn for the others (docs/ECONOMY.md, "The days on the way").
+  saved in `freight.supply`). Of the lorries straight by road and of those to and from a
+  port or an airport some are drawn for the others (docs/ECONOMY.md, "The days on the way").
   Trains load first come first served up to what they carry (960 t for the
   container train, the wagons' payload for a yard's own); what does not fit is split
   and the rest waits for the next train (the shipment arrives in one more

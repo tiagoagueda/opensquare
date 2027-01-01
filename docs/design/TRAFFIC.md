@@ -395,9 +395,10 @@ were. A load that is not drawn (`FreightStats.Reckoned`):
 - takes its unloading bay when it gets there, in order of arrival with those drawn;
 - goes by the plain estimate where there is no road, as every load does.
 
-The goods map shows it as a line from seller to buyer, since no vehicle shows its way. Lorries
-of a freight yard are all drawn and stand for the full loads aboard. Those to a port
-or an airport are all drawn too, each for itself.
+The goods map shows it as a line from seller to buyer, since no vehicle shows its way. Those
+to and from a port or an airport go the same way: one that is not drawn carries what it hands
+in for a ship or a plane (`ReckonedLoad.Goods`) and hands it in when it is unloaded. Lorries
+of a freight yard are all drawn and stand for the full loads aboard.
 
 A lorry bound for a rolling road or a car shuttle is always drawn. Where several share its
 place on the train ([TRANSIT.md](../TRANSIT.md), "Rolling roads") it stands for those it has as it

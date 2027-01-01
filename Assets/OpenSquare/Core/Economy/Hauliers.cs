@@ -68,8 +68,11 @@ namespace OpenSquare.Core.Economy
     /// shipment waits, so a busy fleet delays deliveries. When no local
     /// haulier can, outside hauliers carry it at the outside rate and the
     /// money leaves the city (counted as haulage imported, which is room for
-    /// a new haulier). Deterministic: straight-line road times at the road
-    /// speed of <see cref="DirectFreight"/>; saved with the economy.
+    /// a new haulier). A vehicle is away for the seconds its trip takes on the
+    /// roads and at the bays as they are when it is booked
+    /// (<see cref="IRoadTimes"/>); with a carrier that has no roads, for the
+    /// straight line at the road speed of <see cref="DirectFreight"/>.
+    /// Deterministic; saved with the economy.
     /// </summary>
     public sealed partial class EconomyWorld
     {
@@ -84,6 +87,7 @@ namespace OpenSquare.Core.Economy
         List<(int vehicle, long freeAtMs)> m_HaulPlan = new List<(int, long)>();
         List<(int vehicle, long freeAtMs)> m_BestHaulPlan = new List<(int, long)>();
         long[] m_FreeScratch = new long[16];
+        readonly HaulLegs?[] m_LegsScratch = new HaulLegs?[3];
 
         /// <summary>Road shipments carried by the city's hauliers, and by outside hauliers, since the game started.</summary>
         public long HaulsByLocalHauliers { get; private set; }
@@ -149,10 +153,36 @@ namespace OpenSquare.Core.Economy
             return fleet;
         }
 
+        /// <summary>The three drives of a haulier's job, calendar ms, and whether the carrier's roads gave them: its bays are asked for too then.</summary>
+        struct HaulLegs
+        {
+            public bool OnRoads;
+            public long ToPickupMs, LoadedMs, BackMs;
+        }
+
+        HaulLegs LegsOf(IRoadTimes roads, Firm depot, in Shipment s, DeliveryVehicle kind)
+        {
+            int loaded = roads?.DriveSeconds(s.From, s.To, kind) ?? -1;
+            var legs = new HaulLegs { OnRoads = loaded >= 0, ToPickupMs = RoadMs(depot.Position, s.From), BackMs = RoadMs(s.To, depot.Position) };
+            if (!legs.OnRoads)
+            {
+                legs.LoadedMs = DirectFreight.LoadingMs + RoadMs(s.From, s.To);
+                return legs;
+            }
+
+            legs.LoadedMs = loaded * 1000L;
+            // Where only the depot is off the roads, the straight line stands for that drive.
+            int to = roads.DriveSeconds(depot.Position, s.From, kind), back = roads.DriveSeconds(s.To, depot.Position, kind);
+            if (to >= 0) legs.ToPickupMs = to * 1000L;
+            if (back >= 0) legs.BackMs = back * 1000L;
+            return legs;
+        }
+
         /// <summary>
         /// When the fleet's vehicles could be at the pickup for all the loads, and
         /// which vehicle takes each (and is then free again); false when no
-        /// vehicle of the fleet is big enough for a load. Changes nothing.
+        /// vehicle of the fleet is big enough for a load, or none is free within
+        /// <see cref="HaulBookingHorizonMs"/>. Changes nothing.
         /// </summary>
         bool PlanHaul(HaulierFleet fleet, Firm depot, in Shipment s, List<DeliveryLoad> loads, List<(int, long)> plan, out long pickupMs)
         {
@@ -163,9 +193,8 @@ namespace OpenSquare.Core.Economy
             if (m_FreeScratch.Length < n) m_FreeScratch = new long[Math.Max(n, m_FreeScratch.Length * 2)];
             for (int v = 0; v < n; v++) m_FreeScratch[v] = fleet.Vehicles[v].FreeAtMs;
 
-            long toPickup = RoadMs(depot.Position, s.From);
-            long loadedLeg = DirectFreight.LoadingMs + RoadMs(s.From, s.To);
-            long back = RoadMs(s.To, depot.Position);
+            var roads = Services.Freight as IRoadTimes;
+            Array.Clear(m_LegsScratch, 0, m_LegsScratch.Length);
             foreach (DeliveryLoad load in loads)
             {
                 int best = -1;
@@ -183,9 +212,18 @@ namespace OpenSquare.Core.Economy
                     }
                 }
 
-                if (best < 0) return false;
-                long pickup = bestStart + toPickup;
-                long free = pickup + loadedLeg + back;
+                if (best < 0 || bestStart - NowMs > HaulBookingHorizonMs) return false; // no route is looked for in vain
+                DeliveryVehicle taken = fleet.Vehicles[best].Kind;
+                HaulLegs legs = m_LegsScratch[(int)taken] ??= LegsOf(roads, depot, s, taken);
+                long pickup = bestStart + legs.ToPickupMs, there = pickup + legs.LoadedMs;
+                if (legs.OnRoads)
+                {
+                    var carried = new DeliveryLoad { Vehicle = taken, MassKg = load.MassKg };
+                    there += roads.BaySeconds(s, carried, false, (pickup - NowMs) / 1000) * 1000L;
+                    there += roads.BaySeconds(s, carried, true, (there - NowMs) / 1000) * 1000L;
+                }
+
+                long free = there + legs.BackMs;
                 m_FreeScratch[best] = free;
                 plan.Add((best, free));
                 pickupMs = Math.Max(pickupMs, pickup);

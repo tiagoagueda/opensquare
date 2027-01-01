@@ -7,8 +7,8 @@ using Unity.Mathematics;
 namespace OpenSquare.Simulation.Traffic
 {
     // Slow supply lines (issue #1694, docs/ECONOMY.md "The days on the way"): a drawn lorry at a freight yard stands for as many
-    // real ones as the calendar runs faster than the traffic. Straight by road only some are drawn (TrafficEconomy.Reckoned.cs);
-    // those of ships and of planes stand for themselves.
+    // real ones as the calendar runs faster than the traffic. All others, straight by road or of ships and planes, are
+    // drawn only in part (TrafficEconomy.Reckoned.cs).
     public sealed partial class TrafficFreightCarrier
     {
         /// <summary>How many times as fast as the traffic and the trains the calendar runs: 1 without one.</summary>

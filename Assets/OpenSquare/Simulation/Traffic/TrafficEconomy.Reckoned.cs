@@ -12,9 +12,10 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Traffic
 {
-    // Loads straight by road when the calendar runs faster than the traffic (issues #1694, #1783 and #1949, docs/ECONOMY.md "The
-    // days on the way"). Bays work by the calendar. Only so many vans and lorries drive as a street carries in an hour, each for
-    // several; the others are reckoned: they take their turn at the same bays and as long as their own route takes, undrawn.
+    // Loads straight by road, and those to and from ports and airports, when the calendar runs faster than the traffic (issues
+    // #1694, #1783 and #1949, docs/ECONOMY.md "The days on the way"). Bays work by the calendar. Only so many vans and lorries drive
+    // as a street carries in an hour, each for several; the others are reckoned: they take their turn at the same bays and as long
+    // as their own route takes, undrawn.
     public sealed partial class TrafficFreightCarrier
     {
         /// <summary>How detailed the simulation is: a coarser one draws fewer vans and lorries, as it does car trips (#816). Null: in full.</summary>
@@ -29,7 +30,7 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         public int RoadPace => math.max(1, Pace / DayPace);
 
-        /// <summary>One van or lorry straight by road is drawn for this many real ones.</summary>
+        /// <summary>One van or lorry is drawn for this many real ones, but at a freight yard (<see cref="Pace"/>).</summary>
         int RealPerDrawn => BusyHour.RealPerDrawn(RoadPace, BusyHour.LorriesPermille, Detail?.Invoke() ?? SimulationDetail.Full);
 
         /// <summary>The real vans and lorries that no drawn one stands for yet.</summary>
@@ -74,12 +75,20 @@ namespace OpenSquare.Simulation.Traffic
             while (count < m_Reckoned.Count && m_Reckoned[count].Tick <= now)
             {
                 ReckonedLoad r = m_Reckoned[count++];
-                ulong done = Handle(SiteOf(r.ToFirm, r.LinkId, r.To), r.To, r.Load, r.Cargo, InWindow(r.Load.Vehicle, r.To, r.Tick), out _, out _,
-                    r.Goods?.Stock ?? Core.Freight.StockClass.None, RoadPace);
+                ulong done = Handle(SiteOf(r.ToFirm, r.LinkId, r.To), r.To, r.Load, r.Cargo, InWindow(r.Load.Vehicle, r.To, r.Tick), out _, out _, pace: RoadPace);
                 Finish(r.Shipment, r.Goods, done);
             }
 
             if (count > 0) m_Reckoned.RemoveRange(0, count);
+        }
+
+        /// <summary>Adds the shipments that loads not drawn are taking to an airport: its book keeps how they are to be handled until they are there.</summary>
+        void AddReckonedForAir(HashSet<long> into)
+        {
+            foreach (ReckonedLoad r in m_Reckoned)
+            {
+                if (r.Goods.HasValue && AirFreightBook.IsAirLine(r.Goods.Value.Line)) into.Add(r.Shipment);
+            }
         }
 
         // The shipment by road dispatched last, and the ticks until the last of its loads is unloaded, as far as can be told then. Not saved: it is asked for at once.
