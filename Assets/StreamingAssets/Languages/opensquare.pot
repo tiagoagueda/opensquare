@@ -1832,8 +1832,9 @@ msgstr ""
 
 #. What the gate for lorries at a goods terminal is called in the city's list of projects.
 #. What the freight remover would take away, by the cursor (#1363): the gate for lorries of a railway goods terminal
+#. a part of a railway goods terminal: the gate lorries drive in by.
 #. a part of a railway goods terminal: where lorries drive in.
-#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+#: Assets/OpenSquare/Commands/FreightTerminalCommands.cs Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Preset.cs Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
 msgid "Lorry gate"
 msgstr ""
 
@@ -2085,6 +2086,7 @@ msgstr ""
 #. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1})": A text in the chat message. {0} is a name; {1} is the role
 #. A text in the loading tips. {0} is the t; {1} is the t
 #. A text in the real lines. {0} is the names of; {1} is the t
+#. By the cursor, why a ready-made railway goods terminal cannot be put down (#2128). {0} is the part that is in the way, such as "Container pad"; {1} is why, such as "A road is in the way"
 #. A text in the chart. {0} is the t; {1} is the format
 #. Console output in the tunnel console commands. {0} is the t; {1} is the value
 #. Console output in the warning console. {0} is the kind name; {1} is the any
@@ -2118,7 +2120,7 @@ msgstr ""
 #. A row in a panel in the placed asset inspector, beside the radio tower icon. {0} is the what; {1} is the kilometres
 #. A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
 #. A button label in the new game page (element os-side-choice). {0} is the t; {1} is the t
-#: Assets/OpenSquare/Commands/LandmarksLeftOut.cs Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/DistrictFocusHud.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs Assets/OpenSquare/UI/Hud/PreparednessHud.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/ScoreView.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HazardFacts.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/Commands/LandmarksLeftOut.cs Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/DistrictFocusHud.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs Assets/OpenSquare/UI/Hud/PreparednessHud.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/ScoreView.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HazardFacts.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "{0}: {1}"
 msgstr ""
@@ -8455,6 +8457,16 @@ msgstr ""
 #. what a railway terminal for lorries still needs before it opens: a gate where lorries check in.
 #: Assets/OpenSquare/Core/Freight/RollingRoads.cs
 msgid "It needs a gate for the lorries"
+msgstr ""
+
+#. why a lorry does not take the train that carries lorries: the terminal is outside its opening hours.
+#: Assets/OpenSquare/Core/Freight/RollingRoads.cs
+msgid "The terminal was closed"
+msgstr ""
+
+#. why a lorry does not take the train that carries lorries.
+#: Assets/OpenSquare/Core/Freight/RollingRoads.cs
+msgid "Its goods are dangerous, and the trains here do not take them"
 msgstr ""
 
 #. why a lorry does not take the train that carries lorries: driving is better.
@@ -24267,6 +24279,14 @@ msgstr ""
 msgid "Click a loading place, a store or a gate to remove it."
 msgstr ""
 
+#. By the cursor while a part of a railway goods terminal is drawn near several terminals (#2123): building it makes them a single one. {0} is how many there are, two or more; {1} is the name the single one has then, such as "Goods terminal 1"
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.Joins.cs
+#, csharp-format
+msgid "Joins {0} goods terminal into one: {1}"
+msgid_plural "Joins {0} goods terminals into one: {1}"
+msgstr[0] ""
+msgstr[1] ""
+
 #. By the cursor while a place for loading goods is drawn on a firm's land beside a railway track (#1363): it will be that firm's own. {0} is what the firm is, such as "Steelworks"
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.Sidings.cs
 #, csharp-format
@@ -24276,6 +24296,12 @@ msgstr ""
 #. By the cursor while a place for loading goods is drawn beside a railway track, on the land of an empty factory or shop (#1363)
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.Sidings.cs
 msgid "The own siding of the firm in that building. Closed, and kept up by the city, until a firm with goods moves in."
+msgstr ""
+
+#. By the cursor with a ready-made railway goods terminal (#2128): these parts of it are built, but may not take dangerous goods there. {0} is a list of parts, such as "Container pad, Shed"
+#: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.Zones.cs
+#, csharp-format
+msgid "Too close to others here to take dangerous goods: {0}"
 msgstr ""
 
 #. What the freight yard tool would lay, by the cursor (#1363). {0} is the number of tracks; {1} is their length
@@ -26094,6 +26120,11 @@ msgstr ""
 #. why a ready-made railway goods terminal cannot be put down: the game has none of the kind asked for.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Preset.cs
 msgid "There is no ready-made terminal of this kind"
+msgstr ""
+
+#. why a ready-made railway goods terminal cannot be put down where the player points: lorries could not reach it.
+#: Assets/OpenSquare/Simulation/Freight/FreightQueries.Preset.cs
+msgid "Its lorry gate must face a road: point nearer to one, or turn it"
 msgstr ""
 
 #. The name of a railway goods terminal the player has not named. {0} is its number
@@ -41021,7 +41052,8 @@ msgid "Freight trains"
 msgstr ""
 
 #. A legend entry of the goods lens: goods on their way by ship (#723). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#. Heading on the card of a port: its ships and where they are. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Inspect/PortInspector.cs
 msgid "Ships"
 msgstr ""
 
@@ -56437,6 +56469,192 @@ msgstr ""
 msgid "{0}, {1}: vacant"
 msgstr ""
 
+#. Title of the card of a jetty where tankers bring or fetch oil, chemicals or gas. Short text: keep the translation short too
+#. name of the asset core.europe-ports/tanker-jetty.
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs Assets/StreamingAssets/Packages/core.europe-ports/assets/tanker-jetty/asset.toml
+msgid "Tanker jetty"
+msgstr ""
+
+#. Title of the card of a quay with its cranes, where cargo ships load and unload. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "Cargo port"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "No ship is on its way"
+msgstr ""
+
+#. On the card of a port. {0} is a number of days of the calendar
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "The next ship is here in less than a day"
+msgstr ""
+
+#. On the card of a port. {0} is a number of days of the calendar
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "The next ship is here in about {0} day"
+msgid_plural "The next ship is here in about {0} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "Beyond the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "Coming in from the sea"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "Sailing to its berth"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "At anchor, until a berth is free"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "Alongside, loading and unloading"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "It leaves in less than a day"
+msgstr ""
+
+#. On the card of a port, under "Alongside, loading and unloading". {0} is a number of days of the calendar
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "It leaves in about {0} day"
+msgid_plural "It leaves in about {0} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "On its way out to sea"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "It is here in less than a day"
+msgstr ""
+
+#. On the card of a port, under where a ship is. {0} is a number of days of the calendar
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "It is here in about {0} day"
+msgid_plural "It is here in about {0} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On the card of a port, under a kind of goods. {0} is a weight
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "{0} waiting here for a ship"
+msgstr ""
+
+#. On the card of a port, under a kind of goods. {0} is a weight of goods for the city that lie at other ports
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "{0} waiting beyond the map to come in"
+msgstr ""
+
+#. On the card of a port, under a kind of goods. {0} is the weight taken off ships, {1} the weight put on ships
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "Last month: {0} off ships, {1} on"
+msgstr ""
+
+#. On the card of a port, under "Last month: ...". {0} is the weight taken off ships, {1} the weight put on ships
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "This month so far: {0} off, {1} on"
+msgstr ""
+
+#. On the card of a port: what ships paid the city for calling there. {0} is an amount of money
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "Harbour dues last month: {0}"
+msgstr ""
+
+#. On the card of a port, under "Harbour dues last month". {0} is an amount of money
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "This month so far: {0}"
+msgstr ""
+
+#. On the card of a port. {0} is the money its quays, cranes and tanks and the people working there cost each month
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "Upkeep and wages a month: {0}"
+msgstr ""
+
+#. On the card of a port. {0} is a length, {1} a depth of water, {2} how deep ships may lie in it
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "{0} of quay, {1} deep at low tide, for ships up to {2} draught"
+msgstr ""
+
+#. On the card of a port. {0} is a number of berths (places where a ship lies)
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "{0} berth is too shallow"
+msgid_plural "{0} berths are too shallow"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On the card of a port. {0} is a number of cranes that lift containers
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "{0} container crane"
+msgid_plural "{0} container cranes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On the card of a port, under the number of container cranes. {0} is a number of cranes that lift anything but containers
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "{0} harbour crane for other goods"
+msgid_plural "{0} harbour cranes for other goods"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On the card of a tanker jetty. {0} is the weight its tanks hold
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "Its tanks hold {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "The water is not deep enough for a tanker"
+msgstr ""
+
+#. On the card of a port no ship comes to. {0} is a depth of water
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+#, csharp-format
+msgid "Cargo ships need {0} of water at low tide, all along the quay"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "Ships have no way from here to the open sea"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "No road comes near for the lorries"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PortFacts.cs
+msgid "No container crane: ships unload with their own gear, three times slower"
+msgstr ""
+
+#. Heading on the card of a port: the goods waiting for a ship. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/PortInspector.cs
+msgid "Goods waiting"
+msgstr ""
+
+#. Heading on the card of a port: the goods taken off and put on ships in a month. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/PortInspector.cs
+msgid "Off and on ships"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/ProblemFacts.cs
 msgid "Road being built"
 msgstr ""
@@ -57338,6 +57556,25 @@ msgstr ""
 #, csharp-format
 msgid "Lorries driven on {0}, driven off {1}, left behind {2}"
 msgstr ""
+
+#. On the card of a railway terminal where lorries drive onto trains, when none queues there.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+msgid "No lorry with goods to or from beyond the map has come by yet"
+msgstr ""
+
+#. On the card of a railway terminal where lorries drive onto trains, when none queues there. {0} is the reason, a sentence of its own such as "The road is better for this lorry".
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "The last lorry went by road. {0}"
+msgstr ""
+
+#. On the card of a railway terminal where lorries drive onto trains, and in the console. {0} is how many lorries could have taken the train since this city was opened, {1} how many of them did.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "{0} lorry could choose the train since the city was opened, {1} took it"
+msgid_plural "{0} lorries could choose the train since the city was opened, {1} took it"
+msgstr[0] ""
+msgstr[1] ""
 
 #. one line of the shuttle console command, for trains that carry lorries with their drivers out of the map: {0} the line's number, {1} lorry places a train, {2} lorries queueing at the terminal and {3} beyond the map, {4} aboard its trains, {5} driven on, {6} driven off at the other end, {7} left behind when it stopped, {8} empty or " (not running now)" or " (closed now)"
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
@@ -67479,11 +67716,6 @@ msgstr ""
 #. description of the asset core.europe-ports/tank-farm.
 #: Assets/StreamingAssets/Packages/core.europe-ports/assets/tank-farm/asset.toml
 msgid "Six floating-roof storage tanks of 30 m inside a bunded yard, for crude oil or oil products, with the pipe manifold to the jetty and a pump house."
-msgstr ""
-
-#. name of the asset core.europe-ports/tanker-jetty.
-#: Assets/StreamingAssets/Packages/core.europe-ports/assets/tanker-jetty/asset.toml
-msgid "Tanker jetty"
 msgstr ""
 
 #. description of the asset core.europe-ports/tanker-jetty.
