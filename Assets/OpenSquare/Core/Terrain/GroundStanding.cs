@@ -483,15 +483,81 @@ namespace OpenSquare.Core.Terrain
 
         // ------------------------------------------------------------------ sites
 
+        // ------------------------------------------------------------------ building on the ground
+
+        /// <summary>Two outlines that meet by less than this do not overlap, metres: a wall against a wall.</summary>
+        public const float SliverM = 0.05f;
+
+        /// <summary>
+        /// Whether something stands on any of an outline's ground (its corners, in order), for who would put a building
+        /// there (#1868): every site counts with the whole plot it stands on. Roads and what lies below do not, they have checks of their own.
+        /// </summary>
+        public bool Taken(float[] xs, float[] zs)
+        {
+            if (xs == null || zs == null || xs.Length < 3 || xs.Length != zs.Length) return false;
+            float cx = 0f, cz = 0f;
+            for (int k = 0; k < xs.Length; k++)
+            {
+                cx += xs[k] / xs.Length;
+                cz += zs[k] / zs.Length;
+            }
+
+            // Drawn in by a sliver, so that a neighbour wall to wall is none.
+            var ownXs = new float[xs.Length];
+            var ownZs = new float[zs.Length];
+            for (int k = 0; k < xs.Length; k++)
+            {
+                float dx = cx - xs[k], dz = cz - zs[k], d = (float)Math.Sqrt(dx * dx + dz * dz);
+                float by = d > 1e-3f ? Math.Min(0.5f, SliverM * 1.5f / d) : 0f;
+                ownXs[k] = xs[k] + dx * by;
+                ownZs[k] = zs[k] + dz * by;
+            }
+
+            foreach (Site s in m_Sites)
+            {
+                if (Overlap(ownXs, ownZs, s.PlotXs, s.PlotZs) || !ReferenceEquals(s.PlotXs, s.Xs) && Overlap(ownXs, ownZs, s.Xs, s.Zs)) return true;
+            }
+
+            return false;
+        }
+
+        static bool Overlap(float[] axs, float[] azs, float[] bxs, float[] bzs)
+        {
+            for (int a = 0, p = axs.Length - 1; a < axs.Length; p = a++)
+            for (int b = 0, q = bxs.Length - 1; b < bxs.Length; q = b++)
+            {
+                if (Cross(axs[p], azs[p], axs[a], azs[a], bxs[q], bzs[q], bxs[b], bzs[b])) return true;
+            }
+
+            // None crosses where one lies within the other, or both are the same.
+            return AnyInside(axs, azs, bxs, bzs) || AnyInside(bxs, bzs, axs, azs);
+        }
+
+        /// <summary>Whether a corner or the middle of the first outline lies in the second.</summary>
+        static bool AnyInside(float[] axs, float[] azs, float[] bxs, float[] bzs)
+        {
+            float cx = 0f, cz = 0f;
+            for (int k = 0; k < axs.Length; k++)
+            {
+                if (Inside(bxs, bzs, axs[k], azs[k])) return true;
+                cx += axs[k] / axs.Length;
+                cz += azs[k] / azs.Length;
+            }
+
+            return Inside(axs, azs, cx, cz) && Inside(bxs, bzs, cx, cz);
+        }
+
         static StandingThing Mark(Site s) => new StandingThing((s.MinX + s.MaxX) * 0.5f, (s.MinZ + s.MaxZ) * 0.5f,
             Math.Max(3f, 0.5f * (float)Math.Sqrt((s.MaxX - s.MinX) * (s.MaxX - s.MinX) + (s.MaxZ - s.MinZ) * (s.MaxZ - s.MinZ))), s.Reason);
 
-        static bool Inside(Site s, float x, float z)
+        static bool Inside(Site s, float x, float z) => Inside(s.Xs, s.Zs, x, z);
+
+        static bool Inside(float[] xs, float[] zs, float x, float z)
         {
             bool inside = false;
-            for (int a = 0, b = s.Xs.Length - 1; a < s.Xs.Length; b = a++)
+            for (int a = 0, b = xs.Length - 1; a < xs.Length; b = a++)
             {
-                if (s.Zs[a] > z != s.Zs[b] > z && x < (s.Xs[b] - s.Xs[a]) * (z - s.Zs[a]) / (s.Zs[b] - s.Zs[a]) + s.Xs[a]) inside = !inside;
+                if (zs[a] > z != zs[b] > z && x < (xs[b] - xs[a]) * (z - zs[a]) / (zs[b] - zs[a]) + xs[a]) inside = !inside;
             }
 
             return inside;

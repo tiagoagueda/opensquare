@@ -378,5 +378,34 @@ namespace OpenSquare.Tests
             Assert.That(stopped, Is.GreaterThan(0));
             Assert.That(clock.ElapsedMilliseconds, Is.LessThan(5_000), "looking at every road point each time takes minutes");
         }
+
+        // ---- building on the ground (#1868)
+
+        static bool Taken(GroundStanding s, float x0, float z0, float x1, float z1) => s.Taken(new[] { x0, x1, x1, x0 }, new[] { z0, z0, z1, z1 });
+
+        [Test]
+        public void NothingIsBuiltOnWhatStandsThere()
+        {
+            GroundStanding s = WithHouse();
+            Assert.That(Taken(s, 6f, 5f, 30f, 30f), Is.True, "a corner on it");
+            Assert.That(Taken(s, 4f, 4f, 6f, 6f), Is.True, "within it");
+            Assert.That(Taken(s, -50f, -50f, 50f, 50f), Is.True, "round it");
+            Assert.That(Taken(s, -5f, 4f, 20f, 6f), Is.True, "across it, no corner of either in the other");
+            Assert.That(Taken(s, 0f, 0f, 12f, 10f), Is.True, "the very same place");
+            Assert.That(Taken(s, 12f, 0f, 24f, 10f), Is.False, "wall to wall");
+            Assert.That(Taken(s, 0f, 10.5f, 12f, 20f), Is.False, "behind it");
+            Assert.That(Taken(new GroundStanding(), 0f, 0f, 10f, 10f), Is.False);
+            Assert.That(s.Taken(null, null), Is.False);
+        }
+
+        [Test]
+        public void AGardenIsNotFreeGroundEither()
+        {
+            var s = new GroundStanding();
+            s.AddSite(House, new[] { 10f, 20f, 20f, 10f }, new[] { 10f, 10f, 20f, 20f }, new[] { 0f, 30f, 30f, 0f }, new[] { 0f, 0f, 40f, 40f });
+            Assert.That(Taken(s, 2f, 25f, 8f, 35f), Is.True);
+            Assert.That(Taken(s, 31f, 0f, 40f, 40f), Is.False);
+        }
+
     }
 }

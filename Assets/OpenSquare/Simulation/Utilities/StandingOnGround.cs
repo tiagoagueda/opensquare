@@ -79,10 +79,16 @@ namespace OpenSquare.Simulation.Utilities
         public static GroundStanding Near(EntityManager em, float4 bounds, bool works = true, bool roads = true) =>
             Near(em, bounds, new Asking { Walls = works, Canals = works, Roads = roads });
 
+        /// <summary>
+        /// What stands on the area alone, without its roads and what lies below: for who would put a building there
+        /// (#1868, <see cref="GroundStanding.Taken"/>), read once for as many places in it as are tried.
+        /// </summary>
+        public static GroundStanding Sites(EntityManager em, float4 bounds) => Gather(em, bounds, new Asking { Roads = false, Below = false });
+
         /// <summary>What works being planned leave out of what stands: themselves, what they join, and what stood with them before an undo.</summary>
         sealed class Asking
         {
-            public bool Walls = true, Canals = true, Roads = true;
+            public bool Walls = true, Canals = true, Roads = true, Below = true;
 
             /// <summary>The wall or canal being reshaped or taken away, 0 for none.</summary>
             public int Work;
@@ -108,7 +114,7 @@ namespace OpenSquare.Simulation.Utilities
             AddAirports(em, near);
             AddLines(em, near);
             AddWaterworks(near, asking);
-            AddBelow(em, near);
+            if (asking.Below) AddBelow(em, near);
             if (asking.Roads) AddRoads(em, near, asking.Before);
             return standing;
         }
