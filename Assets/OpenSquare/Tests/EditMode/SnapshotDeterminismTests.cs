@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -473,12 +474,12 @@ namespace OpenSquare.Tests
         /// The smoke test's shape: the game's own packages and ruleset loaded (the economy's goods and rules
         /// as in a real game), a join at tick 837 and 4200 ticks after it, past the first calendar hour (the
         /// economy's first hourly step; 4500 ticks an hour at a day an hour). Compared every 30 ticks, as
-        /// the session hashes, and at every tick of the hour's turn.
+        /// the session hashes, and at every tick of the hour's turn. Played over many frames (#2135): Unity gives
+        /// temporary memory back only between frames, and ten thousand ticks in one took more than 4 GB.
         /// </summary>
-        [TestCase(Scene.EmptyMap, TestName = "EverySection_EmptyMap_RealContent_PastTheFirstHour")]
-        [TestCase(Scene.City, TestName = "EverySection_City_RealContent_PastTheFirstHour")]
+        [UnityTest]
         [Timeout(TestTimeouts.Slow)]
-        public void EverySectionGoesOnAlikeWithTheGamesContent(Scene scene)
+        public IEnumerator EverySectionGoesOnAlikeWithTheGamesContent([Values(Scene.EmptyMap, Scene.City)] Scene scene)
         {
             SnapshotTick = 837;
             End = 837 + 4200;
@@ -487,7 +488,8 @@ namespace OpenSquare.Tests
             try
             {
                 Assert.That(Scripting.GameContent.StartGame(null, null, null, errors), Is.True, string.Join("; ", errors));
-                Run(scene, everySystem: true);
+                IEnumerator run = RunInFrames(scene, everySystem: true);
+                while (run.MoveNext()) yield return null;
             }
             finally
             {
@@ -508,9 +510,11 @@ namespace OpenSquare.Tests
         public void TwoFreshRunsMakeTheSameSnapshot(Scene scene)
         {
             LogAssert.ignoreFailingMessages = true;
-            byte[] first = RunOriginal(scene, true, out Dictionary<ulong, Dictionary<string, byte[]>> ranOn, null, null);
-            RunLoaded(scene, true, first, ranOn, new StringBuilder(), null, null);
-            byte[] second = RunOriginal(scene, true, out _, null, null);
+            Original one = new Original(), two = new Original();
+            InOneFrame(RunOriginal(scene, true, one, null, null));
+            InOneFrame(RunLoaded(scene, true, one, new List<(ulong, List<string>)>(), new StringBuilder(), null, null));
+            InOneFrame(RunOriginal(scene, true, two, null, null));
+            byte[] first = one.Snapshot, second = two.Snapshot;
             if (first.SequenceEqual(second)) return;
 
             var errors = new List<string>();
@@ -551,19 +555,41 @@ namespace OpenSquare.Tests
             }
         }
 
-        void Run(Scene scene, bool everySystem)
+        /// <summary>How many ticks a test that plays over several frames plays in each.</summary>
+        const int TicksAFrame = 100;
+
+        /// <summary>What a run from a new game left: the snapshot, and every section at each tick compared after it.</summary>
+        sealed class Original
+        {
+            public byte[] Snapshot;
+            public readonly Dictionary<ulong, Dictionary<string, byte[]>> Recorded = new();
+        }
+
+        static void InOneFrame(IEnumerator run)
+        {
+            while (run.MoveNext()) { }
+        }
+
+        void Run(Scene scene, bool everySystem) => InOneFrame(RunInFrames(scene, everySystem));
+
+        IEnumerator RunInFrames(Scene scene, bool everySystem)
         {
             // Systems may log errors in a bare world (no ruleset, no packages): they are reported, not failures.
             LogAssert.ignoreFailingMessages = true;
             var report = new StringBuilder();
 
             // Pass 1: A runs on and is recorded, then B loads and is compared.
-            byte[] snapshot = RunOriginal(scene, everySystem, out Dictionary<ulong, Dictionary<string, byte[]>> ranOn, null, null);
+            var original = new Original();
+            IEnumerator run = RunOriginal(scene, everySystem, original, null, null);
+            while (run.MoveNext()) yield return null;
+            byte[] snapshot = original.Snapshot;
             report.AppendLine($"{scene}, {(everySystem ? "every system" : "the small set")}: snapshot at tick {SnapshotTick}, {snapshot.Length} bytes; " +
                               $"{SaveRegistry.Sections.Count} sections.");
             AppendLogs(report, "while A ran");
 
-            List<(ulong tick, List<string> sections)> differing = RunLoaded(scene, everySystem, snapshot, ranOn, report, null, null);
+            var differing = new List<(ulong tick, List<string> sections)>();
+            run = RunLoaded(scene, everySystem, original, differing, report, null, null);
+            while (run.MoveNext()) yield return null;
             AppendLogs(report, "while B ran");
 
             // Logged now as well, so pass 2 failing cannot lose what pass 1 found.
@@ -580,14 +606,17 @@ namespace OpenSquare.Tests
                 report.AppendLine($"Pass 2: dumping the systems and static sessions of {ns} (and {CoreNamespace(ns)}) at ticks {string.Join(", ", ticks.OrderBy(t => t))}, " +
                                   $"for '{section.Id}' ({section.GetType().Name}).");
                 var dumpsA = new Dictionary<ulong, List<(string, string)>>();
-                byte[] again = RunOriginal(scene, everySystem, out Dictionary<ulong, Dictionary<string, byte[]>> ranOnAgain, ticks, (t, s) => dumpsA[t] = DumpNamespace(s, ns));
-                if (!again.SequenceEqual(snapshot))
+                var again = new Original();
+                run = RunOriginal(scene, everySystem, again, ticks, (t, s) => dumpsA[t] = DumpNamespace(s, ns));
+                while (run.MoveNext()) yield return null;
+                if (!again.Snapshot.SequenceEqual(snapshot))
                 {
                     report.AppendLine("   NOTE: the second run of A made another snapshot than the first: the run from scratch is not deterministic either.");
                 }
 
                 var dumpsB = new Dictionary<ulong, List<(string, string)>>();
-                RunLoaded(scene, everySystem, again, ranOnAgain, new StringBuilder(), ticks, (t, s) => dumpsB[t] = DumpNamespace(s, ns));
+                run = RunLoaded(scene, everySystem, again, new List<(ulong, List<string>)>(), new StringBuilder(), ticks, (t, s) => dumpsB[t] = DumpNamespace(s, ns));
+                while (run.MoveNext()) yield return null;
                 foreach (ulong t in ticks.OrderBy(t => t))
                 {
                     if (!dumpsA.TryGetValue(t, out var da) || !dumpsB.TryGetValue(t, out var db)) continue;
@@ -602,58 +631,57 @@ namespace OpenSquare.Tests
             Assert.That(differing, Is.Empty, text);
         }
 
-        /// <summary>Runs A from a new game to the snapshot (returned) and on to the end, recording every section each tick; then throws A away.</summary>
-        byte[] RunOriginal(Scene scene, bool everySystem, out Dictionary<ulong, Dictionary<string, byte[]>> recorded, HashSet<ulong> dumpAt,
-            Action<ulong, Sim> dump)
+        /// <summary>Runs A from a new game to the snapshot and on to the end, recording every section each tick; then throws A away.</summary>
+        IEnumerator RunOriginal(Scene scene, bool everySystem, Original original, HashSet<ulong> dumpAt, Action<ulong, Sim> dump)
         {
             ResetSession();
             OpenMap();
             Sim a = NewSim("A", everySystem);
+            int steps = 0;
             while (a.CurrentTick < SnapshotTick)
             {
                 Step(a, scene);
+                if (++steps % TicksAFrame == 0) yield return null;
             }
 
-            Assert.That(MultiplayerSnapshots.TryCapture(a.Em, out byte[] snapshot, out string notReady), Is.True, notReady);
-            recorded = new Dictionary<ulong, Dictionary<string, byte[]>>();
+            Assert.That(MultiplayerSnapshots.TryCapture(a.Em, out original.Snapshot, out string notReady), Is.True, notReady);
             while (true)
             {
                 ulong tick = a.CurrentTick;
-                if (Compared(tick)) recorded[tick] = Sections(a);
+                if (Compared(tick)) original.Recorded[tick] = Sections(a);
                 if (dumpAt != null && dumpAt.Contains(tick)) dump(tick, a);
                 if (tick >= End) break;
                 Step(a, scene);
+                if (++steps % TicksAFrame == 0) yield return null;
             }
 
             Dispose(a);
-            return snapshot;
         }
 
         /// <summary>
         /// Loads the snapshot into a fresh world after resetting the session as a load does, runs
-        /// it to the end and compares every section with A's each tick. Returns the ticks where any
-        /// differ, with the differing sections in save order.
+        /// it to the end and compares every section with A's each tick. <paramref name="differing"/> gets the
+        /// ticks where any differ, with the differing sections in save order.
         /// </summary>
-        List<(ulong, List<string>)> RunLoaded(Scene scene, bool everySystem, byte[] snapshot, Dictionary<ulong, Dictionary<string, byte[]>> reference,
-            StringBuilder report, HashSet<ulong> dumpAt, Action<ulong, Sim> dump)
+        IEnumerator RunLoaded(Scene scene, bool everySystem, Original original, List<(ulong, List<string>)> differing, StringBuilder report,
+            HashSet<ulong> dumpAt, Action<ulong, Sim> dump)
         {
             ResetSession();
             OpenMap(); // as GameFlow.Restore opens the save's map afresh
             Sim b = NewSim("B", everySystem);
             var errors = new List<string>();
             var warnings = new List<string>();
-            Assert.That(MultiplayerSnapshots.RestoreInto(b.Em, snapshot, Player, errors, warnings), Is.True, string.Join(" ", errors));
+            Assert.That(MultiplayerSnapshots.RestoreInto(b.Em, original.Snapshot, Player, errors, warnings), Is.True, string.Join(" ", errors));
             if (warnings.Count > 0) report.AppendLine("B's load warnings: " + string.Join(" | ", warnings));
 
-            var differing = new List<(ulong, List<string>)>();
             var reported = new HashSet<string>();
             var reportedLocal = new HashSet<string>();
-            int lines = 0;
+            int lines = 0, steps = 0;
             while (true)
             {
                 ulong tick = b.CurrentTick;
                 if (dumpAt != null && dumpAt.Contains(tick)) dump(tick, b);
-                if (reference.TryGetValue(tick, out Dictionary<string, byte[]> theirs))
+                if (original.Recorded.TryGetValue(tick, out Dictionary<string, byte[]> theirs))
                 {
                     Dictionary<string, byte[]> ours = Sections(b);
                     List<string> all = SaveRegistry.Sections.Select(s => s.Id).Prepend(WorldSaver.EntitiesChunk)
@@ -692,12 +720,12 @@ namespace OpenSquare.Tests
 
                 if (tick >= End) break;
                 Step(b, scene);
+                if (++steps % TicksAFrame == 0) yield return null;
             }
 
             if (differing.Count == 0) report.AppendLine($"Every section equal at every tick from {SnapshotTick} to {End}.");
             else report.AppendLine($"{differing.Count} of the ticks compared differ (from {SnapshotTick} to {End}, every {Stride}); sections that ever differed: {string.Join(", ", reported)}.");
             Dispose(b);
-            return differing;
         }
 
         void Dispose(Sim s)
