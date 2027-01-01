@@ -3,6 +3,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -143,7 +144,8 @@ namespace OpenSquare.Simulation.Roads
             float3[] drawn = RoadGrading.CurveProfile(curve);
             BridgePath straight = Risen(drawn, new List<(float along, float height)>(), curve.A.y, curve.D.y), path = straight;
             BridgeStation[] stations = straight.Stations(map);
-            float grade = math.min(plan.MaxGrade, MaxGradeOf(section, bridged: true)), least = RoadSpec.MinSegmentLength + 1f;
+            GradeLimits limits = BridgeGrades(plan, section);
+            float grade = plan.Shape.Tunnel.Ramps == RampSlope.Gentle ? limits.Gentle : limits.Normal, least = RoadSpec.MinSegmentLength + 1f;
             var over = new HashSet<int>(); // the crossings it must pass over
             var bends = new List<(float along, float height)>();
             for (int round = 0; round < CrestRounds; round++)
@@ -192,6 +194,31 @@ namespace OpenSquare.Simulation.Roads
                 plan.Underpass.Add((straight.TAt(along), height));
                 plan.Crest = true;
             }
+        }
+
+        /// <summary>How steep the ramps to this line's bridges may be, and the gentle slope of what runs on it.</summary>
+        static GradeLimits BridgeGrades(RoadPlan plan, CrossSection section) =>
+            TunnelGrades.OnBridge(plan.Grades, math.min(plan.MaxGrade, MaxGradeOf(section, bridged: true)));
+
+        /// <summary>
+        /// A line drawn between the ground and a height, with a slope chosen (<see cref="TunnelWish.Ramps"/>, as for a tunnel's
+        /// ramps): up at that slope, then level. Nothing where it climbs over something already (<see cref="PlanCrest"/>).
+        /// </summary>
+        static void PlanRise(RoadPlan plan, TerrainMap map, in Bezier3 curve, CrossSection section, RoadVerticalMode mode,
+            List<(Entity segment, float tOnSegment, float tOnRoad, float3 point)> crossings)
+        {
+            if (plan.Shape.Tunnel.Ramps == RampSlope.Auto || map == null || !Bridged(mode) || mode.Tunnels() || plan.Underpass.Count > 0
+                || ImportsAsMapped || s_AsItStood || s_AllowSystemLinks) return;
+            float start = curve.A.y - map.HeightAt(curve.A.xz), end = curve.D.y - map.HeightAt(curve.D.xz);
+            bool up = math.abs(start) < RoadEngineering.JoinTolerance && end >= RampFoot && curve.D.y > curve.A.y;
+            bool down = math.abs(end) < RoadEngineering.JoinTolerance && start >= RampFoot && curve.A.y > curve.D.y;
+            if (!up && !down) return;
+            var arc = new ArcLength(curve);
+            var joints = new List<float>();
+            foreach (var c in crossings) joints.Add(arc.DistanceAt(c.tOnRoad));
+            if (!TunnelGrades.RiseBend(BridgeGrades(plan, section), plan.Shape.Tunnel.Ramps, arc.Length, curve.A.y, curve.D.y, RoadSpec.MinSegmentLength + 1f, joints, out (float s, float height) bend)) return;
+            plan.Underpass.Add((arc.TAt(bend.s), bend.height));
+            plan.Crest = true;
         }
 
         /// <summary>A road's line at the heights its ends and the bends between them give it.</summary>

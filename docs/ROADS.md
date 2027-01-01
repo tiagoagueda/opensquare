@@ -978,6 +978,12 @@ Elevated roads are carried on bridges designed from the road's profile by
    not climbed over. It climbs over a ships' channel to a fixed bridge where there is
    room for that; one that opens is the game's pick only where there is none. With no room to climb the refusal says by how much it is too low. The
    grade changes at a bend with no vertical curve. Not in tunnel mode, which dives instead.
+   **How steep** (`TunnelWish.Ramps`, the row "Bridge ramps", `road ramps` in the console; one choice
+   with a tunnel's ramps): automatic climbs over things as steeply as allowed and keeps a line from the
+   ground to a height at the even slope it is drawn with. Gentle climbs no steeper than the gentle
+   slope of what runs there (TUNNELS.md), and a refusal then says that steeper ramps would climb higher. With gentle
+   or normal, a line from the ground to a height climbs at that slope and then runs level
+   (`PlanRise`, `TunnelGrades.RiseBend`). A short steeper ramp is for tunnels only, so steep is as normal here.
 3. **Piers.** Zones no pier may stand in (with a 2 m margin) become single
    spans; the free stretches between them get evenly spaced piers, 30 m apart
    low down and up to 70 m apart for tall piers. Spans under 12 m are folded

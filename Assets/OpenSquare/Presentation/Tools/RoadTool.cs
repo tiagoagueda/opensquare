@@ -393,7 +393,9 @@ namespace OpenSquare.Presentation.Tools
             get
             {
                 (float start, float end) = EndHeights;
-                return new RoadShape(Bridge, start, end) { BridgeForm = BridgeForm, Piers = Piers, Walls = Walls, Tunnel = Vertical.Tunnels() ? Tunnel : default };
+                return new RoadShape(Bridge, start, end) { BridgeForm = BridgeForm, Piers = Piers, Walls = Walls,
+                    // a bridge takes the slope of its ramps from the same choice (#1765)
+                    Tunnel = Vertical.Tunnels() ? Tunnel : Vertical.Elevates() ? new TunnelWish { Ramps = Tunnel.Ramps } : default };
             }
         }
 

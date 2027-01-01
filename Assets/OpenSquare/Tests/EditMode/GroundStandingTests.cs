@@ -224,6 +224,48 @@ namespace OpenSquare.Tests
             Assert.That(Under(8f).Judge(end, Flat).Allowed, Is.True);
         }
 
+        /// <summary>The bridge of a canal, a funicular or a monorail keeps its room as a road's does (#1765).</summary>
+        [TestCase(0f)]
+        [TestCase(0.3f)]
+        public void TheGroundMayNotRiseIntoTheBridgeOfAnotherLine(float climb)
+        {
+            static GroundStanding Under(float underside, float climb)
+            {
+                var s = new GroundStanding();
+                s.AddDeck(new Vector3(-40f, 100f + underside - 40f * climb, 0f), new Vector3(40f, 100f + underside + 40f * climb, 0f), 4f);
+                return s;
+            }
+
+            GroundStanding high = Under(20f, climb);
+            Assert.That(high.Judge(Brush(0f, 0f, 20f, 10f), Flat).Allowed, Is.True, "room is left");
+            GroundVerdict into = high.Judge(Brush(0f, 0f, 20f, 25f), Flat);
+            Assert.That(into.Reason, Is.EqualTo(GroundStanding.BuriesBridge));
+            Assert.That(into.Things.Count, Is.EqualTo(1), "told once");
+            Assert.That(high.Judge(Brush(0f, 60f, 40f, 25f), Flat).Allowed, Is.True, "a hill beside it");
+            Assert.That(high.Judge(Brush(0f, 0f, 20f, -25f), Flat).Allowed, Is.True, "a pit under it");
+            Assert.That(high.JudgeStrip(new[] { 0f, 0f }, new[] { -60f, 60f }, 6f, 3f, false, Flat).Allowed, Is.True, "a canal under it");
+            if (climb > 0f)
+            {
+                Assert.That(high.Judge(Brush(-36f, 0f, 20f, 12f), Flat).Allowed, Is.False, "at its low end");
+                Assert.That(high.Judge(Brush(36f, 0f, 20f, 12f), Flat).Allowed, Is.True, "at its high end");
+            }
+        }
+
+        [Test]
+        public void TheGroundThatFollowsAnEvenRoadMayNotRiseIntoTheBridgeOfAnotherLine()
+        {
+            GroundStanding Under(float underside)
+            {
+                GroundStanding s = With(Road(0.08f, curve: true));
+                s.AddDeck(new Vector3(0f, 100f + underside, -100f), new Vector3(0f, 100f + underside, 100f), 4f);
+                return s;
+            }
+
+            MovedGround end = Brush(-100f, 0f, 60f, 4f);
+            Assert.That(Under(1.5f).Judge(end, Flat).Reason, Is.EqualTo(GroundStanding.BuriesBridge));
+            Assert.That(Under(6.5f).Judge(end, Flat).Allowed, Is.True);
+        }
+
         [Test]
         public void TheGroundBesideARoadIsGradedOnlyAsFarAsItMust()
         {

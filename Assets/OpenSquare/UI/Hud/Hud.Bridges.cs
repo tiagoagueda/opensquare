@@ -8,6 +8,7 @@ using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Tools;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
@@ -88,6 +89,28 @@ namespace OpenSquare.UI
             }
 
             RegisterBridgeLines(group, prefix, order + 3, () => Shown("bridge-lines"));
+
+            // How steep the ramps up to it are: one choice with a tunnel's, which has a row of its own.
+            void Ramps(string id, [Localised] string name, string icon, RampSlope slope) =>
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = prefix + "bridge.ramps." + id, Group = group, Row = "bridge-ramps", Order = order + 3, LucideIcon = icon, Name = name,
+                    // no short ramp of a bridge may be steeper, so a tunnel's steep is the normal one here
+                    IsSelected = () => (RoadTool.Tunnel.Ramps == RampSlope.Steep ? RampSlope.Normal : RoadTool.Tunnel.Ramps) == slope,
+                    Select = () =>
+                    {
+                        TunnelWish wish = RoadTool.Tunnel;
+                        wish.Ramps = slope;
+                        RoadTool.Tunnel = wish;
+                    },
+                    Shown = () => Shown("bridge-ramps"),
+                });
+            // TRANSLATORS: A choice of the road tool for a new bridge, shown on mouse-over: the road climbs evenly from one end to the other
+            Ramps("auto", "Bridge ramps: one even slope, as drawn", "sparkles", RampSlope.Auto);
+            // TRANSLATORS: A choice of the road tool for a new bridge, shown on mouse-over
+            Ramps("gentle", "Bridge ramps: gentle and long, easy for bicycles, wheelchairs and heavy vehicles", GameIcons.RampGentle, RampSlope.Gentle);
+            // TRANSLATORS: A choice of the road tool for a new bridge, shown on mouse-over
+            Ramps("normal", "Bridge ramps: as short and steep as allowed", GameIcons.RampNormal, RampSlope.Normal);
 
             // Height of new ends above the ground (constant slopes): [ and ] while drawing.
             HudRegistry.Register(new HudMenuOption

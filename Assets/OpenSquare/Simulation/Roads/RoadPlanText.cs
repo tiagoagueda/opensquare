@@ -50,6 +50,7 @@ namespace OpenSquare.Simulation.Roads
             DipBefore = DipShort(plan) ? plan.Dip.Before : 0f,
             DipAfter = DipShort(plan) ? plan.Dip.After : 0f,
             DipGentle = MaySteepen(plan),
+            RiseGentle = !plan.Mode.Tunnels() && plan.Shape.Crest && plan.Shape.Tunnel.Ramps == RampSlope.Gentle,
         };
 
         /// <summary>It meets roads or railways it was to pass under, and its ramps have no room (#1763).</summary>

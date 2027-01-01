@@ -119,7 +119,8 @@ The tools row "Ramps" (`road ramps` in the console) sets how steep the ramps are
 | Steep | the short ramp's limit where the ramp stays short enough for it, or else the normal one; not offered for a type without one |
 
 It goes for the dives under streets, railways and water, and for a line drawn from the ground to a depth: with a slope
-chosen it goes down at that slope and then runs level. Automatic keeps the even slope as drawn. Planned ramps stay
+chosen it goes down at that slope and then runs level. Automatic keeps the even slope as drawn. An elevated line takes the same choice for its ramps up to a bridge
+(ROADS.md). Planned ramps stay
 5 % under each limit (`TunnelGrades.Share`), so that rounding on curves never breaks it, and dives under water 10 % (`TunnelDive.GradeShare`).
 
 ### Under a street or railway in one drag
@@ -1652,7 +1653,8 @@ slowest, what hoods cost, the lines' names. No hood is given.
 
 Each month a segment's upkeep is worked out again from its bores, traffic (`NoiseSession.Average`), water, equipment, entrances and
 age (`TunnelUpkeep`), and `RoadUpkeepSystem` adds the roads up again. The first check sets the equipment's day; an older save's equipment is
-priced once from the rules, and nothing is charged.
+priced once from the rules, and nothing is charged. A tunnel built where nothing is charged (the scenario editor, a city import) knows from the start
+what its equipment and entrances are worth.
 
 When the equipment reaches its life (`RenewalYears`) one notice says so for all such tunnels, again every five years. The player plans the
 renewal; its owner pays when it starts (put off 30 days when the city cannot). Works are `RoadWorksKind.TunnelRenewal`: 10 days a

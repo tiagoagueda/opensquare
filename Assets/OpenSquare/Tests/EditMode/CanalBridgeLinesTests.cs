@@ -126,6 +126,45 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheGroundUnderItMayNotRiseIntoIt()
+        {
+            CanalBridgeShape s = CanalBridgeLines.Shape(Em, Build());
+            // In the middle of the span nearest the valley's middle, off its piers.
+            BridgeSpan span = s.Spans[0];
+            foreach (BridgeSpan other in s.Spans)
+            {
+                if (math.abs(s.Path.PositionAt((other.From + other.To) * 0.5f).x) < math.abs(s.Path.PositionAt((span.From + span.To) * 0.5f).x)) span = other;
+            }
+
+            var at = new float2(s.Path.PositionAt((span.From + span.To) * 0.5f).x, 0f);
+            List<OtherLinePart> over = OtherLines.BridgesNear(Em, new float4(at - 1f, at + 1f));
+            Assert.That(over, Is.Not.Empty);
+            float room = over[0].Low - 2f;
+            Assert.That(room, Is.GreaterThan(5f));
+            var ground = new StandingOnGroundMove(Em, at);
+            Assert.That(ground.Judge(room - 1f).Allowed, Is.True, "room is left under its trough");
+            Assert.That(ground.Judge(room + 1f).Reason, Is.EqualTo(GroundStanding.BuriesBridge));
+            Assert.That(OtherLines.BridgesNear(Em, new float4(at - 1f, at + 1f), PersistentIds.PeekNext(Em)), Is.Empty, "one that stood there before is not in an undo's way");
+        }
+
+        /// <summary>The ground raised by so much at one place, as the brush asks for it.</summary>
+        readonly struct StandingOnGroundMove
+        {
+            readonly EntityManager m_Em;
+            readonly float2 m_At;
+
+            public StandingOnGroundMove(EntityManager em, float2 at) => (m_Em, m_At) = (em, at);
+
+            public GroundVerdict Judge(float metres)
+            {
+                float2 at = m_At;
+                MovedGround moved = MovedGround.Shaped(at.x - 6f, at.y - 6f, at.x + 6f, at.y + 6f, 2f, (x, z) => math.abs(x - at.x) < 5f && math.abs(z - at.y) < 5f ? metres : 0f);
+                GroundStanding standing = Simulation.Utilities.StandingOnGround.Near(m_Em, new float4(at - 6f, at + 6f));
+                return standing.Judge(moved, (x, z) => MapSession.GroundHeight(x, z));
+            }
+        }
+
+        [Test]
         public void ItIsNotBuiltThroughARoad()
         {
             var road = Bezier3.Line(new float3(-150f, 21f, -200f), new float3(-150f, 21f, 200f));

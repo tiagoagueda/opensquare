@@ -4,6 +4,7 @@ using System.IO;
 using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Underground;
 
 namespace OpenSquare.Tests
@@ -188,6 +189,38 @@ namespace OpenSquare.Tests
             Assert.That(12f / (800f - up.s), Is.EqualTo(0.07f * TunnelGrades.Share).Within(1e-4f));
             Assert.That(TunnelGrades.RampBend(road, RampSlope.Auto, 800f, 20f, 8f, 8f, out _), Is.False, "left to the game, as drawn");
             Assert.That(TunnelGrades.RampBend(road, RampSlope.Gentle, 200f, 20f, 8f, 8f, out _), Is.False, "drawn steeper than that");
+        }
+
+        [Test]
+        public void ARampToABridgeClimbsAtTheSlopeChosenAndThenRunsLevel()
+        {
+            GradeLimits tunnel = For(TunnelUse.Road, 0.12f), road = TunnelGrades.OnBridge(tunnel, 0.06f);
+            Assert.That(road.HasShort, Is.False, "no short ramp of a bridge is steeper");
+            Assert.That(road.Gentle, Is.EqualTo(tunnel.Gentle).Within(1e-5f));
+            var none = new float[0];
+            Assert.That(TunnelGrades.RiseBend(road, RampSlope.Normal, 800f, 8f, 20f, 9f, none, out (float s, float height) up), Is.True);
+            Assert.That(up.height, Is.EqualTo(20f), "level at the top");
+            Assert.That(12f / up.s, Is.EqualTo(0.06f * TunnelGrades.Share).Within(1e-4f));
+            Assert.That(TunnelGrades.RiseBend(road, RampSlope.Steep, 800f, 8f, 20f, 9f, none, out (float s, float height) steep), Is.True);
+            Assert.That(steep.s, Is.EqualTo(up.s).Within(1e-3f), "steep is as normal");
+            Assert.That(TunnelGrades.RiseBend(road, RampSlope.Gentle, 800f, 20f, 8f, 9f, none, out (float s, float height) down), Is.True, "and down from a height");
+            Assert.That(down.height, Is.EqualTo(20f));
+            Assert.That(12f / (800f - down.s), Is.EqualTo(road.Gentle * TunnelGrades.Share).Within(1e-4f));
+            Assert.That(TunnelGrades.RiseBend(road, RampSlope.Normal, 800f, 8f, 20f, 9f, new[] { up.s + 4f }, out (float s, float height) past), Is.True);
+            Assert.That(past.s, Is.EqualTo(up.s + 13f).Within(1e-3f), "clear of a junction on the way, and gentler for it");
+            Assert.That(TunnelGrades.RiseBend(road, RampSlope.Auto, 800f, 8f, 20f, 9f, none, out _), Is.False, "left to the game, as drawn");
+            Assert.That(TunnelGrades.RiseBend(road, RampSlope.Gentle, 200f, 8f, 20f, 9f, none, out _), Is.False, "drawn steeper than that");
+        }
+
+        [Test]
+        public void ABridgeTooLowWithGentleRampsSaysThatSteeperOnesClimbHigher()
+        {
+            var facts = new BuildProblemFacts { Problem = BuildProblem.Bridge, Bridge = new BridgeIssue { Kind = BridgeIssueKind.LowClearance, Over = ObstacleKind.Road, Short = 2f } };
+            string plain = BuildProblemText.Sentence(facts);
+            facts.RiseGentle = true;
+            Assert.That(BuildProblemText.Sentence(facts), Does.StartWith(plain).And.EndWith("Steeper ramps would climb higher."));
+            facts.Bridge = new BridgeIssue { Kind = BridgeIssueKind.LowClearance, Over = ObstacleKind.Support, Short = 2f };
+            Assert.That(BuildProblemText.Sentence(facts), Does.Not.Contain("Steeper"), "raising it is no answer under a pier's top");
         }
 
         static string Problem(TunnelUse use, float grade, float steeper, GradeLimits limits = default) => TunnelSafety.Equip(new TunnelBrief

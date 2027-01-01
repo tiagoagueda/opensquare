@@ -259,7 +259,7 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public readonly List<(float t, float height)> Underpass = new List<(float t, float height)>();
 
-        /// <summary>It climbs over what its straight line is too low for and comes down again (<see cref="RoadShape.Crest"/>).</summary>
+        /// <summary>It climbs over what its straight line is too low for and comes down again (<see cref="RoadShape.Crest"/>), or to a height at a slope chosen.</summary>
         public bool Crest;
 
         /// <summary>

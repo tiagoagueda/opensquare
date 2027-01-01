@@ -192,6 +192,32 @@ namespace OpenSquare.Core.Terrain
             if (road?.Xs != null && road.Xs.Length > 1) m_Roads.Add(road);
         }
 
+        // Bridges that are no road's: a canal's, a funicular's, a monorail's (#1765).
+        readonly List<RoadOnGround> m_Decks = new List<RoadOnGround>();
+
+        /// <summary>
+        /// A straight piece of a bridge that carries no road or track, from one end of its underside to the other (Y the
+        /// height): the ground may not rise into it, and nothing else is asked about it.
+        /// </summary>
+        public void AddDeck(Vector3 a, Vector3 b, float halfWidth)
+        {
+            float dx = b.X - a.X, dz = b.Z - a.Z;
+            int last = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(dx * dx + dz * dz) / Lattice));
+            var deck = new RoadOnGround
+            {
+                Xs = new float[last + 1], Zs = new float[last + 1], Ys = new float[last + 1], Ts = new float[last + 1], Beds = new RoadOnGround.Bed[last + 1],
+                HalfWidth = halfWidth, ClearM = 0f, Fixed = true,
+            };
+            for (int k = 0; k <= last; k++)
+            {
+                float t = k / (float)last;
+                Vector3 p = Vector3.Lerp(a, b, t);
+                (deck.Xs[k], deck.Ys[k], deck.Zs[k], deck.Ts[k], deck.Beds[k]) = (p.X, p.Y, p.Z, t, RoadOnGround.Bed.Deck);
+            }
+
+            m_Decks.Add(deck);
+        }
+
         /// <summary>Something below ground, with why it may not be reached.</summary>
         public void AddBelow(in UndergroundVolume volume, string reason) => m_Below.Add((volume, reason));
 
@@ -347,6 +373,12 @@ namespace OpenSquare.Core.Terrain
                 if (verdict.Things.Count >= MostListed) return verdict;
                 if (r.Stood) continue;
                 RoadMoved(r, moved, groundAt, keepsShape, verdict);
+            }
+
+            foreach (RoadOnGround deck in m_Decks)
+            {
+                if (verdict.Things.Count >= MostListed) return verdict;
+                RoadMoved(deck, moved, groundAt, keepsShape, verdict);
             }
 
             Following(moved, groundAt, verdict);
@@ -648,9 +680,10 @@ namespace OpenSquare.Core.Terrain
                         if (verdict.Things.Count > before) told.Add(b);
                     }
 
-                    foreach (RoadOnGround over in m_Roads)
+                    for (int o = 0; o < m_Roads.Count + m_Decks.Count; o++)
                     {
                         if (verdict.Things.Count >= MostListed) return;
+                        RoadOnGround over = o < m_Roads.Count ? m_Roads[o] : m_Decks[o - m_Roads.Count];
                         if (over == r || over.Stood) continue;
                         for (int k = 0; k < over.Xs.Length; k++)
                         {

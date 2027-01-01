@@ -216,5 +216,40 @@ namespace OpenSquare.Core.Underground
 
             return false;
         }
+
+        /// <summary>
+        /// The limits of a ramp up to a bridge (#1765): <paramref name="most"/> at any length, for a short ramp too, and the
+        /// gentle slope of <paramref name="limits"/>. Steep is as normal there.
+        /// </summary>
+        public static GradeLimits OnBridge(in GradeLimits limits, float most) => new GradeLimits(most, gentle: limits.Gentle);
+
+        /// <summary>
+        /// Where a ramp up to a bridge ends (#1765), for a line drawn between the ground and a height: it climbs at the slope
+        /// chosen from its lower end and runs level at the higher end's height. It stays <paramref name="minPiece"/> clear of the
+        /// ends and of the <paramref name="joints"/> on the way (distances along), with a longer and gentler ramp where one is in
+        /// the way. False, for the even slope as drawn, as <see cref="RampBend"/> is.
+        /// </summary>
+        public static bool RiseBend(in GradeLimits limits, RampSlope slope, float length, float start, float end, float minPiece, IReadOnlyList<float> joints, out (float s, float height) bend)
+        {
+            bend = default;
+            float rise = Math.Abs(start - end);
+            if (slope == RampSlope.Auto || rise <= 0f || !limits.Known || float.IsInfinity(limits.Normal)) return false;
+            float run = Math.Max(minPiece, rise / ((slope == RampSlope.Gentle ? limits.Gentle : limits.Normal) * Share));
+            for (bool moved = true; moved;)
+            {
+                moved = false;
+                for (int i = 0; i < joints.Count; i++)
+                {
+                    float at = start < end ? joints[i] : length - joints[i]; // from the lower end
+                    if (Math.Abs(run - at) >= minPiece - 1e-3f) continue;
+                    run = at + minPiece;
+                    moved = true;
+                }
+            }
+
+            if (length - run < minPiece) return false;
+            bend = start < end ? (run, end) : (length - run, start);
+            return true;
+        }
     }
 }

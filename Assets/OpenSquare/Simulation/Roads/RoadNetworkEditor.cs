@@ -680,6 +680,7 @@ namespace OpenSquare.Simulation.Roads
             plan.Water = Bridged(mode) ? CrossingOf(em, map, curve, startNode, startSplit, endNode, endSplit, before) : null; // #1765
             plan.RiverRaised = RaisesRiver(em, map, plan.Water, before);
             PlanCrest(em, plan, map, curve, section, mode, crossings);
+            PlanRise(plan, map, curve, section, mode, crossings);   // up to a bridge at the slope chosen (#1765)
             foreach (var crossing in crossings)
             {
                 (float startY, float endY) = UnderpassEnds(plan, crossing.tOnRoad, start.y, end.y);

@@ -15596,6 +15596,11 @@ msgstr ""
 msgid "Too tight a curve for this road: {0} radius, the least for its design speed is {1}."
 msgstr ""
 
+#. A text in the road tool, after the reason a bridge is refused: it is too low over something, and the player chose gentle ramps
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Steeper ramps would climb higher."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 msgid "A bridge's pier stands in the way."
 msgstr ""
@@ -43821,6 +43826,21 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Bridges.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Bridges.cs
 msgid "Piers of new bridges"
+msgstr ""
+
+#. A choice of the road tool for a new bridge, shown on mouse-over: the road climbs evenly from one end to the other
+#: Assets/OpenSquare/UI/Hud/Hud.Bridges.cs
+msgid "Bridge ramps: one even slope, as drawn"
+msgstr ""
+
+#. A choice of the road tool for a new bridge, shown on mouse-over
+#: Assets/OpenSquare/UI/Hud/Hud.Bridges.cs
+msgid "Bridge ramps: gentle and long, easy for bicycles, wheelchairs and heavy vehicles"
+msgstr ""
+
+#. A choice of the road tool for a new bridge, shown on mouse-over
+#: Assets/OpenSquare/UI/Hud/Hud.Bridges.cs
+msgid "Bridge ramps: as short and steep as allowed"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Bridges.cs

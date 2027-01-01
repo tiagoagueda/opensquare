@@ -51,7 +51,7 @@ namespace OpenSquare.UI
                 "presets" => section || mode == RoadTool.Mode.None,
                 "vertical" => drawing,
                 "bridge" or "bridge-form" or "bridge-piers" => drawing && vertical.Elevates(),
-                "bridge-lines" => drawing && vertical.Elevates() && !vertical.Tunnels(), // a tunnel's row has the same buttons
+                "bridge-lines" or "bridge-ramps" => drawing && vertical.Elevates() && !vertical.Tunnels(), // a tunnel's row has the same buttons
                 "height" => drawing && vertical != RoadVerticalMode.FollowTerrain,
                 "dig" or "bores" or "tunnel-services" or "tunnel-ramps" or "tunnel-form" or "tunnel-mooring" or "tunnel-fittings" or "tunnel-entrance" or "tunnel-mouth" => drawing && vertical.Tunnels(),
                 "roundabout" => mode == RoadTool.Mode.Roundabout,

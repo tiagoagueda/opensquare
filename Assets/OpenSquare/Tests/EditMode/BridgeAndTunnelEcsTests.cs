@@ -253,6 +253,23 @@ namespace OpenSquare.Tests
             Assert.That(em.GetComponentData<LineTunnelState>(loaded), Is.EqualTo(Em.GetComponentData<LineTunnelState>(line)));
         }
 
+        /// <summary>Raised ground keeps clear of the bridge of a line over (x, 0), as of a road's.</summary>
+        void TheGroundMayNotRiseInto(float x)
+        {
+            List<OtherLinePart> over = OtherLines.BridgesNear(Em, new float4(x - 1f, -1f, x + 1f, 1f));
+            Assert.That(over, Is.Not.Empty);
+            float under = float.MaxValue;
+            foreach (OtherLinePart p in over) under = math.min(under, p.Low);
+            float room = under - MapSession.GroundHeight(x, 0f);
+            Assert.That(room, Is.GreaterThan(1.5f));
+            GroundStanding standing = Simulation.Utilities.StandingOnGround.Near(Em, new float4(x - 2f, -2f, x + 2f, 2f));
+            GroundVerdict Raised(float metres) => standing.Judge(
+                MovedGround.Shaped(x - 2f, -2f, x + 2f, 2f, 1f, (px, pz) => math.abs(px - x) < 1.5f && math.abs(pz) < 1.5f ? metres : 0f), (px, pz) => MapSession.GroundHeight(px, pz));
+            bool Buries(GroundVerdict v) => v.Things.Any(t => t.Reason == GroundStanding.BuriesBridge);
+            Assert.That(Buries(Raised(room - 1f)), Is.False, "room is left");
+            Assert.That(Buries(Raised(room + 12f)), Is.True);
+        }
+
         [Test]
         public void AFunicularHasBothPaysForBothAndLosesBoth()
         {
@@ -279,6 +296,7 @@ namespace OpenSquare.Tests
             Assert.That(MapSession.GroundHeight(130f, 0f), Is.EqualTo(Slope(130f)).Within(0.1f), "the hump stays");
             Assert.That(LineTunnels.UnderConstruction(Em, line), Is.True);
             SameAfterASave(line, new FunicularSaveSection(), new LineTunnelSaveSection());
+            TheGroundMayNotRiseInto(-150f);
 
             Assert.That(FunicularLines.Remove(Em, new float3(0f, Slope(0f), 0f), 10f), Is.EqualTo(type.Id));
             Assert.That(Em.Exists(line), Is.False);
@@ -316,6 +334,7 @@ namespace OpenSquare.Tests
             }
 
             SameAfterASave(line, new MonorailSaveSection(), new LineTunnelSaveSection());
+            TheGroundMayNotRiseInto(-1400f);
             Assert.That(MonorailEditor.RemoveLine(Em, Em.GetComponentData<MonorailLine>(line).Number), Is.True);
             Assert.That(LineTunnels.Lines(Em), Is.Empty);
         }

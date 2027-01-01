@@ -109,6 +109,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>What ramps to pass under the roads and railways in the way need before the first and after the last, metres (0: no matter), and whether steeper ones could be chosen.</summary>
         public float DipBefore, DipAfter;
         public bool DipGentle;
+
+        /// <summary>Its ramps were asked to be gentle and it is too low over something: steeper ones could climb over it (#1765).</summary>
+        public bool RiseGentle;
     }
 
     /// <summary>
@@ -238,7 +241,14 @@ namespace OpenSquare.Core.Roads
                 }
 
                 case BuildProblem.Bridge:
-                    return BridgeSentence(f.Bridge, track, bridgeKey);
+                    {
+                    string why = BridgeSentence(f.Bridge, track, bridgeKey);
+                    return f.RiseGentle && f.Bridge.Kind == BridgeIssueKind.LowClearance && f.Bridge.Over != ObstacleKind.Support
+                        // TRANSLATORS: A text in the road tool, after the reason a bridge is refused: it is too low over something, and the player chose gentle ramps
+                        ? why + " " + Translations.T("Steeper ramps would climb higher.") : why;
+                }
+
+
                 case BuildProblem.Pier:
                     return Translations.T("A bridge's pier stands in the way.");
                 case BuildProblem.StationPlatform:

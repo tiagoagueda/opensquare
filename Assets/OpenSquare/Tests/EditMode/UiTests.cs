@@ -877,6 +877,9 @@ namespace OpenSquare.Tests
             Assert.That(Hud.RoadRowShown("bridge-lines", straight, Core.Roads.RoadVerticalMode.ConstantSlopeElevated, false), Is.True, "what a new bridge carries");
             Assert.That(Hud.RoadRowShown("bridge-lines", straight, tunnel, false), Is.False, "a tunnel has the same buttons in its own row");
             Assert.That(Hud.RoadRowShown("bridge-lines", straight, terrain, false), Is.False);
+            Assert.That(Hud.RoadRowShown("bridge-ramps", straight, Core.Roads.RoadVerticalMode.ConstantSlopeElevated, false), Is.True, "how steep it climbs to a bridge");
+            Assert.That(Hud.RoadRowShown("bridge-ramps", straight, tunnel, false), Is.False, "a tunnel's row sets the same");
+            Assert.That(Hud.RoadRowShown("bridge-ramps", straight, terrain, false), Is.False);
             Assert.That(Hud.RoadRowShown("speed", Presentation.Tools.RoadTool.Mode.Upgrade, terrain, false), Is.True, "the upgrade tool signs roads at it");
             Assert.That(Hud.RoadRowShown("works", Presentation.Tools.RoadTool.Mode.Upgrade, terrain, false), Is.True, "a lane open or the road closed, for rebuilds (#730)");
             Assert.That(Hud.RoadRowShown("works", straight, terrain, false), Is.False);

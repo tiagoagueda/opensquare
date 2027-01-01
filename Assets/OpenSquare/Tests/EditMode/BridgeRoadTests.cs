@@ -7,6 +7,7 @@ using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Transport;
 using Unity.Collections;
@@ -574,6 +575,40 @@ namespace OpenSquare.Tests
             Assert.That(crest.Crest, Is.True);
             Assert.That(crest.Grade, Is.LessThanOrEqualTo(crest.MaxGrade + 0.001f));
             Assert.That(Build(across, RoadVerticalMode.ConstantSlopeElevated, shape), Is.EqualTo(crest.Underpass.Count + 1), "a piece between each two bends");
+        }
+
+        [TestCase(RampSlope.Auto)]
+        [TestCase(RampSlope.Gentle)]
+        [TestCase(RampSlope.Normal)]
+        public void ARoadClimbsToARaisedEndAtTheSlopeChosen(RampSlope slope)
+        {
+            Open(50f, 0f);
+            var shape = new RoadShape(BridgeStyle.Auto, 0f, 12f);
+            shape.Tunnel.Ramps = slope;
+            RoadPlan plan = RoadNetworkEditor.Plan(Em, AcrossTheMiddle, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: shape);
+            Assert.That(plan.Valid, Is.True, plan.Issue + " " + plan.BridgeIssue.Kind);
+            float chosen = slope == RampSlope.Gentle ? plan.Grades.Gentle : plan.MaxGrade;
+            Assert.That(plan.Grade, slope == RampSlope.Auto ? Is.EqualTo(12f / 800f).Within(1e-3f) : Is.EqualTo(chosen * TunnelGrades.Share).Within(2e-3f));
+            Assert.That(Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, shape), Is.EqualTo(slope == RampSlope.Auto ? 1 : 2), "the ramp, and the level part");
+            foreach ((_, RoadSegment s) in Segments())
+            {
+                if (slope != RampSlope.Auto && s.Curve.A.x > -400f + 12f / (chosen * TunnelGrades.Share) - 1f) Assert.That(s.Curve.A.y, Is.EqualTo(s.Curve.D.y).Within(0.05f), "level at the top");
+            }
+        }
+
+        [Test]
+        public void AGentleCrestClimbsNoSteeperThanTheGentleSlope()
+        {
+            Open(50f, 0f);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 0, -400), new float3(0, 0, 400)), Preset(RailPresets.DefaultId(RailKind.Metro, 2, Electrification.ThirdRail, RailRules.Current)),
+                RoadVerticalMode.ConstantSlopeElevated, TerraformContext.ScenarioEditor, out _, out _), Is.EqualTo(1));
+            RoadShape shape = default;
+            shape.Crest = true;
+            shape.Tunnel.Ramps = RampSlope.Gentle;
+            RoadPlan over = RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-900, 0, 0), new float3(900, 0, 0)), null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: shape);
+            Assert.That(over.Valid, Is.True, over.Issue + " " + over.BridgeIssue.Kind);
+            Assert.That(over.GradeSeparations, Is.EqualTo(1));
+            Assert.That(over.Grade, Is.LessThanOrEqualTo(over.Grades.Gentle + 0.001f));
         }
 
         [Test]

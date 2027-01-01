@@ -74,7 +74,8 @@ the scenario editor and a new game.
   stays within the steepest slope of its type (a railway its own), along it and across its
   width; one that is already too steep may be eased. A road that leads to a bridge,
   into a tunnel or past a platform stays, and the ground under a bridge may be
-  lowered but not raised into it. A canal needs the road bridged first. A flood
+  lowered but not raised into it; so may the ground under the bridge of a canal, funicular or monorail
+  (`OtherLines.BridgesNear`). A canal needs the road bridged first. A flood
   wall may cross it, where a gate goes, but not run along it; a levee may cross only where
   the road can go over it within its steepest slope, so seldom a street.
 - **Standing walls, levees and canals** keep their ground too. New works may meet one

@@ -109,7 +109,12 @@ namespace OpenSquare.Simulation.Utilities
             AddLines(em, near);
             AddWaterworks(near, asking);
             AddBelow(em, near);
-            if (asking.Roads) AddRoads(em, near, asking.Before);
+            if (asking.Roads)
+            {
+                AddRoads(em, near, asking.Before);
+                AddLineBridges(em, near, asking.Before);
+            }
+
             return standing;
         }
 
@@ -491,6 +496,16 @@ namespace OpenSquare.Simulation.Utilities
                 road.Stood = PersistentIds.Of(em, (Entity)road.Owner) is ulong id && id != 0 && id < before?.NextRoad;
                 road.Fixed |= held.Contains(s.Start) || held.Contains(s.End) || platforms.Contains((Entity)road.Owner);
                 near.Into.AddRoad(road);
+            }
+        }
+
+        /// <summary>The bridges of canals, funiculars and monorails (#1765): the ground may not rise into their girders and arches either.</summary>
+        static void AddLineBridges(EntityManager em, Gathering near, StoodBefore before)
+        {
+            if (MapSession.Current == null) return;
+            foreach (OtherLinePart p in OtherLines.BridgesNear(em, near.Bounds, before?.NextRoad ?? 0))
+            {
+                near.Into.AddDeck(new System.Numerics.Vector3(p.A.x, p.A.y - p.Below, p.A.z), new System.Numerics.Vector3(p.B.x, p.B.y - p.Below, p.B.z), p.Half);
             }
         }
 
