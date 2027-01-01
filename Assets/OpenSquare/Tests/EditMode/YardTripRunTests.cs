@@ -41,6 +41,9 @@ namespace OpenSquare.Tests
         RailFreightBook m_Book;
         ulong m_Tick;
 
+        // A third loading track, 50 m from the others: none, laid without points, or joined to the line.
+        bool? m_Siding;
+
         [SetUp]
         public void SetUp()
         {
@@ -53,6 +56,7 @@ namespace OpenSquare.Tests
             AssetCatalog.Current = AssetCatalog.Build(new[] { m_Germany }, new List<string>()); // loaded trains are made up again from it
             m_Trains = WagonloadTrains.Of(AssetCatalog.Current, new YardTrack(RailRules.StandardGaugeMm, false, false), null);
             m_Tick = 0;
+            m_Siding = null;
             m_Book = new RailFreightBook();
             m_Sim = new TrafficSim(Railway());
             m_Service = new BusService { FreightBook = m_Book };
@@ -106,6 +110,14 @@ namespace OpenSquare.Tests
                 long sort = Join(c, d);
                 yard.Tracks.Add(new TerminalTrack { Segment = sort, Track = sort, Role = z < 0f ? FreightTrackRole.Arrival : FreightTrackRole.Departure, Length = 400f });
                 Join(d, east);
+            }
+
+            if (m_Siding is bool joined)
+            {
+                int a = Node(0f, 60f);
+                long load = Join(a, Node(-300f, 60f));
+                m_Work.Tracks.Add(new TerminalTrack { Segment = load, Track = load, Role = FreightTrackRole.Loading, Length = 300f, HasPlace = true, HasSpot = true, SpotX = -150f, SpotZ = 60f });
+                if (joined) Join(points, a);
             }
 
             m_YardWork = yard;
@@ -328,6 +340,62 @@ namespace OpenSquare.Tests
             m_Service.SetTerminalTrains(trains);
             m_Service.Rebuild(m_Sim, lines, m_Tick);
             Assert.That(m_Service.Lines.Count, Is.EqualTo(lines.Count), "the trains find their way");
+        }
+
+        /// <summary>
+        /// Points to an older terminal and then a part that makes it one with another, in one pause (#2123): the stop is the older
+        /// one's, which the trains reach on the new track only. The traffic is put on it first, twice here, and they run on.
+        /// </summary>
+        [Test]
+        public void TerminalsConnectedAndJoinedInAPauseKeepTheirTrains([Values] bool saved)
+        {
+            const long Older = 901, Younger = 902;
+            const int OlderLine = 5_003, YoungerLine = 5_004;
+            m_Siding = false;
+            m_Book = new RailFreightBook();
+            m_Sim = new TrafficSim(Railway());
+            m_Service = new BusService { FreightBook = m_Book };
+            Terminals((Younger, YoungerLine, new[] { 0, 1 }));
+            BusService.Run Train() => m_Service.Lines.Single().Runs[0];
+            StepUntil(() => Train().Agent >= 0 && m_Sim.Agents[Train().Agent].Spawned, 24 * 60, "it has left");
+            int agent = Train().Agent;
+            TrafficSim before = m_Sim;
+
+            m_Siding = true;
+            m_Sim = TrafficSim.Rebuild(m_Sim, Railway());
+            TrafficSim between = m_Sim;
+            m_Sim = TrafficSim.Rebuild(m_Sim, Railway());
+            Assert.That((m_Sim.Follows(before), m_Sim.Follows(between), before.Follows(m_Sim)), Is.EqualTo((true, true, false)), "two edits without a step are one");
+            m_Book.Hand(Younger, Older, null, yard: true);
+            m_Service.Hand(Younger, Older);
+            (long, int, int[]) one = (Older, OlderLine, new[] { 2, 0, 1 });
+            Terminals(one);
+            Assert.That(m_Service.Lines.Single().CutLeg, Is.Null, "the stop is reached");
+            Assert.That((Train().Agent, m_Sim.Agents[agent].Finished), Is.EqualTo((agent, false)), "the train runs on under the other's number");
+            if (saved)
+            {
+                string now = State();
+                using var ms = new MemoryStream();
+                using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true))
+                {
+                    m_Sim.WriteState(w);
+                    m_Service.WriteState(w);
+                }
+
+                ms.Position = 0;
+                m_Service.FreightBook = null;
+                m_Book = new RailFreightBook();
+                m_Service = new BusService { FreightBook = m_Book };
+                using var r = new BinaryReader(ms);
+                m_Sim = TrafficSim.ReadState(r, Railway());
+                Terminals(one);
+                m_Service.ReadState(r);
+                Assert.That(State(), Is.EqualTo(now));
+            }
+
+            StepUntil(() => Train().At == 1, 24 * 60, "and comes to the map's edge");
+            m_Sim = TrafficSim.Rebuild(m_Sim, Railway());
+            Assert.That(m_Sim.Follows(before), Is.False, "another tick's edit");
         }
 
         /// <summary>

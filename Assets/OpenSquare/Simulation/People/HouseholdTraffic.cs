@@ -672,7 +672,7 @@ namespace OpenSquare.Simulation.People
 
         /// <summary>
         /// Follows <paramref name="sim"/> (null: no traffic). After a road edit
-        /// (<see cref="TrafficSim.Predecessor"/>) trips keep their agents; trips
+        /// (<see cref="TrafficSim.Follows"/>) trips keep their agents; trips
         /// whose agent arrived meanwhile are reported, and those the new roads
         /// dropped, or on traffic that is gone, are settled with an estimate.
         /// </summary>
@@ -688,7 +688,7 @@ namespace OpenSquare.Simulation.People
                 m_Bound.TripEnded -= OnTripEnded;
             }
 
-            bool followed = sim != null && (m_Stale ? sim == m_FollowTo : m_Bound != null && sim.Predecessor == m_Bound);
+            bool followed = sim != null && (m_Stale ? sim == m_FollowTo || sim.Follows(m_FollowTo) : sim.Follows(m_Bound));
             m_Stale = false;
             m_FollowTo = null;
 
@@ -1602,8 +1602,8 @@ namespace OpenSquare.Simulation.People
         {
             // 0 not following any traffic, 1 following the saved one, 2 one road edit behind it, 3 further behind.
             byte binding = m_Stale
-                ? (byte)(current != null && m_FollowTo == current ? 2 : 3)
-                : m_Bound == null ? (byte)0 : m_Bound == current ? (byte)1 : (byte)(current != null && current.Predecessor == m_Bound ? 2 : 3);
+                ? (byte)(current != null && (m_FollowTo == current || current.Follows(m_FollowTo)) ? 2 : 3)
+                : m_Bound == null ? (byte)0 : m_Bound == current ? (byte)1 : (byte)(current != null && current.Follows(m_Bound) ? 2 : 3);
             w.Write(binding);
             for (int i = 0; i < Stats.Sent.Length; i++) w.Write(Stats.Sent[i]);
             w.Write(Stats.Arrived);

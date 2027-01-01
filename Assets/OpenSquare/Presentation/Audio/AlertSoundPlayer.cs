@@ -168,7 +168,7 @@ namespace OpenSquare.Presentation.Audio
             if (sim != m_Sim)
             {
                 // A road edit keeps the vehicles' ids; another game does not.
-                if (sim == null || sim.Predecessor != m_Sim) m_Horns.Clear();
+                if (sim == null || !sim.Follows(m_Sim)) m_Horns.Clear();
                 m_Sim = sim;
             }
 

@@ -172,6 +172,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Builds the parking supply and bus runs now, rather than on the next tick (commands and tests that need them at once).</summary>
         public void Refresh()
         {
+            TerminalsChanged(); // what is built now is not built again by the next tick
             using EntityQuery query = EntityManager.CreateEntityQuery(typeof(SimClock));
             ulong tick = query.TryGetSingleton(out SimClock clock) ? clock.Tick : 0;
             TrafficSim sim = TrafficSystem.Of(World);
@@ -185,6 +186,19 @@ namespace OpenSquare.Simulation.Transport
             m_Version = TransportEditor.Version(EntityManager);
             m_BuildingsVersion = BuildingPlacement.Version(EntityManager);
             m_Upkeep = -1;
+        }
+
+        /// <summary>
+        /// The same for a command in a pause after edits of the roads and tracks (#2123): the lanes and the traffic on them first, in
+        /// the tick's order, for on the old ones a terminal's trains may not reach the track it has now.
+        /// </summary>
+        internal void RefreshWithRoads()
+        {
+            World.GetExistingSystemManaged<Simulation.Roads.LaneNetworkSystem>()?.KeepUp();
+            World.GetExistingSystemManaged<TrafficSystem>()?.KeepUp();
+            World.GetExistingSystemManaged<Simulation.Freight.FreightTerminalSystem>()?.KeepUp();
+            RecheckIslandStops();
+            Refresh();
         }
 
         /// <summary>

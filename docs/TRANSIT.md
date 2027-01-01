@@ -5572,14 +5572,19 @@ sorting yards" below).
   it has the wagons and queues of all, each lot done when it was to be
   (`SortingQueue.Move`). The lines are built by the command itself and not with
   the next tick (`FreightEditor.RunNow`), as when an old yard is converted, so a
-  game saved or joined in a pause loses no train. Undoing the part takes them apart
+  game saved or joined in a pause loses no train. Where roads or tracks were edited
+  before in the same pause, the lanes and the traffic are put on them first
+  (`TransportSystem.RefreshWithRoads`), and whoever follows its vehicles over an edit
+  does so over all the edits between two steps (`TrafficSim.Follows`). The command
+  pays before the lines buy vehicles. Undoing the part takes them apart
   (`FreightEditor.TakeApart`): each gets its number, its settings, the parts that
   still stand and its goods back, by the record kept with the undo's proof
   (`TerminalJoinRecord`, `UndoLedger`), with an old yard's own gauge, power and
   train and as many of its people as still work there. What was drawn or booked
   since stays. The sorting goes back to the one that did it, but where the one that
-  stayed sorted too, the wagons there and the queue stay with it. The better
-  connection stays as well if anything was drawn or joined since. Trains under way
+  stayed sorted too, or has got any part since, the wagons there and the queue stay
+  with it and each has its own switch. The better connection stays as well if a place
+  beside a track was drawn or joined since. Trains under way
   stay with the one that stayed, and goods aboard them for the other wait again.
   An old yard another terminal has by then is not taken from it: the one that
   comes back is a terminal of its parts alone.

@@ -268,7 +268,7 @@ namespace OpenSquare.Simulation.Transport
         public void Follow(TrafficSim sim, ulong tick)
         {
             if (sim == m_Bound) return;
-            bool followed = sim != null && m_Bound != null && sim.Predecessor == m_Bound;
+            bool followed = sim != null && sim.Follows(m_Bound);
             Flush(tick);
             Bind(sim, tick, followed);
         }
@@ -485,7 +485,7 @@ namespace OpenSquare.Simulation.Transport
             TrafficSim current = ServiceDispatchSystem.TrafficOf(world);
             // Bound one road edit behind (saved before the next tick): its tankers go over to the traffic saved, as they do in the game that goes on.
             TrafficSim bound = system.Roads.Bound;
-            w.Out.Write(current != null && bound != null && (bound == current || current.Predecessor == bound));
+            w.Out.Write(current != null && bound != null && (bound == current || current.Follows(bound)));
             system.Supply.Write(w.Out);
         }
 

@@ -70,7 +70,10 @@ namespace OpenSquare.Simulation.Roads
             m_NetworkQuery = GetEntityQuery(typeof(RoadNetwork));
         }
 
-        protected override void OnUpdate()
+        protected override void OnUpdate() => KeepUp();
+
+        /// <summary>Builds the lanes again if they are not those of the roads now: each tick, and for a command that needs them in a pause (#2123).</summary>
+        internal void KeepUp()
         {
             if (!m_NetworkQuery.TryGetSingleton(out RoadNetwork network))
             {
