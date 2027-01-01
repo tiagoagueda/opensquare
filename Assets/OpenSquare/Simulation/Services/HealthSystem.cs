@@ -85,7 +85,7 @@ namespace OpenSquare.Simulation.Services
                 CompleteDependency();
                 int today = (int)clock.DayNumber;
                 if (clock.StartedNewMonth) Care.StartMonth();
-                ApplyOutcomes();
+                ApplyOutcomes(today);
                 RefreshHospitals();
                 m_BuildingsVersion = version;
                 Care.Discharge(today);
@@ -196,7 +196,7 @@ namespace OpenSquare.Simulation.Services
         }
 
         /// <summary>What the emergencies did: health lost for good, and the deaths (their jobs given back, the statistics counted).</summary>
-        void ApplyOutcomes()
+        void ApplyOutcomes(int today)
         {
             List<HealthOutcome> outcomes = Care.TakeOutcomes();
             if (outcomes.Count == 0) return;
@@ -206,7 +206,7 @@ namespace OpenSquare.Simulation.Services
                 foreach (Entity e in households) byId[EntityManager.GetComponentData<Household>(e).Id] = e;
             }
 
-            int deaths = 0;
+            var deaths = new List<PersonDeath>();
             foreach (HealthOutcome o in outcomes)
             {
                 if (!byId.TryGetValue(o.HouseholdId, out Entity e)) continue; // moved away or gone
@@ -217,9 +217,8 @@ namespace OpenSquare.Simulation.Services
                     if (p.Id != o.PersonId) continue;
                     if (o.Dies)
                     {
-                        if (p.JobId >= 0) CityMarkets.Jobs.Release(p.JobId, p.Id);
-                        members.RemoveAt(i);
-                        deaths++;
+                        float3 home = EntityManager.GetComponentData<Household>(e).HomePosition;
+                        deaths.Add(new PersonDeath { Household = e, PersonId = p.Id, X = home.x, Z = home.z });
                     }
                     else if (o.HealthLoss > 0)
                     {
@@ -231,20 +230,7 @@ namespace OpenSquare.Simulation.Services
                 }
             }
 
-            if (deaths == 0) return;
-            using (EntityQuery q = EntityManager.CreateEntityQuery(typeof(PopulationStats)))
-            {
-                if (q.CalculateEntityCount() == 1)
-                {
-                    Entity statsEntity = q.GetSingletonEntity();
-                    PopulationStats stats = EntityManager.GetComponentData<PopulationStats>(statsEntity);
-                    stats.DeathsThisMonth += deaths;
-                    stats.DeathsThisYear += deaths;
-                    EntityManager.SetComponentData(statsEntity, stats);
-                }
-            }
-
-            HouseholdOps.RemoveEmptyHouseholds(EntityManager);
+            HouseholdLosses.Die(EntityManager, deaths, today);
         }
     }
 

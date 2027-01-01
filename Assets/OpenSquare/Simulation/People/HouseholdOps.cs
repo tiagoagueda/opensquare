@@ -263,7 +263,7 @@ namespace OpenSquare.Simulation.People
         {
             Household h = em.GetComponentData<Household>(e);
             if (!h.IsHomeless) DisplacementLog.Record(em, Today(em, h.MovedInDay), h.HomePosition, DisplacementKind.LostHome); // issue #754
-            // A home it owned goes with the building; its value and mortgage are settled outside the city (issue #275).
+            // A home it owned goes with the building. Whoever pulled it down has paid for it by now (OwnerPayments, #1792 and #1866); a fire or a disaster pays nothing (#1857).
             Zoning.HomeSalesOps.EndDeed(ref h, Core.Zoning.HomeTenure.Tenant);
             h.HomeId = -1;
             h.HomeBuilding = Entity.Null;
@@ -356,7 +356,7 @@ namespace OpenSquare.Simulation.People
         }
 
         /// <summary>Today's day number from the clock, or <paramref name="fallback"/> in a world without one.</summary>
-        static int Today(EntityManager em, int fallback)
+        internal static int Today(EntityManager em, int fallback)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             return query.CalculateEntityCount() == 1 ? (int)query.GetSingleton<SimClock>().DayNumber : fallback;

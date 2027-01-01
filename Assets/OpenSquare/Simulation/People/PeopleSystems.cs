@@ -128,7 +128,7 @@ namespace OpenSquare.Simulation.People
     /// Every calendar day, every person may die, give birth, start school,
     /// finish it, graduate or retire, each drawn from their own seeded random
     /// stream in a parallel Burst job. The consequences that touch other
-    /// systems (giving a job back, an empty home) are handled afterwards on the
+    /// systems (giving a job back, who is left behind, an empty home) are handled afterwards on the
     /// main thread, in a fixed order.
     /// </summary>
     [UpdateInGroup(typeof(PeopleSystemGroup))]
@@ -205,7 +205,8 @@ namespace OpenSquare.Simulation.People
             }
 
             list.Dispose();
-            HouseholdOps.RemoveEmptyHouseholds(EntityManager);
+            // Who is left behind (issue #1866): a new head, a home for children on their own, and empty homes given back.
+            HouseholdLosses.Settle(EntityManager, (int)clock.DayNumber);
         }
 
         [BurstCompile]

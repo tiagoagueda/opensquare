@@ -1400,7 +1400,9 @@ Hearses are `vehicles` of kind `car` (the `hearse` model), 20 minutes on site.
 - **Deaths.** `LifeCycleSystem` keeps the day's deaths with their home
   (`LifeEvent.Home`, `LifeCycleSystem.DeathsToday`); `DeathcareSystem`, right
   after it each day (and before households take stock), hands them to the
-  ledger (`Died`). A city with no cemetery or crematorium at all leaves its
+  ledger (`Died`). Deaths in hospital, of a disease, in a disaster or a crash
+  are handed over where they are counted (`HouseholdLosses.Die`, #1866), so
+  each is told once. A city with no cemetery or crematorium at all leaves its
   dead to the region's undertakers at once (`Stats.Elsewhere`), as before.
 - **Hearses.** Each day (`DeathcareLedger.Day`, in id order) a hearse is
   called (`deathcare` / `deathcare.body`, the deceased's id as `Target`) for
@@ -1654,8 +1656,7 @@ worked out each morning from saved state (`DiseaseSession.IllToday`), not
 saved. **Not yet:** no UI panel, map mode or info view for disease (the
 console only); the campaign costs nothing; the vaccine is for flu only;
 contacts at work and school mix the whole city alike, not by workplace or
-school; the homeless have no emergencies (as #289); disease deaths are not
-collected by the hearses (#291 collects the life table's); absences take
+school; the homeless have no emergencies (as #289); absences take
 the trips away but the economy does not yet lose the day's work; no
 heat-related illness beyond #289's emergencies.
 

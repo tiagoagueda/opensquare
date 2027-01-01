@@ -12,8 +12,9 @@ namespace OpenSquare.Simulation.People
     /// month is an hour of play and a new town would have no resident for its first hour. The monthly step
     /// leaves newcomers out meanwhile (<see cref="HouseholdMonthSystem"/>), so nothing is counted twice; from
     /// 500 residents on it does it, as before. Nothing is saved by it, and its draws come from the world seed
-    /// and the day, so every machine of a shared game agrees. A newcomer judges a town this small by the
-    /// neutral quality of life, 50: the monthly step's average needs a pass over every household.
+    /// and the day, so every machine of a shared game agrees. A newcomer judges the town by the last
+    /// monthly step's average quality of life at its homes, as in a larger one, and by the neutral 50 until
+    /// there is one (<see cref="PopulationStats.HomeQuality"/>, issue #1865).
     /// </summary>
     [UpdateInGroup(typeof(PeopleSystemGroup))]
     [UpdateAfter(typeof(HouseholdMonthSystem))]
@@ -57,7 +58,7 @@ namespace OpenSquare.Simulation.People
             }
 
             PeopleSettings settings = em.GetComponentData<PeopleSettings>(singleton);
-            HouseholdMonthSystem.NewcomerHouseholds(em, settings, 50, vacant, out int monthlyShare, out int attraction);
+            HouseholdMonthSystem.NewcomerHouseholds(em, settings, vacant, out int monthlyShare, out int attraction);
             int today = (int)clock.DayNumber;
             int wanted = EarlyNewcomers.DailyWanted(monthlyShare, attraction, stats.Residents, vacant, clock.WorldSeed, today);
             int arrived = HouseholdOps.Settle(em, wanted, true, today, clock.WorldSeed, PeriodBase + today, out int arrivedHouseholds);

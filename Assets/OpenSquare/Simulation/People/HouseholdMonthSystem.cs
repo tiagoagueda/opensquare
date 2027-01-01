@@ -65,8 +65,9 @@ namespace OpenSquare.Simulation.People
             var leaving = new List<Entity>();
             OpenSquare.Simulation.Utilities.RooftopSolarOps.BeginMonth(em);
             OpenSquare.Simulation.Transport.PortSession.Refresh(em); // the tanker terminals' safety distances as placed now (#428)
-            var movers = new List<(Person person, uint fromHousehold)>();
-            var singles = new List<(ulong personId, Entity e, Sex sex)>();
+            var movers = new List<Mover>();
+            // Children found living alone (an older save, issue #1866).
+            var alone = new List<Entity>();
             long qualitySum = 0;
             int qualityCount = 0;
             int departures = 0;
@@ -90,6 +91,8 @@ namespace OpenSquare.Simulation.People
                     Household h = em.GetComponentData<Household>(e);
                     DynamicBuffer<Person> members = em.GetBuffer<Person>(e);
                     Random random = SimRandom.ForKey(seed, StreamId, month, h.Id);
+                    // A household of an older save may have lost its head (issue #1866); since then every loss is settled the same day.
+                    if (members.Length > 0 && !HouseholdRules.EnsureHead(members.AsNativeArray(), today)) alone.Add(e);
 
                     // Homeless households stay in the city (issue #268): a shelter bed for each member while beds last,
                     // in household id order, otherwise they sleep rough; the months homeless count up.
@@ -184,7 +187,11 @@ namespace OpenSquare.Simulation.People
                         continue;
                     }
 
-                    LeaveHome(e, h, members, ref random, today, movers);
+                    if (LeaveHome(h, members, ref random, today, movers))
+                    {
+                        h.LostMember = true;
+                        em.SetComponentData(e, h);
+                    }
                 }
 
                 PairUp(em, households, leaving, today, seed, month);
@@ -213,15 +220,19 @@ namespace OpenSquare.Simulation.People
 
             int moved = SettleMovers(em, movers, today, settings);
             HouseholdOps.RemoveEmptyHouseholds(em);
+            HouseholdLosses.HouseChildren(em, alone, today);
             MoveHomes(em, today, seed, month, out int movedHome, out int rehoused);
 
             PopulationStats stats = em.GetComponentData<PopulationStats>(singleton);
             stats.DeparturesThisMonth += departures;
             stats.DeparturesThisYear += departures;
             stats.HouseholdsLeftThisMonth += leaving.Count;
+            // What the city is judged by until the next monthly step (issue #1865): newcomers, the demand for homes and the region.
+            stats.AverageHomeQuality = qualityCount > 0 ? (int)(qualitySum / qualityCount) : 0;
+            stats.HomeQualityHouseholds = qualityCount;
             em.SetComponentData(singleton, stats);
 
-            int newcomerCount = newcomers ? NewcomerHouseholds(em, settings, qualityCount > 0 ? (int)(qualitySum / qualityCount) : 50) : 0;
+            int newcomerCount = newcomers ? NewcomerHouseholds(em, settings) : 0;
             int arrived = HouseholdOps.Settle(em, newcomerCount, true, today, seed, month, out int arrivedHouseholds);
             stats = em.GetComponentData<PopulationStats>(singleton);
             stats.ArrivalsThisMonth += arrived;
@@ -316,9 +327,31 @@ namespace OpenSquare.Simulation.People
             }
         }
 
-        /// <summary>Grown-up children with work move out; some couples separate.</summary>
-        static void LeaveHome(Entity e, in Household h, DynamicBuffer<Person> members, ref Random random, int today, List<(Person, uint)> movers)
+        /// <summary>Someone who left their household this month and looks for a home of their own.</summary>
+        internal struct Mover
         {
+            public Person Person;
+            public uint FromHousehold;
+
+            /// <summary>A partner who separated, and takes half of the savings; not a grown-up child.</summary>
+            public bool Separated;
+        }
+
+        /// <summary>
+        /// Grown-up children with work move out; some couples separate. Nobody
+        /// goes when no other grown-up stays (issue #1866): a widowed parent
+        /// does not leave the children, nor does the last one here move out of
+        /// their own home. Returns whether anyone left.
+        /// </summary>
+        internal static bool LeaveHome(in Household h, DynamicBuffer<Person> members, ref Random random, int today, List<Mover> movers)
+        {
+            int adults = 0;
+            for (int i = 0; i < members.Length; i++)
+            {
+                if (HouseholdRules.IsAdult(members[i], today)) adults++;
+            }
+
+            bool left = false;
             for (int i = members.Length - 1; i >= 0; i--)
             {
                 Person p = members[i];
@@ -327,19 +360,26 @@ namespace OpenSquare.Simulation.People
                     && random.NextInt(0, 10000) < (age >= 30 ? 500 : 250);
                 // About 1% of couples a year separate.
                 bool separates = p.Role == HouseholdRole.Partner && random.NextInt(0, 10000) < 8;
-                if (youngAdult || separates)
+                if ((youngAdult || separates) && adults > 1)
                 {
-                    movers.Add((p, h.Id));
+                    movers.Add(new Mover { Person = p, FromHousehold = h.Id, Separated = separates });
                     members.RemoveAt(i);
+                    adults--;
+                    left = true;
                 }
             }
+
+            return left;
         }
 
         /// <summary>
         /// People living alone, aged 22 to 45, may move in with a partner: some
         /// join the pool each month and are paired in id order. The one from the
-        /// newer household moves with their savings (or debt) and cars; their
-        /// old home becomes vacant.
+        /// newer household moves with their savings (or debt) and cars
+        /// (<see cref="HouseholdSavings.Join"/>); their old home becomes vacant.
+        /// Who lost someone since the last step, or whose partner or child is
+        /// just looking for a home (<see cref="Household.LostMember"/>, cleared
+        /// here), waits a month (issue #1866): the one who left may come back.
         /// </summary>
         internal static void PairUp(EntityManager em, NativeArray<Entity> households, List<Entity> leaving, int today, uint seed, long month)
         {
@@ -350,6 +390,13 @@ namespace OpenSquare.Simulation.People
             {
                 if (gone.Contains(e)) continue;
                 Household h = em.GetComponentData<Household>(e);
+                if (h.LostMember)
+                {
+                    h.LostMember = false;
+                    em.SetComponentData(e, h);
+                    continue;
+                }
+
                 DynamicBuffer<Person> members = em.GetBuffer<Person>(e, true);
                 if (members.Length != 1) continue;
                 Person p = members[0];
@@ -370,21 +417,16 @@ namespace OpenSquare.Simulation.People
                 DynamicBuffer<Person> from = em.GetBuffer<Person>(moves);
                 Person mover = from[0];
                 from.Clear();
-                // A home the mover owned is sold; the couple keeps what it fetches (issue #275).
+                // A home the mover owned is sold, and savings, debt and cars move in too (issues #275, #1788).
                 Household left = em.GetComponentData<Household>(moves);
-                long equity = OpenSquare.Simulation.Zoning.HomeSalesOps.Sell(CityMarkets.Housing, ref left, false);
-                // Savings, debt and cars move in too (issue #1788); a car too many is sold in the next month's step.
-                long cash = left.CashCents + equity;
-                var cars = new CarOwnership.Fleet(left.Cars, left.ElectricCars);
-                left.CashCents = 0;
-                HouseholdOps.SetCars(ref left, default);
+                Household h = em.GetComponentData<Household>(stays);
+                HouseholdSavings.Join(CityMarkets.Housing, ref left, ref h);
                 em.SetComponentData(moves, left);
                 mover.Role = HouseholdRole.Partner;
-                em.GetBuffer<Person>(stays).Add(mover);
-                Household h = em.GetComponentData<Household>(stays);
+                DynamicBuffer<Person> couple = em.GetBuffer<Person>(stays);
+                couple.Add(mover);
+                HouseholdRules.EnsureHead(couple.AsNativeArray(), today);
                 h.Kind = HouseholdKind.Couple;
-                h.CashCents += cash;
-                HouseholdOps.SetCars(ref h, new CarOwnership.Fleet(h.Cars + cars.Cars, h.ElectricCars + cars.Electric));
                 em.SetComponentData(stays, h);
             }
         }
@@ -474,8 +516,12 @@ namespace OpenSquare.Simulation.People
             }
         }
 
-        /// <summary>People who left their household find a home of their own, or stay where they were.</summary>
-        static int SettleMovers(EntityManager em, List<(Person person, uint fromHousehold)> movers, int today, in PeopleSettings settings)
+        /// <summary>
+        /// People who left their household find a home of their own, or stay
+        /// where they were. A partner who separates takes half of the savings
+        /// (<see cref="HouseholdSavings.TakeHalf"/>); a grown-up child starts with none.
+        /// </summary>
+        internal static int SettleMovers(EntityManager em, List<Mover> movers, int today, in PeopleSettings settings)
         {
             if (movers.Count == 0)
             {
@@ -495,9 +541,10 @@ namespace OpenSquare.Simulation.People
 
             int moved = 0;
             var alone = new List<Person>(1);
-            foreach ((Person person, uint fromHousehold) in movers)
+            foreach (Mover mover in movers)
             {
-                Person p = person;
+                Person p = mover.Person;
+                bool hasOrigin = origin.TryGetValue(mover.FromHousehold, out Entity back) && em.Exists(back);
                 p.Role = HouseholdRole.Head;
                 uint id = HouseholdOps.NextHouseholdId(em);
                 var search = new HomeSearch
@@ -512,14 +559,23 @@ namespace OpenSquare.Simulation.People
                 {
                     alone.Clear();
                     alone.Add(p);
-                    Entity spawned = HouseholdOps.Spawn(em, id, alone, home, 0, today, false, 0, settings);
+                    long savings = 0;
+                    if (hasOrigin)
+                    {
+                        Household left = em.GetComponentData<Household>(back);
+                        if (mover.Separated) savings = HouseholdSavings.TakeHalf(ref left);
+                        left.Kind = HouseholdRules.Classify(em.GetBuffer<Person>(back, true).AsNativeArray(), today);
+                        em.SetComponentData(back, left);
+                    }
+
+                    Entity spawned = HouseholdOps.Spawn(em, id, alone, home, savings, today, false, 0, settings);
                     // Someone leaving home with no savings rents; the rules decide (issue #275).
                     OpenSquare.Simulation.Zoning.HomeSalesOps.Settled(em, spawned, CityMarkets.Housing, true);
                     moved++;
                 }
-                else if (origin.TryGetValue(fromHousehold, out Entity back) && em.Exists(back))
+                else if (hasOrigin)
                 {
-                    em.GetBuffer<Person>(back).Add(person);
+                    em.GetBuffer<Person>(back).Add(mover.Person);
                 }
             }
 
@@ -530,7 +586,7 @@ namespace OpenSquare.Simulation.People
         /// How many households try to move in this month. Newcomers compare
         /// jobs, quality of life and taxes here with outside; homes must be vacant.
         /// </summary>
-        static int NewcomerHouseholds(EntityManager em, in PeopleSettings settings, int qualityOfLife)
+        static int NewcomerHouseholds(EntityManager em, in PeopleSettings settings)
         {
             int vacant = CityMarkets.Housing.VacantHomes;
             if (vacant == 0)
@@ -538,38 +594,32 @@ namespace OpenSquare.Simulation.People
                 return 0;
             }
 
-            return NewcomerHouseholds(em, settings, qualityOfLife, vacant, out _, out _);
+            return NewcomerHouseholds(em, settings, vacant, out _, out _);
         }
 
         /// <summary>
-        /// The month's newcomers; also, through the outs, the month's share before the minimum of one and the
-        /// city's attraction, which the daily phase of a small town cuts into days (#975).
+        /// The month's newcomers (<see cref="NeighbourMigration.NewcomerHouseholds"/>); also, through the outs,
+        /// the month's share before the minimum of one and the city's attraction, which the daily phase of a small
+        /// town cuts into days (#975). The quality of life is the last monthly step's average
+        /// (<see cref="PopulationStats.HomeQuality"/>).
         /// </summary>
-        internal static int NewcomerHouseholds(EntityManager em, in PeopleSettings settings, int qualityOfLife, int vacant, out int monthlyShare, out int attraction)
+        internal static int NewcomerHouseholds(EntityManager em, in PeopleSettings settings, int vacant, out int monthlyShare, out int attraction)
         {
-            Entity singleton = PeopleWorld.Ensure(em);
-            PopulationStats stats = em.GetComponentData<PopulationStats>(singleton);
-            int openJobs = 0;
-            for (int s = 0; s <= (int)SkillLevel.Expert; s++)
-            {
-                openJobs += CityMarkets.Jobs.OpenJobs((SkillLevel)s);
-            }
+            PopulationStats stats = em.GetComponentData<PopulationStats>(PeopleWorld.Ensure(em));
+            attraction = Attraction(settings, stats.UnemploymentPermille, stats.HomeQuality, OpenJobs(), stats.JobSeekers);
+            // The game's difficulty says how many want to come (#645); taxes heavier than the region's own keep some away, lighter ones bring a few more (#1787).
+            return NeighbourMigration.NewcomerHouseholds(vacant, attraction, OpenSquare.Core.Setup.GameSetup.Current.DemandPercent,
+                OpenSquare.Core.Economy.TaxBurden.ArrivalsPermille(OpenSquare.Core.Economy.TaxBurden.HouseholdsBp(EconomySession.Current?.Budget)), out monthlyShare);
+        }
 
-            attraction = Attraction(settings, stats.UnemploymentPermille, qualityOfLife, openJobs, stats.JobSeekers);
-            // A quarter of the homes that would attract someone fill each month.
-            // The game's difficulty says how many want to come (#645).
-            int wanted = (int)OpenSquare.Core.Setup.Difficulty.Scale((long)vacant * attraction / 100 / 4,
-                OpenSquare.Core.Setup.GameSetup.Current.DemandPercent);
-            // Taxes heavier than the region's own keep some away, lighter ones bring a few more (#1787).
-            wanted = (int)((long)wanted * OpenSquare.Core.Economy.TaxBurden.ArrivalsPermille(
-                OpenSquare.Core.Economy.TaxBurden.HouseholdsBp(OpenSquare.Core.Economy.EconomySession.Current?.Budget)) / 1000);
-            monthlyShare = wanted;
-            if (attraction >= 30)
-            {
-                wanted = math.max(wanted, 1);
-            }
-
-            return math.min(wanted, math.min(vacant, 5000));
+        /// <summary>The open jobs of every skill, as people who think of moving here count them: the job market's, which with an economy are its firms' and the public services' vacancies (issue #1865).</summary>
+        public static int OpenJobs()
+        {
+            IJobMarket jobs = CityMarkets.Jobs;
+            if (jobs == null) return 0;
+            int open = 0;
+            for (int s = 0; s <= (int)SkillLevel.Expert; s++) open += jobs.OpenJobs((SkillLevel)s);
+            return open;
         }
 
         /// <summary>

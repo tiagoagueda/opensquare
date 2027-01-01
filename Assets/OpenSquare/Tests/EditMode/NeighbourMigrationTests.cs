@@ -46,6 +46,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AQuarterOfTheAttractiveHomesFillInAMonth()
+        {
+            Assert.That(NeighbourMigration.NewcomerHouseholds(400, 80, 100, 1000, out int share), Is.EqualTo(80));
+            Assert.That(share, Is.EqualTo(80));
+            Assert.That(NeighbourMigration.NewcomerHouseholds(400, 80, 100, 500, out share), Is.EqualTo(40), "heavy taxes");
+            Assert.That(NeighbourMigration.NewcomerHouseholds(2, 60, 100, 1000, out share), Is.EqualTo(1), "someone comes while a home is free");
+            Assert.That(share, Is.Zero, "the share itself has no minimum");
+            Assert.That(NeighbourMigration.NewcomerHouseholds(2, NeighbourMigration.MinAttraction - 1, 100, 1000, out _), Is.Zero);
+            Assert.That(NeighbourMigration.NewcomerHouseholds(0, 100, 100, 1000, out _), Is.Zero);
+            Assert.That(NeighbourMigration.NewcomerHouseholds(1_000_000, 100, 100, 1000, out _), Is.EqualTo(NeighbourMigration.MaxNewcomersPerMonth));
+        }
+
+        [Test]
         public void NeighboursAreWeightedByPopulation()
         {
             var n = new Neighbours().Add(30_000, 100, 40).Add(10_000, 20, 80);

@@ -66,6 +66,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThePauseBetweenBirthsKeepsTheYearsBirths()
+        {
+            // Issue #1866: day by day, the chance of a birth with a pause of 300 days after each.
+            foreach (int percent in new[] { 50, 100, 250 })
+            {
+                uint threshold = Demography.BirthThreshold(30, true, 1, percent);
+                double spaced = Demography.SpacedBirthThreshold(threshold) / 4294967296.0, sum = 0, resting = 0;
+                const int Days = 365 * 40;
+                var births = new double[Days];
+                for (int day = 0; day < Days; day++)
+                {
+                    if (day >= Demography.DaysBetweenBirths) resting -= births[day - Demography.DaysBetweenBirths];
+                    births[day] = spaced * (1.0 - resting);
+                    resting += births[day];
+                    if (day >= Days / 2) sum += births[day];
+                }
+
+                double plain = threshold / 4294967296.0 * (Days / 2);
+                Assert.That(sum, Is.EqualTo(plain).Within(plain * 0.01), $"fertility {percent} %");
+            }
+
+            Assert.That(Demography.SpacedBirthThreshold(0u), Is.Zero);
+        }
+
+        [Test]
         public void SkillComesFromEducationAndExperience()
         {
             Assert.That(Demography.SkillFor(Education.Tertiary, 0), Is.EqualTo(SkillLevel.Professional));
