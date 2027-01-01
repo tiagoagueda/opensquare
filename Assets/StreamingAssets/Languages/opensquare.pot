@@ -23330,6 +23330,12 @@ msgstr ""
 msgid "Carries {0}'s deck on from its end, {1} up, with its lanes or tracks."
 msgstr ""
 
+#. A text in the road tool. {0} is the grid bad streets; {1} is the grid streets
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.Grid.cs
+#, csharp-format
+msgid "{0} of {1} streets cannot be built (red)."
+msgstr ""
+
 #. A text in the road tool. {0} is a length
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.Grid.cs
 #, csharp-format
@@ -23360,12 +23366,6 @@ msgstr ""
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.Grid.cs Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "Costs {0}."
-msgstr ""
-
-#. A text in the road tool. {0} is the grid bad streets; {1} is the grid streets
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.Grid.cs
-#, csharp-format
-msgid "{0} of {1} streets cannot be built (red)."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.Grid.cs
