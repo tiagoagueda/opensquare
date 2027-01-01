@@ -73,13 +73,13 @@ namespace OpenSquare.Core.Economy
         public int[] DeliveryDays { get; internal set; }
 
         /// <summary>
-        /// The same of what it buys by a quicker way until late goods by rail are there (#2121), for which it orders ahead too;
+        /// The same of what it buys by a quicker way until late goods by train or ship are there (#2121), for which it orders ahead too;
         /// 0: it bought nothing so yet.
         /// </summary>
         public int[] QuickDays { get; internal set; }
 
-        /// <summary>Of <see cref="InTransit"/>, what comes by rail (#2121). Not saved: counted again from the shipments.</summary>
-        internal long[] ByRail;
+        /// <summary>Of <see cref="InTransit"/>, what its usual stock does not wait for (<see cref="Shipment.Late"/>, #2121). Not saved: counted again from the shipments.</summary>
+        internal long[] Late;
 
         /// <summary>What it had paid at its last review for goods still on the way that it ordered ahead (<see cref="DeliveryDays"/>), in cents.</summary>
         public long AheadCents { get; internal set; }

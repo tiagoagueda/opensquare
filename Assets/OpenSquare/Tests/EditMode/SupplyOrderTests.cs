@@ -314,7 +314,7 @@ namespace OpenSquare.Tests
             // Version 15: without what was paid ahead (how many, then firm and cents of each) and the days of a quicker way, of which
             // there are none, at their end. It is worked out.
             Assert.That(c.World.Firms.Sum(f => f.QuickDays.Sum()), Is.Zero);
-            byte[] before = all.Take(all.Length - 4 - 4 - 12 * ahead).ToArray();
+            byte[] before = all.Take(all.Length - 4 - 4 - 4 - 12 * ahead).ToArray();
             System.BitConverter.GetBytes(15).CopyTo(before, 0);
             EconomyWorld counted = Load(before);
             Assert.That(counted.Firms[c.Mill.Id].DeliveryDays, Is.EqualTo(c.Mill.DeliveryDays));
@@ -329,7 +329,7 @@ namespace OpenSquare.Tests
             Assert.That(c.World.Firms.Count(f => f.AheadCents != 0), Is.Zero);
             Assert.That(c.World.History, Is.Empty);
             all = Bytes(c.World.Write);
-            byte[] old = all.Take(all.Length - 4 - 4 - 4 - 12 * known).ToArray();
+            byte[] old = all.Take(all.Length - 4 - 4 - 4 - 4 - 12 * known).ToArray();
             System.BitConverter.GetBytes(13).CopyTo(old, 0);
             EconomyWorld older = Load(old);
             Assert.That(older.Firms[c.Mill.Id].DeliveryDays, Is.EqualTo(new int[Catalog.Goods.Count]));
@@ -384,12 +384,43 @@ namespace OpenSquare.Tests
             back.Hours(24 * 9);
             Assert.That(Bytes(back.World.Write), Is.EqualTo(Bytes(c.World.Write)), "and it goes on the same");
 
-            // Version 16: without them at the end (how many, then firm, good and days of each).
-            byte[] before = all.Take(all.Length - 4 - 12).ToArray();
+            // Version 16: without them at the end (how many, then firm, good and days of each) and the late shipments (how many, then the id of each).
+            int late = c.World.ShipmentsOnTheWay.Count(s => s.Late);
+            Assert.That(late, Is.GreaterThan(0));
+            byte[] before = all.Take(all.Length - 4 - 12 - 4 - 8 * late).ToArray();
             System.BitConverter.GetBytes(16).CopyTo(before, 0);
             EconomyWorld older = Load(before);
             Assert.That(older.Firms[c.Mill.Id].QuickDays, Is.EqualTo(new int[Catalog.Goods.Count]));
             Assert.That(older.Firms[c.Mill.Id].DeliveryDays[Coal], Is.GreaterThan(0));
+        }
+
+        static ExternalLinkView Sea => new ExternalLinkView { Id = 3, Mode = TransportMode.Sea, Position = NearEnd };
+
+        [Test]
+        public void ByShipItOrdersForTheDaysOnTheWayAtADayAnHourToo()
+        {
+            // At a day an hour nothing by road is days on the way; ships come weeks apart.
+            var c = new FreightCity(new[] { Sea }, new FreightRoute[0]);
+            c.Carrier.ShipDays = 18;
+            c.Hours(72);
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.EqualTo(18));
+            Assert.That(Has(c), Is.InRange(Usual(c) * 6 / 10 + 18 * Daily(c), Usual(c) + 18 * Daily(c)));
+        }
+
+        [Test]
+        public void UntilTheShipComesItsUsualStockIsBoughtByRoad()
+        {
+            var c = new FreightCity(new[] { Sea, new ExternalLinkView { Id = 2, Mode = TransportMode.Road, Position = NearEnd } }, new FreightRoute[0]);
+            c.Carrier.ShipDays = 18;
+            c.Hours(24 * 4);
+            List<Shipment> sent = c.Carrier.Sent.Where(s => s.ToFirm == c.Mill.Id).ToList();
+            List<Shipment> first = sent.Where(s => s.DispatchedMs == sent[0].DispatchedMs).ToList();
+            Assert.That(first, Is.All.Matches<Shipment>(s => s.Mode == TransportMode.Road));
+            Assert.That(first.Sum(s => s.QuantityMu), Is.EqualTo(Usual(c)), "the usual stock at once");
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.EqualTo(18));
+            Assert.That(c.Mill.QuickDays[Coal], Is.EqualTo(1));
+            Assert.That(sent.Where(s => s.Mode == TransportMode.Sea).Sum(s => s.QuantityMu), Is.InRange(14 * Daily(c), 22 * Daily(c)), "and by sea for later");
+            Assert.That(c.Mill.Stock[Coal], Is.GreaterThan(Daily(c)));
         }
 
         static byte[] Bytes(System.Action<BinaryWriter> write)

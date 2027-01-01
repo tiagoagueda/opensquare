@@ -183,7 +183,7 @@ namespace OpenSquare.Tests
         // ------------------------------------------------------------ faster paces
 
         [Test]
-        public void TheCarrierSaysTheDaysAShipTakesButAtADayAnHour()
+        public void TheCarrierSaysTheDaysAShipTakesAtEveryPace()
         {
             TrafficFreightCarrier carrier = Carrier(Month);
             carrier.Dispatch(Sea(1, 600, true));
@@ -191,13 +191,18 @@ namespace OpenSquare.Tests
             int days = Core.Freight.DeliveryTimes.Days(Core.Freight.DeliveryTimes.SeaSeconds(carrier.Sea.Services[0], Firm, 30), Month);
             Assert.That(days, Is.GreaterThan(10));
             Assert.That(carrier.DaysOnTheWay(1), Is.EqualTo(days));
+            Assert.That(carrier.SeaDays(Away, EconomySession.Current.Catalog.Goods[0], Firm), Is.EqualTo(days), "and before it is ordered");
             carrier.Dispatch(Sea(2, 600, false));
             Assert.That(carrier.DaysOnTheWay(2), Is.Zero, "nobody waits for an export");
 
             carrier = Carrier(Day);
             carrier.Dispatch(Sea(1, 600, true));
             Assert.That(carrier.Sea.Pace, Is.EqualTo(1));
-            Assert.That(carrier.TakesDays, Is.False);
+            Assert.That(carrier.TakesDays, Is.False, "by road");
+            days = Core.Freight.DeliveryTimes.Days(Core.Freight.DeliveryTimes.SeaSeconds(carrier.Sea.Services[0], Firm, 1), Day);
+            Assert.That(days, Is.GreaterThan(10), "ships come weeks apart");
+            Assert.That(carrier.DaysOnTheWay(1), Is.EqualTo(days));
+            Assert.That(carrier.SeaDays(Away, EconomySession.Current.Catalog.Goods[0], Firm), Is.EqualTo(days));
         }
 
         [Test]

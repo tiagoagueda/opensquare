@@ -42,7 +42,7 @@ namespace OpenSquare.Core.Economy
         /// 14: the days each firm's orders are on the way (<see cref="Firm.DeliveryDays"/>, issue #1694) follow the treasury.
         /// 15: the monthly history keeps the money of imports and of exports (<see cref="EconomyMonth"/>, issue #1788).
         /// 16: what each firm had paid ahead for goods on the way at its last review (<see cref="Firm.AheadCents"/>, issue #1783) follows the days.
-        /// 17: the days of the quicker way a firm buys by until goods by rail are there (<see cref="Firm.QuickDays"/>, issue #2121) follow what was paid ahead.
+        /// 17: the days of the quicker way a firm buys by until goods by a slow one are there (<see cref="Firm.QuickDays"/>, issue #2121) follow what was paid ahead, then the shipments that are late (<see cref="Shipment.Late"/>).
         /// </summary>
         public const int SaveVersion = 17;
 
@@ -212,6 +212,30 @@ namespace OpenSquare.Core.Economy
             WriteDays(w, f => f.DeliveryDays);
             WriteAhead(w);
             WriteDays(w, f => f.QuickDays);
+            WriteLate(w);
+        }
+
+        // The shipments on the way that are late for their buyers: how many, then the id of each.
+        void WriteLate(BinaryWriter w)
+        {
+            List<long> late = m_InTransit.Values.Where(s => s.Late).Select(s => s.Id).OrderBy(id => id).ToList();
+            w.Write(late.Count);
+            foreach (long id in late) w.Write(id);
+        }
+
+        void ReadLate(BinaryReader r)
+        {
+            int count = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 8, what: "the late shipments");
+            for (int i = 0; i < count; i++) SetLate(r.ReadInt64());
+        }
+
+        // One whose good or buyer is no longer known is not on the way any more.
+        void SetLate(long id)
+        {
+            if (!m_InTransit.TryGetValue(id, out Shipment s) || s.Late) return;
+            s.Late = true;
+            m_InTransit[id] = s;
+            CountLate(s, s.QuantityMu);
         }
 
         // Those that are not 0: how many, then the firm and the cents of each.
@@ -399,7 +423,7 @@ namespace OpenSquare.Core.Economy
                 f.InTransit = ReadLongs(r, goodMap);
                 f.DeliveryDays = new int[Catalog.Goods.Count];
                 f.QuickDays = new int[Catalog.Goods.Count];
-                f.ByRail = new long[Catalog.Goods.Count];
+                f.Late = new long[Catalog.Goods.Count];
                 f.Price = ReadLongs(r, goodMap, Catalog.Goods.Select(g => g.WorldPriceCents).ToArray());
                 f.UnitCost = ReadLongs(r, goodMap, Catalog.Goods.Select(g => g.WorldPriceCents).ToArray());
                 f.SoldToday = ReadLongs(r, goodMap);
@@ -452,7 +476,6 @@ namespace OpenSquare.Core.Economy
                 {
                     s.Good = goodMap[s.Good];
                     m_InTransit.Add(s.Id, s);
-                    CountByRail(s, s.QuantityMu);
                 }
             }
 
@@ -590,8 +613,14 @@ namespace OpenSquare.Core.Economy
             if (version >= 16) ReadAhead(r);
             else foreach (Firm f in m_Firms) f.AheadCents = f.State == FirmState.Active ? AheadCents(f) : 0;
 
-            // Saves from before a quicker way was used beside the railway (version 16 and older): the first order by it tells.
-            if (version >= 17) ReadDays(r, goodMap, f => f.QuickDays);
+            // Saves from before a quicker way was used beside a slow one (version 16 and older): the first order by it tells. What
+            // comes by train or ship counts as late if the days its buyer reckons with are (LateMu).
+            if (version >= 17)
+            {
+                ReadDays(r, goodMap, f => f.QuickDays);
+                ReadLate(r);
+            }
+            else foreach (Shipment s in m_InTransit.Values.Where(s => s.Mode == TransportMode.Rail || s.Mode == TransportMode.Sea).ToList()) SetLate(s.Id);
 
             AssignLinkRegions();
 

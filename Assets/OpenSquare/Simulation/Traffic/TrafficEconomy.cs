@@ -578,8 +578,7 @@ namespace OpenSquare.Simulation.Traffic
             // Sea shipments by cargo ship (issue #216): the same, between the sea link and its port.
             if (shipment.Mode == TransportMode.Sea && TrySeaRoute(shipment.FromFirm < 0 ? shipment.From : shipment.To, now, out FreightRoute byShip))
             {
-                if (TakesDays && shipment.ToFirm >= 0 && Sea.TryService(byShip.Line, out Core.Transit.SeaService service))
-                    NoteWay(shipment.Id, (ulong)Core.Freight.DeliveryTimes.SeaSeconds(service, shipment.To, RoadPace) * SimConstants.TicksPerSecond);
+                if (shipment.ToFirm >= 0) NoteSeaWay(shipment, byShip);
                 DispatchByRail(shipment, byShip, cargo, now);
                 return;
             }
@@ -1113,6 +1112,7 @@ namespace OpenSquare.Simulation.Traffic
         bool TrySeaRoute(MapPoint link, ulong now, out FreightRoute route)
         {
             UpdateSea(now);
+            m_SeaAsked = now;
             return Sea.Book.TryRoute(link, out route);
         }
 

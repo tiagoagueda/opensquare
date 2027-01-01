@@ -158,6 +158,8 @@ namespace OpenSquare.Tests
 
             public int DaysOnTheWay(long shipment) => ((IDeliveryDays)m_Carrier).DaysOnTheWay(shipment);
 
+            public int SeaDays(MapPoint link, GoodDef good, MapPoint buyer) => ((IDeliveryDays)m_Carrier).SeaDays(link, good, buyer);
+
             public void CollectDelivered(long calendarMs, List<long> deliveredIds)
             {
                 int before = deliveredIds.Count;
@@ -171,8 +173,8 @@ namespace OpenSquare.Tests
             }
         }
 
-        /// <summary>Runs the town at a pace; <paramref name="goods"/> is the text of goods.lua, <paramref name="seaMetres"/> the voyage in the map (0: as where nothing says).</summary>
-        public static Figures Measure(string goods, CalendarPace pace, Supply by = Supply.Road, int warmUpDays = WarmUpDays, int measuredDays = MeasuredDays, long seaMetres = 0)
+        /// <summary>Runs the town at a pace; <paramref name="goods"/> is the text of goods.lua, <paramref name="seaMetres"/> the voyage in the map (0: as where nothing says), <paramref name="mostDays"/> how far firms order ahead at most (0: as the game does).</summary>
+        public static Figures Measure(string goods, CalendarPace pace, Supply by = Supply.Road, int warmUpDays = WarmUpDays, int measuredDays = MeasuredDays, long seaMetres = 0, int mostDays = 0)
         {
             var catalog = new GoodsCatalog();
             EconomyContent.AddSource(catalog, "core.economy", goods, "economy/goods.lua", SimClock.Create(42, Start));
@@ -222,6 +224,7 @@ namespace OpenSquare.Tests
             EconomySession.Services.Freight = carrier;
             EconomySession.Services.Pipelines = pipes;
             EconomyWorld world = EconomySession.Start(1783, Start, true);
+            if (mostDays > 0) world.Tuning.MostDeliveryDays = mostDays;
             world.Tuning.FoundingsBase = 0; // no other firms open
             world.Tuning.ResidentsPerFounding = int.MaxValue;
             foreach ((string industry, int x, int z) in by == Supply.Pipeline ? OilFirms : Firms)
