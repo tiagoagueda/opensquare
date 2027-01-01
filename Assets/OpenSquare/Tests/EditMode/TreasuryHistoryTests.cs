@@ -186,8 +186,8 @@ namespace OpenSquare.Tests
                 all = s.ToArray();
             }
 
-            // Version 12: the same bytes without the treasury's tail, and without the delivery days after it, of which there are none (#1694).
-            byte[] old = all.Take(all.Length - tail.Length - 4).ToArray();
+            // Version 12: the same bytes without the treasury's tail, and without the delivery days and what was paid ahead after it, of which there are none (#1694).
+            byte[] old = all.Take(all.Length - tail.Length - 4 - 4).ToArray();
             System.BitConverter.GetBytes(12).CopyTo(old, 0);
             var loaded = new EconomyWorld(SmallCatalog(), new FixedFiscalRules(), new EconomyServices(), w.Seed, 0);
             using (var reader = new BinaryReader(new MemoryStream(old))) loaded.Read(reader);
