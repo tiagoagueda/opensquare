@@ -6131,7 +6131,9 @@ edge (#223) put their boats on it.
   - *Lines*: at a closed movable bridge or a lock, boats wait one behind
     another; those in line ask the bridge or lock too, so a lock takes
     them in their order. A boat bound for where another is moored waits
-    off the berth, in line, until it leaves (`BoatHold.Berth`).
+    off the berth, in line, until it leaves (`BoatHold.Berth`). Cargo
+    ships do not for one another (#2132): their fleet gives each its own
+    berth of the quay and keeps the others at anchor.
   - *Passing*: boats meeting head-on each stand aside to starboard (their
     right), by half the room the two need, more when the other has no
     room, as far as the lane's width allows (`Boat.Lateral`, 1 m/s across).
@@ -6527,10 +6529,11 @@ go by container ship, in the same shipment model as the freight trains
 - **Port handling**: a ship finding every berth taken waits at anchor
   (first come first served; the time is counted). As a boat (#955) it learns
   this 2 km before the quay (`SeaFreightBoats.DecideMetres`): with a berth
-  free it holds it and sails on to it (`ShipPhase.Approach`; its berth is
-  one of the port's, side by side), coming alongside when it gets there;
-  without, it stops at its place at anchor on its way in (the first 400 m short of the quay,
-  each next 200 m further out), and when a berth frees it weighs anchor and
+  free it holds it and sails on to it (`ShipPhase.Approach`; one ship a
+  berth, and all berths of a quay are worked at the same time, #2132),
+  coming alongside when it gets there; without, it stops at its place at
+  anchor on its way in (the first 400 m short of the quay, each next 200 m
+  further out), and when a berth frees it weighs anchor and
   sails to it. Alongside it takes 30
   minutes to moor, unloads the goods for the port (they come off when the
   cranes have lifted the last of them), loads the exports waiting and ready,
@@ -6570,10 +6573,17 @@ touches neither the quay, another berth's place nor land: a curve; a straight
 way on which tugs turn it; out of a basin too narrow to turn in, stern first
 until there is room. Where none is clear it takes the one that is most so.
 At a quay shorter than the ship it lies up to 12 m further out where its ends
-would touch the shore. Nothing of this is saved: it follows from the course,
-the quay and the water, so the ships of an older save lie right at once. A
-port with no quay placed (at a sea link) has no such place. Cruise ships and
-tankers go the same way to theirs (`ShipCourses` in the views).
+would touch the shore. The decks of other quays and piers are
+no water for it (`PortWaters`); a ship at another quay close by is not looked
+at, so two that stick out of short quays side by side can overlap. Which way
+its bow lies follows from its sea link and the port, the same in, out and
+after a load. Nothing of this is saved: it follows from the course, the quay
+and the water, so the ships of an older save lie right from the first
+picture, paused too. A port with no quay placed (at a sea link) has no such
+place, and a ship that is no boat is drawn on its route until it berths.
+Tankers go the same way to theirs (`ShipCourses` in the views), and so do
+cruise ships at a port's berths; at a cruise terminal that is a service
+building, which has no quay, a cruise ship still lies as its course ends.
 
 **The ships are boats** (issue #955, `Core/Transit/SeaFreightBoats.cs`):
 each ship in the map is a container feeder of `BoatTraffic` (owner

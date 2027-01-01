@@ -104,7 +104,8 @@ namespace OpenSquare.Core.Shipping
     /// <item><b>Crossings:</b> the boat with the other on its starboard side
     /// gives way when their courses would bring them together.</item>
     /// <item><b>Berths:</b> a boat bound for where another is moored waits
-    /// off it until it leaves.</item>
+    /// off it until it leaves. Not a cargo ship for another: their fleet gives
+    /// each its own berth, and keeps those without one at anchor.</item>
     /// </list>
     /// Boats are found through a grid of cells (sorted keys, no hashing), so a
     /// step costs about the boats near each boat, not every pair.
@@ -255,6 +256,8 @@ namespace OpenSquare.Core.Shipping
                 float oHalf = o.Half;
                 if (o.State == BoatState.Docked)
                 {
+                    // Cargo ships have a berth each, given out by their fleet, side by side at one quay (#2132).
+                    if (b.Owner == Transit.SeaFreightBoats.Owner && m_Boats[j].Owner == b.Owner) continue;
                     // A busy berth: wait off it while another is moored where this one is bound.
                     float need = half + oHalf + gapMin;
                     float off = Vector2.Distance(o.Pos, b.Destination);
