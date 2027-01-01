@@ -1,11 +1,12 @@
-"""The list of the base sounds, Tools/audio/sources.json: where each file of core.audio comes from (issue #1934).
+"""The list of the game's sounds, Tools/audio/sources.json: where each sound file of the packages comes from (issue #1934).
 
     python Tools/audio/sources.py --update
 
 --update writes the SHA-256 of the files now in the package into the entries that are already there. It adds no
 entry: a new file's origin, author and licence are written by hand. Tools/ci/check_audio.py checks the list.
 
-For each file, by its path in the package: "sha256", "origin" ("synth", made by synth.py; "recording", cut from a
+For each file, by its path in core.audio, or for a sound file elsewhere in Assets/StreamingAssets by its path
+there (Packages/core.x/sounds/a.ogg): "sha256", "origin" ("synth", made by synth.py; "recording", cut from a
 download by loop_recordings.py; "download", taken as published), "author" and "licence" (CC0 1.0, Public domain or
 CC BY). A file from outside also has "page", "checked" (the day the page was read), "archive" (a copy of the page
 in a web archive) and "original_sha256" (of the downloaded file; empty for a download that was not compared).
@@ -24,8 +25,9 @@ sys.path.insert(0, os.path.join(REPO, "Tools", "ci"))
 from check_third_party import sha256_of  # noqa: E402
 
 LIST = os.path.join(REPO, "Tools", "audio", "sources.json")
-SOUNDS = os.path.join(REPO, "Assets", "StreamingAssets", "Packages", "core.audio")
-EXTENSIONS = (".ogg", ".mp3", ".wav", ".flac")
+STREAMING = os.path.join(REPO, "Assets", "StreamingAssets")
+SOUNDS = os.path.join(STREAMING, "Packages", "core.audio")
+EXTENSIONS = (".ogg", ".mp3", ".wav", ".flac", ".opus", ".m4a", ".aif", ".aiff")
 
 
 def load(path=LIST):
@@ -64,7 +66,7 @@ def choose(name, version, path=LIST, folder=SOUNDS):
 
 
 def sound_files(folder=SOUNDS):
-    """The paths, with "/", of the sound files in the package."""
+    """The paths, with "/", of the sound files in a folder."""
     found = []
     for directory, _, names in os.walk(folder):
         found += [os.path.relpath(os.path.join(directory, n), folder).replace(os.sep, "/")
@@ -72,14 +74,22 @@ def sound_files(folder=SOUNDS):
     return sorted(found)
 
 
-def update(path=LIST, folder=SOUNDS):
+def present_files(folder=SOUNDS, root=STREAMING):
+    """{name in the list: path} of core.audio's sound files, and of any other below root."""
+    found = {n: os.path.join(folder, n) for n in sound_files(folder)}
+    inside = os.path.relpath(folder, root).replace(os.sep, "/") + "/"
+    found.update((n, os.path.join(root, n)) for n in sound_files(root) if not n.startswith(inside))
+    return found
+
+
+def update(path=LIST, folder=SOUNDS, root=STREAMING):
     """Refreshes the hashes of the listed files; returns (changed, not listed, listed but gone)."""
     files = load(path)
-    present = sound_files(folder)
+    present = present_files(folder, root)
     changed = []
-    for name in present:
+    for name, file in present.items():
         if name in files:
-            sha = sha256_of(os.path.join(folder, name))
+            sha = sha256_of(file)
             if files[name].get("sha256") != sha:
                 files[name]["sha256"] = sha
                 changed.append(name)
