@@ -5898,17 +5898,21 @@ sections. Every other facility is a line of its own. A line handles what
 its facilities and the cranes on them handle, and as much an hour as they
 do together (TEU, tonnes, passengers, vehicles; boats are not limited).
 
-**The deck of a quay (#2125).** A row of quay sections has one deck level
-(`QuayDecks`): `Lift` (0.12 m) over the highest ground under any of its
-sections, sampled every 2.5 m, so no ground shows through and no section
-steps against the next. It rises at most 2 m over the ground at a section's
-middle: on a steeper shore, level the ground first. What is placed on a
+**The deck of a quay (#2125).** A deck (`QuayDecks`) is level from its back
+to the water and slopes along the quay: two sections of a row have one height
+where they meet, `Lift` (0.12 m) over the ground there, and each runs straight
+from one end to the other, raised until no ground under it shows (sampled every
+2.5 m). So a row follows the shore without a step, however long it is, and a
+high section changes only the ones beside it. A deck rises at most 2 m over the
+ground at its middle line: on a steeper shore, level the ground first. A road or
+track across a quay stays in sight: that section lies just under its surface,
+with a small step to its neighbours where it must. What is placed on a
 quay (cranes, containers, bollards) stands on the deck, and the placing
-tool shows a section at the level its row will have
+tool shows a section as it will stand in its row
 (`PortSession.StandingHeight`, `DecksWith`). Only the drawing is raised:
 the ground is not changed, so it is there again when the quay goes, and
 nothing is saved. The model's slab is 3 m thick, to meet the ground where
-it falls away under the level deck.
+it falls away under the deck.
 
 | Model | Kind | Handles | Berths | Ships up to | An hour |
 | --- | --- | --- | --- | --- | --- |
@@ -5948,8 +5952,15 @@ and the dues they paid, this month and the one before (`PortLedger`): the
 fleet says what it lifts (`SeaFreightFleet.Lifted`, off as a ship comes
 alongside, on as it leaves), the tankers' shipments and the gas a
 regasification terminal sends out are noted as they are booked. The months
-go when the lowest-numbered section of the quay is taken away, for the
-line then has another number.
+go with the sections: two lines that join have theirs added together, and a
+line whose lowest-numbered section is taken away keeps them under its new
+number. That happens in the simulation's tick only (`PortFacilities.Settle`),
+as does forgetting the bookings of berths that are gone: drawing and the card
+work the lines out again too, and must not change what is saved.
+
+**Tanker jetties alone.** Where a city's only port is a tanker jetty, no
+container ship calls there and only liquids and gas go by sea
+(`SeaCargo.TankersOnly`).
 
 **For the ships.** `PortSession.Refresh(em)` (or `PortSession.Current`,
 refreshed every tick by `PortSystem` before the economy and the traffic)

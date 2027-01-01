@@ -26,6 +26,16 @@ namespace OpenSquare.Tests
         public void AContainerPortWithAJettyKeepsItsFuel() =>
             Assert.That(SeaCargo.Carries(PortCargo.Containers | PortCargo.Liquid, false, Good("fuel")), Is.True);
 
+        [Test]
+        public void AJettyAloneTakesOnlyWhatATankerBrings()
+        {
+            Assert.That(SeaCargo.Carries(PortCargo.Liquid, false, Good("fuel")), Is.True);
+            Assert.That(SeaCargo.Carries(PortCargo.Gas, false, Good("fuel")), Is.False);
+            Assert.That(SeaCargo.Carries(PortCargo.Liquid | PortCargo.Gas, false, Good("vehicles")), Is.False);
+            Assert.That(SeaCargo.TankersOnly(PortCargo.None), Is.False);
+            Assert.That(SeaCargo.TankersOnly(Quay | PortCargo.Liquid), Is.False);
+        }
+
         [TestCase(PortCargo.None)]
         [TestCase(Quay)]
         [TestCase(PortCargo.Liquid)]

@@ -835,7 +835,7 @@ listed under "The screen" above, the managers too (their tabs are `Ui.TabView`).
 on any quay section, crane, jetty or tank farm of a port for cargo, one card for the
 whole line; a quay only for cruise ships, ferries or fishing has none. Ships, vehicles
 and buildings under the pointer are picked before it, and it before a quay wall under
-the deck. Everything is a picture, its figures on mouse-over (`PortFacts`):
+the deck; through the air of a crane, whatever is on the ground behind comes first. Everything is a picture, its figures on mouse-over (`PortFacts`):
 
 - one amber line with the first thing that is missing (`PortNeed`): water deep enough
   for its ships, a way to the open sea, a road within a lorry's reach, a container crane
@@ -846,8 +846,8 @@ the deck. Everything is a picture, its figures on mouse-over (`PortFacts`):
   known when its load is complete;
 - the goods waiting by kind, at the port and beyond the map;
 - the goods lifted off and on by kind, last month and this month so far;
-- the berths and their depth, the cranes, the tanks, the harbour dues (not at a jetty:
-  tankers pay none) and the upkeep with wages.
+- the berths and their depth, the cranes, the tanks, the harbour dues (at a jetty
+  only when there are any: tankers pay none) and the upkeep with wages.
 
 Edit takes another of its sections in hand.
 

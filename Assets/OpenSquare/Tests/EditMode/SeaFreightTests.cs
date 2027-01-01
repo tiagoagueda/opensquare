@@ -159,6 +159,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NoContainerShipCallsAtATankerJetty()
+        {
+            ExternalLinkView jetty = SeaLink(5, new MapPoint(1, 2)), quay = SeaLink(6, new MapPoint(3, 4));
+            jetty.PortHandles = Core.Transport.PortCargo.Liquid | Core.Transport.PortCargo.Gas;
+            Assert.IsEmpty(CargoPort.FromLinks(new[] { jetty }));
+            Assert.AreEqual(1, CargoPort.FromLinks(new[] { jetty, quay }).Count);
+            List<SeaService> services = SeaFreight.Services(CargoPort.FromLinks(new[] { quay }), new[] { jetty, quay });
+            Assert.AreEqual(1, services.Count);
+            Assert.AreEqual(6, services[0].LinkId);
+        }
+
+        [Test]
         public void AnImportComesInByShipAndOffAtThePort()
         {
             var fleet = new SeaFreightFleet();

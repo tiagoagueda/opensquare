@@ -71,6 +71,12 @@ namespace OpenSquare.Simulation.Traffic
 
         int SitesVersion => Sites?.Version ?? 0;
 
+        int m_ReadSites;
+        object m_ReadMap;
+
+        /// <summary>Whether <see cref="SeaLinks"/> are those of the ports as they are now: not in a game just loaded, nor after an edit, until the economy's next tick reads them (#2124).</summary>
+        public bool SeaLinksAreCurrent => Sites != null && m_ReadMap != null && ReferenceEquals(m_ReadMap, OpenSquare.Core.Terrain.MapSession.Current) && m_ReadSites == SitesVersion;
+
         /// <summary>
         /// The sea and air links, after the road and rail ones: ports in position order (then by their
         /// berths), then airports likewise. A port on a lake, or one with neither kind of berth, is none;
@@ -87,6 +93,8 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
+            m_ReadSites = SitesVersion;
+            m_ReadMap = OpenSquare.Core.Terrain.MapSession.Current;
             Sites.GetPorts(m_Ports);
             Sites.GetAirports(m_Airports);
             m_Ports.Sort((a, b) =>

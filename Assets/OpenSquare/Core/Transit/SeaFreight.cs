@@ -163,7 +163,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// The sea services for these sea links and cargo ports: each sea link
-        /// (by id; those that carry no freight, below 0 capacity, are passed over)
+        /// (by id; those that carry no freight, below 0 capacity, and tanker jetties alone are passed over)
         /// to the nearest port that takes the ship (by whole metres, then key).
         /// The voyage inside the map is <paramref name="inMapMetres"/> for the
         /// link and its port when that gives more than 0 (where the sea lane
@@ -191,7 +191,7 @@ namespace OpenSquare.Core.Transit
             var sorted = new List<ExternalLinkView>();
             foreach (ExternalLinkView l in links)
             {
-                if (l.Mode == TransportMode.Sea && l.CapacityKgPerDay >= 0) sorted.Add(l);
+                if (l.Mode == TransportMode.Sea && l.CapacityKgPerDay >= 0 && !Transport.SeaCargo.TankersOnly(l.PortHandles)) sorted.Add(l);
             }
 
             sorted.Sort((a, b) => a.Id.CompareTo(b.Id));
@@ -273,7 +273,7 @@ namespace OpenSquare.Core.Transit
         /// The ports behind the sea links when no port says more (#223: a sea
         /// link stands at its port's quay, its freight a day by cargo berths,
         /// <see cref="SeaLinkCapacity.KgPerCargoBerthPerDay"/>): one at each sea
-        /// link that carries freight, by link id.
+        /// link that carries freight, by link id, but for jetties that take tankers only.
         /// </summary>
         public static List<CargoPort> FromLinks(IReadOnlyList<ExternalLinkView> links)
         {
@@ -282,7 +282,7 @@ namespace OpenSquare.Core.Transit
             var sorted = new List<ExternalLinkView>();
             foreach (ExternalLinkView l in links)
             {
-                if (l.Mode == TransportMode.Sea && l.CapacityKgPerDay >= 0) sorted.Add(l);
+                if (l.Mode == TransportMode.Sea && l.CapacityKgPerDay >= 0 && !Transport.SeaCargo.TankersOnly(l.PortHandles)) sorted.Add(l);
             }
 
             sorted.Sort((a, b) => a.Id.CompareTo(b.Id));

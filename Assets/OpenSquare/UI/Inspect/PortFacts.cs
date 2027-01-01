@@ -250,6 +250,14 @@ namespace OpenSquare.UI
             Translations.T("Its tanks hold {0}", DisplayUnits.Mass(line.StorageTonnes));
 
         /// <summary>
+        /// How far away a click finds a port. Its boxes are mostly air, and ships lie under the cranes' booms: where the pointer is on
+        /// the port (<paramref name="onPort"/>) it comes just before the quay wall (at a quarter of a metre) and the ground, after
+        /// whatever stands or lies there; where the pointer only goes through a crane, after everything on the ground behind it too.
+        /// </summary>
+        /// <param name="ground">How far the ground is, <see cref="float.MaxValue"/> when the pointer is on none.</param>
+        public static float PickDistance(float hit, float ground, bool onPort) => ground == float.MaxValue ? hit : onPort ? ground - 0.3f : ground + 1f;
+
+        /// <summary>
         /// The first thing that keeps a port from working: water deep enough for its ships, a way to the open sea, a road within a
         /// lorry's reach, and, where it has none, a crane for containers (the ships then lift them themselves, three times slower).
         /// </summary>

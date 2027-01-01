@@ -913,9 +913,9 @@ namespace OpenSquare.Core.Transport
 
         /// <summary>
         /// Puts in the facilities in play (measured by <see cref="PortSiting.Measure"/>):
-        /// works out which quay each crane stands on, joins the quays into
-        /// lines, and forgets bookings of berths that are gone and the hour's
-        /// handling of lines that are gone.
+        /// works out which quay each crane stands on and joins the quays into
+        /// lines. Drawing and the cards do this too, so what is saved stays as
+        /// it is: <see cref="Settle"/> brings that up to the lines.
         /// </summary>
         public void SetFacilities(IEnumerable<PortFacility> facilities)
         {
@@ -944,6 +944,23 @@ namespace OpenSquare.Core.Transport
 
             BuildLines(quays);
 
+            Revision++;
+            FacilitiesRevision++;
+        }
+
+        uint m_SettledRevision = uint.MaxValue;
+        long m_SettledMonth = long.MinValue;
+
+        /// <summary>
+        /// Brings the saved state up to the facilities and the month now: forgets bookings of berths that are gone and the hour's
+        /// handling of lines that are gone, and moves the lines' figures (<see cref="PortLedger.Settle"/>). Only in the simulation's
+        /// tick, where every computer of a shared game does it at the same moment (#2124).
+        /// </summary>
+        public void Settle(long month)
+        {
+            if (FacilitiesRevision == m_SettledRevision && month == m_SettledMonth) return;
+            m_SettledRevision = FacilitiesRevision;
+            m_SettledMonth = month;
             var gone = new List<long>();
             foreach (long key in m_Bookings.Keys)
             {
@@ -952,9 +969,8 @@ namespace OpenSquare.Core.Transport
 
             foreach (long key in gone) m_Bookings.Remove(key);
             foreach (int line in m_Handled.Keys.Where(id => !m_LineById.ContainsKey(id)).ToList()) m_Handled.Remove(line);
-            Ledger.Keep(m_LineById.ContainsKey);
-            Revision++;
-            FacilitiesRevision++;
+            Ledger.Settle(this, month);
+            if (gone.Count > 0) Revision++;
         }
 
         void BuildLines(List<PortFacility> quays)
@@ -1242,7 +1258,7 @@ namespace OpenSquare.Core.Transport
             Ledger.Write(w);
         }
 
-        /// <summary>Reads what <see cref="Write"/> wrote, replacing the state. Bookings of berths that are not there are dropped at the next <see cref="SetFacilities"/>.</summary>
+        /// <summary>Reads what <see cref="Write"/> wrote, replacing the state. Bookings of berths that are not there are dropped at the next <see cref="Settle"/>.</summary>
         public void Read(BinaryReader r)
         {
             ClearState();
@@ -1266,6 +1282,7 @@ namespace OpenSquare.Core.Transport
             }
 
             if (version >= 2) Ledger.Read(r);
+            m_SettledRevision = uint.MaxValue;
             Revision++;
         }
 

@@ -96,15 +96,16 @@ namespace OpenSquare.Tests
             Assert.That(beyond[(int)StockClass.General], Is.EqualTo(24_000L));
             Assert.That(here.Sum() + beyond.Sum(), Is.EqualTo(54_000L));
 
-            var ledger = new PortLedger();
+            PortFacilities ports = Ports(Part(1, PortKind.Quay));
+            PortLedger ledger = ports.Ledger;
             long off = 0, on = 0;
             fleet.Called = (_, kgOff, kgOn) => (off, on) = (off + kgOff, on + kgOn);
             fleet.Lifted = (_, kg, isOff) =>
             {
-                for (int i = 0; i < kg.Length; i++) ledger.Lift(1, 5, (StockClass)i, kg[i], isOff);
+                for (int i = 0; i < kg.Length; i++) ledger.Lift(ports.Line(1), 5, (StockClass)i, kg[i], isOff);
             };
             fleet.Advance(Ticks(SeaFreight.RoundSecondsAt(600, 1) * 2L));
-            PortMonth month = ledger.Of(1, 5);
+            PortMonth month = ledger.Of(ports, 1, 5);
             Assert.That(month.OffKg[(int)StockClass.General], Is.EqualTo(24_000L));
             Assert.That(month.OnKg[(int)StockClass.Bulk], Is.EqualTo(30_000L));
             Assert.That(month.OffKg.Sum(), Is.EqualTo(off));
@@ -114,40 +115,117 @@ namespace OpenSquare.Tests
         [Test]
         public void TheMonthsRollOnAndAreForgottenWithTheLine()
         {
-            var ledger = new PortLedger();
-            ledger.Lift(1, 10, StockClass.Box, 5_000, true);
-            ledger.Pay(1, 10, 1_000_00);
-            ledger.Lift(1, 11, StockClass.Box, 7_000, false);
-            Assert.That(ledger.Of(1, 10).OffKg[(int)StockClass.Box], Is.EqualTo(5_000L));
-            Assert.That(ledger.Of(1, 10).DuesCents, Is.EqualTo(1_000_00L));
-            Assert.That(ledger.Of(1, 11).OnKg[(int)StockClass.Box], Is.EqualTo(7_000L));
-            Assert.That(ledger.Of(1, 12).OnKg.Sum(), Is.Zero, "nothing yet in the month after");
-            ledger.Lift(1, 14, StockClass.Box, 1, true);
-            Assert.That(ledger.Of(1, 13).OnKg.Sum(), Is.Zero, "nothing was lifted the month before");
-            Assert.That(ledger.Of(1, 11).OnKg.Sum(), Is.Zero, "two months are kept");
-            ledger.Keep(id => id != 1);
-            Assert.That(ledger.Of(1, 14).OffKg.Sum(), Is.Zero);
+            PortFacilities ports = Ports(Part(1, PortKind.Quay));
+            PortLedger ledger = ports.Ledger;
+            PortLine line = ports.Line(1);
+            ledger.Lift(line, 10, StockClass.Box, 5_000, true);
+            ledger.Pay(line, 10, 1_000_00);
+            ledger.Lift(line, 11, StockClass.Box, 7_000, false);
+            Assert.That(ledger.Of(ports, 1, 10).OffKg[(int)StockClass.Box], Is.EqualTo(5_000L));
+            Assert.That(ledger.Of(ports, 1, 10).DuesCents, Is.EqualTo(1_000_00L));
+            Assert.That(ledger.Of(ports, 1, 11).OnKg[(int)StockClass.Box], Is.EqualTo(7_000L));
+            Assert.That(ledger.Of(ports, 1, 12).OnKg.Sum(), Is.Zero, "nothing yet in the month after");
+            ledger.Lift(line, 14, StockClass.Box, 1, true);
+            Assert.That(ledger.Of(ports, 1, 13).OnKg.Sum(), Is.Zero, "nothing was lifted the month before");
+            Assert.That(ledger.Of(ports, 1, 11).OnKg.Sum(), Is.Zero, "two months are kept");
+            ports.SetFacilities(new[] { Part(2, PortKind.Quay, 500f) });
+            ports.Settle(14);
+            ports.SetFacilities(new[] { Part(1, PortKind.Quay) });
+            Assert.That(ledger.Of(ports, 1, 14).OffKg.Sum(), Is.Zero);
+        }
+
+        static byte[] Saved(PortFacilities ports)
+        {
+            var bytes = new MemoryStream();
+            ports.Write(new BinaryWriter(bytes));
+            return bytes.ToArray();
+        }
+
+        [Test]
+        public void DrawingBetweenTwoCommandsChangesNothingThatIsSaved()
+        {
+            PortFacility[] Apart() => new[] { Part(1, PortKind.Quay), Part(3, PortKind.Quay, 100f) };
+            PortFacilities drawn = Ports(Apart()), not = Ports(Apart());
+            foreach (PortFacilities p in new[] { drawn, not })
+            {
+                p.Ledger.Pay(p.Line(1), 10, 100);
+                p.Ledger.Pay(p.Line(3), 10, 20);
+                p.Take(3, PortCargo.Bulk, 10, 5 * 3_600_000L);
+                Assert.That(p.Book(new[] { PortBerth.Of(3, 0) }, 7, 0, 1_000_000_000L), Is.True);
+                p.Settle(10);
+            }
+
+            // Two lines joined, then undone, before the next tick; only one computer draws in between.
+            drawn.SetFacilities(Apart().Append(Part(4, PortKind.Quay, 50f)));
+            Assert.That(drawn.Lines.Count, Is.EqualTo(1));
+            Assert.That(drawn.Ledger.Of(drawn, 1, 10).DuesCents, Is.EqualTo(120L), "the card adds them at once");
+            drawn.SetFacilities(new[] { Part(1, PortKind.Quay) });
+            drawn.SetFacilities(Apart());
+            Assert.That(Saved(drawn), Is.EqualTo(Saved(not)));
+            drawn.Settle(10);
+            not.Settle(10);
+            Assert.That(Saved(drawn), Is.EqualTo(Saved(not)));
+            Assert.That(drawn.Ledger.Of(drawn, 3, 10).DuesCents, Is.EqualTo(20L), "undone: each has its own again");
+        }
+
+        [Test]
+        public void TheMonthsGoWithTheSections()
+        {
+            PortFacilities ports = Ports(Part(1, PortKind.Quay), Part(3, PortKind.Quay, 100f));
+            ports.Ledger.Lift(ports.Line(1), 9, StockClass.Box, 1_000, true);
+            ports.Ledger.Lift(ports.Line(1), 10, StockClass.Box, 2_000, true);
+            ports.Ledger.Lift(ports.Line(3), 10, StockClass.Box, 30_000, true);
+            ports.Ledger.Lift(ports.Line(3), 11, StockClass.Box, 40_000, true);
+
+            // Joined: added together, month by month.
+            ports.SetFacilities(new[] { Part(1, PortKind.Quay), Part(4, PortKind.Quay, 50f), Part(3, PortKind.Quay, 100f) });
+            ports.Settle(11);
+            Assert.That(ports.Ledger.Of(ports, 1, 10).OffKg[(int)StockClass.Box], Is.EqualTo(32_000L));
+            Assert.That(ports.Ledger.Of(ports, 1, 11).OffKg[(int)StockClass.Box], Is.EqualTo(40_000L));
+
+            // The lowest section goes: the rest keeps them under its new number, saved and loaded too.
+            ports.SetFacilities(new[] { Part(4, PortKind.Quay, 50f), Part(3, PortKind.Quay, 100f) });
+            ports.Settle(11);
+            var again = new PortFacilities();
+            again.Read(new BinaryReader(new MemoryStream(Saved(ports))));
+            again.SetFacilities(new[] { Part(4, PortKind.Quay, 50f) });
+            again.Settle(11);
+            Assert.That(again.Ledger.Of(again, 4, 11).OffKg[(int)StockClass.Box], Is.EqualTo(40_000L));
+
+            // All of it goes, or the file is of a later month.
+            PortFacilities early = Ports(Part(3, PortKind.Quay, 100f), Part(4, PortKind.Quay, 50f));
+            early.Read(new BinaryReader(new MemoryStream(Saved(ports))));
+            early.Settle(8);
+            Assert.That(early.Ledger.Of(early, 3, 11).OffKg.Sum(), Is.Zero);
+        }
+
+        [Test]
+        public void AClickThroughACraneFindsWhatIsBehindIt()
+        {
+            Assert.That(PortFacts.PickDistance(40f, 100f, true), Is.InRange(99.5f, 99.75f), "on the quay: before its wall and the ground");
+            Assert.That(PortFacts.PickDistance(40f, 100f, false), Is.GreaterThan(100f), "only through the crane: the road behind first");
+            Assert.That(PortFacts.PickDistance(40f, float.MaxValue, false), Is.EqualTo(40f), "against the sky");
         }
 
         [Test]
         public void TheMonthsAreSavedAndAnOlderSaveHasNone()
         {
             PortFacilities ports = Ports(Part(1, PortKind.Quay));
-            ports.Ledger.Lift(1, 10, StockClass.Bulk, 5_000, true);
-            ports.Ledger.Lift(1, 11, StockClass.Gas, 6_000, false);
-            ports.Ledger.Pay(1, 11, 42);
+            ports.Ledger.Lift(ports.Line(1), 10, StockClass.Bulk, 5_000, true);
+            ports.Ledger.Lift(ports.Line(1), 11, StockClass.Gas, 6_000, false);
+            ports.Ledger.Pay(ports.Line(1), 11, 42);
             var bytes = new MemoryStream();
             ports.Write(new BinaryWriter(bytes));
             PortFacilities again = Ports(Part(1, PortKind.Quay));
             again.Read(new BinaryReader(new MemoryStream(bytes.ToArray())));
-            Assert.That(again.Ledger.Of(1, 10).OffKg, Is.EqualTo(ports.Ledger.Of(1, 10).OffKg));
-            Assert.That(again.Ledger.Of(1, 11).OnKg, Is.EqualTo(ports.Ledger.Of(1, 11).OnKg));
-            Assert.That(again.Ledger.Of(1, 11).DuesCents, Is.EqualTo(42L));
+            Assert.That(again.Ledger.Of(again, 1, 10).OffKg, Is.EqualTo(ports.Ledger.Of(ports, 1, 10).OffKg));
+            Assert.That(again.Ledger.Of(again, 1, 11).OnKg, Is.EqualTo(ports.Ledger.Of(ports, 1, 11).OnKg));
+            Assert.That(again.Ledger.Of(again, 1, 11).DuesCents, Is.EqualTo(42L));
 
             // Format 1: no bookings, nothing handled, and the file ends there.
             var old = new BinaryReader(new MemoryStream(new byte[] { 1, 0, 0, 0, 0, 0, 0, 0, 0 }));
             again.Read(old);
-            Assert.That(again.Ledger.Of(1, 10).OffKg.Sum(), Is.Zero);
+            Assert.That(again.Ledger.Of(again, 1, 10).OffKg.Sum(), Is.Zero);
             Assert.That(old.BaseStream.Position, Is.EqualTo(old.BaseStream.Length));
         }
 

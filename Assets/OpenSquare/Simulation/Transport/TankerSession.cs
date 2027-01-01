@@ -57,7 +57,7 @@ namespace OpenSquare.Simulation.Transport
             PortLine line = JettyFor(ports, cargo, foodGrade, out PortCargo port, out TankerType type, out PortFacility farm);
             if (line == null) return false;
             seconds = Trade.Book(line.Id, line.X, line.Z, port, kg, type, line.PerHour[(int)PortUnit.Tonnes], PortSession.NowMs);
-            if (stock != StockClass.None) ports.Ledger.Lift(line.Id, PortSession.Month, stock, kg, off);
+            if (stock != StockClass.None) ports.Ledger.Lift(line, PortSession.Month, stock, kg, off);
             gate = GateOf(ports, line, farm);
             return true;
         }
@@ -132,7 +132,7 @@ namespace OpenSquare.Simulation.Transport
             TankerType type = line == null ? null : TankerTerminals.Largest(line, PortCargo.Gas, TankerTerminals.Types);
             if (type == null) return;
             Trade.Book(line.Id, line.X, line.Z, PortCargo.Gas, kg, type, line.PerHour[(int)PortUnit.Tonnes], nowMs);
-            PortSession.Current.Ledger.Lift(line.Id, Core.Calendar.GameCalendar.MonthNumber(nowMs), StockClass.Gas, kg, true);
+            PortSession.Current.Ledger.Lift(line, Core.Calendar.GameCalendar.MonthNumber(nowMs), StockClass.Gas, kg, true);
         }
 
         /// <summary>

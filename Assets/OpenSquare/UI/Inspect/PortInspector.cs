@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using OpenSquare.Core;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
@@ -41,8 +43,10 @@ namespace OpenSquare.UI
             if (ports == null || ports.Lines.Count == 0) return false;
             float ground = !float.IsInfinity(groundDistance) && groundDistance > 0f ? groundDistance : float.MaxValue;
             Vector3 o = ray.origin, d = ray.direction;
-            QuayDecks decks = PortSession.Decks;
+            QuayDecks decks = PortSession.Decks(em);
             AssetCatalog catalog = AssetCatalog.Current;
+            Vector3 foot = o + d * ground;
+            bool onPort = false;
             foreach (PortFacility f in ports.All)
             {
                 PortLine line = ports.Line(f.LineId);
@@ -50,15 +54,24 @@ namespace OpenSquare.UI
                 float y = PortSession.StandingHeight(decks, f.X, f.Z), height = (float)(catalog?.Find(f.AssetId)?.Definition.HeightMetres ?? 1.0);
                 (double fx, double fz) = f.Front;
                 float t = InspectMaths.RayBox(o.x, o.y, o.z, d.x, d.y, d.z, f.X, f.Z, (float)fx, (float)fz, f.WidthMetres * 0.5f, f.DepthMetres * 0.5f, y - 0.5f, y + height);
-                if (!InspectMaths.InFrontOfGround(t, ground) || t >= distance) continue;
+                if (!InspectMaths.InFrontOfGround(t, ground)) continue;
+                bool on = ground != float.MaxValue && f.Covers(foot.x, foot.z);
+                // The deck of a quay stands over the ground: from the side the ground met is behind it.
+                if (!on && f.Kind == PortKind.Quay && decks != null && decks.TryQuay(f.Id, out float deck, out _))
+                {
+                    float top = InspectMaths.RayBox(o.x, o.y, o.z, d.x, d.y, d.z, f.X, f.Z, (float)fx, (float)fz, f.WidthMetres * 0.5f, f.DepthMetres * 0.5f, deck - 0.5f, deck + 0.1f);
+                    on = InspectMaths.InFrontOfGround(top, ground);
+                }
+
+                // What the pointer is on, before what it only meets the box of.
+                if (onPort && !on || onPort == on && t >= distance) continue;
                 distance = t;
+                onPort = on;
                 target = new InspectTarget(Entity.Null, line.Id);
             }
 
             if (distance == float.MaxValue) return false;
-            // The box of a crane is mostly air, and a ship lies under its boom: whatever stands or lies there is picked before the port,
-            // which comes just before the quay wall (at a quarter of a metre) and the road.
-            if (ground != float.MaxValue) distance = ground - 0.3f;
+            distance = PortFacts.PickDistance(distance, ground, onPort);
             return true;
         }
 
@@ -71,13 +84,16 @@ namespace OpenSquare.UI
             if (line == null) return;
             bool jetty = line.Kind == PortKind.Jetty;
             view.Title(IconKind.Ferry, PortFacts.Title(line));
-            view.GoTo(new float3(line.X, PortSession.StandingHeight(PortSession.Decks, line.X, line.Z), line.Z));
+            view.GoTo(new float3(line.X, PortSession.StandingHeight(PortSession.Decks(em), line.X, line.Z), line.Z));
             view.Lens("transit.lines");
             // Edit takes another of its sections in hand, to make it longer.
             string asset = ports.Get(line.Id).AssetId;
             view.Edit(PlaceTool, () => NeedsChecklist.Pick(asset));
             view.Role(PlaceTool);
 
+            // The clock itself: in a game just loaded and still paused no tick has told the ports the time.
+            using EntityQuery clocks = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            if (!clocks.TryGetSingleton(out SimClock clock)) return;
             TrafficSystem traffic = em.World.GetExistingSystemManaged<TrafficSystem>();
             SeaFreightFleet fleet = traffic?.Freight?.Sea;
             long key = PortSession.KeyOf(line);
@@ -90,30 +106,30 @@ namespace OpenSquare.UI
             PortNeed need = PortFacts.Need(ports, line, port, TankerTerminals.Types, HasSea(traffic, line), HasRoad(traffic, ports, line, port));
             if (need != PortNeed.None) view.Row(IconKind.Warning, PortFacts.NeedText(need, jetty), null, FactTone.Warning);
 
-            List<PortShip> ships = jetty ? PortFacts.Tankers(TankerSession.Trade.Calls, line, TankerTerminals.Types, PortSession.NowMs)
-                : fleet != null ? PortFacts.Ships(fleet, key, traffic.Tick) : new List<PortShip>();
+            List<PortShip> ships = jetty ? PortFacts.Tankers(TankerSession.Trade.Calls, line, TankerTerminals.Types, clock.CalendarMs)
+                : fleet != null ? PortFacts.Ships(fleet, key, clock.Tick) : new List<PortShip>();
             FillShips(ships, jetty, view);
             if (!jetty && fleet != null) FillWaiting(fleet, key, view);
-            long month = PortSession.Month;
-            PortMonth last = ports.Ledger.Of(line.Id, month - 1), now = ports.Ledger.Of(line.Id, month);
+            long month = GameCalendar.MonthNumber(clock.CalendarMs);
+            PortMonth last = ports.Ledger.Of(ports, line.Id, month - 1), now = ports.Ledger.Of(ports, line.Id, month);
             FillLifted(last, now, view);
 
             var row = Ui.Box("os-dock-option-row");
             row.Add(FreightTerminalInspector.Shown("waves", IconKind.Ruler, PortFacts.Berths(line), need == PortNeed.Depth));
             if (!jetty) row.Add(FreightTerminalInspector.Shown("os-yard-crane", IconKind.Freight, PortFacts.Cranes(ports, line), need == PortNeed.Crane));
             if (line.StorageTonnes > 0) row.Add(FreightTerminalInspector.Shown(FreightGlyphs.Of(FreightStorageKind.Tank), IconKind.Box, PortFacts.Tanks(line), false));
-            // Tankers pay no dues.
-            if (!jetty) row.Add(FreightTerminalInspector.Shown(null, IconKind.Ticket, PortFacts.Dues(last, now), false));
+            // Tankers pay no dues, but what other ships paid there shows.
+            if (!jetty || last.DuesCents + now.DuesCents > 0) row.Add(FreightTerminalInspector.Shown(null, IconKind.Ticket, PortFacts.Dues(last, now), false));
             long upkeep = PortBudget.MonthlyCentsOf(ports.Parts(line), id => EconomySession.Current?.PublicStaff.MonthlyWagesCents(id) ?? 0);
             row.Add(FreightTerminalInspector.Shown(null, IconKind.Money, PortFacts.Upkeep(upkeep), false));
             view.Add(row);
         }
 
-        /// <summary>Whether ships find a way from the line to the open sea: a sea lane was made for it.</summary>
+        /// <summary>Whether ships find a way from the line to the open sea: a sea lane was made for it; true while that is not known yet (a game just loaded).</summary>
         static bool HasSea(TrafficSystem traffic, PortLine line)
         {
             RoadExternalConnections links = traffic?.ExternalConnections;
-            if (links == null) return true;
+            if (links == null || !links.SeaLinksAreCurrent) return true;
             long key = PortSession.KeyOf(line);
             foreach (SeaLinkInfo link in links.SeaLinks)
             {
