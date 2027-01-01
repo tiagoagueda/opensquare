@@ -9,9 +9,11 @@ Tools/people/tables.py --check and Tools/icon/draw_icon.py --check.
 
 import hashlib
 import json
+import math
 import os
 import sys
 import tempfile
+import tomllib
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -269,6 +271,7 @@ class AudioTests(Temp):
         self.one("synth.sha256 is missing")
 
     def test_update_refreshes_listed_hashes_only(self):
+        self.files["sounds/a.ogg"]["loudest"] = self.files["ambience/birds.ogg"]["loudest"] = -20
         sources.save(self.files, self.list)
         self.write("core.audio/sounds/a.ogg", b"made again")
         self.write("core.audio/sounds/x.ogg", b"x")
@@ -276,6 +279,8 @@ class AudioTests(Temp):
         files = sources.load(self.list)
         self.assertEqual(files["sounds/a.ogg"]["sha256"], hashlib.sha256(b"made again").hexdigest())
         self.assertNotIn("sounds/x.ogg", files)
+        self.assertNotIn("loudest", files["sounds/a.ogg"])
+        self.assertEqual(files["ambience/birds.ogg"]["loudest"], -20)
 
     def test_another_download_is_refused(self):
         self.files["ambience/birds.ogg"]["original_sha256"] = hashlib.sha256(b"original").hexdigest()
@@ -285,6 +290,18 @@ class AudioTests(Temp):
         self.write("downloads/birds.wav", b"other")
         self.assertIn("another SHA-256", sources.original_problem("ambience/birds.ogg", good, self.list))
         self.assertIn("no original_sha256", sources.original_problem("sounds/a.ogg", good, self.list))
+
+    def test_the_committed_alerts_are_each_louder_than_the_one_before(self):
+        with open(os.path.join(sources.SOUNDS, "audio.toml"), "rb") as f:
+            toml = tomllib.load(f)
+        files, heard = sources.load(), []
+        for step in ("info", "notable", "warning", "critical"):
+            sound = "ui.notify." + step
+            name = toml["sounds"][sound]
+            self.assertIn("loudest", files[name], name + ": changed or new; write its level from Tools/audio/measure.py")
+            heard.append(files[name]["loudest"] + 20 * math.log10(toml["gain"].get(sound, 1)))
+        for quieter, louder in zip(heard, heard[1:]):
+            self.assertGreaterEqual(louder - quieter, 2, heard)
 
     def test_the_committed_sounds_pass(self):
         self.assertEqual(check_audio.problems(), [])

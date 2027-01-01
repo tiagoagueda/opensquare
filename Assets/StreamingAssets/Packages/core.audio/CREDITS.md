@@ -19,6 +19,8 @@ dedicated to the public domain under CC0 1.0
 The vehicle loops (`vehicle.car`, `.truck`, `.bus`, `.tram`, `.train`) have no
 files: the game synthesises them from noise and sine waves when it starts
 (`VehicleSynth` in `Presentation/Audio/VehicleSounds.cs`), CC0 1.0 as well.
+So are the disaster warning siren (`WarningSirenSynth`) and the cranes and
+drills of building sites (`SiteSynth`): the game's code makes them, CC0 1.0.
 
 ## Interface sounds
 

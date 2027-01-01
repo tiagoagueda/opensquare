@@ -11,7 +11,8 @@ download by loop_recordings.py; "download", taken as published), "author" and "l
 CC BY). A file from outside also has "page", "checked" (the day the page was read), "archive" (a copy of the page
 in a web archive) and "original_sha256" (of the downloaded file; empty for a download that was not compared).
 "recipe" names the version of a sound that has several, when it is not the first; synth.py and loop_recordings.py
-make the version named here, and write it with --use (#1932, #1933).
+make the version named here, and write it with --use (#1932, #1933). "loudest" (the alerts only) is the level that
+measure.py gives for the file without a gain; it goes when the file changes, so that it is measured again.
 
 Standard library only.
 """
@@ -58,7 +59,10 @@ def choose(name, version, path=LIST, folder=SOUNDS):
     """Lists the file now in the package as this version of the sound; one not listed yet is the synthesiser's."""
     files = load(path)
     entry = files.setdefault(name, {"sha256": "", "origin": "synth", "author": "OpenSquare", "licence": "CC0 1.0"})
-    entry["sha256"] = sha256_of(os.path.join(folder, name))
+    sha = sha256_of(os.path.join(folder, name))
+    if entry["sha256"] != sha:
+        entry.pop("loudest", None)
+    entry["sha256"] = sha
     entry.pop("recipe", None)
     if version != FIRST:
         entry["recipe"] = version
@@ -92,6 +96,8 @@ def update(path=LIST, folder=SOUNDS, root=STREAMING):
             sha = sha256_of(file)
             if files[name].get("sha256") != sha:
                 files[name]["sha256"] = sha
+                if files[name].pop("loudest", None) is not None:
+                    print("%s: changed; write its 'loudest' again (Tools/audio/measure.py)" % name)
                 changed.append(name)
     if changed:
         save(files, path)

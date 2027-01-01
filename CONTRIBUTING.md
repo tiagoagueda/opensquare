@@ -36,6 +36,10 @@ merged, however good it is.
    redistribution in an open-source repo.
 3. **Art, audio and fonts** must be your own work or CC0 / CC BY. Add the source
    and license to `Assets/ThirdParty/CREDITS.md` in the same pull request.
+   **No sound or music made with AI tools**; sounds computed by our own code
+   are welcome. A sound file also needs its entries in its package's
+   `CREDITS.md` and in `Tools/audio/sources.json`
+   ([docs/AUDIO.md](docs/AUDIO.md), "Adding a sound").
 4. **Original look and name.** This is a game in the city-builder genre, not a
    copy of a specific one. Do not reproduce another game's logos, UI, icons,
    building designs or text.

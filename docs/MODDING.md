@@ -1634,8 +1634,12 @@ Code: `Core/Dock/` (`DockCatalog`, `DockDefaults`, `DockContent`; tested in
 .NET by `DockCatalogTests`).
 
 **Sounds and music.** A package adds or replaces sounds and music tracks with
-an `audio.toml` at its root; the base game's are the package `core.audio`.
-See [AUDIO.md](AUDIO.md).
+an `audio.toml` at its root; the base game's are the package `core.audio`. A
+sound is replaced by giving its id, `[gain]` (0 to 1) turns a sound or a music
+track down, and the package's `CREDITS.md` names each file's author, source and
+licence (CC0, public domain or CC BY). Its sounds are heard only while the
+package is switched on, or in a city loaded with it. See
+[AUDIO.md](AUDIO.md), "Sounds in packages".
 Asset packages (buildings, props, trees and vehicles from glTF models) are
 made with the separate asset editor; their `assets/<id>/asset.toml` format is
 in [ASSETS.md](ASSETS.md). Every game loads the assets of all its packages,

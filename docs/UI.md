@@ -1361,7 +1361,9 @@ single-player game and in multiplayer (read from the copy that applied):
   named `Reason`, `Refusal` or `Error` (`CommandRefusalText`), English marked
   for translation or already translated; null when nothing stopped it. It also
   carries "Proposed: ..." when politics takes the request first. **A new
-  command that can be refused needs such a property** and nothing else.
+  command that can be refused needs such a property** and nothing else. A
+  proposal is no refusal: it makes neither the error sound nor the command's
+  own.
 - **Done in part, or nothing to do** (#1931). A command that can do part of its
   work and refuse the rest, or do nothing without a reason, also implements
   `ICommandOutcome`: `DidSomething`, worked out from its results with `=>`, never
@@ -2845,8 +2847,8 @@ same.
 - **Keys** (issues #485, #486): every action of the key map with its key, in groups; click a key and press the new one (Esc leaves it); an action that shares its key with another is marked and says which; Reset puts one back, Reset all every key. Below, **Angle step** (5°, 15° or 45°; `UserSettings.DrawSnapStep`) and **Length and angle by the cursor** (`UserSettings.DrawReadout`). The changed keys are `UserSettings.KeyOverrides`, as "action id=Chord" lines.
 - **Graphics**: **Screen** (issues #1220, #1268): **Window mode** (Windowed, Borderless, Exclusive, Maximized; `UserSettings.WindowMode`, Borderless by default), **Monitor** (only with more than one), **Resolution** (Borderless and Exclusive only) and **Refresh rate** (Exclusive only), see "Window mode, monitor and refresh rate" below; then vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
 - **Camera**: pan, turn and zoom speed; edge scrolling; inverted turning, tilt and zoom.
-- **Sound**: master volume and the mixer's channels (city sounds, ambience, interface), mute in the background; problems in sound packages are listed here. See [AUDIO.md](AUDIO.md).
-- **Music**: on or off, volume, shuffle, the music source (pictograms: game music, system media, automatic) and the playlist: previous, play/pause, next, tracks to leave out, click a track to play it. `MusicPlayer` plays the music of the loaded packages and the player's own files in `<persistent data>/Music`. On the top bar a music button (a note, or headphones for the system media source) opens a mini player beside it with the track's name and previous, play/pause and next; with the system media source they pause and skip the music another app plays (see [AUDIO.md](AUDIO.md)). The top bar also shows the city's name and the player's role beside it: their office ("Mayor"), "Acting …" for one they run until someone is appointed, or "God" in god mode.
+- **Sound**: master volume and the mixer's channels (city sounds, ambience, interface), **Lower other sounds for warnings** (on by default; [AUDIO.md](AUDIO.md), "Mixer"), mute in the background; problems in sound packages are listed here. See [AUDIO.md](AUDIO.md).
+- **Music**: on or off, volume, shuffle, the music source (pictograms: game music, system media, automatic) and the playlist: previous, play/pause, next, tracks to leave out, click a track to play it, and **Look for new tracks**, which reads the packages and music folders again. `MusicPlayer` plays the music of the loaded packages and the player's own files in `<persistent data>/Music`. On the top bar a music button (a note, or headphones for the system media source) opens a mini player beside it with the track's name and previous, play/pause and next; with the system media source they pause and skip the music another app plays (see [AUDIO.md](AUDIO.md)). The top bar also shows the city's name and the player's role beside it: their office ("Mayor"), "Acting …" for one they run until someone is appointed, or "God" in god mode.
 
 ### Window mode, monitor and refresh rate
 

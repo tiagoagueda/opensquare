@@ -22,8 +22,9 @@ file: interface sounds by Kenney (CC0), field recordings from Wikimedia Commons
 (CC0, public domain, CC BY 3.0 and 4.0, named below), music by
 Kevin MacLeod (https://incompetech.com, CC BY 3.0), and sounds and music
 synthesised for this project by `Tools/audio/synth.py` (CC0). The vehicle
-sounds are synthesised by the game itself at load (`VehicleSynth`, CC0), with
-no files. Sound packages carry their own `CREDITS.md`.
+sounds, the warning siren, cranes and drills are synthesised by the game itself
+at load (`VehicleSynth`, `WarningSirenSynth`, `SiteSynth`, CC0), with no
+files. Sound packages carry their own `CREDITS.md`.
 
 The field recordings, from Wikimedia Commons, cut into loops, high-passed and
 levelled:

@@ -338,7 +338,8 @@
    "page": "https://kenney.nl/assets/interface-sounds",
    "checked": "2027-01-01",
    "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
-   "original_sha256": ""
+   "original_sha256": "",
+   "loudest": -13.3
   },
   "sounds/ui/kenney/error_004.ogg": {
    "sha256": "0b574cea597d96507e782ae9764f88482ce49f46e931e57054bf7150047f2d69",
@@ -358,7 +359,8 @@
    "page": "https://kenney.nl/assets/interface-sounds",
    "checked": "2027-01-01",
    "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
-   "original_sha256": ""
+   "original_sha256": "",
+   "loudest": -21.8
   },
   "sounds/ui/kenney/maximize_008.ogg": {
    "sha256": "57c074e600e193a303ce781c04c0ccc191c6030f9f106594fd94a65e55435c17",
@@ -435,14 +437,16 @@
    "origin": "synth",
    "author": "OpenSquare",
    "licence": "CC0 1.0",
-   "recipe": "level"
+   "recipe": "level",
+   "loudest": -16.0
   },
   "sounds/ui/notify-warning.ogg": {
    "sha256": "8efd4e2b243c0893de88ef67ca29e529803e8efb9723b1b434106fd2d88b8f49",
    "origin": "synth",
    "author": "OpenSquare",
    "licence": "CC0 1.0",
-   "recipe": "level"
+   "recipe": "level",
+   "loudest": -18.5
   }
  }
 }
