@@ -121,6 +121,7 @@ namespace OpenSquare.UI
             }
 
             Play("ui.notify." + n.Importance.ToString().ToLowerInvariant());
+            if (n.Importance == Importance.Critical) SoundDucking.CriticalAlert();
         }
     }
 }

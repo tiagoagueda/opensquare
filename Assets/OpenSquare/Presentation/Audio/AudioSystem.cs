@@ -317,7 +317,7 @@ namespace OpenSquare.Presentation.Audio
                     voice.playOnAwake = false;
                     voice.spatialBlend = 0f;
                     voice.ignoreListenerPause = false;
-                    GameAudio.Route(voice, channel);
+                    GameAudio.Route(voice, channel, GameAudio.OneShotPriorityOf(channel));
                     voices.Add(voice);
                 }
                 else

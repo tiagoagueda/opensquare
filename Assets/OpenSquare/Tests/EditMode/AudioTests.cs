@@ -32,9 +32,44 @@ namespace OpenSquare.Tests
             Assert.That(mixer.FindMatchingGroups("Master/World/Ambience"), Has.Length.EqualTo(1));
             Assert.That(mixer.FindMatchingGroups("Master/Interface"), Has.Length.EqualTo(1));
             Assert.That(mixer.FindMatchingGroups("Master/Music"), Has.Length.EqualTo(1));
-            foreach (string parameter in new[] { "MasterVolume", "EffectsVolume", "AmbienceVolume", "InterfaceVolume", "MusicVolume", "WorldLowpass" })
+            foreach (string parameter in new[] { "MasterVolume", "EffectsVolume", "AmbienceVolume", "InterfaceVolume", "MusicVolume", "WorldVolume", "WorldLowpass" })
             {
                 Assert.That(mixer.GetFloat(parameter, out _), Is.True, $"exposed parameter {parameter}");
+            }
+        }
+
+        /// <summary>The links inside the file are checked without Unity in MixerFileTests; this is what Unity makes of it.</summary>
+        [Test]
+        public void TheWholeMixGoesThroughACompressor()
+        {
+            AudioMixer mixer = Resources.Load<AudioMixer>(GameAudio.MixerResource);
+            var master = new UnityEditor.SerializedObject(mixer.FindMatchingGroups("Master")[0]);
+            UnityEditor.SerializedProperty effects = master.FindProperty("m_Effects");
+            Assert.That(effects.arraySize, Is.EqualTo(2));
+            var last = new UnityEditor.SerializedObject(effects.GetArrayElementAtIndex(1).objectReferenceValue);
+            Assert.That(last.FindProperty("m_EffectName").stringValue, Is.EqualTo("Compressor"));
+            Assert.That(last.FindProperty("m_Parameters").arraySize, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void EachSourceGetsThePriorityOfItsChannel()
+        {
+            var go = new GameObject("priority test");
+            try
+            {
+                AudioSource source = go.AddComponent<AudioSource>();
+                GameAudio.Route(source, AudioChannel.Music);
+                Assert.That(source.priority, Is.EqualTo(SoundPriorities.Music));
+                GameAudio.Route(source, AudioChannel.Effects);
+                Assert.That(source.priority, Is.EqualTo(SoundPriorities.Vehicles));
+                GameAudio.Route(source, AudioChannel.Effects, SoundPriorities.WarningSirens);
+                Assert.That(source.priority, Is.EqualTo(SoundPriorities.WarningSirens));
+                Assert.That(GameAudio.OneShotPriorityOf(AudioChannel.Interface), Is.EqualTo(SoundPriorities.Interface));
+                Assert.That(GameAudio.OneShotPriorityOf(AudioChannel.Ambience), Is.EqualTo(SoundPriorities.OneShots));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
             }
         }
 

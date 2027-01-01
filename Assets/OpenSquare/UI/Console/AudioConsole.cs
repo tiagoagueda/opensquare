@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using OpenSquare.Core.Localization;
 using OpenSquare.Presentation.Audio;
+using UnityEngine;
 
 namespace OpenSquare.UI
 {
@@ -20,8 +21,8 @@ namespace OpenSquare.UI
 
             ConsoleCommands.Register(new ConsoleCommand
             {
-                Name = "sound", Usage = "[list [prefix]|play <id>|ambience|reload]",
-                Help = "Lists or plays the loaded sounds, shows the ambience levels, or reloads the sound packages.",
+                Name = "sound", Usage = "[list [prefix]|play <id>|ambience|voices|reload]",
+                Help = "Lists or plays the loaded sounds, shows the ambience levels or the voices in use, or reloads the sound packages.",
                 Run = Sound,
             });
         }
@@ -132,6 +133,27 @@ namespace OpenSquare.UI
             return info.Playback == ExternalPlayback.Playing ? what : Translations.T("Paused. {0}", what);
         }
 
+        /// <summary><c>sound voices</c>: how many sounds play, how many had to give way, and what they are, the most urgent first.</summary>
+        static string Voices()
+        {
+            AudioSource[] playing = UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None)
+                .Where(s => s.isPlaying && s.clip != null)
+                .OrderBy(s => s.priority).ThenBy(s => s.clip.name, StringComparer.Ordinal).ToArray();
+            int waiting = playing.Count(s => s.isVirtual);
+            var text = new StringBuilder();
+            // TRANSLATORS: Console output in the audio console: how many sounds are heard at this moment, and how many at most. {0} and {1} are counts
+            text.Append(Translations.T("Sounds heard now: {0} of at most {1}.", playing.Length - waiting, AudioSettings.GetConfiguration().numRealVoices)).Append('\n');
+            // TRANSLATORS: Console output in the audio console: sounds that are playing but silent, because too many play at once. {0} is the count
+            if (waiting > 0) text.Append(Translations.N(waiting, "{0} sound has to wait.", "{0} sounds have to wait.")).Append('\n');
+            foreach (AudioSource s in playing)
+            {
+                text.Append(s.isVirtual ? "- " : "▶ ").Append(s.priority.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(3)).Append("  ")
+                    .Append((s.volume * 100f).ToString("0", System.Globalization.CultureInfo.InvariantCulture)).Append("%  ").Append(s.clip.name).Append('\n');
+            }
+
+            return text.ToString().TrimEnd();
+        }
+
         static string Sound(string[] args)
         {
             string what = args.Length > 0 ? args[0].ToLowerInvariant() : "list";
@@ -174,13 +196,15 @@ namespace OpenSquare.UI
 
                     return text.ToString().TrimEnd();
                 }
+                case "voices":
+                    return Voices();
                 case "reload":
                     AudioSystem.LoadInstalled();
                     // TRANSLATORS: Console output in the audio console. {0} is the count; {1} is the count; {2} is the count
                     return Translations.T("Sounds: {0}. Music tracks: {1}. Packages: {2}.",
                         AudioSystem.Catalog.Sounds.Count, AudioSystem.Catalog.Music.Count, AudioSystem.Catalog.Packages.Count);
                 default:
-                    return Translations.T("Use: sound list, sound play <id>, sound ambience or sound reload.");
+                    return Translations.T("Use: sound list, sound play <id>, sound ambience, sound voices or sound reload.");
             }
         }
     }

@@ -59,6 +59,7 @@ AudioMixerGroupController:
   m_Send: 00000000000000000000000000000000
   m_Effects:
   - {fileID: 24400101}
+  - {fileID: 24400108}
   m_UserColorIndex: 0
   m_Mute: 0
   m_Solo: 0
@@ -74,6 +75,28 @@ AudioMixerEffectController:
   m_EffectName: Attenuation
   m_MixLevel: 7bfc88f2c16a5b6908681104c2dbfd2c
   m_Parameters: []
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
+--- !u!244 &24400108
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: ba76bc4e5a6ec338f73f0a8433fbea0f
+  m_EffectName: Compressor
+  m_MixLevel: 2909be4f0559c972bb50ff5d524d6e06
+  m_Parameters:
+  - m_ParameterName: Threshold
+    m_GUID: 7d1cc7c39770bae2928240b272c2d82e
+  - m_ParameterName: Attack
+    m_GUID: f575dc4f0800e89ac3a0aea51a9fa4a9
+  - m_ParameterName: Release
+    m_GUID: c14842270c8a2cebc8358da65876949a
+  - m_ParameterName: Make up gain
+    m_GUID: 8581a916cfdc737f597f2a10c1d97f81
   m_SendTarget: {fileID: 0}
   m_EnableWetMix: 0
   m_Bypass: 0
@@ -272,4 +295,9 @@ AudioMixerSnapshotController:
   m_SnapshotID: 6e1773705724d621745ed1ba62b0513a
   m_FloatValues:
     8215af8d1cdb56df6a276003b4240880: 22000
+    3100e0f637614aee9bf0f4732610a9f0: -4
+    7d1cc7c39770bae2928240b272c2d82e: -9
+    f575dc4f0800e89ac3a0aea51a9fa4a9: 10
+    c14842270c8a2cebc8358da65876949a: 100
+    8581a916cfdc737f597f2a10c1d97f81: 0
   m_TransitionOverrides: {}
