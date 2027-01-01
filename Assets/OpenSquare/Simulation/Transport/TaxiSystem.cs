@@ -170,7 +170,7 @@ namespace OpenSquare.Simulation.Transport
         public void Follow(TrafficSim sim, ulong tick)
         {
             if (sim == m_Bound) return;
-            bool followed = sim != null && m_Bound != null && sim.Predecessor == m_Bound;
+            bool followed = sim != null && sim.Follows(m_Bound);
             Bind(sim, tick, followed);
         }
 

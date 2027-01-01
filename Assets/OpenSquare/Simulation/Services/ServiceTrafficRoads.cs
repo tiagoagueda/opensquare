@@ -41,13 +41,13 @@ namespace OpenSquare.Simulation.Services
 
         /// <summary>
         /// Follows <paramref name="sim"/> (null: no traffic, every leg by estimate).
-        /// After a road edit (<see cref="TrafficSim.Predecessor"/>) agents the new
+        /// After a road edit (<see cref="TrafficSim.Follows"/>) agents the new
         /// traffic kept drive on; on any other change their legs end now.
         /// </summary>
         public void Follow(TrafficSim sim, ulong tick)
         {
             if (sim == m_Bound) return;
-            bool followed = sim != null && m_Bound != null && sim.Predecessor == m_Bound;
+            bool followed = sim != null && sim.Follows(m_Bound);
             Bind(sim, tick, followed);
         }
 

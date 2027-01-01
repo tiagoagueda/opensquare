@@ -82,7 +82,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>Roads a gate may face.</summary>
         public readonly List<SiteLine> Roads = new List<SiteLine>();
 
-        /// <summary>Roads it may not: motorways.</summary>
+        /// <summary>Roads it may not: motorways, and paths and streets without lorries.</summary>
         public readonly List<SiteLine> Barriers = new List<SiteLine>();
 
         /// <summary>Railways, each as wide as its trains' room.</summary>
@@ -91,7 +91,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>The parts of other terminals.</summary>
         public readonly List<Rect2> Blocks = new List<Rect2>();
 
-        /// <summary>The free ends of track, and the way each points on.</summary>
+        /// <summary>The free ends of track its own can run on from, and the way each points on.</summary>
         public readonly List<(float2 at, float2 way)> Ends = new List<(float2, float2)>();
 
         /// <summary>How near the middle of a road a front must be, and how far a new track keeps from the middle of another, metres.</summary>

@@ -1410,7 +1410,7 @@ namespace OpenSquare.Simulation.Traffic
                     Detach(m_Bound);
                 }
 
-                bool followed = sim != null && (m_Stale ? sim == m_FollowTo : sim.Predecessor == m_Bound);
+                bool followed = sim != null && (m_Stale ? sim == m_FollowTo || sim.Follows(m_FollowTo) : sim.Follows(m_Bound));
                 m_Stale = false;
                 m_FollowTo = null;
                 var agents = new List<int>(m_InTransit.Keys);
@@ -1527,8 +1527,8 @@ namespace OpenSquare.Simulation.Traffic
         {
             // 0 not following any traffic, 1 following the saved one, 2 one road edit behind it, 3 further behind.
             byte binding = m_Stale
-                ? (byte)(current != null && m_FollowTo == current ? 2 : 3)
-                : m_Bound == null ? (byte)0 : m_Bound == current ? (byte)1 : (byte)(current != null && current.Predecessor == m_Bound ? 2 : 3);
+                ? (byte)(current != null && (m_FollowTo == current || current.Follows(m_FollowTo)) ? 2 : 3)
+                : m_Bound == null ? (byte)0 : m_Bound == current ? (byte)1 : (byte)(current != null && current.Follows(m_Bound) ? 2 : 3);
             w.Write(binding);
             for (int i = 0; i < Stats.Vehicles.Length; i++) w.Write(Stats.Vehicles[i]);
             for (int i = 0; i < Stats.Handled.Length; i++) w.Write(Stats.Handled[i]);

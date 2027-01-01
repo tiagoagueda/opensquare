@@ -70,11 +70,16 @@ namespace OpenSquare.Tests
             return undo;
         }
 
-        Entity Pad()
+        void Track(float z)
         {
             CrossSection section = RoadPresets.Get(RailPresets.Compose(RailKind.Heavy, 1, Electrification.None, RailRules.Current).Id).Clone();
             section.SpeedLimit = 40f / 3.6f;
-            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, 0f), new float3(600f, 0f, 0f)), section, TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, z), new float3(600f, 0f, z)), section, TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+        }
+
+        Entity Pad()
+        {
+            Track(0f);
             DrawLoadingPlaceCommand pad = Do(new DrawLoadingPlaceCommand(OnTrack, 300f, 450f, -1, 20f, LoadingPlaceKind.ContainerPad, PlaceFlags.None, TankProduct.None));
             Assert.That(pad.Reason, Is.Null);
             m_Side = math.sign(pad.UndoPoints[0].z);
@@ -241,7 +246,25 @@ namespace OpenSquare.Tests
             Assert.That((Of(pad).Sorts, Of(south).Sorts), Is.EqualTo(((byte)1, (byte)1)));
         }
 
-        /// <summary>Undone by two players out of turn: what a part drawn since may need, or a third terminal has paid for, stays.</summary>
+        /// <summary>Undone out of turn: a terminal that sorts too and was joined later keeps its sorting.</summary>
+        [Test]
+        public void AnUndoLeavesTheSortingOfATerminalJoinedLater()
+        {
+            Entity pad = Pad();
+            Do(Park(100f));
+            Do(Park(180f));
+            List<Entity> parks = FreightQueries.All<FreightStorage>(Em);
+            Assert.That(Numbers(), Is.EqualTo(new[] { 1, 2, 3 }));
+            foreach (Entity park in parks) Change(FreightQueries.TerminalOf(Em, park), t => { t.Sorts = 1; return t; });
+            PlaceFreightStorageCommand first = Do(Park(60f)), second = Do(Park(140f));
+            Assert.That(Numbers(), Is.EqualTo(new[] { 1 }));
+            Undo(first);
+            Assert.That((Of(pad).Sorts, Of(parks[0]).Sorts), Is.EqualTo(((byte)1, (byte)1)), "the third's is still there");
+            Undo(second);
+            Assert.That(Of(parks[1]).Sorts, Is.EqualTo(1));
+        }
+
+        /// <summary>Undone by two players out of turn: what a place beside a track drawn since may need, or a third terminal has paid for, stays.</summary>
         [Test]
         public void AnUndoLeavesAConnectionThatIsStillNeeded([Values] bool drawnSince)
         {
@@ -251,7 +274,8 @@ namespace OpenSquare.Tests
             Change(FreightQueries.TerminalOf(Em, south), t => { t.Connection = YardConnection.Signalled; return t; });
             PlaceFreightStorageCommand between = Do(Park(60f));
             Assert.That(Of(pad).Connection, Is.EqualTo(YardConnection.Signalled));
-            if (drawnSince) Do(Park(140f));
+            Do(Park(140f));   // needs no points
+            if (drawnSince) Assert.That(Do(new DrawLoadingPlaceCommand(OnTrack, 470f, 560f, -1, 20f, LoadingPlaceKind.ContainerPad, PlaceFlags.None, TankProduct.None)).Reason, Is.Null);
             Undo(between);
             Assert.That(Of(pad).Connection, Is.EqualTo(drawnSince ? YardConnection.Signalled : YardConnection.GroundFrame));
             Assert.That(Of(south).Connection, Is.EqualTo(YardConnection.Signalled));
@@ -262,14 +286,18 @@ namespace OpenSquare.Tests
         public void NothingWaitsForTheNextTick()
         {
             m_World.CreateSystemManaged<LaneNetworkSystem>();
-            m_World.CreateSystemManaged<Simulation.Traffic.TrafficSystem>();
+            var traffic = m_World.CreateSystemManaged<Simulation.Traffic.TrafficSystem>();
             BusService trains = m_World.CreateSystemManaged<TransportSystem>().Buses;
             Pad();
             Do(Park(100f));
             PlaceFreightStorageCommand between = Do(Park(60f));
             Assert.That(trains.HandsOver, Is.False);
+            Assert.That(traffic.FollowsRoads, Is.True, "the track was laid in the same pause");
+            Simulation.Traffic.TrafficSim sim = traffic.Sim;
+            Track(200f);
             Undo(between);
             Assert.That(trains.HandsOver, Is.False);
+            Assert.That(traffic.FollowsRoads && traffic.Sim.Follows(sim), Is.True);
             Assert.That(Numbers(), Is.EqualTo(new[] { 1, 2 }));
         }
 

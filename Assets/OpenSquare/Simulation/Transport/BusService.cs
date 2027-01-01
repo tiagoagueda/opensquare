@@ -726,7 +726,7 @@ namespace OpenSquare.Simulation.Transport
                 m_Sim.TripEnded -= OnTripEnded;
             }
 
-            bool sameTraffic = sim != null && (sim == m_Sim || sim.Predecessor == m_Sim);
+            bool sameTraffic = sim != null && (sim == m_Sim || sim.Follows(m_Sim));
 
             // A vehicle standing at a stop keeps its place over a road edit: lanes are found again by their road's key.
             TrafficNetwork oldNetwork = m_Sim?.Network;

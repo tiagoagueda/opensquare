@@ -333,7 +333,7 @@ namespace OpenSquare.Simulation.Transport
                 m_Sim.TripEnded -= OnTripEnded;
             }
 
-            bool sameTraffic = sim != null && (sim == m_Sim || sim.Predecessor == m_Sim);
+            bool sameTraffic = sim != null && (sim == m_Sim || sim.Follows(m_Sim));
             m_Rules = rules ?? TransportRules.Default();
             ChargingGrid.Live = sim != null;
 

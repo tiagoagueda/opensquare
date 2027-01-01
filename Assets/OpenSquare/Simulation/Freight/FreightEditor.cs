@@ -112,9 +112,9 @@ namespace OpenSquare.Simulation.Freight
         /// segment for one on the ground.
         /// </summary>
         public static Entity AddPlace(EntityManager em, Entity segment, LoadingPlacePlan plan, long valueCents, long paidCents, long firmBuilding = 0) =>
-            AddPlace(em, segment, plan, valueCents, paidCents, firmBuilding, out _);
+            Ran(em, AddPlace(em, segment, plan, valueCents, paidCents, firmBuilding, out byte[] joined), joined);
 
-        /// <param name="joined">What its undo needs when it made several terminals one (#2123, <see cref="TakeApart"/>); null otherwise.</param>
+        /// <param name="joined">What its undo needs when it made several terminals one (#2123, <see cref="TakeApart"/>); null otherwise. Then <see cref="RunNow"/> is the caller's, last of all.</param>
         public static Entity AddPlace(EntityManager em, Entity segment, LoadingPlacePlan plan, long valueCents, long paidCents, long firmBuilding, out byte[] joined)
         {
             joined = null;
@@ -162,7 +162,6 @@ namespace OpenSquare.Simulation.Freight
             }
 
             Refresh(em, terminal);
-            if (joined != null) RunNow(em);
             return e;
         }
 
@@ -269,7 +268,7 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>Builds a store; without a terminal named in it, it joins the one near it or starts one.</summary>
-        public static Entity AddStorage(EntityManager em, in FreightStorage storage) => AddStorage(em, storage, out _);
+        public static Entity AddStorage(EntityManager em, in FreightStorage storage) => Ran(em, AddStorage(em, storage, out byte[] joined), joined);
 
         /// <param name="joined">As for a place (<see cref="AddPlace(EntityManager, Entity, LoadingPlacePlan, long, long, long, out byte[])"/>).</param>
         public static Entity AddStorage(EntityManager em, in FreightStorage storage, out byte[] joined)
@@ -290,12 +289,11 @@ namespace OpenSquare.Simulation.Freight
             if (s.Terminal == Entity.Null) return Entity.Null;
             Entity e = New(em, s, "Freight store");
             Refresh(em, s.Terminal);
-            if (joined != null) RunNow(em);
             return e;
         }
 
         /// <summary>Builds a gate; without a terminal named in it, it joins the one near it or starts one.</summary>
-        public static Entity AddPart(EntityManager em, in TerminalPart part) => AddPart(em, part, out _);
+        public static Entity AddPart(EntityManager em, in TerminalPart part) => Ran(em, AddPart(em, part, out byte[] joined), joined);
 
         /// <param name="joined">As for a place (<see cref="AddPlace(EntityManager, Entity, LoadingPlacePlan, long, long, long, out byte[])"/>).</param>
         public static Entity AddPart(EntityManager em, in TerminalPart part, out byte[] joined)
@@ -316,7 +314,6 @@ namespace OpenSquare.Simulation.Freight
             if (p.Terminal == Entity.Null) return Entity.Null;
             Entity e = New(em, p, "Freight terminal part");
             Refresh(em, p.Terminal);
-            if (joined != null) RunNow(em);
             return e;
         }
 

@@ -119,6 +119,7 @@ namespace OpenSquare.Commands
             CostCents = FreightCharges.Pay(plan.CostCents, Editor, ProjectName, middle);
             Core.Networks.NetworkBuilt.Stamp(entityManager, place, CostCents);
             UndoPoints = new[] { middle };
+            if (joined != null) FreightEditor.RunNow(entityManager);
         }
 
         // TRANSLATORS: What a place where goods change between train and lorry is called in the city's list of projects.
@@ -291,6 +292,7 @@ namespace OpenSquare.Commands
             CostCents = FreightCharges.Pay(plan.CostCents, Editor, Translations.Mark("Goods store"), middle);
             Core.Networks.NetworkBuilt.Stamp(entityManager, store, CostCents);
             UndoPoints = new[] { middle };
+            if (joined != null) FreightEditor.RunNow(entityManager);
         }
     }
 
@@ -388,6 +390,7 @@ namespace OpenSquare.Commands
             CostCents = FreightCharges.Pay(plan.CostCents, Editor, Translations.Mark("Lorry gate"), middle);
             Core.Networks.NetworkBuilt.Stamp(entityManager, gate, CostCents);
             UndoPoints = new[] { middle };
+            if (joined != null) FreightEditor.RunNow(entityManager);
         }
     }
 

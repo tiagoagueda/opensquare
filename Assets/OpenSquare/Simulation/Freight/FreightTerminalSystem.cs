@@ -28,8 +28,11 @@ namespace OpenSquare.Simulation.Freight
         protected override void OnUpdate()
         {
             m_Sidings.Follow(EntityManager);
-            Follow(EntityManager, ref m_Roads, ref m_Transport, ref m_Terminals, ref m_Tracks);
+            KeepUp();
         }
+
+        /// <summary>Follows the tracks now: each tick, and for a command that needs it in a pause (#2123).</summary>
+        internal void KeepUp() => Follow(EntityManager, ref m_Roads, ref m_Transport, ref m_Terminals, ref m_Tracks);
 
         /// <summary>One look at the city; <paramref name="roads"/>, <paramref name="transport"/>, <paramref name="terminals"/> and <paramref name="tracks"/> are the versions and the mark seen last.</summary>
         internal static void Follow(EntityManager em, ref uint roads, ref uint transport, ref int terminals, ref ulong tracks)

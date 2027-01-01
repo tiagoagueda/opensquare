@@ -401,7 +401,7 @@ namespace OpenSquare.Tests
             Street(0f, 2000f);
             m_Draft.SetMode(FreightToolMode.Preset);
             m_Draft.Preset = "rail.goods.shed";
-            (float2 _, float yaw) = FreightQueries.PresetAt(Em, m_Draft.Preset, new float2(1000f, 80f), 0f);
+            (float2 _, float yaw) = FreightQueries.PresetAt(Em, m_Draft.Preset, new float2(1000f, 80f));
             m_Draft.Rotate(1);
             var at = new float2(1000f, 80f);
             m_Draft.Look(Em, At(at.x, at.y));
@@ -412,6 +412,75 @@ namespace OpenSquare.Tests
             m_Draft.Look(Em, At(at.x, at.y));
             Assert.That(m_Draft.Offer.Allowed, Is.False, "its gate looks away from the street");
             Assert.That(m_Draft.Offer.Reason, Is.EqualTo(FreightQueries.PresetNeedsRoad));
+        }
+
+        /// <summary>Turned it does not swing with the pointer: a street that runs the other way comes near, and it keeps its bearing.</summary>
+        [Test]
+        public void ATurnedTerminalKeepsItsBearing()
+        {
+            Street(0f, 2000f);
+            Road(new float2(1400f, 100f), new float2(1400f, 900f));
+            m_Draft.SetMode(FreightToolMode.Preset);
+            m_Draft.Preset = "rail.goods.shed";
+            PlaceTerminalPresetCommand Look(float x, float z)
+            {
+                m_Draft.Look(Em, At(x, z));
+                return (PlaceTerminalPresetCommand)m_Draft.Command;
+            }
+
+            PlaceTerminalPresetCommand shown = Look(1000f, 90f);
+            m_Draft.Rotate(1);
+            PlaceTerminalPresetCommand turned = Look(1000f, 90f);
+            Assert.That(turned.At, Is.EqualTo(shown.At), "it turns where it stands");
+            Assert.That(turned.Yaw, Is.EqualTo(shown.Yaw + FreightToolDraft.TurnStep).Within(0.1f));
+            PlaceTerminalPresetCommand moved = Look(1330f, 500f);
+            Assert.That(moved.At, Is.EqualTo(new float2(1330f, 500f)), "where the pointer is");
+            Assert.That(moved.Yaw, Is.EqualTo(turned.Yaw));
+            Assert.That(Look(1000f, 90f).At, Is.EqualTo(new float2(1000f, 90f)), "and not back");
+            m_Draft.Rotate(-1);
+            Assert.That(Look(1330f, 500f).Yaw, Is.Not.EqualTo(shown.Yaw).Within(1f), "its gate to the other street again");
+        }
+
+        /// <summary>Lorries do not drive on paths: they turn no gate to them, are in the way, and a gate before one has no road.</summary>
+        [Test]
+        public void APathIsNoRoadForAGate([Values(RoadPresets.Footpath, RoadPresets.PedestrianStreet, RoadPresets.CycleTrack)] string path)
+        {
+            Road(new float2(500f, 1000f), new float2(1500f, 1000f), path);
+            m_Draft.SetMode(FreightToolMode.Preset);
+            m_Draft.Preset = "rail.goods.shed";
+            m_Draft.Look(Em, At(1000f, 1000f + DepthOf(m_Draft.Preset) + 10f));
+            Assert.That(m_Draft.Offer.Reason, Is.EqualTo(FreightQueries.PresetNeedsRoad));
+            Assert.That(FreightQueries.CheckGate(Em, new float2(1000f, 1015f), 180f, 2).Reason, Is.EqualTo(LoadingPlaceChecks.NoRoad));
+            Assert.That(FreightQueries.FrontAt(Em, new float2(1000f, 1015f), out _), Is.False);
+
+            // With a street on the other side of the path the gate is still served, and the ready-made one comes to stand beside the street.
+            Road(new float2(500f, 980f), new float2(1500f, 980f));
+            Assert.That(FreightQueries.CheckGate(Em, new float2(1000f, 1015f), 180f, 2).Reason, Is.Not.EqualTo(LoadingPlaceChecks.NoRoad));
+            Shown(m_Draft.Preset, new float2(1000f, 980f - DepthOf(m_Draft.Preset) - 10f), "on the street's side");
+        }
+
+        /// <summary>A track's end attracts it only if a yard's track may run on from there: of its gauge and a kind its trains run on, with or without wires.</summary>
+        [Test]
+        public void OnlyATrackItCanRunOnFromAttractsIt([Values("its own", "wires", "metre gauge", "maglev")] string what)
+        {
+            const string type = "rail.goods.shed";
+            RailKind kind = what == "maglev" ? RailKind.Maglev : RailKind.Heavy;
+            Electrification power = what == "its own" || what == "metre gauge" ? Electrification.None : Electrification.Overhead;
+            RailCrossSection rail = what == "maglev" ? RailPresets.Get(RailPresets.DefaultId(kind, 1, Electrification.None, RailRules.Current))
+                : RailPresets.Compose(kind, 1, power, RailRules.Current, what == "metre gauge" ? 1_000 : TrackGauges.Unset);
+            float z = DepthOf(type) + 60f;
+            Street(0f, 2000f);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, z), new float3(600f, 0f, z)), RoadPresets.Get(rail.Id).Clone(), TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            m_Draft.SetMode(FreightToolMode.Preset);
+            m_Draft.Preset = type;
+            m_Draft.Look(Em, At(685f, DepthOf(type) + 40f));
+            bool runsOn = false;
+            foreach (YardTrackPlan t in FreightQueries.CheckPreset(Em, type, ((PlaceTerminalPresetCommand)m_Draft.Command).At, ((PlaceTerminalPresetCommand)m_Draft.Command).Yaw, TerraformContext.ScenarioEditor).Tracks.Plan.Tracks)
+            {
+                runsOn |= math.min(math.distance(t.Curve.A.xz, new float2(600f, z)), math.distance(t.Curve.D.xz, new float2(600f, z))) < 1f;
+            }
+
+            Assert.That(runsOn, Is.EqualTo(what == "its own" || what == "wires"));
         }
 
         [Test]

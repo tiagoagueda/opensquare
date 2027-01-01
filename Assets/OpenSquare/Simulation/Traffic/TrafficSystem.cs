@@ -217,11 +217,7 @@ namespace OpenSquare.Simulation.Traffic
                 m_LaneSegment = null;
             }
 
-            ApplyStreetWater();
-            ApplyRoadSnow();
-            ApplyRoadWear();
-            ApplyRoadPaint(); // boxes and stretches kept clear: TrafficSystem.Paint.cs (#1406)
-            ApplyTerritory(); // TrafficSystem.Territory.cs
+            ApplyRoads();
             ApplyWeather();
             if (Sim != null)
             {
@@ -508,6 +504,26 @@ namespace OpenSquare.Simulation.Traffic
 
         /// <summary>Whether the traffic is on the current roads' lanes (false for a frame or so after a road change, and with the demo network).</summary>
         public bool FollowsRoads => Sim != null && !DemoActive && m_Lanes != null && m_Lanes == LaneNetworkSystem.Get(EntityManager)?.Network;
+
+        /// <summary>
+        /// Puts the traffic on the roads there are now, as the next tick would, for a command that needs it in a pause (#2123). With
+        /// what lies on them, which the trains' ways may depend on.
+        /// </summary>
+        internal void KeepUp()
+        {
+            if (DemoActive) return;
+            FollowRoads();
+            ApplyRoads();
+        }
+
+        void ApplyRoads()
+        {
+            ApplyStreetWater();
+            ApplyRoadSnow();
+            ApplyRoadWear();
+            ApplyRoadPaint(); // boxes and stretches kept clear: TrafficSystem.Paint.cs (#1406)
+            ApplyTerritory(); // TrafficSystem.Territory.cs
+        }
 
         // The lane network is replaced (never edited) after each road change, so a new reference means new roads.
         // Who goes first is built into the traffic network, so a change of those rules rebuilds it too.

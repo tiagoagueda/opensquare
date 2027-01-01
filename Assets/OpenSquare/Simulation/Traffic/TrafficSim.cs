@@ -411,6 +411,17 @@ namespace OpenSquare.Simulation.Traffic
         /// freight can follow its trucks across; null otherwise. Only one step back is kept.
         /// </summary>
         public TrafficSim Predecessor { get; private set; }
+
+        // The edits between two steps are one: what this was built after, and what came after it.
+        object m_Edit, m_NextEdit;
+        bool m_Stepped;
+
+        /// <summary>
+        /// Whether this is <paramref name="other"/> after a road edit, or after several with no step between (#2123: a command that
+        /// makes terminals one rebuilds the traffic in a pause, and more edits may follow before the next tick). Agents have the same ids in both.
+        /// </summary>
+        public bool Follows(TrafficSim other) => other != null && m_Edit != null && other.m_NextEdit == m_Edit;
+
         public ulong Tick { get; private set; }
         public DetailMode Detail { get; private set; }
 
@@ -598,6 +609,7 @@ namespace OpenSquare.Simulation.Traffic
         public void Step(ulong tick)
         {
             Tick = tick;
+            m_Stepped = true;
             StartParts(); // timing each part, for the benchmarks (off unless asked): TrafficSim.Parts.cs
             m_DrawGeneration++; // where vehicles are drawn is worked out again (TrafficSim.Queues.cs)
             StepSignals(); // actuated and adaptive signals: TrafficSim.Signals.cs
@@ -779,6 +791,7 @@ namespace OpenSquare.Simulation.Traffic
             sim.SetDetail(old.Detail, old.DetailArea);
             old.Predecessor = null;
             sim.Predecessor = old;
+            sim.m_Edit = old.m_NextEdit = old.m_Stepped || old.m_Edit == null ? new object() : old.m_Edit;
 
             var byKey = new Dictionary<long, int>();
             foreach (Lane lane in network.Lanes)

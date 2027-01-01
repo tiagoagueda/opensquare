@@ -30,12 +30,11 @@ namespace OpenSquare.Simulation.Freight
         /// Where a ready-made terminal lies for the pointer: its tracks running on from a free end of track near where it fits,
         /// else its gate to a road near and just off it, else its front to the nearest railway, else to the north; its yaw in degrees.
         /// </summary>
-        /// <param name="turn">Degrees the player turned it from there; then it lies where the pointer is.</param>
-        public static (float2 at, float yaw) PresetAt(EntityManager em, string facilityType, float2 p, float turn)
+        public static (float2 at, float yaw) PresetAt(EntityManager em, string facilityType, float2 p)
         {
             PresetOutline outline = PresetOutline.Of(Drawn(TerminalLayouts.Preset(TransportCatalog.Type(facilityType))));
             TerminalPose pose = TerminalPresetPlacing.At(outline, PlacingAt(em, p, outline.Radius + TerminalPresetPlacing.Reach * 2f), p, ToRailway(em, p));
-            return math.abs(turn) > 0.01f ? (p, Within(FreightDrawing.YawOf(pose.Forward) + turn)) : (pose.At, Within(FreightDrawing.YawOf(pose.Forward)));
+            return (pose.At, Within(FreightDrawing.YawOf(pose.Forward)));
         }
 
         /// <summary>The parts of a list that are built: kinds the rules do not have are left out. Tracks stay, and so does the order.</summary>
@@ -73,17 +72,7 @@ namespace OpenSquare.Simulation.Freight
             float far = reach + PlacingStep;
             var box = new float4(p - far, p + far);
             var near = new List<Entity>();
-            if (!RoadNetworkEditor.NearSegments(em, box, near))
-            {
-                using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
-                using NativeArray<Entity> all = query.ToEntityArray(Allocator.Temp);
-                foreach (Entity e in all)
-                {
-                    float4 b = em.GetComponentData<RoadSegment>(e).Curve.BoundsXZ();
-                    if (b.z >= box.x && b.x <= box.z && b.w >= box.y && b.y <= box.w) near.Add(e);
-                }
-            }
-
+            SegmentsNear(em, box, near);
             var ends = new HashSet<Entity>();
             foreach (Entity e in near)
             {
@@ -91,11 +80,11 @@ namespace OpenSquare.Simulation.Freight
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 bool road = section.Network == TrackNetwork.Road;
                 float half = RoomOf(section, SegmentCrossSection.HalfWidth(em, e));
-                AddPlacingLine(em, e, s, half, road && section.Class != RoadClass.Motorway ? around.Roads : road ? around.Barriers : around.Tracks);
+                AddPlacingLine(em, e, s, half, !road ? around.Tracks : section.Class != RoadClass.Motorway && TakesLorries(section) ? around.Roads : around.Barriers);
                 if (section.Network != TrackNetwork.Rail) continue;
                 foreach (Entity node in new[] { s.Start, s.End })
                 {
-                    if (node != Entity.Null && ends.Add(node) && FreeWay(em, node, out float2 way)) around.Ends.Add((em.GetComponentData<RoadNode>(node).Position.xz, way));
+                    if (node != Entity.Null && ends.Add(node) && FreeWay(em, node, out float2 way) && TakesYardTrack(section)) around.Ends.Add((em.GetComponentData<RoadNode>(node).Position.xz, way));
                 }
             }
 

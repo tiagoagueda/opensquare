@@ -19,9 +19,16 @@ namespace OpenSquare.Simulation.Freight
     {
         /// <summary>
         /// Builds the trains' lines now and not with the next tick, for terminals whose trains run on under another terminal or
-        /// number: a game saved or joined in a pause has only the lines there are, and would lose the trains of those gone.
+        /// number: a game saved or joined in a pause has only the lines there are, and would lose the trains of those gone. A command
+        /// pays first: the lines may want vehicles, which the city buys from what is left.
         /// </summary>
-        internal static void RunNow(EntityManager em) => em.World?.GetExistingSystemManaged<TransportSystem>()?.Refresh();
+        public static void RunNow(EntityManager em) => em.World?.GetExistingSystemManaged<TransportSystem>()?.RefreshWithRoads();
+
+        static Entity Ran(EntityManager em, Entity part, byte[] joined)
+        {
+            if (joined != null) RunNow(em);
+            return part;
+        }
 
         /// <summary>
         /// Makes terminals one: the first stays, the others go. Where several sort wagons, the one that stays sorts for all, and has
@@ -107,7 +114,7 @@ namespace OpenSquare.Simulation.Freight
         /// Takes terminals apart that <see cref="Join"/> made one, once the part that did it is gone. Each gets its number back, the parts
         /// it had that still stand, its settings as they were and the goods it had that are still there; what was drawn or booked since stays
         /// with the terminal that stayed. One without any part or yard left does not come back. The sorting goes back to the one
-        /// that did it; where the one that stayed did too, the wagons there and the queue stay with it.
+        /// that did it; where the one that stayed did too, or has got parts since, the wagons there and the queue stay with it.
         /// </summary>
         internal static void TakeApart(EntityManager em, byte[] kept)
         {
@@ -115,22 +122,33 @@ namespace OpenSquare.Simulation.Freight
             if (record == null) return;
             Entity stayed = FreightQueries.ById<FreightTerminal>(em, (long)record.Stays.Id);
             var hand = new TerminalHandover(em.World);
+            // The one that sorted, by its own tracks before one that did by its switch alone; else the yard, for what was switched on since.
             TerminalJoinRecord.Gone sorter = record.Stays.Sorts ? null
-                : (record.Stays.Yard ? null : record.Went.Find(g => g.Terminal.Yard)) ?? record.Went.Find(g => g.Terminal.Sorts);
+                : record.Went.Find(g => g.Terminal.Yard && g.Terminal.Sorts) ?? record.Went.Find(g => g.Terminal.Sorts) ?? record.Went.Find(g => g.Terminal.Yard);
+            // What was drawn or joined since may sort there too: then each has a switch of its own, and the wagons stay.
+            if (sorter != null && stayed != Entity.Null && PartsOf(em, stayed).Exists(part => Since(em, record, part))) sorter = null;
             foreach (TerminalJoinRecord.Gone gone in record.Went) Apart(em, record, gone, stayed, gone == sorter, hand);
             if (stayed != Entity.Null && em.Exists(stayed))
             {
                 FreightTerminal t = em.GetComponentData<FreightTerminal>(stayed);
                 YardConnection joined = record.Stays.Connection;
                 foreach (TerminalJoinRecord.Gone gone in record.Went) joined = TerminalJoins.Better(joined, gone.Terminal.Connection);
-                // One the player has bought since is the player's, and what was drawn or joined since may have paid for it or need it.
-                if (t.Connection == joined && PartsOf(em, stayed).TrueForAll(part => record.Had.Contains(PersistentIds.Of(em, part)))) t.Connection = record.Stays.Connection;
+                // One the player has bought since is the player's, and a place beside a track drawn or joined since may have paid for it or need it.
+                bool used = PartsOf(em, stayed).Exists(part => Since(em, record, part) && em.HasComponent<LoadingPlace>(part) && em.GetComponentData<LoadingPlace>(part).Host != LoadingHost.Ground);
+                if (t.Connection == joined && !used) t.Connection = record.Stays.Connection;
                 em.SetComponentData(stayed, t);
                 Refresh(em, stayed);
             }
 
             FreightQueries.Changed();
             RunNow(em);
+        }
+
+        // Whether a part came to the terminal after that join.
+        static bool Since(EntityManager em, TerminalJoinRecord record, Entity part)
+        {
+            ulong id = PersistentIds.Of(em, part);
+            return !record.Had.Contains(id) && !record.Went.Exists(gone => gone.Parts.Contains(id));
         }
 
         static void Apart(EntityManager em, TerminalJoinRecord record, TerminalJoinRecord.Gone gone, Entity stayed, bool sorter, TerminalHandover hand)

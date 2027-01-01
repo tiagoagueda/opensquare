@@ -118,6 +118,7 @@ namespace OpenSquare.Presentation.Transport
         public void SetMode(FreightToolMode mode)
         {
             Mode = mode;
+            m_Ghost = default;
             if (mode == FreightToolMode.None) Terminal = 0;   // the next time, or in the next city, another is meant
             Drop();
         }
@@ -297,6 +298,7 @@ namespace OpenSquare.Presentation.Transport
             set
             {
                 m_Preset = value ?? string.Empty;
+                m_Ghost = default;
                 Drop();
             }
         }
@@ -909,11 +911,33 @@ namespace OpenSquare.Presentation.Transport
             Square(plan.Ground, ColourOf(plan.Verdict));
         }
 
+        // Where the ready-made terminal was last shown unturned, for which pointer, and whether it has left there with the pointer since it was turned.
+        (bool any, float2 at, float yaw, float2 pointer, bool left) m_Ghost;
+
+        // As far as a hand that only presses a key may move the pointer, metres.
+        const float Still = 0.5f;
+
+        // Until it is turned it lies where it can be built; then it is turned from how it lay there (#2128), not from what the pointer comes
+        // to next: it stays there until the pointer moves, and lies at the pointer from then on.
+        (float2 at, float yaw) PresetAt(EntityManager em, float2 pointer)
+        {
+            bool turned = math.abs(Turn) > 0.01f;
+            if (!turned || !m_Ghost.any)
+            {
+                (float2 at, float yaw) = FreightQueries.PresetAt(em, m_Preset, pointer);
+                m_Ghost = (true, at, yaw, pointer, turned);
+            }
+
+            if (!turned) return (m_Ghost.at, m_Ghost.yaw);
+            m_Ghost.left |= math.distance(pointer, m_Ghost.pointer) > Still;
+            return (m_Ghost.left ? pointer : m_Ghost.at, FreightQueries.TurnedYaw(m_Ghost.yaw, Turn));
+        }
+
         void ReadyMade(EntityManager em, float3 hit)
         {
             TransportFacilityType type = TransportCatalog.Type(m_Preset);
             if (type == null || TerminalLayouts.Preset(type).Count == 0) return;
-            (float2 at, float yaw) = FreightQueries.PresetAt(em, m_Preset, hit.xz, Turn);
+            (float2 at, float yaw) = PresetAt(em, hit.xz);
             var place = new PlaceTerminalPresetCommand(m_Preset, at, yaw);
             PresetOffer preset = FreightQueries.CheckPreset(em, m_Preset, at, yaw, Context);
             Command = place;
