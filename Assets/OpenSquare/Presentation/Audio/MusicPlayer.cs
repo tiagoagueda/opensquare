@@ -130,7 +130,6 @@ namespace OpenSquare.Presentation.Audio
             m_Source.spatialBlend = 0f;
             m_Source.ignoreListenerPause = false;
             GameAudio.Route(m_Source, AudioChannel.Music);
-            m_Source.priority = 0; // never the voice that is dropped (#1933)
             GameAudio.Changed += ApplyVolume;
             AudioSystem.CatalogChanged += Rescan;
             ApplyVolume();

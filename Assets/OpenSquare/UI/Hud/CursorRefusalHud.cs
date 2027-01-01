@@ -23,6 +23,7 @@ namespace OpenSquare.UI
         readonly CursorMessage m_Message = new CursorMessage();
         readonly RefusalSoundRules m_Sound = new RefusalSoundRules();
         VisualElement m_Root;
+        int m_Press; // the frame the left button last went down in
         Label m_Label;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -76,7 +77,8 @@ namespace OpenSquare.UI
         void OnRefusal(string text)
         {
             m_Message.Show(text, Time.unscaledTimeAsDouble);
-            if (m_Sound.Sounds(text, Time.unscaledTimeAsDouble))
+            SeePress(); // a tool may refuse before this frame's Update here
+            if (m_Sound.Sounds(text, Time.unscaledTimeAsDouble, m_Press))
             {
                 UiSounds.Play("ui.error"); // #1931
             }
@@ -89,6 +91,14 @@ namespace OpenSquare.UI
             {
                 Debug.LogException(e); // a refusal never stops the tick
             }
+        }
+
+        void Update() => SeePress();
+
+        /// <summary>Notes a new press, so a second click on a refused place is heard and a held brush is not (#1931).</summary>
+        void SeePress()
+        {
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) m_Press = Time.frameCount;
         }
 
         void LateUpdate()

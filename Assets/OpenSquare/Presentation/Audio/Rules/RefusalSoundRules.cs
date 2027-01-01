@@ -18,15 +18,21 @@ namespace OpenSquare.Presentation.Audio
 
         readonly Dictionary<string, double> m_Texts = new Dictionary<string, double>();
         double m_Last = double.NegativeInfinity;
+        int m_LastPress;
 
         /// <summary>Whether an applied command plays its own sound: not when it says why it was refused.</summary>
         public static bool CommandSounds(object command) => CommandRefusalText.Of(command) == null;
 
-        /// <summary>Whether a refusal shown now plays the error sound.</summary>
-        public bool Sounds(string text, double now)
+        /// <summary>
+        /// Whether a refusal shown now plays the error sound. <paramref name="press"/>
+        /// names the last press of the mouse button: the same one as at the last
+        /// sound is a held tool, another one is a new click, which is answered
+        /// even when the text is the same.
+        /// </summary>
+        public bool Sounds(string text, double now, int press = 0)
         {
             if (string.IsNullOrEmpty(text) || now - m_Last < Gap
-                || (m_Texts.TryGetValue(text, out double said) && now - said < SameTextGap))
+                || (press == m_LastPress && m_Texts.TryGetValue(text, out double said) && now - said < SameTextGap))
             {
                 return false;
             }
@@ -34,6 +40,7 @@ namespace OpenSquare.Presentation.Audio
             if (m_Texts.Count >= 32) m_Texts.Clear(); // texts with sums in them would pile up
             m_Texts[text] = now;
             m_Last = now;
+            m_LastPress = press;
             return true;
         }
     }
