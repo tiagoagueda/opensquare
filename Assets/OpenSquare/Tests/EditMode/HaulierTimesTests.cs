@@ -82,6 +82,20 @@ namespace OpenSquare.Tests
             Assert.That(carrier.Stats.Handled.Sum(), Is.EqualTo(3), "asking books nothing");
         }
 
+        [Test]
+        public void AtTheMapEdgeOnlyItsOwnLoadingCounts([Values(Day, Month)] int pace)
+        {
+            TrafficFreightCarrier carrier = Carrier(pace);
+            DeliveryLoad load = Load(DeliveryVehicle.ArticulatedLorry, 20_000);
+            Shipment In(long id) => new Shipment { Id = id, FromFirm = -1, ToFirm = 2, LinkId = 3, MassKg = 20_000, From = Seller, To = Buyer, Mode = TransportMode.Road };
+            Shipment Out(long id) => new Shipment { Id = id, FromFirm = 1, ToFirm = -1, LinkId = 3, MassKg = 20_000, From = Seller, To = Buyer, Mode = TransportMode.Road };
+            double own = Deliveries.HandlingSeconds(load, CargoClass.General, BayKind.Dock);
+            for (int i = 1; i <= 5 * TrafficFreightCarrier.LinkDocks; i++) carrier.Dispatch(In(i));
+            Assert.That(carrier.Stats.BayWaitSeconds, Is.GreaterThan(0), "the docks there are full");
+            Assert.That(carrier.BaySeconds(In(1_000), load, false, 0), Is.EqualTo(own).Within(1), "loading there");
+            Assert.That(carrier.BaySeconds(Out(1_001), load, true, 0), Is.EqualTo(own).Within(1), "and unloading");
+        }
+
         /// <summary>A haulier's job on empty streets between two yards: out 1 km, 3 km loaded, and back. The minutes it is away by the straight line and a fixed half hour, and by the roads and bays.</summary>
         [Test]
         public void WhatAJobTakesOnEmptyStreets()

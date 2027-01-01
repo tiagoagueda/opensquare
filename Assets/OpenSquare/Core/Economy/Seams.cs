@@ -315,7 +315,8 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>
         /// Seconds a vehicle that is there <paramref name="inSeconds"/> from now spends at the seller's bay, or at the buyer's
-        /// (<paramref name="unloading"/>): what is left of the queue of now, and its own loading or unloading.
+        /// (<paramref name="unloading"/>): what is left of the queue of now at a firm's, and its own loading or unloading.
+        /// At the edge of the map only its own.
         /// </summary>
         int BaySeconds(in Shipment shipment, Transport.DeliveryLoad load, bool unloading, long inSeconds);
     }
