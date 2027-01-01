@@ -6,6 +6,7 @@ using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
@@ -198,6 +199,67 @@ namespace OpenSquare.Tests
             {
                 MapSession.Close();
             }
+        }
+
+        [Test]
+        public void APlaceOnTheOnlyWayThroughHoldsTheOthersUp([Values] bool wayRound)
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(1024f, 1024f, 8f), new FlatHeightSource(0f)), "A through track");
+            try
+            {
+                // From one edge of the map to the other, and beside it a dead end or a track of its own to both edges.
+                Entity through = Track(0f, -500f, 500f), other = Track(40f, wayRound ? -500f : -200f, wayRound ? 500f : 400f);
+                Assert.That(Warned(through), Is.True, "nothing joins the two");
+                Assert.That(Warned(other), Is.EqualTo(wayRound));
+                Pad(through, 400f, 550f);
+                Assert.That(FreightQueries.TryModel(Em, FreightQueries.All<FreightTerminal>(Em)[0], out TerminalModel model), Is.True);
+                Assert.That(model.BlocksLine, Is.True, "its card says so too");
+            }
+            finally
+            {
+                MapSession.Close();
+            }
+
+            bool Warned(Entity segment)
+            {
+                var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.ContainerPad, Host = LoadingHost.Track, From = 400f, To = 550f, Side = -1, Width = 20f };
+                LoadingPlacePlan plan = FreightQueries.Check(Em, segment, request);
+                Assert.That(plan.Allowed, Is.True, plan.Reason);
+                return plan.Stretches.Exists(s => s.judgement.Verdict == LimitVerdict.Warn && s.judgement.Reason == LoadingPlaceChecks.OnRunningLine);
+            }
+        }
+
+        [Test]
+        public void ATerminalCanBeReadWithRolesATrackDoesNotHaveYet()
+        {
+            Entity loading = Track(), next = Track(0f, TrackLength, 2f * TrackLength);
+            Pad(loading);
+            var models = new List<TerminalModel>();
+            FreightQueries.Models(Em, models);
+            Assert.That(models[0].Tracks.Count, Is.EqualTo(1));
+            FreightQueries.Models(Em, models, new Dictionary<Entity, FreightTrackRole> { { next, FreightTrackRole.Arrival } });
+            Assert.That(models[0].Tracks.ConvertAll(t => t.Role), Is.EquivalentTo(new[] { FreightTrackRole.Loading, FreightTrackRole.Arrival }));
+            Assert.That(FreightQueries.RoleOf(Em, next), Is.EqualTo(FreightTrackRole.None), "nothing is changed by it");
+            Assert.That(TransportSystem.BarsWith(Em, new[] { next }, FreightTrackRole.Arrival), Is.Empty, "no train runs that could say");
+        }
+
+        [Test]
+        public void TrainsHaveTheTrackUpToTheFootOfARamp()
+        {
+            Entity segment = Track();
+            var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.RollingRoadRamp, Host = LoadingHost.Track, From = TrackLength - 30f, To = TrackLength, Side = -1,
+                Width = FreightPlaceRules.Current.Of(LoadingPlaceKind.RollingRoadRamp).Width.Preferred };
+            LoadingPlacePlan plan = FreightQueries.Check(Em, segment, request);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            FreightEditor.AddPlace(Em, segment, plan, 1_000_00, 1_000_00);
+            Assert.That(FreightQueries.TryModel(Em, FreightQueries.All<FreightTerminal>(Em)[0], out TerminalModel model), Is.True);
+            TerminalTrack track = model.Tracks.Find(t => t.HasRamp);
+            Assert.That(track.RampMetres, Is.EqualTo(30f).Within(0.1f));
+            Assert.That((double)track.FootX, Is.EqualTo(TrackLength - 30f).Within(0.1));
+            var ends = new List<float2>();
+            FreightQueries.RampEnds(Em, ends);
+            Assert.That(ends.Count, Is.EqualTo(1));
+            Assert.That(ends[0].x, Is.EqualTo(TrackLength).Within(0.1f), "where no buffer stop is");
         }
 
         [Test]

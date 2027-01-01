@@ -68,19 +68,28 @@ namespace OpenSquare.Presentation.Tools
             {
                 string what = piece.Offer.What;
                 if (what.Length > 0 && !carriers.Contains(what)) carriers.Add(what);
+                if (!exempt && piece.Offer.Danger.IsWarning && !carriers.Contains(piece.Offer.Danger.Reason)) carriers.Add(piece.Offer.Danger.Reason);
             }
 
             long cents = plan.Cents;
+            var woods = new List<Core.Forestry.ForestStands.Felling> { StationPresets.WoodOf(em, plan) }; // one work (#1823)
             foreach (PlaceTransportFacilityCommand t in Transport(blueprint, pose))
             {
                 TransportFacilityType type = TransportCatalog.Type(t.Type);
-                if (type != null) cents += TransportEditor.CostCents(em, type, t.Position, t.Yaw, t.Levels, t.Mitigation);
+                if (type == null) continue;
+                cents += TransportEditor.CostCents(em, type, t.Position, t.Yaw, t.Levels, t.Mitigation);
+                woods.Add(Simulation.Zoning.WoodlandWorks.OfTransport(type, t.Position.xz, t.Yaw));
             }
+
+            WoodOnClick wood = Core.GameSession.IsScenarioEditor ? default : WoodOnClick.Of(woods.ToArray());
+            if (wood.Locked != null) return new CostQuote { Refusal = Translations.T(wood.Locked) }; // a click offers to ask the state
+            if (!string.IsNullOrEmpty(wood.Note)) carriers.Add(wood.Note);
+            cents += wood.FeeCents;
 
             return new CostQuote
             {
                 CostCents = Core.GameSession.IsScenarioEditor ? 0 : cents,
-                Note = carriers.Count == 0 ? null : string.Join("\n", carriers.ConvertAll(w => Translations.T(w))),
+                Note = carriers.Count == 0 ? null : string.Join("\n", carriers.ConvertAll(w => w == wood.Note ? w : Translations.T(w))),
             };
         }
 

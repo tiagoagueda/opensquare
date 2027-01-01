@@ -223,11 +223,8 @@ namespace OpenSquare.Core.Roads.Lanes
             return result;
         }
 
-        /// <summary>
-        /// Adds or replaces a preset (packages loaded later win), with the starter
-        /// lines it comes with (none when not given). Returns the problems that stopped it, if any.
-        /// </summary>
-        public static List<string> Register(CrossSection section, IReadOnlyList<RoadSupplement> starter = null)
+        /// <summary>What stops <see cref="Register"/> from taking a cross-section as a preset; empty when nothing does.</summary>
+        public static List<string> ProblemsOf(CrossSection section)
         {
             List<string> problems = section.Validate();
             if (string.IsNullOrEmpty(section.Id))
@@ -235,6 +232,16 @@ namespace OpenSquare.Core.Roads.Lanes
                 problems.Add("a preset needs an id");
             }
 
+            return problems;
+        }
+
+        /// <summary>
+        /// Adds or replaces a preset (packages loaded later win), with the starter
+        /// lines it comes with (none when not given). Returns the problems that stopped it, if any.
+        /// </summary>
+        public static List<string> Register(CrossSection section, IReadOnlyList<RoadSupplement> starter = null)
+        {
+            List<string> problems = ProblemsOf(section);
             if (problems.Count > 0)
             {
                 return problems;

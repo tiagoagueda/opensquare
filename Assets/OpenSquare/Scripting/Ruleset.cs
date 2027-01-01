@@ -44,7 +44,7 @@ namespace OpenSquare.Scripting
         /// </summary>
         public string[] Regions { get; private set; } = System.Array.Empty<string>();
 
-        /// <summary>The money shown, from the <c>currency</c> table (issue #772, docs/RULESETS.md "Currency"); <c>Currency.None</c> when left out. Display only.</summary>
+        /// <summary>The money shown, from the <c>currency</c> table (issue #772, docs/RULESETS.md "Currency"); <c>Currency.None</c> when left out, and then the region kit's shows (issue #1629). Display only.</summary>
         public Core.Setup.Currency Currency { get; private set; } = Core.Setup.Currency.None;
 
         public ElectionRules Elections { get; private set; }
@@ -149,8 +149,11 @@ namespace OpenSquare.Scripting
         public RoadClassRule RoadClass(string id) => Traffic.RoadClasses.FirstOrDefault(c => c.Id == id);
 
         /// <summary>Who runs a service ("police", "health", ...). A service the ruleset does not name is the municipality's.</summary>
-        public ServiceRule Service(string id) =>
-            Services.FirstOrDefault(s => s.Id == id) ?? new ServiceRule { Id = id, Owner = GovernmentLevel.Municipality, MunicipalCostShareBp = 10_000 };
+        public ServiceRule Service(string id)
+        {
+            string name = Core.Services.ServiceIds.Canonical(id);
+            return Services.FirstOrDefault(s => s.Id == name) ?? new ServiceRule { Id = name, Owner = GovernmentLevel.Municipality, MunicipalCostShareBp = 10_000 };
+        }
 
         /// <summary>Who owns a part of a network: ("power", "transmission"), ("rail", "heavy"), ("water", "bulk"). Unnamed parts are the municipality's.</summary>
         public GovernmentLevel NetworkOwner(string network, string part) =>
@@ -196,6 +199,38 @@ namespace OpenSquare.Scripting
         /// when the ruleset says nothing; an empty list for none.
         /// </summary>
         public IReadOnlyList<string> ContestedProjects { get; private set; } = Core.Politics.ContestedProjects.Defaults;
+
+        /// <summary>
+        /// Whether the state's transfers to municipalities and the region rise and fall with the national
+        /// government's line (issue #1794), from <c>government_sets_transfers</c>; false when the ruleset says
+        /// nothing: a formula fixed by law.
+        /// </summary>
+        public bool GovernmentSetsTransfers { get; private set; }
+
+        /// <summary>
+        /// The share of the electors who must vote for a referendum's yes to count (issue #1796), basis points,
+        /// from <c>referendum_min_turnout</c> (0.5: half of them); 0, no minimum, when the ruleset says nothing.
+        /// </summary>
+        public int ReferendumMinTurnoutBp { get; private set; }
+
+        /// <summary>
+        /// Months a proposal waits after it was turned down before the same one may be put forward again
+        /// (<c>proposals.retry_months</c>, issue #1789), and after a referendum said no
+        /// (<c>proposals.referendum_retry_months</c>). 0: at once.
+        /// </summary>
+        public int RetryMonths { get; private set; } = DefaultRetryMonths;
+
+        public int ReferendumRetryMonths { get; private set; } = DefaultReferendumRetryMonths;
+
+        public const int DefaultRetryMonths = 6, DefaultReferendumRetryMonths = 12;
+
+        void ReadProposals(LuaTableReader root)
+        {
+            LuaTableReader p = root.Table("proposals");
+            if (p == null) return;
+            RetryMonths = (int)p.Integer("retry_months", DefaultRetryMonths, 0, 60);
+            ReferendumRetryMonths = (int)p.Integer("referendum_retry_months", DefaultReferendumRetryMonths, 0, 60);
+        }
 
         /// <summary>Loads every ruleset the packages declare, in load order.</summary>
         public static List<Ruleset> LoadAll(IEnumerable<ModPackage> loadOrder, in SimClock clock, List<string> errors = null)
@@ -298,6 +333,9 @@ namespace OpenSquare.Scripting
                 r.Construction = ZoneRulesReader.ReadConstruction(reader);
                 r.ReadApprovals(reader);
                 r.ContestedProjects = ReadContestedProjects(reader);
+                r.GovernmentSetsTransfers = reader.Bool("government_sets_transfers", false);
+                r.ReferendumMinTurnoutBp = (int)reader.Fixed("referendum_min_turnout", 10_000, 0, 0, 10_000);
+                r.ReadProposals(reader);
                 r.Services = ReadServices(reader);
                 r.ReadNetworks(reader);
                 r.Concessions = ReadConcessions(reader);
@@ -553,6 +591,12 @@ namespace OpenSquare.Scripting
                     throw t.Error("'period' must be \"year\", \"month\" or \"transaction\"");
                 }
 
+                tax.RentedHomePayer = t.Enum("rented_home_payer", Core.Economy.HomeTaxPayer.Owner);
+                if (t.Has("rented_home_payer") && tax.Base != "assessed_value")
+                {
+                    throw t.Error("'rented_home_payer' belongs to a tax on \"assessed_value\"");
+                }
+
                 taxes.Add(tax);
             }
 
@@ -676,7 +720,10 @@ namespace OpenSquare.Scripting
             LuaTableReader table = root.Table("services");
             foreach ((string id, LuaValue value) in root.Entries("services"))
             {
-                var s = new ServiceRule { Id = id };
+                // An old name of a service (#1583) is read as today's, which wins when a ruleset has both.
+                string name = Core.Services.ServiceIds.Canonical(id);
+                if (name != id && table.Has(name)) continue;
+                var s = new ServiceRule { Id = name };
                 if (value.TryRead(out string owner))
                 {
                     s.Owner = table.ParseEnum<GovernmentLevel>(owner, id);
@@ -847,6 +894,16 @@ namespace OpenSquare.Scripting
             });
             rules.MotorcycleFiltering = ReadByCountry(t, "motorcycle_filtering", Core.Traffic.FilteringRule.None, ReadFiltering);
             rules.CourierMotorcyclePermille = t.Has("courier_motorcycle_share") ? (int)t.Fixed("courier_motorcycle_share", 1000, 0, 0, 1000) : (int?)null;
+        }
+
+        /// <summary><c>busy_hour_share = { cars = 0.1, lorries = 0.1 }</c> (issues #1949, #1783): each a number, or a <c>default</c> and regions, each a <c>rule</c> and its <c>countries</c>.</summary>
+        static void ReadBusyHour(LuaTableReader t, TrafficRules rules)
+        {
+            if (!t.Has("busy_hour_share")) return;
+            LuaTableReader shares = t.Table("busy_hour_share");
+            static int Share(LuaTableReader r, string key) => (int)r.Fixed(key, 1000, Core.Traffic.BusyHour.All, Core.Traffic.BusyHour.Least, Core.Traffic.BusyHour.All);
+            rules.CarsBusyHourPermille = ReadByCountry(shares, "cars", Core.Traffic.BusyHour.All, Share);
+            rules.LorriesBusyHourPermille = ReadByCountry(shares, "lorries", Core.Traffic.BusyHour.All, Share);
         }
 
         /// <summary>One filtering rule: "none", "stopped", or <c>{ up_to = 50, difference = 20 }</c>, km/h.</summary>
@@ -1163,7 +1220,8 @@ namespace OpenSquare.Scripting
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
             };
             ReadMotorcycleShares(t, rules); // issue #926
-            ReadMotorcycleTreatment(t, rules); // issue #935
+            ReadMotorcycleTreatment(t, rules);
+            ReadBusyHour(t, rules); // issue #935
             ReadTramSignals(t, rules); // #1259
             rules.NoviceBloodAlcoholLimitMgPerL = (int)t.Fixed("novice_blood_alcohol_limit", 1000, rules.BloodAlcoholLimitMgPerL, 0, 5000);
 
@@ -1846,7 +1904,7 @@ namespace OpenSquare.Scripting
                 }
             }
 
-            var rules = new Core.Disasters.EarthquakeRules();
+            var rules = new Core.Disasters.EarthquakeRules { SetsHazard = t.Has("reference_pga") || t.Has("max_magnitude") };
             rules.ReferencePgaG = t.Fixed("reference_pga", 1000, (long)Math.Round(rules.ReferencePgaG * 1000), 0, 2000) / 1000d;
             rules.MaxMagnitude = t.Fixed("max_magnitude", 10, (long)Math.Round(rules.MaxMagnitude * 10), 40, 95) / 10d;
             rules.BValue = t.Fixed("b_value", 100, (long)Math.Round(rules.BValue * 100), 50, 200) / 100d;
@@ -2253,9 +2311,31 @@ namespace OpenSquare.Scripting
             rules.EscapeGalleryPerMetreCents = Cents(K("escape_gallery_per_metre"), rules.EscapeGalleryPerMetreCents);
             rules.LayByCents = Cents(K("lay_by"), rules.LayByCents);
             rules.PortalCents = Cents(K("portal"), rules.PortalCents);
+            rules.HoodPerMetreCents = Cents(K("hood_per_metre"), rules.HoodPerMetreCents);
+            rules.ReliefDuctPerMetreCents = Cents(K("relief_duct_per_metre"), rules.ReliefDuctPerMetreCents);
+            rules.CoolingPerMetreCents = Cents(K("cooling_per_metre"), rules.CoolingPerMetreCents);
+            rules.RailServiceBoreFrom = Metres(K("rail_service_bore_from"), rules.RailServiceBoreFrom, 200_000f);
+            rules.ServiceBoreInner = Math.Max(2f, Metres(K("service_bore_inner"), rules.ServiceBoreInner, 12f));
+            rules.ServiceCellWidth = Math.Max(1f, Metres(K("service_cell_width"), rules.ServiceCellWidth, 12f));
+            rules.ServiceBoreSetupCents = Cents(K("service_bore_setup"), rules.ServiceBoreSetupCents);
+            rules.ServiceBorePerMetreCents = Cents(K("service_bore_per_metre"), rules.ServiceBorePerMetreCents);
+            rules.DoubleDeckClearance = Math.Max(2f, Metres(K("double_deck_clearance"), rules.DoubleDeckClearance, 6f));
+            rules.DoubleDeckPerMetreCents = Cents(K("double_deck_per_metre"), rules.DoubleDeckPerMetreCents);
+            rules.DoubleDeckSpeedLimitKmh = Kmh(K("double_deck_speed_limit"), rules.DoubleDeckSpeedLimitKmh);
+            rules.FlatArchMaxSpan = Metres(K("flat_arch_max_span"), rules.FlatArchMaxSpan, 60f);
+            rules.FlatArchPremiumBp = (int)t.Fixed(K("flat_arch_premium"), 10_000, rules.FlatArchPremiumBp, 0, 100_000);
+            rules.ImmersedMaxWaterDepth = Metres(K("immersed_max_water_depth"), rules.ImmersedMaxWaterDepth, 1_000f);
+            rules.FloatingFromWaterDepth = Metres(K("floating_from_water_depth"), rules.FloatingFromWaterDepth, 1_000f);
+            rules.FloatingShipDepth = Metres(K("floating_ship_depth"), rules.FloatingShipDepth, 200f);
+            rules.FloatingBedClearance = Metres(K("floating_bed_clearance"), rules.FloatingBedClearance, 200f);
+            rules.FloatingMaxLandfall = Metres(K("floating_max_landfall"), rules.FloatingMaxLandfall, 10_000f);
+            rules.FloatingTetherMaxWater = Metres(K("floating_tether_max_water"), rules.FloatingTetherMaxWater, 5_000f);
+            rules.FloatingUpkeepPerMetreYearCents = Cents(K("floating_upkeep_per_metre"), rules.FloatingUpkeepPerMetreYearCents);
             rules.UpkeepPerMetreYearCents = Cents(K("upkeep_per_metre"), rules.UpkeepPerMetreYearCents);
             rules.LightingKwPerMetre = Kw(K("lighting_kw_per_metre"), rules.LightingKwPerMetre);
             rules.ThresholdZoneKw = Kw(K("threshold_zone_kw"), rules.ThresholdZoneKw);
+            rules.ThresholdZoneKmh = Kmh(K("threshold_zone_speed"), rules.ThresholdZoneKmh);
+            rules.ThresholdZoneLanes = (int)t.Integer(K("threshold_zone_lanes"), rules.ThresholdZoneLanes, 1, 16);
             rules.JetFanPairKw = Kw(K("jet_fan_pair_kw"), rules.JetFanPairKw);
             rules.ShaftFansKw = Kw(K("shaft_fans_kw"), rules.ShaftFansKw);
             rules.VentilationDutyBp = (int)t.Fixed(K("ventilation_duty"), 10_000, rules.VentilationDutyBp, 0, 10_000);
@@ -2299,6 +2379,12 @@ namespace OpenSquare.Scripting
             rules.MaintenanceIntervalDays = (int)t.Integer(K("maintenance_interval_days"), rules.MaintenanceIntervalDays, 0, 36_500);
             rules.MaintenanceDaysPerKm = t.Fixed(K("maintenance_days_per_km"), 1000, (long)Math.Round(rules.MaintenanceDaysPerKm * 1000.0), 0, 365_000) / 1000f;
 
+            ReadTunnelUses(t.Table(K("uses")), rules);
+            ReadTunnelRunning(t.Table(K("running")), rules.Running);
+            ReadTunnelLines(t.Table(K("lines")), rules.Lines);
+            rules.OverheadReductionInTunnel = Metres(K("overhead_reduction"), rules.OverheadReductionInTunnel, 3f);
+            ReadTunnelOverhead(t.Table(K("overhead")), rules.Overhead);
+
             foreach (var (key, _) in t.Entries())
             {
                 if (!known.Contains(key))
@@ -2308,6 +2394,100 @@ namespace OpenSquare.Scripting
             }
 
             return rules;
+        }
+
+        /// <summary>The <c>tunnels.running</c> table (#1679): every number of <see cref="Core.Underground.TunnelRunningRules"/> by its key; what is left out keeps the game's default.</summary>
+        static void ReadTunnelRunning(LuaTableReader t, Core.Underground.TunnelRunningRules rules)
+        {
+            if (t == null) return;
+            foreach (var (key, _) in t.Entries())
+            {
+                if (Core.Underground.TunnelRunningRules.IndexOf(key) < 0)
+                {
+                    throw t.Error($"unknown entry '{key}' (expected {string.Join(", ", Core.Underground.TunnelRunningRules.Keys)})");
+                }
+
+                rules.Set(key, t.Fixed(key, 1000, 0, 0, 1_000_000_000_000) / 1000.0);
+            }
+        }
+
+        /// <summary>The <c>tunnels.lines</c> table (#1745): every number of <see cref="Core.Underground.BoreLineRules"/> by its key; what is left out keeps the game's default.</summary>
+        static void ReadTunnelLines(LuaTableReader t, Core.Underground.BoreLineRules rules)
+        {
+            if (t == null) return;
+            foreach (var (key, _) in t.Entries())
+            {
+                if (Core.Underground.BoreLineRules.IndexOf(key) < 0)
+                {
+                    throw t.Error($"unknown entry '{key}' (expected {string.Join(", ", Core.Underground.BoreLineRules.Keys)})");
+                }
+
+                if (!rules.Set(key, t.Fixed(key, 1000, 0, 0, 1_000_000) / 1000.0))
+                {
+                    throw t.Error(key.EndsWith("_apart", System.StringComparison.Ordinal)
+                        ? $"'{key}' must be 0 (beside any traffic), 1 (not beside a railway's track) or 2 (not beside any traffic)"
+                        : $"'{key}' must be an hour of the day, 0 to 24");
+                }
+            }
+        }
+
+        /// <summary>The <c>tunnels.overhead</c> table (#1757): every number of <see cref="Core.Underground.TunnelOverheadRules"/> by its key; what is left out keeps the game's default.</summary>
+        static void ReadTunnelOverhead(LuaTableReader t, Core.Underground.TunnelOverheadRules rules)
+        {
+            if (t == null) return;
+            foreach (var (key, _) in t.Entries())
+            {
+                if (Core.Underground.TunnelOverheadRules.IndexOf(key) < 0)
+                {
+                    throw t.Error($"unknown entry '{key}' (expected {string.Join(", ", Core.Underground.TunnelOverheadRules.Keys)})");
+                }
+
+                rules.Set(key, t.Fixed(key, 1000, 0, 0, 1_000_000_000) / 1000.0);
+            }
+        }
+
+        /// <summary>What <c>tunnels.uses</c> calls each use (#1679). Roads take the table's own keys.</summary>
+        static readonly (string key, Core.Underground.TunnelUse use)[] s_TunnelUses =
+        {
+            ("bus_road", Core.Underground.TunnelUse.BusRoad), ("tram", Core.Underground.TunnelUse.Tram), ("light_rail", Core.Underground.TunnelUse.LightRail),
+            ("metro", Core.Underground.TunnelUse.Metro), ("main_line", Core.Underground.TunnelUse.MainLine), ("high_speed", Core.Underground.TunnelUse.HighSpeed),
+            ("rack", Core.Underground.TunnelUse.Rack), ("maglev", Core.Underground.TunnelUse.Maglev), ("vacuum_tube", Core.Underground.TunnelUse.VacuumTube),
+            ("monorail", Core.Underground.TunnelUse.Monorail), ("funicular", Core.Underground.TunnelUse.Funicular), ("foot_cycle", Core.Underground.TunnelUse.FootCycle),
+            ("canal", Core.Underground.TunnelUse.Canal),
+        };
+
+        static readonly string[] s_TunnelUseKeys = { "max_grade", "exits_from", "exit_spacing", "fit_out_per_metre", "upkeep_per_metre", "renewal_years", "renewal_share" };
+
+        /// <summary>The rules of each use of tunnels (#1679): what is left out keeps the game's defaults.</summary>
+        static void ReadTunnelUses(LuaTableReader uses, Core.Underground.TunnelRules rules)
+        {
+            if (uses == null) return;
+            foreach (var (key, _) in uses.Entries())
+            {
+                if (!Array.Exists(s_TunnelUses, u => u.key == key))
+                {
+                    throw uses.Error($"unknown use '{key}' (expected {string.Join(", ", Array.ConvertAll(s_TunnelUses, u => u.key))})");
+                }
+            }
+
+            foreach ((string name, Core.Underground.TunnelUse use) in s_TunnelUses)
+            {
+                LuaTableReader u = uses.Table(name);
+                if (u == null) continue;
+                foreach (var (key, _) in u.Entries())
+                {
+                    if (Array.IndexOf(s_TunnelUseKeys, key) < 0) throw u.Error($"unknown entry '{key}' (expected {string.Join(", ", s_TunnelUseKeys)})");
+                }
+
+                Core.Underground.TunnelUseRules r = rules.For(use);
+                r.MaxGrade = u.Fixed("max_grade", 10_000, (long)Math.Round(r.MaxGrade * 10_000.0), 0, 15_000) / 10_000f;   // funiculars pass 100 %
+                r.ExitsFrom = u.Fixed("exits_from", 1000, (long)Math.Round(r.ExitsFrom * 1000.0), 0, 50_000_000) / 1000f;
+                r.ExitSpacing = Math.Max(50f, u.Fixed("exit_spacing", 1000, (long)Math.Round(r.ExitSpacing * 1000.0), 0, 10_000_000) / 1000f);
+                r.FitOutPerMetreCents = u.Fixed("fit_out_per_metre", 100, r.FitOutPerMetreCents, 0, 100_000_000_000);
+                r.UpkeepPerMetreYearCents = u.Fixed("upkeep_per_metre", 100, r.UpkeepPerMetreYearCents, 0, 100_000_000_000);
+                r.RenewalYears = (int)u.Integer("renewal_years", r.RenewalYears, 0, 200);
+                r.RenewalShareBp = (int)u.Fixed("renewal_share", 10_000, r.RenewalShareBp, 0, 20_000);
+            }
         }
 
         static readonly string[] s_TelecomOperatorKeys =

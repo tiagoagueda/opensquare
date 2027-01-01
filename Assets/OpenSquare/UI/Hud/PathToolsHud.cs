@@ -50,6 +50,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            s_InHand = tool;
             HudTool PathHudTool(PathToolSpec spec, string group, int order, [Localised] string name, IconKind icon, string feature, int firstYear = 0) => new HudTool
             {
                 Id = spec.Id, Group = group, Order = order, Name = name, Icon = icon, Feature = feature,
@@ -111,6 +112,8 @@ namespace OpenSquare.UI
             AddPathTool(RemoveMonorail(), buses, 45, "Take down a monorail", IconKind.Remove, MonorailEditor.Feature);
             AddPathTool(RemoveLift(), buses, 45, "Take down a street lift", IconKind.Remove);
             AddPathTool(CloseAirport(), buses, 45, "Close an airport", IconKind.Remove, OpenSquare.Core.Rules.Features.Airport);
+            LineTunnelOptions(buses, tool);
+            TunnelPlatformTools(buses, AddPathTool);
             AirportOptions(buses);
             AirportPartTools(buses, AddPathTool);   // airports from parts (#1415)
             SeaplaneTools(buses, AddPathTool, PathHudTool);   // seaplane bases and lines (#1437)
@@ -143,6 +146,10 @@ namespace OpenSquare.UI
             AddPathTool(Canal(CanalUse.Drainage), waterworks, 71, "Drainage channel", IconKind.StormDrain);
             AddPathTool(Canal(CanalUse.MillRace), waterworks, 71, "Mill race: water led to a mill", IconKind.Water);
             AddPathTool(Canal(CanalUse.StormChannel), waterworks, 71, "Storm channel: also carries floodwater", IconKind.StormDrain);
+            // TRANSLATORS: The name of a tool, shown on mouse-over: digs a tunnel for boats through a hill (#1679). Short text: keep the translation short too
+            AddPathTool(CanalTunnel(), waterworks, 71, "Canal tunnel", IconKind.Ferry);
+            // TRANSLATORS: The name of a tool, shown on mouse-over (#1679). Short text: keep the translation short too
+            AddPathTool(RemoveCanalTunnel(), waterworks, 73, "Fill in a canal tunnel", IconKind.Remove);
             AddPathTool(ReshapeCanal(), waterworks, 71, "Reshape a canal: its width and depth at a point", IconKind.Ruler);
             AddPathTool(PlaceLock(), waterworks, 71, "Canal lock or weir, placed by hand", IconKind.Ferry);   // #842, M13 wave 6
             AddPathTool(AddGate(), waterworks, 72, "Add a flood gate to a wall", IconKind.Link);
@@ -152,6 +159,7 @@ namespace OpenSquare.UI
             AddPathTool(RemoveCanal(), waterworks, 73, "Remove a canal", IconKind.Remove);
             AddPathTool(RemoveLock(), waterworks, 73, "Take out a lock placed by hand", IconKind.Remove);
             WaterworksOptions(waterworks);
+            CanalTunnelOptions(waterworks, tool);
 
             // A second deck on a bridge or tunnel (issue #34), in the road tool's cross-section.
             AddPathTool(Deck(Core.Roads.Bridges.StructureLevel.Beside, false), "Roads", 20, "Second deck: beside, on the right", IconKind.RoadModule);
@@ -194,12 +202,13 @@ namespace OpenSquare.UI
                 if (points.Count == 0 || !system.NearestPad(em, points[0].x, points[0].z, PadPickMetres, out HeliPad from)) return (Translations.Mark("Click on a helipad."), null);
                 if (points.Count < 2) return (null, null);
                 if (!system.NearestPad(em, points[1].x, points[1].z, PadPickMetres, out HeliPad to)) return (Translations.Mark("Click on a helipad."), null);
-                string reason = HeliShuttles.Refusal(from, to, type);
+                // The way it would fly over the town (#425), shown on the map by the overlay; refused as the command does, by the pads' own rules too (#1728).
+                HeliAirspace town = Airspace(em);
+                from.Congested = HeliShuttleSystem.IsDense(town, from);
+                to.Congested = HeliShuttleSystem.IsDense(town, to);
+                HeliRoute route = HeliShuttles.Refusal(from, to, type) == null ? HeliCorridors.Plan(town, from, to, TransitRules.Current.Helicopters) : null;
+                string reason = system.Lines.Refusal(typeId, from, to, type, route, id => OpenSquare.Core.Transport.TransportContent.Current.Helicopters.Find(id));
                 if (reason != null) return (reason, null);
-                // The way it would fly over the town (#425), shown on the map by the overlay.
-                HeliRoute route = HeliCorridors.Plan(Airspace(em), from, to, TransitRules.Current.Helicopters);
-                if (!route.Ok) return (route.Refusal, null);
-                if (route.Km > type.RangeKm) return (Translations.Mark("The pads are beyond the craft's range."), null);
                 double km = route.Km;
                 // TRANSLATORS: A text in the path tools hud. {0} is the kilometres; {1} is the departures per day; {2} is an amount of money
                 string quote = Translations.T("{0}, up to {1} flights a day each way, {2} a seat.", DisplayUnits.Kilometres(km * 1000.0, "0.0"),
@@ -388,7 +397,7 @@ namespace OpenSquare.UI
                 FunicularType type = Funiculars.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of funicular is not in the loaded content."), null);
                 if (FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) is string wrong) return (wrong, null);
-                string reason = FunicularLines.Check(em, type, from, to, bends, Editor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack track);
+                string reason = FunicularLines.Check(em, type, from, to, bends, FunicularDepth(), Editor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack track, out Core.Underground.LineTunnelPlan tunnels);
                 if (reason != null) return (reason, null);
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is a height; {2} is a number; {3} is the capacity per hour; {4} is an amount of money
                 string quote = Translations.T("{0} of track climbing {1}, {2} % on average, {3} riders an hour, {4}.",
@@ -396,10 +405,10 @@ namespace OpenSquare.UI
                     Funiculars.CapacityPerHour(type, p.LengthM), Money(Funiculars.BuildCostCents(type, p)));
                 // TRANSLATORS: a funicular's track curving round bends; {0} the number of bends, {1} a radius such as "30 m".
                 if (bends.Count > 0) quote += " " + Translations.N(bends.Count, "Round {0} bend of {1} radius.", "Round {0} bends of {1} radius.", bends.Count, DisplayUnits.Length(type.MinRadiusM));
-                return (null, quote);
+                return (null, quote + TunnelQuote(tunnels, p.TunnelCents));
             },
             Make = (points, stops) => FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) == null
-                ? new PlaceFunicularCommand(typeId, from, to, bends)
+                ? new PlaceFunicularCommand(typeId, from, to, bends, FunicularDepth(), Editor)
                 : null,
             Result = c => c is PlaceFunicularCommand place && (place.Placed != Entity.Null || place.Reason != null)
                 ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The funicular is open.") + Cost(place.CostCents)
@@ -436,11 +445,12 @@ namespace OpenSquare.UI
             {
                 MonorailType type = MonorailCatalog.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of monorail is not in the loaded content."), null);
-                string reason = MonorailEditor.Check(em, type, points, stops, Editor, out MonorailLayout layout);
+                string reason = MonorailEditor.Check(em, type, points, stops, MonorailDepths(), Editor, out MonorailLayout layout, MonorailStationDepths(stops));
                 if (reason != null) return (reason, null);
                 int trains = MonorailEditor.TrainsFor(em, type, layout, 0);
                 // #1400: a station on a tighter curve than its platforms should have (A16) is built, with the warning.
-                string warned = layout.Warnings.Count > 0 ? " " + Translations.T(layout.Warnings[0]) : "";
+                string warned = (layout.Warnings.Count > 0 ? " " + Translations.T(layout.Warnings[0]) : "")
+                    + TunnelQuote(layout.Tunnels, layout.Tunnels == null ? 0 : layout.Tunnels.CostCents + layout.CuttingCents); // #1679
                 if (layout.Shared > 0 && layout.EndShared > 0)
                 {
                     // A line linking two others at its ends (#1145).
@@ -465,12 +475,12 @@ namespace OpenSquare.UI
             },
             // The switches, crossovers and loops already built: where a branch may and may not start.
             Overlay = (em, _) => MonorailSwitchMarks(em),
-            Make = (points, stops) => new AddMonorailLineCommand(typeId, points, stops),
+            Make = (points, stops) => new AddMonorailLineCommand(typeId, points, stops, MonorailDepths(), 0, Editor, MonorailStationDepths(stops)),
             // More than the city has: asked of the state's national transport programme (#887).
             Ask = (em, points, stops) =>
             {
                 MonorailType type = MonorailCatalog.Type(typeId);
-                if (type == null || !AsksTheState) return null;
+                if (type == null || !AsksTheState || s_LineTunnel) return null; // the state is asked for lines above ground only
                 MonorailLayout layout = MonorailEditor.Plan(em, type, points, stops);
                 if (!layout.Ok) return null;
                 long cents = layout.BuildCents(type, MonorailEditor.TrainsFor(em, type, layout, 0));
@@ -499,9 +509,12 @@ namespace OpenSquare.UI
             {
                 string reason = MonorailDepotEditor.Check(em, null, points[0], points[1], Editor, out MonorailDepotLayout layout, out int line);
                 if (reason != null) return (reason, null);
+                // The wood on its yard (#1823): a click on what is refused offers to ask the state for the permit.
+                WoodOnClick wood = Editor ? default : WoodOnClick.Of(Simulation.Zoning.WoodlandWorks.OfYard(layout));
+                if (wood.Locked != null) return (wood.Locked, null);
                 MonorailType type = MonorailCatalog.Type(em.GetComponentData<MonorailLine>(MonorailEditor.FindLine(em, line)).TypeId);
                 // TRANSLATORS: the monorail depot tool's preview; {0} the line's number, {1} a count of trains, {2} a length such as "150 m", {3} a price.
-                return (null, Translations.T("Depot for monorail {0}: {1} trains, a {2} ramp, {3}.", line, layout.Bays, DisplayUnits.Length(layout.RampMetres), Money(layout.BuildCents(type))));
+                return (null, Translations.T("Depot for monorail {0}: {1} trains, a {2} ramp, {3}.", line, layout.Bays, DisplayUnits.Length(layout.RampMetres), Money(layout.BuildCents(type) + wood.FeeCents)) + (string.IsNullOrEmpty(wood.Note) ? string.Empty : " " + wood.Note));
             },
             Overlay = (em, _) => MonorailSwitchMarks(em),
             Make = (points, _) => new AddMonorailDepotCommand(null, points[0], points[1]),
@@ -675,12 +688,15 @@ namespace OpenSquare.UI
             Instructions = Translations.Mark("Click the wall's line, point by point; Enter builds it. Right click takes a point back."),
             Check = (em, points, _) =>
             {
+                InTheWay(em, null);
                 WallPlan plan = WallOf(kind, Line(points), true).plan;
                 if (plan == null) return (Translations.Mark("No map is open."), null);
                 if (plan.Reason != null) return (plan.Reason, null);
+                if (InTheWay(em, StandingOnGround.Wall(em, MapSession.Current, plan), WaterworksSession.StateOwned(kind)) is string stands) return (stands, null);   // #1808
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is a height; {2} is an amount of money
-                return (null, Translations.T("{0} long, up to {1} high, {2}.", DisplayUnits.Length(plan.LengthM), DisplayUnits.Height(plan.MaxHeightM), Money(plan.CostCents)));
+                return (null, Translations.T("{0} long, up to {1} high, {2}.", DisplayUnits.Length(plan.LengthM), DisplayUnits.Height(plan.MaxHeightM), Money(plan.CostCents + s_RelayCents)) + RelayNote());
             },
+            Overlay = (em, points) => InTheWayOutlines(),
             Make = (points, _) => WallOf(kind, Line(points), false).command,
             Result = c => c is BuildWallCommand build && (build.Built != 0 || build.Reason != null)
                 // TRANSLATORS: A text in the path tools hud. {0} is the built
@@ -698,15 +714,17 @@ namespace OpenSquare.UI
             Instructions = Translations.Mark("Click the canal's course from the water it fills from; Enter digs it. Locks or weirs go where the ground needs them."),
             Check = (em, points, _) =>
             {
+                InTheWay(em, null);
                 (float[] widths, float[] depths, CanalBank bank) = CanalShape(use);
                 CanalPlan plan = WaterworksSession.PlanCanal(Line(points), widths, depths, bank, use, Editor);
                 ShowCanalLocks(plan);   // each lock and its lift (#842)
                 if (plan == null) return (Translations.Mark("No map is open."), null);
                 if (plan.Reason != null) return (plan.Reason, null);
+                if (InTheWay(em, StandingOnGround.Canal(em, MapSession.Current, plan), WaterworksSession.StateOwned(null)) is string stands) return (stands, null);   // #1808
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is the count; {2} is an amount of money
-                return (null, Translations.T("{0} long, {1} locks or weirs, {2}.", DisplayUnits.Length(plan.LengthM), plan.Locks.Count, Money(plan.CostCents)) + CanalLifts(plan));
+                return (null, Translations.T("{0} long, {1} locks or weirs, {2}.", DisplayUnits.Length(plan.LengthM), plan.Locks.Count, Money(plan.CostCents + s_RelayCents)) + RelayNote() + CanalLifts(plan));
             },
-            Overlay = (em, points) => CanalLockOutlines(),
+            Overlay = (em, points) => s_InTheWay.Count > 0 ? InTheWayOutlines() : CanalLockOutlines(),
             Make = (points, _) =>
             {
                 (float[] widths, float[] depths, CanalBank bank) = CanalShape(use);

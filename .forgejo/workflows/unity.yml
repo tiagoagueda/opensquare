@@ -1,8 +1,8 @@
 # Edit-mode tests on every push (which of them: docs/CI.md, "Test tiers"); the Windows player on main and on demand.
 # Runs on whichever Windows machine with the label "unity" (host mode) takes
-# the job first: pegasus ("pegasus-unity") or frigg. Both have Unity
+# the job first: pegasus ("pegasus-unity"), okeanos or frigg. All have Unity
 # 6000.3.29f1 installed and activated. No Unity secret is stored in Forgejo.
-# Tests and build are one job, so a run never splits across the two
+# Tests and build are one job, so a run never splits across
 # machines (issue #873).
 #
 # Not on pull_request: host mode runs a job's code as the user holding the
@@ -143,11 +143,9 @@ jobs:
 
       - name: Run play-mode tests
         # Assets/OpenSquare/Tests/PlayMode: tests that load scenes (issue #1021).
-        # Only on main and by hand, after the edit-mode tests. They have not run
-        # in CI before, so for now a failure is reported and the run stays green
-        # (continue-on-error); remove that line once they pass on main.
+        # Only on main and by hand, after the edit-mode tests. A failure fails
+        # the run, as an edit-mode test's does (#1654), and nothing is built.
         if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
-        continue-on-error: true
         timeout-minutes: 60
         shell: pwsh
         env:

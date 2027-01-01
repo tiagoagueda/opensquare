@@ -208,6 +208,13 @@ namespace OpenSquare.UI
             _ => new Icon(IconKind.Search),
         };
 
+        /// <summary>
+        /// Whether an option is a choice now: not a read-out (no Select), nor a setting of the works' tools that no tool
+        /// in hand reads (#1719), which would change with nothing on screen to show it. Other options out of the card stay
+        /// found: choosing a variant or a preset takes its tool in hand.
+        /// </summary>
+        public static bool Offers(HudMenuOption option) => option.Select != null && (!Core.Dock.WorksOptions.Lists(option.Id) || option.Shown == null || option.Shown());
+
         /// <summary>Everything that can be found now, with what locks it now.</summary>
         List<HudSearchEntry> Entries()
         {
@@ -248,8 +255,7 @@ namespace OpenSquare.UI
                 });
             }
 
-            // Read-outs (no Select) are not choices.
-            foreach (HudMenuOption option in HudRegistry.Options.Where(o => o.Select != null))
+            foreach (HudMenuOption option in HudRegistry.Options.Where(Offers))
             {
                 string name = option.Title(); // a named variant's, its numbers filled in (#601)
                 string lockedWhy = option.LockedWhy?.Invoke(); // null: nothing locks it now (a service type's, #828)

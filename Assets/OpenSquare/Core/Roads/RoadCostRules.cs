@@ -50,6 +50,12 @@ namespace OpenSquare.Core.Roads
         /// <summary>Metres of each utility line; power split by voltage (rating 10 and up is medium voltage).</summary>
         public readonly Dictionary<(UtilityKind kind, bool medium), double> Lines = new Dictionary<(UtilityKind, bool), double>();
 
+        /// <summary>
+        /// Cents of the cables this table has no price for (#1745): power of 60 kV and more, which only a tunnel
+        /// carries, at the utility catalogue's price of the cable a kilometre.
+        /// </summary>
+        public double CatalogueLineCents;
+
         /// <summary>Metres of tram track (one per tram lane).</summary>
         public double TramTrack;
 
@@ -352,6 +358,7 @@ namespace OpenSquare.Core.Roads
                 }
             }
 
+            e.Add(RoadCostItem.Utilities, Cents(q.CatalogueLineCents));
             e.Add(RoadCostItem.TramTrack, Cents(q.TramTrack * TramTrackPerMetreCents));
             e.Add(RoadCostItem.Wires, Cents(q.TramWire * TramWirePerMetreCents + q.TrolleybusWire * TrolleybusWirePerMetreCents));
             e.Add(RoadCostItem.Chargers, q.ChargePoints * ChargerCents[(int)q.Charger % ChargerCents.Length]);

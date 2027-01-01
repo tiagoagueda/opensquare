@@ -118,8 +118,10 @@ namespace OpenSquare.Simulation.Zoning
                 // Only now work out what the zone would let a developer put up there.
                 layout ??= PlotService.Get(em, map);
                 Plot plot = PlotOf(layout, b, zoneValue);
+                // Beside dangerous goods (#1363) only where it comes no nearer than what stands there (#1728): with no such room the plot would stay empty, so that stays.
+                if (!Room(em, plot, zone, b.Footprint, out Rect2? within)) continue;
                 Random estimate = SimRandom.ForEntity(clock.WorldSeed, EstimateStream, clock.Tick, (int)(plot.Key ^ (plot.Key >> 32)));
-                if (!BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref estimate, out Building bigger, true)) continue;
+                if (!BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref estimate, out Building bigger, true, within)) continue;
                 var weighed = new RedevelopmentCase
                 {
                     FloorArea = b.FloorArea,
@@ -173,11 +175,11 @@ namespace OpenSquare.Simulation.Zoning
             sites.Sort((a, b) => PersistentIds.Of(em, a).CompareTo(PersistentIds.Of(em, b)));
             // The plots, with their open ends, while the old buildings still hold them.
             PlotLayout layout = map != null ? PlotService.Get(em, map) : null;
-            var plans = new List<(Plot plot, float floorArea)>(sites.Count);
+            var plans = new List<(Plot plot, float floorArea, Rect2 stood)>(sites.Count);
             foreach (Entity e in sites)
             {
                 UnderDemolition work = em.GetComponentData<UnderDemolition>(e);
-                plans.Add((PlotOf(layout, em.GetComponentData<Building>(e), work.RedevelopZone), work.RedevelopFromFloorArea));
+                plans.Add((PlotOf(layout, em.GetComponentData<Building>(e), work.RedevelopZone), work.RedevelopFromFloorArea, em.GetComponentData<Building>(e).Footprint));
             }
 
             for (int i = 0; i < sites.Count; i++)
@@ -185,24 +187,38 @@ namespace OpenSquare.Simulation.Zoning
                 BuildingPlacement.Cleared(em, sites[i]);
                 Plot plot = plans[i].plot;
                 if (map != null && ZoneOn(map, plot.Area) != plot.Zone) continue;
-                BuildingPlacement.Place(em, plot, clock, map, math.max(1f, plans[i].floorArea));
+                BuildingPlacement.Place(em, plot, clock, map, math.max(1f, plans[i].floorArea), replaces: plans[i].stood);
             }
+        }
+
+        /// <summary>
+        /// Where on its plot a building may take the place of one that stood at <paramref name="stood"/>, beside dangerous
+        /// goods: no nearer than that was, or outside their distance (#1728). Null for the whole plot; false when nowhere.
+        /// </summary>
+        internal static bool Room(EntityManager em, in Plot plot, ZoneRules zone, Rect2 stood, out Rect2? within)
+        {
+            within = null;
+            if (Freight.FreightZones.BuildingRefusal(em, plot.Area) == null) return true;
+            if (zone == null || !BuildingRoom.Largest(BuildingGenerator.Buildable(plot, zone), stood, BuildingGenerator.MinSide,
+                    r => Freight.FreightZones.BuildingRefusal(em, r, stood) == null, out Rect2 room)) return false;
+            within = room;
+            return true;
         }
 
         /// <summary>
         /// The building a redevelopment puts up: a package model that fits and
         /// is worth the trouble (<see cref="Redevelopment.MinGain"/> times what
         /// it replaces), else the biggest the zone's rules allow (a few tries,
-        /// as footprints vary: the first worth it, or the biggest).
+        /// as footprints vary: the first worth it, or the biggest). Both on the part of the plot it has (<see cref="Room"/>).
         /// </summary>
         public static bool Bigger(in Plot plot, ZoneRules zone, IReadOnlyList<Core.Assets.CatalogAsset> growables, float replacesFloorArea,
-            ref Random random, out Building building)
+            ref Random random, out Building building, Rect2? within = null)
         {
             building = default;
             if (zone == null) return false;
             float worth = replacesFloorArea * Redevelopment.MinGain;
             if (growables != null && PackBuildings.TryPick(plot, zone, ZoneCatalog.Construction, growables, ref random, out Building model) &&
-                model.FloorArea >= worth)
+                model.FloorArea >= worth && (!within.HasValue || BuildingRoom.Holds(within.Value, model.Footprint)))
             {
                 building = model;
                 return true;
@@ -211,7 +227,7 @@ namespace OpenSquare.Simulation.Zoning
             bool any = false;
             for (int attempt = 0; attempt < 4; attempt++)
             {
-                if (!BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref random, out Building b, true)) continue;
+                if (!BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref random, out Building b, true, within)) continue;
                 if (!any || b.FloorArea > building.FloorArea)
                 {
                     building = b;

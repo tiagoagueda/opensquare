@@ -50,7 +50,11 @@ namespace OpenSquare.Tests
             public readonly RailFreightBook Book = new RailFreightBook();
             public BusService Service;
             public ulong Tick;
+            public long Clock = Night;
             YardConnection? m_Joined;
+
+            /// <summary>The train of an old yard, as the player chose it: from the next time the line is built.</summary>
+            public string OldYardsTrain = RailFreight.TypeId;
 
             public Site(YardConnection? joined)
             {
@@ -81,7 +85,7 @@ namespace OpenSquare.Tests
                 var yard = new FreightYard { TrainsHeld = 2, SecondsPerWagon = RailFreight.SecondsPerWagon, LorryGates = 2, Cranes = 1, Gate = gate };
                 var made = new Dictionary<long, TerminalTrains>();
                 int number = RailFreight.LineNumberFor(77);
-                string type = RailFreight.TypeId;
+                string type = OldYardsTrain;
                 if (joined.HasValue)
                 {
                     TerminalModel work = Terminal(1, gate, 410f, Place(LoadingPlaceKind.ContainerPad));
@@ -120,7 +124,7 @@ namespace OpenSquare.Tests
                 for (int i = 0; i < minutes * 60 * SimConstants.TicksPerSecond && !done(); i++)
                 {
                     Sim.Step(++Tick);
-                    Service.Update(Tick, Night);
+                    Service.Update(Tick, Clock);
                 }
 
                 Assert.That(done(), Is.True, what);
@@ -132,7 +136,7 @@ namespace OpenSquare.Tests
                 while (Tick + 1 < until)
                 {
                     Sim.Step(++Tick);
-                    Service.Update(Tick, Night);
+                    Service.Update(Tick, Clock);
                     Assert.That((Train.Agent, Train.InSiding), Is.EqualTo((-1, false)), $"tick {Tick}: it stands on the running line");
                     Assert.That(Service.BlockHeld(BusService.BlockOf(Sim.Network.Lanes[Train.Lane])), Is.True, $"tick {Tick}: nobody else gets by");
                 }
@@ -189,6 +193,77 @@ namespace OpenSquare.Tests
                 return off.Count > 0;
             }, 60, "the goods leave the map");
             Assert.That((off[0].Goods.Shipment, off[0].Goods.MassKg, off[0].Released), Is.EqualTo((9L, 100_000L, false)));
+        }
+
+        /// <summary>#1694: what a train stands for is saved with it (transport.runs 9); until something says otherwise it is itself.</summary>
+        [Test]
+        public void ASavedTrainStillStandsForAsManyRealOnes()
+        {
+            var site = new Site(YardConnection.Signalled);
+            Assert.That(site.Train.RealTrains, Is.EqualTo(1));
+            site.SaveAndLoad();
+            Assert.That(site.Train.RealTrains, Is.EqualTo(1));
+            site.Train.RealTrains = 7;
+            site.SaveAndLoad();
+            Assert.That(site.Train.RealTrains, Is.EqualTo(7));
+        }
+
+        /// <summary>#1694: at a month an hour one train takes what 720 would, at a terminal and at an old yard, and is drawn as one of them.</summary>
+        [Test]
+        public void ATrainTakesTheGoodsOfAsManyAsItStandsFor([Values] bool terminal)
+        {
+            const long goods = 5_000_000;
+            var site = new Site(terminal ? YardConnection.Signalled : (YardConnection?)null);
+            site.Service.FreightPace = 720;
+            site.Book.Consign(new Consignment
+            {
+                Shipment = 9, MassKg = goods, ToFirm = -1, Stock = StockClass.Box, Line = site.Line.Number, BoardKey = Yard, AlightKey = CoachLinks.EdgeKey(site.Line.Number),
+            });
+            site.StepUntil(() => site.Service.FreightAboardKg(site.Line, site.Train) > 0, 20, "the train is loaded");
+            Assert.That(site.Train.RealTrains, Is.EqualTo(720));
+            Assert.That(site.Service.FreightAboardKg(site.Line, site.Train), Is.EqualTo(goods));
+            long room = FreightTrains.CargoKg(site.Line.TypeOf(site.Train));
+            Assert.That(site.Service.FreightDrawnKg(site.Line, site.Train), Is.InRange(room / 2, room));
+            Assert.That(site.Train.DwellSeconds, Is.LessThan(3_600), "worked as fast as the calendar runs");
+            var off = new List<FreightUnloaded>();
+            site.StepUntil(() =>
+            {
+                site.Book.TakeUnloaded(off, null);
+                return off.Count > 0;
+            }, 120, "the goods leave the map");
+            Assert.That(off[0].Goods.MassKg, Is.EqualTo(goods), "in one go");
+        }
+
+        /// <summary>#1694: another locomotive or wagon at an old yard makes its trains anew with what was aboard, which is still that of as many real trains.</summary>
+        [Test]
+        public void AChangedTrainStillStandsForAsManyRealOnes([Values] bool saved)
+        {
+            const long goods = 5_000_000;
+            var site = new Site(null);
+            site.Service.FreightPace = 720;
+            site.Book.Consign(new Consignment
+            {
+                Shipment = 9, MassKg = goods, ToFirm = -1, Stock = StockClass.Box, Line = site.Line.Number, BoardKey = Yard, AlightKey = CoachLinks.EdgeKey(site.Line.Number),
+            });
+            site.StepUntil(() => site.Service.FreightAboardKg(site.Line, site.Train) > 0, 20, "the train is loaded");
+            BusService.Run before = site.Train;
+            site.OldYardsTrain = RailFreight.TrainOf(RailFreight.Wagons - 4).Id;
+            if (saved) site.SaveAndLoad();
+            else site.Build(null);
+            site.Service.FreightPace = 720;
+            Assert.That(site.Train, Is.Not.SameAs(before), "a new train");
+            Assert.That(site.Line.TypeOf(site.Train).Id, Is.EqualTo(site.OldYardsTrain));
+            Assert.That(site.Service.FreightAboardKg(site.Line, site.Train), Is.EqualTo(goods), "with the goods");
+            site.Clock += GameCalendar.MsPerMinute; // a line made anew in a loaded game has its headway from the next minute
+            var off = new List<FreightUnloaded>();
+            site.StepUntil(() =>
+            {
+                site.Book.TakeUnloaded(off, null);
+                return off.Count > 0;
+            }, 180, "the goods leave the map");
+            Assert.That(off[0].Goods.MassKg, Is.EqualTo(goods), "in one go");
+            Assert.That((off[0].Tick - site.Tick) / (ulong)SimConstants.TicksPerSecond, Is.LessThan(3_600), "worked as fast as the calendar runs");
+            Assert.That(site.Train.RealTrains, Is.EqualTo(720));
         }
 
         [Test]

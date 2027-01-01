@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using Unity.Mathematics;
 
@@ -202,56 +203,74 @@ namespace OpenSquare.Core.Transit
     }
 
     /// <summary>
-    /// The ways down a preset gets when its hall stands at the street and the track under it runs in a tunnel (#1513): the
-    /// vacuum-tube station's hall opens straight onto its platform on the surface, so underground the same preset gets two
-    /// escalators, which are its two separate ways out (B3), and a lift (B2) between hall and platform, priced as parts
-    /// (X3). One preset for the player either way. Unity-free.
+    /// The ways a preset gets between its building at the street and platforms that are not on the ground (#1513, #1708).
+    /// On the ground the vacuum-tube station's hall and the station building of the ordinary, main and high-speed stations
+    /// open straight onto their platform; with the track in a tunnel (for the building, on a viaduct too) the same preset
+    /// gets two escalators, which are its two separate ways out (B3), and a lift (B2) instead, priced as parts (X3). The
+    /// platforms beyond the tracks are reached by the preset's own crossing, moved to the level the track asks for: a
+    /// concourse over the platforms in the station box, or one over the tracks of a viaduct. One preset for the player
+    /// everywhere. Unity-free.
     /// </summary>
     public static class PresetHallWays
     {
-        /// <summary>What of a preset's part this needs: its kind, level, platform (−1: none) and links, which it changes.</summary>
+        /// <summary>The least width of a moved crossing, m: the lift stands at its middle, the stairs end at its two edges.</summary>
+        public const float CrossingWidth = 12f;
+
+        /// <summary>What of a preset's part this needs: its kind, level, platform (−1: none), whether it is placed by its platform, and links. <see cref="For"/> changes them.</summary>
         public sealed class Part
         {
             public StationPartKind Kind;
             public int Level;
             public int Platform = -1;
+            public bool Relative;
             public List<int> LinkPlatforms = new List<int>();
             public List<int> LinkParts = new List<int>();
+
+            /// <summary>A crossing moved to the level its track asks for: <see cref="Kind"/> and <see cref="Level"/> are its new ones.</summary>
+            public bool Moved;
+
+            /// <summary>For a way up or down to a moved crossing: which part that is (−1: none), and which way it leads, as <see cref="Way.Toward"/>.</summary>
+            public int Crossing = -1;
+            public int Toward;
         }
 
-        /// <summary>One way added: from <see cref="Platform"/> up to the hall, part <see cref="Hall"/>, standing <see cref="Share"/> of the platform's length from its A end and <see cref="Out"/> metres behind its back edge, under the hall.</summary>
+        /// <summary>One way added: from <see cref="Platform"/> to part <see cref="Hall"/>, the building or a moved crossing.</summary>
         public readonly struct Way
         {
             public readonly StationPartKind Kind;
             public readonly int Platform, Hall;
-            public readonly float Share, Out;
 
-            public Way(StationPartKind kind, int platform, int hall, float share, float behind)
+            /// <summary>Which way along the platform it leads from its foot: +1 from the A end to the B end, −1 back, 0 for a lift.</summary>
+            public readonly int Toward;
+
+            public Way(StationPartKind kind, int platform, int hall, int toward)
             {
                 Kind = kind;
                 Platform = platform;
                 Hall = hall;
-                Share = share;
-                Out = behind;
+                Toward = toward;
             }
         }
 
         /// <summary>
-        /// The ways to add for the platforms <paramref name="underground"/> says are: for each that people reached by
-        /// walking straight in from a hall at the street (linked to it, or through an airlock or another part that is no
-        /// way up), those links are taken off and the ways returned instead. A platform that has a way of its own to the
-        /// hall keeps it and gets none.
+        /// The ways to add with each platform at its <paramref name="level"/>: for each platform off the ground that people
+        /// reached by walking straight in from a building at the street (linked to it, or through an airlock or another
+        /// part that is no way up), those links are taken off and the ways returned instead. A platform that has a way of
+        /// its own to the building keeps it and gets none. A crossing at such a platform is moved, and every platform it
+        /// joins gets a lift to it and the escape ways it lacks.
         /// </summary>
-        public static List<Way> For(IReadOnlyList<Part> parts, Func<int, bool> underground, int platforms)
+        public static List<Way> For(IReadOnlyList<Part> parts, Func<int, StationLevel> level, int platforms)
         {
             var ways = new List<Way>();
+            var served = new HashSet<int>();
             for (int h = 0; h < parts.Count; h++)
             {
                 Part hall = parts[h];
-                if (hall.Kind != StationPartKind.UnitConcourseHall || hall.Level != 0) continue;
+                if (hall.Level != 0 || (hall.Kind != StationPartKind.UnitConcourseHall && hall.Kind != StationPartKind.UnitFacade)) continue;
                 for (int p = 0; p < platforms; p++)
                 {
-                    if (!underground(p)) continue;
+                    StationLevel at = level(p);
+                    if (at == StationLevel.Surface || (hall.Kind == StationPartKind.UnitConcourseHall && at != StationLevel.Underground)) continue;
                     bool straight = hall.LinkPlatforms.Remove(p), way = false;
                     for (int i = 0; i < parts.Count; i++)
                     {
@@ -270,14 +289,95 @@ namespace OpenSquare.Core.Transit
                     }
 
                     if (!straight || way) continue;
-                    ways.Add(new Way(StationPartKind.Escalator, p, h, 0.25f, 2f));
-                    ways.Add(new Way(StationPartKind.Escalator, p, h, 0.75f, 5f)); // beside the first: deep down they are longer than half the platform
-                    ways.Add(new Way(StationPartKind.Lift, p, h, 0.5f, 8f));
+                    served.Add(p);
+                    ways.Add(new Way(StationPartKind.Escalator, p, h, 1));
+                    ways.Add(new Way(StationPartKind.Escalator, p, h, -1));
+                    ways.Add(new Way(StationPartKind.Lift, p, h, 0));
                 }
+            }
+
+            for (int c = 0; c < parts.Count; c++)
+            {
+                Part crossing = parts[c];
+                bool across = crossing.Kind == StationPartKind.Underpass || crossing.Kind == StationPartKind.Footbridge || crossing.Kind == StationPartKind.ConcourseOverTracks;
+                if (!across || !crossing.Relative || crossing.Platform < 0 || crossing.Platform >= platforms) continue;
+                if (served.Contains(crossing.Platform) || crossing.LinkPlatforms.Exists(served.Contains)) Move(parts, c, level(crossing.Platform) == StationLevel.Underground, platforms, ways);
             }
 
             return ways;
         }
+
+        /// <summary>Moves crossing <paramref name="c"/> over the tracks, inside the station box in a tunnel, and gives each platform it joins the ways to it that it lacks: a hall has no stairs of its own, as an underpass drawn by hand does.</summary>
+        static void Move(IReadOnlyList<Part> parts, int c, bool tunnel, int platforms, List<Way> ways)
+        {
+            Part crossing = parts[c];
+            crossing.Moved = true;
+            crossing.Kind = tunnel ? StationPartKind.Concourse : StationPartKind.ConcourseOverTracks;
+            crossing.Level = tunnel ? -1 : 1;
+            for (int p = 0; p < platforms; p++)
+            {
+                bool joined = crossing.LinkPlatforms.Remove(p) || crossing.Platform == p, lift = false;
+                int climbs = 0;
+                StationPartKind kind = StationPartKind.Escalator;
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    Part part = parts[i];
+                    if (!StationPartChecks.IsVertical(part.Kind) || !(part.LinkParts.Contains(c) || crossing.LinkParts.Contains(i))) continue;
+                    if (part.Platform != p && !part.LinkPlatforms.Contains(p)) continue;
+                    joined = true;
+                    part.Crossing = c;
+                    if (part.Kind == StationPartKind.Lift)
+                    {
+                        lift = true;
+                        continue;
+                    }
+
+                    kind = part.Kind;
+                    part.Toward = climbs++ % 2 == 0 ? 1 : -1;
+                }
+
+                if (!joined) continue;
+                // Two in a tunnel: the platform beyond the tracks has no other way out in a fire (B3).
+                for (; climbs < (tunnel ? 2 : 1); climbs++) ways.Add(new Way(kind, p, c, climbs % 2 == 0 ? 1 : -1));
+                if (!lift) ways.Add(new Way(StationPartKind.Lift, p, c, 0));
+            }
+        }
+
+        /// <summary>
+        /// Where a way of <paramref name="length"/> m between a platform and its building stands, lying along the platform:
+        /// its middle, m from the platform's A end (<paramref name="along"/>), and m behind the back edge
+        /// (<paramref name="behind"/>). The building's middle is <paramref name="hallAt"/> m along and it takes
+        /// <paramref name="hallWidth"/> m of the platform's length. From a tunnel the two escalators come up side by side at
+        /// the building's middle or, deep down, as far as its other end; from a viaduct they come down to its two ends, or
+        /// further in when they are long, clear of the lift. False when one is too long for that: it cannot have its one end
+        /// at the platform and its other in the building.
+        /// </summary>
+        public static bool AtBuilding(int toward, bool tunnel, float length, float hallAt, float hallWidth, float platformLength, out float along, out float behind)
+        {
+            behind = !tunnel ? 1.1f : toward > 0 ? 2f : toward < 0 ? 5f : 8f;
+            along = hallAt;
+            if (toward == 0) return true;
+            // Measured from the platform's end that its foot is nearer: the building's middle, and how near and far it may end.
+            float middle = toward > 0 ? hallAt : platformLength - hallAt;
+            float half = hallWidth * 0.5f, lift = StationPartChecks.Footprint(StationPartKind.Lift, 0f).length * 0.5f + 0.5f;
+            float near = tunnel ? middle : middle - half;
+            float far = tunnel ? middle + half : math.max(near, middle - lift);
+            float at = math.clamp(length, near, far) - length * 0.5f;
+            along = toward > 0 ? at : platformLength - at;
+            return length <= far + 0.01f;
+        }
+
+        /// <summary>Where a way of <paramref name="length"/> m to a moved crossing stands, m from the platform's A end to its middle: it ends at the crossing's edge, a lift stands at the crossing's middle; kept on the platform.</summary>
+        public static float AtCrossing(int toward, float length, float crossingAt, float crossingWidth, float platformLength)
+        {
+            float half = math.min(length, platformLength) * 0.5f;
+            return math.clamp(crossingAt - toward * (crossingWidth + length) * 0.5f, half, platformLength - half);
+        }
+
+        /// <summary>The yaw of a part lying along its platform and leading <paramref name="toward"/>, degrees from the platform's outward direction, for a platform on <paramref name="side"/> of its line from A to B.</summary>
+        public static float YawAlong(int toward, int side) => (side < 0 ? 90f : -90f) * (toward < 0 ? -1f : 1f);
+
+        public static readonly string OutOfReach = Translations.Mark("The track is too far below or above the street here for this station's escalators.");
     }
 
     /// <summary>

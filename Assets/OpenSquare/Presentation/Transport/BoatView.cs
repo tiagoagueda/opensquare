@@ -13,8 +13,8 @@ namespace OpenSquare.Presentation.Transport
     /// Draws the boats on the water (issue #214, <see cref="ShippingSession.Traffic"/>):
     /// each with its type's vehicle model where there is one, otherwise as a
     /// plain hull and superstructure of its size, coloured by what it is for,
-    /// afloat on the water (the sea at the tide's height now). Reads the
-    /// simulation only.
+    /// afloat on the water (the sea at the tide's height now). Near its berth a
+    /// ship is drawn by <see cref="ShipCourses"/>. Reads the simulation only.
     /// </summary>
     public sealed class BoatView : MonoBehaviour
     {
@@ -46,6 +46,8 @@ namespace OpenSquare.Presentation.Transport
 
             TerrainMap map = MapSession.Current;
             float sea = TideClock.SeaLevelNow(map.Definition);
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            Core.Transit.SeaFreightFleet ships = world != null && world.IsCreated ? world.GetExistingSystemManaged<Simulation.Traffic.TrafficSystem>()?.Freight?.Sea : null;
             foreach (Boat boat in ShippingSession.Traffic.Boats)
             {
                 BoatType type = boat.Type;
@@ -54,11 +56,23 @@ namespace OpenSquare.Presentation.Transport
                     continue;
                 }
 
-                System.Numerics.Vector2 p = boat.Position;
-                System.Numerics.Vector2 h = boat.Heading;
+                // Near its berth a ship turns and lies alongside (#2127); elsewhere it is on its course.
+                if (!ShipCourses.TryBoat(boat, ships, out System.Numerics.Vector2 p, out System.Numerics.Vector2 h))
+                {
+                    p = boat.Position;
+                    h = boat.Heading;
+                }
+
                 var xz = new float2(p.X, p.Y);
                 float surface = map.WaterSurfaceAt(xz);
                 float y = float.IsNaN(surface) || map.Definition.IsTidal(surface) ? sea : surface;
+                if (float.IsNaN(surface) && world != null && world.IsCreated)
+                {
+                    // In a canal tunnel (#1679) the water is the tunnel's own.
+                    float inside = CanalTunnelLines.WaterAt(world.EntityManager, xz);
+                    if (!float.IsNaN(inside)) y = inside;
+                }
+
                 float yaw = AssetModels.YawOf(new float2(h.X, h.Y));
                 var at = new Vector3(p.X, y, p.Y);
                 if (type.Model != null && AssetModels.Draw(type.Model, at, yaw))

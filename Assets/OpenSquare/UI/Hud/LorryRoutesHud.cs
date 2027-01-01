@@ -19,6 +19,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudTool
             {
                 Id = "road.lorries", Group = "Roads", Order = 0, Name = "Lorry routes: where lorries go through", Icon = IconKind.Freight, LucideIcon = "truck",
+                PutsUpBuildings = () => false,
                 IsActive = () => road != null && road.CurrentMode == RoadTool.Mode.LorryRoutes,
                 Toggle = () => road.SetMode(road.CurrentMode == RoadTool.Mode.LorryRoutes ? RoadTool.Mode.None : RoadTool.Mode.LorryRoutes),
                 Hint = () => road.Hint(),

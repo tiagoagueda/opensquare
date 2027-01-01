@@ -114,6 +114,14 @@ namespace OpenSquare.Scripting
                 System.Array.Copy(bytes, upgraded, bytes.Length);
                 return upgraded; // false
             });
+            // Version 18 (#1679): a road asked of the state keeps what is asked of its tunnels, within its own
+            // payload, which knows by its length whether it has it. The rest is as it was.
+            SaveMigrations.RegisterSection("politics", 17, bytes => bytes);
+            // Version 19 adds the factor of this year's state transfers and its year (#1794), 0 and 0, so an older
+            // save pays the plain formula until its next budget year; then four counted lists: who asked for the open
+            // proposals (#1796), the mayor's partners and the parties that left the government (#1790), and what the
+            // proposals are about (#1789).
+            SaveMigrations.RegisterSection("politics", 18, bytes => AppendEmptyCounts(bytes, 2 + 4));
         }
 
         static byte[] AppendEmptyCounts(byte[] bytes, int counts)

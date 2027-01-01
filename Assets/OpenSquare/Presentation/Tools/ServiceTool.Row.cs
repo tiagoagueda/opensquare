@@ -103,6 +103,7 @@ namespace OpenSquare.Presentation.Tools
             string note = Translations.N(m_RowCount, "{0} in the row", "{0} in the row", m_RowCount);
             int skipped = m_Spots.Count - m_RowCount;
             if (skipped > 0) note += "\n" + Translations.N(skipped, "{0} skipped: something is in the way", "{0} skipped: something is in the way", skipped);
+            if (PropTool.LineNote(m_LineCents) is string moved) note += "\n" + moved; // #1688
             var quote = new CostQuote { Note = note, Refusal = Reason == null ? null : Translations.T(Reason) };
             if (!editor)
             {
@@ -129,6 +130,9 @@ namespace OpenSquare.Presentation.Tools
             m_Spots.Clear();
             m_RowCount = 0;
             m_RowCost = 0;
+            m_LineCents = 0;
+            m_InTheWay.Clear();
+            Simulation.Underground.PlacingUnderground underground = UndergroundOf(em);
 
             float2 from = m_RowFrom.Value;
             List<PlanarCubic> path = m_RowKerb.Beside((road, right) => road.HalfWidth + size.z * 0.5 + KerbGap, tail: false);
@@ -152,7 +156,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 float2 at = math.round(new float2((float)point.X, (float)point.Z) * 10f) / 10f;
                 float yaw = FacesRoad && RoadHeading(em, at, size.z) is float heading ? heading : Yaw;
-                string refused = Check(em, type, asset, at, yaw, editor, out long cost);
+                string refused = Check(em, type, asset, at, yaw, editor, out long cost, out long lines, underground, m_InTheWay);
                 Rect2 footprint = Footprint(size, at, yaw);
                 if (refused == null)
                 {
@@ -172,6 +176,7 @@ namespace OpenSquare.Presentation.Tools
                     taken.Add(footprint);
                     m_RowCount++;
                     m_RowCost += cost;
+                    m_LineCents += lines;
                 }
 
                 m_Spots.Add(new Spot(at, yaw, refused));

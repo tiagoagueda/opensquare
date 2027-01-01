@@ -67,18 +67,26 @@ terraces, drums, windows) is stylised.
   43.9 by 19.1 m), the road (way 4755915: trunk, three lanes, one each way and one reversible, 60 km/h, lit) and the
   path on each side (ways 70954672 and 70954668: foot and bicycle designated, segregated=no, one way for bicycles;
   bridge:colour=green). The model runs from the outline's south end to the end of the north side span, 885.2 m; the
-  steel viaduct on the North Shore is left for #925. The side spans are 187.28 m (Structurae), the clearance 61 m
+  steel viaduct on the North Shore is a piece of its own (below). The side spans are 187.28 m (Structurae), the clearance 61 m
   (Wikipedia). Estimated: the road's levels, the lanes' width (3.6 m), the trusses' depth (4.6 m), the cables' planes
   and sag, the towers' bracing, the anchorages, the hours of the reversible lane (southbound from 06:00 to 10:00: in
   reality the operators switch it with the traffic). The lions are simple figures. Disagreement: the main span, OSM
   455.2 m between the towers, Wikidata 472 m (OSM's taken).
+  Its north viaduct (read 25 December 2026): 669.5 m in 25 spans of steel plate girders on steel towers (the ministry's
+  inspection report of 2021), its deck renewed in steel in 1975 (Wikipedia); the outline's north end is 668.5 m beyond
+  the side span. It crosses the railway, Welch Street and two paths (OSM), which its towers stand clear of. Estimated: the
+  towers' places and shape (from photographs), the girders' depth, the grades and the level at the abutment. The renewals of 1975
+  and 2000-2001 do not show and are no stages. The south end is whole: OSM's structure ends by the lions.
 - Bridge of the Americas, Panama (1962; Wikidata Q216061): 1 654 m long, a main span of 344 m, 106 m high (Wikidata).
   OSM: the outline (way 745707421, 1 676.3 m on 67.16 degrees, 15.8 m wide), the road (ways 147612377 and 863696429:
   trunk, four lanes, no direction split tagged, foot=no) and a footway on each side (ways 1294803418 and 1294803421).
   OSM maps no piers: the main span is centred on the water between the two shores (coastlines at 148 m and 178 m
   either side of Wikidata's point, along the bridge). From Wikipedia: the tied arch of 259 m in the middle of the main
   span, the roadway of 10.4 m and 61.3 m of clearance. The model is the main span and one span either side; the other
-  approach spans are left for #925. Estimated: those two spans' length (115 m, the mean of the eleven approach
+  approach spans are two pieces of their own, to the ends of the outline (read 25 December 2026): 14 spans in all, eleven of them
+  deck trusses of 73 to 170 m, and two plate-girder spans of 23 m at the abutments (T.Y. Lin International; The Panama
+  Canal Review), on 13 piers (WJE). Estimated in them: the length of each span, the trusses' depth, the piers' shape, the
+  ground and the abutments' level (30 m elevation data). Estimated: those two spans' length (115 m, the mean of the eleven approach
   trusses), the piers, the trusses' shape and depth, the road's levels, the split of the lanes (two each way), the
   speed limit (60 km/h; no maxspeed is tagged). Disagreements: the length, OSM 1 676.3 m, Wikidata 1 654 m; Wikipedia
   gives the top as 117 m above mean sea level, Wikidata 106 m (Wikidata's taken).
@@ -91,6 +99,12 @@ terraces, drums, windows) is stylised.
   (268 m south and 375 m north of Wikidata's point). Estimated: that place, the anchor arms (157 m) and so the
   approach spans (100.5 m south, 23.8 m north), the piers, the floor's level (49.6 m, taken as level), the trusses'
   profile and panels, the hours of the reversible lane (northbound from 06:00 to 10:00).
+  Three stages (read 25 December 2026), told apart by the floor: from 3 December 1917 two railway tracks and no road; from
+  22 September 1929 a roadway of 4.27 m between the tracks, 24 km/h, for a toll until 1942; the state of today since one
+  track was taken away, the other moved and the road widened to 9.15 m, works of 1948 to 1952, inaugurated on 25 May 1952
+  (canada.ca; Jacques Cartier and Champlain Bridges; French Wikipedia; Structurae). The federal pages give 1949 for the track.
+  The marking of the third lane in 1992-1993 is no stage. Estimated: the first tracks' places (one where today's is),
+  the first road's lanes (2.5 m, the game's least), the railway's early speed (80 km/h), the prices of the two changes.
 """
 
 import argparse
@@ -100,7 +114,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh  # noqa: E402
-from landmark_kit import Kit, coord, move, rows  # noqa: E402
+from landmark_kit import GAME_PER_DEGREE, GAME_SCALE, Kit, coord, lerp_table, move, rows  # noqa: E402
 from track_sleepers import sleepers_z  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
@@ -114,6 +128,8 @@ PACK = dict(
     comment="Unique landmarks of North and Central America outside the United States, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
+    sites={},
+    stages={},
 )
 
 LIGHTS = {}
@@ -504,6 +520,36 @@ def bridge(pid, name, description, real_name, osm, at, heading, real, tables, st
         structure=structure))
 
 
+def carry_on(pid, name, description, main, osm, z0, z1, real, tables, structure):
+    """Registers a piece that carries a straight bridge on: the viaduct from z0 to z1 of the bridge `main`, in the axes `main`
+    was drawn in and in the game's metres, so that the two meet to the centimetre on the game's map (GAME_PER_DEGREE, #1594).
+    real(m, zm) draws it about the middle zm; tables(zm) gives its [clearance] and decks. It takes main's real name."""
+    zm = (z0 + z1) / 2
+    whole = next(a for a in PACK["assets"] if a["id"] == main)
+    loc = whole["location"]
+
+    def build(m):
+        real(m, zm)
+        finish(m, pid)
+
+    saved = LIGHTS.pop(pid, None)
+    build(Mesh())
+    LIGHTS.pop(pid, None)
+    if saved is not None:
+        LIGHTS[pid] = saved
+    sx, sz = SHIFTS[pid]
+    x, z = SHIFTS[main][0] - sx, zm + sz - SHIFTS[main][1]       # its origin, right of and before main's
+    h = math.radians(loc["heading_deg"])
+    lat = loc["latitude"] + (z * math.cos(h) - x * math.sin(h)) / GAME_PER_DEGREE
+    lon = loc["longitude"] + (z * math.sin(h) + x * math.cos(h)) / (GAME_PER_DEGREE * math.cos(math.radians(loc["latitude"])))
+    EXTRA[pid] = tables(zm)
+    PACK["assets"].append(dict(
+        id=pid, name=name, description=description, type="landmark", zones=[], storeys=1, households=0, jobs=0, visitors=0,
+        basement_levels=0, depth_m=10.0, footing=None, icon="landmark", centred=False, recentre=False, build=build,
+        real_name=whole["real_name"], location=dict(latitude=lat, longitude=lon, heading_deg=loc["heading_deg"], osm=osm),
+        broadcast=None, structure=structure))
+
+
 def lamp(m, pid, mat, x, y, z, side, height=8.0):
     """A street lamp at the deck's edge, its arm over the road."""
     m.box(mat, x - 0.1, x + 0.1, y, y + height, z - 0.1, z + 0.1)
@@ -627,13 +673,14 @@ def lg_lion(m, x, z):
     m.box("concrete_light", x - 0.42, x + 0.42, y + 5.2, y + 6.0, z - 2.1, z - 1.2)
 
 
-def lg_real(m):
+def lg_deck(m, zs, road, zm=0.0):
+    """The deck from end to end of zs: the road, the kerbs, the two paths and their railings. zm: the place of the model's z = 0."""
     mat = "green_paint"
-    zs = sorted(set(steps(-LG_L, LG_L, 14.0) + list(LG_TOWERS) + [LG_BENTS[0]]))
     r0 = LG_ROAD_X - 1.5 * LG_LANE
     r1 = LG_ROAD_X + 1.5 * LG_LANE
     for a, b in zip(zs, zs[1:]):
-        ya, yb = lg_road(a), lg_road(b)
+        ya, yb = road(a), road(b)
+        a, b = a - zm, b - zm
         deckbox(m, "asphalt", r0, r1, a, ya - 0.45, ya, b, yb - 0.45, yb)
         for s in (-1, 1):
             edge = r0 if s < 0 else r1
@@ -646,6 +693,47 @@ def lg_real(m):
                 deckbox(m, mat, x - 0.05, x + 0.05, a, ya + h - 0.05, ya + h + 0.05, b, yb + h - 0.05, yb + h + 0.05)
             deckbox(m, mat, x - 0.07, x + 0.07, a, ya - 0.45, ya + 0.3, b, yb - 0.45, yb + 0.3)
             m.box(mat, x - 0.06, x + 0.06, ya + 0.2, ya + 1.4, a - 0.06, a + 0.06)
+
+
+def lg_signals(m, y, z):
+    """The lane signals over the road, on a gantry."""
+    for s in (-1, 1):
+        m.box("paint_grey", s * 5.95 - 0.12, s * 5.95 + 0.12, y, y + 6.4, z - 0.12, z + 0.12)
+    m.box("paint_grey", -6.07, 6.07, y + 6.2, y + 6.6, z - 0.12, z + 0.12)
+    for k in (-1, 0, 1):
+        m.box("paint_black", LG_ROAD_X + k * LG_LANE - 0.5, LG_ROAD_X + k * LG_LANE + 0.5, y + 5.4, y + 6.4, z - 0.25, z + 0.25)
+
+
+def lg_bents(m, z0, z1, top, foot, zm=0.0, wide=(8.6, 7.2), thick=0.95):
+    """A steel tower of the viaduct: two bents of two leaning legs, crossed bracing on its four sides, a cap under the girders
+    of each bent and four concrete feet. top(z): the girders' underside."""
+    mat = "green_paint"
+    y1 = min(top(z0), top(z1)) - 0.9
+    n = max(1, int(round((y1 - foot) / 13.0)))
+    levels = [foot + 1.0 + (y1 - foot - 1.0) * k / n for k in range(n + 1)]
+    x_at = lambda y: wide[0] + (wide[1] - wide[0]) * (y - foot) / (y1 - foot)
+    a, b = z0 - zm, z1 - zm
+    for z, zr in ((a, z0), (b, z1)):
+        for s in (-1, 1):
+            m.cbox("concrete", s * wide[0], z, 3.0, 3.0, foot - 8.0, foot + 1.0)
+            m.beam(mat, (s * x_at(foot), foot + 0.5, z), (s * x_at(y1), y1, z), thick)
+        m.box(mat, -wide[1] - 0.8, wide[1] + 0.8, y1 - 0.2, top(zr), z - 0.55, z + 0.55)
+        for ya, yb in zip(levels, levels[1:]):
+            m.beam(mat, (-x_at(ya), ya, z), (x_at(yb), yb, z), 0.4)
+            m.beam(mat, (x_at(ya), ya, z), (-x_at(yb), yb, z), 0.4)
+            m.beam(mat, (-x_at(ya), ya, z), (x_at(ya), ya, z), 0.45)
+    for s in (-1, 1):
+        for ya, yb in zip(levels, levels[1:]):
+            m.beam(mat, (s * x_at(ya), ya, a), (s * x_at(yb), yb, b), 0.4)
+            m.beam(mat, (s * x_at(ya), ya, b), (s * x_at(yb), yb, a), 0.4)
+            m.beam(mat, (s * x_at(yb), yb, a), (s * x_at(yb), yb, b), 0.45)
+
+
+def lg_real(m):
+    mat = "green_paint"
+    zs = sorted(set(steps(-LG_L, LG_L, 14.0) + list(LG_TOWERS) + [LG_BENTS[0]]))
+    r0 = LG_ROAD_X - 1.5 * LG_LANE
+    lg_deck(m, zs, lg_road)
     # The stiffening trusses under the deck, over the three suspended spans.
     spans = ((LG_BENTS[0], LG_TOWERS[0], 13), (LG_TOWERS[0], LG_TOWERS[1], 32), (LG_TOWERS[1], LG_BENTS[1], 13))
     for z0, z1, n in spans:
@@ -683,20 +771,17 @@ def lg_real(m):
     deckbox(m, "concrete_light", -11.4, 11.4, a0, lg_road(a0) - 1.8, lg_road(a0) - 0.5, a1 + 0.3, lg_road(a1) - 1.8, lg_road(a1) - 0.5)
     for s in (-1, 1):
         lg_lion(m, s * 12.3, a0 + 4.0)
-    # The north end: the pier the cables come down to, where the viaduct begins.
+    # The north end: the braced steel tower the cables come down to, their saddles beside the road; the viaduct begins there.
     z = LG_BENTS[1]
-    m.box("concrete", -10.6, 10.6, -4.0, lg_road(z) - LG_TRUSS - 0.3, z - 9.0, z)
-    m.box("concrete_light", -11.0, 11.0, lg_road(z) - LG_TRUSS - 1.8, lg_road(z) - LG_TRUSS - 0.2, z - 9.4, z)
-    m.box("concrete_dark", -11.6, 11.6, -4.0, 3.0, z - 10.4, z)
+    lg_bents(m, z - 12.5, z - 1.0, lambda _: lg_road(z) - LG_TRUSS - 0.2, 5.0, wide=(10.6, 9.4), thick=1.5)
+    for s in (-1, 1):
+        x = s * LG_CABLE_X
+        m.beam(mat, (x, lg_road(z) - 1.0, z - 5.5), (x, lg_road(z) + 0.4, z - 1.0), 0.6)
+        m.box(mat, x - 0.5, x + 0.5, lg_road(z) - 2.4, lg_road(z) + 0.5, z - 1.6, z - 0.4)
     road_marks(m, lg_road, r0, 3, LG_LANE, -LG_L, LG_L)
     # The lane signals over the road: a gantry at each end of the suspended spans and at mid-span.
     for z in (LG_BENTS[0] + 20.0, LG_CENTRE, LG_BENTS[1] - 30.0):
-        y = lg_road(z)
-        for s in (-1, 1):
-            m.box("paint_grey", s * 5.95 - 0.12, s * 5.95 + 0.12, y, y + 6.4, z - 0.12, z + 0.12)
-        m.box("paint_grey", -6.07, 6.07, y + 6.2, y + 6.6, z - 0.12, z + 0.12)
-        for k in (-1, 0, 1):
-            m.box("paint_black", LG_ROAD_X + k * LG_LANE - 0.5, LG_ROAD_X + k * LG_LANE + 0.5, y + 5.4, y + 6.4, z - 0.25, z + 0.25)
+        lg_signals(m, lg_road(z), z)
     for s in (-1, 1):
         z = -LG_L + 20.0 + (15.0 if s > 0 else 0.0)
         while z < LG_L - 5.0:
@@ -705,22 +790,27 @@ def lg_real(m):
             z += 40.0
 
 
+def lg_decks(line):
+    """The road and the two paths along the (y, z) points of the road."""
+    # Three lanes, the middle one drawn northbound (OSM lanes:reversible=1): southbound into the city in the morning. The
+    # hours are estimates; in the real bridge the operators change it with the traffic, by the signals over the lanes.
+    road = ("road", ['network = "road"', 'preset = "core.trunk-road"', "lanes = [2, 1]", f"lane_width_m = {num(LG_LANE)}",
+                     'reversible = ["forward 1 06:00-10:00"]', 'reversible_by = "signals"'],
+            [(LG_ROAD_X, y, z) for y, z in line])
+    paths = [(name, ['network = "path"', 'preset = "core.shared-path"'], [(x, y + 0.2, z) for y, z in line])
+             for name, x in (("path-west", -LG_PATH_X), ("path-east", LG_PATH_X))]
+    return [road] + paths
+
+
 def lg_tables():
     solids = [(0.0, z, 21.9, 9.5, 5.5) for z in LG_TOWERS]
     for z in LG_TOWERS:
         solids += [(s * 10.0, z, 2.6, 2.8, LG_TOP) for s in (-1, 1)]
     solids.append((0.0, (LG_BENTS[0] - LG_L) / 2, 11.0, (LG_BENTS[0] + LG_L) / 2, lg_road(LG_BENTS[0]) - 0.5))
-    solids.append((0.0, LG_BENTS[1] - 4.5, 10.6, 4.5, lg_road(LG_BENTS[1]) - LG_TRUSS - 0.3))
+    solids += [(s * 10.0, LG_BENTS[1] - d, 1.6, 1.6, lg_road(LG_BENTS[1]) - LG_TRUSS - 0.3) for s in (-1, 1) for d in (12.5, 1.6)]
     zs = steps(-LG_L, LG_L, 40.0)
     deck = [(z, lg_road(z) - LG_TRUSS) for z in zs]
-    # Three lanes, the middle one drawn northbound (OSM lanes:reversible=1): southbound into the city in the morning. The
-    # hours are estimates; in the real bridge the operators change it with the traffic, by the signals over the lanes.
-    road = ("road", ['network = "road"', 'preset = "core.trunk-road"', "lanes = [2, 1]", f"lane_width_m = {num(LG_LANE)}",
-                     'reversible = ["forward 1 06:00-10:00"]', 'reversible_by = "signals"'],
-            [(LG_ROAD_X, lg_road(z), z) for z in zs])
-    paths = [(name, ['network = "path"', 'preset = "core.shared-path"'], [(x, lg_road(z) + 0.2, z) for z in zs])
-             for name, x in (("path-west", -LG_PATH_X), ("path-east", LG_PATH_X))]
-    return bridge_tables(LG_ID, solids, deck, LG_HALF, LG_TRUSS + 7.0, [road] + paths)
+    return bridge_tables(LG_ID, solids, deck, LG_HALF, LG_TRUSS + 7.0, lg_decks([(lg_road(z), z) for z in zs]))
 
 
 bridge(
@@ -730,6 +820,106 @@ bridge(
     "road has three lanes, the middle one reversible, with a path for walking and cycling on each side.",
     "Lions Gate Bridge", "way/497479013", en_from(LG_AT, LG_HEADING, LG_AXIS_X, LG_MID_S), LG_HEADING, lg_real, lg_tables,
     dict(road_speed_kmh=60, datum="sea"), jobs=10)
+
+
+# The viaduct on the North Shore, from the end of the north side span to the abutment (the end of OSM way 497479013).
+LV_ID = "lions-gate-bridge-north-viaduct"
+LV_Z0 = LG_L
+LV_Z1 = LG_L + (1089.7 - LG_S1) * GAME_SCALE
+LV_END_Y = 19.5                                  # the road at the abutment, some 7 m over the ground (estimate)
+LV_BEND = 80.0                                   # the length over which the side span's grade steepens to the viaduct's
+LV_GIRDER = 2.9                                  # the plate girders' depth (estimate)
+LV_FOOT = 9.0                                    # the ground of the shore, 5 to 13 m (30 m elevation data)
+# The steel towers' two bents, from the viaduct's start: 25 spans (the ministry's report), 12 towers of 14 m between 13 spans of
+# some 38 m, as photographs show them; the seventh moved clear of Welch Street (OSM).
+LV_TOWERS = [(38.3 + 52.2 * k - (11.0 if k == 6 else 0.0), 52.2 + 52.2 * k - (11.0 if k == 6 else 0.0)) for k in range(12)]
+LV_ANCHOR = 76.0                                 # the cables' anchorage beyond the side span (estimate from photographs)
+
+
+def lv_road(z):
+    """The road's level: on from the bridge's end at its grade, then at one grade down to the abutment."""
+    u, run = z - LV_Z0, LV_Z1 - LV_Z0
+    y0 = lg_road(LV_Z0)
+    g0 = 16.0 * (LV_Z0 - LG_CENTRE) / 415.0 ** 2
+    g1 = (y0 - LV_END_Y - g0 * LV_BEND / 2) / (run - LV_BEND / 2)
+    if u <= LV_BEND:
+        return y0 - g0 * u - (g1 - g0) * u * u / (2 * LV_BEND)
+    return LV_END_Y + g1 * (run - u)
+
+
+def lv_line():
+    return sorted([LV_Z0 + LV_BEND * k / 4 for k in range(4)] + steps(LV_Z0 + LV_BEND, LV_Z1, 60.0))
+
+
+def lv_real(m, zm):
+    mat = "green_paint"
+    marks = [LV_Z0] + [LV_Z0 + u for t in LV_TOWERS for u in t] + [LV_Z1]
+    zs = []
+    for a, b in zip(marks, marks[1:]):
+        zs += steps(a, b, 13.0)[:-1]
+    zs = sorted(set(zs + [LV_Z0 + LV_BEND * k / 6 for k in range(7)] + [LV_Z1]))
+    lg_deck(m, zs, lv_road, zm)
+    # Two plate girders with their stiffeners, floor beams and brackets under the paths.
+    for a, b in zip(zs, zs[1:]):
+        ya, yb = lv_road(a), lv_road(b)
+        for s in (-1, 1):
+            x0, x1 = sorted((s * 6.35, s * 6.75))
+            deckbox(m, mat, x0, x1, a - zm, ya - LV_GIRDER, ya - 0.45, b - zm, yb - LV_GIRDER, yb - 0.45)
+            for h in (LV_GIRDER, 0.75):
+                x0, x1 = sorted((s * 6.1, s * 7.0))
+                deckbox(m, mat, x0, x1, a - zm, ya - h, ya - h + 0.18, b - zm, yb - h, yb - h + 0.18)
+            m.solid(mat, [(s * 6.7, ya - 0.45, a - zm - 0.12), (s * 8.7, ya - 0.45, a - zm - 0.12), (s * 6.7, ya - 1.9, a - zm - 0.12),
+                          (s * 6.7, ya - 0.45, a - zm + 0.12), (s * 8.7, ya - 0.45, a - zm + 0.12), (s * 6.7, ya - 1.9, a - zm + 0.12)],
+                    [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+        m.box(mat, -6.5, 6.5, ya - 1.7, ya - 0.45, a - zm - 0.2, a - zm + 0.2)
+        x = (ya + yb) / 2 - LV_GIRDER + 0.3
+        m.beam(mat, (-6.3, x, a - zm), (6.3, x, b - zm), 0.25)
+    top = lambda z: lv_road(z) - LV_GIRDER
+    for a, b in LV_TOWERS:
+        lg_bents(m, LV_Z0 + a, LV_Z0 + b, top, LV_FOOT, zm)
+    # The cables go on down from their saddles at the bridge's end to the anchorage in the ground.
+    z = LV_Z0 + LV_ANCHOR
+    m.box("concrete", -13.0, 13.0, 2.0, 15.0, z - zm - 5.0, z - zm + 14.0)
+    m.box("concrete_light", -13.4, 13.4, 14.4, 15.4, z - zm - 5.4, z - zm + 14.4)
+    for s in (-1, 1):
+        a, b = (s * LG_CABLE_X, lg_road(LG_BENTS[1]) + 0.6, LV_Z0 - 1.0 - zm), (s * LG_CABLE_X, 14.0, z - zm)
+        m.tube(mat, a, b, 0.24, 0.24, seg=6)
+    # The abutment on the North Shore.
+    y = lv_road(LV_Z1)
+    m.box("concrete", -9.2, 9.2, LV_FOOT - 6.0, y - 0.45, LV_Z1 - zm - 1.6, LV_Z1 - zm)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * 8.6, s * 9.2))
+        m.box("concrete", x0, x1, LV_FOOT - 6.0, y + 0.2, LV_Z1 - zm - 6.0, LV_Z1 - zm)
+    road_marks(m, lambda v: lv_road(v + zm), LG_ROAD_X - 1.5 * LG_LANE, 3, LG_LANE, LV_Z0 - zm, LV_Z0 + LV_BEND - zm)
+    road_marks(m, lambda v: lv_road(v + zm), LG_ROAD_X - 1.5 * LG_LANE, 3, LG_LANE, LV_Z0 + LV_BEND - zm, LV_Z1 - zm)
+    for u in (215.0, 475.0):
+        lg_signals(m, lv_road(LV_Z0 + u), LV_Z0 + u - zm)
+    for s in (-1, 1):
+        u = 12.0 + (20.0 if s > 0 else 0.0)
+        while u < LV_Z1 - LV_Z0 - 5.0:
+            lamp(m, LV_ID, mat, s * 5.95, lv_road(LV_Z0 + u) + 0.8, LV_Z0 + u - zm, -s, 7.5)
+            u += 40.0
+
+
+def lv_tables(zm):
+    top = lambda z: lv_road(z) - LV_GIRDER
+    solids = [(s * 8.2, LV_Z0 + u - zm, 1.6, 1.6, top(LV_Z0 + u)) for t in LV_TOWERS for u in t for s in (-1, 1)]
+    solids.append((0.0, LV_Z0 + LV_ANCHOR + 4.5 - zm, 13.4, 9.9, 15.4))
+    solids.append((0.0, LV_Z1 - 0.8 - zm, 9.2, 0.8, top(LV_Z1)))
+    line = lv_line()
+    return bridge_tables(LV_ID, solids, [(z - zm, top(z)) for z in line], LG_HALF, LV_GIRDER + 7.0, lg_decks([(lv_road(z), z - zm) for z in line]))
+
+
+carry_on(
+    LV_ID, "Lions Gate Bridge, north viaduct",
+    "The viaduct that brings the road down from the Lions Gate Bridge to the North Shore: 669 m of green plate girders in 25 spans "
+    "on tall braced steel towers, over the railway and Welch Street, its deck renewed in steel in 1975. The bridge's three lanes, "
+    "the middle one reversible, and its two paths carry on along it. Joins the bridge at the end of its north side span.",
+    LG_ID, "way/497479013", LV_Z0, LV_Z1, lv_real, lv_tables, dict(road_speed_kmh=60, datum="sea"))
+PACK["sites"][LG_ID] = {
+    "name": "Lions Gate Bridge", "real_name": "Lions Gate Bridge", "main": LG_ID,
+    "description": "Vancouver's suspension bridge over the First Narrows as one landmark, with the steel viaduct that brings its road down to the North Shore.",
+    "pieces": [LG_ID, LV_ID], "ground": None}
 
 
 # =============================================================================
@@ -787,11 +977,13 @@ def ba_pier(m, z, top, w, d):
     m.box("concrete", -BA_RIB_X - 2.6, BA_RIB_X + 2.6, top - 2.0, top, z - d * 0.75, z + d * 0.75)
 
 
-def ba_real(m):
+def ba_deck(m, zs, road, zm=0.0):
+    """The roadway, the footways with their kerbs and railings, and the stringers, from end to end of zs. zm: the place of z = 0."""
     mat = "steel"
     half = 2 * BA_LANE
-    for a, b in zip(steps(-BA_L, BA_L, 14.0), steps(-BA_L, BA_L, 14.0)[1:]):
-        ya, yb = ba_road(a), ba_road(b)
+    for a, b in zip(zs, zs[1:]):
+        ya, yb = road(a), road(b)
+        a, b = a - zm, b - zm
         deckbox(m, "asphalt", -half, half, a, ya - 0.5, ya, b, yb - 0.5, yb)
         for s in (-1, 1):
             x0, x1 = sorted((s * half, s * 7.95))
@@ -805,6 +997,12 @@ def ba_real(m):
             m.box(mat, s * 7.9 - 0.06, s * 7.9 + 0.06, ya + 0.2, ya + 1.35, a - 0.06, a + 0.06)
         for x in (-4.0, 0.0, 4.0):
             deckbox(m, mat, x - 0.2, x + 0.2, a, ya - 1.6, ya - 0.5, b, yb - 1.6, yb - 0.5)
+
+
+def ba_real(m):
+    mat = "steel"
+    half = 2 * BA_LANE
+    ba_deck(m, steps(-BA_L, BA_L, 14.0), ba_road)
     road_marks(m, ba_road, -half, 4, BA_LANE, -BA_L, BA_L, centre=True)      # double yellow, no barrier (photographs on Commons)
     X = BA_RIB_X
     arch = [-BA_ARCH / 2 + BA_ARCH * k / 20 for k in range(21)]
@@ -872,17 +1070,22 @@ def ba_real(m):
             z += 40.0
 
 
+def ba_decks(line):
+    """The road and the two footways along the (y, z) points of the road."""
+    road = ("road", ['network = "road"', 'preset = "core.trunk-road"', "lanes = [2, 2]", f"lane_width_m = {num(BA_LANE)}"],
+            [(0.0, y, z) for y, z in line])
+    paths = [(name, ['network = "path"', 'preset = "core.footpath"'], [(x, y + 0.2, z) for y, z in line])
+             for name, x in (("path-north", -BA_PATH_X), ("path-south", BA_PATH_X))]
+    return [road] + paths
+
+
 def ba_tables():
     solids = [(0.0, e * BA_MAIN / 2, 14.5, 9.5, BA_SPRING) for e in (-1, 1)]
     solids += [(0.0, e * (BA_L - 2.75), 14.0, 2.75, ba_lower(BA_L)) for e in (-1, 1)]
     zs = steps(-BA_L, BA_L, 20.0)
     deck = [(z, ba_lower(z) - 0.6 if abs(z) > BA_ARCH / 2 else ba_road(z) - 2.9) for z in zs]
     line = steps(-BA_L, BA_L, 40.0)
-    road = ("road", ['network = "road"', 'preset = "core.trunk-road"', "lanes = [2, 2]", f"lane_width_m = {num(BA_LANE)}"],
-            [(0.0, ba_road(z), z) for z in line])
-    paths = [(name, ['network = "path"', 'preset = "core.footpath"'], [(x, ba_road(z) + 0.2, z) for z in line])
-             for name, x in (("path-north", -BA_PATH_X), ("path-south", BA_PATH_X))]
-    return bridge_tables(BA_ID, solids, deck, 9.4, 46.0, [road] + paths)
+    return bridge_tables(BA_ID, solids, deck, 9.4, 46.0, ba_decks([(ba_road(z), z) for z in line]))
 
 
 bridge(
@@ -892,6 +1095,157 @@ bridge(
     "cantilever arms reaching out from the piers. It carries four lanes, with a footway on each side.",
     "Bridge of the Americas", "way/745707421", en_from(BA_AT, BA_HEADING, BA_AXIS_X, BA_MID_S), BA_HEADING, ba_real, ba_tables,
     dict(road_speed_kmh=60, datum="sea"), jobs=10)
+
+
+# The approaches on either bank, to the abutments (the ends of OSM way 745707421): deck trusses, and a short span of plate
+# girders at the abutment. side: -1 the west bank, 1 the Balboa side. A truss's depth is from the road to its lower chord.
+BA_GIRDER = 23.0                                 # the two end spans (T.Y. Lin)
+BA_SIDES = {
+    -1: dict(run=(711.6 + BA_MID_S) * GAME_SCALE - BA_L, end=36.2, ground=((0.0, 6.0), (150.0, 7.0), (300.0, 15.0), (440.0, 32.0)),
+             spans=((0.265, 11.0), (0.255, 11.0), (0.25, 10.4), (0.23, 8.6))),
+    1: dict(run=(964.2 - BA_MID_S) * GAME_SCALE - BA_L, end=27.0, ground=((0.0, 3.0), (150.0, 21.0), (300.0, 19.0), (500.0, 9.0), (590.0, 12.0), (662.0, 20.0)),
+            spans=((0.205, 11.0), (0.205, 11.0), (0.2, 11.0), (0.2, 10.0), (0.19, 6.8))),
+}
+
+
+def ba_side_road(side, u):
+    """The road's level u metres beyond the bridge's end: on at its grade, easing to the abutment's level."""
+    run, y0 = BA_SIDES[side]["run"], ba_road(BA_L)
+    g0 = 2 * BA_FALL / BA_L
+    k = (y0 - g0 * run - BA_SIDES[side]["end"]) / run ** 2
+    return y0 - g0 * u - k * u * u
+
+
+def ba_piers(side):
+    """The approach's spans, from the bridge's end: (start, end, depth) of its trusses, then the end girder's."""
+    run = BA_SIDES[side]["run"]
+    out, u = [], 0.0
+    for share, depth in BA_SIDES[side]["spans"]:
+        v = u + share * (run - BA_GIRDER)
+        out.append((u, v, depth))
+        u = v
+    return out + [(u, run, 1.9)]
+
+
+def ba_side_foot(side, u):
+    return lerp_table(BA_SIDES[side]["ground"], u)
+
+
+def ba_side_real(side):
+    def real(m, zm):
+        mat, X = "steel", BA_RIB_X
+        spans = ba_piers(side)
+        road = lambda z: ba_side_road(side, abs(z) - BA_L)
+        at = lambda u: side * (BA_L + u) - zm                     # the model's z at u beyond the bridge's end
+        us = []
+        for a, b, _ in spans:
+            us += steps(a, b, 13.0)[:-1]
+        us.append(spans[-1][1])
+        zs = sorted(side * (BA_L + u) for u in us)
+        ba_deck(m, zs, road, zm)
+        lo, hi = zs[0] - zm, zs[-1] - zm
+        road_marks(m, lambda v: road(v + zm), -2 * BA_LANE, 4, BA_LANE, lo, hi, centre=True)
+        for a, b, depth in spans[:-1]:
+            ps = steps(a, b, 11.5)
+            n = len(ps) - 1
+            top = lambda u: ba_side_road(side, u) - 1.2
+            # The lower chord: at the depth, drawn up to the bearings of the shallower neighbour.
+            low = lambda u: ba_side_road(side, u) - depth + 0.6
+            for s in (-1, 1):
+                x = s * X
+                for k in range(n):
+                    p, q = ps[k], ps[k + 1]
+                    m.beam(mat, (x, top(p), at(p)), (x, top(q), at(q)), 1.1)
+                    m.beam(mat, (x, low(p), at(p)), (x, low(q), at(q)), 1.1)
+                    if (k % 2 == 0) == (k < n / 2):
+                        m.beam(mat, (x, top(p), at(p)), (x, low(q), at(q)), 0.7)
+                    else:
+                        m.beam(mat, (x, low(p), at(p)), (x, top(q), at(q)), 0.7)
+                for p in ps:
+                    m.beam(mat, (x, low(p), at(p)), (x, top(p), at(p)), 0.65)
+            for k in range(n):
+                p, q = ps[k], ps[k + 1]
+                m.beam(mat, (-X, low(p), at(p)), (X, low(q), at(q)), 0.45)
+                m.beam(mat, (X, low(p), at(p)), (-X, low(q), at(q)), 0.45)
+            for p in ps[1:] if a == 0.0 else ps:
+                y = ba_side_road(side, p)
+                m.box(mat, -X, X, y - 2.6, y - 1.4, at(p) - 0.35, at(p) + 0.35)
+                m.beam(mat, (-X, low(p), at(p)), (X, low(p), at(p)), 0.6)
+            for p in (ps[0], ps[-1]):                                      # crossed frames over the piers
+                m.beam(mat, (-X, low(p), at(p)), (X, top(p) - 1.0, at(p)), 0.5)
+                m.beam(mat, (X, low(p), at(p)), (-X, top(p) - 1.0, at(p)), 0.5)
+        # The end span: four plate girders.
+        a, b, depth = spans[-1]
+        za, zb = sorted((at(a), at(b)))
+        for x in (-7.2, -2.4, 2.4, 7.2):
+            deckbox(m, mat, x - 0.25, x + 0.25, za, road(za + zm) - depth, road(za + zm) - 0.5, zb, road(zb + zm) - depth, road(zb + zm) - 0.5)
+        # The concrete piers: two shafts under a cap, stepped where a shallower span meets a deeper one.
+        for (_, u, d0), (_, _, d1) in zip(spans, spans[1:]):
+            z, y = at(u), ba_side_road(side, u)
+            foot, top = ba_side_foot(side, u), y - d0
+            m.box("concrete", -13.0, 13.0, foot - 9.0, foot + 0.6, z - 4.0, z + 4.0)
+            for s in (-1, 1):
+                m.taper("concrete_light", 4.8, 4.0, foot + 0.6, top - 2.0, z - 2.2, z + 2.2, z - 1.7, z + 1.7, cx=s * 9.0, cx1=s * X)
+            m.box("concrete", -X - 2.4, X + 2.4, top - 2.0, top, z - 2.1, z + 2.1)
+            if d0 - d1 > 0.3:
+                z0, z1 = sorted((z + side * 0.3, z + side * 2.0))
+                if d1 < 3.0:
+                    m.box("concrete_light", -X - 0.6, X + 0.6, top, y - d1, z0, z1)
+                else:
+                    for s in (-1, 1):
+                        m.box("concrete_light", s * X - 1.0, s * X + 1.0, top, y - d1, z0, z1)
+        # The abutment.
+        run = spans[-1][1]
+        z, y, foot = at(run), ba_side_road(side, run), ba_side_foot(side, run)
+        z0, z1 = sorted((z, z - side * 2.0))
+        m.box("concrete", -8.6, 8.6, foot - 8.0, y - depth, z0, z1)
+        z0, z1 = sorted((z, z - side * 0.6))
+        m.box("concrete", -8.0, 8.0, y - depth, y - 0.5, z0, z1)
+        z0, z1 = sorted((z, z - side * 5.0))
+        for s in (-1, 1):
+            m.box("concrete_light", s * 8.35 - 0.35, s * 8.35 + 0.35, foot - 8.0, y + 1.1, z0, z1)
+        for s in (-1, 1):
+            u = 15.0 + (20.0 if s > 0 else 0.0)
+            while u < run - 5.0:
+                lamp(m, BA_SIDE_ID[side], "aluminium", s * 5.65, ba_side_road(side, u) + 0.2, at(u), -s, 6.0)
+                u += 40.0
+    return real
+
+
+def ba_side_tables(side):
+    def tables(zm):
+        spans = ba_piers(side)
+        solids = []
+        for (_, u, d0), _ in zip(spans, spans[1:]):
+            top = ba_side_road(side, u) - d0
+            solids += [(s * 9.0, side * (BA_L + u) - zm, 2.4, 2.4, top) for s in (-1, 1)]
+        run = spans[-1][1]
+        solids.append((0.0, side * (BA_L + run - 1.0) - zm, 8.7, 1.0, ba_side_road(side, run) - 1.9))
+        under = []
+        for a, b, depth in spans:
+            under += [(u, ba_side_road(side, u) - depth) for u in (a + 0.3, b - 0.3)]
+        under = sorted((side * (BA_L + u) - zm, y) for u, y in under)
+        line = sorted((side * (BA_L + u) - zm, ba_side_road(side, u)) for u in steps(0.0, run, 60.0))
+        return bridge_tables(BA_SIDE_ID[side], solids, under, 9.4, 18.0, ba_decks([(y, z) for z, y in line]))
+    return tables
+
+
+BA_SIDE_ID = {-1: BA_ID + "-west", 1: BA_ID + "-east"}
+for _side, _name, _what in (
+        (-1, "west approach", "The approach to the Bridge of the Americas from the west bank of the canal: four spans of steel deck trusses on "
+                              "concrete piers and a short one of girders, over the road along the bank."),
+        (1, "east approach", "The approach to the Bridge of the Americas from Panama City: five spans of steel deck trusses on concrete piers "
+                             "and a short one of girders, over the hill and the streets of Balboa.")):
+    carry_on(
+        BA_SIDE_ID[_side], "Bridge of the Americas, " + _name,
+        _what + " Its four lanes and two footways are the bridge's own; it joins the bridge end to end.",
+        BA_ID, "way/863696429" if _side < 0 else "way/147612377",
+        *sorted((_side * BA_L, _side * (BA_L + BA_SIDES[_side]["run"]))), ba_side_real(_side), ba_side_tables(_side),
+        dict(road_speed_kmh=60, datum="sea"))
+PACK["sites"][BA_ID] = {
+    "name": "Bridge of the Americas", "real_name": "Bridge of the Americas", "main": BA_ID,
+    "description": "The bridge over the Pacific entrance of the Panama Canal as one landmark: its great arch and the approaches on both banks.",
+    "pieces": [BA_SIDE_ID[-1], BA_ID, BA_SIDE_ID[1]], "ground": None}
 
 
 # =============================================================================
@@ -916,6 +1270,8 @@ QB_TRUSS_X = 13.4                                # the trusses' planes: 30.5 m w
 QB_RAIL_X = -6.1                                 # the track (OSM way 25734029)
 QB_ROAD_X = 2.65                                 # the road's middle (OSM way 25734031)
 QB_LANE = 3.05                                   # three lanes on 9.17 m (OSM width)
+QB_RAIL2_X = 11.0                                # the second track until 1949 (estimate: beside the footway of today)
+QB_LANE_1929 = 2.5                               # the first road's lanes: 4.27 m in all, drawn at the game's least width
 QB_WALK_X = 8.3                                  # the footway, 1.3 m wide (OSM way 39456261)
 QB_SHOE = 9.0                                    # the main piers' tops (estimate)
 QB_PIERS = (QB_C - QB_MAIN / 2, QB_C + QB_MAIN / 2)
@@ -985,7 +1341,43 @@ def qb_truss(m, x):
             m.beam(mat, (x, QB_ROAD - 1.0, z), (x, qb_lower(z), z), 0.8)
 
 
-def qb_real(m):
+def qb_track(m, x, half):
+    """A track from end to end, on ballast `half` metres to each side."""
+    y = QB_ROAD
+    m.box("gravel", x - half, x + half, y - 0.5, y - 0.2, -QB_L, QB_L)
+    for r in (-0.7525, 0.7525):
+        m.box("steel", x + r - 0.04, x + r + 0.04, y - 0.18, y, -QB_L, QB_L)
+    sleepers_z(m, x, y - 0.17, -QB_L, QB_L)
+
+
+def qb_first_floor(m, stage):
+    """The floor of the bridge's first decades: two tracks, each on a slab of its own with the river seen between them (1917),
+    and from 1929 a narrow road and a footway between the tracks."""
+    mat, y = "paint_grey", QB_ROAD
+    for x, half in ((QB_RAIL_X, 2.1), (QB_RAIL2_X, 1.6)):
+        m.box("concrete_dark", x - half, x + half, y - 1.2, y - 0.5, -QB_L, QB_L)
+        qb_track(m, x, half)
+    edge = QB_RAIL2_X - 1.6
+    if stage == 1917:                                                                 # planks for the railwaymen beside each track
+        for x in (QB_RAIL_X + 2.6, edge - 0.5):
+            m.box("timber", x - 0.5, x + 0.5, y - 0.6, y - 0.45, -QB_L, QB_L)
+        return
+    r0, r1 = QB_ROAD_X - QB_LANE_1929, QB_ROAD_X + QB_LANE_1929
+    m.box("concrete_dark", r0 - 0.5, edge, y - 1.2, y - 0.5, -QB_L, QB_L)
+    m.box("asphalt", r0, r1, y - 0.5, y, -QB_L, QB_L)
+    m.box("steel", QB_WALK_X - 0.75, QB_WALK_X + 0.75, y - 0.5, y + 0.2, -QB_L, QB_L)
+    for x in (r0 - 0.2, r1 + 0.1):
+        m.box("timber", x - 0.1, x + 0.2, y - 0.5, y + 0.5, -QB_L, QB_L)
+    for x in (r0 - 0.35, QB_WALK_X + 0.8):                                            # railings against the trains
+        for h in (0.7, 1.3):
+            m.box(mat, x - 0.05, x + 0.05, y + h - 0.05, y + h + 0.05, -QB_L, QB_L)
+        for z in steps(-QB_L, QB_L, 6.0):
+            m.box(mat, x - 0.05, x + 0.05, y - 0.5, y + 1.3, max(z - 0.05, -QB_L), min(z + 0.05, QB_L))
+    road_marks(m, lambda z: y, r0, 2, QB_LANE_1929, -QB_L, QB_L)
+
+
+def qb_floor(m):
+    """The floor of today."""
     mat, y, X = "paint_grey", QB_ROAD, QB_TRUSS_X
     # The floor from end to end: the road, the footway outside it, the track on its ballast.
     r0, r1 = QB_ROAD_X - 1.5 * QB_LANE, QB_ROAD_X + 1.5 * QB_LANE
@@ -1005,6 +1397,16 @@ def qb_real(m):
         m.box("steel", QB_RAIL_X + r - 0.04, QB_RAIL_X + r + 0.04, y - 0.18, y, -QB_L, QB_L)
     sleepers_z(m, QB_RAIL_X, y - 0.17, -QB_L, QB_L)
     road_marks(m, lambda z: y, r0, 3, QB_LANE, -QB_L, QB_L)
+
+
+def qb_real(m, pid=None, stage=0):
+    """stage: 1917 or 1929 for the floor of those years, 0 for today's."""
+    mat, y, X = "paint_grey", QB_ROAD, QB_TRUSS_X
+    r1 = QB_ROAD_X + 1.5 * QB_LANE
+    if stage:
+        qb_first_floor(m, stage)
+    else:
+        qb_floor(m)
     for x in (-9.5, -2.8, 3.0, 9.5):
         m.box(mat, x - 0.25, x + 0.25, y - 2.4, y - 1.2, -QB_L, QB_L)
     # The two trusses and what ties them: floor beams, crossed bracing along the chords, portals over the road.
@@ -1036,7 +1438,7 @@ def qb_real(m):
                     [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
             m.taper(mat, 5.0, 3.0, QB_SHOE - 0.1, QB_SHOE + 2.4, p - 4.5, p + 4.5, p - 1.8, p + 1.8, cx=s * X)
         m.box("concrete_light", -20.0, 20.0, QB_SHOE - 1.5, QB_SHOE, p - 8.6, p + 8.6)
-        for s in (-1, 1):
+        for s in (-1, 1) if not stage else ():
             beacon(QB_ID, m, s * X, QB_TOP - 1.0, p)
     # The anchor piers: tall towers of stone with an opening, and the plate girders of the approach spans to the abutments.
     for e, z in ((-1, QB_ENDS[0]), (1, QB_ENDS[1])):
@@ -1057,13 +1459,17 @@ def qb_real(m):
         zo = e * QB_L
         m.box("stone_masonry", -11.5, 11.5, 0.0, y - 4.2, min(zo, zo - e * 6.0), max(zo, zo - e * 6.0))
         m.box("concrete_light", -11.8, 11.8, y - 4.2, y - 1.2, min(zo, zo - e * 1.5), max(zo, zo - e * 1.5))
+    if stage == 1917:
+        return
+    if stage:
+        r1 = QB_ROAD_X + QB_LANE_1929
     z = -QB_L + 20.0
     while z < QB_L - 10.0:
-        lamp(m, QB_ID, mat, r1 + 0.15, y + 0.8, z, -1, 7.0)
+        lamp(m, pid or QB_ID, mat, r1 + 0.15, y + (0.5 if stage else 0.8), z, -1, 7.0)
         z += 40.0
 
 
-def qb_tables():
+def qb_tables(pid=None, stage=0):
     solids = [(0.0, p, 24.0, 9.5, QB_SHOE) for p in QB_PIERS]
     solids += [(s * QB_TRUSS_X, p, 2.0, 2.0, QB_TOP) for p in QB_PIERS for s in (-1, 1)]
     solids += [(s * QB_TRUSS_X, z, 4.2, 5.0, qb_lower(z) - 0.8) for z in QB_ENDS for s in (-1, 1)]
@@ -1081,7 +1487,13 @@ def qb_tables():
     rail = ("railway", ['network = "rail"', 'rail = "heavy"', "tracks = 1", 'electrification = "none"', "gauge_mm = 1435"],
             [(QB_RAIL_X, QB_ROAD, z) for z in line])
     walk = ("path-walk", ['network = "path"', 'preset = "core.footpath"'], [(QB_WALK_X, QB_ROAD + 0.2, z) for z in line])
-    return bridge_tables(QB_ID, solids, deck, 14.5, QB_TOP - QB_CLEAR + 1.0, [road, rail, walk])
+    if stage:
+        road = ("road", ['network = "road"', 'preset = "core.trunk-road"', "lanes = [1, 1]", f"lane_width_m = {num(QB_LANE_1929)}"], road[2])
+        rail2 = ("railway-2", rail[1], [(QB_RAIL2_X, QB_ROAD, z) for z in line])
+        decks = [rail, rail2] if stage == 1917 else [road, rail, rail2, walk]
+    else:
+        decks = [road, rail, walk]
+    return bridge_tables(pid or QB_ID, solids, deck, 14.5, QB_TOP - QB_CLEAR + 1.0, decks)
 
 
 bridge(
@@ -1092,6 +1504,26 @@ bridge(
     "middle one reversible, and a footway.",
     "Quebec Bridge", "way/487189031", en_from(QB_AT, QB_HEADING, QB_AXIS_X, QB_MID_S), QB_HEADING, qb_real, qb_tables,
     dict(road_speed_kmh=70, rail_speed_kmh=97, datum="sea"), jobs=20)
+QB_1917, QB_1929 = "quebec-bridge-1917", "quebec-bridge-1929"
+bridge(
+    QB_1917, "Quebec Bridge (1917)",
+    "The riveted steel bridge over the Saint Lawrence between Quebec City and Levis as it opened for the railway in December 1917, "
+    "after two collapses while it was built: two tracks between its trusses and no road, the river seen through the floor. "
+    "987 m long, with the longest cantilever span in the world, 549 m.",
+    "Quebec Bridge (1917)", "way/487189031", en_from(QB_AT, QB_HEADING, QB_AXIS_X, QB_MID_S), QB_HEADING,
+    lambda m: qb_real(m, QB_1917, 1917), lambda: qb_tables(QB_1917, 1917), dict(rail_speed_kmh=80, datum="sea"), jobs=20)
+bridge(
+    QB_1929, "Quebec Bridge (1929)",
+    "The railway bridge over the Saint Lawrence between Quebec City and Levis with its first road: from September 1929 the cars, "
+    "till then on the ferry, crossed it slowly on a narrow roadway of two lanes between the two tracks, for a toll. 987 m long, "
+    "with the longest cantilever span in the world, 549 m.",
+    "Quebec Bridge (1929)", "way/487189031", en_from(QB_AT, QB_HEADING, QB_AXIS_X, QB_MID_S), QB_HEADING,
+    lambda m: qb_real(m, QB_1929, 1929), lambda: qb_tables(QB_1929, 1929),
+    dict(road_speed_kmh=25, rail_speed_kmh=80, datum="sea"), jobs=20)
+PACK["stages"][QB_ID] = {
+    "upgrade": 15,                                                                    # estimate
+    "earlier": [{"id": QB_1917, "pieces": [QB_1917], "since": "1917-12", "price": 250},     # "22 million Canadian dollars, 1919"
+                {"id": QB_1929, "pieces": [QB_1929], "since": "1929-09", "price": 255, "upgrade": 5}]}      # estimates
 
 
 # =============================================================================

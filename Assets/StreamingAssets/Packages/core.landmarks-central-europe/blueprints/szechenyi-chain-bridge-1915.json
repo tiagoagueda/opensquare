@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Szechenyi Chain Bridge (1915)",
+  "author": "OpenSquare",
+  "description": "The Chain Bridge with its new steel, opened on 27 November 1915: heavier chains, fewer hangers and girders that keep the deck stiff, between the stone pylons of 1849. It was blown up on 18 January 1945 and opened again in this form in 1949.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Szechenyi lanchid", "unique": true, "location": {"latitude": 47.4987173, "longitude": 19.0423323, "osm": "way/172699280"}, "stands_in_for": ["core.landmarks-central-europe/blueprints/szechenyi-chain-bridge-1849"], "since": "1915-11", "until": "1945-01", "build_price_eur": 120000000, "rebuild_price_eur": 120000000, "upgrade_price_eur": 60000000},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/szechenyi-chain-bridge", "at": {"latitude": 47.4987173, "longitude": 19.0423323, "heading_deg": 73.9}}
+  ]
+}

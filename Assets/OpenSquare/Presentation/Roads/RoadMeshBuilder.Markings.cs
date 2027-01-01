@@ -17,8 +17,8 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>The paint of yellow lines (a region's line between opposing traffic): white is <see cref="MarkingSubMesh"/>.</summary>
         public const int YellowMarkingSubMesh = 10;
 
-        /// <summary>Length of a kerb ramp out into the road, and half its width, metres.</summary>
-        const float RampLength = 0.7f, RampHalfWidth = 0.9f;
+        /// <summary>Length of a kerb ramp out into the road (the one people on the crossing are drawn on, #1746), and half its width, metres.</summary>
+        const float RampLength = RoadSurfaceLevels.KerbRampMetres, RampHalfWidth = 0.9f;
 
         /// <summary>The marking style in use; null follows the city's region (<see cref="RoadMarkingStyles.Active"/>).</summary>
         public RoadMarkingStyle MarkingStyle;
@@ -286,9 +286,9 @@ namespace OpenSquare.Presentation.Roads
             float width = math.max(1.2f, lane.Width - 0.1f);
             if (line != ApproachLine.None)
             {
-                float t = 1f - back / length;
-                float3 at = OnRoad(lane.Curve.Position(t));
-                float3 along = lane.Curve.Direction(t), across = lane.Curve.Right(t);
+                Bezier3 on = lane.PieceAt(1f - back / length, out float t); // on its deck (#1679)
+                float3 at = OnRoad(on.Position(t));
+                float3 along = on.Direction(t), across = on.Right(t);
                 if (line == ApproachLine.Stop)
                 {
                     AddPaintBar(at, along, across, -width * 0.5f, width * 0.5f, style.StopLineWidth, style);
@@ -319,9 +319,9 @@ namespace OpenSquare.Presentation.Roads
 
             if (style.LaneArrows && JunctionMarkingRules.IsPaintedLane(lane.Type, lane.Surface) && turns != TurnMask.None && length >= JunctionMarkingRules.ArrowMinLane + back)
             {
-                float t = 1f - (back + JunctionMarkingRules.ArrowFromEnd) / length;
-                float3 at = OnRoad(lane.Curve.Position(t));
-                float3 along = lane.Curve.Direction(t), across = lane.Curve.Right(t);
+                Bezier3 on = lane.PieceAt(1f - (back + JunctionMarkingRules.ArrowFromEnd) / length, out float t); // on its deck (#1679)
+                float3 at = OnRoad(on.Position(t));
+                float3 along = on.Direction(t), across = on.Right(t);
                 m_Shapes.Clear();
                 JunctionMarkingRules.Arrow(turns, m_Shapes);
                 foreach (ShapePoint[] part in m_Shapes)
@@ -366,8 +366,8 @@ namespace OpenSquare.Presentation.Roads
             CrossingLine line = found.Line;
             NetTurn turn = found.Turn;
             float3 across = new float3(line.AcrossX, 0f, line.AcrossZ), along = new float3(line.AlongX, 0f, line.AlongZ);
-            float fromHalf = math.min(net.Lanes[turn.From].Width * 0.5f, line.Width * 0.3f);
-            float toHalf = math.min(net.Lanes[turn.To].Width * 0.5f, line.Width * 0.3f);
+            float fromHalf = RoadSurfaceLevels.CrossingKerb(net.Lanes[turn.From].Width, line.Width);
+            float toHalf = RoadSurfaceLevels.CrossingKerb(net.Lanes[turn.To].Width, line.Width);
             AddKerbRamp(On(line, fromHalf, 0f), across);
             AddKerbRamp(On(line, line.Width - toHalf, 0f), -across);
             float from = fromHalf + RampLength, to = line.Width - toHalf - RampLength;

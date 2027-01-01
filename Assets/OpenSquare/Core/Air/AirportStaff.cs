@@ -25,6 +25,8 @@ namespace OpenSquare.Core.Air
                 if (by.TryGetValue((AirportEmployer)i, out int n)) posts[i] = n;
             }
 
+            posts[(int)AirportEmployer.Cargo] = Math.Max(0, posts[(int)AirportEmployer.Cargo] - AirportCargo.IdlePosts(airport));   // as AirportCharges.Jobs (#1421)
+
             return posts;
         }
 

@@ -1,0 +1,23 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Prague Castle (1899)",
+  "author": "OpenSquare",
+  "description": "Prague Castle while its cathedral was still a building site: the Gothic choir and tower at one end, the new west front with its two spires at the other, and between them a nave and a transept without vaults or roof. It was finished in 1929.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Prazsky hrad", "unique": true, "location": {"latitude": 50.0904234, "longitude": 14.3997719, "osm": "way/1568419131"}, "since": "1899", "build_price_eur": 1420000000, "rebuild_price_eur": 1420000000},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 260.3, "outline": [[-205.25, 68.83], [-118.23, -181.07], [481.3, 27.7], [394.27, 277.61]], "blend_m": 40.0}
+  ],
+  "units": [
+    {"id": "main", "asset": "core.landmarks-central-europe/prague-castle", "at": {"latitude": 50.0904234, "longitude": 14.3997719, "heading_deg": 70.8}},
+    {"id": "st-vitus-1899", "asset": "core.landmarks-central-europe/prague-castle-st-vitus-1899", "at": {"latitude": 50.0908401, "longitude": 14.4005947, "heading_deg": 69.4}},
+    {"id": "old-royal-palace", "asset": "core.landmarks-central-europe/prague-castle-old-royal-palace", "at": {"latitude": 50.0906251, "longitude": 14.4018929, "heading_deg": 70.8}},
+    {"id": "st-george", "asset": "core.landmarks-central-europe/prague-castle-st-george", "at": {"latitude": 50.0913646, "longitude": 14.4023218, "heading_deg": 70.8}},
+    {"id": "rosenberg-palace", "asset": "core.landmarks-central-europe/prague-castle-rosenberg-palace", "at": {"latitude": 50.0911481, "longitude": 14.4034035, "heading_deg": 70.8}},
+    {"id": "lobkowicz-palace", "asset": "core.landmarks-central-europe/prague-castle-lobkowicz-palace", "at": {"latitude": 50.0916022, "longitude": 14.4048726, "heading_deg": 70.8}},
+    {"id": "golden-lane", "asset": "core.landmarks-central-europe/prague-castle-golden-lane", "at": {"latitude": 50.0918773, "longitude": 14.4041894, "heading_deg": 70.8}},
+    {"id": "powder-tower", "asset": "core.landmarks-central-europe/prague-castle-powder-tower", "at": {"latitude": 50.0912645, "longitude": 14.4007865, "heading_deg": 70.8}}
+  ]
+}

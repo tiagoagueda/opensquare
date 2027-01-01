@@ -254,6 +254,15 @@ namespace OpenSquare.Core.Transit
         /// <summary>Total height of the piers between the stations, metres (as planned; 0 for a layout read back with <see cref="Of"/>).</summary>
         public float PierMetres;
 
+        /// <summary>Its tunnels as planned (#1679), whoever plans it on the map sets them; null for none or for a layout read back.</summary>
+        public Underground.LineTunnelPlan Tunnels;
+
+        /// <summary>The stairs and lifts down to its stations below ground, cents (#1679).</summary>
+        public long AccessCents;
+
+        /// <summary>The open cuttings that lead into its tunnels, cents.</summary>
+        public long CuttingCents;
+
         /// <summary>Why it cannot be built (English, marked for translation), or null.</summary>
         public string Problem;
 
@@ -387,7 +396,7 @@ namespace OpenSquare.Core.Transit
             CountSwitches(type, out int switches, out int loops);
             return (long)Math.Round(OwnBeamMetres) * type.BeamCentsPerMetre + OwnPiers * type.PierCents + (long)Math.Round(PierMetres) * type.PierCentsPerMetre
                 + OwnStations * type.StationCents + switches * type.SwitchCents + loops * MonorailJunctions.TerminusCents(type)
-                + Math.Max(0, trains) * type.TrainCents;
+                + Math.Max(0, trains) * type.TrainCents + (Tunnels?.CostCents ?? 0) + CuttingCents + AccessCents;
         }
 
         /// <summary>What it costs to keep a year, cents (the trains' running costs come on top, by the hour).</summary>
@@ -468,6 +477,7 @@ namespace OpenSquare.Core.Transit
             public bool Station;
             public bool Pier;
             public bool Start;
+            public bool Low;
             public int Section;
             public int Order;
         }
@@ -603,7 +613,18 @@ namespace OpenSquare.Core.Transit
         static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, float startY) =>
             Plan(type, points, ground, startY, float.NaN);
 
-        static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, float startY, float endY)
+        /// <summary>
+        /// Lays out a line that goes into the ground between its stations (#1679, <see cref="MonorailTunnels"/>).
+        /// <paramref name="depths"/>, for each pair of stations (the last counts for the rest): NaN stays above ground, 0 goes
+        /// straight on through a hill, more dives so many metres under the lowest ground between them. It stands on beams of its own.
+        /// <paramref name="stationDepths"/>, for each station: NaN stands above ground, else metres below it (<see cref="MonorailTunnels.StationDepth"/>).
+        /// </summary>
+        public static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, IReadOnlyList<float> depths,
+            IReadOnlyList<float> stationDepths = null) =>
+            Plan(type, points, ground, float.NaN, float.NaN, depths, stationDepths);
+
+        static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, float startY, float endY, IReadOnlyList<float> depths = null,
+            IReadOnlyList<float> stationDepths = null)
         {
             var layout = new MonorailLayout();
             if (type == null)
@@ -888,6 +909,34 @@ namespace OpenSquare.Core.Transit
                 if (entries[e].Pier) piers.Add(e);
             }
 
+            // In a section with a tunnel the beam need be no higher than its way down (#1679).
+            MonorailDive dive = null;
+            if (((depths != null && depths.Count > 0) || (stationDepths != null && stationDepths.Count > 0)) && !open && !openEnd)
+            {
+                var stops = new List<float>();
+                foreach (int i in stationAt) stops.Add(path[i].S);
+                dive = MonorailDive.Of(type, depths, stops, s =>
+                {
+                    (float x, float z) = PointAt(s);
+                    float past = s - path[path.Count - 1].S;
+                    if (past > 0f && path.Count > 1)   // straight on past the line's end: a station's hall reaches there
+                    {
+                        PathPoint a = path[path.Count - 2], b = path[path.Count - 1];
+                        float f = past / Math.Max(0.01f, b.S - a.S);
+                        (x, z) = (b.X + (b.X - a.X) * f, b.Z + (b.Z - a.Z) * f);
+                    }
+
+                    return ground(x, z);
+                }, MonorailTunnels.TunnelFrom(type), stationDepths);
+                if (dive.Problem != null)
+                {
+                    layout.Fail(dive.Problem, dive.ProblemSection);
+                    return layout;
+                }
+            }
+
+            float Under(float s, float x, float z) => dive == null ? ground(x, z) : Math.Min(ground(x, z), dive.At(s) - type.BeamHeightM);
+
             var y = new float[piers.Count];
             for (int j = 0; j < piers.Count; j++)
             {
@@ -899,7 +948,7 @@ namespace OpenSquare.Core.Transit
                 {
                     float at = Math.Min(q, hi);
                     (float x, float z) = PointAt(at);
-                    highest = Math.Max(highest, ground(x, z));
+                    highest = Math.Max(highest, Under(at, x, z));
                     if (at >= hi)
                     {
                         break;
@@ -965,7 +1014,7 @@ namespace OpenSquare.Core.Transit
                     {
                         float f = k / (float)samples;
                         (float x, float z) = PointAt(s0 + (s1 - s0) * f);
-                        float low = ground(x, z) + type.BeamHeightM - (y[j - 1] + (y[j] - y[j - 1]) * f);
+                        float low = Under(s0 + (s1 - s0) * f, x, z) + type.BeamHeightM - (y[j - 1] + (y[j] - y[j - 1]) * f);
                         if (low > worst)
                         {
                             worst = low;
@@ -1034,7 +1083,11 @@ namespace OpenSquare.Core.Transit
                     return layout;
                 }
 
-                if (!e.Station)
+                if (dive != null && !e.Station && height < MonorailTunnels.PiersFrom(type))
+                {
+                    e.Low = true;   // on a footing, in a cutting or in a tunnel
+                }
+                else if (!e.Station)
                 {
                     pierMetres += height;
                 }
@@ -1062,7 +1115,7 @@ namespace OpenSquare.Core.Transit
 
             foreach (Entry e in entries)
             {
-                layout.Supports.Add(new MonorailSupport(e.X, e.Y, e.Z, e.Station, e.Pier && !e.Start));
+                layout.Supports.Add(new MonorailSupport(e.X, e.Y, e.Z, e.Station, e.Pier && !e.Start && !e.Low));
             }
 
             MonorailLayout built = Of(layout.Supports);

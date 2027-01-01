@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
@@ -103,11 +104,13 @@ namespace OpenSquare.Commands
 
             LoadingPlacePlan plan = Host == LoadingHost.Ground ? FreightQueries.CheckGround(entityManager, Request)
                 : Host == LoadingHost.Platform ? FreightQueries.CheckPlatform(entityManager, segment, Request) : FreightQueries.Check(entityManager, segment, Request);
-            Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents, Editor) : plan.Reason;
+            Core.Forestry.ForestStands.Felling wood = FreightQueries.WoodOf(entityManager, segment, plan); // #1823
+            Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents + Simulation.Zoning.WoodlandWorks.FeeCents(wood), Editor) : plan.Reason;
             if (Reason != null) return;
             long paid = EconomySession.Current?.Budget != null && !Editor ? plan.CostCents : 0;
             Entity place = FreightEditor.AddPlace(entityManager, segment, plan, FreightQueries.ValueOf(plan), paid, plan.FirmBuilding);
             if (place == Entity.Null) return;
+            Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor);
             float3 middle = FreightQueries.Middle(entityManager, place);
             CostCents = FreightCharges.Pay(plan.CostCents, Editor, ProjectName, middle);
             Core.Networks.NetworkBuilt.Stamp(entityManager, place, CostCents);
@@ -163,11 +166,13 @@ namespace OpenSquare.Commands
             }
 
             LoadingPlacePlan plan = FreightQueries.CheckResize(entityManager, place, From, To, Width);
-            Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents, Editor) : plan.Reason;
+            Core.Forestry.ForestStands.Felling wood = FreightQueries.WoodOf(entityManager, entityManager.GetComponentData<LoadingPlace>(place).Segment, plan); // #1823
+            Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents + Simulation.Zoning.WoodlandWorks.FeeCents(wood), Editor) : plan.Reason;
             if (Reason != null) return;
             LoadingPlace before = entityManager.GetComponentData<LoadingPlace>(place);
             long paid = EconomySession.Current?.Budget != null && !Editor ? plan.CostCents : 0;
             FreightEditor.Reshape(entityManager, place, plan, FreightQueries.ValueOf(plan), before.PaidCents + paid);
+            Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor);
             float3 middle = FreightQueries.Middle(entityManager, place);
             CostCents = FreightCharges.Pay(plan.CostCents, Editor, DrawLoadingPlaceCommand.ProjectName, middle);
             FreightBuilds.Note(entityManager, place, new FreightPlaceResize { CalendarMs = Simulation.Stations.PlatformBuilds.CalendarMs(entityManager), PaidCents = CostCents, Before = before });
@@ -263,7 +268,8 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             FreightPartPlan plan = FreightQueries.CheckStorage(entityManager, new StorageRequest { Kind = Kind, Flags = Flags, Product = Product, Step = Step, Ground = FreightQueries.GroundOf(Centre, Size, Yaw) });
-            Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents, Editor) : plan.Reason;
+            Core.Forestry.ForestStands.Felling wood = FreightQueries.WoodOf(plan); // #1823
+            Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents + Simulation.Zoning.WoodlandWorks.FeeCents(wood), Editor) : plan.Reason;
             if (Reason != null) return;
             long paid = EconomySession.Current?.Budget != null && !Editor ? plan.CostCents : 0;
             Entity store = FreightEditor.AddStorage(entityManager, new FreightStorage
@@ -271,6 +277,7 @@ namespace OpenSquare.Commands
                 Kind = Kind, Flags = Flags, Product = Product, Centre = plan.Ground.Centre, Size = plan.Ground.HalfSize * 2f, Yaw = Yaw, Step = Step, ValueCents = plan.ValueCents, PaidCents = paid,
             });
             if (store == Entity.Null) return;
+            Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor);
             float3 middle = FreightQueries.Middle(entityManager, store);
             // TRANSLATORS: What a store at a goods terminal (a container stack, a silo, a tank, a shed) is called in the city's list of projects.
             CostCents = FreightCharges.Pay(plan.CostCents, Editor, Translations.Mark("Goods store"), middle);
@@ -357,11 +364,13 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             FreightPartPlan plan = FreightQueries.CheckGate(entityManager, Centre, Yaw, Lanes);
-            Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents, Editor) : plan.Reason;
+            Core.Forestry.ForestStands.Felling wood = FreightQueries.WoodOf(plan); // #1823
+            Reason = plan.Allowed ? FreightCharges.Refusal(plan.CostCents + Simulation.Zoning.WoodlandWorks.FeeCents(wood), Editor) : plan.Reason;
             if (Reason != null) return;
             long paid = EconomySession.Current?.Budget != null && !Editor ? plan.CostCents : 0;
             Entity gate = FreightEditor.AddPart(entityManager, new TerminalPart { Kind = Kind, Centre = Centre, Yaw = Yaw, Lanes = (byte)Lanes, ValueCents = plan.ValueCents, PaidCents = paid });
             if (gate == Entity.Null) return;
+            Simulation.Zoning.WoodlandWorks.FellForCity(wood, Editor);
             float3 middle = FreightQueries.Middle(entityManager, gate);
             // TRANSLATORS: What the gate for lorries at a goods terminal is called in the city's list of projects.
             CostCents = FreightCharges.Pay(plan.CostCents, Editor, Translations.Mark("Lorry gate"), middle);
@@ -469,6 +478,44 @@ namespace OpenSquare.Commands
         internal static readonly string NoTerminal = Translations.Mark("That goods terminal is gone.");
         // TRANSLATORS: why a terminal for parcels was given no points (where a track leaves the line): its trains stop at a station platform, on the line itself.
         public static readonly string NoPoints = Translations.Mark("Parcel trains stop on the line itself: there are no points to work");
+    }
+
+    /// <summary>
+    /// Whether the terminal numbered <see cref="Terminal"/> takes dangerous goods (#1695): the mark is put on each of its loading
+    /// places and stores that can have it and stands far enough from buildings, public roads and other parts, or taken off all.
+    /// Free, as the mark is when a part is drawn.
+    /// </summary>
+    public sealed class SetDangerousGoodsCommand : ISimCommand, IValidatedCommand
+    {
+        public readonly int Terminal;
+        public readonly bool Takes;
+
+        public string Reason { get; private set; }
+
+        /// <summary>Where each part changed stands, for undo; empty when none was.</summary>
+        public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
+
+        public SetDangerousGoodsCommand(int terminal, bool takes)
+        {
+            Terminal = terminal;
+            Takes = takes;
+        }
+
+        public string Validate() => FreightLimits.Terminal(Terminal);
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Entity terminal = FreightQueries.TerminalByNumber(entityManager, Terminal);
+            if (terminal == Entity.Null)
+            {
+                Reason = SetTerminalConnectionCommand.NoTerminal;
+                return;
+            }
+
+            List<Entity> changed = FreightEditor.SetDangerousGoods(entityManager, terminal, Takes, out string reason);
+            Reason = reason;
+            UndoPoints = changed.ConvertAll(e => FreightQueries.Middle(entityManager, e)).ToArray();
+        }
     }
 
     /// <summary>
@@ -582,8 +629,11 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Puts down a ready-made freight terminal (#1363, <see cref="TerminalLayouts.Preset"/>): the tracks, places and stores of the facility type <see cref="FacilityType"/> at their true sizes, each checked as if drawn (<see cref="FreightQueries.CheckPreset"/>). Its front, the side of its tracks, looks along <see cref="Yaw"/>, in degrees. Joining it to the line is the player's.</summary>
-    public sealed class PlaceTerminalPresetCommand : ISimCommand, IValidatedCommand
+    public sealed class PlaceTerminalPresetCommand : ISimCommand, IValidatedCommand, IIssuedCommand
     {
+        /// <summary>Who builds it: whether they need the state's permit to fell its wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly string FacilityType;
         public readonly float2 At;
         public readonly float Yaw;
@@ -617,7 +667,7 @@ namespace OpenSquare.Commands
         {
             TerraformContext context = Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game;
             PresetOffer offer = FreightQueries.CheckPreset(entityManager, FacilityType, At, Yaw, context);
-            Reason = offer.Allowed ? FreightCharges.Refusal(offer.CostCents, Editor) : offer.Reason;
+            Reason = offer.Allowed ? (Editor ? null : FellingPermit.Refuse(Issuer, offer.Wood)) ?? FreightCharges.Refusal(offer.CostCents + offer.WoodCents, Editor) : offer.Reason; // with its wood (#1823)
             if (Reason != null) return;
             bool pays = EconomySession.Current?.Budget != null && !Editor;
             List<(Entity part, long paidCents)> parts = FreightEditor.PlacePreset(entityManager, offer, context, pays, out List<Entity> tracks, out string refused);
@@ -626,6 +676,9 @@ namespace OpenSquare.Commands
                 Reason = refused;
                 return;
             }
+
+            // The tracks' wood is felled; what is left of the parts' goes now.
+            Simulation.Zoning.WoodlandWorks.FellForCity(Simulation.Zoning.WoodlandWorks.OfRects(offer.Parts.ConvertAll(part => part.Ground)), Editor);
 
             // TRANSLATORS: What a ready-made railway goods terminal is called in the city's list of projects.
             CostCents = FreightCharges.Pay(offer.CostCents, Editor, Translations.Mark("Freight terminal"), new float3(At.x, 0f, At.y));

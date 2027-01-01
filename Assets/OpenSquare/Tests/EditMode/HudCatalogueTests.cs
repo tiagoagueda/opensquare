@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Dock;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads.Lanes;
@@ -105,6 +106,37 @@ namespace OpenSquare.Tests
             {
                 Assert.That(m_Types.Any(t => t.key.StartsWith(catalogue + ":", StringComparison.Ordinal)), Is.True, catalogue + " has no types");
             }
+        }
+
+        [Test]
+        public void ASettingOfTheWorksToolsShowsOnlyWithAToolThatReadsIt()
+        {
+            // The rows themselves, as the options card asks them (#1719); what each tool reads is WorksOptionsTests'.
+            var path = m_Tools.GetComponent<PathTool>();
+            List<HudMenuOption> settings = HudRegistry.Options.Where(o => WorksOptions.All.Contains(o.Id)).ToList();
+            Assert.That(settings.Select(o => o.Id), Is.EquivalentTo(WorksOptions.All));
+            var seen = new HashSet<string>();
+            try
+            {
+                foreach (HudTool tool in HudRegistry.Tools.ToList())
+                {
+                    path.Select(new PathToolSpec { Id = tool.Id });
+                    foreach (HudMenuOption o in settings)
+                    {
+                        bool shown = o.Shown();
+                        Assert.That(shown, Is.EqualTo(WorksOptions.Reads(o.Id, tool.Id)), o.Id + " with " + tool.Id);
+                        Assert.That(ToolSearchBox.Offers(o), Is.EqualTo(shown && o.Select != null), "the search: " + o.Id + " with " + tool.Id);
+                        if (shown) seen.Add(o.Id);
+                    }
+                }
+            }
+            finally
+            {
+                path.Leave();
+            }
+
+            Assert.That(seen, Is.EquivalentTo(WorksOptions.All), "each shows for a tool there is");
+            Assert.That(settings.Where(o => o.Shown()).Select(o => o.Id), Is.Empty, "none with nothing in hand");
         }
 
         void Add(string catalogue, string id, bool listed) => m_Types.Add((catalogue + ":" + id, listed));

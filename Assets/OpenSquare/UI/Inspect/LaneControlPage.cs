@@ -197,6 +197,13 @@ namespace OpenSquare.UI
             if (s_Middles.Length == 0) return;
             var also = new float3[s_Middles.Length - 1];
             System.Array.Copy(s_Middles, 1, also, 0, also.Length);
+            // The command names strips as laid out for the map (#1729).
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (strip >= 0 && world != null && world.IsCreated && world.EntityManager.Exists(s_Segment) && SegmentSides.LaidOtherWay(world.EntityManager, s_Segment))
+            {
+                strip = SegmentCrossSection.Read(world.EntityManager, s_Segment).Lanes.Count - 1 - strip;
+            }
+
             s_Sent = new SetLaneControlCommand(s_Middles[0], kind, strip, gear, otherWay.From, otherWay.To, also,
                 drawnWay.From, drawnWay.To, greenForward, greenBackward);
             s_SentFor = s_Segment;

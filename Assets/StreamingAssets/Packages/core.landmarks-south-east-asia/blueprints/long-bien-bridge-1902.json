@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Long Biên Bridge (1902)",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Long Biên Bridge", "unique": true, "location": {"latitude": 21.0430916, "longitude": 105.8580212, "osm": "way/874082896"}, "since": "1902", "build_price_eur": 130000000, "rebuild_price_eur": 130000000},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/long-bien-bridge-1902", "at": {"latitude": 21.0430916, "longitude": 105.8580212, "heading_deg": 67.23}}
+  ]
+}

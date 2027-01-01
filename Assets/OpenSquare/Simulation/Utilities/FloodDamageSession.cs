@@ -12,6 +12,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>Buildings water got into, streets damaged, cars flooded in basement car parks.</summary>
         public int Buildings, Streets, Vehicles;
 
+        /// <summary>Utility facilities stopped by the water, and farm fields that lost some of their crop (#1815).</summary>
+        public int Facilities, Fields;
+
         /// <summary>Repairs the city pays: public buildings and streets, cents.</summary>
         public long CityCents;
 
@@ -32,6 +35,8 @@ namespace OpenSquare.Simulation.Utilities
             Buildings += o.Buildings;
             Streets += o.Streets;
             Vehicles += o.Vehicles;
+            Facilities += o.Facilities;
+            Fields += o.Fields;
             CityCents += o.CityCents;
             HouseholdCents += o.HouseholdCents;
             FirmCents += o.FirmCents;
@@ -53,6 +58,8 @@ namespace OpenSquare.Simulation.Utilities
     {
         static readonly Dictionary<Entity, FloodDamageRecord> s_Buildings = new Dictionary<Entity, FloodDamageRecord>();
         static readonly Dictionary<Entity, FloodDamageRecord> s_Roads = new Dictionary<Entity, FloodDamageRecord>();
+        static readonly Dictionary<Entity, FloodDamageRecord> s_Facilities = new Dictionary<Entity, FloodDamageRecord>();
+        static readonly SortedSet<ulong> s_Fields = new SortedSet<ulong>();
         static TerrainMap s_Map;
         static FloodLosses s_Event, s_Total;
 
@@ -73,6 +80,29 @@ namespace OpenSquare.Simulation.Utilities
             {
                 CheckMap();
                 return s_Roads;
+            }
+        }
+
+        /// <summary>Utility facilities a flood stopped (by their entity), until they run again (#1815, <see cref="FacilityFlood"/>).</summary>
+        public static Dictionary<Entity, FloodDamageRecord> Facilities
+        {
+            get
+            {
+                CheckMap();
+                return s_Facilities;
+            }
+        }
+
+        /// <summary>Whether flood water has a utility facility out of use: the network solve leaves it out.</summary>
+        public static bool IsStopped(Entity facility) => Facilities.Count > 0 && s_Facilities.ContainsKey(facility);
+
+        /// <summary>The farm fields (by id) that lost crops in the flood under way, so each is counted once (#1815).</summary>
+        public static SortedSet<ulong> Fields
+        {
+            get
+            {
+                CheckMap();
+                return s_Fields;
             }
         }
 
@@ -114,6 +144,8 @@ namespace OpenSquare.Simulation.Utilities
         {
             s_Buildings.Clear();
             s_Roads.Clear();
+            s_Facilities.Clear();
+            s_Fields.Clear();
             s_Event = default;
             s_Total = default;
             Active = false;
@@ -141,13 +173,14 @@ namespace OpenSquare.Simulation.Utilities
     /// <summary>
     /// Flood damage under repair, and what floods have cost (issue #241):
     /// buildings, then streets, each in persistent-id order, then the flood
-    /// under way and the totals. After the buildings, whose entities it names.
+    /// under way and the totals; from version 2 (#1815) the facilities the
+    /// water stopped and the fields it has spoiled in this flood. After the buildings, whose entities it names.
     /// </summary>
     [SaveSection]
     public sealed class FloodDamageSaveSection : SaveSection
     {
         public override string Id => "utilities.flooddamage";
-        public override int Version => 1;
+        public override int Version => 2;
 
         /// <summary>After the buildings (410).</summary>
         public override int Order => 415;
@@ -159,6 +192,13 @@ namespace OpenSquare.Simulation.Utilities
             WriteLosses(w, FloodDamageSession.Event);
             WriteLosses(w, FloodDamageSession.Total);
             w.Out.Write(FloodDamageSession.Active);
+            WriteRecords(w, FloodDamageSession.Facilities);
+            w.Out.Write(FloodDamageSession.Fields.Count);
+            foreach (ulong id in FloodDamageSession.Fields) w.Out.Write(id);
+            w.Out.Write(FloodDamageSession.Event.Facilities);
+            w.Out.Write(FloodDamageSession.Event.Fields);
+            w.Out.Write(FloodDamageSession.Total.Facilities);
+            w.Out.Write(FloodDamageSession.Total.Fields);
         }
 
         public override void Read(SaveReader r)
@@ -169,6 +209,14 @@ namespace OpenSquare.Simulation.Utilities
             FloodDamageSession.Event = ReadLosses(r);
             FloodDamageSession.Total = ReadLosses(r);
             FloodDamageSession.Active = r.In.ReadBoolean();
+            if (r.Version < 2) return;
+            ReadRecords(r, FloodDamageSession.Facilities);
+            int fields = BoundedRead.Count(r.In, 8, what: "the flooded fields");
+            for (int i = 0; i < fields; i++) FloodDamageSession.Fields.Add(r.In.ReadUInt64());
+            FloodDamageSession.Event.Facilities = r.In.ReadInt32();
+            FloodDamageSession.Event.Fields = r.In.ReadInt32();
+            FloodDamageSession.Total.Facilities = r.In.ReadInt32();
+            FloodDamageSession.Total.Fields = r.In.ReadInt32();
         }
 
         public override void ReadMissing(SaveReader r) => FloodDamageSession.Reset();

@@ -1302,9 +1302,13 @@ namespace OpenSquare.Core.Transport
         /// <summary>Cargo dues, cents a tonne lifted off or on.</summary>
         public const long DuesCentsPerTonne = 80;
 
-        /// <summary>A cargo ship's harbour dues for one call at which it lifts <paramref name="kgOff"/> off and <paramref name="kgOn"/> on, cents.</summary>
-        public static long CargoCallDues(long kgOff, long kgOn) =>
-            CallDuesCents + (Math.Max(0, kgOff) + Math.Max(0, kgOn)) / 1000 * DuesCentsPerTonne;
+        /// <summary>
+        /// A cargo ship's harbour dues for one call at which it lifts <paramref name="kgOff"/> off and <paramref name="kgOn"/> on, cents.
+        /// A drawn ship's call is <paramref name="calls"/> real ones (<see cref="Transit.SeaFreightFleet.CallsOf"/>, #1782), each
+        /// paying the dues for the ship; the goods are real shipments, counted on the calendar, and pay once.
+        /// </summary>
+        public static long CargoCallDues(long kgOff, long kgOn, int calls) =>
+            Transit.TransitSampling.Real(CallDuesCents, calls) + (Math.Max(0, kgOff) + Math.Max(0, kgOn)) / 1000 * DuesCentsPerTonne;
 
         /// <summary>Every facility's posts, where it stands; none for one without jobs.</summary>
         public static void AddPosts(PortFacilities ports, List<Economy.PublicPost> into)

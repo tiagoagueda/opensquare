@@ -58,7 +58,7 @@ namespace OpenSquare.Tests
         public void AConvertedYardStillTakesItsGoodsAndStoresTrains()
         {
             TerminalModel sidings = TerminalLayouts.Model(Yard(s_Yards[0]), default, 1);
-            foreach (string id in new[] { "grain", "milk", "fuel", "chemicals", "textiles", "livestock", "fish", "vehicles", "logs" })
+            foreach (string id in new[] { "grain", "milk", "fuel", "chemicals", "textiles", "fish", "vehicles", "logs" })
             {
                 GoodDef good = FreightFixtures.Good(id);
                 Assert.That(sidings.Takes(good, FreightDirection.Import) && sidings.Takes(good, FreightDirection.Export), Is.True, id);
@@ -68,6 +68,10 @@ namespace OpenSquare.Tests
                 Assert.That(sidings.CapKg(stock, id), Is.GreaterThanOrEqualTo(tank ? RailFreight.TrainKg * 85 / 100 : 2 * train), id);
             }
 
+            // Old yards had no pens: animals go by road from there once it is converted (#1365), and the player is told before.
+            GoodDef animals = FreightFixtures.Good("livestock");
+            Assert.That(sidings.Takes(animals, FreightDirection.Import) || sidings.Takes(animals, FreightDirection.Export), Is.False);
+
             // New cars are light for their room: two trains of them, not thousands of cars.
             Assert.That(sidings.Stores.Single(s => s.Kind == FreightStorageKind.CarPark).CapKg, Is.EqualTo(2 * CarTrainKg), "beside what waits on the ramp itself");
             TerminalModel shed = TerminalLayouts.Model(Yard(s_Yards[1]), default, 1);
@@ -75,19 +79,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void AConvertedYardTakesDangerousBoxesOnlyOnceTheirZonesAreInTheGame()
+        public void AConvertedYardTakesDangerousBoxesUnlessTheRulesHaveNone()
         {
             GoodDef flares = FreightFixtures.Made("flares", CargoClass.General, UnClass.C13, boxed: true);
             foreach (string id in s_Yards)
             {
-                FreightPlaceRules.Set(null);
+                FreightPlaceRules none = FreightPlaceRules.Default();
+                none.EnabledFlags &= ~PlaceFlags.DangerousGoods;
+                FreightPlaceRules.Set(none);
                 TerminalModel now = TerminalLayouts.Model(Yard(id), default, 1, new[] { flares });
                 Assert.That(now.Takes(flares, FreightDirection.Export) || now.Takes(flares, FreightDirection.Import), Is.False, id);
                 Assert.That(now.Places.Any(p => (p.Flags & PlaceFlags.DangerousGoods) != 0), Is.False, id);
                 Assert.That(now.Stores.Any(s => (s.Flags & PlaceFlags.DangerousGoods) != 0 || s.Classes != 0), Is.False, id);
                 Assert.That(now.Places.Any(p => (p.Flags & PlaceFlags.Reefer) != 0), Is.True, id + ": it keeps its cold places");
 
-                FreightPlaceRules.Set(FreightFixtures.AllKinds());
+                FreightPlaceRules.Set(null);
                 Assert.That(TerminalLayouts.Model(Yard(id), default, 1, new[] { flares }).Takes(flares, FreightDirection.Export), Is.True, id);
             }
         }
@@ -200,6 +206,60 @@ namespace OpenSquare.Tests
                 }
 
                 Assert.That(plan.Allowed && !plan.Warns, Is.True, $"{part}: {plan.Reason}");
+            }
+        }
+
+        // Each part of a ready-made terminal as a site, all with the marks their kinds can have or none with the dangerous goods mark.
+        static List<HazardSite> Sites(string id, IReadOnlyList<GoodDef> goods, bool marked, out List<DeclaredPart> parts)
+        {
+            FreightPlaceRules rules = FreightPlaceRules.Current;
+            var sites = new List<HazardSite>();
+            parts = TerminalLayouts.Preset(Yard(id)).Where(p => p.Place != LoadingPlaceKind.None || p.Store != FreightStorageKind.None).ToList();
+            foreach (DeclaredPart p in parts)
+            {
+                PlaceFlags flags = p.Place != LoadingPlaceKind.None ? rules.FlagsOf(p.Place) : rules.FlagsOf(p.Store);
+                if (!marked) flags &= ~PlaceFlags.DangerousGoods;
+                sites.Add(new HazardSite
+                {
+                    Kind = p.Place == LoadingPlaceKind.TankRack ? HazardSiteKind.Rack : p.Store == FreightStorageKind.Tank ? HazardSiteKind.Tank : HazardSiteKind.Other,
+                    Terminal = -1, Footprint = Ground(p), Product = p.Product, Food = p.Product == TankProduct.Food || p.Store == FreightStorageKind.Shed,
+                    Classes = p.Place != LoadingPlaceKind.None ? rules.ClassesOf(p.Place, flags, p.Product, goods) : rules.ClassesOf(p.Store, flags, p.Product, goods),
+                });
+            }
+
+            return sites;
+        }
+
+        [TestCaseSource(nameof(s_Yards))]
+        public void EveryPartOfAPresetHasTheDangerousGoodsMarkInTheGameAsShipped(string id)
+        {
+            IReadOnlyList<GoodDef> goods = FreightFixtures.Goods.Goods;
+            Assert.That(PresetMarks.Of(Sites(id, goods, false, out _), Sites(id, goods, true, out _)), Is.All.True);
+        }
+
+        [Test]
+        public void WithAnyDangerousPackagedGoodAPresetsPartsStillKeepTheirDistances()
+        {
+            for (UnClass c = UnClass.C11; c <= UnClass.C9; c++)
+            {
+                GoodDef made = FreightFixtures.Made("made", CargoClass.General, c, boxed: true);
+                List<GoodDef> goods = FreightFixtures.Goods.Goods.Append(made).ToList();
+                foreach (string id in s_Yards)
+                {
+                    List<HazardSite> plain = Sites(id, goods, false, out List<DeclaredPart> parts), all = Sites(id, goods, true, out _);
+                    bool[] marked = PresetMarks.Of(plain, all);
+                    List<HazardSite> built = all.Select((s, i) => marked[i] ? s : plain[i]).ToList();
+                    for (int i = 0; i < built.Count; i++)
+                    {
+                        Assert.That(HazardZones.Site(built[i], built.Where((_, k) => k != i).ToList()).IsRefused, Is.False, $"{id} {c}: {parts[i].Kind}");
+                    }
+
+                    Assert.That(marked[parts.FindIndex(p => p.Store == FreightStorageKind.Shed)], Is.False, $"{id} {c}: it stands at its dock");
+                    if (c != UnClass.C9) continue;
+                    // The sidings have room enough for their pad and its stack both to have the mark; at the goods shed the pad is across the track from the dock.
+                    Assert.That(marked[parts.FindIndex(p => p.Place == LoadingPlaceKind.ContainerPad)], Is.EqualTo(id == s_Yards[0]), id);
+                    if (id == s_Yards[0]) Assert.That(marked[parts.FindIndex(p => p.Store == FreightStorageKind.ContainerStack)], Is.True, id);
+                }
             }
         }
 

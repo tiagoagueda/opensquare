@@ -33,6 +33,7 @@ namespace OpenSquare.Simulation.Transport
         public void SetBerths(IEnumerable<KeyValuePair<long, StopBerths>> berths)
         {
             m_Berths.Clear();
+            m_HasRows = false;
             if (berths == null)
             {
                 return;
@@ -41,6 +42,7 @@ namespace OpenSquare.Simulation.Transport
             foreach (KeyValuePair<long, StopBerths> b in berths)
             {
                 m_Berths[b.Key] = b.Value;
+                m_HasRows |= b.Value.OneRow;
             }
         }
 
@@ -71,7 +73,8 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// Metres back from where a standing bus is drawn: its bay in the row,
-        /// or its place in the queue behind them (display only).
+        /// or its place in the queue behind them (display only). In one row (#1611) a vehicle in its
+        /// berth stands where it stopped: 0, but for one of an older game, known by the stop's front.
         /// </summary>
         public float StandBack(Line line, Run run)
         {
@@ -82,6 +85,11 @@ namespace OpenSquare.Simulation.Transport
 
             StopBerths b = BerthsOf(line.Round[run.At].Key);
             if (!b.Limited)
+            {
+                return 0f;
+            }
+
+            if (!run.WaitingForBay && b.OneRow && !(math.abs(run.Distance - FrontAt(line, run.At, run.Lane)) < 1f))
             {
                 return 0f;
             }
@@ -111,22 +119,19 @@ namespace OpenSquare.Simulation.Transport
         long SideOf(StopBerths b, int lane) => b.OffStreet || b.OneRow ? BothSides : LaneKeyOf(lane);
 
         /// <summary>
-        /// Whether a vehicle ready to go waits for one standing in a berth ahead of it, where trams and buses share one row
-        /// (#1568): it cannot pass it. Not for ever: one laying over longer than <see cref="CapeWaitSeconds"/> after its
-        /// doors shut is no longer waited for, as by the cars.
+        /// Whether a vehicle ready to go waits for one standing ahead of it in one row of berths (#1568), or that has left its
+        /// berth but finds no gap to pull out into: it cannot pass it. Not for ever: one laying over longer than
+        /// <see cref="CapeWaitSeconds"/> after its doors shut is no longer waited for, as by the cars.
         /// </summary>
-        bool WaitsBehind(Run run, ulong tick)
+        bool WaitsBehind(Line line, Run run, ulong tick)
         {
-            if (run.Bay <= 0 || !BerthsOf(run.BayStop).OneRow) return false;
+            if (run.Bay < 0 || !BerthsOf(run.BayStop).OneRow || !InRow(line, run, run.BayStop, tick, out int lane, out float front)) return false;
             foreach (Line l in m_Lines)
             {
                 foreach (Run r in l.Runs)
                 {
-                    if (r == run) continue;
-                    // Ahead of it in the row, or one that has left its berth but finds no gap to pull out into: it still stands there.
-                    bool ahead = r.Bay >= 0 ? r.Bay < run.Bay && r.BayStop == run.BayStop
-                        : r.Agent >= 0 && r.At >= 0 && r.At < l.Round.Count && l.Round[r.At].Key == run.BayStop && IsSettingOff(m_Sim, r);
-                    if (ahead && tick < r.ArrivedTick + (ulong)math.ceil((r.DwellSeconds + CapeWaitSeconds) * SimConstants.TicksPerSecond)) return true;
+                    if (r == run || tick >= WaitedForUntil(r) || !InRow(l, r, run.BayStop, tick, out int on, out float at)) continue;
+                    if (OnLane(lane, on, at) > front + 0.1f) return true;
                 }
             }
 
@@ -136,13 +141,15 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>A bus reaches a place of its round: into a free bay and serve it, or wait for one.</summary>
         void Arrive(Line line, Run run, int index, ulong tick, int hour)
         {
-            if (TakeBay(line, run, index))
+            if (TakeBay(line, run, index, tick))
             {
                 Call(line, run, index, tick, hour);
                 return;
             }
 
             // Every bay taken: it waits behind, doors shut, until AdmitWaiting lets it in.
+            float front = BerthsOf(line.Round[index].Key).OneRow ? FrontAt(line, index, run.Lane) : float.NaN;
+            if (!float.IsNaN(front)) run.Distance = front; // its place in the queue is counted from there
             run.WaitingForBay = true;
             run.BaySince = tick;
             run.ArrivedTick = tick;
@@ -165,7 +172,7 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>A free bay for the bus at a place of its round; true when it has one (or the stop takes any number).</summary>
-        bool TakeBay(Line line, Run run, int index)
+        bool TakeBay(Line line, Run run, int index, ulong tick)
         {
             run.Bay = -1;
             if (index < 0 || index >= line.Round.Count || !UsesBays(line, line.Round[index].Key))
@@ -181,19 +188,30 @@ namespace OpenSquare.Simulation.Transport
             }
 
             long side = SideOf(b, run.Lane);
-            m_TakenBays.Clear();
-            foreach (Line l in m_Lines)
+            int bay;
+            if (b.OneRow && run.Lane >= 0)
             {
-                foreach (Run r in l.Runs)
-                {
-                    if (r != run && r.Bay >= 0 && r.BayStop == key && (b.OneRow || r.BaySide == side)) m_TakenBays.Add(r.Bay);
-                }
+                // Behind the last one standing there, where there is room for it (#1611): BusService.Row.cs.
+                float place = run.Distance;
+                if (!RowBerth(line, run, index, run.Lane, tick, ref place, out bay, out _)) return false;
+                run.Distance = place;
             }
-
-            int bay = b.NextBay(m_TakenBays);
-            if (bay < 0)
+            else
             {
-                return false;
+                m_TakenBays.Clear();
+                foreach (Line l in m_Lines)
+                {
+                    foreach (Run r in l.Runs)
+                    {
+                        if (r != run && r.Bay >= 0 && r.BayStop == key && (b.OneRow || r.BaySide == side)) m_TakenBays.Add(r.Bay);
+                    }
+                }
+
+                bay = b.NextBay(m_TakenBays);
+                if (bay < 0)
+                {
+                    return false;
+                }
             }
 
             run.Bay = bay;
@@ -255,7 +273,7 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                if (!TakeBay(line, run, run.At))
+                if (!TakeBay(line, run, run.At, tick))
                 {
                     continue;
                 }

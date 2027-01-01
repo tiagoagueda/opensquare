@@ -20,7 +20,7 @@ namespace OpenSquare.Commands
         public int Kept;
     }
 
-    /// <summary>What undoing needs that the undo command does not carry (a removed street stop's drawing, #1552): each proof's bytes (<see cref="UndoProof.Kept"/>), in the proofs' order.</summary>
+    /// <summary>What undoing needs that the undo command does not carry (a removed street stop's drawing, #1552; what moving the lines in a building's way cost, #1688; what relaying for a canal lock cost, #1808): each proof's bytes (<see cref="UndoProof.Kept"/>), in the proofs' order.</summary>
     [InternalBufferCapacity(0)]
     public struct UndoKeptByte : IBufferElementData
     {
@@ -34,8 +34,9 @@ namespace OpenSquare.Commands
     /// of the undo command the player's own machine keeps (<see cref="BuildUndo"/>),
     /// with the player and the tick. The undo that has no road or network
     /// stamp to go by (a public service building, zoning, a network piece
-    /// edit, a canal lock placed by hand, an old street stop drawn again, an area bulldoze's stops, walls, canals and freight parts) applies only when
-    /// it matches a proof of its sender's, no older than
+    /// edit, a canal lock placed by hand, a moved building, an old street stop drawn again, an area bulldoze's stops, walls, canals and freight parts) applies only when
+    /// it matches a proof of its sender's (the undo of placed buildings applies without one, but gives back what moving
+    /// lines cost only with it, #1688), no older than
     /// <see cref="UndoBuildCommand.MaxTicks"/>, and uses it up. So a peer
     /// cannot make up an undo of something never built, built by someone
     /// else, built long ago, or built otherwise.
@@ -71,10 +72,10 @@ namespace OpenSquare.Commands
                     if (stop.Remake != null) Keep(em, issuer, clock.Tick, stop.Remake, stop.Drawing);
                     return;
                 case RemoveWallCommand wall:
-                    if (wall.Remake != null) Keep(em, issuer, clock.Tick, wall.Remake);
+                    if (wall.Remake != null) Keep(em, issuer, clock.Tick, wall.Remake, wall.Stood);
                     return;
                 case RemoveCanalCommand canal:
-                    if (canal.Remake != null) Keep(em, issuer, clock.Tick, canal.Remake);
+                    if (canal.Remake != null) Keep(em, issuer, clock.Tick, canal.Remake, canal.Stood);
                     return;
                 case RemoveLoadingPlaceCommand place:
                     if (place.Remake != null) Keep(em, issuer, clock.Tick, place.Remake);
@@ -84,6 +85,9 @@ namespace OpenSquare.Commands
                     return;
                 case RemoveTerminalPartCommand gate:
                     if (gate.Remake != null) Keep(em, issuer, clock.Tick, gate.Remake);
+                    return;
+                case RemovePlacedAssetsCommand removed:
+                    foreach (PlaceAssetsCommand remake in removed.Remakes) Keep(em, issuer, clock.Tick, remake); // #1688
                     return;
                 case PasteBlueprintCommand paste:
                     // A paste's undo takes each part back as it would be alone: each part that needs a proof gets its own (#688).
@@ -97,15 +101,60 @@ namespace OpenSquare.Commands
             }
 
             Core.Undo.UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(command, clock.CalendarMs, clock.Tick, 0.0);
-            if (entry != null && NeedsProof(entry.Inverse)) Keep(em, issuer, clock.Tick, entry.Inverse);
+            byte[] paid = command switch // what moving pipes and cables cost, by building (#1688); what a lock's relaying did (#1808)
+            {
+                PlaceAssetsCommand props => WriteCents(props.LinesPaid),
+                PlaceServiceBuildingCommand service when service.LineCents > 0 => WriteCents(new[] { (service.Placed, service.LineCents) }),
+                MovePlacedAssetCommand move when move.LineCents > 0 => WriteCents(new[] { (move.Id, move.LineCents) }),
+                PlaceCanalLockCommand canalLock when canalLock.RelayCents > 0 => WriteCents(new[] { (0, canalLock.RelayCents) }),
+                _ => null,
+            };
+            if (entry != null && (paid != null || NeedsProof(entry.Inverse))) Keep(em, issuer, clock.Tick, entry.Inverse, paid);
         }
+
+        /// <summary>Amounts by id as bytes to keep with a proof; null for none.</summary>
+        static byte[] WriteCents(IReadOnlyList<(int Id, long Cents)> paid)
+        {
+            if (paid == null || paid.Count == 0) return null;
+            var bytes = new System.IO.MemoryStream(paid.Count * 12);
+            using var w = new System.IO.BinaryWriter(bytes);
+            foreach ((int id, long cents) in paid)
+            {
+                w.Write(id);
+                w.Write(cents);
+            }
+
+            w.Flush();
+            return bytes.ToArray();
+        }
+
+        /// <summary>What was paid for those of <paramref name="ids"/>, from the bytes kept with the undo of placing them; 0 for none.</summary>
+        internal static long CentsFor(byte[] kept, ICollection<int> ids)
+        {
+            long cents = 0;
+            if (kept == null || kept.Length % 12 != 0) return 0;
+            using var r = new System.IO.BinaryReader(new System.IO.MemoryStream(kept));
+            for (int i = 0; i < kept.Length / 12; i++)
+            {
+                int id = r.ReadInt32();
+                long paid = r.ReadInt64();
+                if (paid > 0 && ids.Contains(id)) cents += paid;
+            }
+
+            return cents;
+        }
+
+        /// <summary>What relaying roads and poles cost as a canal lock was placed (issue #1808), from the bytes kept with its undo; 0 for none, or an undo from before.</summary>
+        internal static long LockRelay(byte[] kept) => CentsFor(kept, new[] { 0 });
 
         /// <summary>Whether an undo applies only with a proof: those with no stamp on what they take back to go by.</summary>
         public static bool NeedsProof(ISimCommand undo) =>
             undo is UndoNetworkEditCommand
+            || undo is UndoRoundaboutBelowCommand || undo is UndoTunnelCrossoverCommand || undo is UndoTunnelPlatformsCommand // #1679
             || undo is UndoPresetCommand // a station preset (#1381): no stamp on its platforms and parts
             || undo is RestorePlatformsCommand // cleared platforms (#1580): what they were is only in the undo
             || undo is UndoReplacedAssetsCommand || undo is UndoWoodlandSwapCommand // #692
+            || undo is UndoMoveAssetCommand // #1688: where it stood is only in the undo
             || undo is RemoveCanalLockCommand lockUndo && lockUndo.BuiltTick > 0
             || undo is UndoBuildCommand build && (build.Kind == Core.Undo.UndoKind.ServiceBuilding || build.Kind == Core.Undo.UndoKind.Zoning
                 || build.Kind == Core.Undo.UndoKind.StreetStop && build.Points != null && build.Points.Length == 3 // an old stop drawn again (#1401): where it stood is only in the undo

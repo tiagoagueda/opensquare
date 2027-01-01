@@ -117,7 +117,8 @@ namespace OpenSquare.Commands
                 return null;
             }
 
-            TrafficSides sides = GameSetup.Current.TrafficSides;
+            List<Entity> built = RoadNetworkEditor.LandmarkDeckSegments(em, Id, Deck);
+            TrafficSides sides = built.Count > 0 ? SegmentSides.Of(em, built[0]) : SegmentSides.OfMap;   // #1729: the deck keeps its sides
             CrossSection becomes = RoadNetworkEditor.LandmarkDeckSection(asset, own.With(choice), sides);
             if (becomes == null)
             {

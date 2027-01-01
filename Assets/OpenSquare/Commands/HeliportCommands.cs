@@ -72,7 +72,7 @@ namespace OpenSquare.Commands
             if (cost > 0 && budget != null)
             {
                 budget.Pay("construction:transport", cost);
-                budget.ReportProject(cost, new ProjectSite(preset.Name, At.x, At.y), ProjectTags.Transport);
+                budget.ReportProject(cost, new ProjectSite(preset.Name, heliport.At.x, heliport.At.z), ProjectTags.Transport);   // its first pad, by which its opening finds it (#1703)
             }
         }
     }

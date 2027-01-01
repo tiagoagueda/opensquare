@@ -145,7 +145,7 @@ namespace OpenSquare.Commands
 
                 if (!done.Add(segment)) continue;
                 int strip = Strip;
-                if (mirrored && Strip >= 0)
+                if (Strip >= 0 && mirrored != SegmentSides.LaidOtherWay(em, segment))   // #1729: the strip is of the road laid out for the map
                 {
                     int count = SegmentCrossSection.Read(em, segment)?.Lanes?.Count ?? 0;
                     strip = count - 1 - Strip;

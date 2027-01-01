@@ -222,6 +222,47 @@ namespace OpenSquare.Tests
             Assert.That(StationQueries.Platforms(Em).Count, Is.EqualTo(2));
         }
 
+        [Test]
+        public void TheJunctionsAtTheTracksEndsKeepTheirSettingsWhenTheIslandIsResized([Values] bool doubleTrack)
+        {
+            // #1653: a branch at the west end; the east end is a dead end, whose node goes with the track and is made again.
+            if (doubleTrack) DoubleTrack();
+            else
+            {
+                Track(0f);
+                Track(-Close);
+            }
+
+            Entity whole = RoadNetworkEditor.FindSegment(Em, new float3(340f, 0f, 0f), RoadSpec.SnapRadius, out _);
+            CrossSection same = SegmentCrossSection.Read(Em, whole);
+            int branch = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-300f, 0f, 0f), float3.zero), same, TerraformContext.ScenarioEditor, out _);
+            Assert.That(branch, Is.EqualTo(1), RoadNetworkEditor.LastRefusal.ToString());
+            DrawIslandCommand draw = doubleTrack ? Draw(0f, 8f) : Draw(-Close, 8f);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+
+            float3 west = float3.zero, east = new float3(TrackLength, 0f, 0f), middle = new float3(340f, 0f, 0f);
+            Entity Node(float3 p) => RoadNetworkEditor.FindNode(Em, p, 0.5f);
+            Entity Track0(float3 end) => JunctionEditor.ArmTowards(Em, Node(end), middle);
+            Assert.That(JunctionEditor.SetArm(Em, Node(west), Track0(west), new ArmSettings { StopBack = 4 }), Is.True);
+            Assert.That(JunctionEditor.SetArm(Em, Node(east), Track0(east), new ArmSettings { StopBack = 7 }), Is.True);
+            Entity westTrack = Track0(west), eastTrack = Track0(east);
+
+            IslandBase b = IslandBuilds.BaseOf(Em, draw.Platform);
+            Assert.That(b.Relays, Is.True);
+            var resize = new ResizeIslandCommand(PlatformBuilds.DeckMiddle(Em, draw.Platform), b.From - 10f, b.To + 10f, 9f, TerraformContext.ScenarioEditor, editor: true);
+            resize.Apply(Em, 1);
+            Assert.That(resize.Platform, Is.Not.EqualTo(Entity.Null), resize.Reason);
+            Assert.That(Em.Exists(westTrack), Is.False, "laid again");
+            Assert.That(Em.Exists(eastTrack), Is.False);
+            foreach ((float3 end, int back) in new[] { (west, 4), (east, 7) })
+            {
+                DynamicBuffer<JunctionArmSetting> arms = Em.GetBuffer<JunctionArmSetting>(Node(end), isReadOnly: true);
+                Assert.That(arms.Length, Is.EqualTo(1));
+                Assert.That(arms[0].Segment, Is.EqualTo(Track0(end)));
+                Assert.That((int)arms[0].Arm.StopBack, Is.EqualTo(back));
+            }
+        }
+
         /// <summary>The speed restriction signed at x on the track nearest <paramref name="z"/>, km/h.</summary>
         int RestrictedAt(float x, float z) =>
             TrackRestrictions.Of(SegmentCrossSection.Read(Em, RoadNetworkEditor.FindSegment(Em, new float3(x, 0f, z), RoadSpec.SnapRadius, out _)));

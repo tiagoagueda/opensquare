@@ -1,15 +1,19 @@
 {
   "format": 3,
   "requires": ["landmark", "units", "ground"],
-  "name": "St Peter's Basilica",
+  "name": "St Peter's Basilica and Square",
   "author": "OpenSquare",
+  "description": "The basilica of the Vatican with the square Bernini laid out before it: Michelangelo's dome over Maderno's facade, the two colonnades with their hundred and forty saints round the oval, the obelisk and the two fountains.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Basilica di San Pietro in Vaticano", "unique": true, "location": {"latitude": 41.9021621, "longitude": 12.4537493, "osm": "way/244159210"}, "since": "1626-11", "build_price_eur": 3500000000, "rebuild_price_eur": 3500000000},
+  "landmark": {"real_name": "Basilica e Piazza San Pietro", "unique": true, "location": {"latitude": 41.902162, "longitude": 12.4537408, "osm": "way/244159210"}, "since": "1667", "build_price_eur": 4000000000, "rebuild_price_eur": 4000000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[-128.08, 88.48], [-124.92, -92.89], [128.08, -88.48], [124.92, 92.89]], "blend_m": 15.1}
+    {"id": "pad", "mode": "level", "outline": [[-134.62, 142.27], [-129.66, -142.09], [400.1, -132.85], [395.14, 151.52]], "blend_m": 20.0}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-mediterranean/st-peters-basilica", "at": {"latitude": 41.9021621, "longitude": 12.4537493, "heading_deg": 89.0}}
+    {"id": "basilica", "asset": "core.landmarks-mediterranean/st-peters-basilica", "at": {"latitude": 41.902162, "longitude": 12.4537408, "heading_deg": 89.0}},
+    {"id": "square", "asset": "core.landmarks-mediterranean/st-peters-square", "at": {"latitude": 41.9022213, "longitude": 12.4566452, "heading_deg": 89.0}},
+    {"id": "square-north-colonnade", "asset": "core.landmarks-mediterranean/st-peters-square-north-colonnade", "at": {"latitude": 41.9029765, "longitude": 12.4565648, "heading_deg": 89.0}},
+    {"id": "square-south-colonnade", "asset": "core.landmarks-mediterranean/st-peters-square-south-colonnade", "at": {"latitude": 41.9014644, "longitude": 12.4566036, "heading_deg": 89.0}}
   ]
 }

@@ -26,6 +26,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALorrySaysForHowManyItIsDrawnAndKeepsItsOwnLoad()
+        {
+            var one = new DeliveryLoad { Vehicle = DeliveryVehicle.ArticulatedLorry, MassKg = 6_000 };
+            Assert.That(VehicleFacts.DrawnFor(VehicleFacts.Real(1, one)), Is.Null, "at a day an hour it is for itself");
+            Assert.That(VehicleFacts.DrawnFor(VehicleFacts.Real(30, one)), Is.EqualTo("Drawn for 30 vehicles"));
+            Assert.That(VehicleFacts.OnOneKg(one), Is.EqualTo(6_000L), "whatever it stands for");
+
+            // One of a freight yard has the goods of all it is drawn for.
+            long full = Deliveries.PayloadKg(DeliveryVehicle.ArticulatedLorry);
+            var several = new DeliveryLoad { Vehicle = DeliveryVehicle.ArticulatedLorry, MassKg = full * 3 + 1 };
+            Assert.That(VehicleFacts.Real(4, several), Is.EqualTo(4L));
+            Assert.That(VehicleFacts.Real(1, several), Is.EqualTo(4L), "a game saved before did not say");
+            Assert.That(VehicleFacts.OnOneKg(several), Is.EqualTo(full));
+        }
+
+        [Test]
         public void KindsComeFromTheDeliveryVehicleAndTheTransitMode()
         {
             Assert.That(VehicleFacts.OfDelivery(DeliveryVehicle.Van), Is.EqualTo(VehicleKind.Van));
@@ -75,6 +91,7 @@ namespace OpenSquare.Tests
             Assert.That(VehicleFacts.BatteryTone(250), Is.EqualTo(FactTone.Warning));
             Assert.That(VehicleFacts.BatteryTone(100), Is.EqualTo(FactTone.Bad));
             Assert.That(VehicleFacts.Cargo(CargoClass.Refrigerated), Is.Not.EqualTo(VehicleFacts.Cargo(CargoClass.General)));
+            Assert.That(VehicleFacts.Cargo(CargoClass.Livestock), Is.EqualTo("Live animals"));
         }
 
         [Test]

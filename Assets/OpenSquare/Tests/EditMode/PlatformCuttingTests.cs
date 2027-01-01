@@ -50,6 +50,29 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>Ground at 20 m with a flat-topped ridge 5 m high between two tracks at z 0 and z <see cref="FarZ"/>, its feet 4 m from their centre lines (#1609).</summary>
+        sealed class Ridge : IHeightSource
+        {
+            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
+            {
+                int step = 1 << key.Level;
+                for (int j = 0; j < HeightTile.Size; j++)
+                for (int i = 0; i < HeightTile.Size; i++)
+                {
+                    int gi = math.min(((key.X << HeightTile.Shift) + i) * step, map.SamplesX - 1);
+                    int gj = math.min(((key.Z << HeightTile.Shift) + j) * step, map.SamplesZ - 1);
+                    float2 p = map.Min + new float2(gi, gj) * map.CellSize;
+                    heights[(j << HeightTile.Shift) + i] = 20f + 5f * math.saturate((FarZ * 0.5f - 4f - math.abs(p.y - FarZ * 0.5f)) / 6f);
+                }
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        const float FarZ = 30f;
+
         World m_World;
         bool m_Editor;
         EntityManager Em => m_World.EntityManager;
@@ -69,6 +92,7 @@ namespace OpenSquare.Tests
         public void TearDown()
         {
             GameSession.IsScenarioEditor = m_Editor;
+            PlatformRules.Current = null;
             EconomySession.Reset();
             MapSession.Close();
             m_World.Dispose();
@@ -214,6 +238,191 @@ namespace OpenSquare.Tests
             Assert.That(StationQueries.Any(Em), Is.False);
             AssertSame(Ground(), before, "the slope is back");
             Assert.That(budget.BalanceCents, Is.EqualTo(money));
+        }
+
+        /// <summary>Two single tracks with the ridge between them, and an island drawn across it (#1609).</summary>
+        DrawIslandCommand DrawIsland()
+        {
+            var draw = new DrawIslandCommand(OnTrack, OnTrack + new float3(0f, 0f, FarZ), From, To, Uphill, Width);
+            draw.Apply(Em, 1);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            Assert.That(PlatformSites.CarrierOf(Em, draw.Platform), Is.EqualTo(PlatformCarrier.Cutting), "the ridge is cut back");
+            Assert.That(PlatformSites.CarrierOf(Em, IslandFaces.Other(Em, draw.Platform)), Is.EqualTo(PlatformCarrier.Cutting), "from both sides");
+            return draw;
+        }
+
+        void RidgeAndTracks()
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new Ridge()), "Ridge");
+            CrossSection section = RailSections.FromRail(RailPresets.Compose(RailKind.Heavy, 1, Electrification.None, RailRules.Current));
+            section.SpeedLimit = 80f / 3.6f;
+            foreach (float z in new[] { 0f, FarZ })
+            {
+                int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 20f, z), new float3(700f, 20f, z)), section, TerraformContext.ScenarioEditor, out _);
+                Assert.That(built, Is.EqualTo(1), "the track was laid");
+            }
+        }
+
+        static float RidgeAt(float x) => GroundAt(x, FarZ * 0.5f);
+
+        static float GroundAt(float x, float z) => MapSession.Current.HeightAt(new float2(x, z));
+
+        /// <summary>The height of the track laid at <paramref name="z"/> (level along its length).</summary>
+        float RailsAt(float z) => Em.GetComponentData<RoadSegment>(PlatformBuilds.FindTrack(Em, OnTrack + new float3(0f, 0f, z), RoadSpec.SnapRadius)).Curve.A.y;
+
+        [Test]
+        public void AnIslandInACuttingIsDugAndUndoingItPutsTheGroundBack()
+        {
+            RidgeAndTracks();
+            MunicipalBudget budget = Budget();
+            float[] before = Ground();
+            long money = budget.BalanceCents;
+            Assert.That(RidgeAt(360f), Is.GreaterThan(23f), "the ridge stands between the tracks");
+
+            DrawIslandCommand draw = DrawIsland();
+            float[] cut = Ground();
+            // #1609: only paid for before. Each side to its own track: the far one follows the ground and lies 0.4 m higher.
+            float nearRails = RailsAt(0f), farRails = RailsAt(FarZ);
+            Assert.That(GroundAt(360f, 10f), Is.EqualTo(nearRails).Within(0.1f), "dug to the near rails");
+            Assert.That(GroundAt(360f, FarZ - 10f), Is.EqualTo(farRails).Within(0.1f), "dug to the far rails");
+            Assert.That(RidgeAt(360f), Is.InRange(math.min(nearRails, farRails) - 0.1f, math.max(nearRails, farRails) + 0.1f), "nothing left standing between them");
+            Assert.That(draw.SpreadCents, Is.Zero, "the tracks stay");
+
+            Undo(draw);
+            Assert.That(StationQueries.Any(Em), Is.False, "the island went whole");
+            AssertSame(Ground(), before, "the ridge is back");
+            Assert.That(budget.BalanceCents, Is.EqualTo(money), "the whole price is back");
+
+            DrawIslandCommand again = DrawIsland();
+            Assert.That(again.CostCents, Is.EqualTo(draw.CostCents), "the same price again");
+            AssertSame(Ground(), cut, "and the same cutting");
+        }
+
+        [Test]
+        public void ALongerIslandInACuttingPaysForAndDigsOnlyWhatIsLeft()
+        {
+            RidgeAndTracks();
+            Budget();
+            float[] before = Ground();
+            DrawIslandCommand draw = DrawIsland();
+            Assert.That(RidgeAt(To + 20f), Is.GreaterThan(23f), "beyond its end the ridge stands");
+
+            float3 middle = PlatformBuilds.DeckMiddle(Em, draw.Platform);
+            float width = Em.GetComponentData<Platform>(draw.Platform).Width * 2f;
+            var longer = new ResizeIslandCommand(middle, From, To + 30f, width);
+            longer.Apply(Em, 1);
+            Assert.That(longer.Platform, Is.Not.EqualTo(Entity.Null), longer.Reason);
+            Assert.That(RidgeAt(To + 20f), Is.EqualTo(20f).Within(0.1f), "dug for the longer island");
+            Assert.That(longer.CostCents, Is.GreaterThan(0).And.LessThan(draw.CostCents), "what was dug before counts");
+
+            Undo(draw);
+            AssertSame(Ground(), before, "the ridge is back, the resize's part too");
+        }
+
+        /// <summary>The ground taken since <paramref name="before"/> round the island, m³: every 2 m, as the detail is dug.</summary>
+        static float Dug(float[] before)
+        {
+            float[] now = AroundIsland();
+            float volume = 0f;
+            for (int i = 0; i < now.Length; i++) volume += (before[i] - now[i]) * 4f;
+            return volume;
+        }
+
+        static float[] AroundIsland()
+        {
+            var heights = new List<float>();
+            for (float x = From - 60f; x <= To + 100f; x += 2f)
+            for (float z = -20f; z <= FarZ + 20f; z += 2f) heights.Add(GroundAt(x, z));
+            return heights.ToArray();
+        }
+
+        float VolumeOf(Entity face) =>
+            Em.GetComponentData<PlatformStructure>(face).VolumeM3 + Em.GetComponentData<PlatformStructure>(IslandFaces.Other(Em, face)).VolumeM3;
+
+        /// <summary>#1709: the slope both faces' cuttings would take is counted once: what the preview says and the city pays for is what is dug, drawn and made longer.</summary>
+        [Test]
+        public void TheSlopeAnIslandsTwoFacesShareIsCountedOnce()
+        {
+            RidgeAndTracks();
+            Budget();
+            float[] before = AroundIsland();
+            Entity near = PlatformBuilds.FindTrack(Em, OnTrack, RoadSpec.SnapRadius), far = PlatformBuilds.FindTrack(Em, OnTrack + new float3(0f, 0f, FarZ), RoadSpec.SnapRadius);
+            IslandPlan plan = IslandBuilds.Check(Em, near, far, From, To, Uphill, Width, new PlatformOptions { Island = true });
+            (PlatformOffer nearOffer, PlatformOffer farOffer) = PlatformSites.OfferIsland(Em, near, far, plan);
+            Assert.That(farOffer.VolumeM3, Is.LessThan(nearOffer.VolumeM3 * 0.8f), "the near face, dug first, takes the slope between them");
+
+            DrawIslandCommand draw = DrawIsland();
+            float dug = Dug(before);
+            Assert.That(dug, Is.GreaterThan(1_000f));
+            Assert.That(nearOffer.VolumeM3 + farOffer.VolumeM3, Is.EqualTo(dug).Within(dug * 0.05f), "the preview's volume is the ground dug");
+            Assert.That(VolumeOf(draw.Platform), Is.EqualTo(dug).Within(dug * 0.05f), "and so is what the faces keep");
+            Assert.That(draw.CostCents, Is.EqualTo(PlatformBuilds.PriceCents(plan.Near, nearOffer) + PlatformBuilds.PriceCents(plan.Far, farOffer)), "the preview's price is paid");
+
+            var longer = new ResizeIslandCommand(PlatformBuilds.DeckMiddle(Em, draw.Platform), From, To + 30f, Em.GetComponentData<Platform>(draw.Platform).Width * 2f);
+            longer.Apply(Em, 1);
+            Assert.That(longer.Platform, Is.Not.EqualTo(Entity.Null), longer.Reason);
+            float all = Dug(before);
+            Assert.That(all, Is.GreaterThan(dug * 1.1f));
+            Assert.That(VolumeOf(longer.Platform), Is.EqualTo(all).Within(all * 0.05f), "made longer, the slope is still counted once");
+        }
+
+        /// <summary>Cuttings no deeper than 3 m, so the 5 m ridge between the tracks is past the limit.</summary>
+        static void ShallowCuttingsOnly()
+        {
+            PlatformRules rules = PlatformRules.Default();
+            rules.Structures.MaxCut = 3f;
+            PlatformRules.Current = rules;
+        }
+
+        /// <summary>#1609: refused where a platform is, before the ground, the tracks or the money are touched: between tracks as they lie, and where they would be moved apart for it (28 m).</summary>
+        [Test]
+        public void AnIslandInTooDeepACuttingIsRefusedAndNothingChanges([Values(8f, 28f)] float width)
+        {
+            RidgeAndTracks();
+            MunicipalBudget budget = Budget();
+            Entity near = PlatformBuilds.FindTrack(Em, OnTrack, RoadSpec.SnapRadius), far = PlatformBuilds.FindTrack(Em, OnTrack + new float3(0f, 0f, FarZ), RoadSpec.SnapRadius);
+            IslandPlan plan = IslandBuilds.Check(Em, near, far, From, To, Uphill, width, new PlatformOptions { Island = true });
+            Assert.That(plan.Refusal, Is.Null, "only the cutting is in its way");
+            Assert.That(plan.Spreads, Is.EqualTo(width > 20f));
+
+            ShallowCuttingsOnly();
+            float[] before = Ground();
+            long money = budget.BalanceCents;
+            var draw = new DrawIslandCommand(OnTrack, OnTrack + new float3(0f, 0f, FarZ), From, To, Uphill, width);
+            draw.Apply(Em, 1);
+            Assert.That(draw.Platform, Is.EqualTo(Entity.Null));
+            Assert.That(draw.Reason, Is.EqualTo(PlatformOffers.CuttingTooDeep), "the sentence a platform gets");
+            Assert.That(StationQueries.Any(Em), Is.False, "no island");
+            AssertSame(Ground(), before, "nothing dug");
+            Assert.That(budget.BalanceCents, Is.EqualTo(money), "nothing paid");
+            Assert.That(Em.Exists(near) && Em.Exists(far), Is.True, "no track moved");
+            Assert.That(PlatformBuilds.FindTrack(Em, OnTrack, 0.1f), Is.EqualTo(near));
+        }
+
+        /// <summary>#1609: an island is resized as a platform is: refused where that needs too deep a cutting, allowed within the ground already dug.</summary>
+        [Test]
+        public void AnIslandIsNotResizedIntoTooDeepACutting()
+        {
+            RidgeAndTracks();
+            MunicipalBudget budget = Budget();
+            DrawIslandCommand draw = DrawIsland();
+            ShallowCuttingsOnly();
+            float[] cut = Ground();
+            long money = budget.BalanceCents;
+            float3 middle = PlatformBuilds.DeckMiddle(Em, draw.Platform);
+            float width = Em.GetComponentData<Platform>(draw.Platform).Width * 2f;
+
+            var longer = new ResizeIslandCommand(middle, From, To + 30f, width);
+            longer.Apply(Em, 1);
+            Assert.That(longer.Platform, Is.EqualTo(Entity.Null));
+            Assert.That(longer.Reason, Is.EqualTo(PlatformOffers.CuttingTooDeep));
+            Assert.That(Em.GetComponentData<Platform>(draw.Platform).To, Is.EqualTo(To).Within(0.1f), "it stays as it was");
+            AssertSame(Ground(), cut, "nothing dug");
+            Assert.That(budget.BalanceCents, Is.EqualTo(money), "nothing paid");
+
+            var shorter = new ResizeIslandCommand(middle, From + 20f, To - 20f, width);
+            shorter.Apply(Em, 1);
+            Assert.That(shorter.Platform, Is.Not.EqualTo(Entity.Null), shorter.Reason);
         }
 
         /// <summary>Two platforms end to end on one side: the first one's cutting slopes up over the ground the second digs to the rails.</summary>

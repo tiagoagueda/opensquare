@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Euromast (1960)",
+  "author": "OpenSquare",
+  "description": "Rotterdam's observation tower before its Space Tower: the platform 96 m up, and a flagpole to 107 m.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Euromast", "unique": true, "location": {"latitude": 51.9054049, "longitude": 4.4666141, "osm": "way/238220164"}, "since": "1960-03", "build_price_eur": 20000000, "rebuild_price_eur": 20000000},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-18.99, -18.99], [18.99, -18.99], [18.99, 18.99], [-18.99, 18.99]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-europe/euromast-1960", "at": {"latitude": 51.9054049, "longitude": 4.4666141, "heading_deg": 0.0}}
+  ]
+}

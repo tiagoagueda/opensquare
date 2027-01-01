@@ -86,11 +86,11 @@ namespace OpenSquare.Tests
             line.TerminiWithoutLoop = 1;
             FleetEstimate oneWithout = FleetEstimate.For(ic, line, t);
             float dwell = DwellModel.PlannedSeconds(ic);
-            Assert.That(withLoops.CycleSeconds, Is.EqualTo(new ServicePlan(TransitMode.HeavyRail, 3_000f + 10 * dwell, 2).CycleSeconds + 2 * RunRound.Seconds).Within(1e-3));
+            Assert.That(withLoops.CycleSeconds, Is.EqualTo(new ServicePlan(TransitMode.HeavyRail, 3_000f + 10 * dwell, 2, 0, stopSeconds: dwell).CycleSeconds + 2 * RunRound.Seconds).Within(1e-3));
             Assert.That(oneWithout.CycleSeconds - withLoops.CycleSeconds, Is.EqualTo(RunRound.NoLoopSeconds - RunRound.Seconds).Within(1e-3));
             FleetEstimate mu = FleetEstimate.For(unit, line, t);
             float muDwell = DwellModel.PlannedSeconds(unit);
-            Assert.That(mu.CycleSeconds, Is.EqualTo(new ServicePlan(unit.Mode, 3_000f + 10 * muDwell, 2).CycleSeconds).Within(1e-3), "a multiple unit just reverses");
+            Assert.That(mu.CycleSeconds, Is.EqualTo(new ServicePlan(unit.Mode, 3_000f + 10 * muDwell, 2, 0, stopSeconds: muDwell).CycleSeconds).Within(1e-3), "a multiple unit just reverses");
         }
 
         [Test]

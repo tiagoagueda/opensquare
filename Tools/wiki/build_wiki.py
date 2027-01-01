@@ -61,6 +61,8 @@ GROUPS = [
      [], "core.region-"),
     ("Playing-style rewards", "What the achievements of transit, green and walkable cities unlock: a landmark and three street pieces each.",
      ["core.style-rewards"], None),
+    ("Nature", "Wild and planted trees, bushes and rocks, and the wild animals of land, water and air.",
+     ["core.nature", "core.wildlife"], None),
     ("People, sites and creatures", "People on the streets, building and demolition sites, and god mode's creature.",
      ["core.europe-people", "core.europe-construction", "core.creatures"], None),
 ]
@@ -345,8 +347,13 @@ def asset_section(a, by_full):
     ug = d.get("underground")
     if ug:
         lv = ug.get("basement_levels", 0)
-        rows.append(("Underground", f"{lv} basement level{'s' if lv != 1 else ''}, {num(ug.get('depth_m', 0))} m deep, "
-                                    f"{len(ug.get('footprint', []))}-corner footprint"))
+        if "foundations" in ug:  # a structure on piers says what stands in the ground, not an outline (#1686)
+            count = len(ug["foundations"])
+            rows.append(("Underground", f"{count} foundation{'s' if count != 1 else ''}, the deepest {num(max(f[4] for f in ug['foundations']))} m"
+                         if count else "Nothing: it floats"))
+        else:
+            rows.append(("Underground", f"{lv} basement level{'s' if lv != 1 else ''}, {num(ug.get('depth_m', 0))} m deep, "
+                                        f"{len(ug.get('footprint', []))}-corner footprint"))
     if "placement" in d:
         rows.append(("Placement in a row", d["placement"]))
     if "traffic_side" in d:

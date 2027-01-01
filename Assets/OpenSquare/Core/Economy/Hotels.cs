@@ -58,7 +58,7 @@ namespace OpenSquare.Core.Economy
         public bool Arriving;
     }
 
-    /// <summary>The city's hotels one night: what was let, who came, who found no room (<see cref="EconomyWorld.LastHotelNight"/>).</summary>
+    /// <summary>The city's hotels one night, those on airport land included: what was let, who came, who found no room (<see cref="EconomyWorld.LastHotelNight"/>).</summary>
     public struct HotelNight
     {
         /// <summary>The night's day number (the night that starts that day).</summary>
@@ -78,6 +78,15 @@ namespace OpenSquare.Core.Economy
         public long SalesTaxCents;
 
         public int OccupancyPermille => Rooms <= 0 ? 0 : (int)Math.Min(1000L, (long)OccupiedRooms * 1000 / Rooms);
+    }
+
+    /// <summary>What hotels that are no firms let one night: those on airport land (issue #1728, <see cref="EconomyServices.AirportRooms"/>).</summary>
+    public struct RoomsLet
+    {
+        public int Hotels;
+        public int Rooms;
+        public int OccupiedRooms;
+        public int Guests;
     }
 
     /// <summary>One party wanting to come, as <see cref="HotelDemand.DrawParty"/> draws it.</summary>
@@ -179,7 +188,8 @@ namespace OpenSquare.Core.Economy
     /// rooms free that it can pay for, drawn by the free rooms and how far
     /// under its budget the price is; those that find none stay elsewhere,
     /// which shows as room for a new hotel. Occupancy moves the price and the
-    /// staff as for any service. Deterministic (stays in booking order, draws
+    /// staff as for any service. The hotels on airport land are no firms: their
+    /// guests only pay the tourist tax here (issue #1728). Deterministic (stays in booking order, draws
     /// keyed by seed and day) and saved (economy version 6).
     /// </summary>
     public sealed partial class EconomyWorld
@@ -291,7 +301,7 @@ namespace OpenSquare.Core.Economy
         }
 
         bool IsActiveHotel(int firmId) =>
-            firmId >= 0 && firmId < m_Firms.Count && m_Firms[firmId].State == FirmState.Active && IsHotel(m_Firms[firmId].Industry);
+            firmId >= 0 && firmId < m_Firms.Count && m_Firms[firmId].State == FirmState.Active && m_Firms[firmId].HasPremises && IsHotel(m_Firms[firmId].Industry);
 
         /// <summary>Each morning, after prices and staff: guests who left are gone, tonight's guests pay, tomorrow's book.</summary>
         void RunHotelNight()
@@ -301,7 +311,7 @@ namespace OpenSquare.Core.Economy
             int today = (int)GameCalendar.DayNumber(NowMs);
 
             // Those who left before today are gone (today's leavers stay listed for their trips);
-            // a hotel that closed sends its guests away.
+            // a hotel that closed, or whose building has gone, sends its guests away.
             m_Stays.RemoveAll(s => s.DepartureDay < today || !IsActiveHotel(s.FirmId));
 
             var night = new HotelNight { Day = today };
@@ -325,8 +335,15 @@ namespace OpenSquare.Core.Economy
                 revenue += value;
             }
 
-            // Guests pay the taxes on top: the sales taxes as any customer, and the tourist tax.
-            night.RoomRevenueCents = revenue;
+            // The rooms on airport land (issue #1728), at the price a hotel opens with. Asked once a night, as the city's hotels are.
+            RoomsLet airport = Services.AirportRooms?.Invoke(today) ?? default;
+            night.Hotels += airport.Hotels;
+            night.Rooms += airport.Rooms;
+            night.OccupiedRooms += airport.OccupiedRooms;
+            night.Guests += airport.Guests;
+
+            // Guests pay the taxes on top: the sales taxes as any customer (at the city's hotels only), and the tourist tax.
+            night.RoomRevenueCents = revenue + airport.OccupiedRooms * Catalog.Goods[g].WorldPriceCents;
             if (revenue > 0)
             {
                 foreach (TaxRate t in Budget.TaxesOn(TaxBase.Sales))
@@ -335,10 +352,13 @@ namespace OpenSquare.Core.Economy
                     night.SalesTaxCents += due;
                     ReceiveShare(t, due);
                 }
+            }
 
+            if (night.RoomRevenueCents > 0)
+            {
                 foreach (TaxRate t in Budget.TaxesOn(TaxBase.RoomPrice))
                 {
-                    long due = Budget.Rules.TaxDue(t.Id, revenue, t.RateBp);
+                    long due = Budget.Rules.TaxDue(t.Id, night.RoomRevenueCents, t.RateBp);
                     night.TouristTaxCents += due;
                     ReceiveShare(t, due);
                 }

@@ -1,7 +1,11 @@
 // Terrain colour from height and slope: sea floor, beach, grass, rock, snow,
 // and the bare bank a play-time reservoir leaves as it falls (uv1.x, issue #392).
 // uv1.y is the depth of water standing over the ground (lakes, rivers, reservoirs and the sea), for the
-// contour lines drawn on their beds (issue #413).
+// contour lines drawn on their beds (issue #413). Ground below sea level is a bed only with water over it: a polder or
+// a dry basin is land (issue #1820). uv1.z is how far the drawn water stands over the ground, under 0 on dry ground.
+// The bores of tunnels are cut out of it near their mouths (#1679, TunnelHoles.hlsl): in every pass, so neither the ground's
+// colour, its shadow nor its depth stands in an open mouth. TerrainRenderer draws only the chunks with a mouth near the
+// camera with _OS_GROUND_HOLES.
 // Lives under Resources so player builds always include it.
 Shader "OpenSquare/Terrain"
 {
@@ -33,6 +37,7 @@ Shader "OpenSquare/Terrain"
             #pragma multi_compile_fog
             // Cloud shadows: the main light's cookie (SkyLayersPresenter).
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            #pragma multi_compile_local_fragment _ _OS_GROUND_HOLES
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -43,6 +48,8 @@ Shader "OpenSquare/Terrain"
                 float4 _OverlayRect;
                 float _OverlayStrength;
             CBUFFER_END
+
+            #include "TunnelHoles.hlsl"
 
             // Sky and weather (SkyPresenter). _OsSkyActive is 0 in the menu and in tests.
             float _OsSkyActive;
@@ -81,6 +88,8 @@ Shader "OpenSquare/Terrain"
             float _OsGroundActive;
             float4 _OsGroundRect;
             TEXTURE2D(_OsGroundTex);
+            // How much of a beach low ground is, by its distance from the sea (SeaShore, issue #1820); laid out and filled with _OsGroundTex.
+            TEXTURE2D(_OsShoreTex);
             float _OsPerennialSnow;
 
             TEXTURE2D(_OverlayTex);
@@ -91,8 +100,9 @@ Shader "OpenSquare/Terrain"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 // x: bare bank of play-time water, 0 to 1; y: depth of water over the ground, metres
-                // (TerrainRenderer sets both on every chunk).
-                float2 uv1 : TEXCOORD1;
+                // z: how far the drawn water stands over the ground, metres, under 0 on dry ground
+                // (TerrainRenderer sets them on every chunk).
+                float3 uv1 : TEXCOORD1;
             };
 
             struct Varyings
@@ -103,6 +113,7 @@ Shader "OpenSquare/Terrain"
                 float fogFactor : TEXCOORD2;
                 float bank : TEXCOORD3;
                 float waterDepth : TEXCOORD4;
+                float waterOver : TEXCOORD5;
             };
 
             Varyings Vert(Attributes input)
@@ -115,6 +126,7 @@ Shader "OpenSquare/Terrain"
                 output.fogFactor = ComputeFogFactor(position.positionCS.z);
                 output.bank = saturate(input.uv1.x);
                 output.waterDepth = max(input.uv1.y, 0.0);
+                output.waterOver = input.uv1.z;
                 return output;
             }
 
@@ -136,13 +148,22 @@ Shader "OpenSquare/Terrain"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                #if defined(_OS_GROUND_HOLES)
+                    OsClipHoles(input.positionWS);
+                #endif
+
                 float3 n = normalize(input.normalWS);
                 float h = input.positionWS.y - _SeaLevel;
                 float slope = 1.0 - n.y;
                 float2 xz = input.positionWS.xz;
                 float variation = ValueNoise(xz * 0.02) * 0.6 + ValueNoise(xz * 0.13) * 0.4;
 
-                half3 seabed = lerp(half3(0.42, 0.40, 0.32), half3(0.20, 0.24, 0.22), saturate(-h / 30.0));
+                // Under water below the sea. The water is at the mean sea level, whatever the tide, so the shore the tide lays
+                // bare stays a bed. Its height over the ground is under 0 at a dry vertex, so the bed ends where the ground
+                // comes out of the water and not at the next vertex, which is 64 m or more away in a coarse chunk.
+                bool bed = h < 0.0 && input.waterOver > 0.0;
+
+                half3 seabed = lerp(half3(0.42, 0.40, 0.32), half3(0.20, 0.24, 0.22), saturate(input.waterDepth / 30.0));
                 half3 sand = half3(0.76, 0.70, 0.52);
                 half3 grass = lerp(half3(0.30, 0.44, 0.20), half3(0.40, 0.50, 0.24), variation);
                 half3 highGrass = half3(0.36, 0.40, 0.25);
@@ -157,8 +178,10 @@ Shader "OpenSquare/Terrain"
                 float snowLine = sky ? min(perennial, max(_OsSnowLine, 0.0)) : perennial;
 
                 half3 albedo = lerp(grass, highGrass, saturate(h / max(perennial, 1.0)));
+                // All low ground is taken for a shore until it is known how far the sea is.
+                float beach = _OsGroundActive > 0.5 ? SAMPLE_TEXTURE2D(_OsShoreTex, sampler_linear_clamp, (xz - _OsGroundRect.xy) * _OsGroundRect.zw).r : 1.0;
                 // The bare ground of the climate and the rock (#961), on the level and, paler, in its cliffs.
-                if (_OsGroundActive > 0.5 && h > 0.0)
+                if (_OsGroundActive > 0.5 && !bed)
                 {
                     half4 bare = SAMPLE_TEXTURE2D(_OsGroundTex, sampler_linear_clamp, (xz - _OsGroundRect.xy) * _OsGroundRect.zw);
                     half3 earth = bare.rgb * (0.86 + 0.24 * variation);
@@ -166,19 +189,22 @@ Shader "OpenSquare/Terrain"
                     rock = lerp(rock, earth * 0.85, bare.a * 0.6);
                 }
 
-                albedo = lerp(sand, albedo, smoothstep(0.5, 3.0 + variation * 2.0, h));
+                // Sand along the sea; dry land below it lies behind a dyke or in a basin and has its own ground, and so has
+                // land near sea level far from the sea.
+                float inland = h < 0.0 ? smoothstep(0.0, 0.5, -h) : smoothstep(0.5, 3.0 + variation * 2.0, h);
+                albedo = lerp(albedo, sand, (1.0 - inland) * beach);
                 albedo = lerp(albedo, rock, smoothstep(0.35, 0.55, slope + variation * 0.08));
                 float snowAmount = smoothstep(snowLine - 150.0, snowLine + 150.0, h + variation * 120.0) * (1.0 - smoothstep(0.45, 0.65, slope));
                 // Snow lying in the lowlands after a snowfall, patchy where it is thin.
                 float lying = sky ? saturate(_OsSnowCover * 1.6 - variation * 0.6) * (1.0 - smoothstep(0.5, 0.7, slope)) : 0.0;
-                snowAmount = max(snowAmount, h > 0.3 ? lying : 0.0);
+                snowAmount = max(snowAmount, !bed ? lying : 0.0);
                 albedo = lerp(albedo, snow, snowAmount);
-                albedo = h < 0.0 ? seabed : albedo;
+                albedo = bed ? seabed : albedo;
                 // Ground a reservoir covers when full but not now: bare, silty bank, no grass or snow.
                 half3 bankMud = lerp(half3(0.47, 0.42, 0.34), half3(0.38, 0.34, 0.28), variation);
                 albedo = lerp(albedo, bankMud, smoothstep(0.0, 0.25, input.bank));
                 // Woods, heath, marsh and rock (#956): a light shade under the drawn trees, their canopy's colour beyond them.
-                if (_OsCoverActive > 0.5 && h > 0.0)
+                if (_OsCoverActive > 0.5 && !bed)
                 {
                     float2 coverUv = (xz - _OsCoverRect.xy) * _OsCoverRect.zw;
                     half4 cover = SAMPLE_TEXTURE2D(_OsCoverTex, sampler_linear_clamp, coverUv);
@@ -203,7 +229,8 @@ Shader "OpenSquare/Terrain"
                 // deep blue where deep, with a thin line every _OsBedBand metres. The sea's depth follows the tide.
                 if (_OsWaterHidden > 0.5 && input.waterDepth > 0.05)
                 {
-                    float bedDepth = h < 0.0 ? max(_TideLevel - input.positionWS.y, 0.0) : input.waterDepth;
+                    // The sea's surface lies at sea level; inland water below the sea has its own.
+                    float bedDepth = h < 0.0 && h + input.waterDepth > -0.05 ? max(_TideLevel - input.positionWS.y, 0.0) : input.waterDepth;
                     half3 shallowBed = half3(0.80, 0.76, 0.58);
                     half3 deepBed = half3(0.08, 0.20, 0.36);
                     half3 bed = lerp(shallowBed, deepBed, saturate(sqrt(bedDepth / 60.0)));
@@ -226,7 +253,7 @@ Shader "OpenSquare/Terrain"
                     float majorLine = 1.0 - smoothstep(0.0, 1.0, toMajor - 1.0);
                     float stroke = max(minorLine, majorLine) * saturate((_OsContourMinor / fw - 3.0) / 3.0);
                     // The bed's colour under any water, the sea's and a lake's or river's above sea level alike.
-                    float4 contour = h < 0.0 || input.waterDepth > 0.05 ? _OsContourBedColour : _OsContourColour;
+                    float4 contour = bed || input.waterDepth > 0.05 ? _OsContourBedColour : _OsContourColour;
                     albedo = lerp(albedo, contour.rgb, stroke * contour.a);
                 }
 
@@ -243,7 +270,119 @@ Shader "OpenSquare/Terrain"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        // As URP/Lit's own ShadowCaster and DepthOnly passes, with the tunnels' holes.
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma multi_compile_local_fragment _ _OS_GROUND_HOLES
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float _SeaLevel;
+                float _SnowLine;
+                float4 _OverlayRect;
+                float _OverlayStrength;
+            CBUFFER_END
+
+            #include "TunnelHoles.hlsl"
+
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+            };
+
+            Varyings ShadowVert(Attributes input)
+            {
+                Varyings output;
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                    float3 lightDirectionWS = normalize(_LightPosition - output.positionWS);
+                #else
+                    float3 lightDirectionWS = _LightDirection;
+                #endif
+                output.positionCS = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(output.positionWS, normalWS, lightDirectionWS)));
+                return output;
+            }
+
+            half4 ShadowFrag(Varyings input) : SV_Target
+            {
+                #if defined(_OS_GROUND_HOLES)
+                    OsClipHoles(input.positionWS);
+                #endif
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma multi_compile_local_fragment _ _OS_GROUND_HOLES
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float _SeaLevel;
+                float _SnowLine;
+                float4 _OverlayRect;
+                float _OverlayStrength;
+            CBUFFER_END
+
+            #include "TunnelHoles.hlsl"
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+            };
+
+            Varyings DepthVert(float4 positionOS : POSITION)
+            {
+                Varyings output;
+                output.positionWS = TransformObjectToWorld(positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
+                return output;
+            }
+
+            half DepthFrag(Varyings input) : SV_Target
+            {
+                #if defined(_OS_GROUND_HOLES)
+                    OsClipHoles(input.positionWS);
+                #endif
+                return input.positionCS.z;
+            }
+            ENDHLSL
+        }
     }
 }

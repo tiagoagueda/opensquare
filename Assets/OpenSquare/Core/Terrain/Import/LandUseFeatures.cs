@@ -78,11 +78,16 @@ namespace OpenSquare.Core.Terrain.Import
 
         /// <summary>
         /// The same OSM file read as the land cover layer (<see cref="LandCover.LayerName"/>, issue #956): a cell holds
-        /// its <see cref="LandCoverKind"/> + 1, 0 where no area says.
+        /// its <see cref="LandCoverKind"/> + 1, 0 where no area says (<see cref="CoverCell"/>).
         /// </summary>
         public static LandUseFeatures LoadCover(string path, in MapDefinition map) =>
-            Load(path, map, tags => ClassifyCover(tags) is LandCoverKind kind ? (((byte)((byte)kind + 1), 0f, false)) : ((byte, float, bool)?)null, 0,
-                cell => CoverTieRank((LandCoverKind)(cell - 1)));
+            Load(path, map, tags => CoverCell(tags) is byte cell && cell != 0 ? ((cell, 0f, false)) : ((byte, float, bool)?)null, 0, CoverTieRank);
+
+        /// <summary>Paints the dry lakes and river beds of the water over the cover (<see cref="WaterFeatures.DryAreas"/>), for a map on dry land (issue #1819).</summary>
+        public void AddDryBeds(WaterFeatures water, in MapDefinition map)
+        {
+            foreach ((WaterArea area, LandCoverKind cover) in water.DryAreas) Add(new Area { Value = (byte)((byte)cover + 1), Rings = area.Rings }, map);
+        }
 
         public const string ProtectedAttribution = "Protected areas: (c) OpenStreetMap contributors, ODbL 1.0.";
 

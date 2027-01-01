@@ -48,10 +48,12 @@ import europe_city  # noqa: E402
 from europe_workplaces import ZONES as DEFAULT_ZONES, fits  # noqa: E402
 import country_vehicles as cv  # noqa: E402
 from country_vehicles import (  # noqa: E402
-    COUPLER, covered_wagon, emu, freight_loco, hauled, hood_loco, hopper_wagon, metro, rail_car, side_boxes,
+    COUPLER, covered_wagon, emu, freight_loco, hauled, hood_loco, hopper_wagon, livestock_wagon, metro, rail_car, side_boxes,
     tram, underframe, wagon, window_row, loft, bus as low_floor_bus,
 )
-from europe_vehicles import door, moving_parts, sections_toml, spin_wheel, split, wheels  # noqa: E402
+from europe_vehicles import (  # noqa: E402
+    door, livestock_artic, livestock_rigid, moving_parts, sections_toml, slatted_body, spin_wheel, split, tail_ramp, wheels,
+)
 import region_north_america_buildings as buildings  # noqa: E402
 import region_north_america_signs as signs  # noqa: E402
 
@@ -323,6 +325,24 @@ wagon(NA, "na-ore-car", "Ore car",
                    inset=1.4, r=0.46, spacing=1.73),
       speed=97, gauge=STD, tare=24.0, payload=64.0, kind="bulk", m3=30.0, loading=10, available="1910", units=150, price=80_000)
 
+# Livestock cars (#1365). Sourced: the 40 ft body and its 35 fat cattle, 26,200 lb (11.9 t; Santa Fe Railway Historical & Modeling
+# Society, sfrhms.org, stock car clinic), such a car of 1930 (trainmuseum.org, NP 83296) and the end of the Santa Fe's traffic
+# in the early 1970s; the 86 ft cars of 1966 and their two-deck cattle version, hauled until the early to mid-1980s (Wikipedia, "Stock car (rail)").
+# Estimates: widths, heights, tares, speeds, prices, the first year of the 40 ft car, and the long car's load, the 40 ft one's
+# a square metre on each of its two decks.
+wagon(NA, "na-stock-car", "Stock car, 40 ft",
+      "A 40 ft wooden stock car with slatted sides and a sliding door each side, 35 fat cattle a car to the packing houses, until the trucks took them.",
+      livestock_wagon(13.6, 3.0, 1.15, 4.1, STD, COUPLER, dict(body="na_rust_red", frame="paint_black", roof="paint_black"),
+                      pens=4, door=1.7, end=0.7, inset=2.5, spacing=1.73),
+      speed=97, gauge=STD, tare=21.0, payload=11.9, kind="livestock", m3=90.0, loading=30, available="1910", discontinued="1972",
+      units=80, price=90_000)
+wagon(NA, "na-stock-car-86", "Two-deck stock car, 86 ft",
+      "An 86 ft high stock car of the 1960s with two decks of cattle, the railways' last answer to the cattle truck.",
+      livestock_wagon(28.0, 3.1, 1.1, 5.1, STD, COUPLER, dict(body="livery_green", frame="paint_black", roof="paint_silver"),
+                      decks=2, pens=5, door=2.4, end=0.9, inset=3.6, spacing=1.73),
+      speed=113, gauge=STD, tare=45.0, payload=48.0, kind="livestock", m3=290.0, loading=60, available="1966", discontinued="1985",
+      units=80, price=200_000)
+
 
 # --- Trams ----------------------------------------------------------------------------
 
@@ -341,11 +361,12 @@ def streetcar(m):
     hl = L / 2
     liv = dict(body="green_paint", roof="paint_grey", front="green_paint")
     m.box("paint_black", -W / 2 + 0.3, W / 2 - 0.3, 0.45, floor, -hl + 1.5, hl - 1.5)
-    m.box(liv["body"], -W / 2, W / 2, floor, H - 0.3, -hl + 1.3, hl - 1.3)
-    m.taper(liv["roof"], W, W - 0.5, H - 0.3, H, -hl + 1.3, hl - 1.3, -hl + 1.5, hl - 1.5)
+    bw = W - 0.04  # behind its windows, belt and doors (#1712)
+    m.box(liv["body"], -bw / 2, bw / 2, floor, H - 0.3, -hl + 1.3, hl - 1.3)
+    m.taper(liv["roof"], bw, W - 0.5, H - 0.3, H, -hl + 1.3, hl - 1.3, -hl + 1.5, hl - 1.5)
     for sgn in (1, -1):
         zs = sgn * (hl - 1.3)
-        loft(m, liv["front"], zs, W, floor, H - 0.3, sgn * hl, W - 0.9, floor + 0.15, H - 0.55)
+        loft(m, liv["front"], zs, bw, floor, H - 0.3, sgn * hl, W - 0.9, floor + 0.15, H - 0.55)
         loft(m, "glass", zs + sgn * 0.02, W - 0.15, floor + 1.0, H - 0.4, sgn * (hl - 0.05), W - 1.05, floor + 1.05, H - 0.65)
         m.box("light_head" if sgn > 0 else "light_tail", -0.12, 0.12, floor + 0.35, floor + 0.55, *sorted((sgn * (hl - 0.02), sgn * (hl + 0.03))))
     side_boxes(m, "na_cream", W, floor + 0.45, floor + 0.95, -hl + 1.3, hl - 1.3)
@@ -816,6 +837,47 @@ road("na-doubles", "Doubles", "A day-cab tractor pulling two 28 ft trailers on a
 road("na-tanker-semi", "Fuel tanker semi", "A tractor and a 9 000 US gallon aluminium fuel tank trailer for filling stations.", "lorry", 105, tanker_semi,
      **dict(SEMI, cargo_t=26.0, cargo_m3=34.0, cargo_kind="liquid", loading=35, empty=12.0, gross=36.3, **diesel(0.36, 1600)), available="1955")
 
+# Livestock (#1365): role "other" and cargo_kind "livestock", so ordinary goods never ride in them. Sourced: the 53 ft
+# trailer's 55,000 lb of fat cattle (25 t; Texas A&M, mct.tamu.edu/?p=121) and the 80,000 lb gross. The 40 ft trailer became legal in
+# 1958 according to a hobby forum only (forum.trains.com). Estimates: the rest, the straight truck and its dates included. The real
+# trailers load over a yard's chute; here they have the ramp of every livestock lorry, since the game loads them at the kerb.
+STOCK_BODY = dict(body="aluminium", frame="paint_silver", roof="paint_silver")
+
+
+def stock_truck_cab(m, W, z0, z1, H):
+    conventional_cab(m, W, z1, H, "na_barn_red", hood=1.9, cab_len=1.8, stacks=False, sill=0.9)
+
+
+def day_cab(m, W, z0, z1, H):
+    conventional_cab(m, W, z1, H, "red_paint", hood=2.2, cab_len=1.7, sill=1.1)
+
+
+def possum_belly(s, z1, z0, W=2.59):
+    """A drop-centre livestock trailer: two decks over the kingpin, two in the belly slung low between the axles, two over
+    the tandem, filled from the front; each stretch as much of the load as its floor is of the whole."""
+    H, nose, tail = 4.11, z1 - 3.1, z0 + 3.4
+    a, b = 3.1 / (z1 - z0), 1 - 3.4 / (z1 - z0)
+    slatted_body(s, W, nose, z1, 1.26, H, STOCK_BODY, decks=2, pens=1, animal="cattle", part=(0.0, a))
+    slatted_body(s, W, tail, nose, 0.5, H, STOCK_BODY, decks=2, pens=3, part=(a, b))
+    slatted_body(s, W, z0 + 0.1, tail, 1.15, H, STOCK_BODY, decks=2, pens=1, ramp=True, part=(b, 1.0))
+    tail_ramp(s, W, z0, 1.15, H - 0.1, STOCK_BODY)
+
+
+road("na-stock-truck", "Stock truck", "A straight truck with a slatted stock rack and a ramp at its back, taking a farm's cattle to the sale barn, 5 tonnes.", "other", 90,
+     livestock_rigid(L=9.6, W=2.45, H=3.1, liv=dict(body="na_barn_red", frame="paint_black"), pens=2, floor=1.05, cab_length=3.7, cab_height=2.75,
+                     axles=(-4.8 + 2.0, 4.8 - 1.4), cab_build=stock_truck_cab, roof=False),
+     **dict(LORRY, cargo_t=5.0, cargo_m3=26.0, cargo_kind="livestock", loading=20, power_kw=170, empty=6.2, gross=11.8,
+            price=80_000, **diesel(0.27, 800)), available="1935")
+road("na-livestock-semi", "Livestock semi, 40 ft", "A day-cab tractor and a 40 ft slatted aluminium trailer with two decks of cattle, 18 tonnes, as ran from the feedlots from about 1960.", "other", 105,
+     livestock_artic(L=16.4, W=2.5, H=4.1, liv=STOCK_BODY, decks=2, pens=4, floor=1.15, cab_length=3.9, cab_height=3.0, front=4.2, kingpin=11.3,
+                     tractor_axles=(8.2 - 1.3, 8.2 - 5.3), trailer_axles=(-8.2 + 2.4, -8.2 + 1.15), wheel=0.5, cab_build=day_cab),
+     **dict(SEMI, axles=4, turn=12.0, cargo_t=18.0, cargo_m3=80.0, cargo_kind="livestock", loading=40, power_kw=220, empty=12.5, gross=31.0,
+            price=130_000, **diesel(0.36, 1600)), available="1960")
+road("na-livestock-semi-53", "Livestock semi, 53 ft", "A sleeper tractor and a 53 ft aluminium trailer whose floor drops into a belly between its axles, two decks all along, 55 000 lb of fat cattle.", "other", 105,
+     lambda m: semi(m, 22.7, 2.59, "livery_maroon", possum_belly),
+     # The 25 t it hauls leaves 11.3 t for truck and trailer within 80,000 lb: a light pair, as livestock hauliers run.
+     **dict(SEMI, cargo_t=25.0, cargo_m3=130.0, cargo_kind="livestock", loading=50, empty=11.3, gross=36.3, price=230_000, **diesel(0.36, 2200)), available="1990")
+
 
 # Service vehicles.
 def garbage_truck(m):
@@ -1044,7 +1106,7 @@ def cutaway(m):
     m.taper("paint_white", 2.0, 1.95, 0.45, 1.15, hl - 1.2, hl, hl - 1.2, hl - 0.1)
     m.taper("glass", 1.9, 1.8, 1.15, 2.2, hl - 1.25, hl - 1.15, hl - 1.6, hl - 1.55)
     m.box("paint_white", -1.0, 1.0, 0.45, 2.3, hl - 1.9, hl - 1.2)
-    m.box("paint_white", -W / 2, W / 2, 0.6, H, -hl, hl - 1.9)
+    m.box("paint_white", -W / 2 + 0.02, W / 2 - 0.02, 0.6, H, -hl, hl - 1.9)  # behind its windows, stripe and door (#1712)
     window_row(m, W, -hl + 0.6, hl - 2.6, 1.4, 2.3, [], pane=1.0)
     side_boxes(m, "na_sign_blue", W, 0.6, 1.1, -hl + 0.05, hl - 1.95, proud=0.01)
     door(m, -(W / 2 - 0.006), hl - 2.4, 0.9, 0.55, 2.5)

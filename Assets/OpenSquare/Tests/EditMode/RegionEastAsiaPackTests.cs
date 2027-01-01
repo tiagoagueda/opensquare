@@ -65,7 +65,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
-            Assert.That(assets.Count, Is.EqualTo(132), "77 buildings, props and signs and 55 vehicles");
+            Assert.That(assets.Count, Is.EqualTo(136), "77 buildings, props and signs and 59 vehicles");
         }
 
         [Test]
@@ -80,7 +80,7 @@ namespace OpenSquare.Tests
             Assert.That(Count(BuildingType.Industrial), Is.EqualTo(4));
             Assert.That(Count(BuildingType.Agricultural), Is.EqualTo(2));
             Assert.That(Count(BuildingType.Service), Is.EqualTo(9));
-            Assert.That(Count(BuildingType.Vehicle), Is.EqualTo(55));
+            Assert.That(Count(BuildingType.Vehicle), Is.EqualTo(59));
 
             // Towers stand at their real height, for the high-rise zones (decisions.md item 5).
             foreach (string tower in new[] { "ea-podium-towers", "ea-tower-kr", "ea-tower-cn" })
@@ -160,6 +160,59 @@ namespace OpenSquare.Tests
                 Assert.That(model, Does.StartWith(Pack + "/"));
                 Assert.That(Directory.Exists(Path.Combine(packages, Pack, "assets", model.Substring(Pack.Length + 1))), Is.True, model);
             }
+        }
+
+        /// <summary>
+        /// Figures, characters and arrows are drawn as they read from the front (#1504): seen from a sign's front (+Z)
+        /// glTF's +X is the reader's right, in the game too, as EuropeSignsPackTests explains. They were drawn mirrored,
+        /// so Japan's 50 read as a mirrored 50 and both bends turned left.
+        /// </summary>
+        [Test]
+        public void SignsAreDrawnAsTheyReadAndNotMirrored()
+        {
+            // The 1 in front makes 100 and 120 wider on one side: the same figures as Europe's signs, on the same side.
+            foreach (int limit in new[] { 100, 120 })
+            {
+                (float min, float max) jp = Symbol(Pack, $"jp-speed-limit-{limit}"), eu = Symbol("core.europe-signs", $"speed-limit-{limit}");
+                Assert.That(jp.min, Is.EqualTo(eu.min).Within(1e-4f), $"{limit}");
+                Assert.That(jp.max, Is.EqualTo(eu.max).Within(1e-4f), $"{limit}");
+                Assert.That(jp.min + jp.max, Is.Not.EqualTo(0f).Within(1e-3f), $"{limit}: not symmetric, or this proves nothing");
+            }
+
+            foreach (string id in new[] { "jp-warning-bend", "cn-warning-bend" })
+            {
+                (float min, float max) bend = Symbol(Pack, id);
+                Assert.That(bend.max, Is.GreaterThan(-bend.min + 0.03f), $"{id} turns right");
+            }
+
+            // \u8ba9 (give way) reaches further to the right, along the foot of its right half.
+            (float min, float max) giveWay = Symbol(Pack, "cn-give-way");
+            Assert.That(giveWay.max, Is.GreaterThan(-giveWay.min + 0.002f), "cn-give-way");
+        }
+
+        /// <summary>The x extent of what stands in front of a sign's two background layers: its figures, characters or arrow.</summary>
+        static (float min, float max) Symbol(string package, string id)
+        {
+            byte[] glb = File.ReadAllBytes(Path.Combine(Packages(), package, "assets", id, "model.glb"));
+            int json = BitConverter.ToInt32(glb, 12), binary = 20 + json + 8;
+            object gltf = JsonLite.Parse(System.Text.Encoding.UTF8.GetString(glb, 20, json));
+            float min = float.MaxValue, max = float.MinValue;
+            foreach (object primitive in JsonLite.Arr(gltf, "meshes").SelectMany(m => JsonLite.Arr(m, "primitives")))
+            {
+                object accessor = JsonLite.Arr(gltf, "accessors")[JsonLite.Int(JsonLite.Obj(primitive, "attributes"), "POSITION")];
+                object view = JsonLite.Arr(gltf, "bufferViews")[JsonLite.Int(accessor, "bufferView")];
+                int at = binary + JsonLite.Int(view, "byteOffset", 0) + JsonLite.Int(accessor, "byteOffset", 0);
+                for (int i = 0, n = JsonLite.Int(accessor, "count"); i < n; i++, at += 12)
+                {
+                    if (BitConverter.ToSingle(glb, at + 8) < 0.011f) continue; // the third layer's front is at 12 mm
+                    float x = BitConverter.ToSingle(glb, at);
+                    min = Math.Min(min, x);
+                    max = Math.Max(max, x);
+                }
+            }
+
+            Assert.That(max, Is.GreaterThan(min), $"{id} has a symbol");
+            return (min, max);
         }
 
         [Test]

@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -100,6 +101,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void DangerousGoodsWarnOrRefuseThePlan()
+        {
+            PlatformPlan plan = Plan();
+            int before = plan.Judgements.Count;
+            PlatformOffer offer = PlatformOffers.For(plan, default, Eu);
+            PlatformOffers.Judge(plan, offer);
+            Assert.That(plan.Judgements.Count, Is.EqualTo(before), "nothing dangerous near");
+
+            offer.Danger = new Judgement(LimitVerdict.Warn, FreightPlaceRules.NearDanger, 10f, 15f);
+            PlatformOffers.Judge(plan, offer);
+            Assert.That(plan.Allowed, Is.True);
+            Assert.That(plan.Judgements.Single(j => j.Check == PlatformCheck.Danger).Judgement.Reason, Is.EqualTo(FreightPlaceRules.NearDanger));
+
+            offer.Danger = new Judgement(LimitVerdict.Refuse, FreightPlaceRules.TooNearDanger, 5f, 7.6f);
+            PlatformOffers.Judge(plan, offer);
+            Assert.That(plan.Refusal?.Check, Is.EqualTo(PlatformCheck.Danger));
+            Assert.That(plan.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+        }
+
+        [Test]
         public void ADeckWidenedIntoAnotherDeckOfTheStructureIsRefused()
         {
             // A platform right of a track along +x: towards -z, from its edge to 4 m beyond it.
@@ -184,6 +205,20 @@ namespace OpenSquare.Tests
             PlatformOffer viaduct = PlatformOffers.For(plan, new PlatformSite { Level = StationLevel.Elevated }, Eu);
             long before = viaduct.StructureCents;
             Assert.That(PlatformOffers.WithCutAlready(viaduct, 50_000_000, 1_250f).StructureCents, Is.EqualTo(before), "only a cutting carries its cut over");
+        }
+
+        [Test]
+        public void AnIslandsCardNamesWhatCarriesItsFacesOnce()
+        {
+            // #1709: as a side platform's card does; the two faces may be carried differently.
+            var ground = new PlatformOffer();
+            var cutting = new PlatformOffer { Carrier = PlatformCarrier.Cutting };
+            var deck = new PlatformOffer { Carrier = PlatformCarrier.Viaduct };
+            Assert.That(PlatformOffers.WhatOf(ground, ground), Is.Empty);
+            Assert.That(PlatformOffers.WhatOf(cutting, cutting), Is.EqualTo(new[] { PlatformOffers.CutsSlope }));
+            Assert.That(PlatformOffers.WhatOf(ground, deck), Is.EqualTo(new[] { PlatformOffers.WidensDeck }));
+            Assert.That(PlatformOffers.WhatOf(cutting, deck), Is.EqualTo(new[] { PlatformOffers.CutsSlope, PlatformOffers.WidensDeck }));
+            Assert.That(PlatformOffers.WhatOf(deck, null), Is.EqualTo(new[] { PlatformOffers.WidensDeck }), "a side platform");
         }
 
         [Test]

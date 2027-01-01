@@ -105,6 +105,9 @@ namespace OpenSquare.Core.Air
         public bool Allows(int hour, MovementClass kind) =>
             (kind == MovementClass.NightWave && m_Rules.NightWavesExempt) || !IsBanned(hour);
 
+        /// <summary>Whether the curfew does not hold for a class of movement (the cap still does): a night wave where the ruleset exempts them.</summary>
+        public bool Exempts(MovementClass kind) => kind == MovementClass.NightWave && m_Rules.NightWavesExempt;
+
         /// <summary>The movements a day keeps of the usual ones when it runs at <paramref name="usualPerHour"/> all day, 0 to 1.</summary>
         public double DayShare(double usualPerHour)
         {
@@ -126,11 +129,11 @@ namespace OpenSquare.Core.Air
     /// </summary>
     public interface IMovementGate
     {
-        /// <summary>Whether the airport takes no new arrivals and holds departures now.</summary>
-        bool Closed(long airfieldId);
+        /// <summary>Whether the airport takes no new arrivals of a class and holds its departures now.</summary>
+        bool Closed(long airfieldId, MovementClass kind = MovementClass.Scheduled);
 
         /// <summary>A take-off or landing happened at the airport.</summary>
-        void Moved(long airfieldId);
+        void Moved(long airfieldId, MovementClass kind = MovementClass.Scheduled);
     }
 
     /// <summary>
@@ -161,10 +164,17 @@ namespace OpenSquare.Core.Air
             m_Hour = hourOfDay;
         }
 
-        public bool Closed(long airfieldId)
+        public bool Closed(long airfieldId, MovementClass kind = MovementClass.Scheduled)
         {
             if (Curfew == null || !Curfew.IsAny) return false;
-            if (Curfew.IsBanned(m_Hour)) return true;
+            if (!Curfew.Allows(m_Hour, kind)) return true;
+            if (kind == MovementClass.NightWave)
+            {
+                // A wave comes on top of the usual movements: the cap holds it, the curfew's quota only when it is not exempt.
+                if (Curfew.CapPerHour > 0 && CountOf(airfieldId) >= Curfew.CapPerHour) return true;
+                if (Curfew.Exempts(kind)) return false;
+            }
+
             double usual = UsualPerHour != null ? UsualPerHour(airfieldId) : 12;
             double allowed = Curfew.AllowedPerHour(m_Hour, usual);
             if (allowed >= usual) return false; // the airport flies fewer than the curfew allows anyway
@@ -173,7 +183,8 @@ namespace OpenSquare.Core.Air
             return !(allowed > 0) || done + 1e-9 >= Math.Max(1, Math.Floor(allowed + 1e-9));
         }
 
-        public void Moved(long airfieldId)
+        /// <summary>Counts a movement; those of every class use up the hour.</summary>
+        public void Moved(long airfieldId, MovementClass kind = MovementClass.Scheduled)
         {
             m_Counts.TryGetValue(airfieldId, out int done);
             m_Counts[airfieldId] = done + 1;

@@ -313,6 +313,7 @@ namespace OpenSquare.Simulation.Transport
             if (AirportEditor.OverlapsSurfaceRoad(em, footprint)) return Translations.Mark("A road or railway runs through it.");
             if (TransportEditor.OverlapsBuilding(em, footprint)) return Translations.Mark("Buildings are in the way.");
             if (TransportEditor.OverlapsUtility(em, footprint) || HeliportEditor.OverlapsPart(em, footprint)) return Translations.Mark("Something else stands here.");
+            if (Freight.FreightZones.BuildingRefusal(em, footprint) is string goods) return goods; // #1363
             foreach (Airport a in AirportEditor.Book(em).All)
             {
                 if (a.WholeLayout is AirportLayout layout && SeaplaneParts.OnField(AirportEditor.PlanOf(layout), part)) return Translations.Mark("Something else stands here.");
@@ -320,6 +321,18 @@ namespace OpenSquare.Simulation.Transport
 
             return null;
         }
+
+        /// <summary>The ground a base's parts on the shore stand on.</summary>
+        public static IEnumerable<Rect2> GroundsOf(IEnumerable<AirportPart> parts)
+        {
+            foreach (AirportPart p in parts)
+            {
+                if (!SeaplanePartCatalog.IsWaterPart(p.Kind) && p.Points.Count > 0) yield return AirportEditor.FootprintOf(p);
+            }
+        }
+
+        /// <summary>What felling the wood under some parts costs the city, cents (#1823).</summary>
+        public static long WoodCents(params AirportPart[] parts) => Zoning.WoodlandWorks.FeeCents(Zoning.WoodlandWorks.OfRects(GroundsOf(parts)));
 
         /// <summary>Whether a footprint is on a shore building of a seaplane base.</summary>
         internal static bool OverlapsShore(EntityManager em, in Rect2 footprint)
@@ -389,14 +402,13 @@ namespace OpenSquare.Simulation.Transport
             }
 
             long today = Today(em, out long ms);
-            part.OpensDay = editor || today == long.MinValue
-                ? long.MinValue
-                : today + Core.Setup.ConstructionSpeeds.Days(SeaplanePartCatalog.BuildDays(part), Core.Setup.GameSetup.Current.ConstructionSpeed);
+            part.OpensDay = Core.Setup.ConstructionSpeeds.OpensDay(today, SeaplanePartCatalog.BuildDays(part), editor);
             costCents = editor ? 0 : SeaplanePartCatalog.PriceCents(part);
             part.CostCents = costCents;
             partId = b.Plan.Add(part).Id;
             if (ms >= 0) system.Book.Note(new SeaplaneBuild(SeaplaneBuildKind.Part, b.Id, partId, ms, costCents, part.At.x, part.At.z));
             system.Book.Touch();
+            Zoning.WoodlandWorks.FellForCity(Zoning.WoodlandWorks.OfRects(GroundsOf(new[] { part })), editor); // #1823
             return b;
         }
 

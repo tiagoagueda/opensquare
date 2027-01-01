@@ -41,8 +41,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Half a sleeper's width along the track; where sleepers lie and how long they are is <see cref="SleeperLayout"/> (#1176).</summary>
         const float SleeperHalfDepth = SleeperLayout.Depth * 0.5f;
 
-        public const float AsphaltY = 0.25f;
-        public const float PavementY = 0.4f;
+        /// <summary>The carriageway and the pavement over the road's line, metres: the heights traffic is drawn at too (<see cref="RoadSurfaceLevels"/>, #1746).</summary>
+        public const float AsphaltY = RoadSurfaceLevels.Carriageway;
+        public const float PavementY = RoadSurfaceLevels.Pavement;
         const float MarkingY = AsphaltY + RoadSurfaceOrder.MarkingLift;
         const float MarkingHalfWidth = 0.08f;
 
@@ -591,7 +592,7 @@ namespace OpenSquare.Presentation.Roads
         public static bool IsRaisedStrip(CrossSection section, int k)
         {
             LaneSpec lane = section.Lanes[k];
-            return IsRaised(lane.Type) && lane.Surface != Surface.Ballast && !section.InTramCorridor(k);
+            return RoadSurfaceLevels.IsRaised(lane.Type, lane.Surface, section.InTramCorridor(k));
         }
 
         /// <summary>
@@ -695,10 +696,6 @@ namespace OpenSquare.Presentation.Roads
             return natural ? SurfaceSubMesh(lane.Surface) : PavementSubMesh;
         }
 
-        /// <summary>Strips that sit on a kerb above the carriageway.</summary>
-        static bool IsRaised(LaneType type) =>
-            type == LaneType.Sidewalk || type == LaneType.Planting || type == LaneType.Median || type == LaneType.Buffer;
-
         /// <summary>One slice of one strip between two cross sections, with kerbs where it meets lower strips.</summary>
         void AddLaneSlice(float3 p0, float3 r0, float3 p1, float3 r1, float2 edge, bool raised,
             bool leftRaised, bool rightRaised, bool outerLeft, bool outerRight, int subMesh) =>
@@ -758,6 +755,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>One road arriving at a junction, as the junction mesh needs it.</summary>
         public struct JunctionArm
         {
+            /// <summary>Traffic on the road keeps to the other side than the map's (#1729): where a road changes side its middle is open, for each way to cross.</summary>
+            public bool OtherSide;
+
             /// <summary>Point on the centre line where the segment's own mesh stops.</summary>
             public float3 End;
 
@@ -825,6 +825,7 @@ namespace OpenSquare.Presentation.Roads
             PatternAlong(arms[0].Direction);
             bool onDeck = m_OnDeck;
             m_OnDeck = deck;
+            m_FollowsDips = !deck;
             try
             {
                 AddJunctionShape(centre, arms, baseY, Level);
@@ -845,6 +846,7 @@ namespace OpenSquare.Presentation.Roads
             finally
             {
                 m_OnDeck = onDeck;
+                m_FollowsDips = false;
             }
         }
 
@@ -943,10 +945,10 @@ namespace OpenSquare.Presentation.Roads
         // ------------------------------------------------------------------ viaducts
 
         /// <summary>The underside of a deck, facing down, so the road is solid seen from below.</summary>
-        void AddDeckUnderside(in Bezier3 centre, float length, float halfWidth)
+        void AddDeckUnderside(in Bezier3 centre, float length, float halfWidth, float depth = RoadEngineering.DeckDepth)
         {
             int steps = math.max(1, (int)math.ceil(length / 3f));
-            float3 down = new float3(0f, -RoadEngineering.DeckDepth, 0f);
+            float3 down = new float3(0f, -depth, 0f);
             for (int i = 0; i < steps; i++)
             {
                 float t0 = i / (float)steps, t1 = (i + 1) / (float)steps;
@@ -1193,7 +1195,7 @@ namespace OpenSquare.Presentation.Roads
         /// A vertical face between two ground points, from asphalt (or ground)
         /// height up to pavement height, facing <paramref name="facing"/>.
         /// </summary>
-        void AddWall(float3 a, float3 b, float3 facing, float bottom = AsphaltY, float top = PavementY) => AddWall(a, b, facing, bottom, top, MaxDrapeSplits);
+        void AddWall(float3 a, float3 b, float3 facing, float bottom = AsphaltY, float top = PavementY) => AddWall(a, b, facing, bottom, top, DrapeSplits(math.distance(a, b)));
 
         void AddWall(float3 a, float3 b, float3 facing, float bottom, float top, int splits)
         {
@@ -1205,7 +1207,7 @@ namespace OpenSquare.Presentation.Roads
                 // Over a bump in the ground the wall follows it in pieces, as the strips beside it do (#1103).
                 float3 m = (a + b) * 0.5f;
                 if (splits > 0 && MapSession.HasMap &&
-                    Bulge(Ground(m), Ground(a), Ground(b)) > DrapeTolerance)
+                    LeavesGround(Bulge(Ground(m), Ground(a), Ground(b))))
                 {
                     AddWall(a, m, facing, bottom, top, splits - 1);
                     AddWall(m, b, facing, bottom, top, splits - 1);
@@ -1262,7 +1264,8 @@ namespace OpenSquare.Presentation.Roads
             {
                 if (normal.y > 0.5f && MapSession.HasMap)
                 {
-                    AddDraped(subMesh, p0, p1, p2, normal, MaxDrapeSplits);
+                    AddDraped(subMesh, p0, p1, p2, normal,
+                        DrapeSplits(math.max(math.distance(p0, p1), math.max(math.distance(p1, p2), math.distance(p2, p0)))));
                     return;
                 }
 
@@ -1277,19 +1280,45 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>How far the ground may rise above a surface laid flat between its draped corners before it is split, metres.</summary>
         const float DrapeTolerance = 0.03f;
 
-        /// <summary>A surface on the ground is split in four at most this many times over (64 pieces), where the ground bulges up under it.</summary>
+        /// <summary>
+        /// How far the ground may fall away under a junction's surface before that is split, metres: less than a
+        /// sleeper stands above the ballast (<see cref="SleeperLayout.Top"/>), so no hollow hides the sleepers (#1750).
+        /// </summary>
+        const float DipTolerance = 0.04f;
+
+        /// <summary>
+        /// Whether what is drawn now follows the ground down into a hollow as well as up over a crest (#1750): a junction's
+        /// surface, whose pieces reach from the node to its outline, 50 m and more where railway tracks cross. A road's
+        /// strips are a few metres long and need not.
+        /// </summary>
+        bool m_FollowsDips;
+
+        /// <summary>A surface on the ground is split in four at most this many times over (64 pieces), where it leaves the ground under it.</summary>
         const int MaxDrapeSplits = 3;
+
+        /// <summary>
+        /// A surface with a side longer than this may be split once more, metres: where railway tracks cross to the other
+        /// side a junction's ballast has sides of 110 m, and pieces of 14 m still lay over a hollow (#1750).
+        /// </summary>
+        const float LongDrape = 60f;
+
+        /// <summary>How many times over a surface with this longest side may be split.</summary>
+        static int DrapeSplits(float longest) => longest > LongDrape ? MaxDrapeSplits + 1 : MaxDrapeSplits;
 
         static float Ground(float3 p) => MapSession.GroundHeight(p.x, p.z);
 
         /// <summary>How far the ground at a midpoint stands above the straight line between its two ends' ground.</summary>
         static float Bulge(float middle, float a, float b) => middle - (a + b) * 0.5f;
 
+        /// <summary>Whether a surface laid straight over ground that bulges this much must be split: it would show through, or lie hollow in a junction.</summary>
+        bool LeavesGround(float bulge) => bulge > DrapeTolerance || (m_FollowsDips && bulge < -DipTolerance);
+
         /// <summary>
         /// A surface laid on the ground, its corners lifted onto it; where the
         /// ground bulges up between them (a crest, rough ground a road follows
         /// ungraded), split in four and laid again, so the ground never shows
-        /// through the road (#1103, #1108).
+        /// through the road (#1103, #1108). A junction's is split over a hollow
+        /// too, or it would hide what lies on the ground there (#1750).
         /// </summary>
         void AddDraped(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal, int splits)
         {
@@ -1298,9 +1327,8 @@ namespace OpenSquare.Presentation.Roads
             {
                 float3 m01 = (p0 + p1) * 0.5f, m12 = (p1 + p2) * 0.5f, m20 = (p2 + p0) * 0.5f;
                 float3 c = (p0 + p1 + p2) / 3f;
-                float bulge = math.max(math.max(Bulge(Ground(m01), g0, g1), Bulge(Ground(m12), g1, g2)),
-                    math.max(Bulge(Ground(m20), g2, g0), Ground(c) - (g0 + g1 + g2) / 3f));
-                if (bulge > DrapeTolerance)
+                if (LeavesGround(Bulge(Ground(m01), g0, g1)) || LeavesGround(Bulge(Ground(m12), g1, g2)) ||
+                    LeavesGround(Bulge(Ground(m20), g2, g0)) || LeavesGround(Ground(c) - (g0 + g1 + g2) / 3f))
                 {
                     AddDraped(subMesh, p0, m01, m20, normal, splits - 1);
                     AddDraped(subMesh, m01, p1, m12, normal, splits - 1);

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text;
 using OpenSquare.Commands;
@@ -17,7 +18,8 @@ namespace OpenSquare.UI
     /// The Places manager's Territory tab (issue #490): the governed municipality and each neighbour, with its
     /// residents and whether it is summed, governed in full or merged in, which was the console's <c>territory</c>.
     /// Proposing a merger goes through politics (<see cref="MergeNeighbourCommand"/>); annexing land is the Annex
-    /// land tool's brush; governing a neighbour in full is god mode's (<see cref="GovernNeighbourCommand"/>).
+    /// land tool's brush; governing a neighbour in full is god mode's (<see cref="GovernNeighbourCommand"/>), and the sides
+    /// of the road and track in each one the scenario editor's and god mode's (<see cref="DrivingSideHud.AreaButtons"/>, #1729).
     /// </summary>
     public static class TerritoryView
     {
@@ -35,7 +37,7 @@ namespace OpenSquare.UI
                 if (now == shown) return;
                 shown = now;
                 page.Clear();
-                Rows(page);
+                Rows(page, () => page.schedule.Execute(Fill).StartingIn(300)); // a click shows without waiting for the next refresh
             }
 
             Fill();
@@ -60,18 +62,18 @@ namespace OpenSquare.UI
             if (!MapSession.HasMap) return string.Empty;
             TerrainMap map = MapSession.Current;
             var b = new StringBuilder();
-            b.Append(GovernanceSession.LocalMay(Permissions.PoliticsTerritory)).Append(Translations.Language);
+            b.Append(GovernanceSession.LocalMay(Permissions.PoliticsTerritory)).Append(Translations.Language).Append(DrivingSideEdits.Allowed(GameSession.IsScenarioEditor));
             TryNeighbours(map, out NeighbourSet neighbours);
             foreach (Municipality m in map.Territory.All)
             {
                 NeighbourMunicipality n = neighbours?.Find(m.Number);
-                b.Append('|').Append(m.Number).Append(':').Append(n == null ? -1 : n.Population).Append(n != null && n.Governed);
+                b.Append('|').Append(m.Number).Append(':').Append(n == null ? -1 : n.Population).Append(n != null && n.Governed).Append(m.Sides.GetHashCode());
             }
 
             return b.ToString();
         }
 
-        static void Rows(VisualElement page)
+        static void Rows(VisualElement page, Action refresh)
         {
             if (!MapSession.HasMap)
             {
@@ -88,6 +90,8 @@ namespace OpenSquare.UI
             top.Add(Ui.Raw(governed, "os-politics-name", "os-grow"));
             if (territory.Kind == TerritoryKind.Whole) top.tooltip = Translations.T("Governed: the whole map.");
             page.Add(top);
+            bool sides = DrivingSideEdits.Allowed(GameSession.IsScenarioEditor); // #1729
+            if (sides && territory.GovernedMunicipality != null) page.Add(DrivingSideHud.AreaButtons(territory.GovernedMunicipality, refresh));
 
             TryNeighbours(map, out NeighbourSet neighbours);
             bool god = GameSetup.Current?.Has(Cheats.GodModeGovernment) ?? false;
@@ -107,6 +111,7 @@ namespace OpenSquare.UI
                 {
                     row.Add(Ui.Raw(Translations.T("merged into the municipality"), "os-small", "os-dim"));
                     page.Add(row);
+                    if (sides) page.Add(DrivingSideHud.AreaButtons(m, refresh));
                     continue;
                 }
 
@@ -138,6 +143,7 @@ namespace OpenSquare.UI
                 }
 
                 page.Add(row);
+                if (sides) page.Add(DrivingSideHud.AreaButtons(m, refresh));
             }
 
             if (!any) page.Add(Ui.Text("The municipality is the whole map: there are no neighbours.", "os-dim", "os-wrap"));

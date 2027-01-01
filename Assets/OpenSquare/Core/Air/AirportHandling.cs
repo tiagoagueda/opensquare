@@ -420,21 +420,29 @@ namespace OpenSquare.Core.Air
             return (long)Math.Round(fee);
         }
 
+        /// <summary>The handling fee of a freighter's turn, cents: by the tonnes it can carry (<see cref="AirCargoRules.FreighterHandlingEurT"/>, issue #1421).</summary>
+        public static long FreighterFeeCents(AircraftDesign d, AerodromeRules rules = null)
+        {
+            AerodromeRules r = rules ?? AerodromeRules.Current;
+            return (long)Math.Round(AirportCargo.HoldKg(d, r) / 1_000.0 * r.Cargo.FreighterHandlingEurT * 100);
+        }
+
         /// <summary>
         /// Books a landed plane's handling at an airport of parts (decision AC7): the
         /// fee for its turn goes to its stand's handler. The airport company's is the
         /// operator's: the city's (<see cref="FeeLine"/>) when it runs the airport, else
         /// the concessionaire's, who pays the city its share. A licensed handler (or a
         /// self-handling airline) keeps it and pays the operator the licence fee
-        /// (<see cref="LicenceLine"/>, or a concession's share of it). What the city got, cents.
+        /// (<see cref="LicenceLine"/>, or a concession's share of it). What the city got, cents, for
+        /// <paramref name="flightsMilli"/> thousandths of real turns (<see cref="AirportCharges.RealFlightsMilli"/>).
         /// </summary>
-        public static long Book(Airport airport, MunicipalBudget budget, Aircraft plane, AerodromeRules rules = null)
+        public static long Book(Airport airport, MunicipalBudget budget, Aircraft plane, AerodromeRules rules, long flightsMilli)
         {
             if (airport?.Plan == null || plane?.Type == null) return 0;
             AerodromeRules r = rules ?? AerodromeRules.Current;
             AircraftDesign d = plane.Type.Design;
             int seats = d.Seats > 0 ? d.Seats : Airports.AircraftOfLength(plane.Type.Length)?.Seats ?? 0;
-            long fee = FeeCents(seats, d.Letter >= CodeLetter.D, r);
+            long fee = d.Freighter ? FreighterFeeCents(d, r) : FeeCents(seats, d.Letter >= CodeLetter.D, r);   // a freighter's by the tonne (issue #1421)
             if (fee <= 0) return 0;
             AirportLayout layout = airport.Layout;
             AirportHandler handler = layout?.Ground?.HandlerOf(plane.Stand) ?? airport.Plan.Handler(0);
@@ -453,6 +461,7 @@ namespace OpenSquare.Core.Air
                 city = operatorGets;
             }
 
+            city = AirportCharges.ForFlights(city, flightsMilli);
             if (city > 0) budget?.Receive(line, city);
             return city;
         }

@@ -138,6 +138,10 @@ def register(g):
             def build(m):
                 fn(m)
                 mirror_x(m)
+                # mirror_x leaves moving parts (child nodes) alone: theirs are mirrored here.
+                m.children[:] = [(n, (-o[0] + 0.0, o[1], o[2]), c) for n, o, c in m.children]
+                for _, _, c in m.children:
+                    mirror_x(c)
             asset("station-part-" + key, name, description, "prop" if prop else "transport",
                   depth_m=PROP_FOOTING if prop else depth, icon=icon)(build)
             return fn
@@ -605,13 +609,16 @@ def register(g):
         glass_top = H - (0.45 if full else 0.05)
         m.box("steel", x0, x1, 0.0, 0.08, z0, z1)                                        # the sill
         for z in (z0 + 0.05, -door - 0.05, door + 0.05):
-            m.box("steel", x0, x1, 0.0, glass_top, z - 0.05, z + 0.05)                    # posts
+            m.box("steel", x0, x1 - 0.12, 0.0, glass_top, z - 0.05, z + 0.05)             # posts, clear of the sliding leaves
         m.box("glass", -0.03, 0.03, 0.08, glass_top, z0 + 0.1, -door - 0.1)               # fixed panels
         m.box("glass", -0.03, 0.03, 0.08, glass_top, door + 0.1, z1)
-        for za, zb in ((-door, -0.01), (0.01, door)):
-            m.box("glass", x1 - 0.1, x1 - 0.04, 0.08, glass_top, za, zb)                  # the leaves, on the track side
-            m.box("aluminium", x1 - 0.11, x1 - 0.03, 0.08, glass_top, za, za + 0.04)
-            m.box("aluminium", x1 - 0.11, x1 - 0.03, 0.08, glass_top, zb - 0.04, zb)
+        # The leaves, on the track side: child nodes the game slides apart by their own length with the train's doors (#1679).
+        for za, zb, node in ((-door, -0.01, "door-z"), (0.01, door, "door+z")):
+            leaf = m.child(node, (x1 - 0.07, 0.0, (za + zb) / 2))
+            h = (zb - za) / 2
+            leaf.box("glass", -0.03, 0.03, 0.08, glass_top, -h, h)
+            leaf.box("aluminium", -0.04, 0.04, 0.08, glass_top, -h, -h + 0.04)
+            leaf.box("aluminium", -0.04, 0.04, 0.08, glass_top, h - 0.04, h)
         if full:
             m.box("paint_grey", x0, x1, glass_top, H, z0, z1)                            # the header with the drives
             m.box("screen", x0 - 0.0, x0 + 0.01, glass_top + 0.1, glass_top + 0.32, -0.5, 0.5)

@@ -145,6 +145,68 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void FoundationsReadBackAndTakeTheOutlinesPlace()
+        {
+            AssetDefinition a = HouseAsset(GltfInfo.Read(House()));
+            a.Type = BuildingType.Landmark;
+            Assert.That(AssetDefinition.Parse(a.ToToml()).Foundations, Is.Null, "not said");
+
+            // Written, read and typed in the editor alike; the outline goes when they are given.
+            a.Foundations = new List<AssetFoundation> { new AssetFoundation(0, -39.65, 15.25, 10.65, 8), new AssetFoundation(1.5, 39.65, 15.25, 10.65, 8, -12.5) };
+            a.UndergroundFootprint.Clear();
+            AssetDefinition b = AssetDefinition.Parse(a.ToToml());
+            Assert.That(b.Foundations, Is.EqualTo(a.Foundations));
+            Assert.That(b.UndergroundFootprint, Is.Empty);
+            Assert.That(b.ToToml(), Is.EqualTo(a.ToToml()));
+            Assert.That(a.ToToml(), Does.Contain("foundations = [[0.0, -39.65, 15.25, 10.65, 8.0], [1.5, 39.65, 15.25, 10.65, 8.0, -12.5]]"));
+            List<AssetFoundation> typed = null;
+            Assert.That(AssetFoundation.TryParse(AssetFoundation.ToText(a.Foundations), ref typed), Is.True);
+            Assert.That(typed, Is.EqualTo(a.Foundations));
+            Assert.That(AssetFoundation.TryParse("0, 1, 2", ref typed), Is.False, "a line half typed");
+            Assert.That(typed, Is.EqualTo(a.Foundations), "changes nothing");
+
+            // An empty list says nothing is below ground, which is not the same as not saying.
+            a.Foundations = new List<AssetFoundation>();
+            Assert.That(a.ToToml(), Does.Contain("foundations = []"));
+            Assert.That(AssetDefinition.Parse(a.ToToml()).Foundations, Is.Not.Null.And.Empty);
+            Assert.That(AssetFoundation.TryParse(AssetFoundation.ToText(a.Foundations), ref typed) && typed != null && typed.Count == 0, Is.True);
+            Assert.That(AssetFoundation.TryParse("", ref typed) && typed == null, Is.True);
+
+            string file = a.ToToml();
+            foreach (string wrong in new[] { "[[0.0, 0.0, 1.0, 1.0]]", "[[0.0, 0.0, 1.0, 0.0, 5.0]]", "[[0.0, 0.0, 1.0, 1.0, -5.0]]", "[[0.0, 0.0, \"1\", 1.0, 5.0]]", "3", "[4.0]" })
+            {
+                Assert.Throws<ModException>(() => AssetDefinition.Parse(file.Replace("foundations = []", "foundations = " + wrong)), wrong);
+            }
+        }
+
+        [Test]
+        public void ChecksCatchWrongFoundations()
+        {
+            GltfInfo model = GltfInfo.Read(House()); // 12 m by 18 m
+            AssetDefinition With(params AssetFoundation[] f)
+            {
+                AssetDefinition a = HouseAsset(model);
+                a.Foundations = f.ToList();
+                a.UndergroundFootprint.Clear();
+                return a;
+            }
+
+            List<CheckResult> Of(AssetDefinition a) => AssetChecks.Run(a, model).Where(r => r.Code == "foundations" || r.Code == "footprint").ToList();
+            Assert.That(Of(With(new AssetFoundation(0, 0, 6, 9, 8), new AssetFoundation(0, 5, 6, 9, 8, 30))), Is.Empty, "two of one asset may overlap");
+            Assert.That(Of(With()), Is.Empty, "nothing below ground, and no outline asked for");
+            Assert.That(Of(With(new AssetFoundation(0, 9 + 55, 5, 5, 8))), Is.Empty, "an anchorage 60 m past the end");
+            Assert.That(Of(With(new AssetFoundation(0, 9 + 70, 5, 5, 8))).Single().Severity, Is.EqualTo(CheckSeverity.Warning), "further is odd, not wrong");
+            foreach (AssetFoundation wrong in new[]
+                     {
+                         new AssetFoundation(0, 0, 126, 5, 8), new AssetFoundation(0, 0, 5, 5, 151), new AssetFoundation(0, 0, 0, 5, 8),
+                         new AssetFoundation(0, 0, double.NaN, 5, 8), new AssetFoundation(0, 0, 5, 5, 8, 400),
+                     })
+            {
+                Assert.That(Of(With(wrong)).Single().Severity, Is.EqualTo(CheckSeverity.Error), wrong.ToString());
+            }
+        }
+
+        [Test]
         public void AvailableAndDiscontinuedDatesReadBackAtTheirPrecision()
         {
             Assert.That(AssetDate.TryParse("1966", out AssetDate year) && year == new AssetDate(1966), Is.True);

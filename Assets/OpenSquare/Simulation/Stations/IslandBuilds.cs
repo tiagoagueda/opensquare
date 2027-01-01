@@ -502,6 +502,8 @@ namespace OpenSquare.Simulation.Stations
 
             if (start != road.Start) moved.Before = RoadNetworkEditor.SegmentBetween(em, road.Start, start);
             if (end != road.End) moved.After = RoadNetworkEditor.SegmentBetween(em, end, road.End);
+            RelaidJunctions junctions = RelaidJunctions.Of(em, new[] { old });   // #1653
+            Core.Setup.TrafficSides sides = SegmentSides.Of(em, old);   // #1729: laid again for the sides it had
             var taken = new[] { TakenTrack.TakeUp(em, old) };
             for (int k = 0; k < spreads.Count; k++)
             {
@@ -516,20 +518,25 @@ namespace OpenSquare.Simulation.Stations
                     TerraformResult g = default;
                     RoadGrading.StructureResult s = default;
                     int built = RoadNetworkEditor.WithEndpointSnap(CutReach,
-                        () => RoadNetworkEditor.BuildRoad(em, piece, section, mode, context, out g, out s, null, TunnelLayout.Auto, default, created));
+                        () => RoadNetworkEditor.WithSides(sides, () => RoadNetworkEditor.BuildRoad(em, piece, section, mode, context, out g, out s, null, TunnelLayout.Auto, default, created)));
                     if (built == 0 || created.Count == 0)
                     {
                         moved.Refusal = RoadNetworkEditor.LastRefusedPlan != null ? RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section) : TrackSpread.NoRoom;
-                        foreach (Entity e in moved.Segments)
+                        Zoning.WoodlandWorks.TakeBackOpen(em, () => // with the wood they felled (#1823)
                         {
-                            if (em.Exists(e)) RoadNetworkEditor.Bulldoze(em, e);
-                        }
+                            foreach (Entity e in moved.Segments)
+                            {
+                                if (em.Exists(e)) RoadNetworkEditor.Bulldoze(em, e);
+                            }
+                        });
 
                         // The old stretch again, joining the cuts.
                         var again = new List<Entity>();
                         RoadNetworkEditor.WithEndpointSnap(CutReach,
-                            () => RoadNetworkEditor.BuildRoad(em, oldCurve, taken[0].Section, mode, context, out _, out _, null, TunnelLayout.Auto, default, again));
+                            () => RoadNetworkEditor.WithSides(sides, () => RoadNetworkEditor.AsItStood(() => RoadNetworkEditor.BuildRoad(em, oldCurve, taken[0].Section, mode, context, out _, out _, null, TunnelLayout.Auto, default, again))));
                         TakenTrack.GiveTo(em, taken, again);
+                        junctions.Laid(old, again);
+                        junctions.GiveBack(em);
                         moved.Segments.Clear();
                         moved.Alongs.Clear();
                         return moved;
@@ -543,6 +550,8 @@ namespace OpenSquare.Simulation.Stations
             }
 
             TakenTrack.GiveTo(em, taken, moved.Segments);
+            junctions.Laid(old, moved.Segments);
+            junctions.GiveBack(em);
             return moved;
         }
 
@@ -890,18 +899,25 @@ namespace OpenSquare.Simulation.Stations
         /// Lays <paramref name="chain"/> (the pieces of an earlier move, checked by the caller) again as one segment along
         /// <paramref name="line"/> with <paramref name="section"/>, joining the chain's outer nodes; the new segment, or null
         /// with <paramref name="refusal"/> (the chain is then laid again as it was). This is the one place the game joins
-        /// segments (#1553): the other platforms and the drawn street stops on the pieces go onto the new segment, and so
-        /// does what the player set on them (#1545, <see cref="TakenTrack"/>). <paramref name="was"/>, when given, gets the
+        /// segments with things on them (#1553; <see cref="RoadNetworkEditor.JoinAgain"/> joins bare ones): the other platforms and the drawn street stops on the pieces go onto the new segment, and so
+        /// does what the player set on them (#1545, <see cref="TakenTrack"/>) and at the junctions at the chain's ends (#1653,
+        /// <see cref="RelaidJunctions"/>). <paramref name="was"/>, when given, gets the
         /// pieces, to sign each stretch as it was once the track is cut again (<see cref="TakenTrack.SignAgain"/>).
         /// </summary>
         public static Entity Restore(EntityManager em, IReadOnlyList<Entity> chain, in Bezier3 line, CrossSection section, RoadVerticalMode mode,
             TerraformContext context, ref TerraformResult grading, ref RoadGrading.StructureResult structures, out string refusal, List<TakenTrack> was = null)
         {
             refusal = null;
+            RelaidJunctions junctions = RelaidJunctions.Of(em, chain);
             var taken = new List<TakenTrack>();
+            var pieces = new List<Entity>();
+            var sides = new List<Core.Setup.TrafficSides>();   // #1729: laid again for the sides they had
             foreach (Entity e in chain)
             {
-                if (em.Exists(e) && em.HasComponent<RoadSegment>(e)) taken.Add(TakenTrack.TakeUp(em, e));
+                if (!em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
+                sides.Add(SegmentSides.Of(em, e));
+                taken.Add(TakenTrack.TakeUp(em, e));
+                pieces.Add(e);
             }
 
             var created = new List<Entity>();
@@ -909,22 +925,29 @@ namespace OpenSquare.Simulation.Stations
             TerraformResult g = default;
             RoadGrading.StructureResult st = default;
             int built = RoadNetworkEditor.WithEndpointSnap(CutReach,
-                () => RoadNetworkEditor.BuildRoad(em, curve, section, mode, context, out g, out st, null, TunnelLayout.Auto, default, created));
+                () => RoadNetworkEditor.WithSides(sides.Count > 0 ? sides[0] : SegmentSides.OfMap,
+                    () => RoadNetworkEditor.BuildRoad(em, curve, section, mode, context, out g, out st, null, TunnelLayout.Auto, default, created)));
             if (built == 0 || created.Count == 0)
             {
                 refusal = RoadNetworkEditor.LastRefusedPlan != null ? RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section) : TrackSpread.NoRoom;
-                foreach (TakenTrack t in taken)
+                for (int i = 0; i < taken.Count; i++)
                 {
+                    TakenTrack t = taken[i];
+                    Core.Setup.TrafficSides had = sides[i];
                     var again = new List<Entity>();
                     RoadNetworkEditor.WithEndpointSnap(CutReach,
-                        () => RoadNetworkEditor.BuildRoad(em, t.Curve, t.Section, t.Mode, context, out _, out _, null, TunnelLayout.Auto, default, again));
+                        () => RoadNetworkEditor.WithSides(had, () => RoadNetworkEditor.AsItStood(() => RoadNetworkEditor.BuildRoad(em, t.Curve, t.Section, t.Mode, context, out _, out _, null, TunnelLayout.Auto, default, again))));
                     TakenTrack.GiveTo(em, new[] { t }, again);
+                    junctions.Laid(pieces[i], again);
                 }
 
+                junctions.GiveBack(em);
                 return Entity.Null;
             }
 
             TakenTrack.GiveTo(em, taken, created);
+            foreach (Entity e in pieces) junctions.Laid(e, created);
+            junctions.GiveBack(em);
             was?.AddRange(taken);
 
             grading = new TerraformResult { Volume = grading.Volume + g.Volume, Cost = grading.Cost + g.Cost };

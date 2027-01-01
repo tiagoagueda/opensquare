@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Victoria Falls Bridge", "unique": true, "location": {"latitude": -17.9282883, "longitude": 25.857152, "osm": "way/1425593384"}, "since": "1905-09", "build_price_eur": 35000000, "rebuild_price_eur": 35000000},
+  "landmark": {"real_name": "Victoria Falls Bridge", "unique": true, "location": {"latitude": -17.9282883, "longitude": 25.857152, "osm": "way/1425593384"}, "stands_in_for": ["core.landmarks-sub-saharan-africa/blueprints/victoria-falls-bridge-1905"], "since": "1930", "build_price_eur": 35000000, "rebuild_price_eur": 35000000, "upgrade_price_eur": 8000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-sub-saharan-africa/victoria-falls-bridge", "at": {"latitude": -17.9282883, "longitude": 25.857152, "heading_deg": 324.46}}
   ]

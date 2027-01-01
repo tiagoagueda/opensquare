@@ -33,6 +33,16 @@ namespace OpenSquare.Core.Transport
     {
         public DeliveryVehicle Vehicle;
         public long MassKg;
+
+        /// <summary>How many real vehicles, full but the last, it is drawn for (#1694): 1 unless it carries more than one takes.</summary>
+        public long StandsFor
+        {
+            get
+            {
+                long payload = Deliveries.PayloadKg(Vehicle);
+                return Math.Max(1, (MassKg + payload - 1) / payload);
+            }
+        }
     }
 
     /// <summary>
@@ -73,13 +83,14 @@ namespace OpenSquare.Core.Transport
         /// <summary>
         /// The vehicles a shipment goes in: full articulated lorries while
         /// the goods fill them, then the smallest vehicle that takes the rest.
-        /// Anything goes in at least one vehicle.
+        /// Anything goes in at least one vehicle. Where each may stand for <paramref name="pace"/> real ones (#1694) it
+        /// takes the goods of so many: fewer are drawn, of the same kinds.
         /// </summary>
-        public static List<DeliveryLoad> Split(long massKg)
+        public static List<DeliveryLoad> Split(long massKg, int pace = 1)
         {
             var loads = new List<DeliveryLoad>();
             long left = Math.Max(1, massKg);
-            long artic = PayloadKg(DeliveryVehicle.ArticulatedLorry);
+            long artic = PayloadKg(DeliveryVehicle.ArticulatedLorry) * Math.Max(1, pace);
             while (left > artic)
             {
                 loads.Add(new DeliveryLoad { Vehicle = DeliveryVehicle.ArticulatedLorry, MassKg = artic });
@@ -97,11 +108,11 @@ namespace OpenSquare.Core.Transport
         /// The vehicles a shipment goes in where lorries may not drive (a heavy-traffic ban, issue
         /// #167): vans only, full while the goods fill them, the rest in one more.
         /// </summary>
-        public static List<DeliveryLoad> SplitInVans(long massKg)
+        public static List<DeliveryLoad> SplitInVans(long massKg, int pace = 1)
         {
             var loads = new List<DeliveryLoad>();
             long left = Math.Max(1, massKg);
-            long van = PayloadKg(DeliveryVehicle.Van);
+            long van = PayloadKg(DeliveryVehicle.Van) * Math.Max(1, pace);
             while (left > van)
             {
                 loads.Add(new DeliveryLoad { Vehicle = DeliveryVehicle.Van, MassKg = van });
@@ -140,6 +151,10 @@ namespace OpenSquare.Core.Transport
                     // Logs and sawn timber by a loader's or the lorry's own grapple (#939): about 2 t a minute, as at a
                     // railhead (core.rules' timber handling; an estimate), slower at the kerb.
                     return bay == BayKind.Kerbside ? 1_000f : 2_000f;
+                case CargoClass.Livestock:
+                    // Animals walk up the lorry's ramp (#1365): as at a railway's livestock ramp (core.rules, 80 t an hour),
+                    // half that from the kerb, without pens to drive them from (an estimate).
+                    return bay == BayKind.Kerbside ? 650f : 1_300f;
             }
 
             float rate = bay switch
@@ -163,6 +178,17 @@ namespace OpenSquare.Core.Transport
         /// <summary>Seconds a vehicle stands at a bay to load or unload its goods.</summary>
         public static float HandlingSeconds(DeliveryLoad load, CargoClass cargo, BayKind bay) =>
             (SetupMinutes(load.Vehicle) + load.MassKg / RateKgPerMinute(cargo, bay)) * 60f;
+
+        /// <summary>
+        /// The same for a vehicle that stands for several real ones (<see cref="DeliveryLoad.StandsFor"/>, #1694), which use the
+        /// bay one after the other in calendar time, <paramref name="pace"/> times as fast as the vehicles drawn: a bay handles
+        /// the same tonnes a day at every pace. One sent at a faster pace than now takes no longer than one real vehicle.
+        /// </summary>
+        public static float HandlingSeconds(DeliveryLoad load, CargoClass cargo, BayKind bay, int pace)
+        {
+            long vehicles = load.StandsFor;
+            return (SetupMinutes(load.Vehicle) * vehicles + load.MassKg / RateKgPerMinute(cargo, bay)) * 60f / Math.Max(pace, vehicles);
+        }
 
         /// <summary>
         /// Whether a vehicle loads or unloads standing in the traffic lane, blocking it (issue #182):
@@ -200,7 +226,7 @@ namespace OpenSquare.Core.Transport
     /// when it does. Kerbside sites have one loading zone; vehicles that find
     /// it busy double-park instead of waiting (counted; they stand in the traffic
     /// lane while they load, issue #182, <see cref="Deliveries.StandsInLane"/>).
-    /// Times are movement-clock ticks.
+    /// An <see cref="Open"/> one has room for all. Times are movement-clock ticks.
     /// </summary>
     public sealed class BaySchedule
     {
@@ -221,6 +247,15 @@ namespace OpenSquare.Core.Transport
             m_FreeAt = new ulong[Math.Max(1, bays)];
         }
 
+        BaySchedule(BayKind kind)
+        {
+            Kind = kind;
+            m_FreeAt = Array.Empty<ulong>();
+        }
+
+        /// <summary>Room for every vehicle at once (#2119): none waits, and as it keeps no bookings one can serve many sites. It has no <see cref="Bays"/>.</summary>
+        public static BaySchedule Open(BayKind kind) => new BaySchedule(kind);
+
         /// <summary>
         /// Books a bay for a vehicle that arrives at <paramref name="arrive"/> and
         /// needs <paramref name="durationTicks"/>. Returns the tick it is done;
@@ -234,6 +269,13 @@ namespace OpenSquare.Core.Transport
         public ulong Book(ulong arrive, ulong durationTicks, out ulong waited, out bool doubleParked, out BayBooking booking)
         {
             booking = BayBooking.None;
+            if (m_FreeAt.Length == 0)
+            {
+                doubleParked = false;
+                waited = 0;
+                return arrive + durationTicks;
+            }
+
             int best = 0;
             for (int i = 1; i < m_FreeAt.Length; i++)
             {

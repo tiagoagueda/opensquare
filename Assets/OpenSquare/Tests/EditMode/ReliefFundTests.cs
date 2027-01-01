@@ -114,6 +114,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void FloodDamageIsPaidFromTheFundFirstAndNeverWaits()
+        {
+            MunicipalBudget b = Budget();
+            var fund = new ReliefFund();
+            fund.SetRate(5);
+            Close(b, 1);
+            fund.MonthClosed(b);
+            long held = fund.BalanceCents, treasury = b.BalanceCents;
+            fund.Pay(b, "flood:roads", held + treasury + 700);
+            Assert.That(fund.BalanceCents, Is.EqualTo(0));
+            Assert.That(b.BalanceCents, Is.EqualTo(-700));
+            Assert.That(b.Current.Income[ReliefFund.PayoutLine], Is.EqualTo(held));
+            Assert.That(b.Current.Expenses["flood:roads"], Is.EqualTo(held + treasury + 700));
+        }
+
+        [Test]
         public void SavesAndLoads()
         {
             MunicipalBudget b = Budget();

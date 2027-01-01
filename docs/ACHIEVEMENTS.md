@@ -149,7 +149,9 @@ listens.
 ## Which games count
 
 Cheats and community packages are chosen when a game starts and stay for that
-game. Cheats and mods turn off some achievements, not all: each achievement
+game. A console tool that changes the game, or the developer's scenario-editor
+pricing in a running city (#1809), turns off every achievement of that game for
+good (`GameSetup.TurnsOffAchievements`). Cheats and mods turn off some achievements, not all: each achievement
 declares which it still counts with, and any other cheat, or any loaded
 package of a kind it does not allow (beyond the game's own,
 `ModResolution.ModdedKinds`), turns it off for that game.
@@ -203,6 +205,9 @@ stops counting, whatever its `allows_cheats`: it is no cheat flag, so `all`
 does not forgive it (`AchievementBlock.Console`). The city import and the
 scenario's own events do not mark a game. The new cheats of the same issue
 are chosen at the start like the others; nothing turns a cheat on in a game.
+In the scenario editor, where building is free, no achievement counts either,
+from the moment the city is opened there; a city played on after it is marked
+(`GameSetup.UsedScenarioEditor`, #1809), a scenario made there is not.
 
 The check happens when an achievement would be earned: `AchievementTracker.Check`
 skips the ones that do not count (`Achievement.CountsWith`), and

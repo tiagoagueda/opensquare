@@ -83,6 +83,9 @@ namespace OpenSquare.Commands
             new FreightUndo(UndoKind.FreightStorage),
             new FreightUndo(UndoKind.TerminalPart),
             new FreightUndo(UndoKind.TerminalPreset),
+            new FreightUndo(UndoKind.DangerousGoodsMark), // #1695
+            new FreightUndo(UndoKind.WagonSorting), // #1364
+            new AirportCargoUndo(), // an airport's cargo parts and freighter stands (#1421)
             new TelecomMastUndo(),
             new TelecomCableUndo(),
             new SeaplaneUndo(UndoKind.SeaplaneBase),

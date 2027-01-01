@@ -311,9 +311,10 @@ def classic_tram(m):
     hl = L / 2 - 0.15
     floor, belt, top = 0.75, 1.5, 3.05
     m.box("paint_black", -W / 2 + 0.2, W / 2 - 0.2, 0.42, floor, -hl + 0.3, hl - 0.3)
-    m.box("livery_blue_cream", -W / 2, W / 2, floor, belt, -hl, hl)                  # lower panels
+    bw = W - 0.04                                                                    # behind its windows and doors (#1712)
+    m.box("livery_blue_cream", -bw / 2, bw / 2, floor, belt, -hl, hl)                # lower panels
     m.box("paint_white", -W / 2 - 0.005, W / 2 + 0.005, belt - 0.12, belt, -hl, hl)  # waist band
-    m.box("bus_cream", -W / 2, W / 2, belt, top - 0.3, -hl, hl)
+    m.box("bus_cream", -bw / 2, bw / 2, belt, top - 0.3, -hl, hl)
     m.box("livery_blue_cream", -W / 2 - 0.005, W / 2 + 0.005, top - 0.3, top - 0.12, -hl, hl)   # letterboard
     cv.window_row(m, W, -hl + 0.3, hl - 0.3, belt + 0.1, top - 0.4, [(-4.9, -3.5), (3.5, 4.9)], pane=1.1)
     cv.doors_both_sides(m, W, [-4.2, 4.2], 1.0, floor, top - 0.4, leaf="paint_black", frame="paint_black")
@@ -641,6 +642,36 @@ road("in-truck-art-lorry", "Painted heavy lorry", "A three-axle rigid lorry of 2
      costs=(45_000, 15, 1_000_000, 5, 0.15, 2000, 30_000), available="1980")
 
 
+# A livestock lorry (#1365), role "other" so that ordinary goods never ride in it. Sourced: India's rules for the transport of
+# animals give a floor of 6.9 by 2.4 m 12 cattle of 300 to 400 kg (Transport of Animals (Amendment) Rules, 2009, table II, awbi.gov.in, read in a search extract).
+# Estimates: everything else, the open top and the paint in the manner of the region's highway lorries. By rail there is no wagon
+# of its own: the rules of 1978 put up to ten cattle in an ordinary goods wagon of the broad gauge and six on the metre gauge, and no
+# size or weight of a cattle wagon was found, so the game's general livestock wagon serves here.
+def cattle_lorry(m):
+    from europe_vehicles import livestock_rigid
+    L, W, H, floor, cab_l = 9.2, 2.4, 3.0, 1.1, 2.05
+    hl = L / 2
+
+    def crested(c, w, z0, z1, h):
+        cab(c, w, z0, z1, h, "truck_red", low=0.55)
+        c.box("truck_yellow", -w / 2 + 0.05, w / 2 - 0.05, h, h + 0.14, z0, z1 - 0.2)                 # the roof crest
+        c.box("truck_blue", -w / 2 + 0.25, w / 2 - 0.25, h + 0.14, h + 0.28, z0, z0 + 0.5)
+
+    livestock_rigid(L=L, W=W, H=H, liv=dict(body="truck_wood", frame="truck_green", ramp="truck_wood"), pens=3, floor=floor, cab_length=cab_l, cab_height=2.75,
+                    axles=(-hl + 2.3, hl - 1.25), wheel=0.48, tyre=0.28, cab_build=crested, roof=False)(m)
+    paints = ["truck_red", "truck_yellow", "truck_blue", "truck_pink", "truck_yellow", "truck_red"]
+    z0, z1 = -hl + 0.2, hl - cab_l - 0.25
+    for i, mat in enumerate(paints):                                                                    # painted panels along the kicking board
+        a, b = z0 + (z1 - z0) * i / len(paints), z0 + (z1 - z0) * (i + 1) / len(paints)
+        for sx in (-1, 1):
+            m.box(mat, *sorted((sx * (W / 2 - 0.05), sx * (W / 2 - 0.02))), floor + 0.05, floor + 0.5, a + 0.06, b - 0.06)
+
+
+road("in-cattle-lorry", "Cattle lorry", "A two-axle lorry with a painted wooden body open to the sky for 12 cattle, 4 tonnes, and a ramp at its back, on the way to the cattle fair.", "other", 60,
+     cattle_lorry, seats=2, doors=2, cargo_t=4.2, cargo_m3=30.0, cargo_kind="livestock", loading=20, performance=(0.9, 1.9, 5.5, 120, 5.8, 12.0, 9.0, 15),
+     energy=("diesel", 0.24, 600, 520, 1.4, 25, 80), costs=(32_000, 15, 900_000, 5, 0.12, 1600, 35_000), available="1970")
+
+
 def TRACTOR_AX(hl):
     return (hl - 1.5, hl - 4.6, hl - 5.9)
 
@@ -659,9 +690,10 @@ def artic(m, trailer_kind):
     tractor.box("paint_grey", -0.5, 0.5, 0.6, 0.98, hl - 6.3, hl - 2.3)
     trailer.box("paint_grey", -W / 2 + 0.2, W / 2 - 0.2, 1.0, 1.25, -hl, hl - 3.0)
     if trailer_kind == "container":
-        trailer.box(cv.BOXES[0], -1.22, 1.22, 1.25, 3.85, -hl + 0.2, -hl + 12.4)            # a 40 ft box on the chassis
+        node = trailer.child(cv.CONTAINER_LOAD, (0.0, 0.0, 0.0))
+        node.box(cv.BOXES[0], -1.22, 1.22, 1.25, 3.85, -hl + 0.2, -hl + 12.4)               # a 40 ft box on the chassis
         for sx in (-1, 1):
-            trailer.box("paint_black", sx * 1.22 - 0.03, sx * 1.22 + 0.03, 1.25, 3.85, -hl + 0.2, -hl + 12.4)
+            node.box("paint_black", sx * 1.22 - 0.03, sx * 1.22 + 0.03, 1.25, 3.85, -hl + 0.2, -hl + 12.4)
     else:
         trailer.tube("paint_silver", (0, 2.25, -hl + 0.1), (0, 2.25, hl - 3.2), 1.0, 1.0, seg=12)
         trailer.box("paint_grey", -0.4, 0.4, 3.2, 3.35, -hl + 2.0, hl - 5.0)

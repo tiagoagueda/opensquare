@@ -120,6 +120,39 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AWorksWhoseGoodsAreDaysAwayNeedsQuickerDeliveriesNotASupplier()
+        {
+            EconomyWorld w = World(0, out _);
+            Firm mill = Found(w, "mill", "industrial", 300);
+            Staff(mill, 3);
+            long daily = mill.Industry.Inputs.Single().MuKept(mill.Workers);
+            mill.Stock[0] = 0;
+            mill.DeliveryDays[0] = 5;
+            mill.InTransit[0] = daily;
+            FirmNeed need = w.FirmsInNeed().Single();
+            Assert.That(need.Kind, Is.EqualTo(FirmNeedKind.Inputs));
+            Assert.That(need.Help, Is.EqualTo(FirmHelp.SlowDeliveries));
+            Assert.That(need.Good, Is.EqualTo(0));
+            Assert.That(need.Days, Is.EqualTo(5));
+
+            mill.InTransit[0] = daily - 1;
+            need = w.FirmsInNeed().Single();
+            Assert.That(need.Help, Is.EqualTo(FirmHelp.SupplierLinks), "with less than a day's use on the way it lacks a supplier");
+            Assert.That(need.Days, Is.EqualTo(0));
+
+            mill.InTransit[0] = daily * 5;
+            mill.DeliveryDays[0] = EconomyWorld.SlowDeliveryDays - 1;
+            Assert.That(w.FirmsInNeed().Single().Help, Is.EqualTo(FirmHelp.SupplierLinks), "a day on the way is not slow");
+
+            mill.DeliveryDays[0] = 5;
+            mill.Stock[0] = daily;
+            Assert.That(w.FirmsInNeed(), Is.Empty, "with a day's worth it is not short, however long its orders take");
+        }
+
+        [Test]
+        public void TheHelpsKeepTheirNumbers() => Assert.That((int)FirmHelp.SlowDeliveries, Is.EqualTo(System.Enum.GetValues(typeof(FirmHelp)).Length - 1), "added last");
+
+        [Test]
         public void ADarkWorksIsNotShortOfInputsBecauseNobodyWorksThere()
         {
             EconomyWorld w = World(0, out _);
@@ -182,7 +215,7 @@ namespace OpenSquare.Tests
         public void FlowLinesRunBetweenSquareCentresHeaviestFirstAndSkipLoops()
         {
             var map = new CargoLensMap(new[] { Load(1_000, 100, 1_100), Load(9_000, 100, 2_100), Load(50_000, 100, 200) });
-            List<CargoLine> lines = map.Lines;
+            List<CargoLine> lines = map.LinesOf(_ => true);
             Assert.That(lines.Count, Is.EqualTo(2), "a trip inside one square is no line");
             Assert.That(lines[0].MassKg, Is.EqualTo(9_000));
             Assert.That(lines[0].FromX, Is.EqualTo(250f));
@@ -194,7 +227,7 @@ namespace OpenSquare.Tests
         {
             var shipments = new List<Shipment>();
             for (int i = 1; i <= 45; i++) shipments.Add(Load(1_000 * i, 0, 600 * i));
-            Assert.That(new CargoLensMap(shipments).Lines.Count, Is.EqualTo(CargoLensMap.MaxLines));
+            Assert.That(new CargoLensMap(shipments).LinesOf(_ => true).Count, Is.EqualTo(CargoLensMap.MaxLines));
         }
 
         [Test]

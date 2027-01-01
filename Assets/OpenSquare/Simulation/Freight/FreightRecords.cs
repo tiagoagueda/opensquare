@@ -30,6 +30,7 @@ namespace OpenSquare.Simulation.Freight
                 Id = PersistentIds.Of(em, e), Number = t.Number, Name = t.Name.ToString(), Facility = PersistentIds.Of(em, t.Facility), GateX = t.GateX, GateZ = t.GateZ,
                 Connection = t.Connection, LegacyAccess = t.LegacyAccess != 0, OpenMinute = t.OpenMinute, CloseMinute = t.CloseMinute, Days = t.Days,
                 FirmBuilding = (ulong)t.FirmBuilding, Train = train.Train.ToString(), Automatic = train.Automatic != 0, Operator = t.Operator.ToString(),
+                Sorts = t.Sorts != 0, Yard = t.Yard != 0, YardTrack = PersistentIds.Of(em, t.YardTrack), YardX = t.YardAt.x, YardZ = t.YardAt.y,
             };
         }
 
@@ -65,7 +66,7 @@ namespace OpenSquare.Simulation.Freight
             };
         }
 
-        internal static (FreightTerminal terminal, FreightTerminalTrain train) ToTerminal(in FreightTerminalState.Terminal t, Entity facility)
+        internal static (FreightTerminal terminal, FreightTerminalTrain train) ToTerminal(in FreightTerminalState.Terminal t, Entity facility, Entity yardTrack)
         {
             var name = default(FixedString64Bytes);
             name.CopyFromTruncated(t.Name);
@@ -77,6 +78,7 @@ namespace OpenSquare.Simulation.Freight
             {
                 Number = t.Number, Name = name, Facility = facility, GateX = t.GateX, GateZ = t.GateZ, Connection = t.Connection,
                 LegacyAccess = (byte)(t.LegacyAccess ? 1 : 0), OpenMinute = t.OpenMinute, CloseMinute = t.CloseMinute, Days = t.Days, FirmBuilding = (long)t.FirmBuilding, Operator = by,
+                Sorts = (byte)(t.Sorts ? 1 : 0), Yard = (byte)(t.Yard ? 1 : 0), YardTrack = yardTrack, YardAt = new float2(t.YardX, t.YardZ),
             }, new FreightTerminalTrain { Train = train, Automatic = (byte)(t.Automatic ? 1 : 0) });
         }
 
@@ -175,7 +177,8 @@ namespace OpenSquare.Simulation.Freight
                 if (s.Kind != FreightStorageKind.Shed && FreightQueries.IsOther(em, terminal, false)) reason = FreightPartChecks.NotHere;
                 if (reason != null) return false;
                 var ground = new List<Rect2> { FreightQueries.GroundOf(new float2(s.CentreX, s.CentreZ), new float2(s.SizeX, s.SizeZ), s.Yaw) };
-                reason = FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, FreightQueries.HeightOf(s.Kind), false, terminal: Among(s.Flags, terminal));
+                reason = FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, FreightQueries.HeightOf(s.Kind), false, terminal: Among(s.Flags, terminal))
+                    ?? FreightQueries.BackRefusal(em, FreightQueries.SiteLike(em, ToStore(s, terminal)), ground, s.Flags);
                 if (reason != null) return false;
                 terminal = Again(em, terminal, t, yard);
                 FreightEditor.Again(em, ToStore(s, terminal), s.Id, "Freight store");
@@ -210,7 +213,8 @@ namespace OpenSquare.Simulation.Freight
             if (p.Host == LoadingHost.Ground)
             {
                 ground.Add(FreightQueries.GroundOf(new float2(p.CentreX, p.CentreZ), new float2(p.SizeX, p.SizeZ), p.Yaw));
-                return FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, height, false, terminal: Among(p.Flags, terminal));
+                return FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, height, false, terminal: Among(p.Flags, terminal))
+                    ?? FreightQueries.BackRefusal(em, FreightQueries.SiteLike(em, ToPlace(p, terminal, Entity.Null, Entity.Null)), ground, p.Flags);
             }
 
             if (p.Host == LoadingHost.Platform)
@@ -230,7 +234,8 @@ namespace OpenSquare.Simulation.Freight
             if (FreightQueries.Overlapping(em, segment, p.Side, p.From, p.To, Entity.Null) != Entity.Null) return FreightQueries.PlaceThere;
             if (FreightQueries.PlatformOn(em, segment, p.Side, p.From, p.To)) return FreightQueries.PlatformThere;
             FreightQueries.Strip(track, p.From, p.To, p.Side, p.Width, ground);
-            return FreightQueries.SiteRefusal(em, ground, FreightQueries.NodesOf(em, segment), segment, Entity.Null, height, p.Kind == LoadingPlaceKind.ContainerGantry, terminal: Among(p.Flags, terminal), lot: lot);
+            return FreightQueries.SiteRefusal(em, ground, FreightQueries.NodesOf(em, segment), segment, Entity.Null, height, p.Kind == LoadingPlaceKind.ContainerGantry, terminal: Among(p.Flags, terminal), lot: lot)
+                ?? FreightQueries.BackRefusal(em, FreightQueries.SiteLike(em, ToPlace(p, terminal, segment, Entity.Null)), ground, p.Flags);
         }
 
         /// <summary>The terminal a part goes back to: itself, or built again with the yard it was made from when they went with their last part.</summary>
@@ -246,7 +251,7 @@ namespace OpenSquare.Simulation.Freight
                 TransportEditor.Bump(em);
             }
 
-            (FreightTerminal data, FreightTerminalTrain train) = ToTerminal(t, facility);
+            (FreightTerminal data, FreightTerminalTrain train) = ToTerminal(t, facility, t.YardTrack != 0 ? FreightQueries.ById<RoadSegment>(em, (long)t.YardTrack) : Entity.Null);
             if (facility == Entity.Null) data.LegacyAccess = 0;
             Entity e = FreightEditor.Again(em, data, t.Id, "Freight terminal");
             em.AddComponentData(e, train);

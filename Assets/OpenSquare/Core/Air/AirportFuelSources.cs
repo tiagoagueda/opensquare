@@ -72,7 +72,7 @@ namespace OpenSquare.Core.Air
     /// or the map's edge; the one that gives most is used. Plain whole-number
     /// arithmetic on saved state, in a fixed order, so every machine agrees.
     /// </summary>
-    public sealed class FuelMap
+    public sealed partial class FuelMap
     {
         /// <summary>The city's oil pipelines; null: none.</summary>
         public OilPipelines Pipes;
@@ -123,6 +123,7 @@ namespace OpenSquare.Core.Air
             }
 
             plan.Fuel.Links = links;
+            plan.Fuel.RailLitresPerDay = RailL(plan, day, r);   // issue #1421
         }
 
         FuelLink LinkOf((float x, float z) end, long flow, long day, AerodromeRules rules, Dictionary<int, long> netTaken, long[] sourceTaken)

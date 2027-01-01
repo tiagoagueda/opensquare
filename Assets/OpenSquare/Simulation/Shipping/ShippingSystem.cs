@@ -137,7 +137,9 @@ namespace OpenSquare.Simulation.Shipping
             }
 
             s_RoadVersion = version;
-            net.SetCrossings(CollectCrossings(em, MapSession.Current));
+            List<WaterwayCrossing> over = CollectCrossings(em, MapSession.Current);
+            CanalTunnelLines.AddRoofs(em, over);   // #1679
+            net.SetCrossings(over);
         }
 
         /// <summary>
@@ -273,9 +275,18 @@ namespace OpenSquare.Simulation.Shipping
             }
 
             RefreshCrossings(em);
-            BoatType feeder = BoatTypes.Get("container-feeder");
-            WaterwayRoute route = feeder == null ? null : RouteBetween(exit, quay, feeder.Fit);
+            WaterwayRoute route = CargoLane(exit, quay);
             return route == null ? 0 : (long)Math.Round(route.Length);
+        }
+
+        /// <summary>
+        /// The way a cargo ship sails between where a sea lane leaves the map and a quay (the container feeder's,
+        /// <see cref="CargoLaneMetres"/>), or null when the water does not join them. Shared: do not change it.
+        /// </summary>
+        public static WaterwayRoute CargoLane(Vector2 exit, Vector2 quay)
+        {
+            BoatType feeder = BoatTypes.Get("container-feeder");
+            return feeder == null ? null : RouteBetween(exit, quay, feeder.Fit);
         }
 
         /// <summary>Starts afresh when another map opened (a new game); a loaded game's section has set the boats already.</summary>

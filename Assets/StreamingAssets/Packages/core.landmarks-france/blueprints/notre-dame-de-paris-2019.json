@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Notre-Dame de Paris (after the fire)",
+  "author": "OpenSquare",
+  "description": "What the fire of 15 April 2019 left: the towers and the vaults, without the roof and the flèche.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Cathédrale Notre-Dame de Paris", "unique": true, "location": {"latitude": 48.8528979, "longitude": 2.3498345, "osm": "way/201611261"}, "stands_in_for": ["core.landmarks-france/blueprints/notre-dame-de-paris-1864"], "since": "2019-04", "rebuild_price_eur": 850000000, "loss": true},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[49.96, -58.91], [77.1, -4.72], [-49.96, 58.91], [-77.1, 4.72]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-france/notre-dame-de-paris-2019", "at": {"latitude": 48.8528979, "longitude": 2.3498345, "heading_deg": 296.6}}
+  ]
+}

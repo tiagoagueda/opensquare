@@ -184,8 +184,13 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     the manifest declares. "Check" on an item loads the package against
     this build: its manifest (game range, plugin API, dependencies against
     what is installed), every file the manifest lists being there, road
-    presets parsing, every `assets/<id>/asset.toml` parsing with its model
-    present, and Lua plugins calling only `game.*` functions this game has
+    and rail presets the game would take (built as `RoadPresetLoader` builds
+    them, #1681: one it would leave out fails the package, with the loader's
+    sentence), every `assets/<id>/asset.toml` parsing with its model
+    present, the road presets that decks (#1681) and blueprints (#1711) name
+    being the package's own, the game's or a dependency's (a warning in the
+    log, not a failure; a blueprint's road that brings its own cross-section
+    needs none), and Lua plugins calling only `game.*` functions this game has
     (`ModVerification.LuaGameFunctions`, kept in step with
     `Scripting/LuaSandbox.cs`; comments and strings are ignored). The
     result is kept in `<content folder>/verification.toml`
@@ -1649,6 +1654,13 @@ only: no country is named in the code. The game ships, among others,
 `core.kit-us` (the United States) and the Canada kit in `core.region-north-america` (#779), and the
 culture names in `core.names`.
 
+The `ruleset` of a kit is what a new game on a map of its countries plays by when neither a scenario
+nor the player chose one (#1795). In order: the scenario's ruleset; the player's; the one the map's
+country's kit names; a loaded ruleset whose own `country` is the map's (the first by id); the default
+one. The new-game page picks it in the list beforehand and says why. When the package of a kit's
+ruleset is missing or switched off, the game says so and goes on to the next in order. A saved game
+keeps the ruleset it was made with.
+
 ```toml
 id = "us"                        # lower case letters, digits and '-'
 name = "United States"
@@ -1661,6 +1673,7 @@ packages = ["core.europe-signs", "core.vehicles-united-states"]   # packages the
 region = "north-america"         # optional (#962): the world region the kit is of; left out, the region of its countries
 picture = "core.kit-us/strip-mall"   # optional (an example id): an asset whose picture stands for the region on the new-game page
 traffic = "right"                # optional: "left" or "right", the side a new game on the kit's country drives on
+# traffic_exceptions = ["VU"]    # optional (#1503): those of the kit's countries that drive on the other side
 calendar = "core.festive/north-america"   # optional (#761, #785): its festive lights and city events, "Region calendars" below
 
 [signs]                          # speed limit signs of its own (SpeedSignStyle); or, above the first table,
@@ -1690,7 +1703,7 @@ bay_lines = true                 # lines between parking bays; taxi_text, police
 box_colour = "yellow"            # "white" or "yellow": box junctions and stretches kept clear; hatch_colour the same
 words = "STOP, SLOW, LOOK RIGHT" # what the text tool offers: Latin capitals, digits and - / ! + .
 
-[currency]                       # money shown (Currency); display only, as the ruleset's currency table is
+[currency]                       # money shown when the ruleset names no currency; display only, as the ruleset's table is
 code = "USD"
 symbol = "$"
 format = "{symbol}{amount}"
@@ -1744,10 +1757,18 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
   `pedestrian_barrier` (#730). The model must be in a loaded package; otherwise the game's own is placed. The
   model's frame is the game's own model's: the same origin, facing and size class. An unknown slot
   leaves the kit out.
+- **`[currency]`.** A game shows its ruleset's currency; when the ruleset names none, as the default one,
+  it shows that of the kit in force (#1629); when neither names one, bare numbers. It is not saved: a
+  game saved before its kit had a currency shows it once loaded. Only how money is written changes, never an
+  amount. The keys are the ruleset's ([RULESETS.md](RULESETS.md#currency)).
 - **`traffic`.** A new game on the kit's country drives on that side when the player left the
-  sides at their defaults. A save keeps its own sides.
+  sides at their defaults. A save keeps its own sides. A kit for several countries lists those that
+  drive on the other side in `traffic_exceptions` (#1503): the Pacific kit keeps left, and Vanuatu,
+  Palau, Micronesia and the Marshall Islands keep right. A country in no kit keeps right, so every one that
+  drives on the left is in one (#1713): `europe-left` in `core.europe-signs` says it for Ireland, Malta and
+  Cyprus and says nothing else, and the `africa` kit for those of its countries with no kit of their own.
 - **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
-  names no countries.
+  names no countries, or those that have no kit of their own and need something said (`africa`, `latin-america`).
 - **Not in a kit yet:** rail gauges. Which assets show is the asset's
   own `regions` and `countries` (ASSETS.md, "Worldwide content"), not the kit's `packages`.
 
@@ -2218,7 +2239,7 @@ error, so a typo is caught. The events, and their fields:
 | `proposal_enacted`, `proposal_settled` | `id`, `kind`, `cost` (cents), `stage` (`rejected`, `withdrawn`...), `sponsor_party`; `x`, `z` when it has a place |
 | `news` | `id`, `kind` (`election`, `scandal`, `protest`...), `headline` (the English template, `{0}` unfilled), `args` and `arg1`, `arg2`... (its values: strings, numbers, booleans), `party`, `sentiment` (-10 000 to 10 000), `importance` (0 to 3); `x`, `z`, `radius` when local |
 | `notification` | `area`, `importance` (`info`, `notable`, `warning`, `critical`), `source`, `message` (the title's English template, `{0}` unfilled; empty when it was posted as plain text), `args` and `arg1`, `arg2`... (its values); `x`, `z` when it has a place. No title or body: they are in the player's language (#513) |
-| `economy_month` | `year`, `month` (the month just closed), `firms`, `employed`, `in_commuters`, `vacancies`, `seekers`, `imports` and `balance` (cents) |
+| `economy_month` | `year`, `month` (the month just closed), `firms`, `employed`, `in_commuters`, `vacancies`, `seekers`, `imports`, `exports` and `balance` (cents) |
 
 - **When.** Systems publish to the bus (`PluginEvents`, in
   `Core/Modding/PluginEvents.cs`) while a simulation tick runs; at the end

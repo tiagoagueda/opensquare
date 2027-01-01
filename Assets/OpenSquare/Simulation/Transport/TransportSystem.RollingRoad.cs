@@ -46,8 +46,9 @@ namespace OpenSquare.Simulation.Transport
                 {
                     Work = t, Train = train, At = at, Figures = RollingRoadLines.Figures(AssetCatalog.Current, t, train, TransitRules.Current.CarShuttles ?? ShuttleRules.Default),
                 };
+                BarWaiting(em, sim, t, at, train.Id, TerminalServiceKind.RollingRoad);
                 FreightYard yard = info[kv.Key];
-                int held = t.Holds(rules, train.LengthMetres);
+                int held = t.Holds(rules, train.LengthMetres, true);
                 yard.TrainsHeld = FreightServicePlan.OpenForGoods(t) ? math.min(yard.TrainsHeld, held) : held;
                 info[kv.Key] = yard;
             }
@@ -81,8 +82,7 @@ namespace OpenSquare.Simulation.Transport
                 float2 edge = edges[p.End];
                 sites.Add((new RollingRoadSite
                 {
-                    // Dangerous goods wait for their flag (phase 3).
-                    Line = p.Number, Gate = t.Work.Gate, RailwayEnd = new MapPoint((int)math.round(edge.x), (int)math.round(edge.y)), DangerousGoods = false,
+                    Line = p.Number, Gate = t.Work.Gate, RailwayEnd = new MapPoint((int)math.round(edge.x), (int)math.round(edge.y)), DangerousGoods = t.Work.RollingRoadTakesDangerous,
                 }, t.Figures));
             }
 

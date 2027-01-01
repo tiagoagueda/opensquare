@@ -71,6 +71,40 @@ namespace OpenSquare.Core.Assets
             };
         }
 
+        /// <summary>
+        /// What draws visitors to a landmark of several pieces, which counts as one attraction (#1623, #1682), with the
+        /// index of the piece they come to in <paramref name="lead"/> (-1 for none). The pieces that say they are open to
+        /// visitors speak for the whole: it takes the terms of the one that draws the most (the first of equal ones), the
+        /// places of all of them together, and as its ticket the average of theirs by their places. So the viewpoint in a
+        /// bridge's pier is what is visited, and not the bridge, and a precinct holds what its buildings hold together.
+        /// When no piece says anything, the one that draws the most by its size stands for the whole. Null for no visitors.
+        /// </summary>
+        public static AttractionSpec OfWhole(IReadOnlyList<AssetDefinition> pieces, out int lead)
+        {
+            lead = -1;
+            if (pieces == null) return null;
+            bool declared = false;
+            foreach (AssetDefinition a in pieces) declared |= a?.Attraction?.Spec != null && !a.Attraction.None;
+            AttractionSpec best = null;
+            double places = 0, tickets = 0;
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                if (declared && pieces[i]?.Attraction == null) continue;
+                AttractionSpec s = Of(pieces[i]);
+                if (s == null) continue;
+                places += s.CapacityPerDay;
+                tickets += (double)s.TicketCents * s.CapacityPerDay;
+                if (best != null && s.Points <= best.Points) continue;
+                best = s;
+                lead = i;
+            }
+
+            if (best == null || !declared) return best;
+            best.CapacityPerDay = (int)Math.Min(places, int.MaxValue); // Of made it for us: no asset's own terms change
+            best.TicketCents = (long)Math.Round(tickets / places);
+            return best;
+        }
+
         static AttractionSpec Guess(AssetDefinition a) =>
             AttractionSpec.ForLandmark(a.HeightMetres, a.WidthMetres, a.DepthMetres, !string.IsNullOrEmpty(a.RealName));
 

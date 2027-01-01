@@ -52,8 +52,11 @@ namespace OpenSquare.Tests
         {
             TrafficSim sim = Street();
             var service = new BusService();
-            service.SetBerths(new Dictionary<long, StopBerths> { [2] = StopBerths.Shared(berths, berths * 35f) });
-            service.Rebuild(sim, new[] { Line(1, "tram.lowfloor"), Line(2, null) }, 0);
+            float length = berths == 1 ? 30f : 70f; // as long as the tram, or room for both
+            service.SetBerths(new Dictionary<long, StopBerths> { [2] = StopBerths.Shared(berths, length) });
+            BusLineInput[] lines = { Line(1, "tram.lowfloor"), Line(2, null) };
+            foreach (BusLineInput line in lines) line.StopFronts = new Dictionary<long, float> { [2] = length * 0.5f }; // both from its far end, as at every drawn stop
+            service.Rebuild(sim, lines, 0);
             BusService.Run tram = service.LineByNumber(1).Runs[0], bus = service.LineByNumber(2).Runs[0];
             bool In(BusService.Run r) => r.Agent < 0 && r.At == 0 && r.Bay >= 0;
 
@@ -85,6 +88,33 @@ namespace OpenSquare.Tests
             Assert.That(service.Stats.NoRoute, Is.EqualTo(0));
             Assert.That(service.Stats.Lost, Is.EqualTo(0));
             if (berths == 1) Assert.That(otherLane, Is.False);
+        }
+
+        [Test]
+        public void TwoBusesStandWhereThereIsABerthForOneTram()
+        {
+            // #1611: away from capes too, the length decides: two 12 m buses in the 30 m of one tram.
+            TrafficSim sim = Street();
+            var service = new BusService();
+            service.SetBerths(new Dictionary<long, StopBerths> { [2] = StopBerths.Shared(1, 30f) });
+            BusLineInput[] lines = { Line(1, null), Line(2, null) };
+            foreach (BusLineInput line in lines) line.StopFronts = new Dictionary<long, float> { [2] = 15f };
+            service.Rebuild(sim, lines, 0);
+            BusService.Run a = service.LineByNumber(1).Runs[0], b = service.LineByNumber(2).Runs[0];
+            float length = service.LineByNumber(1).ProfileFor(a).Length;
+            int together = 0;
+            for (int i = 0; i < 40 * 60 * SimConstants.TicksPerSecond; i++)
+            {
+                sim.Step(sim.Tick + 1);
+                service.Update(sim.Tick, Noon);
+                if (a.Agent >= 0 || b.Agent >= 0 || a.At != 0 || b.At != 0 || a.Bay < 0 || b.Bay < 0) continue;
+                together++;
+                Assert.That(a.Bay, Is.Not.EqualTo(b.Bay));
+                Assert.That(math.abs(a.Distance - b.Distance), Is.GreaterThanOrEqualTo(length + StopBerths.GapMetres - 0.1f), "one behind the other, tick " + sim.Tick);
+            }
+
+            Assert.That(together, Is.GreaterThan(0));
+            Assert.That(service.Stats.Lost, Is.EqualTo(0));
         }
 
         [Test]

@@ -307,6 +307,14 @@ namespace OpenSquare.Core.Air
             return true;
         }
 
+        /// <summary>Finishes everything still being built on day <paramref name="today"/> (the instant-construction cheat turned on mid-game).</summary>
+        public void OpenAll(long today)
+        {
+            bool changed = false;
+            foreach (SeaplaneBase b in m_Bases.Values) changed |= b.Plan.OpenAll(today);
+            if (changed) Touch();
+        }
+
         /// <summary>Call after changing a base's plan or name.</summary>
         public void Touch() => Revision++;
 

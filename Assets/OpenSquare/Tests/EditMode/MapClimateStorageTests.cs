@@ -44,6 +44,84 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARealMapFarFromTheStationsHasItsPlacesClimateAtItsHeight()
+        {
+            MapDefinition d = MapDefinition.Create(1024f, 1024f, 8f);
+            d.CentreLatitude = -1.29;
+            d.CentreLongitude = 36.82;
+            MapStorage.WriteTiles(m_Folder, "Nairobi", d, new FlatHeightSource(1700f));
+            TerrainMap map = MapStorage.Load(m_Folder, out _);
+            Assert.That(map.TimeZoneId, Is.EqualTo("Africa/Nairobi"));
+            Assert.That(map.Climate.StationHeight, Is.EqualTo(1700f).Within(1f));
+            Assert.That(map.Climate.AnnualMeanTemperature, Is.EqualTo(19f).Within(2f));
+            Assert.That(File.ReadAllText(Path.Combine(m_Folder, ClimateFile.FileName)), Does.Contain("CRU TS"));
+        }
+
+        [Test]
+        public void AMapMadeBeforeTheWorldGridGetsItsPlacesClimateAndClock()
+        {
+            MapDefinition d = MapDefinition.Create(1024f, 1024f, 8f);
+            d.CentreLatitude = 19.08;
+            d.CentreLongitude = 72.88;
+            MapStorage.WriteTiles(m_Folder, "Mumbai", d, new FlatHeightSource(10f));
+            string file = Path.Combine(m_Folder, ClimateFile.FileName), json = Path.Combine(m_Folder, MapStorage.MapFileName);
+            MapStorage.WriteClimate(m_Folder, ClimateCatalog.Generic(19.08), ClimateCatalog.GenericSource);
+            File.WriteAllText(json, File.ReadAllText(json).Replace("Asia/Kolkata", "Etc/GMT-5"));
+            string before = File.ReadAllText(file);
+
+            TerrainMap map = MapStorage.Load(m_Folder, out _);
+            Assert.That(map.Climate.Precipitation[6], Is.GreaterThan(500f), "the monsoon");
+            Assert.That(map.TimeZoneId, Is.EqualTo("Asia/Kolkata"));
+            Assert.That(File.ReadAllText(file), Is.EqualTo(before), "the file stays as it was");
+
+            // One a player changed is the player's, though its source still says the game's.
+            Climate edited = ClimateCatalog.Generic(19.08);
+            edited.Precipitation[6] = 77f;
+            MapStorage.WriteClimate(m_Folder, edited, ClimateCatalog.GenericSource);
+            Assert.That(MapStorage.Load(m_Folder, out _).Climate.Precipitation[6], Is.EqualTo(77f).Within(1e-3f));
+
+            // The same numbers from anywhere else are the player's.
+            MapStorage.WriteClimate(m_Folder, ClimateCatalog.Generic(19.08), "edited");
+            Assert.That(MapStorage.Load(m_Folder, out _).Climate.Precipitation[6], Is.EqualTo(ClimateCatalog.Generic(19.08).Precipitation[6]).Within(1e-3f));
+        }
+
+        [Test]
+        public void AnInventedMapKeepsItsHazards()
+        {
+            MapDefinition d = MapDefinition.Create(2048f, 2048f, 8f);
+            var invented = new TerrainMap(d, new ProceduralHeightSource(ProceduralSettings.Default(5))) { HazardsId = "earthquakes" };
+            Assert.That(MapStorage.FromDescription(MapStorage.Describe(invented, "Invented"), null, out _).HazardsId, Is.EqualTo("earthquakes"));
+            invented.HazardsId = null;
+            Assert.That(MapStorage.FromDescription(MapStorage.Describe(invented, "Invented"), null, out _).HazardsId, Is.Null);
+        }
+
+        [Test]
+        public void AMapTheFirstReleaseWouldPlayDifferentlyHasAVersionItRefuses()
+        {
+            // 0.1.0-rc.1 reads map.json up to version 5 and looks at neither the generator nor the hazards.
+            MapDefinition d = MapDefinition.Create(2048f, 2048f, 8f);
+            foreach (int shape in new[] { 0, 3, ProceduralSettings.CurrentShape })
+            foreach (string hazards in new[] { null, "usual", "earthquakes" })
+            {
+                ProceduralSettings s = ProceduralSettings.Default(5);
+                s.Shape = shape;
+                using var map = new TerrainMap(d, new ProceduralHeightSource(s)) { HazardsId = hazards };
+                string json = MapStorage.Describe(map, "Invented");
+                bool same = shape <= 3 && hazards != "earthquakes";
+                Assert.That(json, Does.Contain(!same ? "\"Version\": 6" : shape == 3 ? "\"Version\": 4" : "\"Version\": 1"), $"generator {shape}, hazards {hazards}");
+                using TerrainMap read = MapStorage.FromDescription(json, null, out _);
+                Assert.That(((ProceduralHeightSource)read.Source).Settings.Shape, Is.EqualTo(shape));
+                Assert.That(read.HazardsId, Is.EqualTo(hazards));
+            }
+
+            // Whatever its ground is kept as; and a kind this game does not have is never played as the usual ones.
+            using var flat = new TerrainMap(d, new FlatHeightSource(10f)) { HazardsId = "quiet" };
+            string plain = MapStorage.Describe(flat, "Flat");
+            Assert.That(plain, Does.Contain("\"Version\": 6"));
+            Assert.Throws<InvalidDataException>(() => MapStorage.FromDescription(plain.Replace("\"quiet\"", "\"dragons\""), null, out _));
+        }
+
+        [Test]
         public void AHandEditedClimateFileIsUsedAndABrokenOneFallsBack()
         {
             MapDefinition d = MapDefinition.Create(1024f, 1024f, 8f);

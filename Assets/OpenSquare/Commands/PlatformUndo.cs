@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Politics;
@@ -64,9 +65,11 @@ namespace OpenSquare.Commands
             if (PartsUse(em, platform) || PartsUse(em, IslandFaces.Other(em, platform))) return UndoOutcome.Refused(Translations.Mark("Parts stand on it now: remove them first."));
             if (LinePlatforms.RemovalRefusal(em, platform) is string lines) return UndoOutcome.Refused(lines);
             NetworkUndo.BuiltThen(em, platform, undo, out NetworkBuilt built);
+            Entity otherFace = IslandFaces.Other(em, platform);
+            if (otherFace != Entity.Null) PlatformCuttings.PutBack(em, otherFace, 0);   // #1609: an island's other face dug after this one
             PlatformCuttings.PutBack(em, platform, 0);   // #1536: before the platform goes, which keeps what it dug
             StationEditor.RemovePlatform(em, platform);
-            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport"));
+            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport", ProjectTags.ForTransport(Core.Transport.TransportFacilityKind.RailStation)));
         }
 
         static UndoOutcome UndoResize(UndoBuildCommand undo, EntityManager em)
@@ -81,7 +84,7 @@ namespace OpenSquare.Commands
             if (before.Carried) em.SetComponentData(platform, before.Structure);
             else em.RemoveComponent<PlatformStructure>(platform);
             StationEditor.Reshape(em, platform, before.From, before.To, before.Width, before.EndWidth);
-            long refund = NetworkUndo.Refund(new NetworkBuilt { CalendarMs = before.CalendarMs, PaidCents = before.PaidCents }, undo.Editor, "refund:transport");
+            long refund = NetworkUndo.Refund(new NetworkBuilt { CalendarMs = before.CalendarMs, PaidCents = before.PaidCents }, undo.Editor, "refund:transport", ProjectTags.ForTransport(Core.Transport.TransportFacilityKind.RailStation));
             if (before.PaidCents > 0)
             {
                 Platform p = em.GetComponentData<Platform>(platform);

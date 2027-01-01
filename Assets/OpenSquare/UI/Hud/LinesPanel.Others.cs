@@ -397,10 +397,15 @@ namespace OpenSquare.UI
 
                 case NamedLineKind.Helicopter:
                 {
-                    HeliLine line = HeliShuttleSystem.Of(em.World)?.Lines.Line(number);
+                    HeliShuttleSystem helicopters = HeliShuttleSystem.Of(em.World);
+                    HeliLine line = helicopters?.Lines.Line(number);
                     if (line == null) break;
                     HeliShuttleDay day = line.Stats.LastDay;
                     if (!line.Flying) figures.Add(Translations.T("Not flying: a pad is gone, its craft is not yet on the market, or its way is refused."));
+                    // The town has closed in on a pad (#1728): it flies on.
+                    Dictionary<long, HeliPad> pads = helicopters.Pads(em, out _);
+                    if (HeliLineSet.OutgrownWarning(line, id => pads.TryGetValue(id, out HeliPad p) ? p : (HeliPad?)null, id => TransportContent.Current.Helicopters.Find(id)) is string warning)
+                        figures.Add(Translations.T(warning));
                     // TRANSLATORS: A text in the lines panel. {0} is the departures; {1} is a number; {2} is a number; {3} is an amount of money; {4} is an amount of money
                     figures.Add(Translations.T("Last day: {0} flights, {1} passengers ({2} to or from planes), fares {3}, costs {4}.",
                         day.Departures, DisplayUnits.Count(day.Passengers), DisplayUnits.Count(day.AirportPassengers),

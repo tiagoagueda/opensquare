@@ -185,9 +185,9 @@ pieces that make it up. Names in **bold** are other systems in this list.
   all layers), and a layer whose source says where it has content is
   sparse: it exists only where there is something to hold, in memory, in
   saves and in the map file (see "Cell sizes and sparse layers" in
-  [MAPS.md](MAPS.md)). To be added: **number layers**
-  beside today's category layers, with values blended between cells, for
-  the fields below. Layers that can be worked out from the city are rebuilt
+  [MAPS.md](MAPS.md)). Beside the category layers are
+  **number layers**, with values blended between cells
+  ([design/LAYERS.md](design/LAYERS.md)), for fields like those below. Layers that can be worked out from the city are rebuilt
   and never saved; only what players do and what changes slowly is saved.
   Proposed layers:
 
@@ -600,7 +600,8 @@ different roles (mayor, treasurer, transport manager, ...).
 
 Built: the network transport and lockstep sessions, serverless (mesh, the
 default) or with a server (star), with joins in progress, drops and hash
-exchange; not yet wired into the game loop (#371, [MULTIPLAYER.md](MULTIPLAYER.md)).
+exchange; the Multiplayer page hosts and joins games, which the game loop
+runs in step ([MULTIPLAYER.md](MULTIPLAYER.md)).
 
 ## Decisions
 
@@ -686,6 +687,10 @@ From Tiago, 19 November 2026.
   tolls once traffic drives people's trips) adds the weight, and what agents
   do (congestion, loads, a household's commute) stays as simulated. See
   [PEOPLE.md](PEOPLE.md#sampling-and-statistics).
+- **Deliveries at fast paces are sampled too** (issue #1694). One van or lorry is drawn
+  for several real ones, bays work by the calendar, and firms order as many days
+  ahead as their goods are on the way. See [ECONOMY.md](ECONOMY.md), "The days on
+  the way".
 - **Each achievement declares what it allows.** Some allow cheats or mods
   outside their area; some allow no mods at all, not even asset mods,
   beyond the content shipped with the game.
@@ -695,7 +700,9 @@ From Tiago, 19 November 2026.
 - **Traffic side is a setting per mode.** Defaults: road vehicles drive on
   the right; heavy rail runs on the left track; light rail, trams and metro
   run on the right track. Lanes, junctions, stations and signals must all
-  respect it from M1 on.
+  respect it from M1 on. Since #1729 these are the map's defaults: areas and
+  single stretches may keep to the other side (docs/ROADS.md, "Sides by
+  place").
 - **No buying map tiles.** The municipality grows only by annexation or
   merger through politics.
 - **Unlocks are a scenario rule.** A scenario can unlock services by

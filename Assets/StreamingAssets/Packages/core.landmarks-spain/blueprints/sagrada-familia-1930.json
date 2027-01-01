@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sagrada Família (1930)",
+  "author": "OpenSquare",
+  "description": "The Nativity facade with its four towers and the apse's open walls, alone on the plot.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Temple Expiatori de la Sagrada Família", "unique": true, "location": {"latitude": 41.4035578, "longitude": 2.1743636, "osm": "relation/9194723"}, "since": "1930", "build_price_eur": 170000000, "rebuild_price_eur": 170000000},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-8.79, 78.55], [-78.69, 7.42], [8.79, -78.55], [78.69, -7.42]], "blend_m": 8.3}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/sagrada-familia-1930", "at": {"latitude": 41.4035578, "longitude": 2.1743636, "heading_deg": 134.5}}
+  ]
+}

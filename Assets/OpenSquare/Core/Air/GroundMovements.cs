@@ -102,8 +102,8 @@ namespace OpenSquare.Core.Air
             return (x + (float)Math.Sin(h) * stop, z + (float)Math.Cos(h) * stop, stand.HeadingDeg);
         }
 
-        /// <summary>The turn of <paramref name="d"/> at a stand of an airport of parts now, as its flights work it out (<see cref="Airport.ToAirfield"/>), with no other turn sharing the vehicles.</summary>
-        public static Turnaround.Plan TurnOf(Airport airport, AirportPart stand, AircraftDesign d, AerodromeRules rules = null)
+        /// <summary>The turn of <paramref name="d"/> at a stand of an airport of parts now, as its flights work it out (<see cref="Airport.ToAirfield"/>), with no other turn sharing the vehicles. A freighter's by its goods (<paramref name="goods"/>), when given (issue #1421).</summary>
+        public static Turnaround.Plan TurnOf(Airport airport, AirportPart stand, AircraftDesign d, AerodromeRules rules = null, FlightCargo goods = null)
         {
             AirportLayout layout = airport?.Layout;
             if (layout?.Plan == null || stand == null || d == null) return new Turnaround.Plan();
@@ -113,6 +113,7 @@ namespace OpenSquare.Core.Air
             s.Bridges = stand.Bridges;
             s.Fuel = AirportReview.FuelOf(layout.Plan, stand, airport.Today);
             s.Pools = layout.Ground?.PoolsFor(stand.Id);
+            if (goods != null && d.Freighter && AirportCargo.WorksFreighters(layout.Plan)) s.Freight = new Turnaround.FreightWork { InT = goods.InT, OutT = goods.OutT, ShedTPerHour = AirportCargo.AirsideTonnesPerHour(layout.Plan, airport.Today, rules) };
             return Turnaround.Work(d, s, rules);
         }
 
@@ -190,10 +191,13 @@ namespace OpenSquare.Core.Air
 
             // Along the plane, of its length from the nose: its front and rear doors, its holds, clear of the wing and of each other.
             float frontDoor = length * 0.12f, rearDoor = length * (wide ? 0.80f : 0.86f);
-            float frontHold = length * (wide ? 0.20f : 0.26f), rearHold = length * (wide ? 0.66f : 0.69f);
+            // A narrow freighter's front loader is a little further forward, for the main deck's loaders are wider and the fuel truck stands between them.
+            float frontHold = length * (wide ? 0.20f : d.Freighter ? 0.25f : 0.26f), rearHold = length * (wide ? 0.66f : 0.69f);
 
-            // The passengers' side (left): stairs or buses at a stand without bridges.
-            if (!bridged)
+            // The passengers' side (left): stairs or buses at a stand without bridges. Only the crew leaves a freighter (issue #1421): one stair at the front, the whole turn.
+            bool crewOnly = d.Freighter && (!bridged || stand.Bridges == 0);
+            if (crewOnly) Add(GroundVehicles.Stairs, TurnTask.Deplane, 0, Math.Max(board.End, load.End), -Beside(GroundVehicles.Stairs), frontDoor, 90f);
+            else if (!bridged)
             {
                 int doors = Math.Min(2, Math.Max(1, d.Doors));
                 if (boards == StandKind.Remote)
@@ -239,7 +243,7 @@ namespace OpenSquare.Core.Air
                 // Along the plane under the wing, between the loaders.
                 GseType fueller = AirportFuelOf(ground, stand) == FuelSupply.Hydrant ? GroundVehicles.HydrantDispenser : GroundVehicles.FuelTruck;
                 float right = wide ? Math.Max(span * 0.3f, Lane(GroundVehicles.HoldLoader) + 2.8f) : span * 0.3f;
-                Add(fueller, TurnTask.Fuel, fuel.Start, fuel.End, right, length * (holds < 2 ? 0.55f : wide ? 0.42f : 0.475f), 0f);
+                Add(fueller, TurnTask.Fuel, fuel.Start, fuel.End, right, length * (holds < 2 ? 0.55f : wide ? 0.42f : d.Freighter ? 0.47f : 0.475f), 0f);
             }
 
             // Cabin service, drawn only (left side, clear of the stairs): the trucks backed up to the plane. A small plane
@@ -250,7 +254,7 @@ namespace OpenSquare.Core.Air
             Add(GroundVehicles.WaterTruck, TurnTask.Clean, clean.Start, clean.End, -Beside(GroundVehicles.WaterTruck), length * water, -90f);
 
             // Power and air for the whole turn: a fixed unit under a bridge, a mobile one elsewhere (not for a turboprop on its hotel mode).
-            if (bridged) Add(GroundVehicles.Pca, TurnTask.Deplane, 0, close.Start, -(skin + 1.5f), length * 0.18f, 0f);
+            if (bridged && !crewOnly) Add(GroundVehicles.Pca, TurnTask.Deplane, 0, close.Start, -(skin + 1.5f), length * 0.18f, 0f);
             else if (containers) Add(GroundVehicles.Gpu, TurnTask.Deplane, 0, close.Start, -3f, -1.5f, -90f);
 
             // The tug for the pushback from a nose-in stand: the nose wheel in the cradle at its front, or at the end of the tow bar behind it.

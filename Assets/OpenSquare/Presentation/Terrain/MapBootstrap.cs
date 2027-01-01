@@ -1,9 +1,13 @@
 using OpenSquare.Core.Localization;
+using System.Collections.Generic;
 using System.Globalization;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Import;
+using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Debugging;
+using Unity.Collections;
+using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -48,6 +52,14 @@ namespace OpenSquare.Presentation.Terrain
         /// </summary>
         public static event System.Action CommandLineMapOpened;
 
+        /// <summary>
+        /// An invented map was opened from the command line as a whole new game (issue #1822): with -osnewmap for a
+        /// hosted game (-osserver, -oshost), or with -osoutsideroad. The UI lays its road to the outside, as <c>GameFlow</c> does.
+        /// </summary>
+        public static event System.Action CommandLineMapInvented;
+
+        static bool s_WholeMap;
+
         static bool s_SwitchesWrong;
 
         /// <summary>
@@ -80,6 +92,12 @@ namespace OpenSquare.Presentation.Terrain
                 CommandLineMapOpened?.Invoke();
             }
 
+            if (s_WholeMap)
+            {
+                s_WholeMap = false;
+                CommandLineMapInvented?.Invoke();
+            }
+
             if (!MapSession.HasMap)
             {
                 return; // a switch was wrong and the player is quitting
@@ -92,7 +110,51 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             StartPoint = FindStartPoint(MapSession.Current);
-            FindAnyObjectByType<RtsCameraController>()?.SetView(StartPoint, 20f, 900f);
+            FindAnyObjectByType<RtsCameraController>()?.SetView(OpeningView(MapSession.Current), 20f, 900f);
+        }
+
+        /// <summary>
+        /// Where the camera looks first: the middle of the town that is already there (a scenario's starting city, a
+        /// saved game; #1793), or <see cref="StartPoint"/> on an empty map.
+        /// </summary>
+        static float3 OpeningView(TerrainMap map)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return StartPoint;
+            using EntityQuery query = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Building>());
+            using NativeArray<Building> buildings = query.ToComponentDataArray<Building>(Allocator.Temp);
+            var at = new List<float2>(buildings.Length);
+            foreach (Building b in buildings) at.Add(b.Footprint.Centre);
+            if (!TryMiddle(at, out float2 middle)) return StartPoint;
+            return new float3(middle.x, map.HeightAt(middle), middle.y);
+        }
+
+        /// <summary>The place nearest the median of these, so that a few far away do not pull it off the town; false with none.</summary>
+        public static bool TryMiddle(List<float2> places, out float2 middle)
+        {
+            middle = default;
+            if (places.Count == 0) return false;
+            var x = new List<float>(places.Count);
+            var z = new List<float>(places.Count);
+            foreach (float2 p in places)
+            {
+                x.Add(p.x);
+                z.Add(p.y);
+            }
+
+            x.Sort();
+            z.Sort();
+            var median = new float2(x[x.Count / 2], z[z.Count / 2]);
+            float best = float.MaxValue;
+            foreach (float2 p in places)
+            {
+                float d = math.distancesq(p, median);
+                if (d >= best) continue;
+                best = d;
+                middle = p;
+            }
+
+            return true;
         }
 
         /// <summary>Opens the map the command line names; true when it is a map folder (-osmap, -osrealmap).</summary>
@@ -185,9 +247,11 @@ namespace OpenSquare.Presentation.Terrain
             ground.Woods = WoodsAmount.Bare; // scripted maps stay bare unless the woods part asks (#956)
             ground.Reserves = ReserveAmount.None; // and without reserves unless the reserves part asks
             ground.Landforms = LandformsChoice.Off; // and without landforms unless the landforms part asks (#961)
-            string climate = null;
+            string climate = null, hazards = null;
+            float grid = 8f;
             string[] layout = spec?.Split(',');
-            if (layout != null && layout.Length > 3 && !(MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError) && MapLayoutSpec.TryParseClimate(layout, 3, out climate, out layoutError)))
+            if (layout != null && layout.Length > 3 && !(MapLayoutSpec.TryParseShape(layout, 3, ref ground.Shape, out string layoutError) && MapLayoutSpec.TryParse(layout, 3, ref ground, out layoutError) && MapLayoutSpec.TryParseClimate(layout, 3, out climate, out layoutError)
+                && MapLayoutSpec.TryParseCell(layout, 3, ref grid, out layoutError) && MapLayoutSpec.TryParseHazards(layout, 3, out hazards, out layoutError)))
             {
                 Debug.LogWarning($"OpenSquare: -osnewmap layout ignored: {layoutError}");
                 ground = ProceduralSettings.Fresh(seed);
@@ -196,14 +260,17 @@ namespace OpenSquare.Presentation.Terrain
                 ground.Landforms = LandformsChoice.Off;
             }
 
-            MapDefinition definition = MapDefinition.Create(width, length);
+            MapDefinition definition = MapDefinition.Create(width, length, grid);
             definition.Tide = Tide.WithRange(2f);
             // With landforms (#961) the map is made as the menu makes it, with its water and shores; the scripted maps
-            // made before stay as they were.
-            TerrainMap map = ground.Landforms == LandformsChoice.On
-                ? ProceduralHeightSource.NewMap(definition, ground, LandformSet.ForNewMap(ground, climate))
+            // made before stay as they were. So is a hosted game's (#1822): players are sent the map's description, and open it
+            // with its water and shores.
+            s_WholeMap = spec != null && Core.Setup.ScriptedLaunch.MakesWholeMap(System.Environment.GetCommandLineArgs());
+            TerrainMap map = s_WholeMap || ground.Landforms == LandformsChoice.On
+                ? ProceduralHeightSource.NewMap(definition, ground, LandformSet.ForNewMap(ground, climate), climate)
                 : new TerrainMap(definition, new ProceduralHeightSource(ground));
             map.ClimateName = climate;
+            map.HazardsId = Core.Disasters.PlaceHazards.IsUsual(hazards) ? null : hazards;
             map.Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length);
             // Named for the year the city starts; the seed is in the map's settings, not its name.
             int year = Core.Calendar.GameCalendar.YearOf(Core.Setup.GameSetup.Current.StartCalendarMs);

@@ -165,7 +165,13 @@ namespace OpenSquare.Tests
             var alone = assets.LocatedOn(Lat, Lon, Wide, Wide).Where(a => !stoodIn.Contains(a.Asset.Key)).Select(a => a.Asset.Definition.Id).ToList();
             Assert.That(alone, Is.Empty);
             Assert.That(standing.Select(s => s.Entry.Key), Does.Contain(Pack + "/blueprints/torre-vasco-da-gama"));
-            Assert.That(standing.Sum(s => s.Units.Count), Is.EqualTo(assets.LocatedOn(Lat, Lon, Wide, Wide).Count), "each located asset stands once");
+            List<uint> units = standing.SelectMany(s => s.Units).Select(u => u.Asset.Key).ToList();
+            Assert.That(units, Is.Unique, "each located asset stands once");
+
+            // What does not stand belongs to an earlier or later stage of something that does (#1682), as the bridge of 1966.
+            var left = assets.LocatedOn(Lat, Lon, Wide, Wide).Where(a => !units.Contains(a.Asset.Key)).Select(a => a.Asset.FullId).ToList();
+            Assert.That(left, Is.SubsetOf(standing.SelectMany(s => s.Entry.Blueprint.Landmark.StandsInFor)
+                .Select(blueprints.Find).Where(e => e != null).SelectMany(e => e.Blueprint.Units).Select(u => u.Asset)));
         }
 
         [Test]
@@ -547,10 +553,79 @@ line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
         }
 
         [Test]
-        public void NoShippedLandmarkGivesWayToAnother()
+        public void AStageDestroyedBeforeTheNextWasBuiltStillGivesWayToItWhereItStands()
+        {
+            // #1667: a tower of 1965 destroyed in 1999, built again in 2010 (Avala). Its own ruin stands for nothing.
+            AssetCatalog assets = Spans(out ModPackage package);
+            using (package)
+            {
+                const string First = "test.spans/blueprints/tower-1965", Again = "test.spans/blueprints/tower";
+                var catalog = new BlueprintCatalog();
+                Blueprint first = Parse(Whole(UnitA, @", ""since"": ""1965"", ""until"": ""1999-04"""));
+                first.Name = "The first tower";
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/tower-1965.json", first, null));
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/tower.json", Parse(Whole(UnitB, @", ""since"": ""2010"", ""stands_in_for"": [""" + First + @"""]")), null));
+
+                string[] NewGame(int year) => LocatedBlueprints.On(catalog, assets, 40, -8, 5000, 5000, null, null, new AssetDate(year, 6, 1)).Select(s => s.Entry.Key).ToArray();
+                Assert.That(NewGame(1964), Is.Empty);
+                Assert.That(NewGame(1990), Is.EqualTo(new[] { First }));
+                Assert.That(NewGame(2005), Is.Empty);
+                Assert.That(NewGame(2020), Is.EqualTo(new[] { Again }));
+
+                // In a city where the first was never destroyed, the second is built over it, from its own date.
+                BlueprintEntry again = catalog.Find(Again);
+                Assert.That(new LandmarkBlueprints(catalog, assets, new AssetDate(2005, 1, 1)).GaveWayTo(again), Is.Empty);
+                Assert.That(new LandmarkBlueprints(catalog, assets, new AssetDate(2010, 1, 1)).GaveWayTo(again), Is.EqualTo(new[] { First }));
+                Assert.That(new LandmarkBlueprints(catalog, assets).GaveWayTo(again), Is.EqualTo(new[] { First }), "with no date the latest stands");
+            }
+        }
+
+        [Test]
+        public void WhatALossLeftStandsInANewGameAndIsOfferedToNobody()
+        {
+            AssetCatalog assets = Spans(out ModPackage package);
+            using (package)
+            {
+                const string Old = "test.spans/blueprints/a-old", Burnt = "test.spans/blueprints/b-burnt", Now = "test.spans/blueprints/c-now";
+                var catalog = new BlueprintCatalog();
+                void Add(string key, Blueprint b)
+                {
+                    b.Name = key;
+                    catalog.Put(BlueprintCatalog.Entry("test.spans", key.Substring(key.IndexOf('/') + 1) + ".json", b, null));
+                }
+
+                Add(Old, Parse(Whole(UnitA, @", ""since"": ""1864""")));
+                Blueprint burnt = Parse(Whole(UnitB, @", ""since"": ""2019-04"", ""loss"": true, ""rebuild_price_eur"": 1, ""stands_in_for"": [""" + Old + @"""]"));
+                Add(Burnt, burnt);
+                Add(Now, Parse(Whole(UnitA, @", ""since"": ""2024-12"", ""stands_in_for"": [""" + Old + @""", """ + Burnt + @"""]")));
+                Assert.That(burnt.Landmark.Loss, Is.True);
+                Assert.That(burnt.LandmarkGaps(), Is.Empty, "nobody builds it: it needs no build price");
+                Assert.That(Parse(burnt.ToJson()).Landmark.Loss, Is.True);
+
+                var day = new AssetDate(2021, 1, 1);
+                Assert.That(LocatedBlueprints.On(catalog, assets, 40, -8, 5000, 5000, null, null, day).Select(s => s.Entry.Key), Is.EqualTo(new[] { Burnt }));
+                var wholes = new LandmarkBlueprints(catalog, assets, day);
+                Assert.That(wholes.Entries.Select(e => e.Key), Is.EqualTo(new[] { Now }), "the dock leaves out by date the one not built yet");
+                Assert.That(wholes.GivesWay(Old, out BlueprintEntry to), Is.True);
+                Assert.That(to, Is.Null);
+                Assert.That(wholes.IsUnit("test.spans/b"), Is.True, "its piece is not offered by itself");
+                Assert.That(wholes.Holds(catalog.Find(Burnt)), Is.True);
+
+                wholes = new LandmarkBlueprints(catalog, assets, new AssetDate(2025, 1, 1));
+                Assert.That(wholes.Entries.Select(e => e.Key), Is.EqualTo(new[] { Now }));
+                Assert.That(wholes.GaveWayTo(catalog.Find(Now)), Is.EquivalentTo(new[] { Old, Burnt }));
+            }
+        }
+
+        [Test]
+        public void AShippedLandmarkGivesWayOnlyToALaterStageOfItsOwn()
         {
             (AssetCatalog assets, BlueprintCatalog blueprints) = Shipped();
-            Assert.That(LocatedBlueprints.GivingWay(blueprints, assets), Is.Empty);
+            foreach (KeyValuePair<string, string> gone in LocatedBlueprints.GivingWay(blueprints, assets))
+            {
+                Assert.That(gone.Value, Is.Not.Empty, gone.Key);
+                Assert.That(blueprints.Find(gone.Value).Blueprint.Landmark.StandsInFor, Has.Member(gone.Key));
+            }
         }
 
         [Test]
@@ -594,15 +669,18 @@ line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
             Assert.That(LandmarkBlueprints.LeadAsset(bridge, assets).Definition.Id, Is.EqualTo("ponte-vasco-da-gama-ponte-principal"), "the picture of the whole: the cable-stayed bridge");
 
             // Since #1656 every landmark of the package is a blueprint of its own: its assets are that blueprint's units and
-            // have no tile either. What is no real landmark's unit stands by itself and stays in the dock.
+            // have no tile either. What is no real landmark's unit stands by itself and stays in the dock. With no date the
+            // latest stage of each stands, and the pieces of the earlier ones lead to it (#1667).
             foreach (CatalogAsset other in assets.All.Where(a => !pieces.Contains(a)))
             {
                 BlueprintEntry own = blueprints.Entries.FirstOrDefault(e => e.Blueprint.StandsOnRealMaps && e.Blueprint.Units.Any(u => u.Asset == other.FullId));
+                if (own != null && wholes.GivesWay(own.Key, out BlueprintEntry latest)) own = latest;
                 Assert.That(wholes.Of(other.FullId), Is.SameAs(own), other.FullId);
                 Assert.That(wholes.IsUnit(other.FullId), Is.EqualTo(own != null), other.FullId);
             }
 
-            Assert.That(wholes.Entries.Count, Is.EqualTo(blueprints.Entries.Count(e => e.Blueprint.StandsOnRealMaps)), "every real landmark of the package can stand");
+            Assert.That(wholes.Entries.Count, Is.EqualTo(blueprints.Entries.Count(e => e.Blueprint.StandsOnRealMaps && !wholes.GivesWay(e.Key, out _))), "every real landmark of the package can stand");
+            Assert.That(wholes.GivesWay(Pack + "/blueprints/ponte-25-de-abril-1999", out BlueprintEntry today) && today.Key == Pack + "/blueprints/ponte-25-de-abril", Is.True, "a stage gives way to the latest");
 
             Assert.That(wholes.IsUnit(null), Is.False);
             Assert.That(new LandmarkBlueprints(null, assets).Entries, Is.Empty);

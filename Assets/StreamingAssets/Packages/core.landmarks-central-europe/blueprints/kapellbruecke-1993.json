@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Kapellbrücke after the fire (1993)",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Kapellbrücke", "unique": true, "location": {"latitude": 47.0516194, "longitude": 8.3074098, "osm": "way/396669328"}, "stands_in_for": ["core.landmarks-central-europe/blueprints/kapellbruecke-1898"], "since": "1993-08", "rebuild_price_eur": 5000000, "loss": true},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/kapellbruecke-1993", "at": {"latitude": 47.0516194, "longitude": 8.3074098, "heading_deg": 0.0}}
+  ]
+}

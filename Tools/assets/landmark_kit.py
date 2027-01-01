@@ -67,6 +67,17 @@ def lerp_table(table, t):
     return table[-1][1]
 
 
+def graded(table, t):
+    """A road's level at t from [(t, level, length of the vertical curve), ...] where its grades meet: straight grades, joined by
+    parabolic curves, as roads are designed."""
+    y = lerp_table([(at, level) for at, level, _ in table], t)
+    for (t0, y0, _), (t1, y1, run), (t2, y2, _) in zip(table, table[1:], table[2:]):
+        near = run / 2 - abs(t - t1)
+        if near > 0:
+            y += ((y2 - y1) / (t2 - t1) - (y1 - y0) / (t1 - t0)) * near * near / (2 * run)
+    return y
+
+
 def poly_prism(m, mat, pts, y0, y1, grow=0.0):
     """A convex polygon (x, z corners in order) from y0 to y1, its outline pushed out from its
     middle by `grow` metres (landmarks_portugal.py's pedestals and plinths; 0 for the rest)."""

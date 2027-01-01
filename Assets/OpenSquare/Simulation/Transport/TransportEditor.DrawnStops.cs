@@ -88,7 +88,7 @@ namespace OpenSquare.Simulation.Transport
             em.GetComponentData<StreetStop>(stop).Segment is Entity s && s != Entity.Null && em.Exists(s) && em.HasComponent<RoadSegment>(s);
 
         /// <summary>
-        /// The street a stop is drawn on, as <see cref="StreetStopPlan.Check"/> reads it: its cross-section, the region's
+        /// The street a stop is drawn on, as <see cref="StreetStopPlan.Check"/> reads it: its cross-section, its
         /// traffic sides, its length and junction clears (each end's trim), and its grade over <paramref name="from"/>–<paramref name="to"/>.
         /// Null when the segment is gone.
         /// </summary>
@@ -97,7 +97,7 @@ namespace OpenSquare.Simulation.Transport
             if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return null;
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             var arc = new ArcLength(s.Curve);
-            TrafficSides sides = GameSetup.Current.TrafficSides;
+            TrafficSides sides = SegmentSides.Of(em, segment); // #1729
             float grade = 0f;
             float lo = math.clamp(math.min(from, to), 0f, arc.Length), hi = math.clamp(math.max(from, to), 0f, arc.Length);
             if (hi - lo >= 1f)

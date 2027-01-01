@@ -29,6 +29,52 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>An arched horseshoe sprayed with concrete: drill and blast in rock.</summary>
         Horseshoe,
+
+        /// <summary>A wide, flattened arch for many lanes or for stations in rock (#1679).</summary>
+        FlatArch,
+    }
+
+    /// <summary>What a tunnel's cross-section carries besides its lanes and tracks, or how it stacks them (#1679). Part of the save format: append only.</summary>
+    public enum TunnelForm : byte
+    {
+        /// <summary>The game picks: a service bore for very long railways, plain bores otherwise.</summary>
+        Auto,
+
+        /// <summary>Bores for the road or track alone.</summary>
+        Plain,
+
+        /// <summary>A small third bore between or beside the others, for rescue, ventilation and maintenance (Channel Tunnel).</summary>
+        ServiceBore,
+
+        /// <summary>A wide box shared with other lines beside it (road and rail, Øresund).</summary>
+        SharedBox,
+
+        /// <summary>One bore with a carriageway over the other (A86 Duplex, Eurasia Tunnel).</summary>
+        DoubleDeck,
+
+        /// <summary>One wide flattened arch.</summary>
+        FlatArch,
+    }
+
+    /// <summary>What keeps a floating tunnel in place (#1679). Part of the save format: append only.</summary>
+    public enum TunnelMooring : byte
+    {
+        None,
+        /// <summary>Lighter than water, held down by cables anchored in the sea floor.</summary>
+        Tethers,
+        /// <summary>Heavier than water, hung from floats at the surface.</summary>
+        Pontoons,
+    }
+
+    /// <summary>Equipment beyond the standard set (#1679). Part of the save format: append only.</summary>
+    [Flags]
+    public enum TunnelFittings : byte
+    {
+        None = 0,
+        /// <summary>Ducts between twin bores that let the air pushed by trains across.</summary>
+        ReliefDucts = 1,
+        /// <summary>Chilled water pipes along long, busy railway tunnels.</summary>
+        Cooling = 2,
     }
 
     /// <summary>
@@ -119,7 +165,7 @@ namespace OpenSquare.Core.Underground
         /// <summary>Hard strip each side of the carriageway in a road tunnel.</summary>
         public float RoadEdgeStrip = 0.5f;
 
-        /// <summary>Contact wire may run this much lower in a tunnel than in the open (rigid overhead conductor rail).</summary>
+        /// <summary>A railway's contact wire runs this much lower in a tunnel than in the open. The ruleset's <c>tunnels.overhead_reduction</c>.</summary>
         public float OverheadReductionInTunnel = 0.4f;
 
         /// <summary>Depth of the track slab or road deck below the running surface.</summary>
@@ -139,7 +185,94 @@ namespace OpenSquare.Core.Underground
             { 250f, 42f, 75f },
             { 300f, 55f, 90f },
             { 350f, 70f, 110f },
+            { 600f, 120f, 132f },   // maglev (#1679): the least for a 12 kPa limit on the train's body at 600 km/h
         };
+
+        // ---- by what runs inside (#1679) ----------------------------------
+
+        /// <summary>The rules of each use of tunnels, by <see cref="TunnelUse"/>.</summary>
+        public TunnelUseRules[] Uses = TunnelUses.Defaults();
+
+        public TunnelUseRules For(TunnelUse use) => Uses[(int)use];
+
+        /// <summary>A metre of entrance hood for fast trains, for a 12 m wide bore.</summary>
+        public long HoodPerMetreCents = 6_000_000;
+
+        /// <summary>What happens in tunnels over the years: train fires, leaks, breakdowns, heat, drag, works (#1679).</summary>
+        public TunnelRunningRules Running = new TunnelRunningRules();
+
+        /// <summary>The utility lines a tunnel can carry (#1745): the room of a bore, what may share it and what a later change costs. The ruleset's <c>tunnels.lines</c>.</summary>
+        public BoreLineRules Lines = new BoreLineRules();
+
+        /// <summary>The overhead line fixed to the roof (#1757): the room each design needs, its supports, its speed limit and what fitting it costs. The ruleset's <c>tunnels.overhead</c>.</summary>
+        public TunnelOverheadRules Overhead = new TunnelOverheadRules();
+
+        /// <summary>
+        /// Relief ducts between twin railway bores, a metre of tunnel (not of bore): an estimate. The Channel Tunnel
+        /// has one 2 m wide every 250 m; at a quarter of a cross-passage's price and some 30 m long, about €450 000 each.
+        /// </summary>
+        public long ReliefDuctPerMetreCents = 200_000;
+
+        /// <summary>
+        /// Chilled water pipes and their plants, a metre of tunnel (not of bore): the Channel Tunnel's cooling cost about
+        /// €240 million in today's money for 50 km (Cooling Post, 2016-17).
+        /// </summary>
+        public long CoolingPerMetreCents = 475_000;
+
+        // ---- forms and floating tunnels (#1679) -----------------------------
+
+        /// <summary>
+        /// Main and high-speed lines at least this long get a service bore when the form is left to the game. The
+        /// Channel Tunnel (50 km) has one; Gotthard, Lötschberg and Guadarrama (28 to 57 km) went without, with
+        /// cross-passages alone: the choice of 30 km is the game's.
+        /// </summary>
+        public float RailServiceBoreFrom = 30_000f;
+
+        /// <summary>Inside of the service bore: 4.8 m in the Channel Tunnel, beside running bores of 7.6 m.</summary>
+        public float ServiceBoreInner = 4.8f;
+
+        /// <summary>Inside width of the service passage between the cells of a box.</summary>
+        public float ServiceCellWidth = 3f;
+
+        /// <summary>The service bore's own machine and shafts, and each metre dug and fitted out: estimates, at the price of soft rock for its 5.4 m outside.</summary>
+        public long ServiceBoreSetupCents = 1_000_000_000;
+        public long ServiceBorePerMetreCents = 2_200_000;
+
+        /// <summary>
+        /// Clear height over each deck of a two-deck tunnel, and how much lower the vehicles let in are: Istanbul's
+        /// Eurasia Tunnel lets in 2.8 m; the A86 Duplex west of Paris, with 2.55 m clear, only 2 m.
+        /// </summary>
+        public float DoubleDeckClearance = 3f;
+        public float DoubleDeckMargin = 0.2f;
+
+        /// <summary>The upper deck, stairs between the decks and doubled systems, a metre of tunnel: an estimate.</summary>
+        public long DoubleDeckPerMetreCents = 800_000;
+
+        /// <summary>Speed limit with two decks (both real ones have 70 km/h).</summary>
+        public int DoubleDeckSpeedLimitKmh = 70;
+
+        /// <summary>Widest flat arch inside, and what its support adds to the digging, basis points: estimates.</summary>
+        public float FlatArchMaxSpan = 25f;
+        public int FlatArchPremiumBp = 2_000;
+
+        /// <summary>Deepest water an immersed tube is sunk in (Marmaray, 60 m: the deepest built).</summary>
+        public float ImmersedMaxWaterDepth = 60f;
+
+        /// <summary>Floating tunnels are for water at least this deep: the Eurasia Tunnel is bored 106 m under the surface.</summary>
+        public float FloatingFromWaterDepth = 100f;
+
+        /// <summary>Water left over a floating tunnel for ships (Norway's studies put it 20 to 30 m under the surface), and between it and the bed.</summary>
+        public float FloatingShipDepth = 25f;
+        public float FloatingBedClearance = 5f;
+
+        /// <summary>Longest piece between the ground a tunnel is bored in and open water, supported on the bed: an estimate.</summary>
+        public float FloatingMaxLandfall = 400f;
+
+        /// <summary>Deepest water cables are anchored in; deeper, it hangs from floats. An estimate.</summary>
+        public float FloatingTetherMaxWater = 600f;
+
+        /// <summary>Divers, cables, floats and their renewal, a metre afloat a year: an estimate.</summary>
+        public long FloatingUpkeepPerMetreYearCents = 300_000;
 
         // ---- prices and running -------------------------------------------
 
@@ -178,6 +311,34 @@ namespace OpenSquare.Core.Underground
         /// <summary>Lighting power: inside, per metre of bore; and the bright threshold zone at each portal.</summary>
         public float LightingKwPerMetre = 0.05f;
         public float ThresholdZoneKw = 120f;
+
+        /// <summary>
+        /// The road <see cref="ThresholdZoneKw"/> is for: its speed, km/h, and the lanes that go in at a mouth.
+        /// A slower or narrower road needs a shorter, dimmer and narrower bright zone (#1679).
+        /// </summary>
+        public int ThresholdZoneKmh = 120;
+        public int ThresholdZoneLanes = 4;
+
+        /// <summary>The least of <see cref="ThresholdZoneKw"/> a slow road's mouth still gets for its speed.</summary>
+        public const float ThresholdZoneLeast = 0.1f;
+
+        /// <summary>
+        /// Power of the bright zone at one mouth of a road of this speed with this many lanes going in, kW.
+        /// The zone is as long as the stopping distance and brighter the faster drivers come, so it goes
+        /// with the square of the speed, and with the width lit. A speed of 0 is not known: the full zone.
+        /// </summary>
+        public float ThresholdZoneKwFor(float speedKmh, int lanes)
+        {
+            float bySpeed = 1f;
+            if (speedKmh > 0f && ThresholdZoneKmh > 0)
+            {
+                float share = speedKmh / ThresholdZoneKmh;
+                bySpeed = Math.Min(1f, Math.Max(ThresholdZoneLeast, share * share));
+            }
+
+            float byWidth = Math.Max(1, lanes) / (float)Math.Max(1, ThresholdZoneLanes);
+            return ThresholdZoneKw * bySpeed * byWidth;
+        }
 
         /// <summary>Power of one pair of jet fans and of a shaft's fans while running.</summary>
         public float JetFanPairKw = 60f;
@@ -268,6 +429,10 @@ namespace OpenSquare.Core.Underground
             var copy = (TunnelRules)MemberwiseClone();
             copy.PillarDiameters = (float[])PillarDiameters.Clone();
             copy.RailFreeArea = (float[,])RailFreeArea.Clone();
+            copy.Uses = Array.ConvertAll(Uses, u => u.Clone());
+            copy.Running = Running.Clone();
+            copy.Lines = Lines.Clone();
+            copy.Overhead = Overhead.Clone();
             return copy;
         }
     }

@@ -6,6 +6,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Transit;
+using OpenSquare.Simulation.Traffic;
 using OpenSquare.UI.Economy;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -52,6 +53,9 @@ namespace OpenSquare.UI
         /// <summary>The goods map built last while it is up, for the flow lines; null when the map mode is off.</summary>
         public static CargoLensMap ShownCargoMap => s_Cargo != null && s_Cargo.IsOn ? s_CargoMap : null;
 
+        /// <summary>Whether the goods map mode is up.</summary>
+        public static bool CargoIsUp => s_Cargo != null && s_Cargo.IsOn;
+
         static void SetFilter(CargoFilter filter)
         {
             s_CargoFilter = filter;
@@ -78,6 +82,11 @@ namespace OpenSquare.UI
             _ => Translations.T("Pipelines"),
         };
 
+        /// <summary>A carrier and how much it has: a legend row, and the label over a band or line on the map (#1358).</summary>
+        internal static string CarrierTonnes(TransportMode mode, long massKg) =>
+            // TRANSLATORS: Legend row of the goods map that shows or hides one carrier's flows. {0} is the carrier (lorries, freight trains, ships...); {1} is a mass of goods already with its unit.
+            Translations.T("{0}: {1}", CarrierName(mode), DisplayUnits.Mass(massKg / 1000.0, "#,0"));
+
         /// <summary>The legend rows after the colours: a row to switch each carrier on its way on or off (its colour is its line's), and one to go through the goods.</summary>
         static IEnumerable<MapLegend.Entry> CargoChoices(CargoLensMap map)
         {
@@ -90,8 +99,7 @@ namespace OpenSquare.UI
                 yield return new MapLegend.Entry
                 {
                     Colour = FlowLinesOverlay.ToColor(colour),
-                    // TRANSLATORS: Legend row of the goods map that shows or hides one carrier's flows. {0} is the carrier (lorries, freight trains, ships...); {1} is a mass of goods already with its unit.
-                    Name = Translations.T("{0}: {1}", CarrierName(mode), DisplayUnits.Mass(kg / 1000.0, "#,0")),
+                    Name = CarrierTonnes(mode, kg),
                     Id = "cargo-carrier-" + mode,
                     IsPicked = () => (s_CargoFilter.HiddenModes & (1 << (int)m)) == 0,
                     Pick = () => SetFilter(s_CargoFilter.WithMode(m, (s_CargoFilter.HiddenModes & (1 << (int)m)) != 0)),
@@ -120,13 +128,16 @@ namespace OpenSquare.UI
             };
         }
 
-        static CargoLensMap Cargo(EntityManager _)
+        static CargoLensMap Cargo(EntityManager em)
         {
             EconomyWorld world = EconomySession.Current;
             if (world == null) return null;
             if (s_CargoMap == null || Stale(world))
             {
-                s_CargoMap = new CargoLensMap(world.ShipmentsOnTheWay, s_CargoFilter);
+                // Every van and lorry with goods, also those to and from yards, ports and airports (#1358).
+                var lorries = new List<CargoLorry>();
+                em.World.GetExistingSystemManaged<TrafficSystem>()?.Freight?.AddLorries(lorries);
+                s_CargoMap = new CargoLensMap(world.ShipmentsOnTheWay, s_CargoFilter, lorries, id => EconomySession.Catalog?.Good(id)?.Index ?? -1);
                 Remember(world);
             }
 
@@ -267,7 +278,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>One need in words: what is short, and what would help.</summary>
-        public static string NeedLine(FirmNeed n) => EconomyPanels.NeedText(n) + ". " + EconomyPanels.NeedHelp(n.Help);
+        public static string NeedLine(FirmNeed n) => EconomyPanels.NeedText(n) + ". " + EconomyPanels.NeedHelp(n);
 
         // Enter Play Mode runs without a domain reload, so static state must be reset by hand.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

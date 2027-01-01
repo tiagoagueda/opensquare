@@ -67,7 +67,8 @@ namespace OpenSquare.Simulation.Transport
         /// Trains stand at their call's drawn platform (#1392): on the track beside it, centred on its extent rather than on
         /// the station's point, so every door is at the platform (the line tool refuses trains longer than it). Each place of
         /// the round takes the platform of its way: the way back's on a line there and back after its far terminus. A call
-        /// whose platform's track has no lane the line may stop on keeps the place found from the station; a call without a
+        /// whose platform's track has no lane the line may stop on keeps the place found from the station; where the platforms'
+        /// own tracks do not join up, the station's others serve too (BusService.OtherTracks.cs); a call without a
         /// platform (a bus or tram stop in the street, an old station not converted) is not touched.
         /// </summary>
         static void StopAtPlatforms(Line line, BusLineInput input, LaneLocator locator)

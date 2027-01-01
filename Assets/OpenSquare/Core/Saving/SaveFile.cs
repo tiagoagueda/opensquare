@@ -70,6 +70,22 @@ namespace OpenSquare.Core.Saving
         /// </summary>
         public byte ImportStage;
 
+        /// <summary>
+        /// While <see cref="ImportStage"/> is not 0, the placed assets of the real landmarks that the new game put down
+        /// before the import (#1688, extension version 5): finishing the import looks again whether something it dug is in
+        /// their way. Empty in saves from before, whose landmarks are not looked at.
+        /// </summary>
+        public int[] ImportLandmarks = Array.Empty<int>();
+
+        /// <summary>
+        /// While <see cref="ImportStage"/> is not 0, which of the import's looks over those landmarks were done (#1688,
+        /// extension version 5): finishing it does the others, and none twice.
+        /// </summary>
+        public Terrain.Import.LandmarkLooks ImportLooks;
+
+        /// <summary>The most <see cref="ImportLandmarks"/> a header holds; none are kept of more.</summary>
+        public const int MaxImportLandmarks = 4096;
+
         /// <summary>The highest <see cref="ImportStage"/>.</summary>
         public const byte MaxImportStage = 4;
 
@@ -79,7 +95,7 @@ namespace OpenSquare.Core.Saving
         /// <summary>What the load page calls the city: its own name, else the map's.</summary>
         public string CityOrMapName => string.IsNullOrEmpty(CityName) ? MapName : CityName;
 
-        const byte ExtensionVersion = 4;
+        const byte ExtensionVersion = 5;
 
         /// <summary>When it was written; a date out of range (a damaged or made-up save) is clamped.</summary>
         public DateTime SavedUtc => new DateTime(Math.Max(0, Math.Min(SavedUtcTicks, DateTime.MaxValue.Ticks)), DateTimeKind.Utc);
@@ -108,6 +124,10 @@ namespace OpenSquare.Core.Saving
             string build = Build ?? string.Empty;
             w.Write(System.Text.Encoding.UTF8.GetByteCount(build) <= MaxBuildBytes ? build : string.Empty);
             w.Write(ImportStage);
+            int landmarks = ImportStage == 0 || ImportLandmarks == null || ImportLandmarks.Length > MaxImportLandmarks ? 0 : ImportLandmarks.Length;
+            w.Write(landmarks);
+            for (int i = 0; i < landmarks; i++) w.Write(ImportLandmarks[i]);
+            w.Write(ImportStage == 0 ? (byte)0 : (byte)ImportLooks);
         }
 
         internal static SaveHeader Read(BinaryReader r)
@@ -171,6 +191,14 @@ namespace OpenSquare.Core.Saving
                         {
                             byte stage = r.ReadByte();
                             ImportStage = stage <= MaxImportStage ? stage : (byte)0;
+                            if (version >= 5)
+                            {
+                                var landmarks = new int[BoundedRead.Count(r, sizeof(int), MaxImportLandmarks, "landmarks")];
+                                for (int i = 0; i < landmarks.Length; i++) landmarks[i] = r.ReadInt32();
+                                if (ImportStage != 0) ImportLandmarks = landmarks;
+                                byte looks = r.ReadByte();
+                                if (ImportStage != 0) ImportLooks = (Terrain.Import.LandmarkLooks)looks & Terrain.Import.LandmarkLooks.All;
+                            }
                         }
                     }
                 }

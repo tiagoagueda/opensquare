@@ -3,11 +3,13 @@
   "requires": ["landmark", "units"],
   "name": "Lions Gate Bridge",
   "author": "OpenSquare",
+  "description": "Vancouver's suspension bridge over the First Narrows as one landmark, with the steel viaduct that brings its road down to the North Shore.",
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Lions Gate Bridge", "unique": true, "location": {"latitude": 49.3152239, "longitude": -123.1387673, "osm": "way/497479013"}, "since": "1938-11", "build_price_eur": 250000000, "rebuild_price_eur": 250000000},
+  "landmark": {"real_name": "Lions Gate Bridge", "unique": true, "location": {"latitude": 49.3152249, "longitude": -123.1387664, "osm": "way/497479013"}, "since": "1938-11", "build_price_eur": 300000000, "rebuild_price_eur": 300000000},
   "units": [
-    {"id": "whole", "asset": "core.landmarks-north-america/lions-gate-bridge", "at": {"latitude": 49.3152239, "longitude": -123.1387673, "heading_deg": 30.95}}
+    {"id": "main", "asset": "core.landmarks-north-america/lions-gate-bridge", "at": {"latitude": 49.3152249, "longitude": -123.1387664, "heading_deg": 30.95}},
+    {"id": "north-viaduct", "asset": "core.landmarks-north-america/lions-gate-bridge-north-viaduct", "at": {"latitude": 49.321207, "longitude": -123.1332635, "heading_deg": 30.95}}
   ]
 }

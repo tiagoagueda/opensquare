@@ -16,7 +16,7 @@ namespace OpenSquare.Simulation.Transport
     {
         public sealed partial class Line
         {
-            /// <summary>Places of the round (termini) with no run-round track: only single track beside the platform, so a hauled train waits for a shunting engine there.</summary>
+            /// <summary>Places of the round (termini) with no run-round track: only single track beside the platform, so a hauled train waits for a shunting engine there. Known whatever the line runs: the cards of other vehicles need it, and a hauled train among its multiple units (#1707).</summary>
             public readonly List<int> TerminiWithoutLoop = new List<int>();
 
             /// <summary>Whether its vehicles reverse at the termini (a two-way line); a loop line's go on round.</summary>
@@ -74,7 +74,7 @@ namespace OpenSquare.Simulation.Transport
         void FindRunRoundLoops(Line line)
         {
             line.TerminiWithoutLoop.Clear();
-            if (m_Sim == null || !line.Reverses || line.Travel != TravelMode.Train || !RunRound.Needs(line.Type) || line.Termini == null) return;
+            if (m_Sim == null || !line.Reverses || line.Travel != TravelMode.Train || line.Termini == null) return;
             IReadOnlyList<Lane> lanes = m_Sim.Network.Lanes;
             var blocks = new List<long>();
             foreach (int t in line.Termini)

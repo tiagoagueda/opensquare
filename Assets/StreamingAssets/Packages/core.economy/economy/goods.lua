@@ -12,7 +12,8 @@
 --   elasticity how demand follows income (0 = not at all, 1 = in proportion)
 --   necessity  order households give things up when money is short (low = last)
 --   cargo      bulk, liquid, gas, general, refrigerated, vehicles, timber (logs and sawn
---              timber: stanchion wagons, #939) (none for services)
+--              timber: stanchion wagons, #939), livestock (live animals: from pens up a
+--              ramp, #1365) (none for services)
 --   icon       Lucide icon name (https://lucide.dev)
 --   pipeline   the oil pipelines that carry it (liquids and gases only; issue #255):
 --              "crude" (crude oil lines) or "products" (refined fuel lines)
@@ -45,8 +46,8 @@
 --   kind       producer, retail, service (households come in), office (sells to firms)
 --   land_use   land-use plan group it may stand in
 --   pollution  0 (none) to 3 (heavy), checked against the land-use class
---   resource   natural resource the site needs: aggregates, clay, metal_ore,
---              oil_gas, forest, fish (sites come from the map's deposits)
+--   resource   natural resource the site needs: aggregates, clay, metal_ore, coal,
+--              salt, oil_gas, forest, fish (sites come from the map's deposits)
 --   skills     share of jobs per skill level: basic, skilled, professional, expert
 --   floor_area_per_worker  square metres of premises per worker
 --   inputs_on_sale  true: inputs are used as the output is sold, not as it is made
@@ -65,7 +66,7 @@ return {
     -- Primary: grown, caught, felled, quarried, pumped.
     { id = "grain",            name = "Grain",              sector = "primary", cargo = "bulk",         unit = "t",   price = 230,   mass = 1000, icon = "wheat",
       food = true },
-    { id = "livestock",        name = "Livestock",          sector = "primary", cargo = "general",      unit = "t",   price = 1800,  mass = 1000, icon = "beef",
+    { id = "livestock",        name = "Livestock",          sector = "primary", cargo = "livestock",    unit = "t",   price = 1800,  mass = 1000, icon = "beef",
       air = { live_animals = 0.01 } },
     { id = "fruit_vegetables", name = "Fruit and vegetables", sector = "primary", cargo = "refrigerated", unit = "t", price = 800,   mass = 1000, icon = "apple",
       food = true, containerised = true, air = { perishables = 0.05 },
@@ -78,6 +79,11 @@ return {
     { id = "aggregates",       name = "Sand and gravel",    sector = "primary", cargo = "bulk",         unit = "t",   price = 12,    mass = 1000, icon = "mountain" },
     { id = "clay",             name = "Clay",               sector = "primary", cargo = "bulk",         unit = "t",   price = 15,    mass = 1000, icon = "shovel" },
     { id = "metal_ore",        name = "Metal ore",          sector = "primary", cargo = "bulk",         unit = "t",   price = 120,   mass = 1000, icon = "pickaxe" },
+    -- Coal at what the power plants pay (Core/Utilities/PowerPlants.cs); rock salt at US$56 to 62 a tonne at the
+    -- mine in 2020 to 2024 (US Geological Survey, Mineral Commodity Summaries 2025). Issue #1812.
+    { id = "coal",             name = "Coal",               sector = "primary", cargo = "bulk",         unit = "t",   price = 120,   mass = 1000, icon = "pickaxe" },
+    { id = "salt",             name = "Salt",               sector = "primary", cargo = "bulk",         unit = "t",   price = 55,    mass = 1000, icon = "gem",
+      food = true },
     { id = "crude_oil",        name = "Crude oil",          sector = "primary", cargo = "liquid",       unit = "t",   price = 550,   mass = 1000, icon = "droplet",
       un_class = "3", un_number = 1267, pipeline = "crude", adr = "D" },
     { id = "natural_gas",      name = "Natural gas",        sector = "primary", cargo = "gas",          unit = "MWh", price = 35,    mass = 70,   icon = "flame",
@@ -177,14 +183,24 @@ return {
     { id = "mine", name = "Mine", resource = "metal_ore", land_use = "industrial", pollution = 3, floor_area_per_worker = 400,
       skills = { basic = 0.35, skilled = 0.5, professional = 0.12, expert = 0.03 },
       inputs = { fuel = 0.1, machinery = 0.005, chemicals = 0.05 }, outputs = { metal_ore = 6 }, workers = { min = 10, max = 800, start = 20 } },
+    -- Six tonnes of coal a worker a day: US underground mines cut 3.24 short tons an hour each worked (US Energy Information
+    -- Administration, Annual Coal Report 2024), about 16 t a calendar day; most of the world's cut far less.
+    { id = "coal_mine", name = "Coal mine", resource = "coal", land_use = "industrial", pollution = 3, floor_area_per_worker = 400,
+      skills = { basic = 0.35, skilled = 0.5, professional = 0.12, expert = 0.03 },
+      inputs = { fuel = 0.1, machinery = 0.005 }, outputs = { coal = 6 }, workers = { min = 10, max = 800, start = 20 } },
+    -- Borth, Germany: 2.4 million tonnes of rock salt a year with about 370 people (K+S).
+    { id = "salt_mine", name = "Salt mine", resource = "salt", land_use = "industrial", pollution = 2, floor_area_per_worker = 400,
+      skills = { basic = 0.35, skilled = 0.5, professional = 0.12, expert = 0.03 },
+      inputs = { fuel = 0.1, machinery = 0.005 }, outputs = { salt = 17.8 }, workers = { min = 5, max = 400, start = 10 } },
     { id = "oil_field", name = "Oil and gas field", resource = "oil_gas", land_use = "industrial", pollution = 3, floor_area_per_worker = 600,
       skills = { basic = 0.2, skilled = 0.5, professional = 0.25, expert = 0.05 },
       inputs = { machinery = 0.03, chemicals = 0.1, fuel = 0.1, business_services = 1 }, outputs = { crude_oil = 2, natural_gas = 15 }, workers = { min = 5, max = 400, start = 8 } },
 
     -- Manufacturing.
+    -- Salt: people eat 10.8 g a day (World Health Organization) of the 1.2 kg of food the town does.
     { id = "food_plant", name = "Food factory", land_use = "industrial", pollution = 1, floor_area_per_worker = 90,
       skills = { basic = 0.5, skilled = 0.38, professional = 0.1, expert = 0.02 },
-      inputs = { grain = 0.5, livestock = 0.12, fruit_vegetables = 0.15, milk = 0.25, natural_gas = 0.5, paper = 0.02, business_services = 0.1 },
+      inputs = { grain = 0.5, livestock = 0.12, fruit_vegetables = 0.15, milk = 0.25, salt = 0.002, natural_gas = 0.5, paper = 0.02, business_services = 0.1 },
       outputs = { food = 0.25 }, workers = { min = 5, max = 600, start = 8 } },
     -- Fish landed by the fleets is frozen, filleted and canned (with oil, brine
     -- and tins, so more food comes out than fish goes in; issue #218).
@@ -206,17 +222,21 @@ return {
     { id = "materials_plant", name = "Building materials plant", land_use = "industrial", pollution = 2, floor_area_per_worker = 200,
       skills = { basic = 0.45, skilled = 0.45, professional = 0.1 },
       inputs = { aggregates = 8, clay = 3, natural_gas = 4, fuel = 0.03 }, outputs = { building_materials = 5 }, workers = { min = 5, max = 300, start = 8 } },
+    -- 1,400 kg of ore and 800 kg of coal a tonne of steel in a blast furnace (World Steel Association, fact sheet on raw
+    -- materials, 2018). The coal does the work gas did here before.
     { id = "steel_mill", name = "Steel mill", land_use = "industrial", pollution = 3, floor_area_per_worker = 250,
       skills = { basic = 0.3, skilled = 0.5, professional = 0.17, expert = 0.03 },
-      inputs = { metal_ore = 2, natural_gas = 10, chemicals = 0.05, business_services = 0.1 }, outputs = { metals = 1.0 }, workers = { min = 30, max = 3000, start = 36 },
+      inputs = { metal_ore = 2, coal = 0.8, natural_gas = 4, chemicals = 0.05, business_services = 0.1 }, outputs = { metals = 1.0 }, workers = { min = 30, max = 3000, start = 36 },
       hours = { open = 0, close = 24 } },
     { id = "refinery", name = "Refinery", land_use = "industrial", pollution = 3, floor_area_per_worker = 500,
       skills = { basic = 0.15, skilled = 0.5, professional = 0.3, expert = 0.05 },
       inputs = { crude_oil = 2.2, chemicals = 0.01, business_services = 0.2 }, outputs = { fuel = 2 }, workers = { min = 12, max = 2000, start = 18 },
       hours = { open = 0, close = 24 } },
+    -- Salt: about 60 % of the 308 million tonnes the world digs a year (US Geological Survey, Minerals Yearbook 2019) goes into
+    -- chemicals, of which it can make 2.3 billion tonnes (UN Environment Programme, Global Chemicals Outlook II).
     { id = "chemical_plant", name = "Chemical plant", land_use = "industrial", pollution = 3, floor_area_per_worker = 200,
       skills = { basic = 0.2, skilled = 0.45, professional = 0.3, expert = 0.05 },
-      inputs = { crude_oil = 1.2, natural_gas = 5, business_services = 0.1 }, outputs = { chemicals = 0.8 }, workers = { min = 20, max = 2000, start = 25 },
+      inputs = { crude_oil = 1.2, salt = 0.064, natural_gas = 5, business_services = 0.1 }, outputs = { chemicals = 0.8 }, workers = { min = 20, max = 2000, start = 25 },
       hours = { open = 0, close = 24 } },
     { id = "textile_mill", name = "Textile mill", land_use = "industrial", pollution = 1, floor_area_per_worker = 60,
       skills = { basic = 0.6, skilled = 0.32, professional = 0.07, expert = 0.01 },

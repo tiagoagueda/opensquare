@@ -27,5 +27,11 @@ namespace OpenSquare.UI
         public const string TurnSlightLeft = "os-turn-slight-left";
         public const string TurnSlightRight = "os-turn-slight-right";
         public const string TurnU = "os-turn-u";
+
+        // The side of the road traffic keeps to (issue #1729): the brush, and its choices; the reverse is arrow-left-right.
+        public const string DrivingSides = "os-driving-sides";
+        public const string SideLeft = "os-side-left";
+        public const string SideRight = "os-side-right";
+        public const string SideDefault = "os-side-default";
     }
 }

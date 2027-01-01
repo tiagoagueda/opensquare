@@ -121,7 +121,8 @@ the glTF preview, packing). Check those on the first runner or machine.
    is 1:1.
 4. **Describe it** with the pictograms on the right: building type, the zones
    it may grow in, storeys, capacity (households, jobs, visitors or places),
-   basement levels, depth below ground, and the underground footprint.
+   basement levels, depth below ground, and the underground footprint, or
+   the foundations of a structure on piers (one a line).
    - **Landmarks** (any asset that is not a vehicle): unique (not for
      buildings that grow on zoned land), its own real name, and where it
      stands in the real world. Type or paste the latitude and longitude as
@@ -152,7 +153,8 @@ the glTF preview, packing). Check those on the first runner or machine.
    The rules for these edits live in `Core/Assets/AssetEditing.cs`, tested
    in `AssetEditorTests`.
 5. **Look underground** (layers icon): the footprint is drawn at ground level,
-   at every basement floor and at the bottom.
+   at every basement floor and at the bottom; a structure's foundations as a
+   box each.
 6. **Pack** (package icon): saves, checks, and writes
    `<id>-<version>.osmod` to `Documents/OpenSquare Assets/Packed`. The
    play icon then copies it into the game's content folder (`Mods` on
@@ -230,7 +232,8 @@ footprint = [[-6.0, -9.0], [6.0, -9.0], [6.0, 9.0], [-6.0, 9.0]]
 | `capacity` | Households, jobs, and visitors or places at once (shoppers, pupils, beds) |
 | `basement_levels` | Levels below ground (default 1). Every building takes at least its foundations |
 | `depth_m` | How deep it goes, foundations included (default: 3.5 m a level plus 1.5 m) |
-| `footprint` | Outline of what is underground, `[x, z]` corners, for clash checks with tunnels, pipes and cables ([UNDERGROUND.md](design/UNDERGROUND.md)). Defaults to the building's rectangle |
+| `footprint` | Outline of what is underground, `[x, z]` corners, for clash checks with tunnels, pipes and cables ([UNDERGROUND.md](design/UNDERGROUND.md)). Defaults to the building's rectangle. A landmark or a building placed by hand keeps the box around it, down to `depth_m`, clear of new tunnels, stations, galleries, car parks and buried lines (#1684), and is itself refused over a tunnel, a station, a car park or a gallery (#1688): for a landmark below ground (catacombs, a crypt), give the outline and depth of its rooms. Not for props, transport buildings, nor a structure with decks |
+| `foundations` | For a structure on piers (a bridge, a viaduct): the box below each foundation, which new works below ground may not enter and may pass between ([below](#foundations-of-a-structure-on-piers)). It takes the place of `footprint` |
 
 ### Vehicles
 
@@ -359,7 +362,8 @@ for rail vehicles and above the road for road vehicles, empty, at the doors.
   with a `lift`.
 - `door_sides`: `both` unless only one side has doors (single-ended trams
   such as Toronto's and Hong Kong's). A road vehicle's doors are on its kerb
-  side, from `traffic_side`, unless it says otherwise.
+  side, from `traffic_side`, unless it says otherwise. A line through streets
+  that keep right and streets that keep left takes only `both` (#1729).
 - `[[vehicle_doors]]`, optional, for a car whose doorways differ in floor or
   width (a partly low-floor tram, the RER NG's narrower first door): one
   table per kind of doorway, each with `count` (a side), `floor_mm`,
@@ -495,7 +499,9 @@ on electricity alone.
 
 **Cargo kinds** decide where a vehicle can load: `general`, `parcels`,
 `container`, `liquid`, `gas`, `bulk`, `chilled`, `livestock`, `vehicles`
-(ro-ro), `refuse`, `water` or `mail`.
+(ro-ro), `refuse`, `water` or `mail`. A road vehicle of `livestock` that is not
+of role `lorry` carries the game's live animals (#1365): as a rigid lorry up to
+11.5 m long, as an articulated one up to 18.65 m.
 
 **Turning radius**: road kerb-to-kerb turning radius, rail minimum curve
 radius, a ship's turning circle radius, an aircraft's ground turn; 0 if not
@@ -565,7 +571,8 @@ amphibian = false          # can also use a runway
 
 The shipped aircraft carry them: `narrow-body-airliner` and `regional-turboprop` (code C,
 bands 3 and 1), the code E `wide-body-airliner` and `air-freighter` (64.8 m span, 10.9 m
-main gear span, 18.5 m tail, wake H), `helicopter`, `police-helicopter` and `evtol-air-taxi`
+main gear span, 18.5 m tail, wake H), the code C `narrow-body-freighter` (the airliner's airframe
+with a cargo door, 22 t), `helicopter`, `police-helicopter` and `evtol-air-taxi`
 (D and rotor), the `floatplane` (a high-wing six-seater on floats, 250 km/h, so not a runway
 plane), the `flying-boat` (a twin-turboprop amphibian for 30, code C by its 28.6 m span, 290 km/h),
 the `light-aircraft` and `light-trainer` (code A, with a `field_length_m`, so they fly
@@ -710,7 +717,7 @@ instead of turning with the track at its front.
 
 ### The shipped vehicles in sections (#1330)
 
-Every articulated tram, bus and lorry of the base packages is built in
+Every articulated tram, bus, lorry and wagon of the base packages is built in
 sections, and every tram has the table, the one-piece ones with one section.
 
 | Vehicles | Sections | Carried by |
@@ -728,6 +735,8 @@ sections, and every tram has the table, the one-piece ones with one section.
 | `fr-articulated-bus` | 2 | road |
 | `tram-train` | 3 | four bogies, the two middle ones shared under the joints |
 | Translohr STE3, STE4, STE5, STE6 | 7, 9, 11, 13 | one guided axle under each cab and each axle module, the passenger modules hung |
+| Articulated wagons (#1341): `trailer-wagon` and its `-1520`, `-1668` and `-1676`, `at-`, `de-`, `es-`, `fr-` and `pt-car-carrier`, `ct-car-carrier`, `ct-megafret` | 2 | three bogies, the middle one shared under the joint; the car carriers' gangway is their only bellows |
+| Twin freight locomotives (#1736): `ru-freight-electric-dc`, `-ac` and `-dual`, `cn-freight-electric`, `jp-freight-dual`; `ru-freight-diesel` | 3 | two bogies under each half; between the halves a short section hung from both, the drawbar with the gangway on it, so each half stays on its own bogies where a curve begins; a pantograph on each electric half |
 | the heritage tram, hill tram and streetcar, `pt-lisbon-two-axle-tram`, `hk-double-deck-tram`, `au-w-class-tram` | 1 | both axles or both bogies |
 
 The joints and bogies are where the drawing has them; where a real type's
@@ -738,17 +747,33 @@ bogies; Porto's seven-module Eurotram stands on eight axles (Wikipedia,
 "Siemens Combino", "CAF Urbos", "Socimi Eurotram"). So `axles` in some
 files was corrected to two for each bogie drawn: 6 for `es-tram`, `uk-tram` and
 `cn-tram` (were 10), 8 for `ch-tram` (was 14), 4 for `us-streetcar`
-(was 6) and 2 for `pt-lisbon-two-axle-tram` (was 4). The semi-trailer's
+(was 6), 2 for `pt-lisbon-two-axle-tram` (was 4) and 4 for `tram` (was 6, #1341). The semi-trailer's
 kingpin follows Directive 96/53/EC: at most 12.00 m from it to the
 trailer's rear and 2.04 m from it to any point of the trailer's front.
 
 In the generators, `europe_vehicles.split(m, joints, carried)` makes the
-section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them;
+section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them
+(`twin_wagon` in `country_vehicles.py` makes both bodies and the three bogies
+of an articulated wagon, and `box_loco(..., twin=True)` the two halves of a
+locomotive, whose ends all stay square);
 `vehicle_toml(..., sections=m.sections)` writes the table. `check_sections`
 stops the generator at a part outside the sections, a section that does not
 reach its joints or is carried outside its body, or a door outside its own
 section. `ArticulatedVehiclePackTests`
 checks the table, the model's nodes and the axles of each.
+
+### Nothing over a vehicle's doors (#1712)
+
+Panels along a vehicle's side (a glass band, a stripe, a skirt) stop at each
+door and go on after it: one drawn across a door leaf hides it, and the
+vehicle has no doors to see, shut or open. In the generators draw the panel
+whole; `open_doorways` in `Tools/assets/europe_vehicles.py`, which every
+generator's `check_doors` runs before the model is written, cuts it 5 cm
+clear of each leaf, and draws one that runs from side to side 4 cm behind
+it, so an open doorway is dark glass and not a hole. A leaf goes a little
+proud of the body, or the two flicker. `check_doorways` then stops the
+generator at anything still over a leaf, and `ShippedDoorsTests` looks at
+the doors of every shipped vehicle, however its model was made.
 
 ### Car parks, depots and stops
 
@@ -830,9 +855,9 @@ x), heights above the asset's base (the ground, or the sea with
 ```toml
 [clearance]
 # boxes [x, z, half_x, half_z, top_m]: towers, piers, anchorages; nothing stands in them
-solids = [[0.0, -39.65, 21.0, 10.15, 68.3], [0.0, 39.65, 21.0, 10.15, 68.3]]
+solids = [[0.0, -41.15, 28.2, 10.65, 4.5], [0.0, 41.15, 28.2, 10.65, 4.5], [0.0, -41.15, 11.3, 6.55, 68.3], [0.0, 41.15, 11.3, 6.55, 68.3]]
 # the deck's underside along the model's z axis, [z, underside_m], z in order
-deck = [[-122.0, 11.9], [122.0, 11.9]]
+deck = [[-143.25, 11.9], [143.25, 11.9]]
 deck_half_width_m = 9.0   # each side of deck_x
 deck_x = 0.0
 deck_depth_m = 37.9       # underside to the top of what stands on the deck
@@ -854,6 +879,54 @@ columns, issue #1112). Where no surveyed pier places exist, the generator
 keeps the piers clear of the streets that really pass under the structure:
 the north viaduct spans Rua Primeiro de Maio and Rua Leão de Oliveira whole,
 between two piers (`VIADUCT_UNDERPASSES` in `Tools/assets/landmarks_portugal.py`).
+
+### Foundations of a structure on piers
+
+A bridge stands on its piers, towers, anchorages and abutments, not on its
+whole deck, so it lists what is below ground under each (issue #1686,
+`AssetFoundation`):
+
+```toml
+[underground]
+basement_levels = 0
+depth_m = 8.0
+# [x, z, half_x, half_z, depth_m], and a heading in degrees when it is turned
+foundations = [[0.0, -39.65, 15.25, 10.65, 8.0], [0.0, 39.65, 15.25, 10.65, 8.0, 12.0]]
+```
+
+- `x`, `z` are its middle and `half_x`, `half_z` half its size, in metres in
+  the model's axes, as `[clearance] solids` has them (glTF's: the game
+  mirrors x, and a turned one's heading with it).
+- `depth_m` is how deep it goes below the ground at that place, or below the
+  river or sea bed: **not** below the water.
+- The **heading** turns it about its middle from the file's `+z` towards its
+  `+x`: clockwise on a plan of the file with x to the right and z up. At 90
+  its long side `half_z` lies along x. It is given in the file's own axes,
+  before the game mirrors x.
+- **No `foundations`:** not said. A structure with decks then keeps nothing
+  clear below ground, and anything else goes by its `footprint`.
+  **`foundations = []`:** nothing is below ground (a floating bridge).
+- With a list, `footprint` is not needed: leave it out.
+- One may lie past the asset's own box (an anchorage behind the end of the
+  deck) and two may overlap, also those of two pieces of a bridge where they
+  meet: foundations never stand in each other's way.
+- At most 256. The asset checks refuse one with no size or depth, over 250 m
+  a side or 150 m deep, and warn past 60 m beyond the asset's box.
+
+New tunnels, stations, galleries, car parks and buried lines are refused in
+the boxes and pass between or below them
+([UNDERGROUND.md](design/UNDERGROUND.md)). A placed asset's size scales them.
+
+The shipped bridges' lists come from `Tools/assets/bridge_foundations.json`:
+the real size and depth of every foundation, where it is from, and whether
+it is published, derived or estimated ([the table](design/BRIDGE-FOUNDATIONS.md)).
+`europe_city.write_pack` puts them into each `asset.toml` it writes, from the
+asset's own solids, so a generator does nothing for them.
+`Tools/foundations/bridge_foundations_tool.py` does the rest: `join` takes
+research files into the data, `check` compares it with the shipped bridges
+(CI runs it), `apply` rewrites the shipped `asset.toml` files without
+building the models, `table` writes the table. After a bridge's piers move,
+its entry must follow: the solids are named by their place in the list.
 
 ### Decks a structure carries
 
@@ -924,7 +997,9 @@ sewage, heating, fibre, gas, storm, copper and coax; the rating is the
 line's (`UndergroundModule.Rating`: pipes in millimetres, power in units of
 100 V, so 150 is 15 kV). At most 16 decks, 256 points a line, points at
 least 1 m apart across the ground; a wrong key or value refuses the asset,
-and a deck whose preset the game does not have is left out when placed.
+and a deck whose preset the game does not have is left out when placed
+(`ossign check` and the game's verification warn of one that is neither the
+package's, the game's nor a dependency's, #1681).
 A road deck's preset may be tram track of its own (`core.tram-track`) or a
 road with trolleybus wires or tram track (`core.trolleybus-avenue`); a deck
 with `network = "utility"` is a pipe or cable bridge of its own, one line
@@ -1446,7 +1521,12 @@ with it, docs/ROADS.md, and a landmark's own exempt platforms on them with
 their stations, `LandmarkPlatforms`, #1524; a platform a player drew there
 refuses the move); right-click or Escape lets go. A move off the map,
 under a bridge where it does not fit, or of a port facility to where it
-could not be placed, is refused and the tool says why. Nothing is placed on a
+could not be placed, is refused and the tool says why. So is placing or moving
+a landmark or a building onto a tunnel, a station, a car park or a gallery
+that its rooms below ground would cut into; pipes and cables there are moved
+at a price, which undoing the building or the move gives back (#1688,
+[UNDERGROUND.md](design/UNDERGROUND.md)). A copy or a blueprint held shows the
+same before the click. Nothing is placed on a
 carriageway, a track, a junction, a building or a facility (`PropSiting`,
 `PropObstacles`); pavements and verges stay free, so street trees and lamps
 work. A tall prop such as a tree stands on its trunk (its underground foot, at
@@ -1714,6 +1794,7 @@ to pack with errors, and the game can run it when loading packages.
 | `zones` | A growable type with no zone, or an unknown zone | |
 | `underground` | Under 1 m deep (0.3 m for a prop's footing or roots), too shallow for its basement levels, or shallower than the model reaches below ground | |
 | `footprint` | Fewer than 3 corners, or no area (under 1 m², or 0.05 m² for props and utilities such as poles) | Covers under half the building (not judged for props and utilities, which spread wider than their footing), or reaches over 20 m beyond it |
+| `foundations` | A size, depth or heading that cannot be, more than 256, or any on a prop | Reaches over 60 m beyond the asset |
 | `name_units` | | The name writes a figure with a unit the game cannot read (knots, tonnes, areas, acres...). Lengths (m, km, cm, mm, in, ft, yd, mi) are written in the player's units, and speeds stay as written (a sign's face); see "Units in names" below |
 | `extension` | The model needs a glTF extension the game cannot load (Draco, Basis, meshopt compression) | |
 | `files` | A `.gltf` refers to a file that is not next to it | |
@@ -1837,7 +1918,7 @@ already.
 | `core.services` | europe-services, the services in europe-city, the europe-waste plants | Hospitals, clinics, schools, university, fire, police, ambulance, prisons, library, sports, places of worship, crematorium, civil protection, waste plants |
 | `core.street` | Props from europe-starter and europe-city, europe-waste's street bins | LED lamp column, bench, bollard, cycle stands, litter and wheelie bins, bus shelter, kiosk, planter, statue, fountain, traffic signal |
 | `core.parks` | europe-parks (neutral parts) | Pitches, courts, skate park, pond, playground, picnic, whole parks |
-| `core.nature` | Trees from starter, city and parks; new species | Trees, hedges and shrubs tagged by climate; animals in a later wave |
+| `core.nature` | Trees from starter, city and parks; new species | Trees, hedges and shrubs tagged by climate (wild animals are in `core.wildlife`, not drawn yet) |
 | `core.people` | europe-people | As is |
 | `core.signs` | europe-signs | The Vienna Convention set, with its `-lh` variants |
 | `core.railways` | europe-railways (neutral parts) | Buffer stop, sidings, goods shed, depot, footbridge, colour-light signals, gantry, tram signal heads by region and the tram points indicator (#1259) |
@@ -1905,7 +1986,7 @@ Nordic and so on) remain looks within it.
 
 ### The Oceania pack
 
-`core.region-oceania` (#974, wave 15) holds 108 generic models in the look of Australia, New Zealand
+`core.region-oceania` (#974, wave 15) holds 113 generic models in the look of Australia, New Zealand
 and the Pacific islands. Every model is tagged `regions = ["oceania"]`, and `countries = [...]` where it is
 truly one country's. None carries a real operator's name, livery or logo. `Tools/assets/region_oceania.py`
 writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the vehicle builders of
@@ -1915,34 +1996,42 @@ writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the 
 |---|---|
 | Long-distance and regional rail | A 160 km/h diesel high-speed set, an outback train and a scenic train with their coaches, two regional railcars (1435 and 1067 mm) |
 | Commuter and metro | A double-deck suburban EMU (1435 mm, 1.5 kV DC), a 1600 mm broad-gauge EMU, a 1067 mm 25 kV EMU, a driverless metro |
-| Freight | Heavy, broad-gauge and 1067 mm diesel locomotives, a 1067 mm electric locomotive, a shunter, and grain, coal, fuel, container, open and log wagons |
+| Freight | Heavy, broad-gauge and 1067 mm diesel locomotives, a 1067 mm electric locomotive, a shunter, and grain, coal, fuel, container, open, log, cattle and sheep wagons |
 | Trams and buses | A low-floor tram, a light-rail vehicle, and left-hand city, articulated and double-deck buses |
-| Road vehicles | Cars, utes, dual cabs, taxis, motorbikes, vans, lorries, a B-double and a road train, and the fire, police, ambulance, tow, refuse, school and touring-coach vehicles |
+| Road vehicles | Cars, utes, dual cabs, taxis, motorbikes, vans, lorries, a B-double, a stock truck, a livestock semi-trailer and road train, and the fire, police, ambulance, tow, refuse, school and touring-coach vehicles |
 | Homes | Queenslander, weatherboard bungalow, brick-veneer home, split-level, Pacific fale compound, terraces, flats, slab block, podium apartments |
 | High-rise | Three residential towers (the `residential_tower` zone) and two office towers (the `business_district` zone) at their real heights, up to 176 m; they grow on plots of 40 to 90 m |
 | Commercial, mixed and industrial | Milk bar, awning shops, corner pub, roadhouse, shopping centre, big-shed store, offices, shop-top terraces, tilt-slab units, distribution centre, sugar mill, sawmill |
 | Services | Primary and secondary schools, clinic, base hospital, police, fire, two churches, produce market, town hall |
 | Farm and street | Woolshed, homestead, lamp, utility pole, bus shelter, bins, stall, hydrant marker, rainwater tank, windmill, wildlife sign, jacaranda and pohutukawa |
 
-Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic, white centre
+Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic (right-hand
+in Vanuatu, Palau, Micronesia and the Marshall Islands: `traffic_exceptions` of the Pacific kit; Norfolk Island is in the Australian kit, Tokelau and Pitcairn in the Pacific one, #1713), white centre
 lines, a currency, the building tradition `Oceania`, a picture, and a `[models]` table that swaps the street
 lamp and distribution pole for the pack's own. Three cultures of names (`names/au.toml`, `nz.toml`,
 `pacific.toml`) and `services/oceania.lua` (ten service types in the existing categories) go with them. The
 Vienna-style speed signs already serve the three kits. `default.lua` has a `new_zealand` rail region
 (1067 mm main and commuter lines, standard gauge offered), and Australia now offers 1067 mm too.
 
+**Livestock** (#1365). `oc-cattle-wagon` is Queensland's 1067 mm bogie wagon for 20 cattle (13.23 m, 14 t, 1977-2000),
+`oc-cattle-wagon-1600` Victoria's four-wheeler (6 t, 1897-1985) and `oc-sheep-wagon` New Zealand's two-deck
+four-wheeler for 60 sheep (1940-1980). By road, `oc-stock-truck` (four axles, two decks, 11 t) and
+`oc-livestock-semi` (12.5 m of deck, 24 t) are as long as the game's rigid and articulated deliveries. The 54 m
+`oc-road-train` carries livestock alone and is too long for any delivery, so none is drawn as one. The script names the
+sources and what is an estimate.
+
 ### `core.region-africa`
 
-Sub-Saharan Africa (issues #973 and #779), generated by `Tools/assets/region_africa.py`: 110 generic models after local designs,
+Sub-Saharan Africa (issues #973 and #779), generated by `Tools/assets/region_africa.py`: 113 generic models after local designs,
 none a real operator's livery or a copy of a real building. Every model carries `regions = ["africa"]`, so it grows and is offered
 where the region is active; a few carry `countries` as well (the mud-brick mosque is for the Sahel and the Gulf of Guinea).
 
 | Group | Models |
 |---|---|
-| Rail (22) | Cape-gauge (1067 mm) 3 kV DC electric locomotive with a long-distance coach, suburban electric unit and regional diesel railcar; a metre-gauge (1000 mm) suburban railcar; standard-gauge (1435 mm) diesel locomotive and coach, intercity and airport express units; heavy-haul 25 kV, 3 kV, diesel and shunting locomotives; container, covered, open, hopper, tank and ore wagons |
+| Rail (24) | Cape-gauge (1067 mm) 3 kV DC electric locomotive with a long-distance coach, suburban electric unit and regional diesel railcar; a metre-gauge (1000 mm) suburban railcar; standard-gauge (1435 mm) diesel locomotive and coach, intercity and airport express units; heavy-haul 25 kV, 3 kV, diesel and shunting locomotives; container, covered, open, hopper, tank and ore wagons, and livestock wagons for the Cape and the metre gauge |
 | Trams and light rail (3) | Classic tram, low-floor tram, standard-gauge light rail vehicle |
 | Buses (10) | City bus and bus-rapid-transit articulated bus, painted midibus, intercity coach, minibus taxi; every bus with doors has a `-lh` twin for the left-hand countries |
-| Road vehicles (22) | Small cars, hatchbacks, saloons, SUVs, people carriers and pick-ups (bakkies), taxi cars, boda-boda motorbike taxis, three-wheeled kekes, vans, box, flatbed and container lorries, an articulated lorry, a tanker, a refuse truck, a tractor, a recovery truck, an ambulance, a fire engine and a police pick-up |
+| Road vehicles (23) | Small cars, hatchbacks, saloons, SUVs, people carriers and pick-ups (bakkies), taxi cars, boda-boda motorbike taxis, three-wheeled kekes, vans, box, flatbed, container and livestock lorries, an articulated lorry, a tanker, a refuse truck, a tractor, a recovery truck, an ambulance, a fire engine and a police pick-up |
 | Housing (12) | Low density: face-brick bungalow, Swahili house, round-house homestead, self-built house. Medium: compound rooms, townhouse cluster, maisonettes. High: walk-up block, estate slab, 14-storey block, and two towers of 105 and 79 m |
 | Shops and offices (11) | Lock-up shops, general store, neighbourhood mall, shopping centre, hotel, department store, offices of six to eight storeys, and towers of 30 and 45 storeys (118 and 180 m) |
 | Mixed use (4) | Shophouse row, colonial arcade block, flats over lock-ups, courtyard shophouses |
@@ -1955,12 +2044,17 @@ where the region is active; a few carry `countries` as well (the mud-brick mosqu
   stand 79 to 197 m, above what today's zones allow (residential 60 m, commercial 25 m). The generator skips the fit check for them;
   they grow once the high-rise zones of #962 exist. Every other growing model is checked against the default plots by the
   generator, which refuses one that fits none.
-- **Kits.** `regions/africa.toml` is the region's own kit; `za`, `ng`, `ke`, `gh`, `et`, `tz`, `ug` and `sn` give each country its
+- **Kits.** `regions/africa.toml` is the region's own kit, and lists the countries with no kit of their own that drive on the
+  left (#1713: Botswana, Eswatini, Lesotho, Malawi, Mauritius, Mozambique, Namibia, Saint Helena, Seychelles, Zambia, Zimbabwe); `za`, `ng`, `ke`, `gh`, `et`, `tz`, `ug` and `sn` give each country its
   currency, its name culture and its driving side (`traffic`: left in South Africa, Kenya, Tanzania and Uganda). Each kit's `[models]`
   replaces the game's street light and distribution pole with the pack's solar light and transformer pole.
 - **Names.** `names/` holds invented Yoruba, Swahili, Zulu, Akan and Amharic cultures in Latin letters.
 - **Services.** `services/africa.lua` offers the region's schools, clinic, hospital, police, fire, worship and town-hall types in the
   shared categories; their vehicles are the pack's ambulance, police pick-up and fire engine.
+- **Livestock** (#1365). `af-livestock-wagon` has the sizes, the empty mass and the first year (1971) of South Africa's livestock wagon
+  GZ-10; 17 cattle fill its floor. `af-livestock-wagon-metre` is after the wagons with two compartments for up to 30 cows with which
+  Kenya's railway took up cattle again in 2021; its sizes are estimates. `af-livestock-lorry` is an ordinary lorry with a slatted
+  body open above and no ramp, as at Kenya's cattle markets. The sources stand beside each in the generator.
 - **Dates.** The dates are in `region_africa.py` (the `available` of each model), not in `asset_dates.py`.
 #### `core.region-east-asia` (#969)
 
@@ -1994,19 +2088,25 @@ operator or brand.
   machines, recycling bins, a bench, a food stall and a hydrant.
 - **Road signs:** Japan's speed limits (blue figures, 20 to 120 km/h), 止まれ, 徐行, the
   pedestrian crossing and three diamond warnings; China's 停 octagon, 让, four warning
-  triangles, no horn and the crossing. The characters are drawn from strokes.
-- **Vehicles (55):** a 25 kV 60 Hz high-speed train, intercity, tilting, commuter and private
+  triangles, no horn and the crossing. The characters are drawn from strokes, as they read
+  from the front: a sign's face is never mirrored for the game's negated X (#1504).
+- **Vehicles (59):** a 25 kV 60 Hz high-speed train, intercity, tilting, commuter and private
   railway EMUs, a DMU, a third-rail metro, a light metro, electric and diesel freight
-  locomotives, a 1520 mm diesel for Mongolia, a shunter and three wagon types; a classic tram,
+  locomotives, a 1520 mm diesel for Mongolia, a shunter and five wagon types; a classic tram,
   a three-section LRT and a battery tram; six buses, each with a `-lh` twin for left-hand
   traffic; kei cars and trucks, saloons, taxis, scooters, a cargo tricycle, vans, lorries and
   the emergency and refuse vehicles.
+- **Livestock** (#1365): `ea-cattle-wagon` is China's J6 of 1986 (two decks, 24.6 t empty, 16.6 t of load, a room for the
+  attendants; its length is that of the car carriers made from such wagons), `ea-cattle-wagon-1067` Japan's four-wheeled KA 3000
+  for 15 beef cattle (8.2 m, 1954 to 1977). `ea-livestock-lorry` and `ea-livestock-artic` have the sizes and the empty masses of a
+  Chinese 9.74 m lorry and a 13 m semi-trailer and carry what stands on their floors, 6.2 and 23 t. Each is for its own
+  country; the rest of the region has the base game's. The sources and the estimates stand beside each in the generator.
 - **Region kits:** `regions/east-asia.toml` (the region's own, no countries), `jp.toml`,
   `cn.toml`, `kr.toml`, `tw.toml`, `mn.toml` and `hk.toml` (Hong Kong and Macau): traffic side,
   `[models]`, currency, centre-line colour, culture and Japan's speed signs. The name cultures `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` are in the pack's `names/`.
 ### South-East Asia (`core.region-south-east-asia`, #970)
 
-Written by `Tools/assets/region_south_east_asia.py`: 110 generic models inspired by the designs of the ASEAN
+Written by `Tools/assets/region_south_east_asia.py`: 112 generic models inspired by the designs of the ASEAN
 countries and Timor-Leste, with no operator's livery, logo or name. Every asset carries
 `regions = ["south-east-asia"]`, and `countries = [...]` where a model is truly national (the tuk-tuk, the
 songthaew, the jeepney, the Vietnamese tube house, the Filipino bahay na bato, the wat).
@@ -2023,13 +2123,15 @@ songthaew, the jeepney, the Vietnamese tube house, the Filipino bahay na bato, t
   station, wat, masjid, church and town hall, registered as service types in `services/south-east-asia.lua`.
 - **Street (9).** Lamp, utility pole with wires, bus stop, bin, bench, food cart, spirit shrine, coconut
   palm and rain tree.
-- **Rail (20).** Metre-gauge (1000 mm) diesel and electric intercity, commuter and regional trains, 1067 mm
+- **Rail (21).** Metre-gauge (1000 mm) diesel and electric intercity, commuter and regional trains, 1067 mm
   commuter stock, standard-gauge high-speed, metro and light-rail cars, and freight: locomotives, shunter and
-  six wagons, with a sugar-cane wagon.
-- **Trams (3), buses and shared taxis (8), road vehicles (25).** City and BRT buses for both road sides
+  seven wagons, with a sugar-cane wagon and a cattle wagon.
+- **Trams (3), buses and shared taxis (8), road vehicles (26).** City and BRT buses for both road sides
   (`-lh`), angkot, songthaew, jeepney, double-deck coach; cars, taxi, tuk-tuk, bajaj, sidecar tricycle,
-  cyclo, motorbike, scooter, vans, lorries, container lorry, tanker, refuse lorry, tow truck, fire engine,
+  cyclo, motorbike, scooter, vans, lorries, cattle lorry, container lorry, tanker, refuse lorry, tow truck, fire engine,
   police car, ambulance and hand tractor.
+- **Livestock** (#1365). `sea-cattle-wagon` (metre gauge, 16 head, 7.2 t) and `sea-cattle-lorry` (a ten-wheeler with a teak cage open to
+  the sky, 14 head, 5.6 t) are typical ones and all their figures estimates: no source with a real wagon's sizes was found.
 
 The towers grow in the default ruleset's high-rise zones: the residential ones in `residential_tower` (200 m) and the
 office ones in `business_district` (350 m), which the generator checks against those zones' limits.
@@ -2048,10 +2150,11 @@ names culture. The pack's `names/` holds four cultures: Thai (`th`), Malay and I
 
 - Each tree carries `climates = [...]`, the climate types it grows in (`ClimateCatalog`'s seven,
   #595). The map's climate picks the species.
-- Region packs do not bring their own trees.
+- Species of one world region are here too, with `regions`; the region packs of wave 15 brought seven of their own.
 - **The first new species** fill the missing climates: tropical, desert, boreal, eucalyptus,
   bamboo and shrubs.
-- **Animals** come in a later wave: birds, then livestock in fields, with simple motion.
+- **Animals**: the models are made ("Wildlife" below); drawing them in the world, birds
+  then livestock in fields, with simple motion, comes later.
 
 ### Renamed ids
 
@@ -2105,7 +2208,7 @@ the move would change every key. Old ids are kept for good, in two ways:
 
 ## Latin America (`core.region-latin-america`, #968, #779)
 
-Wave 15's pack for Mexico, Central and South America and the Caribbean. It holds 108 generic
+Wave 15's pack for Mexico, Central and South America and the Caribbean. It holds 112 generic
 models drawn in the manner of the region's own designs (no operator's name, livery or logo, and no
 real building copied), every one tagged `regions = ["latin-america"]`. It is written by
 `Tools/assets/region_latin_america.py`, with the models in `region_latin_america_vehicles.py` and
@@ -2123,10 +2226,10 @@ real building copied), every one tagged `regions = ["latin-america"]`. It is wri
 | Services | primary and secondary school, health centre, regional hospital, police station, fire station, colonial church, evangelical temple, town hall |
 | Farms | hacienda, estancia with corral |
 | Street furniture | lamp, pole with transformer, bus shelter, bin, bench, kiosk, hydrant, plaza bandstand |
-| Rail, 18 | long-distance diesel loco and coach on 1676 mm, bi-mode intercity (1435), regional DMU (1000), commuter EMUs on 3 kV DC (1600) and 25 kV AC (1676), steel-wheel and rubber-tyred metros, heavy and metre-gauge diesels, shunter, and covered hopper, ore, tank, container, gondola, box and cane wagons |
+| Rail, 20 | long-distance diesel loco and coach on 1676 mm, bi-mode intercity (1435), regional DMU (1000), commuter EMUs on 3 kV DC (1600) and 25 kV AC (1676), steel-wheel and rubber-tyred metros, heavy and metre-gauge diesels, shunter, and covered hopper, ore, tank, container, gondola, box, cane and cattle wagons (1676 and 1000 mm) |
 | Trams, 3 | low-floor tram, heritage *bonde* on 1000 mm, light rail |
 | Buses, 9 | city bus and its left-hand twin, microbus and its twin, articulated BRT bus, colectivo, school bus, double-deck coach, *chiva* |
-| Road, 23 | cars, taxis, pickup, SUV, motorbike, scooter, mototaxi, vans, lorries up to a three-section bitrain, tanker, refuse truck, fire engine, police car, ambulance, tow truck |
+| Road, 25 | cars, taxis, pickup, SUV, motorbike, scooter, mototaxi, vans, lorries up to a three-section bitrain, cattle truck and semi-trailer, tanker, refuse truck, fire engine, police car, ambulance, tow truck |
 
 - **Towers** (3 residential, 2 office) name the zone groups `residential` and `commercial`, so they grow in
   the high-rise zones `residential_tower` (200 m) and `business_district` (350 m) at their real heights, not
@@ -2137,8 +2240,9 @@ real building copied), every one tagged `regions = ["latin-america"]`. It is wri
 - **Gauges and loading gauges.** 1676 mm stock fits the Indian loading gauge, 1600 mm stock the
   Irish one, and the heights count a raised pantograph. 1435 mm stock fits the standard gauge.
 - **Kits.** `regions/` holds a kit for Mexico, Brazil, Argentina, Colombia, Chile and Peru, one for
-  the rest of the mainland and Cuba (`latin-america`), and one for the Caribbean and Guianas that
-  drive on the left (`caribbean-left`, `traffic = "left"`). Each names `region = "latin-america"`,
+  the rest of the mainland and Cuba (`latin-america`, with the Falkland Islands, which keep left:
+  `traffic_exceptions`), and one for the Caribbean and Guianas that
+  drive on the left (`caribbean-left`, `traffic = "left"`; Bermuda too, #1713). Each names `region = "latin-america"`,
   the building tradition `LatinAmerica`, its culture of names and the `[models]` the game places
   by itself (lamp and distribution pole; stop signs, give-way signs and the signal box stay the
   base's). They use the base's metric signs: the regional sign sets are wave 13's.
@@ -2146,13 +2250,16 @@ real building copied), every one tagged `regions = ["latin-america"]`. It is wri
   cultures, in Spanish and Portuguese, with invented given names, family names, firms and districts.
 - **Services.** `services/latin-america.lua` registers nine service types, each pointing at the
   region's own building and vehicle (`education.primary.latam`, `health.hospital.latam` and so on).
+- **Livestock** (#1365). `lat-cattle-wagon` (1676 mm, 21 head, to 1993), `lat-cattle-wagon-metre` (15 head), and the
+  open-topped lorries of Brazil, `lat-cattle-truck` (18 head, 9 t) and `lat-cattle-semi` (one deck of 30, 15 t). The heads
+  of the lorries and of the broad-gauge wagon have a source, named in the script; the wagons are typical ones, their sizes estimates.
 - **Left-hand twins.** `lat-city-bus-lh` and `lat-microbus-lh` carry `traffic_side = "left"`.
 
 ## `core.region-middle-east`: the Middle East and North Africa (#972)
 
 Generated by `Tools/assets/region_middle_east.py` (the buildings, props and signs are drawn in
 `region_middle_east_city.py`), from the parts of `country_vehicles.py`, `europe_vehicles.py`,
-`europe_city.py` and `europe_signs.py`. 112 generic models inspired by the region's own designs, from
+`europe_city.py` and `europe_signs.py`. 114 generic models inspired by the region's own designs, from
 Morocco to Iran; no real make, operator, livery, logo or building is copied. Every asset is tagged
 `regions = ["middle-east"]` (#962), so it is grown or offered only where the Middle East is active;
 a few buildings also carry `countries` (the khan, the Hejazi rawshan house), which narrows them
@@ -2164,7 +2271,7 @@ cultures (`names/`), its region service types (`services/middle-east.lua`) and `
 | Trains | `me-cement-hopper`, `me-commuter-dd`, `me-commuter-emu`, `me-container-flat`, `me-covered-wagon`, `me-dmu`, `me-freight-diesel`, `me-freight-electric`, `me-gondola`, `me-hs-car`, `me-hs-end`, `me-intercity-coach`, `me-intercity-emu`, `me-intercity-loco`, `me-metro-car`, `me-metro-driverless`, `me-phosphate-hopper`, `me-shunter`, `me-sleeper-coach`, `me-tank-wagon` |
 | Trams | `me-tram-classic`, `me-tram-lightrail`, `me-tram-lowfloor` |
 | Buses | `me-articulated-bus`, `me-brt-bus`, `me-city-bus`, `me-coach`, `me-microbus`, `me-midibus` |
-| Road vehicles | `me-ambulance`, `me-artic-container`, `me-artic-curtain`, `me-box-lorry`, `me-city-car`, `me-classic-saloon`, `me-fire-engine`, `me-flatbed`, `me-fuel-tanker`, `me-hatchback`, `me-minitruck`, `me-motorbike`, `me-panel-van`, `me-pickup`, `me-police-car`, `me-refuse-lorry`, `me-saloon`, `me-scooter`, `me-suv`, `me-taxi-grand`, `me-taxi-petit`, `me-tipper`, `me-tuktuk`, `me-water-tanker` |
+| Road vehicles | `me-ambulance`, `me-artic-container`, `me-artic-curtain`, `me-box-lorry`, `me-city-car`, `me-classic-saloon`, `me-fire-engine`, `me-flatbed`, `me-fuel-tanker`, `me-hatchback`, `me-livestock-artic`, `me-livestock-lorry`, `me-minitruck`, `me-motorbike`, `me-panel-van`, `me-pickup`, `me-police-car`, `me-refuse-lorry`, `me-saloon`, `me-scooter`, `me-suv`, `me-taxi-grand`, `me-taxi-petit`, `me-tipper`, `me-tuktuk`, `me-water-tanker` |
 | Low and medium density housing | `courtyard-house`, `gulf-villa`, `adobe-dome-house`, `riad`, `maghreb-apartments`, `hejazi-rawshan-house`, `tower-house`, `cairo-block-medium` |
 | High density housing | `cairo-block-high`, `tehran-slab`, `gulf-apartments` |
 | High-rise towers | `gulf-tower-30`, `gulf-tower-45`, `curved-tower`, `business-bay-office`, `office-tower-35`, `skyscraper-45`, `mixed-podium-tower` |
@@ -2179,6 +2286,9 @@ cultures (`names/`), its region service types (`services/middle-east.lua`) and `
   Iran and Iraq, at 25 kV 50 Hz, 3 kV DC (Morocco, Algeria), 1.5 kV DC (Cairo's metro) and 750 V DC.
   Tunisia's metre gauge and the Hejaz Railway's 1050 mm gauge are not built; the rules already hold
   the first and the second was left out (wave 15).
+- **Livestock lorries** (#1365): `me-livestock-lorry` with two decks of sheep open to the sky and `me-livestock-artic` with three.
+  They are typical lorries, all their figures estimates; no real rail wagon for animals was found, so the region's
+  railways use the general livestock wagon of `core.freight-parts`.
 - **Buildings** are drawn to fit the default zones (`europe_city.growth` prints the share of plots each
   fits). The towers (30 to 45 storeys, 82 to 217 m) are at real height and grow in the high-rise zones: the residential ones in `residential_tower`, the office ones in `business_district`, and the generator checks them against both like any other growable. Houses are low, flat-roofed and have a parapet, a roof water tank and often a courtyard; the khan and
   fondouk are built round one.
@@ -2199,17 +2309,17 @@ cultures (`names/`), its region service types (`services/middle-east.lua`) and `
 ## The North American region pack (#965, #779)
 
 `core.region-north-america`, written by `Tools/assets/region_north_america.py` (with its helpers
-`region_north_america_buildings.py` and `region_north_america_signs.py`), holds 170 models of the
+`region_north_america_buildings.py` and `region_north_america_signs.py`), holds 175 models of the
 United States and Canada, every one tagged `regions = ["north-america"]` (#962): they grow and are
 offered only where North America is active, and on invented maps (every region). All are generic
 types in the region's colours; none copies a real make, operator, livery or building.
 
 | Kind | Models |
 |---|---|
-| Rail (17) | stainless rail diesel car, regional diesel unit, commuter cowl diesel with gallery bilevels (push-pull), gallery electric unit (1.5 kV DC), corridor electric (25 kV and 12.5 kV 60 Hz, 12 kV 25 Hz) with corridor coaches, streamlined cab unit with streamliner coaches and dome cars (1939-1960), elevated car (600 V third rail), four-axle road switcher, caboose, refrigerator boxcar, centerbeam flat, piggyback flat, ore car |
+| Rail (19) | stainless rail diesel car, regional diesel unit, commuter cowl diesel with gallery bilevels (push-pull), gallery electric unit (1.5 kV DC), corridor electric (25 kV and 12.5 kV 60 Hz, 12 kV 25 Hz) with corridor coaches, streamlined cab unit with streamliner coaches and dome cars (1939-1960), elevated car (600 V third rail), four-axle road switcher, caboose, refrigerator boxcar, centerbeam flat, piggyback flat, ore car, 40 ft stock car (to 1972) and 86 ft two-deck stock car (1966-1985) |
 | Trams (3) | streamlined streetcar (1936-1960, trolley pole), interurban (1905-1940), low-floor light rail vehicle |
 | Buses (7) | conventional and flat-front school buses, 40 ft transit bus with bike rack, 60 ft articulated, trolleybus, 45 ft intercity coach, cutaway shuttle |
-| Road (27) | compact and mid-size sedans, crossover, full-size SUV, pickup, minivan, 1950s sedan, woodgrain wagon, yellow cab and accessible cab, cruiser motorcycle, postal van, cargo van, step van, box truck, flatbed, sleeper semi with dry van, doubles, fuel tanker, front-loader garbage truck, fire engine, tractor-drawn aerial, police cruiser and utility vehicle, ambulance, tow truck, snowplough |
+| Road (30) | compact and mid-size sedans, crossover, full-size SUV, pickup, minivan, 1950s sedan, woodgrain wagon, yellow cab and accessible cab, cruiser motorcycle, postal van, cargo van, step van, box truck, flatbed, sleeper semi with dry van, doubles, fuel tanker, stock truck, 40 ft and 53 ft livestock semis, front-loader garbage truck, fire engine, tractor-drawn aerial, police cruiser and utility vehicle, ambulance, tow truck, snowplough |
 | Homes (21) | ranch, colonial revival, craftsman bungalow, Cape Cod, Queen Anne, 1990s suburban house, mobile home, brownstone, three-decker, garden apartments, townhouse row, courtyard apartments, mid-rise condo, tower in the park, glass condo tower (124 m), pre-war tower (78 m), concrete rental tower (90 m), and the mixed-use Main Street block, corner tenement, five-over-one and cast-iron loft |
 | Shops and offices (13) | strip mall, gas station, diner, drive-through, motel, supermarket, car dealership, big box, suburban office, mid-century office, Art Deco office, Art Deco skyscraper (190 m), glass skyscraper (240 m) |
 | Industry and farms (6) | distribution centre, brick mill, steel shop, grain elevator, gambrel barn, I-house farmhouse |
@@ -2225,6 +2335,12 @@ towers are drawn at real height for the `residential_tower` (200 m) and `busines
 (350 m) zones. The kits `core.kit-us/regions/us.toml` and `regions/ca.toml` put the lamp, the
 stop, yield, no-turn-on-red and road-closed signs, the utility pole and the interlocking tower
 in their `[models]` slots; each is drawn in the frame of the model it replaces.
+
+**Livestock** (#1365). Farms' animals ride in `na-stock-truck` (one deck, 5 t) and `na-livestock-semi` (a 40 ft trailer with
+two decks, 18 t, 16.7 m over all). `na-livestock-semi-53`, with the belly slung low between its axles (three
+`slatted_body` bodies, each with its `part` of the load) and 25 t, is 23 m long, longer than the game's articulated
+delivery, as the pack's other sleeper semis are. The two stock cars were gone by 1985: the wagon of
+`core.freight-parts` carries the animals since. The script names the sources and what is an estimate.
 
 ## The base packs' dates
 
@@ -2535,7 +2651,47 @@ at a call opens 3 s (`DoorEaseSeconds`) before the yard starts on it, stays open
 takes (in the order `WagonLoads.AtCall` works the wagons) and shuts 3 s after; the other wagons stay
 shut. Only the works flat has nothing to open. Every wagon that hides its load has such a part
 (`CountryVehiclesPackTests.EveryWagonThatHidesItsLoadOpensWhileItLoads`), every other freight wagon
-shows its load in stages, and no road vehicle but the timber lorries carries a load that can be seen.
+shows its load in stages. The lorries that carry one in the open are below.
+
+**Open lorries of the region packs** (#944). A lorry that carries its load in the open shows it as it grows, and
+none of it when it drives empty: a tipper a heap in four layers inside its body (`tipping_body` in
+`country_vehicles.py`: `tipper`, `dump-truck`, `ea-dump-truck`, `me-tipper`), a flatbed its sacks, pallets or timber
+a slot at a time (`goods_on_deck`: `af-flatbed-lorry`, `ea-crane-flatbed`, `lat-flatbed`, `me-flatbed`, `oc-flatbed`,
+`sea-flatbed`), a car transporter its six cars, the upper deck first. A container lorry's box is on it as soon as it
+carries anything (`load-1`, `CONTAINER_LOAD`), for the box goes with whatever is in it. Pickups and vans still show
+theirs always: the game sets a load on lorries only (`TrafficPresenter.WithRoadLoad`).
+
+**Livestock vehicles** (#1365). Every livestock wagon, lorry and trailer is built from the same
+parts of `Tools/assets/europe_vehicles.py`: `slatted_body` (a body of one or more decks with a
+kicking board and bars, posts and gates between the pens), `livestock_load` (the animals, a
+`load-NN` node a pen, the lowest deck first and each from the front) and `tail_ramp` (the ramp at a
+lorry's back, `hinge-x-110`, folded in two with a `hinge-x+180` flap where the body is lower than
+the ramp is long, never steeper than 20 degrees; it goes down with the vehicle's doors).
+The animals are cattle, sheep or pigs (`ANIMALS`: shapes for the drawing, their sizes estimates).
+Three builders make whole vehicles of them, all sizes, decks and colours given by the caller:
+
+- `livestock_wagon(L, W, deck, H, gauge, coupling, liv, decks=, pens=, animal=, door=, roof=, axles=)`
+  in `country_vehicles.py`, with a sliding door (`door+z`) each side; `axles=1` is a four-wheeled wagon.
+- `livestock_rigid(L=, W=, H=, paint=, liv=, decks=, pens=, animal=, axles=, cab_build=, ramp=)` and
+- `livestock_artic(...)`, the same with a semi-trailer about a kingpin, in `europe_vehicles.py`.
+
+`roof=False` leaves any of them open above. A vehicle of several bodies calls `slatted_body` for each with
+`part=(from, to)`, the stretch of the whole load that body takes, so that its pens fill one body after the other.
+
+A pack adds its own in its own generator, without a change to these files:
+
+```python
+wagon(EU, "ru-livestock-wagon", "Livestock wagon, 1520 mm", "...",
+      livestock_wagon(14.73, 3.1, 1.3, 4.6, RUSSIAN, COUPLER, dict(body="livery_brown", frame="paint_black"), decks=2),
+      speed=120, gauge=RUSSIAN, tare=25.4, payload=26.4, kind="livestock", m3=80.0, loading=60, available="1975")
+road("af-livestock-lorry", "Livestock lorry", "...", ev.livestock_rigid(L=9.0, W=2.4, paint="af_green"), "livestock-lorry", "other", 80)
+```
+
+A road vehicle for animals has the role `other` and `cargo_kind = "livestock"`, so ordinary goods never
+travel in it. The base pack has two, `livestock-lorry` (one deck, three pens, 9 t) and
+`livestock-lorry-artic` (two decks, eight pens, 25 t), for the regions without their own.
+Their empty weights follow two Chinese ones (auto-che.com: a 9.74 m lorry of 7.5 t, a 13 m trailer of
+6.65 to 7.3 t); their other figures and their dates are estimates.
 
 **Timber lorries** (#943, #944). Road lorries show a load only where it can be seen. A timber lorry
 (`timber-lorry`, a three-axle rigid with 9 t of logs, and `timber-lorry-artic`, a tractor and
@@ -2546,15 +2702,32 @@ over the load while it drives. Shipments of timber by road go in them
 (`LorryLoads.TimberAsset`), and each is drawn as full as its payload (`LorryLoads.Share`), so a lorry
 that leaves a camp shows its logs. They have the role `other`, so ordinary lorry traffic never picks
 them. Box lorries, vans, tankers and refuse lorries carry what cannot be seen and have no load parts.
+The other lorries and vans are picked among those that fit the vehicle's length by their `cargo_kind`
+(`LorryCargo.Keep`): one built for a kind of goods (`liquid`, `bulk`, `livestock`, `vehicles` and so on; a
+`food_grade` tank for food liquids alone) is drawn with those goods only, and wherever none is
+loaded for a delivery's goods, and for ordinary goods, it goes in one of `general`, `container`,
+`parcels`, `mail` or no kind. So a lorry model for one kind of goods must name its `cargo_kind`.
 While a timber lorry loads it stands beside the road where its route starts, on the side of the firm
-it loads at (3.4 m off the lane, `DrawLoadingLorries`), from the start of its loading at the bay to the
+it loads at (3.4 m off the lane, `DrawBayLorries`), from the start of its loading at the bay to the
 tick it sets off: the crane unfolds over the first 8 % of the loading, works, and folds over the last
 8 % (`LorryLoads.CraneWork`), and the logs go on layer by layer meanwhile (`LorryLoads.Handled`), up to
 the share of its payload the shipment fills. Standing in its lane to unload at the kerb, the crane works
 the same way and the logs come off a layer at a time (`TrafficFreightCarrier.TryUnloading`). The
-loading times are those of the bay (`Deliveries.HandlingSeconds`); the lorry is drawn, not simulated,
-at its bay (nothing in the traffic or the saves changes: a loaded game shows its lorries again from
-the next loading), and a lorry unloading at a firm's own bay is not shown.
+loading times are those of the bay (`Deliveries.HandlingSeconds`). At a buyer with its own docks or yard
+the lorry's trip ends, and it stands beside the road there in the same way for as long as its bay is
+booked, the logs coming off (#1358, `TrafficFreightCarrier.UnloadingLorries`); one that waits for a bay is
+shown when it gets it. Up to three stand at one firm at a time, loading or unloading, 20 m apart along the
+road (`LorryLoads.BaySlots`, `SlotAlong`, `FreeSlot`); more are handled unseen. A lorry at a bay is drawn,
+not simulated: it is not on the road and holds nobody up, and it is not saved, so a loaded game shows
+lorries at bays again from the next loading or arrival.
+
+**Livestock lorries at a bay** (#1365) stand beside the road in the same way, among the same three a firm: the
+ramp comes down over the first 8 % of the loading or unloading and goes up over the last 8 %, and between them the
+animals come aboard or leave a pen at a time. Which lorries stand there goes by what the model can do, not by its
+name: one sent as a model of its own (`AgentProfile.AssetKey`: timber, animals, and liquids in a tank lorry) is
+shown at a bay when that model has a load stage (`load-NN`) or a part that opens with the doors (`door+z`,
+`door-z`, `door+y`, `door-y`, `hinge-x`, `hinge-z`), as `LorryLoads.ShowsWork` says; a tank lorry without any is not.
+So a tank lorry given a lid, or another kind of lorry once its goods choose it a model, needs no code for this.
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
 every figure of the British, American and Chinese ones, the dates, prices and
 loading times.
@@ -3052,9 +3225,9 @@ below.
 
 `Tools/assets/region_south_asia.py` writes the pack of South Asia: India, Pakistan, Bangladesh, Sri Lanka, Nepal, Bhutan and the Maldives. Every asset says `regions = ["south-asia"]`, so it enters the menus and growth where that region is active. All of it is generic: shapes, sizes and colours come from the region's own designs, with no operator's livery, logo or name, and none copies a real building. Rolling stock is drawn with the parts of `country_vehicles.py`, buildings are fitted to the default ruleset's plots with the same test as `europe_city.py`, and the output is byte-stable on Python 3.11.
 
-- **Rolling stock on 1676 mm** (the Indian broad gauge; 25 kV 50 Hz): an electric and a diesel express locomotive with an express coach, a semi-high-speed set, a suburban EMU, a MEMU and a DEMU, a freight electric, a freight diesel and a shunter, a covered, a tank, a hopper, a container, an open and a covered-hopper wagon, a guard van. The generator refuses a 1676 mm body wider than 3.66 m or higher than 4.27 m (the Indian loading gauge with a raised pantograph).
+- **Rolling stock on 1676 mm** (the Indian broad gauge; 25 kV 50 Hz): an electric and a diesel express locomotive with an express coach, a semi-high-speed set, a suburban EMU, a MEMU and a DEMU, a freight electric, a freight diesel and a shunter, a covered, a tank, a hopper, a container, an open and a covered-hopper wagon, a guard van. There is no cattle wagon (#1365): India's rules put up to ten cattle in an ordinary goods wagon, no source gave the sizes of a wagon of their own, and the general livestock wagon of `core.freight-parts` serves. The generator refuses a 1676 mm body wider than 3.66 m or higher than 4.27 m (the Indian loading gauge with a raised pantograph).
 - **Other gauges:** a standard-gauge bullet train, metro cars (a 25 kV overhead metro, a third-rail metro) and a light-rail unit on 1435 mm, a Kolkata-type classic tram with a trolley pole and a low-floor tram on 1435 mm, and a 762 mm hill railway locomotive and coach.
-- **Road vehicles:** a mini hatchback, a hatchback, a saloon, a compact SUV, a people carrier, a pickup, a taxi, an auto-rickshaw, an e-rickshaw, a cycle rickshaw, a motorbike and a scooter, minivans, mini trucks, a cargo auto, box, truck-art, container, tanker, refuse, fire, police, ambulance and tow lorries, and a tractor with its trolley.
+- **Road vehicles:** a mini hatchback, a hatchback, a saloon, a compact SUV, a people carrier, a pickup, a taxi, an auto-rickshaw, an e-rickshaw, a cycle rickshaw, a motorbike and a scooter, minivans, mini trucks, a cargo auto, box, truck-art, container, tanker, refuse, fire, police, ambulance and tow lorries, a tractor with its trolley, and a cattle lorry (#1365): `in-cattle-lorry`, a painted wooden body open to the sky with the 6.9 by 2.4 m floor on which India's rules allow 12 cattle of 300 to 400 kg, its other figures estimates.
 - **Buses** keep left, with their doors on the left (+X in the model): a city bus, an air-conditioned low-floor bus, a midibus, a bus-rapid-transit articulated bus, a double-decker, a school bus, a sleeper coach and a shared minibus.
 - **Homes:** a colonial bungalow, a courtyard house, a tile-roofed house, a self-built house, a village house, a chawl, stilt-and-four flats, an old-city house, colony flats, a gated-society block, a resettlement slab, podium flats. **Towers at their real height** (24 to 45 floors; 80 to 200 m): residential towers, twin towers, a stepped tower, a glass office tower and a twin-crown office tower. The towers grow in the high-rise zones `residential_tower` and `business_district`; the generator fits them to those zones with the game's test, as it does every other growable.
 - **Shops, offices and mixed:** bazaar shops, a dhaba, a fuel station, street-market stalls, a market complex, a mall, a hotel, a government office, a technology campus block, a mid-rise office, a shophouse, an arcade block, a haveli with shops, podium shops and flats.
@@ -3131,7 +3304,7 @@ real sizes are spot-checked, and each package packs and reads back.
 
 ## Europe, further assets (`core.region-europe-extra`)
 
-Wave 15 (#1348, issue #1453) filled the gaps the audit found in Europe's own packs, in one pack, 117
+Wave 15 (#1348, issue #1453) filled the gaps the audit found in Europe's own packs, in one pack, 121
 assets, written by `Tools/assets/region_europe.py` from `region_europe_rail.py`,
 `region_europe_road.py` and `region_europe_buildings.py`. Every asset carries
 `regions = ["europe"]`; the models of a nation or a few also carry `countries = [...]`, so a Lisbon map
@@ -3139,13 +3312,17 @@ does not grow Soviet panel blocks (the tags are written into each `asset.toml` b
 shared writers take the arguments). Generic designs in the manner of the region: no operator's name,
 livery or mark, no star, hammer and sickle, flag or lettering.
 
-- **Rolling stock, 36 rail vehicles:** 1520 mm stock for the post-Soviet states (3 kV DC, 25 kV and
+- **Rolling stock, 39 rail vehicles:** 1520 mm stock for the post-Soviet states (3 kV DC, 25 kV and
   dual-voltage freight electrics, a diesel, a shunter, intercity locomotives and coaches, suburban
-  and regional units, a high-speed set, a metro car, and eight wagons), Finland's 1524 mm unit and
+  and regional units, a high-speed set, a metro car, and ten wagons), Finland's 1524 mm unit and
   locomotive, Nordic 15 kV units and intercity set, Dutch double-deck and intercity units, 3 kV units
   and a locomotive for Poland and Czechia, and Irish 1600 mm units, locomotive and flat wagon under
   the small Irish loading gauge. Freight locomotives name wagons of their own gauge only.
-- **Road, bus and tram, 35 vehicles:** articulated, city and trolleybuses of the east, a shared taxi
+- **Livestock** (#1365): `ru-livestock-wagon` (two decks of sheep, 1975) and `ru-livestock-wagon-long` (29 cattle, 1987) have the
+  sizes, empty masses and years of Russia's types 11-240 and 11-267, and carry what stands on their floors, not their rated load;
+  `uk-cattle-wagon` is Britain's four-wheeled wagon for seven cattle (1949 to 1975, `countries = ["GB"]`); `livestock-artic-14m` is a
+  lorry with a 14 m two-deck trailer.
+- **Road, bus and tram, 36 vehicles:** articulated, city and trolleybuses of the east, a shared taxi
   minibus, sightseeing buses (with `-lh` twins), an SUV, a people carrier, a city car, a saloon, a
   4x4 and a two-stroke estate, a scooter, a cargo bike, a touring motorcycle, box, camper and loaf
   vans, a tipper, a curtainsider, a container lorry, a car transporter, a dump truck, a ladder fire
@@ -3369,10 +3546,12 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   the goods shed, open dock and lorry dock door, ramps for new cars and for
   whole lorries, the bulk loader, conveyor, unloading pit, rotary dumper and
   grab crane, tank and gas racks, tanks for fuel, food and liquefied gas, a
-  silo, a stockpile, a log stack, the steel hall and its crane, a forklift, the trailer
+  silo, a stockpile, a log stack, the livestock ramp, an animal pen and the
+  cattle that stand in it (#1365), the steel hall and its crane, a forklift, the trailer
   transfer module (its bed is a `gate-left` node) and a parked trailer, new
   cars, a lorry bay, roll cages, the parcel lift and belt, the gate, the
-  floodlight, the buffer stop and the hump's control tower. Machines and
+  floodlight, the buffer stop, the hump's control tower, the sign for dangerous
+  goods and the bar that shows how full a tank is. Machines and
   buildings are `transport` (dated), the rest props (`PROPS`), which the props
   menu shows too. Drawn in the game's axes and mirrored, like the station
   parts: the track is on the game's +X, the length along +Z, but the origin is
@@ -3383,13 +3562,35 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   5.3 m past its place's edge. `FreightPartModelsTests` checks both.
   Vehicles, with `country_vehicles.py`'s freight bodies: `milk-tank-wagon` and
   `milk-tank-lorry` (`food_grade`), `gas-tank-wagon`, `parcel-wagon`,
-  `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
+  `livestock-wagon` (27 cattle on one deck; twenty are drawn behind the slats as
+  load parts), `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
   parts) and `rolling-road-wagon` (`carries_vehicles`: one lorry). The plain id
   is standard gauge; `-1520`, `-1668` and `-1676` are the broad gauges, and the
-  milk, gas and parcel wagons come in `-1000` and `-1067` too. Side buffers on
-  1435 and 1668 mm, a centre coupler on the others. Lengths, masses and
+  milk, gas, parcel and livestock wagons come in `-1600` (Ireland, Victoria, South
+  Australia, Brazil; #1695), `-1000` and `-1067` too. Side buffers on
+  1435 and 1668 mm, a centre coupler on the others. The 1600 mm gas wagon's
+  barrel is slimmer (104 m³), to pass under Ireland's 4.3 m. The livestock
+  wagons and the ramp are available from year 1, the first a
+  game can start in: live animals go by rail at any date. The ramp climbs across
+  its place, from the back up to a landing 1.1 m high at the track, so it needs no
+  dead end; two groups of eight cattle fill a pen. The cattle are `animal-cattle`,
+  which keeps them out of the props menu like every `animal-` prop. Lengths, masses and
   prices are estimates of the usual kind of each wagon.
-  Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`).
+  Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`), and the
+  placards of the UN classes `os-hazard-<class>` (`os-hazard-2-1`): our own simple
+  drawings with the class's number, in one colour like every glyph.
+  `air-<part>` (`Tools/assets/air_cargo_parts.py`, #1421) are an airport's
+  cargo parts, beside the sheds of core.europe-airports: `air-truck-dock` (one
+  door, 3.75 m), `air-uld-rack` (one 18 m bay of a high-bay store, 22 m high),
+  `air-sort-hub` (126 by 72 m), `air-mail-centre` (54 by 36 m), all dated
+  `transport`; and one 18 by 12 m bay of each room, a prop that is its tool's
+  picture and stands on no map by itself: `air-cargo-room` (cold),
+  `air-dangerous-goods-room`, `air-animal-centre`, `air-vault` and
+  `air-bonded-zone`. Origin on the ground in the middle of the box, the front
+  (airside; a dock's lorry side) at +Z, mirrored. The game stretches each to
+  the drawn part, so the size in `DESIGN` is exactly the model's box, as
+  `AirportCargo.ModelSize` repeats it (`AirCargoModelsTests`). Their glyphs are
+  `os-air-cargo-...` (`AirCargoGlyphs`).
 - **`core.europe-catenary`** (`Tools/assets/europe_catenary.py`): supports
   for traction wires, type `utility` like the power poles. Railway: single
   and twin cantilever masts, 2- and 4-track portals, and a tension mast that
@@ -3604,7 +3805,9 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   `windsock-mast` (`vane`), `afis-hut`, `control-tower-small`, `control-tower` and
   `remote-tower-mast`; `airport-fire-station-small`; fuel parts (`fuel-tank` in its bund,
   `fuel-farm` with three tanks, a pump house and a tanker gantry, `hydrant-pit`, `bowser-bay`);
-  `cargo-shed` (landside docks at -Z, airside doors at +Z); the piers `terminal-pier` (code C,
+  the cargo sheds by grade, `cargo-shed-manual`, `cargo-shed` (standard) and
+  `cargo-shed-automated` (#1421: walls exactly 90 by 40 m, a 5 m canopy over the airside doors beyond them at +Z,
+  a blank back wall for the truck docks the player draws); the piers `terminal-pier` (code C,
   gates 40 m apart) and `terminal-pier-wide` (code E, 80 m apart), bridgeheads 4 m up on both
   long sides; the drawn-only stand props `gse-chocks-cones` and `gse-tail-stand`; the parts of
   heliports and vertiports (#1443: `heli-pad` and `vertipad`, a 26 m site for a 13 m helicopter
@@ -3658,7 +3861,7 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   An asset made for one side says so with `traffic_side = "right"` or
   `"left"`; its counterpart is the same id with or without `-lh`
   (`AssetCatalog.ForSide`). Traffic draws the version for the rules' road
-  side, a line keeps its base vehicle (the `-lh` buses are not extra line
+  side (a line's bus the one for the street of its first stop, #1729), a line keeps its base vehicle (the `-lh` buses are not extra line
   types), and role picks leave out the other side's models. The props menu
   offers only the props that fit the road side (`roundabout` with right-hand
   traffic, `roundabout-lh` with left-hand), and lists them again when the
@@ -3671,17 +3874,54 @@ Each has a review page and tests like the other packs.
 `core.nature` (`Tools/assets/nature.py`) holds what grows wild on every
 map's woods, heath, marsh and bare rock, drawn by the thousand
 (`WoodsPresenter`, [MAPS.md](MAPS.md) "Woods drawn"), so each model is
-low-poly (24 to about 220 triangles): wild spruce, Scots pine and juniper;
+low-poly (24 to about 260 triangles): wild spruce, Scots pine and juniper;
 oak, beech and birch, each with `-autumn` and `-winter` looks (`season`,
 `variant_of`); holm oak, eucalyptus, laurel, a rainforest tree, a wild palm
 and an acacia; heather and gorse, scrub, a desert saltbush and reeds; a
-boulder, a rock slab and an outcrop. Universal: nothing in it belongs to one
-country. The same script writes the package's `vegetation/*.toml`, the seven
+boulder, a rock slab and an outcrop.
+
+Two modules add more (issue #964). `nature_west.py`: larch with its seasons,
+silver fir, hazel, bilberry and tall grass for every map; Douglas fir, giant
+sequoia, sugar maple, aspen, live oak, saguaro, Joshua tree and sagebrush
+(North America); yellow ipê, kapok, araucaria, prickly pear, agave and
+bougainvillea (Latin America); banksia, ghost gum, grass tree, tree fern and
+bottlebrush (Oceania). `nature_east.py`: mangrove (in tropical marshes),
+bamboo, banana, oleander, thorn bush and desert tussock for every map; ginkgo,
+Japanese maple, Japanese cedar, weeping willow, camphor and azalea (East
+Asia); banyan, neem, mango, flame tree, teak and hibiscus (South Asia);
+frangipani, dipterocarp and sugar palm (South-East Asia); cedar of Lebanon,
+ghaf and pomegranate (Middle East); fever tree, candelabra euphorbia, quiver
+tree, protea and papyrus (Africa). A species of one part of the world carries
+`regions` and is placed by hand; the biomes, which know only the climate, name
+the general ones. The same script writes the package's `vegetation/*.toml`, the seven
 biomes that say which of these stand for each climate's conifers,
 broadleaves, lone trees, shrubs, reeds and rocks; a package may add its own
 biomes or replace one by its id. (The shapes of the ground by climate, `landforms/*.toml`, work the
 same way: [MAPS.md](MAPS.md) "Landforms by climate and rock", issue #961.) They are props too, so a player may place
 them by hand. Tests: `NaturePackTests`, `VegetationTests`.
+
+## Wildlife
+
+`core.wildlife` (`Tools/assets/wildlife.py`, issue #1690) holds 98 models of
+wild animals: on land (`wildlife_land.py`: deer, boar, fox, wolf and bear, and
+each region's own, such as moose, jaguar, giraffe, dromedary, tiger, panda and
+kangaroo), in fresh and salt water (`wildlife_water.py`: ducks, otters,
+crocodiles, fish, dolphins, whales, seals, turtles, penguins) and in the air
+(`wildlife_air.py`: gulls, pigeons, crows, storks, birds of prey, parrots,
+bats, a flock). The game does not draw them yet.
+
+- They are `prop`s whose id starts with `animal-`, which keeps them out of the
+  props menu (`AssetCatalog.AnimalPrefix`): they live on the map by themselves.
+- `fauna/<id>.toml` says where each lives: `habitats` (land, fresh-water,
+  salt-water, air), `climates` (the biomes of `core.nature`), `covers`,
+  `regions` (none: everywhere its climate is), `group` (fewest and most seen
+  together), `speed_mps`, `head_down_deg` (how far the head pitches before the
+  muzzle meets the ground) and `pose_of` (a standing or swimming pose of
+  another).
+- Moving parts are nodes named for what they are: `arm-l`/`arm-r` (front legs),
+  `leg-l`/`leg-r`, `head`, `tail`, `wing-l`/`wing-r` with `wingtip-l`/`wingtip-r`
+  nested in them, `tail-fin`, `fluke`, `flipper-l`/`flipper-r`. The generator's
+  docstring gives each one's axis and the exceptions.
 
 ## The base game's creatures
 
@@ -3724,23 +3964,32 @@ the ranges (Monsanto 60 km TV, 70 km radio; Monte da Virgem 80 km and
 radio horizon by the game. Transmitter powers are left out until a
 reliable public source gives them.
 
-Ten more stand in the same pack (`LandmarksPackTests`), each at its
+More stand in the same pack (`LandmarksPackTests`), each at its
 OpenStreetMap position (Nominatim; the origin is the centre of the object's
 outline), with its heading from the structure's real axis:
 
 | Asset | Real structure | Size | Where |
 | --- | --- | --- | --- |
 | `torre-de-belem` | Torre de Belém, Lisbon | 30 m; 27 x 43.5 m on the shore; `datum = "sea"`; mirrored for the game's X; [attraction] | 38.6916007, −9.2159255 (way/24341353); 189.5° |
-| `torre-vasco-da-gama` | Torre Vasco da Gama, Lisbon (1998) | 145 m to the flag mast (concrete mast 122 m, crow's nest about 89 to 99 m, 78 m Myriad hotel); 30 x 77.6 m with its sail and hotel; mirrored for the game's X; beacon light | 38.7747411, −9.0912903 (way/1387098203); 92.3° |
+| `ponte-25-de-abril-pilar-7` | Experiência Pilar 7, Lisbon (2017), the visitor centre of the 25 de Abril bridge: a lift tower beside Pilar 7 to a glass viewpoint at the level of the road, the walk to it and two pavilions (#1682) | 101 × 65 m, 75.6 m; `datum = "sea"`; mirrored; `[attraction]` 500, 10–18 h, 6 EUR, closed in storms; `[clearance]` | 38.7002138, −9.1792827 (way/1385138192); 170.2° |
+| `ponte-25-de-abril-1966` / `ponte-25-de-abril-viaduto-norte-1966` | The 25 de Abril bridge and its viaduct as they opened in 1966: one pair of main cables, no railway. The first of three stages; the second is today's bridge without the visitor centre (July 1999) | 2 398 m, towers 191 m; `[deck-motorway]` 2 + 2 lanes; `[clearance]` | the places of today's bridge and viaduct |
+| `torre-vasco-da-gama` | Torre Vasco da Gama, Lisbon, since the hotel (2012) | 145 m to the flag mast (concrete mast 122 m, crow's nest about 89 to 99 m, 78 m Myriad hotel); 30 x 77.6 m with its sail and hotel; mirrored for the game's X; beacon light; `[attraction]` 600, 10–24 h, 10 EUR | 38.7747411, −9.0912903 (way/1387098203); 92.3° |
+| `torre-vasco-da-gama-1998` | … as Expo 98 opened it, with its three-storey base over the river and no hotel: the first of two stages (#1682) | 145 m; 25.2 × 95.3 m; mirrored; beacon light; `[attraction]` 1 000, 10–20 h, 2.50 EUR (estimates) | 38.774738, −9.0911907 (way/1387098203); 92.3° |
 | `torre-dos-clerigos` | Torre e Igreja dos Clérigos, Porto | 75.6 m, six storeys, with the baroque church | 41.1457556, −8.6142579 (way/211337881); 70.0° |
 | `cristo-rei` | Santuário de Cristo Rei, Almada | 110 m: statue 28 m on an 82 m pedestal; [attraction] | 38.6786025, −9.1713376 (way/87891338); 359.3° |
-| `praca-do-comercio` | Praça do Comércio and the Arco da Rua Augusta, Lisbon | 218 x 199.6 m with its arcades; arch 30 m; [attraction], free | 38.7076523, −9.1365039 (way/677181958); 162.8° |
-| `ponte-luis-i` | Ponte Dom Luís I, Porto (1886), two-deck iron arch | 385.25 m deck, arch 172.5 m; `datum = "sea"`; upper deck `[deck-metro]` (light rail, 750 V DC, 2 tracks, standard gauge, 25 km/h as signed, OSM) with a shared pedestrian and cycle path each side at rail level (`[deck-path-west]`, `[deck-path-east]`, `core.footpath`: no shared walking and cycling preset exists yet, so cycling is not declared); lower `[deck-road]` (`core.local-street`: a two-way road with a sidewalk each side, 50 km/h), at 12.9 m above the sea (the APDL's 9.40 m clearance at a 4.40 m tide over a hydrographic zero 2 m below the sea); `[clearance]` | 41.1401159, −8.6095425 (way/835566871); 166.2° |
+| `praca-do-comercio` | Praça do Comércio, Lisbon: the paved square with the statue of King José I, the main piece of a site of six (#1682; the streets between the square and its wings are left free) | 134 × 141 m, 16.25 m; mirrored; `[attraction]` 29 300, free | 38.7075295, −9.1364552 (way/677181958); 162.8° |
+| `praca-do-comercio-arco-da-rua-augusta` | … Arco da Rua Augusta (1873) with the stone bays beside it and its viewpoint (2013) | 34.8 × 36.9 m, 31 m to the terrace, 39 m to the figures; `[attraction]` 700, 10–19 h, 3.50 EUR | 38.7085213, −9.1368487 (way/41683195); 162.8° |
+| `praca-do-comercio-ala-norte-poente` / `-ala-norte-nascente` | … the north wing's two blocks, ten bays of arcade each | 48.6 × 38 m, 17 m to the cornice; no attraction | 38.7084071, −9.137304 (way/96313048) / 38.7086278, −9.1363903 (relation/3282309); 162.8° |
+| `praca-do-comercio-ala-poente` / `-ala-nascente` | … the west and east wings, 28 bays of arcade and a 28 m riverside tower each | 36.25 × 157.7 m, 17 m to the cornice; no attraction | 38.7073628, −9.1375367 (way/96315896) / 38.7078688, −9.1354422 (relation/275363); 162.8° |
+| `ponte-luis-i` | Ponte Dom Luís I, Porto, two-deck iron arch, since the metro took the upper deck (2005) | 385.25 m deck, arch 172.5 m; `datum = "sea"`; upper deck `[deck-metro]` (light rail, 750 V DC, 2 tracks, standard gauge, 25 km/h as signed, OSM) with a shared pedestrian and cycle path each side at rail level (`[deck-path-west]`, `[deck-path-east]`, `core.footpath`: no shared walking and cycling preset exists yet, so cycling is not declared); lower `[deck-road]` (`core.local-street`: a two-way road with a sidewalk each side, 50 km/h), at 12.9 m above the sea (the APDL's 9.40 m clearance at a 4.40 m tide over a hydrographic zero 2 m below the sea); `[clearance]` | 41.1401159, −8.6095425 (way/835566871); 166.2° |
+| `ponte-luis-i-1886` | … as it was from 1886, with a road on both decks: the first of two stages (#1682) | the same size; `datum = "sea"`; upper `[deck-street]` and lower `[deck-road]` (`core.local-street`, 1 + 1 lanes, 50 km/h); `[clearance]` | 41.1401159, −8.6095425 (way/835566871); 166.2° |
 | `ponte-da-arrabida` | Ponte da Arrábida, Porto (1963), concrete twin-rib arch | 497 m deck, arch 270 m, deck 70 m up; `datum = "sea"`; `[deck-motorway]` (core.motorway, 3 + 3 lanes, 80 km/h) and a footway each side open to cycles (`[deck-path-west]`, `[deck-path-east]`); `[clearance]` | 41.1474324, −8.6403414 (way/460839285); 169.5° |
 | `ponte-infante-d-henrique` | Ponte Infante D. Henrique, Porto (2003), shallow concrete arch under a box beam | 371 m deck, arch 280 m, deck 75 m up; `datum = "sea"`; `[deck-road]` (core.avenue, 2 + 2 lanes) and a footway each side (`[deck-path-west]`, `[deck-path-east]`); `[clearance]` | 41.1410443, −8.6016719 (way/835566537); 171.1° |
 | `ponte-de-sao-joao` | Ponte de São João, Porto (1991), railway concrete box girder | 1 073 m, main span 250 m, rails 66 m up; `datum = "sea"`; `[deck-railway]` (heavy, 2 tracks, 25 kV 50 Hz, 1668 mm, 120 km/h); `[clearance]` | 41.1388597, −8.5954222 (way/690242771); 48.6° |
 | `aqueduto-das-aguas-livres` | Aqueduto das Águas Livres, Lisbon (1748), stone arcade over the Alcântara valley | 941 m, 35 arches, tallest 65 m; `datum = "sea"`; no deck; mirrored; `[clearance]` | 38.7298991, −9.1700268 (way/675995512); 146.5° |
-| `mosteiro-dos-jeronimos` | Mosteiro dos Jerónimos, Lisbon (1501–1601), church, cloister, west wing and tower (stylised, mirrored) | 297 × 128 m, 43 m; `[attraction]` capacity | 38.6978358, −9.2066452 (relation/3258300); 162.0° |
+| `mosteiro-dos-jeronimos` | Mosteiro dos Jerónimos, Lisbon (1501–1601): the church of Santa Maria de Belém with its south portal, domed tower and west porch, the main piece of a site of three (#1682, mirrored) | 104 × 44 m, 48.2 m; `[attraction]` 1 000, free | 38.697729, −9.2054456 (relation/11318402); 162.0° |
+| `mosteiro-dos-jeronimos-claustro` | … the two-storey cloister round its garden | 86.5 × 58.6 m, 21.2 m; `[attraction]` 1 700, 10–18 h, closed on Mondays, 18 EUR | 38.6981102, −9.205752 (relation/11318401); 162.0° |
+| `mosteiro-dos-jeronimos-ala-dos-museus` | … the long west wing with its four turrets and the ranges round the court (Museu de Marinha, Museu Nacional de Arqueologia) | 191 × 117.8 m, 36.4 m; `[attraction]` museum, 300, 10–18 h, 8 EUR | 38.6977542, −9.2072431 (relation/3258300); 162.0° |
 | `castelo-de-sao-jorge` | Castelo de São Jorge, Lisbon, the walled hilltop compound with eleven towers (mirrored) | 142 × 270 m, 26 m; `[attraction]` 9–21 h, 8.50 EUR | 38.7130815, −9.1335723 (way/83388539); 185.0° |
 | `palacio-da-pena` | Palácio da Pena, Sintra (1850), the Romantic palace on its peak (stylised layout, mirrored) | 145 × 80 m, 46 m; `[attraction]` 9.5–18.5 h, 20 EUR | 38.7875818, −9.3904924 (way/612095421); 105.0° (the outline's long axis, rechecked) |
 | `praca-de-touros-do-campo-pequeno` | Campo Pequeno bullring, Lisbon (1892), neo-Mudéjar brick round with domed towers (mirrored) | 108 × 109 m, 40.6 m; `[attraction]` 6 848 | 38.7425782, −9.1452114 (relation/8872281); 270.0° |
@@ -3750,11 +3999,11 @@ outline), with its heading from the structure's real axis:
 | `meo-arena` | MEO Arena, Lisbon (1998), low-slung dome over an oval hall | 233 × 156 m, 34.6 m; `[attraction]` venue 20 000 | 38.7684694, −9.0938956 (way/821784762); 184.5° |
 | `arquivo-nacional-da-torre-do-tombo` | Torre do Tombo archive, Lisbon (1990), H-plan white building | 95.4 × 144.3 m, 21.6 m | 38.7547008, −9.1564706 (way/54753984); 158.0° |
 | `oceanario-de-lisboa` | Oceanário de Lisboa (1998, Edifício do Mar 2011): the main building on its pier in the dock, the covered walkway and the buildings on the quay, from their OSM outlines (heights are estimates, to refine from Tiago's photos and plans; mirrored) | 77 × 244 m, 21.5 m; `[attraction]` museum, 10–18 h | 38.7627681, −9.093712 (relation/3084517); 359.7° |
-| `ponte-vasco-da-gama-viaduto-norte` | Ponte Vasco da Gama (1998), north viaduct | 488 m, 11 spans; the deck 40 m up at the north abutment, on the Sacavém hill where the ground is, rising gently to the main span and 26 m over Linha do Norte (#991); `datum = "sea"`; mirrored; `[deck-motorway]` core.motorway-viaduct 3 + 3 lanes of 3.5 m with a 2.2 m hard shoulder, painted on the model (#946), 90 km/h here (OSM), 120 km/h on the other pieces; each later piece reaches 1.5 m under the one before (#945); `[clearance]` | 38.7862279, −9.1032992 (way/917157032); 83.34° |
-| `ponte-vasco-da-gama-viaduto-expo` | … Expo viaduct | 672 m, 12 spans, deck 24 to 43 m up; same decks | 38.7865661, −9.096651 (way/917157032); 90.77° |
-| `ponte-vasco-da-gama-ponte-principal` | … cable-stayed main bridge | 826 m, main span 420 m, pylons 150 m, deck 47 m over the Cala do Norte; beacon lights | 38.7858457, −9.0880926 (way/405372510); 98.33° |
-| `ponte-vasco-da-gama-viaduto-central-1` / `-2` / `-3` | … Central viaduct in thirds (6 531 m, 80 spans, 14 m up, 30 m over the Barcas and Samora channels) | 2.1 / 2.2 / 2.2 km | 38.7816475, −9.0721634 (118.33°) / 38.7694412, −9.0527763 (133.65°) / 38.7558615, −9.0345273 (133.68°), all way/917157032 |
-| `ponte-vasco-da-gama-viaduto-sul-1` / `-2` | … South viaduct in halves (3 825 m, 45 m spans) | 1.9 km each | 38.7433326, −9.0177017 (133.65°) / 38.7324439, −9.0007739 (123.44°), way/917157032 |
+| `ponte-vasco-da-gama-viaduto-norte` | Ponte Vasco da Gama (1998), north viaduct | 488 m, 11 spans; the deck 40 m up at the north abutment, on the Sacavém hill where the ground is, rising gently to the main span and 28 m over Linha do Norte (#991); `datum = "sea"`; mirrored; `[deck-motorway]` core.motorway-viaduct 3 + 3 lanes of 3.5 m with a 2.2 m hard shoulder, painted on the model (#946), 90 km/h here (OSM), 120 km/h on the other pieces; each later piece reaches 1.5 m under the one before (#945); `[clearance]` | 38.7862279, −9.1032992 (way/917157032); 83.34° |
+| `ponte-vasco-da-gama-viaduto-expo` | … Expo viaduct | 672 m, 12 spans, the road 43 to 51 m up; same decks | 38.7865661, −9.096651 (way/917157032); 90.77° |
+| `ponte-vasco-da-gama-ponte-principal` | … cable-stayed main bridge | 826 m, main span 420 m, three pier lines in each side span (72 and 70.6 m out from the pylon, then the end), pylons 147 m, their legs upright over the cross beam and splayed under it to a pointed wall in the water, the road 52 m up, which leaves 47 m under the deck at high tide over the Cala do Norte (#1705); beacon lights | 38.7858457, −9.0880926 (way/405372510); 98.33° |
+| `ponte-vasco-da-gama-viaduto-central-1` / `-2` / `-3` | … Central viaduct in thirds (6 531 m, 80 spans; from 51 m at the main bridge down over the Barcas channel, 42 m up there, to 14 m; 30 m over the Samora channel) | 2.1 / 2.2 / 2.2 km | 38.7816475, −9.0721634 (118.33°) / 38.7694412, −9.0527763 (133.65°) / 38.7558615, −9.0345273 (133.68°), all way/917157032 |
+| `ponte-vasco-da-gama-viaduto-sul-1` / `-2` | … South viaduct in halves (3 825 m, 45 m spans, four round columns of 2.0 or 1.8 m in every line under one crosshead) | 1.9 km each | 38.7433326, −9.0177017 (133.65°) / 38.7324439, −9.0007739 (123.44°), way/917157032 |
 
 The Vasco da Gama bridge is split into eight pieces because the game's map is a flat plane: over a chord of length L the Earth's surface falls L²/8R below it (R = 6 371 km), 0.1 m over the longest piece (2.2 km) but 5.8 m over the whole 17 km crossing. Each piece has its own place, heading and sea datum, and its deck line ends where the next begins (all within the game's 8 m join tolerance). The claim that it was the first project to allow for the Earth's curvature appears only on tourism and blog pages, with no engineering source, so it is not written into any asset.
 
@@ -3780,19 +4029,19 @@ holds the United Kingdom's, a pack of their own as LANDMARKS.md asks:
 
 | Asset | Real structure | Size | Where |
 | --- | --- | --- | --- |
-| `tower-bridge` | Tower Bridge, London (1894), bascule and suspension bridge (#40) | 244 m between the abutments; towers 65 m above high water on piers in the Thames; a 61 m opening closed by two bascule leaves (8.6 m headroom shut, 42.5 m open, under the high-level walkways); 82.3 m side spans hung from curved lattice chains; blue and white steelwork | 51.5055166, −0.0753637, the middle of the opening where OSM's two bascule ways meet; heading 202.8°, from the north bank to the south |
+| `tower-bridge` | Tower Bridge, London (1894), bascule and suspension bridge (#40) | 286.5 m with the abutments; towers 65 m above high water on piers in the Thames, 56.4 m across the bridge and 21.3 m along it; a 61 m opening closed by two bascule leaves (8.6 m headroom shut, 42.5 m open, under the high-level walkways); 82.3 m side spans hung from curved lattice chains; blue and white steelwork | 51.5055166, −0.0753637, the middle of the opening where OSM's two bascule ways meet; heading 202.8°, from the north bank to the south |
 | `30-st-mary-axe` | 30 St Mary Axe (the Gherkin): The City of London's bullet-shaped office tower by Foster and Partners, built 2001 to 2004 for Swiss Re on the site of the Baltic Exchange: 180 m and  | 56 × 56 m, 181 m | 51.5144752, -0.0803326 (way/4959489); 0.0° |
 | `blackpool-tower` | Blackpool Tower: Blackpool's seaside landmark on the Promenade, opened in 1894 and modelled on the Eiffel Tower: a lattice of four legs painted red rising from the roo | 93 × 62 m, 158 m | 53.8159315, -3.0552424 (way/213940301); 266.0° |
 | `bt-tower` | BT Tower: The telecommunications tower in Fitzrovia, London, opened in 1965 as the Post Office Tower: a round concrete shaft of 177 m, 189 m with its aerials, w | 24 × 24 m, 188 m | 51.5214424, -0.1388044 (way/5022282); 0.0° |
 | `emley-moor-transmitter` | Emley Moor transmitting station: The Arqiva transmitter above Huddersfield in West Yorkshire, 330 m tall and the tallest freestanding structure in the United Kingdom: a tapered concre | 24 × 24 m, 330 m | 53.6120648, -1.6644672 (way/476925020); 0.0° |
-| `forth-bridge` | Forth Bridge: The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge | `datum = "sea"`; 45 × 2364 m, 114 m | 55.9997082, -3.388202 (way/4074164); 345.0° |
+| `forth-bridge` | Forth Bridge: The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge | `datum = "sea"`; 56 × 2529 m, 113 m; towers 583 m apart between their middles, 521 m between their columns, each on four round piers with a `[clearance]` box each; both viaducts with their masonry arches (#1705) | 55.9996435, -3.388206 (way/4074164); 345.0° |
 | `humber-bridge` | Humber Bridge: The suspension bridge over the Humber estuary between Hessle and Barton-upon-Humber, opened in 1981 and for 16 years the longest in the world: 2,220 m | `datum = "sea"`; 38 × 2330 m, 160 m | 53.7068526, -0.449921 (way/3996808); 357.1° |
 | `palace-of-westminster` | Palace of Westminster: The Houses of Parliament on the Thames: Charles Barry and Augustus Pugin's Gothic Revival palace of 1840 to 1876 around the medieval Westminster Hall, | 290 × 124 m, 98 m | 51.4994725, -0.1247604 (relation/1567699); 97.0° |
 | `st-pauls-cathedral` | St Paul's Cathedral: Sir Christopher Wren's cathedral on Ludgate Hill, built 1675 to 1710: 158 m long, its great dome 34 m across over the crossing, the colonnade at 53 m, | 89 × 158 m, 112 m | 51.5137756, -0.09844 (way/369161987); 264.0° |
 | `stonehenge` | Stonehenge: The prehistoric stone circle on Salisbury Plain in Wiltshire, begun about 5,000 years ago: the outer ring of 30 sarsen uprights about 4.1 m high carry | 82 × 98 m, 7 m | 51.1790267, -1.825846 (way/37118074); 50.6° |
 | `thames-barrier` | Thames Barrier: The flood barrier across the Thames at Woolwich, between Silvertown and New Charlton, built 1974 to 1982 and opened in 1984: 520 m across, nine concre | `datum = "sea"`; 66 × 540 m, 18 m | 51.4973377, 0.0369668 (way/4970577); 174.6° |
 | `glass-spire-tower` | Glass Spire Tower (generic since #917, was `the-shard`): a glass tower of 95 floors narrowing to a steel spire | 68 × 73 m, 310 m | no real place: placed by hand; held from release builds |
-| `tower-bridge` | Tower Bridge: London's bascule and suspension bridge over the Thames by the Tower of London, opened in 1894: two Victorian Gothic towers 65 m high on piers in the r | `datum = "sea"`; 54 × 244 m, 68 m | 51.5055166, -0.0753637 (way/378541210); 202.8° |
+| `tower-bridge` | Tower Bridge: London's bascule and suspension bridge over the Thames by the Tower of London, opened in 1894: two Victorian Gothic towers 65 m high on piers in the r | `datum = "sea"`; 56.4 × 286.5 m, 68 m | 51.5055166, -0.0753637 (way/378541210); 202.8° |
 
 Its heights are above the sea (`datum = "sea"`, high water taken as 3.3 m),
 its road's limit is 20 mph (`[structure] road_speed_kmh = 32`) and its lamps
@@ -3815,7 +4064,7 @@ says so in a `[movable]` table (`MovableSpec`):
 ```toml
 [movable]
 kind = "bascule"            # bascule, swing or lift
-span_m = 61.0               # the opening, along the road (the model's Z)
+span_m = 66.6               # the road that moves, along the model's Z: the opening and the leaves' ends over the piers
 width_m = 18.0              # the deck's width: the lanes within it stop at the barriers
 closed_clearance_m = 8.6    # headroom over the water shut
 open_clearance_m = 42.5     # headroom open; 0 for unlimited
@@ -3847,8 +4096,16 @@ holds Spain's:
 | `aqueduct-of-segovia` | Aqueduct of Segovia (Roman) | 44 double arches, 22.5 m high plus 6 m foundations, the 53.4° bend; mirrored for the game's X; `[clearance]` | 40.9477132, −4.1173779 (relation/18134148; the mid-run point moved 21 m because the model is recentred); 148.3° |
 | `puente-del-alamillo` | Puente del Alamillo, Seville (1992) | 254 m deck (OSM), 200 m main span from the pylon on the west bank, pylon 142 m leaning 32°, 13 cable pairs; `datum = "sea"`; `[deck-road]` core.avenue, 3 + 3 lanes, 60 km/h, at 12 m (the EU-DEM's ground on the approaches); `[deck-path-spine]` core.shared-path, the public walk on the spine (OSM way 332163730) | 37.4133592, −5.9906341 (way/453809114); 90.8° |
 | `sagrada-familia` | Sagrada Família, Barcelona (Gaudí), as built in 2026 | Tower of Jesus Christ 172.5 m, Virgin Mary 138 m, Evangelists 135 m, eight apostle towers; the Glory facade is not built; beacon; `[attraction]` | 41.4035614, 2.1743493 (relation/9194723; origin recentred); 134.5° |
-| `seville-cathedral-giralda` | Seville Cathedral and the Giralda | Gothic body 126 x 76 m, Capilla Real, Patio de los Naranjos, Giralda 104 m; `[attraction]` | 37.3859254, −5.9931194 (relation/5641600; recentred); 264.7° |
-| `alhambra` | Alhambra, Granada | walls 745 x 256 m, Alcazaba, Nasrid Palaces (Comares 45 m), the Palace of Charles V; no Generalife; `[attraction]`, 6 600 a day | 37.1765203, −3.5887375 (way/92528618; recentred); 115.8° |
+| `sagrada-familia-1930` | The same in 1930: the Nativity facade with its four towers and the apse's open walls on an empty plot | 107 m; `[attraction]` | 41.4035578, 2.1743636 (same relation; recentred); 134.5° |
+| `sagrada-familia-1976` | The same in 1976: the Passion facade with its four towers faces the Nativity, no nave between | 112.2 m; `[attraction]` | 41.4035543, 2.1743589 (same relation; recentred); 134.5° |
+| `sagrada-familia-2010` | The same in November 2010: nave, transept and apse roofed, two cranes, none of the six middle towers | 112.2 m; `[attraction]` | 41.4035382, 2.1743808 (same relation; recentred); 134.5° |
+| `seville-cathedral-giralda` | Seville Cathedral, main piece of the site with the Giralda | Gothic body 126 x 76 m, Capilla Real, Patio de los Naranjos; `[attraction]`, the one ticket on both pieces | 37.3859254, −5.9931194 (relation/5641600; recentred); 264.7° |
+| `seville-giralda` | The Giralda | 14 m square, 104 m; `[attraction]`, the same ticket | 37.3861883, −5.9925537 (way/310065910); 264.7° |
+| `alhambra` | The Nasrid Palaces, main piece of the Alhambra, Granada | Comares tower 45 m, Court of the Myrtles, Court of the Lions; `[attraction]`, the one ticket on each piece it opens; the site has 6 600 visitors a day in all, no Generalife | 37.1774095, −3.5895548 (way/279110939; recentred); 115.8° |
+| `alhambra-alcazaba` | The Alcazaba of the Alhambra | 116 x 111 m, Torre de la Vela 26.8 m; `[attraction]` | 37.1771184, −3.5917713 (way/26935518; recentred); 115.8° |
+| `alhambra-palace-of-charles-v` | The Palace of Charles V in the Alhambra | 63 m square, 17 m high, round court; `[attraction]` museum, free | 37.1767601, −3.5899387 (relation/2640220); 281.0° |
+| `alhambra-partal-and-upper-town` | The Partal and the upper Alhambra | 590 x 211 m on OSM's footprints: the Partal's portico, tower and pool, the church of Santa María (tower 30 m), the convent of San Francisco (Parador), the Calle Real's houses, the Puerta del Vino, gardens with hedges, paths and trees; `[attraction]` | 37.1763401, −3.5880878 (way/117357971; recentred); 115.8° |
+| `alhambra-walls` | The Alhambra's walls and towers | 745 x 256 m, walls 9 m, towers 15 m; no visitors of its own | 37.1765197, −3.5887368 (way/92528618; recentred); 115.8° |
 | `guggenheim-museum-bilbao` | Guggenheim Museum Bilbao †, a stylised mass of straight-edged blocks | 199 x 138 m, atrium 55 m; `[attraction]` museum | 43.2686492, −2.9335853 (way/118499485; recentred); 152.7° |
 
 The two towers' broadcast ranges, the attractions' hours and tickets and the
@@ -3858,7 +4115,7 @@ place on the west bank were rechecked against OSM on 8 December 2026.
 
 ### `core.landmarks-france`
 
-Unique landmarks of France, 9 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of France, 12 assets (heading = where the model's front faces, clockwise from north).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
@@ -3866,8 +4123,11 @@ Unique landmarks of France, 9 assets (heading = where the model's front faces, c
 | `eiffel-tower` | Eiffel Tower: The wrought-iron lattice tower on the Champ-de-Mars in Paris, Gustave Eiffel's company, 1889: four curved lattice legs on a 125 m square, joined by ar | 128 × 128 m, 330 m | 48.8582606, 2.2944985 (way/5013364); 44.2° |
 | `hollow-cube-arch` | Hollow Cube Arch (generic since #917, was `grande-arche`): a hollow-cube office building with a 70 m opening | 108 × 113 m, 112 m | no real place: placed by hand; held from release builds |
 | `millau-viaduct` | Millau Viaduct: The cable-stayed motorway viaduct of the A75 over the Tarn valley near Millau (2004, Michel Virlogeux and Norman Foster): 2,460 m long on seven piers  | `datum = "sea"`; 70 × 2508 m, 397 m | 44.0799773, 3.022642 (way/4296812); 173.6° |
-| `mont-saint-michel` | Mont-Saint-Michel: The tidal island of Mont-Saint-Michel in the bay between Normandy and Brittany, with its village, ramparts and abbey: a granite rock about 80 m high c | 281 × 239 m, 151 m | 48.6359645, -1.5113856 (way/211285890); 176.5° |
-| `notre-dame-de-paris` | Notre-Dame de Paris: The Gothic cathedral on the Ile de la Cite in Paris, begun in 1163: 128 m long and 48 m across the transept, a west front 43.5 m wide with two towers  | 48 × 130 m, 96 m | 48.8528979, 2.3498345 (way/201611261); 296.6° |
+| `mont-saint-michel` | Abbey of Mont-Saint-Michel, main piece of the site: the granite rock on its real ground heights (IGN RGE ALTI), wooded on the north slope, with La Merveille and the abbey church under its spire of 1897 | 281 × 235 m, 151 m | 48.6359686, -1.5114074 (way/211285890); 176.5° |
+| `mont-saint-michel-village` | Village and ramparts of Mont-Saint-Michel, the other piece: 74 slate-roofed houses on OSM's footprints up the south and east slopes, the ramparts with their named towers, the Porte du Roy | 267 × 217 m, 56 m | 48.6358761, -1.5112946 (way/41667871); 176.5° |
+| `notre-dame-de-paris` | Notre-Dame de Paris: The Gothic cathedral on the Ile de la Cite in Paris, begun in 1163: 128 m long and 48 m across the transept, a west front 43.5 m wide with two towers; as reopened in December 2024 | 48 × 130 m, 96 m | 48.8528979, 2.3498345 (way/201611261); 296.6° |
+| `notre-dame-de-paris-1864` | The same as Viollet-le-Duc's restoration left it, until the fire of 2019: the cock on the flèche is green, not gilded | 48 × 130 m, 96 m | the same place |
+| `notre-dame-de-paris-2019` | What the fire of April 2019 left: no roof, no flèche, black vaults open over the crossing, scaffolding and a crane; no visitors | 49 × 130 m, 84 m | the same place |
 | `phare-de-cordouan` | Cordouan Lighthouse: The lighthouse of Cordouan on its rock in the mouth of the Gironde estuary, begun in 1584 and raised in 1789: 67.5 m high in a ring of stone walls 41  | 43 × 43 m, 68 m | 45.5863198, -1.1733254 (way/100219438); 0.0° |
 | `pont-du-gard` | Pont du Gard: The Roman aqueduct bridge over the Gardon near Vers-Pont-du-Gard, about the 1st century AD, carrying the aqueduct of Nimes: three tiers of limestone a | 33 × 278 m, 49 m | 43.947266, 4.5352948 (way/143771287); 131.9° |
 | `strasbourg-cathedral` | Strasbourg Cathedral: The Gothic cathedral of Our Lady in Strasbourg, built from 1015 to 1439 in pink Vosges sandstone: 112 m long, a nave 32.6 m high, a west front 51.5 m  | 56 × 118 m, 142 m | 48.5818538, 7.7510029 (relation/3541088); 240.4° |
@@ -3892,29 +4152,44 @@ Unique landmarks of Germany, 11 assets (heading = where the model's front faces,
 
 ### `core.landmarks-mediterranean`
 
-Unique landmarks of Italy, the Vatican, Greece and Turkey, 11 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of Italy, the Vatican, Greece and Turkey, 23 assets (heading = where the model's front faces, clockwise from north).
+
+Four of them are sites of several assets, each one blueprint that keeps the name it had as a single model: `leaning-tower-of-pisa` (the tower, the cathedral, the baptistery and the Camposanto), `st-peters-basilica` (the basilica, the square and the two colonnades), `florence-cathedral` (the cathedral, the campanile and the baptistery) and `parthenon-and-acropolis` (the Parthenon, the Propylaea, the Temple of Athena Nike, the Erechtheion and the walls). A site is one attraction at its main building; the walls and the colonnades say `none = true` under `[attraction]`, so that their size draws nobody.
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
+| `acropolis-walls` | Walls of the Acropolis: The flat top of the rock of Athens, 320 m long, inside its ancient walls, with the Roman Beulé Gate at the foot of the way up and the tall pedestal of | 166 × 318 m, 10 m | 37.9716473, 23.7263816 (relation/4423249); 77.0° |
+| `camposanto-of-pisa` | Camposanto of Pisa: Pisa's monumental cemetery, begun in 1277 and finished in 1464, the last building of the cathedral square: a plain white marble wall 128 m long with f | 144 × 46 m, 22 m | 43.7239931, 10.3949837 (relation/154289); 185.7° |
 | `colosseum` | Colosseum: The Flavian Amphitheatre of Rome, opened in AD 80: an ellipse 189 by 156 m with an outer wall 48 m high in three arcaded storeys (Doric, Ionic, Corint | 143 × 192 m, 48 m | 41.8903327, 12.49236 (relation/1834818); 82.0° |
-| `florence-cathedral` | Florence Cathedral: The cathedral of Santa Maria del Fiore in Florence, begun in 1296: 153 m long and 90 m across the transept, a nave 38 m wide under a polychrome marble | 86 × 220 m, 114 m | 43.7731215, 11.2561821 (way/43768260); 271.0° |
+| `erechtheion` | Erechtheion: The temple of Athena and Poseidon on the north side of the Acropolis (421 to 406 BC), with three porches of different shape: six Ionic columns to the  | 24 × 29 m, 11 m | 37.9721031, 23.7264497 (way/910010334); 86.0° |
+| `florence-baptistery` | Florence Baptistery: The Baptistery of St John in front of the cathedral, one of the oldest buildings of Florence, crowned with its lantern in 1150: an octagon of white an | 35 × 39 m, 39 m | 43.7731482, 11.2550095 (way/166821303); 91.0° |
+| `florence-cathedral` | Florence Cathedral: The cathedral of Santa Maria del Fiore in Florence, begun in 1296: 153 m long and 90 m across the transept, a nave 38 m wide under a polychrome marble | 86 × 160 m, 114 m | 43.7731168, 11.2565561 (way/43768260); 271.0° |
+| `giottos-campanile` | Giotto's Campanile: The bell tower of Florence Cathedral, begun by Giotto in 1334 and finished in 1359: a square shaft 85 m high and 14.5 m a side in white, pink and gree | 17 × 17 m, 85 m | 43.7728498, 11.2556964 (way/251650632); 271.0° |
 | `hagia-sophia` | Hagia Sophia: The great church of Constantinople, built by Justinian in 532 to 537 and a mosque since 1453: a nave 70 m long under a dome 31 m across rising to 55 m | 80 × 100 m, 60 m | 41.0086873, 28.9801633 (way/109862851); 304.0° |
 | `leaning-tower-of-pisa` | Leaning Tower of Pisa: The campanile of Pisa's cathedral, begun in 1173 and leaning 3.97 degrees to the south ever since the soft ground gave way under it: 8 storeys of whit | 18 × 20 m, 57 m | 43.7229986, 10.3966324 (relation/12982355); 180.0° |
 | `milan-cathedral` | Milan Cathedral: The Duomo of Milan, begun in 1386 and finished in 1965: 158 m long and 92 m across the transept, five aisles in white marble, a facade of five bays be | 90 × 158 m, 108 m | 45.4641844, 9.1916022 (relation/18017026); 270.0° |
-| `parthenon-and-acropolis` | Parthenon and the Acropolis: The Acropolis of Athens, the rock of the ancient city, with its monuments of the 5th century BC: the Parthenon (447 to 432 BC), 69.5 by 30.9 m on its  | 166 × 318 m, 19 m | 37.9716476, 23.7263835 (relation/4423249); 77.0° |
+| `parthenon-and-acropolis` | Parthenon: The temple of Athena on the Acropolis of Athens (447 to 432 BC): 69.5 by 30.9 m on its stylobate with 8 by 17 Doric columns, shown as it stands today, | 34 × 73 m, 19 m | 37.9715033, 23.7266177 (way/910010406); 77.0° |
+| `pisa-baptistery` | Pisa Baptistery: The Baptistery of San Giovanni, begun in 1152 and finished in 1363, the largest in Italy: 107 m round and 55 m high, Romanesque arches below, Gothic g | 39 × 39 m, 55 m | 43.7232678, 10.3941964 (way/22945162); 90.0° |
+| `pisa-cathedral` | Pisa Cathedral: The cathedral of Santa Maria Assunta, begun in 1063 and consecrated in 1118, the model of the Pisan Romanesque: white marble banded with grey, blind a | 72 × 101 m, 51 m | 43.7232851, 10.3957162 (way/22945163); 270.0° |
 | `ponte-vecchio` | Ponte Vecchio: Florence's medieval bridge over the Arno, rebuilt in stone in 1345: three segmental arches of 27, 30 and 27 m, 95 m long, lined on both sides with gol | 29 × 95 m, 22 m | 43.768023, 11.2531475 (relation/5342094); 25.0° |
+| `propylaea` | Propylaea: The monumental gate of the Acropolis, built by Mnesikles from 437 to 432 BC and never finished: six Doric columns to the west, a hall with two rows of | 47 × 32 m, 13 m | 37.9717516, 23.7251191 (relation/12352555); 77.0° |
 | `rion-antirion-bridge-antirrio` | Rion–Antirion Bridge, Antirrio side: The Rion-Antirion Bridge (Charilaos Trikoupis Bridge, 2004), which crosses the Gulf of Corinth's strait between the Peloponnese and the mainland: 2,88 | `datum = "sea"`; 48 × 805 m, 161 m | 38.3283976, 21.7689586 (way/1313119980); 336.69° |
 | `rion-antirion-bridge-centre` | Rion–Antirion Bridge, middle: The Rion-Antirion Bridge (Charilaos Trikoupis Bridge, 2004), which crosses the Gulf of Corinth's strait between the Peloponnese and the mainland: 2,88 | `datum = "sea"`; 48 × 1120 m, 161 m | 38.3204483, 21.773325 (way/1313119980); 336.69° |
 | `rion-antirion-bridge-rio` | Rion–Antirion Bridge, Rio side: The Rion-Antirion Bridge (Charilaos Trikoupis Bridge, 2004), which crosses the Gulf of Corinth's strait between the Peloponnese and the mainland: 2,88 | `datum = "sea"`; 48 × 958 m, 161 m | 38.3118672, 21.7780383 (way/1313119980); 336.69° |
-| `st-peters-basilica` | St Peter's Basilica: The papal basilica of the Vatican, rebuilt from 1506 to 1626: 220 m long and 150 m across the transept, a facade 115 m wide and 45 m high with eight c | 151 × 223 m, 137 m | 41.9021621, 12.4537493 (way/244159210); 89.0° |
+| `st-peters-basilica` | St Peter's Basilica: The papal basilica of the Vatican, rebuilt from 1506 to 1626: 220 m long and 150 m across the transept, a facade 115 m wide and 45 m high with eight c | 156 × 224 m, 137 m | 41.902162, 12.4537408 (way/244159210); 89.0° |
+| `st-peters-square` | St Peter's Square: The square in front of the basilica, laid out by Bernini from 1656 to 1667: a paved oval between the two colonnades and a second court up to the steps | 193 × 274 m, 41 m | 41.9022213, 12.4566452 (relation/7012828); 89.0° |
+| `st-peters-square-north-colonnade` | St Peter's Square, North Colonnade: The north colonnade of St Peter's Square, by Gian Lorenzo Bernini, 1656 to 1667: four rows of Tuscan columns 13 m high round half the oval, seventy sa | 76 × 283 m, 24 m | 41.9029765, 12.4565648 (way/255907697); 89.0° |
+| `st-peters-square-south-colonnade` | St Peter's Square, South Colonnade: The south colonnade of St Peter's Square, by Gian Lorenzo Bernini, 1656 to 1667: four rows of Tuscan columns 13 m high round half the oval, seventy sa | 76 × 283 m, 24 m | 41.9014644, 12.4566036 (way/149958437); 89.0° |
+| `temple-of-athena-nike` | Temple of Athena Nike: The small Ionic temple of about 420 BC on the bastion beside the gate of the Acropolis, with four columns in front and four behind. The Ottomans took  | 6 × 9 m, 7 m | 37.9715293, 23.7248881 (relation/12352554); 95.0° |
 
 ### `core.landmarks-central-europe`
 
-Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland, Serbia, Bulgaria and Switzerland, 15 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland, Serbia, Bulgaria and Switzerland, 26 assets (heading = where the model's front faces, clockwise from north). Prague Castle is one landmark in eight pieces, with its cathedral unfinished until 1929; the Avala Tower, the Chain Bridge and the Kapellbrücke have earlier stages too (1965; 1849 and 1915; 1898 and, burnt, 1993), and a stage without a row of its own here shares today's model.
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `avala-tower` | Avala Tower: Belgrade's television tower on Avala hill, rebuilt in 2010 after the 1999 bombing destroyed the 1965 original (Uglješa Bogunovic): a reinforced concre | 22 × 19 m, 205 m | 44.6961778, 20.5144512 (way/656543148); 0.0° |
+| `avala-tower-1965` | Avala Tower (1965): the first tower, the same design with a shorter mast, destroyed on 29 April 1999 | 22 × 19 m, 203 m | 44.6961778, 20.5144512 (way/656543148); 0.0° |
 | `charles-bridge` | Charles Bridge: Prague's medieval stone bridge over the Vltava, begun by Charles IV in 1357 and finished about 1402 (Peter Parler): 516 m long and nearly 10 m wide on | 16 × 516 m, 47 m | 50.0865874, 14.4105344 (way/119016167); 103.0° |
 | `donauturm` | Donauturm: Vienna's Danube Tower in the Donaupark (Hannes Lintl, 1964): a concrete shaft 12 m across at its foot and 6 m at the head, a platform at 150 m, two re | 27 × 27 m, 252 m | 48.2402478, 16.4100567 (way/46965660); 0.0° |
 | `gliwice-radio-tower` | Gliwice Radio Tower: The tallest wooden structure in Europe, on the grounds of the old Gleiwitz radio station (Telefunken, 1935): a lattice of impregnated Siberian larch j | 8 × 8 m, 112 m | 50.3133397, 18.6887633 (way/89954086); 0.0° |
@@ -3922,37 +4197,48 @@ Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland, Serbia, Bulgari
 | `hungarian-parliament-building` | Hungarian Parliament Building: Imre Steindl's Gothic Revival parliament on the Pest bank of the Danube, finished in 1904: 268 m long, 96 m high under a sixteen-sided central dome, w | 267 × 119 m, 96 m | 47.5070732, 19.0459223 (relation/3199085); 96.0° |
 | `kamzik-tv-tower` | Kamzik TV Tower: Bratislava's television tower on the Kamzik hill in the Little Carpathians, opened in 1975: a reinforced concrete core 7 m across carries a head of pl | 23 × 23 m, 194 m | 48.1825739, 17.0947305 (way/230944086); 0.0° |
 | `kapellbruecke` | Kapellbrücke and Wasserturm: Lucerne's covered wooden footbridge across the Reuss where it leaves the lake, built about 1365: 204.7 m with its end roofs, bent twice on its way from the sout | 123 × 158 m, 35 m | 47.0516194, 8.3074098 (way/396669328); 0.0° |
-| `most-snp` | Most SNP (Bridge of the Slovak National Uprising): Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzal | 25 × 431 m, 100 m | 48.1376527, 17.1045259 (way/378574918); 177.1° |
+| `kapellbruecke-1993` | Kapellbrücke after the fire (1993): the two bridge heads, the Wasserturm and charred piles between them; a footpath on either bank | 123 × 158 m, 35 m | 47.0516194, 8.3074098 (way/396669328); 0.0° |
+| `most-snp` | Most SNP (Bridge of the Slovak National Uprising): Bratislava's cable-stayed bridge over the Danube, opened in 1972: 432 m long with a main span of 303 m, a single steel pylon 84.6 m high on the Petrza | 35 × 432 m, 100 m | 48.1381292, 17.104531 (way/378574918); 178.1°. The viaducts and slip ramps beyond both ends are not built: the player builds them with the road tools, or the import brings them (#1715, docs/LANDMARKS.md) |
 | `palace-of-culture-and-science` | Palace of Culture and Science: Warsaw's tallest building, a gift of the Soviet Union built in 1952 to 1955 (Lev Rudnev): a stepped tower of 42 floors rising to a roof at 187.68 m an | 267 × 216 m, 237 m | 52.2317111, 21.0059392 (relation/1319250); 249.9° |
-| `prague-castle` | Prague Castle and St Vitus Cathedral: The largest ancient castle complex in the world, on the hill above the Vltava, seat of Czech rulers for a thousand years: a walled ring 558 m by 184 m | 191 × 565 m, 103 m | 50.0908732, 14.4016969 (way/1568419131); 70.8° |
+| `prague-castle` | New Royal Palace of Prague Castle, the main piece: the ranges round the honour court and the second court and along the south front, the Matthias Gate, the Spanish Hall, the chapel of the Holy Cross | 184 × 262 m, 29 m | 50.0904234, 14.3997719 (way/1568419131); 70.8° |
+| `prague-castle-golden-lane` | Golden Lane and its towers: the little houses under the wall walk, the White Tower, Daliborka, the Burgrave's House, the Black Tower | 72 × 143 m, 36 m | 50.0918773, 14.4041894 (way/1568419097); 70.8° |
+| `prague-castle-lobkowicz-palace` | Lobkowicz Palace, at the castle's east end | 36 × 73 m, 20 m | 50.0916022, 14.4048726 (relation/3367881); 70.8° |
+| `prague-castle-old-royal-palace` | Old Royal Palace: the Vladislav Hall, the Ludwig Wing, the Diet and the church of All Saints | 73 × 116 m, 32 m | 50.0906251, 14.4018929 (way/1568419129); 70.8° |
+| `prague-castle-powder-tower` | Powder Tower (Mihulka) and Vikarska Street, with the Chapter Deanery and the New Provost's House | 56 × 190 m, 35 m | 50.0912645, 14.4007865 (way/1568419103); 70.8° |
+| `prague-castle-rosenberg-palace` | Rosenberg Palace, the Institute of Noblewomen, round three courts | 62 × 159 m, 23 m | 50.0911481, 14.4034035 (relation/28649); 70.8° |
+| `prague-castle-st-george` | St George's Basilica, its red front and two white towers, and the convent | 75 × 150 m, 40 m | 50.0913646, 14.4023218 (way/1568419057); 70.8° |
+| `prague-castle-st-vitus` | St Vitus Cathedral as finished in 1929: the Gothic choir with its flying buttresses, the south tower (102.8 m), the west front, and the obelisk before it | 79 × 124 m, 103 m | 50.0907385, 14.4006542 (way/1568419039); 69.4° |
+| `prague-castle-st-vitus-1899` | St Vitus Cathedral, unfinished (1899): choir, south tower and west front complete, the nave and transept walls without vaults, tracery or roof | 59 × 124 m, 103 m | 50.0908401, 14.4005947 (way/1568419039); 69.4° |
 | `stephansdom` | St. Stephen's Cathedral: Vienna's Gothic cathedral on Stephansplatz, the seat of the archbishop: 107 m long under a roof 38 m high, its south tower rising 136.7 m, the unfinis | 72 × 109 m, 137 m | 48.2084653, 16.3731843 (way/212496461); 305.0° |
 | `szechenyi-chain-bridge` | Szechenyi Chain Bridge: Budapest's oldest bridge over the Danube, opened in 1849 (William Tierney Clark, Adam Clark): 375 m with a 202 m main span hung from iron chains betwe | 20 × 375 m, 48 m | 47.4987173, 19.0423323 (way/172699280); 73.9° |
+| `szechenyi-chain-bridge-1849` | Szechenyi Chain Bridge (1849): the first iron on the same pylons: lighter chains, a hanger every 1.8 m, a shallow deck between railings of crossed timbers | 20 × 375 m, 48 m | 47.4987173, 19.0423323 (way/172699280); 73.9° |
 | `vitosha-tv-tower` | Vitosha TV Tower (Kopitoto): Sofia's television tower on Kopitoto, a rock outcrop of Vitosha mountain above the city at 1,348 m, built in 1985 and 1986 to replace the old Sofia tower: a rei | 18 × 16 m, 186 m | 42.6368975, 23.2438504 (way/230625827); 0.6° |
 | `zizkov-television-tower` | Zizkov Television Tower: Prague's television tower on the Mahlerovy sady hill (Vaclav Aulik and Alois Bubak, 1992): three steel tubes with a double wall carry nine pods and a  | 28 × 28 m, 216 m | 50.0810184, 14.4510579 (node/2060618801); 0.0° |
 
 ### `core.landmarks-north-europe`
 
-Unique landmarks of the Netherlands, Belgium, Denmark, Sweden, Norway, Finland and Iceland, 19 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of the Netherlands, Belgium, Denmark, Sweden, Norway, Finland and Iceland, 20 assets (heading = where the model's front faces, clockwise from north).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `nine-sphere-pavilion` | Nine-Sphere Pavilion (generic since #917, was `atomium`): nine steel spheres joined by tubes, 102 m with its mast | 84 × 94 m, 102 m | no real place: placed by hand; held from release builds |
-| `erasmusbrug` | Erasmus Bridge: Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the  | `datum = "sea"`; `[deck-road]` core.tram-avenue, 2 + 2 lanes, 50 km/h, with the two tram tracks between them at 60 km/h (`lane_speed_kmh`; OSM way 45662401: standard gauge; its 600 V DC is not declarable on a road deck); 34 × 802 m, 140 m | 51.9093228, 4.4859616 (way/315069701); 122.73° |
+| `erasmusbrug` | Erasmus Bridge: Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long with its ramps and 33.8 m wide: near the south bank a single pale blue steel py | `datum = "sea"`; `[deck-road]` core.tram-avenue, 2 + 2 lanes, 50 km/h, with the two tram tracks between them at 60 km/h (`lane_speed_kmh`; OSM way 45662401: standard gauge; its 600 V DC is not declarable on a road deck); 119 × 708 m, 139 m | 51.9096027, 4.4861654 (way/315069701); 122.73° |
 | `euromast` | Euromast: Rotterdam's observation tower on the Nieuwe Maas, 1960 by Hugh Maaskant, 185 m with its Space Tower: a concrete shaft 9 m inside with 30 cm walls, a v | 26 × 26 m, 185 m | 51.9054049, 4.4666141 (way/238220164); 0.0° |
+| `euromast-1960` | Euromast (1960): the same tower before the Space Tower of 1970, with a flagpole on its roof | 26 × 26 m, 107 m | the same place |
 | `gerbrandytoren` | Gerbrandytoren: The Netherlands' main broadcasting tower at IJsselstein, near Lopik, 1961: a concrete tower about 100 m high, its 25 floors full of transmitters, carrying a guy | 389 × 339 m, 367 m | 52.0105045, 5.0532473 (way/54688034); 338.1° |
-| `great-belt-east-bridge-sprogoe` | Great Belt East Bridge, Sprogoe approach: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 5206 to 6760 m from the Zealand end): an approach viaduct | `datum = "sea"`; 31 × 1564 m, 53 m | 55.3376376, 11.0029674 (way/379382570); 257.08° |
-| `great-belt-east-bridge-zealand-1` | Great Belt East Bridge, Zealand approach 1: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 0 to 1354 m from the Zealand end): an approach viaduct of | `datum = "sea"`; 42 × 1364 m, 39 m | 55.3481752, 11.0848051 (way/378889740); 258.09° |
-| `great-belt-east-bridge-zealand-2` | Great Belt East Bridge, Zealand approach 2: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 1354 to 2515 m from the Zealand end): an approach viaduct | `datum = "sea"`; 36 × 1171 m, 53 m | 55.3457277, 11.0653865 (way/378889740); 257.58° |
-| `great-belt-east-bridge` | Great Belt East Bridge, suspension bridge: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 2515 to 5206 m from the Zealand end): the suspension brid | `datum = "sea"`; 52 × 2691 m, 254 m | 55.3419128, 11.0356787 (way/378892120); 257.04° |
+| `great-belt-east-bridge-sprogoe` | Great Belt East Bridge, Sprogoe approach: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 5206 to 6760 m from the Zealand end): an approach viaduct | `datum = "sea"`; 50 × 1559 m, 58 m | 55.337635, 11.0029458 (way/379382570); 257.08° |
+| `great-belt-east-bridge-zealand-1` | Great Belt East Bridge, Zealand approach 1: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 0 to 1354 m from the Zealand end): an approach viaduct of | `datum = "sea"`; 42 × 1359 m, 39 m | 55.3481778, 11.0848267 (way/378889740); 258.09° |
+| `great-belt-east-bridge-zealand-2` | Great Belt East Bridge, Zealand approach 2: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 1354 to 2515 m from the Zealand end): an approach viaduct | `datum = "sea"`; 52 × 1162 m, 58 m | 55.3457395, 11.0653819 (way/378889740); 257.58° |
+| `great-belt-east-bridge` | Great Belt East Bridge, suspension bridge: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 2515 to 5206 m from the Zealand end): the suspension brid | `datum = "sea"`; 50 × 2694 m, 254 m | 55.3419128, 11.0356787 (way/378892120); 257.04° |
 | `hallgrimskirkja` | Hallgrimskirkja: Reykjavik's Lutheran parish church on Skolavordholt, designed by Gudjon Samuelsson in 1937 and built 1945 to 1986: a concrete tower 74.5 m high, the t | 50 × 68 m, 74 m | 64.1417426, -21.9266397 (relation/6184378); 329.0° |
 | `kaknastornet` | Kaknästornet: Stockholm's television tower on Ladugardsgardet, 1967: a square concrete shaft with a star-shaped plan, 34 floors and 155 m, 170 m with its antenna tower. It is | 66 × 73 m, 170 m | 59.3350588, 18.1269022 (way/593144774); 1.8° |
 | `maeslantkering` | Maeslant Barrier: The storm surge barrier across the Nieuwe Waterweg at Hook of Holland, 1997, the movable heart of the Delta Works: two hollow gates 210 m long and 22  | 790 × 260 m, 21 m | 51.9547084, 4.1634302 (relation/279919); 309.5° |
 | `nasinneula` | Näsinneula: Tampere's observation tower in the Sarkanniemi amusement park, 1971, 168 m with its antenna, the tallest free-standing structure in Finland: a tapering concrete | 67 × 41 m, 168 m | 61.5048929, 23.7429113 (way/680725378); 0.0° |
-| `oresund-bridge-denmark-1` | Oresund Bridge, Danish approach 1: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m o | `datum = "sea"`; 44 × 1511 m, 68 m | 55.5796237, 12.8079087 (way/912575184); 293.89° |
-| `oresund-bridge-denmark-2` | Oresund Bridge, Danish approach 2: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m o | `datum = "sea"`; 39 × 1511 m, 45 m | 55.5857173, 12.7866073 (way/912575184); 299.55° |
-| `oresund-bridge-sweden-1` | Oresund Bridge, Swedish approach 1: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on p | `datum = "sea"`; 50 × 1803 m, 38 m | 55.5666599, 12.8783718 (way/370256014); 279.71° |
-| `oresund-bridge-sweden-2` | Oresund Bridge, Swedish approach 2: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m o | `datum = "sea"`; 54 × 1944 m, 68 m | 55.5705851, 12.8496015 (way/370256014); 287.26° |
-| `oresund-bridge` | Oresund Bridge, cable-stayed bridge: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge | `datum = "sea"`; 30 × 1101 m, 204 m | 55.5751321, 12.8269416 (way/370256014); 292.0° |
+| `oresund-bridge-denmark-1` | Oresund Bridge, Danish approach 1: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6364 m from the Swedish abutment): an approach of 1542 m o | `datum = "sea"`; 45 × 1544 m, 68 m | 55.5797011, 12.8076211 (way/912575184); 293.98° |
+| `oresund-bridge-denmark-2` | Oresund Bridge, Danish approach 2: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6364 to 7826 m from the Swedish abutment): an approach of 1462 m o | `datum = "sea"`; 38 × 1467 m, 44 m | 55.5858098, 12.7863103 (way/912575184); 299.61° |
+| `oresund-bridge-sweden-1` | Oresund Bridge, Swedish approach 1: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1765 m from the Swedish abutment): an approach of 1765 m on p | `datum = "sea"`; 49 × 1769 m, 37 m | 55.5666286, 12.878654 (way/370256014); 279.65° |
+| `oresund-bridge-sweden-2` | Oresund Bridge, Swedish approach 2: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1765 to 3731 m from the Swedish abutment): an approach of 1966 m o | `datum = "sea"`; 56 × 1967 m, 68 m | 55.5705481, 12.8498407 (way/370256014); 287.19° |
+| `oresund-bridge` | Oresund Bridge, cable-stayed bridge: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge | `datum = "sea"`; 30 × 1094 m, 204 m | 55.5751321, 12.8269416 (way/370256014); 292.0° |
 | `oslo-opera-house` | Oslo Opera House: The home of the Norwegian opera and ballet on the fjord at Bjorvika, opened 2008, designed by Snohetta: a faceted white building whose roof slopes dow | 226 × 123 m, 55 m | 59.9074735, 10.7526474 (way/810259696); 198.0° |
 | `twisting-tower` | Twisting Tower (generic since #917, was `turning-torso`): a residential tower whose nine segments turn 90 degrees | 46 × 46 m, 190 m | no real place: placed by hand; held from release builds |
 
@@ -3980,45 +4266,61 @@ each asset's translations (#821).
 
 ### `core.landmarks-us`
 
-Unique landmarks of the United States, 9 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of the United States, 14 assets (heading = where the model's front faces, clockwise from north).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `aloha-tower` | Aloha Tower: The observation tower on Honolulu Harbor, opened in 1926 and once its lighthouse: a square tower 56 m high to the top of its mast, with a clock on each face und | 14 × 14 m, 56 m | 21.3070596, -157.8660115 (way/61956192); 333.44° |
 | `brooklyn-bridge` | Brooklyn Bridge: New York's suspension bridge over the East River from Brooklyn to Manhattan, opened in 1883: a main span of 486.3 m between two towers 84 m high, each pierced b | `datum = "sea"`; 44 × 1211 m, 84 m; decks `core.trunk-road 2+3 lanes`, `core.cycle-track`, `core.footpath`, 48 km/h | 40.7055977, -73.9962386 (way/375157262); 316.33° |
 | `chrysler-building` | Chrysler Building: The Art Deco skyscraper on Lexington Avenue in Manhattan by William Van Alen, completed in 1930 and for a few months the world's tallest building: a tower of white brick rising from its setbacks, steel eagles at its corners, a crown of stainless steel arches with triangular windows like a sunburst, and a spire to 318.9 m. | 63 × 64 m, 318.9 m | 40.7515966, -73.975342 (way/42500770); 299.0° |
-| `golden-gate-bridge` | Golden Gate Bridge: San Francisco's suspension bridge across the Golden Gate, opened in 1937: a main span of 1 280 m between two towers 227 m high, painted orange, the deck about 8 | `datum = "sea"`; 48 × 2195 m, 227 m; decks `core.motorway 3+3 lanes`, `core.shared-path`, `core.cycle-track`, 72 km/h | 37.8197116, -122.4785587 (relation/21407754); 354.71° |
+| `golden-gate-bridge` | Golden Gate Bridge: San Francisco's suspension bridge across the Golden Gate, opened in 1937: a main span of 1 280 m between two towers 227 m high, painted orange, the deck about 8 | `datum = "sea"`; 48 × 2295 m, 227 m; decks `core.motorway 3+3 lanes`, `core.shared-path`, `core.cycle-track`, 72 km/h | 37.8192647, -122.4785064 (relation/21407754); 354.71° |
 | `hell-gate-bridge` | Hell Gate Bridge: New York's steel arch railway bridge over the Hell Gate, from Wards Island to Queens, opened in 1916: a deep red trussed arch of 310 m, its top 93 m above the water, between two stone towers, the floor hung from it 41 m up. The Northeast Corridor crosses it on two electrified tracks, with a freight track beside them. | `datum = "sea"`; 44 × 357 m, 93 m; decks `heavy` 2 tracks 1435 mm overhead 12.5 kV 60 Hz, `heavy` 1 track 1435 mm not electrified (16 km/h), 97 km/h | 40.7825334, -73.9220211 (way/394608567); 134.7° |
+| `hell-gate-bridge-bronx` | Hell Gate Bridge, Bronx viaduct: The end of the Hell Gate Bridge's approaches in the Bronx: a viaduct of red plate girders over the streets of Port Morris, with the two electrified tracks of the Northeast Corridor. | `datum = "sea"`; 14 × 496 m; rails 20 m to 15 m; deck `heavy` 2 tracks overhead 12.5 kV 60 Hz, 97 km/h | 40.80184, -73.9112786 (way/1025016756); 217.37° |
+| `hell-gate-bridge-bronx-freight` | Hell Gate Bridge, Bronx freight viaduct: The end of the Hell Gate Bridge's approaches in the Bronx: the viaduct of red plate girders that takes the freight track down over the streets of Port Morris, beside that of the Northeast Corridor. Built for two tracks, it has one left. | `datum = "sea"`; 16 × 498 m; rails 20 m to 15 m; deck `heavy` 1 track not electrified, 16 km/h | 40.8017447, -73.9111232 (way/5703125); 218.04° |
+| `hell-gate-bridge-queens` | Hell Gate Bridge, Queens viaduct: The long viaduct that brings the railway down from the Hell Gate Bridge across Astoria, built with it: 1.8 km of red plate girders on tall arched piers of concrete, over some twenty streets, the elevated subway and the Grand Central Parkway, to the embankment beyond. The Northeast Corridor's two electrified tracks and the freight track carry on along it from the arch. | `datum = "sea"`; 146 × 1814 m; rails 44.5 m to 31 m; decks `heavy` 2 tracks overhead 12.5 kV 60 Hz, `heavy` 1 track not electrified (16 km/h), 97 km/h | 40.7751306, -73.9136508 (way/340283552); 144.34° |
+| `hell-gate-bridge-randalls-island` | Hell Gate Bridge, Randalls Island viaduct: The approach to the Hell Gate Bridge across Randalls Island, built with it: red plate girders on arched concrete piers, and the bridge over the Bronx Kill, two spans of through trusses between blocks of stone. On the Bronx shore the viaduct forks in two. The Northeast Corridor's two electrified tracks and the freight track carry on along it from the arch. | `datum = "sea"`; 62 × 1073 m; rails 33 m to 20 m; decks `heavy` 2 tracks overhead 12.5 kV 60 Hz, `heavy` 1 track not electrified (16 km/h), 97 km/h | 40.7967094, -73.9175815 (way/1256780010); 223.99° |
+| `hell-gate-bridge-wards-island` | Hell Gate Bridge, Wards Island viaduct: The approach to the Hell Gate Bridge across Wards Island, built with it: thirty spans of red plate girders in a wide curve on arched concrete piers up to 36 m high, and the bridge over the Little Hell Gate, since filled in: four spans whose trusses hang under the floor like bows, on pairs of round piers between stone towers. The Northeast Corridor's two electrified tracks and the freight track carry on along it from the arch. | `datum = "sea"`; 268 × 1080 m; rails 44.5 m to 33 m; decks `heavy` 2 tracks overhead 12.5 kV 60 Hz, `heavy` 1 track not electrified (16 km/h), 97 km/h | 40.7885464, -73.9240698 (way/1256780010); 187.84° |
 | `iolani-palace` | ʻIolani Palace: The former royal residence and capitol of Hawaii in Honolulu, completed in 1879: a building of three storeys with verandas round it, a tower at each corner and  | 43 × 33 m, 23 m | 21.3068155, -157.8587646 (way/67136074); 229.16° |
 | `statue-of-liberty` | Statue of Liberty: Liberty Enlightening the World, the copper statue by Frederic Auguste Bartholdi on Liberty Island in New York Harbor, dedicated in 1886: a robed woman 46 m high | 97 × 101 m, 93 m | 40.6892326, -74.0445353 (way/32965412); 150.0° |
 | `united-states-capitol` | United States Capitol: The seat of the United States Congress on Capitol Hill in Washington, begun in 1793: a white marble building 229 m long, the Senate in its north wing and the House of Representatives in its south wing, porticoes and broad stairs on its East Front, and over the rotunda the great dome with the statue of Freedom, 88 m high. Open to visitors Monday to Saturday. | 266 × 138 m, 88 m | 38.8898148, -77.009122 (way/66418809); 90.0° |
 | `washington-monument` | Washington Monument: The marble obelisk on the National Mall in Washington to the first president, begun in 1848 and finished in 1884: 169 m high, its stone changing shade where the work stopped for years, with windows at the foot of its point and fifty flags in a ring round it. A lift takes visitors up; entry is by timed tickets, free on the day. | 81 × 81 m, 169.05 m | 38.889475, -77.0352421 (way/766761337); 90.0° |
 
-Generated by `Tools/assets/landmarks_us.py`; docs/LANDMARKS_WORLD.md entries 113 to 115, 119, 120, 124, 125, 332 and 333. The approaches of the Golden Gate Bridge (the viaducts from the Presidio and to Vista Point) and the Brooklyn Bridge's approach ramps are not built: they will be built in the game by snapping ordinary viaducts to the deck ends (#925). The Golden Gate's East Sidewalk is a shared path (OSM: foot and bicycle designated), its West Sidewalk a cycle track.
+Generated by `Tools/assets/landmarks_us.py`; docs/LANDMARKS_WORLD.md entries 113 to 115, 119, 120, 124, 125, 332 and 333. The approaches of the Golden Gate Bridge (the viaducts from the Presidio and to Vista Point) and the Brooklyn Bridge's approach ramps are not built: they will be built in the game by snapping ordinary viaducts to the deck ends (#925). The Golden Gate's south anchorage stands beyond the end of its deck, where the approach from the Presidio passes over it. The Brooklyn Bridge's anchorages are 40 m long; the approaches' masonry behind them, up to the deck's ends, stops short of the Brooklyn-Queens Expressway, which passes under the Brooklyn end on a slant. The Hell Gate Bridge is six pieces, 4.9 km from the embankment in Queens to the streets of Port Morris: the curved viaducts are swept along OSM's tracks and meet the arch and each other to the centimetre. The Golden Gate's East Sidewalk is a shared path (OSM: foot and bicycle designated), its West Sidewalk a cycle track.
 
 ### `core.landmarks-north-america`
 
-Unique landmarks of Canada, Mexico and Panama, 6 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of Canada, Mexico and Panama, 11 assets (heading = where the model's front faces, clockwise from north).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `bridge-of-the-americas` | Bridge of the Americas: The steel bridge over the Pacific entrance of the Panama Canal at Balboa, opened in 1962 and for decades the only fixed road between the two continents: a main span of 344 m with a tied arch in its middle, 106 m high, on cantilever arms reaching out from the piers. It carries four lanes, with a footway on each side. | `datum = "sea"`; 29 × 580 m, 106 m; decks `core.trunk-road 2+2 lanes`, 2 × `core.footpath`, 60 km/h | 8.9432286, -79.5649256 (way/745707421); 67.16° |
+| `bridge-of-the-americas-east` | Bridge of the Americas, east approach: The approach to the Bridge of the Americas from Panama City: five spans of steel deck trusses on concrete piers and a short one of girders, over the hill and the streets of Balboa. Its four lanes and two footways are the bridge's own; it joins the bridge end to end. | `datum = "sea"`; 26 × 664 m, the road from 58 m down to 27 m; the bridge's decks, 60 km/h | 8.9453851, -79.5597424 (way/147612377); 67.16° |
+| `bridge-of-the-americas-west` | Bridge of the Americas, west approach: The approach to the Bridge of the Americas from the west bank of the canal: four spans of steel deck trusses on concrete piers and a short one of girders, over the road along the bank. Its four lanes and two footways are the bridge's own; it joins the bridge end to end. | `datum = "sea"`; 26 × 441 m, the road from 58 m down to 36 m; the bridge's decks, 60 km/h | 8.9414604, -79.5691752 (way/863696429); 67.16° |
 | `cn-tower` | CN Tower: Toronto's communications and observation tower, opened in 1976: a concrete shaft braced by three wings in a Y, the main pod with its observation decks some 350  | 51 × 52 m, 553 m | 43.6425658, -79.3871215 (way/32742038); 46.3° |
 | `el-castillo-chichen-itza` | El Castillo, Chichen Itza: The step pyramid of Kukulcan at Chichen Itza, Mexico: terraces on a square base 55.5 m wide, a stair up the middle of each side to a platform with a temple on i | 71 × 72 m, 24 m | 20.6829897, -88.5686416 (relation/3370923); 24.07° |
-| `lions-gate-bridge` | Lions Gate Bridge: Vancouver's green suspension bridge over the First Narrows of Burrard Inlet, from Stanley Park to the North Shore, opened in 1938: two steel towers 111 m high, the deck some 61 m above the water and two concrete lions at its south end. The road has three lanes, the middle one reversible, with a path for walking and cycling on each side. | `datum = "sea"`; 44 × 885 m, 111 m; decks `core.trunk-road 2+1 lanes` (the middle one reversible, lane signals), 2 × `core.shared-path`, 60 km/h | 49.3152239, -123.1387673 (way/497479013); 30.95° |
+| `lions-gate-bridge` | Lions Gate Bridge: Vancouver's green suspension bridge over the First Narrows of Burrard Inlet, from Stanley Park to the North Shore, opened in 1938: two steel towers 111 m high, the deck some 61 m above the water and two concrete lions at its south end. The road has three lanes, the middle one reversible, with a path for walking and cycling on each side. | `datum = "sea"`; 44 × 886 m, 111 m; decks `core.trunk-road 2+1 lanes` (the middle one reversible, lane signals), 2 × `core.shared-path`, 60 km/h | 49.3152249, -123.1387664 (way/497479013); 30.95° |
+| `lions-gate-bridge-north-viaduct` | Lions Gate Bridge, north viaduct: The viaduct that brings the road down from the Lions Gate Bridge to the North Shore: 669 m of green plate girders in 25 spans on tall braced steel towers, over the railway and Welch Street, its deck renewed in steel in 1975. The bridge's three lanes, the middle one reversible, and its two paths carry on along it. Joins the bridge at the end of its north side span. | `datum = "sea"`; 27 × 670 m, the road from 58 m down to 20 m; the bridge's decks, 60 km/h | 49.321207, -123.1332635 (way/497479013); 30.95° |
 | `mexico-city-metropolitan-cathedral` | Mexico City Metropolitan Cathedral: Mexico City's cathedral on the north side of the Zocalo, begun in 1570: a nave 128 m long between aisles of side chapels, a dome over the crossing 55 m up, and  | 80 × 137 m, 67 m | 19.4343825, -99.1331349 (way/862852010); 187.76° |
 | `quebec-bridge` | Quebec Bridge: The riveted steel bridge over the Saint Lawrence between Quebec City and Levis, opened in 1917 after two collapses while it was built: 987 m long, its main span of 549 m still the longest cantilever span in the world, with a suspended span between two arms and steel peaks 104 m high over the piers. It carries a railway track, a road of three lanes, the middle one reversible, and a footway. | `datum = "sea"`; 60 × 987 m, 104 m; decks `core.trunk-road 1+2 lanes` (the middle one reversible, lane signals), `heavy` 1 track 1435 mm not electrified, `core.footpath`, 70 km/h by road, 97 km/h by rail | 46.745724, -71.2880008 (way/487189031); 337.66° |
+| `quebec-bridge-1917` | Quebec Bridge (1917): The riveted steel bridge over the Saint Lawrence between Quebec City and Levis as it opened for the railway in December 1917, after two collapses while it was built: two tracks between its trusses and no road, the river seen through the floor. 987 m long, with the longest cantilever span in the world, 549 m. | `datum = "sea"`; 60 × 987 m, 104 m; decks 2 × `heavy` 1 track 1435 mm not electrified, 80 km/h | 46.745724, -71.2880008 (way/487189031); 337.66° |
+| `quebec-bridge-1929` | Quebec Bridge (1929): The railway bridge over the Saint Lawrence between Quebec City and Levis with its first road: from September 1929 the cars, till then on the ferry, crossed it slowly on a narrow roadway of two lanes between the two tracks, for a toll. 987 m long, with the longest cantilever span in the world, 549 m. | `datum = "sea"`; 60 × 987 m, 104 m; decks `core.trunk-road 1+1 lanes`, 2 × `heavy` 1 track 1435 mm not electrified, `core.footpath`, 25 km/h by road, 80 km/h by rail | 46.745724, -71.2880008 (way/487189031); 337.66° |
 
-Generated by `Tools/assets/landmarks_north_america.py`; docs/LANDMARKS_WORLD.md entries 111 (†), 116, 117 and 128 to 130. The CN Tower's `[broadcast]` is from ISED's broadcasting database (2 December 2026): eight digital TV stations (CICA-DT's 106.5 kW and grade B contour, 97 km) and nine FM stations (class C1, 36.2 kW, 86 km), the highest antenna 526 m above the ground; no mobile service is declared. El Castillo is 24 m to the top of its temple (Wikidata; OSM says 30 m). The Quebec Bridge is built whole. The Lions Gate Bridge runs from its south end to the end of the north side span, without the viaduct on the North Shore, and the Bridge of the Americas is its main span and one span either side: the rest is left for ordinary viaducts snapped to the deck's ends (#925). The middle lanes of the Lions Gate (drawn northbound) and the Quebec Bridge (drawn southbound) are reversible, `reversible_by = "signals"`; they run the other way from 06:00 to 10:00, an estimate. OpenStreetMap maps no piers for the Quebec Bridge and the Bridge of the Americas: their main spans are centred on the water between the shores.
+Generated by `Tools/assets/landmarks_north_america.py`; docs/LANDMARKS_WORLD.md entries 111 (†), 116, 117 and 128 to 130. The CN Tower's `[broadcast]` is from ISED's broadcasting database (2 December 2026): eight digital TV stations (CICA-DT's 106.5 kW and grade B contour, 97 km) and nine FM stations (class C1, 36.2 kW, 86 km), the highest antenna 526 m above the ground; no mobile service is declared. El Castillo is 24 m to the top of its temple (Wikidata; OSM says 30 m). The Quebec Bridge is built whole, in three stages told apart by its floor: two tracks (December 1917), a narrow road between them (September 1929), one track and the wide road (May 1952). The Lions Gate Bridge is two pieces, the bridge and the steel viaduct on the North Shore, and the Bridge of the Americas three, its main span with one span either side and the approach on each bank; they meet to the centimetre, and their outer ends stand at the real abutments. The middle lanes of the Lions Gate (drawn northbound) and the Quebec Bridge (drawn southbound) are reversible, `reversible_by = "signals"`; they run the other way from 06:00 to 10:00, an estimate. OpenStreetMap maps no piers for the Quebec Bridge and the Bridge of the Americas: their main spans are centred on the water between the shores.
 
 ### `core.landmarks-caribbean`
 
-Unique landmarks of the Caribbean, 10 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of the Caribbean, 16 assets (heading = where the model's front faces, clockwise from north).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
-| `barbados-parliament-buildings` | Parliament Buildings, Bridgetown: The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls, pointed arcades on the court between them, and the west building's clock tower | 77 × 82 m, 34 m to the flagpole's top (tower 29 m) | 13.0972934, -59.6140979 (way/385175774); 177.1° |
+| `barbados-parliament-buildings` | Parliament Buildings, Bridgetown: The west building of the Parliament of Barbados, finished in 1872: coral stone walls with a rounded end, a pointed arcade on the court, and the clock tower, moved here from the east building in 1886. | 62 × 64 m with the railing across the court, 34 m to the flagpole's top (tower 29 m) | 13.0972098, -59.6141629 (way/385175773); 177.1° |
+| `barbados-parliament-east-building` | Parliament Buildings, east building: The east building of the Parliament of Barbados in Bridgetown, finished in 1873, where both its chambers sit: coral stone walls with a rounded end, a pointed arcade on the court and a gabled hall between pinnacles. | 29 × 73 m, 15 m to the pinnacles' tops | 13.0973366, -59.6139647 (way/385175774); 157.9° |
+| `brimstone-hill-barracks` | Barracks of Brimstone Hill: The ruins of a barracks of Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts: broken walls of dark stone with round arches, open to the sky and the sea. | 29 × 14 m, 9 m, walls 5 m into the slope | 17.3479375, -62.8348929 (way/1377080660); 62.7° |
 | `brimstone-hill-fortress` | Brimstone Hill Fortress: Fort George, the citadel of the British hilltop fortress on Saint Kitts: black volcanic stone with pale limestone corners, cannons, arcaded casemates round the parade; its west outwork and east wall | 118 × 69 m, 19 m to the flagpole's top (walls 10 m) | 17.3477498, -62.8360048 (relation/9330515); 172.6° |
+| `brimstone-hill-lower-work` | Lower Work of Brimstone Hill: A long vaulted work of black volcanic stone on a ledge below the bastions of Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts, facing the sea. | 49 × 10 m, 6 m, walls 7 m into the slope | 17.3459931, -62.8376124 (way/670829577); 287.8° |
+| `brimstone-hill-pavilions` | Pavilions of Brimstone Hill: The three houses at the head of the road below the citadel of Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts, for its visitors: stone walls, white verandas and grey hipped roofs. | 44 × 33 m, 7.5 m, walls 6 m into the slope | 17.3471008, -62.8359157 (way/670829573); 173.3° |
+| `brimstone-hill-prince-of-wales-bastion` | Prince of Wales Bastion: A bastion of Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts: a gun platform round a lawn on high walls of black volcanic stone, its cannons pointing out to sea, with two small stone houses at the back. The first part to be restored, reopened in 1973. | 29 × 62 m, 14 m to the flagpole's top (platform 5 m), walls 14 m into the slope | 17.3468592, -62.837031 (way/670829576); 240.9° |
+| `brimstone-hill-west-walls` | West Walls of Brimstone Hill: The walls across the road that climbs to Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts: black volcanic stone with loopholes, stepping down the slope beside the hairpin bends. | 44 × 103 m, walls 3.6 m high, from 13 m over to 11 m under its middle | 17.3473746, -62.838403 (way/683564480); 270° |
 | `castillo-san-felipe-del-morro` | Castillo San Felipe del Morro: The fortress at the north-west tip of Old San Juan, Puerto Rico, begun in 1539: stone walls and bastions some 200 m across, sentry boxes on their corners, and a | 177 × 201 m, 26 m | 18.4707731, -66.1241645 (way/561634537); 103.2° |
 | `citadelle-laferriere` | Citadelle Laferrière: The mountaintop fortress above Milot in northern Haiti, completed in 1820: massive stone walls some 190 m long, pierced by rows of gun ports, their prow towards | 102 × 193 m, 30 m | 19.5736988, -72.2431995 (way/220820148); 28.09° |
 | `gran-teatro-de-la-habana` | Gran Teatro de La Habana: Havana's great theatre on the Paseo del Prado, opened in 1915: a neo-baroque front over an arcade, and three white corner towers, each with a winged bronze figure | 67 × 80 m, 39 m | 23.1368924, -82.3595827 (relation/19355360); 81° |
@@ -4032,23 +4334,24 @@ Generated by `Tools/assets/landmarks_caribbean.py`; docs/LANDMARKS_WORLD.md entr
 
 ### `core.landmarks-br`
 
-Unique landmarks of Brazil, 14 assets (heading = where the model's front faces, clockwise from north): Cristo Redentor, the Rio-Niterói Bridge in ten pieces joined end to end along the middle line between its two OSM carriageways, the Hercílio Luz Bridge, the Maracanã and the Teatro Amazonas (docs/LANDMARKS_WORLD.md entries 133 to 135, 140 and 141). Geometry (positions, outlines, lengths), lanes and limits are OpenStreetMap's, heights Wikidata's: the Rio-Niterói Bridge is the 10.5 km OSM tags as bridge (Wikidata's 13.3 km includes the ramps), the Hercílio Luz Bridge 816 m along its road (Wikidata 821 m). The Rio-Niterói Bridge's clearances (63 m under the main span, 60 m under the side spans, 19 m over the Niterói channel) are the OSM seamarks'. Its links (the interchange ramps at both ends) are not built: they are left for #925, which snaps ordinary viaducts to the deck ends. The Hercílio Luz Bridge's two walkways are shared paths (`core.shared-path`), as OSM designates both for walking and cycling. The decks' levels away from those clearances, the statue's arm span and the Hercílio Luz Bridge's towers' places are estimates, listed in the script's docstring. Cristo Redentor is † (rights): a stylised mass, held out of release builds until the rights check (#917). The Maracanã is OSM's bowl (319 × 284 m, stands 32 m), its roof of 2013 a plain ring; its outer ramps and the bridges to the stations are not built. No source gives the Teatro Amazonas a height: its 36 m and every level below them are estimates on the OSM outline.
+Unique landmarks of Brazil, 15 assets (heading = where the model's front faces, clockwise from north): Cristo Redentor, the Rio-Niterói Bridge in ten pieces joined end to end along the middle line between its two OSM carriageways, the Hercílio Luz Bridge, the Maracanã and the Teatro Amazonas (docs/LANDMARKS_WORLD.md entries 133 to 135, 140 and 141). Geometry (positions, outlines, lengths), lanes and limits are OpenStreetMap's, heights Wikidata's: the Rio-Niterói Bridge is the 10.5 km OSM tags as bridge (Wikidata's 13.3 km includes the ramps), the Hercílio Luz Bridge 816 m along its road (Wikidata 821 m). The Rio-Niterói Bridge's clearances (63 m under the main span, 60 m under the side spans, 19 m over the Niterói channel) are the OSM seamarks', and its piers stand where OSM maps them, every 80 m over the bay, each a pair of shafts as wide as the box girders they carry (Informes de la Construcción 304); the viaduct on the shore at Rio stands on pairs of columns every 32 m, the port's avenue between them. Its links (the interchange ramps at both ends) are not built: they are left for #925, which snaps ordinary viaducts to the deck ends. The Hercílio Luz Bridge's two walkways are shared paths (`core.shared-path`), as OSM designates both for walking and cycling. The decks' levels away from those clearances, the statue's arm span and the Hercílio Luz Bridge's towers' places are estimates, listed in the script's docstring. Cristo Redentor is † (rights): a stylised mass, held out of release builds until the rights check (#917). The Maracanã is OSM's bowl (319 × 284 m, stands 32 m), its roof of 2013 a plain ring; its outer ramps and the bridges to the stations are not built. No source gives the Teatro Amazonas a height: its 36 m and every level below them are estimates on the OSM outline.
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `cristo-redentor` | Christ the Redeemer: The statue of Christ with open arms on the summit of Corcovado, 710 m above Rio de Janeiro, completed in 1931: reinforced concrete clad in soapstone, … | [attraction]; 28 × 20 m, 38.1 m | -22.9519173, -43.2104585 (node/4919986733); 81.0° |
 | `maracana-stadium` | Maracanã Stadium: Rio de Janeiro's great football stadium, opened in 1950: an oval concrete bowl on a ring of ribs, 78 838 seats, and since 2013 a light white ring roof over all of them, open above the pitch | [attraction] (venue, 78 838); 15 lamps; 319 × 284 m, 32 m | -22.9121558, -43.2301777 (relation/4587734); 300.9° |
+| `maracana-stadium-1950` | Maracanã Stadium (1950): Rio de Janeiro's great football stadium as it opened in June 1950 for that year's World Cup: an oval concrete bowl 319 by 284 m on a ring of ribs, two rings of bare concrete stands, the high one hanging over the low one, and a flat concrete roof that reaches out nearly 30 m over the high ring alone. | [attraction] (venue, 155 000); 320 × 285 m, 30 m | -22.9121558, -43.2301777 (relation/4587734); 300.9° |
 | `ponte-hercilio-luz` | Hercílio Luz Bridge: The suspension bridge between the mainland and the island of Santa Catarina at Florianópolis, opened in 1926 and the longest in Brazil: 816 m, a main … | `datum = "sea"`; `[deck-road]` core.rural-road, 1 + 1 lanes, 40 km/h; `[deck-path-north]` core.shared-path; `[deck-path-south]` core.shared-path; `[clearance]`; 4 beacon lights; 31 × 822 m, 75 m | -27.5939069, -48.5658546 (way/376367899); 77.95° |
-| `ponte-rio-niteroi` | Rio-Niterói Bridge, navigation spans: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 66 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 27 × 712 m, 84.3 m | -22.8711848, -43.1547799 (way/37312440); 95.66° |
-| `ponte-rio-niteroi-niteroi-1` | Rio-Niterói Bridge, Niterói approach: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 73 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 26 × 1719 m, 77.4 m | -22.8722398, -43.1430885 (way/37312440); 95.59° |
-| `ponte-rio-niteroi-niteroi-2` | Rio-Niterói Bridge, Niterói channel 1: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a sh … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 30 × 1020 m, 25 m | -22.8735971, -43.1281358 (way/44688865); 95.97° |
-| `ponte-rio-niteroi-niteroi-3` | Rio-Niterói Bridge, Niterói channel 2: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a sh … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 41 × 396 m, 15.3 m | -22.8745983, -43.1214166 (way/44688876); 109.45° |
-| `ponte-rio-niteroi-rio-1` | Rio-Niterói Bridge, Rio approach 1: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 28 × 1602 m, 27.1 m | -22.8784798, -43.2108504 (way/1064954353); 40.73° |
-| `ponte-rio-niteroi-rio-2` | Rio-Niterói Bridge, Rio approach 2: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 32 × 406 m, 27.8 m | -22.8717013, -43.2044862 (way/5082900); 42.21° |
-| `ponte-rio-niteroi-rio-3` | Rio-Niterói Bridge, Rio approach 3: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 42 × 406 m, 28.5 m | -22.8693639, -43.2015749 (way/5082900); 57.22° |
-| `ponte-rio-niteroi-rio-4` | Rio-Niterói Bridge, Rio approach 4: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 50 × 486 m, 29.4 m | -22.8679196, -43.197658 (way/5082900); 78.3° |
-| `ponte-rio-niteroi-rio-5` | Rio-Niterói Bridge, Rio approach 5: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 33 × 1921 m, 32.8 m | -22.8683685, -43.1860637 (way/5082900); 95.37° |
-| `ponte-rio-niteroi-rio-6` | Rio-Niterói Bridge, Rio approach 6: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 28 × 1923 m, 77.2 m | -22.870046, -43.1674636 (way/5082900); 95.55° |
+| `ponte-rio-niteroi` | Rio-Niterói Bridge, navigation spans: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 66 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 30 × 719 m, 83.7 m | -22.8711847, -43.1547799 (way/37312440); 95.66° |
+| `ponte-rio-niteroi-niteroi-1` | Rio-Niterói Bridge, Niterói approach: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 73 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 29 × 1724 m, 78 m | -22.8722385, -43.143103 (way/37312440); 95.59° |
+| `ponte-rio-niteroi-niteroi-2` | Rio-Niterói Bridge, Niterói channel 1: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a sh … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 33 × 1070 m, 25.8 m | -22.87362, -43.1278982 (way/44688865); 96.2° |
+| `ponte-rio-niteroi-niteroi-3` | Rio-Niterói Bridge, Niterói channel 2: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a sh … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 38 × 354 m, 19.3 m | -22.8746485, -43.1212123 (way/44688876); 110.54° |
+| `ponte-rio-niteroi-rio-1` | Rio-Niterói Bridge, Rio approach 1: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 29 × 1594 m, 37.1 m | -22.878496, -43.2108667 (way/1064954353); 40.73° |
+| `ponte-rio-niteroi-rio-2` | Rio-Niterói Bridge, Rio approach 2: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1590 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 34 × 443 m, 37.1 m | -22.8715998, -43.20438 (way/5082900); 42.61° |
+| `ponte-rio-niteroi-rio-3` | Rio-Niterói Bridge, Rio approach 3: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2025 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 43 × 412 m, 37.1 m | -22.869215, -43.20132 (way/5082900); 58.71° |
+| `ponte-rio-niteroi-rio-4` | Rio-Niterói Bridge, Rio approach 4: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2423 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 50 × 492 m, 37.1 m | -22.8678654, -43.1973613 (way/5082900); 79.74° |
+| `ponte-rio-niteroi-rio-5` | Rio-Niterói Bridge, Rio approach 5: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2902 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 30 × 1928 m, 37.1 m | -22.868394, -43.1857611 (way/5082900); 95.48° |
+| `ponte-rio-niteroi-rio-6` | Rio-Niterói Bridge, Rio approach 6: A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4816 … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 4 lanes, 80 km/h; `[clearance]`; 29 × 1898 m, 77.9 m | -22.8700555, -43.1673015 (way/5082900); 95.55° |
 | `teatro-amazonas` | Amazon Theatre: The opera house of Manaus, opened in 1896 with the wealth of the rubber boom: pink walls and white columns on a high terrace, and a dome of glazed tiles in green, yellow and blue | [attraction]; 31 × 72 m, 36 m | -3.1302692, -60.0233934 (way/794449274); 93.0° |
 
 ### `core.landmarks-south-america`
@@ -4065,50 +4368,74 @@ Unique landmarks of South America beyond Brazil, 5 assets (heading = where the m
 
 ### `core.landmarks-jp`
 
-Unique landmarks of Japan, 17 assets (docs/LANDMARKS_WORLD.md entries 154, 155 and 157 to 161; heading = where the model's front faces, clockwise from north; a bridge's runs from its start to its end). Generated by `Tools/assets/landmarks_jp.py`; † marks a design whose rights may still run (docs/LANDMARKS_WORLD.md, "Rights"). Heights from Wikidata (Himeji Castle's and Tokyo Station's from OSM, Wikidata having none; the towers of the Hitsuishijima and Iwakurojima bridges from ja.wikipedia), geometry from OpenStreetMap; names are the usual English ones (the Japanese come as translations, #821). The Akashi Kaikyō Bridge is three pieces that join end to end, the Great Seto Bridge nine, from the Shimotsui-Seto Bridge in the north to the Minami Bisan-Seto Bridge in the south, with the viaducts on the islands between them; the approaches at the coasts are not built (ordinary viaducts snapped to their ends, #925). The Great Seto Bridge's heights are above the sea: placed by hand on an island its piers go into the ground.
+Unique landmarks of Japan, 24 assets (docs/LANDMARKS_WORLD.md entries 154, 155 and 157 to 161; heading = where the model's front faces, clockwise from north; a bridge's runs from its start to its end). Generated by `Tools/assets/landmarks_jp.py`; † marks a design whose rights may still run (docs/LANDMARKS_WORLD.md, "Rights"). Heights from Wikidata (Himeji Castle's and Tokyo Station's from OSM, Wikidata having none; the towers of the Hitsuishijima and Iwakurojima bridges from ja.wikipedia), geometry from OpenStreetMap; names are the usual English ones (the Japanese come as translations, #821). Himeji Castle is seven pieces, each on a level pad of its own height, so that the baileys step down the hill. The Akashi Kaikyō Bridge is three pieces that join end to end, the Great Seto Bridge nine, from the Shimotsui-Seto Bridge in the north to the Minami Bisan-Seto Bridge in the south, with the viaducts on the islands between them; the approaches at the coasts are not built (ordinary viaducts snapped to their ends, #925). The Great Seto Bridge's heights are above the sea: placed by hand on an island its piers go into the ground.
 
 | Asset | What | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `akashi-kaikyo-bridge` | Akashi Kaikyō Bridge, main span: the 1 990 m main span (OSM) between the two 282.8 m towers | `datum = "sea"`; 64 × 2015 m, 282.8 m; road (`core.motorway`, 3 + 3 lanes) | 34.6167187, 135.0209486 (way/400448368); 35.27° |
 | `akashi-kaikyo-bridge-awaji` | Akashi Kaikyō Bridge, Awaji side span: the Awaji anchorage (OSM) and the 943 m side span to the south tower | `datum = "sea"`; 64 × 951 m, 277.54 m; road (`core.motorway`, 3 + 3 lanes) | 34.6058353, 135.0115983 (way/400448368); 35.27° |
 | `akashi-kaikyo-bridge-kobe` | Akashi Kaikyō Bridge, Kobe side span: the 943 m side span from the north tower and the Kobe anchorage (the Awaji one's mirror) | `datum = "sea"`; 64 × 989 m, 277.54 m; road (`core.motorway`, 3 + 3 lanes) | 34.6277423, 135.0304192 (way/400448368); 35.27° |
-| `great-seto-bridge-hitsuishijima` | Great Seto Bridge, Hitsuishijima Bridge: a cable-stayed bridge with a main span of 420 m between towers 148 and 152 m high, the first of a pair of twins, from Hitsuishijima to Iwakurojima. | `datum = "sea"`; 44.04 × 781.98 m, 152 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.4094808, 133.8071637 (relation/11161386); 167.93° |
-| `great-seto-bridge-hitsuishijima-viaduct` | Great Seto Bridge, Hitsuishijima Viaduct: the concrete viaduct that curves across the island of Hitsuishijima. | `datum = "sea"`; 129.8 × 1304.04 m, 68.81 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.4186403, 133.8047266 (relation/11161385); 172° |
-| `great-seto-bridge-iwakurojima` | Great Seto Bridge, Iwakurojima Bridge: a cable-stayed bridge with a main span of 420 m between towers 157 and 161 m high, the second of a pair of twins, from Iwakurojima to Wasajima. | `datum = "sea"`; 44.13 × 815.02 m, 161 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.4016133, 133.8091918 (relation/11161388); 168.07° |
-| `great-seto-bridge-iwakurojima-viaduct` | Great Seto Bridge, Iwakurojima Viaduct: the short viaduct on the island of Iwakurojima, between the two cable-stayed bridges. | `datum = "sea"`; 28.81 × 97.49 m, 77.44 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.4056205, 133.8081652 (relation/11161387); 167.84° |
-| `great-seto-bridge-kita-bisan-seto` | Great Seto Bridge, Kita Bisan-Seto Bridge: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. | `datum = "sea"`; 50.19 × 1613.83 m, 184 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.3786664, 133.8205014 (relation/11161392); 164.57° |
-| `great-seto-bridge-minami-bisan-seto` | Great Seto Bridge, Minami Bisan-Seto Bridge: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. | `datum = "sea"`; 50.15 × 1722.26 m, 194 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.3642236, 133.8253157 (relation/11161393); 164.67° |
-| `great-seto-bridge-shimotsui-seto` | Great Seto Bridge, Shimotsui-Seto Bridge: a suspension bridge with a main span of 940 m between two towers 149 m high, from Honshu to the island of Hitsuishijima. | `datum = "sea"`; 50.09 × 1476.97 m, 149 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.4309516, 133.8059833 (relation/11161384); 192.05° |
-| `great-seto-bridge-yoshima` | Great Seto Bridge, Yoshima Bridge: a continuous truss of five spans, the longest about 240 m, curving from Wasajima to the island of Yoshima. | `datum = "sea"`; 99.04 × 841.76 m, 94.2 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.3946715, 133.8121068 (relation/11161390); 149.96° |
-| `great-seto-bridge-yoshima-viaduct` | Great Seto Bridge, Yoshima Viaduct: the concrete viaduct that curves across the island of Yoshima. | `datum = "sea"`; 76.1 × 737.6 m, 100.38 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.3887065, 133.8166552 (relation/11161391); 153.86° |
-| `himeji-castle` | Himeji Castle: the main keep (1609), six floors under five tiers of roofs on a battered stone base; the smaller keeps are not built | 31 × 26 m, 46.4 m | 34.8393314, 134.69402 (way/23707900); 185.4° |
+| `great-seto-bridge-hitsuishijima` | Great Seto Bridge, Hitsuishijima Bridge: a cable-stayed bridge with a main span of 420 m between towers 148 and 152 m high, the first of a pair of twins, from Hitsuishijima to Iwakurojima. | `datum = "sea"`; 44.04 × 781.99 m, 152 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.4094808, 133.8071637 (relation/11161386); 167.93° |
+| `great-seto-bridge-hitsuishijima-viaduct` | Great Seto Bridge, Hitsuishijima Viaduct: the concrete viaduct that curves across the island of Hitsuishijima. | `datum = "sea"`; 132.44 × 1304.46 m, 60.93 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.41864, 133.8047411 (relation/11161385); 172° |
+| `great-seto-bridge-iwakurojima` | Great Seto Bridge, Iwakurojima Bridge: a cable-stayed bridge with a main span of 420 m between towers 157 and 161 m high, the second of a pair of twins, from Iwakurojima to Wasajima. | `datum = "sea"`; 44.13 × 815.03 m, 161 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.4016132, 133.8091918 (relation/11161388); 168.07° |
+| `great-seto-bridge-iwakurojima-viaduct` | Great Seto Bridge, Iwakurojima Viaduct: the short viaduct on the island of Iwakurojima, between the two cable-stayed bridges. | `datum = "sea"`; 28.81 × 97.49 m, 65.89 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.4056205, 133.8081652 (relation/11161387); 167.84° |
+| `great-seto-bridge-kita-bisan-seto` | Great Seto Bridge, Kita Bisan-Seto Bridge: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 176 and 184 m high, from Yoshima to the anchorage in the sea that the two share. | `datum = "sea"`; 50.19 × 1613.83 m, 184 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.3786664, 133.8205014 (relation/11161392); 164.57° |
+| `great-seto-bridge-minami-bisan-seto` | Great Seto Bridge, Minami Bisan-Seto Bridge: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 and 186 m high, the road 90 m above the sea at its middle, from the anchorage the two share to Shikoku. | `datum = "sea"`; 50.15 × 1722.26 m, 194 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.3642236, 133.8253157 (relation/11161393); 164.67° |
+| `great-seto-bridge-shimotsui-seto` | Great Seto Bridge, Shimotsui-Seto Bridge: a suspension bridge with a main span of 940 m between two towers 149 m high, from Honshu to the island of Hitsuishijima. | `datum = "sea"`; 50.0 × 1476.47 m, 149 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.4309515, 133.8059838 (relation/11161384); 192.05° |
+| `great-seto-bridge-yoshima` | Great Seto Bridge, Yoshima Bridge: a continuous truss of five spans, the longest about 240 m, curving from Wasajima to the island of Yoshima. | `datum = "sea"`; 99.04 × 841.77 m, 82.66 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.3946715, 133.8121068 (relation/11161390); 149.96° |
+| `great-seto-bridge-yoshima-viaduct` | Great Seto Bridge, Yoshima Viaduct: the concrete viaduct that curves across the island of Yoshima. | `datum = "sea"`; 79.98 × 738.56 m, 90 m; road (`core.motorway`, 2 + 2 lanes); under it rail (heavy, 2 tracks, 1067 mm, overhead 1.5kV DC) | 34.3887027, 133.8166339 (relation/11161391); 153.86° |
+| `himeji-castle` | Himeji Castle, the keeps (1609): the main keep, six floors under five tiers of roofs on a battered stone base, and three small keeps joined to it by ranges round a court; the south-eastern range and the Bizen gate; the ticket | 70.11 × 46.12 m, 46.4 m | 34.8393955, 134.6940037 (way/23707900); 185.4° |
+| `himeji-castle-bizen-maru` | The Bizen-maru, the terrace before the keeps behind its high stone wall, and the Drum Turret below it | 67.87 × 58.73 m, 15.5 m | 34.8389174, 134.6940043 (way/363164099); 185.4° |
+| `himeji-castle-chi-turret` | The Nu gate and the row of turrets south of it, the Chi and the Ri | 22.99 × 46.56 m, 13.95 m | 34.8386323, 134.6934759 (way/236855797); 156.0° |
+| `himeji-castle-hishi-gate` | The Hishi gate, the castle's largest, and the white wall east of it | 65.61 × 10.2 m, 12.45 m | 34.8386344, 134.6927047 (way/236787752); 188.3° |
+| `himeji-castle-ni-gate` | The Ha and Ni gates and the Ro turret, with the white walls between | 43.1 × 50.01 m, 10 m | 34.8397522, 134.6930815 (way/279502237); 15.0° |
+| `himeji-castle-north-turrets` | The northern line: the I turret, the Ro and Shio ranges, the range that bends to the east | 77.14 × 23.12 m, 14.85 m | 34.8397228, 134.6940605 (way/23707905); 185.4° |
+| `himeji-castle-west-bailey` | The west bailey (about 1618): a lawn behind high stone walls, the Range of a Hundred Ken along its edge, the Kesho, Wa and Ka turrets; seen on the keep's ticket | 131.1 × 175.7 m, 26.25 m | 34.838811, 134.6916138 (way/282198602); 193.0° |
 | `to-ji-pagoda` | To-ji Pagoda: The five-storey pagoda of To-ji in Kyoto, rebuilt in 1644 and at 55 m the tallest timber tower in Japan: five tiled roofs, each a little smaller than the one below, on dark brackets, under a bronze finial of nine rings. The precinct is open to visitors. | 20.4 × 20.7 m, 55 m | 34.9798712, 135.7487228 (way/187657226); 180° |
 | `todai-ji-great-buddha-hall` | Todai-ji, the Great Buddha Hall: The Great Buddha Hall (Daibutsuden) of Todai-ji in Nara, founded in 752 and rebuilt in 1709, one of the largest timber buildings in the world: 57 m wide, 50 m deep and 48.7 m high, under two sweeping tiled roofs with gilded ridge ends and a curved gable over its doors. It houses the bronze Great Buddha. Open to visitors. | 73.7 × 69.32 m, 48.74 m | 34.6889764, 135.8398732 (way/43558119); 179.8° |
-| `tokyo-station-marunouchi` | Tokyo Station, Marunouchi Building: The Marunouchi side of Tokyo Station, designed by Tatsuno Kingo and opened in 1914: more than 300 m of red brick banded in white stone under slate roofs, with a domed octagonal hall at each end, 36 m high, and the carriage entrance in the middle. Its domes, lost in 1945, were restored in 2012. Entrance halls, a hotel and a gallery; the platforms behind it are not part of it. | 316.74 × 60.24 m, 36 m | 35.6811898, 139.7660872 (relation/4856156); 287.1° |
+| `tokyo-station-marunouchi` | Tokyo Station, Marunouchi Building: The Marunouchi side of Tokyo Station, designed by Tatsuno Kingo and opened in 1914: more than 300 m of red brick banded in white stone under slate roofs, with a domed octagonal hall at each end, 36 m high, and the carriage entrance in the middle. Its blueprints are three dated states: 1914, 1947 and, restored, October 2012; the first and the last share this model. Entrance halls, a hotel and a gallery; the platforms behind it are not part of it. | 316.74 × 60.24 m, 36 m | 35.6811898, 139.7660872 (relation/4856156); 287.1° |
+| `tokyo-station-marunouchi-1947` | The same building as repaired after the air raid of May 1945: two storeys, plain eight-sided roofs in the domes' place; it stood so until 2007 | 316.74 × 60.24 m, 26.6 m | 35.6811898, 139.7660872 (relation/4856156); 287.1° |
 | `tokyo-tower` | Tokyo Tower (†): Tokyo's lattice tower in Shiba Park, 1958, four legs 82 m apart rising in orange and white bands, the main deck at 120 m and the top deck at 250 m; FM radio (TOKYO FM and InterFM897; the standby for Tokyo's television, on Tokyo Skytree since 2013); Foot Town between its legs | 91 × 91 m, 332.6 m; `[broadcast]` 2 FM stations, ERP 125 kW (TOKYO FM, MIC licence), range 70 km (estimated) | 35.658594, 139.7454607 (relation/4247312); 33.7° |
 
 ### `core.landmarks-east-asia`
 
-Unique landmarks of China, Hong Kong and South Korea, 7 assets (heading = where the model's front faces, clockwise from north; a bridge's runs from its start to its end). Generated by `Tools/assets/landmarks_east_asia.py`; † marks a design whose rights may still run (docs/LANDMARKS_WORLD.md, "Rights"). Heights from Wikidata, geometry from OpenStreetMap; names are the usual English ones (the Chinese and Korean come as translations, #821). Of the Nanjing Yangtze River Bridge only the double-deck stretch is built, where the road rides on the railway; its railway and road approach viaducts are left to ordinary viaducts snapped to its ends (#925). The Tsing Ma Bridge is one piece from abutment to abutment; the Tsing Yi interchange's slip roads, which fork from its upper deck, are not built. The Hall of Prayer stands on its three-tier terrace, without the rest of the Temple of Heaven; Tiananmen carries no portrait or slogans.
+Unique landmarks of China, Hong Kong and South Korea, 19 assets (heading = where the model's front faces, clockwise from north; a bridge's runs from its start to its end). Generated by `Tools/assets/landmarks_east_asia.py`; † marks a design whose rights may still run (docs/LANDMARKS_WORLD.md, "Rights"). Heights from Wikidata, geometry from OpenStreetMap; names are the usual English ones (the Chinese and Korean come as translations, #821). The Nanjing Yangtze River Bridge is six pieces: the double-deck stretch, where the road rides on the railway, three of the railway's approaches and two of the road's, whole, to where they reach the banks; the ramp at Huilongqiao is not built. The blueprint `tsing-ma-bridge` is the Lantau Link: the Tsing Ma Bridge, one piece from abutment to abutment, the Ma Wan Viaduct and the Kap Shui Mun Bridge, their decks joined; the Tsing Yi interchange's slip roads, which fork from the upper deck, are not built. Sungnyemun has four dated states: with the city walls (1398), without them (1907), burnt (February 2008) and restored with short walls (May 2013). The Hall of Prayer stands on its three-tier terrace, without the rest of the Temple of Heaven; Tiananmen carries no portrait or slogans.
 
 | Asset | What | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `hall-of-prayer-for-good-harvests` | Hall of Prayer for Good Harvests, Temple of Heaven, Beijing (1420, rebuilt after 1889): a round hall with three roofs of blue tiles and a gilded ball, on a white marble terrace of three tiers with eight flights of steps | 97.8 × 97.8 m (the terrace 91 m across), 38 m; `[attraction]` (OSM's summer hours; the ticket and visitors estimated) | 39.8822511, 116.4066238 (way/43921139); 177.8° |
+| `kap-shui-mun-bridge` | Kap Shui Mun Bridge, Hong Kong (1997), part of the Lantau Link: cable-stayed, a main span of 430 m between concrete H-shaped towers 150 m high, 176 stays; a motorway over a deck with open sides | `datum = "sea"`; 62 × 822 m, 150 m; the decks of `tsing-ma-bridge`; `[clearance]` | 22.3440108, 114.055258 (way/635348629); 54.84° |
+| `ma-wan-viaduct` | Ma Wan Viaduct, Hong Kong (1997), part of the Lantau Link: six spans on piers of two columns, in a curve | `datum = "sea"`; 55 × 502 m, 64.5 m with its lamps; the decks of `tsing-ma-bridge`; `[clearance]` | 22.3471669, 114.0606405 (way/636356919); 64.89° |
 | `n-seoul-tower` | N Seoul Tower (†): Seoul's tower on the summit of Namsan, 1980, a slender shaft, the observatory's drums 88 to 112 m up, a mast; the plaza building at its foot; KBS and SBS television, two FM stations | 72 × 76 m, 236.83 m; `[broadcast]` 3 TV channels (50 km), 2 FM stations (40 km), ranges estimated | 37.5512605, 126.98822 (relation/16474080); 0.0° |
-| `nanjing-yangtze-river-bridge` | Nanjing Yangtze River Bridge, double deck (1968): ten steel truss spans of 160 m over the Yangtze and two-level viaducts at the ends, the road on top, the railway inside | `datum = "sea"`; 24 × 1958 m, 52.75 m; road (`core.expressway`, 2 + 2 lanes); rail (heavy, 2 tracks, 1435 mm, overhead 25kV 50Hz); 2 × path (`core.footpath`) | 32.1157463, 118.7382223 (way/756599299); 120.78° |
+| `nanjing-yangtze-river-bridge` | Nanjing Yangtze River Bridge, double deck (1968): ten steel truss spans over the Yangtze, one of 128 m and nine of 160 m, and two-level viaducts at the ends, the road on top, the railway inside; on each bank a pair of great bridgehead towers under red flags and a pair of small ones | `datum = "sea"`; 47 × 1958 m, 77 m; road (`core.expressway`, 2 + 2 lanes); rail (heavy, 2 tracks, 1435 mm, overhead 25kV 50Hz); 2 × path (`core.footpath`) | 32.1157463, 118.7382223 (way/756599299); 120.78° |
+| `nanjing-yangtze-river-bridge-rail-north-1` | Nanjing Yangtze River Bridge: the railway's northern approach, far half, from its embankment: girders of 32 m on frames of two columns | `datum = "sea"`; 77 × 1 699 m, 1 705 m along the line; rail (heavy, 2 tracks, 1435 mm, overhead 25kV 50Hz, 140 km/h) | 32.1320695, 118.706092 (way/385362711); 123.78° |
+| `nanjing-yangtze-river-bridge-rail-north-2` | Nanjing Yangtze River Bridge: the railway's northern approach, near half, to the double deck | `datum = "sea"`; 12 × 1 706 m; rail (heavy, 2 tracks, 1435 mm, overhead 25kV 50Hz, 140 km/h) | 32.1241635, 118.7215376 (way/385362711); 120.74° |
+| `nanjing-yangtze-river-bridge-rail-south` | Nanjing Yangtze River Bridge: the railway's southern approach, from the double deck to its embankment | `datum = "sea"`; 14 × 1 441 m; rail (heavy, 2 tracks, 1435 mm, overhead 25kV 50Hz, 140 km/h) | 32.1079452, 118.7537061 (way/385361532); 120.75° |
+| `nanjing-yangtze-river-bridge-road-north` | Nanjing Yangtze River Bridge: the road's northern approach: out from over the railway in a curve, then down to the bank on double-curved arches with open spandrels | `datum = "sea"`; 1 110 m along the line; road (`core.expressway`, 2 + 2 lanes); 2 × path (`core.footpath`) | 32.12484, 118.7272484 (way/153998211); 161.04° |
+| `nanjing-yangtze-river-bridge-road-south` | Nanjing Yangtze River Bridge: the road's southern approach, as the northern | `datum = "sea"`; 1 611 m along the line; road (`core.expressway`, 2 + 2 lanes); 2 × path (`core.footpath`) | 32.1044038, 118.7493179 (way/313911855); 169.27° |
 | `oriental-pearl-tower` | Oriental Pearl Tower (†): Shanghai's television tower, three columns and three inclined legs, a lower sphere 49 m across, six small spheres, a middle sphere 40 m across at 275 m and a top sphere on the mast; TV and radio | 104 × 90 m, 468 m; `[broadcast]` TV and radio, 70 km (estimated) | 31.2420026, 121.4953229 (way/40778038); 22.0° |
 | `sungnyemun` | Sungnyemun (Namdaemun), Seoul (1390s, restored 2013): a granite base with an arched passage, a timber pavilion of two storeys, five bays by two, under two hipped roofs of grey tiles | 34 × 21.2 m, 20.3 m (a survey's figure: no Wikidata or OSM height); `[attraction]` free (estimated terms) | 37.5599887, 126.9753596 (relation/10647050); 222.4° |
+| `sungnyemun-2008` | Sungnyemun as the arson of 10 February 2008 left it: the stone base, a scorched lower storey, the upper one fallen in, a works fence and a cover on scaffolds | 34 × 21.2 m, 19.2 m (estimated) | 37.5599887, 126.9753596 (relation/10647050); 222.4° |
+| `sungnyemun-wall-east` | The city wall east of Sungnyemun, rebuilt 2013: granite blocks, a parapet with loopholes | 8.3 × 56.2 m, 8 m | 37.559631, 126.9754704 (way/1279010589); 182.7° |
+| `sungnyemun-wall-east-1398` | The city wall east of Sungnyemun before 1907 (its 70 m estimated) | 8.3 × 70 m, 8 m | 37.5595689, 126.9754667 (way/1279010589); 182.7° |
+| `sungnyemun-wall-west` | The city wall west of Sungnyemun, rebuilt 2013 | 8.3 × 27 m, 8 m | 37.5600555, 126.9750638 (way/1279010589); 259.2° |
+| `sungnyemun-wall-west-1398` | The city wall west of Sungnyemun before 1907 (its 70 m estimated) | 8.3 × 70 m, 8 m | 37.5600193, 126.9748241 (way/1279010589); 259.2° |
 | `tiananmen` | Tiananmen, Beijing: the red gate platform with five arched passages, a gatehouse of nine bays by five under two tiers of yellow-tiled roofs; no portrait, slogans or emblem | 117.7 × 38.8 m, 32 m; `[attraction]` (estimated terms) | 39.9073384, 116.3912652 (relation/8847697); 178.5° |
 | `tsing-ma-bridge` | Tsing Ma Bridge, Hong Kong (1997): two concrete towers 206 m high, the main span of 1 378 m (OSM) and the Ma Wan side span hung from the cables, the Tsing Yi spans on piers; a motorway over a covered deck with the airport railway and two sheltered roads | `datum = "sea"`; 66 × 2 179 m, 206 m; road (`core.motorway`, 3 + 3 lanes, 80 km/h); rail (metro, 2 tracks, 1432 mm, overhead 1.5kV DC, 135 km/h); 2 × road (`core.rural-road`, 1 lane each, 50 km/h; the eastbound one reversible); `[clearance]` | 22.3508334, 114.0730109 (way/635348630); 73.3° |
 
 ### `core.landmarks-central-asia`
 
-Unique landmarks of Central Asia (Uzbekistan, Kazakhstan, Kyrgyzstan and Afghanistan so far), 7 assets (heading = where the model's front faces, clockwise from north). Geometry from OpenStreetMap outlines and building parts, heights from Wikidata where it has one (the Minaret of Jam, the Gur-e-Amir, the Ark of Bukhara, the Burana Tower), else OSM's; all stylised, drawn in real axes and mirrored for the game's X.
+Unique landmarks of Central Asia (Uzbekistan, Kazakhstan, Kyrgyzstan and Afghanistan so far), 12 assets (heading = where the model's front faces, clockwise from north). The Po-i-Kalyan and the Registan are one landmark each in three pieces, and the Registan has an earlier stage, without the blue dome finished in 1975 (`registan-1660`). Geometry from OpenStreetMap outlines and building parts, heights from Wikidata where it has one (the Minaret of Jam, the Gur-e-Amir, the Ark of Bukhara, the Burana Tower), else OSM's; all stylised, drawn in real axes and mirrored for the game's X.
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `kalyan-minaret` | Kalyan Minaret: Bukhara's great minaret (1127), a round brick tower 9 m across at the foot, tapering and banded, under an arcaded lantern (OSM's seven parts, stylised) | 9 × 9 m, 46.5 m (OSM; Wikidata has none); `[attraction]`, outdoor | 39.7756836, 64.4150096 (node/3628025870); 0.0° |
-| `registan` | Registan, Samarkand: the three madrasas round the square (Ulugh Beg's, the first, begun 1417; Sher-Dor's; Tilla Kari's with its mosque's dome): wings round courtyards, portals 30 to 32 m, minarets, domes (stylised) | 221 × 155 m, 33 m (OSM, Ulugh Beg's minarets; Wikidata has none); `[attraction]`, outdoor | 39.655183, 66.9755606 (relation/17141748); 169.0° (towards the square's open side) |
+| `kalyan-mosque` | Kalyan Mosque (1515), a piece of the Po-i-Kalyan: galleries under small brick domes round a courtyard with four iwans, the blue dome over the sanctuary | 84 × 131 m, 39 m; `[attraction]`, outdoor | 39.7758966, 64.4141507 (relation/5335620); 83.4° |
+| `mir-i-arab-madrasa` | Mir-i-Arab Madrasa (about 1535), a piece of the Po-i-Kalyan: two storeys of loggias, a tall portal, two blue domes, and the paving between it and the mosque | 53 × 110 m, 25 m; closed to visitors | 39.7760135, 64.4155564 (relation/2002353); 263.4° |
+| `registan` | Ulugh Beg Madrasa (1417), the main piece of the Registan, Samarkand: portal, four minarets, courtyard, and the paving of the square | 82 × 150 m, 33 m; `[attraction]`, outdoor | 39.654794, 66.9752292 (relation/2437665); 79.0° |
+| `registan-sher-dor` | Sher-Dor Madrasa (1636), a piece of the Registan: the tigers and suns over its portal, two ribbed domes, two minarets | 61 × 72 m, 32 m; `[attraction]`, outdoor | 39.6549195, 66.9765167 (relation/2437666); 259.0° |
+| `registan-tilla-kari` | Tilla Kari Madrasa (1660), a piece of the Registan: two storeys of arches on the square, and its mosque with the blue dome of 1975 | 80 × 74 m, 33 m; `[attraction]`, outdoor | 39.6555476, 66.9755274 (relation/2437664); 169.0° |
+| `registan-tilla-kari-1660` | Tilla Kari Madrasa before 1975: the drum of its mosque without the dome (the blueprint `registan-1660`) | 80 × 74 m, 30 m; `[attraction]`, outdoor | 39.6555476, 66.9755274 (relation/2437664); 169.0° |
 | `khoja-ahmed-yasawi-mausoleum` | Mausoleum of Khoja Ahmed Yasawi, Turkistan (late 14th century): a brick body 19 m high under two blue domes (31 and 26 m), behind a portal 39 m high with round corner towers | 49 × 67 m, 39 m (OSM, the portal; Wikidata has none); `[attraction]` 8–19 h | 43.2977123, 68.2709422 (way/117854803); 125.0° (out through the portal) |
 | `minaret-of-jam` | Minaret of Jam (1194): a brick shaft 10.8 m across at the foot, tapering in stages divided by balconies, a band of blue tiles (stages estimated) | 10.6 × 10.6 m, 65 m (Wikidata and OSM); `[attraction]`, outdoor | 34.3964794, 64.5157246 (way/533125855); 0.0° |
 | `ark-of-bukhara` | Ark of Bukhara: the citadel's battered walls with rounded buttresses and battlements, the western gate between two towers with its ramp, the houses and the Friday mosque on the mound | 256 × 288 m, 20 m (Wikidata and OSM; the walls 17 m); `[attraction]`, outdoor | 39.7778911, 64.4109515 (way/904471943); 256.1° (out through the gate) |
@@ -4117,55 +4444,76 @@ Unique landmarks of Central Asia (Uzbekistan, Kazakhstan, Kyrgyzstan and Afghani
 
 ### `core.landmarks-in`
 
-Unique landmarks of India, 6 assets (heading = where the model's front faces, clockwise from north). Generated by `Tools/assets/landmarks_in.py`; geometry (outlines, lengths, places, headings) from OpenStreetMap, heights from Wikidata (OSM's where Wikidata has none). Approaches are not built: they are to be snapped to the deck ends in the game (#925). The Chenab Bridge is † (no designer recorded, 2025): stylised from published overall dimensions, held out of release builds by #917.
+Unique landmarks of India, 12 assets (heading = where the model's front faces, clockwise from north). Generated by `Tools/assets/landmarks_in.py`; geometry (outlines, lengths, places, headings) from OpenStreetMap, heights from Wikidata (OSM's where Wikidata has none). The Howrah Bridge's approaches are not built: they are to be snapped to its deck ends in the game (#925); the Chenab Bridge is whole, 1 315 m in three pieces that join end to end. The Taj Mahal is a site of five pieces, the mausoleum its main one (#1682). The Chenab Bridge is † (no designer recorded, 2025): stylised from published overall dimensions, held out of release builds by #917.
 
 | Asset | What | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
-| `taj-mahal` | Taj Mahal, Agra (1653): the marble mausoleum, its double dome, four chhatris and four minarets on the plinth | 105 × 105 m, 73 m (Wikidata; OSM's parts reach 68 m); no deck; `[attraction]` | 27.175009, 78.0420899 (way/375257537); 180.0° |
+| `taj-mahal` | Taj Mahal, Agra (1653): the marble mausoleum, its double dome, four chhatris and four minarets on the plinth | 105 × 105 m, 73 m (Wikidata; OSM's parts reach 68 m); no deck; `[attraction]`, its ticket is for the whole site | 27.175009, 78.0420899 (way/375257537); 180.0° |
+| `taj-mahal-garden` | Gardens of the Taj Mahal: the terrace by the river, the four quarters with their long pools and the raised marble tank, the red sandstone wall with its six towers and two side pavilions | 311 × 426 m (OSM), 26.2 m (estimate); no deck; `[attraction]`, outdoor | 27.173631, 78.0420899 (way/27044943); 180.0° |
+| `taj-mahal-great-gate` | Great Gate of the Taj Mahal, the Darwaza-i Rauza: a great arch on each front under eleven little domes, a kiosk on each corner | 41 × 32 m (OSM), 33.92 m; no deck; `[attraction]` | 27.1716833, 78.0420899 (way/59156688); 180.0° |
+| `taj-mahal-guest-house` | Taj Mahal Guest House, the jawab that answers the mosque on the east side | 56 × 27 m (OSM), 31.6 m (estimate); no deck; `[attraction]` | 27.175018, 78.0434755 (way/376367511); 270.0° |
+| `taj-mahal-mosque` | Taj Mahal Mosque, on the west side: red sandstone, a tall iwan and three marble domes | 56 × 27 m (OSM), 31.6 m (estimate); no deck; `[attraction]` | 27.175018, 78.0407043 (way/376367510); 90.0° |
 | `howrah-bridge` | Howrah Bridge (Rabindra Setu), Kolkata (1943), steel cantilever truss over the Hooghly | 27 × 663 m (the OSM outline; Wikidata 655.7 m), towers 85 m (Wikidata); `datum = "sea"`; `[deck-road]` core.avenue, 2 + 2 lanes (OSM: one two-way carriageway, lanes not tagged: the lane count is an estimate), 40 km/h (OSM maxspeed); `[clearance]`; 4 beacons, street lamps; `[attraction]` | 22.5851031, 88.3468033 (way/325369042); 284.87° |
 | `gateway-of-india` | Gateway of India, Mumbai (1924), basalt arch on the waterfront | 44 × 20 m, 26 m; no deck; `[attraction]` (free) | 18.9219628, 72.8345609 (way/28845634); 142.0° |
-| `chenab-bridge` | Chenab Bridge †, Reasi (2025), the steel arch (OSM B44) of the Katra–Banihal line over the Chenab gorge; the approach viaducts (B43, B45) are left for #925 | 48 × 493 m (OSM; Wikidata's 1 315 m includes a viaduct), track 359 m above the river bed (OSM; no height in Wikidata), 366.5 m to the masts; ground datum (the river bed); `[deck-railway]` heavy, 1 track, 1676 mm, overhead 25 kV 50 Hz (`gauge_mm = 1676`, `power = "25kV 50Hz"`); mirrored; `[clearance]` | 33.1509767, 74.8826718 (way/973116007); 304.57° |
+| `chenab-bridge` | Chenab Bridge †, Reasi (2025), the steel arch (OSM B44) of the Katra–Banihal line over the Chenab gorge: a span of 467 m | 52 × 494 m (OSM), the rails 359 m above the river bed (OSM; no height in Wikidata) at 860 m above the sea (the bed's 501 m is estimated from a terrain model); sea datum; `[deck-railway]` heavy, 1 track, 1676 mm, overhead 25 kV 50 Hz (`gauge_mm = 1676`, `power = "25kV 50Hz"`); mirrored; `[clearance]`; joins the two approaches | 33.1509767, 74.8826718 (way/973116007); 304.57° |
+| `chenab-bridge-bakkal` | Chenab Bridge, Bakkal side: the three spans of 55, 65 and 65 m before the arch | 14 × 172 m (OSM), sea datum; `[deck-railway]` as the arch's; `[clearance]` | 33.1492799, 74.8856127 (way/1370424940); 304.57° |
+| `chenab-bridge-kauri` | Chenab Bridge, Kauri side: two spans beside the arch and the viaduct of 530 m, bending to the right | 36 × 649 m (OSM), sea datum; `[deck-railway]` as the arch's; `[clearance]` | 33.1539226, 74.8776531 (way/973116006); 307.41° |
 | `india-gate` | India Gate, New Delhi (1931): Lutyens's sandstone memorial arch, an arch through its middle and one across it, INDIA over the great arch, a stepped top | 30 × 19 m, 42 m (Wikidata; OSM's parts reach 45 m, scaled); no deck; `[attraction]`, outdoor | 28.6129327, 77.229492 (way/361709652); 272.2° (west down Kartavya Path) |
 | `qutb-minar` | Qutb Minar, Delhi (begun about 1199): five tapering storeys divided by balconies on brackets, the lower three of fluted red sandstone banded with carving, the upper two in marble (the storeys' heights estimated) | 14 × 14 m, 72.5 m (Wikidata and OSM); no deck; `[attraction]`, outdoor | 28.5244177, 77.1854504 (way/369140381); 0.0° |
 
 ### `core.landmarks-south-asia`
 
-Unique landmarks of South Asia beyond India (which has `core.landmarks-in`), 4 assets (heading = where the model's front faces, clockwise from north). Generated by `Tools/assets/landmarks_south_asia.py`. The Padma Bridge's main bridge, 5 980 m along the middle line between its two OSM main carriageways (ways 1067519232 and 1067519237; Wikidata gives 6 150 m), is three pieces, each under the 5 km limit, joining end to end; each piece is drawn along the line in its own chord frame (no shear) and mirrored for the game's X. Its approaches (the expressway's end viaducts and the Padma Bridge Rail Link) are not built: they are to be snapped to the deck ends in the game (#925). Sea datum, the river taken as sea level. Boudhanath is drawn from its OSM ring wall, terraces and dome, its levels scaled to Wikidata's 36 m.
+Unique landmarks of South Asia beyond India (which has `core.landmarks-in`), 4 assets (heading = where the model's front faces, clockwise from north). Generated by `Tools/assets/landmarks_south_asia.py`. The Padma Bridge's main bridge, 41 spans of 150 m between its two transition piers (6 150 m) along the middle line between its two OSM carriageways, is three pieces, each under the 5 km limit, joining end to end; each piece is drawn along the line in its own chord frame (no shear) and mirrored for the game's X. Its approaches (the expressway's end viaducts and the Padma Bridge Rail Link) are not built: they are to be snapped to the deck ends in the game (#925). Sea datum, the river taken as sea level. Boudhanath is drawn from its OSM ring wall, terraces and dome, its levels scaled to Wikidata's 36 m.
 
 | Asset | What | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
-| `padma-bridge-south` | Padma Bridge (2022), southern stretch: 14 spans, 0 to 2 042 m from the southern end | 86 × 2 048 m (the line bends in it), 27 m; `datum = "sea"`; `[deck-road]` core.motorway 2 + 2 lanes on the upper deck; `[deck-railway]` heavy, 1 track, 1676 mm, not electrified, 120 km/h (OSM maxspeed), on the lower deck inside the truss; `[clearance]` | 23.4258589, 90.2605845 (way/821981466); 4.22° |
-| `padma-bridge` | Padma Bridge, middle stretch: 13 spans, 2 042 to 3 938 m | 34 × 1 906 m, 27 m; decks as above | 23.4435368, 90.2612279 (way/821981466); 1.92° |
-| `padma-bridge-north` | Padma Bridge, northern stretch: 14 spans, 3 938 to 5 980 m | 52 × 2 052 m, 27 m; decks as above | 23.4611578, 90.2628608 (way/821981466); 8.1° |
+| `padma-bridge-south` | Padma Bridge (2022), southern stretch: 14 spans, 0 to 2 100 m from the southern end | 104 × 2 109 m (the line bends in it), 27 m; `datum = "sea"`; `[deck-road]` core.motorway 2 + 2 lanes on the upper deck; `[deck-railway]` heavy, 1 track, 1676 mm, not electrified, 120 km/h (OSM maxspeed), on the lower deck inside the truss; `[clearance]` | 23.4250694, 90.2604686 (way/821981466); 5.15° |
+| `padma-bridge` | Padma Bridge, middle stretch: 13 spans, 2 100 to 4 050 m | 34 × 1 970 m, 27 m; decks as above | 23.4433284, 90.2612237 (way/821981466); 1.9° |
+| `padma-bridge-north` | Padma Bridge, northern stretch: 14 spans, 4 050 to 6 150 m | 55 × 2 116 m, 27 m; decks as above | 23.4615408, 90.2629332 (way/821981466); 8.26° |
 | `boudhanath-stupa` | Boudhanath, Kathmandu: the white dome on three stepped terraces, the gilded cube with its eyes, thirteen steps, the parasol, strings of prayer flags that swing in the wind (`bunting`), the ring wall with its prayer wheels | 103 × 99 m, 36 m (Wikidata; OSM's parts reach 51 m, scaled); no deck; `[attraction]`, outdoor | 27.7214763, 85.3620099 (way/56688295); 9.0° (out through the entrance) |
 
 ### `core.landmarks-south-east-asia`
 
-Unique landmarks of Malaysia, Singapore, Myanmar, Thailand, Cambodia, Vietnam, Laos, Indonesia, the Philippines and Timor-Leste, 24 assets (heading = where the model's front faces, clockwise from north). Generated by `Tools/assets/landmarks_south_east_asia.py` from Wikidata (heights) and OpenStreetMap (geometry, places, headings), read 8 December 2026 and, for Angkor Wat and the rows after it, 23 December 2026; docs/LANDMARKS_WORLD.md entries 177, 179, 181, 182, 183, 185, 186, 188, 282 to 285, 287, 290, 291, 293 and 294. Names are the usual English ones; native-script names wait for the assets' translations (#821). The Petronas Towers, Monas and the Cristo Rei of Dili (†) are stylised masses from the published overall dimensions, held out of release builds until their rights are checked (#917). Heights with no source (Wat Arun, Pha That Luang, Wat Phra Kaew) are estimates. The Saigon basilica's heights are published figures (36.6 m towers, 60.5 m crosses), in neither Wikidata nor OSM. The Long Biên's two roads are for motorcycles, bicycles and pedestrians only: they are ordinary one-lane one-way streets until #926 gives them their real configuration. The Long Biên's rails are at Wikidata's 13.5 m (taken as their level above the river) and the bridges stand on the ground under their origins, as the Chain Bridge, not on the sea datum.
+Unique landmarks of Malaysia, Singapore, Myanmar, Thailand, Cambodia, Vietnam, Laos, Indonesia, the Philippines and Timor-Leste, 39 assets (heading = where the model's front faces, clockwise from north). Generated by `Tools/assets/landmarks_south_east_asia.py` from Wikidata (heights) and OpenStreetMap (geometry, places, headings), read 8 December 2026 and, for Angkor Wat and the rows after it, 23 December 2026; docs/LANDMARKS_WORLD.md entries 177, 179, 181, 182, 183, 185, 186, 188, 282 to 285, 287, 290, 291, 293 and 294. Names are the usual English ones; native-script names wait for the assets' translations (#821). The Petronas Towers, Monas and the Cristo Rei of Dili (†) are stylised masses from the published overall dimensions, held out of release builds until their rights are checked (#917). Heights with no source (Wat Arun, Pha That Luang, Wat Phra Kaew) are estimates. The Saigon basilica's heights are published figures (36.6 m towers, 60.5 m crosses), in neither Wikidata nor OSM. The Long Biên's two roads are for motorcycles and bicycles only (#926). The Long Biên's rails are at Wikidata's 13.5 m (taken as their level above the river) and the bridges stand on the ground under their origins, as the Chain Bridge, not on the sea datum. Wat Phra Kaew is a site of seven pieces, the hall of the Emerald Buddha its main one, the Long Biên Bridge has a stage of 1902, before the war (#1715), and the Penang Bridge has a stage of 1985, before its widening: eight pieces more, which end where today's do (#1682).
 
 | Asset | What | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `petronas-towers` † | Petronas Towers, Kuala Lumpur (1999): twin towers on eight-pointed plans stepping in to their pinnacles, a round annex each, the skybridge at 170–180 m | 166 × 83 m, 452 m (Wikidata; OSM's parts agree); 3 beacons; `[attraction]` | 3.1580035, 101.7117192 (way/279944536); 139.33° |
 | `shwedagon-pagoda` | Shwedagon Pagoda, Yangon: the gilded stupa on its square plinth, terraces, octagonal dais, bell, lotus, banana bud and hti | 133 × 131 m, 112 m (Wikidata; OSM's parts to 70 m, the rest estimated); beacon; `[attraction]` | 16.7983376, 96.1496009 (way/117379705); 0.0° |
 | `wat-arun` | Wat Arun, Bangkok: the central prang on its square base with four satellite prangs | 75 × 75 m, 72 m (estimate: no height in Wikidata or OSM); `[attraction]` (OSM hours) | 13.7436944, 100.4889019 (way/1020893594); 71.3° |
-| `long-bien-bridge` | Long Biên Bridge, Hanoi (1902), steel truss over the Red River | 17 × 1 731 m (the OSM outline; Wikidata 1 680 m), 23 m; `[deck-rail]` heavy, 1 track, 1000 mm, not electrified, 80 km/h (OSM maxspeed); `[deck-road-westbound]` and `[deck-road-eastbound]` core.one-way-street, 1 lane each, either side of the rails (traffic keeps left), each lane for motorcycles and bicycles only (`lane_users`, #926); `[deck-path-south]` and `[deck-path-north]` core.footpath outside them; `[clearance]`; lamps (OSM lit) | 21.0430916, 105.8580212 (way/874082896); 67.23° |
+| `long-bien-bridge` | Long Biên Bridge, Hanoi, as it stands since March 1973 (#1715): the cantilever trusses the war left, 758 m on the Hanoi side, 104 m in the middle and 194 m at the eastern end, with 7 and 10 plain girder spans on extra piers between them | 18 × 1 731 m (the OSM outline; Wikidata 1 680 m), 29 m; `[deck-rail]` heavy, 1 track, 1000 mm, not electrified, 80 km/h (OSM maxspeed); `[deck-road-westbound]` and `[deck-road-eastbound]` core.one-way-street, 1 lane each, either side of the rails (traffic keeps left), each lane for motorcycles and bicycles only (`lane_users`, #926); `[deck-path-south]` and `[deck-path-north]` core.footpath outside them; `[clearance]`; lamps (OSM lit) | 21.0430916, 105.8580212 (way/874082896); 67.23° |
+| `long-bien-bridge-1902` | Long Biên Bridge (1902), the earlier stage: the steel cantilever truss as it was built, 19 spans of 75 and 106.2 m by turns, 1 682 m in all | 15 × 1 731 m, 29 m; decks, place and heading as above, so what joins one stage joins the other | 21.0430916, 105.8580212 (way/874082896); 67.23° |
 | `monas` † | National Monument (Monas), Jakarta (1975): the marble obelisk on its cup and platform, the gilded flame | 92 × 92 m, 137 m (Wikidata; OSM 132 m); 2 beacons; `[attraction]` (OSM hours) | -6.1754049, 106.8271669 (way/1159084257); 0.0° |
 | `japanese-covered-bridge` | Japanese Covered Bridge (Chùa Cầu), Hội An: the roofed footbridge with its temple on the north side | 14 × 18.2 m (OSM; Wikidata 18 m), 6.4 m (estimate); `[deck-path]` core.footpath end to end (OSM highway=footway); `[clearance]`; mirrored; `[attraction]` | 15.8771572, 108.3260262 (way/39268284); 94.45° |
 | `pha-that-luang` | Pha That Luang, Vientiane (1566): the gilded stupa on its terraces inside a cloister with four gates | 102 × 98 m (OSM: the cloister 100.4 × 95.6 m, the stupa's base 57.8 × 59.2 m), 45 m (estimate); `[attraction]` (OSM hours) | 17.9766611, 102.6364964 (relation/273288); 76.4° |
-| `wat-phra-kaew` | Wat Phra Kaew, Bangkok (1785): the ordination hall of the Emerald Buddha, Phra Si Rattana Chedi, the Phra Mondop, Prasat Phra Thep Bidon, two golden chedis, eight prangs and three halls, within the painted gallery | 150 × 139 m (OSM outlines), 42 m (estimate); mirrored; `[attraction]` (OSM hours) | 13.7515265, 100.4926171 (way/230010054); 84.3° |
+| `wat-phra-kaew` | Hall of the Emerald Buddha, the ordination hall of Wat Phra Kaew, Bangkok (begun 1783): gilded walls behind 48 columns, three tiers of blue, yellow and orange roofs | 28 × 63 m (OSM), 31.4 m (estimate); `[attraction]` (OSM hours), its ticket is for the whole temple | 13.7511775, 100.492606 (way/23482983); 87.0° |
+| `wat-phra-kaew-chedi` | Phra Si Rattana Chedi (1855), a golden bell under a ringed spire | 18 × 18 m (OSM), 40 m (estimate); `[attraction]` | 13.7516185, 100.492287 (way/23482988); 87.2° |
+| `wat-phra-kaew-gallery` | Ramakien Gallery: the painted gallery with its two gates and its court, the raised terrace, the belfry and the Ho Phra Khanthararat | 151 × 144 m (OSM), 21.3 m (estimate); mirrored; `[attraction]` | 13.7515263, 100.4926149 (relation/10124); 84.3° |
+| `wat-phra-kaew-halls` | Northern Halls of Wat Phra Kaew: Ho Phra Monthian Tham, the Wihan Yot and Ho Phra Nak | 26 × 92 m (OSM), 20.2 m (estimate); mirrored; `[attraction]` | 13.7519891, 100.4925153 (way/23482986); 84.3° |
+| `wat-phra-kaew-mondop` | Phra Mondop, the library: twenty columns under a tapering spire | 16 × 16 m (OSM), 30 m (estimate); `[attraction]` | 13.7516168, 100.4924831 (way/23482989); 87.2° |
+| `wat-phra-kaew-pantheon` | Royal Pantheon, Prasat Phra Thep Bidon: a cross of halls under a prang, and the two golden chedis before it | 42 × 43 m (OSM), 42 m (estimate); mirrored; `[attraction]` | 13.7516588, 100.4927676 (way/23482990); 87.4° |
+| `wat-phra-kaew-prangs` | Eight Prangs of Wat Phra Kaew, each in porcelain of its own colour | 135 × 16 m (OSM), 22.1 m (estimate); mirrored | 13.7515436, 100.4931482 (way/23482991); 84.3° |
 | `cristo-rei-of-dili` † | Cristo Rei of Dili (1996): the copper statue of Christ on a globe, on its round summit platform | 36 × 36 m (OSM platform), 27 m (OSM; no height in Wikidata); mirrored; `[attraction]` (free) | -8.5206264, 125.6081884 (node/503791961); 221.72° (estimate: towards Dili) |
 | `ananda-temple` | Ananda Temple, Bagan (1091): a white Greek cross with four gabled halls, stepped terraces and a gilded corn-cob tower | 87 × 87 m, 46 m (OSM; no height in Wikidata); `[attraction]` | 21.1708382, 94.8676956 (way/243007907); 76.6° |
 | `angkor-wat` | Angkor Wat, Siem Reap (12th century): three galleries rising one inside the other, the stepped pyramid with its stairways, five lotus-bud towers, the cruciform cloister and the terrace before the western front; not the moat and outer enclosure | 213 × 284 m (OSM outlines), 62 m (OSM; no height in Wikidata); mirrored; `[attraction]` | 13.41249, 103.8666291 (relation/1535019); 270.5° |
 | `borobudur` | Borobudur, Magelang (about 800): five square terraces with balustrades of niches, three round terraces with 72 small stupas, the great stupa, a stairway on each side | 126 × 126 m, 34 m (OSM; no height in Wikidata); `[attraction]` | -7.6079399, 110.2038182 (relation/22176009); 90.0° |
 | `masjid-sultan` | Masjid Sultan, Singapore (1932): a cream prayer hall between two golden onion domes, four minarets | 54.5 × 61.8 m, 29 m (OSM; no height in Wikidata); mirrored; `[attraction]` (OSM hours, without the midday break) | 1.3022327, 103.8589868 (way/155990076); 113.6° |
-| `penang-bridge` | Penang Bridge, main span: cable-stayed, spans of 107.5, 225 and 107.5 m, four free-standing pylon legs | 42 × 445 m, 101 m (OSM); 33 m of clearance (published); 4 beacons | 5.353987, 100.3464456 (way/601267471); 98.84° |
-| `penang-bridge-east-1` | Penang Bridge, mainland viaduct 1, coming down from the main span | 26 × 830 m, 43 m | 5.3531335, 100.3520898 (way/336762725); 98.57° |
-| `penang-bridge-east-2` | Penang Bridge, mainland viaduct 2, with the long bend | 72 × 1 427 m, 19 m | 5.3517587, 100.3621322 (way/706111877); 95.54° |
-| `penang-bridge-east-3` | Penang Bridge, mainland viaduct 3 | 27 × 2 007 m, 19 m | 5.3522271, 100.3775094 (way/706111877); 84.39° |
-| `penang-bridge-east-4` | Penang Bridge, mainland viaduct 4, turning north-east | 39 × 319 m, 19 m | 5.3533326, 100.3878878 (way/706111877); 78.41° |
-| `penang-bridge-east-5` | Penang Bridge, mainland viaduct 5, to the shore | 38 × 280 m, 19 m | 5.3542777, 100.390305 (way/706111877); 57.31° |
-| `penang-bridge-west-1` | Penang Bridge (1985), island viaduct 1: concrete viaduct on piers about 40 m apart. Every piece: `[deck-road-eastbound]` and `[deck-road-westbound]` core.trunk-road, 3 lanes one way, 70 km/h (eastbound 80 km/h from `east-2` on, OSM); `[deck-motorcycles-eastbound]` and `[deck-motorcycles-westbound]` core.rural-road, 1 lane for motorcycles only (`lane_users`), outside them; traffic keeps left; `[clearance]`; sea datum; lamps (OSM lit); mirrored; the pieces join end to end (laid out in the game's metres, 0.11 % longer than OSM's lengths) | 26 × 1 363 m, 19 m (road at 8 m, estimate) | 5.357091, 100.3263156 (way/336762725); 98.74° |
-| `penang-bridge-west-2` | Penang Bridge, island viaduct 2, climbing to the main span | 27 × 1 363 m, 43 m | 5.3552328, 100.3384278 (way/336762725); 98.82° |
+| `penang-bridge` | Penang Bridge, main span: cable-stayed, spans of 107.5, 225 and 107.5 m, four free-standing pylon legs | 42 × 441 m, 101 m (OSM); 33 m of clearance (published); 4 beacons | 5.353987, 100.3464456 (way/601267471); 98.84° |
+| `penang-bridge-east-1` | Penang Bridge, mainland viaduct 1, coming down from the main span | 26 × 825 m, 43 m | 5.3531335, 100.3520898 (way/336762725); 98.57° |
+| `penang-bridge-east-2` | Penang Bridge, mainland viaduct 2, with the long bend | 72 × 1 423 m, 19 m | 5.3517587, 100.3621326 (way/706111877); 95.54° |
+| `penang-bridge-east-3` | Penang Bridge, mainland viaduct 3 | 27 × 2 002 m, 19 m | 5.3522271, 100.3775094 (way/706111877); 84.39° |
+| `penang-bridge-east-4` | Penang Bridge, mainland viaduct 4, turning north-east | 39 × 314 m, 19 m | 5.3533326, 100.3878881 (way/706111877); 78.41° |
+| `penang-bridge-east-5` | Penang Bridge, mainland viaduct 5, to the shore | 38 × 278 m, 19 m | 5.354283, 100.3903134 (way/706111877); 57.31° |
+| `penang-bridge-west-1` | Penang Bridge (1985), island viaduct 1: concrete viaduct on piers about 40 m apart. Every piece: `[deck-road-eastbound]` and `[deck-road-westbound]` core.trunk-road, 3 lanes one way, 70 km/h (eastbound 80 km/h from `east-2` on, OSM); `[deck-motorcycles-eastbound]` and `[deck-motorcycles-westbound]` core.rural-road, 1 lane for motorcycles only (`lane_users`), outside them; traffic keeps left; `[clearance]`; sea datum; lamps (OSM lit); mirrored; the pieces join end to end (laid out in the game's metres, 0.11 % longer than OSM's lengths) | 26 × 1 361 m, 19 m (road at 8 m, estimate) | 5.3570926, 100.3263054 (way/336762725); 98.74° |
+| `penang-bridge-west-2` | Penang Bridge, island viaduct 2, climbing to the main span | 27 × 1 358 m, 43 m | 5.3552328, 100.3384278 (way/336762725); 98.82° |
+| `penang-bridge-west-1-1985` | Penang Bridge, island viaduct 1 (1985): the bridge before its widening. Every viaduct: the two carriageways with 2 lanes each instead of 3, no motorcycle lanes, 19.3 m wide on three columns a pier (estimates) | 19 × 1 361 m, 19.05 m; sea datum; `[clearance]`; mirrored | 5.3570926, 100.3263054 (way/336762725); 98.74° |
+| `penang-bridge-west-2-1985` | Penang Bridge, island viaduct 2 (1985) | 25 × 1 358 m, 42.65 m; sea datum; `[clearance]`; mirrored | 5.3552291, 100.3384272 (way/336762725); 98.82° |
+| `penang-bridge-main-1985` | Penang Bridge, main span (1985): 3 lanes each way from the start, no motorcycle lanes | 42 × 441 m, 101 m; sea datum; `[clearance]`; mirrored | 5.353987, 100.3464456 (way/601267471); 98.84° |
+| `penang-bridge-east-1-1985` | Penang Bridge, mainland viaduct 1 (1985) | 25 × 825 m, 42.66 m; sea datum; `[clearance]`; mirrored | 5.3531336, 100.3520898 (way/336762725); 98.57° |
+| `penang-bridge-east-2-1985` | Penang Bridge, mainland viaduct 2 (1985) | 65 × 1 422 m, 19.22 m; sea datum; `[clearance]`; mirrored | 5.3517589, 100.3621306 (way/706111877); 95.54° |
+| `penang-bridge-east-3-1985` | Penang Bridge, mainland viaduct 3 (1985) | 20 × 2 002 m, 19.05 m; sea datum; `[clearance]`; mirrored | 5.3522271, 100.3775095 (way/706111877); 84.39° |
+| `penang-bridge-east-4-1985` | Penang Bridge, mainland viaduct 4 (1985) | 32 × 313 m, 19.05 m; sea datum; `[clearance]`; mirrored | 5.3533324, 100.3878868 (way/706111877); 78.41° |
+| `penang-bridge-east-5-1985` | Penang Bridge, mainland viaduct 5 (1985) | 32 × 277 m, 19.05 m; sea datum; `[clearance]`; mirrored | 5.3542837, 100.3903133 (way/706111877); 57.31° |
 | `rizal-monument` | Rizal Monument, Manila (1908): a granite obelisk on a stepped base, a plain bronze figure before it | 6.4 × 6.2 m, 12.7 m (OSM; no height in Wikidata); mirrored; `[attraction]` (always open, free) | 14.5817945, 120.9770257 (relation/18787903); 241.3° |
 | `saigon-notre-dame-basilica` | Saigon Notre-Dame Basilica, Ho Chi Minh City (1880): red brick, two square bell towers with iron spires, a transept and a ring of chapels | 35 × 90 m (OSM outline 34.2 × 88.9 m), 60.5 m (published; none in Wikidata or OSM); `[attraction]` | 10.7797691, 106.6990212 (way/801950766); 134.0° |
 | `san-agustin-church-manila` | San Agustin Church, Manila (begun 1571): a baroque front of paired columns and the one bell tower that stands | 32 × 69 m (OSM; Wikidata 24.93 × 67.14 m), 28 m (OSM); mirrored; `[attraction]` | 14.5889192, 120.9753414 (way/89571506); 318.7° |
@@ -4205,25 +4553,31 @@ Unique landmarks of Georgia, Azerbaijan and Armenia (docs/LANDMARKS_WORLD.md ent
 
 ### `core.landmarks-eg`
 
-Unique landmarks of Egypt, 5 assets (heading = where the model's front faces, clockwise from north; names romanised, the Arabic ones come as translations, #821). The Cairo Tower is † (rights, #917): a stylised mass from the published overall dimensions. Heights from Wikidata, geometry from OSM.
+Unique landmarks of Egypt, 10 assets (heading = where the model's front faces, clockwise from north; names romanised, the Arabic ones come as translations, #821). The Cairo Tower is † (rights, #917): a stylised mass from the published overall dimensions. Heights from Wikidata, geometry from OSM. The Pyramids of Giza are one landmark in seven pieces, each on its own level pad: the three great pyramids, the small pyramids of their queens, the Sphinx and the temples below it (#1682).
 
 | Asset | Structure | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `great-pyramid-of-giza` | Great Pyramid of Giza (about 2560 BC): OSM's four corners, 146.7 m when built, cut at 137.5 m now (Wikidata; OSM 138.8 m) | 224.6 × 229.8 m, 137.5 m; `[attraction]` state-owned, ticket from OSM's charge | 29.9791601, 31.1342122 (way/4420397); 0° |
 | `great-sphinx-of-giza` | Great Sphinx of Giza (about 2560 BC): OSM's outline 75 by 19.1 m (Wikidata 73.5 by 19 m), 20.2 m (Wikidata) | 19 × 75 m, 20.2 m; `[attraction]` state-owned | 29.9752813, 31.1375947 (way/540058405); 90° |
+| `pyramid-of-khafre` | Pyramid of Khafre: The second pyramid of Giza, built for the pharaoh Khafre about 2530 BC: 136 m high on a base of 215 m a side. Its top still has the smooth casing of white limestone that once covered all three. | 212.72 × 212.72 m, 136.4 m; `[attraction]` outdoor (estimated terms) | 29.9759782, 31.1307235 (way/4420396); 0° |
+| `pyramid-of-menkaure` | Pyramid of Menkaure: The third and smallest of the great pyramids of Giza, built for the pharaoh Menkaure about 2510 BC: 61 m high, its foot cased in red granite, with the breach that was cut into its north face in the 12th century. | 102.2 × 109.55 m, 61 m; `[attraction]` outdoor (estimated terms) | 29.9725318, 31.1282609 (way/4420398); 0° |
+| `khufu-queens-pyramids` | Pyramids of Khufu's Queens: The three small pyramids at the foot of the Great Pyramid's east side, built for the queens of the pharaoh Khufu; they stood 30 m high and are now ruins. | 56.9 × 156 m, 17.5 m | 29.9783655, 31.1362617 (way/219797724); 0° |
+| `menkaure-queens-pyramids` | Pyramids of Menkaure's Queens: The three small pyramids south of the Pyramid of Menkaure: one with smooth sides, begun in granite, and two of four steps. | 129.5 × 51.1 m, 21.5 m | 29.9715906, 31.1278585 (way/25416067); 0° |
+| `khafre-valley-temple` | Valley Temple of Khafre: The temple at the lower end of the causeway to the Pyramid of Khafre, beside the Sphinx: walls of huge limestone blocks round halls on pillars of red granite, open to the sky. The ruined Temple of the Sphinx stands next to it, before the paws. | 102.5 × 45.5 m, 13.7 m; `[attraction]` outdoor (estimated terms) | 29.9749893, 31.1383017 (way/1238523832); 90° |
 | `cairo-tower` | Cairo Tower, Gezira (1961): round lattice shaft, head and mast, 187 m (Wikidata and OSM) | 24.4 × 25.4 m, 187 m; no `[broadcast]` (OSM: observation tower; no service could be sourced); beacons; `[attraction]`, closes in storms | 30.04603, 31.2243127 (way/767933342); 0° |
 | `mosque-of-ibn-tulun` | Mosque of Ibn Tulun, Cairo (879): OSM's outline 120 by 142 m round the 90 m courtyard and its domed fountain; the minaret outside the north-west wall, 40.44 m (Wikidata) | 120.1 × 163.87 m, 40.44 m; `[attraction]` free (estimated terms) | 30.0287366, 31.2495381 (relation/74081); 141.5° |
 | `muhammad-ali-mosque` | Muhammad Ali Mosque, Cairo (1848): OSM's building parts, the great dome (52 m, published) among half domes and corner domes, the arcaded courtyard with its fountain and iron clock tower; the two pencil minarets 82 m (Wikidata; OSM 64 m) | 56.92 × 112.1 m, 82 m; `[attraction]` state-owned (estimated terms) | 30.0290501, 31.2596481 (relation/446128); 312.9° |
 
 ### `core.landmarks-north-africa`
 
-Unique landmarks of North Africa outside Egypt, Morocco and Algeria (Sudan, Libya and Mauritania; docs/LANDMARKS_WORLD.md entries 301, 302, 305 and 306), 4 assets (heading = where the model's front faces, clockwise from north). The Moroccan mosques moved to `core.landmarks-ma`.
+Unique landmarks of North Africa outside Egypt, Morocco and Algeria (Sudan, Libya and Mauritania; docs/LANDMARKS_WORLD.md entries 301, 302, 305 and 306), 5 assets (heading = where the model's front faces, clockwise from north). The Pyramids of Meroë are one landmark in two pieces, the north and the south cemetery, each on its own level pad (#1682). The Moroccan mosques moved to `core.landmarks-ma`.
 
 | Asset | Structure | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `arch-of-septimius-severus-leptis-magna` | Arch of Septimius Severus, Leptis Magna, Libya (about AD 203): four like fronts over the crossing of the main streets, each a round arch between free columns with the halves of a broken pediment; plan from OSM's outline, height estimated | 11.1 × 11.8 m, 13.4 m; `[attraction]` outdoor (estimated terms) | 32.6356344, 14.289154 (way/893077486); 231° |
 | `chinguetti-mosque` | Chinguetti Mosque, Mauritania (13th or 14th century): low hall and walled court of dry stone on OSM's plan, the square minaret 12 m to its ostrich eggs (plizio.com: neither source has a height) | 31.41 × 40.31 m, 12 m; `[attraction]` outdoor (estimated terms) | 20.4548455, -12.3636692 (way/312611332); 280° |
-| `pyramids-of-meroe` | Pyramids of Meroë, Sudan: the 40 pyramid footprints OSM maps inside the site's outline, each standing to half a whole pyramid at about 70 degrees (the group's figures in Sudan's World Heritage nomination text and 2019 state of conservation report; no height per pyramid is published freely) | 302.9 × 262.1 m, 12.5 m; `[attraction]` outdoor (estimated terms) | 16.9382727, 33.7499073 (way/313649889); 0° |
+| `pyramids-of-meroe` | Pyramids of Meroë: The royal pyramids of Meroë in Sudan, part of the World Heritage site of the Island of Meroë: some forty small, steep pyramids in the desert, the largest about 18 m a side, with offering chapels on their east sides. Most lost their tops to a treasure hunter in 1834; a few have been put up again. | 302.9 × 262.1 m, 12.49 m; `[attraction]` outdoor (estimated terms) | 16.9382727, 33.7499073 (way/313649889); 0° |
+| `pyramids-of-meroe-south` | South Cemetery of Meroë: The older royal cemetery of Meroë, across the valley from the northern one: a dozen small pyramids, the first kings' of the 3rd century BC among them, most of them ruined, beside graves under heaps of stones. | 165.4 × 178.35 m, 8.93 m; `[attraction]` outdoor (estimated terms) | 16.9345696, 33.7510716 (way/313649889); 0° |
 | `red-castle-of-tripoli` | Red Castle (Assaraya al-Hamra), Tripoli, Libya: the sloping ramparts and bastions on OSM's outline and the seven ranges OSM maps round the courts; 21 m (The Libya Observer: neither source has a height) | 162.5 × 156.3 m, 21 m; `[attraction]` museum, indoor (estimated terms) | 32.896097, 13.1803462 (way/100827834); 126.4° |
 
 ### `core.landmarks-ma`
@@ -4260,42 +4614,54 @@ Unique landmarks of Tunisia, 4 assets (heading = where the model's front faces, 
 
 ### `core.landmarks-sub-saharan-africa`
 
-Unique landmarks of South Africa, Mozambique, Angola, Mali, Zambia, Zimbabwe, Cape Verde and Ethiopia (docs/LANDMARKS_WORLD.md entries 235, 239 to 243, 245, 247, 248 and 252), 11 assets (heading = where the model's front faces, clockwise from north). Heights from Wikidata where it has them, geometry from OpenStreetMap. The Maputo-Katembe Bridge is its suspension bridge alone, anchorage to anchorage: its approach viaducts are left for ordinary viaducts snapped to the deck's ends (#925). The Dona Ana Bridge is its 40 truss spans, in two pieces that meet on a pier (laid out in the game's metres, 0.11 per cent longer, so that they do); its plate-girder approaches (564 m and 114 m) are left the same way. Its heights are above the sea, the river lying 42 m up there (SRTM): placed by hand on low ground it stands high. The Victoria Falls Bridge's road is one lane each way until a single alternating lane exists (#926). The Hillbrow Tower and the Maputo-Katembe Bridge are † (rights): stylised masses from the published overall dimensions, to be checked before release (#917). Generated by `Tools/assets/landmarks_sub_saharan_africa.py`.
+Unique landmarks of South Africa, Mozambique, Angola, Mali, Zambia, Zimbabwe, Cape Verde and Ethiopia (docs/LANDMARKS_WORLD.md entries 235, 239 to 243, 245, 247, 248 and 252), 21 assets (heading = where the model's front faces, clockwise from north). Heights from Wikidata where it has them, geometry from OpenStreetMap. Fasil Ghebbi is one landmark in eight pieces on one level pad: Fasilides' Castle, five more castles and halls of Gondar's emperors, the library, the chancellery and the enclosure's wall (#1682). The Maputo-Katembe Bridge is one landmark in three pieces that meet on piers: the suspension bridge with the viaduct spans under its backstays, and the viaducts from Maputo and from Katembe (#1682). The Dona Ana Bridge is its 40 truss spans, in two pieces that meet on a pier (laid out in the game's metres, 0.11 per cent longer, so that they do); its plate-girder approaches (564 m and 114 m) are left the same way. Its heights are above the sea, the river lying 42 m up there (SRTM): placed by hand on low ground it stands high. The Victoria Falls Bridge has two stages, one blueprint each (#1667): 1905, with two railway tracks and no road, and today's, its deck raised by 1.4 m and widened in 1930 for one lane that is taken in turns (#926). The Hillbrow Tower and the Maputo-Katembe Bridge are † (rights): stylised masses from the published overall dimensions, to be checked before release (#917). Generated by `Tools/assets/landmarks_sub_saharan_africa.py`.
 
 | Asset | What | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `dona-ana-bridge-mutarara` | Dona Ana Bridge, Mutarara side: One of the two parts of the railway bridge over the lower Zambezi between Sena and Mutarara in Mozambique, finished in 1934 and 3.67 km long with its approach viaducts: nineteen spans of 80 m to the Mutarara bank, steel trusses with curved upper chords on concrete piers. One track of 1067 mm gauge, not electrified, and a walkway for people and bicycles. Joins the other part end to end. | `datum = "sea"`; `[deck-railway]` heavy, 1 track, 1067 mm, not electrified; `[deck-path]` core.shared-path; 11.6 × 1522.26 m, 27.97 m | -17.4400328, 35.058864 (way/32776288); 74.2° |
 | `dona-ana-bridge-sena` | Dona Ana Bridge, Sena side: One of the two parts of the railway bridge over the lower Zambezi between Sena and Mutarara in Mozambique, finished in 1934 and 3.67 km long with its approach viaducts: seven spans of 50 m and fourteen of 80 m from the Sena bank, steel trusses with curved upper chords on concrete piers. One track of 1067 mm gauge, not electrified, and a walkway for people and bicycles. Joins the other part end to end. | `datum = "sea"`; `[deck-railway]` heavy, 1 track, 1067 mm, not electrified; `[deck-path]` core.shared-path; 11.6 × 1474.27 m, 27.97 m | -17.4436974, 35.0452892 (way/32776288); 74.2° |
 | `fasil-ghebbi` | Fasilides' Castle: The oldest and largest castle of Fasil Ghebbi, the royal enclosure of Gondar in Ethiopia, built for Emperor Fasilides in the 17th century: two storeys of brown basalt with round corner towers under egg-shaped domes, battlements and a square tower that rises over the roof, 32 m high in all. A World Heritage Site. | 49.43 × 33.9 m, 32 m | 12.6074567, 37.4699825 (way/267159704); 61.4° |
+| `fasil-ghebbi-iyasu-palace` | Palace of Iyasu I: The palace of Emperor Iyasu I in the royal enclosure of Gondar, of the end of the 17th century: a hall of two storeys, now roofless, with a tower under a barrel vault and a round one with a dome. | 31.32 × 14.36 m, 17.95 m | 12.6076859, 37.4702796 (way/267159675); 319.9° |
+| `fasil-ghebbi-library` | Library of Yohannes I: The library of Emperor Yohannes I in the royal enclosure of Gondar, of about 1670: a square house of two storeys in ochre plaster under a pierced balustrade, with walled yards beside it. | 56 × 14.56 m, 10.8 m | 12.6079109, 37.4698069 (way/267159693); 230° |
+| `fasil-ghebbi-chancellery` | Chancellery of Yohannes I: The chancellery and archive of Emperor Yohannes I in the royal enclosure of Gondar, of about 1670: a small hall over two arches, now without its roof, with a slender square tower. | 19.69 × 16.02 m, 17.8 m | 12.6082471, 37.4694096 (way/182025517); 200° |
+| `fasil-ghebbi-dawit-hall` | Dawit III's Hall: The hall that Emperor Dawit III built for song and dance in the royal enclosure of Gondar, about 1720: a long hall with a round corner tower, now without its roof. | 30.83 × 15.81 m, 8.93 m | 12.6086415, 37.470073 (way/182025103); 213° |
+| `fasil-ghebbi-bakaffa-castle` | Bakaffa's Castle: The long banqueting hall of Emperor Bakaffa in the royal enclosure of Gondar, of the 1720s: a flat roof behind close battlements, a round tower with a dome, and the stables across the court. | 56.53 × 37.56 m, 15 m | 12.6092549, 37.4696768 (way/267159678); 345° |
+| `fasil-ghebbi-mentewab-castle` | Mentewab's Castle: The castle of Empress Mentewab in the royal enclosure of Gondar, of the second quarter of the 18th century: two storeys of brown stone with red dressings and Gondar's crosses, and a square tower over the front. | 16.4 × 23.65 m, 18.4 m | 12.6095429, 37.4701801 (way/267159703); 255° |
+| `fasil-ghebbi-walls` | Walls of Fasil Ghebbi: The wall round the royal enclosure of Gondar, about 1 km long, and its gates. | 311.97 × 290.41 m, 6.9 m | 12.6081559, 37.4699762 (way/1536242568); 61.4° |
 | `fortaleza-de-sao-miguel` | Fortress of São Miguel: Luanda's Portuguese fortress: a ring of bastioned ramparts round a courtyard, with a central building and barracks inside. It houses the Museum of the Armed Forces. | 183.16 × 301.7 m, 12 m | -8.8078785, 13.2230967 (way/1124468591); 0.0° |
 | `fortaleza-de-sao-sebastiao` | Fort São Sebastião: The Portuguese fortress on the northern tip of the Island of Mozambique, begun in 1558: ramparts with four bastions, the largest towards the town and the harbour, round a courtyard with a church and an open cistern. On the platform outside, at the water, stands the chapel of Nossa Senhora do Baluarte of 1522. Part of a World Heritage Site. | 247.48 × 215.11 m, 17.6 m | -15.0290624, 40.7434659 (way/206235094); 298.0° |
 | `fortaleza-real-de-sao-filipe` | Royal Fortress of São Filipe: The fortress on the plateau above Cidade Velha on Santiago, Cape Verde, built from 1587 to 1593 after Francis Drake's raid: walls of brown stone along the cliffs' edge and a high platform with bastions and guns on the side of the land, a cistern, the governor's house and a chapel inside. Part of a World Heritage Site. | 111.39 × 101.55 m, 14.8 m | 14.9160415, -23.6018374 (way/77275911); 72.5° |
 | `great-mosque-of-djenne` | Great Mosque of Djenné: The mosque of Djenné in Mali, built of adobe in 1906 and 1907 in the Sudano-Sahelian style, 75 m long and wide: its prayer hall and courtyard stand behind an east front of three tower-like minarets 16 m high, the walls bristling with palm-wood beams and crowned with pinnacles. Part of the Old Towns of Djenné World Heritage Site. | 75 × 75 m, 16 m | 13.9050989, -4.5554393 (relation/11916275); 91.0° |
 | `hillbrow-tower` | Hillbrow Tower: Johannesburg's telecommunications tower in Hillbrow, opened in 1971 as the J. G. Strijdom Tower and owned by Telkom: a concrete shaft rising from a low block to a head of several drums and a steel mast, 269 m high. The model is a stylised mass from the published overall dimensions, not a replica. | 27.16 × 27.89 m, 269 m | -26.1870139, 28.0492798 (node/764557028); 0.0° |
-| `maputo-katembe-bridge` | Maputo-Katembe Bridge: The suspension bridge over Maputo Bay between Maputo and Katembe, opened in 2018: a main span of 680 m between two towers 141 m high and side spans to the anchorages, 1 140 m in all, carrying the trunk road on two one-way carriageways. The approach viaducts on either side are not part of the model. The model is a stylised mass from the published overall dimensions, not a replica. | `datum = "sea"`; `[deck-road]` core.expressway, 2 + 2 lanes; 60 km/h; 43.43 × 1140 m, 141 m | -25.9728483, 32.5575426 (way/378386159); 196.17° |
+| `maputo-katembe-bridge` | Maputo-Katembe Bridge: The suspension bridge over Maputo Bay between Maputo and Katembe, opened in 2018: a main span of 680 m, 60 m over the ships, between two pylons 141 m high, its cables carried down over the first spans of the viaducts to two round anchor blocks. It carries the trunk road on two carriageways. The viaducts on either side are pieces of their own. The model is a stylised mass from the published overall dimensions, not a replica. | `datum = "sea"`; `[deck-road]` core.expressway, 2 + 2 lanes; 60 km/h; 50.43 × 1355.44 m, 141 m | -25.9728535, 32.5575452 (way/378386159); 196.17° |
+| `maputo-katembe-bridge-north` | Maputo-Katembe Bridge, north viaduct: The viaduct that climbs from Maputo in a wide curve to the suspension bridge over the bay: eight short spans on beams and then spans of 119 m built out from their piers, 780 m of its 1.1 km. The model is a stylised mass from the published overall dimensions, not a replica. | `datum = "sea"`; `[deck-road]` core.expressway, 2 + 2 lanes; 60 km/h; 174.77 × 705.84 m, 61.18 m | -25.9639066, 32.5603797 (way/378386159); 182.74° |
+| `maputo-katembe-bridge-south` | Maputo-Katembe Bridge, south viaduct: The viaduct that comes down from the suspension bridge over the bay to Katembe: spans of 45 m and 30 m on beams, 870 m of its 1.2 km. The model is a stylised mass from the published overall dimensions, not a replica. | `datum = "sea"`; `[deck-road]` core.expressway, 2 + 2 lanes; 60 km/h; 56.24 × 869.06 m, 49.63 m | -25.9823473, 32.5541124 (way/378386159); 198.28° |
 | `maputo-railway-station` | Maputo Railway Station: Maputo's railway terminus on Praça dos Trabalhadores, opened in 1910 and run by Caminhos de Ferro de Moçambique: a Beaux-Arts building of two storeys with three pavilions on its front to the square and a long wing along the platforms. The Pretoria-Maputo, Goba and Limpopo railways end here; it is still in use. | 76.54 × 148.04 m, 25 m | -25.9707267, 32.5640134 (way/248970809); 124.0° |
-| `victoria-falls-bridge` | Victoria Falls Bridge: The steel arch bridge over the Zambezi's gorge below the Victoria Falls, on the border between Zimbabwe and Zambia, opened in 1905 (Ralph Freeman): 202 m long, a single arch with its deck 128 m above the river, carrying the railway between the two countries (1067 mm gauge, not electrified) and one lane of road for both directions, with a viewpoint. | `[deck-railway]` heavy, 1 track, 1067 mm, not electrified; `[deck-road]` core.trunk-road, 1 + 1 lanes; 60 km/h; 11.37 × 202.38 m, 131.2 m | -17.9282883, 25.857152 (way/1425593384); 324.46° |
+| `victoria-falls-bridge` | Victoria Falls Bridge: The steel arch bridge over the Zambezi's gorge below the Victoria Falls, on the border between Zimbabwe and Zambia, designed by Ralph Freeman and opened in 1905: an arch of 152 m between its bearings, 202 m from end to end. Since its deck was raised and widened in 1930 it carries, 128 m above the river, a single railway track (1067 mm gauge, not electrified), one lane of road for both directions and a walkway on each side. | `[deck-railway]` heavy, 1 track, 1067 mm, not electrified; `[deck-road]` core.trunk-road, 1 + 1 lanes; 60 km/h; 26.38 × 202.38 m, 131.2 m | -17.9282883, 25.857152 (way/1425593384); 324.46° |
+| `victoria-falls-bridge-1905` | Victoria Falls Bridge (1905): The steel arch bridge over the Zambezi's gorge below the Victoria Falls as it was opened in September 1905, for the railway alone: two tracks (1067 mm gauge, not electrified) on timber baulks over a narrow floor of planks, 1.4 m lower than today's deck. There is no road on it. | `[deck-railway]` heavy, 2 tracks, 1067 mm, not electrified; 26.38 × 202.38 m, 129.7 m | -17.9282883, 25.857152 (way/1425593384); 324.46° |
 
 ### `core.landmarks-au`
 
-Unique landmarks of Australia, 6 assets (heading = where the model's front faces, clockwise from north): the Sydney Harbour Bridge, the Sydney Opera House, Flinders Street Station, the Story Bridge, the Royal Exhibition Building and St Mary's Cathedral in Sydney (docs/LANDMARKS_WORLD.md entries 254, 255, 258, 260, 261 and 263). Geometry is OpenStreetMap's and heights Wikidata's (Flinders Street Station's and the Royal Exhibition Building's are OSM's, as Wikidata has none; the Story Bridge's are Wikipedia's and the Queensland Heritage Register's, as neither has one). The Harbour Bridge is 1 149 m from its south end to the north abutment and 51.7 m wide (the OSM outline; Wikidata 48.8 m); its decks are read along every OSM way on it. The curved northern approach is not built: it is left for #925, which snaps ordinary viaducts to the deck ends. The Story Bridge is the steel cantilever structure alone, the 444 m of OSM's outline (Wikidata's 777 m takes in approaches), between Kangaroo Point and Fortitude Valley; its approach viaduct and ramps are left for #925. The Opera House is † (rights): a stylised mass, held out of release builds until the rights check (#917).
+Unique landmarks of Australia, 7 assets (heading = where the model's front faces, clockwise from north): the Sydney Harbour Bridge, the Sydney Opera House, Flinders Street Station, the Story Bridge, the Royal Exhibition Building and St Mary's Cathedral in Sydney (docs/LANDMARKS_WORLD.md entries 254, 255, 258, 260, 261 and 263). Geometry is OpenStreetMap's and heights Wikidata's (Flinders Street Station's and the Royal Exhibition Building's are OSM's, as Wikidata has none; the Story Bridge's are Wikipedia's and the Queensland Heritage Register's, as neither has one). The Harbour Bridge is 1 149 m from its south end to the north abutment and 51.7 m wide (the OSM outline; Wikidata 48.8 m); its decks are read along every OSM way on it. The curved northern approach is not built: it is left for #925, which snaps ordinary viaducts to the deck ends. The Story Bridge is the steel cantilever structure alone, the 444 m of OSM's outline (Wikidata's 777 m takes in approaches), between Kangaroo Point and Fortitude Valley; its approach viaduct and ramps are left for #925. The Opera House is † (rights): a stylised mass, held out of release builds until the rights check (#917). St Mary's Cathedral has a stage of 1928, when its nave was finished without the spires that came in 2000 (#1682).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `flinders-street-station` | Flinders Street Station: Melbourne's central railway station on Flinders Street, by the Yarra, where the city's first station opened in 1854: a building 309 m long of fou … | 309 × 31 m, 35 m | -37.8182809, 144.965635 (way/271939456); 339.8° |
 | `royal-exhibition-building` | Royal Exhibition Building: The great hall in Melbourne's Carlton Gardens, finished in 1880 for that year's international exhibition: a long nave and transepts that cross under an eight-sided dome, with a great fanlight between the two towers of its southern entrance | [attraction]; 169 × 97 m, 67 m | -37.804636, 144.9715175 (way/4817059); 187.8° |
 | `st-marys-cathedral-sydney` | St Mary's Cathedral: Sydney's Catholic cathedral beside Hyde Park, English Gothic in honey-coloured sandstone: twin southern towers with spires, a square central tower | [attraction]; 53 × 116 m, 74.6 m | -33.8712647, 151.2134016 (way/16749128); 186.6° |
+| `st-marys-cathedral-sydney-1928` | St Mary's Cathedral as it stood from 1928 to 2000: the same church, its two southern towers without spires | [attraction]; 53 × 116 m, 46.5 m | -33.8712647, 151.2134016 (way/16749128); 186.6° |
 | `story-bridge` | Story Bridge: Brisbane's steel cantilever bridge, opened in 1940: 444 m of trusses that sweep up to peaks 74 m high over the two main piers, with a main span of 282 m between them | `datum = "sea"`; `[deck-road]` core.trunk-road, 3 + 3 lanes, 60 km/h; `[deck-path-west]` core.shared-path; `[deck-path-east]` core.shared-path; `[clearance]`; 26 lamps; [attraction]; 33 × 444 m, 74 m | -27.4637061, 153.0357455 (way/507264554); 358.7° |
-| `sydney-harbour-bridge` | Sydney Harbour Bridge: Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water bet … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 2 lanes; `[deck-cahill]` core.motorway, 0 + 2 lanes; `[deck-railway]` rail (heavy), 2 tracks, 1435 mm, 1.5kV DC overhead; `[deck-cycleway]` core.cycle-track; `[deck-footway]` core.footpath; `[clearance]`; 2 beacon lights; [attraction]; 60 × 1149 m, 134 m | -33.8544664, 151.2093149 (relation/3178788); 27.4° |
+| `sydney-harbour-bridge` | Sydney Harbour Bridge: Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water bet … | `datum = "sea"`; `[deck-road]` core.motorway, 4 + 2 lanes; `[deck-cahill]` core.motorway, 0 + 2 lanes; `[deck-railway]` rail (heavy), 2 tracks, 1435 mm, 1.5kV DC overhead; `[deck-cycleway]` core.cycle-track; `[deck-footway]` core.footpath; `[clearance]`; 2 beacon lights; [attraction]; 138 × 1415 m, 134 m | -33.8532623, 151.2096529 (relation/3178788); 27.4° |
 | `sydney-opera-house` | Sydney Opera House: Sydney's performing arts centre on the harbour, opened in 1973 to the design of Jorn Utzon: a podium with broad steps up from the city, under white sh … | [attraction]; 114 × 170 m, 67 m | -33.8571033, 151.2151204 (relation/9596872); 193.3° |
 
 ### `core.landmarks-oceania`
 
-Unique landmarks of Oceania beyond Australia, 6 assets (heading = where the model's front faces, clockwise from north): the Sky Tower, the Auckland Harbour Bridge and Dunedin Railway Station in New Zealand, Haʻamonga ʻa Maui in Tonga, the Sacred Heart Cathedral in Fiji and Noumea Cathedral in New Caledonia (docs/LANDMARKS_WORLD.md entries 264, 265, 267, 330, 331 and 335). Geometry is OpenStreetMap's and heights Wikidata's: the Harbour Bridge is 1 101 m along the ways OSM tags as bridge (Wikidata 1 020 m), its main span 242 m between the piers the seamarks place (Wikidata 243.8 m). Its middle carriageway is two lanes each way here; its real 1 + 1 and two reversible lanes wait for #926. The Sky Tower's `[broadcast]` is from New Zealand's Radio Spectrum Management register: 22 FM stations (most at 47 dBW e.i.r.p., 30.6 kW ERP, antennas 263 m up) and five digital TV multiplexes (0.31 kW ERP, antennas 298 m up); the FM range is the antennas' radio horizon, the TV range (30 km) an estimate. Haʻamonga ʻa Maui is Wikidata's 5.2 m high and 5.8 m long on the OSM outline of its site (10.2 × 5.3 m); the stones' sections are estimates. Neither OSM nor Wikidata has a height for Dunedin's clock tower or the two cathedrals: Dunedin's 37 m and Noumea's 25.75 m are published figures, Suva's 21 m is an estimate. Suva's cathedral stands on Pratt Street, where OSM maps it; Wikidata's point is 1.7 km too far east. The Sky Tower is † (rights): a stylised mass, held out of release builds until the rights check (#917).
+Unique landmarks of Oceania beyond Australia, 7 assets (heading = where the model's front faces, clockwise from north): the Sky Tower, the Auckland Harbour Bridge and Dunedin Railway Station in New Zealand, Haʻamonga ʻa Maui in Tonga, the Sacred Heart Cathedral in Fiji and Noumea Cathedral in New Caledonia (docs/LANDMARKS_WORLD.md entries 264, 265, 267, 330, 331 and 335). Geometry is OpenStreetMap's and heights Wikidata's: the Harbour Bridge is 1 101 m along the ways OSM tags as bridge (Wikidata 1 020 m), its main span 242 m between the piers the seamarks place (Wikidata 243.8 m). Its middle carriageway is two lanes each way here; its real 1 + 1 and two reversible lanes wait for #926. The Sky Tower's `[broadcast]` is from New Zealand's Radio Spectrum Management register: 22 FM stations (most at 47 dBW e.i.r.p., 30.6 kW ERP, antennas 263 m up) and five digital TV multiplexes (0.31 kW ERP, antennas 298 m up); the FM range is the antennas' radio horizon, the TV range (30 km) an estimate. Haʻamonga ʻa Maui is Wikidata's 5.2 m high and 5.8 m long on the OSM outline of its site (10.2 × 5.3 m); the stones' sections are estimates. Neither OSM nor Wikidata has a height for Dunedin's clock tower or the two cathedrals: Dunedin's 37 m and Noumea's 25.75 m are published figures, Suva's 21 m is an estimate. Suva's cathedral stands on Pratt Street, where OSM maps it; Wikidata's point is 1.7 km too far east. The Sky Tower is † (rights): a stylised mass, held out of release builds until the rights check (#917). The Auckland Harbour Bridge has a stage of 1959, four lanes without the clip-ons of 1969 (#1682).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `auckland-harbour-bridge` | Auckland Harbour Bridge: Auckland's cantilever truss bridge across the Waitemata Harbour between Westhaven and Northcote, opened in 1959: 1 101 m long in nine spans, the … | `datum = "sea"`; `[deck-west]` core.motorway, 2 + 0 lanes; `[deck-middle]` core.motorway, 2 + 2 lanes; `[deck-east]` core.motorway, 0 + 2 lanes; `[clearance]`; 1 beacon lights; 38 × 1101 m, 50.8 m | -36.8312662, 174.7452369 (way/302049182); 27.84° |
+| `auckland-harbour-bridge-1959` | Auckland Harbour Bridge as it opened in 1959: the truss bridge with its four lanes, before the two clip-ons were added | `datum = "sea"`; `[deck-middle]` core.motorway, 2 + 2 lanes; `[clearance]`; 1 beacon; 20 × 1 101 m, 50.83 m | -36.8312662, 174.7452369 (way/302049182); 27.84° |
 | `dunedin-railway-station` | Dunedin Railway Station: Dunedin's railway station on Anzac Square, opened in 1906 to George Troup's design in the Flemish Renaissance style: dark basalt dressed in pale Oamaru stone, an arcade on pillars of pink granite … | [attraction]; 124 × 24 m, 37 m | -45.8752213, 170.5089847 (way/88748723); 313.4° |
 | `haamonga-a-maui` | Haʻamonga ʻa Maui: The stone trilithon on Tongatapu, Tonga, raised about 1300: two upright stones carrying a lintel across their tops, 5.2 m high and 5.8 m long. An open … | [attraction]; 10 × 5 m, 5.2 m | -21.1365896, -175.0480804 (way/687265667); 38.6° |
 | `noumea-cathedral` | Noumea Cathedral: Saint Joseph's Cathedral on the hill over Noumea's harbour, New Caledonia, built from 1887 to 1897 by convict labour: a Gothic cross of limewashed walls under a red roof, with two square towers … | [attraction]; 40 × 72 m, 25.75 m | -22.2727668, 166.4446288 (way/37794199); 237.8° |
@@ -4412,7 +4778,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `door+z`, `door-z` | Slides by its own depth along +Z or -Z (a door leaf; two leaves make a double door) | Doors open over 1.5 s once a bus, trolleybus or tram has stopped, and are shut by the time it leaves (`ModelMotion.DoorOpening`); a freight wagon's open while the yard works it (#944) |
 | `door+y` | Rises its own height (a sectional bay door) | Nothing yet (a fire station's engines leaving, when there is a fire service); shut |
 | `door-y` | Comes down its own height (the mesh's height), the mirror of `door+y`: the props under a loading wagon, on both sides (`ModelMotion.LiftBy`) | The doors of the vehicle it belongs to, as `door+z` (#1196) |
-| `hinge-x+90`, `hinge-x-75` (a sign and whole degrees from 1 to 360; no sign is +) | Turns about the node's X axis, across the vehicle, through its origin (the hinge line), by the angle in its name times how open the doors are: an end plate, a canopy or a ramp inside. Positive by the right-hand rule about +X as the glTF file has it, so `hinge-x+90` lays a plate standing up (+Y) down along +Z. A name with no angle, 0 or more than 360 does not move (`ModelMotion.HingeDegrees`, `HingeTurn`). Hinges nest (#943): a `hinge-x` node inside another turns with it, about the other's origin, as a knuckle crane's boom does (`AssetModel.Part.HingeParents`) | The doors, as `door+z`, whichever side the platform is on (#1196); a freight wagon's, while the yard works it (`WagonLoads.Working`, #944); a timber lorry's crane, while it loads or unloads (`LorryLoads.CraneWork`, #943) |
+| `hinge-x+90`, `hinge-x-75` (a sign and whole degrees from 1 to 360; no sign is +) | Turns about the node's X axis, across the vehicle, through its origin (the hinge line), by the angle in its name times how open the doors are: an end plate, a canopy or a ramp inside. Positive by the right-hand rule about +X as the glTF file has it, so `hinge-x+90` lays a plate standing up (+Y) down along +Z. A name with no angle, 0 or more than 360 does not move (`ModelMotion.HingeDegrees`, `HingeTurn`). Hinges nest (#943): a `hinge-x` node inside another turns with it, about the other's origin, as a knuckle crane's boom does (`AssetModel.Part.HingeParents`) | The doors, as `door+z`, whichever side the platform is on (#1196); a freight wagon's, while the yard works it (`WagonLoads.Working`, #944); a timber lorry's crane or a livestock lorry's ramp, while it loads or unloads (`LorryLoads.CraneWork`, #943, #1365) |
 | `hinge-z90` (whole degrees from 1 to 360; a minus turns the other way) | Turns about the node's Z axis, along the vehicle, through its origin by the angle in its name times how open the doors are, its top (+Y) swinging out away from the vehicle's centre line on whichever side the node is, so a plate standing up on its hinge lies down to bridge to the platform; `hinge-z-90` swings a flap hanging below its hinge out and up instead. The side comes from where the node is, so the author need not mind the X the importer negates | The doors, as `door+z`, and only on the platform side, as door leaves (#1196) |
 | `leg-l`, `leg-r`, `arm-l`, `arm-r` | Swing about X at the hip or shoulder, left and right in opposite phase, arms against legs | Distance walked, one stride per 1.5 m, scaled by walking speed (`ModelMotion.SwingDegrees`) |
 | `pedal-l`, `pedal-r` | A cyclist's legs rise and fall about the hip | Distance ridden, one pedal turn per 4.4 m |

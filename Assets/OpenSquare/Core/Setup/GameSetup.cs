@@ -211,6 +211,23 @@ namespace OpenSquare.Core.Setup
             realisticDays <= 0 ? 0 : (int)Math.Max(1L, ((long)realisticDays * Permille(speed) + 999) / 1000);
 
         /// <summary>
+        /// The days works ordered now take in this game: their realistic days at the game's construction speed
+        /// (<see cref="Days"/>), none (done at once) with the instant-construction cheat. For works that are priced
+        /// and shown before they are ordered, such as those on a standing tunnel's sidewalks and utility lines
+        /// (#1744, #1745).
+        /// </summary>
+        public static int NowDays(int realisticDays) =>
+            GameSetup.Current.Has(Cheats.InstantConstruction) ? 0 : Days(realisticDays, GameSetup.Current.ConstructionSpeed);
+
+        /// <summary>
+        /// The calendar day something ordered on day <paramref name="today"/> opens, after its realistic build days at the
+        /// game's speed; <see cref="long.MinValue"/>, open at once, for the scenario editor, with the instant-construction
+        /// cheat and before the clock runs (<paramref name="today"/> is then <see cref="long.MinValue"/>).
+        /// </summary>
+        public static long OpensDay(long today, int realisticDays, bool editor) =>
+            editor || today == long.MinValue || GameSetup.Current.Has(Cheats.InstantConstruction) ? long.MinValue : today + Days(realisticDays, GameSetup.Current.ConstructionSpeed);
+
+        /// <summary>
         /// Moves a time of works under way when the speed changes: its distance
         /// from <paramref name="now"/> (ahead or behind) is scaled, so what was
         /// done stays the same share and what is left takes the new speed.
@@ -352,6 +369,9 @@ namespace OpenSquare.Core.Setup
     {
         public const uint DefaultSeed = 2026;
 
+        /// <summary>The quick start's map (#1822): two lakes, sea on one side and four fifths dry land round the town, where <see cref="DefaultSeed"/>'s is only a quarter dry.</summary>
+        public const uint QuickStartSeed = 20;
+
         public GameMode Mode = GameMode.Sandbox;
 
         /// <summary>Scenario package and id when <see cref="Mode"/> is Scenario; empty in sandbox.</summary>
@@ -419,8 +439,8 @@ namespace OpenSquare.Core.Setup
         [NonSerialized] public bool StarterArea;
 
         /// <summary>
-        /// What the quick start plays (#636): a new game's usual choices, with
-        /// the starter area, keeping from the player's last game only what
+        /// What the quick start plays (#636): a new game's usual choices, on
+        /// its own map (<see cref="QuickStartSeed"/>) with the starter area, keeping from the player's last game only what
         /// belongs to where they play: the ruleset, the sides of the road and
         /// the packages.
         /// </summary>
@@ -428,6 +448,7 @@ namespace OpenSquare.Core.Setup
         {
             GameSetup setup = ForNewGame();
             setup.StarterArea = true;
+            setup.Seed = QuickStartSeed;
             if (last == null) return setup;
             setup.RulesetId = last.RulesetId ?? string.Empty;
             setup.TrafficSides = last.TrafficSides;
@@ -538,6 +559,16 @@ namespace OpenSquare.Core.Setup
         /// (version 9 of <c>core.game</c>), and it turns off every achievement, like a cheat.
         /// </summary>
         public bool UsedConsoleTools;
+
+        /// <summary>
+        /// The city was built in the scenario editor's pricing for a while and then played (issue #1809). Latched and
+        /// saved (version 10 of <c>core.game</c>). Shown as a small mark by the score, which still counts; achievements
+        /// do not, as after <see cref="UsedConsoleTools"/> (<see cref="TurnsOffAchievements"/>).
+        /// </summary>
+        public bool UsedScenarioEditor;
+
+        /// <summary>Whether what was done in this game turns off its achievements for good: a console tool (#894) or the scenario editor's pricing (#1809).</summary>
+        public bool TurnsOffAchievements => UsedConsoleTools || UsedScenarioEditor;
 
         /// <summary>
         /// The world regions whose content the game shows (#962, <c>Core.Regions.ActiveRegions</c>):

@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core.Freight;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
 using Unity.Mathematics;
@@ -221,6 +223,67 @@ namespace OpenSquare.Tests
             Assert.That(HazardZones.Site(Rack(0f), new[] { new HazardSite { Footprint = Box(17f, 0f) } }).IsRefused, Is.True, "the other way round");
             Assert.That(HazardZones.Site(Rack(0f, 9), new[] { Rack(1f, 9) }).IsOk, Is.True, "itself");
             Assert.That(HazardZones.Site(plain, null).IsOk, Is.True);
+        }
+
+        // A platform on the right of a track along +x at x 100 to 200, its rails at y; the site stands this far behind its back.
+        static PlatformPlan Platform(float y = 0f, Bezier3? track = null)
+        {
+            var section = RailSections.FromRail(RailPresets.Compose(RailKind.Metro, 1, Electrification.None, RailRules.Current, 1435));
+            section.SpeedLimit = 60f / 3.6f;
+            Bezier3 curve = track ?? Bezier3.Line(new float3(0f, y, 0f), new float3(400f, y, 0f));
+            return PlatformPlan.Check(PlatformTrack.Of(curve, section), 100f, 200f, 1, 4f, default, PlatformRules.Default());
+        }
+
+        static HazardSite Behind(PlatformPlan platform, float metres, float x = 150f) => new HazardSite
+        {
+            Kind = HazardSiteKind.Tank, Classes = UnClassSet.Of(UnClass.C3), Footprint = Box(x, platform.BackPoints[0].z - metres - 5f),
+        };
+
+        [Test]
+        public void PassengerPlatformsKeepTheZoneOfABuilding()
+        {
+            PlatformPlan platform = Platform();
+            List<PlatformZone.Piece> pieces = PlatformZone.Pieces(platform);
+            Assert.That(pieces.Count, Is.GreaterThan(10));
+            Assert.That(PlatformZone.Distance(pieces, false, Behind(platform, 9f)), Is.EqualTo(9f).Within(0.05f));
+            Assert.That(PlatformZone.Judge(pieces, false, Behind(platform, 7f)).Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            Assert.That(PlatformZone.Judge(pieces, false, Behind(platform, 7f)).IsRefused, Is.True);
+            Judgement near = PlatformZone.Judge(pieces, false, Behind(platform, 9f));
+            Assert.That(near.IsWarning, Is.True);
+            Assert.That(near.Reason, Is.EqualTo(FreightPlaceRules.NearDanger));
+            Assert.That(PlatformZone.Judge(pieces, false, Behind(platform, 16f)).IsOk, Is.True);
+            Assert.That(PlatformZone.Judge(pieces, false, Behind(platform, 2f, 230f)).IsOk, Is.True, "25 m past its end");
+            HazardSite milk = Behind(platform, 2f);
+            milk.Classes = 0;
+            Assert.That(PlatformZone.Judge(pieces, false, milk).IsOk, Is.True, "harmless goods have no zone");
+        }
+
+        [Test]
+        public void ARaisedOrSunkPlatformPassesOverOrUnderAsARoadDoes()
+        {
+            foreach (float y in new[] { 6f, -8f })
+            {
+                PlatformPlan platform = Platform(y);
+                List<PlatformZone.Piece> pieces = PlatformZone.Pieces(platform);
+                Assert.That(PlatformZone.Judge(pieces, true, Behind(platform, 1f)).IsOk, Is.True, $"{y}");
+                Assert.That(PlatformZone.Judge(pieces, false, Behind(platform, 1f)).IsRefused, Is.True, $"{y}: on a bank or in a cutting it does not pass");
+            }
+
+            PlatformPlan low = Platform(3f);
+            Assert.That(PlatformZone.Judge(PlatformZone.Pieces(low), true, Behind(low, 1f)).IsRefused, Is.True, "too low");
+        }
+
+        [Test]
+        public void APlatformInABendIsMeasuredAlongIt()
+        {
+            // The bend swings 40 m to the platform's side: a rectangle round the whole would reach the site inside it.
+            var bend = new Bezier3(new float3(0f, 0f, 0f), new float3(130f, 0f, 60f), new float3(270f, 0f, 60f), new float3(400f, 0f, 0f));
+            PlatformPlan platform = Platform(track: bend);
+            List<PlatformZone.Piece> pieces = PlatformZone.Pieces(platform);
+            var site = new HazardSite { Classes = UnClassSet.Of(UnClass.C3), Footprint = Box(100f, 5f, 2f, 2f) };
+            float nearest = float.PositiveInfinity;
+            foreach (float3 b in platform.BackPoints) nearest = math.min(nearest, HazardZones.Distance(site.Footprint, b.xz));
+            Assert.That(PlatformZone.Distance(pieces, false, site), Is.EqualTo(nearest).Within(0.3f));
         }
 
         [Test]

@@ -221,6 +221,7 @@ namespace OpenSquare.Tests
             Assert.That(FreightTrains.CargoKindOf(Core.Economy.CargoClass.Timber), Is.EqualTo("timber"));
             Assert.That(FreightTrains.CargoKindOf(Core.Economy.CargoClass.Bulk), Is.EqualTo("bulk"));
             Assert.That(FreightTrains.CargoKindOf(Core.Economy.CargoClass.Refrigerated), Is.EqualTo("chilled"));
+            Assert.That(FreightTrains.CargoKindOf(Core.Economy.CargoClass.Livestock), Is.EqualTo("livestock"));
             Assert.That(FreightTrains.CargoKindOf(Core.Economy.CargoClass.None), Is.Empty);
             Assert.That(VehicleSpec.CargoKinds, Has.Member("timber"));
 

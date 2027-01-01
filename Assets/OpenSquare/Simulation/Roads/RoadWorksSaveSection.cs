@@ -8,15 +8,18 @@ namespace OpenSquare.Simulation.Roads
     /// <summary>
     /// The works under way on road segments (<see cref="RoadWorks"/>, #152): by
     /// segment, their kind, start, days, whether phased and the half being
-    /// worked on. After the roads, whose segments it refers to. Saves from
-    /// before it have no works: their roads are open. What the works close is
-    /// derived again (<see cref="RoadWorksSystem.Closures"/>).
+    /// worked on, and (v2, #1745) the hours of night works, until when works
+    /// that joined them close the segment all day, and whether it is open now.
+    /// After the roads, whose segments it refers to. Saves from before it have
+    /// no works: their roads are open; v1 saves have no night works. What the
+    /// works close is derived again (<see cref="RoadWorksSystem.Closures"/>).
     /// </summary>
     [SaveSection]
     public sealed class RoadWorksSaveSection : SaveSection
     {
         public override string Id => "core.roadworks";
-        public override int Version => 1;
+        // v2: RoadWorks.NightFrom, NightTo, DayUntilMs and Open (night works, which leave the segment open by day; #1745).
+        public override int Version => 2;
         public override int Order => 106;
 
         public override void Write(SaveWriter w)
@@ -32,6 +35,10 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(works.Days);
                 w.Out.Write(works.Phased);
                 w.Out.Write(works.Phase);
+                w.Out.Write(works.NightFrom);
+                w.Out.Write(works.NightTo);
+                w.Out.Write(works.DayUntilMs);
+                w.Out.Write(works.Open);
             }
         }
 
@@ -49,6 +56,15 @@ namespace OpenSquare.Simulation.Roads
                     Phased = r.In.ReadBoolean(),
                     Phase = r.In.ReadByte(),
                 };
+
+                if (r.Version >= 2)
+                {
+                    // Older works close their segment all day.
+                    works.NightFrom = r.In.ReadInt16();
+                    works.NightTo = r.In.ReadInt16();
+                    works.DayUntilMs = r.In.ReadInt64();
+                    works.Open = r.In.ReadBoolean() && works.Night;
+                }
 
                 if (segment != Entity.Null && r.EntityManager.Exists(segment) && works.Days > 0)
                 {

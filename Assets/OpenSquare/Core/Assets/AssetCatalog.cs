@@ -253,17 +253,22 @@ namespace OpenSquare.Core.Assets
             // A seasonal look of another asset is not placed by itself: placing the base shows it in its season.
             catalog.Seasons = SeasonalVariants.Build(catalog);
             // Creatures (props named creature-...) are drawn by god mode's monster attack, never placed by hand (issue #356).
+            // Wild animals (props named animal-...) live on the map by themselves, never placed by hand (issue #1690).
             // Port facilities (a [port] table) are placed by hand like props wherever they stand: quays and pontoons, and the
             // cranes and ferry terminals drawn as transport buildings (#436). So is a building that says props_menu (#618).
             catalog.Props = own.Where(a => (a.Definition.Type == BuildingType.Prop || ((a.Definition.Port != null || a.Definition.PropsMenu) && a.Definition.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(a.Definition.Type)))
                 && !catalog.Seasons.IsVariant(a.Key)
-                && !(a.Definition.Id ?? string.Empty).StartsWith(Disasters.MonsterSpecies.AssetPrefix, System.StringComparison.Ordinal)).ToList();
+                && !(a.Definition.Id ?? string.Empty).StartsWith(Disasters.MonsterSpecies.AssetPrefix, System.StringComparison.Ordinal)
+                && !(a.Definition.Id ?? string.Empty).StartsWith(AnimalPrefix, System.StringComparison.Ordinal)).ToList();
             catalog.Vehicles = own.Where(a => a.Definition.Type == BuildingType.Vehicle).ToList();
             catalog.Landmarks = own.Where(a => a.Definition.Type == BuildingType.Landmark).ToList();
             catalog.Located = own.Where(a => a.Definition.Location != null && a.Definition.Location.IsValid && a.Definition.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(a.Definition.Type)).ToList();
             catalog.ResolveStandIns(errors);
             return catalog;
         }
+
+        /// <summary>Props whose id starts with this are wild animals (core.wildlife, issue #1690): never in the props menu.</summary>
+        public const string AnimalPrefix = "animal-";
 
         static readonly object s_ReuseGate = new object();
         static ModPackage[] s_BuiltFrom;

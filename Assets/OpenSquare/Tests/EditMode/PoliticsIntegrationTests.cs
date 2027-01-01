@@ -152,6 +152,63 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>A ruleset's <c>service_level</c> approval counts (issue #1796): a vote where it wants one, at once where the mayor decides alone.</summary>
+        [Test]
+        public void AServiceLevelWaitsForTheVoteWhereTheRulesWantOne()
+        {
+            using var world = new World("Service level votes");
+            EntityManager em = world.EntityManager;
+            Entity clock = em.CreateEntity(typeof(SimClock));
+            em.SetComponentData(clock, SimClock.Create(1, Start));
+            Core.Services.ServiceRegistry registry = Core.Services.ServiceRegistry.Current;
+            Core.Sky.WinterServiceLevel winter = Simulation.Traffic.RoadSnowSession.Level;
+            try
+            {
+                var services = new Core.Services.ServiceRegistry();
+                services.Register(new Core.Services.ServiceCategory("culture", "Culture"));
+                Core.Services.ServiceRegistry.Current = services;
+                Simulation.Traffic.RoadSnowSession.Level = Core.Sky.WinterServiceLevel.Basic;
+                var rules = new SimpleRules();
+                rules.Approvals[Decisions.ServiceLevel] = new ApprovalRule { By = Approver.Body, BodyId = "assembly" };
+                var w = new PoliticsWorld(rules, Voters(400), 42, Start);
+                w.StepDay(Start);
+                PoliticsSession.Use(w);
+
+                var cut = new SetServiceLevelCommand("culture", 5_000, approved: false);
+                cut.Apply(em, 1);
+                Assert.That(cut.Proposed, Is.True);
+                Assert.That(Simulation.Services.ServiceLevelStore.Of(em).LevelBp("culture"), Is.EqualTo(10_000), "not before the vote");
+                var again = new SetServiceLevelCommand("culture", 4_000, approved: false);
+                again.Apply(em, 1);
+                Assert.That(again.Reason, Is.Not.Null, "one at a time");
+
+                var ploughs = new SetWinterServiceCommand(Core.Sky.WinterServiceLevel.Full, approved: false);
+                ploughs.Apply(em, 1);
+                Assert.That(ploughs.Proposed, Is.True);
+                Assert.That(Simulation.Traffic.RoadSnowSession.Level, Is.EqualTo(Core.Sky.WinterServiceLevel.Basic));
+
+                Proposal[] asked = w.Proposals.Where(p => p.Kind == Decisions.ServiceLevel).ToArray();
+                Assert.That(asked, Has.Length.EqualTo(2));
+                foreach (Proposal p in asked) ((ISimCommand)p.Payload).Apply(em, 2); // as once enacted
+                Assert.That(Simulation.Services.ServiceLevelStore.Of(em).LevelBp("culture"), Is.EqualTo(5_000));
+                Assert.That(Simulation.Traffic.RoadSnowSession.Level, Is.EqualTo(Core.Sky.WinterServiceLevel.Full));
+
+                // Every shipped ruleset leaves it to the mayor: done at once.
+                rules.Approvals.Remove(Decisions.ServiceLevel);
+                PoliticsSession.Use(new PoliticsWorld(rules, Voters(400), 42, Start));
+                var alone = new SetServiceLevelCommand("culture", 8_000, approved: false);
+                alone.Apply(em, 3);
+                Assert.That(alone.Done, Is.True);
+                Assert.That(Simulation.Services.ServiceLevelStore.Of(em).LevelBp("culture"), Is.EqualTo(8_000));
+            }
+            finally
+            {
+                PoliticsSession.Use(null);
+                Core.Services.ServiceRegistry.Current = registry;
+                Simulation.Traffic.RoadSnowSession.Level = winter;
+            }
+        }
+
         [Test]
         public void APlayersTransitLineWaitsForTheCamaraButNotInTheScenarioEditor()
         {

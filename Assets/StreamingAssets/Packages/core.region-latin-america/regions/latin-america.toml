@@ -3,12 +3,13 @@
 id = "latin-america"
 name = "Latin America"
 calendar = "core.festive/latin-america"
-countries = ["VE", "EC", "BO", "UY", "PY", "CU", "DO", "GT", "SV", "HN", "NI", "CR", "PA", "HT", "PR", "BZ", "GF"]
+countries = ["VE", "EC", "BO", "UY", "PY", "CU", "DO", "GT", "SV", "HN", "NI", "CR", "PA", "HT", "PR", "BZ", "GF", "FK"]
 units = "metric"
 region = "latin-america"
 picture = "core.region-latin-america/casa-de-laje"
 buildings = "LatinAmerica"       # the building tradition generated buildings are drawn in
 traffic = "right"
+traffic_exceptions = ["FK"]   # these keep to the other side
 packages = ["core.region-latin-america", "core.europe-signs", "core.names"]
 
 [markings]

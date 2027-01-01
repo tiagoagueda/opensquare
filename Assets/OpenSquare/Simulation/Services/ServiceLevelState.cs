@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Services;
@@ -72,7 +73,8 @@ namespace OpenSquare.Simulation.Services
     public sealed class ServiceLevelSaveSection : SaveSection
     {
         public override string Id => "services.levels";
-        public override int Version => 1;
+        // 2: written since the ruleset decides who runs schools and universities (#1583); the layout is version 1's.
+        public override int Version => 2;
 
         /// <summary>Right after the service buildings (430).</summary>
         public override int Order => 431;
@@ -82,7 +84,13 @@ namespace OpenSquare.Simulation.Services
         public override void Read(SaveReader r)
         {
             BinaryReader i = r.In;
-            ServiceLevelStore.Replace(r.EntityManager, ServiceLevels.Read(i));
+            ServiceLevels levels = ServiceLevels.Read(i);
+            if (r.Version < 2)
+            {
+                foreach (string id in levels.Reduced.Select(l => l.Key).Where(ServiceBuildingSaveSection.PassedToTheState).ToList()) levels.Set(id, ServiceLevels.FullBp);
+            }
+
+            ServiceLevelStore.Replace(r.EntityManager, levels);
         }
 
         public override void ReadMissing(SaveReader r) => ServiceLevelStore.Replace(r.EntityManager, new ServiceLevels());

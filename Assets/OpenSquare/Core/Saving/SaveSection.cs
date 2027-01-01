@@ -54,6 +54,12 @@ namespace OpenSquare.Core.Saving
         /// </summary>
         public virtual ComponentType[] OwnedComponents => Array.Empty<ComponentType>();
 
+        /// <summary>
+        /// Whether a save has no such section when <see cref="Write"/> wrote nothing at all, so that a city that does not use
+        /// it saves to the bytes it did before the section existed; a load then calls <see cref="ReadMissing"/> (#1729).
+        /// </summary>
+        public virtual bool LeftOutWhenEmpty => false;
+
         /// <summary>Writes this system's state.</summary>
         public abstract void Write(SaveWriter writer);
 

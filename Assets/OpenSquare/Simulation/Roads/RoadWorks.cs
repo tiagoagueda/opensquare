@@ -8,7 +8,9 @@ namespace OpenSquare.Simulation.Roads
     /// Works on a road segment (#152): a new road being built, a rebuild, repairs
     /// (#154). From <see cref="StartMs"/> on the calendar for <see cref="Days"/>;
     /// the segment is closed meanwhile, all of it, or (phased works) half its
-    /// cross-section at a time (<see cref="RoadWorksRules.ClosedStrips"/>). Removed
+    /// cross-section at a time (<see cref="RoadWorksRules.ClosedStrips"/>). Night
+    /// works (#1745) close it only in their hours of the night and leave it open
+    /// by day (<see cref="Night"/>, <see cref="Open"/>). Removed
     /// when the works are done (<see cref="RoadWorksSystem"/>). Saved in the
     /// <c>core.roadworks</c> section.
     /// </summary>
@@ -27,6 +29,34 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>The half being worked on (0 or 1) as the lane network has it; moved on by <see cref="RoadWorksSystem.Run"/>.</summary>
         public byte Phase;
+
+        // ---- core.roadworks v2 (#1745) -------------------------------------
+
+        /// <summary>
+        /// Night works: the segment is closed only from this minute of the day up to <see cref="NightTo"/>, over
+        /// midnight when that is earlier, and open the rest of the day. The same minute twice (0 and 0 in every
+        /// other works, and in saves from before): closed all day.
+        /// </summary>
+        public short NightFrom, NightTo;
+
+        /// <summary>
+        /// Night works that works closing the segment all day joined, or that joined such works: it is closed all
+        /// day until this calendar time, and only at night after. 0 for none.
+        /// </summary>
+        public long DayUntilMs;
+
+        /// <summary>
+        /// Night works outside their hours: the segment is open to traffic now. Kept by
+        /// <see cref="RoadWorksSystem"/> (when works start, and every game second), so that what the lane network
+        /// closes (<see cref="RoadWorksSystem.Closures"/>) needs no clock.
+        /// </summary>
+        public bool Open;
+
+        /// <summary>Night works: closed in their hours of the night only.</summary>
+        public readonly bool Night => NightFrom != NightTo;
+
+        /// <summary>Whether the works leave the segment open at <paramref name="nowMs"/> (<see cref="RoadWorksRules.NightWorksOpen"/>).</summary>
+        public readonly bool OpenAt(long nowMs, bool nights) => RoadWorksRules.NightWorksOpen(NightFrom, NightTo, DayUntilMs, nowMs, nights);
 
         /// <summary>The calendar time the works end.</summary>
         public readonly long EndMs => StartMs + Days * GameCalendar.MsPerDay;

@@ -52,6 +52,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>Wagons of a freight train.</summary>
         public static int WagonsOf(TransitVehicleType train) => Math.Max(1, train.Cars - train.EndCars);
 
+        /// <summary>Seconds before the goods of a train are worked: the shunting and its cuts over the terminal's tracks.</summary>
+        internal static long LeadSeconds(TerminalModel work, TransitVehicleType train) => Shunt(work) + Cuts(work.CutsOf(null, train.LengthMetres));
+
         static long LoadingLead(TerminalModel work, int cuts, bool unloaded, int cutsMade) => unloaded ? Cuts(cuts - Math.Max(0, cutsMade)) : Shunt(work) + Cuts(cuts);
 
         static long Shunt(TerminalModel work) => FreightPlaceRules.Current.ShuntSeconds(work.Parcels ? LoadingPlaceKind.ParcelPlatform : LoadingPlaceKind.None);

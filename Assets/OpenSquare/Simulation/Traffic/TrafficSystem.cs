@@ -99,7 +99,6 @@ namespace OpenSquare.Simulation.Traffic
             DemoGrid = null;
             DemoActive = false;
             Sim = null;
-            m_TollCentsBooked = 0;
             m_Lanes = null;
         }
 
@@ -150,12 +149,12 @@ namespace OpenSquare.Simulation.Traffic
                 // Delivery windows (issue #182): the district's, by the calendar of the clock.
                 WindowAt = DeliveryWindowAt,
                 Calendar = CalendarNow,
+                Detail = () => m_ClockQuery.IsEmptyIgnoreFilter ? Core.Calendar.SimulationDetail.Full : m_ClockQuery.GetSingleton<SimClock>().Detail,
             };
             // Lorries by car shuttle where one beats the road (#1197, CarShuttleSystem.TakeLorry).
-            Freight.Shuttle = (shipment, vehicle, handling, from, to, tick) =>
-                !DemoActive && (OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.TakeLorry(shipment, vehicle, handling, from, to, TravelTimes, tick) ?? false);
+            Freight.Shuttle = (lorry, tick) => DemoActive ? default : OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.TakeLorry(lorry, TravelTimes, tick) ?? default;
             // Lorries to and from beyond the map by rolling road (#1363, CarShuttleSystem.TakeRollingRoad).
-            Freight.RollingRoad = (shipment, vehicle, handling, tick) => !DemoActive && TakeRollingRoad(shipment, vehicle, handling, tick);
+            Freight.RollingRoad = (lorry, tick) => DemoActive ? default : OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.TakeRollingRoad(lorry, TravelTimes, tick) ?? default;
             m_ClockQuery = GetEntityQuery(typeof(SimClock));
             TravelTimes = new TrafficTravelTimes(() => Sim)
             {
@@ -169,17 +168,10 @@ namespace OpenSquare.Simulation.Traffic
 
             // As boats (#955) they come in and go out where that lane leaves the map.
             Freight.SeaExit = SeaLaneExit;
-        }
 
-        /// <summary>Asks the car shuttles for a train past the map edge for one lorry of a shipment (#1363), by the good it carries and the end of it that is a firm.</summary>
-        bool TakeRollingRoad(Shipment shipment, Core.Transport.DeliveryVehicle vehicle, float handlingSeconds, ulong tick)
-        {
-            OpenSquare.Simulation.Transport.CarShuttleSystem shuttles = OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World);
-            System.Collections.Generic.IReadOnlyList<GoodDef> goods = EconomySession.Current?.Catalog?.Goods;
-            if (shuttles == null || goods == null || shipment.Good < 0 || shipment.Good >= goods.Count) return false;
-            bool import = shipment.FromFirm < 0;
-            return shuttles.TakeRollingRoad(shipment.Id, vehicle, handlingSeconds, goods[shipment.Good], import ? shipment.To : shipment.From, import ? shipment.From : shipment.To,
-                import ? Core.Freight.FreightDirection.Import : Core.Freight.FreightDirection.Export, TravelTimes, tick);
+            // Air cargo (#1421): the sheds of the city's airports, and the planes its goods are aboard.
+            Freight.Airports = () => OpenSquare.Simulation.Transport.AirportSystem.Of(World)?.Book;
+            Freight.FlyingPlane = PlaneFlies;
         }
 
         /// <summary>Where a sea link's lane leaves the map (#223), or null when the connections do not say.</summary>
@@ -299,9 +291,7 @@ namespace OpenSquare.Simulation.Traffic
                 new Unity.Mathematics.float3(report.Worst.X, report.Worst.Y, report.Worst.Z), "transport");
         }
 
-        long m_TollCentsBooked;
-
-        // Tolls collected at the city's barriers and gantries go to the municipal budget as a fee.
+        // Tolls collected at barriers and gantries on the city's own roads go to the municipal budget as a fee.
         void BookTolls()
         {
             if (Sim == null || DemoActive)
@@ -309,17 +299,10 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
-            long collected = Sim.Stats.TollCents;
-            if (collected < m_TollCentsBooked)
-            {
-                m_TollCentsBooked = 0; // a new simulation
-            }
-
-            long due = collected - m_TollCentsBooked;
+            long due = Sim.TakeCityTolls();
             if (due > 0)
             {
                 EconomySession.Current?.Budget?.Receive("fee:tolls", due);
-                m_TollCentsBooked = collected;
             }
         }
 
@@ -545,7 +528,6 @@ namespace OpenSquare.Simulation.Traffic
             if (lanes == null)
             {
                 Sim = null;
-                m_TollCentsBooked = 0;
                 return;
             }
 
@@ -702,7 +684,6 @@ namespace OpenSquare.Simulation.Traffic
                     Sim = TrafficSim.ReadState(br, network, version);
                     m_Lanes = singleton.Network;
                     m_Rules = rules;
-                    m_TollCentsBooked = Sim.Stats.TollCents;
                     ApplyStreetWater();
                     ApplyRoadSnow();
                     ApplyRoadWear();
@@ -753,6 +734,21 @@ namespace OpenSquare.Simulation.Traffic
             return result;
         }
 
+        static bool PlaneFlies(long id)
+        {
+            foreach (Core.Air.Aircraft plane in OpenSquare.Simulation.Transport.AirTrafficSession.Traffic.Aircraft)
+            {
+                if (plane.Id == id) return true;
+            }
+
+            return false;
+        }
+
+        protected override void OnDestroy()
+        {
+            if (Core.Air.AirFreight.Current == Freight?.Air) Core.Air.AirFreight.Current = null; // the city ends (#1421)
+        }
+
         // The economy forgets its services on every new game, so check each tick (three reference compares).
         void PlugIntoEconomy()
         {
@@ -767,6 +763,10 @@ namespace OpenSquare.Simulation.Traffic
                 services.Terminals = Freight.Rooms; // #1363
             }
 
+            // Air cargo (#1421): the trade the economy asks and the planes load from.
+            Freight.FollowEconomy();
+            PlugInAirCargo();
+
             if (services.Travel != TravelTimes)
             {
                 services.Travel = TravelTimes;
@@ -776,6 +776,17 @@ namespace OpenSquare.Simulation.Traffic
             {
                 services.Connections = ExternalConnections;
             }
+        }
+
+        /// <summary>
+        /// This city's air cargo is the one the economy and the planes use (#1421). Also as a game is loaded: the planes may
+        /// step before the traffic does, and would find no goods on a loaded game's first tick that an unsaved one has.
+        /// </summary>
+        internal void PlugInAirCargo()
+        {
+            EconomyServices services = EconomySession.Services;
+            if (services.Air != Freight.Air) services.Air = Freight.Air;
+            if (Core.Air.AirFreight.Current != Freight.Air) Core.Air.AirFreight.Current = Freight.Air;
         }
 
         /// <summary>The traffic of a world, or null when the world has no traffic system or no network yet.</summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Air;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Chronicle;
 using OpenSquare.Core.Disasters;
@@ -19,6 +20,7 @@ using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Simulation.Disasters;
 using OpenSquare.Simulation.People;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Underground;
 using Unity.Collections;
 using Unity.Entities;
@@ -78,6 +80,9 @@ namespace OpenSquare.Simulation.Chronicle
         // The road segments a waiting opening was last seen building: all gone means it was pulled down. Found again after a load.
         readonly Dictionary<ProjectOpening, List<Entity>> m_Building = new Dictionary<ProjectOpening, List<Entity>>();
 
+        // The same of the airports, heliports and seaplane bases still being built (#1703).
+        readonly HashSet<ProjectOpening> m_AirBuilding = new HashSet<ProjectOpening>();
+
         protected override void OnCreate()
         {
             m_Clock = GetEntityQuery(ComponentType.ReadOnly<SimClock>());
@@ -120,11 +125,27 @@ namespace OpenSquare.Simulation.Chronicle
             if (chronicle.WaitingOpenings.Count == 0)
             {
                 m_Building.Clear();
+                m_AirBuilding.Clear();
                 return;
             }
 
+            long today = GameCalendar.DayNumber(nowMs);
+
             foreach (ProjectOpening opening in new List<ProjectOpening>(chronicle.WaitingOpenings))
             {
+                bool? air = AirportOpen(EntityManager, opening, today);
+                if (air == false)
+                {
+                    m_AirBuilding.Add(opening);
+                    continue;
+                }
+
+                if (m_AirBuilding.Remove(opening) && air == null)
+                {
+                    chronicle.CancelOpening(opening);
+                    continue;
+                }
+
                 if (StillBuilding(opening)) continue;
                 if (m_Building.TryGetValue(opening, out List<Entity> seen))
                 {
@@ -138,6 +159,43 @@ namespace OpenSquare.Simulation.Chronicle
 
                 if (chronicle.Open(opening, nowMs)) Announce(opening, nowMs);
             }
+        }
+
+        /// <summary>
+        /// Whether the airport, heliport or seaplane base a project built takes flights on day <paramref name="today"/>
+        /// (issue #1703: the ribbon is cut when it opens, not when it is ordered); null when none stands at its place.
+        /// Found by the place the commands report: the main runway's middle, the first pad, the first waterlane's middle.
+        /// </summary>
+        internal static bool? AirportOpen(EntityManager em, ProjectOpening opening, long today)
+        {
+            if (opening.Tag != ProjectTags.Transport || !opening.HasPlace) return null;
+            bool Here(float x, float z) => math.distancesq(new float2(x, z), new float2(opening.X, opening.Z)) < 1f;
+            foreach (Airport a in AirportEditor.Book(em).All)
+            {
+                if (Here(a.Runway.CentreX, a.Runway.CentreZ)) return a.IsOpenOn(today);
+            }
+
+            HeliShuttleSystem helicopters = HeliShuttleSystem.Of(em.World);
+            if (helicopters != null)
+            {
+                foreach (Heliport h in helicopters.Heliports.All)
+                {
+                    if (Here(h.At.x, h.At.z)) return today >= h.OpensDay;
+                }
+            }
+
+            SeaplaneSystem seaplanes = SeaplaneSystem.Of(em.World);
+            if (seaplanes != null)
+            {
+                foreach (SeaplaneBase b in seaplanes.Book.Bases)
+                {
+                    AirportPart lane = b.Plan.First(AirportPartKind.Waterlane);
+                    if (lane == null || lane.Points.Count < 2) continue;
+                    if (Here((lane.Points[0].x + lane.Points[1].x) * 0.5f, (lane.Points[0].z + lane.Points[1].z) * 0.5f)) return b.IsOpenOn(today);
+                }
+            }
+
+            return null;
         }
 
         // Roads and tracks open when the works that started as they were paid for are done,

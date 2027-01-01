@@ -40,15 +40,8 @@ namespace OpenSquare.Core.Freight
 
         public static bool IsValid(FreightStorageKind kind) => (int)kind < Count;
 
-        /// <summary>Whether it can be drawn in this version: tanks wait for their danger zones (phase 3), pens for #1365.</summary>
-        public static bool Enabled(FreightStorageKind kind) => kind switch
-        {
-            FreightStorageKind.None => false,
-            FreightStorageKind.Tank => false,
-            FreightStorageKind.GasTank => false,
-            FreightStorageKind.Pen => false,
-            _ => IsValid(kind),
-        };
+        /// <summary>Whether it can be drawn in this version: all of them.</summary>
+        public static bool Enabled(FreightStorageKind kind) => kind != FreightStorageKind.None && IsValid(kind);
 
         /// <summary>Built in fixed sizes (<see cref="StorageRule.Steps"/>), not drawn to a size.</summary>
         public static bool IsStepped(FreightStorageKind kind) =>
@@ -68,6 +61,14 @@ namespace OpenSquare.Core.Freight
             FreightStorageKind.Pen => stock == StockClass.Livestock,
             FreightStorageKind.TrailerPark => stock == StockClass.Trailer,
             _ => false,
+        };
+
+        /// <summary>The class whose goods lie in the same stores: general and chilled goods share sheds, so what one takes the other has not (#1695). None for a class with stores of its own.</summary>
+        public static StockClass SharesWith(StockClass stock) => stock switch
+        {
+            StockClass.General => StockClass.Chilled,
+            StockClass.Chilled => StockClass.General,
+            _ => StockClass.None,
         };
 
         /// <summary>The flags a kind can have; those of this version: <see cref="FreightPlaceRules.FlagsOf(FreightStorageKind)"/>.</summary>

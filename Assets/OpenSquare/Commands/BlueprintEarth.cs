@@ -74,7 +74,7 @@ namespace OpenSquare.Commands
                 }
 
                 float reach = Clear + (float)patch.Blend;
-                PropObstacles standing = PropSiting.Obstacles(em, Bounds(field) + new float4(-reach, -reach, reach, reach), exceptPlacedId);
+                PropObstacles standing = PropSiting.Obstacles(em, Bounds(field) + new float4(-reach, -reach, reach, reach), exceptPlacedId, terminals: true);
                 m_Patches.Add((patch, field, standing.Count > 0 ? standing : null));
             }
         }
@@ -119,6 +119,20 @@ namespace OpenSquare.Commands
             }
 
             return (water, stands);
+        }
+
+        /// <summary>How high the ground will lie at a point once it is moved, for what is dug under it (#1688).</summary>
+        public double HeightAfter(double x, double z)
+        {
+            var p = new float2((float)x, (float)z);
+            float height = MapSession.GroundHeight(p.x, p.y);
+            foreach ((GroundPatch patch, GroundField field, PropObstacles standing) in m_Patches)
+            {
+                float4 b = Bounds(field);
+                if (p.x >= b.x && p.y >= b.y && p.x <= b.z && p.y <= b.w) height = Target(patch, field, standing, p, height);
+            }
+
+            return height;
         }
 
         TerraformResult Grade(GroundPatch patch, GroundField field, PropObstacles standing, TerraformContext context, bool apply) =>

@@ -101,6 +101,24 @@ namespace OpenSquare.Tests
             Assert.That(Kit("").Traffic, Is.Null, "says nothing");
         }
 
+        [Test]
+        public void AKitsCountriesMayDriveOnTheOtherSide()
+        {
+            // The Pacific islands share a kit that keeps left, but a few of them keep right (#1503).
+            RegionKit kit = Kit("countries = [\"FJ\", \"VU\"]\ntraffic = \"left\"\ntraffic_exceptions = [\"vu\"]\n");
+            var catalog = new RegionKitCatalog();
+            catalog.Add(kit);
+            Assert.That(kit.Traffic, Is.EqualTo(TrafficSide.Left));
+            Assert.That(kit.TrafficExceptions, Is.EqualTo(new[] { "VU" }));
+            Assert.That(catalog.TrafficFor("FJ"), Is.EqualTo(TrafficSide.Left));
+            Assert.That(catalog.TrafficFor("VU"), Is.EqualTo(TrafficSide.Right));
+            Assert.That(catalog.TrafficFor("vu"), Is.EqualTo(TrafficSide.Right), "whatever the case of the code");
+            Assert.That(catalog.TrafficFor("AU"), Is.Null, "no kit");
+        }
+
+        [TestCase("countries = [\"VU\"]\ntraffic_exceptions = [\"VU\"]")]
+        [TestCase("countries = [\"FJ\"]\ntraffic = \"left\"\ntraffic_exceptions = [\"VU\"]")]
+        [TestCase("countries = [\"FJ\"]\ntraffic = \"left\"\ntraffic_exceptions = \"FJ\"")]
         [TestCase("region = \"asia\"")]
         [TestCase("traffic = \"middle\"")]
         [TestCase("picture = \"machiya\"")]

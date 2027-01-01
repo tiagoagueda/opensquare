@@ -382,6 +382,7 @@ namespace OpenSquare.Presentation.Transport
             if (m_PlanBack == null || m_PlanOut == null || Plan.Stops.Back.Count == 0) return false;
             Core.Setup.TrafficSides sides = Core.Setup.GameSetup.Current.TrafficSides;
             bool left = (TransitSystems.Of(Plan.Mode).StreetTrack ? sides.Tram : sides.Road) == Core.Setup.TrafficSide.Left;
+            left ^= TransportEditor.OtherSideThan(World.DefaultGameObjectInjectionWorld.EntityManager, left, at, TransitSystems.Of(Plan.Mode).StreetTrack); // #1729
             m_PlanOut.Project(at.xz, out float outAway, out float outSide);
             m_PlanBack.Project(at.xz, out float backAway, out float backSide);
             bool fitsOut = outAway <= LineWizard.OnWayMetres && LineWizard.RightSide(outSide, left);

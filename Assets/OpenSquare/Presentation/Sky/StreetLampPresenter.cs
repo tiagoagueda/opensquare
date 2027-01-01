@@ -27,9 +27,9 @@ namespace OpenSquare.Presentation.Sky
     /// head of boxes stands in while the model loads or when the pack is
     /// missing. A road with automatic lamps (#1146) has them only along the stretches the simulation
     /// lights (<see cref="Simulation.Roads.StreetLighting.LitSpans"/>): through towns, near junctions and
-    /// at tunnels, none across open country. No lamps stand over a tunnel; a tunnel is lit inside, a ceiling
-    /// row of lights brighter and closer at its portals (road and tram tunnels) or
-    /// walkway lights on its wall (railway tunnels, #1152). Reads the road graph, never writes it.
+    /// at tunnels, none across open country. No lamps stand over a tunnel; a tunnel is lit inside by the lamps
+    /// of its bores, which are fixed to their lining and drawn with it (<see cref="Core.Underground.TunnelInsides"/>, #1679).
+    /// Reads the road graph, never writes it.
     /// </summary>
     public sealed class StreetLampPresenter : MonoBehaviour
     {
@@ -51,16 +51,6 @@ namespace OpenSquare.Presentation.Sky
 
         const float PoolRadius = 12f;
 
-        /// <summary>Tunnel lights: how far apart along the road (metres), how close in the threshold zone at each portal and how far that reaches.</summary>
-        const float TunnelStep = 6f, ThresholdReach = 30f;
-        const int InnerEvery = 2;
-
-        /// <summary>A tunnel light's glow radius inside the tunnel and in a threshold zone, and the radius of its pool of light, metres.</summary>
-        const float TunnelGlow = 1.2f, ThresholdGlow = 2.0f, TunnelPoolRadius = 7f;
-
-        /// <summary>How far below the tunnel roof a light hangs, metres; and where a railway tunnel's walkway lights are: height above the rails and in from the wall.</summary>
-        const float CeilingDrop = 0.4f, WalkwayHeight = 1.5f, WalkwayInset = 0.35f, WalkwayStep = 24f;
-
         /// <summary>The pool's light volume reaches this far below the road and up to the lamp head.</summary>
         const float PoolBelow = 3f;
         const float HeadGlowRadius = 1.4f;
@@ -70,14 +60,7 @@ namespace OpenSquare.Presentation.Sky
         readonly List<Matrix4x4> m_Poles = new List<Matrix4x4>();
         readonly List<Matrix4x4> m_Pools = new List<Matrix4x4>();
         readonly List<Matrix4x4> m_Heads = new List<Matrix4x4>();
-
-        /// <summary>Lights inside tunnels: the fixtures (drawn by day too), their glow and their pools of light (at night, with the street lights).</summary>
-        readonly List<Matrix4x4> m_Fixtures = new List<Matrix4x4>();
-        readonly List<Matrix4x4> m_TunnelHeads = new List<Matrix4x4>();
-        readonly List<Matrix4x4> m_TunnelPools = new List<Matrix4x4>();
-        Material m_FixtureMaterial;
         readonly List<SitingStrip> m_Strips = new List<SitingStrip>();
-        readonly List<(float3 position, float3 direction, bool inside)> m_Samples = new List<(float3, float3, bool)>();
 
         /// <summary>Each lamp's column model placement, and from it each of the model's parts' matrices (rebuilt with the lamps or the model).</summary>
         readonly List<Matrix4x4> m_Columns = new List<Matrix4x4>();
@@ -99,12 +82,11 @@ namespace OpenSquare.Presentation.Sky
         /// again (<see cref="m_ListsDirty"/>) or the column model changes.
         /// </summary>
         readonly ChunkedInstances m_PoleChunks = new ChunkedInstances(), m_PoolChunks = new ChunkedInstances(), m_HeadChunks = new ChunkedInstances();
-        readonly ChunkedInstances m_FixtureChunks = new ChunkedInstances(), m_TunnelPoolChunks = new ChunkedInstances(), m_TunnelHeadChunks = new ChunkedInstances();
         readonly List<ChunkedInstances> m_ColumnPartChunks = new List<ChunkedInstances>();
         bool m_ListsDirty = true;
 
         /// <summary>
-        /// Lamp columns and tunnel fixtures farther than this from the camera are not drawn, metres (issue #1124):
+        /// Lamp columns farther than this from the camera are not drawn, metres (issue #1124):
         /// there an 8 m column is about four pixels high and a tenth of one wide at 1080p. Their glow and pools of
         /// light are drawn at any distance, so a lit city still shows from afar.
         /// </summary>
@@ -137,7 +119,6 @@ namespace OpenSquare.Presentation.Sky
             m_HeadMaterial.SetFloat("_Intensity", 1.6f);
             m_HeadMaterial.SetFloat("_Billboard", 1f);
             m_HeadMaterial.SetFloat("_Falloff", 2.5f);
-            m_FixtureMaterial = CityMaterials.Unlit(new Color(1f, 0.93f, 0.8f));
         }
 
         void OnDestroy()
@@ -155,22 +136,10 @@ namespace OpenSquare.Presentation.Sky
             using var timing = DrawTimings.Measure(DrawTimings.Lamps);
             Rebuild();
             if (m_ListsDirty) ChunkLists();
-            bool anyLight = m_Poles.Count > 0 || m_Fixtures.Count > 0;
-            bool lit = SkyPresenter.StreetLights > 0.01f && anyLight;
+            bool lit = SkyPresenter.StreetLights > 0.01f && m_Poles.Count > 0;
             UseDepth(lit);
-            if (m_Fixtures.Count > 0)
-            {
-                Draw(m_Box, 0, m_FixtureMaterial, m_FixtureChunks, ShadowCastingMode.Off, DetailDistance);
-            }
-
             if (m_Poles.Count == 0)
             {
-                if (lit)
-                {
-                    Draw(m_Box, 0, m_PoolMaterial, m_TunnelPoolChunks, ShadowCastingMode.Off);
-                    Draw(m_Quad, 0, m_HeadMaterial, m_TunnelHeadChunks, ShadowCastingMode.Off);
-                }
-
                 return;
             }
 
@@ -199,13 +168,11 @@ namespace OpenSquare.Presentation.Sky
             {
                 Draw(m_Box, 0, m_PoolMaterial, m_PoolChunks, ShadowCastingMode.Off);
                 Draw(m_Quad, 0, m_HeadMaterial, m_HeadChunks, ShadowCastingMode.Off);
-                Draw(m_Box, 0, m_PoolMaterial, m_TunnelPoolChunks, ShadowCastingMode.Off);
-                Draw(m_Quad, 0, m_HeadMaterial, m_TunnelHeadChunks, ShadowCastingMode.Off);
             }
         }
 
         /// <summary>
-        /// The lamps' and tunnel lights' matrices sorted into map chunks (issue #1124), once each time they are
+        /// The lamps' matrices sorted into map chunks (issue #1124), once each time they are
         /// placed again: each frame only the chunks in view are drawn, instead of every lamp of the map.
         /// </summary>
         void ChunkLists()
@@ -214,9 +181,6 @@ namespace OpenSquare.Presentation.Sky
             m_PoleChunks.Set(m_Pole, m_Poles);
             m_PoolChunks.Set(m_Box, m_Pools);
             m_HeadChunks.Set(m_Quad, m_Heads);
-            m_FixtureChunks.Set(m_Box, m_Fixtures);
-            m_TunnelPoolChunks.Set(m_Box, m_TunnelPools);
-            m_TunnelHeadChunks.Set(m_Quad, m_TunnelHeads);
         }
 
         /// <summary>The pools read the camera's depth texture, which costs a little: asked for only while the lamps are lit.</summary>
@@ -280,7 +244,6 @@ namespace OpenSquare.Presentation.Sky
                 ColumnsVersion++;
                 m_Pools.Clear();
                 m_Heads.Clear();
-                ClearTunnelLights();
                 m_ColumnPartsDirty = true;
                 m_ListsDirty = true;
             }
@@ -314,7 +277,6 @@ namespace OpenSquare.Presentation.Sky
             ColumnsVersion++;
             m_Pools.Clear();
             m_Heads.Clear();
-            ClearTunnelLights();
             m_ColumnPartsDirty = true;
             m_ListsDirty = true;
 
@@ -337,10 +299,6 @@ namespace OpenSquare.Presentation.Sky
                 // How far under the ground the road is in its tunnel: never (infinity) for a road in the open.
                 float tunnelFrom = hasMap ? Simulation.Underground.UndergroundTunnels.TunnelFrom(em, entity) : float.PositiveInfinity;
                 bool tunnelled = !float.IsPositiveInfinity(tunnelFrom) && segment.Vertical.Tunnels();
-                if (tunnelled && !section.Unlit)
-                {
-                    AddTunnelLights(segment, section, tunnelFrom);
-                }
 
                 // Railways and tram track of their own are not lit like streets, nor a road whose lamps
                 // the player turned off (#435); an automatic road only along its lit stretches (#1146).
@@ -424,96 +382,6 @@ namespace OpenSquare.Presentation.Sky
                 m_Pools.Add(Matrix4x4.TRS(new Vector3(head.x, (top + bottom) * 0.5f, head.z), Quaternion.identity,
                     new Vector3(PoolRadius, (top - bottom) * 0.5f, PoolRadius)));
             }
-        }
-
-        /// <summary>
-        /// Lights inside a tunnel (#1152). A road or tram tunnel has two rows of fixtures under its roof, over
-        /// the carriageway, every other sample (12 m) inside and at every sample (6 m) and larger in the
-        /// threshold zone at each portal, as tunnel lighting is. A railway tunnel has only walkway lights, low on
-        /// its wall, every <see cref="WalkwayStep"/> metres, alternating sides.
-        /// </summary>
-        void AddTunnelLights(in RoadSegment segment, CrossSection section, float tunnelFrom)
-        {
-            Bezier3 curve = segment.TrimmedCurve;
-            float length = curve.Length();
-            if (length < 1f)
-            {
-                return;
-            }
-
-            bool rail = section.Network == Core.Roads.Lanes.TrackNetwork.Rail;
-            float step = rail ? WalkwayStep : TunnelStep;
-            int count = Mathf.Max(1, Mathf.RoundToInt(length / step));
-            step = length / count;
-            m_Samples.Clear();
-            for (int i = 0; i <= count; i++)
-            {
-                float t = i * step / length;
-                float3 p = curve.Position(t);
-                float3 d = curve.Direction(t);
-                bool inside = MapSession.GroundHeight(p.x, p.z) - p.y >= tunnelFrom;
-                m_Samples.Add((p, d, inside));
-            }
-
-            float2 edges = section.CarriagewayEdges();
-            float clearance = RoadEngineering.MinClearance(section.Class);
-            int reach = Mathf.CeilToInt(ThresholdReach / step);
-            for (int i = 0; i < m_Samples.Count; i++)
-            {
-                (float3 p, float3 d, bool inside) = m_Samples[i];
-                if (!inside)
-                {
-                    continue;
-                }
-
-                float3 right = Bezier3.RightOf(d);
-                if (rail)
-                {
-                    // Walkway lights: on the wall, one side then the other.
-                    float x = (i % 2 == 0 ? 1f : -1f) * (section.HalfWidth - WalkwayInset);
-                    float3 at = p + right * x;
-                    AddTunnelLight(at + new float3(0f, WalkwayHeight, 0f), d, TunnelGlow * 0.6f, 4f, 0.5f);
-                    continue;
-                }
-
-                bool threshold = false;
-                for (int k = Mathf.Max(0, i - reach); k <= Mathf.Min(m_Samples.Count - 1, i + reach) && !threshold; k++)
-                {
-                    threshold = !m_Samples[k].inside;
-                }
-
-                if (!threshold && i % InnerEvery != 0)
-                {
-                    continue;
-                }
-
-                float glow = threshold ? ThresholdGlow : TunnelGlow;
-                float roof = p.y + math.max(4.5f, clearance) - CeilingDrop;
-                for (int row = 0; row < 2; row++)
-                {
-                    float x = math.lerp(edges.x, edges.y, row == 0 ? 0.25f : 0.75f);
-                    float3 at = p + right * x;
-                    AddTunnelLight(new float3(at.x, roof, at.z), d, glow, roof - p.y + 1f, 0.3f);
-                }
-            }
-        }
-
-        /// <summary>One tunnel light: a flat fixture along the road, its glow and a pool of light below it down to <paramref name="below"/> metres.</summary>
-        void AddTunnelLight(float3 at, float3 direction, float glow, float below, float fixtureHalfLength)
-        {
-            Quaternion yaw = Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.z) + Vector3.forward * 1e-4f, Vector3.up);
-            m_Fixtures.Add(Matrix4x4.TRS(new Vector3(at.x, at.y, at.z), yaw, new Vector3(0.12f, 0.04f, fixtureHalfLength)));
-            m_TunnelHeads.Add(Matrix4x4.TRS(new Vector3(at.x, at.y - 0.1f, at.z), Quaternion.identity, Vector3.one * glow));
-            float top = at.y, bottom = at.y - below;
-            m_TunnelPools.Add(Matrix4x4.TRS(new Vector3(at.x, (top + bottom) * 0.5f, at.z), Quaternion.identity,
-                new Vector3(TunnelPoolRadius, (top - bottom) * 0.5f, TunnelPoolRadius)));
-        }
-
-        void ClearTunnelLights()
-        {
-            m_Fixtures.Clear();
-            m_TunnelHeads.Clear();
-            m_TunnelPools.Clear();
         }
 
         /// <summary>A unit quad from -1 to 1 in X and Y, UVs 0 to 1.</summary>

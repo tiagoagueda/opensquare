@@ -488,6 +488,96 @@ namespace OpenSquare.Tests
             Assert.That(stepFree == null || stepFree.Rides < 2, Is.True, "no step-free way between the two platforms");
         }
 
+        // ---- the changes a stop's card shows (#1613) ---------------------------------------------------------------
+
+        const float ChangeMetres = 200f;
+
+        /// <summary>A station at (<paramref name="x"/>, 0) with its way in at the same place, down a flight of stairs, and gates that take <paramref name="gateSeconds"/>.</summary>
+        static StationWalk Gated(float x, float gateSeconds)
+        {
+            StationWalk w = StationWalk.Build(new[] { Platform(x, 0f) }, new[] { Part(StationPartKind.StreetEntranceStairs, x, 0f, new[] { 0 }, rise: 6f) }, Rules);
+            w.GateSeconds = gateSeconds;
+            return w;
+        }
+
+        /// <summary>
+        /// The walk of a change from line 1 at stop 1 to line 2 at stop 2, 200 m along a street, as a stop's card shows it and as
+        /// a rider's route counts it. A null walk graph: a stop on the street.
+        /// </summary>
+        static (float shown, float route) Change(StationWalk from, StationWalk to, bool hub = false)
+        {
+            var g = new TransitGraph();
+            g.AddStop(1, 0f, 0f);
+            g.AddStop(2, ChangeMetres, 0f);
+            g.AddStop(3, -StationGap, 0f);
+            g.AddStop(4, ChangeMetres, StationGap);
+            g.AddLine(Line(1, null, 3, 1));
+            g.AddLine(Line(2, null, 2, 4));
+            if (from != null) g.SetStationWalk(1, from);
+            if (to != null) g.SetStationWalk(2, to);
+            if (hub)
+            {
+                var hubs = new TransitHubs();
+                hubs.Create("", new[] { new HubMember(HubMemberKind.Stop, 1, HubPart.Rail, 0f, 0f), new HubMember(HubMemberKind.Stop, 2, HubPart.Rail, ChangeMetres, 0f) }, out _);
+                Assert.That(hubs.ApplyTo(g), Is.True);
+            }
+
+            var street = new TravelGraph();
+            street.AddBothWays(street.AddNode(0f, 0f), street.AddNode(ChangeMetres, 0f), JourneyPlanner.WalkSeconds(ChangeMetres));
+            RouteGraph routes = RouteGraphBuilder.Build(street, null, null, g, new RouteGraphOptions { Platforms = Rules });
+            RouteResult r = new RouteSearch(routes).Find(new RouteQuery(-StationGap, 0f, ChangeMetres, StationGap, RouteModes.Walk | RouteModes.Transit), new RouteCosts());
+            Assert.That(r?.Rides, Is.EqualTo(2), "one change");
+
+            var near = new NearbyStop { X = ChangeMetres, InsideSeconds = g.StopOf(2).InsideSeconds, Walk = to, SameHub = hub, Lines = new List<StopLine> { new StopLine { Line = 2, HeadwaySeconds = 300 } } };
+            TransferOption shown = StopTransfers.Options(0f, 0f, null, new List<NearbyStop> { near }, g.StopOf(1).InsideSeconds).Single();
+            return (shown.WalkSeconds, r.ToJourney().TransferWalkSeconds);
+        }
+
+        [Test]
+        public void AShownChangeCountsTheGatesOfTheStationChangedTo()
+        {
+            float gate = Rules.Fares.GateSeconds;
+            (float shown, float route) open = Change(Gated(0f, 0f), Gated(ChangeMetres, 0f)), shut = Change(Gated(0f, gate), Gated(ChangeMetres, gate));
+            Assert.That(open.shown, Is.EqualTo(open.route).Within(0.01f), "no gates, or open ones");
+            Assert.That(shut.shown, Is.EqualTo(shut.route).Within(0.01f));
+            Assert.That(shut.shown - open.shown, Is.EqualTo(gate).Within(0.01f), "in at the second station; out of the first without waiting");
+
+            (float shown, float route) fromStreet = Change(null, Gated(ChangeMetres, gate));
+            Assert.That(fromStreet.shown, Is.EqualTo(fromStreet.route).Within(0.01f), "from a stop on the street");
+        }
+
+        [Test]
+        public void AShownChangeThatPassesNoGateIsAsBefore()
+        {
+            (float shown, float route) stops = Change(null, null);
+            Assert.That(stops.shown, Is.EqualTo(JourneyPlanner.WalkSeconds(ChangeMetres)).Within(0.01f));
+            Assert.That(stops.shown, Is.EqualTo(stops.route).Within(0.01f));
+
+            (float shown, float route) wayOut = Change(Gated(0f, Rules.Fares.GateSeconds), null);
+            Assert.That(wayOut.shown, Is.EqualTo(Change(Gated(0f, 0f), null).shown), "out through the gates to a stop on the street");
+            Assert.That(wayOut.shown, Is.EqualTo(wayOut.route).Within(0.01f));
+        }
+
+        [Test]
+        public void AShownChangeWithinAHubPassesNoGate()
+        {
+            float gate = Rules.Fares.GateSeconds;
+            (float shown, float route) open = Change(Gated(0f, 0f), Gated(ChangeMetres, 0f), hub: true), shut = Change(Gated(0f, gate), Gated(ChangeMetres, gate), hub: true);
+            Assert.That(shut.route, Is.EqualTo(open.route), "the route stays inside");
+            Assert.That(shut.shown, Is.EqualTo(open.shown));
+        }
+
+        [Test]
+        public void TheGatesCountInTheOrderOfTheChanges()
+        {
+            StationWalk station = Gated(ChangeMetres, 4f);
+            NearbyStop Near(float x, int line, int headway, StationWalk walk) =>
+                new NearbyStop { X = x, Walk = walk, Lines = new List<StopLine> { new StopLine { Line = line, HeadwaySeconds = headway } } };
+            List<TransferOption> o = StopTransfers.Options(0f, 0f, null, new List<NearbyStop> { Near(ChangeMetres, 1, 240, station), Near(-ChangeMetres, 2, 244, null) });
+            Assert.That(o.Select(x => x.Line), Is.EqualTo(new[] { 2, 1 }), "2 s less to wait, 4 s at the gates");
+            Assert.That(o[1].StairSeconds, Is.EqualTo(4f).Within(0.01f), "shown with the stairs");
+        }
+
         /// <summary>#1534: where people come onto a platform: its stairs, not the footbridge's middle, and nothing of another platform's.</summary>
         [Test]
         public void ThePlacesPeopleComeOntoAPlatformAreItsClimbs()

@@ -141,13 +141,18 @@ namespace OpenSquare.Tests
             for (int j = 0; j < v.Joints.Length; j++)
             {
                 if (!s.Ends.TryGetValue(j + 1, out List<float2> ahead) || !s.Ends.TryGetValue(j + 2, out List<float2> behind)) continue;
-                float joint = (float)v.Joints[j];
-                List<float2> a = Hull(ahead.Where(q => q.y <= joint + EndReach).Select(q => OnTheGround(p[j], q))),
-                    b = Hull(behind.Where(q => q.y >= joint - EndReach).Select(q => OnTheGround(p[j + 1], q)));
-                worst = math.max(worst, math.max(Into(a, b), Into(b, a)));
+                worst = math.max(worst, EndsInto(ahead, p[j], behind, p[j + 1], (float)v.Joints[j]));
             }
 
             return worst == float.MinValue ? -1f : worst;
+        }
+
+        /// <summary>How far two bodies' ends about <paramref name="z"/> reach into each other from above, metres.</summary>
+        static float EndsInto(List<float2> ahead, SectionPose front, List<float2> behind, SectionPose back, float z)
+        {
+            List<float2> a = Hull(ahead.Where(q => q.y <= z + EndReach).Select(q => OnTheGround(front, q))),
+                b = Hull(behind.Where(q => q.y >= z - EndReach).Select(q => OnTheGround(back, q)));
+            return math.max(Into(a, b), Into(b, a));
         }
 
         /// <summary>How much of a body's end is measured at a gangway, metres from the joint.</summary>
@@ -360,7 +365,8 @@ namespace OpenSquare.Tests
                 VehicleSections v = s.Asset.Spec.Sections;
                 if (s.Model.Sections.Count != v.Count) problems.Add($"{id}: {s.Model.Sections.Count} section nodes for {v.Count} sections");
                 if (s.Model.MeshesOutsideSections != 0) problems.Add($"{id}: {s.Model.MeshesOutsideSections} meshes stay behind when it bends");
-                int bellows = s.Asset.Spec.Passengers > 4 && s.Asset.Role != "fire" ? v.Joints.Length : 0;   // a gangway on what carries passengers, none behind a lorry's cab or a tiller's crew cab
+                // A gangway on what carries passengers, none behind a lorry's cab or a tiller's crew cab; an articulated wagon's node holds the bogie its two bodies share (#1341).
+                int bellows = (s.Asset.Spec.Passengers > 4 && s.Asset.Role != "fire") || s.Asset.Role == "wagon" ? v.Joints.Length : 0;
                 if (s.Model.Bellows.Count != bellows) problems.Add($"{id}: {s.Model.Bellows.Count} bellows, {bellows} expected");
                 problems.AddRange(AssetChecks.Run(s.Asset, s.Model).Where(r => r.Code == "vehicle-sections").Select(r => $"{id}: {r}"));
             }
@@ -508,6 +514,30 @@ namespace OpenSquare.Tests
             }
 
             Report(problems, "bodies that hit each other");
+        }
+
+        [Test]
+        public void TheHalvesOfATwinLocomotiveDoNotRunIntoEachOtherOnTheTightestCurve()
+        {
+            // Its gangway hangs between the halves with the drawbar (#1736), so what may touch is sections 1 and 3.
+            var problems = new List<string>();
+            List<Shipped> twins = All().Where(x => x.Asset.Role == "locomotive").ToList();
+            Assert.That(twins, Is.Not.Empty);
+            foreach (Shipped s in twins)
+            {
+                AssetDefinition a = s.Asset;
+                float r = Radius(a), worst = float.MinValue, where = 0f;
+                foreach (float at in Along(a, r * math.PI / 2f))
+                {
+                    SectionPose[] p = Place(a, d => Corner(d, r), at);
+                    float c = EndsInto(s.Ends[1], p[0], s.Ends[3], p[2], 0f);
+                    if (c > worst) { worst = c; where = at; }
+                }
+
+                if (worst > Clash) problems.Add($"{a.Id}: the halves overlap {worst:0.00} m at {where} m on a {r} m curve");
+            }
+
+            Report(problems, "halves that hit each other");
         }
     }
 }

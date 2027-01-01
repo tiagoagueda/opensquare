@@ -19,6 +19,15 @@ namespace OpenSquare.Core.Terrain.Layers
         /// <summary>The territory layer value at a world position.</summary>
         public static byte At(TerrainMap map, float2 xz) => map.TerritoryCells.At(xz);
 
+        /// <summary>The sides of the road and track that what is built at a position is laid out for: its area's, over the map's (issue #1729).</summary>
+        public static Setup.TrafficSides SidesAt(TerrainMap map, float2 xz)
+        {
+            Setup.TrafficSides sides = Roads.SegmentSides.OfMap;
+            if (map == null || !map.Territory.AnySides) return sides;
+            Municipality area = map.Territory.Find(map.TerritoryCells.At(xz));
+            return area == null ? sides : area.Sides.Over(sides);
+        }
+
         /// <summary>
         /// Whether a world position is governed land: in the governed
         /// municipality, or in a neighbour a player or AI mayor governs

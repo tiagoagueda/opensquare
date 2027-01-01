@@ -101,6 +101,7 @@ namespace OpenSquare.UI
             SurfaceConsole.Register(); // #701, #702
             BlueprintMenu.RegisterConsole();   // #688
             AreaReplaceHud.RegisterConsole();   // #692
+            DrivingSideHud.RegisterConsole();   // #1729
 
             Register(new ConsoleCommand
             {

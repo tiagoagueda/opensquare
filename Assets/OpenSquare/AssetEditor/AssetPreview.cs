@@ -223,10 +223,33 @@ namespace OpenSquare.AssetEditor
             DepthLabelAt = (corners[1] + corners[2]) * 0.5f;
             HeightLabelAt = corners[1] + Vector3.up * (h * 0.5f);
 
-            // Underground: the footprint at ground level, at every basement floor and at the bottom.
-            if (m_Asset.UndergroundFootprint.Count >= 3)
+            // Underground: the footprint at ground level, at every basement floor and at the bottom; or, of a structure on piers,
+            // the box of each foundation (#1686), drawn from the asset's ground as the footprint is.
+            var lines = new List<Vector3>();
+            if (m_Asset.Foundations != null)
             {
-                var lines = new List<Vector3>();
+                foreach (AssetFoundation f in m_Asset.Foundations)
+                {
+                    float turn = (float)(f.Heading * System.Math.PI / 180.0), s = Mathf.Sin(turn), k = Mathf.Cos(turn);
+                    var foot = new Vector3[4];
+                    for (int i = 0; i < 4; i++)
+                    {
+                        // Its own z axis is turned from the model's +z towards its +x.
+                        double x = (i == 0 || i == 3 ? -1 : 1) * f.HalfX, z = (i < 2 ? -1 : 1) * f.HalfZ;
+                        foot[i] = ToUnity((f.X + x * k + z * s, f.Z - x * s + z * k));
+                    }
+
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Vector3 a = foot[i], b = foot[(i + 1) % 4], down = Vector3.down * (float)f.Depth;
+                        lines.Add(a); lines.Add(b);
+                        lines.Add(a + down); lines.Add(b + down);
+                        lines.Add(a); lines.Add(a + down);
+                    }
+                }
+            }
+            else if (m_Asset.UndergroundFootprint.Count >= 3)
+            {
                 float depth = (float)m_Asset.UndergroundDepthMetres;
                 var levels = new List<float> { 0f, -depth };
                 for (int l = 1; l <= m_Asset.BasementLevels; l++)
@@ -247,7 +270,10 @@ namespace OpenSquare.AssetEditor
 
                     lines.Add(a); lines.Add(a + Vector3.down * depth);
                 }
+            }
 
+            if (lines.Count > 0)
+            {
                 m_Underground = Lines("Underground", lines, UndergroundColour);
                 m_Underground.SetActive(true);
             }
@@ -286,7 +312,13 @@ namespace OpenSquare.AssetEditor
             if (m_ShowUnderground && m_Asset != null)
             {
                 // Take in the basements below the model.
-                b.Encapsulate(new Vector3(b.center.x, -(float)m_Asset.UndergroundDepthMetres, b.center.z));
+                double deep = m_Asset.UndergroundDepthMetres;
+                if (m_Asset.Foundations != null)
+                {
+                    foreach (AssetFoundation f in m_Asset.Foundations) deep = System.Math.Max(deep, f.Depth);
+                }
+
+                b.Encapsulate(new Vector3(b.center.x, -(float)deep, b.center.z));
             }
 
             float size = Mathf.Max(b.size.x, b.size.y, b.size.z, 4f);

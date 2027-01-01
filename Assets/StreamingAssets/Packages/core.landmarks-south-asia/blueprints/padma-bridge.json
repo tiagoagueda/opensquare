@@ -7,10 +7,10 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Padma Bridge", "unique": true, "location": {"latitude": 23.4435368, "longitude": 90.2612278, "osm": "way/821981466"}, "since": "2022-06", "build_price_eur": 3600000000, "rebuild_price_eur": 3600000000},
+  "landmark": {"real_name": "Padma Bridge", "unique": true, "location": {"latitude": 23.4433284, "longitude": 90.2612237, "osm": "way/821981466"}, "since": "2022-06", "build_price_eur": 3600000000, "rebuild_price_eur": 3600000000},
   "units": [
-    {"id": "south", "asset": "core.landmarks-south-asia/padma-bridge-south", "at": {"latitude": 23.4258589, "longitude": 90.2605843, "heading_deg": 4.22}},
-    {"id": "main", "asset": "core.landmarks-south-asia/padma-bridge", "at": {"latitude": 23.4435368, "longitude": 90.2612278, "heading_deg": 1.92}},
-    {"id": "north", "asset": "core.landmarks-south-asia/padma-bridge-north", "at": {"latitude": 23.4611577, "longitude": 90.2628612, "heading_deg": 8.1}}
+    {"id": "south", "asset": "core.landmarks-south-asia/padma-bridge-south", "at": {"latitude": 23.4250694, "longitude": 90.2604686, "heading_deg": 5.15}},
+    {"id": "main", "asset": "core.landmarks-south-asia/padma-bridge", "at": {"latitude": 23.4433284, "longitude": 90.2612237, "heading_deg": 1.9}},
+    {"id": "north", "asset": "core.landmarks-south-asia/padma-bridge-north", "at": {"latitude": 23.4615408, "longitude": 90.2629332, "heading_deg": 8.26}}
   ]
 }

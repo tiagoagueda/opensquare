@@ -300,9 +300,16 @@ namespace OpenSquare.Core.Terrain
         /// <summary>
         /// The <c>map.json</c> version of an invented map with landforms (issue #961): the block "Landforms" keeps the
         /// shapes of its climate and rock (<see cref="LandformSet"/>), and a game from before would make other ground.
-        /// The newest version this game reads.
         /// </summary>
         const int LandformMapVersion = 5;
+
+        /// <summary>
+        /// The <c>map.json</c> version of an invented map from generator 4 on (<see cref="ProceduralSettings.Shape"/>, issue
+        /// #1822), with or without landforms: a game that reads version 5 (0.1.0-rc.1) would make the ground of generator 3
+        /// from it. Any map with natural hazards other than the usual (issue #1819) has it too: that game would play the usual
+        /// ones without a word. The newest version this game reads.
+        /// </summary>
+        const int WanderingMapVersion = 6;
         const uint Layer1Magic = 0x314C534F; // "OSL1"
 
         [Serializable]
@@ -329,6 +336,9 @@ namespace OpenSquare.Core.Terrain
             /// <summary>The station climate a generated map was made with ("Porto"); empty for the default.</summary>
             public string Climate;
 
+            /// <summary>The natural hazards chosen for an invented map ("earthquakes", issue #1819); empty for the usual ones, as in older maps.</summary>
+            public string Hazards;
+
             /// <summary>
             /// "default" for invented maps, which get TerritorySet.Default;
             /// empty for real maps (their boundaries are in territory.json and
@@ -343,12 +353,21 @@ namespace OpenSquare.Core.Terrain
             /// A new game reuses a built map only for the same place and layers.
             /// </summary>
             public string Layers;
+
+            /// <summary>
+            /// What a real place was built with, as a hash (<see cref="Import.BuiltData"/>, issue #1819): its climate, water,
+            /// coastlines, category layers, municipalities, dams and plots, as far as a running game reads them from the
+            /// folder. Not in it: the ground, buildings, streets and transport routes (a game's host brings those in, as
+            /// commands). Empty in maps built before, and in every other map. Two players' maps of one place are the same
+            /// only when this is: OpenStreetMap changes from one day to the next.
+            /// </summary>
+            public string Data;
         }
 
         /// <summary>
         /// Records in a just-built real map's <c>map.json</c> the layers it was
-        /// built with (issue #1222). Called on the staging folder, before the
-        /// build is moved into place.
+        /// built with (issue #1222), and the hash of the data it was built from (issue #1819). Called on the staging
+        /// folder when all else is written, before the build is moved into place.
         /// </summary>
         public static void RecordLayers(string folder, string layers)
         {
@@ -356,11 +375,96 @@ namespace OpenSquare.Core.Terrain
             MapFile file = JsonUtility.FromJson<MapFile>(File.ReadAllText(path));
             if (file == null) return;
             file.Layers = layers;
+            file.Data = HashData(folder);
             WriteMapFile(folder, file);
+        }
+
+        const string WaterOutlinesFile = "outlines.txt";
+
+        /// <summary>
+        /// Keeps the hash of the water's surfaces and coastlines as OpenStreetMap draws them, for <see cref="RecordLayers"/>:
+        /// the folder has them only as heights and wet samples, which come from sums over the elevation.
+        /// </summary>
+        public static void WriteWaterOutlines(string folder, Import.WaterFeatures water, in MapDefinition map)
+        {
+            var data = new Import.BuiltData();
+            water.AddOutlines(data, map);
+            string dir = Path.Combine(folder, WaterFolder);
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, WaterOutlinesFile), data.ToString());
+        }
+
+        /// <summary>The hash of what a map folder was built from (<see cref="Import.BuiltData"/>).</summary>
+        static string HashData(string folder)
+        {
+            var data = new Import.BuiltData();
+            string climate = Path.Combine(folder, Sky.ClimateFile.FileName);
+            data.Add(File.Exists(climate) ? File.ReadAllText(climate) : null);
+            foreach (Import.WaterLine line in ReadWaterLines(folder))
+            {
+                data.Add(line.Kind);
+                data.Add(line.Width);
+                data.Add(line.Depth);
+                data.Add(line.Points.Length);
+                foreach (float2 p in line.Points)
+                {
+                    data.Add(p.x);
+                    data.Add(p.y);
+                }
+            }
+
+            data.Add(WaterPonds.Read(Path.Combine(folder, WaterFolder)));
+            data.Add(WaterPonds.Read(Path.Combine(folder, WaterFolder), WaterPonds.LakesFileName));
+            string outlines = Path.Combine(folder, WaterFolder, WaterOutlinesFile);
+            data.Add(File.Exists(outlines) ? File.ReadAllText(outlines) : null);
+            List<RiverMeanFlow> means = ReadRiverMeans(folder);
+            data.Add(means.Count);
+            foreach (RiverMeanFlow mean in means) data.AddRiverMean(mean.Name, mean.X, mean.Z, mean.M3s);
+            data.Add(Import.OsmDams.Load(folder));
+            data.Add(Import.RealPlots.Load(folder));
+
+            Territory.TerritorySet territory = ReadTerritory(folder);
+            data.Add(territory?.Country);
+            if (territory != null)
+            {
+                foreach (Territory.Municipality m in territory.All) // by number
+                {
+                    data.Add((int)m.Number);
+                    data.Add(m.Name);
+                    data.Add(m.OsmId);
+                    data.Add(m.AdminLevel);
+                    data.Add(Setup.DrivingSidesText.Write(m.Sides));
+                }
+            }
+
+            string layers = Path.Combine(folder, LayersFolder);
+            string[] names = Directory.Exists(layers) ? Directory.GetDirectories(layers) : Array.Empty<string>();
+            Array.Sort(names, StringComparer.Ordinal);
+            foreach (string dir in names)
+            {
+                string json = Path.Combine(dir, "layer.json");
+                if (!File.Exists(json)) continue;
+                LayerFile layer = JsonUtility.FromJson<LayerFile>(File.ReadAllText(json));
+                using var source = new TileFileCategorySource(dir, (byte)layer.Background);
+                data.AddLayer(Path.GetFileName(dir), layer.CellFactor, source.Background, Tiles(source));
+            }
+
+            return data.ToString();
+
+            static IEnumerable<(int, int, byte[])> Tiles(TileFileCategorySource source)
+            {
+                foreach (int2 tile in source.ContentTiles(null, 0))
+                {
+                    var cells = new byte[CategoryLayer.Size * CategoryLayer.Size];
+                    source.FillTile(null, new TileKey(0, tile.x, tile.y), cells);
+                    yield return (tile.x, tile.y, cells);
+                }
+            }
         }
 
         public const string TerritoryFileName = "territory.json";
         const string DefaultTerritory = "default";
+        const string WholeTerritory = "whole";
 
         [Serializable]
         class TerritoryFile
@@ -370,6 +474,9 @@ namespace OpenSquare.Core.Terrain
             public int AdminLevel;
             public string Attribution;
             public MunicipalityEntry[] Municipalities;
+
+            /// <summary>"default" or "whole" for a map whose municipalities the game works out itself, here only for their sides (#1729); empty for a real map's.</summary>
+            public string Kind;
         }
 
         [Serializable]
@@ -379,6 +486,9 @@ namespace OpenSquare.Core.Terrain
             public string Name;
             public long OsmId;
             public int AdminLevel;
+
+            /// <summary>The sides of the road and track in it (#1729, <see cref="Setup.DrivingSidesText"/>); empty for the map's.</summary>
+            public string Sides;
         }
 
         /// <summary>
@@ -392,27 +502,50 @@ namespace OpenSquare.Core.Terrain
                 WriteCategoryLayer(folder, layer, territory.Attribution);
             }
 
+            WriteTerritoryNames(folder, territory);
+        }
+
+        /// <summary>Writes territory.json alone, for a map whose layer is written already or needs no writing.</summary>
+        static void WriteTerritoryNames(string folder, Territory.TerritorySet territory)
+        {
             var file = new TerritoryFile
             {
                 Country = territory.Country, AdminLevel = territory.AdminLevel, Attribution = territory.Attribution,
                 Municipalities = new MunicipalityEntry[territory.Count],
+                Kind = territory.Kind == Territory.TerritoryKind.Imported ? null : territory.Kind == Territory.TerritoryKind.Default ? DefaultTerritory : WholeTerritory,
             };
             int i = 0;
             foreach (Territory.Municipality m in territory.All)
             {
-                file.Municipalities[i++] = new MunicipalityEntry { Number = m.Number, Name = m.Name, OsmId = m.OsmId, AdminLevel = m.AdminLevel };
+                file.Municipalities[i++] = new MunicipalityEntry { Number = m.Number, Name = m.Name, OsmId = m.OsmId, AdminLevel = m.AdminLevel, Sides = Setup.DrivingSidesText.Write(m.Sides) };
             }
 
             File.WriteAllText(Path.Combine(folder, TerritoryFileName), JsonUtility.ToJson(file, prettyPrint: true));
         }
 
-        /// <summary>A map folder's municipalities from territory.json (names only: where they are is the layer); null when it has none.</summary>
-        public static Territory.TerritorySet ReadTerritory(string folder)
+        /// <summary>
+        /// A map folder's municipalities from territory.json (names only: where they are is the layer); null when it has none.
+        /// Those of an invented map, there for the sides they ask for (#1729), need <paramref name="definition"/>.
+        /// </summary>
+        public static Territory.TerritorySet ReadTerritory(string folder, MapDefinition? definition = null)
         {
             string path = folder != null ? Path.Combine(folder, TerritoryFileName) : null;
             if (path == null || !File.Exists(path)) return null;
             TerritoryFile file = JsonUtility.FromJson<TerritoryFile>(File.ReadAllText(path));
             if (file == null || file.Version > FormatVersion || file.Municipalities == null) return null;
+            if (!string.IsNullOrEmpty(file.Kind))
+            {
+                Territory.TerritorySet made = file.Kind == WholeTerritory ? Territory.TerritorySet.Whole()
+                    : file.Kind == DefaultTerritory && definition is MapDefinition d ? Territory.TerritorySet.Default(d.Width, d.Length) : null;
+                foreach (MunicipalityEntry e in file.Municipalities)
+                {
+                    if (e.Number < 1 || e.Number > Territory.TerritorySet.LastNeighbour || !(made?.Find((byte)e.Number) is Territory.Municipality m)) continue;
+                    m.Sides = m.MapSides = Setup.DrivingSidesText.Read(e.Sides);
+                }
+
+                return made;
+            }
+
             var set = new Territory.TerritorySet
             {
                 Kind = Territory.TerritoryKind.Imported, Country = file.Country ?? string.Empty, AdminLevel = file.AdminLevel, Attribution = file.Attribution,
@@ -420,7 +553,8 @@ namespace OpenSquare.Core.Terrain
             foreach (MunicipalityEntry e in file.Municipalities)
             {
                 if (e.Number < 1 || e.Number > Territory.TerritorySet.LastNeighbour) continue;
-                set.Add(new Territory.Municipality { Number = (byte)e.Number, Name = e.Name ?? string.Empty, OsmId = e.OsmId, AdminLevel = e.AdminLevel });
+                Setup.DrivingSides sides = Setup.DrivingSidesText.Read(e.Sides);
+                set.Add(new Territory.Municipality { Number = (byte)e.Number, Name = e.Name ?? string.Empty, OsmId = e.OsmId, AdminLevel = e.AdminLevel, Sides = sides, MapSides = sides });
             }
 
             return set.GovernedMunicipality != null ? set : null;
@@ -465,30 +599,63 @@ namespace OpenSquare.Core.Terrain
             File.WriteAllText(Path.Combine(folder, Sky.ClimateFile.FileName), Sky.ClimateFile.Write(climate, source));
         }
 
-        /// <summary>A map folder's own climate; null when it has no climate.json or one this version cannot use (the stations are used then).</summary>
-        public static Sky.Climate ReadClimate(string folder)
+        /// <summary>
+        /// A map folder's own climate; null when it has no climate.json or one this version cannot use (the stations are used then).
+        /// A real map made before the world grid has the generic climate of its latitude: it gets its place's (issue #1819). The
+        /// file stays as it is, and one from anywhere else, or edited, is used as it says.
+        /// </summary>
+        static Sky.Climate ReadClimate(string folder, TerrainMap map)
         {
+            MapDefinition definition = map.Definition;
             string path = folder != null ? Path.Combine(folder, Sky.ClimateFile.FileName) : null;
             if (path == null || !File.Exists(path))
             {
                 return null;
             }
 
-            Sky.Climate climate = Sky.ClimateFile.Read(File.ReadAllText(path), out string error);
+            Sky.Climate climate = Sky.ClimateFile.Read(File.ReadAllText(path), out string error, out string source);
             if (climate == null)
             {
                 Debug.LogWarning($"OpenSquare: {path} is not used ({error}); the climate comes from the stations.");
+            }
+            else if (definition.IsGeographic && source == Sky.ClimateCatalog.GenericSource && Sky.ClimateCatalog.IsGeneric(climate, definition.CentreLatitude))
+            {
+                return Sky.ClimateCatalog.ForPlace(definition.CentreLatitude, definition.CentreLongitude, out _, MeanLandHeight(map));
             }
 
             return climate;
         }
 
+        /// <summary>The mean height of a map's land above the sea, metres, from its coarsest tile; NaN when it is all sea.</summary>
+        public static double MeanLandHeight(TerrainMap map)
+        {
+            int level = map.LevelCount - 1, columns = map.SamplesX(level), rows = map.SamplesZ(level);
+            var heights = new float[HeightTile.Size * HeightTile.Size];
+            map.Source.FillTile(map.Definition, new TileKey(level, 0, 0), heights);
+            double sum = 0;
+            int count = 0;
+            for (int z = 0; z < rows; z++)
+            {
+                for (int x = 0; x < columns; x++)
+                {
+                    float height = heights[z * HeightTile.Size + x] - map.Definition.SeaLevel;
+                    if (!(height > 0f)) continue;
+                    sum += height;
+                    count++;
+                }
+            }
+
+            return count > 0 ? sum / count : double.NaN;
+        }
+
         /// <summary>
         /// Saves a map whose layer 0 is stored as tiles, writing every tile of every
         /// pyramid level from the given source (an importer, or a generator being baked).
+        /// <paramref name="climate"/> is a real place's climate and where it comes from, when the caller
+        /// has worked it out already; otherwise it is the place's at the map's height.
         /// </summary>
         public static void WriteTiles(string folder, string name, MapDefinition definition, IHeightSource source,
-            string attribution = null, Action<float> progress = null, IWaterSource water = null)
+            string attribution = null, Action<float> progress = null, IWaterSource water = null, (Sky.Climate Normals, string Source) climate = default)
         {
             Directory.CreateDirectory(folder);
             var map = new TerrainMap(definition, source, water) { MaxCachedTiles = 4 };
@@ -534,11 +701,15 @@ namespace OpenSquare.Core.Terrain
                 TimeZone = PlaceTimeZone(definition),
             });
 
-            // A real place keeps its climate with it: the nearest station's normals, or the generic ones for its latitude.
+            // A real place keeps its climate with it: a near station's normals, or the world grid's at the map's height.
             if (definition.IsGeographic)
             {
-                Sky.Climate climate = Sky.ClimateCatalog.ForPlace(definition.CentreLatitude, definition.CentreLongitude, out string climateSource);
-                WriteClimate(folder, climate, climateSource);
+                if (climate.Normals == null)
+                {
+                    climate.Normals = Sky.ClimateCatalog.ForPlace(definition.CentreLatitude, definition.CentreLongitude, out climate.Source, MeanLandHeight(map));
+                }
+
+                WriteClimate(folder, climate.Normals, climate.Source);
             }
         }
 
@@ -547,7 +718,10 @@ namespace OpenSquare.Core.Terrain
         /// to a new, empty map folder that new games can start on: layer 1 is
         /// folded into layer 0, so the terraforming is part of the new map's
         /// original ground, and the category layers keep their changes (the
-        /// land-use plan, zoning, geology, the territory). Districts stay with
+        /// land-use plan, zoning, geology, the territory). An invented map's
+        /// woods, nature reserves and land cover come from its generator, which
+        /// terraformed ground no longer has, so they are then written whole
+        /// (issue #1821). Districts stay with
         /// the city: their names are not part of a map. The other files of the
         /// folder it was opened from (water, buildings, census, climate,
         /// territory names) come along unchanged. The detail layer (finer than
@@ -572,7 +746,7 @@ namespace OpenSquare.Core.Terrain
             var file = new MapFile
             {
                 Name = name, Definition = map.Definition, Attribution = original?.Attribution,
-                TimeZone = map.TimeZoneId, Climate = map.ClimateName,
+                TimeZone = map.TimeZoneId, Climate = map.ClimateName, Hazards = map.HazardsId,
                 Territory = map.Territory.Kind == Territory.TerritoryKind.Default ? DefaultTerritory : null,
             };
 
@@ -608,21 +782,34 @@ namespace OpenSquare.Core.Terrain
 
             // Layers with changes are written whole; geology too after terraforming,
             // since an invented map's geology follows layer 0, which has just changed.
+            // So are its plan and reserves (#1821): asked for here, as a layer nobody has read yet is not among the map's.
+            GeneratedLandUseSource invented = terraformed ? map.GeneratedCover : null;
+            CategoryLayer inventedPlan = invented != null ? map.LandUsePlan : null;
+            CategoryLayer inventedReserves = invented != null && GeneratedLandUseSource.HasReserves(((ProceduralHeightSource)map.Source).Settings)
+                ? map.Layer(ProtectedAreaRules.LayerName) : null;
             var layers = new List<CategoryLayer>();
             foreach (CategoryLayer layer in map.AllLayers)
             {
                 if (layer.Name == Districts.DistrictSet.LayerName) continue;
-                if (layer.OverrideTileCount > 0 || (terraformed && layer.Name == GeologyLayer.LayerName)) layers.Add(layer);
+                if (layer.OverrideTileCount > 0 || (terraformed && layer.Name == GeologyLayer.LayerName)
+                    || layer == inventedPlan || layer == inventedReserves) layers.Add(layer);
             }
+
+            // Woods planned on open land are the map's own from now on, so its cover must say so, or they would open as grassland (#1824).
+            CategoryLayer plan = map.LandUsePlan;
+            CategoryLayer planted = invented == null && plan != null && plan.OverrideTileCount > 0 ? map.ImportedCover : null;
+            if (planted != null) layers.Remove(planted);
 
             if (sourceFolder != null && Directory.Exists(sourceFolder))
             {
                 var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { MapFileName };
+                if (planted != null) skip.Add(LayersFolder + "/" + planted.Name);
                 if (terraformed) skip.Add("layer0");
                 foreach (CategoryLayer layer in layers) skip.Add(LayersFolder + "/" + layer.Name);
                 CopyFolder(sourceFolder, folder, skip);
             }
 
+            if (planted != null) layers.Add(planted);
             foreach (CategoryLayer layer in layers)
             {
                 string attribution = null;
@@ -632,9 +819,21 @@ namespace OpenSquare.Core.Terrain
                     attribution = JsonUtility.FromJson<LayerFile>(File.ReadAllText(layerJson))?.Attribution;
                 }
 
-                using var edited = new CategoryLayer(layer.Name, map.Definition, layer.CellFactor, new EditedCategorySource(layer));
+                ICategorySource source = new EditedCategorySource(layer);
+                if (layer == planted) source = new PlantedCoverSource((EditedCategorySource)source, plan);
+                using var edited = new CategoryLayer(layer.Name, map.Definition, layer.CellFactor, source);
                 WriteCategoryLayer(folder, edited, attribution, skipEmpty: true);
             }
+
+            if (invented != null)
+            {
+                // What the woods are drawn from, and where no trees grow, as on a real map (#1821).
+                using var cover = new CategoryLayer(LandCover.LayerName, map.Definition, LandUsePlan.CellFactor, new PlantedCoverSource(invented.WholeCover(), plan));
+                WriteCategoryLayer(folder, cover);
+            }
+
+            // So do the sides of the road its areas ask for now (#1729), over the copy from the source folder.
+            if (map.Territory.AnySides || map.Territory.SidesChanged) WriteTerritoryNames(folder, map.Territory);
 
             // Its protected views go with it (issue #573): the ones drawn now, not the copy from the source folder.
             string viewsFile = Path.Combine(folder, Layers.ProtectedViewFile.FileName);
@@ -642,7 +841,7 @@ namespace OpenSquare.Core.Terrain
             if (viewsText != null) File.WriteAllText(viewsFile, viewsText);
             else if (File.Exists(viewsFile)) File.Delete(viewsFile);
 
-            string json = JsonUtility.ToJson(file, prettyPrint: true);
+            string json = JsonUtility.ToJson(Stamp(file), prettyPrint: true); // an older game refuses ground it would make otherwise
             File.WriteAllText(Path.Combine(folder, MapFileName), json);
             return json;
         }
@@ -729,6 +928,42 @@ namespace OpenSquare.Core.Terrain
             }
         }
 
+        /// <summary>A map's cover with the woods planned on its open land since (<see cref="LandCover.CoverWithPlanted"/>).</summary>
+        sealed class PlantedCoverSource : ISparseCategorySource
+        {
+            readonly ICategorySource m_Cover;
+            readonly CategoryLayer m_Plan;
+
+            public PlantedCoverSource(ICategorySource cover, CategoryLayer plan)
+            {
+                m_Cover = cover;
+                m_Plan = plan;
+            }
+
+            public byte Background => m_Cover is ISparseCategorySource sparse ? sparse.Background : (byte)0;
+
+            /// <summary>Every tile where what is left out would be open land, as woods may be planned there.</summary>
+            public IEnumerable<int2> ContentTiles(CategoryLayer layer, int level) =>
+                m_Cover is ISparseCategorySource sparse && sparse.Background != (byte)LandCoverKind.Open + 1 ? sparse.ContentTiles(layer, level) : null;
+
+            public void FillTile(CategoryLayer layer, TileKey key, byte[] cells)
+            {
+                m_Cover.FillTile(layer, key, cells);
+                for (int j = 0; j < CategoryLayer.Size; j++)
+                {
+                    for (int i = 0; i < CategoryLayer.Size; i++)
+                    {
+                        int k = (j << HeightTile.Shift) + i;
+                        if (cells[k] != (byte)LandCoverKind.Open + 1) continue;
+                        int2 at = m_Plan.Grid.CellAt(layer.CellPosition(key.Level, (key.X << HeightTile.Shift) + i, (key.Z << HeightTile.Shift) + j), 0);
+                        cells[k] = LandCover.CoverWithPlanted(cells[k], m_Plan.Get(0, at.x, at.y), m_Plan.Original(0, at.x, at.y));
+                    }
+                }
+            }
+
+            public void Dispose() => m_Cover.Dispose();
+        }
+
         /// <summary>Opens a map folder.</summary>
         public static TerrainMap Load(string folder, out string name) =>
             FromDescription(File.ReadAllText(Path.Combine(folder, MapFileName)), folder, out name);
@@ -743,7 +978,7 @@ namespace OpenSquare.Core.Terrain
             // Keeps the zone and chosen climate, so a save rebuilds the same sky; a climate edited into a folder needs the folder.
             var file = new MapFile
             {
-                Name = name, Definition = map.Definition, TimeZone = map.TimeZoneId, Climate = map.ClimateName,
+                Name = name, Definition = map.Definition, TimeZone = map.TimeZoneId, Climate = map.ClimateName, Hazards = map.HazardsId,
                 Territory = map.Territory.Kind == Territory.TerritoryKind.Default ? DefaultTerritory : null,
             };
             switch (map.Source)
@@ -771,6 +1006,8 @@ namespace OpenSquare.Core.Terrain
             if (file.Source == "procedural" && IsShaped(file.Procedural)) file.Version = ShapedMapVersion;
             if (file.Source == "procedural" && (file.Procedural.Shape >= 3 || file.Procedural.Reserves != ReserveAmount.None)) file.Version = WornMapVersion;
             if (file.Source == "procedural" && file.Landforms != null && !file.Landforms.IsEmpty) file.Version = LandformMapVersion; // #961
+            if (file.Source == "procedural" && file.Procedural.Shape >= 4) file.Version = WanderingMapVersion; // #1822
+            if (!Disasters.PlaceHazards.IsUsual(file.Hazards)) file.Version = WanderingMapVersion; // #1819, whatever its ground is kept as
             return file;
         }
 
@@ -790,7 +1027,8 @@ namespace OpenSquare.Core.Terrain
         public static TerrainMap FromDescription(string json, string folder, out string name)
         {
             MapFile file = JsonUtility.FromJson<MapFile>(json);
-            if (file == null || file.Version > LandformMapVersion)
+            if (file == null || file.Version > WanderingMapVersion || (file.Source == "procedural" && file.Procedural.Shape > ProceduralSettings.CurrentShape)
+                || (!Disasters.PlaceHazards.IsUsual(file.Hazards) && Disasters.PlaceHazards.Type(file.Hazards) == null))
             {
                 throw new InvalidDataException($"{folder ?? "This"} is not a map this version can read.");
             }
@@ -813,22 +1051,26 @@ namespace OpenSquare.Core.Terrain
                 : (source as ProceduralHeightSource)?.WaterFor(file.Definition); // an invented map's rivers (issue #892)
             var map = new TerrainMap(file.Definition, source, water)
             {
-                TimeZoneId = string.IsNullOrEmpty(file.TimeZone) ? null : file.TimeZone,
+                TimeZoneId = string.IsNullOrEmpty(file.TimeZone) ? null
+                    : file.Definition.IsGeographic ? Sky.TimeZones.Known(file.TimeZone, file.Definition.CentreLatitude, file.Definition.CentreLongitude)
+                    : file.TimeZone,
                 ClimateName = string.IsNullOrEmpty(file.Climate) ? null : file.Climate,
+                HazardsId = string.IsNullOrEmpty(file.Hazards) ? null : file.Hazards,
             };
             if (source is ProceduralHeightSource invented) map.WaterLines = invented.RiverLines(file.Definition);
 
             // Real maps' municipalities are in territory.json (and the layer, read below); invented ones get the default.
-            Territory.TerritorySet territory = ReadTerritory(folder);
+            Territory.TerritorySet territory = ReadTerritory(folder, file.Definition);
             if (territory != null) map.Territory = territory;
             else if (file.Territory == DefaultTerritory) map.Territory = Territory.TerritorySet.Default(file.Definition.Width, file.Definition.Length);
 
             if (folder != null)
             {
-                map.Climate = ReadClimate(folder);
+                map.Climate = ReadClimate(folder, map);
                 List<Import.WaterLine> lines = ReadWaterLines(folder);
                 if (lines.Count > 0 || !(source is ProceduralHeightSource)) map.WaterLines = lines;
                 map.WaterPonds = WaterPonds.Read(Path.Combine(folder, WaterFolder));   // issue #1117
+                map.WaterLakes = WaterPonds.Read(Path.Combine(folder, WaterFolder), WaterPonds.LakesFileName);   // issue #1814
                 map.RiverMeans = ReadRiverMeans(folder);   // real mean flows (#581)
                 LoadCategoryLayers(folder, map);
                 LoadShoreDetail(map, folder, source is ProceduralHeightSource); // issue #1085

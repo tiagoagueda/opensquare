@@ -3,13 +3,26 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Himeji Castle",
   "author": "OpenSquare",
+  "description": "The inner castle of Himeji on its hill, as it has stood since about 1618: the great white keep with its three small keeps, the terrace before them, the turrets and gates round them and the west bailey with its long range.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Himeji Castle", "unique": true, "location": {"latitude": 34.8393314, "longitude": 134.69402, "osm": "way/23707900"}, "since": "1609", "build_price_eur": 180000000, "rebuild_price_eur": 180000000},
+  "landmark": {"real_name": "Himeji Castle", "unique": true, "location": {"latitude": 34.8393955, "longitude": 134.6940037, "osm": "way/23707900"}, "since": "1618", "build_price_eur": 260000000, "rebuild_price_eur": 260000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[22.99, 16.91], [-19.42, 20.92], [-22.99, -16.91], [19.42, -20.92]], "blend_m": 6.0}
+    {"id": "pad-west-bailey", "mode": "level", "outline": [[-119.01, 15.6], [-272.28, 50.99], [-317.7, -145.74], [-164.43, -181.12]], "blend_m": 13.1},
+    {"id": "pad-ni-gate", "mode": "level", "outline": [[-118.89, 16.89], [-65.67, 2.63], [-49.62, 62.53], [-102.84, 76.79]], "blend_m": 6.0},
+    {"id": "pad-hishi-gate", "mode": "level", "outline": [[-78.68, -79.34], [-155.48, -68.14], [-158.69, -90.11], [-81.89, -101.31]], "blend_m": 6.0},
+    {"id": "pad-north-turrets", "mode": "level", "outline": [[51.21, 49.72], [-37.53, 58.11], [-40.84, 23.15], [47.91, 14.76]], "blend_m": 6.0},
+    {"id": "pad-bizen-maru", "mode": "level", "outline": [[43.14, -21.77], [-36.37, -14.26], [-43.03, -84.67], [36.48, -92.19]], "blend_m": 6.0},
+    {"id": "pad-chi-turret", "mode": "level", "outline": [[-44.15, -51.09], [-76.12, -65.33], [-52.3, -118.82], [-20.33, -104.59]], "blend_m": 6.0},
+    {"id": "pad-main", "mode": "level", "outline": [[43.61, 25.07], [-38.14, 32.79], [-43.61, -25.07], [38.14, -32.79]], "blend_m": 6.0}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-jp/himeji-castle", "at": {"latitude": 34.8393314, "longitude": 134.69402, "heading_deg": 185.4}}
+    {"id": "west-bailey", "asset": "core.landmarks-jp/himeji-castle-west-bailey", "at": {"latitude": 34.838811, "longitude": 134.6916138, "heading_deg": 193.0}},
+    {"id": "ni-gate", "asset": "core.landmarks-jp/himeji-castle-ni-gate", "at": {"latitude": 34.8397522, "longitude": 134.6930815, "heading_deg": 15.0}},
+    {"id": "hishi-gate", "asset": "core.landmarks-jp/himeji-castle-hishi-gate", "at": {"latitude": 34.8386344, "longitude": 134.6927047, "heading_deg": 188.3}},
+    {"id": "north-turrets", "asset": "core.landmarks-jp/himeji-castle-north-turrets", "at": {"latitude": 34.8397228, "longitude": 134.6940605, "heading_deg": 185.4}},
+    {"id": "bizen-maru", "asset": "core.landmarks-jp/himeji-castle-bizen-maru", "at": {"latitude": 34.8389174, "longitude": 134.6940043, "heading_deg": 185.4}},
+    {"id": "chi-turret", "asset": "core.landmarks-jp/himeji-castle-chi-turret", "at": {"latitude": 34.8386323, "longitude": 134.6934759, "heading_deg": 156.0}},
+    {"id": "main", "asset": "core.landmarks-jp/himeji-castle", "at": {"latitude": 34.8393955, "longitude": 134.6940037, "heading_deg": 185.4}}
   ]
 }

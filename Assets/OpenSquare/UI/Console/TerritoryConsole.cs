@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Territory;
@@ -13,15 +14,15 @@ namespace OpenSquare.UI
     /// <summary>The <c>territory</c> console command: the governed municipality and its neighbours, and redrawing the boundary in the scenario editor (see docs/COMMANDS.md).</summary>
     static class TerritoryConsole
     {
-        const string UsageText = "Usage: territory [<x> <z>] | paint <number> <x> <z> [radius] | govern <number> | release <number> [residents jobs] | annex <number> <x> <z> [radius] | merge <number>";
+        const string UsageText = "Usage: territory [<x> <z>] | paint <number> <x> <z> [radius] | govern <number> | release <number> [residents jobs] | annex <number> <x> <z> [radius] | merge <number> | sides <number> [road|heavyrail|lightrail|tram|metro] [default|left|right|reverse]";
 
         internal static void Register()
         {
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "territory",
-                Usage = "[<x> <z>] | paint <number> <x> <z> [radius] | govern <number> | release <number> [residents jobs] | annex <number> <x> <z> [radius] | merge <number>",
-                Help = "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour.",
+                Usage = "[<x> <z>] | paint <number> <x> <z> [radius] | govern <number> | release <number> [residents jobs] | annex <number> <x> <z> [radius] | merge <number> | sides <number> [road|heavyrail|lightrail|tram|metro] [default|left|right|reverse]",
+                Help = "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour; or shows, or in the scenario editor and in god mode sets, the side of the road and track that what is built in a municipality is laid out for.",
                 Run = Run,
             });
         }
@@ -49,6 +50,11 @@ namespace OpenSquare.UI
             if (args.Length > 0 && (args[0].ToLowerInvariant() == "annex" || args[0].ToLowerInvariant() == "merge"))
             {
                 return Grow(map, args);
+            }
+
+            if (args.Length > 0 && args[0].ToLowerInvariant() == "sides")
+            {
+                return Sides(map, args);
             }
 
             float2 at;
@@ -135,6 +141,48 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new PaintTerritoryCommand(new float2(x, z), radius, value));
             // TRANSLATORS: Console output in the territory console. {0} is the to string; {1} is the to string; {2} is the to string
             return Translations.T("Redrawing the boundary within {0} m of {1}, {2}.", radius.ToString("0", Inv), x.ToString("0", Inv), z.ToString("0", Inv));
+        }
+
+        /// <summary>Shows or sets the sides an area asks for (issue #1729): of one kind of network, or of all of them.</summary>
+        static string Sides(TerrainMap map, string[] args)
+        {
+            if (args.Length < 2 || args.Length > 4 || !byte.TryParse(args[1], NumberStyles.Integer, Inv, out byte number))
+            {
+                return UsageText;
+            }
+
+            Municipality area = map.Territory.Find(number);
+            if (area == null)
+            {
+                return Translations.T("There is no such municipality on this map.");
+            }
+
+            if (args.Length == 2)
+            {
+                var now = new StringBuilder();
+                foreach (SideNetwork n in DrivingSideEdits.Networks)
+                {
+                    if (now.Length > 0) now.Append('\n');
+                    now.Append(DrivingSideEdits.Word(n)).Append(": ").Append(DrivingSideEdits.Word(DrivingSideEdits.Of(area.Sides, n)));
+                }
+
+                return now.ToString();
+            }
+
+            var network = SideNetwork.Road;
+            if (!DrivingSideEdits.TryParse(args[args.Length - 1], out DrivingSide side) || (args.Length == 4 && !DrivingSideEdits.TryParse(args[2], out network)))
+            {
+                return UsageText;
+            }
+
+            if (!DrivingSideEdits.Allowed(Core.GameSession.IsScenarioEditor))
+            {
+                return Translations.T(DrivingSideUndo.NotAllowed);
+            }
+
+            CommandQueue.Enqueue(new SetAreaSidesCommand(number, args.Length == 4 ? DrivingSideEdits.With(area.Sides, network, side) : DrivingSides.All(side)));
+            // TRANSLATORS: Console output: the side of the road was set for what is built in a municipality from now on. {0} is its name or number
+            return Translations.T("What is built in {0} from now on keeps to the sides asked for.", string.IsNullOrEmpty(area.Name) ? number.ToString(Inv) : area.Name);
         }
 
         /// <summary>Takes a neighbour over (simulated in full) or sums it again (issue #305).</summary>

@@ -181,6 +181,16 @@ pre-flight has a document of its own (95), the lobby one at 50, and the
 new-game screen's map building and the join refusal sit on top of their
 screen's own document.
 
+The panel is always 1080 units high divided by the interface size, whatever the
+window (`Ui.ApplyScale`), so a large interface size, not a small window, takes a
+dialog's room away: at 160 % it is 675 units. No smallest window is set. The
+pause menu is about 924 units high. At 1920x1080 and 100 % that is 2 units clear
+of the toolbar; at other window sizes text is rounded up to whole pixels, and the
+menu may lie a few units over the toolbar, which its backdrop covers anyway. From
+about 115 % it no longer fits: it stays 8 units inside the screen and its buttons
+scroll under the title (`.os-modal-scroll`, issue #1654). A dialog that can grow
+that high needs the same, or the layout squashes its buttons.
+
 In the slots:
 
 - `Selected`: the selected card (with the junction and lane pages, #483),
@@ -292,7 +302,7 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   then the rest; the order is kept while the tab stays open.
 - **Tiles** show a picture and nothing else (#470): the asset's own picture
   for a prop, else the rendered picture of the tool (road and track presets,
-  zones; `PictureSources`), else its glyph until one is ready. The
+  zones, ready-made airports, heliports and seaplane bases; `PictureSources`), else its glyph until one is ready. The
   name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
   price). A tile something locks (an achievement or the scenario) carries a
   lock and the short reason (#828); the whole of it is on mouse-over.
@@ -317,8 +327,10 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   (#462, `DockTray.KindOf`): a choice (the one in use named beside it), a
   stepper (less, the value, more), a switch, buttons or a read-out. The key
   is read from the end of the option's name ("Smaller brush ([)"). The
-  first three rows show; rarer ones fold under More. An option greyed by a
-  lock, the state or another office says why on mouse-over.
+  first three rows show; rarer ones fold under More. The card is 360 units
+  wide whatever it holds; in a row with a name the buttons wrap beside it
+  and a long name wraps in its own part. Sized by their contents, rows
+  overlapped at some screen sizes (#1703). An option greyed by a lock, the state or another office says why on mouse-over.
 - **Taking a tool** in hand by its key, the search or the favourites bar
   opens the tray at its tab, unless the tab open shows it already.
 - **Greyed or hidden** (#602): a category or tab whose every tile the
@@ -413,13 +425,25 @@ own); their keys work either way:
 | Road tool in hand | Rows shown |
 |---|---|
 | none | presets |
-| road, curved road | presets, slope mode and walls; bridge types when the slope mode elevates; height of the ends unless it follows the terrain; dig method, bores and tunnel services in tunnel mode; bare streets and utilities, street supplements and lane editor, speed limit, parking, chargers |
+| road, curved road | presets, slope mode and walls; bridge types when the slope mode elevates; height of the ends unless it follows the terrain; dig method, bores, tunnel services and the lines a tunnel carries, one pictogram each (#1745), in tunnel mode, and with a road that has sidewalks whether its tunnel has them (footprints) or none (a ban sign, #1744); bare streets and utilities, street supplements and lane editor, speed limit, parking, chargers |
 | upgrade, street grid, a second deck | presets, bare streets and utilities, street supplements and lane editor, speed limit, parking, chargers; the grid's block size and ring with the grid |
 | roundabout | roundabout sizes |
 | speed zone | the speed zone's limit |
 | bulldoze, junctions | none |
 
 A row the table does not name (a package's) is always shown.
+
+The settings of the airport, heliport, seaplane, robotaxi, wall and canal
+tools show only while a tool that reads them is in hand (issue #1719): the
+side of the runway with a ready-made airport, the number of approach paths
+with the pad tool. Which tool reads which is one table, `WorksOptions`
+(Core/Dock, Unity-free, `WorksOptionsTests`); `PathToolsHud.WorksOption`
+refuses an option the table does not list. What only shows something of an
+airport (its terminals' inside, its staff) is there with every airport tool.
+The tool search leaves out a setting that no tool in hand reads
+(`ToolSearchBox.Offers`); one pinned to the favourites bar stays there. A
+script takes the tool in hand first (`tool transport.airport.stand`, then
+`option transport.airport.option.letter`).
 
 An option with no `Select` is a read-out (the brush size); `Value` adds a
 short text beside its pictogram. Roads and terraforming are folded this way:
@@ -567,9 +591,9 @@ older city stays.
 |---|---|---|
 | Freight yard | Drag from one end to the other; with the bend switch, a third click | Tracks, distance between them, what each track is for, side, bend |
 | What tracks are for | Click a track, or paint along several | The roles and ordinary track |
-| Loading places | Drag along a track or a street; a click builds the shortest. The ends and the back of a built one can be dragged | Kind, width, chilled, dangerous, food |
+| Loading places | Drag along a track or a street; a click builds the shortest. The ends and the back of a built one can be dragged | Kind, width, chilled, dangerous; for a tank wagon rack what it is for |
 | Parcels (a kind of loading place) | Drag along a station platform; a click builds the shortest. The ends of a built one can be dragged | Kind; it is as wide as the platform |
-| Goods storage | Drag a rectangle; a silo is a click | Kind, size, marks |
+| Goods storage | Drag a rectangle; a silo or a tank is a click | Kind, size, marks; for a tank what it is for |
 | Lorry gate | Click by a street | Lanes |
 | Ready-made terminals | Click; it runs on from a free end of track near the pointer | Which one |
 | Remove | Click a place, a store or a gate | none |
@@ -594,6 +618,24 @@ older city stays.
 - Once a terminal was pointed at, the loading place and ready-made tools also
   offer how its points to the line are worked: by hand or with signals.
 - A kind that the rules do not enable (`FreightPlaceRules`) has no button.
+- A tank and a tank wagon rack are for oil and fuel, for chemicals or for milk and
+  other food; the choice stays for the next one. Gas has a rack and a tank of its
+  own. The price on a tank's tile is that of the product in hand: one for food is
+  of stainless steel.
+- **Danger zones** (`FreightZoneOverlay`, lines from `HazardRings`). While a freight
+  tool or one that puts up buildings or lays roads or tracks is in hand
+  (`ToolCoordinator.BuildsInHand`, `Hud.Builds.cs`; the props tools only with a
+  building in hand, and not those that paint speed limits, lorry routes or
+  low-traffic neighbourhoods, `HudTool.PutsUpBuildings`), lines on the ground run round
+  the sites of dangerous goods: amber at the distance to keep, red at the least
+  one, one line round zones that meet. Round the part in hand run its own, and round
+  each part of a ready-made terminal that can hold dangerous goods. With a
+  part in hand the lines round the others are at the distances to that part: more
+  than usual where their classes keep apart, one red line where the least is also
+  the one to keep, none between a rack and a tank for one product in one terminal.
+  The meshes are kept until a site, the part's sort or the ground changes; the
+  sites are asked for again after an edit and every two seconds. Why a part is
+  amber or red is on the card at the cursor, as for the rest.
 
 ### Entries as data
 
@@ -652,7 +694,7 @@ dock (above) reads it.
   maglev and vacuum tube), Metro and light rail (metro, light rail,
   monorails and people movers), Trams and trolleybuses, Buses (buses, bus
   rapid transit, coaches), Taxis and individual vehicles (parking, car and
-  bike sharing, taxis and robotaxis), Air (airports, airport buildings,
+  bike sharing, taxis and robotaxis), Air (airports, airport buildings, air cargo,
   navigation and airspace, helicopters, seaplanes, balloons and airships), Water (ferries, cargo, cruise), Cable cars and ski lifts,
   Funiculars and lifts (funiculars, public lifts, rack railways). A section
   with nothing in it is not shown. The track tools are in Rail and also in
@@ -791,7 +833,7 @@ listed under "The screen" above, the managers too (their tabs are `Ui.TabView`).
 
 `FreightTerminalInspector` (issue #1363, docs/TRANSIT.md "Freight terminals of
 parts") opens on a click on any loading place, store or gate; the part clicked is
-picked. Everything is a picture, its name and figures on mouse-over:
+picked. A sorting yard (#1364) has none of them: a click on one of its tracks opens it. Everything is a picture, its name and figures on mouse-over:
 
 - what the terminal still needs, in amber;
 - for a firm's own siding (`FirmSidingCard`): the firm, or in amber why it is
@@ -802,22 +844,50 @@ picked. Everything is a picture, its name and figures on mouse-over:
   and the passenger lines that stop at the same platform
   (`FreightTerminalInspector.Parcels.cs`);
 - a bar for each kind of goods, how full its room is, amber when more lies there
-  than there is room for, and the kinds its places work that no wagon carries;
+  than there is room for, the placards of the dangerous goods that lie there now,
+  the kinds its places work that no wagon carries, or whose wagon makes a
+  train too long for its track (#1364), and, faint, why live animals
+  go by road where there is a goods dock, a livestock ramp or pens but not both
+  of the last two (on a firm's siding only if the firm has animals);
 - its trains, the wagons of one, how often it is divided, the lorries served at
-  once, the wagons its sorting tracks could sort (shown only: no trains of single
-  wagons run yet), its staff and its upkeep;
+  once, its staff and its upkeep, and where its tracks can sort, the wagons it
+  sorts a day and the switch for it (`FreightTerminalInspector.Yard.cs`, #1364);
+- at a sorting yard, a tile for each place that wagons wait there for, as many as
+  are drawn on its tracks (`YardWagons.ByPlace`);
 - with a lorry ramp, its rolling road (`RollingRoadCard`, texts in
   `RollingRoadFacts`): the lorries queueing and on their way there, the gate and
   its lanes (amber when full), what a train takes and how long it stands, each
-  train with how full it is and which way its lorries go, and what was carried; or
+  train with how full it is and which way its lorries go (and, on mouse-over, the real
+  lorries and tonnes where one is drawn for several, #1694), and what was carried; or
   why no train runs, in amber. Where only lorries board, the rows of the goods
   train are left out. A click on one of its trains shows the lorries aboard;
 - its hours (three choices), its points to the line (both amber until one is
-  chosen, the price on mouse-over), and the train it sends, in the same rows as an
+  chosen, the price on mouse-over), whether it takes dangerous goods (a switch, lit
+  when any part does; amber, with the reason, when some stand too near something;
+  left out where no part can, #1695), and the train it sends, in the same rows as an
   old yard's (`FreightYardInspector.LocomotiveRow`, `WagonRow`);
 - a tile for each part, amber where something is said against it as it stands
-  (`FreightQueries.WarningOf`, the drawing checks without what stands around it).
-  A click picks one, and the bulldozer below takes that one away.
+  (`FreightQueries.WarningOf`, the drawing checks without the buildings and roads around it).
+  A click picks one, and the bulldozer below takes that one away;
+- for the part picked (`FreightTerminalInspector.Hazards.cs`, texts in
+  `HazardFacts`): what it is for, how much it works or holds, the goods it takes
+  and, for a store, which of them are at the terminal now; the placard of each UN
+  class it takes, with its goods, their UN numbers and the classes it keeps far
+  from; the distances to keep; and, faint, what it turns away and why: no mark for
+  dangerous goods, no sockets for chilled ones, another sort than the tank's, or
+  animals at a goods dock. A
+  lorry dock lists the loose goods the terminal takes, for it needs no mark; in amber,
+  a place says which goods every store for them turns away for want of a mark.
+  The amber warning of a part covers the distances too, for stores as for places.
+
+A rolling road's rows say whether lorries with dangerous goods ride its trains: the
+ramp and the lorry waiting area both need the mark, and what is missing is said in
+amber. A firm's siding says which of the firm's dangerous goods go by train, amber
+when some go by lorry, and whether a place, a wagon or a store's mark is missing.
+The vehicle inspector shows the placards of the dangerous
+goods aboard a goods train, the lorries of a rolling road's train, a delivery, and
+a lorry on its way to or from such a train (`DangerousLoadCard`). Each lorry counts with the
+load of one, also where it is drawn for several.
 
 An old yard's card (`FreightYardInspector`) ends with what it would be as a
 terminal of parts: the goods it would no longer take, its room for the others,
@@ -1103,7 +1173,8 @@ they live; last month's and this month's accounts (sales, exports, inputs,
 freight, wages, rent, taxes, profit), cash or debt and any tax relief; its
 premises, rent and assessed value (`IFirmSites.TryGetSite`); its stock of
 each good it makes, uses or sells, with days of stock, prices and yesterday's
-sales; and the deliveries on their way from its suppliers and to its
+sales, and a small lorry with the days its orders take where that is a day or more
+(#1694); and the deliveries on their way from its suppliers and to its
 customers (`EconomyWorld.ShipmentsOf`, the economy's shipments in transit).
 Texts and tones are in `FirmFacts` (Unity-free, `FirmInspectTests`). Not
 done yet: the owner (issue #274), a history longer than two months (the
@@ -1129,8 +1200,8 @@ stop and the terminus it heads for (stops numbered as in the lines panel),
 passengers against seats and capacity, and a trolleybus's battery; a car its
 parking where it goes and, electric, its battery (as it set off) and whether
 it stops to charge or runs flat; a delivery the goods and weight
-(`EconomyWorld.TryGetShipment`, else the cargo class) and the buying firm or
-the edge of the map. A button has the camera follow it
+(`EconomyWorld.TryGetShipment`, else the cargo class), on mouse-over how many vehicles it
+is drawn for (#1694), and the buying firm or the edge of the map. A button has the camera follow it
 (`VehicleCameraTarget`, found again every frame by the same id), and
 `VehicleRouteView` draws the rest of its route as a ribbon (in the line's
 colour for a line's vehicle) with a disc where it ends. The read-only hooks
@@ -1198,8 +1269,8 @@ there. There is no hint line above the toolbar any more. Tools and the HUD fill 
 stores each frame and the card only reads them, so a tool put down leaves
 nothing on screen. The card hides while the cursor is over a panel:
 
-- `CostPreview.Show(new CostQuote { Note, CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
-  a note of what it would be (already translated, one line each); the price;
+- `CostPreview.Show(new CostQuote { Note, CostCents, AfterPrice, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
+  a note of what it would be (already translated, one line each); the price; more about it (`AfterPrice`);
   a refund (a demolition's money back, or its price if negative); the upkeep a
   year; the days to build (`BuildDays`); or a refusal, which stands alone. "Can't afford it" is said plainly,
   and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot
@@ -1411,7 +1482,7 @@ change.
 | --- | --- | --- |
 | Population | Residents and households, workers and job seekers (every month kept, then now); births, deaths and moves (the last 24 months); residents by age, men and women | `PopulationMonth` (ten years), `PopulationStats`, `AgePyramidBand` |
 | Budget | Income and spending; surplus or deficit; balance at the end of each month | `MunicipalBudget.History` (`BudgetMonth`, three years) |
-| Economy | Firms; residents working, commuting in, jobs open, looking for work; imports | `EconomyWorld.History` (`EconomyMonth`, three years, saved; see [ECONOMY.md](ECONOMY.md)) |
+| Economy | Firms; residents working, commuting in, jobs open, looking for work; imports and exports | `EconomyWorld.History` (`EconomyMonth`, three years, saved; see [ECONOMY.md](ECONOMY.md)) |
 | Traffic | By month: trips by road vehicle, by bike, on foot and by public transport; the average trip; speed against the limit; trips given up and gridlocks. Now: moving, waiting to leave, average trip, tolls; how trips ended since the game began (arrived, no route, gridlock, stuck, flooded, road works) | `NetworkHistory.Traffic` (`TrafficMonth`, ten years, saved), `TrafficSim.Stats` |
 | Utilities | Now: share of demand met for power, water, sewers, treatment, gas, heat and fibre; buildings not connected, with a problem, flooded. By month: share of demand met for each utility asked for; lines tripped, loads shed, buildings without water, buildings with a supply problem, at their worst. Electricity and water against capacity: by month (average and highest demand, average capacity) and the ten years ahead at the recent growth ([NETWORKS.md](design/NETWORKS.md), "Demand against capacity", #746) | `UtilityStatus`, `NetworkHistory.Utilities` (`UtilityMonth`, ten years, saved), `DemandOutlook` |
 | Services | Emergency response times, the city's and each district's by service, with a chart by district (#741, also the Emergency response times map mode); waste: collection coverage, waste waiting, trucks free, where waste has gone since the game began, how full each facility is (#743) ([SERVICES.md](design/SERVICES.md)) | `ServiceDispatcher.Responses`, `WasteGlance` |
@@ -1677,7 +1748,8 @@ school", with its place where it is known), and the celebration banner with
 its sound and camera glance ([ACHIEVEMENTS.md](ACHIEVEMENTS.md),
 "Celebration"; the same **Look at achievements** setting turns the glance
 off). Service buildings and transport facilities open at once, within a
-second of play. Roads and tracks (the `roads` and `transport` tags) open
+second of play. An airport, heliport or seaplane base opens when it takes its
+first flights (issue #1703), and at once where it is built at once. Roads and tracks (the `roads` and `transport` tags) open
 when the road works that started as they were paid for are done, and the
 tunnels dug with them too (`ChronicleSystem.StillBuilding`, `RoadTunnel`'s
 works), at a place on them; pulled down before
@@ -1707,7 +1779,14 @@ clusters, left to right:
    (politics), and **demand** for homes, shops, offices and industry as four thin bars (the zoning lens).
    The trends need a few days of play to show (`Core/Calendar/FigureTrend` for people, the treasury's
    saved days for money). In a game with neighbours' governments the bar follows the local player's own
-   municipality (#442); the money trend is the home city's only.
+   municipality (#442); the money trend is the home city's only. Short figures here, in the treasury and on
+   the vehicle cards are `DisplayUnits.ShortMoney` (840k, 1.2M, 18.0bn, 1.2tn: issue #1697), and on the
+   charts' axes `DisplayUnits.AxisNumber`; the step is chosen from the rounded number, so none reads 1000k.
+   Chinese, Japanese and Korean count in ten thousands and hundreds of millions instead, once both of those
+   texts are translated; Hindi, Bengali and the other languages that do so count in lakhs and crores after the
+   thousands, once their three are (#1710), and their full figures are grouped 12,34,567 by the language's own
+   culture. A balance of more than 13 characters (`DisplayUnits.MoneyToFit`), as in a currency with a large
+   price scale, is short on the bar too, with the full figure first in its tooltip.
 3. **Clock**: the date and time (a click opens the calendar, below), the **four speed
    buttons** (pause, normal, fast, fastest; the lit one is the pace; past 4x the lit button carries the
    figure, amber with "~" when the city cannot keep up), the run-until button, the **weather** (a click opens
@@ -2121,6 +2200,7 @@ builds them; a menu asks with `PictureSources.Ask(id, ready, out picture)`):
 | `tool:road.straight`, `tool:road.curved` | the road tools | a street, straight or bending |
 | `tool:track.straight`, `tool:track.curved` | the track tools | tram track, straight or bending |
 | `tool:zoning.zone.<zone id>` | a zone to paint | a patch in the zone's map colour with a few blocks |
+| `tool:transport.airport.preset.<preset id>`, `tool:transport.heli.port.<preset id>`, `tool:transport.sea.preset.<preset id>` | a ready-made airport, heliport or seaplane base | its own layout seen from above (`AirportPresetPicture`), so a mod's preset has one too |
 | `dock:<category>`, `dock:<category>/<tab>`, `dock:<category>/<tab>/<section>` | the dock | shipped picture only |
 | `manager:<panel id>` | a manager's panel | shipped picture only |
 | `lens:<overlay id>` | a map mode | shipped picture, else a small map painted with the lens's colour ramp |
@@ -2346,12 +2426,21 @@ price, which undo does not read). The minute keeps running while the game
 is paused: a minute is a minute. What undo covers:
 
 - roads, streets and tracks drawn with the road tool, and street grids: the
-  segments built then go, and what was paid for them comes back; earthworks
-  are not given back and the ground stays as graded; a joint the road made
-  in an older road stays as a plain joint;
+  segments built then go, however short the pieces later crossings cut them
+  into, and what was paid for them comes back; earthworks are not given back
+  and the ground stays as graded. An older road it split is one segment again
+  (#1604, `RoadNetworkEditor.JoinAgain`), unless something needs the junction
+  or tells its two sides apart by then: another road, a junction setting, a
+  utility point, a platform, loading place or drawn street stop on either
+  side, a bridge, a tunnel, retaining walls, a modal filter, or another
+  cross-section, street, height or lorry rule. Then a plain joint stays;
 - zoning painted or laid over an area: the cells go back to what they were,
   except those zoned again since;
 - props and trees placed by hand;
+- a move of something placed by hand (#1688, `MoveUndo`): it goes back to where
+  it stood and heading, if nothing was built or dug there since, and what moving
+  pipes and cables cost comes back. Ground the move levelled stays level, and a
+  real landmark moved from its own place on a real map is not put back;
 - a public service building, with the city's share of its price;
 - a utility line (a power line, cable or main), with the poles and joints
   only it held, and a utility building (a plant, substation, pump or
@@ -2361,9 +2450,17 @@ is paused: a minute is a minute. What undo covers:
   goes as a whole, as does a parallel build of nothing but lines;
 - a stop, depot or car park, with its price. It stays while a line opened
   since runs from it or stops at it: remove the line first;
+- a cargo part of an airport (a shed, a room's floor, truck docks, a lorry yard,
+  a freighter stand; #1421), with its price; levelled ground stays level. A cargo
+  building stays while something added since is in or at it;
 - a transit line, with the stops the line wizard built with it and their price
   (#715). A stop another line calls at since stays. The vehicles bought stay
   in the fleet, idle. A line that politics approved is not undone.
+
+What the game itself places as a new game opens is not the player's to undo:
+the real landmarks, the outside road, an imported city (#1661). Those
+commands are issued by the rules (`CommandQueue.EnqueueFromRules`), and undo
+keeps only the player's own. A landmark is removed as any other is.
 
 Each utility line and building, stop, depot and car park keeps the day it
 was built and what the city paid (`NetworkBuilt`, saved with them; issue
@@ -2627,7 +2724,9 @@ those about a place have a button that moves the camera there, the card's
 own cross hides it until the city is opened again, and **Settings →
 Next-goal card** turns it off for good. It steps aside while the selected
 card is open. It reads the simulation every five seconds and changes nothing;
-nothing of it is saved.
+nothing of it is saved. With the cheat "utilities everywhere" it asks for no
+electricity, water or sewers, and the statistics and the advisors count every
+building as supplied (`UtilityTotals.SupplyAll`, #2070).
 
 **Promises as goals** (issue #657). While the player's party has open
 promises, the same card lists them above the ideas, in scenarios too and
@@ -2805,6 +2904,15 @@ and positive sizes for text, fields, buttons and images. Empty decorative
 containers may have zero size. Deliberately broken controls verify overlap,
 padding containment, clipping and zero-size detection; hidden trees are ignored.
 Failures name the screen, language, scale, elements and rectangles.
+
+`TutorialExitLayoutTests` (play mode) opens the pause menu and the prompt before
+leaving in a tutorial, at 1920×1080 and 1366×768, and at 1366×768 with the largest
+interface size (160%). It draws the game's own panel (`Ui.Panel`) into a texture of
+that size, in English with the default appearance, so neither the machine's window
+nor its settings count, and puts them back afterwards. Each dialog must be centred,
+whole and over the toolbar's clicks, with buttons as high as at 1920×1080; the pause
+menu must scroll to its last button. The prompt must be clear of the toolbar at every
+size, the pause menu at 1920×1080. Failures name the dialog, size and rectangles.
 
 In the test, the menu sidebar is built without starting network update checks and tested
 with no save and with a fixed long saved-city description and error. It scrolls
@@ -2987,6 +3095,8 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `press name[#n]` | Click the element with that name (or `.class`, the first shown element with that style class); `#n` the n-th button inside it (from 0) |
 | `tool id` / `option id` | Turn a HUD tool on, or pick a submenu option, opening its menu first |
 | `camera point [distance] [yaw]` | Frame the point |
+| `walk metres` | Moves the free camera that far forward along its heading (back when negative), as the forward key does: into a tunnel by its mouth, along it and round its bends. The report says the heading after it and whether the camera is in a tunnel |
+| `ride point [seconds]` | Puts the camera behind a vehicle within 150 m of where the view looks that is heading for the point (within 45 degrees of it), and follows it: a ride through a tunnel, round its bends and down and up its slopes. Waits up to so many seconds (90) for one to come by, and fails when none does. The report says what it follows, where, and how far it has to go. `key Escape` or `console follow stop` ends the ride |
 | `click point` / `rclick point` | Left or right click there |
 | `drag point point` | Press at the first, move, release at the second |
 | `key Name` | Press and release a key (Input System `Key` name, e.g. `Escape`) |
@@ -3005,8 +3115,9 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `expect-zone point zone` | Land within 60 m of the point is zoned that way (`residential_low`, `commercial`, `industrial_heavy`...): what a strip or brush click did |
 | `lines` | Each transport line: its vehicles and how many are on the move; since the game was opened, departures from its termini, stop calls and km run on its track (not the day's figures, which start again every midnight: two minutes of movement in a new game, #1332); its headway now, or that there is no service at this hour; and whether it is suspended: to see that lines really run |
 | `economy` | The economy in one line: firms by industry and who works there, the premises firms wanted and did not find, and the demand developers build to (with the full-demand cheat: full, with no limit) |
-| `plots <point> [radius]` | The plots within the radius (150 m if left out) by zone, how many are built and free, and for a few free ones each part of a developer's daily chance and whether the ground is too steep; to see why nothing grows on zoned land. Never fails |
+| `plots <point> [radius]` | The plots within the radius (150 m if left out) by zone, how many are built and free, and for a few free ones each part of a developer's daily chance, whether the ground is too steep and whether it is inside an airport; to see why nothing grows on zoned land. Never fails |
 | `asks` | The city's proposals (a loan, a fee, a line) and where each stands, and the requests to the state (asked, accepted, building, built, refused), with the state's money left this year |
+| `console command` | Runs a console command as if typed there (COMMANDS.md) and writes what it prints into the report, on one line: `console power`, `console tunnel` |
 | `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
 | `fill x z [radius]` | The fill cheat (#879, `cheat.FillBuildings` on the new-game page): the buildings within the radius (50 m) get their households and workers now, as the building card's button does |
 | `fillarea x0 z0 x1 z1` | The fill cheat over an area (#879): every building inside the rectangle between the two corners (at most 1 000 m a side) gets its households and workers now, as the toolbar's "Fill an area at once" tool does when its rectangle is dragged |
@@ -3127,7 +3238,10 @@ The states are scripts in `Tools/hudrun/screens/`:
 your own: `Build\StandaloneWindows64\OpenSquare.exe`) and a GPU. No window
 opens (#908): each player runs with `-batchmode` and draws the city camera
 and the HUD into a texture, which it saves, so it also runs in a session with
-no desktop (a service, a CI runner nobody is signed in to). A first player,
+no desktop (a service, a CI runner nobody is signed in to). The camera is
+drawn at the end of LateUpdate (`OffscreenShots`), once every presenter has
+queued the frame's terrain and models; earlier, a picture has only sky and
+roads (#1703). A first player,
 started with `-osgraphicsprobe`, says which graphics device it got; with
 none, the script says so and takes no pictures. `-Window` plays the scripts
 in borderless windows instead, as before.
@@ -3177,7 +3291,7 @@ menu.
 
 **Quick start** on the main menu (issue #636, `NewGamePage.QuickStart`) opens
 a first city in one click, with no new-game screen: an 8 by 8 km generated
-map (always the same seed, 2026), its road to the outside and a planned
+map (always the same one, seed 20: `GameSetup.QuickStartSeed`), its road to the outside and a planned
 starter area beside it ([MAPS.md](MAPS.md)), Standard difficulty, sandbox
 with no cheats, and the first tutorial on (`core.tutorials/first-town`, else
 the first installed one). From the player's last new game it keeps only the
@@ -3276,10 +3390,33 @@ the highlighted button while there is no save to continue.
   visit still reads everything, and the player's own maps folder is listed
   each time.
 - **The generated map's preview is computed off the main thread** (issue
-  #815): `MapCreation.PreviewPixels` runs on a worker through
-  `UI/Common/LatestJob`, where a newer choice cancels the one before, and
+  #815): `MapPreview.Make` runs on a worker through
+  `Core/LatestJob`, where a newer choice cancels the one before, and
   the picture is made on the main thread when it is ready; the previous one
   stays until then.
+- **What the picture says** (issue #1822, `UI/Menu/MapPreview`,
+  `NewGamePage.Map.cs`): relief, water, woods, heath, wetland and rock,
+  nature reserves as green hatching, bare ground and lasting snow where the
+  climate makes them, rivers never thinner than a pixel and a half (dry
+  beds in sand), and, a moment later, the main road out with a ring at its
+  town end. A click enlarges it (`newgame.map-enlarged`), with a swatch for
+  each colour, named on mouse-over; a click or Escape closes it. Under it
+  (`newgame.map-facts`), named on mouse-over: the dry land and the land
+  level enough for every kind of building (15 %, the steepest a factory
+  takes), as shares of the map, and whether a road leads out.
+- **A poor map is said, not refused** (`Core/Setup/MapSurvey`): beside Start
+  (`newgame.map-note`) when less than a quarter of the map is dry, when no
+  dry land of 1 km² (a tenth of the map, on a small one) reaches near the
+  middle, or when no road can lead out. Start stays open.
+- **The seed row**: the dice (`newgame.seed-roll`) pass over up to 20 such
+  seeds without a word and keep the first good one, or the best of them; a
+  typed seed is kept. A choice changed during a roll starts it again on the
+  new ground. Beside them, the seed before (`newgame.seed-before`),
+  the map's code to copy and paste (`newgame.map-copy`, `newgame.map-paste`;
+  [MAPS.md](MAPS.md) "The code of a map"; pasting a map that is no island
+  switches the Island rule off and says so beside Start) and the usual size, climate and
+  ground again (`newgame.map-reset`). The size and climate are remembered
+  with the ground (`UserSettings.LastGeneratedWidth`...).
 - **The generated map's ground** (issue #892): under the climate, the
   preview framed by four rows of small pictures, one on each of its sides,
   of what that side becomes: land, sea, a river or mountains (named on
@@ -3299,7 +3436,7 @@ the highlighted button while there is no save to continue.
   on, `newgame.landforms`; on by default; issue #961: the preview shows sand,
   salt and lava). Every change redraws
   the preview; since #960 the pictures of the sea sides show the coast
-  chosen. The choices last while the page is open; see
+  chosen. The choices are remembered with the game started; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips
@@ -3376,7 +3513,8 @@ policies panel says "Opens at Town: 3 000 residents" on mouse-over
 (`FeatureGate.CareerReason`, through `GameAchievements.WhyLocked`). Once a day `CareerSystem` reads the residents and
 queues a `CareerMilestoneCommand` (carrying the step's id) for each milestone reached, which opens its
 features, books the grant as `grant:career_<id>` and posts one notice. Nothing is saved but the rules state, so
-an old career save keeps what it had open and shows the new policy groups as open. Career
+an old career save keeps what it had open and shows the new policy groups as open (and
+schools, which were not really locked before #1583). Career
 has no objectives, so it cannot be won or lost, and bankruptcy does not end it.
 Scripts read the steps with `game.query("career")` ([PLUGINS.md](PLUGINS.md)).
 Not covered here: the progress row and the celebration banner on the goal
@@ -3442,9 +3580,13 @@ opening it again in the editor opens its own map and city. A scenario
 that brings its own map ignores the map tabs: the card says "Own map" (or
 "Own map and city") and Start / Open in the editor goes straight to it.
 
-F9 (or `-oseditor`) stays as a developer shortcut that switches editor
-pricing on and off in any city; without `-oseditor` the city keeps the mode
-it was opened or loaded in.
+For developers, `-oseditor` starts with editor pricing on, and F9 then
+switches it off and on (`SwitchEditorPricingCommand`). Without the switch the
+key does nothing, it is not in the player's key list, and the city keeps the
+mode it was opened or loaded in. A city the key was used in keeps a mark of its
+own (`GameSetup.UsedScenarioEditor`, saved): a small icon beside the score,
+explained on mouse-over. The score still counts; achievements do not, as
+after a console tool (#1809).
 
 ### Saved games, Continue and Content
 

@@ -18,7 +18,8 @@ sets them); only what a check needs must be set:
     WEBSITE_URL        the published website
     RELAY_URL          the report relay
     WEBLATE_URL        the translation server; WEBLATE_COMPONENT is project/component (default opensquare/game),
-                       WEBLATE_SOURCE_LANGUAGE the template's language (default en), TEMPLATE the .pot file
+                       WEBLATE_SOURCE_LANGUAGE the template's language as Weblate writes it (default en_GB), TEMPLATE the .pot file
+    WEBLATE_TOKEN      a Weblate token that may view the project (secret); needed while the server asks everyone to log in
 
 Standard library only.
 """
@@ -265,15 +266,37 @@ def weblate_verdict(weblate_total, template_total):
                    "(its webhook, or a merge conflict on its side)" % (weblate_total, template_total))
 
 
+def weblate_access_problem(status, has_token, what):
+    """Why Weblate did not give the translation, or None when it did (HTTP 200)."""
+    if status == 200:
+        return None
+    if status == 401 and not has_token:
+        return "Weblate asks for a login (HTTP 401) and WEBLATE_TOKEN is not set (docs/CI.md, \"The health check\")"
+    if status == 401:
+        return ("Weblate refuses WEBLATE_TOKEN (HTTP 401): it has expired or was deleted; "
+                "make a new one (docs/CI.md, \"The health check\")")
+    if status in (403, 404):
+        return "Weblate answered HTTP %d for %s: it is not there, or WEBLATE_TOKEN may not view it" % (status, what)
+    return "Weblate answered HTTP %d for %s" % (status, what)
+
+
 def check_weblate():
     server = env("WEBLATE_URL").rstrip("/")
     component = env("WEBLATE_COMPONENT", "opensquare/game")
-    language = env("WEBLATE_SOURCE_LANGUAGE", "en")
+    language = env("WEBLATE_SOURCE_LANGUAGE", "en_GB")
     template = env("TEMPLATE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
                                             "Assets", "StreamingAssets", "Languages", "opensquare.pot"))
     with open(template, encoding="utf-8") as f:
         wanted = template_entries(f.read())
-    data = get_json("%s/api/translations/%s/%s/" % (server, component, language))
+    token = env("WEBLATE_TOKEN", required=False)
+    status, _, body = get("%s/api/translations/%s/%s/" % (server, component, language), token, "Token")
+    problem = weblate_access_problem(status, bool(token), "%s/%s" % (component, language))
+    if problem:
+        raise Failure(problem)
+    try:
+        data = json.loads(body.decode("utf-8"))
+    except ValueError:
+        raise Failure("%s did not answer JSON" % url_host(server))
     ok, message = weblate_verdict(int(data["total"]), wanted)
     if not ok:
         raise Failure(message)

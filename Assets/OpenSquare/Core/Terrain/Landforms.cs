@@ -268,6 +268,12 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The way the prevailing wind blows to, east and north (not of length 1); both 0 when unknown.</summary>
         public float WindX, WindZ;
 
+        /// <summary>
+        /// Whether the map's dunes, salt pans and fresh lava are bare to the simulation too: no stands of trees, no
+        /// canopy, no roots (issue #1651). False in every map made before, whose games keep the woods they had there.
+        /// </summary>
+        public bool TreelessGround;
+
         public bool IsEmpty => Forms == null || Forms.Length == 0;
 
         public CoverClimate Climate => new CoverClimate(Annual, Warmest, Rain, StationHeight);
@@ -287,6 +293,7 @@ namespace OpenSquare.Core.Terrain
         /// <summary>
         /// The landforms of a climate: for each shape the one of <paramref name="catalog"/> that fits
         /// (<see cref="Landform.Fits"/>) with the highest priority, the later loaded of two alike. Null when none fits.
+        /// Only new maps are made from it, so it sets what holds from now on (<see cref="TreelessGround"/>).
         /// </summary>
         public static LandformSet For(LandformCatalog catalog, Sky.Climate climate)
         {
@@ -325,6 +332,7 @@ namespace OpenSquare.Core.Terrain
                 Annual = Landform.Step(c.MeanTemperature, -60f, 60f, 16f), Warmest = Landform.Step(c.WarmestMonth, -60f, 60f, 16f),
                 Rain = Landform.Step(c.Precipitation, 0f, 20000f, 16f), StationHeight = Landform.Step(c.StationHeight, -500f, 9000f, 16f),
                 WindX = Landform.Step((float)(wx / length), -1f, 1f, 256f), WindZ = Landform.Step((float)(wz / length), -1f, 1f, 256f),
+                TreelessGround = true,
             };
         }
 
@@ -355,6 +363,7 @@ namespace OpenSquare.Core.Terrain
                 Forms = kept.ToArray(), Annual = Landform.Step(read.Annual, -60f, 60f, 16f), Warmest = Landform.Step(read.Warmest, -60f, 60f, 16f),
                 Rain = Landform.Step(read.Rain, 0f, 20000f, 16f), StationHeight = Landform.Step(read.StationHeight, -500f, 9000f, 16f),
                 WindX = Landform.Step(read.WindX, -1f, 1f, 256f), WindZ = Landform.Step(read.WindZ, -1f, 1f, 256f),
+                TreelessGround = read.TreelessGround,
             };
         }
     }

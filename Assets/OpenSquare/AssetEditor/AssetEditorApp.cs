@@ -659,8 +659,11 @@ namespace OpenSquare.AssetEditor
             })));
             c.Add(IconRow(IconKind.Lower, "Depth below ground in metres, foundations included", Metres(a.UndergroundDepthMetres, v => a.UndergroundDepthMetres = v)));
             c.Add(IconRow(IconKind.DrawArea, "Underground footprint for clash checks with tunnels and pipes: one x, z corner per line, in metres", Text(Footprint(a), v => a.UndergroundFootprint = ParseFootprint(v, a.UndergroundFootprint), multiline: true)));
+            // A structure on piers says what is below ground foundation by foundation (#1686); the text keeps the last good list while typing.
+            c.Add(IconRow(IconKind.Lower, "Foundations of a bridge or viaduct, which tunnels may pass between: one x, z, half width, half length, depth and, when turned, heading per line, in metres and degrees. A - alone when nothing is below ground; empty when not known",
+                Text(AssetFoundation.ToText(a.Foundations), v => AssetFoundation.TryParse(v, ref a.Foundations), multiline: true)));
             // TRANSLATORS: "{0}, {1} deep": A text in the asset editor app (element os-small). {0} is a value; {1} is a value
-            c.Add(Ui.Raw(T("{0}, {1} deep", AssetChecks.Area(a.FootprintArea()), AssetChecks.Metres(a.UndergroundDepthMetres)), "os-small", "os-dim"));
+            if (a.UndergroundFootprint.Count >= 3) c.Add(Ui.Raw(T("{0}, {1} deep", AssetChecks.Area(a.FootprintArea()), AssetChecks.Metres(a.UndergroundDepthMetres)), "os-small", "os-dim"));
         }
 
         /// <summary>[landmark] and [location]: unique, its own name, and where it stands in the real world (real maps place it there).</summary>

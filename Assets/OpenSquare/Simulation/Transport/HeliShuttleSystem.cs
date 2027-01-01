@@ -3,7 +3,10 @@ using OpenSquare.Core;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Notifications;
 using OpenSquare.Core.People;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
@@ -54,6 +57,7 @@ namespace OpenSquare.Simulation.Transport
         {
             SyncHeightLimits();
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            if (Core.Setup.GameSetup.Current.Has(Core.Setup.Cheats.InstantConstruction)) Heliports.OpenAll(clock.DayNumber);
             // Whether a pad stands in a congested area is asked once a day (#1444), with or without lines: the town grows round it.
             bool ask = clock.DayNumber != Heliports.CongestedDay;
             if (Lines.Count == 0 && !ask)
@@ -95,10 +99,24 @@ namespace OpenSquare.Simulation.Transport
                 },
                 residents, airportPassengers, id => TransportContent.Current.Helicopters.Find(id),
                 (a, b) => HeliCorridors.Plan(Town(), a, b, TransitRules.Current.Helicopters));
+            if (ask) WarnOutgrown(clock.CalendarMs, pads);
             Lines.TakeMoney(out long income, out long cost);
             MunicipalBudget budget = EconomySession.Current?.Budget;
             budget?.Receive(FareIncomeLine, income);
             budget?.Pay(CostLine, cost);
+        }
+
+        /// <summary>Tells the player once of each line whose pad the town has closed in on: it flies on, but no new one could (issue #1728).</summary>
+        void WarnOutgrown(long calendarMs, Dictionary<long, HeliPad> pads)
+        {
+            foreach ((HeliLine line, HeliPad pad) in Lines.Outgrown(id => pads.TryGetValue(id, out HeliPad p) ? p : (HeliPad?)null, id => TransportContent.Current.Helicopters.Find(id), Heliports.IsNewlyCongested))
+            {
+                float ground = Core.Terrain.MapSession.HasMap ? Core.Terrain.MapSession.GroundHeight(pad.X, pad.Z) : 0f;
+                // TRANSLATORS: A notification title: buildings have grown up round a pad that a helicopter line uses. {0} is the line's number
+                NotificationFeed.Post(calendarMs, NotificationArea.Transport, Importance.Warning, new LocalText("Helicopter line {0}: the town has grown round its pad", line.Number),
+                    // TRANSLATORS: A notification, under "Helicopter line 3: the town has grown round its pad".
+                    Translations.T("The line flies on. New lines there need a twin-engine helicopter."), new float3(pad.X, ground + pad.HeightM, pad.Z));
+            }
         }
 
         Dictionary<long, HeliPad> m_LastPads = new Dictionary<long, HeliPad>();

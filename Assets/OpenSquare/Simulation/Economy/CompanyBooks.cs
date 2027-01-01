@@ -65,6 +65,23 @@ namespace OpenSquare.Simulation.Economy
         public static bool CanAfford(OrganisationDefinition org, long cents) =>
             org == null || CompanyAccounts.Current.CanAfford(org.Id, org.CapitalCents, CoverOf(org), cents);
 
+        /// <summary>What the company of transit operator <paramref name="operatorId"/> asks against the rules' price, basis points: more after an insolvency (issue #1786).</summary>
+        public static int PriceBp(string operatorId) => CompanyAccounts.Current.IsEmpty ? 10_000 : CompanyAccounts.Current.PriceBp(OfOperator(operatorId)?.Id);
+
+        /// <summary>Whether <paramref name="org"/> is out of business after an insolvency (issue #1786): false for none.</summary>
+        public static bool IsOut(OrganisationDefinition org) => org != null && CompanyAccounts.Current.Of(org.Id)?.IsOut == true;
+
+        /// <summary>Why <paramref name="org"/> can take nothing on now (English, marked), or null.</summary>
+        public static string OutRefusal(OrganisationDefinition org) =>
+            IsOut(org) ? Core.Localization.Translations.Mark("The company went insolvent and is out of business for some years.") : null;
+
+        /// <summary>The operator a new line of <paramref name="mode"/> gets: the rules' own, or the town's company while that one's is out of business.</summary>
+        public static TransitOperator NewLineOperator(TransitMode mode)
+        {
+            TransitOperator op = TransitRules.Current.DefaultOperatorFor(mode);
+            return IsOut(OfOperator(op.Id)) ? TransitRules.Current.Operator(TransitOperator.MunicipalId) ?? op : op;
+        }
+
         /// <summary>The companies that own one of the rules' transit operators (the state's aside), in script order.</summary>
         public static List<OrganisationDefinition> TransitCompanies(GovernanceDefinition d)
         {

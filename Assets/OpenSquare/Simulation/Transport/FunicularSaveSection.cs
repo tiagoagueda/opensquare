@@ -11,14 +11,15 @@ namespace OpenSquare.Simulation.Transport
     /// as surveyed, the tick it opened (where the cars are follows from it),
     /// what it cost, and today's and yesterday's riders, fares and costs, from
     /// version 2 its colour (#828), and from version 3 its track's points in
-    /// plan round its bends (#1144; none for a straight line). A save without
+    /// plan round its bends (#1144; none for a straight line), from version 4
+    /// where its grade changes and its tunnels (#1679; none on the ground). A save without
     /// it opens with no funiculars.
     /// </summary>
     [SaveSection]
     public sealed class FunicularSaveSection : SaveSection
     {
         public override string Id => "transport.funiculars";
-        public override int Version => 3;
+        public override int Version => 4;
 
         /// <summary>After the transport facilities (160) and the malls (165).</summary>
         public override int Order => 166;
@@ -58,6 +59,17 @@ namespace OpenSquare.Simulation.Transport
                     w.Out.Write(p.x);
                     w.Out.Write(p.y);
                 }
+
+                int grades = em.HasBuffer<FunicularGradePoint>(e) ? em.GetBuffer<FunicularGradePoint>(e, true).Length : 0;
+                w.Out.Write(grades);
+                for (int k = 0; k < grades; k++)
+                {
+                    FunicularGradePoint g = em.GetBuffer<FunicularGradePoint>(e, true)[k];
+                    w.Out.Write(g.S);
+                    w.Out.Write(g.Y);
+                }
+
+                Underground.LineTunnels.Write(w, e);
             }
         }
 
@@ -97,8 +109,19 @@ namespace OpenSquare.Simulation.Transport
                         track.Add(new FunicularTrackPoint { Point = new float2(r.In.ReadSingle(), r.In.ReadSingle()) });
                     }
                 }
+
+                if (r.Version < 4) continue;
+                int grades = r.In.ReadInt32();
+                if (grades > 0)
+                {
+                    DynamicBuffer<FunicularGradePoint> buffer = em.AddBuffer<FunicularGradePoint>(e);
+                    for (int k = 0; k < grades; k++) buffer.Add(new FunicularGradePoint { S = r.In.ReadSingle(), Y = r.In.ReadSingle() });
+                }
+
+                Underground.LineTunnels.Read(r, e);
             }
 
+            Underground.LineTunnels.Loaded();
             FunicularLines.Version++;
             r.EntityManager.World.GetExistingSystemManaged<FunicularSystem>()?.Invalidate();
         }

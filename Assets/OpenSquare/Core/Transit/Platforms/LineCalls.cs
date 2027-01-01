@@ -19,8 +19,14 @@ namespace OpenSquare.Core.Transit
         /// <summary>Its length along the track, m.</summary>
         public float Length;
 
-        /// <summary>The line's vehicles can stand beside it going the way this call is made (its track runs that way, A1).</summary>
+        /// <summary>The line's vehicles can stand beside it: it has a track.</summary>
         public bool OnRoute;
+
+        /// <summary>
+        /// Its track runs against the way this call is made (A1): the game picks it only where no platform on a track that
+        /// runs the line's way takes the line. It never refuses the line (#1764): the player need not know which track runs which way.
+        /// </summary>
+        public bool AgainstWay;
 
         /// <summary>Other lines calling at it now: the game picks a free one first (A1).</summary>
         public int OtherLines;
@@ -84,7 +90,7 @@ namespace OpenSquare.Core.Transit
         Airlocks,
         /// <summary>Screen doors laid out for another train's doors (P2).</summary>
         ScreenDoors,
-        /// <summary>Its track does not run the way the line calls (A1).</summary>
+        /// <summary>No track beside it to stand on (A1). A pin is refused with this one too where the track only runs the other way and another platform's does not.</summary>
         Route,
     }
 
@@ -133,8 +139,8 @@ namespace OpenSquare.Core.Transit
 
     /// <summary>
     /// Lines at drawn platforms (#1392, plan P6), Unity-free: a call names a station, and the game picks a platform there
-    /// that fits the train and lies on the route, and keeps it; the player may pin another (A1). A platform of another
-    /// kind than the line's is refused where it breaks that kind's limits (A6); a terminus must be within the parking
+    /// that fits the train, on a track that runs the line's way where there is one, and keeps it; the player may pin another
+    /// (A1). A platform of another kind than the line's is refused where it breaks that kind's limits (A6); a terminus must be within the parking
     /// grade (A7); a vacuum tube line needs airlocks (A17); screen doors take the first line's door layout and refuse
     /// lines whose doors do not line up (P2). The line tool also says the longest train the line can take and which
     /// platform sets that (#1346).
@@ -201,8 +207,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// The platform for a call (A1), as its place in <paramref name="platforms"/>, or -1 when none takes it:
         /// the one the player pinned (<paramref name="pinned"/>, an id; kept even when it refuses, so the refusal is said),
-        /// else the one chosen before (<paramref name="kept"/>) while it still takes the call, else the freest that takes
-        /// it (fewest other lines), the shortest of those (longer platforms stay free for longer trains), then by id.
+        /// else the one chosen before (<paramref name="kept"/>) while it still takes the call (on a track against the line's way
+        /// only while no other does), else one whose track runs the line's way, the freest that takes it (fewest other lines),
+        /// the shortest of those (longer platforms stay free for longer trains), then by id.
         /// <paramref name="why"/> is the refusal of the pinned platform, or of the best one when none takes the call.
         /// </summary>
         public static int Choose(IReadOnlyList<CallPlatform> platforms, in CallNeeds needs, long kept, long pinned, out CallVerdict? why, PlatformRules rules = null)
@@ -219,11 +226,14 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
+            int keptAgainst = -1;
             if (kept != 0)
             {
                 for (int i = 0; i < platforms.Count; i++)
                 {
-                    if (platforms[i].Id == kept && Takes(platforms[i], needs, rules)) return i;
+                    if (platforms[i].Id != kept || !Takes(platforms[i], needs, rules)) continue;
+                    if (!platforms[i].AgainstWay) return i;
+                    keptAgainst = i;
                 }
             }
 
@@ -235,7 +245,7 @@ namespace OpenSquare.Core.Transit
                 if (best < 0 || Better(p, platforms[best])) best = i;
             }
 
-            if (best >= 0) return best;
+            if (best >= 0) return keptAgainst >= 0 && platforms[best].AgainstWay ? keptAgainst : best;
 
             // None takes it: the reason of the one nearest to taking it (on the route, the longest).
             int nearest = 0;
@@ -251,6 +261,7 @@ namespace OpenSquare.Core.Transit
 
         static bool Better(in CallPlatform a, in CallPlatform b)
         {
+            if (a.AgainstWay != b.AgainstWay) return b.AgainstWay;      // a track that runs the line's way first (A1)
             if (a.RunningSide != b.RunningSide) return a.RunningSide;   // #1397: an island's face on the track trains keep to
             if (a.OtherLines != b.OtherLines) return a.OtherLines < b.OtherLines;
             if (math.abs(a.Length - b.Length) > 1e-3f) return a.Length < b.Length;
@@ -313,7 +324,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// The track a platform on <paramref name="side"/> serves: the outermost track lane on that side of the section,
         /// its centre's offset from the segment's centre line (signed, + right) and the way it runs; false without track.
-        /// Trains stop on it (<see cref="StopOffset"/>), and a call made the other way along a one-way track is off the route.
+        /// Trains stop on it (<see cref="FrontAt"/>); a call made the other way along a one-way track is against its way (<see cref="CallPlatform.AgainstWay"/>).
         /// </summary>
         public static bool TrackBeside(CrossSection section, int side, out float offset, out LaneDirection direction)
         {

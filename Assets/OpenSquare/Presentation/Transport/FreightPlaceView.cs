@@ -212,13 +212,27 @@ namespace OpenSquare.Presentation.Transport
             y.Models.Clear();
             y.HasBeds = false;
             m_Placed.Clear();
-            foreach (Part part in y.Parts) Place(em, part.Entity, part.Fill / (float)FreightPartPoses.FillSteps);
+            foreach (Part part in y.Parts)
+            {
+                int first = m_Placed.Count;
+                Place(em, part.Entity, part.Fill / (float)FreightPartPoses.FillSteps);
+                if (StandsOnPaving(em, part.Entity)) FreightPartPoses.Raise(m_Placed, first, TerminalGround.Lift);
+            }
+
             foreach (PlacedPiece p in m_Placed)
             {
                 bool bed = p.Id == FreightPartModels.TrailerModule.Id;
                 y.HasBeds |= bed;
                 y.Models.Add(KeyOf(p.Id), Matrix4x4.TRS(p.Position, Quaternion.Euler(0f, p.Yaw, 0f), p.Scale), tag: bed ? index : -1);
             }
+        }
+
+        /// <summary>Whether a part stands on the surface laid under it (#2068): not on a platform's deck, nor on the track as a rolling road's ramp does.</summary>
+        static bool StandsOnPaving(EntityManager em, Entity e)
+        {
+            if (!em.Exists(e) || !em.HasComponent<LoadingPlace>(e)) return true;
+            LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
+            return p.Host != LoadingHost.Platform && p.Kind != LoadingPlaceKind.RollingRoadRamp;
         }
 
         void Place(EntityManager em, Entity e, float fill)
@@ -231,6 +245,7 @@ namespace OpenSquare.Presentation.Transport
                 if (p.Host == LoadingHost.Ground)
                 {
                     FreightPartModels.Pieces(p.Kind, p.Size.x, p.Size.y, PositionsOf(p, p.Size.x), p.Flags, fill, m_Pieces);
+                    if (FreightPartModels.HasSign(p.Flags, p.Product)) FreightPartModels.Sign(p.Size.x, p.Size.y, m_Pieces);
                     FreightPartPoses.OnGround(FreightQueries.GroundOf(p.Centre, p.Size, p.Yaw), true, s_Height, m_Pieces, m_Placed);
                     return;
                 }
@@ -250,8 +265,12 @@ namespace OpenSquare.Presentation.Transport
                 float length = p.To - p.From;
                 FreightPartModels.Pieces(p.Kind, length, p.Width, PositionsOf(p, length), p.Flags, fill, m_Pieces);
                 FreightPartPoses.Masts(p.Kind, length, p.Width, m_Pieces);
-                if (FreightPartPoses.IsRamp(p.Kind) && FreightPartPoses.RampLooksAway(track, p.From, p.To, p.Side)) FreightPartPoses.TurnRound(m_Pieces);
-                FreightPartPoses.Beside(track, p.From, p.To, p.Side, p.Width, m_Pieces, m_Placed);
+                if (FreightPartModels.HasSign(p.Flags, p.Product)) FreightPartModels.Sign(length, p.Width, m_Pieces);
+                // A rolling road's ramp lies on the last metres of the track, the train in line with it; the ground beside it is the lorries' way there.
+                bool inLine = p.Kind == LoadingPlaceKind.RollingRoadRamp;
+                if (inLine) FreightPartPoses.InLine(track, p.From, p.To, m_Pieces);
+                else if (FreightPartPoses.IsRamp(p.Kind) && FreightPartPoses.RampLooksAway(track, p.From, p.To, p.Side)) FreightPartPoses.TurnRound(m_Pieces);
+                FreightPartPoses.Beside(track, p.From, p.To, inLine ? 0 : p.Side, p.Width, m_Pieces, m_Placed);
                 FreightPartPoses.Raise(m_Placed, first, raised);
             }
             else if (em.HasComponent<FreightStorage>(e))
@@ -259,6 +278,7 @@ namespace OpenSquare.Presentation.Transport
                 FreightStorage s = em.GetComponentData<FreightStorage>(e);
                 FreightPartModels.Pieces(s.Kind, s.Size.x, s.Size.y, s.Step, s.Product, fill, m_Pieces);
                 if (s.Kind == FreightStorageKind.LorryPark) RollingRoadLines.Park(m_Pieces, fill);
+                if (FreightPartModels.HasSign(s.Flags, s.Product)) FreightPartModels.Sign(s.Size.x, s.Size.y, m_Pieces);
                 // A shed is one building; stacks, cars and tanks each stand on their own ground.
                 FreightPartPoses.OnGround(FreightQueries.GroundOf(s.Centre, s.Size, s.Yaw), s.Kind == FreightStorageKind.Shed, s_Height, m_Pieces, m_Placed);
             }

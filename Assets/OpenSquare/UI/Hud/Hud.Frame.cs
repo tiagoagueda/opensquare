@@ -304,19 +304,17 @@ namespace OpenSquare.UI
             {
                 if (ShowMoney(5, own.BalanceCents))
                 {
-                    m_Money.text = DisplayUnits.Money(own.BalanceCents / 100.0);
+                    WriteMoney(own.BalanceCents / 100.0, Translations.T("Your municipality's balance: its residents' taxes and fees, less what you build and run."));
                     m_Money.EnableInClassList("os-econ-bad", own.BalanceCents < 0);
-                    m_MoneyTooltip.tooltip = Translations.T("Your municipality's balance: its residents' taxes and fees, less what you build and run.");
                 }
             }
             else if (own != null)
             {
                 if (ShowMoney(6, own.BalanceCents))
                 {
-                    m_Money.text = DisplayUnits.Money(own.BalanceCents / 100.0);
-                    m_Money.EnableInClassList("os-econ-bad", own.BalanceCents < 0);
                     // TRANSLATORS: A tooltip on the top bar's money for the regional president (issue #1409)
-                    m_MoneyTooltip.tooltip = Translations.T("The region's balance: the state's transfer by the towns' residents, less its co-funding, grants and networks.");
+                    WriteMoney(own.BalanceCents / 100.0, Translations.T("The region's balance: the state's transfer by the towns' residents, less its co-funding, grants and networks."));
+                    m_Money.EnableInClassList("os-econ-bad", own.BalanceCents < 0);
                 }
             }
             else if (setup.Has(Cheats.UnlimitedMoney))
@@ -332,9 +330,8 @@ namespace OpenSquare.UI
                 long cents = economy.Budget.BalanceCents;
                 if (ShowMoney(3, cents))
                 {
-                    m_Money.text = DisplayUnits.Money(cents / 100.0);
+                    WriteMoney(cents / 100.0, Translations.T("Municipal balance. Click for the treasury: cash flow, loans and where the balance is heading."));
                     m_Money.EnableInClassList("os-econ-bad", cents < 0);
-                    m_MoneyTooltip.tooltip = Translations.T("Municipal balance. Click for the treasury: cash flow, loans and where the balance is heading.");
                 }
             }
             else
@@ -342,10 +339,17 @@ namespace OpenSquare.UI
                 double spent = GameSession.TerraformSpent;
                 if (ShowMoney(4, System.BitConverter.DoubleToInt64Bits(spent)))
                 {
-                    m_Money.text = DisplayUnits.Money(spent);
-                    m_MoneyTooltip.tooltip = Translations.T("Money spent this game.");
+                    WriteMoney(spent, Translations.T("Money spent this game."));
                 }
             }
+        }
+
+        /// <summary>Writes the top bar's money, short when the full figure is too long for the bar; the full one is then the first line of the tooltip (issue #1710).</summary>
+        void WriteMoney(double amount, string about)
+        {
+            string full = DisplayUnits.Money(amount);
+            m_Money.text = DisplayUnits.MoneyToFit(amount);
+            m_MoneyTooltip.tooltip = m_Money.text == full ? about : full + "\n" + about;
         }
 
         /// <summary>True when the money on the top bar is another kind or figure than the one shown, which it then becomes.</summary>
@@ -369,6 +373,7 @@ namespace OpenSquare.UI
             bool inHand = false;
             for (int i = 0; i < tools.Count && !inHand; i++) inHand = WorksOnTheMap(tools[i]) && tools[i].IsActive();
             ToolCoordinator.ToolInHand = inHand;
+            ToolCoordinator.BuildsInHand = inHand && AnyBuilds(tools);   // Hud.Builds.cs (#1363)
             ShowHand();   // Look or Build (#465, Hud.Hand.cs)
         }
 

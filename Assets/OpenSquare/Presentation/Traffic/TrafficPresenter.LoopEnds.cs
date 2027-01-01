@@ -30,7 +30,7 @@ namespace OpenSquare.Presentation.Traffic
             {
                 Lane lane = sim.Network.Lanes[laneId];
                 float2 heading = math.normalizesafe(lane.Path.EndHeading, new float2(0f, 1f));
-                float2 aside = driveOnLeft ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x); // the kerb side of the track
+                float2 aside = KerbOnLeft(lane.Id, driveOnLeft) ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x); // the kerb side of the track
                 float back = math.min(PointsBefore, lane.Length * 0.5f);
                 float2 xz = lane.Path.End.xz - heading * back + aside * TramPostAside;
                 float yaw = AssetModels.YawOf(-heading); // facing the driver

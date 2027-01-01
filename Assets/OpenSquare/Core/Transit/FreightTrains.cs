@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
@@ -192,13 +193,46 @@ namespace OpenSquare.Core.Transit
             CargoClass.Refrigerated => "chilled",
             CargoClass.Vehicles => "vehicles",
             CargoClass.Timber => "timber",
+            CargoClass.Livestock => "livestock",
             _ => string.Empty,
         };
+
+        /// <summary>The package of wagons for everywhere (#1363): what the game takes only where no other package has one.</summary>
+        public const string GeneralPack = "core.freight-parts";
+
+        /// <summary>
+        /// Whether the game, choosing stock by itself, takes <paramref name="a"/> before <paramref name="b"/> (#1365): what is made
+        /// for the map's country (<see cref="Regions.ActiveRegions.IsOfCountry"/>), then what is the active regions' own (as for
+        /// lorries; not where every region is active), then other stock, then that of <see cref="GeneralPack"/>; by full id among equals.
+        /// </summary>
+        public static bool ComesBefore(CatalogAsset a, CatalogAsset b)
+        {
+            int x = Rank(a), y = Rank(b);
+            return x != y ? x < y : string.CompareOrdinal(a.FullId, b.FullId) < 0;
+        }
+
+        static int Rank(CatalogAsset a)
+        {
+            if (Regions.ActiveRegions.IsOfCountry(a.Definition)) return 0;
+            if (Regions.ActiveRegions.PreferTagged && Regions.ActiveRegions.IsOwn(a.Definition)) return 1;
+            return a.Package?.Id == GeneralPack ? 3 : 2;
+        }
+
+        static CatalogAsset FirstOf(List<CatalogAsset> stock, Func<CatalogAsset, bool> fits)
+        {
+            CatalogAsset first = null;
+            foreach (CatalogAsset a in stock)
+            {
+                if (fits(a) && (first == null || ComesBefore(a, first))) first = a;
+            }
+
+            return first;
+        }
 
         /// <summary>
         /// The wagon a yard on a <paramref name="gaugeMm"/> track takes for goods of
         /// <paramref name="cargoKind"/> (#939): of the wagons it may choose
-        /// (<see cref="Wagons"/>), the first by full id that carries that kind (the
+        /// (<see cref="Wagons"/>), the first (<see cref="ComesBefore"/>) that carries that kind (the
         /// stanchion wagon for timber); null when none does.
         /// </summary>
         public static CatalogAsset WagonFor(AssetCatalog catalog, int gaugeMm, string cargoKind, long? calendarMs = null) =>
@@ -208,30 +242,20 @@ namespace OpenSquare.Core.Transit
         public static CatalogAsset WagonFor(AssetCatalog catalog, YardTrack track, string cargoKind, long? calendarMs = null)
         {
             if (string.IsNullOrEmpty(cargoKind)) return null;
-            foreach (CatalogAsset a in Wagons(catalog, track, calendarMs))
-            {
-                if (a.Definition.Spec.CargoKind == cargoKind) return a;
-            }
-
-            return null;
+            return FirstOf(Wagons(catalog, track, calendarMs), a => a.Definition.Spec.CargoKind == cargoKind);
         }
 
         /// <summary>
-        /// The wagon a yard takes for goods of a class (#1363): the first by full id that carries it
+        /// The wagon a yard takes for goods of a class (#1363): the first (<see cref="ComesBefore"/>) that carries it
         /// (<see cref="StockClasses.Fits"/>: a food-grade tank for food liquids, and for them alone); null when none does.
         /// </summary>
         public static CatalogAsset WagonFor(AssetCatalog catalog, YardTrack track, StockClass stock, long? calendarMs = null)
         {
             if (stock == StockClass.None) return null;
-            foreach (CatalogAsset a in Wagons(catalog, track, calendarMs))
-            {
-                if (StockClasses.Fits(stock, a.Definition.Spec)) return a;
-            }
-
-            return null;
+            return FirstOf(Wagons(catalog, track, calendarMs), a => StockClasses.Fits(stock, a.Definition.Spec));
         }
 
-        /// <summary>The wagon of a rolling road on <paramref name="track"/> (#1363): the first by full id that lorries drive onto; null when there is none.</summary>
+        /// <summary>The wagon of a rolling road on <paramref name="track"/> (#1363): the first (<see cref="ComesBefore"/>) that lorries drive onto; null when there is none.</summary>
         public static CatalogAsset RollingRoadWagon(AssetCatalog catalog, YardTrack track, long? calendarMs = null)
         {
             CatalogAsset first = null;
@@ -239,7 +263,7 @@ namespace OpenSquare.Core.Transit
             {
                 if (!IsWagon(a.Definition) || !OnTrack(a.Definition, track) || !OnSale(a, calendarMs)) continue;
                 if (!Array.Exists(a.Definition.Spec.CarriesVehicles, w => ShuttlePlaces.Parse(w) == ShuttleVehicle.Lorry)) continue;
-                if (first == null || string.CompareOrdinal(a.FullId, first.FullId) < 0) first = a;
+                if (first == null || ComesBefore(a, first)) first = a;
             }
 
             return first;
@@ -314,7 +338,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// The locomotive the game puts before a wagon on <paramref name="track"/>: the player's when it fits the track, else the
-        /// first that fits from the wagon's own package, else the first that fits; null when none does.
+        /// first that fits from the wagon's own package, else the first that fits (<see cref="ComesBefore"/>); null when none does.
         /// </summary>
         public static CatalogAsset LocomotiveFor(AssetCatalog catalog, YardTrack track, CatalogAsset wagon, string chosenLocomotive, long? calendarMs = null)
         {
@@ -327,7 +351,7 @@ namespace OpenSquare.Core.Transit
                 if (l.Package != null && wagon.Package != null && l.Package.Id == wagon.Package.Id) return l;
             }
 
-            return locos.Count > 0 ? locos[0] : null;
+            return FirstOf(locos, _ => true);
         }
 
         /// <summary>
@@ -398,24 +422,47 @@ namespace OpenSquare.Core.Transit
         public static string TypeIdOf(string locomotive, string wagons, int count = 0)
         {
             if (string.IsNullOrEmpty(locomotive) || string.IsNullOrEmpty(wagons)) return RailFreight.TypeId;
+            return IdPrefix + Hash(locomotive + "|" + wagons + (count > 0 ? "|" + count.ToString(CultureInfo.InvariantCulture) : string.Empty));
+        }
+
+        static string Hash(string text)
+        {
             // FNV-1a over the UTF-16 code units: the same on every machine and every run.
             ulong h = 14695981039346656037UL;
-            foreach (char c in locomotive + "|" + wagons + (count > 0 ? "|" + count.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty))
+            foreach (char c in text)
             {
                 h ^= c;
                 h *= 1099511628211UL;
             }
 
-            return IdPrefix + h.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
+            return h.ToString("x16", CultureInfo.InvariantCulture);
         }
 
         static readonly Dictionary<string, TransitVehicleType> s_Made = new Dictionary<string, TransitVehicleType>(StringComparer.Ordinal);
 
-        /// <summary>A chosen freight train made so far (<see cref="Make"/>), by type id; null when none.</summary>
-        public static TransitVehicleType Find(string id) => id != null && s_Made.TryGetValue(id, out TransitVehicleType t) ? t : null;
+        // Mixed trains (#1364) are made up anew at every call, so only those a train still is are kept.
+        static readonly Dictionary<string, WeakReference<TransitVehicleType>> s_Mixed = new Dictionary<string, WeakReference<TransitVehicleType>>(StringComparer.Ordinal);
+        const int MixedKept = 256;
+        static int s_TrimAt = MixedKept;
+
+        /// <summary>Type ids of mixed trains start with this (<see cref="MakeMixed"/>).</summary>
+        public const string MixedPrefix = IdPrefix + "mixed:";
+
+        /// <summary>A chosen freight train made so far (<see cref="Make"/>), or a mixed one in use (<see cref="MakeMixed"/>), by type id; null when none.</summary>
+        public static TransitVehicleType Find(string id)
+        {
+            if (id == null) return null;
+            if (s_Made.TryGetValue(id, out TransitVehicleType t)) return t;
+            return s_Mixed.TryGetValue(id, out WeakReference<TransitVehicleType> mixed) && mixed.TryGetTarget(out t) ? t : null;
+        }
 
         /// <summary>Forgets the trains made (the asset catalog changed; tests).</summary>
-        public static void Clear() => s_Made.Clear();
+        public static void Clear()
+        {
+            s_Made.Clear();
+            s_Mixed.Clear();
+            s_TrimAt = MixedKept;
+        }
 
         /// <summary>
         /// Whether a freight locomotive runs one at each end of its wagons (#1228):
@@ -473,21 +520,90 @@ namespace OpenSquare.Core.Transit
             string id = TypeIdOf(loco.FullId, wagon.FullId, count);
             if (s_Made.TryGetValue(id, out TransitVehicleType made)) return made;
 
-            AssetDefinition l = loco.Definition, w = wagon.Definition;
-            int wagons = count > 0 ? count : WagonsBehind(l), locos = LocomotivesOf(l);
+            int wagons = count > 0 ? count : WagonsBehind(loco.Definition);
+            return s_Made[id] = Consist(id, loco, new[] { (wagon, wagons) });
+        }
+
+        /// <summary>
+        /// A freight train with wagons of several classes (#1364), in the order given; a class named twice has its wagons
+        /// together. With one class it is the train <see cref="Make"/> gives. Null without a locomotive or a wagon. Its id is a
+        /// hash of all it is made up of, so every machine makes the same one; <see cref="Find"/> knows it as long as it is in use.
+        /// </summary>
+        public static TransitVehicleType MakeMixed(CatalogAsset loco, IReadOnlyList<(StockClass stock, CatalogAsset wagon, int wagons)> groups)
+        {
+            if (loco == null || groups == null) return null;
+            var list = new List<(StockClass stock, CatalogAsset wagon, int wagons)>();
+            int room = RailFreight.MaxWagons;
+            foreach ((StockClass stock, CatalogAsset wagon, int wagons) in groups)
+            {
+                int its = Math.Min(wagons, room);
+                if (wagon == null || its <= 0) continue;
+                room -= its;
+                int had = list.FindIndex(g => g.stock == stock);
+                if (had >= 0) list[had] = (stock, list[had].wagon, list[had].wagons + its);
+                else list.Add((stock, wagon, its));
+            }
+
+            if (list.Count == 0) return null;
+            if (list.Count == 1) return Make(loco, list[0].wagon, list[0].wagons);
+            var parts = new List<string>();
+            foreach ((StockClass stock, CatalogAsset wagon, int wagons) in list) parts.Add(string.Join("|", ((int)stock).ToString(CultureInfo.InvariantCulture), wagon.FullId, wagons.ToString(CultureInfo.InvariantCulture)));
+            string id = MixedPrefix + Hash(loco.FullId + "|" + string.Join("|", parts));
+            if (s_Mixed.TryGetValue(id, out WeakReference<TransitVehicleType> known) && known.TryGetTarget(out TransitVehicleType made)) return made;
+
+            TransitVehicleType t = Consist(id, loco, list.ConvertAll(g => (g.wagon, g.wagons)));
+            t.WagonGroups = list.ConvertAll(g => new WagonGroup(g.stock, g.wagon.FullId, g.wagons, PayloadKg(g.wagon.Definition))).ToArray();
+            if (s_Mixed.Count >= s_TrimAt)
+            {
+                foreach (string gone in new List<string>(s_Mixed.Keys))
+                {
+                    if (!s_Mixed[gone].TryGetTarget(out _)) s_Mixed.Remove(gone);
+                }
+
+                s_TrimAt = Math.Max(MixedKept, 2 * s_Mixed.Count);
+            }
+
+            s_Mixed[id] = new WeakReference<TransitVehicleType>(t);
+            return t;
+        }
+
+        /// <summary>What a wagon carries when full, kilograms.</summary>
+        public static long PayloadKg(AssetDefinition wagon) => (long)Math.Round(wagon.CargoTonnes * 1000.0);
+
+        // The locomotive, or both of a two-ended train's, and its wagons: every sum over the whole train.
+        static TransitVehicleType Consist(string id, CatalogAsset loco, IReadOnlyList<(CatalogAsset wagon, int count)> behind)
+        {
+            AssetDefinition l = loco.Definition, first = behind[0].wagon.Definition;
+            int locos = LocomotivesOf(l), wagons = 0;
             VehicleSpec s = l.Spec.Clone();
-            VehicleSpec ws = w.Spec;
             s.Seats = 0;
             s.Standing = 0;
             s.WheelchairSpaces = 0;
             s.Doors = 0;
             s.Crew = Math.Max(1, l.Spec.Crew);
-            s.EmptyMassTonnes = l.Spec.EmptyMassTonnes * locos + ws.EmptyMassTonnes * wagons;
-            s.GrossMassTonnes = l.Spec.GrossMassTonnes * locos + ws.GrossMassTonnes * wagons;
-            s.Axles = l.Spec.Axles * locos + ws.Axles * wagons;
-            s.PriceEuros = l.Spec.PriceEuros * locos + ws.PriceEuros * wagons;
-            s.MaintenanceEurosPerKm = l.Spec.MaintenanceEurosPerKm * locos + ws.MaintenanceEurosPerKm * wagons;
-            s.MaintenanceEurosPerYear = l.Spec.MaintenanceEurosPerYear * locos + ws.MaintenanceEurosPerYear * wagons;
+            s.EmptyMassTonnes = l.Spec.EmptyMassTonnes * locos;
+            s.GrossMassTonnes = l.Spec.GrossMassTonnes * locos;
+            s.Axles = l.Spec.Axles * locos;
+            s.PriceEuros = l.Spec.PriceEuros * locos;
+            s.MaintenanceEurosPerKm = l.Spec.MaintenanceEurosPerKm * locos;
+            s.MaintenanceEurosPerYear = l.Spec.MaintenanceEurosPerYear * locos;
+            double metres = l.DepthMetres * locos, slowest = l.MaxSpeedKmh;
+            long cargo = 0;
+            foreach ((CatalogAsset wagon, int count) in behind)
+            {
+                AssetDefinition w = wagon.Definition;
+                wagons += count;
+                s.EmptyMassTonnes += w.Spec.EmptyMassTonnes * count;
+                s.GrossMassTonnes += w.Spec.GrossMassTonnes * count;
+                s.Axles += w.Spec.Axles * count;
+                s.PriceEuros += w.Spec.PriceEuros * count;
+                s.MaintenanceEurosPerKm += w.Spec.MaintenanceEurosPerKm * count;
+                s.MaintenanceEurosPerYear += w.Spec.MaintenanceEurosPerYear * count;
+                metres += w.DepthMetres * count;
+                slowest = Math.Min(slowest, w.MaxSpeedKmh);
+                cargo += PayloadKg(w) * count;
+            }
+
             // Each locomotive draws its own energy a kilometre, as it costs its own price (#1373); wagons draw none.
             s.PrimaryPerKm = l.Spec.PrimaryPerKm * locos;
             s.SecondaryPerKm = l.Spec.SecondaryPerKm * locos;
@@ -498,14 +614,13 @@ namespace OpenSquare.Core.Transit
             TransitVehicleType t = TransitVehicleCatalog.FromSpec(id, l.Name, TransitMode.Freight, loco.FullId, s);
             t.Cars = wagons + locos;
             t.EndCars = locos;
-            t.MiddleAssetId = wagon.FullId;
-            t.LengthMetres = (float)(l.DepthMetres * locos + w.DepthMetres * wagons);
-            float top = (float)Math.Min(l.MaxSpeedKmh, w.MaxSpeedKmh);
+            t.MiddleAssetId = behind[0].wagon.FullId;
+            t.LengthMetres = (float)metres;
+            float top = (float)slowest;
             t.MaxSpeedKmh = TrainRoutes.OwnFreightTrack(TrainRoutes.FreightKind(l.Spec)) ? top : Math.Min(RailFreight.MaxSpeedKmh, top);
-            t.CargoKg = (long)Math.Round(w.CargoTonnes * 1000.0) * wagons;
-            t.CargoKind = ws.CargoKind ?? string.Empty;
-            t.WagonKg = (long)Math.Round(w.CargoTonnes * 1000.0);
-            s_Made[id] = t;
+            t.CargoKg = cargo;
+            t.CargoKind = first.Spec.CargoKind ?? string.Empty;
+            t.WagonKg = cargo / wagons;
             return t;
         }
 
@@ -517,6 +632,13 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public static int SecondsPerWagon(TransitVehicleType type, int yardSecondsPerWagon, RailRules rules = null) =>
             RailFreight.SecondsPerWagonOf((rules ?? RailRules.Current).HandlingOf(CargoKindOf(type)), WagonKg(type), yardSecondsPerWagon);
+
+        /// <summary>The same for the wagons of one group of a mixed train (#1364): each class is worked its own way.</summary>
+        public static int SecondsPerWagon(AssetCatalog catalog, in WagonGroup group, int yardSecondsPerWagon, RailRules rules = null)
+        {
+            string kind = catalog?.Find(group.Wagon)?.Definition.Spec.CargoKind;
+            return RailFreight.SecondsPerWagonOf((rules ?? RailRules.Current).HandlingOf(string.IsNullOrEmpty(kind) ? "container" : kind), group.WagonKg, yardSecondsPerWagon);
+        }
 
         /// <summary>The cargo kind a freight train's wagons carry: theirs, else containers (the container train).</summary>
         public static string CargoKindOf(TransitVehicleType type) =>

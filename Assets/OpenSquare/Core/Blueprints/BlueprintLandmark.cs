@@ -64,6 +64,12 @@ namespace OpenSquare.Core.Blueprints
         /// </summary>
         public double? UpgradePriceEur;
 
+        /// <summary>
+        /// A state the real thing came to by a loss, a fire or a war (#1667): Notre-Dame without its roof from 2019 to
+        /// 2024. A new game dated then has it; nobody proposes it, so a city whose landmark was spared is not offered it.
+        /// </summary>
+        public bool Loss;
+
         /// <summary>Whether it stands on a day by its own <see cref="Since"/> and <see cref="Until"/>: built, and not destroyed.</summary>
         public bool StandsOn(AssetDate day)
         {
@@ -127,6 +133,7 @@ namespace OpenSquare.Core.Blueprints
             if (l.HoldFromRelease.Length > 0) fields.Add("\"hold_from_release\": " + Quote(l.HoldFromRelease));
             if (l.Since is AssetDate since) fields.Add("\"since\": " + Quote(since.ToString()));
             if (l.Until is AssetDate until) fields.Add("\"until\": " + Quote(until.ToString()));
+            if (l.Loss) fields.Add("\"loss\": true");
             if (l.Attraction.Length > 0) fields.Add("\"attraction\": " + l.Attraction);
             if (l.BuildPriceEur is double build) fields.Add("\"build_price_eur\": " + build.ToString("0.##", CultureInfo.InvariantCulture));
             if (l.RebuildPriceEur is double rebuild) fields.Add("\"rebuild_price_eur\": " + rebuild.ToString("0.##", CultureInfo.InvariantCulture));
@@ -148,6 +155,7 @@ namespace OpenSquare.Core.Blueprints
             {
                 RealName = Text(o, "real_name"),
                 Unique = o.TryGetValue("unique", out object u) && u is bool unique && unique,
+                Loss = o.TryGetValue("loss", out object w) && w is bool loss && loss,
                 HoldFromRelease = Text(o, "hold_from_release"),
                 Since = Date(o, "since", problems),
                 Until = Date(o, "until", problems),
@@ -188,13 +196,14 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>
         /// What a real landmark with units must hold and does not (#1665): its build price, the date it was built
         /// (<c>since</c>) and its rebuild price. The date it was destroyed (<c>until</c>) is for one that no longer
-        /// stands, so it is not asked of every file. Empty for a blueprint that is not such a landmark.
+        /// stands, so it is not asked of every file. The state a loss left (<see cref="LandmarkInfo.Loss"/>) is not
+        /// built by anyone, so it needs no build price. Empty for a blueprint that is not such a landmark.
         /// </summary>
         public List<string> LandmarkGaps()
         {
             var gaps = new List<string>();
             if (!StandsOnRealMaps) return gaps;
-            if (Landmark.BuildPriceEur == null) gaps.Add("build_price_eur");
+            if (Landmark.BuildPriceEur == null && !Landmark.Loss) gaps.Add("build_price_eur");
             if (Landmark.Since == null) gaps.Add("since");
             if (Landmark.RebuildPriceEur == null) gaps.Add("rebuild_price_eur");
             return gaps;

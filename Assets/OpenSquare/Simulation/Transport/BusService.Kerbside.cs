@@ -11,7 +11,8 @@ namespace OpenSquare.Simulation.Transport
     /// <see cref="Core.Transit.TramStops.TrafficWaits"/>): while a tram stands there with its
     /// doors open, the traffic lanes between the pavement and its track (or that the cape takes)
     /// are held in the traffic a little behind its tail (<see cref="TrafficSim.SetStopHold"/>), and
-    /// let go when its doors shut. Worked out again each tick from the trams standing at stops,
+    /// let go when its doors shut. At a cape a bus is waited for in the same way (#1611), as it stands on the cars' way
+    /// there as a tram does. Worked out again each tick from the vehicles standing at stops,
     /// in the same order everywhere; the traffic keeps and saves what it holds (#1289).
     /// </summary>
     public sealed partial class BusService
@@ -20,7 +21,7 @@ namespace OpenSquare.Simulation.Transport
         const float KerbsideLaneReach = 1.5f;
 
         /// <summary>How far behind the tram's tail the traffic stops, metres.</summary>
-        public const float KerbsideHoldBack = 2f;
+        public const float KerbsideHoldBack = TrafficSim.StopHoldRoom;
 
         /// <summary>The stops where traffic waits, by key: the middle of each lane that waits, beside the stop, on the ground plane.</summary>
         readonly Dictionary<long, float2[]> m_KerbsideStops = new Dictionary<long, float2[]>();
@@ -29,7 +30,7 @@ namespace OpenSquare.Simulation.Transport
         readonly HashSet<long> m_Capes = new HashSet<long>();
 
         /// <summary>
-        /// How long after its doors shut the cars still wait behind a tram at a cape, seconds (#1286): it stands on their
+        /// How long after its doors shut the cars still wait behind a tram or a bus at a cape, seconds (#1286): it stands on their
         /// way until it goes, but one laying over there must not close the street for good.
         /// </summary>
         public const float CapeWaitSeconds = 120f;
@@ -93,11 +94,11 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
-        /// <summary>Whether a tram has its way but has not set off yet: it still stands at its stop.</summary>
+        /// <summary>Whether a tram or a bus has its way but has not set off yet: it still stands at its stop.</summary>
         static bool IsSettingOff(TrafficSim sim, Run run) =>
             run.Agent < sim.Agents.Count && !sim.Agents[run.Agent].Spawned && !sim.Agents[run.Agent].Finished;
 
-        /// <summary>Holds the lanes beside each tram standing with its doors open at a stop where traffic waits, and lets go the rest (from <see cref="Update"/>).</summary>
+        /// <summary>Holds the lanes beside each tram standing with its doors open at a stop where traffic waits, and behind each bus at a cape; lets go the rest (from <see cref="Update"/>).</summary>
         void KeepKerbsideHolds(ulong tick)
         {
             TrafficSim sim = m_Sim;
@@ -116,9 +117,10 @@ namespace OpenSquare.Simulation.Transport
             {
                 foreach (Line line in m_Lines)
                 {
-                    if (line.Travel == TravelMode.Bus)
+                    bool bus = line.Travel == TravelMode.Bus;
+                    if (bus && m_Capes.Count == 0)
                     {
-                        continue; // a bus stands in the kerb lane itself: those behind it wait anyway
+                        continue;
                     }
 
                     foreach (Run run in line.Runs)
@@ -129,7 +131,12 @@ namespace OpenSquare.Simulation.Transport
                         }
 
                         // In the cars' way at a cape for as long as it stands; on the other track (or where the lanes found no room to move over) only while its doors are open.
-                        bool inTheWay = m_Capes.Contains(line.Round[run.At].Key) && sim.OnSharedStretch(run.Lane);
+                        bool cape = m_Capes.Contains(line.Round[run.At].Key), inTheWay = cape && sim.OnSharedStretch(run.Lane);
+                        if (bus && !cape)
+                        {
+                            continue; // at a stop on the pavement nobody crosses a lane to a bus; at a cape it stands on the cars' way (#1611)
+                        }
+
                         if (run.Agent >= 0 && !(inTheWay && IsSettingOff(sim, run)))
                         {
                             continue;
@@ -144,7 +151,7 @@ namespace OpenSquare.Simulation.Transport
 
                         Polyline track = sim.Network.Lanes[run.Lane].Path;
                         float length = line.ProfileFor(run)?.Length ?? 0f;
-                        float stands = run.Distance - (BerthsOf(line.Round[run.At].Key).OneRow ? StandBack(line, run) : 0f); // behind a bus in the berth ahead (#1568)
+                        float stands = run.Distance - (BerthsOf(line.Round[run.At].Key).OneRow ? StandBack(line, run) : 0f); // behind the one in the berth ahead (#1568); the lanes are held behind the last (#1611)
                         float2 front = track.PointAt(math.clamp(stands, 0f, track.Length)).xz;
                         float2 tail = track.PointAt(math.clamp(stands - length, 0f, track.Length)).xz;
                         foreach (int lane in lanes)

@@ -28,19 +28,13 @@ namespace OpenSquare.Scripting
         /// <summary>
         /// God mode (the <c>GodModeGovernment</c> cheat): the player also acts
         /// as the central government, so whatever the state owns or decides
-        /// becomes the player's to build, demolish, buy, sell and decide. Set
-        /// when a game starts, from its setup; it stays for that game.
+        /// becomes the player's to build, demolish, buy, sell and decide. It
+        /// follows the setup of the game being played, new or loaded
+        /// (<see cref="Core.Setup.GovernmentGodMode"/>, issue #1676).
         /// </summary>
-        public static bool GodMode { get; private set; }
+        public static bool GodMode => Core.Setup.GovernmentGodMode.On;
 
-        public static void SetGodMode(bool on)
-        {
-            GodMode = on;
-            Core.People.SocialHousingRules.GodMode = on;
-            Core.Services.ServiceOwnership.GodMode = on;
-            Core.Economy.MunicipalBudget.GodMode = on; // the state's taxes (issue #329)
-            Core.Transport.TransportRules.GodMode = on; // the state's rail depots and stations (issue #619)
-        }
+        public static void SetGodMode(bool on) => Core.Setup.GovernmentGodMode.Set(on);
 
         /// <summary>
         /// True when the player may build, run, demolish, buy or sell what
@@ -88,8 +82,8 @@ namespace OpenSquare.Scripting
             Core.Zoning.BuildingStyles.RulesetCountry = ruleset?.Country ?? string.Empty;
             // And an invented map shows the content of the ruleset's world regions (#962).
             Core.Regions.ActiveRegions.RulesetRegions = ruleset?.Regions ?? System.Array.Empty<string>();
-            // Money is shown in its currency (issue #772); amounts do not change.
-            Core.Setup.Currency.Current = ruleset?.Currency ?? Core.Setup.Currency.None;
+            // Money is shown in its currency (issue #772), else in the region kit's: GameRegions.Apply picks (issue #1629). Amounts do not change.
+            Core.Setup.Currency.OfRuleset = ruleset?.Currency ?? Core.Setup.Currency.None;
             // And their neighbours are named in it (issue #626).
             Core.Naming.CityNameCatalog.RulesetCountry = ruleset?.Country ?? string.Empty;
             Core.Transport.TransportRules.Current = ruleset == null ? null : TransportRulesOf(ruleset);
@@ -119,6 +113,7 @@ namespace OpenSquare.Scripting
             Core.Traffic.MotorcycleRules.Set(ruleset?.Traffic?.MotorcycleSharePermille ?? 0, ruleset?.Traffic?.MotorcycleSharesByCountry, ruleset?.Country); // issue #926
             Core.Traffic.MotorcycleRules.SetTreatment(ruleset?.Traffic?.MotorcyclesInBusLanes, ruleset?.Traffic?.MotorcycleParking,
                 ruleset?.Traffic?.MotorcycleFiltering, ruleset?.Traffic?.CourierMotorcyclePermille); // issue #935
+            Core.Traffic.BusyHour.Set(ruleset?.Traffic?.CarsBusyHourPermille, ruleset?.Traffic?.LorriesBusyHourPermille); // #1949, #1783
             Core.Traffic.TramSignalRules.Set(ruleset?.Traffic?.TramSignals, ruleset?.Traffic?.TramSignalsByCountry, ruleset?.Country); // #1259
             Core.Air.AerodromeRules.Set(ruleset?.Aerodromes, ruleset?.Country); // issue #1415
             Core.Air.SeaplaneRules.Set(ruleset?.Seaplane, ruleset?.Country); // issue #1424
@@ -129,6 +124,7 @@ namespace OpenSquare.Scripting
             Core.Traffic.TrafficPriorityRules.Current = ruleset == null ? null : TrafficPriorityRulesOf(ruleset);
             Core.Disasters.DisasterRules.Current = ruleset?.Disasters; // issue #342; null is the defaults
             Core.Disasters.EarthquakeRules.Current = ruleset?.Earthquakes?.Clone(); // issue #346; null is the defaults
+            if (Core.Disasters.EarthquakeRules.Current != null) Core.Disasters.EarthquakeRules.Current.Country = ruleset.Country ?? string.Empty; // issue #1819
             if (ruleset?.SchoolCalendar is Core.People.SchoolCalendar calendar) Core.People.SchoolCalendar.Current = calendar;
             else Core.People.SchoolCalendar.UseDefault();
             Core.People.PublicHolidayCalendar.Current = ruleset?.PublicHolidays; // issue #760; null is the default
@@ -414,18 +410,16 @@ namespace OpenSquare.Scripting
             Current?.Dispose();
             Current = null;
             ImposedByScenario = false;
-            GodMode = false;
+            SetGodMode(false);
             Core.Utilities.UtilityRules.Current = null;
             Core.Utilities.TelecomEras.Current = null;
             Core.Utilities.TelecomOperatorRules.Current = null;
             Core.Utilities.RooftopSolarRules.Current = null;
-            Core.Setup.Currency.Current = Core.Setup.Currency.None;
+            Core.Setup.Currency.OfRuleset = Core.Setup.Currency.None;
+            Core.Setup.Currency.ChooseNone();
             Core.Naming.CityNameCatalog.RulesetCountry = string.Empty;
             Core.Transport.TransportRules.Current = null;
             Core.People.SocialHousingRules.Current = null;
-            Core.People.SocialHousingRules.GodMode = false;
-            Core.Economy.MunicipalBudget.GodMode = false;
-            Core.Transport.TransportRules.GodMode = false;
             Core.Rail.RailRules.Current = null;
             Core.Roads.RoadCostRules.Current = null;
             Core.Underground.TunnelRules.Current = null;

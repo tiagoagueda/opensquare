@@ -3,13 +3,18 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Taj Mahal",
   "author": "OpenSquare",
+  "description": "The mausoleum Shah Jahan built for Mumtaz Mahal at Agra with everything that belongs to it: the mosque and the guest house either side of it on the terrace by the Yamuna, the garden with its long pools, and the great gate.",
   "offered": false,
   "real_map": {"off_map": "clip"},
   "landmark": {"real_name": "Taj Mahal", "unique": true, "location": {"latitude": 27.175009, "longitude": 78.0420899, "osm": "way/375257537"}, "since": "1653", "build_price_eur": 900000000, "rebuild_price_eur": 900000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[62.99, 63.0], [-63.0, 62.99], [-62.99, -63.0], [63.0, -62.99]], "blend_m": 10.5}
+    {"id": "pad", "mode": "level", "outline": [[175.36, 79.73], [-175.36, 79.73], [-175.36, -406.25], [175.36, -406.25]], "blend_m": 20.0}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-in/taj-mahal", "at": {"latitude": 27.175009, "longitude": 78.0420899, "heading_deg": 180.0}}
+    {"id": "garden", "asset": "core.landmarks-in/taj-mahal-garden", "at": {"latitude": 27.173631, "longitude": 78.0420899, "heading_deg": 180.0}},
+    {"id": "main", "asset": "core.landmarks-in/taj-mahal", "at": {"latitude": 27.175009, "longitude": 78.0420899, "heading_deg": 180.0}},
+    {"id": "mosque", "asset": "core.landmarks-in/taj-mahal-mosque", "at": {"latitude": 27.175018, "longitude": 78.0407043, "heading_deg": 90.0}},
+    {"id": "guest-house", "asset": "core.landmarks-in/taj-mahal-guest-house", "at": {"latitude": 27.175018, "longitude": 78.0434755, "heading_deg": 270.0}},
+    {"id": "great-gate", "asset": "core.landmarks-in/taj-mahal-great-gate", "at": {"latitude": 27.1716833, "longitude": 78.0420899, "heading_deg": 180.0}}
   ]
 }

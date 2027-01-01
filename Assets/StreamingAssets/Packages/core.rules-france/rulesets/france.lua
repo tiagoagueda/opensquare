@@ -152,9 +152,10 @@ return {
     { id = "cfe_business", name = "Cotisation foncière des entreprises", base = "assessed_value",
       default_rate = 0.003, min_rate = 0, max_rate = 0.0075 },
     -- TEOM: the waste collection tax, on the taxe foncière base. It may
-    -- only pay for the service (CGI 1520), so it stays small.
+    -- only pay for the service (CGI 1520), so it stays small. The landlord
+    -- recovers it from the tenant with the charges (décret 87-713).
     { id = "teom", name = "Taxe d'enlèvement des ordures ménagères", base = "assessed_value",
-      default_rate = 0.001, min_rate = 0, max_rate = 0.002 },
+      default_rate = 0.001, min_rate = 0, max_rate = 0.002, rented_home_payer = "resident" },
     -- The commune's share of the transfer taxes: the taxe additionnelle of
     -- 1.2 % (CGI 1584); the département takes its own 4.5 to 5 % besides.
     { id = "dmto_transfer", name = "Droits de mutation", base = "sale_price", period = "transaction",
@@ -290,9 +291,9 @@ return {
     fire = "intermunicipal",                                  -- SDIS, run by the département
     health = "state",
     hospitals = "state",                                      -- établissements publics de santé under the ARS; SAMU
-    education_primary = "shared",                             -- écoles: buildings by the commune, teachers by the État
-    education_secondary = "intermunicipal",                   -- collèges (département) and lycées (région)
-    higher_education = "state",
+    ["education.primary"] = "shared",                         -- écoles: buildings by the commune, teachers by the État
+    ["education.secondary"] = "intermunicipal",               -- collèges (département) and lycées (région)
+    ["education.higher"] = "state",
     garbage = "intermunicipal",                               -- an EPCI competence
     parks = "municipality",
     deathcare = "municipality",
@@ -409,6 +410,9 @@ return {
     motorcycle_parking = "car_bays",        -- as other vehicles: bays, not pavements (R417-10)
     motorcycle_filtering = { default = { up_to = 50, difference = 20 } }, -- the inter-file experiment, décret 2025-33
     novice_blood_alcohol_limit = 0.2,       -- permis probatoire (three years) and bus drivers
+    -- Share of a day's trips on the road in its busiest hour (#1949, #1783; see core.rules). No source read yet for either figure:
+    -- cars, one in ten, are a round guess the game does not read yet; lorries, all of them until wear, noise and tolls count what a vehicle stands for.
+    busy_hour_share = { cars = 0.1, lorries = 1.0 },
     -- Tightest curve per design speed: ARP (R60 120 m, R80 240 m, T100
     -- 425 m) and ICTAAL (L1 665 m); below 60 km/h as the game's defaults.
     min_curve_radius = { [30] = 25, [40] = 55, [50] = 85, [60] = 120, [80] = 240, [100] = 425, [130] = 665 },

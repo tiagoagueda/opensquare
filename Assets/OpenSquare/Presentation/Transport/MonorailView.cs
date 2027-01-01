@@ -432,7 +432,17 @@ namespace OpenSquare.Presentation.Transport
                 float yaw = Heading(before, after);
                 var at = new float3(s[i].X, s[i].Y, s[i].Z);
                 float ground = MapSession.HasMap ? MapSession.GroundHeight(s[i].X, s[i].Z) : 0f;
-                if (s[i].Station && Ready(stationKey))
+                // Where the beam comes down to a tunnel (#1679) it has no piers of its own height, only footings.
+                float over = s[i].Y - ground;
+                bool low = !s[i].Pier && !s[i].Station && over > 1f && over < type.BeamHeightM * 0.9f;
+                if (s[i].Station && MapSession.HasMap && MonorailTunnels.IsBelow(s[i].Y, ground))
+                {
+                    // Below ground (#1679): the building its stairs and lift come up in. The hall is the tunnel view's.
+                    float2 size = MonorailEditor.EntranceSize;
+                    m_Builder.AddBoxAt(StationBucket, at, ground - 0.5f, yaw, new float3(size.x - 0.8f, 3.9f, size.y - 0.9f));
+                    m_Builder.AddBoxAt(StationBucket, at, ground + 3.4f, yaw, new float3(size.x, 0.3f, size.y));
+                }
+                else if (s[i].Station && Ready(stationKey))
                 {
                     // The model, its platforms at the cars' floor; what stands on the ground carried on down to it.
                     float floor = type.Suspended ? s[i].Y - SuspendedCarFloor : s[i].Y + StraddleCarFloor;
@@ -464,7 +474,7 @@ namespace OpenSquare.Presentation.Transport
                         }
                     }
                 }
-                else if (s[i].Pier && !carried)
+                else if ((s[i].Pier || low) && !carried)
                 {
                     if (type.Suspended)
                     {
@@ -482,7 +492,7 @@ namespace OpenSquare.Presentation.Transport
                     {
                         // A column and a cap carrying both beams.
                         float cap = s[i].Y - BeamDepth - 1f;
-                        m_Builder.AddBoxAt(PierBucket, at, ground - 0.5f, yaw, new float3(1.6f, cap - ground + 0.5f, 1.6f));
+                        m_Builder.AddBoxAt(PierBucket, at, ground - 0.5f, yaw, new float3(1.6f, math.max(0.3f, cap - ground + 0.5f), 1.6f));
                         m_Builder.AddBoxAt(PierBucket, at, cap, yaw, new float3(type.BeamGaugeM + 2f, 1f, 1.6f));
                     }
                 }
@@ -552,7 +562,7 @@ namespace OpenSquare.Presentation.Transport
                     m_Builder.AddSpan(BeamBucket, from, to, type.Suspended ? 0.35f : 0.6f, false);
                     m_Builder.AddSpan(BeamBucket, from - down, to - down, BeamDepth * 0.5f, true);
                     m_Builder.AddBoxAt(PierBucket, at, w.Y - BeamDepth - 1.2f, w.Yaw, new float3(type.BeamGaugeM + 1f, 1f, 2f));
-                    if (!type.Suspended)
+                    if (!type.Suspended && w.Y > ground)   // none in a tunnel (#1679)
                     {
                         m_Builder.AddBoxAt(PierBucket, at, ground - 0.5f, w.Yaw, new float3(1.8f, w.Y - BeamDepth - 1.2f - ground + 0.5f, 1.8f));
                     }

@@ -356,6 +356,60 @@ stands in its lane (`TrafficAgent.StandingUntil`, asked of
 districts' delivery windows; see docs/TRANSIT.md, "Freight". Lorry bans on a
 road or a district: below.
 
+### A vehicle stands for several (issues #1783 and #1949)
+
+An hour of play has a whole calendar day in it at a day an hour, 30 days at a
+month an hour. If every trip of those days drove, the streets would carry a day's
+traffic, or a month's, in an hour. So one vehicle may be drawn for several real ones:
+
+- **`TrafficAgent.StandsFor`**: how many real vehicles make the trip for the one
+  drawn, 1 unless whoever sends it says otherwise (`TrafficSim.AddTrip`). It stays
+  so to the end of the trip, over road edits and saves (`traffic.agents` version 16;
+  in older saves each stands for itself).
+- **It counts trips.** Whatever adds up vehicles over calendar time (road wear, noise,
+  tolls, a road's traffic in a day) should add it for each vehicle that enters a road.
+  It is not for the number of vehicles on a road at a moment: with only a busy hour's
+  share driving, what is drawn is that number already. Nor is it the goods aboard: a
+  lorry with 6 t delivers 6 t, whatever it stands for (`DeliveryLoad.StandsFor` is
+  the full loads aboard one of a freight yard's lorries).
+- **The busy hour's share** (`Core/Traffic/BusyHour.cs`): the ruleset's
+  `traffic.busy_hour_share`, for cars and for lorries, by country.
+  `BusyHour.RealPerDrawn` gives how many one stands for: the calendar days in an hour of
+  play (1, 7, 30 or 90 by pace), divided by the share, times the simulation detail's
+  factor (1, 2 or 4). With all driving that is 1, 7, 30 and 90, as car trips are
+  sampled; with a tenth 10, 70, 300 and 900.
+
+**No source has been read for the shares yet.** The rulesets give a tenth for cars, a
+round guess, and all for lorries until wear, noise and tolls count what a vehicle
+stands for. Nothing reads the cars' share yet.
+
+**Vans and lorries straight by road** (issue #1694) are the first that stand for several
+(`RoadSampling`, `TrafficEconomy.Reckoned.cs`). Each kind of vehicle has a sum of real ones
+not drawn. When the next one makes the sum `BusyHour.RealPerDrawn`, it is drawn for all of
+them and the sum starts again, so what the drawn stand for is always the number there
+were. A load that is not drawn (`FreightStats.Reckoned`):
+
+- takes its loading bay when it is sent, as a drawn one does, and waits for the delivery window;
+- is on the way for the seconds of its own route (`TrafficSim.RouteSeconds`, the search
+  `AddTrip` makes, without the tolls and access-only seconds that only weigh on the choice);
+- takes its unloading bay when it gets there, in order of arrival with those drawn (where a
+  road leaves the map there is room for all, drawn or not, #2119);
+- goes by the plain estimate where there is no road, as every load does.
+
+The goods map shows it as a line from seller to buyer, since no vehicle shows its way. Those
+to and from a port or an airport go the same way: one that is not drawn carries what it hands
+in for a ship or a plane (`ReckonedLoad.Goods`) and hands it in when it is unloaded. Lorries
+of a freight yard are all drawn and stand for the full loads aboard.
+
+A lorry bound for a rolling road or a car shuttle is always drawn. Where several share its
+place on the train ([TRANSIT.md](../TRANSIT.md), "Rolling roads") it stands for those it has as it
+sets off: one to the terminal, all of them from it. Those that join after it set off go into the sum
+of their kind, for their own way to the terminal.
+
+**On its card** (`VehicleInspector`) a van or lorry has its own load. For how many it is drawn
+is on mouse-over (`VehicleFacts.Real`, `DrawnFor`). A freight yard's lorry has the goods
+of them all; its placards for dangerous goods say what one real lorry carries, as all do.
+
 ### Lorry bans (issue #167)
 
 Heavy-traffic bans keep lorries (`VehicleClasses.Lorry`; vans are cars) off
@@ -625,7 +679,8 @@ room. Requests are served in the order they were made, then by agent id.
   `TrafficSim.SignalState` puts any pre-emption over it.
 - **Turning on red** (`traffic.turn_on_red`): a car, bus or bike facing red
   may turn to the near side (right where traffic keeps right, left where it
-  keeps left; `TrafficNetwork.NearSideTurn` follows the lanes' side) once it
+  keeps left; `TrafficNetwork.NearSideOf` goes by the road the driver comes
+  from, and between roads of different sides only a sign allows it, #1729) once it
   has stood a second at the line. It then gives way to everyone the signal
   lets go: those waiting at the junction (pedestrians with a walk included)
   and vehicles on a green lane that would reach the node within 3.5 s and
@@ -651,7 +706,8 @@ room. Requests are served in the order they were made, then by agent id.
 - **Uncontrolled**: the ruleset's priority rule (`traffic.junction_priority`,
   see [RULESETS.md](../RULESETS.md)). Default (Portugal): priority to the
   right. The road side comes from the game's setup
-  (`GameSetup.TrafficSides.Road`).
+  (`GameSetup.TrafficSides.Road`), or the road's own where it has one
+  (`SegmentSides`, #1729).
   After 4 s of waiting a vehicle stops giving way, which breaks four-way
   stand-offs.
 - **Roundabouts** (`IntersectionControl.Roundabout`): the lanes coming in
@@ -1484,9 +1540,12 @@ in no district has no rules.
   kerb only on a permit or within a time limit that allows a night. While
   cruising for a space the same rules apply at every loop.
 - **Paying**: a household's car left on a charged kerb where its driver went
-  pays the district's charge for the calendar hours it stood there when its
-  driver drives it back (times the trips it stands for), into the budget as
-  `fee:parking`; on a permit it pays nothing. The stand-in trips pay the
+  pays the district's charge for the stay it was chosen for (above), once, as it
+  parks (times the trips it stands for), into the budget as `fee:parking`; on a
+  permit it pays nothing. A municipal car park gets its own charge the same way
+  (#1785). Not as it leaves: at a month an hour the trip home is due before the
+  car has arrived, and the daily round fetches it. A car kept at home in a
+  municipal car park pays 12 hours of its charge once a calendar day. The stand-in trips pay the
   district's charge on leaving, as before at the city's. Once a calendar day
   every car standing at home on a kerb of its own district where the scheme
   has a price pays a day of the permit (`fee:parking-permits`; 365 days add up
@@ -1538,8 +1597,8 @@ bicycles and motorcycles sharing stands; theft.
 permit (with #176's enforcement; today drivers simply keep to the rules or
 cruise on); time limits and charges by hour of the day (free at night and on
 Sundays); per-street rules and pay-by-the-minute; residents' permits for a
-second car at a higher price, waiting lists; cars at home pay no charge (only
-the permit), and a car fetched home after a whole day away pays nothing;
+second car at a higher price, waiting lists; cars at home on a kerb pay no
+charge (only the permit), and residents have no cheaper rate in a car park;
 mode choice does not yet know a resident's permit makes their own district's
 kerbs free, nor the time limits; advisors and opinion reading the rules.
 

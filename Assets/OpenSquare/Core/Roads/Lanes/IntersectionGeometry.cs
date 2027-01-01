@@ -55,8 +55,18 @@ namespace OpenSquare.Core.Roads.Lanes
             /// <summary>The arm's kerbs (#1258): its carriageway's left and right edges, metres right of its centre line looking away from the junction (<see cref="WithTram"/>); both 0 when not known. The half-widths reach past them, to the far edges of the pavements.</summary>
             public float2 Carriageway;
 
+            /// <summary>The side traffic keeps to on a road with traffic both ways (#1729, <see cref="WithSide"/>), and its cross-section seen looking away from the junction; null for any other arm.</summary>
+            public OpenSquare.Core.Setup.TrafficSide Keeps;
+            public CrossSection Road;
+
             /// <summary>Metres of the arm kept for the cut at its far end (#1290, <see cref="FarRoom"/>), so a tram corner here never meets it; 0 when there is none to speak of.</summary>
             public float FarRoom;
+
+            /// <summary>Where trains run towards the junction and away from it (#1729, <see cref="WithRunning"/>): the leftmost and the rightmost track of each, metres right of the centre line looking away. Only with <see cref="HasRunning"/>.</summary>
+            public float2 TracksIn, TracksOut;
+
+            /// <summary>Whether <see cref="TracksIn"/> and <see cref="TracksOut"/> are given.</summary>
+            public bool HasRunning;
 
             public readonly float Angle
             {
@@ -137,6 +147,8 @@ namespace OpenSquare.Core.Roads.Lanes
             TrackJunctionRoom.Raise(arms, result.Trims); // railway curves (#1154)
             if (trams) RaiseForTrams(arms, result.Trims, order, left, right); // tram corners sized by radius (#1258, IntersectionGeometry.Trams.cs)
             RaiseForTramLoops(arms, result.Trims); // single track into double (#1279, #1324, IntersectionGeometry.TramLoops.cs); always, so a corner at the far end leaves it its room
+            RaiseForSideChange(arms, result.Trims); // a road changing the side traffic keeps to (#1729, IntersectionGeometry.Sides.cs)
+            RaiseForChangeOvers(arms, result.Trims); // tracks that change sides (#1729, IntersectionGeometry.ChangeOver.cs)
 
             // Where a tram's curve would cross a pavement's corner, it is rounded off (#1325, IntersectionGeometry.TramKerbs.cs).
             List<List<System.Numerics.Vector2>> tramCurves = trams ? TramCurvesThrough(arms, result.Trims) : null;

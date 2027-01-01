@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Services;
 
 namespace OpenSquare.Core.Setup
 {
@@ -68,9 +69,9 @@ namespace OpenSquare.Core.Setup
         {
             new CareerMilestone("village", 300, Translations.Mark("Village"), 100, "", "service.fire", "transport.bus"),
             // TRANSLATORS: A name or label in the career milestones. Short text: keep the translation short too
-            new CareerMilestone("small-town", 1000, Translations.Mark("Small town"), 200, "", "service.police", "service.health", "service.education_primary", "service.parks"),
+            new CareerMilestone("small-town", 1000, Translations.Mark("Small town"), 200, "", "service.police", "service.health", "service.education.primary", "service.parks"),
             // TRANSLATORS: A name or label in the career milestones. Short text: keep the translation short too
-            new CareerMilestone("town", 3000, Translations.Mark("Town"), 300, "", "service.education_secondary", "service.deathcare", "transport.tram", "transport.parking", "transport.cable_car", "policy.traffic", "policy.parking"),
+            new CareerMilestone("town", 3000, Translations.Mark("Town"), 300, "", "service.education.secondary", "service.deathcare", "transport.tram", "transport.parking", "transport.cable_car", "policy.traffic", "policy.parking"),
             // TRANSLATORS: A name or label in the career milestones. Short text: keep the translation short too
             new CareerMilestone("large-town", 8000, Translations.Mark("Large town"), 500, "", "transport.rail", "utility.gas", "utility.telecom", "utility.heating", "transport.ferry", "policy.taxes", "policy.incentives", "policy.land"),
             new CareerMilestone("city", 20000, Translations.Mark("City"), 800, "", "tool.terraform", "transport.port", "policy.transport", "policy.general"),
@@ -145,6 +146,7 @@ namespace OpenSquare.Core.Setup
         /// <summary>The step that opens a feature, or null when none does.</summary>
         public static CareerMilestone? StepFor(string featureId)
         {
+            featureId = ServiceIds.Canonical(featureId);
             foreach (CareerMilestone m in All)
             {
                 if (Array.IndexOf(m.Features, featureId) >= 0) return m;
@@ -183,6 +185,7 @@ namespace OpenSquare.Core.Setup
             var steps = new List<CareerMilestone>();
             var ids = new HashSet<string>(StringComparer.Ordinal);
             var featuresSeen = new HashSet<string>(StringComparer.Ordinal);
+            var opened = new HashSet<string>(StringComparer.Ordinal);
             foreach (KeyValuePair<string, object> entry in toml)
             {
                 string where = $"{packageId}: {path}: [{entry.Key}]";
@@ -232,7 +235,10 @@ namespace OpenSquare.Core.Setup
                     }
 
                     if (!featuresSeen.Add(feature)) throw new ModException($"{where}: \"{feature}\" is opened by two steps");
-                    features.Add(feature);
+
+                    // An old name of a service is the same feature (#1583): a table that lists both names opens it once.
+                    string id = ServiceIds.Canonical(feature);
+                    if (opened.Add(id)) features.Add(id);
                 }
 
                 steps.Add(new CareerMilestone(entry.Key, (int)population, name, (int)reward, picture, features.ToArray()));

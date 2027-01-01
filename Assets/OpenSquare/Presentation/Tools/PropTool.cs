@@ -116,6 +116,21 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Whether the landmark picked would be built over the one it stands in for, which stands: an upgrade, for its upgrade price (#1677).</summary>
         public bool LandmarkIsAnUpgrade => m_LandmarkUpgrade;
 
+        /// <summary>What of <see cref="LandmarkCents"/> is for moving the pipes and cables in the landmark's way, cents (#1688); 0 while something there refuses it, since the price then leaves them out.</summary>
+        public long LandmarkLineCents => m_LandmarkBelow == null || m_LandmarkBelow.Blocked ? 0 : m_LandmarkBelow.RelocateCents;
+
+        /// <summary>Whether something below ground is in the way of the landmark picked (#1688): <see cref="ShowWhatIsInTheWay"/> goes there.</summary>
+        public bool LandmarkIsBlockedBelow => m_LandmarkBelow != null && m_LandmarkBelow.Blocked;
+
+        /// <summary>Takes the camera to the first place where something below ground is in the way of the landmark picked, with the underground view on.</summary>
+        public void ShowWhatIsInTheWay()
+        {
+            if (!LandmarkIsBlockedBelow) return;
+            System.Numerics.Vector3 at = m_LandmarkBelow.Blocking[0].At;
+            if (Underground.UndergroundView.Mode == Core.Underground.UndergroundViewMode.Off) Underground.UndergroundView.SetMode(Core.Underground.UndergroundViewMode.XRay);
+            UnityEngine.Object.FindAnyObjectByType<Cameras.RtsCameraController>()?.JumpTo(new float3(at.X, MapSession.GroundHeight(at.X, at.Z), at.Z));
+        }
+
         /// <summary>Whether the landmark picked carries the state's roads or railways, so the state builds it and pays it.</summary>
         public bool LandmarkIsTheStates => m_LandmarkStates != null;
 
@@ -134,6 +149,8 @@ namespace OpenSquare.Presentation.Tools
         public void BuildLandmark()
         {
             if (Landmark == null) return;
+            m_LandmarkAskedAt = float.MinValue; // as it is now, not as it was half a second ago
+            m_LandmarkFrame = -1;
             RefreshLandmark();
             s_LandmarkCard = null;
             if (m_LandmarkStands || LandmarkAsksTheState) return;
@@ -163,6 +180,17 @@ namespace OpenSquare.Presentation.Tools
         bool m_LandmarkStands;
         bool m_LandmarkUpgrade;
         int m_LandmarkFrame = -1;
+
+        // When and for which landmark the refusal and the price were asked last: what is below ground is read for it (#1688), too much for every frame.
+        float m_LandmarkAskedAt = float.MinValue;
+        string m_LandmarkAskedKey;
+        Core.Underground.SitingVerdict m_LandmarkBelow;
+
+        // What is below ground in the way of the points shown (#1688), and what moving the lines there costs.
+        readonly List<Core.Underground.InTheWay> m_InTheWay = new List<Core.Underground.InTheWay>();
+        readonly Underground.InTheWayMarks m_InTheWayMarks = new Underground.InTheWayMarks();
+        long m_LineCents;
+
         readonly List<Core.Blueprints.UnitPlace> m_LandmarkUnits = new List<Core.Blueprints.UnitPlace>();
 
         float m_Yaw, m_MoveYaw;
@@ -324,6 +352,7 @@ namespace OpenSquare.Presentation.Tools
         {
             Destroy(m_RingMesh);
             Destroy(m_BlockedMesh);
+            m_InTheWayMarks.Destroy();
         }
 
         void OnEnable()
@@ -361,6 +390,11 @@ namespace OpenSquare.Presentation.Tools
 
         public bool IsOn(Mode mode) => CurrentMode == mode;
 
+        /// <summary>Whether it may put up a building now (#1363): a landmark or another building is picked, or it moves or copies them. Street furniture and trees are none.</summary>
+        public bool HoldsBuilding => CurrentMode == Mode.Move || CurrentMode == Mode.Copy ||
+            ((CurrentMode == Mode.Single || CurrentMode == Mode.Line) &&
+             (Landmark != null || (Asset?.Definition is AssetDefinition d && d.Type != BuildingType.Prop && d.Type != BuildingType.Vehicle)));
+
         public void SetMode(Mode mode)
         {
             CurrentMode = mode;
@@ -375,6 +409,9 @@ namespace OpenSquare.Presentation.Tools
             m_Refused = null;
             SkippedCount = 0;
             m_SitingKey = 0;
+            m_InTheWay.Clear();
+            m_LineCents = 0;
+            m_CopyNote = m_CopyRefusal = null;
             m_LastDab = null;
             m_StrokeTrunks.Clear();
             m_CopyMissed = false;
@@ -428,23 +465,28 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>
         /// Where the units of the landmark picked stand on this map, whether it stands already, what the city would
-        /// pay and why it would not be built now (null when it would); worked out once a frame.
+        /// pay and why it would not be built now (null when it would); where it stands once a frame, the rest twice a second.
         /// </summary>
         void RefreshLandmark()
         {
             if (m_LandmarkFrame == Time.frameCount) return;
             m_LandmarkFrame = Time.frameCount;
             m_LandmarkUnits.Clear();
-            m_LandmarkRefusal = null;
-            m_LandmarkCents = 0;
             m_LandmarkStands = false;
-            m_LandmarkUpgrade = false;
             List<Core.Blueprints.UnitPlace> units = PlaceBlueprintCommand.PlacesOnMap(Landmark.Key);
             if (units != null) m_LandmarkUnits.AddRange(units);
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
-            if (world == null || !world.IsCreated) return;
+            if (world == null || !world.IsCreated)
+            {
+                (m_LandmarkRefusal, m_LandmarkCents, m_LandmarkUpgrade, m_LandmarkBelow, m_LandmarkAskedKey) = (null, 0, false, null, null);
+                return;
+            }
+
             m_LandmarkStands = Simulation.Assets.PlacedBlueprints.IsOnMap(world.EntityManager, Landmark.Key);
-            m_LandmarkRefusal = PlaceBlueprintCommand.WhyNotProposed(world.EntityManager, Landmark.Key, out m_LandmarkCents, out m_LandmarkUpgrade);
+            if (m_LandmarkAskedKey == Landmark.Key && Time.unscaledTime - m_LandmarkAskedAt < 0.5f) return;
+            m_LandmarkAskedKey = Landmark.Key;
+            m_LandmarkAskedAt = Time.unscaledTime;
+            m_LandmarkRefusal = PlaceBlueprintCommand.WhyNotProposed(world.EntityManager, Landmark.Key, out m_LandmarkCents, out m_LandmarkUpgrade, out m_LandmarkBelow);
         }
 
         /// <summary>The next brush density up (1) or down (-1).</summary>
@@ -833,9 +875,11 @@ namespace OpenSquare.Presentation.Tools
             CommandQueue.Enqueue(CopyPieces.Paste(Held, centre));
         }
 
-        // TRANSLATORS: A text in the prop tool. {0} is the count
         /// <summary>How many points of the row are skipped, as the player reads it (issue #841).</summary>
-        string SkippedText() => Translations.N(SkippedCount, "{0} skipped: something is in the way", "{0} skipped: something is in the way", SkippedCount);
+        string SkippedText() => SkippedText(SkippedCount);
+
+        // TRANSLATORS: A text in the prop tool. {0} is the count
+        static string SkippedText(int count) => Translations.N(count, "{0} skipped: something is in the way", "{0} skipped: something is in the way", count);
 
         /// <summary>
         /// Asks what stands where each point would go (issue #841), as the place command will: not more than twice a second,
@@ -850,6 +894,8 @@ namespace OpenSquare.Presentation.Tools
                 m_Refused = null;
                 SkippedCount = 0;
                 m_SitingKey = 0;
+                m_InTheWay.Clear();
+                m_LineCents = 0;
                 return;
             }
 
@@ -865,13 +911,100 @@ namespace OpenSquare.Presentation.Tools
             m_SitingKey = key;
             m_SitingAt = Time.unscaledTime;
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
-            m_Refused = world != null && world.IsCreated ? PropSiting.Refusals(world.EntityManager, asset.Definition, m_Points, m_Yaws, MovingId) : null;
+            bool city = world != null && world.IsCreated;
+            m_Refused = city ? PropSiting.Previewed(world.EntityManager, asset, m_Points, m_Yaws, MovingId) : null;
+            if (city) m_Refused = PropSiting.Below(world.EntityManager, asset, m_Points, m_Yaws, MovingId, m_Refused, m_InTheWay, out m_LineCents); // #1688
             SkippedCount = 0;
             if (m_Refused == null) return;
             foreach (string r in m_Refused)
             {
                 if (r != null) SkippedCount++;
             }
+        }
+
+        // What the card says of a held copy's buildings below ground (#1688), translated; null for nothing.
+        string m_CopyNote, m_CopyRefusal;
+
+        /// <summary>
+        /// What is below ground in the way of the buildings of the copy or blueprint held (#1688), as their commands will find
+        /// it: asked again twice a second, and sooner when it moves or turns. Not asked for a copy of trees or roads.
+        /// </summary>
+        void RefreshCopySiting()
+        {
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            bool digs = false;
+            foreach (CatalogAsset a in m_HeldAssets.Values) digs |= OpenSquare.Core.Underground.AssetUnderground.TakesRoom(a?.Definition);
+            if (!digs || Held == null || world == null || !world.IsCreated)
+            {
+                m_InTheWay.Clear();
+                m_LineCents = 0;
+                m_CopyNote = m_CopyRefusal = null;
+                return;
+            }
+
+            var hash = new System.HashCode();
+            hash.Add(Hover);
+            hash.Add(Held.Turned);
+            hash.Add(Held.Mirrored);
+            hash.Add(Held.Items.Count);
+            int key = hash.ToHashCode();
+            float age = Time.unscaledTime - m_SitingAt;
+            if (m_SitingKey != 0 && age < (key == m_SitingKey ? 0.5f : 0.1f)) return;
+            m_SitingKey = key == 0 ? 1 : key;
+            m_SitingAt = Time.unscaledTime;
+
+            bool preset = PresetPlacement.IsPreset(HeldBlueprint?.Blueprint);
+            PasteBlueprintCommand paste = preset
+                ? PresetPlacement.Command(world.EntityManager, HeldBlueprint, Hover, Held.Turned, Held.Mirrored)?.Pieces
+                : CopyPieces.Paste(Held, Hover);
+            PropSiting.PasteBelow below = PropSiting.Below(world.EntityManager, paste);
+            m_InTheWay.Clear();
+            m_InTheWay.AddRange(below.InTheWay);
+            m_LineCents = below.LineCents;
+            m_CopyNote = m_CopyRefusal = null;
+            if (below.Refused > 0)
+            {
+                string why = Translations.T(below.Reason);
+                if (!preset && Held.Count + Held.PieceCount == below.Refused) m_CopyRefusal = why; // nothing of it would be built
+                else m_CopyNote = SkippedText(below.Refused) + "\n" + why;
+            }
+
+            if (LineNote(m_LineCents) is string moved) m_CopyNote = m_CopyNote == null ? moved : m_CopyNote + "\n" + moved;
+        }
+
+        string m_CopyWoodLocked;
+        int m_CopyWoodKey;
+        float m_CopyWoodMoved;
+        bool m_CopyWoodAsked;
+
+        /// <summary>
+        /// Whether the roads and utility facilities of the copy or blueprint held take a wood the state has to permit first
+        /// (#1823). Each road is planned for it, so only once the pointer has rested. A station preset's own quote says it.
+        /// </summary>
+        void RefreshCopyWood()
+        {
+            const float Rest = 0.2f;
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            if (Held == null || (Held.Roads.Count == 0 && Held.Facilities.Count == 0) || PresetPlacement.IsPreset(HeldBlueprint?.Blueprint) ||
+                world == null || !world.IsCreated)
+            {
+                m_CopyWoodLocked = null;
+                m_CopyWoodKey = 0;
+                return;
+            }
+
+            int key = System.HashCode.Combine(Held, Hover, Held.Turned, Held.Mirrored, RoadTool.WoodsVersion());
+            if (key != m_CopyWoodKey)
+            {
+                m_CopyWoodKey = key;
+                m_CopyWoodMoved = Time.unscaledTime;
+                m_CopyWoodAsked = false;
+                m_CopyWoodLocked = null;
+            }
+
+            if (m_CopyWoodAsked || Time.unscaledTime - m_CopyWoodMoved < Rest) return;
+            m_CopyWoodAsked = true;
+            m_CopyWoodLocked = CopyPieces.Paste(Held, Hover)?.PermitRefusal(world.EntityManager, OpenSquare.Core.Politics.GovernanceSession.LocalPlayer);
         }
 
         /// <summary>Whether the point at this index of the ghost would be left out.</summary>
@@ -928,7 +1061,8 @@ namespace OpenSquare.Presentation.Tools
                     // TRANSLATORS: A text in the prop tool. {0} is the count
                     string note = Translations.N(kept, "{0} in the row", "{0} in the row", kept);
                     if (SkippedCount > 0) note += "\n" + SkippedText();
-                    CostPreview.Show(new CostQuote { Note = note, Refusal = kept == 0 && SkippedCount > 0 ? Translations.T(PropSiting.First(m_Refused)) : null }, Time.frameCount);
+                    if (LineNote(m_LineCents) is string moved) note += "\n" + moved;
+                    CostPreview.Show(new CostQuote { Note = note, CostCents = m_LineCents, Refusal = kept == 0 && SkippedCount > 0 ? Translations.T(PropSiting.First(m_Refused)) : null }, Time.frameCount);
                 }
             }
             else if (CurrentMode == Mode.Single && Landmark != null)
@@ -936,7 +1070,7 @@ namespace OpenSquare.Presentation.Tools
                 // What proposing the landmark costs the city and why it would not be built, before the click (#1665).
                 // Short of money, the card offers the ways out, as for anything else (#882).
                 RefreshLandmark();
-                if (!m_LandmarkStands) CostPreview.Show(new CostQuote { CostCents = m_LandmarkCents, Refusal = m_LandmarkRefusal }, Time.frameCount);
+                if (!m_LandmarkStands) CostPreview.Show(new CostQuote { CostCents = m_LandmarkCents, Refusal = m_LandmarkRefusal, Note = LineNote(LandmarkLineCents) }, Time.frameCount);
             }
             else if ((CurrentMode == Mode.Single || CurrentMode == Mode.Move && MovingId != 0) && m_Points.Count == 1)
             {
@@ -946,16 +1080,30 @@ namespace OpenSquare.Presentation.Tools
                 {
                     CostPreview.Show(new CostQuote { Refusal = Translations.T(inTheWay) }, Time.frameCount);
                 }
-                else if (GroundCents() is long cents && cents > 0)
+                else
                 {
-                    CostPreview.Show(new CostQuote { CostCents = cents }, Time.frameCount); // the ground it levels (#1656)
+                    long cents = (GroundCents() ?? 0) + m_LineCents; // the ground it levels (#1656) and the lines it moves (#1688)
+                    if (cents > 0) CostPreview.Show(new CostQuote { CostCents = cents, Note = LineNote(m_LineCents) }, Time.frameCount);
                 }
+            }
+            else if (CurrentMode == Mode.Copy && Held != null)
+            {
+                // What its buildings meet below ground, before the click (#1688); a station preset's price joins it as it is drawn.
+                RefreshCopySiting();
+                RefreshCopyWood();
+                string stopped = m_CopyRefusal ?? (m_CopyWoodLocked != null ? Translations.T(m_CopyWoodLocked) : null);
+                if (m_CopyNote != null || stopped != null) CostPreview.Show(new CostQuote { Note = m_CopyNote, Refusal = stopped }, Time.frameCount);
             }
             else if (CurrentMode == Mode.Remove && RemovalRefusal() is string refused)
             {
                 CostPreview.Show(new CostQuote { Refusal = refused }, Time.frameCount);
             }
         }
+
+        /// <summary>What of the price is for moving pipes and cables (#1688), translated; null for nothing.</summary>
+        public static string LineNote(long cents) =>
+            // TRANSLATORS: Part of the price of a landmark or building, shown before it is placed (#1688): the pipes and cables under it have to be moved. {0} is an amount of money
+            cents > 0 ? Translations.T("Moving pipes and cables: {0}", DisplayUnits.Money(cents / 100.0)) : null;
 
         int m_GroundKey;
         float m_GroundSince;
@@ -1194,6 +1342,17 @@ namespace OpenSquare.Presentation.Tools
 
         void LateUpdate()
         {
+            // What is below ground in the way of the landmark picked or of what is about to be placed (#1688), wherever the pointer is.
+            if (CurrentMode == Mode.Single && Landmark != null)
+            {
+                RefreshLandmark();
+                if (!m_LandmarkStands) m_InTheWayMarks.Draw(m_LandmarkBelow?.Blocking);
+            }
+            else if (HasHover && (CurrentMode == Mode.Single || CurrentMode == Mode.Move && MovingId != 0 || CurrentMode == Mode.Line && LineStart.HasValue || CurrentMode == Mode.Copy && Held != null))
+            {
+                m_InTheWayMarks.Draw(m_InTheWay);
+            }
+
             if (!HasHover || CurrentMode == Mode.None) return;
             bool picking = CurrentMode == Mode.Move && MovingId == 0;
             bool copying = CurrentMode == Mode.Copy && Held == null;
@@ -1241,7 +1400,16 @@ namespace OpenSquare.Presentation.Tools
                     if (world == null || !world.IsCreated) return;
                     OpenSquare.Core.Blueprints.Blueprint preset = HeldBlueprint.Blueprint;
                     OpenSquare.Core.Transit.PresetPose pose = PresetPlacement.Pose(world.EntityManager, preset, Hover, Held.Turned, Held.Mirrored);
-                    if (PresetPlacement.TryQuote(world.EntityManager, HeldBlueprint, pose, out CostQuote quote)) CostPreview.Show(quote, Time.frameCount); // #1537
+                    ViewTone tone = ViewTone.Mark;
+                    if (PresetPlacement.TryQuote(world.EntityManager, HeldBlueprint, pose, out CostQuote quote)) // #1537
+                    {
+                        if (quote.Refusal != null) tone = ViewTone.Invalid;
+                        // The lines its own buildings move are part of its price (#1688).
+                        if (quote.Refusal == null) quote.CostCents += m_LineCents;
+                        if (m_CopyNote != null) quote.Note = string.IsNullOrEmpty(quote.Note) ? m_CopyNote : quote.Note + "\n" + m_CopyNote;
+                        CostPreview.Show(quote, Time.frameCount);
+                    }
+
                     m_Ring.Clear();
                     foreach (OpenSquare.Simulation.Stations.PresetPlatformOrder p in OpenSquare.Simulation.Stations.StationPresets.Platforms(preset, pose))
                     {
@@ -1255,7 +1423,7 @@ namespace OpenSquare.Presentation.Tools
                     }
 
                     m_Ring.ToMesh(m_RingMesh);
-                    Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
+                    Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(tone)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
                     return;
                 }
 
@@ -1305,7 +1473,7 @@ namespace OpenSquare.Presentation.Tools
                     }
 
                     m_Ring.ToMesh(m_RingMesh);
-                    Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
+                    Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(m_CopyWoodLocked != null ? ViewTone.Invalid : ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
                 }
 
                 return;

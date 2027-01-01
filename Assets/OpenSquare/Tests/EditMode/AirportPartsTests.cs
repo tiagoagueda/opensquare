@@ -239,6 +239,34 @@ namespace OpenSquare.Tests
             Assert.AreEqual(right.Capacity.MovementsPerHour, left.Capacity.MovementsPerHour);
         }
 
+        [Test]
+        public void EveryPresetsForecourtIsWithinReachOfARoadOutsideItsGround()
+        {
+            var wrong = new List<string>();
+            foreach (AirportPreset p in AirportPresets.All)
+            {
+                foreach (int length in new[] { p.MinRunwayM, p.DefaultRunwayM, p.MaxRunwayM })
+                {
+                    foreach (int side in new[] { 1, -1 })
+                    {
+                        (Airport a, AirportLayout l) = Preset(p.Id, length, side);
+                        AirportPart hall = AirportTerminals.MainBuilding(a.Plan);
+                        if (hall == null) continue;
+                        (float fx, float fz) = l.Forecourt;
+                        AirportArea g = l.Area;
+                        float across = ((fx - g.CentreX) * g.RightX + (fz - g.CentreZ) * g.RightZ) * side;
+                        float gap = g.HalfWidth - across;
+                        (float w, float d) = AirportPartCatalog.Size(hall);
+                        string line = $"{p.Id} {length} m side {side}: hall {w:0} x {d:0}, the ground reaches {gap:0} m past the forecourt";
+                        TestContext.Progress.WriteLine(line);
+                        if (gap > 60f) wrong.Add(line);
+                    }
+                }
+            }
+
+            Assert.That(wrong, Is.Empty, string.Join("\n", wrong));
+        }
+
         // ---------------------------------------------------------------- checks
 
         [Test]
@@ -594,13 +622,13 @@ namespace OpenSquare.Tests
             book.Add(a);
             AircraftType t = TypeOf(Airports.Aircraft[Airports.Aircraft.Count - 1]);
             Assert.NotNull(t);
-            (long bought, long sold) = AirportCharges.BookFuel(a, null, t);
+            (long bought, long sold) = AirportCharges.BookFuel(a, null, t, AirportCharges.OneFlight);
             Assert.That(bought, Is.GreaterThan(0));
             double litres = Turnaround.FuelUplift(t.Design, AerodromeRules.Current);
             Assert.AreEqual(litres * AerodromeRules.Current.JetFuelCentsPerLitre, bought, 1);
             Assert.AreEqual(litres * AerodromeRules.Current.IntoPlaneFeeCentsPerLitre, sold - bought, 2, "the margin is the into-plane fee");
             a.Plan.Ownership = AirportOwnership.Concession;
-            Assert.AreEqual((0L, 0L), AirportCharges.BookFuel(a, null, t));
+            Assert.AreEqual((0L, 0L), AirportCharges.BookFuel(a, null, t, AirportCharges.OneFlight));
         }
 
         // ---------------------------------------------------------------- the turnaround

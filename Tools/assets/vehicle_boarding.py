@@ -405,7 +405,6 @@ DOORS_WITH_1368 = {
     "cn-metro-car": (4, 5),
     "uk-tram": (5, 4),
     "coach": (1, 2),
-    "fr-articulated-bus": (3, 4),
     "uk-tube-car": (2, 3),              # 2 double doors and a single-leaf door (the research says 1-2; one taken) a side
     # The Translohr files counted both sides (2 x modules); the STE5 has five double doors a side.
     "translohr-ste3": (6, 3),

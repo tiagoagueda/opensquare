@@ -1,0 +1,18 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sungnyemun and the City Wall (1398)",
+  "author": "OpenSquare",
+  "description": "Seoul's great south gate while the city wall still ran up to it on both sides, and its arch was the only way through.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Sungnyemun", "unique": true, "location": {"latitude": 37.5599887, "longitude": 126.9753596, "osm": "relation/10647050"}, "since": "1398", "build_price_eur": 30000000, "rebuild_price_eur": 30000000},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[64.33, -34.91], [-38.7, 59.17], [-95.65, -3.2], [7.38, -97.28]], "blend_m": 7.0}
+  ],
+  "units": [
+    {"id": "main", "asset": "core.landmarks-east-asia/sungnyemun", "at": {"latitude": 37.5599887, "longitude": 126.9753596, "heading_deg": 222.4}},
+    {"id": "wall-west-1398", "asset": "core.landmarks-east-asia/sungnyemun-wall-west-1398", "at": {"latitude": 37.5600193, "longitude": 126.9748241, "heading_deg": 259.2}},
+    {"id": "wall-east-1398", "asset": "core.landmarks-east-asia/sungnyemun-wall-east-1398", "at": {"latitude": 37.5595689, "longitude": 126.9754667, "heading_deg": 182.7}}
+  ]
+}

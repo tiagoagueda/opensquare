@@ -38,10 +38,11 @@ namespace OpenSquare.Core.Transit
     /// A stop's next departures (issue #676), from where each line's vehicles
     /// are now: each runs the rest of its leg and the legs after it at the
     /// times the line has learnt (running and dwell), rests the layover at a
-    /// terminus, and leaves a terminus only the headway after the one before
-    /// it. An estimate, as a real board's: traffic, full vehicles and signals
-    /// change it. While a line does not run (no headway), a vehicle runs on to
-    /// its next terminus and stays there. For display; it changes nothing.
+    /// terminus, or at the map edge is away for the time beyond it, and leaves
+    /// a terminus only the headway after the one before it. An estimate, as a
+    /// real board's: traffic, full vehicles and signals change it. While a line
+    /// does not run (no headway), a vehicle runs on to its next terminus and
+    /// stays there. For display; it changes nothing.
     /// </summary>
     public static class DepartureBoard
     {
@@ -55,8 +56,11 @@ namespace OpenSquare.Core.Transit
         /// <param name="layoverSeconds">The rest at a terminus.</param>
         /// <param name="headwaySeconds">Seconds between departures from a terminus now; 0 while the line does not run.</param>
         /// <param name="sinceLastDeparture">At a terminus, seconds since a vehicle last left it; below 0 when none has.</param>
+        /// <param name="outsideIndex">The place at the map edge of a line that leaves the map; -1 for others.</param>
+        /// <param name="outsideSeconds">The time away beyond the map, its rest at the far town included: part of that place's <paramref name="legSeconds"/>, though a vehicle spends it before it leaves the edge.</param>
         public static List<BoardDeparture> Estimate(int line, IReadOnlyList<float> legSeconds, IReadOnlyList<int> termini, float layoverSeconds,
-            int headwaySeconds, Func<int, float> sinceLastDeparture, IReadOnlyList<BoardVehicle> vehicles, IReadOnlyList<int> places, int perPlace)
+            int headwaySeconds, Func<int, float> sinceLastDeparture, IReadOnlyList<BoardVehicle> vehicles, IReadOnlyList<int> places, int perPlace,
+            int outsideIndex = -1, float outsideSeconds = 0f)
         {
             var result = new List<BoardDeparture>();
             int n = legSeconds?.Count ?? 0;
@@ -72,6 +76,16 @@ namespace OpenSquare.Core.Transit
                 {
                     if (t >= 0 && t < n) terminus[t] = true;
                 }
+            }
+
+            // What a vehicle stands at each place before it leaves, and runs after: the time away counts once, at the edge, with no layover on top (#1707).
+            var rest = new float[n];
+            var run = new float[n];
+            for (int p = 0; p < n; p++)
+            {
+                bool edge = p == outsideIndex;
+                rest[p] = edge ? outsideSeconds : terminus[p] ? layoverSeconds : 0f;
+                run[p] = edge ? Math.Max(0f, legSeconds[p] - outsideSeconds) : legSeconds[p];
             }
 
             var wanted = new int[n];
@@ -109,7 +123,7 @@ namespace OpenSquare.Core.Transit
                 if (v.OnLeg)
                 {
                     place[i] = (v.At + 1) % n;
-                    time[i] = Math.Max(0f, legSeconds[v.At] - v.LegElapsedSeconds) + (terminus[place[i]] ? layoverSeconds : 0f);
+                    time[i] = Math.Max(0f, run[v.At] - v.LegElapsedSeconds) + rest[place[i]];
                 }
                 else
                 {
@@ -161,7 +175,7 @@ namespace OpenSquare.Core.Transit
 
                 int to = (from + 1) % n;
                 place[next] = to;
-                time[next] = at + Math.Max(1f, legSeconds[from]) + (terminus[to] ? layoverSeconds : 0f);
+                time[next] = at + Math.Max(1f, run[from]) + rest[to];
             }
 
             result.Sort(Compare);

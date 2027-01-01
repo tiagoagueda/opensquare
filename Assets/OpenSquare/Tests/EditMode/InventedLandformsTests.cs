@@ -3,6 +3,7 @@ using NUnit.Framework;
 using OpenSquare.Core.Geology;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Import;
+using OpenSquare.Core.Terrain.Layers;
 using Unity.Mathematics;
 
 namespace OpenSquare.Tests
@@ -69,6 +70,63 @@ namespace OpenSquare.Tests
 
         [Test]
         [Category(TestCategories.Slow)]
+        public void TheDunesOfANewDesertHoldNoTreesAndThoseOfAnOldOneKeepThem()
+        {
+            // Issue #1651. The map.json of a map made before says nothing of it.
+            using TerrainMap old = ProceduralHeightSource.NewMap(Map, Settings(2026), Desert);
+            string before = MapStorage.Describe(old, "Dry").Replace("\"TreelessGround\": false", "\"Unknown\": false");
+            Assert.That(before, Does.Not.Contain("TreelessGround"));
+            using TerrainMap oldLoaded = MapStorage.FromDescription(before, null, out _);
+            Assert.That(old.CoverForTrees, Is.Null);
+            Assert.That(oldLoaded.CoverForTrees, Is.Null, "a game saved before keeps its stands");
+
+            LandformSet desert = Desert;
+            desert.TreelessGround = true;
+            using TerrainMap made = ProceduralHeightSource.NewMap(Map, Settings(2026), desert);
+            string json = MapStorage.Describe(made, "Dry");
+            ProceduralSettings released = Settings(2026);
+            released.Shape = 3;
+            using TerrainMap madeBefore = ProceduralHeightSource.NewMap(Map, released, desert);
+            Assert.That(MapStorage.Describe(madeBefore, "Dry"), Does.Contain("\"Version\": 5"), "no new version for the trees: a game from before still opens it");
+            using TerrainMap loaded = MapStorage.FromDescription(json, null, out _);
+            Assert.That(made.ImportedCover, Is.Null);
+            foreach (TerrainMap map in new[] { made, loaded }) Assert.That(map.AllLayers, Has.None.SameAs(map.CoverForTrees), "worked out, never saved");
+
+            MapDefinition d = Map;
+            int bare = 0, natural = 0, differs = 0, n = 0;
+            for (float z = d.Min.y + 32f; z < d.Max.y; z += 64f)
+            for (float x = d.Min.x + 32f; x < d.Max.x; x += 64f)
+            {
+                var at = new float2(x, z);
+                byte plan = made.LandUsePlan.At(at), trees = TerrainMap.TreePlanAt(made.LandUsePlan, made.CoverForTrees, at);
+                Assert.That(old.LandUsePlan.At(at), Is.EqualTo(plan), "the plan itself is the same");
+                Assert.That(TerrainMap.TreePlanAt(old.LandUsePlan, old.CoverForTrees, at), Is.EqualTo(plan));
+                Assert.That(TerrainMap.TreePlanAt(loaded.LandUsePlan, loaded.CoverForTrees, at), Is.EqualTo(trees), "the same on every machine that opens it");
+                if (plan != (byte)LandUse.Natural && plan != (byte)LandUse.Protected) continue;
+                n++;
+                if (trees == 0) bare++;
+                else natural++;
+                // The plan's cells are 32 m here: compare with what is drawn at the cell's own middle.
+                CategoryLayer layer = made.CoverForTrees;
+                int2 cell = layer.Grid.CellAt(at, 0);
+                float2 mid = layer.CellPosition(0, cell.x, cell.y);
+                LandCoverKind drawn = made.GeneratedCover.CoverAt(mid.x, mid.y);
+                if ((drawn == LandCoverKind.Sand || drawn == LandCoverKind.Salt) != (trees == 0)) differs++;
+            }
+
+            // Read without the plan, its tiles are worked out on their own: the same cells.
+            using TerrainMap alone = MapStorage.FromDescription(json, null, out _);
+            for (float z = d.Min.y + 40f; z < d.Max.y; z += 150f)
+            for (float x = d.Min.x + 40f; x < d.Max.x; x += 150f)
+                Assert.That(alone.CoverForTrees.At(new float2(x, z)), Is.EqualTo(made.CoverForTrees.At(new float2(x, z))));
+
+            Assert.That(bare, Is.GreaterThan(50), "dunes and pans");
+            Assert.That(natural, Is.GreaterThan(0), "the rest of the natural land may be wooded");
+            Assert.That(differs, Is.EqualTo(0), $"of {n} stands: bare where the ground is drawn as sand or salt, and only there");
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
         public void WithoutLandformsTheMapIsAsBefore()
         {
             ProceduralSettings on = Settings(7), off = on;
@@ -97,7 +155,7 @@ namespace OpenSquare.Tests
         {
             using TerrainMap map = ProceduralHeightSource.NewMap(Map, Settings(31), Desert);
             string json = MapStorage.Describe(map, "Dry");
-            Assert.That(json, Does.Contain("\"Version\": 5"), "a game from before would make other ground, so it refuses the map");
+            Assert.That(json, Does.Contain("\"Version\": 6"), "a game from before would make other ground, so it refuses the map");
             using TerrainMap loaded = MapStorage.FromDescription(json, null, out _);
             LandformSet back = ((ProceduralHeightSource)loaded.Source).Landforms;
             Assert.That(back.Forms.Length, Is.EqualTo(3));
@@ -107,7 +165,12 @@ namespace OpenSquare.Tests
                 Assert.That(loaded.BaseHeightAt(new float2(x, z)), Is.EqualTo(map.BaseHeightAt(new float2(x, z))), "the same ground, whatever the packages say now");
             Assert.That(MapStorage.Describe(loaded, "Dry"), Is.EqualTo(json));
 
-            using TerrainMap plain = ProceduralHeightSource.NewMap(Map, Settings(31));
+            // Up to generator 3 the landforms alone say so (issue #1822).
+            ProceduralSettings released = Settings(31);
+            released.Shape = 3;
+            using TerrainMap before = ProceduralHeightSource.NewMap(Map, released, Desert);
+            Assert.That(MapStorage.Describe(before, "Dry"), Does.Contain("\"Version\": 5"));
+            using TerrainMap plain = ProceduralHeightSource.NewMap(Map, released);
             Assert.That(MapStorage.Describe(plain, "Plain"), Does.Contain("\"Version\": 4"), "none fitted: as version 4");
         }
 

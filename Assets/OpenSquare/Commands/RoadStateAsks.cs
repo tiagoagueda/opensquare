@@ -339,7 +339,10 @@ namespace OpenSquare.Commands
             }
 
             long startMs = RoadStateAsks.Now(entityManager);
-            var build = new SetCrossSectionCommand(Point, Section, GameSession.TerraformContext)
+            // Asked for as laid out for the map; the road there may have other sides (#1729).
+            Entity there = RoadNetworkEditor.FindSegment(entityManager, Point, RoadSpec.SnapRadius, out _);
+            CrossSection section = there != Entity.Null ? RoadNetworkEditor.ForSegment(entityManager, there, Section) : Section;
+            var build = new SetCrossSectionCommand(Point, section, GameSession.TerraformContext)
             {
                 Issuer = GovernanceActors.Rules, AsState = true, StatePays = true,
             };

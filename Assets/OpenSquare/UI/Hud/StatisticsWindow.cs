@@ -341,19 +341,9 @@ namespace OpenSquare.UI
         static string Money(double cents) => DisplayUnits.Money(cents / 100.0);
 
         /// <summary>Large numbers kept short for an axis: 12 k, 3.5 M, 1.2 bn.</summary>
-        static string Short(double value)
-        {
-            double a = Math.Abs(value);
-            // TRANSLATORS: short forms of numbers on a chart's axis: thousands, millions, billions.
-            if (a >= 1e9) return Translations.T("{0} bn", DisplayUnits.Number(value / 1e9, "0.#"));
-            // TRANSLATORS: A text in the statistics window. {0} is a number
-            if (a >= 1e6) return Translations.T("{0} M", DisplayUnits.Number(value / 1e6, "0.#"));
-            // TRANSLATORS: A text in the statistics window. {0} is a number
-            if (a >= 1e4) return Translations.T("{0} k", DisplayUnits.Number(value / 1e3, "0.#"));
-            return DisplayUnits.Number(value, "#,0.##");
-        }
+        static string Short(double value) => DisplayUnits.AxisNumber(value);
 
-        static string ShortMoney(double cents) => DisplayUnits.ShortMoney(cents / 100.0, Short); // the ruleset's currency (#772)
+        static string ShortMoney(double cents) => DisplayUnits.ShortMoney(cents / 100.0, Short); // the game's currency (#772)
 
         static string Percent(double value) => DisplayUnits.Permille((int)Math.Round(value * 10));
 
@@ -556,7 +546,7 @@ namespace OpenSquare.UI
             int n = history.Count;
             var labels = new string[n];
             var titles = new string[n];
-            double[] firms = new double[n], employed = new double[n], commuters = new double[n], vacancies = new double[n], seekers = new double[n], imports = new double[n];
+            double[] firms = new double[n], employed = new double[n], commuters = new double[n], vacancies = new double[n], seekers = new double[n], imports = new double[n], exports = new double[n];
             var at = new int[n];
             for (int i = 0; i < n; i++)
             {
@@ -569,7 +559,8 @@ namespace OpenSquare.UI
                 commuters[i] = m.InCommuters;
                 vacancies[i] = m.Vacancies;
                 seekers[i] = m.Seekers;
-                imports[i] = m.ImportValueCents;
+                imports[i] = m.ImportCents;
+                exports[i] = m.ExportCents;
             }
 
             // TRANSLATORS: A heading in the statistics window, beside the building icon. Short text: keep the translation short too
@@ -584,9 +575,10 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Jobs open", vacancies), new ChartSeries("Looking for work", seekers)), at);
 
-            Heading(body, IconKind.Freight, "Imports, by month");
-            // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
-            MarkEvents(AddChart(body, ChartKind.Bar, labels, titles, Money, ShortMoney, new ChartSeries("Imports", imports)), at);
+            // TRANSLATORS: A heading in the statistics window, beside the freight icon. Short text: keep the translation short too
+            Heading(body, IconKind.Freight, "Imports and exports, by month");
+            // TRANSLATORS: "Imports", "Exports": names of the bars of a chart in the statistics window. Short text: keep the translation short too
+            MarkEvents(AddChart(body, ChartKind.Bar, labels, titles, Money, ShortMoney, new ChartSeries("Imports", imports), new ChartSeries("Exports", exports)), at);
         }
 
         // ---------- Traffic ----------

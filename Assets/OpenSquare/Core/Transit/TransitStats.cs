@@ -390,26 +390,34 @@ namespace OpenSquare.Core.Transit
             Day = day;
         }
 
-        /// <summary>Records a vehicle's call at a stop and its run to the next one.</summary>
-        public void RecordCall(int line, int hour, in StopCall call, float waitSeconds, int comfortCapacity, int capacity, float metresToNext)
+        /// <summary>
+        /// Records a vehicle's call at a stop and its run to the next one. A late call (those who came while the vehicle
+        /// stood at a terminus, boarding as it leaves) adds its people to the call already counted, not a call of its own (#1345),
+        /// and their own kilometres of the leg to those of the people already aboard (#1707).
+        /// </summary>
+        public void RecordCall(int line, int hour, in StopCall call, float waitSeconds, int comfortCapacity, int capacity, float metresToNext, bool late = false)
         {
             LineDayStats s = Line(line);
             hour = Math.Max(0, Math.Min(LineDayStats.Hours - 1, hour));
-            s.Calls[hour]++;
+            if (!late) s.Calls[hour]++;
             s.Boardings[hour] += call.Boarded;
             s.Alightings[hour] += call.Alighted;
             s.Denied[hour] += call.Denied;
             s.WaitSeconds[hour] += waitSeconds;
             s.MaxLoad[hour] = Math.Max(s.MaxLoad[hour], call.Load);
-            if (call.Load > comfortCapacity)
+            if (LeavesCrowded(call, comfortCapacity, late))
             {
                 s.CrowdedCalls[hour]++;
             }
 
             double km = metresToNext / 1000.0;
-            s.PlaceKm[hour] += capacity * km;
-            s.PassengerKm[hour] += call.Load * km;
+            if (!late) s.PlaceKm[hour] += capacity * km;
+            s.PassengerKm[hour] += (late ? call.Boarded : call.Load) * km;
         }
+
+        /// <summary>Whether a call counts as one that left above comfort load: a late one only when it is its boarders who bring the vehicle above it, as the call was counted before them.</summary>
+        static bool LeavesCrowded(in StopCall call, int comfortCapacity, bool late) =>
+            call.Load > comfortCapacity && (!late || call.Load - call.Boarded <= comfortCapacity);
 
         /// <summary>
         /// Records a call on the leg it starts (#674): the load leaving stop <paramref name="leg"/> of a
@@ -440,8 +448,9 @@ namespace OpenSquare.Core.Transit
             {
                 s.LegRiders[leg] += call.Load;
                 s.LegCalls[leg]++;
-                if (call.Load > comfortCapacity) s.LegCrowded[leg]++;
             }
+
+            if (LeavesCrowded(call, comfortCapacity, late)) s.LegCrowded[leg]++;
 
             if (call.Load > s.LegPeakLoad[leg])
             {

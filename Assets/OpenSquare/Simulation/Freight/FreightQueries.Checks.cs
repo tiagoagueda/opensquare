@@ -34,6 +34,10 @@ namespace OpenSquare.Simulation.Freight
         public string Reason = string.Empty;
         public long CostCents;
 
+        /// <summary>The wood the tracks fell (#1823) and its fee, cents: on top of <see cref="CostCents"/>, paid as it is felled.</summary>
+        public Core.Forestry.ForestStands.Felling Wood;
+        public long WoodCents;
+
         /// <summary>The free ends of other track that each track runs on from; null for none.</summary>
         internal readonly List<(Entity start, Entity end)> Ends = new List<(Entity, Entity)>();
 
@@ -70,14 +74,16 @@ namespace OpenSquare.Simulation.Freight
             }
             else
             {
-                terminal = Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: false);
+                terminal = JoinsBeside(em, ground, segment);
             }
 
             string offLot = OnFirmLot(em, ground, ref r, ref terminal, out Entity lot);
             Sorts(em, terminal, ref r);
-            LoadingPlacePlan plan = LoadingPlaceChecks.OnTrack(r, track, RoleOf(em, segment), lot != Entity.Null || IsFirms(em, terminal), Sites(em), null, null, null);
+            LoadingPlacePlan plan = LoadingPlaceChecks.OnTrack(r, track, RoleOf(em, segment), lot != Entity.Null || IsFirms(em, terminal), SitesFor(em, self), null, null, null);
             plan.FirmBuilding = (long)PersistentIds.Of(em, lot);
+            SayAround(em, plan, track, self);
             if (!plan.Allowed) return plan;
+            if (KeepsLineWaiting(em, segment, r.Kind, terminal)) plan.Warn(LoadingPlaceChecks.OnRunningLine);
             string reason = offLot != null ? offLot
                 : PlatformBuilds.LevelOf(em, segment, r.From, r.To) != StationLevel.Surface ? OffGround
                 : Overlapping(em, segment, r.Side, r.From, r.To, self) != Entity.Null ? PlaceThere
@@ -104,7 +110,8 @@ namespace OpenSquare.Simulation.Freight
             bool sane = Sane(r.Ground);
             Entity terminal = self != Entity.Null ? TerminalOf(em, self) : sane ? Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: true) : Entity.Null;
             Sorts(em, terminal, ref r);
-            LoadingPlacePlan plan = LoadingPlaceChecks.OnGround(r, sane && FacesRoad(em, r.Ground), sane ? SlopeOf(r.Ground) : 0f, Sites(em), null, null);
+            LoadingPlacePlan plan = LoadingPlaceChecks.OnGround(r, sane && FacesRoad(em, r.Ground), sane ? SlopeOf(r.Ground) : 0f, SitesFor(em, self), null, null);
+            SayAround(em, plan, null, self);
             if (!plan.Allowed) return plan;
             string reason = terminal == Entity.Null && NoNumberLeft(em) ? TooMany : SiteRefusal(em, ground, null, Entity.Null, self, HeightOf(r.Kind), false);
             return reason == null ? plan : plan.Refuse(reason);
@@ -191,13 +198,14 @@ namespace OpenSquare.Simulation.Freight
             if (now.Host == LoadingHost.Ground)
             {
                 ground.Add(GroundOf(before.Centre, before.Size, before.Yaw));
-                return SiteRefusal(em, ground, null, Entity.Null, place, HeightOf(now.Kind), false, terminal: among);
+                return SiteRefusal(em, ground, null, Entity.Null, place, HeightOf(now.Kind), false, terminal: among) ?? BackRefusal(em, SiteLike(em, now), ground, before.Flags, place);
             }
 
             if (Overlapping(em, now.Segment, now.Side, before.From, before.To, place) != Entity.Null) return PlaceThere;
             if (PlatformOn(em, now.Segment, now.Side, before.From, before.To)) return PlatformThere;
             Strip(StationQueries.Track(em, now.Segment), before.From, before.To, now.Side, before.Width, ground);
-            return SiteRefusal(em, ground, NodesOf(em, now.Segment), now.Segment, place, HeightOf(now.Kind), now.Kind == LoadingPlaceKind.ContainerGantry, terminal: among, lot: LotOf(em, now.Terminal));
+            return SiteRefusal(em, ground, NodesOf(em, now.Segment), now.Segment, place, HeightOf(now.Kind), now.Kind == LoadingPlaceKind.ContainerGantry, terminal: among, lot: LotOf(em, now.Terminal))
+                ?? BackRefusal(em, SiteLike(em, now), ground, before.Flags, place);
         }
 
         /// <summary>The gauge and power of the track a terminal's trains stand on, for the stock that may be chosen: its first place's; unwired main-line track when it has none.</summary>
@@ -235,11 +243,10 @@ namespace OpenSquare.Simulation.Freight
             var ground = new List<Rect2> { r.Ground };
             bool sane = Sane(r.Ground);
             Entity terminal = sane ? Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: r.Kind == FreightStorageKind.Shed) : Entity.Null;
-            r.Terminal = (long)PersistentIds.Of(em, terminal);
-            IReadOnlyList<GoodDef> goods = EconomySession.Catalog?.Goods;
-            r.Classes = FreightPlaceRules.Current.ClassesOf(r.Kind, r.Flags, r.Product, goods);
-            r.Food = HandlesFood(goods, g => FreightStorageKinds.Keeps(r.Kind, r.Product, StockClasses.Of(g, false)) || (g.Containerised && FreightStorageKinds.Keeps(r.Kind, r.Product, StockClass.Box)));
+            Sorts(em, terminal, ref r);
             FreightPartPlan plan = FreightPartChecks.Storage(r, sane ? SlopeOf(r.Ground) : 0f, Sites(em), null, null);
+            if (!plan.Allowed) return plan;
+            if (r.Classes != 0) plan.Say(FreightSurroundings.Of(em, ground, null).Judge(r.Ground));
             if (!plan.Allowed) return plan;
             string reason = terminal == Entity.Null && NoNumberLeft(em) ? TooMany : SiteRefusal(em, ground, null, Entity.Null, Entity.Null, HeightOf(r.Kind), false);
             return reason == null ? plan : plan.Refuse(reason);
@@ -349,6 +356,7 @@ namespace OpenSquare.Simulation.Freight
 
             (offer.StartY, offer.EndY) = YardTracks.Level(ground, grade);
             double works = 0;
+            var wood = new List<Core.Forestry.ForestStands.Felling>();
             for (int i = 0; i < offer.Plan.Tracks.Count; i++)
             {
                 YardTrackPlan t = offer.Plan.Tracks[i];
@@ -374,7 +382,11 @@ namespace OpenSquare.Simulation.Freight
                     RoadNetworkEditor.Plan(em, t.Curve, offer.Section, RoadVerticalMode.ConstantSlopeGraded, context, null, TunnelLayout.Auto, ShapeOf(offer, t.Curve)));
                 if (!road.Valid) return offer.Refuse(RoadPlanText.Why(road, offer.Section));
                 works += road.Earthworks.Cost + road.Structures.Cost;
+                wood.Add(road.Wood);
             }
+
+            offer.Wood = Zoning.WoodlandWorks.Together(wood); // the tracks lie close: what two of them share is felled once (#1823)
+            offer.WoodCents = context == TerraformContext.ScenarioEditor ? 0 : Zoning.WoodlandWorks.FeeCents(offer.Wood);
 
             offer.CostCents = context == TerraformContext.ScenarioEditor ? 0 : offer.Plan.CostCents + (long)math.round(works * 100.0);
             return offer;
@@ -407,7 +419,7 @@ namespace OpenSquare.Simulation.Freight
             T Snapped() => RoadNetworkEditor.WithEndpointSnap(EndSnap, build);
             float least = FreightTrackRules.Current.Radius(role, RailKind.Heavy).Hard;
             float line = RailRules.Current.Kind(RailKind.Heavy).AbsoluteMinRadius;
-            return least > 0f && least < line && RailSections.MinRadius(curve, 32) < line * 1.05f ? RoadNetworkEditor.WithImportRailCurve(least, false, Snapped) : Snapped();
+            return least > 0f && least < line && RailSections.MinRadius(curve, 32) < line * 1.05f ? RoadNetworkEditor.WithYardCurve(least, Snapped) : Snapped();
         }
 
         const float EndSnap = 0.5f;
@@ -502,6 +514,16 @@ namespace OpenSquare.Simulation.Freight
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                 if (type == null || type.IsUnderground || type.IsUndergroundStation || converted.Contains(e)) continue;
                 if (Meets(f.Footprint(type))) return SomethingThere;
+            }
+
+            foreach (Core.Air.Airport airport in AirportEditor.Book(em).All)
+            {
+                if (airport.Layout == null) continue;
+                if (Meets(AirportEditor.Footprint(airport.Layout))) return SomethingThere;
+                foreach (Rect2 r in ground)
+                {
+                    if (AirportEditor.OnLandside(airport.Plan, r)) return SomethingThere;   // its truck docks, lorry yards, car parks and hotels lie outside the fence (#1421, #1695)
+                }
             }
 
             // The simple tests look at every building: only where the whole lies over one is it worth asking piece by piece.
@@ -734,12 +756,7 @@ namespace OpenSquare.Simulation.Freight
             r.Terminal = (long)PersistentIds.Of(em, terminal);
             IReadOnlyList<GoodDef> goods = EconomySession.Catalog?.Goods;
             FreightPlaceRules rules = FreightPlaceRules.Current;
-            PlaceRule rule = LoadingPlaceKinds.IsValid(r.Kind) ? rules.Of(r.Kind) : null;
-            if (rule == null) return;
-            PlaceFlags flags = r.Flags;
-            TankProduct product = r.Product;
-            r.Classes = rules.ClassesOf(r.Kind, flags, product, goods);
-            r.Food = HandlesFood(goods, g => rule.Takes(g, flags, product));
+            (r.Classes, r.Food) = HandledBy(r.Kind, r.Flags, r.Product, goods, rules);
         }
 
         static bool HandlesFood(IReadOnlyList<GoodDef> goods, Func<GoodDef, bool> takes)

@@ -111,31 +111,29 @@ namespace OpenSquare.Core.Setup
                 ? Unit("{0} ft", metres / MetresPerFoot, "#,0.0")
                 : Unit("{0} m", metres, "#,0.##");
 
-        /// <summary>An area: "3.2 km²" or "1.2 mi²"; small areas in hectares or acres.</summary>
+        /// <summary>
+        /// An area: "3.2 km²" or "1.2 mi²"; under 1 km² in hectares ("5 ha"), under 640 acres in acres; and one smaller than
+        /// a hectare or an acre in whole square metres or feet (#1726), so that a room never reads "0 ha": "250 m²", "2,691 ft²".
+        /// </summary>
         public static string Area(double squareMetres, UnitSystem? system = null)
         {
             if ((system ?? System) == UnitSystem.Imperial)
             {
                 double acres = squareMetres / SquareMetresPerAcre;
+                if (Math.Abs(acres) < 1) return Unit("{0} ft²", squareMetres / (MetresPerFoot * MetresPerFoot), "#,0");
                 return acres < 640
                     ? Unit("{0} ac", acres, "#,0.#")
                     : Unit("{0} mi²", squareMetres / (MetresPerMile * MetresPerMile), "#,0.#");
             }
 
+            if (Math.Abs(squareMetres) < 10_000) return Unit("{0} m²", squareMetres, "#,0");
             return squareMetres < 1_000_000
                 ? Unit("{0} ha", squareMetres / 10_000, "#,0.#")
                 : Unit("{0} km²", squareMetres / 1_000_000, "#,0.#");
         }
 
-        /// <summary>A measured area (issue #705): square metres or feet below a hectare or an acre, else as <see cref="Area"/>.</summary>
-        public static string SurveyArea(double squareMetres, UnitSystem? system = null)
-        {
-            bool imperial = (system ?? System) == UnitSystem.Imperial;
-            if (Math.Abs(squareMetres) >= (imperial ? SquareMetresPerAcre : 10_000)) return Area(squareMetres, system);
-            return imperial
-                ? Unit("{0} ft²", squareMetres / (MetresPerFoot * MetresPerFoot), "#,0")
-                : Unit("{0} m²", squareMetres, "#,0");
-        }
+        /// <summary>A measured area (issue #705): as <see cref="Area"/>, which shows small ones in square metres or feet too since #1726.</summary>
+        public static string SurveyArea(double squareMetres, UnitSystem? system = null) => Area(squareMetres, system);
 
         /// <summary>A small area with decimals, as room a person has (#1399): "0.45 m²" or "4.8 ft²".</summary>
         public static string PersonArea(double squareMetres, UnitSystem? system = null) =>
@@ -239,10 +237,10 @@ namespace OpenSquare.Core.Setup
                 : Unit("{0} °C", celsiusDegrees, "+#,0.#;-#,0.#;0");
 
         /// <summary>
-        /// An amount of the simulation's money as the ruleset's currency shows
+        /// An amount of the simulation's money as the game's currency shows
         /// it (<see cref="Currency.Current"/>: price scale, symbol and its
         /// place), with the language's thousands and decimal separators. A
-        /// ruleset without a currency shows the bare number.
+        /// game without a currency shows the bare number.
         /// </summary>
         public static string Money(double amount, string numberFormat = "#,0")
         {
@@ -254,7 +252,7 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>
         /// An amount kept short (a card, a chart's axis): converted to the
-        /// ruleset's currency, written by <paramref name="shorten"/> without
+        /// game's currency, written by <paramref name="shorten"/> without
         /// its sign, then given the symbol as <see cref="Money"/> does.
         /// </summary>
         public static string ShortMoney(double amount, Func<double, string> shorten)
@@ -265,6 +263,154 @@ namespace OpenSquare.Core.Setup
             return currency.Wrap(number, IsNegative(value, number), Translations.Culture.NumberFormat.NegativeSign);
         }
 
+        /// <summary>Money as the status bar, the chips and the cards write it: "€840k", "€1.2M" (<see cref="ShortNumber"/>).</summary>
+        public static string ShortMoney(double amount) => ShortMoney(amount, ShortNumber);
+
+        /// <summary>The longest full figure the status bar holds: a balance of under a thousand million with a sign and a short symbol.</summary>
+        public const int LongestMoney = 13;
+
+        /// <summary>
+        /// Money in full where it fits (<see cref="LongestMoney"/> characters, symbol and sign included), else short
+        /// (issue #1710): "€12,345,678", but "Rp900.0bn" where prices are in the tens of thousands.
+        /// </summary>
+        public static string MoneyToFit(double amount)
+        {
+            string full = Money(amount);
+            return full.Length <= LongestMoney ? full : ShortMoney(amount);
+        }
+
+        /// <summary>One step of the short numbers: from <see cref="From"/> on, a number is written in units of <see cref="Unit"/>.</summary>
+        readonly struct ShortStep
+        {
+            public readonly double From, Unit;
+            public readonly string Text, Format; // Text: the English around the number, null for the bare number
+            public readonly int Decimals;
+
+            public ShortStep(double from, double unit, string text, string format, int decimals)
+            {
+                From = from;
+                Unit = unit;
+                Text = text;
+                Format = format;
+                Decimals = decimals;
+            }
+        }
+
+        // Tight, for the status bar, chips and cards (issue #1697).
+        static readonly ShortStep[] s_ShortSteps =
+        {
+            new ShortStep(0, 1, null, "0", 0),
+            // TRANSLATORS: A short number: {0} is a number of thousands (1,000). "840k" is 840,000. Shown in small places: use your language's shortest form
+            new ShortStep(1e3, 1e3, Translations.Mark("{0}k"), "0", 0),
+            // TRANSLATORS: A short number: {0} is a number of millions (1,000,000). "1.2M" is 1,200,000. Shown in small places: use your language's shortest form
+            new ShortStep(1e6, 1e6, Translations.Mark("{0}M"), "0.0", 1),
+            // TRANSLATORS: A short number: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2bn" is 1,200,000,000. Shown in small places: use your language's shortest form
+            new ShortStep(1e9, 1e9, Translations.Mark("{0}bn"), "0.0", 1),
+            // TRANSLATORS: A short number: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2tn" is 1,200,000,000,000; not tonnes. Shown in small places: use your language's shortest form
+            new ShortStep(1e12, 1e12, Translations.Mark("{0}tn"), "#,0.0", 1),
+        };
+
+        // With a space and no empty decimals, for a chart's axis; thousands only from ten thousand on.
+        static readonly ShortStep[] s_AxisSteps =
+        {
+            new ShortStep(0, 1, null, "#,0.##", 2),
+            // TRANSLATORS: A short number on a chart's axis: {0} is a number of thousands (1,000). "12 k" is 12,000
+            new ShortStep(1e4, 1e3, Translations.Mark("{0} k"), "0.#", 1),
+            // TRANSLATORS: A short number on a chart's axis: {0} is a number of millions (1,000,000). "3.5 M" is 3,500,000
+            new ShortStep(1e6, 1e6, Translations.Mark("{0} M"), "0.#", 1),
+            // TRANSLATORS: A short number on a chart's axis: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2 bn" is 1,200,000,000
+            new ShortStep(1e9, 1e9, Translations.Mark("{0} bn"), "0.#", 1),
+            // TRANSLATORS: A short number on a chart's axis: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2 tn" is 1,200,000,000,000; not tonnes
+            new ShortStep(1e12, 1e12, Translations.Mark("{0} tn"), "#,0.#", 1),
+        };
+
+        /// <summary>Languages that count large numbers their own way, and the steps they use in place of the usual ones.</summary>
+        sealed class Counting
+        {
+            public string[] Languages; // without a region: "zh" is every Chinese
+            public ShortStep[] Steps;
+            public int Below, Above; // how many of the usual steps stay, at the start and at the end
+
+            public ShortStep Step(int i, ShortStep[] usual) =>
+                i < Below ? usual[i] : i < Below + Steps.Length ? Steps[i - Below] : usual[usual.Length + i - Count];
+
+            public int Count => Below + Steps.Length + Above;
+        }
+
+        // Chinese, Japanese and Korean count in ten thousands: these stand in for the steps below a million millions.
+        static readonly ShortStep[] s_TenThousandSteps =
+        {
+            // TRANSLATORS: Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of ten thousands (10,000). "12.5 ten thousand" is 125,000. Shown in small places: use the shortest form
+            new ShortStep(1e4, 1e4, Translations.Mark("{0} ten thousand"), "0.#", 1),
+            // TRANSLATORS: Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of hundreds of millions (100,000,000, eight zeros). "1.2 hundred million" is 120,000,000. Shown in small places: use the shortest form
+            new ShortStep(1e8, 1e8, Translations.Mark("{0} hundred million"), "0.#", 1),
+        };
+
+        // South Asia counts in lakhs and crores (issue #1710): these come after the thousands.
+        static readonly ShortStep[] s_LakhSteps =
+        {
+            // TRANSLATORS: Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of lakhs (1,00,000, five zeros). "8.4 lakh" is 8,40,000. Shown in small places: use the shortest form
+            new ShortStep(1e5, 1e5, Translations.Mark("{0} lakh"), "0.#", 1),
+            // TRANSLATORS: Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of crores (1,00,00,000, seven zeros). "1.2 crore" is 1,20,00,000. Shown in small places: use the shortest form
+            new ShortStep(1e7, 1e7, Translations.Mark("{0} crore"), "#,0.#", 1),
+            // TRANSLATORS: Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of lakhs of crores (twelve zeros). "1.2 lakh crore" is 1,20,000 crore. Shown in small places: use the shortest form
+            new ShortStep(1e12, 1e12, Translations.Mark("{0} lakh crore"), "#,0.#", 1),
+        };
+
+        static readonly Counting[] s_Countings =
+        {
+            new Counting { Languages = new[] { "zh", "ja", "ko" }, Steps = s_TenThousandSteps, Below = 1, Above = 1 },
+            // Of these the game ships Hindi and Bengali; the others are for a translation someone adds.
+            new Counting { Languages = new[] { "hi", "bn", "gu", "kn", "ml", "mr", "ne", "pa", "si", "ta", "te", "ur" }, Steps = s_LakhSteps, Below = 2 },
+        };
+
+        /// <summary>A number kept short for a small place: "840", "840k", "1.2M", "18.0bn", "1.2tn".</summary>
+        public static string ShortNumber(double value) => Shorten(value, s_ShortSteps);
+
+        /// <summary>A number kept short for a chart's axis: "9,500", "12 k", "3.5 M", "1.2 bn", "1.2 tn".</summary>
+        public static string AxisNumber(double value) => Shorten(value, s_AxisSteps);
+
+        static string Shorten(double value, ShortStep[] steps)
+        {
+            Counting own = OwnCounting();
+            ShortStep step = steps[0];
+            int count = own?.Count ?? steps.Length;
+            for (int i = 1; i < count; i++)
+            {
+                ShortStep next = own?.Step(i, steps) ?? steps[i];
+                // The number as it will be written decides: 999,950 is 1.0M, never 1000k.
+                if (Rounded(Math.Abs(value), step) * step.Unit < next.From) break;
+                step = next;
+            }
+
+            string number = Number(Rounded(value, step), step.Format);
+            return step.Text == null ? number : Translations.T(step.Text, number);
+        }
+
+        static double Rounded(double value, in ShortStep step) =>
+            Math.Round(value / step.Unit, step.Decimals, MidpointRounding.AwayFromZero);
+
+        // The language's own way to count, or null for the usual one. Only once all its texts are translated: until then
+        // such a language keeps its thousands and millions.
+        static Counting OwnCounting()
+        {
+            string language = Translations.Language;
+            int region = language.IndexOf('-');
+            if (region > 0) language = language.Substring(0, region);
+            foreach (Counting counting in s_Countings)
+            {
+                if (Array.IndexOf(counting.Languages, language) < 0) continue;
+                foreach (ShortStep step in counting.Steps)
+                {
+                    if (Translations.T(step.Text) == step.Text) return null;
+                }
+
+                return counting;
+            }
+
+            return null;
+        }
+
         // An amount that rounds away to nothing has no sign.
         static bool IsNegative(double value, string written) => value < 0 && written.IndexOfAny(s_Digits) >= 0;
 
@@ -272,6 +418,12 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>A plain number in the language's style: "12,345" or "12 345".</summary>
         public static string Number(double value, string format = "#,0") => value.ToString(format, Translations.Culture);
+
+        /// <summary>
+        /// An amount of a good, from the economy's thousandths of its unit, to a
+        /// tenth: the good's unit goes beside it. Never money (issue #1788).
+        /// </summary>
+        public static string GoodsAmount(long milliUnits) => Number(milliUnits / 1000.0, "#,0.#");
 
         /// <summary>A count of things (residents, households), in the language's style.</summary>
         public static string Count(long count) => Number(count);

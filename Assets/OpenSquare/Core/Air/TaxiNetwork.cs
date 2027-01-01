@@ -58,13 +58,13 @@ namespace OpenSquare.Core.Air
             public int A, B;
             public float Length;
             public bool Runway;
-            public int RunwayIndex;
+            public int RunwayIndex, Taxiway;
             public CodeLetter Letter;
         }
 
         struct Line
         {
-            public int RunwayIndex;
+            public int RunwayIndex, Taxiway;
             public List<(float x, float z)> Points;
             public bool Runway;
             public CodeLetter Letter;
@@ -90,6 +90,14 @@ namespace OpenSquare.Core.Air
             b = e.B;
             runway = e.Runway ? e.RunwayIndex : -1;
         }
+
+        /// <summary>Which of the taxiways it was built from an edge is part of, in the order given; -1 for a runway's centre line (issue #1703).</summary>
+        public int TaxiwayOf(int edge) => m_Edges[edge].Runway ? -1 : m_Edges[edge].Taxiway;
+
+        public CodeLetter LetterOf(int edge) => m_Edges[edge].Letter;
+
+        /// <summary>The edges that meet at a node.</summary>
+        public IReadOnlyList<int> EdgesAt(int node) => m_Adjacent[node];
 
         /// <summary>The fillets, each a curve of points from one straight to the next.</summary>
         public IReadOnlyList<List<(float x, float z)>> Fillets => m_Fillets;
@@ -124,10 +132,11 @@ namespace OpenSquare.Core.Air
 
             if (taxiways != null)
             {
-                foreach ((IReadOnlyList<(float x, float z)> points, CodeLetter letter) in taxiways)
+                for (int i = 0; i < taxiways.Count; i++)
                 {
+                    (IReadOnlyList<(float x, float z)> points, CodeLetter letter) = taxiways[i];
                     if (points == null || points.Count < 2) continue;
-                    m_Lines.Add(new Line { Points = new List<(float x, float z)>(points), Runway = false, Letter = letter });
+                    m_Lines.Add(new Line { Points = new List<(float x, float z)>(points), Runway = false, Letter = letter, Taxiway = i });
                 }
             }
 
@@ -257,7 +266,7 @@ namespace OpenSquare.Core.Air
             }
 
             float dx = m_Nodes[b].x - m_Nodes[a].x, dz = m_Nodes[b].z - m_Nodes[a].z;
-            m_Edges.Add(new Edge { A = a, B = b, Length = (float)Math.Sqrt(dx * dx + dz * dz), Runway = line.Runway, RunwayIndex = line.RunwayIndex, Letter = line.Letter });
+            m_Edges.Add(new Edge { A = a, B = b, Length = (float)Math.Sqrt(dx * dx + dz * dz), Runway = line.Runway, RunwayIndex = line.RunwayIndex, Letter = line.Letter, Taxiway = line.Taxiway });
             m_Adjacent[a].Add(m_Edges.Count - 1);
             m_Adjacent[b].Add(m_Edges.Count - 1);
         }

@@ -35,6 +35,30 @@ namespace OpenSquare.Presentation.Tools
         Vector2 m_StartScreen;
         bool m_StartFresh;
 
+        /// <summary>A ring over the road being drawn at each place it would be cut, where the areas it runs in keep to other sides (#1729).</summary>
+        void AddChangeovers()
+        {
+            List<SideRuns.Run> runs = RoadNetworkEditor.SidesAlong(m_PreviewCurve, Section);
+            for (int i = 1; runs != null && i < runs.Count; i++)
+            {
+                float3 at = m_PreviewCurve.Position(runs[i].From);
+                if (m_Plan != null)
+                {
+                    // On its planned heights, as the road is shown.
+                    float nearest = float.MaxValue;
+                    foreach (float3 p in m_Plan.Profile)
+                    {
+                        float apart = math.distancesq(p.xz, at.xz);
+                        if (apart >= nearest) continue;
+                        nearest = apart;
+                        at.y = p.y;
+                    }
+                }
+
+                m_Builder.AddRing(at, Section.HalfWidth + 2f, 1f, PreviewY + 0.02f);
+            }
+        }
+
         void NoteStart(Vector2 pointer, bool fresh)
         {
             m_StartFresh = fresh;
@@ -80,7 +104,7 @@ namespace OpenSquare.Presentation.Tools
         void UpgradeAt(EntityManager em, float3 ground, Entity segment)
         {
             CrossSection old = SegmentCrossSection.Read(em, segment);
-            CrossSection next = KeepingPaint(old, Section);
+            CrossSection next = KeepingPaint(old, RoadNetworkEditor.ForSegment(em, segment, Section));   // #1729: as its traffic keeps to its side
             if (!m_UpgradedInDrag.Add(segment) || LaneDraft.Same(old, next))
             {
                 return;
@@ -96,14 +120,19 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Rebuilds every piece of the street of <paramref name="segment"/> built as it is (<see cref="StreetPieces"/>) with <see cref="Section"/>.</summary>
         void UpgradeStreet(EntityManager em, Entity segment)
         {
+            var pieces = new List<SetCrossSectionCommand>(); // one work (#1823)
             foreach (Entity piece in StreetPieces(em, segment))
             {
                 CrossSection old = SegmentCrossSection.Read(em, piece);
-                CrossSection next = KeepingPaint(old, Section);
+                CrossSection next = KeepingPaint(old, RoadNetworkEditor.ForSegment(em, piece, Section));
                 if (LaneDraft.Same(old, next)) continue;
                 float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
-                CommandQueue.Enqueue(new SetCrossSectionCommand(middle, next) { AsState = ActsAsState, CloseRoad = CloseRoadForWorks });
+                var rebuild = new SetCrossSectionCommand(middle, next) { AsState = ActsAsState, CloseRoad = CloseRoadForWorks };
+                if (RebuildAsksTheState(old, next)) CommandQueue.Enqueue(rebuild); // the state's piece does not keep the city's from being rebuilt
+                else pieces.Add(rebuild);
             }
+
+            foreach (RebuildStreetCommand street in RebuildStreetCommand.Of(pieces)) CommandQueue.Enqueue(street);
         }
 
         /// <summary>The road chosen, with the lamps and the paint of the road it replaces kept where they still fit (#435, #1406).</summary>
@@ -123,11 +152,11 @@ namespace OpenSquare.Presentation.Tools
             var pieces = new List<Entity> { segment };
             uint street = StreetEditor.StreetOf(em, segment);
             if (street == 0) return pieces;
-            CrossSection built = SegmentCrossSection.Read(em, segment);
+            CrossSection built = RoadNetworkEditor.InHand(em, segment);   // #1729: alike whichever side each keeps to
             foreach (Entity piece in StreetEditor.SegmentsOf(em, street))
             {
                 if (piece == segment || !em.Exists(piece) || !em.HasComponent<RoadSegment>(piece)) continue;
-                if (LaneDraft.Same(SegmentCrossSection.Read(em, piece), built)) pieces.Add(piece);
+                if (LaneDraft.Same(RoadNetworkEditor.InHand(em, piece), built)) pieces.Add(piece);
             }
 
             return pieces;

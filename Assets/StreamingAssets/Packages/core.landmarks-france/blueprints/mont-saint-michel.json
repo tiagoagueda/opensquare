@@ -3,13 +3,15 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Mont-Saint-Michel",
   "author": "OpenSquare",
+  "description": "The tidal island in the bay between Normandy and Brittany: the abbey on its rock, and the village and the ramparts round its foot. A World Heritage Site with over three million visitors a year.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Mont-Saint-Michel", "unique": true, "location": {"latitude": 48.6359645, "longitude": -1.5113856, "osm": "way/211285890"}, "since": "1523", "build_price_eur": 900000000, "rebuild_price_eur": 900000000},
+  "landmark": {"real_name": "Mont-Saint-Michel", "unique": true, "location": {"latitude": 48.6359686, "longitude": -1.5114074, "osm": "way/211285890"}, "since": "1523", "build_price_eur": 900000000, "rebuild_price_eur": 900000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[151.76, 149.09], [-168.79, 129.48], [-151.76, -149.09], [168.79, -129.48]], "blend_m": 20.0}
+    {"id": "pad", "mode": "level", "outline": [[152.59, 147.27], [-168.42, 127.64], [-151.51, -148.75], [169.49, -129.12]], "blend_m": 20.0}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-france/mont-saint-michel", "at": {"latitude": 48.6359645, "longitude": -1.5113856, "heading_deg": 176.5}}
+    {"id": "main", "asset": "core.landmarks-france/mont-saint-michel", "at": {"latitude": 48.6359686, "longitude": -1.5114074, "heading_deg": 176.5}},
+    {"id": "village", "asset": "core.landmarks-france/mont-saint-michel-village", "at": {"latitude": 48.6358761, "longitude": -1.5112946, "heading_deg": 176.5}}
   ]
 }

@@ -3,6 +3,7 @@
 // picture placed by map position. Same meshes, same vertices: the picture lies
 // exactly on the ground at every level of detail and roads, whose surface is a
 // little higher, cover it. Fogged as the ground is; unlit, so a plan reads at night.
+// Cut open at tunnels' mouths with the ground under it (#1679).
 // Lives under Resources so player builds always include it.
 Shader "OpenSquare/ReferenceImage"
 {
@@ -47,6 +48,9 @@ Shader "OpenSquare/ReferenceImage"
                 float _OnWater;
             CBUFFER_END
 
+            // No holes unless the chunk's own values are set for the draw (TerrainRenderer.DrawPictures).
+            #include "TunnelHoles.hlsl"
+
             // The sea's level now, as in Water.shader.
             float _TideLevel;
 
@@ -62,6 +66,7 @@ Shader "OpenSquare/ReferenceImage"
                 float4 positionCS : SV_POSITION;
                 float2 fromCentre : TEXCOORD0;
                 float fogFactor : TEXCOORD1;
+                float3 positionWS : TEXCOORD2;
             };
 
             Varyings Vert(Attributes input)
@@ -76,6 +81,7 @@ Shader "OpenSquare/ReferenceImage"
 
                 VertexPositionInputs position = GetVertexPositionInputs(p);
                 output.positionCS = position.positionCS;
+                output.positionWS = position.positionWS;
                 output.fromCentre = position.positionWS.xz - _Centre.xy;
                 output.fogFactor = ComputeFogFactor(position.positionCS.z);
                 return output;
@@ -83,6 +89,7 @@ Shader "OpenSquare/ReferenceImage"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                OsClipHoles(input.positionWS);
                 float2 uv = float2(dot(input.fromCentre, _Sides.xy), dot(input.fromCentre, _Sides.zw)) + 0.5;
                 half4 colour = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
                 clip(0.5 - abs(uv - 0.5));

@@ -5,13 +5,21 @@ using OpenSquare.Core.Transit;
 
 namespace OpenSquare.Core.Freight
 {
-    /// <summary>One class of goods at a terminal, for its card: kilograms lying there and on their way, and the most it keeps.</summary>
+    /// <summary>One class of goods at a terminal, for its card: kilograms lying there and on their way, and the most it keeps in the days between trains.</summary>
     public struct TerminalUse
     {
         public StockClass Stock;
         public long Kg;
         public long OnTheWayKg;
+
+        /// <summary>The most it keeps of the class: less where goods of another class lie in the same sheds (<see cref="TerminalStock.CapBesideKg"/>), so a full shed shows full for both.</summary>
         public long CapKg;
+
+        /// <summary>The whole room of the stores the class shares with another, for both together; 0 when it shares none.</summary>
+        public long SharedCapKg;
+
+        /// <summary>How many times over the caps count (<see cref="TerminalStock.TurnsOf"/>): the store itself keeps a cap divided by this at once; 0 or 1 when they count once.</summary>
+        public int Turns;
     }
 
     /// <summary>
@@ -36,8 +44,9 @@ namespace OpenSquare.Core.Freight
         readonly Dictionary<int, List<RouteCandidate>> m_AtLink = new Dictionary<int, List<RouteCandidate>>();
         readonly Dictionary<long, TerminalModel> m_Works = new Dictionary<long, TerminalModel>();
 
-        // The question being answered: the two functions read it, so that asking makes no garbage.
+        // The question being answered: the functions read it, so that asking makes no garbage.
         TerminalModel m_Asked;
+        List<RouteCandidate> m_AskedOf;
         GoodDef m_Good;
         FreightDirection m_Direction;
         readonly Func<long, GoodDef, long> m_RoomAt;
@@ -49,29 +58,60 @@ namespace OpenSquare.Core.Freight
             m_Book = book ?? throw new ArgumentNullException(nameof(book));
             m_LinkAt = linkAt ?? throw new ArgumentNullException(nameof(linkAt));
             m_HandlingCents = handlingCents ?? throw new ArgumentNullException(nameof(handlingCents));
-            m_RoomAt = (key, good) => m_Works.TryGetValue(key, out TerminalModel work) ? Room(work, ClassWithRoom(work), good) : 0;
+            m_RoomAt = RoomAt;
             m_RoomFor = stock => Room(m_Asked, stock, m_Good);
         }
+
+        /// <summary>
+        /// How many times as fast as the trains the calendar runs (<see cref="TransitSampling.Factor"/>, #1694): the days a delivery
+        /// takes and the room at the terminals go by it. Not saved: the carrier sets it before each <see cref="Refresh"/>.
+        /// </summary>
+        public int Pace = 1;
 
         // The one place that says what room is. The economy counts in thousandths of a unit, so room for less than one of a
         // very heavy good is none either.
         long Room(TerminalModel work, StockClass stock, GoodDef good)
         {
-            long kg = m_Stock.RoomKg(work, stock, good.Id);
-            return kg < Math.Max(LeastRoomKg, (good.MassKgPerUnit + EconomyMath.MilliPerUnit - 1) / EconomyMath.MilliPerUnit) ? 0 : kg;
+            long kg = m_Stock.RoomKg(work, stock, good, m_Book.Goods);
+            return kg < LeastRoom(good) ? 0 : kg;
         }
+
+        static long LeastRoom(GoodDef good) => Math.Max(LeastRoomKg, (good.MassKgPerUnit + EconomyMath.MilliPerUnit - 1) / EconomyMath.MilliPerUnit);
 
         /// <summary>Counts what lies at the terminals and is on its way, from the book and the lorries, and takes over the services as they are now.</summary>
         public void Refresh(ulong now)
         {
-            m_Stock.Clear();
-            Count(m_Stock, now);
+            CountAll(m_Stock, now);
+            RefreshBetween(now);
             m_AtLink.Clear();
             m_Works.Clear();
             foreach (FreightRoute r in m_Book.Routes)
             {
-                if (r.Work != null) m_Works[r.YardKey] = r.Work;
+                if (r.Work != null && r.Leg != WagonloadLeg.Through) m_Works[r.YardKey] = r.Work;
             }
+        }
+
+        // Between two trains days of the calendar pass, in which lorries bring and fetch more than lies there at one time: a
+        // terminal counts for as many of itself as a delivery takes days, and one more (#1694).
+        void CountAll(TerminalStock into, ulong now)
+        {
+            into.Clear();
+            foreach (FreightRoute r in m_Book.Routes)
+            {
+                if (r.Work == null || r.Leg == WagonloadLeg.Through) continue;
+                bool byYard = false;
+                foreach (FreightRoute t in m_Book.Routes)
+                {
+                    // The longest way counts (SetTurns), of all the ends its yard has trains to.
+                    if (r.Leg != WagonloadLeg.Trip || t.Leg != WagonloadLeg.Through || t.YardKey != r.EdgeKey || !m_Book.TryByYard(r.YardKey, t.Edge, out FreightRoute whole)) continue;
+                    byYard = true;
+                    into.SetTurns(r.YardKey, 1 + DeliveryTimes.RailDays(whole, r.Yard, Pace));
+                }
+
+                if (!byYard) into.SetTurns(r.YardKey, 1 + DeliveryTimes.RailDays(r, r.Yard, Pace));
+            }
+
+            Count(into, now);
         }
 
         /// <summary>Adds everything at the terminals and on its way: here the book's; a carrier with lorries of its own adds theirs.</summary>
@@ -82,16 +122,12 @@ namespace OpenSquare.Core.Freight
         {
             if (work == null) return;
             var stock = new TerminalStock();
-            Count(stock, now);
+            CountAll(stock, now);
             Uses(work, stock, into);
         }
 
         /// <summary>Counts what lies at every terminal afresh, for whoever shows them all; the economy's own count stays as it is.</summary>
-        public void Recount(TerminalStock into, ulong now)
-        {
-            into.Clear();
-            Count(into, now);
-        }
+        public void Recount(TerminalStock into, ulong now) => CountAll(into, now);
 
         /// <summary>The same as <see cref="Uses(TerminalModel, ulong, List{TerminalUse})"/> from a count made already (<see cref="Recount"/>).</summary>
         public static void Uses(TerminalModel work, TerminalStock stock, List<TerminalUse> into)
@@ -99,16 +135,31 @@ namespace OpenSquare.Core.Freight
             if (work == null) return;
             for (StockClass s = StockClass.Box; StockClasses.IsValid(s); s++)
             {
-                var use = new TerminalUse { Stock = s, Kg = stock.Kg(work.Key, s), OnTheWayKg = stock.OnTheWayKg(work.Key, s), CapKg = work.CapKg(s, null) };
-                if (use.CapKg > 0 || use.Kg > 0 || use.OnTheWayKg > 0) into.Add(use);
+                var use = new TerminalUse { Stock = s, Kg = stock.Kg(work.Key, s), OnTheWayKg = stock.OnTheWayKg(work.Key, s), CapKg = stock.CapBesideKg(work, s), Turns = stock.TurnsOf(work.Key) };
+                StockClass other = FreightStorageKinds.SharesWith(s);
+                if (other != StockClass.None && !work.Parcels) use.SharedCapKg = work.CapKgShared(s, ~0, other, ~0) * stock.TurnsOf(work.Key);
+                // One whose shed another class fills keeps its bar, a full one.
+                if (use.CapKg > 0 || use.Kg > 0 || use.OnTheWayKg > 0 || (use.SharedCapKg > 0 && work.CapKg(s, null) > 0)) into.Add(use);
             }
         }
 
-        // What the good asked about travels as from a terminal: the first class with room, else the first taken.
-        StockClass ClassWithRoom(TerminalModel work)
+        // What the good asked about travels as from a terminal: the first class with room, else the first taken. Never one whose
+        // wagons are too long for the trains that go there, for the choice, the room and the booking alike.
+        StockClass ClassWithRoom(in RouteCandidate c)
         {
-            m_Asked = work;
-            return work.StockOf(m_Good, m_Direction, m_RoomFor);
+            m_Asked = c.Work;
+            return c.Work.StockOf(m_Good, m_Direction, m_RoomFor, c.TooLong);
+        }
+
+        // Room at the candidate with a key, of those asked about: one terminal may have other trains to another railway end.
+        long RoomAt(long key, GoodDef good)
+        {
+            foreach (RouteCandidate c in m_AskedOf)
+            {
+                if (c.Key == key && c.Work != null) return Room(c.Work, ClassWithRoom(c), good);
+            }
+
+            return 0;
         }
 
         static readonly Predicate<RouteCandidate> s_ForAll = c => c.Work == null || c.Work.Firm == 0;
@@ -129,6 +180,7 @@ namespace OpenSquare.Core.Freight
             taken = false;
             List<RouteCandidate> at = At(linkId);
             if (at.Count == 0) return false;
+            m_AskedOf = at;
             m_Good = good;
             m_Direction = direction;
             int i = FreightRouting.Choose(at, good, firm, building, direction, withRoom ? m_RoomAt : null);
@@ -158,14 +210,30 @@ namespace OpenSquare.Core.Freight
             if (Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) && taken)
             {
                 booking.Terminal = c.Key;
+                booking.Days = DaysBy(c, firm, linkId);
                 if (c.Work != null)
                 {
-                    booking.Stock = ClassWithRoom(c.Work);
+                    booking.Stock = ClassWithRoom(c);
                     m_Stock.AddOnTheWay(c.Key, booking.Stock, good.Id, kg);
                 }
             }
 
             into.Add(booking);
+        }
+
+        public int Days(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction) =>
+            (Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) && taken) || AskParcels(linkId, good, firm, true, out c) ? DaysBy(c, firm, linkId) : 0;
+
+        // Calendar days by the service of a candidate between a firm and the link asked about.
+        int DaysBy(in RouteCandidate c, MapPoint firm, int linkId)
+        {
+            MapPoint? end = m_LinkAt(linkId, out MapPoint at) ? at : (MapPoint?)null;
+            foreach (FreightRoute r in m_Book.Routes)
+            {
+                if (r.Line == c.Line) return DeliveryTimes.RailDays(c.ByYard && m_Book.TryByYard(c.Key, end, out FreightRoute whole) ? whole : r, firm, Pace);
+            }
+
+            return 0;
         }
 
         public int HandlingRebateCents(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction) =>

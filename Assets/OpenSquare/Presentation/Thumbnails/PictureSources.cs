@@ -32,6 +32,7 @@ namespace OpenSquare.Presentation.Thumbnails
             ThumbnailService.Register(LensThumbnails.Instance);
             ThumbnailService.Register(ToolThumbnails.Instance);
             ThumbnailService.Register(BlueprintThumbnails.Instance);   // #688
+            ThumbnailService.Register(AirportThumbnails.Instance);     // #1703
         }
 
         /// <summary>

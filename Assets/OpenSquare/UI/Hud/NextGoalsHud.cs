@@ -422,8 +422,8 @@ namespace OpenSquare.UI
                 case "service.fire": return "flame";
                 case "service.police": return "shield";
                 case "service.health": return "heart-pulse";
-                case "service.education_primary": return "backpack";
-                case "service.education_secondary": return "graduation-cap";
+                case "service.education.primary": return "backpack";
+                case "service.education.secondary": return "graduation-cap";
                 case "service.parks": return "trees";
                 case "transport.bus": return "bus";
                 case "transport.tram": return "tram-front";
@@ -643,6 +643,7 @@ namespace OpenSquare.UI
             city.PowerSupplied = Stat("power_supplied", 1);
             city.WaterSupplied = Stat("water_supplied", 1);
             city.SewageCollected = Stat("sewage_collected", 1);
+            city.UtilitiesEverywhere = GameSetup.Current?.Has(Cheats.UtilitiesEverywhere) ?? false;
 
             // Before the first solve of the networks nothing is known to be missing.
             bool solved = UtilityStatus.Revision != 0;

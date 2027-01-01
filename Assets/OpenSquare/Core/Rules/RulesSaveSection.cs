@@ -94,12 +94,18 @@ namespace OpenSquare.Core.Rules
             DynamicBuffer<LockedFeature> locked = em.GetBuffer<LockedFeature>(e);
             locked.Clear();
             int n = r.ReadCount(1, MaxEntries, "the locked features");
-            for (int k = 0; k < n; k++) locked.Add(new LockedFeature { Id = new FixedString64Bytes(i.ReadString()) });
+            for (int k = 0; k < n; k++)
+            {
+                // A lock saved under an old name is from before it held anything (#1583): the town could build those
+                // schools and may have, so they stay open in it. The game writes only today's names.
+                string id = i.ReadString();
+                if (!Services.ServiceIds.IsOldName(id)) locked.Add(new LockedFeature { Id = Features.Key(id) });
+            }
 
             DynamicBuffer<UnlockedFeature> unlocked = em.GetBuffer<UnlockedFeature>(e);
             unlocked.Clear();
             n = r.ReadCount(9, MaxEntries, "the unlocked features");
-            for (int k = 0; k < n; k++) unlocked.Add(new UnlockedFeature { Id = new FixedString64Bytes(i.ReadString()), CalendarMs = i.ReadInt64() });
+            for (int k = 0; k < n; k++) unlocked.Add(new UnlockedFeature { Id = Features.Key(i.ReadString()), CalendarMs = i.ReadInt64() });
 
             DynamicBuffer<ObjectiveResult> objectives = em.GetBuffer<ObjectiveResult>(e);
             objectives.Clear();

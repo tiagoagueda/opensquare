@@ -21,9 +21,6 @@ namespace OpenSquare.Simulation.Freight
     /// </summary>
     public static partial class FreightEditor
     {
-        /// <summary>The reason a freight command gives while it does nothing yet. No tool sends one before, so no player reads it.</summary>
-        public const string NotBuilt = "not built yet";
-
         // ---------------------------------------------------------------- tracks
 
         /// <summary>
@@ -37,12 +34,15 @@ namespace OpenSquare.Simulation.Freight
             foreach (YardTrackPlan t in offer.Plan.Tracks)
             {
                 var built = new List<Entity>();
-                FreightQueries.WithYardLimits(t.Curve, t.Role, () => RoadNetworkEditor.BuildRoad(em, t.Curve, offer.Section, RoadVerticalMode.ConstantSlopeGraded, context, out _, out _, null,
-                    TunnelLayout.Auto, FreightQueries.ShapeOf(offer, t.Curve), built));
+                FreightQueries.WithYardLimits(t.Curve, t.Role, () => RoadNetworkEditor.OnOneSide(() => RoadNetworkEditor.BuildRoad(em, t.Curve, offer.Section, RoadVerticalMode.ConstantSlopeGraded, context, out _, out _, null,
+                    TunnelLayout.Auto, FreightQueries.ShapeOf(offer, t.Curve), built)));   // #1729: a yard track is not cut at a boundary
                 if (built.Count == 0)
                 {
                     reason = RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, offer.Section);
-                    foreach (Entity e in tracks) RoadNetworkEditor.Bulldoze(em, e);
+                    Zoning.WoodlandWorks.TakeBackOpen(em, () => // with the wood they felled (#1823)
+                    {
+                        foreach (Entity e in tracks) RoadNetworkEditor.Bulldoze(em, e);
+                    });
                     return new List<Entity>();
                 }
 
@@ -134,7 +134,8 @@ namespace OpenSquare.Simulation.Freight
             }
 
             bool parcels = r.Kind == LoadingPlaceKind.ParcelPlatform;
-            Entity terminal = firmBuilding != 0 ? FirmsTerminal(em, firmBuilding) : parcels ? FreightQueries.JoinsParcels(em, ground) : FreightQueries.Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: !track);
+            Entity terminal = firmBuilding != 0 ? FirmsTerminal(em, firmBuilding) : parcels ? FreightQueries.JoinsParcels(em, ground)
+                : track ? FreightQueries.JoinsBeside(em, ground, segment) : FreightQueries.Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: true);
             YardConnection connection = firmBuilding != 0 ? FreightQueries.SidingConnection(terminal) : track && !parcels ? FreightQueries.ConnectionToBuy(em, terminal, segment) : YardConnection.None;
             if (terminal == Entity.Null) terminal = NewTerminal(em, firmBuilding);
             if (terminal == Entity.Null) return Entity.Null;
@@ -175,7 +176,6 @@ namespace OpenSquare.Simulation.Freight
             if (tracks.Count == 0) return null;
             Entity terminal = NewTerminal(em, 0);
             var parts = new List<(Entity, long)>();
-            FreightPlaceRules rules = FreightPlaceRules.Current;
             foreach (PresetOffer.Part part in offer.Parts)
             {
                 DeclaredPart p = part.Declared;
@@ -189,7 +189,7 @@ namespace OpenSquare.Simulation.Freight
                     if (p.Track == 0) place = new LoadingPlace { Host = LoadingHost.Ground, Centre = Round(centre), Size = Round(size), Yaw = yaw };
                     else if (!offer.Ground.Beside(em, p, offer.DeclaredTracks[p.Track - 1], out place)) continue;
                     place.Kind = p.Place;
-                    place.Flags = rules.FlagsOf(p.Place);
+                    place.Flags = part.Flags;
                     place.Product = p.Product;
                     place.Terminal = terminal;
                     place.ValueCents = part.ValueCents;
@@ -207,7 +207,7 @@ namespace OpenSquare.Simulation.Freight
                 {
                     e = AddStorage(em, new FreightStorage
                     {
-                        Kind = p.Store, Flags = rules.FlagsOf(p.Store), Product = p.Product, Terminal = terminal, Centre = centre, Size = size, Yaw = yaw, Step = p.Size,
+                        Kind = p.Store, Flags = part.Flags, Product = p.Product, Terminal = terminal, Centre = centre, Size = size, Yaw = yaw, Step = p.Size,
                         ValueCents = part.ValueCents, PaidCents = cents,
                     });
                 }
@@ -240,6 +240,13 @@ namespace OpenSquare.Simulation.Freight
             }
 
             Restore(em, e, p);
+        }
+
+        /// <summary>Puts a place back as it was; its track and terminal stay those it has now, and so does its mark for dangerous goods, which has an undo of its own (#1695).</summary>
+        public static void RestoreSize(EntityManager em, Entity e, LoadingPlace place)
+        {
+            place.Flags = (place.Flags & ~PlaceFlags.DangerousGoods) | (em.GetComponentData<LoadingPlace>(e).Flags & PlaceFlags.DangerousGoods);
+            Restore(em, e, place);
         }
 
         /// <summary>Puts a place back as it was; its track and terminal stay those it has now.</summary>
@@ -436,7 +443,7 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>
-        /// After an edit of a terminal's parts: it goes when none is left, a converted yard's facility with it, and its gate
+        /// After an edit of a terminal's parts: it goes when none is left and it is no sorting yard, a converted yard's facility with it, and its gate
         /// point is where its lorries come in now. A converted yard's stays put: bookings name it.
         /// </summary>
         internal static void Refresh(EntityManager em, Entity terminal)
@@ -444,7 +451,7 @@ namespace OpenSquare.Simulation.Freight
             FreightQueries.Changed();
             if (terminal == Entity.Null || !em.Exists(terminal)) return;
             List<Entity> places = FreightQueries.Of<LoadingPlace>(em, terminal), stores = FreightQueries.Of<FreightStorage>(em, terminal), parts = FreightQueries.Of<TerminalPart>(em, terminal);
-            if (places.Count + stores.Count + parts.Count == 0)
+            if (places.Count + stores.Count + parts.Count == 0 && em.GetComponentData<FreightTerminal>(terminal).Yard == 0)
             {
                 Entity yard = em.GetComponentData<FreightTerminal>(terminal).Facility;
                 em.DestroyEntity(terminal);
@@ -468,9 +475,13 @@ namespace OpenSquare.Simulation.Freight
                 Rect2 r = FreightQueries.GroundOf(p.Centre, p.Size, p.Yaw);
                 gate = r.Centre + r.Forward * r.HalfSize.y;
             }
+            else if (places.Count + stores.Count == 0)
+            {
+                gate = t.YardAt;
+            }
             else
             {
-                gate = FreightQueries.Middle(em, places.Count > 0 ? places[0] : stores.Count > 0 ? stores[0] : parts[0]).xz;
+                gate = FreightQueries.Middle(em, places.Count > 0 ? places[0] : stores[0]).xz;
             }
 
             t.GateX = (int)math.round(gate.x);

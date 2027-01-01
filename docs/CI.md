@@ -20,6 +20,7 @@ tab.
 | `Tests/EditMode/*Benchmarks.cs`, and benchmarks inside some test classes | Benchmark tests (category `Benchmark`) of the hot paths; the full list is in [PERFORMANCE.md](PERFORMANCE.md). They run with the rest and fail only 25 times over budget; `OPENSQUARE_BENCH_STRICT=1` makes the budget the limit on the reference machine. On pegasus, runs of `main` also write `bench.csv`, and `Tools/ci/bench_history.py` warns when a median is more than twice that of the last ten runs (issue #1040). |
 | `Tools/ci/check_pictures.py`, `check_audio.py`, `Tools/icon/draw_icon.py --check`, `Tools/people/tables.py --check` | What `check_generated.py` cannot run: the check `generated-extras` (issue #1036; [Generated files](#generated-files-outside-the-generators-check)). |
 | `Tools/ci/check-pure-sources.sh` | Lists Unity-free files that the .NET build does not cover yet. |
+| `Tools/ci/tuple-equality/` | An analyzer that fails the .NET build on tuples in assertions that Unity's NUnit never takes as equal ([Tuples in tests](#tuples-in-tests)). Tests: `test_tuple_equality.py`. |
 | `Tools/assets/check_generated.py` | Runs every asset generator in a temporary copy and lists the package files that come out different from the repository's (issue #440; [ASSETS.md](ASSETS.md)). |
 | `Tools/ci/github_readme.py` | Writes `.github/README.md` from `README.md`; `--check` fails when it is out of date (issue #622; [The GitHub mirror](#the-github-mirror)). |
 | `Tools/ci/bitcoin_qr.py` | Writes `docs/images/donate-bitcoin*.svg`, the two theme variants of the Bitcoin QR code, from `Donations.BitcoinQr`; `--check` fails when either is out of date (issue #822; [UI.md](UI.md)). |
@@ -29,7 +30,7 @@ tab.
 | `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check, the mirror README's check, the workflows' check, the release and index tools' tests, the report relay's tests (.NET 10 serves both) and the static checks, all through `Tools/ci/check.sh`. |
 | `Tools/ci/check_workflows.py` | Fails when a job on a host runner lacks the guard that keeps it to pushes here, or a workflow a pull request can start has one (issue #1042; tests in `test_check_workflows.py`). |
 | `Tools/report-relay/ReportRelay.slnx` | The report relay and its tests (`dotnet test`, .NET 10), run by `dotnet-tests.yml` on every push (issues #1005, #1032). |
-| `.forgejo/workflows/unity.yml` | Active: one job on pegasus or frigg (label `unity`): edit-mode tests on every push, then the Windows player on `main` and on demand. |
+| `.forgejo/workflows/unity.yml` | Active: one job on pegasus, okeanos or frigg (label `unity`): edit-mode tests on every push, then the Windows player on `main` and on demand. |
 | `.forgejo/workflows/release.yml` | Active: on a `v*` tag, the Windows player with the tag's version, the release notes, and the GitHub and Forgejo releases (issue #846; [Releases](#releases)). |
 | `Tools/ci/release_notes.py`, `release_publish.py` | The release's version, checks and notes (tested by `Tools/ci/test_release_notes.py`, no network), and its publishing (tested by `test_release_publish.py` against a fake GitHub and Forgejo on the machine). Both run on every push, not only on a tag. |
 | `Tools/modding/build_index.py` | Builds a package repository's `index.json`; `test_build_index.py` feeds it hostile packages (issue #1072). |
@@ -63,7 +64,7 @@ check even when an earlier one failed, and ends with a summary and a
 non-zero exit when any failed: one build of the .NET solution, its tests
 (`tests`, and `strings` for the string tools; each twice, the second time under
 pt-PT), the translation template, the asset generators, the mirror's README,
-the workflows' guard, the release and health-check tools' tests, the Bitcoin
+the workflows' guard, the tuple analyzer's tests, the release and health-check tools' tests, the Bitcoin
 QR code, the website, and the [static checks](#static-checks). A check whose
 tool this machine lacks is skipped with a line saying what to install
 ([CONTRIBUTING.md](../CONTRIBUTING.md), "What to install"); in CI, or with
@@ -84,7 +85,8 @@ ended with "Test host process crashed", or a check that only warns lost its
 result without failing the job. With more than one job, .NET therefore leaves
 no compiler waiting after a build (about 1 GB). In a container the summary
 says how much memory was in use at most, and the job fails if any process was
-killed for memory.
+killed for memory. It says whether the container reached its own limit (use fewer
+jobs) or the whole machine ran out (run it again; issue #1778).
 
 An optional `pre-push` hook
 runs it before every push: `git config core.hooksPath Tools/hooks`.
@@ -219,6 +221,38 @@ Rules for keeping it working:
   imported, built into lanes and routed in plain .NET
   (`DotNet/OpenSquare.Pure.Tests/JunctionFixtures`). Add to the shims only what
   a linked file needs, with the package's results outside Burst.
+- Lines and their vehicles run there too (#1760): `TrafficSim` and `BusService`
+  with `JobsShim.cs` (jobs run one after another, on arrays that behave as the
+  package's) and `SimulationShim.cs` (stand-ins for the few systems of the world
+  they name). `TerminalStandRunTests` runs whole days of trains in it.
+
+### Tuples in tests
+
+Unity's NUnit compares value tuples with `Equals`, so two tuples whose
+elements are of other types are never equal: a `(long, int)` against
+`(5, 5)`, or a class against `(object)null`. A list or an array in a tuple is
+compared as the object it is, not by what it holds. The newer NUnit of the
+.NET run compares element by element, so such a test passes there and fails in
+Unity, an hour later.
+
+`Tools/ci/tuple-equality` finds them. It is an analyzer that
+`OpenSquare.Pure.Tests` is compiled with, so the build stops with the line and
+the reason, on every machine:
+
+```
+error OSTUPLE: Unity's NUnit never finds these equal: element 1 is long, expected int. Cast, or compare the elements one by one
+```
+
+Write the expected number in the type of the value (`10_000L`, `(byte)1`), cast
+a null to the class (`(Stand)null`), and assert lists on their own. It reads
+`Assert.That` with `Is.EqualTo`, `Is.EquivalentTo`, `Has.Member` and the like,
+`Assert.AreEqual` and `CollectionAssert`. **Test files that only run in Unity
+are not compiled here and so not checked.**
+
+It is built against the compiler of the installed .NET SDK, so it needs no
+package. The check `tuples` compiles a file of wrong and right assertions with
+it (`Tools/ci/test_tuple_equality.py`). On pegasus that takes 4 s, and the
+build takes about 5 s longer with the analyzer (28 December 2026).
 
 ## The runners
 
@@ -254,9 +288,9 @@ Unity 6000.3.29f1 with Windows and Linux build support, signed in to Unity
 Hub as the runner's user). The project pins the same 6000.3.29f1 (since
 27 November 2026), so `Tools/ci/unity.ps1` finds that editor itself.
 
-**Second Windows runner: `frigg`** (since 5 December 2026, issue #873),
-registered for this repository only, in host mode, with the labels `unity`,
-`windows` and `frigg`. frigg is a small laptop
+**Another Windows runner: `frigg`** (since 5 December 2026, issue #873),
+registered for this repository only, in host mode, with the labels
+`unity`, `windows` and `frigg`. frigg is a small laptop
 (i5-4200U, 2 cores, 8 GB) at the bottom of what Unity 6 accepts. It has
 Unity 6000.3.29f1 with Windows and Linux (Mono) build support, Unity Hub,
 Node.js LTS and Visual Studio 2022 Build Tools (C++ x64). The runner is
@@ -265,18 +299,23 @@ publishes no Windows binary), and runs as the scheduled task `forgejo-runner`
 at startup as the runner's user, with its log in
 `C:\forgejo-runner\runner.log`. Unity Hub is signed in as that user.
 
-**Two `unity` runners:** both pegasus and frigg carry the `unity` label.
+**Three `unity` runners:** pegasus, okeanos (since 17 December 2026, issue
+#1225; `C:\forgejo-runner` as on frigg) and frigg carry the `unity` label. frigg
+was out of the pool for some hours on 27 December 2026 (issues #1742, #1754).
+To add or take off a label, edit `labels` in the runner's `.runner` file (it
+also holds the runner's token) and restart the runner while it has no job: it
+reads its labels only when it starts.
 Forgejo does not balance between runners: a queued job goes to the first idle
-runner with the label that asks for work. Pushes to two branches can run at
-once, one per machine, and when one machine is off the other takes
-everything; but a job may land on frigg, which takes several times longer
-than pegasus, while pegasus is free. So that a run never splits across
+runner with the label that asks for work, so a job may land on frigg, which
+takes several times longer, just before a faster machine is free. Pushes to
+several branches can run at once, one per machine, and when one machine is off
+the others take everything. So that a run never splits across
 machines, the tests and the build are one job (`unity.yml`, since 255ed91d;
 the build steps run only on `main` and manual runs): the build needs the
 clone the tests just left, and each machine has its own clone and its own
 copies of results and players.
 
-**Graphics for the screenshots:** both runners render the HUD screenshots
+**Graphics for the screenshots:** the runners render the HUD screenshots
 offscreen with Direct3D 11 (#912, #913, 7 December 2026). Direct3D 12 crashed
 in session 0 (commit 887a0022), and a screen-size switch with no window hangs
 the player.
@@ -294,7 +333,7 @@ exceeded". The run's results list each test's duration.
 How the Unity jobs work, and why:
 
 - **Node.js** (LTS, installed with winget on 27 November 2026, on frigg on
-  5 December) is on both machines for the `upload-artifact` steps. The runner
+  5 December) is on every machine for the `upload-artifact` steps. The runner
   is a scheduled task (`forgejo-runner-unity` on pegasus, `forgejo-runner` on
   frigg); restart it after changing the machine's PATH.
 - **A clone that stays:** the checkout is done with git, not
@@ -324,6 +363,13 @@ How the Unity jobs work, and why:
   every `Unity*` or `bee_backend` process whose command line names it. That is
   safe because each runner takes one job at a time; a second runner on the
   same machine would need its own clone first (issue #522).
+- **Half-compiled scripts:** a Unity killed while it compiles leaves new
+  assemblies with an old record of what was built, and a later run can then load
+  an old `OpenSquare.Core` (run 2459: 1,580 failed tests, issue #1740).
+  `unity.ps1` therefore keeps a mark, `Library\ci-unity-running`, while Unity
+  runs. If a mark is left by a Unity that was killed or crashed, it deletes
+  `Library\Bee` and `Library\ScriptAssemblies` first, so all scripts are
+  compiled again; the import cache stays.
 - **Event values through `env:`:** the ref, commit, run number and server URL
   reach the scripts as environment variables (`$env:REF`), never pasted into
   the script text, where a branch name holding `$(...)` or quotes would run as
@@ -395,9 +441,13 @@ How the Unity jobs work, and why:
 - **Play-mode tests:** after the edit-mode tests, on `main` and on demand, the step
   "Run play-mode tests" runs `Tools/ci/unity.ps1 test-playmode` (also
   `unity.sh test-playmode`): the tests under `Assets/OpenSquare/Tests/PlayMode`,
-  which load scenes. They have never run in CI, so the step has `continue-on-error`:
-  its log and `playmode-results.xml` (in the run's results folder) say what failed,
-  and the run stays green. Remove that line once they pass on `main` (issue #1021).
+  which load scenes. A failure fails the run, and no player is built (issues #1021,
+  #1654); its log and `playmode-results.xml` (in the run's results folder) say what
+  failed. A pull request does not run them, so look at `main`'s run after a merge that
+  changes the interface. A batch-mode editor has no game view, so the interface gets whatever small size
+  Unity falls back to (640x480 by all signs): a test of the layout must set its own
+  size, as `TutorialExitLayoutTests` does with a texture for the game's panel
+  ([UI.md](UI.md)).
 - **Checks on the player:** the build fails unless the executable was
   replaced with the shortcut-launch fix (issue #1; Unity's own executable
   hangs when started from a shortcut), which needs the **Visual Studio 2022
@@ -491,7 +541,7 @@ and `secrets`.
 
 ## Pull requests and the Unity runner
 
-pegasus and frigg run jobs in host mode, as the user who holds the Unity
+pegasus, okeanos and frigg run jobs in host mode, as the user who holds the Unity
 licence, in the clone that later `main` builds and the shipped player come
 from. A pull request's code (its own `Tools/ci/unity.ps1`, its editor scripts,
 anything it writes into the clone) would run there too, so `unity.yml` has no
@@ -502,7 +552,7 @@ which only people with write access can make, and on manual runs.
 Forgejo reads the workflows from the pull request's own head commit, so its
 author chooses the triggers and the `runs-on` of every workflow in it: one
 changed line in `dotnet-tests.yml` (`runs-on: unity`) would send a pull
-request's code to pegasus or frigg. What stands in the way:
+request's code to pegasus, okeanos or frigg. What stands in the way:
 
 - **On the server (the lock):** a run from a fork or an AGit pull request
   waits until a maintainer approves it. **Approving a run is running its
@@ -615,7 +665,9 @@ mirror**, so downloads cost nothing and stay off the Forgejo server, and a
 **Versions** follow [semantic versioning](https://semver.org): `v` and then
 `major.minor.patch`, with an optional suffix (`v0.1.0-alpha`,
 `v0.1.0-alpha.2`, `v0.2.0`). Every release, suffix or not, is published as
-a normal release, not a pre-release (see "latest" below). The player carries the version without the `v`
+a normal release, not a pre-release (see "latest" below); only a release
+candidate (`v0.1.0-rc.1`) is a pre-release. Write `rc.1`, not `rc1`: without
+the dot, `rc10` comes before `rc2`. The player carries the version without the `v`
 (`BuildInfo.Version`, stamped by `PlayerBuild` into `BuildInfo.txt` and shown in the menu and the issue report form): the workflow passes it
 in `OPENSQUARE_VERSION`, and `PlayerBuild` uses it for that build only, so the
 project's `bundleVersion` stays as it is. A publishing run stops when the
@@ -640,7 +692,9 @@ items 3 and 4):
    (`type/bug`), Documentation (`type/docs`) and Other changes; questions and
    tracking issues are left out. The notes also carry the download, a
    thank-you line, the Support links from `.forgejo/FUNDING.yml` and the
-   not-affiliated notice. For the first release, with no tag before it, they
+   not-affiliated notice. When `docs/releases/<version>.md` is there (plain
+   Markdown points, on `main` before the tag), they carry it as "Known
+   problems", before the list of changes. For the first release, with no tag before it, they
    give only how many issues of each kind. Issue links point at Forgejo.
 2. *Windows player* (label `unity`): the same clone, build, shortcut-launch
    check and 40-second smoke test as `unity.yml`, with `OPENSQUARE_VERSION` and
@@ -686,6 +740,11 @@ items 3 and 4):
    and refuses a release that lacks either ([UPDATES.md](UPDATES.md), issue
    #869). Do not rename the archives or reword the notes' "SHA-256 of" lines
    without changing `Core/Updates/ReleaseFiles.cs` and `ReleaseInfo.cs`.
+   Before it publishes, the job waits 45 minutes for the maintainer's
+   signature of each archive (issue #2050), which `Tools/ci/release_sign.py`
+   makes and uploads from the machine that holds the key
+   ([UPDATES.md](UPDATES.md), "Signatures"). Unsigned, the release stays a
+   draft and nothing is published.
 
 `OPENSQUARE_RELEASE=1` marks a public release build: `PlayerBuild.IsReleaseBuild`
 is true, and build steps that must leave something out of public releases
@@ -710,9 +769,14 @@ are not release builds.
    git push origin v0.1.0-alpha
    ```
 
-4. Watch **Actions > Release**. If publishing fails (the mirror was late, a
+4. Watch **Actions > Release**. When the last job says so, sign the archives
+   with the command it prints ([UPDATES.md](UPDATES.md), "Signatures").
+5. If publishing fails (the mirror was late, a
    token expired), fix the cause and re-run the run's jobs; a manual run on the
-   tag with "Dry run" unticked does the same.
+   tag with "Dry run" unticked does the same. Once the GitHub release is
+   public, re-run only the last job, *Publish on GitHub and Forgejo*: a new
+   build has other files, and a public release is never given others (the job
+   stops and changes nothing).
 
 **A rehearsal that publishes nothing.** `python3 Tools/ci/release_publish.py --rehearse --tag v0.1.0-alpha --version 0.1.0-alpha --sha <commit> --prerelease true`, with `GH_RELEASE_TOKEN` and `FORGEJO_TOKEN` set, only reads from both servers: it checks that both tokens work, that the tag or its commit is on GitHub, and says whether a real run would make or update each release. Run it before tagging; it needs no zip or notes.
 
@@ -735,8 +799,9 @@ throwaway tag:
    on GitHub (the release, then the tag), and note the date here.
 
 **Pre-releases and "latest".** GitHub's `releases/latest` link (used by the
-README and the website) skips pre-releases, so a tag push never makes one:
-`v0.1.0-alpha` is the latest release like any other. To publish a
+README and the website) skips pre-releases, so a tag push makes one only of a
+release candidate (`-rc.1`): `v0.1.0-alpha` is the latest release like any
+other. The game never offers a pre-release as an upgrade. To publish another
 pre-release on purpose, run the workflow by hand on the tag with "Dry run"
 unticked and "Prerelease" ticked; `releases/latest` then keeps pointing at
 the release before it.
@@ -924,7 +989,7 @@ demand, one step each, each run even when another failed
 | The release token | `GH_RELEASE_TOKEN` can read the mirror, and its expiry (GitHub's `github-authentication-token-expiration` header) is more than 30 days away |
 | The website | the published page answers, links to `releases/latest`, and the latest release (if any) has a file to download |
 | The relay | `GET /healthz` answers `ok` and `/api/challenge` gives a challenge |
-| Weblate | its source language has as many texts as `opensquare.pot` (so it has pulled the repository) |
+| Weblate | its source language has as many texts as `opensquare.pot` (so it has pulled the repository), read with `WEBLATE_TOKEN` |
 
 **How a red run reaches the maintainer:** Forgejo's e-mail for a failed run,
 and one issue, "The scheduled health check is red", that the last step opens
@@ -935,7 +1000,27 @@ when the cause is fixed; the next red run opens a new one.
 The addresses are in the workflow's `env`; change them there if the website, the
 relay or Weblate move. The release token is the same secret the release workflow
 uses ([Releases](#releases)); a new token goes into that secret before the old one
-lapses. To try a check on its own, set the environment variables the script's
+lapses.
+
+The Weblate server asks everyone to log in, its API too, so that check needs the
+secret `WEBLATE_TOKEN`; without it the step fails and says so. Make it a project
+token that may only view (Weblate 2026.12; it needs the right to manage the
+project's access):
+
+1. In the project on Weblate, **Operations > Users**, tab **Teams**, **Create new
+   team**: a name such as "Read only", no roles, **All languages** ticked, no
+   components, two-factor authentication not enforced.
+2. Tab **API access**, **Create a project token**: a name such as "Forgejo health
+   check" and an expiry date to note down. Copy the token (it starts with `wlp_`).
+3. **Weblate puts a new token in the team Administration**, which may change
+   everything in the project. In the token's row, the pencil: untick
+   **Administration**, tick "Read only", and save.
+4. On Forgejo, **Settings > Actions > Secrets > Add secret**: name
+   `WEBLATE_TOKEN`, value the token.
+
+When the token expires the step fails with HTTP 401; make a new one the same way.
+
+To try a check on its own, set the environment variables the script's
 docstring names and run `python3 Tools/ci/health_check.py relay` (and so on); no
 check prints a token.
 
@@ -1064,7 +1149,7 @@ has a domain. Nothing is hosted on the project's own server.
 | Path | What it does |
 | --- | --- |
 | `site/build.py` | Writes the site into `site/_out/` (ignored by git). Standard library only, Python 3.11 or later. |
-| `site/site.toml` | The fact sheet, the features, the links and the contact address. |
+| `site/site.toml` | The fact sheet, the features, the links, the contact address and the donations of each month. |
 | `site/templates/`, `site/style/` | The pages, and their styles. Colours and fonts are all in `style/brand.css`, so the brand kit can replace them in one file. |
 | `site/media/` | Optional: `hero.png` (or `.jpg`, `.webp`) and `screenshots/*`. A screenshot's alt text comes from its file name (`02-traffic-at-dusk.png` becomes "Traffic at dusk"). |
 | `site/test_build.py` | Tests of the generator. |
@@ -1082,6 +1167,20 @@ and the wordmark and banners from `Branding/Wordmark/` and
 `Branding/Banners/` when they exist. Whatever is missing shows as a
 "Coming soon" box, and the build lists it as a warning; `--strict` turns the
 warnings into a failure.
+
+**Donations, every month** (issue #2114). Once a month is over, add it at the end of
+the `[[donations]]` entries of `site/site.toml`, also when nothing came in:
+
+```toml
+[[donations]]
+month = "2027-01"
+amount = "0.00"
+```
+
+The amount is one figure in euros for Bitcoin and Buy Me a Coffee together, after
+their fees, with Bitcoin at its euro rate of the day it arrived; no donor is
+named. The page adds up the total, and a month left out or written wrongly fails
+the build. The figure is on the site once `main` has it and the mirror has run.
 
 **Locally:** `python3 site/build.py`, then open `site/_out/index.html` in a
 browser. The pages use no JavaScript, no cookies and nothing from other
@@ -1173,9 +1272,10 @@ of their time.
 ## Upload to itch.io
 
 The last job of `.forgejo/workflows/release.yml`, *Upload to itch.io* (issue #858), runs
-after the GitHub and Forgejo releases are out and pushes the Windows zip to the game's itch.io
-page with [butler](https://itch.io/docs/butler/), as the `windows` channel, versioned as the
-release. It needs two settings of the repository, both the maintainer's:
+after the GitHub and Forgejo releases are out and pushes both builds to the game's itch.io
+page with [butler](https://itch.io/docs/butler/), versioned as the release: the Windows zip as the
+`windows` channel, and the Linux archive, unpacked, as the `linux` channel. A pre-release, such as
+a release candidate, is not pushed. It needs two settings of the repository, both the maintainer's:
 
 - the **secret** `BUTLER_API_KEY`: an itch.io API key, made on the account's page for API keys;
 - the **variable** `ITCH_TARGET`: the page's address as `user/game` (the account name and the game's

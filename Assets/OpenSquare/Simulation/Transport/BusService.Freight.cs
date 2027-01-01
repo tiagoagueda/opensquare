@@ -99,7 +99,7 @@ namespace OpenSquare.Simulation.Transport
         public bool TryTerminalTrains(long key, out TerminalTrains trains) => m_TerminalTrains.TryGetValue(key, out trains);
 
         /// <summary>Whether a line serves a drawn terminal: its trains are made up at both ends, each for one class of goods.</summary>
-        bool IsDrawn(Line line) => line.Freight && line.Round.Count > 0 && m_TerminalTrains.ContainsKey(line.Round[0].Key);
+        bool IsDrawn(Line line) => line.Freight && (line.Wagonload != null || (line.Round.Count > 0 && m_TerminalTrains.ContainsKey(line.Round[0].Key)));
 
         static MapPoint Metres(float2 at) => new MapPoint((int)math.round(at.x), (int)math.round(at.y));
 
@@ -149,12 +149,13 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         bool HoldsAtGroundFrame(Line line, Run run, List<long> claim, List<long> onward, int fromLane, float fromDistance, ulong tick)
         {
-            if (!line.Freight || !run.InSiding || run.HeldUntil != 0 || !m_Yards.TryGetValue(line.Round[0].Key, out FreightYard yard) || !GroundFrame.Holds(yard.Work)) return false;
+            if (!line.Freight || !run.InSiding || run.HeldUntil != 0 || EndOf(line, run) != 0 || !m_Yards.TryGetValue(line.Round[0].Key, out FreightYard yard) || !GroundFrame.Holds(yard.Work)) return false;
             Hold(run, claim);
             run.Onward.Clear();
             run.Onward.AddRange(onward);
             run.Lane = fromLane;
-            run.Distance = fromDistance;
+            // With its tail on the track, not past the buffer stop (#1749), as far as this lane goes.
+            run.Distance = math.max(fromDistance, math.min(fromDistance + run.StartAhead, m_Sim.Network.Lanes[fromLane].Length));
             run.InSiding = false;
             run.WaitingSince = NotWaiting;
             run.Wants.Clear();
@@ -172,10 +173,13 @@ namespace OpenSquare.Simulation.Transport
             int n = 0;
             foreach (Line line in m_Lines)
             {
-                if (!line.Freight || line.Round.Count == 0 || line.Round[0].Key != key) continue;
+                if (!line.Freight || line.Round.Count == 0) continue;
+                // A trip's trains stand at their terminal or at the sorting yard (#1364).
+                int end = line.Round[0].Key == key ? 0 : line.FarStands != null && line.FarStands.Key == key ? line.FarStands.Index : -1;
+                if (end < 0) continue;
                 foreach (Run run in line.Runs)
                 {
-                    if (run.InSiding) n++;
+                    if (run.InSiding && EndOf(line, run) == end && (line.StandsAt(end) == null || run.Stand != null)) n++;
                 }
             }
 
@@ -191,23 +195,25 @@ namespace OpenSquare.Simulation.Transport
                 if (!line.Freight) continue;
                 foreach (Run run in line.Runs)
                 {
-                    if (run.InSiding) n++;
+                    if (run.InSiding && (line.StandsAt(EndOf(line, run)) == null || run.Stand != null)) n++;
                 }
             }
 
             return n;
         }
 
-        /// <summary>Whether a freight train standing at its yard (the first place of its round) may be in the yard's sidings: a yard there with sidings for a whole train.</summary>
+        /// <summary>Whether a freight train standing at its yard (the first place of its round, or a sorting yard it makes a trip to) may be in the yard's sidings: a yard there with sidings for a whole train.</summary>
         bool YardHasSidings(Line line, int index) =>
-            line.Freight && index == 0 && line.Round.Count > 0 && m_Yards.TryGetValue(line.Round[0].Key, out FreightYard yard) && yard.TrainsHeld > 0;
+            (index != 0 && line.StandsAt(index) != null) || line.Freight && index == 0 && line.Round.Count > 0 && m_Yards.TryGetValue(line.Round[0].Key, out FreightYard yard) && (yard.TrainsHeld > 0 || line.Stands != null);
 
         /// <summary>
         /// Whether a train leaves this place of its round as soon as it is worked, without a rest or its turn in the timetable:
-        /// a parcel train at its platform (#1363), where it would keep the passenger trains off the track. Its trains are spaced
-        /// at the other end instead, beyond the map, where they hold no track.
+        /// a parcel train at its platform (#1363), where it would keep the passenger trains off the track, and any train worked on a
+        /// running line (#1760). Its trains are spaced at the other end instead, beyond the map, where they hold no track. A trip
+        /// to a sorting yard (#1364) leaves that as soon as it has other wagons, and is spaced at its terminal.
         /// </summary>
-        static bool LeavesOnceWorked(Line line, int index) => line.Service == TerminalServiceKind.Parcels && index == 0 && line.OutsideIndex > 0;
+        static bool LeavesOnceWorked(Line line, Run run, int index) =>
+            line.Leg == WagonloadLeg.Trip ? index != 0 || OnRunningLine(run) : index == 0 && line.OutsideIndex > 0 && (line.Service == TerminalServiceKind.Parcels || OnRunningLine(run));
 
         /// <summary>
         /// A freight train that has pulled in at its yard runs into the sidings
@@ -219,6 +225,12 @@ namespace OpenSquare.Simulation.Transport
         void IntoSidings(Line line, Run run, int index)
         {
             if (!YardHasSidings(line, index) || run.InSiding) return;
+            if (line.StandsAt(index) != null)
+            {
+                if (run.Stand != null) StandThere(line, run); // on tracks of its own (#1760): BusService.Stands.cs
+                return;
+            }
+
             long key = line.Round[0].Key;
             if (TrainsInSidings(key) >= m_Yards[key].TrainsHeld) return;
             run.InSiding = true;
@@ -236,16 +248,18 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
+            FreightBook.Terms = TermsOfYards();
+            FreightBook.SetYards(m_SortingYards.Values); // #1364: BusService.Wagonload.cs
             var routes = new List<FreightRoute>();
             foreach (Line line in m_Lines)
             {
-                if (!line.Freight || IsRollingRoad(line) || line.Suspended || line.OutsideIndex <= 0 || line.Round.Count < 2)
+                if (!line.Freight || IsRollingRoad(line) || line.Suspended || line.FarIndex <= 0 || line.Round.Count < 2)
                 {
                     continue;
                 }
 
                 Point yard = line.Round[0];
-                Point edge = line.Round[line.OutsideIndex];
+                Point edge = line.Round[line.FarIndex]; // of a trip (#1364), the sorting yard
                 // At a freight yard (#208) the lorries go to its gates on the road side, as many at once as it has.
                 bool isYard = m_Yards.TryGetValue(yard.Key, out FreightYard info);
                 routes.Add(new FreightRoute
@@ -259,6 +273,8 @@ namespace OpenSquare.Simulation.Transport
                     LorryGates = isYard ? info.LorryGates : 0,
                     Work = isYard ? info.Work : null,
                     Service = line.Service,
+                    Leg = line.Leg,
+                    TooLong = line.Wagonload?.TooLong(line.TrainMetres) ?? 0,
                 });
             }
 
@@ -274,6 +290,10 @@ namespace OpenSquare.Simulation.Transport
             if (IsRollingRoad(line))
             {
                 seconds = ServeRollingRoad(line, run, index); // no goods: BusService.RollingRoad.cs
+            }
+            else if (line.Wagonload != null)
+            {
+                seconds = book == null ? 0 : ServeWagonload(line, run, index, tick); // #1364: BusService.Wagonload.cs
             }
             else if (book != null && IsDrawn(line) && (index == 0 || index == line.OutsideIndex))
             {
@@ -292,12 +312,14 @@ namespace OpenSquare.Simulation.Transport
                 // Its wagons spread over the yard's positions for the cargo (#919); a station works one at a time.
                 int positions = m_Yards.TryGetValue(key, out FreightYard at) ? at.Positions(FreightTrains.CargoKindOf(type)) : 1;
                 long before = book.AboardKg(line.Number, train);
-                int off = RailFreight.HandlingSeconds(book.KgToUnload(line.Number, train, key), perWagon, wagonKg, positions);
+                int off = RailFreight.HandlingSeconds(TerminalVisits.Each(book.KgToUnload(line.Number, train, key), run.RealTrains), perWagon, wagonKg, positions);
                 ulong unloaded = tick + (ulong)off * (ulong)SimConstants.TicksPerSecond;
                 long offKg = book.Unload(line.Number, train, key, unloaded);
                 // At its yard, emptied, the train is made up afresh for what waits (#939): stanchion wagons
                 // when most of it is timber, else the yard's own train. Saved with the train (#1363, WriteTrains).
                 bool remade = false;
+                int cameAs = TerminalVisits.Needed(before, FreightTrains.CargoKg(type), run.RealTrains);
+                if (book.AboardKg(line.Number, train) == 0) run.RealTrains = math.max(1, FreightPace);
                 if (index == 0 && m_Yards.ContainsKey(key) && book.AboardKg(line.Number, train) == 0)
                 {
                     TransitVehicleType sent = TrainSentFrom(key, line.Number);
@@ -314,9 +336,11 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
-                // A timber train takes timber only; the rest waits for the yard's own train (#939).
-                long onKg = book.Load(line.Number, train, key, unloaded, FreightTrains.CargoKg(type), FreightTrains.LoadsOnly(run.Type));
-                seconds = off + RailFreight.HandlingSeconds(onKg, perWagon, wagonKg, positions);
+                long onKg = TerminalVisits.LoadOld(book, line.Number, train, key, unloaded, type, OnlyFor(run), run.RealTrains);
+                seconds = off + RailFreight.HandlingSeconds(TerminalVisits.Each(onKg, run.RealTrains), perWagon, wagonKg, positions);
+                // One that stands for several is drawn as one of them (#1694), with its share of the goods.
+                onKg = TerminalVisits.Each(onKg, TerminalVisits.Needed(onKg, FreightTrains.CargoKg(type), run.RealTrains));
+                (before, offKg) = (TerminalVisits.Each(before, cameAs), TerminalVisits.Each(offKg, cameAs));
                 // What came off and went on, and how, for the view to draw the wagons worked one by one (#939).
                 // A train made up afresh is drawn as its new wagons, empty until they are loaded.
                 run.FreightCall = remade
@@ -328,7 +352,8 @@ namespace OpenSquare.Simulation.Transport
             run.DwellSeconds = seconds;
             run.ReadyTick = tick + (ulong)seconds * (ulong)SimConstants.TicksPerSecond;
             run.HeldUntil = 0;
-            if (index == 0 && line.OutsideIndex > 0 && YardHasSidings(line, index) && GroundFrame.Holds(m_Yards[line.Round[0].Key].Work))
+            if (line.StandsAt(index) != null) FitStand(line, run); // made up afresh, it may be longer (#1760)
+            if (index == 0 && line.FarIndex > 0 && !run.InSiding && YardHasSidings(line, index) && GroundFrame.Holds(m_Yards[line.Round[0].Key].Work))
             {
                 run.HeldUntil = tick + GroundFrame.HoldTicks;
                 run.ReadyTick = math.max(run.ReadyTick, run.HeldUntil);
@@ -346,7 +371,7 @@ namespace OpenSquare.Simulation.Transport
         /// room for is worked at once: it would keep the running line shut all night.
         /// </summary>
         int ClosedSeconds(Line line, Run run, in TerminalDuty duty) =>
-            duty.ClosedSeconds > 0 && YardHasSidings(line, 0) && (run.InSiding || TrainsInSidings(line.Round[0].Key) < m_Yards[line.Round[0].Key].TrainsHeld) ? duty.ClosedSeconds : 0;
+            duty.ClosedSeconds > 0 && YardHasSidings(line, 0) && (line.Stands != null ? !OnRunningLine(run) : run.InSiding || TrainsInSidings(line.Round[0].Key) < m_Yards[line.Round[0].Key].TrainsHeld) ? duty.ClosedSeconds : 0;
 
         /// <summary>A drawn terminal's train calls there or at the map's edge (#1363): <see cref="TerminalVisits.Call"/>. The seconds it stands.</summary>
         int ServeTerminal(Line line, Run run, int index, ulong tick)
@@ -361,7 +386,8 @@ namespace OpenSquare.Simulation.Transport
                 closed = ClosedSeconds(line, run, duty);
             }
 
-            TerminalVisit visit = TerminalVisits.Call(FreightBook, m_TerminalTrains[yard], work, line.Number, line.Runs.IndexOf(run), here, other, tick, line.TypeOf(run), run.Stock, closed);
+            TerminalVisit visit = TerminalVisits.Call(FreightBook, m_TerminalTrains[yard], work, line.Number, line.Runs.IndexOf(run), here, other, tick, line.TypeOf(run), run.Stock, closed, run.RealTrains, FreightPace);
+            run.RealTrains = visit.RealTrains;
             run.Type = OwnType(line, visit.Train);
             run.Stock = visit.Stock;
             run.TrainLength = line.ProfileFor(run)?.Length ?? run.TrainLength;
@@ -377,17 +403,26 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
+            if (line.Wagonload != null)
+            {
+                LoadLateWagons(line, run, tick);
+                return;
+            }
+
             if (IsDrawn(line) && line.OutsideIndex > 0)
             {
                 // Outside its hours nobody loads: the goods wait for the next train.
                 if (run.At == 0 && DutyOf != null && m_Yards.TryGetValue(line.Round[0].Key, out FreightYard at) && at.Work != null && DutyOf(at.Work).ClosedSeconds > 0) return;
                 long other = line.Round[run.At == line.OutsideIndex ? 0 : line.OutsideIndex].Key;
-                TerminalVisits.LoadLate(FreightBook, m_TerminalTrains[line.Round[0].Key], line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, other, tick, line.TypeOf(run), ref run.Stock);
+                TerminalVisits.LoadLate(FreightBook, m_TerminalTrains[line.Round[0].Key], line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, other, tick, line.TypeOf(run), ref run.Stock, run.RealTrains);
                 return;
             }
 
-            FreightBook.Load(line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, tick, FreightTrains.CargoKg(line.TypeOf(run)), FreightTrains.LoadsOnly(run.Type));
+            TerminalVisits.LoadOld(FreightBook, line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, tick, line.TypeOf(run), OnlyFor(run), run.RealTrains);
         }
+
+        // A timber train takes timber only and the rest waits for the yard's own train (#939); one that stands for several (#1694) for both kinds.
+        static CargoClass? OnlyFor(Run run) => run.RealTrains > 1 ? null : FreightTrains.LoadsOnly(run.Type);
 
         /// <summary>
         /// Writes what every freight train is made up of (#1363, <see cref="Core.Freight.FreightRunRecord"/>), in the order of
@@ -402,7 +437,7 @@ namespace OpenSquare.Simulation.Transport
                 for (int i = 0; line.Freight && i < line.Runs.Count; i++)
                 {
                     Run run = line.Runs[i];
-                    trains.Add(Core.Freight.FreightRunRecord.Of(l, i, line.Service, IsDrawn(line) ? line.TypeOf(run) : run.Type, run.Stock, run.HeldUntil));
+                    trains.Add(Core.Freight.FreightRunRecord.Of(l, i, line.Service, IsDrawn(line) ? line.TypeOf(run) : run.Type, run.Stock, run.HeldUntil, run.RealTrains));
                 }
             }
 
@@ -419,11 +454,32 @@ namespace OpenSquare.Simulation.Transport
             TransitVehicleType own = saved.OwnTrain(Core.Assets.AssetCatalog.Current);
             run.Type = OwnType(line, own);
             run.HeldUntil = saved.HeldUntil;
+            run.RealTrains = saved.RealTrains;
             if (own != null || saved.Wagons == 0) run.Stock = saved.Stock;
         }
 
         /// <summary>Kilograms of goods aboard a freight train (for the vehicle panel).</summary>
         public long FreightAboardKg(Line line, Run run) =>
             FreightBook == null || line == null || !line.Freight || IsRollingRoad(line) ? 0 : FreightBook.AboardKg(line.Number, line.Runs.IndexOf(run));
+
+        /// <summary>What the train as it is drawn carries of them: its share, where it stands for several real ones (#1694).</summary>
+        public long FreightDrawnKg(Line line, Run run)
+        {
+            if (FreightBook == null || line == null || !line.Freight || IsRollingRoad(line)) return 0;
+            if (line.Wagonload != null)
+            {
+                long kg = 0;
+                foreach (WagonGroup g in WagonloadTrains.GroupsOf(line.TypeOf(run), run.Stock)) kg += FreightDrawnKg(line, run, g);
+                return kg;
+            }
+
+            TerminalTrains trains = null;
+            if (IsDrawn(line)) m_TerminalTrains.TryGetValue(line.Round[0].Key, out trains);
+            return TerminalVisits.DrawnKg(FreightBook, trains, line.Number, line.Runs.IndexOf(run), line.TypeOf(run), run.RealTrains);
+        }
+
+        /// <summary>The same of one group of a mixed train's wagons (#1364), each class in its own.</summary>
+        public long FreightDrawnKg(Line line, Run run, in WagonGroup group) =>
+            FreightBook == null || line == null || !line.Freight || IsRollingRoad(line) ? 0 : WagonloadTrains.DrawnKg(group, FreightBook.AboardKg(line.Number, line.Runs.IndexOf(run), group.Stock));
     }
 }

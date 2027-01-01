@@ -264,9 +264,9 @@ return {
     fire = "municipality",                                   -- municipal and volunteer firefighters, funded locally
     health = "state",                                        -- SNS; the player lobbies for health centres and hospitals
     hospitals = "state",                                     -- SNS hospitals (EPE) and INEM's ambulances
-    education_primary = "shared",                            -- buildings and non-teaching staff local, teachers national (Decreto-Lei 21/2019)
-    education_secondary = "shared",
-    higher_education = "state",
+    ["education.primary"] = "shared",                        -- buildings and non-teaching staff local, teachers national (Decreto-Lei 21/2019)
+    ["education.secondary"] = "shared",
+    ["education.higher"] = "state",
     garbage = "municipality",                                -- collection; treatment is intermunicipal (networks.waste)
     parks = "municipality",
     deathcare = "municipality",                              -- cemeteries
@@ -547,6 +547,9 @@ return {
     motorcycle_parking = "car_bays",      -- their own bays and car bays; pavements are for people (art. 49.º)
     motorcycle_filtering = "stopped",     -- past queues that stand
     novice_blood_alcohol_limit = 0.2,     -- first three years, and professional drivers
+    -- Share of a day's trips on the road in its busiest hour (#1949, #1783; see core.rules). No source read yet for either figure:
+    -- cars, one in ten, are a round guess the game does not read yet; lorries, all of them until wear, noise and tolls count what a vehicle stands for.
+    busy_hour_share = { cars = 0.1, lorries = 1.0 },
     -- JAE design norm: tightest curve per design speed.
     min_curve_radius = { [40] = 55, [50] = 85, [60] = 130, [70] = 180, [80] = 240, [90] = 320, [100] = 420, [120] = 700 },
     -- Speed limits from art. 27.º (cars; heavy goods vehicles), grades

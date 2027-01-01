@@ -206,8 +206,8 @@ join = ""none""
             Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road));
             Assert.That(road.Preset, Is.EqualTo("core.local-street"), "a lane each way and footways");
             Assert.That(StructureSpec.SpeedOf(bridge.Structure, road), Is.EqualTo(32));
-            Assert.That(road.Line[0].Z, Is.EqualTo(-122.0));
-            Assert.That(road.Line[road.Line.Count - 1].Z, Is.EqualTo(122.0), "abutment to abutment");
+            Assert.That(road.Line[0].Z, Is.EqualTo(-143.25));
+            Assert.That(road.Line[road.Line.Count - 1].Z, Is.EqualTo(143.25), "abutment to abutment");
             Assert.That(road.Line[0].Y, Is.EqualTo(13.5), "the road's level above the sea");
         }
 

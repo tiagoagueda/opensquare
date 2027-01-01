@@ -73,10 +73,19 @@ namespace OpenSquare.Tests
             Assert.That(shared.NextBay(new List<int>()), Is.EqualTo(0), "at the front");
             Assert.That(shared.NextBay(new List<int> { 0 }), Is.EqualTo(1));
             Assert.That(shared.NextBay(new List<int> { 1 }), Is.EqualTo(2), "behind the last: it cannot pass it to the free front");
-            Assert.That(shared.NextBay(new List<int> { 2 }), Is.EqualTo(-1), "so it waits when that is the last berth");
+            Assert.That(shared.NextBay(new List<int> { 2 }), Is.EqualTo(3), "the length decides whether it waits, not the berths counted (#1611)");
+            Assert.That(shared.BackOf(3, 0, 12f), Is.EqualTo(shared.BackOf(2, 0, 12f)), "never past the row");
             Assert.That(shared.BackOf(1, 0, 12f), Is.EqualTo(25f).Within(0.001f), "a berth is its share of the stop, for a bus");
             Assert.That(shared.BackOf(1, 0, 22f), Is.EqualTo(25f).Within(0.001f), "and for a tram");
             Assert.That(shared.BackOf(-1, 1, 12f), Is.EqualTo(100f).Within(0.001f), "a queue stands behind the row");
+            Assert.That(shared.HasRoom(32f, 43f), Is.True, "up to the row's end behind the one ahead (#1611)");
+            Assert.That(shared.HasRoom(33f, 43f), Is.False, "not over it");
+            Assert.That(shared.HasRoom(33f, 43f, 1f), Is.True, "but for the slack given");
+
+            StopBerths tram = StopBerths.Shared(1, 30f);
+            Assert.That(tram.HasRoom(12f + StopBerths.GapMetres, 12f), Is.True, "two buses where one tram stands (#1611)");
+            Assert.That(tram.HasRoom(12f + StopBerths.GapMetres, 30f), Is.False);
+            Assert.That(tram.HasRoom(30f + StopBerths.GapMetres, 12f), Is.False);
 
             StopBerths apart = StopBerths.Drawn(3);
             Assert.That(apart.OneRow, Is.False, "a stop of trams or of buses alone");

@@ -88,6 +88,39 @@ namespace OpenSquare.Tests
             Assert.That(UtilityStatus.Power.Served, Is.GreaterThan(0));
         }
 
+        /// <summary>#2070: cables and mains under the streets, nothing feeding them, and the cheat that supplies every building.</summary>
+        [Test]
+        public void TheUtilitiesEverywhereCheatCountsAsSupplied()
+        {
+            Core.Setup.GameSetup before = Core.Setup.GameSetup.Current;
+            try
+            {
+                Apply(new BuildRoadGridCommand(float3.zero, 2, 100f));
+                Apply(new LayRoadUtilityCommand(new float3(-50, 0, -100), UtilityKind.Power, 4));
+                Apply(new LayRoadUtilityCommand(new float3(-50, 0, -100), UtilityKind.Water, 150));
+                Homes(new float3(-50, 0, -50));
+                Core.Setup.GameSetup.Current = new Core.Setup.GameSetup();
+                m_System.SolveNow();
+                Assert.That(UtilityStatus.Power.Demand, Is.GreaterThan(0));
+                Assert.That(UtilityStatus.Power.Served, Is.Zero, "no power station");
+
+                Core.Setup.GameSetup.Current.Cheats |= Core.Setup.Cheats.UtilitiesEverywhere;
+                m_System.SolveNow();
+                foreach (UtilityTotals t in new[] { UtilityStatus.Power, UtilityStatus.Water, UtilityStatus.Sewage })
+                {
+                    Assert.That(t.Served, Is.EqualTo(t.Demand));
+                    Assert.That(t.Ok, Is.EqualTo(t.Consumers));
+                    Assert.That(t.Problems + t.NotConnected, Is.Zero);
+                }
+
+                Assert.That(UtilityStatus.Power.Capacity, Is.Zero, "the cheat builds nothing");
+            }
+            finally
+            {
+                Core.Setup.GameSetup.Current = before;
+            }
+        }
+
         /// <summary>Marks the road segment through <paramref name="p"/> as a tunnel drawing <paramref name="kw"/>.</summary>
         Entity Tunnel(float3 p, float kw)
         {
@@ -157,6 +190,75 @@ namespace OpenSquare.Tests
             Assert.That(s.Water, Is.EqualTo(WaterService.Ok));
             Assert.That(s.Power, Is.EqualTo(withTransformer ? PowerService.On : PowerService.NotConnected),
                 "a street's 400 V cable is fed through the transformer, never by the 15 kV connection itself");
+        }
+
+        [Test]
+        public void ATunnelTakes15KvInReachAndNeverOverloadsAStreetsCable()
+        {
+            // The portal lighting of a road tunnel alone is more than a 400 V cable carries (#1679).
+            Town();
+            Entity homes = Homes(new float3(-50, 0, -50));
+            Entity heavy = Tunnel(new float3(-50, 0, -100), 300f);
+            // A street out of the town with its cable, beyond the reach of the town's 15 kV line.
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(100, 0, 100), new float3(450, 0, 100))));
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(450, 0, 100), new float3(700, 0, 100))));
+            Apply(new LayRoadUtilityCommand(new float3(300, 0, 100), UtilityKind.Power, 4));
+            Apply(new LayRoadUtilityCommand(new float3(600, 0, 100), UtilityKind.Power, 4));
+            Entity outOfReach = Tunnel(new float3(575, 0, 100), 300f);
+            m_System.SolveNow();
+
+            Assert.That(TunnelPower.IsPowered(heavy), Is.True, "the 15 kV line to the kiosk is within reach: its own transformer takes it");
+            Assert.That(TunnelPower.Draws(outOfReach), Is.True);
+            Assert.That(TunnelPower.IsPowered(outOfReach), Is.False, "only a 400 V cable in reach, too small for 300 kW: left alone, dark");
+            Assert.That(Em.GetComponentData<UtilityService>(homes).Power, Is.EqualTo(PowerService.On), "no tunnel trips the street's cable");
+            Assert.That(TunnelPower.NeedsMediumVoltage(300), Is.True);
+            Assert.That(TunnelPower.NeedsMediumVoltage(80), Is.False);
+        }
+
+        [Test]
+        public void ATunnelOfSeveralStretchesIsFedAsOneFromEitherMouth()
+        {
+            // A ramp down, a bend and a level piece are one tunnel: the line near its first mouth lights all of it (#1679).
+            Town();
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-500, 0, -100), new float3(-900, 0, -100))));
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-900, 0, -100), new float3(-1300, 0, -100))));
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-1300, 0, -100), new float3(-1700, 0, -100))));
+            Entity ramp = Tunnel(new float3(-700, 0, -100), 100f), bend = Tunnel(new float3(-1100, 0, -100), 100f), level = Tunnel(new float3(-1500, 0, -100), 100f);
+            // Another, as far from any line as the level piece is, with nothing between it and a line.
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-1300, 0, 900), new float3(-1700, 0, 900))));
+            Entity alone = Tunnel(new float3(-1500, 0, 900), 100f);
+            m_System.SolveNow();
+
+            Assert.That(TunnelPower.IsPowered(ramp), Is.True, "the town's 15 kV line is within reach of its mouth");
+            Assert.That(TunnelPower.IsPowered(bend), Is.True, "the tunnel's own cable carries on through it");
+            Assert.That(TunnelPower.IsPowered(level), Is.True, "to the far end, 1 400 m from the line");
+            Assert.That(TunnelPower.IsPowered(alone), Is.False, "a tunnel of its own out there is dark");
+            Assert.That(TunnelPower.Dark, Is.EqualTo(1));
+            Assert.That(UtilityStatus.Power.Demand, Is.GreaterThanOrEqualTo(300_000), "each stretch draws its own share");
+        }
+
+        [Test]
+        public void ATunnelWithA15KvCableLaidThroughItIsStillFedFromTheLineByItsMouth()
+        {
+            // The cable in the bore is the nearest 15 kV line of all and leads nowhere: the tunnel took it and went dark (#1745).
+            Town();
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-500, 0, -100), new float3(-900, 0, -100))));
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-900, 0, -100), new float3(-1300, 0, -100))));
+            Entity ramp = Tunnel(new float3(-700, 0, -100), 100f), level = Tunnel(new float3(-1100, 0, -100), 100f);
+            foreach (Entity stretch in new[] { ramp, level })
+            {
+                if (!Em.HasBuffer<Core.Networks.SegmentUndergroundModule>(stretch)) Em.AddBuffer<Core.Networks.SegmentUndergroundModule>(stretch);
+                Em.GetBuffer<Core.Networks.SegmentUndergroundModule>(stretch).Add(new Core.Networks.SegmentUndergroundModule
+                {
+                    Module = new Core.Networks.UndergroundModule { Kind = UtilityKind.Power, Rating = 150 },
+                });
+            }
+
+            m_System.SolveNow();
+
+            Assert.That(TunnelPower.IsPowered(ramp), Is.True, "the town's 15 kV line is within reach of its mouth");
+            Assert.That(TunnelPower.IsPowered(level), Is.True, "and the tunnel is fed as one");
+            Assert.That(TunnelPower.Dark, Is.EqualTo(0));
         }
 
         [Test]

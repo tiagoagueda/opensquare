@@ -93,7 +93,7 @@ namespace OpenSquare.Simulation.Zoning
 
         static readonly PlotLayout s_Layout = new PlotLayout();
         static readonly List<Plot> s_Occupied = new List<Plot>();
-        static (TerrainMap map, uint roads, uint zoning, uint buildings, object zones, uint seed, int roadsSource, int catalog, object real, uint plazas) s_Built;
+        static (TerrainMap map, uint roads, uint zoning, uint buildings, object zones, uint seed, int roadsSource, int catalog, object real, uint plazas, object pits, uint pitsVersion, ulong holes) s_Built;
 
         /// <summary>How many times the plots were rebuilt, for tests.</summary>
         public static int Rebuilds { get; private set; }
@@ -110,7 +110,8 @@ namespace OpenSquare.Simulation.Zoning
             IReadOnlyList<(ulong key, Rect2 area)> real = RealOverride ?? RealParcels(MapSession.Folder);
             Core.Surfaces.SurfaceLayer surfaces = Surfaces.SurfaceLayerState.Find(em);
             var key = (map, roads.Version, map.Zoning.Revision, BuildingPlacement.Version(em), (object)ZoneCatalog.Zones, seed,
-                RoadsOverride == null ? 0 : RoadsOverride.GetHashCode(), Core.Assets.AssetCatalog.Generation, (object)real, surfaces?.WalkableVersion ?? 0u);
+                RoadsOverride == null ? 0 : RoadsOverride.GetHashCode(), Core.Assets.AssetCatalog.Generation, (object)real, surfaces?.WalkableVersion ?? 0u,
+                (object)Economy.OpenPitSession.Current, Economy.OpenPitSession.Current.Version, Economy.OpenPitSession.HolesStamp(map));
             if (s_Built.Equals(key) && Rebuilds > 0)
             {
                 return s_Layout;
@@ -141,7 +142,7 @@ namespace OpenSquare.Simulation.Zoning
                 return false;
             }
 
-            s_Layout.Build(roads, p => Paved(p) ? default : map.Zoning.At(p), ZoneCatalog.FromValue, s_Occupied, new float4(d.Min, d.Max), seed, WidthsFor, real);
+            s_Layout.Build(roads, p => Paved(p) || Economy.OpenPitSession.Holds(map, p) ? default : map.Zoning.At(p), ZoneCatalog.FromValue, s_Occupied, new float4(d.Min, d.Max), seed, WidthsFor, real);
             s_Built = key;
             Rebuilds++;
             return s_Layout;
@@ -237,8 +238,13 @@ namespace OpenSquare.Simulation.Zoning
         /// choosing freely, <see cref="DevelopmentSystem"/>) dear ground may also
         /// put them off: Entity.Null then too (issue #232).
         /// </summary>
-        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false) =>
-            Place(em, plot, clock, map, replacesFloorArea, weighGround, null, out _);
+        /// <param name="replaces">Where the building stood that it takes the place of: it may stand as near dangerous goods as that did (#1363).</param>
+        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false, Rect2? replaces = null) =>
+            Place(em, plot, clock, map, replacesFloorArea, weighGround, null, out _, replaces);
+
+        /// <summary>Grows a building on a free plot, as the other does, and says why not.</summary>
+        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, out GrowableRefusal refusal) =>
+            Place(em, plot, clock, map, 0f, false, null, out refusal);
 
         /// <summary>
         /// Puts the package model a player chose on a free plot (issue #707). It keeps every rule a building that grows
@@ -254,7 +260,8 @@ namespace OpenSquare.Simulation.Zoning
 
         /// <summary>
         /// Whether <see cref="PlaceChosen"/> would find the model to fit the plot, by the zone's rules alone, for lighting
-        /// the plot under the cursor: the ground, decks and height limits are checked when it is placed.
+        /// the plot under the cursor: the ground, decks and height limits are checked when it is placed, and the tool asks
+        /// itself whether an airport holds the plot (<see cref="Transport.AirportEditor.GroundsHold"/>).
         /// </summary>
         public static GrowableRefusal FitsPlot(in Plot plot, long calendarMs, TerrainMap map, Core.Assets.CatalogAsset chosen)
         {
@@ -278,8 +285,15 @@ namespace OpenSquare.Simulation.Zoning
         }
 
         static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea, bool weighGround,
-            Core.Assets.CatalogAsset chosen, out GrowableRefusal refusal)
+            Core.Assets.CatalogAsset chosen, out GrowableRefusal refusal, Rect2? replaces = null)
         {
+            // Nothing new grows inside an airport's grounds (#1728); what stands there may be redeveloped.
+            if (replacesFloorArea <= 0f && Transport.AirportEditor.GroundsHold(em, plot.Area))
+            {
+                refusal = GrowableRefusal.AirportGround;
+                return Entity.Null;
+            }
+
             refusal = GrowableRefusal.NoRoom; // unless told otherwise below
             ZoneRules zone = QuietZone(plot, map, out bool loud);
             if (loud && zone == null)
@@ -304,8 +318,10 @@ namespace OpenSquare.Simulation.Zoning
             // A package model that fits the plot first; a generated building when none does.
             // Only models the calendar offers today grow (docs/ASSETS.md "Dates"); what stands already stays.
             IReadOnlyList<Core.Assets.CatalogAsset> growables = Core.Assets.AssetAvailability.FilterCached(Core.Assets.AssetCatalog.Current.Growables, clock.CalendarMs);
-            // A redevelopment (issue #259) builds bigger than what it replaces: RedevelopmentSystem.Bigger.
+            // A redevelopment (issue #259) builds bigger than what it replaces: RedevelopmentSystem.Bigger. Beside dangerous goods it comes no nearer (#1728).
             Building building = default;
+            Rect2? within = null;
+            if (replaces.HasValue && !RedevelopmentSystem.Room(em, plot, zone, replaces.Value, out within)) return Entity.Null;
             if (chosen != null)
             {
                 refusal = Core.Assets.AssetAvailability.IsAvailable(chosen, clock.CalendarMs)
@@ -316,7 +332,7 @@ namespace OpenSquare.Simulation.Zoning
                 refusal = GrowableRefusal.NoRoom; // it fits the plot: only the ground, or what is above and below, can stop it now
             }
             else if (replacesFloorArea > 0f
-                    ? !RedevelopmentSystem.Bigger(plot, zone, growables, replacesFloorArea, ref random, out building)
+                    ? !RedevelopmentSystem.Bigger(plot, zone, growables, replacesFloorArea, ref random, out building, within)
                     : !PackBuildings.TryPick(plot, zone, ZoneCatalog.Construction, growables, ref random, out building) &&
                       !BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref random, out building))
             {
@@ -324,8 +340,11 @@ namespace OpenSquare.Simulation.Zoning
             }
 
             // Not every building is a rectangle (issue #263): an L, or a block round a courtyard.
+            Building plain = building;
             FootprintOutline outline = BuildingGenerator.Shape(ref building, plot, zone, ZoneCatalog.Construction,
                 replacesFloorArea > 0f ? replacesFloorArea * Redevelopment.MinGain : 0f);
+            // A block round a courtyard reaches back further than the rectangle did.
+            if (outline != null && within.HasValue && !BuildingRoom.Holds(within.Value, building.Footprint)) (building, outline) = (plain, null);
 
             // Slopes (docs/design/LAND.md "Slopes"): too steep a plot for this kind of building grows nothing;
             // otherwise the entrance meets the street, a pad is graded into the plot (layer 1) and a plinth takes the rest.
@@ -355,7 +374,7 @@ namespace OpenSquare.Simulation.Zoning
                 return Entity.Null;
             }
 
-            if (Freight.FreightZones.BuildingRefusal(em, building.Footprint) != null) return Entity.Null; // #1363: on a freight terminal, or too near dangerous goods
+            if (Freight.FreightZones.BuildingRefusal(em, building.Footprint, replaces) != null) return Entity.Null; // #1363: on a freight terminal, or too near dangerous goods
 
             // Below the surface (issue #231): no basement cuts into a tunnel, car park or station.
             if (!OpenSquare.Simulation.Underground.UndergroundIndex.BasementClear(em, building, out _)) return Entity.Null;
@@ -372,10 +391,11 @@ namespace OpenSquare.Simulation.Zoning
                 padDig = works.PadDigCostBp;
             }
 
+            var walls = new List<Core.Terrain.WaterWall>();
             if (map != null)
             {
                 // The pad's retaining walls, from the ground before it is graded: a developer's, saved and drawn with the waterworks (#571).
-                if (padWalls) OpenSquare.Simulation.Utilities.WaterworksSession.PadWalls(PadWallEdges(map, plot.Area, building.Footprint, building.GroundLevel), clock.CalendarMs, true);
+                if (padWalls) OpenSquare.Simulation.Utilities.WaterworksSession.PadWalls(PadWallEdges(map, plot.Area, building.Footprint, building.GroundLevel), clock.CalendarMs, true, walls);
                 TerraformResult pad = Terraformer.GradePad(map, plot.Area, building.Footprint, building.GroundLevel, TerraformContext.Game, walls: padWalls);
                 building.BuildDays += SlopedSite.EarthworksDays(pad.Volume, padDig);
 
@@ -398,8 +418,10 @@ namespace OpenSquare.Simulation.Zoning
             building.BuiltYear = (short)math.clamp(Core.Calendar.GameCalendar.YearOf(clock.CalendarMs), 1, short.MaxValue);
             Entity e = em.CreateEntity(typeof(Building), typeof(UnderConstruction));
             // A stable id from the saved counter, so saves (and households' homes) refer to it the same on every replay.
-            Core.Saving.PersistentIds.Assign(em, e);
+            ulong buildingId = Core.Saving.PersistentIds.Assign(em, e);
+            foreach (Core.Terrain.WaterWall wall in walls) wall.BuildingId = buildingId; // they come down with it (#1810)
             em.SetComponentData(e, building);
+            WoodlandWorks.FellPlot(building); // the wood goes now, not when the plan changed (#1823)
             BuildingOutlines.Attach(em, e, outline);
             // The instant-construction cheat: the site finishes on the next check.
             bool instant = GameSetup.Current.Has(Cheats.InstantConstruction);
@@ -476,8 +498,7 @@ namespace OpenSquare.Simulation.Zoning
             using EntityQuery clockQuery = em.CreateEntityQuery(typeof(SimClock));
             if (GameSetup.Current.Has(Cheats.InstantConstruction) || !clockQuery.TryGetSingleton(out SimClock clock))
             {
-                em.DestroyEntity(e);
-                Bump(em);
+                Cleared(em, e);
                 return true;
             }
 
@@ -615,6 +636,7 @@ namespace OpenSquare.Simulation.Zoning
         /// <summary>Removes a building whose demolition is done, freeing its plot.</summary>
         internal static void Cleared(EntityManager em, Entity e)
         {
+            Utilities.WaterworksSession.Current?.RemoveBuildingWalls(Core.Saving.PersistentIds.Of(em, e)); // its pad's walls (#1810)
             em.DestroyEntity(e);
             Bump(em);
         }
@@ -1057,37 +1079,11 @@ namespace OpenSquare.Simulation.Zoning
             if (economy != null)
             {
                 for (int u = DevelopmentDemand.Shops; u < DevelopmentDemand.UseCount; u++) input.PremisesWantedM2[u] = economy.PremisesWantedM2(u);
-                TaxPressures(economy.Budget, out input.ResidentTaxPermille, out input.BusinessTaxPermille);
+                input.ResidentTaxExcessBp = TaxBurden.HouseholdsBp(economy.Budget);
+                input.BusinessTaxExcessBp = TaxBurden.BusinessBp(economy.Budget);
             }
 
             return DevelopmentDemand.Compute(input);
-        }
-
-        /// <summary>
-        /// How heavy the taxes are on households and on business against the
-        /// ruleset's own rates, taken as neutral (issue #828, <see cref="TaxPressure"/>).
-        /// Income, sales and home property taxes weigh on households; profit
-        /// and business property taxes on firms; whole-property taxes on both.
-        /// </summary>
-        public static void TaxPressures(MunicipalBudget budget, out int residentPermille, out int businessPermille)
-        {
-            residentPermille = businessPermille = 1000;
-            if (budget == null) return;
-            var residents = new TaxPressure();
-            var business = new TaxPressure();
-            foreach (TaxRate neutral in budget.Rules.Taxes)
-            {
-                int rate = budget.TaxRateBp(neutral.Id);
-                bool homes = neutral.Base == TaxBase.Income || neutral.Base == TaxBase.IncomeTaxCollected || neutral.Base == TaxBase.Sales
-                    || (neutral.Base == TaxBase.Property && neutral.Scope != PropertyScope.Business && neutral.Scope != PropertyScope.Rural);
-                bool firms = neutral.Base == TaxBase.BusinessProfit
-                    || (neutral.Base == TaxBase.Property && neutral.Scope != PropertyScope.Homes && neutral.Scope != PropertyScope.Rural);
-                if (homes) residents.Add(rate, neutral.RateBp);
-                if (firms) business.Add(rate, neutral.RateBp);
-            }
-
-            residentPermille = residents.Permille;
-            businessPermille = business.Permille;
         }
 
         /// <summary>Takes what a building started supplies off the day's demand.</summary>

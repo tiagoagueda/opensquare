@@ -350,7 +350,17 @@ namespace OpenSquare.Core.Air
                     return g;
                 }
 
-                default: return null;
+                default:
+                {
+                    // A cargo part (#1421) on the plane that fits its ground best.
+                    double limit = AirportCargoPlacing.SlopeLimitPct(part.Kind);
+                    if (limit <= 0) return null;
+                    (float w, float d) = AirportPartCatalog.Size(part);
+                    GroundPlane plane = GroundPlane.Fit(part.At.x, part.At.z, part.HeadingDeg, w, d, ground).Within(0, limit * Within);
+                    g = new AirportGrading(plane.HeightAt);
+                    g.Add(Rectangle(part.At.x, part.At.z, part.HeadingDeg, w * 0.5f + marginM, d * 0.5f + marginM));
+                    return g;
+                }
             }
         }
 
@@ -438,6 +448,11 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.Satellite:
                 case AirportPartKind.FuelRack:
                 case AirportPartKind.GseYard:
+                case AirportPartKind.CargoShed:
+                case AirportPartKind.SortHub:
+                case AirportPartKind.MailCentre:
+                case AirportPartKind.TruckDocks:
+                case AirportPartKind.LorryYard:
                     foreach ((float along, float right) in AirportReview.Outline(runway, p))
                     {
                         runway.ToWorld(along, right, out float x, out float z);

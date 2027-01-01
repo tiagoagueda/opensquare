@@ -1,15 +1,23 @@
 {
   "format": 3,
   "requires": ["landmark", "units", "ground"],
-  "name": "Fasilides' Castle",
+  "name": "Fasil Ghebbi",
   "author": "OpenSquare",
+  "description": "The royal enclosure of Gondar as one landmark: the castles, the halls, the library and the chancellery of Ethiopia's emperors of the 17th and 18th centuries, inside their wall.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Fasilides' Castle", "unique": true, "location": {"latitude": 12.6074567, "longitude": 37.4699825, "osm": "way/267159704"}, "since": "1645", "build_price_eur": 18000000, "rebuild_price_eur": 18000000},
+  "landmark": {"real_name": "Fasil Ghebbi", "unique": true, "location": {"latitude": 12.6074567, "longitude": 37.4699825, "osm": "way/267159704"}, "since": "1645", "build_price_eur": 55000000, "rebuild_price_eur": 55000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[-34.85, 15.98], [-5.45, -37.95], [34.85, -15.98], [5.45, 37.95]], "blend_m": 6.0}
+    {"id": "pad", "mode": "level", "outline": [[-229.97, 153.26], [-61.49, -155.76], [228.61, 2.41], [60.12, 311.43]], "blend_m": 20.0}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-sub-saharan-africa/fasil-ghebbi", "at": {"latitude": 12.6074567, "longitude": 37.4699825, "heading_deg": 61.4}}
+    {"id": "main", "asset": "core.landmarks-sub-saharan-africa/fasil-ghebbi", "at": {"latitude": 12.6074567, "longitude": 37.4699825, "heading_deg": 61.4}},
+    {"id": "iyasu-palace", "asset": "core.landmarks-sub-saharan-africa/fasil-ghebbi-iyasu-palace", "at": {"latitude": 12.6076859, "longitude": 37.4702796, "heading_deg": 319.9}},
+    {"id": "library", "asset": "core.landmarks-sub-saharan-africa/fasil-ghebbi-library", "at": {"latitude": 12.6079109, "longitude": 37.4698069, "heading_deg": 230.0}},
+    {"id": "chancellery", "asset": "core.landmarks-sub-saharan-africa/fasil-ghebbi-chancellery", "at": {"latitude": 12.6082471, "longitude": 37.4694096, "heading_deg": 200.0}},
+    {"id": "dawit-hall", "asset": "core.landmarks-sub-saharan-africa/fasil-ghebbi-dawit-hall", "at": {"latitude": 12.6086415, "longitude": 37.470073, "heading_deg": 213.0}},
+    {"id": "bakaffa-castle", "asset": "core.landmarks-sub-saharan-africa/fasil-ghebbi-bakaffa-castle", "at": {"latitude": 12.6092549, "longitude": 37.4696768, "heading_deg": 345.0}},
+    {"id": "mentewab-castle", "asset": "core.landmarks-sub-saharan-africa/fasil-ghebbi-mentewab-castle", "at": {"latitude": 12.6095429, "longitude": 37.4701801, "heading_deg": 255.0}},
+    {"id": "walls", "asset": "core.landmarks-sub-saharan-africa/fasil-ghebbi-walls", "at": {"latitude": 12.6081559, "longitude": 37.4699762, "heading_deg": 61.4}}
   ]
 }

@@ -253,6 +253,8 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            AddAirports(em, path, inTunnel, bounds, reach, obstacles);   // #1703
+
             // Landmark structures that declare their parts ([clearance], issue #571): a new bridge keeps clear of
             // their towers and piers, and over their deck where it passes above it. One passing under their deck is
             // not held here (its clearance under a landmark deck is not checked yet; see docs/ROADS.md). A deck below
@@ -508,15 +510,17 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Whether a new road passing under an existing bridge where they cross
-        /// would run into one of its piers. Roads passing over it never do.
+        /// would run into one of its piers. Roads passing over it never do, and
+        /// a tunnel runs into the pier's foundation instead, or passes below it (#1686).
         /// </summary>
         static bool PierBlocks(EntityManager em, Entity segment, float tOnSegment, float tOnRoad, float3 point,
-            float startHeight, float endHeight, RoadVerticalMode mode, float halfWidth)
+            float startHeight, float endHeight, RoadVerticalMode mode, CrossSection section, in Core.Underground.TunnelWish wish)
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
             float mine = mode == RoadVerticalMode.FollowTerrain ? ground : math.lerp(startHeight, endHeight, tOnRoad);
-            return existing.Curve.Position(tOnSegment).y > mine && PierInTheWay(em, segment, tOnSegment, halfWidth);
+            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish))) return false;   // in a tunnel as the plan has it (#1757)
+            return existing.Curve.Position(tOnSegment).y > mine && PierInTheWay(em, segment, tOnSegment, section.HalfWidth);
         }
 
         /// <summary>

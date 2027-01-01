@@ -70,6 +70,13 @@ namespace OpenSquare.Core.Terrain.Layers
         /// <summary>The seed of an invented map's geology, from its settings alone (issue #961: its landforms follow its rock).</summary>
         public static uint SeedFor(in ProceduralSettings settings) => settings.Seed ^ 0x6E01061Fu;
 
+        /// <summary>
+        /// Goes up whenever a map's geology is changed: a unit, a strata depth, the water table or a landmark's rock
+        /// (the ground's height has its own, <see cref="TerrainMap.DeltaRevision"/>).
+        /// </summary>
+        public static uint Revision(TerrainMap map) => map.Geology.Revision + map.Layer(GeologyOverrides.StrataLayerName).Revision
+            + map.Layer(GeologyOverrides.WaterTableLayerName).Revision + map.Layer(GeologyOverrides.RockLayerName).Revision;
+
         /// <summary>The geology of a map, read from its layers and terrain.</summary>
         public static GeologyModel ModelFor(TerrainMap map)
         {

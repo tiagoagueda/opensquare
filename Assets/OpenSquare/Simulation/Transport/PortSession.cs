@@ -122,6 +122,7 @@ namespace OpenSquare.Simulation.Transport
             if (asset?.Definition.Port == null) return null;
             // A Career game opens ports at a population step; the command refuses too (#914).
             if (Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Port, GameSession.IsScenarioEditor) is string locked) return locked;
+            if (Freight.FreightZones.PortRefusal(em, asset.Definition, position, yaw) is string near) return near; // #1363: a goods terminal's dangerous goods or food
             TerrainMap map = MapSession.Current;
             PortFacilities ports = Refresh(em);
             if (map == null || ports == null) return null;
@@ -385,8 +386,7 @@ namespace OpenSquare.Simulation.Transport
     {
         static readonly PortSession.FishingHarbours s_Harbours = new PortSession.FishingHarbours();
 
-        static readonly System.Action<Core.Transit.SeaService, long, long> s_Dues =
-            (service, kgOff, kgOn) => EconomySession.Current?.Budget?.Receive(PortBudget.DuesLine, PortBudget.CargoCallDues(kgOff, kgOn));
+        System.Action<Core.Transit.SeaService, long, long> m_Dues;
         Traffic.TrafficFreightCarrier m_Freight;
         MunicipalBudget m_Budget;
         PortFacilities m_CostedPorts;
@@ -395,7 +395,8 @@ namespace OpenSquare.Simulation.Transport
 
         protected override void OnUpdate()
         {
-            if (SystemAPI.TryGetSingleton(out SimClock clock)) PortSession.NowMs = clock.CalendarMs;
+            bool hasClock = SystemAPI.TryGetSingleton(out SimClock clock);
+            if (hasClock) PortSession.NowMs = clock.CalendarMs;
             PortFacilities ports = PortSession.Refresh(EntityManager);
             BookCosts(ports);
             if (Zoning.FishingSession.Harbours == null) Zoning.FishingSession.Harbours = s_Harbours;
@@ -416,10 +417,12 @@ namespace OpenSquare.Simulation.Transport
                 {
                     m_Freight = freight;
                     PortSession.CargoShipsBerthed = freight.Sea.Berthed;
+                    Core.Transit.SeaFreightFleet sea = freight.Sea;
+                    m_Dues = (service, kgOff, kgOn) => EconomySession.Current?.Budget?.Receive(PortBudget.DuesLine, PortBudget.CargoCallDues(kgOff, kgOn, sea.CallsOf(service)));
                 }
 
                 // Each cargo ship's call pays the harbour dues (#570).
-                freight.Sea.Called = s_Dues;
+                freight.Sea.Called = m_Dues;
             }
         }
 

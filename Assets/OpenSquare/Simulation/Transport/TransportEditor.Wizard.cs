@@ -178,8 +178,7 @@ namespace OpenSquare.Simulation.Transport
             var served = new List<ServedStop>();
             void Take(int number, float reach, Entity stop)
             {
-                if (em.Exists(stop) && em.HasComponent<TransportFacility>(stop))
-                    served.Add(new ServedStop { Line = number, At = em.GetComponentData<TransportFacility>(stop).Position.xz, Reach = reach });
+                if (Stations.LinePlatforms.PositionOf(em, stop, out float3 at)) served.Add(new ServedStop { Line = number, At = at.xz, Reach = reach }); // a drawn station too (#1764)
             }
 
             foreach ((Entity e, BusLine line) in Lines(em))
@@ -277,8 +276,8 @@ namespace OpenSquare.Simulation.Transport
             reason = null;
             if (ReusesOnly(mode))
             {
-                Entity start = FindFacility(em, request.Start, WizardStationReach, (e, t) => WizardMayCall(em, e, t, mode, vehicle));
-                Entity end = FindFacility(em, request.End, WizardStationReach, (e, t) => WizardMayCall(em, e, t, mode, vehicle));
+                Entity start = WizardStopNear(em, request.Start, WizardStationReach, mode, vehicle, true, out float3 startAt);
+                Entity end = WizardStopNear(em, request.End, WizardStationReach, mode, vehicle, true, out float3 endAt);
                 if (start == Entity.Null || end == Entity.Null)
                 {
                     reason = TrainRoutes.KindOf(mode) != null ? Translations.Mark("Start and end the line at stations its trains fit.")
@@ -286,9 +285,9 @@ namespace OpenSquare.Simulation.Transport
                     return false;
                 }
 
-                places.Add(em.GetComponentData<TransportFacility>(start).Position);
+                places.Add(startAt);
                 places.AddRange(request.Via);
-                places.Add(em.GetComponentData<TransportFacility>(end).Position);
+                places.Add(endAt);
                 return true;
             }
 
@@ -305,11 +304,11 @@ namespace OpenSquare.Simulation.Transport
         public static string WizardStopAt(EntityManager em, WizardPlan plan, bool editor, float3 cursor, out WizardStop stop)
         {
             stop = new WizardStop { At = cursor, Cursor = cursor, Pinned = true };
-            Entity there = FindFacility(em, cursor, 12f, (e, t) => WizardMayCall(em, e, t, plan.Mode, plan.Vehicle));
+            Entity there = WizardStopNear(em, cursor, 12f, plan.Mode, plan.Vehicle, false, out float3 stands);
             if (there != Entity.Null)
             {
                 stop.Key = (long)PersistentIds.Of(em, there);
-                stop.At = stop.Cursor = em.GetComponentData<TransportFacility>(there).Position;
+                stop.At = stop.Cursor = stands;
                 return null;
             }
 
@@ -407,8 +406,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             int calls = stops.Out.Count + (stops.Back.Count > 0 ? stops.Back.Count : stops.Out.Count - 2);
-            // People ride about a third of the way out, a usual figure for lines in town.
-            long fare = FareState.Effective(em, TransitRules.Current.Fares).SingleFor((float)(way.Metres / 6.0));
+            long fare = FareState.Effective(em, TransitRules.Current.Fares).TypicalSingle(way.Metres);
             plan.Figures = WizardFigures.Of(plan.Vehicle, way.Metres, way.Seconds, calls, LineKinds.DefaultTimetable(plan.Mode), plan.FreeBays, request.Vehicles,
                 IdleVehicles(em, plan.Vehicle, plan.Mode), cents, fare);
             return plan;
@@ -419,7 +417,7 @@ namespace OpenSquare.Simulation.Transport
         {
             TransitFleet fleet = TransportSystem.Of(em.World)?.Fleet;
             if (fleet == null) return 0;
-            string own = TransitRules.Current.DefaultOperatorFor(mode).Id;
+            string own = Economy.CompanyBooks.NewLineOperator(mode).Id;
             int n = 0;
             foreach (FleetVehicle v in fleet.Vehicles) if (v.Line == 0 && v.TypeId == vehicle.Id && v.OperatorId == own) n++;
             return n;
@@ -432,6 +430,7 @@ namespace OpenSquare.Simulation.Transport
             if (way.Out.Count < 2 || way.Back.Count < 2) return places;
             var there = new WayMeasure(way.Out);
             var back = new WayMeasure(way.Back);
+            bool track = TransitSystems.Of(mode).StreetTrack, left = (track ? GameSetup.Current.TrafficSides.Tram : GameSetup.Current.TrafficSides.Road) == TrafficSide.Left;
             float2 lo = float.MaxValue, hi = float.MinValue;
             foreach (IReadOnlyList<float3> path in new[] { way.Out, way.Back })
             {
@@ -456,7 +455,31 @@ namespace OpenSquare.Simulation.Transport
                 {
                     Key = (long)PersistentIds.Of(em, e), At = f.Position,
                     EitherSide = type.OffStreet || type.Kind != TransportFacilityKind.BusStop || StopForm(em, e) == TramStopForm.CentralPlatform,
+                    OtherSide = OtherSideThan(em, left, f.Position, track), // #1729
                 });
+            }
+
+            // The drawn stations (#1764), each by its platform nearest the way.
+            if (LineCalls.KindOf(mode) != null && Stations.StationQueries.Any(em))
+            {
+                var drawn = new SortedDictionary<long, (float away, float3 at, Entity station)>();
+                foreach (Entity platform in Stations.StationQueries.Platforms(em))
+                {
+                    Entity station = Stations.StationQueries.StationOf(em, platform);
+                    if (station == Entity.Null) continue;
+                    Entity old = em.GetComponentData<Stations.Station>(station).Facility;
+                    if (old != Entity.Null && em.Exists(old) && em.HasComponent<TransportFacility>(old)) continue; // an old station: above
+                    float3 at = Stations.StationQueries.Extent(em, platform).Middle;
+                    there.Project(at.xz, out float away, out _);
+                    if (away > LineWizard.NearWayMetres) back.Project(at.xz, out away, out _);
+                    long key = (long)PersistentIds.Of(em, station);
+                    if (away <= LineWizard.NearWayMetres && (!drawn.TryGetValue(key, out (float away, float3 at, Entity station) best) || away < best.away)) drawn[key] = (away, at, station);
+                }
+
+                foreach (KeyValuePair<long, (float away, float3 at, Entity station)> d in drawn)
+                {
+                    if (WizardMayCall(em, d.Value.station, mode, vehicle, false)) places.Add(new WizardPlace { Key = d.Key, At = d.Value.at, EitherSide = true });
+                }
             }
 
             places.Sort((a, b) => a.Key.CompareTo(b.Key));
@@ -482,7 +505,8 @@ namespace OpenSquare.Simulation.Transport
                     return known.ok;
                 }
 
-                float2 kerb = left ? new float2(-direction.y, direction.x) : new float2(direction.y, -direction.x);
+                bool there = left != OtherSideThan(em, left, onWay, system.StreetTrack); // #1729: the street's own side
+                float2 kerb = there ? new float2(-direction.y, direction.x) : new float2(direction.y, -direction.x);
                 bool ok = false;
                 foreach (float off in s_KerbLooks)
                 {

@@ -3,9 +3,11 @@
 id = "africa"
 name = "Sub-Saharan Africa"
 region = "africa"
+countries = ["BW", "LS", "MU", "MW", "MZ", "NA", "SC", "SH", "SZ", "ZM", "ZW"]
 units = "metric"
 buildings = "Africa"
 packages = ["core.europe-signs", "core.region-africa", "core.names"]
+traffic = "left"   # the countries above; the region's others with no kit of their own keep right
 picture = "core.region-africa/af-rondavel-homestead"
 
 [models]

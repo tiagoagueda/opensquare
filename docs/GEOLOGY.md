@@ -155,7 +155,7 @@ words its descriptions use).
 
 The Geology tool (the gem in the Terrain menu, or the Geology map mode)
 shows the units with a legend (`UI/Hud/GeologyLegend.cs`) and the unit
-under the pointer. In the scenario editor (F9) the legend's rows are
+under the pointer. In the scenario editor the legend's rows are
 brushes: pick a unit and paint; [ and ] (or the minus and plus under the
 rows) size the brush from 32 m to 2 km (`GeologyBrush`, 200 m to start);
 right click or Esc drops it; Ctrl+Z (or the undo button) puts back the
@@ -309,22 +309,24 @@ Issue #134, `ExtractionSites` and `ExtractionReach`
 `ExtractionSitesTests`): the economy's `INaturalResources`
 (`EconomyServices.Resources`, set by `FirmSitesHookupSystem` to the open
 map's deposits). An extraction industry (goods.lua `resource`: quarry,
-clay pit, mine, oil and gas field) reaches the 32 m cells whose centres
+clay pit, metal, coal and salt mine, oil and gas field) reaches the 32 m cells whose centres
 lie within its radius, down to a floor below the original ground at the
 site's centre:
 
 | Resource | Radius | Depth |
 | --- | --- | --- |
-| aggregates (quarry) | the premises (a disc of their floor area, at least 16 m) | 80 m |
-| clay (clay pit) | the premises | 20 m |
+| aggregates (quarry) | the whole permit area ([Open pits](#open-pits)) | 80 m |
+| clay (clay pit) | the whole permit area | 20 m |
 | metal_ore, coal, salt (mine) | the premises + 400 m of galleries | 1,000 m (coal, salt 800 m) |
 | oil_gas (wells) | the premises + 1 km | any |
-| geothermal | the premises + 500 m | any |
+| geothermal | the premises + 1 km | any |
 
 - **Opening.** `FirmSites.TryFindSite` offers an extraction industry only
-  industrial premises where surveys (#133) show at least 1,000 t
-  (`MinimumKnownTonnes`) of one of its kinds in cells within reach whose
-  deposits begin above the floor; unsurveyed ground never takes one.
+  industrial premises where surveys (#133) show at least five years of its
+  first workers' output (`YearsToOpen`, `SiteOutput`; issue #1811) within
+  reach and above the floor. A survey gives a cell's whole amount, so it is
+  shared over the depth as the deposits lie; unsurveyed ground never takes
+  a site.
   The premises' centre must also lie inside an environmental permit for
   the resource (see [Environmental permits](#environmental-permits)).
   Underground mall units never do.
@@ -339,10 +341,14 @@ site's centre:
   not pay to dig). Its inputs are used only for what it made, so a worked
   out site makes nothing and its money runs down like any unprofitable
   firm's.
+- **Worked out.** When less than a year of the first workers' output is
+  left, the site has seen the ground for itself: the truth is recorded in
+  its cells as a sure survey (uncertainty 0), so no new firm opens on a
+  thick layer it cannot reach or on an old guess.
 - **The unlimited-resources cheat** lets these sites open anywhere and
   takes nothing out of the deposits.
-- **Saving.** Nothing new: what was taken out is the saved
-  `resource-extracted-<id>` layers.
+- **Saving.** What was taken out is the saved `resource-extracted-<id>`
+  layers; open pits save more ([below](#open-pits)).
 
 Not yet: a notification when a site is worked out, the site's reach and
 what is left in its info panel. (Forest and fish have their own models:
@@ -388,6 +394,37 @@ gate.
 Not yet: a notification and an info-panel line when a well is worked out,
 the well's reach drawn while placing it, royalties to the state, and gas
 sold out of town when the wells give more than it uses.
+
+### Geothermal plants
+
+Issue #1812, `GeothermalWells` (`Core/Utilities/GeothermalWells.cs`, pure,
+tested by `CoalSaltAndHeatTests`): two plants draw on the map's underground
+heat, like the gas well on its gas.
+
+| Plant | Gives | Draws | Cost |
+| --- | --- | --- | --- |
+| Geothermal heating plant (`heat.geothermal_plant`) | 10 MW to the district heating | as much heat | €12.5 million: two deep wells of about €5 million (European Commission, state aid SA.101109) and the exchangers |
+| Geothermal power plant (`power.geothermal`) | 5 MW at 15 kV | 42 MW of heat, 12 % of it made electricity (Zarrouk and Moon, *Geothermics* 51, 2014) | €16.5 million (US$3,478 a kW, IRENA, *Renewable Power Generation Costs in 2022*) |
+
+- **Size.** The doublets of the Paris basin give 11 to 18 MW from 1,500 to
+  2,000 m down at 55 to 80 °C (Champigny-sur-Marne: 350 m³/h, 68 °C, 11 MW;
+  opinion of the Île-de-France environmental authority, 2020).
+- **Where.** Both reach 1 km beyond their site, about as far as a doublet's
+  wells stand apart below ground, and need a permit for `geothermal` and
+  surveys that show the heat for half their rate over five years. The power
+  plant counts only heat that begins less than 1,000 m down (`HotDepthM`),
+  which only volcanic ground has: Pico Vermelho in the Azores draws on 240 to
+  300 °C from 1 km down. The scenario editor and the unlimited-resources
+  cheat put them anywhere.
+- **Rate and depletion.** As for a gas well: full rate while the heat left
+  would last five years at it, then in proportion, nothing below 5 %. What a
+  plant drew is taken out of `resource-extracted-geothermal` every 200 MWh.
+- **Merit.** Heat from the ground is drawn after waste heat and before any
+  fuel; the power runs like sun and rivers, before all that burns.
+- **Saving.** In `utilities.gas-wells` with the gas wells.
+
+Not yet: models of their own, the pumps' electricity, waste heat of the power
+plant for district heating, and the ground warming up again.
 
 ### Environmental permits
 
@@ -478,60 +515,94 @@ refusing a permit over protected nature (zoning there is refused anyway).
 
 ### Open pits
 
-Issue #135, `OpenPits` (`Core/Geology/OpenPits.cs`, pure, tested by
-`OpenPitsTests`), over the map's ground through `IPitGround`
-(`Core/Terrain/TerrainPitGround.cs`: layer 1 of the `TerrainMap`). A
-quarry (aggregates) or clay pit lowers the ground under its premises (the
-disc of `ExtractionReach.Radius`) as it digs:
+Issues #135 and #1811: `PitWorks` digs (`Core/Geology/PitWorks.cs`), `PitBook`
+keeps each pit's state, `OpenPits` has the shape of the benches and the
+restoring; all pure, tested by `PitWorksTests` and `OpenPitsTests`, over the
+map's ground through `IPitGround` (`Core/Terrain/TerrainPitGround.cs`: layer 1
+of the `TerrainMap`). `PitSurroundings` (`Simulation/Economy/OpenPitSession.cs`)
+tells them of plots, what stands on and under the ground (`StandingOnGround`,
+the check every tool that moves the ground asks) and the firm's money.
 
-- **How deep.** The rock dug is what the saved `resource-extracted-*`
-  layers say was taken out of the site's reach, over the yield of a cubic
-  metre (`ResourceDeposits.YieldPerCubicMetre`) at the grade of each cell's
-  shallowest deposit, so poor deposits move more ground. The pit's floor is
-  the depth below the original ground (layer 0) at which a pit of that
-  shape holds that volume, in whole 0.5 m steps (`DepthStep`, so the ground
-  is redrawn now and then, not every day), at most the resource's depth
-  (80 m for a quarry, 20 m for a clay pit).
+A quarry or clay pit works its **whole permit area**. It starts behind its
+yard, goes down to its floor, then spreads ring by ring:
+
+- **The yard.** The front of the plot, from the street to 8 m behind the
+  building, stays level. A 10 % ramp leads from it to the first bench
+  (Tannant and Regensburg, *Guidelines for Mine Haul Road Design*, 2001: 8 to
+  10 % for long hauls).
+- **The land.** Each ring it spreads to is bought at €3 per square metre, the
+  price of farmland under a reservoir, out of at most half the firm's cash;
+  without the money it waits. It buys where it digs, the strip beside that and
+  the way there, and no farther than the stone it needs: ground without any is
+  left to its owner. Land that is someone else's plot, another pit's,
+  water or protected, and ground with a road, building, power line, pipe or
+  cable on it (`StandingOnGround.NearWithLines`) or a tunnel close under it, is
+  left out. No plot is laid out on land a pit bought (`PitSite.Land`, sample by
+  sample; the rest of its permit stays free to build on) or in a hole one left.
+- **The permit.** A pit keeps the permits it has worked under
+  (`PitSite.Grants`): when one is given up no new site opens there, and this
+  one carries on over the same area until it closes.
+- **How far it looks.** At most 800 m past its land (`PitWorks.MostAheadM`),
+  so a permit of 3 km is planned piece by piece as the pit spreads. A gap
+  without mineral wider than that ends it. After finding little it could dig
+  or pay for, it looks again a week later.
+- **The safety strip.** At least 10 m stay standing along the permit's edge
+  and beside all that is left out, as French law asks (*arrêté du 22 septembre
+  1994*, article 14.1), a little more on coarse terrain so the slope between
+  two samples stays inside too. A pit does not hop over a road: only ground
+  joined to its plot is dug.
+- **What pays.** A sample is dug down to the last bed for which the ground
+  moved off the mineral, fill included, is no thicker than the mineral: the
+  1:1 the British industry works to (British Geological Survey, CR/04/216N).
+  Where that finds nothing the ground stays.
+- **How much.** The pit yields what the shape it digs holds, bed by bed
+  (`ResourceDeposits.YieldPerCubicMetre` and the grade), and no more. Two
+  minerals mapped at one depth are dug once.
 - **Its shape.** Benched walls from the rim inwards: 10 m benches at 1:1
   overall in a quarry, 4 m benches at 2:1 in clay, each bench's face rising
-  over the first half of its width (`WallDepth`). Each layer-1 sample in
-  the disc goes down to the lesser of the floor and the wall, and only
-  ever down; the change is committed (views redrawn, play-time water
-  worked out again) only when a sample moved.
-- **When.** Right after each day's `ExtractionSites.Extract` that took
-  something (`FirmSitesHookupSystem` gives it the open map's ground). The
-  unlimited resources cheat takes nothing out, so digs nothing; mines and
-  wells leave the ground alone.
-- **Saving.** Nothing new: the pit's depth follows from the saved
-  extraction layers, and the ground it lowered is the terrain's saved
-  layer-1 deltas. Digging again what is dug changes nothing, so a loaded
-  game carries on bit for bit.
+  over the first half of its width (`WallDepth`). The ground only ever goes
+  down.
+- **When.** About a month's output is dug at once (`BlastDays`) and hauled
+  day by day, so the ground is redrawn now and then. The unlimited resources
+  cheat takes nothing out, so digs nothing; mines and wells leave the ground
+  alone.
+- **Filled back.** How deep each sample was ever dug is kept in the saved
+  layer `pit-depth`. Fill above it holds no mineral, and has to be moved again.
+- **When the firm goes**, its pit is closed at the next day and the land is
+  free again; the hole stays until it is restored.
+- **Saving.** `geology.pits` and the layer `pit-depth` (see
+  [SAVES.md](SAVES.md)). In a save from before them the dug ground beside
+  cells from which sand, stone or clay was taken is marked as pit. A permit
+  given to a site of a still older save covers only its premises, so that
+  site stays on them until the city grants it a wider one.
 
 **Restoring a worked-out pit.** `RestorePitCommand(method, centre,
-radius)` (permission `terrain.shape`; the deposit's card where ground was
-dug within 150 m, with each method's price or why not; console `pit restore
+radius)` (permission `terrain.shape`; the deposit's card where a pit lies
+within 50 m, with each method's price or why not; console `pit restore
 <fill|landscape|lake> <x> <z> [radius]`, and `pit <x> <z> [radius]` for the
-quotes) works on the samples in the disc lowered by more than 0.25 m. It is
-refused while an active quarry or clay pit reaches into the disc (it must
-close first), where nothing was dug, or when the city cannot afford it.
+quotes) works on the outline of the nearest pit within the radius
+(`OpenPits.Outline`): joined samples of `pit-depth` that still lie more than
+0.25 m low. Road cuttings and canals are no pit, and ground under anything
+that stands in the pit now, poles and pipes too, is left out. The card keeps
+its prices for 15 seconds, unless a pit changes; the command looks again. It is refused while a quarry or clay
+pit still works that pit (it must close first), where no pit was dug, when
+something stands on all of it, or when the city cannot afford it.
 
 | Method | What it does |
 | --- | --- |
 | Fill | Backfills the pit to the original ground |
-| Landscape | Grades the walls back to 1:3 from the disc's edge, leaving a shallow dry hollow |
-| Lake | Grades the banks above the water to 1:3 and lets the pit flood to the water table at the centre (`GroundwaterSession`), kept 1 m below the lowest ground round the disc: a play-time water body (`WaterBodyKind.Basin`, saved in `core.play-water`). Refused when the floor is not at least 1 m below the table |
+| Landscape | Grades the walls back to 1:3 from the pit's edge, leaving a shallow dry hollow |
+| Lake | Grades the banks above the water to 1:3 and lets the pit flood to the water table at the chosen spot (`GroundwaterSession`), kept 1 m below the lowest ground round the pit: a play-time water body (`WaterBodyKind.Basin`, saved in `core.play-water`). Refused when the floor is not at least 1 m below the table, or something stands in the pit |
 
 It costs €25,000 to set up, €12 per cubic metre brought in and €3 per
 square metre graded and planted (above any lake), paid at once (budget
 line `construction:ground`); free in the scenario editor.
 
-Not yet: the premises' buildings still stand on the original ground
-(the pit is dug under their disc), the detail layer's residuals in the
-pit (a pad graded finer than the map's cells) are left as they were,
-pits do not flood by themselves when a site closes (only through the Lake
-restoration), no dust, noise or land-value nuisance of their own beyond
-the industry's, and no map mode of the pits or choice of the restored
-radius outside the console.
+Not yet: spoil heaps (the ground moved off the mineral is taken away), a ramp
+past the first bench, the detail layer's residuals in the pit (a pad graded
+finer than the map's cells) are left as they were, pits do not flood by
+themselves when a site closes (only through the Lake restoration), and no
+dust, noise or land-value nuisance of their own beyond the industry's.
 
 ### Surveying
 
@@ -700,7 +771,7 @@ place and depth) is a site with a bottom, a plan area and a perimeter.
   (`FirmSiteServices`, `FirmOutages`), so they make no sales until it is
   pumped dry. They also pay no rent.
 - **Still to do.** Slower traffic on roads broken by settlement (the traffic
-  agent's).
+  agent's); a console command for the sunken ground.
 
 Seen in the Groundwater map mode (sunken ground in purple over the table:
 light from 25 mm, dark from 50 mm) and in the building inspector (dewatering,
@@ -709,14 +780,6 @@ it has sunk). Integers, sites in key order and cells in index order, so
 every machine agrees. Saved by `utilities.groundwater-works` version 2 (the
 grid, the sunken cells, the tracked works, the damage assessed); a save on another grid drops the
 sunken cells; older saves start with nothing sunk.
-
-Still to do: settlement and flooding do not yet cost anything or change how
-buildings and streets work (a repair bill, closing a flooded car park or
-mall, slower traffic on broken roads); damage is by total settlement per
-64 m cell, not the differential settlement across a footprint; the player
-cannot choose the mitigation (a diaphragm wall or recharge wells) or a
-tanked basement instead of a drained one; tunnels' pumps do not follow
-their own power (`TunnelPower`); no console command.
 
 ## Where it is used
 
@@ -728,6 +791,11 @@ their own power (`TunnelPower`); no console command.
   down. See "Landslide risk" in [design/LAYERS.md](design/LAYERS.md).
 - Underground car parks: `TransportEditor.GroundFactorBp` prices the ground
   from the column at the site.
+- Foundations of bridges, viaducts and monorails built with the tools (issue
+  #1716, `PileDepths`): the column at each support says whether it stands on a
+  footing or on piles, and how deep, so where a tunnel passes under it. See
+  "Depth by the soil and rock" in
+  [design/UNDERGROUND.md](design/UNDERGROUND.md).
 - Foundations and basements of buildings (issue #232, `Groundworks`, used
   by `BuildingPlacement.Place`). The column under the footprint's centre,
   read before the pad is graded, picks the foundation

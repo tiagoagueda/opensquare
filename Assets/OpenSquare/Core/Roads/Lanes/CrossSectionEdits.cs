@@ -819,6 +819,25 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>
+        /// The section as it is drawn in a tunnel (#1679): nothing grows without daylight, so tram track
+        /// in grass and planted strips lie on a concrete slab there. The same section when it has no grass.
+        /// </summary>
+        public static CrossSection InTunnel(this CrossSection section)
+        {
+            if (!section.Lanes.Exists(l => l.Surface == Surface.Grass)) return section;
+            CrossSection copy = section.Clone();
+            for (int i = 0; i < copy.Lanes.Count; i++)
+            {
+                LaneSpec lane = copy.Lanes[i];
+                if (lane.Surface != Surface.Grass) continue;
+                lane.Surface = Surface.Concrete;
+                copy.Lanes[i] = lane;
+            }
+
+            return copy;
+        }
+
+        /// <summary>
         /// Sets the gauge of the road's tram track, millimetres: 1435 for standard gauge, 0 for a central guide rail (#1307).
         /// Guided trams are narrower, so a track strip of the usual width becomes <see cref="Rail.CentralRail.LaneMetres"/>
         /// wide with a central guide rail, and gets its width back with rails (#1284). A strip the player made another

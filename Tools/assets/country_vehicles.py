@@ -44,7 +44,7 @@ from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: 
 import vehicle_boarding  # noqa: E402  (floors, doors and aids: #1382, #1371)
 import vehicle_couplers  # noqa: E402  (coupler names: #1571)
 from europe_vehicles import (  # noqa: E402
-    bellows, check_doors, door, fnum, hinged_pantograph, moving_parts, sections_toml, spin_wheel, split, wheels)
+    bellows, check_doors, door, fnum, hinged_pantograph, moving_parts, sections_toml, slatted_body, slot_shares, spin_wheel, split, wheels)
 from china_high_speed import register as register_china_high_speed  # noqa: E402
 
 PACKAGE_VERSION = "1.0.0"
@@ -460,14 +460,15 @@ def locomotive(m, L, W, H, liv, gauge, electric=True, axles=4, nose=0.0, wheel_r
 
 
 def bus(m, L, liv, side=-1, double=False, articulated=False, W=2.54, H=None, n_doors=3):
-    """A low-floor bus, doors on the kerb side (side -1: right, +1: left), single or double deck."""
+    """A low-floor bus, doors on the kerb side (side -1: right, +1: left), single or double deck. An articulated one has
+    three doors, or four with the last behind its rear axle, which then stands further forward (#1341)."""
     H = H or (4.3 if double else 3.05)
     hl = L / 2
     floor = 0.35
     if articulated:
         joint = hl - 11.6
         parts = [(joint + 0.35, hl), (-hl, joint - 0.35)]
-        axles = [(hl - 2.6, joint + 1.6), (-hl + 2.2,)]
+        axles = [(hl - 2.6, joint + 1.6), (-hl + (3.4 if n_doors >= 4 else 2.2),)]
         bodies = split(m, [joint], axles)  # the rear body trails behind the hinge on its own axle (#1330)
         bellows(m, 1, joint, 0.7, W / 2 - 0.1, floor + 0.1, H - 0.2, rings=7)
     else:
@@ -491,7 +492,7 @@ def bus(m, L, liv, side=-1, double=False, articulated=False, W=2.54, H=None, n_d
         rear.box("red_paint", sx * (W / 2 - 0.25) - 0.1, sx * (W / 2 - 0.25) + 0.1, 0.6, 0.85, -hl - 0.02, -hl + 0.02)
     door_zs = [hl - 1.4]
     if articulated:
-        door_zs += [hl - 5.4, joint - 1.9]
+        door_zs += [hl - 5.4, joint - 1.65, -hl + 1.3] if n_doors >= 4 else [hl - 5.4, joint - 1.9]
     elif double:
         door_zs += [hl - 5.8]
     else:
@@ -2021,7 +2022,7 @@ rer_unit(FR, "fr-rer-ng", "Double-deck RER unit",
 city_bus(FR, "fr-city-bus", "City bus, France", "A 12 m low-floor city bus with three double doors.",
          liv=dict(body="paint_white", lower="paint_teal"), available="1996")
 city_bus(FR, "fr-articulated-bus", "Battery articulated bus, France", "An 18 m battery-electric articulated bus for high-level bus lines, with four doors.",
-         liv=dict(body="paint_white", lower="livery_purple"), L=18.0, articulated=True, available="2019")
+         liv=dict(body="paint_white", lower="livery_purple"), L=18.0, articulated=True, doors=4, available="2019")
 
 # --- The Paris metro, 1900 to today (#1189) -----------------------------------
 # Every kind of train the Paris metro has run with passengers, each drawn car
@@ -2789,7 +2790,7 @@ hauled(IT, "it-intercity-loco", "Electric locomotive, 3 kV DC", "A four-axle 3 k
 metro(IT, "it-metro-car", "Metro car, Italy", "One 17 m car of a six-car metro train, 1.5 kV DC from overhead wires.",
       cars=6, speed=90, gauge=STANDARD, power=[DC15], third_rail=False, L=17.5, W=2.85, liv=dict(body="paint_silver", band="livery_green", front="paint_white"),
       available="2000")
-tram(IT, "it-tram", "Articulated tram, Italy", "A 35 m low-floor tram at 600 V for the standard-gauge city networks.",
+tram(IT, "it-tram", "Articulated tram, Italy", "A 31 m low-floor tram at 600 V for the standard-gauge city networks.",
      sections=[7.5, 4.0, 8.0, 4.0, 7.5], speed=70, gauge=STANDARD, power=("600V DC",), liv=dict(body="livery_orange", lower="paint_white", front="livery_orange"),
      available="2000")
 
@@ -2838,7 +2839,7 @@ hauled(CH, "ch-rack-loco", "Rack locomotive, pushing", "A diesel rack-only locom
 metro(CH, "ch-rubber-metro", "Automated rubber-tyred metro", "A two-car driverless rubber-tyred metro unit for steep city lines, 750 V from a third rail.",
       cars=2, speed=60, gauge=STANDARD, power=[DC750], tyres=True, L=15.3, W=2.45, H=3.4, doors=3, crew=0,
       liv=dict(body="paint_white", band="livery_red", front="livery_red"), grade=12.0, acc=1.3, available="2008")
-tram(CH, "ch-tram", "Metre-gauge tram, Switzerland", "A 42 m low-floor tram for metre-gauge city networks, 600 V.",
+tram(CH, "ch-tram", "Metre-gauge tram, Switzerland", "A 44.5 m low-floor tram for metre-gauge city networks, 600 V.",
      sections=[8.0, 4.5, 7.5, 4.5, 7.5, 4.5, 8.0], W=2.4, speed=70, gauge=METRE, power=("600V DC",), seats=90, standing=180,
      liv=dict(body="livery_cream", lower="livery_dark_green", front="livery_dark_green"), grade=8.0, available="2009")
 
@@ -2957,7 +2958,7 @@ metro(CN, "cn-metro-car", "Metro car, China", "One 22 m wide-bodied car of a six
 maglev(CN, "cn-maglev", "Airport maglev, China", "A car of a five-car high-speed maglev, 430 km/h on its own guideway, wrapped round it on its levitation frames.",
        cars=5, speed=430, liv=dict(body="paint_white", band="blue_paint", front="paint_white", lower="paint_grey"), L=25.0, W=3.7, H=4.7,
        floor=MAGLEV_FLOOR, seats=88, available="2004")
-tram(CN, "cn-tram", "Low-floor tram, China", "A 35 m five-section low-floor tram, 750 V.",
+tram(CN, "cn-tram", "Low-floor tram, China", "A 34 m five-section low-floor tram, 750 V.",
      sections=[8.0, 4.5, 9.0, 4.5, 8.0], speed=70, gauge=STANDARD, liv=dict(body="paint_white", lower="livery_light_blue", front="livery_light_blue"),
      available="2010")
 
@@ -3032,9 +3033,21 @@ def truck(m, z, gauge_mm, axles=2, r=0.46, spacing=1.8, frame="paint_black"):
             spin_wheel(m, "steel", sx * g / 2, r, z + dz, r, 0.14)
 
 
-def ends_gear(m, L, coupling):
-    """Side buffers (UIC and British stock) or a centre coupler (North America, China, Japan) at both ends."""
-    for zs in (-1, 1):
+def twin_wagon(m, z_bogie, gauge_mm, r=0.46, spacing=1.8):
+    """The two bodies of an articulated wagon on three bogies (#1341), front first: one bogie under each outer end, at
+    z_bogie and -z_bogie, and the middle one under the joint, in the bellows-1 node, where it turns half-way between the
+    bodies as a real one does. The bodies' ends stay square: on a wagon's curves a gap of 0.3 m is enough."""
+    front, rear = split(m, [0.0], [[z_bogie, 0.0], [0.0, -z_bogie]], cut=0)
+    truck(front, z_bogie, gauge_mm, 2, r, spacing)
+    truck(rear, -z_bogie, gauge_mm, 2, r, spacing)
+    truck(m.child("bellows-1", (0, 0, 0)).child("bogie", (0, 0, 0)), 0.0, gauge_mm, 2, r, spacing)
+    return front, rear
+
+
+def ends_gear(m, L, coupling, ends=(-1, 1)):
+    """Side buffers (UIC and British stock) or a centre coupler (North America, China, Japan) at both ends, or at the
+    one a body section has (-1 the back, 1 the front)."""
+    for zs in ends:
         a, b = sorted((zs * (L / 2 - 0.62), zs * L / 2))
         if coupling == BUFFERS:
             for sx in (-1, 1):
@@ -3071,11 +3084,6 @@ MATERIALS.update({
 })
 
 
-def slot_shares(n):
-    """The shares of a full load at which each of `n` slots (the first fills first) shows: halfway through its own part."""
-    return [max(1, min(100, round(100 * (i + 0.5) / n))) for i in range(n)]
-
-
 def layer_shares(n):
     """The shares at which each of `n` layers of a heap shows: layer k from (k + 1) / n of a full load."""
     return [max(1, min(100, round(100 * (i + 1) / n))) for i in range(n)]
@@ -3097,6 +3105,34 @@ def heap(m, mat, x0, x1, z0, z1, y0, rise, crown=0.5, layers=HEAP_LAYERS):
         node.taper(mat, wx * f0, wx * f1, y0 + k * dy, y0 + (k + 1) * dy, cz - wz * f0 / 2, cz + wz * f0 / 2,
                    cz - wz * f1 / 2, cz + wz * f1 / 2, cx=cx)
 
+
+def tipping_body(m, mat, W, z0, z1, y0, y1, load="load_stone", lean=0.1):
+    """A tipper lorry's open body (#944), its headboard at z1: a floor and four walls, the tailboard leaning by `lean`, and a
+    heap inside in layers, each a load node. `W` over all; the heap's crown stays below the walls' top."""
+    t, hw = 0.07, W / 2 - 0.02                    # the walls stand inside the ribs
+    m.box(mat, -hw, hw, y0, y0 + 0.12, z0 + lean, z1)
+    for sx in (-1, 1):
+        a, b = sorted((sx * hw, sx * (hw - t)))
+        m.box(mat, a, b, y0 + 0.12, y1, z0 + lean, z1)
+        for k in range(1, 5):                     # ribs down the sides, let into the wall
+            z = z0 + lean + (z1 - z0 - lean) * k / 5
+            m.box(mat, *sorted((sx * (hw + 0.02), sx * (hw - t))), y0 + 0.02, y1 - 0.05, z - 0.05, z + 0.05)
+    m.box(mat, -hw + t, hw - t, y0 + 0.12, y1, z1 - t, z1)
+    m.taper(mat, 2 * hw, 2 * hw, y0 + 0.12, y1, z0 + lean, z0 + lean + t, z0, z0 + t)
+    heap(m, load, -hw + t, hw - t, z0 + lean + t, z1 - t, y0 + 0.12, y1 - y0 - 0.2, crown=0.7)
+
+
+def goods_on_deck(m, slots):
+    """What an open lorry carries, a slot at a time (#944): each slot (a list of boxes, (material, x0, x1, y0, y1, z0, z1)) is a load
+    node that shows from the middle of its own part of a full load, the first slot first."""
+    for boxes, share in zip(slots, slot_shares(len(slots))):
+        node = m.child(f"load-{share}", (0.0, 0.0, 0.0))
+        for mat, *b in boxes:
+            node.box(mat, *b)
+
+
+# A container lorry's box rides with whatever is in it: on the lorry as soon as it carries anything at all (#944).
+CONTAINER_LOAD = "load-1"
 
 CAR_PAINTS = ["paint_white", "red_paint", "blue_paint", "paint_grey", "paint_black", "paint_silver", "livery_green", "livery_maroon"]
 
@@ -3176,6 +3212,18 @@ def covered_wagon(L, W, deck, H, gauge, coupling, liv, panels=4, door=None, inse
                 sliding_leaf(m, liv.get("door", liv["body"]), W, deck + 0.1, H - 0.4, z0 + step * k + 0.06, z0 + step * (k + 1) - 0.06, name, proud=0.03)
         if liv.get("band"):
             side_boxes(m, liv["band"], W, deck, deck + 0.22, z0 + 0.05, z1 - 0.05, proud=0.015)
+    return build
+
+
+def livestock_wagon(L, W, deck, H, gauge, coupling, liv, decks=1, pens=4, animal=None, door=1.5, roof=True, end=0.95,
+                    axles=2, inset=2.7, r=0.46, spacing=1.8):
+    """A livestock wagon (#1365): a slatted body of `decks` decks with a sliding door in the middle of each side, its
+    animals drawn pen by pen (europe_vehicles.slatted_body). `animal` "cattle", "sheep" or "pigs" (by default what the
+    decks are high enough for); `roof` False an open top; axles=1 a four-wheeled wagon, its axles `inset` from its ends.
+    `end` is how far the body stops short of the buffers or couplers."""
+    def build(m):
+        underframe(m, L, W, deck, gauge, coupling, inset=inset, axles=axles, r=r, spacing=spacing)
+        slatted_body(m, W, -L / 2 + end, L / 2 - end, deck + 0.08, H, liv, decks, pens, animal, door=(0.0, door), roof=roof)
     return build
 
 
@@ -3301,7 +3349,8 @@ def stanchion_wagon(L, W, deck, post, load_len, gauge, coupling, liv, pairs=8, s
 
 def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, spacing=1.8):
     """An open-sided car carrier of `levels` decks: a rail and posts along each side with the cars showing between them,
-    each car a load node (#944), the lower deck filling first, the front of each unit first; `units` 2 is an articulated pair on three bogies."""
+    each car a load node (#944), the lower deck filling first, the front of each unit first; `units` 2 is an articulated pair on three
+    bogies, a body section each (#1341), with a gangway between them that the cars are driven through."""
     def build(m):
         hl = L / 2
         bw = W - 0.04
@@ -3311,98 +3360,116 @@ def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, 
         for _ in range(units):
             bodies.append((z - seg, z))
             z -= seg + 0.3
+        sections = [m] if units == 1 else twin_wagon(m, hl - 2.2, gauge, r, spacing)
         tier = (H - 0.5 - deck) / levels
-        slots = []  # (deck level, z of its middle) of every place for a car, in the order they fill
+        slots = []  # (section, deck level, z of its middle) of every place for a car, in the order they fill
         for k in range(levels):
-            for a, b in bodies:
+            for s, (a, b) in zip(sections, bodies):
                 n = max(1, int((b - a - 0.9) // 4.6))
                 pitch = (b - a - 0.9) / n
                 for j in range(n):
-                    slots.append((k, b - 0.45 - (j + 0.5) * pitch))
+                    slots.append((s, k, b - 0.45 - (j + 0.5) * pitch))
         shares = slot_shares(len(slots))
-        for a, b in bodies:
-            m.box("paint_black", -bw / 2 + 0.1, bw / 2 - 0.1, deck - 0.3, deck, a, b)
-            m.taper(liv.get("roof", liv["body"]), bw, bw - 0.6, H - 0.3, H, a + 0.05, b - 0.05, a + 0.15, b - 0.15)
+        for s, (a, b) in zip(sections, bodies):
+            s.box("paint_black", -bw / 2 + 0.1, bw / 2 - 0.1, deck - 0.3, deck, a, b)
+            s.taper(liv.get("roof", liv["body"]), bw, bw - 0.6, H - 0.3, H, a + 0.05, b - 0.05, a + 0.15, b - 0.15)
             for sz in (a + 0.05, b - 0.08):  # the end walls
-                m.box(liv["body"], -bw / 2, bw / 2, deck, H - 0.3, sz, sz + 0.03)
+                s.box(liv["body"], -bw / 2, bw / 2, deck, H - 0.3, sz, sz + 0.03)
             for k in range(levels):
                 y0 = deck + k * tier  # this deck's floor
-                m.box("paint_grey", -bw / 2 + 0.05, bw / 2 - 0.05, y0, y0 + 0.1, a + 0.08, b - 0.08)
+                s.box("paint_grey", -bw / 2 + 0.05, bw / 2 - 0.05, y0, y0 + 0.1, a + 0.08, b - 0.08)
                 top = y0 + tier if k < levels - 1 else H - 0.3
-                side_boxes(m, liv["body"], W, y0, y0 + 0.4, a + 0.05, b - 0.05, proud=0.012)  # the rail below the openings
-                side_boxes(m, liv["body"], W, top - 0.25, top, a + 0.05, b - 0.05, proud=0.012)  # and above them
+                side_boxes(s, liv["body"], W, y0, y0 + 0.4, a + 0.05, b - 0.05, proud=0.012)  # the rail below the openings
+                side_boxes(s, liv["body"], W, top - 0.25, top, a + 0.05, b - 0.05, proud=0.012)  # and above them
                 for j in range(int((b - a) / 1.6) + 1):  # posts between the openings
                     zz = a + 0.05 + j * 1.6
                     if zz < b - 0.1:
-                        side_boxes(m, liv["body"], W + 0.02, y0, top, zz - 0.05, zz + 0.05, proud=0.015)
+                        side_boxes(s, liv["body"], W + 0.02, y0, top, zz - 0.05, zz + 0.05, proud=0.015)
         carh = min(1.3, tier - 0.3)
-        for (k, zc), share, i in zip(slots, shares, range(len(slots))):
-            node = m.child(f"load-{share}", (0.0, 0.0, 0.0))
+        for (s, k, zc), share, i in zip(slots, shares, range(len(slots))):
+            node = s.child(f"load-{share}", (0.0, 0.0, 0.0))
             load_car(node, CAR_PAINTS[i % len(CAR_PAINTS)], zc, facing=1, y=deck + k * tier + 0.1, H=carh)
         if units == 1:
             for zs in (-1, 1):
                 truck(m, zs * (hl - 2.8), gauge, 2, r, spacing)
-        else:  # the two halves share the middle bogie
-            for z in (hl - 2.2, 0.0, -hl + 2.2):
-                truck(m, z, gauge, 2, r, spacing)
-            m.box("rubber", -bw / 2 + 0.2, bw / 2 - 0.2, deck + 0.1, H - 0.4, -0.16, 0.16)
-        ends_gear(m, L, coupling)
+            ends_gear(m, L, coupling)
+        else:
+            gangway = next(c for name, _, c in m.children if name == "bellows-1")
+            gangway.box("rubber", -bw / 2 + 0.2, bw / 2 - 0.2, deck + 0.1, H - 0.4, -0.16, 0.16)
+            for s, end in zip(sections, (1, -1)):
+                ends_gear(s, L, coupling, (end,))
     return build
 
 
 def box_loco(L, W, H, liv, gauge, coupling, trucks=(2, 2), electric=True, nose=0.0, twin=False, r=0.55, shoes=False):
     """A main-line freight locomotive with a cab at each end (a box or a raked nose), its bogies of two or
-    three axles; `twin` two permanently coupled halves, each with one cab (an eight-axle heavy-haul locomotive);
+    three axles; `twin` two permanently coupled halves, each with one cab (an eight-axle heavy-haul locomotive),
+    each a body section on its half of the bogies, with a drawbar and a gangway hung between them (#1736);
     `shoes` third-rail shoes on its outer bogies, for a locomotive that also runs on a third rail (#967)."""
     def build(m):
         hl = L / 2
         floor = 1.3
         gear = 0.62
+        spacing = 2.6 if max(trucks) == 2 else 1.9
+        edge = r + spacing * (max(trucks) - 1) / 2 + (1.2 if twin else 1.7)
+        span = hl - edge
+        n = len(trucks)
+        bogies = [span - i * 2 * span / (n - 1) for i in range(n)]  # the middle of each, front first
         if twin:
-            units = [(0.3, hl - gear, 1), (-hl + gear, -0.3, -1)]
+            # Each half runs on bogies of its own, so on a curve's start their ends stand apart sideways: a drawbar
+            # pivoted under both ends takes that up, and turns the gangway with it. The gap of 0.6 m is enough for square ends.
+            front, link, rear = split(m, [0.9, -0.9], [bogies[:n // 2], [], bogies[n // 2:]], cut=0)
+            units = [(front, 0.3, hl - gear, 1), (rear, -hl + gear, -0.3, -1)]
+            link.box("paint_black", -0.12, 0.12, 0.92, 1.1, -0.9, 0.9)
+            link.box("paint_black", -0.55, 0.55, floor + 0.15, floor + 2.05, -0.45, 0.45)  # its ends inside the bodies
+            for z in (-0.2, 0.0, 0.2):
+                link.box("rubber", -0.6, 0.6, floor + 0.1, floor + 2.1, z - 0.05, z + 0.05)  # the gangway's folds
         else:
-            units = [(-hl + gear, hl - gear, 0)]
+            units = [(m, -hl + gear, hl - gear, 0)]
         pans = []
-        for z0, z1, end in units:
+        for s, z0, z1, end in units:
             a = z0 + (nose if end <= 0 else 0)
             b = z1 - (nose if end >= 0 else 0)
-            body(m, a, b, W, floor, H, liv)
-            m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, floor, z0, z0 + 0.6)
-            m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, floor, z1 - 0.6, z1)
+            body(s, a, b, W, floor, H, liv)
+            s.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, floor, z0, z0 + 0.6)
+            s.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, floor, z1 - 0.6, z1)
             for zs, sgn in ([(b, 1)] if end == 1 else [(a, -1)] if end == -1 else [(b, 1), (a, -1)]):
                 if nose:
-                    cab_slope(m, zs, sgn, nose, W, floor, H, liv)
+                    cab_slope(s, zs, sgn, nose, W, floor, H, liv)
                 else:
-                    cab_flat(m, zs, sgn, W, floor, H, liv)
-            if end:  # the gangway between the halves
-                inner = z0 if end == 1 else z1
-                m.box("rubber", -0.6, 0.6, floor + 0.1, floor + 2.1, *sorted((inner, inner - end * 0.32)))
+                    cab_flat(s, zs, sgn, W, floor, H, liv)
             if b - a > 8:
-                side_boxes(m, "paint_grey", W, floor + 1.2, floor + 2.0, a + 3.0, b - 3.0)  # louvres
+                side_boxes(s, "paint_grey", W, floor + 1.2, floor + 2.0, a + 3.0, b - 3.0)  # louvres
             if electric:
                 pans += [a + 4.0, b - 4.0] if not end else [a + 4.0] if end == 1 else [b - 4.0]
             else:
                 mid = (a + b) / 2
                 for dz in (-2.5, 0.0, 2.5):
-                    m.cbox("paint_grey", 0, mid + dz, 1.0, 1.0, H, H + 0.12)  # radiator fans
-                m.box("paint_black", -0.25, 0.25, H, H + 0.3, mid + 3.6, mid + 4.2)  # exhaust
-        if pans:
+                    s.cbox("paint_grey", 0, mid + dz, 1.0, 1.0, H, H + 0.12)  # radiator fans
+                s.box("paint_black", -0.25, 0.25, H, H + 0.3, mid + 3.6, mid + 4.2)  # exhaust
+        if pans and twin:  # one on each half, turning with it, still named for its end
+            for (s, *_), z, name in zip(units, pans, ("pantograph+z", "pantograph-z")):
+                pantograph(s, z, H, H + 0.7, name)
+        elif pans:
             pantographs(m, pans, H, H + 0.7)
-        spacing = 2.6 if max(trucks) == 2 else 1.9
-        edge = r + spacing * (max(trucks) - 1) / 2 + (1.2 if twin else 1.7)
-        span = hl - edge
-        n = len(trucks)
         for i, axles in enumerate(trucks):
-            z = span - i * 2 * span / (n - 1)
-            truck(m, z, gauge, axles, r, spacing)
+            s = units[0 if i < n // 2 or not twin else 1][0]
+            truck(s, bogies[i], gauge, axles, r, spacing)
             if shoes and i in (0, n - 1):
-                shoe(m, z, W, gauge)
-        if not electric:  # fuel tank between the bogies
+                shoe(s, bogies[i], W, gauge)
+        half = r + spacing * (max(trucks) - 1) / 2 + 0.4  # a bogie's half length, and room beside it
+        if not electric and twin:  # a fuel tank between each two bogies of a half
+            for (s, *_), zs in zip(units, (bogies[:n // 2], bogies[n // 2:])):
+                for ahead, behind in zip(zs, zs[1:]):
+                    if ahead - behind - 2 * half > 0.8:
+                        s.box("paint_black", -W / 2 + 0.4, W / 2 - 0.4, 0.5, 0.85, behind + half, ahead - half)
+        elif not electric:  # fuel tank between the bogies
             inner = span - 2 * span / (n - 1) if n > 2 else span
             gap = inner - r - spacing * (max(trucks) - 1) / 2 - 0.4
             if gap > 1.0:
                 m.box("paint_black", -W / 2 + 0.4, W / 2 - 0.4, 0.5, 0.85, -gap, gap)
-        ends_gear(m, L, coupling)
+        for s, _, _, end in units:
+            ends_gear(s, L, coupling, (end,) if end else (-1, 1))
     return build
 
 
@@ -4394,17 +4461,16 @@ def ct_megafret(boxes):
         L = 36.44
         hl = L / 2
         deck = 0.825
-        for zs in (-1, 1):
+        sections = twin_wagon(m, hl - 1.9, STANDARD, 0.365)  # each platform turns over the middle bogie (#1341)
+        for s, zs in zip(sections, (1, -1)):
             a, b = sorted((zs * 0.4, zs * (hl - 0.9)))
-            m.box("ct_dark_grey", -1.3, 1.3, deck - 0.3, deck, a, b)
+            s.box("ct_dark_grey", -1.3, 1.3, deck - 0.3, deck, a, b)
             for sx in (-1, 1):
-                m.box("ct_dark_grey", *sorted((sx * 1.3, sx * 1.4)), deck - 0.5, deck + 0.05, a, b)
-        for z in (hl - 1.9, 0.0, -hl + 1.9):
-            truck(m, z, STANDARD, 2, 0.365, 1.8)
-        for zs, (length, h, mat), share in zip((1, -1), boxes, slot_shares(len(boxes))):  # a box on each platform, each a load node (#944)
+                s.box("ct_dark_grey", *sorted((sx * 1.3, sx * 1.4)), deck - 0.5, deck + 0.05, a, b)
+            ends_gear(s, L, BUFFERS, (zs,))
+        for s, zs, (length, h, mat), share in zip(sections, (1, -1), boxes, slot_shares(len(boxes))):  # a box on each platform, each a load node (#944)
             zc = zs * (hl / 2 + 0.2)
-            m.child(f"load-{share}", (0.0, 0.0, 0.0)).box(mat, -1.22, 1.22, deck, deck + h, zc - length / 2, zc + length / 2)
-        ends_gear(m, L, BUFFERS)
+            s.child(f"load-{share}", (0.0, 0.0, 0.0)).box(mat, -1.22, 1.22, deck, deck + h, zc - length / 2, zc + length / 2)
     return build
 
 

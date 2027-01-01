@@ -1,13 +1,16 @@
 {
   "format": 3,
   "requires": ["landmark", "units"],
-  "name": "Tsing Ma Bridge",
+  "name": "Lantau Link",
   "author": "OpenSquare",
+  "description": "Hong Kong's way to Lantau and its airport, opened in 1997, as one landmark: the Tsing Ma Bridge, the longest suspension bridge for road and rail when it opened, the viaduct over Ma Wan and the cable-stayed Kap Shui Mun Bridge.",
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Tsing Ma Bridge", "unique": true, "location": {"latitude": 22.3508334, "longitude": 114.0730109, "osm": "way/635348630"}, "since": "1997-05", "build_price_eur": 1350000000, "rebuild_price_eur": 1350000000},
+  "landmark": {"real_name": "Lantau Link", "unique": true, "location": {"latitude": 22.3508334, "longitude": 114.0730109, "osm": "way/635348630"}, "since": "1997-05", "build_price_eur": 1660000000, "rebuild_price_eur": 1660000000},
   "units": [
-    {"id": "whole", "asset": "core.landmarks-east-asia/tsing-ma-bridge", "at": {"latitude": 22.3508334, "longitude": 114.0730109, "heading_deg": 73.3}}
+    {"id": "kap-shui-mun-bridge", "asset": "core.landmarks-east-asia/kap-shui-mun-bridge", "at": {"latitude": 22.3440108, "longitude": 114.055258, "heading_deg": 54.84}},
+    {"id": "ma-wan-viaduct", "asset": "core.landmarks-east-asia/ma-wan-viaduct", "at": {"latitude": 22.3471669, "longitude": 114.0606405, "heading_deg": 64.89}},
+    {"id": "tsing-ma-bridge", "asset": "core.landmarks-east-asia/tsing-ma-bridge", "at": {"latitude": 22.3508334, "longitude": 114.0730109, "heading_deg": 73.3}}
   ]
 }

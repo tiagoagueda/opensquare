@@ -88,11 +88,44 @@ namespace OpenSquare.Core.Air
         /// <summary>The guests who sleep at an airport's hotels the night that starts on a day.</summary>
         public static int GuestsTonight(Airport airport, int day, uint seed)
         {
-            var parties = new List<TouristParty>();
-            InTown(airport, day, seed, parties);
-            int n = 0;
-            foreach (TouristParty p in parties) n += p.LeavesToday ? 0 : p.Guests;
-            return n;
+            var let = new RoomsLet();
+            AddNight(airport, day, seed, ref let);
+            return let.Guests;
+        }
+
+        /// <summary>
+        /// What the hotels of every airport let the night that starts on a day, for the tourist tax (issue #1728,
+        /// <see cref="EconomyServices.AirportRooms"/>): a room a party, as their rooms are counted
+        /// (<see cref="PartiesPerDay"/>), and none for who leaves that day.
+        /// </summary>
+        public static RoomsLet Night(AirportBook book, int day, uint seed)
+        {
+            var let = new RoomsLet();
+            if (book == null) return let;
+            foreach (Airport a in book.All) AddNight(a, day, seed, ref let);
+            return let;
+        }
+
+        static void AddNight(Airport airport, int day, uint seed, ref RoomsLet let)
+        {
+            if (airport?.Plan == null) return;
+            List<TouristParty> parties = null;
+            foreach (AirportPart hotel in airport.Plan.Of(AirportPartKind.Hotel))
+            {
+                if (!hotel.IsOpenOn(day)) continue;
+                if (parties == null) InTown(airport, day, seed, parties = new List<TouristParty>());
+                int rooms = hotel.Count > 0 ? hotel.Count : DefaultRooms, taken = 0;
+                foreach (TouristParty p in parties)
+                {
+                    if (p.HotelId != hotel.Id || p.LeavesToday) continue;
+                    taken++;
+                    let.Guests += p.Guests;
+                }
+
+                let.Hotels++;
+                let.Rooms += rooms;
+                let.OccupiedRooms += Math.Min(taken, rooms); // the draw may pass a very small hotel's rooms
+            }
         }
 
         static ulong Draw(uint seed, int airport, int hotel, int day, int party)

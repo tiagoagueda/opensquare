@@ -216,14 +216,16 @@ namespace OpenSquare.Tests
         [Test]
         public void OnlyWhatThisVersionHasIsBuilt()
         {
-            Assert.That(Check(Store(FreightStorageKind.Tank, step: 1_000, product: TankProduct.Oil)).Allowed, Is.False);
-            Assert.That(Check(Store(FreightStorageKind.Shed, flags: PlaceFlags.DangerousGoods)).Allowed, Is.False);
+            Assert.That(Check(Store(FreightStorageKind.Tank, step: 1_000, product: TankProduct.Oil)).Allowed, Is.True);
+            Assert.That(Check(Store(FreightStorageKind.Shed, flags: PlaceFlags.DangerousGoods)).Allowed, Is.True);
             Assert.That(Check(Store(FreightStorageKind.CarPark, flags: PlaceFlags.Reefer)).Allowed, Is.False);
             Assert.That(Check(Store(FreightStorageKind.Shed, product: TankProduct.Oil)).Allowed, Is.False);
             Assert.That(Check(Store(FreightStorageKind.Shed, width: float.NaN)).Allowed, Is.False);
-            FreightPlaceRules.Set(FreightFixtures.AllKinds());
-            Assert.That(Check(Store(FreightStorageKind.Tank, step: 1_000, product: TankProduct.Oil)).Allowed, Is.True);
             Assert.That(Check(Store(FreightStorageKind.Tank, step: 1_000)).Allowed, Is.False, "a tank is for something");
+            FreightPlaceRules none = FreightPlaceRules.Default();
+            none.Of(FreightStorageKind.Tank).Enabled = false;
+            FreightPlaceRules.Set(none);
+            Assert.That(Check(Store(FreightStorageKind.Tank, step: 1_000, product: TankProduct.Oil)).Allowed, Is.False, "a ruleset may do without");
         }
 
         [Test]

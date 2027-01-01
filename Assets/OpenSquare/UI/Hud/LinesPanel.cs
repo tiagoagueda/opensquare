@@ -308,18 +308,24 @@ namespace OpenSquare.UI
 
             if (info.Running != null && info.Running.LegMetres.Count > 0)
             {
-                info.Geometry = LineGeometry.FromLegs(info.Mode, info.Running.LegMetres, info.Running.LegSeconds, info.Running.PlannedDwell, info.Running.Termini.Count, info.Running.TerminiWithoutLoop.Count);
+                info.Geometry = info.Running.RoundGeometry;
             }
             else
             {
                 // Not running yet: from the stops, as the service would plan it.
                 double metres = 0;
                 int n = info.Stops.Count;
-                bool loop = line.Shape == (byte)LineShape.Loop;
+                bool loop = line.Shape == (byte)LineShape.Loop && !line.LeavesMap;
                 for (int i = 0; i + 1 < n; i++) metres += math.distance(info.Stops[i].xz, info.Stops[i + 1].xz);
+                if (line.LeavesMap && n > 0)
+                {
+                    metres += math.distance(info.Stops[n - 1].xz, line.OutsideAt); // out to the map edge, its far terminus
+                    n++;
+                }
+
                 metres = loop && n > 1 ? metres + math.distance(info.Stops[n - 1].xz, info.Stops[0].xz) : metres * 2;
                 int calls = loop ? n : Math.Max(1, 2 * n - 2);
-                info.Geometry = LineGeometry.FromStraightLine(info.Mode, metres, calls, loop ? 1 : 2, BusService.RunningSpeed, BusService.StreetDetour);
+                info.Geometry = LineGeometry.FromStraightLine(info.Mode, metres, calls, loop ? 1 : 2, BusService.RunningSpeed, BusService.StreetDetour, line.OutsideKm);
             }
 
             info.Geometry.Fare = LineFares.Get(em, e); // its planned stops by its fare check (#1556)
@@ -466,6 +472,12 @@ namespace OpenSquare.UI
                 Button b = Toggle(icon, null, info.Line.OperatorId == id, () => CommandQueue.Enqueue(new SetBusLineServiceCommand(number, operatorId: id)));
                 // TRANSLATORS: A tooltip in the lines panel. {0} is the t
                 b.tooltip = Translations.T("Run by: {0}", Translations.T(op.Name));
+                string refusal = TransportEditor.OperatorReason(id);
+                int price = Simulation.Economy.CompanyBooks.PriceBp(id);
+                b.SetEnabled(refusal == null || info.Line.OperatorId == id);
+                if (refusal != null) b.tooltip += "\n" + Translations.T(refusal);
+                // TRANSLATORS: A line of a tooltip on an operator that went insolvent before. {0} is a percentage
+                else if (price > 10_000) b.tooltip += "\n" + Translations.T("Asks {0} more since its insolvency", DisplayUnits.Permille((price - 10_000) / 10));
                 head.Add(b);
             }
 
@@ -478,7 +490,14 @@ namespace OpenSquare.UI
             // A line its depot cannot reach every stop of runs nothing: say which leg is cut.
             if (info.Running?.CutReason != null)
             {
-                m_Detail.Add(CutCard(info.Running));
+                VisualElement cutCard = CutCard(info.Running);
+                bool fromAnother = false;
+                if (TryWorld(out EntityManager cutEm, out _) && TransportSystem.Of(cutEm.World) is TransportSystem cutTransport && cutTransport.SplitReason(number, out fromAnother) == null) // #1816
+                {
+                    cutCard.Add(Ui.IconButton(IconKind.Split, TransportSystem.SplitLabel(fromAnother), () => CommandQueue.Enqueue(new SplitBusLineCommand(number))));
+                }
+
+                m_Detail.Add(cutCard);
             }
 
             AddStanding(info); // #1338, #1339
@@ -504,12 +523,11 @@ namespace OpenSquare.UI
             // One too big for the track's loading gauge is left out of these and shown greyed below, with the reason (#966).
             IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.ChoicesForLine(info.Type).Where(t =>
                 t.Id == info.Type.Id || ((!today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)) && TransitVehicleCatalog.LoadingGaugeRefusal(t) == null));
-            // The price of a single ticket, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
+            // The price of a single ticket for the usual ride, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
             long ticketCents = 0;
             if (TryWorld(out EntityManager fareEm, out _))
             {
-                FareRules fares = FareState.Effective(fareEm, TransitRules.Current.Fares);
-                ticketCents = fares.Kind == FareKind.Free ? 0 : fares.SingleCents;
+                ticketCents = FareState.Effective(fareEm, TransitRules.Current.Fares).TypicalSingle(info.Geometry.OnMapKm * 1000.0);
             }
 
             foreach (FleetEstimate e in FleetEstimate.Compare(info.Geometry, info.Timetable, choices))
@@ -841,15 +859,8 @@ namespace OpenSquare.UI
             return row;
         }
 
-        /// <summary>Money in thousands or millions, for small cards: 840k, 1.2M.</summary>
-        static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened); // the ruleset's currency (#772)
-
-        static string Shortened(double amount) =>
-            // TRANSLATORS: A text in the lines panel. {0} is a number
-            amount >= 1_000_000 ? Translations.T("{0}M", DisplayUnits.Number(amount / 1_000_000, "0.0"))
-            // TRANSLATORS: A text in the lines panel. {0} is a number
-            : amount >= 1_000 ? Translations.T("{0}k", DisplayUnits.Number(amount / 1_000, "0"))
-            : DisplayUnits.Number(amount, "0");
+        /// <summary>Money kept short, for small cards: 840k, 1.2M.</summary>
+        static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0); // the game's currency (#772)
 
         // ---------- Timetable ----------
 
@@ -1113,26 +1124,14 @@ namespace OpenSquare.UI
             }
 
             float3 centre = ViewCentre();
-            float best = 300f;
-            float3? found = null;
-            foreach ((Entity _, TransportFacility f) in TransportEditor.Facilities(em))
-            {
-                TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
-                float d = math.distance(f.Position.xz, centre.xz);
-                if (type != null && type.IsStop && d < best)
-                {
-                    best = d;
-                    found = f.Position;
-                }
-            }
-
-            if (found == null)
+            Entity line = TransportEditor.FindLine(em, number);
+            if (line == Entity.Null || !TransportEditor.NearestLineStop(em, centre, 300f, em.GetComponentData<BusLine>(line).Mode, out float3 found))
             {
                 return;
             }
 
             var list = new List<float3>(stops);
-            list.Insert(index + 1, found.Value);
+            list.Insert(index + 1, found);
             SetStops(number, list);
         }
 

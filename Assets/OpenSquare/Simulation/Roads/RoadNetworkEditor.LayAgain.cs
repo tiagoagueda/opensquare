@@ -41,12 +41,15 @@ namespace OpenSquare.Simulation.Roads
             public RoadVerticalMode Vertical;
             public bool Road;
             public float Takes, HalfWidth;
+
+            /// <summary>The sides traffic kept to on it (#1729).</summary>
+            public Core.Setup.TrafficSides Sides;
         }
 
         static readonly SaveSection[] s_LayAgain =
         {
             new RoadSaveSection(), new JunctionSaveSection(), new TunnelSaveSection(), new RoadWorksSaveSection(), new ModalFilterSaveSection(), new LaneControlSaveSection(),
-            new SharedStructureSaveSection(),
+            new SharedStructureSaveSection(), new PathTunnelHoursSaveSection(),
         };
 
         /// <summary>Writes <paramref name="segments"/>, still built, for <see cref="LayAgain"/>.</summary>
@@ -74,6 +77,7 @@ namespace OpenSquare.Simulation.Roads
                 to.Write(section.Network == TrackNetwork.Road);
                 to.Write(Freight.FreightQueries.RoomOf(section, section.HalfWidth));
                 to.Write(section.HalfWidth);
+                to.Write(SegmentSidesSaveSection.Pack(SegmentSides.Of(em, e)));
             }
 
             Freight.FreightStood.Write(em, segments, to);
@@ -136,6 +140,7 @@ namespace OpenSquare.Simulation.Roads
                     Road = from.ReadBoolean(),
                     Takes = from.ReadSingle(),
                     HalfWidth = from.ReadSingle(),
+                    Sides = SegmentSidesSaveSection.Unpack(from.ReadByte()),
                 });
             }
 
@@ -163,7 +168,8 @@ namespace OpenSquare.Simulation.Roads
                 // Nor through a goods terminal built there since, as any track laid (#1646).
                 bool separate = t.Vertical.Elevates() || t.Vertical.Tunnels();
                 if ((Freight.FreightGuard.CrossingRefusal(em, t.Curve, t.Curve.A.y, t.Curve.D.y, separate, t.Road, t.Takes, t.HalfWidth, stood) ??
-                     Freight.FreightZones.RoadRefusal(em, t.Curve, t.Curve.A.y, t.Curve.D.y, separate, t.HalfWidth)) is string goods) return goods;
+                     (t.Road ? Freight.FreightZones.RoadAgainRefusal(em, t.Curve, t.Curve.A.y, t.Curve.D.y, separate, t.HalfWidth, stood) : null) ??
+                     AirportRefusal(em, t.Curve, t.HalfWidth, separate)) is string goods) return goods;   // nor over an airport's ground (#1703)
             }
 
             var touched = new HashSet<Entity>();
@@ -235,6 +241,7 @@ namespace OpenSquare.Simulation.Roads
                 if (Indexed(em)) IndexSegment(segment, s.Curve);
                 StreetNameEditor.Carry(em, t.Name.Length > 0 ? t.Name : null, t.Street, segment);
                 if (t.Walled) WallsAgain(em, segment);
+                SegmentSides.Set(em, segment, t.Sides);
                 if (t.Role == Core.Freight.FreightTrackRole.None) continue;
                 Freight.FreightEditor.PutRole(em, segment, t.Role);
                 Freight.FreightQueries.Changed();

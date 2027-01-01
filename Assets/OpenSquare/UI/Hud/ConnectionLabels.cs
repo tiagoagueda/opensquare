@@ -101,11 +101,12 @@ namespace OpenSquare.UI
             if (camera == null || s_Layer.panel == null) return;
 
             s_Placed.Clear();
+            bool inTunnel = OpenSquare.Presentation.Underground.TunnelPresenter.CameraInside;   // they would show through its lining (#1679)
             foreach ((VisualElement label, float3 at) in s_Labels)
             {
                 Vector3 world = at;
                 Vector3 viewport = camera.WorldToViewportPoint(world);
-                bool visible = viewport.z > 0f && viewport.x > -0.05f && viewport.x < 1.05f && viewport.y > -0.05f && viewport.y < 1.05f;
+                bool visible = !inTunnel && viewport.z > 0f && viewport.x > -0.05f && viewport.x < 1.05f && viewport.y > -0.05f && viewport.y < 1.05f;
                 label.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!visible) continue;
                 Vector2 local = s_Layer.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(s_Layer.panel, world, camera));

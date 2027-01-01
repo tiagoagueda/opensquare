@@ -119,6 +119,12 @@ namespace OpenSquare.Tests
             Assert.That(plan.VehiclesFor(1200), Is.EqualTo(3));
             Assert.That(plan.HeadwayWith(3, 480), Is.EqualTo(920), "three buses can only come every 15 1/3 minutes");
             Assert.That(plan.HeadwayWith(10, 480), Is.EqualTo(480));
+
+            // People get off and on during the rest at a terminus (#1707): the longer of the stop and the rest, not both.
+            Assert.That(new ServicePlan(TransitMode.Bus, 2400f, 2, 0, stopSeconds: 30f).CycleSeconds, Is.EqualTo(2700f));
+            Assert.That(new ServicePlan(TransitMode.Bus, 2400f, 2, 0, stopSeconds: 200f).CycleSeconds, Is.EqualTo(2400f), "a stop longer than the rest");
+            Assert.That(new ServicePlan(TransitMode.Bus, 2400f, 2, 0, leavesMap: true, stopSeconds: 30f).CycleSeconds, Is.EqualTo(2550f), "one rest in town");
+            Assert.That(new ServicePlan(TransitMode.Bus, 2400f, 2, 0, stopSeconds: 30f).LayoverSeconds, Is.EqualTo(180), "the rest itself is as long as it was");
             Assert.That(ServicePlan.Spares(6), Is.EqualTo(1));
             Assert.That(ServicePlan.Spares(25), Is.EqualTo(3));
 
@@ -321,6 +327,34 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void LateBoardersAtATerminusBelongToTheCallAlreadyCounted()
+        {
+            // #1345: a vehicle calls at the terminus, rests there and takes on those who came meanwhile as it leaves.
+            var book = new TransitStatsBook();
+            book.Roll(100);
+            LineDayStats s = book.Line(1);
+            void Call(int before, int late)
+            {
+                book.RecordCall(1, 8, new StopCall { Boarded = before, Load = before }, 0f, 70, 90, 1000f);
+                book.RecordLeg(1, 5, 2, 0, new StopCall { Boarded = before, Load = before }, 70);
+                book.RecordCall(1, 8, new StopCall { Boarded = late, Load = before + late }, 0f, 70, 90, 1000f, late: true);
+                book.RecordLeg(1, 5, 2, 0, new StopCall { Boarded = late, Load = before + late }, 70, late: true);
+            }
+
+            Call(20, 10);
+            Assert.That(s.Calls[8], Is.EqualTo(1), "one call, not two");
+            Assert.That(s.TotalBoardings, Is.EqualTo(30), "with all its riders");
+            Assert.That(s.CrowdedCalls[8], Is.EqualTo(0));
+            Assert.That((s.PassengerKm[8], s.PlaceKm[8]), Is.EqualTo((30.0, 90.0)), "all of them ride the leg, on the vehicle's places once (#1707)");
+
+            Call(60, 20);
+            Assert.That((s.Calls[8], s.CrowdedCalls[8], s.LegCrowded[0]), Is.EqualTo((2, 1, 1)), "the late boarders fill it above comfort");
+            Call(75, 5);
+            Assert.That((s.Calls[8], s.CrowdedCalls[8], s.LegCrowded[0]), Is.EqualTo((3, 2, 2)), "crowded before them: counted once");
+            Assert.That(s.LegCalls[0], Is.EqualTo(3));
+        }
+
+        [Test]
         public void StatisticsShowLoadsPeaksAndModeShares()
         {
             var book = new TransitStatsBook();
@@ -398,6 +432,14 @@ namespace OpenSquare.Tests
             Assert.That(kerb.Book(110, 50, out ulong w3, out bool dp), Is.EqualTo(160));
             Assert.That(dp, Is.True, "the loading zone is taken: it double-parks");
             Assert.That(w3, Is.EqualTo(0));
+
+            BaySchedule open = BaySchedule.Open(BayKind.Dock);
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.That(open.Book(100, 50, out ulong w, out bool d, out BayBooking booking), Is.EqualTo(150), "room for all (#2119)");
+                Assert.That((w, d), Is.EqualTo((0UL, false)));
+                Assert.That(open.Cancel(booking), Is.False, "nothing to give back");
+            }
         }
 
         /// <summary>

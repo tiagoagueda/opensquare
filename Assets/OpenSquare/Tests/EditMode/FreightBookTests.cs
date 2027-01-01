@@ -305,9 +305,10 @@ namespace OpenSquare.Tests
         {
             RailFreightBook a = Book();
             a.Consign(Load(1, 40_000, "fuel", (StockClass)200));
-            Assert.Throws<InvalidDataException>(() => Bytes(a, 3));
-            Assert.Throws<InvalidDataException>(() => Read(Bytes(a, 1), 3));
+            Assert.Throws<InvalidDataException>(() => Bytes(a, RailFreightBook.BookLayout + 1));
+            Assert.Throws<InvalidDataException>(() => Read(Bytes(a, 1), RailFreightBook.BookLayout + 1));
             Assert.Throws<InvalidDataException>(() => Read(Bytes(a, 2), 2), "no such class");
+            Assert.Throws<InvalidDataException>(() => Read(Bytes(a, 3), 3), "no such class");
         }
 
         [Test]

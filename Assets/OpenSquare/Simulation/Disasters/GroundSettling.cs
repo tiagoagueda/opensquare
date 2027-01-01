@@ -70,9 +70,10 @@ namespace OpenSquare.Simulation.Disasters
             return GroundMove.Of(change, span);
         }
 
-        static void Wreck(EntityManager em, Entity e, DisasterHazard cause, int disasterId, ref GroundSettled settled)
+        /// <summary><paramref name="broken"/>: of a road, the stretches to rebuild; null for all of the thing.</summary>
+        static void Wreck(EntityManager em, Entity e, DisasterHazard cause, int disasterId, ref GroundSettled settled, LengthSpans broken = null)
         {
-            DamageOutcome o = DisasterDamage.Hit(em, e, 1000, cause, disasterId, raise: true);
+            DamageOutcome o = DisasterDamage.HitLength(em, e, 1000, broken, cause, disasterId, raise: true);
             settled.Damage.Add(o);
             if (o.Worse) settled.Wrecked++;
         }
@@ -154,8 +155,16 @@ namespace OpenSquare.Simulation.Disasters
                 s_Points.Clear();
                 kind.Footprint(em, e, s_Points);
                 if (s_Points.Count == 0 || !AnyCovered(change, s_Points)) continue;
+                bool spared = AlongLength.StationSpared(em, e, change.At(s_Points[0].x, s_Points[0].z));
+                if (spared)
+                {
+                    Entrances(em, e, change); // an underground station is hurt at its stair heads (#1818)
+                    changed = true;
+                }
+
                 GroundMove move = MoveOf(change, s_Points);
-                if (!kind.Rigid(em, e)) move.Uneven = 0f;
+                if (spared || !kind.Rigid(em, e)) move.Uneven = 0f;
+                if (spared) move.Mean = 0f; // it followed the ground already
                 bool tree = kind.Target == DamageTarget.Asset && AssetDamage.IsTree(em, e);
                 GroundOutcome outcome = GroundMoveRules.Decide(tree ? GroundThing.Tree : GroundThing.Structure, move);
                 if (outcome == GroundOutcome.Stays) continue;
@@ -191,9 +200,24 @@ namespace OpenSquare.Simulation.Disasters
         /// <summary>Road and rail: nodes and curves follow the ground; a segment that moved too far, or unevenly, is wrecked (closed for rebuilding).</summary>
         static void Roads(EntityManager em, GroundChange change, DisasterHazard cause, int disasterId, ref GroundSettled settled)
         {
+            // How each segment's points stand on the ground that moved (#1818): ends deep in a tunnel or on a bridge keep their height.
+            var near = new List<(Entity seg, List<GroundPoint> points)>();
+            var held = new HashSet<Entity>();
+            foreach ((ulong _, Entity seg) in Ordered(em, ComponentType.ReadOnly<RoadSegment>()))
+            {
+                RoadSegment s = em.GetComponentData<RoadSegment>(seg);
+                float4 box = AlongLength.Box(s.Curve);
+                if (box.x > change.MaxX + change.Cell || box.z < change.MinX - change.Cell || box.y > change.MaxZ + change.Cell || box.w < change.MinZ - change.Cell) continue;
+                List<GroundPoint> points = AlongLength.Points(em, seg, s, change);
+                near.Add((seg, points));
+                if (GroundReach.Held(points[0])) held.Add(s.Start);
+                if (GroundReach.Held(points[points.Count - 1])) held.Add(s.End);
+            }
+
             var touched = new HashSet<Entity>();
             foreach ((ulong _, Entity node) in Ordered(em, ComponentType.ReadOnly<RoadNode>()))
             {
+                if (held.Contains(node)) continue;
                 RoadNode n = em.GetComponentData<RoadNode>(node);
                 float c = change.At(n.Position.x, n.Position.z);
                 if (!(math.abs(c) >= GroundMoveRules.StaysBelowM)) continue;
@@ -202,39 +226,32 @@ namespace OpenSquare.Simulation.Disasters
                 touched.Add(node);
             }
 
-            var wreck = new List<Entity>();
-            foreach ((ulong _, Entity seg) in Ordered(em, ComponentType.ReadOnly<RoadSegment>()))
+            var wreck = new List<(Entity seg, LengthSpans broken)>();
+            foreach ((Entity seg, List<GroundPoint> points) in near)
             {
                 RoadSegment s = em.GetComponentData<RoadSegment>(seg);
                 Bezier3 curve = s.Curve;
-                s_Points.Clear();
-                for (int k = 0; k <= 4; k++)
-                {
-                    float3 p = curve.Position(k * 0.25f);
-                    s_Points.Add((p.x, p.z));
-                }
-
-                if (!AnyCovered(change, s_Points)) continue;
-                GroundMove move = MoveOf(change, s_Points);
+                GroundMove move = GroundReach.Move(points);
                 GroundOutcome outcome = GroundMoveRules.Decide(GroundThing.Road, move);
                 bool endsMoved = touched.Contains(s.Start) || touched.Contains(s.End);
                 if (outcome == GroundOutcome.Stays && !endsMoved) continue;
                 if (em.Exists(s.Start)) curve.A = em.GetComponentData<RoadNode>(s.Start).Position;
                 if (em.Exists(s.End)) curve.D = em.GetComponentData<RoadNode>(s.End).Position;
-                curve.B.y += change.At(curve.B.x, curve.B.z);
-                curve.C.y += change.At(curve.C.x, curve.C.z);
+                int last = points.Count - 1;
+                if (!GroundReach.Held(points[last / 3])) curve.B.y += change.At(curve.B.x, curve.B.z);
+                if (!GroundReach.Held(points[last - last / 3])) curve.C.y += change.At(curve.C.x, curve.C.z);
                 s.Curve = curve;
                 s.Length = curve.Length();
                 em.SetComponentData(seg, s);
                 touched.Add(s.Start);
                 touched.Add(s.End);
                 settled.Reseated++;
-                if (outcome == GroundOutcome.Wrecked) wreck.Add(seg);
+                if (outcome == GroundOutcome.Wrecked) wreck.Add((seg, GroundReach.Broken(points)));
             }
 
             touched.Remove(Entity.Null);
             if (touched.Count > 0) RoadNetworkEditor.Touch(em, touched);
-            foreach (Entity seg in wreck) Wreck(em, seg, cause, disasterId, ref settled);
+            foreach ((Entity seg, LengthSpans broken) in wreck) Wreck(em, seg, cause, disasterId, ref settled, broken); // only what moved is charged (#1818)
         }
 
         /// <summary>Poles, pylons and joints follow the ground; one that moved too far brings its lines down.</summary>
@@ -242,6 +259,7 @@ namespace OpenSquare.Simulation.Disasters
         {
             bool moved = false;
             var fallen = new HashSet<Entity>();
+            HashSet<Entity> joints = BuriedJoints(em);
             foreach ((ulong _, Entity e) in Ordered(em, ComponentType.ReadOnly<UtilityPoint>()))
             {
                 UtilityPoint p = em.GetComponentData<UtilityPoint>(e);
@@ -254,19 +272,65 @@ namespace OpenSquare.Simulation.Disasters
                 em.SetComponentData(e, p);
                 moved = true;
                 settled.Reseated++;
-                if (outcome == GroundOutcome.Wrecked) fallen.Add(e);
+                if (outcome == GroundOutcome.Wrecked && !joints.Contains(e)) fallen.Add(e);
             }
 
-            if (fallen.Count > 0)
+            // Lines go with their poles; a buried one breaks where the ground is cut down to its trench, and lies safe under what is laid over it (#1818).
+            foreach ((ulong _, Entity line) in Ordered(em, ComponentType.ReadOnly<UtilityLine>()))
             {
-                foreach ((ulong _, Entity line) in Ordered(em, ComponentType.ReadOnly<UtilityLine>()))
-                {
-                    UtilityLine l = em.GetComponentData<UtilityLine>(line);
-                    if (fallen.Contains(l.A) || fallen.Contains(l.B)) Wreck(em, line, cause, disasterId, ref settled);
-                }
+                UtilityLine l = em.GetComponentData<UtilityLine>(line);
+                if (fallen.Contains(l.A) || fallen.Contains(l.B) || DugUp(em, l, (x, z) => change.At(x, z))) Wreck(em, line, cause, disasterId, ref settled);
             }
 
             if (moved) BumpUtilities(em);
+        }
+
+        /// <summary>Points where only buried lines meet: joints in the ground, not poles.</summary>
+        static HashSet<Entity> BuriedJoints(EntityManager em)
+        {
+            var joints = new HashSet<Entity>();
+            var poles = new HashSet<Entity>();
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityLine>());
+            using NativeArray<UtilityLine> lines = q.ToComponentDataArray<UtilityLine>(Allocator.Temp);
+            foreach (UtilityLine l in lines)
+            {
+                HashSet<Entity> into = AlongLength.TrenchOf(l) > 0f ? joints : poles;
+                into.Add(l.A);
+                into.Add(l.B);
+            }
+
+            joints.ExceptWith(poles);
+            return joints;
+        }
+
+        /// <summary>Whether the ground over a buried line is cut down to its trench anywhere along it.</summary>
+        static bool DugUp(EntityManager em, in UtilityLine l, Func<float, float, float> changeAt)
+        {
+            float trench = AlongLength.TrenchOf(l);
+            return trench > 0f && AlongLength.Ends(em, l, out float3 a, out float3 b)
+                && !AlongLength.OnLine(a, b, l.Length, (x, z) => GroundReach.CutsTrench(changeAt(x, z), trench) ? 1 : 0).None;
+        }
+
+        /// <summary>
+        /// The points an underground station left in place is judged by: its stair heads. They follow the ground, and so does the
+        /// ground level it keeps; its rails do not.
+        /// </summary>
+        static void Entrances(EntityManager em, Entity station, GroundChange change)
+        {
+            Transport.TransportFacility f = em.GetComponentData<Transport.TransportFacility>(station);
+            f.Position.y += change.At(f.Position.x, f.Position.z);
+            em.SetComponentData(station, f);
+            if (!em.HasBuffer<Underground.StationEntrance>(station)) return;
+            DynamicBuffer<Underground.StationEntrance> ways = em.GetBuffer<Underground.StationEntrance>(station);
+            if (ways.Length == 0) return;
+            s_Points.Clear();
+            for (int i = 0; i < ways.Length; i++)
+            {
+                Underground.StationEntrance way = ways[i];
+                s_Points.Add((way.Position.x, way.Position.z));
+                way.Position.y += change.At(way.Position.x, way.Position.z);
+                ways[i] = way;
+            }
         }
 
         /// <summary>Trees in the forest stands uprooted or buried where the ground moved more than a tree takes.</summary>
@@ -302,8 +366,10 @@ namespace OpenSquare.Simulation.Disasters
         /// buildings, service buildings, utility and transport facilities, placed assets, lines and poles,
         /// road and rail with their nodes, the forest. What can be damaged is first destroyed, so the toll
         /// counts it, then its record settled and it is taken away. Returns what it removed.
+        /// With <paramref name="moved"/>, how far the ground went down, what lies deeper than that stays (#1818): tunnels,
+        /// underground stations, buried pipes.
         /// </summary>
-        public static GroundSettled ClearBowl(EntityManager em, float x, float z, float radiusM, DisasterHazard cause, int disasterId)
+        public static GroundSettled ClearBowl(EntityManager em, float x, float z, float radiusM, DisasterHazard cause, int disasterId, GroundChange moved = null)
         {
             var settled = new GroundSettled();
             if (!(radiusM > 0f)) return settled;
@@ -352,9 +418,10 @@ namespace OpenSquare.Simulation.Disasters
                     s_Points.Clear();
                     kind.Footprint(em, e, s_Points);
                     if (s_Points.Count == 0 || !In(s_Points[0].x, s_Points[0].z)) continue;
+                    if (moved != null && AlongLength.StationSpared(em, e, moved.At(s_Points[0].x, s_Points[0].z))) continue;
                     settled.Damage.Add(DisasterDamage.Hit(em, e, 1000, cause, disasterId, raise: true));
                     DisasterDamage.Going(em, e);
-                    kind.Remove(em, e);
+                    if (em.Exists(e)) kind.Remove(em, e); // a tree is uprooted by the blow itself
                     settled.Removed++;
                     removed = true;
                 }
@@ -362,19 +429,35 @@ namespace OpenSquare.Simulation.Disasters
                 if (removed) kind.Changed(em);
             }
 
-            // Lines with an end in the bowl, then the poles and joints in it.
+            // Lines with an end in the bowl, then the poles and joints in it; of the buried ones, those dug up.
             var points = new HashSet<Entity>();
+            HashSet<Entity> joints = moved != null ? BuriedJoints(em) : new HashSet<Entity>();
+            var dugUp = new HashSet<Entity>();
+            var pipesLeft = new HashSet<Entity>();
             foreach ((ulong _, Entity e) in Ordered(em, ComponentType.ReadOnly<UtilityPoint>()))
             {
                 UtilityPoint p = em.GetComponentData<UtilityPoint>(e);
-                if (In(p.Position.x, p.Position.z)) points.Add(e);
+                if (In(p.Position.x, p.Position.z) && !joints.Contains(e)) points.Add(e);
             }
 
             bool lines = false;
             foreach ((ulong _, Entity e) in Ordered(em, ComponentType.ReadOnly<UtilityLine>()))
             {
                 UtilityLine l = em.GetComponentData<UtilityLine>(e);
-                if (!points.Contains(l.A) && !points.Contains(l.B)) continue;
+                bool dug = moved != null && DugUp(em, l, (px, pz) => In(px, pz) ? moved.At(px, pz) : 0f);
+                if (!dug && !points.Contains(l.A) && !points.Contains(l.B))
+                {
+                    pipesLeft.Add(l.A);
+                    pipesLeft.Add(l.B);
+                    continue;
+                }
+
+                if (dug)
+                {
+                    dugUp.Add(l.A);
+                    dugUp.Add(l.B);
+                }
+
                 settled.Damage.Add(DisasterDamage.Hit(em, e, 1000, cause, disasterId, raise: true));
                 DisasterDamage.Going(em, e);
                 em.DestroyEntity(e);
@@ -386,6 +469,15 @@ namespace OpenSquare.Simulation.Disasters
                 if (em.Exists(p)) em.DestroyEntity(p);
             }
 
+            // Joints in the bowl whose lines are all dug up go with them.
+            foreach (Entity p in dugUp)
+            {
+                if (!joints.Contains(p) || pipesLeft.Contains(p) || !em.Exists(p)) continue;
+                UtilityPoint joint = em.GetComponentData<UtilityPoint>(p);
+                bool ofFacility = joint.Facility != Entity.Null && em.Exists(joint.Facility);
+                if (In(joint.Position.x, joint.Position.z) && !ofFacility) em.DestroyEntity(p);
+            }
+
             if (lines || points.Count > 0) BumpUtilities(em);
 
             // Road and rail with any of it in the bowl; their nodes go when nothing is left at them.
@@ -393,8 +485,7 @@ namespace OpenSquare.Simulation.Disasters
             {
                 if (!em.Exists(seg)) continue;
                 RoadSegment s = em.GetComponentData<RoadSegment>(seg);
-                float3 a = s.Curve.Position(0f), m = s.Curve.Position(0.5f), d = s.Curve.Position(1f);
-                if (!In(a.x, a.z) && !In(m.x, m.z) && !In(d.x, d.z)) continue;
+                if (!Dug(em, seg, s, In, moved)) continue;
                 settled.Damage.Add(DisasterDamage.Hit(em, seg, 1000, cause, disasterId, raise: true));
                 DisasterDamage.Going(em, seg);
                 RoadNetworkEditor.Bulldoze(em, seg);
@@ -418,6 +509,26 @@ namespace OpenSquare.Simulation.Disasters
             }
 
             return settled;
+        }
+
+        /// <summary>Whether any of a road or track in the bowl is dug out with it: not where it lies deep under the crater's floor.</summary>
+        static bool Dug(EntityManager em, Entity seg, in RoadSegment s, Func<float, float, bool> inBowl, GroundChange moved)
+        {
+            Bezier3 curve = s.Curve;
+            if (LengthHit.Along(s.Length, t =>
+                {
+                    float3 p = curve.Position(t);
+                    return inBowl(p.x, p.z) ? 1 : 0;
+                }).None) return false;
+            if (moved == null || !s.Vertical.Tunnels()) return true;
+            List<GroundPoint> points = AlongLength.Points(em, seg, s, moved);
+            for (int k = 0; k < points.Count; k++)
+            {
+                float3 p = curve.Position(k / (float)(points.Count - 1));
+                if (inBowl(p.x, p.z) && !(points[k].CoverM == points[k].CoverM && GroundReach.Held(points[k]))) return true;
+            }
+
+            return false;
         }
 
         // ------------------------------------------------------------------ helpers

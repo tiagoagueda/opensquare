@@ -237,5 +237,12 @@ namespace OpenSquare.UI
 
             return list;
         }
+
+        /// <summary>On mouse-over of the days a good is on the way (#1694): how far ahead the firm orders it, <paramref name="most"/> days at most.</summary>
+        public static string OrdersAhead(int days, int most) => days <= most
+            // TRANSLATORS: On mouse-over of a small lorry beside a good a firm buys. {0} is how many days its orders of that good take to come.
+            ? Translations.N(days, "Its orders are about {0} day on the way, so it orders that much ahead", "Its orders are about {0} days on the way, so it orders that much ahead")
+            // TRANSLATORS: On mouse-over of a small lorry beside a good a firm buys, when its orders take very long to come. {0} is how many days they take; {1} is the most days ahead a firm orders, fewer than {0}.
+            : Translations.T("Its orders are about {0} days on the way; it orders {1} days ahead, the most a firm does", days, most);
     }
 }

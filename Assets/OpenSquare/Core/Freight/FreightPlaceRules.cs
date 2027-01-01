@@ -88,6 +88,8 @@ namespace OpenSquare.Core.Freight
                     return good.Cargo == CargoClass.Timber;
                 case LoadingPlaceKind.SteelHall:
                     return good.HeavyLift;
+                case LoadingPlaceKind.LivestockRamp:
+                    return good.Cargo == CargoClass.Livestock;
                 default:
                     return false;
             }
@@ -331,7 +333,7 @@ namespace OpenSquare.Core.Freight
             // 150 new cars of 1.4 t a hectare.
             Store(FreightStorageKind.CarPark, 21);
             Store(FreightStorageKind.LogDeck, 1_500);
-            // 1.6 m² a head of 0.6 t; off until #1365.
+            // 1.6 m² a head of 0.6 t.
             Store(FreightStorageKind.Pen, 375);
             // 80 trailers of 25 t a hectare; 80 lorries a hectare.
             Store(FreightStorageKind.TrailerPark, 200);
@@ -420,5 +422,13 @@ namespace OpenSquare.Core.Freight
         public static readonly string NearDanger = Translations.Mark("Close to dangerous goods");
         // TRANSLATORS: why something cannot be built there: dangerous goods are loaded or stored too near.
         public static readonly string TooNearDanger = Translations.Mark("Too close to dangerous goods");
+        // TRANSLATORS: warning while drawing a place or tank for dangerous goods in a railway goods terminal: a building or a street stands close to it.
+        public static readonly string NearOthers = Translations.Mark("Dangerous goods close to a building or a public road");
+        // TRANSLATORS: why a place or tank for dangerous goods in a railway goods terminal, or an airport's fuel tanks, cannot be built there: a building or a street is too near.
+        public static readonly string TooNearOthers = Translations.Mark("Dangerous goods would be too close to a building or a public road");
+        // TRANSLATORS: warning while drawing a place or tank for dangerous goods in a railway goods terminal: a passenger platform is close to it.
+        public static readonly string NearPlatform = Translations.Mark("Dangerous goods close to a passenger platform");
+        // TRANSLATORS: why a place or tank for dangerous goods cannot be built there: a passenger platform is too near.
+        public static readonly string TooNearPlatform = Translations.Mark("Dangerous goods would be too close to a passenger platform");
     }
 }

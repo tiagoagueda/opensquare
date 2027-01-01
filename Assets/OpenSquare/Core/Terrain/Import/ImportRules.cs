@@ -281,44 +281,80 @@ namespace OpenSquare.Core.Terrain.Import
     /// </summary>
     public static class SeaRule
     {
+        /// <summary>A square of four samples this even, metres, is level water: elevation data flattens water, and sloping land has at most a chance pair so even.</summary>
+        const float LevelWithin = 0.001f;
+
         /// <summary>
         /// Which cells of a grid of raw samples (metres; NaN where there is
         /// no data) are the sea: those without data, and the samples within
         /// <paramref name="flatWithin"/> of 0 m that are joined, through other
         /// such samples, to a cell without data or to the edge of the grid.
+        /// What only reaches the edge must hold level water somewhere: a slope
+        /// that passes 0 m on its way down to the Caspian or the Dead Sea is
+        /// no sea (issue #1820), and the tide would fill the basin from it.
         /// </summary>
         public static bool[] Flood(float[] ground, int width, int height, float flatWithin)
         {
             var sea = new bool[width * height];
-            var queue = new Queue<int>();
+            var seen = new bool[width * height];
+            var joined = new List<int>();
             bool Water(float h) => float.IsNaN(h) || Math.Abs(h) <= flatWithin;
+
+            // Exactly 0 m, as the open sea is given (between samples it takes four of them), or a level square with this corner.
+            bool Level(int i, int j)
+            {
+                float h = ground[j * width + i];
+                if (h == 0f) return true;
+                if (i + 1 >= width || j + 1 >= height) return false;
+                return Math.Abs(ground[j * width + i + 1] - h) <= LevelWithin && Math.Abs(ground[(j + 1) * width + i] - h) <= LevelWithin &&
+                       Math.Abs(ground[(j + 1) * width + i + 1] - h) <= LevelWithin;
+            }
+
+            // Everything joined to the cells already in the list; true when level water is among it.
+            bool Spread()
+            {
+                bool level = false;
+                for (int at = 0; at < joined.Count; at++)
+                {
+                    int k = joined[at], i = k % width, j = k / width;
+                    level |= Level(i, j);
+                    for (int d = 0; d < 4; d++)
+                    {
+                        int ni = i + (d == 0 ? 1 : d == 1 ? -1 : 0), nj = j + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                        if (ni < 0 || nj < 0 || ni >= width || nj >= height) continue;
+                        int n = nj * width + ni;
+                        if (!Water(ground[n])) continue;
+                        if (seen[n]) continue;
+                        seen[n] = true;
+                        joined.Add(n);
+                    }
+                }
+
+                return level;
+            }
+
+            for (int k = 0; k < ground.Length; k++)
+            {
+                if (!float.IsNaN(ground[k])) continue;
+                seen[k] = true;
+                joined.Add(k);
+            }
+
+            Spread();
+            foreach (int k in joined) sea[k] = true;
+
             for (int j = 0; j < height; j++)
             {
                 for (int i = 0; i < width; i++)
                 {
                     int k = j * width + i;
-                    float h = ground[k];
                     bool edge = i == 0 || j == 0 || i == width - 1 || j == height - 1;
-                    if (float.IsNaN(h) || (edge && Water(h)))
-                    {
-                        sea[k] = true;
-                        queue.Enqueue(k);
-                    }
-                }
-            }
-
-            while (queue.Count > 0)
-            {
-                int k = queue.Dequeue();
-                int i = k % width, j = k / width;
-                for (int d = 0; d < 4; d++)
-                {
-                    int ni = i + (d == 0 ? 1 : d == 1 ? -1 : 0), nj = j + (d == 2 ? 1 : d == 3 ? -1 : 0);
-                    if (ni < 0 || nj < 0 || ni >= width || nj >= height) continue;
-                    int n = nj * width + ni;
-                    if (sea[n] || !Water(ground[n])) continue;
-                    sea[n] = true;
-                    queue.Enqueue(n);
+                    if (!edge || seen[k] || !Water(ground[k])) continue;
+                    joined.Clear();
+                    seen[k] = true;
+                    joined.Add(k);
+                    if (!Spread()) continue;
+                    foreach (int n in joined) sea[n] = true;
                 }
             }
 

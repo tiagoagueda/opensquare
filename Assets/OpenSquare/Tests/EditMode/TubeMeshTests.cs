@@ -101,6 +101,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryTrackOfALineHasATubeOfItsOwn()
+        {
+            foreach (CrossSection section in new[] { RailSections.FromRail(Tube), GlassTube() })
+            {
+                RoadMeshBuilder mesh = Segment(section);
+                List<Vector3> skin = Of(mesh, RoadMeshBuilder.RailSubMesh).ToList();
+                List<int> round = Tracks(section).Select(x => skin.Count(p => FromAxis(p, new List<float> { x }) < TubeProfile.Radius + 1e-3f)).ToList();
+                Assert.That(round.Count, Is.EqualTo(2));
+                Assert.That(round[0], Is.GreaterThan(0), section.Id);
+                Assert.That(round[1], Is.EqualTo(round[0]), section.Id + ": the second track's tube");
+            }
+        }
+
+        [Test]
         public void ATrackDrawnBothWaysThroughAJointIsOneTube()
         {
             var curve = Bezier3.Line(float3.zero, new float3(0f, 0f, 20f));

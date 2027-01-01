@@ -392,7 +392,12 @@ namespace OpenSquare.Simulation.Roads
             // rebuilds and repairs, all or half at a time) keep their lanes as roadworks.
             Dictionary<Entity, bool[]> closed = RoadWorksSystem.Closures(em);
             // Road tunnels' dangerous-goods categories (issue #235): their lanes keep out the loads each forbids.
-            Dictionary<Entity, Core.Underground.TunnelAdr> dangerousGoods = Underground.TunnelOperationsSystem.Categories(em);
+            List<Underground.TunnelOperationsSystem.Tunnel> tunnels = Underground.TunnelOperationsSystem.Tunnels(em);
+            Dictionary<Entity, Core.Underground.TunnelAdr> dangerousGoods = Underground.TunnelOperationsSystem.Categories(tunnels);
+            // Entrances trains slow down for: too short a hood for the line's speed (#1679).
+            Dictionary<Entity, List<Core.Underground.SlowMouth>> mouths = Underground.TunnelOperationsSystem.Mouths(em, tunnels);
+            // Two-deck tunnels (#1679): each carriageway on its deck, and nothing over the height limit.
+            Dictionary<Entity, Core.Underground.DeckLayout> decks = Underground.UndergroundTunnels.DeckLayouts(em);
             // Tram stops standing in the street: the lanes are built round them (issue #1286).
             Dictionary<Entity, List<Core.Transit.StopOnStreet>> stops = Transport.TransportEditor.StopsInStreets(em);
             stopStamp = Transport.TransportEditor.StreetStopStamp(stops, em);
@@ -411,7 +416,10 @@ namespace OpenSquare.Simulation.Roads
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
                 CrossSection section = WithSpeedPolicy(SegmentCrossSection.Read(em, segment), data); // issue #319
                 section = LaneControlEditor.WithAppliedDirections(em, segment, section); // issue #926: reversible lanes run their way now
+                if (Underground.UndergroundTunnels.SidewalksClosed(em, segment, section)) section = Core.Underground.TunnelSidewalkRules.Closed(section); // issue #1744: nobody walks through
+                section = Underground.UndergroundTunnels.WithOverheadLimit(em, segment, section); // issue #1757: no faster than the tunnel's overhead line allows
                 (VehicleMask filterAtStart, VehicleMask filterAtEnd) = ModalFilterEditor.ReadInput(em, segment); // issue #168
+                bool works = closed.TryGetValue(segment, out bool[] strips);
                 input.Segments.Add(new NetworkInput.Segment
                 {
                     Key = SegmentKey(em, segment),
@@ -420,14 +428,20 @@ namespace OpenSquare.Simulation.Roads
                     Curve = data.Curve,
                     StartTrim = data.StartTrim,
                     EndTrim = data.EndTrim,
-                    Section = closed.TryGetValue(segment, out bool[] strips) ? ClosedForWorks(section, strips) : section,
+                    Sides = em.HasComponent<SegmentSides>(segment) ? em.GetComponentData<SegmentSides>(segment).Sides : (TrafficSides?)null, // #1729
+                    Section = works ? ClosedForWorks(section, strips) : section,
+                    Built = works && strips != null ? section : null, // issue #1679
+                    Mouths = mouths.TryGetValue(segment, out List<Core.Underground.SlowMouth> on) ? on : null, // issue #1679
                     // A tunnelled road: traffic keeps its lane and longer gaps (TunnelRules), the whole segment for now.
                     Tunnel = data.Vertical.Tunnels(),
                     // On the ground, which its curve only comes near (#1329); a landmark's deck is where its curve is.
                     OnSurface = data.Vertical == RoadVerticalMode.FollowTerrain && !em.HasComponent<LandmarkDeck>(segment),
+                    // A landmark's deck is the model's own surface: its traffic is drawn at its line (#1746).
+                    ModelDeck = em.HasComponent<LandmarkDeck>(segment),
                     // Heavy-traffic bans on the road or its district (issue #167).
                     Lorries = LorryBanOf(em, segment, section, lorryRoutes),
                     DangerousGoods = dangerousGoods.TryGetValue(segment, out Core.Underground.TunnelAdr adr) ? adr : Core.Underground.TunnelAdr.Auto,
+                    Decks = decks.TryGetValue(segment, out Core.Underground.DeckLayout deck) ? deck : null,
                     FilterAtStart = filterAtStart,
                     FilterAtEnd = filterAtEnd,
                     // A landmark deck's advisory speed (issue #591).

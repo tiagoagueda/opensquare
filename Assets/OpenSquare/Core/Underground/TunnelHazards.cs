@@ -52,7 +52,7 @@ namespace OpenSquare.Core.Underground
         E,
     }
 
-    /// <summary>What a fire in a road tunnel was (issue #235). Saved as a byte: append only.</summary>
+    /// <summary>What closed a tunnel: a fire (issue #235) or, since #1679, another incident. Saved as a byte: append only.</summary>
     public enum TunnelFireKind : byte
     {
         None,
@@ -65,6 +65,15 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>A major fire (a lorry's load, tens to hundreds of megawatts): the lining is damaged and the tunnel closed for repairs.</summary>
         Major,
+
+        /// <summary>A small fire on a train (#1679): people leave by the exits, closed for hours for checks.</summary>
+        Train,
+
+        /// <summary>A vacuum tube's section filled with air (#1679).</summary>
+        PressureLoss,
+
+        /// <summary>Worn-out equipment failed (#1679): closed for hours.</summary>
+        Breakdown,
     }
 
     /// <summary>
@@ -233,10 +242,12 @@ namespace OpenSquare.Core.Underground
         /// with the chance of a Poisson process at <see cref="ExpectedPerDay"/>; a car's or a
         /// lorry's by their shares of the expected fires, and a lorry's major at
         /// <see cref="MajorShare"/>. <paramref name="key"/> tells the tunnel apart (its
-        /// persistent id). Scaled by <paramref name="frequency"/> (1 realistic).
+        /// persistent id). Scaled by <paramref name="frequency"/> (1 realistic). <paramref name="majorFactor"/>
+        /// makes a lorry's fire major that many times as often: over 1 while a gas main lies under a sidewalk of the
+        /// tunnel (#1745, <see cref="BoreLines.MajorFireFactor"/>).
         /// </summary>
         public static TunnelFireKind Roll(TunnelRules rules, uint seed, long day, ulong key, double lightKmPerDay, double heavyKmPerDay,
-            TunnelAdr category, double frequency = 1.0)
+            TunnelAdr category, double frequency = 1.0, double majorFactor = 1.0)
         {
             rules ??= TunnelRules.Current;
             double car = Math.Max(0.0, lightKmPerDay) * rules.CarFiresPer100MVehicleKm / 1e8 * Math.Max(0.0, frequency);
@@ -259,7 +270,7 @@ namespace OpenSquare.Core.Underground
                 return TunnelFireKind.Car;
             }
 
-            return Uniform(seed, day, key, 2) < MajorShare(rules, category) ? TunnelFireKind.Major : TunnelFireKind.Lorry;
+            return Uniform(seed, day, key, 2) < Math.Min(1.0, MajorShare(rules, category) * Math.Max(0.0, majorFactor)) ? TunnelFireKind.Major : TunnelFireKind.Lorry;
         }
 
         /// <summary>How long a fire that does no lasting damage closes the tunnel, hours (0 for a major fire, which closes it for repairs).</summary>
@@ -270,6 +281,8 @@ namespace OpenSquare.Core.Underground
             {
                 TunnelFireKind.Car => rules.CarFireClosureHours,
                 TunnelFireKind.Lorry => rules.LorryFireClosureHours,
+                TunnelFireKind.Train => (float)rules.Running.TrainFireHours,
+                TunnelFireKind.Breakdown => (float)rules.Running.BreakdownHours,
                 _ => 0f,
             };
         }
@@ -309,6 +322,12 @@ namespace OpenSquare.Core.Underground
             TunnelFireKind.Lorry => Translations.Mark("Lorry fire"),
             // TRANSLATORS: A name or label in the tunnel fires. Short text: keep the translation short too
             TunnelFireKind.Major => Translations.Mark("Major fire"),
+            // TRANSLATORS: A small fire on a train in a tunnel. Short text: keep the translation short too
+            TunnelFireKind.Train => Translations.Mark("Train fire"),
+            // TRANSLATORS: Air leaked into a vacuum tube, in which pods run without air. Short text: keep the translation short too
+            TunnelFireKind.PressureLoss => Translations.Mark("Air leak"),
+            // TRANSLATORS: A tunnel's old equipment (fans, pumps, signals) failed. Short text: keep the translation short too
+            TunnelFireKind.Breakdown => Translations.Mark("Equipment failure"),
             // TRANSLATORS: A name or label in the tunnel fires. Short text: keep the translation short too
             _ => Translations.Mark("No fire"),
         };

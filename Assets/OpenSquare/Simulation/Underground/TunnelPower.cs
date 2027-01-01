@@ -7,8 +7,9 @@ namespace OpenSquare.Simulation.Underground
     /// Power for road tunnels: lighting (bright by the portals, day and night
     /// inside), jet fans and shaft fans, drainage pumps and the safety systems.
     /// Each tunnelled segment with a load (<see cref="RoadTunnel.LoadKw"/>) is
-    /// fed from the medium- or low-voltage network within <see cref="Reach"/>
-    /// of either end, or from the lines the tunnel itself carries. Open roads
+    /// fed from a 15 kV line within <see cref="Reach"/> of either end, or
+    /// failing that from a low-voltage line there that can carry it (the
+    /// lines the tunnel itself carries count). Open roads
     /// draw nothing; a tunnel draws all the time. The utility system solves it
     /// with everything else and records whether each is fed
     /// (<see cref="IsPowered"/>): a tunnel without power is dark.
@@ -44,6 +45,17 @@ namespace OpenSquare.Simulation.Underground
             }
 
             return dark;
+        }
+
+        /// <summary>
+        /// Whether a tunnel drawing this much needs a 15 kV line: more than the low-voltage cable under a
+        /// street carries, as the portal lighting of any road tunnel is.
+        /// </summary>
+        public static bool NeedsMediumVoltage(double kw)
+        {
+            OpenSquare.Core.Utilities.LineType cable = OpenSquare.Core.Utilities.UtilityCatalog.ForModule(
+                OpenSquare.Core.Networks.UtilityKind.Power, OpenSquare.Core.Utilities.Transmission.LowVoltage);
+            return cable == null || kw * 1000.0 > cable.Capacity;
         }
 
         /// <summary>Whether the segment was part of the last solve (it draws power).</summary>

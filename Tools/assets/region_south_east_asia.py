@@ -1430,9 +1430,14 @@ cv.wagon(REGION, "sea-open-wagon", "Open wagon, metre gauge", "A four-axle metre
 cv.wagon(REGION, "sea-sugarcane-wagon", "Sugar-cane wagon, metre gauge", "A four-axle metre-gauge flat wagon with tall cage sides, piled with cut cane for the mills of Thailand, the Philippines and Java.",
          cv.stanchion_wagon(10.5, 2.65, 1.0, 2.2, 9.6, METRE, COUPLER, dict(body="livery_maroon"), pairs=5, stacks=3, inset=2.1, r=0.4, spacing=1.6),
          speed=60, gauge=METRE, tare=11.0, payload=30.0, kind="timber", m3=60.0, loading=40, available="1950", units=40, price=65_000, turn=60.0)
+# Livestock (#1365): a typical wagon, every figure an estimate. No size or weight of a cattle wagon of the region was found that could
+# be read again; it is drawn on the covered wagon's frame, cattle at 0.45 t and 1.6 m2 a head.
+cv.wagon(REGION, "sea-cattle-wagon", "Cattle wagon, metre gauge", "A four-axle metre-gauge wagon with slatted teak sides under a roof for 16 cattle, 7 tonnes, from the plains to the city's market.",
+         cv.livestock_wagon(12.0, 2.65, 1.0, 3.5, METRE, COUPLER, dict(body="sea_teak", frame="livery_maroon", roof="paint_grey"), pens=4, end=0.65, inset=2.2, r=0.4, spacing=1.6),
+         speed=80, gauge=METRE, tare=14.0, payload=7.2, kind="livestock", m3=62.0, loading=30, available="1950", units=40, price=80_000, turn=60.0)
 
 # --- Trams ----------------------------------------------------------------------------------------
-cv.tram(REGION, "sea-tram", "Low-floor tram, South-East Asia", "A 27 m three-section low-floor tram, air-conditioned, 750 V on standard gauge.",
+cv.tram(REGION, "sea-tram", "Low-floor tram, South-East Asia", "A 26 m three-section low-floor tram, air-conditioned, 750 V on standard gauge.",
         sections=[8.5, 9.0, 8.5], hung=(1,), speed=70, gauge=STANDARD, liv=dict(body="paint_white", lower="livery_turquoise", front="livery_turquoise"),
         seats=48, standing=122, available="2018")
 cv.tram(REGION, "sea-heritage-tram", "Heritage tram, South-East Asia",
@@ -1736,11 +1741,25 @@ def flatbed(m):
     m.box("sea_teak", -W / 2, W / 2, 0.95, 1.1, -hl, hl - 2.2)  # the timber deck
     for sx in (-1, 1):
         m.box("paint_grey", sx * (W / 2 - 0.03) - 0.03, sx * (W / 2 - 0.03) + 0.03, 1.1, 1.6, -hl, hl - 2.2)
-    for z in (-2.2, -0.8, 0.6):  # sacks of rice, strapped
-        m.box("paint_white", -0.9, 0.9, 1.1, 2.0, z - 0.4, z + 0.4)
-    m.box("paint_white", -0.9, 0.9, 2.0, 2.2, -2.6, 1.0)
+    cv.goods_on_deck(m, [[("paint_white", -0.9, 0.9, 1.1, 2.0, z - 0.4, z + 0.4)] for z in (0.6, -0.8, -2.2)]  # sacks of rice, strapped (#944)
+                     + [[("paint_white", -0.9, 0.9, 2.0, 2.2, -2.6, 1.0)]])
     m.box("sea_vehicle_orange", -W / 2, W / 2, 0.6, 0.8, hl - 2.15, hl - 2.05)
     ev.wheels(m, W, (-hl + 1.4, -hl + 2.7, hl - 1.2), 0.46, 0.28)
+
+
+def cattle_lorry(m):
+    """The region's ten-wheeled lorry with a tall teak cage open to the sky, a rack for fodder over its cab."""
+    L, W = 10.5, 2.45
+    hl = L / 2
+
+    def racked(c, w, z0, z1, h):
+        truck_cab(c, w, z0, z1, h, "sea_vehicle_sky", low=0.5)
+        c.box("sea_vehicle_orange", -w / 2 + 0.05, w / 2 - 0.05, h, h + 0.1, z0, z1 - 0.3)
+        for sx in (-1, 1):
+            c.box("sea_vehicle_orange", *sorted((sx * (w / 2 - 0.05), sx * (w / 2 - 0.11))), h + 0.1, h + 0.4, z0, z1 - 0.3)
+
+    ev.livestock_rigid(L=L, W=W, H=3.3, liv=dict(body="sea_teak", frame="livery_maroon", ramp="sea_teak"), pens=3, floor=1.1, cab_length=2.15, cab_height=2.75,
+                       axles=(-hl + 1.7, -hl + 3.0, hl - 1.3), wheel=0.48, tyre=0.28, cab_build=racked, roof=False)(m)
 
 
 def container_artic(m):
@@ -1751,9 +1770,10 @@ def container_artic(m):
     tractor.taper("sea_vehicle_orange", W - 0.2, W - 0.4, 3.4, 3.65, hl - 2.3, hl - 0.6, hl - 2.2, hl - 0.9)
     tractor.box("paint_grey", -0.5, 0.5, 0.6, 0.98, hl - 6.3, hl - 2.3)
     trailer.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 1.2, 1.4, -hl, hl - 3.0)
-    trailer.box("blue_paint", -W / 2, W / 2, 1.4, 4.0, -hl + 0.3, -hl + 12.5)  # a 40 ft container
+    node = trailer.child(cv.CONTAINER_LOAD, (0.0, 0.0, 0.0))
+    node.box("blue_paint", -W / 2, W / 2, 1.4, 4.0, -hl + 0.3, -hl + 12.5)  # a 40 ft container
     for k in range(10):
-        trailer.box("paint_navy", -W / 2 - 0.02, W / 2 + 0.02, 1.4, 4.0, -hl + 0.5 + k * 1.2, -hl + 0.6 + k * 1.2)
+        node.box("paint_navy", -W / 2 - 0.02, W / 2 + 0.02, 1.4, 4.0, -hl + 0.5 + k * 1.2, -hl + 0.6 + k * 1.2)
     ev.wheels(tractor, W, ev.TRACTOR_AXLES(hl), 0.5, 0.3)
     ev.wheels(trailer, W, ev.TRAILER_AXLES(hl), 0.5, 0.3)
 
@@ -1884,6 +1904,10 @@ road("sea-box-lorry", "Box lorry", "A 6.5 m two-axle box lorry for deliveries, 8
 road("sea-flatbed", "Flatbed lorry", "A three-axle flatbed lorry with a timber deck and side rails, hauling sacks, bricks and timber, 15 tonnes.", "lorry", 80, flatbed,
      seats=2, cargo_t=9.0, cargo_m3=30.0, cargo_kind="general", fuel="diesel", kw=190, empty=6.5, gross=15.5, axles=3, per_km=0.22, co2=580, nox=0.35, pm=8,
      noise=79, price=70_000, available="1975", turn=9.5, loading=30, maint_km=0.1, maint_y=2_000)
+# Livestock (#1365), role "other" so that ordinary goods never ride in it: a typical one, every figure an estimate, cattle at 0.4 t.
+road("sea-cattle-lorry", "Cattle lorry", "A three-axle lorry with a tall teak cage open to the sky for 14 cattle, 6 tonnes, a fodder rack over its cab and a ramp at its back.", "other", 80,
+     cattle_lorry, seats=2, cargo_t=5.6, cargo_m3=40.0, cargo_kind="livestock", fuel="diesel", kw=180, empty=8.5, gross=15.5, axles=3, per_km=0.24, co2=635, nox=0.4,
+     pm=9, noise=80, price=65_000, available="1975", turn=10.0, loading=20, maint_km=0.11, maint_y=2_000, acc=1.2, brake=2.0, emergency=6.0)
 road("sea-container-artic", "Container lorry", "A tractor unit with a 40 ft container trailer at 16.5 m, the workhorse of every port road.", "lorry", 80, container_artic,
      seats=1, cargo_t=26.0, cargo_m3=67.0, cargo_kind="container", fuel="diesel", kw=300, empty=14.0, gross=40.0, axles=6, per_km=0.32, range_km=1500, co2=845,
      nox=0.5, pm=12, noise=80, price=120_000, available="1985", turn=12.5, loading=40, life_y=12, life_km=1_000_000, maint_km=0.11, maint_y=3_500, mdbf=90_000)

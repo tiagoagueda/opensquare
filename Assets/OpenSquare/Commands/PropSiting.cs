@@ -4,11 +4,13 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transport;
+using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Assets;
 using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Transport;
+using OpenSquare.Simulation.Underground;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -73,6 +75,157 @@ namespace OpenSquare.Commands
             return any ? refused : null;
         }
 
+        /// <summary>
+        /// What the tool's ghost shows: <see cref="Refusals"/>, and what goods terminals (#1363) and airport fuel (#1728) keep
+        /// free of it, which the commands ask copy by copy.
+        /// </summary>
+        public static string[] Previewed(EntityManager em, AssetDefinition d, IReadOnlyList<float2> points, IReadOnlyList<float> yaws, int exceptPlacedId = 0)
+        {
+            string[] refused = Refusals(em, d, points, yaws, exceptPlacedId);
+            if (d == null || points == null || d.Unique || d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0 || !Simulation.Freight.FreightZones.HasDanger(em)) return refused;
+            float2 half = new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f;
+            bool building = Simulation.Freight.FreightZones.IsBuilding(d);
+            for (int i = 0; i < points.Count; i++)
+            {
+                if (refused?[i] != null) continue;
+                math.sincos(math.radians(yaws[i]), out float sin, out float cos);
+                var ground = new Rect2(points[i], new float2(sin, cos), half);
+                string goods = building ? Simulation.Freight.FreightZones.BuildingRefusal(em, ground) : Simulation.Freight.FreightZones.PartRefusal(em, ground);
+                if (goods == null) continue;
+                refused ??= new string[points.Count];
+                refused[i] = goods;
+            }
+
+            return refused;
+        }
+
+        /// <summary>
+        /// The same for an asset of the catalogue: of a real landmark, which <see cref="Refusals"/> does not check, what goods
+        /// terminals keep free of it where it stands as the player points, not at its real place.
+        /// </summary>
+        public static string[] Previewed(EntityManager em, CatalogAsset asset, IReadOnlyList<float2> points, IReadOnlyList<float> yaws, int exceptPlacedId = 0)
+        {
+            string[] refused = Previewed(em, asset?.Definition, points, yaws, exceptPlacedId);
+            if (refused != null || asset == null || points == null || !asset.Definition.Unique || Core.GameSession.IsScenarioEditor || PlaceAssetsCommand.GoesToItsRealPlace(em, asset.FullId, false, out _)) return refused;
+            for (int i = 0; i < points.Count; i++)
+            {
+                if (!(PlaceAssetsCommand.LandmarkRefusal(em, asset.Definition, points[i], yaws[i]) is string goods)) continue;
+                refused ??= new string[points.Count];
+                refused[i] = goods;
+            }
+
+            return refused;
+        }
+
+        /// <summary>
+        /// What of <see cref="Previewed(EntityManager, CatalogAsset, IReadOnlyList{float2}, IReadOnlyList{float}, int)"/> lies below
+        /// ground (#1688): fills in the refusal of each point where a tunnel, a station or the like is in the way of what the
+        /// asset keeps there, the things in the way for the tool to show, and the price of moving the lines at the other
+        /// points (0 where they are free). The ground is taken as it will be: a landmark that levels its own stands on that.
+        /// </summary>
+        public static string[] Below(EntityManager em, CatalogAsset asset, IReadOnlyList<float2> points, IReadOnlyList<float> yaws, int exceptPlacedId,
+            string[] refused, List<InTheWay> inTheWay, out long lineCents)
+        {
+            inTheWay.Clear();
+            var below = new PlacingUnderground(em, exceptPlacedId != 0 ? new[] { exceptPlacedId } : null);
+            return Below(em, below, asset, points, yaws, null, exceptPlacedId, refused, inTheWay, out lineCents);
+        }
+
+        /// <summary>What a copy or a blueprint put down would meet below ground (#1688): see <see cref="Below(EntityManager, PasteBlueprintCommand)"/>.</summary>
+        public sealed class PasteBelow
+        {
+            /// <summary>Its placed buildings and landmarks and its public services that would be left out, and why the first is (marked for translation).</summary>
+            public int Refused;
+            public string Reason;
+
+            /// <summary>The things in the way, for the tool to show.</summary>
+            public readonly List<InTheWay> InTheWay = new List<InTheWay>();
+
+            /// <summary>What moving the lines in the others' way costs the city, cents.</summary>
+            public long LineCents;
+        }
+
+        /// <summary>
+        /// The same for everything a paste would put down: each building and public service as its own command asks it, those
+        /// left out for what stands above ground not counted.
+        /// </summary>
+        public static PasteBelow Below(EntityManager em, PasteBlueprintCommand paste)
+        {
+            var found = new PasteBelow();
+            if (paste == null) return found;
+            var below = new PlacingUnderground(em); // read once for all of them
+            foreach (PlaceServiceBuildingCommand service in paste.Services)
+            {
+                Core.Services.ServiceType type = Core.Services.ServiceRegistry.Current.Find(service.Service) ?? Core.Services.ServiceRegistry.Current.ForAsset(service.Service);
+                if (type == null || !service.Editor && !Core.Services.ServiceOwnership.PlayerRuns(type.CategoryId)) continue;
+                SitingVerdict verdict = PlaceServiceBuildingCommand.Below(em, service.ModelOf(type), service.Position, service.Yaw, below);
+                if (verdict != null && verdict.Blocked)
+                {
+                    found.Refused++;
+                    found.Reason ??= PlacingUnderground.Reason(em, verdict);
+                    found.InTheWay.AddRange(verdict.Blocking);
+                }
+                else if (!service.Editor)
+                {
+                    found.LineCents += PlaceServiceBuildingCommand.LineCost(type, verdict);
+                }
+            }
+
+            foreach (PlaceAssetsCommand props in paste.Props)
+            {
+                CatalogAsset asset = AssetCatalog.Current?.Find(props.AssetId);
+                if (asset == null || !AssetUnderground.TakesRoom(asset.Definition)) continue;
+                string[] above = Previewed(em, asset, props.Positions, props.Yaws);
+                var free = new bool[props.Positions.Length];
+                for (int i = 0; i < free.Length; i++) free[i] = above?[i] == null;
+                string[] refused = Below(em, below, asset, props.Positions, props.Yaws, props.Sizes, 0, above, found.InTheWay, out long cents);
+                found.LineCents += cents;
+                for (int i = 0; i < free.Length; i++)
+                {
+                    if (!free[i] || refused?[i] == null) continue;
+                    found.Refused++;
+                    found.Reason ??= refused[i];
+                }
+            }
+
+            return found;
+        }
+
+        static string[] Below(EntityManager em, PlacingUnderground below, CatalogAsset asset, IReadOnlyList<float2> points, IReadOnlyList<float> yaws, IReadOnlyList<float> sizes,
+            int exceptPlacedId, string[] refused, List<InTheWay> inTheWay, out long lineCents)
+        {
+            lineCents = 0;
+            if (asset == null || points == null || !AssetUnderground.TakesRoom(asset.Definition)) return refused;
+            if (exceptPlacedId == 0 && PlaceAssetsCommand.GoesToItsRealPlace(em, asset.FullId, Core.GameSession.IsScenarioEditor, out _)) return refused;
+            var rooms = new List<UndergroundVolume>();
+            // The blueprint whose ground the command levels: that of the asset put down, or of the one moved.
+            Core.Blueprints.Blueprint own = exceptPlacedId == 0 ? PlaceAssetsCommand.WithItsGround(asset.FullId)?.Blueprint : null;
+            if (exceptPlacedId != 0 && MapSession.HasMap && PlacedBlueprints.OfAsset(em, exceptPlacedId) is PlacedBlueprints.Record moved && moved.OnePiece
+                && moved.Entry?.Blueprint is Core.Blueprints.Blueprint its && its.Ground.Count > 0 && !its.TiedToItsPlace) own = its;
+            for (int i = 0; i < points.Count; i++)
+            {
+                if (refused?[i] != null) continue;
+                rooms.Clear();
+                float2 at = PlacedAssets.Snap(points[i]);
+                float yaw = PlacedAssets.SnapYaw(yaws[i]);
+                PlacingUnderground.AddRooms(asset.Definition, at, yaw, PlacementFrame.Identity, sizes != null && i < sizes.Count ? PlacedAssets.SnapSize(sizes[i]) : 1f,
+                    own == null ? PlacingUnderground.Ground : PlaceAssetsCommand.EarthAt(em, own, at, yaw, exceptPlacedId, quiet: true).HeightAfter, rooms);
+                SitingVerdict verdict = below.Check(rooms);
+                if (verdict == null) continue;
+                if (!verdict.Blocked)
+                {
+                    if (!Core.GameSession.IsScenarioEditor) lineCents += verdict.RelocateCents;
+                    continue;
+                }
+
+                refused ??= new string[points.Count];
+                refused[i] = PlacingUnderground.Reason(em, verdict);
+                inTheWay.AddRange(verdict.Blocking);
+            }
+
+            return refused;
+        }
+
         /// <summary>The first reason in a result of <see cref="Refusals"/>, or null.</summary>
         public static string First(string[] refusals)
         {
@@ -86,7 +239,8 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>Everything a footprint could stand on within <paramref name="bounds"/> (min x, min z, max x, max z).</summary>
-        public static PropObstacles Obstacles(EntityManager em, float4 bounds, int exceptPlacedId = 0)
+        /// <param name="terminals">The parts of goods terminals too (#1363), for who moves the ground; what is put down asks <see cref="Simulation.Freight.FreightZones"/>.</param>
+        public static PropObstacles Obstacles(EntityManager em, float4 bounds, int exceptPlacedId = 0, bool terminals = false)
         {
             var obstacles = new PropObstacles();
             AddRoads(em, bounds, obstacles);
@@ -94,7 +248,21 @@ namespace OpenSquare.Commands
             AddBuildings(em, bounds, obstacles);
             AddFacilities(em, bounds, obstacles);
             AddPlacedBuildings(em, bounds, obstacles, exceptPlacedId);
+            if (terminals) AddTerminals(em, bounds, obstacles);
             return obstacles;
+        }
+
+        // The loading places, stores and gates of goods terminals; a parcel place lies on its platform.
+        static void AddTerminals(EntityManager em, float4 bounds, PropObstacles obstacles)
+        {
+            if (!Simulation.Freight.FreightQueries.Any(em)) return;
+            List<Entity> parts = Simulation.Freight.FreightQueries.All<Simulation.Freight.LoadingPlace>(em);
+            parts.RemoveAll(e => em.GetComponentData<Simulation.Freight.LoadingPlace>(e).Host == Core.Freight.LoadingHost.Platform);
+            parts.AddRange(Simulation.Freight.FreightQueries.All<Simulation.Freight.FreightStorage>(em));
+            parts.AddRange(Simulation.Freight.FreightQueries.All<Simulation.Freight.TerminalPart>(em));
+            var ground = new List<Rect2>();
+            foreach (Entity e in parts) Simulation.Freight.FreightQueries.Footprint(em, e, ground);
+            foreach (Rect2 r in ground) AddRect(r, bounds, PropBlock.Facility, obstacles);
         }
 
         static bool Outside(float4 b, float minX, float minZ, float maxX, float maxZ) =>

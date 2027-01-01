@@ -108,7 +108,7 @@ namespace OpenSquare.Core.Transit
                 StationPartKind k = m_Kinds[i];
                 bool passable = m_IsPlatform[i] || ((!escape || StationPartChecks.IsEscapeWay(k)) && (!stepFree || StationPartChecks.IsStepFree(k)));
                 if (!passable) continue;
-                bool shared = m_IsPlatform[i] || StationPartChecks.IsHall(k) || (k == StationPartKind.None);
+                bool shared = m_IsPlatform[i] || StationPartChecks.IsHall(k) || k == StationPartKind.UnitFacade || (k == StationPartKind.None); // a preset's building is a hall too (#1708)
                 Edge(2 * i, 2 * i + 1, shared ? Many : 1);
                 foreach (int j in m_Links[i])
                 {

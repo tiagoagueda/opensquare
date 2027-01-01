@@ -546,7 +546,7 @@ preset = [
     { kind = "stockpile", x = 12.5, z = 78, length = 25, width = 11 },
     { kind = "container_pad", x = -65, z = 36.3, length = 200, width = 20, track = 2 },
     { kind = "timber_yard", x = 100, z = 36.3, length = 100, width = 20, track = 3 },
-    { kind = "goods_dock_rail", x = 40, z = 8.4, length = 80, width = 20, track = 4 },
+    { kind = "goods_dock_rail", x = 44, z = 8.4, length = 80, width = 20, track = 4 },
     { kind = "vehicle_ramp", x = 105, z = 13.4, length = 10, width = 10, track = 4 },
     { kind = "container_stack", x = -85, z = 7, length = 160, width = 20 },
     { kind = "shed", x = 40, z = -19, length = 60, width = 32 },

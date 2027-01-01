@@ -173,9 +173,10 @@ namespace OpenSquare.Simulation.Roads
                 return;
             }
 
+            bool otherWay = drawn != null && SegmentSides.LaidOtherWay(em, segment);   // #1729: the section drawn is laid out for the map
             foreach ((int strip, LaneWindow window) in spec.Resolve(Strips(section)))
             {
-                Set(em, segment, LaneControlKind.Reversible, strip, spec.Gear, window, out _);
+                Set(em, segment, LaneControlKind.Reversible, otherWay ? section.Lanes.Count - 1 - strip : strip, spec.Gear, window, out _);
             }
         }
 

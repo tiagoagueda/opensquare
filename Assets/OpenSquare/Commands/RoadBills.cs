@@ -32,7 +32,7 @@ namespace OpenSquare.Commands
             if (plan == null || !plan.Valid || plan.Ring == null || context == TerraformContext.ScenarioEditor) return 0;
             if (RoadCosts.OwnerOf(plan.Ring) != TransportOwner.Municipal) return 0;
             long old = plan.Replaces != null && RoadCosts.OwnerOf(plan.Replaces.Section) == TransportOwner.Municipal ? plan.OldRingCents : 0;
-            return math.max(0L, plan.Construction.Total + (long)math.round(RoadNetworkEditor.EstimateRoundaboutEarthworks(plan, context).Cost * 100.0) - old);
+            return math.max(0L, plan.Construction.Total + plan.TunnelCents + (long)math.round(RoadNetworkEditor.EstimateRoundaboutEarthworks(plan, context).Cost * 100.0) - old);
         }
 
         /// <summary>
@@ -42,22 +42,129 @@ namespace OpenSquare.Commands
         /// unless done as the state (<paramref name="asState"/>), as the command keeps them.
         /// 0 in the scenario editor, where the road becomes the state's, or for no road.
         /// Keeping a lane open adds its traffic management (<see cref="TrafficManagementCents"/>),
-        /// which closing the road (<paramref name="closeRoad"/>) saves.
+        /// which closing the road (<paramref name="closeRoad"/>) saves. In a tunnel, lanes that need
+        /// wider bores add the tunnel's works (#1758), which close it: then no traffic management.
+        /// <paramref name="setUp"/> false: an earlier piece of the same rebuild pays for setting the
+        /// tunnel's works up (<see cref="TunnelRebuild"/>).
         /// </summary>
-        public static long RebuildCents(EntityManager em, Entity segment, CrossSection section, TerraformContext context, bool asState, bool closeRoad = false)
+        public static long RebuildCents(EntityManager em, Entity segment, CrossSection section, TerraformContext context, bool asState, bool closeRoad = false, bool? setUp = null)
         {
             if (section == null || context == TerraformContext.ScenarioEditor || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return 0;
             if (RoadCosts.OwnerOf(section) != TransportOwner.Municipal) return 0;
             CrossSection old = SegmentCrossSection.Read(em, segment);
             CrossSection becomes = asState ? section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, section);
+            // In a tunnel its lines stay, and lanes that need wider bores are tunnel works (#1758), as the command has it.
+            Simulation.Underground.TunnelLanePlan tunnel = TunnelPlan(em, segment, ref becomes, context, setUp);
             long bill = RoadCosts.Upgrade(old, becomes, em.GetComponentData<RoadSegment>(segment).Length).Total;
-            bill += TrafficManagementCents(em, old, becomes, bill, context, closeRoad);
+            bill += tunnel.Works ? tunnel.Cents : TrafficManagementCents(em, old, becomes, bill, context, closeRoad);
             if (RoadNetworkEditor.PlanCrossSection(em, segment, becomes, context, out TerraformResult planned, out RoadGrading.StructureResult works))
             {
                 bill += (long)math.round((planned.Cost + works.Cost) * 100.0);
             }
 
             return bill;
+        }
+
+        /// <summary>
+        /// <see cref="RebuildCents"/> for one piece of a rebuild of several (a whole street, the roads of an area),
+        /// taken in the order their commands are sent: the piece is added to <paramref name="tunnels"/>, and pays no
+        /// set-up of tunnel works where an earlier piece of the same tunnel pays it, as its command will find
+        /// (#1758). So the sum of the pieces is what the commands charge.
+        /// </summary>
+        public static long PieceCents(EntityManager em, Entity segment, CrossSection section, TerraformContext context, bool asState, bool closeRoad, TunnelRebuild tunnels)
+        {
+            if (tunnels == null) return RebuildCents(em, segment, section, context, asState, closeRoad);
+            long cents = RebuildCents(em, segment, section, context, asState, closeRoad, tunnels.SetUpFor(em, segment, context));
+            tunnels.Add(em, segment, section, context, asState);
+            return cents;
+        }
+
+        /// <summary>
+        /// The tunnels' side of a rebuild of several pieces (#1758), as their commands will find it one after
+        /// another: what the works cost and how long they close a tunnel, summed over the pieces, or why a piece
+        /// cannot be rebuilt. The dig method's set-up is paid once in each whole tunnel, by the first piece widened
+        /// there: a later piece of the same tunnel finds the widening under way, a piece in another tunnel pays its
+        /// own. Where works take no time (the instant-construction cheat, no calendar) nothing is under way when
+        /// the next command comes, and every piece pays it.
+        /// </summary>
+        public sealed class TunnelRebuild
+        {
+            readonly HashSet<ulong> m_SetUp = new HashSet<ulong>();
+            readonly Dictionary<ulong, int> m_Days = new Dictionary<ulong, int>();
+
+            /// <summary>A piece is tunnel works; a piece keeps bores wider than its new lanes need.</summary>
+            public bool Works, Keeps;
+
+            /// <summary>Every tunnel with works keeps half open meanwhile.</summary>
+            public bool HalfOpen => Works && !m_Closed;
+            bool m_Closed;
+
+            /// <summary>What the tunnel works of all the pieces cost, cents.</summary>
+            public long Cents;
+
+            /// <summary>The days the tunnel closed longest is closed: the pieces of one tunnel follow one another, tunnels apart are worked on together.</summary>
+            public int Days;
+
+            /// <summary>Metres of the pieces that are tunnel works: the tunnel is closed for those, so no lane is kept open at a price.</summary>
+            public double WorksMetres;
+
+            /// <summary>Why the first piece that cannot be rebuilt cannot, in English for the UI to translate, or null.</summary>
+            public string Problem;
+
+            /// <summary>
+            /// What to plan a piece with (<see cref="TunnelPlan(EntityManager, Entity, CrossSection, TerraformContext, bool, bool?)"/>):
+            /// false when an earlier piece sets a widening up in its tunnel, else null (the tunnel says).
+            /// </summary>
+            public bool? SetUpFor(EntityManager em, Entity segment, TerraformContext context)
+            {
+                if (m_SetUp.Count == 0) return null;
+                RoadWorksSystem.Schedule(em, context, 1, out _, out int days);
+                if (days <= 0) return null;
+                Simulation.Underground.TunnelOperationsSystem.Tunnel tunnel = Simulation.Underground.TunnelOperationsSystem.TunnelOf(em, segment);
+                return tunnel != null && m_SetUp.Contains(tunnel.Key) ? false : (bool?)null;
+            }
+
+            /// <summary>Plans a piece as its command will find it after the pieces added before, and adds it. Its plan.</summary>
+            public Simulation.Underground.TunnelLanePlan Add(EntityManager em, Entity segment, CrossSection section, TerraformContext context, bool asState)
+            {
+                Simulation.Underground.TunnelLanePlan plan = TunnelPlan(em, segment, section, context, asState, SetUpFor(em, segment, context));
+                Problem ??= plan.Problem;
+                if (plan.Problem != null || !plan.InTunnel) return plan;
+                Keeps |= plan.Keeps;
+                if (!plan.Works) return plan;
+                Works = true;
+                m_Closed |= !plan.HalfOpen;
+                Cents += plan.Cents;
+                if (plan.Widens) m_SetUp.Add(plan.Tunnel);
+                m_Days.TryGetValue(plan.Tunnel, out int before);
+                m_Days[plan.Tunnel] = before + plan.Days;
+                Days = math.max(Days, before + plan.Days);
+                WorksMetres += em.GetComponentData<RoadSegment>(segment).Length;
+                return plan;
+            }
+        }
+
+        /// <summary>
+        /// What rebuilding <paramref name="segment"/> as <paramref name="section"/> is for the tunnel it runs in
+        /// (#1758), as <see cref="SetCrossSectionCommand"/> finds it: its price as tunnel works, their days, or why
+        /// it cannot be. For the lane editor and the card by the cursor, before anything is rebuilt. An empty plan
+        /// outside a tunnel. <paramref name="setUp"/> false: an earlier piece of the same rebuild pays for setting
+        /// the works up.
+        /// </summary>
+        public static Simulation.Underground.TunnelLanePlan TunnelPlan(EntityManager em, Entity segment, CrossSection section, TerraformContext context, bool asState, bool? setUp = null)
+        {
+            if (section == null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return default;
+            CrossSection old = SegmentCrossSection.Read(em, segment);
+            CrossSection becomes = asState || context == TerraformContext.ScenarioEditor ? section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, section);
+            return TunnelPlan(em, segment, ref becomes, context, setUp);
+        }
+
+        static Simulation.Underground.TunnelLanePlan TunnelPlan(EntityManager em, Entity segment, ref CrossSection becomes, TerraformContext context, bool? setUp = null)
+        {
+            if (!Simulation.Underground.UndergroundTunnels.IsInTunnel(em, segment)) return default;
+            CrossSection old = SegmentCrossSection.Read(em, segment);
+            if (context != TerraformContext.ScenarioEditor) becomes = Simulation.Underground.TunnelOperationsSystem.KeepLines(old, becomes, out _);
+            return Simulation.Underground.TunnelOperationsSystem.PlanLanes(em, segment, old, becomes.WithMappedTracksOf(old), context, null, setUp);
         }
 
         /// <summary>
@@ -100,13 +207,20 @@ namespace OpenSquare.Commands
         /// <paramref name="section"/>: <see cref="StreetCents"/> of its plan. 0 in the scenario editor.
         /// </summary>
         public static long RoadCents(EntityManager em, in Bezier3 curve, CrossSection section, RoadVerticalMode vertical,
-            TerraformContext context, DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default)
+            TerraformContext context, DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default) =>
+            RoadCents(em, curve, section, vertical, context, out _, dig, layout, shape);
+
+        /// <summary>The same, with the wood the road would fell (issue #1823; null for the state's roads and in the scenario editor).</summary>
+        public static long RoadCents(EntityManager em, in Bezier3 curve, CrossSection section, RoadVerticalMode vertical,
+            TerraformContext context, out Core.Forestry.ForestStands.Felling wood, DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default)
         {
+            wood = null;
             if (context == TerraformContext.ScenarioEditor) return 0;
             section ??= RoadNetworkEditor.DefaultCrossSection();
             RoadPlan plan = RoadCosts.OwnerOf(section) == TransportOwner.Municipal
                 ? RoadNetworkEditor.Plan(em, curve, section, vertical, context, dig, layout, shape)
                 : null;
+            wood = plan != null && plan.Valid ? plan.Wood : null;
             return StreetCents(plan, section, curve);
         }
 
@@ -116,7 +230,11 @@ namespace OpenSquare.Commands
         /// state's, cost it nothing. 0 in the scenario editor.
         /// </summary>
         public static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context) =>
-            GridCents(em, grid, inner, edge, context, null);
+            GridCents(em, grid, inner, edge, context, null, null);
+
+        /// <summary>The same, adding the wood each of the city's streets would fell to <paramref name="wood"/> (issue #1823).</summary>
+        public static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context, List<Core.Forestry.ForestStands.Felling> wood) =>
+            GridCents(em, grid, inner, edge, context, null, wood);
 
         /// <summary>
         /// The same sum from the plans of the grid's streets already made, one for each street of
@@ -125,14 +243,16 @@ namespace OpenSquare.Commands
         /// preview and prices the grid from those plans, and gets the command's price.
         /// </summary>
         public static long GridCents(IReadOnlyList<RoadPlan> plans, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context) =>
-            GridCents(default, grid, inner, edge, context, plans);
+            GridCents(default, grid, inner, edge, context, plans, null);
 
-        static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context, IReadOnlyList<RoadPlan> plans)
+        static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context, IReadOnlyList<RoadPlan> plans,
+            List<Core.Forestry.ForestStands.Felling> wood)
         {
             if (context == TerraformContext.ScenarioEditor) return 0;
             inner ??= RoadNetworkEditor.DefaultCrossSection();
             edge ??= inner;
             long municipal = 0;
+            wood ??= new List<Core.Forestry.ForestStands.Felling>();
             int index = 0;
             foreach (StreetGrid.Street street in grid.Streets())
             {
@@ -142,10 +262,11 @@ namespace OpenSquare.Commands
                 Bezier3 curve = BuildRoadGridCommand.CurveOf(street);
                 RoadPlan plan = plans != null ? plans[at] : RoadNetworkEditor.Plan(em, curve, section, RoadVerticalMode.FollowTerrain, context);
                 if (!plan.Valid) continue;
+                wood.Add(plan.Wood);
                 municipal += StreetCents(plan, section, curve);
             }
 
-            return municipal;
+            return math.max(0L, municipal - Simulation.Zoning.WoodlandWorks.SharedCents(wood));   // the wood at the crossings is paid once (#1823)
         }
     }
 }

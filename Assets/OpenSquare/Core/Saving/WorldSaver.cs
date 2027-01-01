@@ -68,6 +68,7 @@ namespace OpenSquare.Core.Saving
                 var writer = new SaveWriter(em, stream, warnings) { Section = section.Id };
                 section.Write(writer);
                 writer.Out.Flush();
+                if (section.LeftOutWhenEmpty && stream.Length == 0) continue;
                 chunks.Add(new SaveChunk(section.Id, section.Version, stream.ToArray()));
             }
 

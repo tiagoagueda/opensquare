@@ -31,7 +31,7 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>Whether the roundabout planned is asked of the state rather than built: it takes in or becomes a state road, or would take a line of the state's.</summary>
         static bool RoundaboutAsksTheState(RoundaboutPlan plan) =>
-            plan != null && plan.Valid && StateAsks.MayAsk &&
+            plan != null && plan.Valid && StateAsks.MayAsk && RoundaboutDepth <= 0f && // the state is asked for one on the ground only
             ((plan.StateRoad && !GovernanceSession.LocalMay(Permissions.StateRoads)) || RoundaboutStateRefusal(plan) != null);
 
         /// <summary>Leaves the roundabout planned at <paramref name="at"/> to be asked of the state, priced with its earthworks.</summary>
@@ -84,9 +84,9 @@ namespace OpenSquare.Presentation.Tools
                 estimate += (long)math.round((grading.Cost + structures.Cost) * 100.0);
             }
 
-            CrossSection chosen = Section;
+            CrossSection chosen = Section, asked = RoadNetworkEditor.InHand(em, segment, next);   // #1729: laid out for the map, as the request keeps it
             StateAsks.Offer(this, LobbyKind.Works, next.Id, at.xz,
-                share => new LobbyForRebuildCommand(at, next, estimate, share),
+                share => new LobbyForRebuildCommand(at, asked, estimate, share),
                 () => this != null && m_Mode == Mode.Upgrade && ReferenceEquals(Section, chosen));
         }
     }

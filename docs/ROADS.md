@@ -128,7 +128,8 @@ each join (`FreePaths`, plain .NET); a release builds them all with one
 road drawn by hand, and one undo takes them back. A stroke is at most 1 km.
 
 **Presets** (`RoadPresets`) are written for right-hand traffic and mirrored for
-left-hand traffic (`CrossSection.Mirrored`, strip order reversed). Built in:
+left-hand traffic (`CrossSection.Mirrored`, strip order reversed); which side
+that is may differ from place to place ("Sides by place" below). Built in:
 local street (12 m, the original road), local street with parking, one-way
 street, collector, avenue, rural road, country lane, motorway, pedestrian
 street, narrow street (9 m, setts, 30 km/h), serviced street (local street
@@ -207,7 +208,19 @@ and width. Click a strip to retype it, turn it round, narrow or widen it
 (0.25 m steps, from the type's minimum to three times its usual width), repave
 it, mark its turns, lay two-way tram track as a gauntlet (#1280), move it, add a strip like it beside it or remove it. What
 is offered for each type is `LaneStripChoices` (Core, plain .NET; roadworks
-and railway track are not offered). Every change goes through
+and railway track are not offered). On a separate path (a cross-section of
+class `Footway`: a cycle track, footpath, shared path, trail, pedestrian
+street or stairs) only strips for walking and cycling, trees and buffers are
+offered (#1759, `LaneStripChoices.PaletteFor`, `PathRefusal`), and a rebuild
+that would give a path a strip for vehicles, parking, turning, a median or a
+shoulder is refused for every caller ("A path is for walking and cycling. To
+make it a street, upgrade it with the road tool."); what a path has already
+(a tram track through a pedestrian street) it keeps, no more of it. The road
+tool's upgrade over a path makes it a street: it sends the street's whole
+cross-section, class included, so the price, upkeep, speed and priority are
+the street's. In a tunnel that stands, lanes that need wider bores are tunnel
+works, shown under the price (#1758, docs/TUNNELS.md "Lanes in a tunnel that
+stands"). Every change goes through
 `CrossSectionEdits`, is tidied, and is taken only when the road stays valid.
 Like the rest of the roads menu it edits the road the tool builds: new roads
 get it, and the upgrade tool (U) rebuilds a built road with it through
@@ -232,7 +245,9 @@ anyone, the road's draft follows it unless the player has changed it. Where
 the street has more stretches built like this one, **This stretch** and
 **Whole street** choose what the rebuild takes (#412,
 `RoadTool.StreetPieces`): the whole street is priced for its length and sent
-as one command a stretch.
+as one work (`RebuildStreetCommand`, a `SetCrossSectionCommand` for each
+stretch), so the wood all of it fells counts together for the state's permit
+(#1823, [design/FORESTRY.md](design/FORESTRY.md) "Building in the woods").
 Railways and tram tracks keep the upgrade tool. For later
 tools: `LaneEditorHud.RegisterSection` adds a block under the selected
 strip's rows (it gets the road, the selected strip and an `Edit` that
@@ -332,10 +347,14 @@ the ruleset (`ev_share`, `home_charger_share`, `work_charger_share`).
   (`ChargingGrid`), which the next power solve puts on the road's cable. A
   charger that loses power gives nothing to the cars plugged in.
 
-Households do not drive in traffic yet: the car trips are the stand-in random
-trips (`traffic trips`), a share of them electric, and the fleet is as large
-as the most electric cars out at once. When households drive, each one's car
-becomes an `EvCar` and the same rules apply. `parking ev` shows the figures.
+Only the stand-in random trips of the console (`traffic trips`) use the chargers
+so far, a share of them electric, and the fleet is as large as the most electric
+cars out at once. Households drive their own cars, but those have no battery of
+their own to follow: a household only knows how many of its cars are electric
+(`Household.ElectricCars`, for its bills and its choice of travel), they park in
+general bays only (`ParkingPlace.Takes`), and they never take a charging bay. So no
+energy is sold to residents at a kerb charger and `fee:charging` is owed nothing
+(checked for #1785). For that, each electric car has to become an `EvCar`. `parking ev` shows the figures.
 Electric cars are drawn as battery-car models. The fleet, every battery's
 charge and the cars on charge are saved with the traffic (`traffic.agents`).
 
@@ -588,6 +607,81 @@ that several kits share.
 Not yet: the end of a zone sign, traffic calming, and a zone that streets built later inside it
 join.
 
+## Sides by place
+
+A map has a side of the road for each kind of network (roads, heavy rail,
+light rail, trams, metro), chosen when the game is set up
+(`GameSetup.TrafficSides`). Since issue #1729 that is the map's **default**,
+and places on it may keep to another, as at a border between two countries:
+
+- **An administrative area** (a municipality of the map's territory;
+  [MAPS.md](MAPS.md)) can ask for sides of its own, per kind of network:
+  the default, right, left, or the reverse of the default
+  (`Municipality.Sides`, `DrivingSides`). What is built in the area is laid
+  out for them, by its players too (`TerritoryLayer.SidesAt`).
+- **A stretch** of road or track has its own sides (`SegmentSides`), fixed
+  when it is built. A stretch without any has the map's, so a map with no
+  such area and no painted road works exactly as one always has.
+
+**What stands stays.** Changing an area's sides, or annexing land from an
+area with others, turns no road that stands: only what is built from then
+on. The brush below turns those.
+
+**Across a boundary.** A road or track drawn from one area into another
+whose side differs for its kind of network is cut at the boundary, so there
+is a node for the traffic to change over at; a one-way road too, for its
+kerbs, signs and lamps change sides. Footpaths are not cut. A stretch between
+two boundaries shorter than 48 m, and an end shorter than
+`RoadSpec.MinSegmentLength`, keep their neighbour's side (`SideRuns`), so a
+road along a boundary does not change at each of its steps.
+
+**Where two sides meet**, traffic changes over at the node:
+
+- on a **road**, a junction with traffic lights by itself: the two ways
+  cross each other in turns, each with its lanes side by side in their
+  order, on curves of 40 m radius that the two ends of the road are cut back
+  for ("Junction shapes" says how far). A junction of three or more roads of
+  different sides gets lights by itself too. A control the player chooses
+  there wins. One-way roads and footpaths just go on, and a roundabout keeps
+  its own rule whatever side its roads keep to;
+- on **double track** (railway or tram), each track crosses to the other side
+  at grade, on curves as wide as the line's switches (26 m for trams), and a
+  train waits for the other way's. Single track needs nothing.
+
+A change without waiting, one way over the other on a flyover, is built by
+hand from one-way roads or single tracks.
+
+**The brush** (roads menu, the two crossing arrows; `DrivingSideTool`) is
+only in the scenario editor and in a game with god mode
+(`Cheats.GodModeGovernment`), and leaves the menu in any other game. Hold
+the left button, and every road and track the round brush takes keeps to
+the side chosen: left, right, the default of the place, or its reverse. It
+takes what the speed zone brush would (`SpeedZones.Covers`:
+whole stretches between nodes), and `[` and `]` size it the same way (16 to
+500 m). On a street it sets the road and the trams in it together, on a
+railway that railway's kind. The default is the side a road built there now
+would get, its area's or else the map's (`RoadNetworkEditor.SidesAsked`, at
+the stretch's middle). "Reverse" is the other one, worked out as it is
+painted: the stretch keeps the outcome. Footpaths have
+no side, and the deck of a landmark keeps the one it was built for. A dab
+can be undone for a minute like a build (`UndoDrivingSidesCommand`).
+
+While the brush is open, arrows lie on the roads and tracks in view, each in
+the half its traffic keeps to: a pair on a two-way road, one on a one-way
+road. Those off the map's default are in another colour as well. They grow
+with the height they are seen from, one pair to a patch of ground
+(`DrivingSideArrows`), so a whole city shows no more of them than a street.
+
+**An area's sides** are in the Places manager's Territory tab, under each
+municipality: a button for each kind of network with the picture of its
+choice; a click goes to the next. There too only in the scenario editor and
+in god mode.
+
+Both go through commands that check this themselves
+(`PaintDrivingSideCommand`, `SetAreaSidesCommand`), so neither the console
+(`drivingside`, `territory sides`), a replay nor another player gets round
+it.
+
 ## Heights and slopes
 
 Every road keeps a vertical mode (`RoadSegment.Vertical`, saved since
@@ -603,6 +697,22 @@ the roads menu on the toolbar (its third row) or the G key, or with `road slope`
 A grade is the rise over the distance on the map, not along the slope (#1293,
 `GradeRun.Limit`): tram track over ground that falls at just its 12 % is laid
 at 12 % and accepted, with 0.05 % of slack for rounded heights; 12.5 % is not.
+
+**Long roads over hills are built in pieces** (#1345). A segment's centre line
+is one cubic, with room for a hill and a dip at most, so on a long road over
+more of them it ran metres over or under the road, and with it all that goes by
+it: overhead wires and their poles, the slope a tram must climb, the height a
+bridge over the road clears. A new road or track that
+follows the terrain is therefore cut, once it is graded and paid for, wherever
+that is needed to keep its line within 2 m of the ground
+(`CrestSplits.Pieces`, `RoadNetworkEditor.CutAtCrests`): into as few pieces as
+do, none shorter than 60 m or steeper than the ground (nor, on track, than its
+own limit), meeting at one slope. On ground too steep for that it comes as
+near as it can (4 m, 8 m), if that is nearer than one curve. The ground, the price and the undo are the
+whole road's. A joint is that of a road drawn in two clicks: no lights, signs or
+crossing. Left whole: roads with retaining walls, a street grid's streets (their
+crossings cut them), the pieces of blueprints and presets, imported roads, and
+roads in older saves.
 
 All earthworks are priced like terraforming (free in the scenario editor).
 "Through layer 1" also means through the detail layer at 2 m (issue #129,
@@ -632,7 +742,12 @@ join an existing road stands `RoadTool.Elevation` metres above the ground
 ([ and ] in the road tool, Shift for 5 m; the height row of the
 roads menu; `road height`), 0 to 120 m. Elevated roads are drawn in pieces
 from node to node, so this is how a bridge starts high over flat ground or
-water. Where elevated roads meet in the air the junction is drawn as a deck.
+water. The start of a road being drawn keeps the height set when it was
+clicked (#1748): changing the height after the first click moves only the
+end, so click, raise, click gives a ramp up, and in tunnel mode click, lower,
+click gives a ramp down into a tunnel with its way in. The tool's hint then
+says both heights. A piece drawn on from the last one starts at that one's
+end. Where elevated roads meet in the air the junction is drawn as a deck.
 A junction where every road is on the ground lies on the ground, even where
 its node's height is off it now (another road's grading moved the ground,
 #1205); it used to stand in the air as a grey slab with walls round it.
@@ -812,7 +927,8 @@ The spans are kept on the segment (`RoadBridgeSpan`, curve parameters, saved
 since `core.roads` version 4), so piers stay put: splitting a road maps them
 onto both pieces, widening a road prices the extra deck on the same spans,
 and a new road may not pass under a bridge where one of its piers stands
-(`RoadPlan.Problem.Pier`). Elevated roads saved before version 4 get their
+(`RoadPlan.Problem.Pier`); a road tunnel deep enough may, below the piers'
+foundations or between them ([design/UNDERGROUND.md](design/UNDERGROUND.md)). Elevated roads saved before version 4 get their
 bridges designed afresh when drawn.
 
 Drawn at true scale (`RoadMeshBuilder.AddBridges`): piers (two columns and a
@@ -846,7 +962,8 @@ numbers; B key, `road bridge bascule|swing|lift`):
 
 - **Bascule:** two leaves meeting in the middle, tipping up on counterweights;
   up to 100 m (main span 60 m), EUR 12,000 a square metre.
-- **Swing:** the span turns on its pier to lie along the channel; up to 160 m,
+- **Swing:** the span turns on its pier (not drawn yet, but its foundation is
+  kept clear of tunnels, #1716) to lie along the channel; up to 160 m,
   EUR 10,000.
 - **Vertical lift:** the span rises level between two towers, 40 m
   (`LiftRise`); up to 170 m, EUR 13,000. Its towers are drawn with the road.
@@ -955,7 +1072,7 @@ solids and over their deck where it passes above it; one whose deck would
 run into a tower or pier is refused with "Runs into a landmark's pier or
 tower" (`ObstacleKind.Support`), not told to rise, and a tunnel deep under
 a pier passes it (issue #1001). Tower Bridge
-(core.landmarks-uk) declares its four towers and its deck. The Ponte 25 de
+(core.landmarks-uk) declares its two river piers, its four towers and its deck. The Ponte 25 de
 Abril (core.landmarks-portugal, from Tools/assets/landmarks_portugal.py)
 declares its two main towers (190.47 m above the sea, 1,012.88 m apart on
 their caissons), the cable bents, Pilar 6, Pilar 7 with its lift, both
@@ -983,6 +1100,29 @@ or tower, as mapped"), as the model may show the road through a pier
 there; the landmark's pier positions are the thing to correct. The
 player's road through a landmark's pier is still refused, and so is an
 imported road through a road bridge's pier.
+
+### Airports
+
+A surface road or track is refused where it would run over an airport's
+runways with their strips, its taxiways or its buildings (issues #1703 and
+#1728; `TakenGround.StopsRoads`, docs/AVIATION.md, "What an airport takes").
+Truck docks, vehicle depots, fuel tanks and car parks of more than one level
+count as buildings. Aprons, plane stands, apron roads, lorry yards, de-icing
+pads and car parks of one level may be crossed, and so may the empty ground
+inside the airport's outline. Planes and ground vehicles do not give way to
+city traffic there yet, nor it to them. The other way round nothing changes:
+an airport or a new part of one is refused on a road that stands. The tool
+says "An airport's runway, taxiway or building is in
+the way." before the click and the command checks it again
+(`RoadNetworkEditor.Airports.cs`). So are a roundabout (its island counts) and
+a road made wider, and a goods yard's tracks. A tunnel passes under all of it. A bridge is judged by the
+height limits, and is designed round the airport's buildings: the deck over
+their roofs, no pier on them. A city import builds its roads as mapped, and
+what stands already is never asked again.
+
+A public road, a wider one or a roundabout also keeps 7.6 m from an airport's fuel
+farms and tanker racks, as from a goods terminal's tanks (#1728; docs/TRANSIT.md,
+"Dangerous goods"); on a bridge or in a tunnel it may pass over or under them.
 
 ### Landmark structures carry their own networks
 
@@ -1069,9 +1209,10 @@ masts: the landmark's model is the bridge).
   (`FindJoinableNode`, `FindJoinableSegment`, the road tool's preview alike):
   a street under the viaduct keeps its own end. A deck's free ends are
   joined at any height, as any road's.
-- **Bascules.** Tower Bridge's road deck runs over its `[movable]` span at
-  its level, so the movable-bridge machinery (`MovableBridgeSystem.LanesOn`)
-  bars its lanes while the bascules are raised, as for a road's own bascule.
+- **Bascules.** Tower Bridge's road deck and the Erasmusbrug's run over the
+  landmark's `[movable]` span at its level, so the movable-bridge machinery
+  (`MovableBridgeSystem.LanesOn`) bars the lanes while the bascules are raised,
+  as for a road's own bascule.
 - **Price and upkeep.** A deck costs nothing on top of the landmark (it is
   the landmark's), but it is road like any other for upkeep: its length and
   cross-section are in the roads' yearly upkeep (`RoadUpkeepSystem`, by
@@ -1339,6 +1480,14 @@ merges into its neighbour: on the kerb side (the right where traffic keeps right
 edges say otherwise. Bus lanes run on into bus lanes, or into the nearest car lane. Cars change lanes along the road, not at the
 joint, wherever the road allows it. Tracks and a junction with three or more roads are laid as before.
 
+Where a road carrying cars or buses both ways meets one whose traffic keeps to the other side (#1729, `SideChanges`), each way
+crosses to the other half of the road, all its lanes side by side in their order. The two ends are cut back until that S has a
+40 m radius (`IntersectionGeometry.RaiseForSideChange`): about 29 m between them on a two-lane street and 41 m where the lanes
+step 7 m sideways, half off each road, never more than 40 m off one, and more off the other where one is short. The two ways
+cross, so the junction gets traffic lights by itself, actuated where only the two roads meet; so does a junction of three or
+more roads of different sides. A control the player sets there wins, a level crossing keeps its own, and a roundabout's nodes
+keep the rule of the ring. A one-way road, a footpath and a cycle track have no side to change and just go on.
+
 A junction's surface stops at its kerbs (#1126, #1127, #1131;
 `JunctionCorners`, `RoadMeshBuilder.Corners.cs`). Between two arms at a
 sharp angle the kerbs run on until they meet, at a nose, and the space
@@ -1496,8 +1645,9 @@ go with their station (Stops and stations).
 
 The card by the cursor gives the whole price (`AreaBulldozeBill`): what the
 roads give back, what buying back each facility under a project concession costs
-(as `RemoveUtilityCommand` does first), the survey fee of each protected
-building, and, for woods that need a permit, the replanting fee.
+(as `RemoveUtilityCommand` does first), what the owners of private buildings in
+use are paid ([design/LAND.md](design/LAND.md), "Demolition"), the survey fee of
+each protected building, and, for woods that need a permit, the replanting fee.
 
 Overhead lines, utility facilities and oil pipelines are on by default (the
 Utilities filter; #828). A line or facility the state owns is counted and left
@@ -1511,14 +1661,15 @@ a state permit"), and the button by the hint, "Ask the state to build this",
 asks the state for the permit as for a state road (`LobbyForWoodlandCommand`,
 `WoodlandPermit`). The permit costs the city a **replanting fee** for each
 hectare cleared (the ruleset's `road_costs.woodland.replanting_per_ha`; a stand
-is 0.41 ha), shown with the woods that stay, on the card by the cursor and in the
+is 0.41 ha, less what is already built over or felled), shown with the woods that stay, on the card by the cursor and in the
 panel before asking; the city pays all of it when the state grants the permit,
 whatever share it offered, so the share coin is not shown on this ask. The state refuses woods of more than 500 stands (about
 200 ha) in one permit, and never touches protected land's woods. Granted, the state clears the box as itself
 (`StateClearWoodlandCommand`, saved in a waiting request as the proposal
 payload `state.woodland`: two corners and the turn). Whoever holds the state's
 say (`state.oversight`, god mode) clears at once (`ClearWoodlandCommand`).
-Cleared woods lose their timber, which is not logged, and grow again from bare
+Cleared woods are felled and the city, which paid the fee, sells the timber (issue #1823; the state's own
+clearing without a fee brings the city nothing), and they grow again from bare
 ground as a felled stand does (`WoodlandClearing`); there is no undo for them. While
 they regrow, households near them lose a little quality of life (up to the ruleset's
 `road_costs.woodland.wellbeing` points, 4 by default, which is two points of
@@ -1530,7 +1681,8 @@ neighbours mind it all the same.
 
 **Undo.** What an area bulldoze takes can be put back with Ctrl+Z for a
 minute (`AreaClearUndo`): the props and trees (undo kind 13; #828) stand again
-where they did, for nothing, unless one of the same kind is there already. The
+where they did, for nothing, unless one of the same kind is there already (a
+building whose basements a tunnel now crosses is refused, #1688). The
 stops, stations, depots and car parks (kind 14), the walls (15) and the canals
 (16) are built again as by hand, where they stood and as they were drawn, for
 nothing: undo is free within the minute, like every undo. Taking them down gave
@@ -1589,7 +1741,8 @@ own are left alone.
 
 **Roads** are rebuilt as by the upgrade tool (`ReplaceRoadsCommand`, a
 `SetCrossSectionCommand` each: price, earthworks, roadworks and rules). The
-city pays for all of them or, when it cannot, for none. What is the place's
+city pays for all of them or, when it cannot, for none; the wood they fell
+counts together for the state's permit (#1823). What is the place's
 rather than the type's stays (`AreaReplace.Keeping`): the lines under the road,
 lamps turned off, noise walls, trolleybus wires where buses still run, a slip
 road's mark, tram track's gauge, and the way a one-way street runs. A road the
@@ -1668,7 +1821,9 @@ above the footway, behind a kerb, from the circle's centre to the inner edge
 of the apron, so the island closes into a disc.
 
 Traffic goes round anticlockwise where it drives on the right and clockwise
-where it drives on the left, the footway always outside. Each ring segment
+where it drives on the left (by the area the ring's centre lies in, #1729), the footway always outside. A standing ring whose
+side is changed is turned round where it is (`RoadNetworkEditor.TurnRingsRound`): its roads and kerbs stay, its lanes run the
+other way. Each ring segment
 spans at most a quarter turn (a cubic Bezier is then a circle to 0.03 %), so
 bend nodes are added between roads that join far apart.
 
@@ -1681,7 +1836,9 @@ cut there and joins the ring at a node; road inside the ring goes. The ring
 takes the class of the biggest road that joins it (never a motorway) and
 carries their utility lines round under the footway, and their trolleybus
 wires over it. Cut pieces keep their bridges and tunnels,
-sharing a tunnel's upkeep and load by length. `PlanRoundabout` works
+sharing a tunnel's upkeep and load by length, and the drawn street stops whose
+whole stretch lies clear of the ring (#1608); one the ring reaches is an old
+street stop from then on. `PlanRoundabout` works
 this out without changing anything, for the preview; it refuses a ring off
 the map or in water, on a bridge or over a tunnel, on tram track, crossing a road that would pass too
 close without joining, with two roads joining too close together (less than
@@ -1705,9 +1862,18 @@ and are in the earthworks. The new ring keeps the old one's street name, utility
 lines, trolleybus wires and state ownership; the roads keep their names, age,
 lane controls and the filters at their far ends. The owner pays the new ring
 less what taking the old one down gives back (a demolition's price,
-`RoadCostRules.DemolitionCents`). Settings the player made at the old ring's
-nodes go with them. One-way rings of an imported city are plain road and are
-not recognised.
+`RoadCostRules.DemolitionCents`). One-way rings of an imported city are plain
+road and are not recognised.
+
+What the player set at the old ring's junctions
+([Junction settings](#junction-settings)) goes to the new ring where the same road
+joins it (#1653, `CarryRingSettings`). The road keeps its lanes; the new ring's
+roads into and out of the junction stand for the old ones, their lanes counted
+from the outer kerb. What does not fit is dropped, and a notice at the roundabout
+says so (`RoundaboutPlan.SettingsDropped`): settings where no road joins (a bend of
+the ring) or whose road does not reach the new one, rules for a lane the new ring
+has not, and lane connections and turn bans the lane connector would refuse there
+(`LaneNetworkBuilder.FittingLaneRules`). There is no undo, as for the first ring.
 
 ## The lane network
 
@@ -1839,9 +2005,18 @@ piece its lane is on, and what is set for the whole road to both. The new
 junction starts with the game's choices. Undoing the new road takes it away and
 leaves the old one split, settings and all. A settings buffer is read only at
 the two end nodes, so big imports are not slowed. Lost still: settings of a
-junction the roundabout replaces, at the nodes of a ring that is redesigned, and
-those for a track whose pieces are laid again as one when a platform island on
-it is resized (`IslandBuilds.Restore`).
+junction the roundabout replaces. A ring that is redesigned hands on those at its
+own junctions ([Roundabouts](#roundabouts), #1653).
+
+Track taken up and laid again when a platform island is resized keeps them at
+its two ends (#1653, `RelaidJunctions`, from `IslandBuilds`). The settings go to
+the new track where it meets the same junction and leaves it the same way. It may
+run the other way round than the piece it replaces, or have other lanes, so lane
+rules follow the lane (`JunctionCarryOver.LanesOnto`); one whose lane is gone is
+dropped, as is what was set for two tracks that became one there. When the new
+track cannot be laid, the old pieces are new roads too and get theirs back, the
+junctions between them included. Once the resize succeeds, what was set at the
+junctions between the pieces, where the tracks part for the island, goes with them.
 
 - **Control**: no control (give way to the right, or the ruleset's rule),
   priority road, all-way stop, traffic lights, toll barrier, toll gantry
@@ -1853,7 +2028,9 @@ it is resized (`IslandBuilds.Restore`).
   waves.
 - **Crossings** per road: automatic, zebra (drivers give way, on a priority
   road too), unmarked (no priority: people wait for a gap) or none. A zebra on a straight road makes a node there.
-- **Tolls**: a price per vehicle, paid to the municipal budget (`fee:tolls`).
+- **Tolls**: a price per vehicle, paid to the road's owner (issue #1788): the
+  municipal budget (`fee:tolls`) where every road at the toll is the city's;
+  on the state's roads the state keeps it.
   A barrier stops every vehicle (12 s by default); a gantry charges at full
   speed. Route choice weighs each cent as 3 s.
 - **Roundabout**: the page's row under the controls rebuilds the junction as a compact,
@@ -2086,7 +2263,7 @@ lorry button goes round the same orders for one road.
   closed roads, with their lengths. Clicking a row takes up the brush with it.
 - **Signs** stand where a road's order starts: the route sign, no through
   lorries, no lorries (`JunctionFurniturePresenter`, `LorryBans.NeedsSign`),
-  behind the speed sign and mirrored where traffic keeps left.
+  behind the speed sign and mirrored on roads where traffic keeps left.
 
 How the lanes and routes read the orders is in
 [design/TRAFFIC.md](design/TRAFFIC.md), "Lorry bans".
@@ -2228,6 +2405,34 @@ the road version changes, match vehicles to their lanes again by `NetLane.Key`.
 Movement code owns how vehicles move, queue, yield and follow signals; this
 code owns what the lanes, turns and rules are.
 
+**How high traffic is drawn** (#1746). A road's mesh lies above the road's
+line: the carriageway and every other low strip (cycle tracks, parking,
+shoulders) 0.25 m over it, pavements, verges, medians and buffers a kerb of
+0.15 m higher, at 0.40 m. The line is the ground under a road that lies on
+it, and the road's own height on a deck or in a tunnel. The heights are one
+rule, `RoadSurfaceLevels` (Core/Roads, Unity-free, tested by
+`RoadSurfaceLevelsTests` in .NET): the road mesh lays its strips by it
+(`RoadMeshBuilder.AsphaltY`, `PavementY`, `IsRaisedStrip`), and each traffic
+lane carries the level of the strip it runs on (`Lane.SurfaceOverLine`, set
+by `TrafficNetworkAdapter`). The traffic presenter draws everything that
+moves on a lane at that level over the ground or the lane's own height
+(`TrafficPresenter.OnLane`), so wheels stand on the asphalt and feet on the
+pavement, on streets, decks and in tunnels alike. Through a turn the level
+goes from the first lane's to the second's (`TrafficNetwork.SurfaceOverLine`):
+a corner between two pavements is walked at the pavement's height, and on a
+crossing people keep the pavement as far as the kerb, come down the dropped
+kerb's 0.7 m ramp, cross on the carriageway and go up the other ramp
+(`RoadSurfaceLevels.OnCrossing`, with the same kerb and ramp the mesh draws).
+Trams and trains alone are drawn at the line whatever lane they are on
+(`RoadSurfaceLevels.RunsAtTheLine`), because their wires, platforms and
+conductor rails are all measured from the track's line; a bus on a street's
+tram track stands on its paving like the cars beside it. Two kinds of lane
+have level 0 for everyone: a landmark's deck, whose line is the model's own
+running surface (`NetworkInput.Segment.ModelDeck`), and walkways that are no
+road's (a plaza's, a lift's), drawn on the ground. Parked cars and
+motorcycles, the inspector and the cameras that follow a vehicle or a person
+use the same place.
+
 ## Costs and ownership
 
 Every road has an owner, from the ruleset's road classes (`owner` of the
@@ -2241,7 +2446,7 @@ changes and pays for it.
 | What | Who may | Paid by |
 | --- | --- | --- |
 | Build a road (`BuildRoadCommand`) | `roads.build`; a state road needs `state.roads` | Its owner |
-| Rebuild it (`SetCrossSectionCommand`, upgrade tool U) | `roads.build`; `state.roads` when it is, or becomes, a state road | The new owner |
+| Rebuild it (`SetCrossSectionCommand`, `RebuildStreetCommand`, upgrade tool U) | `roads.build`; `state.roads` when it is, or becomes, a state road | The new owner |
 | Build a roundabout (`BuildRoundaboutCommand`) | `roads.build`; `state.roads` when it takes in, or becomes, a state road | The ring's owner, for the ring alone; redesigning one (#737), less what the old ring gives back |
 | Remove it (`BulldozeRoadCommand`) | `roads.demolish`; `state.roads` for a state road | Its owner |
 | Set a junction or a toll (`SetJunctionCommand`, `SetJunctionArmCommand`, `ResetJunctionCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or for a toll or crossing along one | Nothing to pay |
@@ -2301,8 +2506,13 @@ before earthworks and viaducts, which are priced as before (terraforming,
   payloads `state.streetgrid`, `state.roundabout`, `state.rebuild` and
   `state.roadline`; a permit to clear natural woodland, `state.woodland`, is
   asked the same way from the area bulldoze, above, and one to swap its trees,
-  `state.woodland-swap`, from "Replacing in an area"), and settles what it really spent; a work it can no longer
+  `state.woodland-swap`, from "Replacing in an area", and one to fell more than a
+  hectare of wood for the city's own works, `state.felling`,
+  [design/FORESTRY.md](design/FORESTRY.md) "Building in the woods"), and settles what it really spent; a work it can no longer
   build there is reported instead.
+- **Felling the wood** a road, track, roundabout or wider road takes is part of
+  its price, by the hectare as with the area bulldoze (issue #1823); above
+  1 ha in one work the city needs the state's permit first.
 - **Rebuilding** pays only for what grows (extra paving, added pipes, track,
   wires, chargers), plus 15 % of the new paving when the lanes change;
   nothing is paid back for what goes.
@@ -3031,13 +3241,15 @@ kerb and a closed sign at both ends. The closed strips lie dug up to their
 gravel bed: during a rebuild and repairs, and for the first half of a new
 road's construction, whose surface is then laid. When the works go over to the
 other half, all of it does. `RoadWorksLayout` (Core, tested without the game)
-says what stands where, and mirrors the signs where traffic keeps left.
+says what stands where, and mirrors the signs on a road where traffic keeps left.
 Nothing is drawn in tunnels or on railway track.
 
 Each segment under works has a `RoadWorks` component (kind, start, days,
-phased, the half being worked on), saved in `core.roadworks`.
+phased, the half being worked on, and for night works their hours), saved
+in `core.roadworks`.
 `RoadWorksSystem` checks the calendar every game second: it moves phased
-works on to their second half halfway through and ends works whose days
+works on to their second half halfway through, opens night works in the
+morning and closes them at night, and ends works whose days
 are up, rebuilding the lanes and posting "Road open" or "Roadworks
 finished". A segment split by a new junction or cut by a roundabout keeps
 its works on both pieces. `RoadWorksSystem.Closures` is the one set of
@@ -3056,6 +3268,27 @@ and `TunnelFireRepair`, see "Dangerous goods, fires and closures" in
 segments closed while out of use and half at a time while only damaged, see
 "Damage, rebuilding and recovery funds" in [design/DISASTERS.md](design/DISASTERS.md))
 and commit the network.
+Night works (#1745) are started with two more arguments, the minutes of the
+day they close the segment from and to (`Start(..., nightFrom, nightTo)`,
+over midnight when the second is earlier): the segment is closed in those
+hours only and open the rest of the day (`RoadWorks.Open`, which
+`Closures` leaves out). Only the works on a tunnel's utility lines use
+them so far ("Changing a tunnel that stands" in [TUNNELS.md](TUNNELS.md)).
+Where they meet works that close the segment all day it is closed all day
+for as long as those take and at night only after
+(`RoadWorks.DayUntilMs`). At the calendar paces whose day lasts a few
+minutes only they close nothing. `RoadWorksRules.NightWorksOpen` is the
+rule, tested without the game.
+Works that must follow the works under way, not run beside them (a
+tunnel's lanes widened while other works close it, #1758), are started with
+`RoadWorksSystem.StartAfter(em, segments, kind, days, phased, context)`: the
+segments open that many days later than they would have. Over night works
+they close the segments all day for their own days only, after the days of
+whatever closes them all day already (`RoadWorksRules.AllDayDaysLeft`,
+`Start(..., allDayDays)`), and the nights go on after, ending that much
+later. Works that join others keep the kind of the first, except that a
+tunnel's widening gives its kind to them (`RoadWorksRules.Joined`): while
+it runs, the dig method stands in the tunnel.
 Works already under way carry on to the later end. The scenario editor, the
 instant-construction cheat (which also finishes works under way when turned
 on) and worlds without a calendar build at once.
@@ -3342,11 +3575,9 @@ and left-hand).
   has one row, on the side with the walk; a wider road has lamps alternating
   from side to side. On a viaduct they stand on the deck.
 - **Tunnels.** No lamp stands over a road in a tunnel, but they stay in the
-  open cutting up to each portal. Inside a road or tram tunnel two rows of
-  light fixtures hang under the roof, every 12 m, every 6 m and brighter in
-  the 30 m at each portal. A railway tunnel has walkway lights low on its
-  wall. The fixtures show by day; their glow and pools of light come on with
-  the street lights. A road with its lamps turned off has no tunnel lights.
+  open cutting up to each portal. A tunnel is lit by the lamps of its bores,
+  fixed to their lining (TUNNELS.md, "How a tunnel is drawn"). A road with
+  its lamps turned off has a dark tunnel.
 - **Signals.** One post for each approach to a signalled junction: the lanes
   that arrive side by side, running the same way (`SignalApproaches`), not one
   per lane. It stands on the kerb side of the outermost lane, parked cars
@@ -3672,7 +3903,8 @@ them on the road.
   kerbs. People walking keep the crossing's own gently bowed path; only the
   paint is straight. An unmarked one has no paint, or two dashed lines where
   the style says. A kerb ramp drops the pavement to the road at each end of
-  the line.
+  the line, and people on the crossing are drawn down and up it
+  (`RoadSurfaceLevels.OnCrossing`, see "For traffic code").
 - **Where there are none** (#1199, `CrossingRules`): no zebra and no stop or
   give-way bar across a motorway or a trunk road, links included (by road class, in
   every region), and none at a node where two pieces of one road meet in line

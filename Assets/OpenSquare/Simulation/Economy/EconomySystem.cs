@@ -22,6 +22,7 @@ namespace OpenSquare.Simulation.Economy
     /// </summary>
     [UpdateInGroup(typeof(SimulationTickGroup))]
     [UpdateAfter(typeof(SimTickBeginGroup))]
+    [UpdateAfter(typeof(Transport.AirportSystem))] // the guests on airport land follow from the airports as of today, on a loaded game's first tick too (#1728)
     public partial class EconomySystem : SystemBase
     {
         readonly RoadEdgeConnections m_RoadLinks = new RoadEdgeConnections();
@@ -41,6 +42,8 @@ namespace OpenSquare.Simulation.Economy
         EconomyWorld m_World;
         EntityQuery m_Nodes;
         Core.Freight.FirmSidingBook m_Sidings;
+        System.Func<int, RoomsLet> m_AirportRooms;
+        uint m_Seed;
 
         protected override void OnCreate()
         {
@@ -128,6 +131,12 @@ namespace OpenSquare.Simulation.Economy
             // Who pays for the firms' own sidings as a month closes (#1363). Set here, before the step, so that a game loaded
             // in the last hour of a month charges them as the one it was saved from.
             world.Services.Sidings = m_Sidings ??= new Core.Freight.FirmSidingBook(economy => Freight.FirmSidingCosts.Bills(EntityManager, economy));
+
+            // The guests of the hotels on airport land pay the tourist tax (#1728): the draw that plans their days in town (TourismSystem).
+            m_Seed = clock.WorldSeed;
+            // By the world, not its entity manager: the services outlive a world that is taken down.
+            World city = World;
+            world.Services.AirportRooms = m_AirportRooms ??= day => Core.Air.AirportHotels.Night(Transport.AirportSystem.Of(city)?.Book, day, m_Seed);
 
             world.Step(clock.CalendarMs);
 

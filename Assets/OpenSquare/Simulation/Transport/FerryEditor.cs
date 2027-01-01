@@ -280,7 +280,7 @@ namespace OpenSquare.Simulation.Transport
                     return Translations.Mark("A building is in the way of a pier.");
                 }
 
-                if (PierHeightRefusal(type, footprint) is string tooTall)
+                if ((PierHeightRefusal(type, footprint) ?? Freight.FreightZones.BuildingRefusal(em, footprint)) is string tooTall) // #1363
                 {
                     return tooTall;
                 }

@@ -416,6 +416,10 @@ namespace OpenSquare.Core.Assets
             return (float)(turns * 2.0 * Math.PI);
         }
 
+        /// <summary>Whether a part moves with how open its vehicle's doors are (<see cref="ModelPose.DoorsOpen"/>): a door leaf, a hinged ramp, lid or flap, props, a crane's booms.</summary>
+        public static bool FollowsDoors(PartMotion motion) => motion is PartMotion.DoorPlusZ or PartMotion.DoorMinusZ or PartMotion.DoorPlusY or PartMotion.DoorMinusY
+            or PartMotion.HingeX or PartMotion.HingeZ;
+
         /// <summary>Whether a part swings with walking or pedalling (<see cref="SwingDegrees"/>).</summary>
         public static bool Swings(PartMotion motion) => motion >= PartMotion.LegLeft && motion <= PartMotion.PedalRight;
 

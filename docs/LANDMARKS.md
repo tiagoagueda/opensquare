@@ -204,7 +204,7 @@ Sources (read 9 December 2026):
 | 103 | Aqueduto das Águas Livres (stone arches over the Alcântara valley) ★ (done, `core.landmarks-portugal`) | Lisbon | PT | 941 m over the valley, tallest arch 65 m | bridge |
 | 35 | Puente del Alamillo (cable-stayed) ★ (done, `core.landmarks-spain`) | Seville | ES | pylon 142 m | bridge |
 | 36 | Aqueduct of Segovia ★ (done, `core.landmarks-spain`) | Segovia | ES | 28 m high | bridge |
-| 37 | Tower Bridge (bascule, #40) (done, `core.landmarks-uk`) | London | UK | 244 m, towers 65 m | bridge |
+| 37 | Tower Bridge (bascule, #40) (done, `core.landmarks-uk`) | London | UK | 286.5 m, towers 65 m | bridge |
 | 38 | Forth Bridge (cantilever) (done, `core.landmarks-uk`) | Queensferry | UK | 2 528 m | bridge |
 | 39 | Humber Bridge (done, `core.landmarks-uk`) | Hull | UK | 2 220 m | bridge |
 | 40 | Øresund Bridge (done, `core.landmarks-north-europe`) | Copenhagen–Malmö | DK/SE | 7.8 km, pylons 204 m | bridge |
@@ -215,7 +215,7 @@ Sources (read 9 December 2026):
 | 45 | Charles Bridge (done, `core.landmarks-central-europe`) | Prague | CZ | 516 m | bridge |
 | 46 | Ponte Vecchio (done, `core.landmarks-mediterranean`) | Florence | IT | 95 m | bridge |
 | 47 | Széchenyi Chain Bridge (done, `core.landmarks-central-europe`) | Budapest | HU | 375 m | bridge |
-| 48 | Most SNP, with its "UFO" restaurant (done, `core.landmarks-central-europe`) | Bratislava | SK | 431 m, pylon 85 m | bridge |
+| 48 | Most SNP, with its "UFO" restaurant (done, `core.landmarks-central-europe`) | Bratislava | SK | 432 m, pylon 85 m | bridge |
 | 49 | Rion–Antirion Bridge (done, `core.landmarks-mediterranean`) | Patras | GR | 2 880 m | bridge |
 | 50 | Kapellbrücke and Wasserturm (done, `core.landmarks-central-europe`, with its footpath deck) | Lucerne | CH | 204 m | bridge |
 
@@ -246,7 +246,7 @@ Sources (read 9 December 2026):
 | 66 | Torre de Belém ★ (done, `core.landmarks-portugal`) | Lisbon | PT | 30 m | historic |
 | 67 | Castelo de São Jorge ★ (done, `core.landmarks-portugal`) | Lisbon | PT | | historic |
 | 68 | Palácio da Pena ★ (done, `core.landmarks-portugal`) | Sintra | PT | | historic |
-| 104 | Arco da Rua Augusta and the Praça do Comércio ★ (done, `core.landmarks-portugal`) | Lisbon | PT | arch 30 m; square about 175 × 175 m with its arcades | historic |
+| 104 | Arco da Rua Augusta and the Praça do Comércio ★ (done, `core.landmarks-portugal`) | Lisbon | PT | arch 31 m to its terrace, 39 m to the figures; square 134 × 141 m, with the four wings round it (six pieces, #1682) | historic |
 | 105 | Praça de Touros do Campo Pequeno (neo-Mudéjar bullring) ★ (done, `core.landmarks-portugal`) | Lisbon | PT | | historic |
 | 69 | Alhambra ★ (done, `core.landmarks-spain`) | Granada | ES | | historic |
 | 70 | Colosseum (done, `core.landmarks-mediterranean`) | Rome | IT | 48 m | historic |
@@ -416,13 +416,21 @@ Every landmark that carries traffic was checked against the OSM ways on it
 - **Tower Bridge** (one lane each way, 32 km/h), **Ponte Vecchio** and
   **Charles Bridge** (footpaths), **Széchenyi Chain Bridge** (one lane each
   way, 30 km/h) and **Most SNP** (two lanes each way, 50 km/h): match.
+  Most SNP ends at the bridge's own joints. The viaducts and slip ramps
+  beyond them are left out on purpose (#1715): they are separate structures
+  (OSM; the heritage listing of 2018 names them apart from the bridge), and
+  the Old Town's ramps fork off right at the deck's end, where a landmark's
+  deck can still be joined. The player builds them with the road tools, and
+  on a real map the import brings them.
 - **Erasmusbrug:** its road deck is now the avenue with tram
   (`core.tram-avenue`, a new road preset): two lanes each way at 50 km/h,
   with the two tram tracks between them (OSM way 45662401: 1435 mm, the
   preset's standard gauge; 600 V DC overhead, which a road deck cannot
   declare, as `power` and `gauge_mm` are for rail decks). One deck has one
   limit, so the trams' 60 km/h is not declared (lane speeds: #923). Its
-  footways match.
+  footways match. Since #1705 its pylon stands near the south bank, as the real
+  one, the city end bends to the north as the street does, and the bascule
+  between the pylon and the Kop van Zuid opens for ships.
 - **Kapellbrücke:** a footpath deck along its bent line (new).
 
 No landmark carries a mixed-gauge railway, so none needs the dual-gauge

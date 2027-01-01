@@ -429,6 +429,28 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            // In a tunnel a line is laid, or taken out, from the tunnel's card: works that close it (#1745, #1758), not the
+            // utility tools' at a road's price. The scenario editor lays what the bores have room for.
+            if (!editor)
+            {
+                Entity inTunnel = RoadNetworkEditor.FindSegment(em, point, RoadSpec.SnapRadius, out _);
+                if (OpenSquare.Simulation.Underground.TunnelOperationsSystem.LineToolRefusal(em, inTunnel, new UndergroundModule(kind, rating, 0f, 0f)) is string card)
+                {
+                    return card;
+                }
+            }
+
+            // Under a road or track in a tunnel it lies in the bore (#1745): there must be room, and some lines may not lie beside the traffic.
+            if (add)
+            {
+                Entity segment = RoadNetworkEditor.FindSegment(em, point, RoadSpec.SnapRadius, out _);
+                if (segment != Entity.Null && OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(em, segment))
+                {
+                    CrossSection section = SegmentCrossSection.Read(em, segment);
+                    return OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(em, segment, section, section.WithModule(kind, true, rating));
+                }
+            }
+
             return null;
         }
 
@@ -462,7 +484,8 @@ namespace OpenSquare.Simulation.Utilities
         /// </summary>
         public static string TypeRefusal(EntityManager em, FacilityType type, bool editor, bool asState) =>
             OfferRefusal(em, type, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type))
-            ?? (MapSession.HasMap && !MapOffers(MapSession.Current, type.Site) ? NoWater(type.Site) : null);
+            ?? (MapSession.HasMap && !MapOffers(MapSession.Current, type.Site) ? NoWater(type.Site) : null)
+            ?? (MapSession.HasMap && HydroPower.NeedsDam(type) && !MapOffers(MapSession.Current, SiteRequirement.Reservoir) ? NoWater(SiteRequirement.Reservoir) : null);
 
         /// <summary>Why a line type cannot be built anywhere now (see <see cref="TypeRefusal(EntityManager, FacilityType, bool, bool)"/>).</summary>
         public static string TypeRefusal(EntityManager em, LineType type, bool editor, bool asState) =>
@@ -571,6 +594,12 @@ namespace OpenSquare.Simulation.Utilities
         public static string MapWaterRefusal(SiteRequirement site) =>
             MapSession.HasMap && !MapOffers(MapSession.Current, site) ? NoWater(site) : null;
 
+        /// <summary>Why a station that needs a dam cannot stand here: none on the map, or none near enough (English, marked for translation).</summary>
+        static string DamRefusal(float3 position) =>
+            DamSession.Current?.At(position.x, position.z, float.MaxValue) == null
+                ? NoWater(SiteRequirement.Reservoir)
+                : Translations.Mark("Too far from a dam: it runs on the water a dam holds back.");
+
         static string NoWater(SiteRequirement site) => site switch
         {
             SiteRequirement.Sea or SiteRequirement.OpenSea => Translations.Mark("This map has no sea."),
@@ -624,6 +653,19 @@ namespace OpenSquare.Simulation.Utilities
                 return Translations.Mark("Must stand at a dam's reservoir.");
             }
 
+            // A hydroelectric or pumped-storage station (issue #1813) works from the water a dam holds back, built or being built.
+            if (HydroPower.NeedsDam(type) && MapSession.HasMap && DamSession.Current?.At(position.x, position.z, HydroPower.PowerhouseReachM + type.Size * 0.5f) == null)
+            {
+                return DamRefusal(position);
+            }
+
+            // A small hydro plant (issue #1813) works from a river's fall, so from a river's line, or from a dam.
+            if (HydroPower.IsHydro(type) && !HydroPower.NeedsDam(type) && MapSession.HasMap && !RiverIntakes.HasRiver(RiverFlowSession.Current, type, position.x, position.z) &&
+                DamSession.Current?.At(position.x, position.z, HydroPower.PowerhouseReachM + type.Size * 0.5f) == null)
+            {
+                return Translations.Mark("Must stand by a river.");
+            }
+
             // A gas well (issue #256): where surveys show gas within reach, inside a permit for oil and gas.
             // The scenario editor and the unlimited-resources cheat sink one anywhere, as they open any extraction site.
             if (GasWells.IsWell(type) && !editor && !(Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.UnlimitedResources) ?? false) &&
@@ -631,6 +673,14 @@ namespace OpenSquare.Simulation.Utilities
                     GasWells.PointAt(position.x, position.z)) is string noGas)
             {
                 return noGas;
+            }
+
+            // A geothermal plant (issue #1812): where surveys show the heat within reach, inside a permit for it.
+            if (GeothermalWells.IsWell(type) && !editor && !(Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.UnlimitedResources) ?? false) &&
+                GeothermalWells.Refusal(Economy.ResourceSurveySession.Deposits, Economy.ExtractionPermitSession.Current, type,
+                    GasWells.PointAt(position.x, position.z)) is string noHeat)
+            {
+                return noHeat;
             }
 
             if (type.Site != SiteRequirement.Anywhere && type.Site != SiteRequirement.OpenSea && type.Site != SiteRequirement.Reservoir && MapSession.HasMap && !HasWaterNearby(position, type.Size * 0.5f + WaterReach, type.Site))
@@ -867,12 +917,10 @@ namespace OpenSquare.Simulation.Utilities
         internal static bool HasWaterNearby(float3 centre, float reach, SiteRequirement site)
         {
             TerrainMap map = MapSession.Current;
-            bool sea = site == SiteRequirement.Sea;
-
             // Rivers are the map's water lines; still fresh water away from them is a lake.
             // A map without water lines cannot tell them apart and takes any fresh water as either.
-            bool fresh = site == SiteRequirement.River || site == SiteRequirement.Lake;
-            if (fresh && HasWetLine(map) && NearWaterLine(map, centre.xz, reach) != (site == SiteRequirement.River))
+            bool kind = site == SiteRequirement.River || site == SiteRequirement.Lake;
+            if (kind && HasWetLine(map) && NearWaterLine(map, centre.xz, reach) != (site == SiteRequirement.River))
             {
                 return false;
             }
@@ -885,8 +933,9 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     math.sincos(2f * math.PI * s / spokes, out float sin, out float cos);
                     float2 xz = centre.xz + new float2(cos, sin) * radius;
-                    if (map.IsWater(xz) && (!sea || map.Definition.IsTidal(map.WaterSurfaceAt(xz)))
-                        && (!fresh || !map.Definition.IsTidal(map.WaterSurfaceAt(xz))))
+                    if (!map.IsWater(xz)) continue;
+                    float surface = map.LastingSurfaceAt(xz);   // flood water is no source
+                    if (!float.IsNaN(surface) && WaterSites.Accepts(site, map.Definition.IsTidal(surface)))
                     {
                         return true;
                     }
@@ -1225,6 +1274,34 @@ namespace OpenSquare.Simulation.Utilities
         }
 
         /// <summary>
+        /// What <see cref="Remove"/> would take at p: a facility with the lines that go with it, or a line. For what is
+        /// worked out before it is done (an area bulldoze's bill, issue #1808).
+        /// </summary>
+        public static void WouldRemove(EntityManager em, float3 p, float radius, bool takeStateLines, bool takeCompanyLines, ICollection<Entity> into)
+        {
+            Entity facility = FindFacility(em, p, radius);
+            if (facility == Entity.Null)
+            {
+                Entity line = FindLine(em, p, radius);
+                if (line != Entity.Null && !em.HasComponent<Roads.LandmarkUtilityRun>(line)) into.Add(line);
+                return;
+            }
+
+            into.Add(facility);
+            UtilityFacility f = em.GetComponentData<UtilityFacility>(facility);
+            string owner = TelecomCompanies.OwnerOf(em, facility);
+            using var query = em.CreateEntityQuery(typeof(UtilityLine));
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            using NativeArray<UtilityLine> lines = query.ToComponentDataArray<UtilityLine>(Allocator.Temp);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if ((Own(lines[i].A) || Own(lines[i].B)) && !Stays(em, entities[i], lines[i], takeStateLines, takeCompanyLines, owner)) into.Add(entities[i]);
+            }
+
+            bool Own(Entity point) => point != Entity.Null && (point == f.PointA || point == f.PointB) && em.Exists(point) && em.GetComponentData<UtilityPoint>(point).Facility == facility;
+        }
+
+        /// <summary>
         /// Removes this line, with the poles and joints only it held (undo,
         /// issue #902: the very line built, not the nearest one). False when it
         /// is not a line or is a landmark's (#591).
@@ -1306,6 +1383,15 @@ namespace OpenSquare.Simulation.Utilities
             return removed;
         }
 
+        /// <summary>Whether a line stays when the facility it is joined to goes, for it is another level's or another company's.</summary>
+        static bool Stays(EntityManager em, Entity line, in UtilityLine l, bool takeStateLines, bool takeCompanyLines, string owner)
+        {
+            string company = TelecomCompanies.OwnerOf(em, line);
+            return company != null
+                ? !takeCompanyLines && company != owner
+                : !takeStateLines && Transmission.StateOwns(UtilityRules.Current, UtilityCatalog.Line(l.Type.ToString()));
+        }
+
         /// <summary>Removes the lines at a point; false when some of another level's stay on it.</summary>
         static bool RemoveLinesAt(EntityManager em, Entity point, bool takeStateLines, bool takeCompanyLines, string owner)
         {
@@ -1318,10 +1404,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 if (lines[i].A == point || lines[i].B == point)
                 {
-                    string company = TelecomCompanies.OwnerOf(em, entities[i]);
-                    if (company != null
-                            ? !takeCompanyLines && company != owner
-                            : !takeStateLines && Transmission.StateOwns(UtilityRules.Current, UtilityCatalog.Line(lines[i].Type.ToString())))
+                    if (Stays(em, entities[i], lines[i], takeStateLines, takeCompanyLines, owner))
                     {
                         all = false;
                         continue;
@@ -1601,8 +1684,8 @@ namespace OpenSquare.Simulation.Utilities
             return true;
         }
 
-        /// <summary>Hands a municipal layer to a concessionaire or takes it back. Returns why not, or null.</summary>
-        public static string SetOperator(EntityManager em, UtilityLayer layer, UtilityOperator op)
+        /// <summary>Why a layer's operator may not be set to <paramref name="op"/> under the rules, or null.</summary>
+        public static string CheckOperator(UtilityLayer layer, UtilityOperator op)
         {
             UtilityLayerRule rule = UtilityRules.Current.Layer(layer);
             if (rule.Owner != UtilityOwner.Municipal)
@@ -1615,6 +1698,13 @@ namespace OpenSquare.Simulation.Utilities
                 return Translations.Mark("The rules do not allow a concession here.");
             }
 
+            return null;
+        }
+
+        /// <summary>Hands a municipal layer to a concessionaire or takes it back. Returns why not, or null.</summary>
+        public static string SetOperator(EntityManager em, UtilityLayer layer, UtilityOperator op)
+        {
+            if (CheckOperator(layer, op) is string refusal) return refusal;
             Entity e = GetOrCreateNetworks(em);
             UtilityNetworks n = em.GetComponentData<UtilityNetworks>(e);
             n.SetOperator(layer, op);

@@ -130,9 +130,19 @@ namespace OpenSquare.UI
             _ => Translations.T("general aviation"),
         };
 
+        /// <summary>How to draw a terminal building: only a hall, a satellite and a car park have levels to set, and the support tool draws several kinds.</summary>
+        static string BuildingInstructions(AirportPartKind kind) => kind switch
+        {
+            // TRANSLATORS: How to use the tool that draws an airport's rail hub, shown while it is picked.
+            AirportPartKind.RailHub => Translations.Mark("Click the two ends of its front, then how deep it is."),
+            // TRANSLATORS: How to use the tool that draws an airport's support buildings (flight kitchen, hotel and others), shown while it is picked.
+            AirportPartKind.Catering => Translations.Mark("Click the two ends of its front, then how deep it is. The submenu sets which building it is."),
+            _ => Translations.Mark("Click the two ends of its front, then how deep it is. The submenu sets its levels."),
+        };
+
         /// <summary>A building drawn by three clicks: the two ends of its front (the airside face), then how deep it is.</summary>
         static PathToolSpec BuildingTool(string id, AirportPartKind kind) => PartTool(id,
-            Translations.Mark("Click the two ends of its front, then how deep it is. The submenu sets its levels."),
+            BuildingInstructions(kind),
             3, 3, 4f, points =>
             {
                 float2 a = points[0].xz, b = points[1].xz, c = points[2].xz;

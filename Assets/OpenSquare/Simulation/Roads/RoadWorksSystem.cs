@@ -6,6 +6,7 @@ using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Sky;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Underground;
 using Unity.Collections;
@@ -22,8 +23,9 @@ namespace OpenSquare.Simulation.Roads
     /// lane network applies goes through <see cref="Closures"/>: these works and
     /// tunnels being dug (<see cref="TunnelConstructionSystem"/>). Closed strips
     /// keep their place but as roadworks (<see cref="LaneType.Construction"/>),
-    /// which nobody uses. This system moves phased works on to their second
-    /// half and ends works when their time comes, rebuilding the lanes.
+    /// which nobody uses. Night works (#1745) close their segment only in
+    /// their hours of the night (<see cref="RoadWorks.Open"/>). This system moves phased works on to their second
+    /// half, opens and closes night works by the hour, and ends works when their time comes, rebuilding the lanes.
     /// Deterministic: segments in entity order, checked by the calendar.
     /// </summary>
     /// <remarks>
@@ -57,7 +59,18 @@ namespace OpenSquare.Simulation.Roads
                 return;
             }
 
-            Run(EntityManager, clock.CalendarMs);
+            Run(EntityManager, clock.CalendarMs, !StreetClock.IsDecoupled(clock.Pace));
+        }
+
+        /// <summary>
+        /// Whether the city has nights for night works to close a road in: not at the calendar paces whose day
+        /// lasts a few minutes only (<see cref="StreetClock.IsDecoupled"/>), where night works close nothing, as
+        /// foot tunnels stay open there (<see cref="PathTunnelHoursSystem"/>). True without a calendar.
+        /// </summary>
+        public static bool Nights(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.CalculateEntityCount() != 1 || !StreetClock.IsDecoupled(q.GetSingleton<SimClock>().Pace);
         }
 
         /// <summary>
@@ -91,8 +104,23 @@ namespace OpenSquare.Simulation.Roads
         /// both are. Returns whether the segment is now under works. The caller
         /// commits the road network (<see cref="RoadNetworkEditor.Touch"/>) so
         /// the lanes close.
+        /// <para>
+        /// With two different minutes of the day (<paramref name="nightFrom"/>, <paramref name="nightTo"/>) they are
+        /// night works (#1745): the segment is closed from the one up to the other, over midnight when that is
+        /// earlier, and open the rest of the day. Where night works and works that close it all day meet on a
+        /// segment, it is closed all day for as long as those take and at night only after
+        /// (<see cref="RoadWorks.DayUntilMs"/>); of two night works the hours of the first hold.
+        /// </para>
+        /// <para>
+        /// Works that close it all day and follow the works under way (<see cref="StartAfter"/>) say how many of
+        /// their <paramref name="days"/>, counted from now, close the segment all day
+        /// (<paramref name="allDayDays"/>): the rest are the nights of night works under way, which go on after and
+        /// end that much later. Where no night works are under way the works take those days only. Works that
+        /// widen a tunnel give works of another kind under way their kind (<see cref="RoadWorksRules.Joined"/>).
+        /// </para>
         /// </summary>
-        public static bool Start(EntityManager em, Entity segment, RoadWorksKind kind, int days, bool phased, TerraformContext context)
+        public static bool Start(EntityManager em, Entity segment, RoadWorksKind kind, int days, bool phased, TerraformContext context, int nightFrom = 0, int nightTo = 0,
+            int allDayDays = -1)
         {
             if (!em.Exists(segment) || !em.HasComponent<RoadSegment>(segment))
             {
@@ -103,36 +131,89 @@ namespace OpenSquare.Simulation.Roads
             if (kind == RoadWorksKind.Construction || kind == RoadWorksKind.Rebuild)
             {
                 days = ConstructionSpeeds.Days(days, GameSetup.Current.ConstructionSpeed);
+                if (allDayDays > 0) allDayDays = ConstructionSpeeds.Days(allDayDays, GameSetup.Current.ConstructionSpeed);
             }
 
             Schedule(em, context, days, out long startMs, out int worksDays);
+            bool has = em.HasComponent<RoadWorks>(segment);
+            RoadWorks under = has ? em.GetComponentData<RoadWorks>(segment) : default;
+            // How long works that close it all day do so: all their days, or the part of them that is not the nights of others.
+            int allDay = nightFrom == nightTo && allDayDays >= 0 ? math.min(allDayDays, worksDays) : worksDays;
+            if (nightFrom == nightTo && !(has && under.Night)) worksDays = allDay;
             if (worksDays <= 0)
             {
-                return em.HasComponent<RoadWorks>(segment);
+                return has;
             }
 
-            var works = new RoadWorks { Kind = kind, StartMs = startMs, Days = worksDays, Phased = phased };
-            if (em.HasComponent<RoadWorks>(segment))
+            var works = new RoadWorks { Kind = kind, StartMs = startMs, Days = worksDays, Phased = phased, NightFrom = (short)nightFrom, NightTo = (short)nightTo };
+            bool nights = Nights(em);
+            if (has)
             {
-                RoadWorks under = em.GetComponentData<RoadWorks>(segment);
                 long end = math.max(under.EndMs, works.EndMs);
+                if (!works.Night)
+                {
+                    // Works that close it all day, over night works: all day for their time, then the night works go on.
+                    if (under.Night) under.DayUntilMs = math.max(under.DayUntilMs, startMs + allDay * GameCalendar.MsPerDay);
+                }
+                else if (!under.Night)
+                {
+                    // Night works over works that close it all day: all day until those end, at night only after.
+                    under.DayUntilMs = under.EndMs;
+                    under.NightFrom = works.NightFrom;
+                    under.NightTo = works.NightTo;
+                }
+
+                under.Kind = RoadWorksRules.Joined(under.Kind, kind);
                 under.Days = (int)((end - under.StartMs + GameCalendar.MsPerDay - 1) / GameCalendar.MsPerDay);
                 under.Phased &= phased;
                 under.Phase = under.PhaseAt(startMs);
+                under.Open = under.OpenAt(startMs, nights);
                 em.SetComponentData(segment, under);
                 return true;
             }
 
+            works.Open = works.OpenAt(startMs, nights);
             em.AddComponentData(segment, works);
             return true;
         }
 
         /// <summary>
-        /// One check: moves phased works on to their second half and ends the
+        /// Starts works that close every one of <paramref name="segments"/> (a tunnel's) all day for
+        /// <paramref name="days"/>, after the works under way on them (#1758): those go on first and these follow,
+        /// so the segments open that many days later than they would have. Night works under way (#1745) keep their
+        /// nights: the segments are closed all day for these works' own days, after the days of whatever closes them
+        /// all day already, and at night only for the rest, which ends that many days later. Returns whether any
+        /// segment is now under works. The caller commits the road network.
+        /// </summary>
+        public static bool StartAfter(EntityManager em, IReadOnlyList<Entity> segments, RoadWorksKind kind, int days, bool phased, TerraformContext context)
+        {
+            Schedule(em, context, days, out long nowMs, out int worksDays);
+            int left = 0, allDay = 0;
+            foreach (Entity e in segments)
+            {
+                if (worksDays <= 0 || !em.HasComponent<RoadWorks>(e)) continue;
+                RoadWorks under = em.GetComponentData<RoadWorks>(e);
+                left = math.max(left, under.DaysLeft(nowMs));
+                allDay = math.max(allDay, RoadWorksRules.AllDayDaysLeft(under.Night, under.EndMs, under.DayUntilMs, nowMs));
+            }
+
+            bool any = false;
+            foreach (Entity e in segments)
+            {
+                any |= Start(em, e, kind, left + days, phased, context, allDayDays: allDay + days);
+            }
+
+            return any;
+        }
+
+        /// <summary>
+        /// One check: moves phased works on to their second half, closes night
+        /// works for the night and opens them in the morning (never closing them
+        /// without <paramref name="nights"/>, <see cref="Nights"/>), and ends the
         /// works that are done, rebuilding the lane network when anything
         /// changed. Returns how many segments' works ended.
         /// </summary>
-        public static int Run(EntityManager em, long nowMs)
+        public static int Run(EntityManager em, long nowMs, bool nights = true)
         {
             List<Entity> sorted = Sorted(em);
             int built = 0, ended = 0;
@@ -155,9 +236,11 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 byte phase = w.PhaseAt(nowMs);
-                if (phase != w.Phase)
+                bool open = w.OpenAt(nowMs, nights);
+                if (phase != w.Phase || open != w.Open)
                 {
                     w.Phase = phase;
+                    w.Open = open;
                     em.SetComponentData(e, w);
                     node = em.GetComponentData<RoadSegment>(e).Start;
                     changed = true;
@@ -209,7 +292,8 @@ namespace OpenSquare.Simulation.Roads
         /// Every segment closed to traffic now, and how: null when the whole
         /// segment is closed (a road or tunnel being built, works that close it
         /// all, the roads over a cut and cover trench), else which strips of its
-        /// cross-section are (phased works). Segments not in it are open.
+        /// cross-section are (phased works). Segments not in it are open; so are
+        /// those of night works outside their hours (<see cref="RoadWorks.Open"/>).
         /// </summary>
         public static Dictionary<Entity, bool[]> Closures(EntityManager em)
         {
@@ -225,6 +309,12 @@ namespace OpenSquare.Simulation.Roads
                 closures[e] = null;
             }
 
+            // Foot and cycle tunnels shut for the night (#1679).
+            foreach (Entity e in PathTunnelHoursSystem.Shut(em))
+            {
+                closures[e] = null;
+            }
+
             // Roads closed just ahead of a dam's flood (issue #584).
             foreach (Entity e in OpenSquare.Simulation.Utilities.DamSafetySession.ClosedRoads(em))
             {
@@ -234,7 +324,7 @@ namespace OpenSquare.Simulation.Roads
             foreach (Entity e in Sorted(em))
             {
                 RoadWorks w = em.GetComponentData<RoadWorks>(e);
-                if (closures.TryGetValue(e, out bool[] already) && already == null)
+                if (w.Open || (closures.TryGetValue(e, out bool[] already) && already == null))
                 {
                     continue;
                 }

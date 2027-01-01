@@ -36,21 +36,11 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The cross-section to build from the file's preset id and text, for this city's traffic; null when neither gives one.</summary>
         public static object Make(string preset, string text)
         {
-            if (!string.IsNullOrEmpty(text))
+            if (!string.IsNullOrEmpty(text) && RoadPresetLoader.FromText(text) is CrossSection made)
             {
-                var roads = new List<RoadPresetData>();
-                var problems = new List<string>();
-                RoadPresetFile.Parse("blueprint", text, roads, new List<RailCrossSection>(), problems);
-                if (problems.Count == 0 && roads.Count == 1)
-                {
-                    CrossSection made = RoadPresetLoader.ToCrossSection(roads[0], problems);
-                    if (made != null && problems.Count == 0)
-                    {
-                        if (Sides.Road == TrafficSide.Left) made = made.Mirrored();
-                        if (!string.IsNullOrEmpty(preset)) made.Id = preset;
-                        return made;
-                    }
-                }
+                if (Sides.Road == TrafficSide.Left) made = made.Mirrored();
+                if (!string.IsNullOrEmpty(preset)) made.Id = preset;
+                return made;
             }
 
             return string.IsNullOrEmpty(preset) ? null : RoadPresets.Get(preset, Sides);

@@ -39,7 +39,11 @@ namespace OpenSquare.Commands
             BlueprintUndo.EntryFor, // a copy or blueprint put down, as one (#688)
             StationPresetUndo.EntryFor, // a station preset put down, as one (#1381)
             ClearPlatformsUndo.EntryFor, // drawn platforms an area bulldoze took with their track (#1580)
+            TunnelJunctionUndo.EntryFor, // roundabouts below ground and crossovers between bores (#1679)
+            UndoTunnelPlatformsCommand.EntryFor, // stops and rescue platforms dug at tunnels (#1679)
             AreaReplaceUndo.EntryFor, // props, trees and woodland swapped over an area (#692)
+            DrivingSideUndo.EntryFor, // a dab of the driving-side brush (#1729)
+            MoveUndo.EntryFor, // a placed building or prop moved (#1688)
         };
         static readonly System.Diagnostics.Stopwatch s_Clock = System.Diagnostics.Stopwatch.StartNew();
 
@@ -148,23 +152,23 @@ namespace OpenSquare.Commands
             {
                 case BuildRoadCommand road when road.SegmentsCreated > 0 && road.UndoPoints.Length > 0:
                     return new UndoEntry<UndoBuildCommand>(UndoKind.Road, road.SegmentsCreated, now, road.CostCents,
-                        UndoBuildCommand.ForRoads(UndoKind.Road, builtMs, builtTick, road.UndoPoints));
+                        UndoBuildCommand.ForRoads(UndoKind.Road, builtMs, builtTick, road.UndoPoints, road.UndoSplits));
                 case BuildRoadGridCommand grid when !grid.TestCity && grid.SegmentsCreated > 0 && grid.UndoPoints.Length > 0:
                     return new UndoEntry<UndoBuildCommand>(UndoKind.StreetGrid, grid.SegmentsCreated, now, grid.CostCents,
-                        UndoBuildCommand.ForRoads(UndoKind.StreetGrid, builtMs, builtTick, grid.UndoPoints));
+                        UndoBuildCommand.ForRoads(UndoKind.StreetGrid, builtMs, builtTick, grid.UndoPoints, grid.UndoSplits));
                 case BuildFreePathCommand path when path.SegmentsCreated > 0 && path.UndoPoints.Length > 0:
                     return new UndoEntry<UndoBuildCommand>(UndoKind.Road, path.SegmentsCreated, now, path.CostCents,
-                        UndoBuildCommand.ForRoads(UndoKind.Road, builtMs, builtTick, path.UndoPoints)); // a path drawn freehand (#701)
+                        UndoBuildCommand.ForRoads(UndoKind.Road, builtMs, builtTick, path.UndoPoints, path.UndoSplits)); // a path drawn freehand (#701)
                 case PaintZoneCommand zone when zone.Undo != null:
                     return Zoning(zone.Undo, builtMs, builtTick, now);
                 case ZoneAreaCommand area when area.Undo != null:
                     return Zoning(area.Undo, builtMs, builtTick, now);
-                case PlaceAssetsCommand props when props.Placed > 0 && props.FirstId > 0:
+                case PlaceAssetsCommand props when props.Placed > 0 && props.FirstId > 0 && !props.BuiltLandmark: // a real landmark is not undone (#1661)
                 {
-                    // Copies take ids one after another as they are placed.
+                    // Copies take ids one after another as they are placed. They are free but for the lines moved out of their way (#1688).
                     var ids = new int[props.Placed];
                     for (int i = 0; i < ids.Length; i++) ids[i] = props.FirstId + i;
-                    return new UndoEntry<UndoBuildCommand>(UndoKind.Props, ids.Length, now, 0, UndoBuildCommand.ForProps(builtMs, builtTick, ids));
+                    return new UndoEntry<UndoBuildCommand>(UndoKind.Props, ids.Length, now, props.LineCents, UndoBuildCommand.ForProps(builtMs, builtTick, ids));
                 }
 
                 case PlaceServiceBuildingCommand service when service.Placed > 0:
@@ -218,7 +222,8 @@ namespace OpenSquare.Commands
                 UndoEntry<ISimCommand> entry = EntryOf(command, ms, tick, Now);
                 if (entry != null)
                 {
-                    s_History.Push(entry);
+                    long wood = Simulation.Zoning.WoodlandWorks.UndoCents(issuer, Simulation.Zoning.WoodlandWorks.LastFelling); // the felling fee and the timber come back too (#1823)
+                    s_History.Push(wood == 0 ? entry : new UndoEntry<ISimCommand>(entry.Kind, entry.Count, entry.BuiltAt, System.Math.Max(0, entry.CostCents + wood), entry.Inverse));
                     Changed?.Invoke();
                 }
             }

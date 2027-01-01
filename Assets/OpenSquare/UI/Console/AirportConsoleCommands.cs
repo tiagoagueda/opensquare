@@ -21,8 +21,8 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "airport",
-                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] [level] | presets | parts | check | fuel [disrupt pipeline|road <days>] | convert | owner city|concession | removepart <id> | runways | runway <id> mixed|arrivals|departures | addrunway <offset> [stagger] [level] | handling | handler add licensed|self [name] [#rrggbb] | handler remove <id> | handler colour <id> #rrggbb | yard <id> [handler <id>] [electric <%>] [fleet <%>] | terminal | processors [<kind> <count> [building]] | staff | inside off|1|2|3 | remove]",
-                Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, shows its terminal's capacity link by link, sets how many desks, lanes, belts or shops a terminal hall has, lists its staff by employer, draws the terminals open to show their inside, or closes the one there.",
+                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] [level] | presets | parts | check | fuel [disrupt pipeline|road <days>] | convert | owner city|concession | removepart <id> | runways | runway <id> mixed|arrivals|departures | addrunway <offset> [stagger] [level] | handling | handler add licensed|self [name] [#rrggbb] | handler remove <id> | handler colour <id> #rrggbb | yard <id> [handler <id>] [electric <%>] [fleet <%>] | terminal | processors [<kind> <count> [building]] | staff | cargo [room <shed> <kind> <m²> | grade <shed> <grade> | docks <building> [doors]] | inside off|1|2|3 | remove]",
+                Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, shows its terminal's capacity link by link, sets how many desks, lanes, belts or shops a terminal hall has, lists its staff by employer, shows its cargo and sets a cargo shed's rooms, grade and truck docks, draws the terminals open to show their inside, or closes the one there.",
                 Run = Run,
             });
         }
@@ -88,6 +88,7 @@ namespace OpenSquare.UI
                 case "terminal":
                 case "processors":
                 case "staff":
+                case "cargo":
                 {
                     float3 at = ViewCentre();
                     Airport a = AirportEditor.Book(Em).FindAt(at.x, at.z);
@@ -96,7 +97,7 @@ namespace OpenSquare.UI
                         return Translations.T("No airport where the camera looks.");
                     }
 
-                    return IsHandling(word) ? Handling(word, a, args) : IsTerminal(word) ? Terminal(word, a, args) : Here(word, a, args);
+                    return IsHandling(word) ? Handling(word, a, args) : IsTerminal(word) ? Terminal(word, a, args) : word == "cargo" ? Cargo(a, args) : Here(word, a, args);
                 }
 
                 case "inside":
@@ -128,7 +129,7 @@ namespace OpenSquare.UI
                 }
 
                 default:
-                    return Translations.T("Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right] [level], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger] [level], airport terminal|processors|staff, airport inside off|1|2|3, or airport remove.");
+                    return Translations.T("Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right] [level], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger] [level], airport terminal|processors|staff|cargo, airport inside off|1|2|3, or airport remove.");
             }
         }
 
@@ -353,6 +354,8 @@ namespace OpenSquare.UI
                     double.IsInfinity(f.CoverDays) ? "-" : f.CoverDays.ToString("0.0", CultureInfo.InvariantCulture), f.Level));
                 // TRANSLATORS: Console output in the airport console commands. {0} is the average m³ used a day; {1} the m³ a day the pipelines can bring; {2} the m³ a day the road tankers can bring; {3} the days the tanks have been empty
                 sb.Append('\n').Append(Translations.T("Uses {0} m³ a day; pipeline {1} m³, road tankers {2} m³ a day; {3} days empty.", f.DemandPerDayL / 1000, f.PipelineL / 1000, f.RoadL / 1000, f.DryDays));
+                // TRANSLATORS: Console output in the airport console commands. {0} is the m³ of fuel a day tank trains can bring
+                if (f.RailL > 0) sb.Append('\n').Append(Translations.T("By rail: up to {0} m³ a day.", f.RailL / 1000));
                 AppendFuelSupply(sb, a);
                 return sb.ToString();
             }

@@ -82,11 +82,11 @@ namespace OpenSquare.Simulation.Transport
                 : null;
         }
 
-        /// <summary>Why the town may not hand a line to an operator, in English, or null: the national operator takes only the lines the state grants.</summary>
+        /// <summary>Why the town may not hand a line to an operator, in English, or null: the national operator takes only the lines the state grants, a failed company none for some years (#1786).</summary>
         public static string OperatorReason(string operatorId) =>
             operatorId != null && StateLinePlan.IsNational(operatorId) && !GameSession.IsScenarioEditor && !TransportRules.GodMode
                 ? Translations.Mark("The national operator runs only the lines the state grants.")
-                : null;
+                : Economy.CompanyBooks.OutRefusal(Economy.CompanyBooks.OfOperator(operatorId));
 
         /// <summary>
         /// Whether the state could run a line of <paramref name="kind"/> from the depot at <paramref name="depotPoint"/>
@@ -108,14 +108,14 @@ namespace OpenSquare.Simulation.Transport
             int missing = 0, notStates = 0;
             foreach (float3 p in stationPoints ?? new float3[0])
             {
-                Entity s = FindFacility(em, p, StateLineRadius, t => t.Kind == TransportFacilityKind.RailStation);
+                Entity s = LineStopAt(em, p, StateLineRadius, true, false); // drawn stations too (#1764)
                 if (s == Entity.Null)
                 {
                     missing++;
                     continue;
                 }
 
-                if (!IsStateStation(TransportCatalog.Type(em.GetComponentData<TransportFacility>(s).Type.ToString()))) notStates++;
+                if (!IsStateStation(em, s)) notStates++;
                 if (stations.Count == 0 || stations[stations.Count - 1] != s) stations.Add(s);
             }
 
@@ -173,7 +173,7 @@ namespace OpenSquare.Simulation.Transport
             var at = new List<(float x, float z)>();
             foreach (Entity s in stations)
             {
-                float3 p = em.GetComponentData<TransportFacility>(s).Position;
+                float3 p = Stations.LinePlatforms.PositionOf(em, s);
                 at.Add((p.x, p.z));
             }
 

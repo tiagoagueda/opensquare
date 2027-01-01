@@ -55,23 +55,27 @@ namespace OpenSquare.UI
             // TRANSLATORS: A label in the hud (element os-h2). Short text: keep the translation short too
             panel.Add(Ui.Text("Paused", "os-h2"));
             panel.name = "pause.menu"; // the names are for scripted checks (-osuiscript, #597)
+            // The menu is nearly as high as the screen: with a larger interface size it scrolls under its title (#1654).
+            var items = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            items.AddToClassList("os-modal-scroll");
+            panel.Add(items);
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
             Button resume = Ui.Button("Resume", () => SetPauseMenu(false), "os-menu-item", "os-primary");
             resume.name = "pause.resume";
-            panel.Add(resume);
+            items.Add(resume);
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
-            panel.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
+            items.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
-            panel.Add(Ui.Button("Save", ShowSave, "os-menu-item"));
+            items.Add(Ui.Button("Save", ShowSave, "os-menu-item"));
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
-            panel.Add(Ui.Button("Load", ShowLoad, "os-menu-item"));
+            items.Add(Ui.Button("Load", ShowLoad, "os-menu-item"));
             if (!GameSession.IsScenarioEditor)
             {
                 // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
                 // Tutorials and lessons played in this city (#642, #643).
                 Button tutorials = Ui.Button("Tutorials", ShowTutorials, "os-menu-item");
                 tutorials.name = "pause.tutorials";
-                panel.Add(tutorials);
+                items.Add(tutorials);
             }
 
             // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
@@ -82,14 +86,14 @@ namespace OpenSquare.UI
                 GuideHud.Open(null);
             }, "os-menu-item");
             guide.name = "pause.guide";
-            panel.Add(guide);
+            items.Add(guide);
             if (!GameSession.IsScenarioEditor)
             {
                 // The city's score and the challenge code to share (#658).
                 // TRANSLATORS: A button label in the pause menu: the city's points. Short text: keep the translation short too
                 Button score = Ui.Button("Score", ShowScore, "os-menu-item");
                 score.name = "pause.score";
-                panel.Add(score);
+                items.Add(score);
             }
 
             if (!GameSession.IsScenarioEditor && PlayerIsTheMayor())
@@ -98,27 +102,27 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A button label in the pause menu. Short text: keep the translation short too
                 Button retire = Ui.Button("Retire as mayor", ShowRetire, "os-menu-item");
                 retire.name = "pause.retire";
-                panel.Add(retire);
+                items.Add(retire);
             }
 
             if (GameSession.IsScenarioEditor)
             {
                 // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
-                panel.Add(Ui.Button("Export scenario", ShowExportScenario, "os-menu-item"));
+                items.Add(Ui.Button("Export scenario", ShowExportScenario, "os-menu-item"));
             }
 
-            AddConstructionSpeed(panel);
-            AddSimulationDetail(panel);
-            AddCheatTools(panel);
+            AddConstructionSpeed(items);
+            AddSimulationDetail(items);
+            AddCheatTools(items);
             Button report = Ui.Button("Report a problem", ShowReport, "os-menu-item", "os-quiet");
             report.name = "pause.report"; // #1009
-            panel.Add(report);
+            items.Add(report);
             Button quitMenu = Ui.Button("Quit to the main menu", GameFlow.AskThenReturnToMenu, "os-menu-item");
             quitMenu.name = "pause.quit-menu";
-            panel.Add(quitMenu);
+            items.Add(quitMenu);
             Button quitGame = Ui.Button("Quit the game", GameFlow.AskThenQuit, "os-menu-item", "os-quiet");
             quitGame.name = "pause.quit-game";
-            panel.Add(quitGame);
+            items.Add(quitGame);
             m_PauseMenu.Add(panel);
             HudLayout.ModalRoot().Add(m_PauseMenu);   // over every window's document (#454)
         }

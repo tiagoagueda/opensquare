@@ -166,7 +166,9 @@ namespace OpenSquare.Tests
             Assert.AreEqual(2 * 4 * 36 * 1_000, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Road, long.MinValue), "two tankers, four trips each");
             Rack(a, farm, 100);
             Assert.AreEqual((2 * 4 + 20) * 36 * 1_000, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Road, long.MinValue), "the second rack is limited by its 20 unloads");
-            Assert.AreEqual(0, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Rail, long.MinValue), "rail waits for #1363");
+            Assert.AreEqual(0, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Rail, long.MinValue), "no railway near the farm (AirportFuelRailTests)");
+            a.Plan.Fuel.RailLitresPerDay = 70_000;   // as FuelMap.Link finds it (issue #1421)
+            Assert.AreEqual(70_000, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Rail, long.MinValue));
             Assert.AreEqual(0, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Barge, long.MinValue));
         }
 
@@ -263,11 +265,11 @@ namespace OpenSquare.Tests
             book.Add(a);
             AircraftType t = new AircraftType { FullId = "narrow", Wingspan = 35.8, Length = 37.6, Seats = 180 };
             long start = AirportFuel.StockL(a.Plan, long.MinValue);
-            (long bought, long sold) = AirportCharges.BookFuel(a, null, t);
+            (long bought, long sold) = AirportCharges.BookFuel(a, null, t, AirportCharges.OneFlight);
             Assert.Greater(bought, 0);
             Assert.AreEqual(start - AirportFuel.StockL(a.Plan, long.MinValue), System.Math.Round(Turnaround.FuelUplift(t.Design, AerodromeRules.Current)), 1);
             a.Plan.Fuel.StockL = 0;
-            Assert.AreEqual((0L, 0L), AirportCharges.BookFuel(a, null, t), "an empty farm sells nothing");
+            Assert.AreEqual((0L, 0L), AirportCharges.BookFuel(a, null, t, AirportCharges.OneFlight), "an empty farm sells nothing");
         }
 
         [Test]
@@ -315,8 +317,8 @@ namespace OpenSquare.Tests
             using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) a.Plan.Write(w);
             var state = new MemoryStream();
             using (var w = new BinaryWriter(state, System.Text.Encoding.UTF8, true)) new AirportFuelState().Write(w);
-            // Format 1 had neither the fuel state nor (format 3, #1417) the ground handling block after it.
-            byte[] v1 = ms.ToArray().Take((int)(ms.Length - state.Length - a.Plan.HandlingBlockBytes())).ToArray();
+            // Format 1 had neither the fuel state nor (formats 3, #1417, and 4, #1421) the ground handling and cargo blocks after it.
+            byte[] v1 = ms.ToArray().Take((int)(ms.Length - state.Length - a.Plan.HandlingBlockBytes() - a.Plan.CargoBlockBytes())).ToArray();
             v1[0] = 1;   // format 1: the int at the start
             AirportPlan old = AirportPlan.Read(new BinaryReader(new MemoryStream(v1)));
             Assert.AreEqual(-1, old.Fuel.StockL);

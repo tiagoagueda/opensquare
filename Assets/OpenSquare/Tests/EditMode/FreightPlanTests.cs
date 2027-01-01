@@ -271,6 +271,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryWarningIsKeptNotOnlyTheFirst()
+        {
+            LoadingPlacePlan plan = OnTrack(Pad(), Straight(wires: Electrification.Overhead));
+            plan.Warn(LoadingPlaceChecks.OnRunningLine);
+            plan.Warn(LoadingPlaceChecks.OnRunningLine);
+            Assert.That(plan.Warnings, Is.EqualTo(new[] { LoadingPlaceChecks.UnderWires, LoadingPlaceChecks.OnRunningLine }));
+            Assert.That(plan.Reason, Is.EqualTo(LoadingPlaceChecks.UnderWires));
+            Assert.That(plan.Refuse(LoadingPlaceChecks.NotHere).Reason, Is.EqualTo(LoadingPlaceChecks.NotHere), "a refusal comes before them all");
+            Assert.That(OnTrack(Pad(), Straight()).Warnings, Is.Empty);
+        }
+
+        [Test]
         public void OnlyTheStretchNearDangerIsRed()
         {
             // The pad covers z from the track's edge out on its right; the site stands beyond its far end.
@@ -301,17 +313,34 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheDangerousGoodsFlagWaitsForItsZones()
+        public void TheDangerousGoodsFlagIsForWhatCanHoldThem()
         {
             LoadingPlaceRequest pad = Pad();
             pad.Flags = PlaceFlags.DangerousGoods;
             Assert.That(OnTrack(pad, Straight()).Allowed, Is.True, "every flag is on in these tests");
             Assert.That(m_Rules.Clone().EnabledFlags, Is.EqualTo(m_Rules.EnabledFlags));
             m_Rules = FreightPlaceRules.Default();
-            Assert.That(OnTrack(pad, Straight()).Allowed, Is.False);
+            Assert.That(OnTrack(pad, Straight()).Allowed, Is.True, "in this version too");
+            m_Rules.EnabledFlags &= ~PlaceFlags.DangerousGoods;
+            Assert.That(OnTrack(pad, Straight()).Allowed, Is.False, "a ruleset may do without");
             pad.Flags = PlaceFlags.Reefer;
             Assert.That(OnTrack(pad, Straight()).Allowed, Is.True);
             foreach (FreightStorageKind kind in FreightPlaceRules.Stores) Assert.That(m_Rules.FlagsOf(kind) & PlaceFlags.DangerousGoods, Is.EqualTo(PlaceFlags.None), kind.ToString());
+        }
+
+        [Test]
+        public void WhatTheCityFindsIsSaidOfItsStretch()
+        {
+            LoadingPlacePlan plan = OnTrack(Pad(), Straight());
+            Assert.That(plan.Stretches.Count, Is.GreaterThan(3));
+            plan.SayOn(1, new Judgement(LimitVerdict.Warn, FreightPlaceRules.NearDanger, 10f, 15f));
+            Assert.That(plan.Allowed && plan.Warns, Is.True);
+            plan.SayOn(2, new Judgement(LimitVerdict.Refuse, FreightPlaceRules.TooNearDanger, 5f, 7.6f));
+            Assert.That(plan.Allowed, Is.False);
+            Assert.That(plan.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            Assert.That(plan.Stretches[0].judgement.IsOk, Is.True, "the others stay as they were");
+            Assert.That(plan.Stretches[1].judgement.Verdict, Is.EqualTo(LimitVerdict.Warn));
+            Assert.That(plan.Stretches[2].judgement.IsRefused, Is.True);
         }
 
         [Test]

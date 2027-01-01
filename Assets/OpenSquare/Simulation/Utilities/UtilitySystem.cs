@@ -196,6 +196,9 @@ namespace OpenSquare.Simulation.Utilities
             public ushort Rating;
             public bool Service;
 
+            /// <summary>What the line of this piece carries, in its network's unit (watts for power).</summary>
+            public long Capacity;
+
             /// <summary>
             /// The piece runs closed in, out of reach from the surface: in a
             /// tunnel bore (or, later, a utility gallery). Its line still
@@ -203,6 +206,9 @@ namespace OpenSquare.Simulation.Utilities
             /// no building, plant or service connection taps it on the way.
             /// </summary>
             public bool Enclosed;
+
+            /// <summary>The road whose cable or main under it this piece is; null for a line of its own.</summary>
+            public Entity Road;
 
             /// <summary>Gas: a piece of the 20 bar pipeline, its ends on the transmission nodes (issue #254, <see cref="GasPressure"/>).</summary>
             public bool HighPressure;
@@ -213,6 +219,38 @@ namespace OpenSquare.Simulation.Utilities
 
             /// <summary>Whether a building's service connection can be made to this piece.</summary>
             public readonly bool Taps => Service && !Enclosed;
+        }
+
+        /// <summary>
+        /// Where a tunnel drawing <paramref name="watts"/> in all joins the power network: a 15 kV line within
+        /// <see cref="TunnelPower.Reach"/> of an end of any of its stretches (they are joined end to end, and its
+        /// cable runs through them), for its own transformer room; failing that a low-voltage line there that can
+        /// carry the whole tunnel. A line too small is left alone and the tunnel stays dark (-1): the portal
+        /// lighting of a road tunnel alone is more than a street's 400 V cable carries, and a tunnel that joined the
+        /// nearest line, its own street's cable, tripped it and took the street's homes down with it (#1679).
+        /// A 15 kV cable laid through the tunnel itself is not that line: it is the nearest of all and may lead
+        /// nowhere, and where it does come from the network, the piece outside the mouth is in reach (#1745).
+        /// </summary>
+        static int TunnelFeed(Builder power, List<(Entity segment, float3 a, float3 d, long watts)> stretches, long watts)
+        {
+            var own = new HashSet<Entity>();
+            foreach ((Entity segment, float3 _, float3 _, long _) in stretches) own.Add(segment);
+            bool Line(Edge e) => e.Rating == MediumVoltageRating && !own.Contains(e.Road);
+            foreach ((Entity _, float3 a, float3 d, long _) in stretches)
+            {
+                int node = power.Attach(a, TunnelPower.Reach, Line);
+                if (node < 0) node = power.Attach(d, TunnelPower.Reach, Line);
+                if (node >= 0) return node;
+            }
+
+            foreach ((Entity _, float3 a, float3 d, long _) in stretches)
+            {
+                int node = power.Attach(a, TunnelPower.Reach, e => e.Rating < MediumVoltageRating && e.Capacity >= watts);
+                if (node < 0) node = power.Attach(d, TunnelPower.Reach, e => e.Rating < MediumVoltageRating && e.Capacity >= watts);
+                if (node >= 0) return node;
+            }
+
+            return -1;
         }
 
         /// <summary>Longest straight piece a road's curve is cut into for buildings to connect to, metres.</summary>
@@ -536,11 +574,13 @@ namespace OpenSquare.Simulation.Utilities
 
             var telecomOperators = new List<string> { null }; // the private ones that own something (issue #1412); 0 is nobody
             var facilities = new List<FacilityRef>();
+            HashSet<Entity> leftOut = LeftOut(em, facilityEntities);
+            var away = new List<string>();   // where those stand
             for (int i = 0; i < facilityEntities.Length; i++)
             {
                 FacilityType type = UtilityCatalog.Facility(facilityData[i].Type.ToString());
-                // Out of use after a disaster (#839): it neither makes nor takes anything until repaired.
-                if (type != null && !OpenSquare.Simulation.Disasters.DisasterDamage.IsCut(facilityEntities[i]))
+                if (leftOut.Contains(facilityEntities[i])) away.Add(HydroLedger.KeyOf(facilityData[i].Position.x, facilityData[i].Position.z));
+                else if (type != null)
                 {
                     facilities.Add(new FacilityRef { Entity = facilityEntities[i], Data = facilityData[i], Type = type });
                 }
@@ -548,9 +588,11 @@ namespace OpenSquare.Simulation.Utilities
 
             // Rivers (issue #393): the weather moves them on; river producers read the flow at their own site.
             AdvanceRivers(em, now, elapsedMs, weather);
-            Dictionary<Entity, int> riverAt = RiverPermilles(facilities);
-            // Hydropower at dams (issue #396): plants linked to the dam that feeds them.
+            var riverAt = new Dictionary<Entity, int>();
+            // Hydropower at dams (issue #396): plants linked to the dam that feeds them; those that need one and have none stop (#1813).
             PrepareHydro(facilities, riverAt);
+            ShareRivers(facilities, riverAt);
+            FindWorksOnSeaWater(facilities, riverAt);
 
             var pointIndex = new Dictionary<Entity, int>();
             for (int i = 0; i < pointEntities.Length; i++)
@@ -599,6 +641,7 @@ namespace OpenSquare.Simulation.Utilities
                 b.Edges.Add(new Edge
                 {
                     NodeA = na, NodeB = nb, PosA = points[ia].Position, PosB = points[ib].Position, Rating = type.Rating, Service = type.ServiceConnections,
+                    Capacity = type.Capacity,
                     HighPressure = gasHigh, TA = 0f, TB = 1f, Length = line.Length, Operator = TelecomOperatorOf(lineEntities[i]),
                 });
             }
@@ -647,7 +690,9 @@ namespace OpenSquare.Simulation.Utilities
                             NodeA = na, NodeB = nb, PosA = a, PosB = pb,
                             Rating = module.Kind == UtilityKind.Power ? module.Rating : type.Rating,
                             Service = type.ServiceConnections,
+                            Capacity = type.Capacity,
                             Enclosed = enclosed != null && enclosed[piece],
+                            Road = segmentEntities[i],
                             HighPressure = gasHigh,
                             TA = ta, TB = tb, Length = seg.Length,
                         });
@@ -690,6 +735,8 @@ namespace OpenSquare.Simulation.Utilities
                         if (solarPlants.TryGetValue(f.Entity, out long solarWatts)) cap = solarWatts;
                         // A dispatched plant (issue #247): as far as its ramp, fuel or reservoir allow, at its place in the merit order.
                         if (PowerPlants.IsDispatched(f.Type)) cap = DispatchedCapacity(em, f, elapsedMs, river);
+                        // A geothermal plant (issue #1812): as far as the heat left in its reach allows.
+                        if (GeothermalWells.IsWell(f.Type)) cap = GeothermalCapacity(em, f);
                         powerSource[f.Entity] = power.Graph.AddSource(na, cap, 0, f.Entity.Index);
                         power.Graph.SetMerit(powerSource[f.Entity], PowerPlants.MeritCentsPerMwh(f.Type, RoadCostRules.Current, OilPiped(f)));
                         // Large hydro at a dam (issue #396): its water is worth more as the reservoir falls below its target.
@@ -727,6 +774,7 @@ namespace OpenSquare.Simulation.Utilities
                 long cap = f.Data.CapacityOverride > 0 ? f.Data.CapacityOverride : f.Type.Capacity;
                 // A gas well (issue #256): as far as the gas left in its reach allows.
                 if (GasWells.IsWell(f.Type)) cap = GasWellCapacity(em, f);
+                if (GeothermalWells.IsWell(f.Type)) cap = GeothermalCapacity(em, f);
                 // An LNG regasification terminal (issue #428): only with an LNG jetty in reach.
                 if (Regasification.IsTerminal(f.Type)) cap = RegasCapacity(f);
                 flowSource[f.Entity] = (f.Type.Kind, b.Graph.AddSource(FlowSourceNode(b, f, points[pa], cap), cap, 0, f.Entity.Index));
@@ -917,28 +965,68 @@ namespace OpenSquare.Simulation.Utilities
             if (solar <= LampsOnSolarPermille) AddStreetLamps(em, power, segmentEntities, segments);
 
             // Road tunnels: lighting, fans, pumps and safety systems, fed at either end or by the lines they carry.
+            // A tunnel of several stretches (a ramp, a bend, a level piece) is fed as one: its cable runs through it,
+            // so a line near one mouth lights it to the other (#1679).
             var tunnels = new List<(Entity segment, int consumer)>();
             using (NativeArray<Entity> tunnelEntities = m_Tunnels.ToEntityArray(Allocator.Temp))
             {
                 InIdOrder(em, tunnelEntities);
-                foreach (Entity segment in tunnelEntities)
+                var rank = new Dictionary<Entity, int>(tunnelEntities.Length);
+                for (int i = 0; i < tunnelEntities.Length; i++) rank[tunnelEntities[i]] = i;
+                var fed = new HashSet<Entity>();
+                var whole = new List<(Entity segment, float3 a, float3 d, long watts)>();
+                var open = new Stack<Entity>();
+                foreach (Entity first in tunnelEntities)
                 {
-                    RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
-                    RoadSegment seg = em.GetComponentData<RoadSegment>(segment);
-                    // A tunnel still being built draws nothing of its own yet (TunnelConstructionSystem).
-                    if (how.LoadKw <= 0f || how.UnderConstruction)
+                    if (!fed.Add(first))
                     {
                         continue;
                     }
 
-                    int node = power.Attach(seg.Curve.A, TunnelPower.Reach, e => e.Rating <= PlantMaxRating);
-                    if (node < 0)
+                    whole.Clear();
+                    long total = 0;
+                    open.Push(first);
+                    while (open.Count > 0)
                     {
-                        node = power.Attach(seg.Curve.D, TunnelPower.Reach, e => e.Rating <= PlantMaxRating);
+                        Entity segment = open.Pop();
+                        RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
+                        RoadSegment seg = em.GetComponentData<RoadSegment>(segment);
+                        // A tunnel still being built draws nothing of its own yet (TunnelConstructionSystem).
+                        // Its trains' extra traction, cooling and pumps, worked out each day (#1679).
+                        double kw = how.LoadKw + (em.HasComponent<TunnelRunning>(segment) ? em.GetComponentData<TunnelRunning>(segment).ExtraKw : 0f);
+                        if (kw > 0.0 && !how.UnderConstruction)
+                        {
+                            long watts = math.max(1L, (long)math.round(kw * 1000.0));
+                            whole.Add((segment, seg.Curve.A, seg.Curve.D, watts));
+                            total += watts;
+                        }
+
+                        foreach (Entity end in new[] { seg.Start, seg.End })
+                        {
+                            if (!em.HasBuffer<NodeSegment>(end))
+                            {
+                                continue;
+                            }
+
+                            DynamicBuffer<NodeSegment> arms = em.GetBuffer<NodeSegment>(end, isReadOnly: true);
+                            for (int i = 0; i < arms.Length; i++)
+                            {
+                                Entity next = arms[i].Segment;
+                                if (rank.ContainsKey(next) && fed.Add(next))
+                                {
+                                    open.Push(next);
+                                }
+                            }
+                        }
                     }
 
-                    long watts = math.max(1L, (long)math.round(how.LoadKw * 1000.0));
-                    tunnels.Add((segment, node < 0 ? -1 : power.Graph.AddConsumer(node, watts, TunnelPower.Priority, tag: segment.Index)));
+                    // In id order, so the same line is taken on every computer.
+                    whole.Sort((x, y) => rank[x.segment].CompareTo(rank[y.segment]));
+                    int node = TunnelFeed(power, whole, total);
+                    foreach ((Entity segment, float3 _, float3 _, long watts) in whole)
+                    {
+                        tunnels.Add((segment, node < 0 ? -1 : power.Graph.AddConsumer(node, watts, TunnelPower.Priority, tag: segment.Index)));
+                    }
                 }
             }
 
@@ -1115,6 +1203,9 @@ namespace OpenSquare.Simulation.Utilities
                             wellState[f.Entity] = ws;
                         }
 
+                        // River works on sea water (issue #1813): nothing they can make drinkable.
+                        if (m_OnSeaWater.Contains(f.Entity)) cap = 0;
+
                         // Sewage in the river, lake or sea it draws from: less water it can make drinkable, none past the limit.
                         if (intakePpm.TryGetValue(f.Entity, out float dirty))
                         {
@@ -1205,7 +1296,8 @@ namespace OpenSquare.Simulation.Utilities
             // What intakes took from the rivers and works and outfalls put in, for the rivers' next step (issue #393).
             // What the hydro plants gave and pumped becomes their dams' draws (issue #396), before the pumps' take from the rivers.
             KeepHydro(facilities, powerSource, pr, now, elapsedMs);
-            SetRiverExchanges(facilities, waterSource, wr.SourceOutput, drainage);
+            // They are saved, so a repeat of the last solve (results only) leaves them as the saved game had them.
+            if (!m_ResultsOnly) SetRiverExchanges(facilities, waterSource, wr.SourceOutput, drainage, elapsedMs);
             // What reservoir intakes gave becomes their draw on the dams' water account (issue #397).
             SetReservoirDraws(facilities, waterSource, wr.SourceOutput);
 
@@ -1300,8 +1392,9 @@ namespace OpenSquare.Simulation.Utilities
             StreetWater.Set(streetDepths, drainage.JunctionDepths);
             SetStreetFlood(em, drainage, streetDepths);   // the flood depth raster and the streets, both ways (issue #123)
 
-            // What the water did to buildings and streets, charged to who owns them (issue #241).
-            StepFloodDamage(em, now, consumerEntities, consumers, drainage, streetDepths);
+            // What the water did to buildings and streets, charged to who owns them (issue #241). All of it is saved, so a
+            // repeat of the last solve (results only) leaves it as the saved game had it.
+            if (!m_ResultsOnly) StepFloodDamage(em, now, elapsedMs, weather, consumerEntities, consumers, facilityEntities, facilityData, drainage, streetDepths);
 
             // ---- write back: consumers
             int tripped = 0, shed = 0, dry = 0, low = 0, high = 0, shortWater = 0;
@@ -1394,6 +1487,14 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            if (utilitiesEverywhere)
+            {
+                powerTotals.SupplyAll();
+                waterTotals.SupplyAll();
+                drainage.SewageTotals.SupplyAll();
+                drainage.BackedUp = drainage.NoOutlet = 0;
+            }
+
             // ---- write back: facilities (reservoir levels, plant flows)
             UtilityStatus.Facilities.Clear();
             foreach (FacilityRef f in facilities)
@@ -1434,6 +1535,15 @@ namespace OpenSquare.Simulation.Utilities
                     em.SetComponentData(f.Entity, data);
                 }
 
+                if (m_RiverUse.TryGetValue(f.Entity, out RiverUse use))
+                {
+                    st.RiverSharers = use.Sharers;
+                    st.RiverHeadM = use.HeadM;
+                }
+
+                st.OnSeaWater = m_OnSeaWater.Contains(f.Entity);
+                st.WithoutRiver = m_WithoutRiver.Contains(f.Entity);
+                st.WithoutDam = HydroPower.NeedsDam(f.Type) && HydroSession.IsWithoutDam(f.Data.Position.x, f.Data.Position.z);
                 if (wellState.TryGetValue(f.Entity, out WellState well))
                 {
                     st.IsWell = true;
@@ -1539,6 +1649,7 @@ namespace OpenSquare.Simulation.Utilities
             ReportOutages(tripped + shed, dry + shortWater, consumers.Length);
             NotifyDrainage(now, drainage, wellsClosed, wellsDry, wellAt);
             NotifyIntakes(now, intakesPolluted, intakeAt);
+            NotifySiteStops(now, facilities, away);
 
             // What each dispatched plant gave and whether its gas came, for the next solve (issue #247); last, as it may add components.
             KeepPlantStates(em, facilities, powerSource, pr, plantGas, flowResult[UtilityKind.Gas]);
@@ -1546,6 +1657,7 @@ namespace OpenSquare.Simulation.Utilities
             KeepStorageStates(em, facilities, powerSource, pr, elapsedMs);
             // What each gas well gave comes out of the deposits in its reach (issue #256).
             KeepGasWells(em, facilities, flowSource, flowResult[UtilityKind.Gas], elapsedMs);
+            KeepGeothermal(em, facilities, powerSource, pr, flowSource, flowResult[UtilityKind.Heating], elapsedMs);
             // The LNG sent out comes in by tanker, and piped fuel oil takes its share of the pipeline's day (issue #428).
             KeepTankerFuel(facilities, powerSource, pr, flowSource, flowResult[UtilityKind.Gas], elapsedMs, now);
         }

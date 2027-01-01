@@ -138,7 +138,7 @@ namespace OpenSquare.Commands
                         presets[id] = preset = id.Length == 0 ? null : RoadPresets.Get(id, GameSetup.Current.TrafficSides);
                     }
 
-                    found.Items.Add(new Item(AreaReplace.KeyOf(built, preset), p, curve, SegmentCrossSection.HalfWidth(em, entities[i]), entities[i], built));
+                    found.Items.Add(new Item(AreaReplace.KeyOf(RoadNetworkEditor.InHand(em, entities[i], built), preset), p, curve, SegmentCrossSection.HalfWidth(em, entities[i]), entities[i], built));
                     named = true;
                     break;
                 }

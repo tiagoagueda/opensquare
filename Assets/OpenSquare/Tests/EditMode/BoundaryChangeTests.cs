@@ -31,7 +31,7 @@ namespace OpenSquare.Tests
 
             Assert.That(BoundaryChanges.Count(Grid, 2, Columns, Rows), Is.EqualTo(12));
             Assert.That(BoundaryChanges.Count(Grid, 9, Columns, Rows), Is.EqualTo(0));
-            Assert.That(BoundaryChanges.Hectares(8, 16), Is.EqualTo(0.2), "8 cells of 16 m are 2 048 m²");
+            Assert.That(BoundaryChanges.Hectares(8, 16), Is.EqualTo(0.2048).Within(1e-9), "8 cells of 16 m are 2 048 m²");
         }
 
         [Test]

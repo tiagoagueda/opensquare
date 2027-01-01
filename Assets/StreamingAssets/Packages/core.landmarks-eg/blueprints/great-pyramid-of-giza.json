@@ -1,15 +1,28 @@
 {
   "format": 3,
   "requires": ["landmark", "units", "ground"],
-  "name": "Great Pyramid of Giza",
+  "name": "Pyramids of Giza",
   "author": "OpenSquare",
+  "description": "The Giza plateau as one landmark: the pyramids of Khufu, Khafre and Menkaure, the small pyramids of their queens, the Great Sphinx and the temples below it.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Great Pyramid of Giza", "unique": true, "location": {"latitude": 29.9791601, "longitude": 31.1342122, "osm": "way/4420397"}, "since": "0001", "build_price_eur": 4200000000, "rebuild_price_eur": 4200000000},
+  "landmark": {"real_name": "Pyramids of Giza", "unique": true, "location": {"latitude": 29.9791601, "longitude": 31.1342122, "osm": "way/4420397"}, "since": "0001", "build_price_eur": 8300000000, "rebuild_price_eur": 8300000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[-132.3, -134.9], [132.3, -134.9], [132.3, 134.9], [-132.3, 134.9]], "blend_m": 20.0}
+    {"id": "pad-great-pyramid-of-giza", "mode": "level", "outline": [[-132.3, -134.9], [132.3, -134.9], [132.3, 134.9], [-132.3, 134.9]], "blend_m": 20.0},
+    {"id": "pad-khufu-queens-pyramids", "mode": "level", "outline": [[163.18, -172.45], [232.08, -172.45], [232.08, -4.45], [163.18, -4.45]], "blend_m": 6.0},
+    {"id": "pad-pyramid-of-khafre", "mode": "level", "outline": [[-462.76, -480.57], [-210.04, -480.57], [-210.04, -227.85], [-462.76, -227.85]], "blend_m": 20.0},
+    {"id": "pad-pyramid-of-menkaure", "mode": "level", "outline": [[-635.16, -802.84], [-512.56, -802.84], [-512.56, -672.89], [-635.16, -672.89]], "blend_m": 10.2},
+    {"id": "pad-menkaure-queens-pyramids", "mode": "level", "outline": [[-683.41, -874.19], [-541.91, -874.19], [-541.91, -811.09], [-683.41, -811.09]], "blend_m": 6.0},
+    {"id": "pad-great-sphinx-of-giza", "mode": "level", "outline": [[282.66, -416.29], [282.66, -447.29], [369.66, -447.29], [369.66, -416.29]], "blend_m": 6.0},
+    {"id": "pad-khafre-valley-temple", "mode": "level", "outline": [[365.58, -407.04], [365.58, -521.54], [423.08, -521.54], [423.08, -407.04]], "blend_m": 6.0}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-eg/great-pyramid-of-giza", "at": {"latitude": 29.9791601, "longitude": 31.1342122, "heading_deg": 0.0}}
+    {"id": "great-pyramid-of-giza", "asset": "core.landmarks-eg/great-pyramid-of-giza", "at": {"latitude": 29.9791601, "longitude": 31.1342122, "heading_deg": 0.0}},
+    {"id": "khufu-queens-pyramids", "asset": "core.landmarks-eg/khufu-queens-pyramids", "at": {"latitude": 29.9783655, "longitude": 31.1362617, "heading_deg": 0.0}},
+    {"id": "pyramid-of-khafre", "asset": "core.landmarks-eg/pyramid-of-khafre", "at": {"latitude": 29.9759782, "longitude": 31.1307235, "heading_deg": 0.0}},
+    {"id": "pyramid-of-menkaure", "asset": "core.landmarks-eg/pyramid-of-menkaure", "at": {"latitude": 29.9725318, "longitude": 31.1282609, "heading_deg": 0.0}},
+    {"id": "menkaure-queens-pyramids", "asset": "core.landmarks-eg/menkaure-queens-pyramids", "at": {"latitude": 29.9715906, "longitude": 31.1278585, "heading_deg": 0.0}},
+    {"id": "great-sphinx-of-giza", "asset": "core.landmarks-eg/great-sphinx-of-giza", "at": {"latitude": 29.9752813, "longitude": 31.1375947, "heading_deg": 90.0}},
+    {"id": "khafre-valley-temple", "asset": "core.landmarks-eg/khafre-valley-temple", "at": {"latitude": 29.9749893, "longitude": 31.1383017, "heading_deg": 90.0}}
   ]
 }

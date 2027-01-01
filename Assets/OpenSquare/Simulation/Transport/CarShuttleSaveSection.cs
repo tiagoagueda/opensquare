@@ -14,7 +14,11 @@ namespace OpenSquare.Simulation.Transport
     /// journeys (<see cref="CarShuttleJourneys.Write"/>: car trips, lorries and coaches driving to
     /// and from the terminals or booked), and the coaches of lines on their way by shuttle (each by
     /// line and run: its phase, shuttle, end and the terminal's road gate; then the shuttle each
-    /// booked coach is on). Read after the lines in motion (530), whose runs the trains and coaches
+    /// booked coach is on). Version 3 has each lorry's good and its loads, each a
+    /// shipment and its kilograms (#1695); an older save's lorry has one shipment and one real lorry's load. Version 4 has
+    /// whose goods each lorry has, where it set off and how long its way is by road (#1694), for the lorries that may share its
+    /// place; nobody joins an older save's. It also has the seconds each load takes to load and to unload, where before they were
+    /// one sum; those of an older save share it alike. Read after the lines in motion (530), whose runs the trains and coaches
     /// are. The lines themselves are the rail lines, saved with them: a line read here is kept
     /// while they are built again. A version 1 save reads with no journeys (its bookings have no
     /// tickets); a save without it opens with no vehicles booked.
@@ -23,7 +27,7 @@ namespace OpenSquare.Simulation.Transport
     public sealed class CarShuttleSaveSection : SaveSection
     {
         public override string Id => "transport.car_shuttles";
-        public override int Version => 2;
+        public override int Version => 4;
 
         /// <summary>After the traffic and the lines in motion.</summary>
         public override int Order => 533;

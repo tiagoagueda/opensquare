@@ -95,8 +95,9 @@ game's prices are in.
 | `price_scale` | Optional, default 1, above 0 and at most 1 000 000 (to 4 decimals): how many units of this currency are shown for one of the base money, as 160 for a yen ruleset. Prices keep their real-world proportions; only the numbers shown change |
 
 The thousands and decimal separators are the player's language's. Portugal and
-France show euros, the North American ruleset US dollars; the default ruleset declares no currency and shows bare
-numbers. Policies' charges ("€/h" in their definition) show in the currency
+France show euros, the North American ruleset US dollars; the default ruleset declares no currency. A game whose
+ruleset declares none shows its region kit's `[currency]` ([MODDING.md](MODDING.md), "Region kits and names
+per culture"), and bare numbers when the kit has none either (#1629). Policies' charges ("€/h" in their definition) show in the currency
 too. Not scaled: the scenario editor's money fields, the console's arguments,
 and amounts written into content texts (an achievement's "25 million euros").
 
@@ -167,7 +168,9 @@ elections = {
 
 `approvals` maps a kind of decision to who must approve it. A decision can
 have tiers by cost: the first tier whose `up_to` (euros) covers the cost
-applies; the last tier has no `up_to`.
+applies; the last tier has no `up_to`. A loan is judged with what the city
+borrowed over the last twelve months, and an extension or a redrawn site with
+the whole of what it is part of, so neither is cut into slices (#1786).
 
 ```lua
 approvals = {
@@ -236,6 +239,39 @@ contested. Dams decide it themselves (a large dam, or one drowning homes
 or much farmland, see [design/DAMS.md](design/DAMS.md)), and quarries and
 mines need an `environmental_permit` instead.
 
+#### State transfers and the national government
+
+`government_sets_transfers = true` (issue #1794) lets the national
+government's economic line move the state's yearly transfers
+(the economy's fiscal profile) by up to 9 % either way: a government of the left pays
+more, one of the right less. It is one government for the player's town,
+its neighbours and the region, and a new one's figure counts from its first
+budget year, the January after it takes office. Left out, or `false`, the
+transfers are the plain formula, as where a law fixes them (Portugal's and
+France's rules). The default rules have it on.
+
+#### Referendum turnout
+
+`referendum_min_turnout = 0.5` (issue #1796) makes a local referendum's yes
+count only when at least that share of the electors voted (0 to 1). Left out,
+there is no minimum, and more yes than no is enough. No shipped ruleset
+sets it.
+
+#### Proposals that were turned down
+
+`proposals` says how long a proposal waits before the same one may be put
+forward again by the same side (issue #1789): after an elected body, the
+mayor, the state or the region turned it down or a court annulled it, and
+after a local referendum said no. See "A proposal that was turned down" in
+[POLITICS.md](POLITICS.md).
+
+```lua
+proposals = {
+  retry_months = 6,              -- 0 to 60 (default 6; 0: at once)
+  referendum_retry_months = 12,  -- 0 to 60 (default 12)
+}
+```
+
 #### Public works
 
 The `works` tiers apply to what the municipality builds and pays for
@@ -273,8 +309,16 @@ taxes = {
   `transfer` or `mutation` in it, or Portugal's `imt`, is the property
   transfer tax: the buyer of a home pays it on the price (issue #275), and
   the hook's `details` say `use = "own_home"` and `own_home = true` for a
-  home bought to live in.
-- `period`: `year` (default), `month` or `transaction`.
+  home bought to live in, and `use = "home"` for one bought to let.
+- `rented_home_payer`: who bears an `assessed_value` tax on a rented home
+  (issue #1781): `owner` (the default, from the building owner's account),
+  `shared` (half the owner, half the household living in it) or `resident`
+  (all of it from the household, as France's TEOM). A household that owns
+  its home always pays its tax, and an empty home's owner too. An error on
+  a tax with another base.
+- `period`: `year` (default), `month` or `transaction`. A description of the
+  real tax only: nothing reads it yet (issue #1796), and the base decides
+  when a tax is collected.
 
 Without a hook, the tax owed is `base * rate`. A `tax_due` hook can add
 brackets, allowances and deductions. It gets the tax id, the base in
@@ -292,6 +336,12 @@ end,
 ```
 
 Negative results count as 0.
+
+For the property tax on a home the hook gets the whole year's assessed
+value, `use = "own_home"` or `"home"` (let or empty), `own_home` and
+`dependents` (children, and students up to 25, without a wage; 0 for a
+home that is not its owner's), so an allowance a year is written once; the
+game charges a twelfth of the result each month.
 
 ### Debt
 
@@ -425,7 +475,7 @@ Canada kit's `ruleset` key.
 services = {
   health = "state",
   police = { owner = "state", municipal_option = true },   -- the town may add its own
-  education_primary = { owner = "shared", municipal_cost_share = 0.4 },
+  ["education.primary"] = { owner = "shared", municipal_cost_share = 0.4 },
 },
 networks = {
   power = { transmission = "state", high = "state", medium = "state", low = "municipality" },
@@ -442,8 +492,8 @@ private service in god mode (permission `state.services`; the others need
 the owner of the entry with its id, see "Services by who runs them" in
 [GOVERNANCE.md](GOVERNANCE.md)). Services and network
 parts the ruleset leaves out are the municipality's. The service ids the
-game uses: `police`, `fire`, `health` (clinics), `hospitals` (hospitals and their ambulances), `education_primary`,
-`education_secondary`, `higher_education`, `garbage`, `parks`,
+game uses: `police`, `fire`, `health` (clinics), `hospitals` (hospitals and their ambulances), `education.primary`,
+`education.secondary`, `education.higher` (in Lua, a key with a dot is written `["education.primary"]`), `garbage`, `parks`,
 `deathcare`, `civil_protection`, `social_housing`, `post`, `courts`,
 `prisons` (`social_housing`'s owner and `municipal_cost_share` decide whether the player takes buildings into social housing and the city's share of its costs; see "Social housing" in [PEOPLE.md](PEOPLE.md)). Network parts: `power` (`generation`, `transmission`, `high`,
 `medium`, `low`), `gas` (`transmission`: city gate stations and high-pressure pipelines,
@@ -506,7 +556,13 @@ The terms of a contract handing a municipal utility layer to a
 concessionaire (`utility operator <layer> concession`, issue #243), or one
 facility of it as a project (M13 decision 6). A
 contract keeps the terms it was signed under for its whole term. All keys
-are optional; the values above are the game's defaults. See "Concession
+are optional; the values above are the game's defaults. Who must agree is
+the approval of the kind `concession` ("Local government" above): it is
+asked for handing over a whole network, for a facility a concessionaire
+builds (tiered by all its fees together), for buying either back early
+(tiered by the price, also when a conceded facility is removed) and for
+renewing a contract; letting one lapse needs no approval. God mode and the
+scenario editor ask nobody (issue #1792). See "Concession
 contracts" in [design/NETWORKS.md](design/NETWORKS.md).
 
 ### Car parks, depots and stops
@@ -538,12 +594,19 @@ Building costs are in euros (`cost_per_space` for each bay on a level,
 `cost_per_space` for every bay of every level, each level below the first
 `deeper_level_premium` dearer than the one above (0.15: the second level costs
 115 %, the third 130 %). Every entry and key is optional: what is left out
-keeps the game's defaults, which are the ones above. A car parked in a
+keeps the game's defaults, which are the ones above. A resident's car parked in a
 municipal car park, or on a kerb where `street_parking_fee_per_hour` is set,
-pays the charge for its stay into the municipal budget (`fee:parking`).
-An electric car that charges at a kerb charger pays for the energy it took,
-at `charging_fee_per_kwh` on AC or `fast_charging_fee_per_kwh` on DC, into
-`fee:charging`. `ev_share` is the share of private cars that are electric;
+pays into the municipal budget (`fee:parking`) once, as it parks: the charge for the
+hours its driver plans to stay (8.5 for work, 7 for school, 1 for shopping, 2 for
+leisure, a quarter for an escort), for every trip it stands for, the same at every
+pace of the calendar (#1785). A car kept at home in a municipal car park pays 12
+hours once a calendar day; on a kerb it pays its district's permit, if there is one,
+and nothing otherwise. A car park of another owner keeps its charge,
+a building's own bays are free, and who parks and rides pays that instead.
+An electric car that charges at a kerb charger pays for the energy it took, not the
+time, at `charging_fee_per_kwh` on AC or `fast_charging_fee_per_kwh` on DC, into
+`fee:charging`; residents' own electric cars do not use kerb chargers yet
+(docs/ROADS.md, "Electric cars"). `ev_share` is the share of private cars that are electric;
 `home_charger_share` and `work_charger_share` say how many of them charge at
 home or at work, so need the kerb chargers less (docs/ROADS.md, "Electric cars").
 
@@ -948,7 +1011,8 @@ vehicles and timber (#939) from published rates or estimates, with the
 sources in its comments (see docs/TRANSIT.md, Handling); other kinds go as
 general.
 Running sides come from the game's setup (`traffic.sides` is where the
-new-game screen starts).
+new-game screen starts); an area or a stretch of track may have others
+("Sides by place" in [ROADS.md](ROADS.md), #1729).
 
 ### Platforms
 
@@ -1190,14 +1254,18 @@ others never refuse. Distances are metres, grades fractions.
 | `buffer_clearance` | metres of a track no train can use |
 | `respot_minutes` | what each cut of a train longer than its loading track takes |
 | `sorted_flat_per_track`, `sorted_flat_most`, `sorted_hump_per_track`, `sorted_hump_most` | wagons a yard sorts in a day, a figure on its card |
+| `wagonload_direct_share`, `sorting_wait_hours` | for single wagons sorted in a yard (#1364): the share of a whole train of one class from which goods go by a direct train (0.5), and how many hours of the trains' clock a yard may be behind before new goods go direct (24); both are estimates |
 
 A region has `countries` (ISO 3166 codes, each in one region only), may
 `inherits` another, and sets single fields of single kinds:
 `us = { countries = { "US", "CA" }, heavy = { train_length = 2400 } }`.
 
 **`freight_places`** has the loading places, the stores and what is around
-them: `dangerous_zone` and `preferred_dangerous_zone` (metres kept clear around
-dangerous goods), `siding_handling` (euros a tonne on a firm's own siding),
+them: `dangerous_zone` and `preferred_dangerous_zone` (metres kept clear of
+buildings, public roads and passenger platforms around dangerous goods, and the first
+also around an airport's fuel farms and racks: under the first nothing is
+built, under the second a loading place or a platform is warned about; what stands
+already stays when a scenario changes them), `siding_handling` (euros a tonne on a firm's own siding),
 `trailer_drop_minutes`, `parcel_t_per_m2`, `shunt_minutes`,
 `parcel_shunt_minutes`, and `rolling_road` (`train_length`, `stand_minutes`,
 `fare`, `lorry_per_km`, `beyond_kmh`, `lane_buffer_m`; the fare and the
@@ -1257,7 +1325,9 @@ tunnels = {
   cross_passage_per_metre = 60000, exit_shaft = 800000, exit_shaft_per_metre_deep = 20000,
   escape_gallery_per_metre = 25000, lay_by = 1500000, portal = 2500000,
   upkeep_per_metre = 150,                   -- euros a year per metre of bore, before energy
-  lighting_kw_per_metre = 0.05, threshold_zone_kw = 120, jet_fan_pair_kw = 60, shaft_fans_kw = 600,
+  lighting_kw_per_metre = 0.05, jet_fan_pair_kw = 60, shaft_fans_kw = 600,
+  threshold_zone_kw = 120,                  -- bright zone at one mouth of a road of ...
+  threshold_zone_speed = 120, threshold_zone_lanes = 4,   -- ... this speed and these lanes; less for slower and narrower roads
   ventilation_duty = 0.15,                  -- share of the time the fans run
   one_way_speed_limit = 100, two_way_speed_limit = 80,   -- km/h inside
   no_lane_changes = true,                   -- solid lines: traffic keeps its lane in road tunnels
@@ -1273,12 +1343,102 @@ tunnels = {
   fire_repair_days = 30, fire_repair_days_per_metre = 0.2, fire_repair_per_metre = 30000,
   maintenance_interval_days = 365,          -- 0: no maintenance closures
   maintenance_days_per_km = 1,              -- closed this long a km (at least a day)
+  -- Forms, floating tunnels and fittings (issue #1679)
+  relief_duct_per_metre = 2000, cooling_per_metre = 4750,
+  rail_service_bore_from = 30000,           -- fast lines this long get a service bore
+  service_bore_inner = 4.8, service_cell_width = 3,
+  service_bore_setup = 10000000, service_bore_per_metre = 22000,
+  double_deck_clearance = 3, double_deck_per_metre = 8000, double_deck_speed_limit = 70,
+  flat_arch_max_span = 25, flat_arch_premium = 0.2,
+  immersed_max_water_depth = 60,
+  floating_from_water_depth = 100, floating_ship_depth = 25, floating_bed_clearance = 5,
+  floating_max_landfall = 400, floating_tether_max_water = 600,
+  floating_upkeep_per_metre = 3000,         -- euros a year
+  hood_per_metre = 60000,                   -- a metre of entrance hood for fast trains, for a 12 m wide bore
+  uses = {                                  -- rules of each other use; roads take the keys above
+    metro = {                               -- also bus_road, tram, light_rail, main_line, high_speed, rack, maglev, vacuum_tube, monorail, funicular, foot_cycle, canal
+      max_grade = 0,                        -- steepest grade inside; 0 leaves it to the line's own rules
+      exits_from = 600, exit_spacing = 600, -- metres
+      fit_out_per_metre = 4000,             -- euros a metre of bore; scaled with the table's own fit_out_per_metre
+      upkeep_per_metre = 200,               -- euros a year a metre of bore, likewise
+      renewal_years = 20, renewal_share = 0.6, -- the equipment's life, and the share of its price a renewal costs
+    },
+  },
 }
 ```
 
 Money in euros, lengths in metres. Defaults follow the EU road tunnel
 directive (2004/54/EC) and the rail tunnel TSI; every key is optional. See
 [TUNNELS.md](TUNNELS.md) for what each one does.
+
+The table `tunnels.running` holds how tunnels run over the years; every key may be left out: `train_fires` (a hundred million train-km), `train_major_share`, `train_fire_hours`,
+`train_fire_damage` (m), `rail_maintenance_from` (m), `rail_maintenance_days_per_km`, `breakdowns_per_year` (for each year overdue), `breakdown_hours`,
+`renewal_days_per_km`, `renewal_days_least`, `renewal_days_most`, `tube_leaks` (a year in 100 km), `tube_valve_spacing` (m), `tube_repair_hours`,
+`tube_pump_hours_per_km`, `tube_repair_cost` (euros), `tube_pump_kw_per_km`, `hot_train_km`, `cooling_kw_per_km`, `drag_from` (m),
+`entrance_alter_share`, `entrance_days`, `hood_days_per_metre`. All are estimates; train fires are set after the Channel Tunnel's four.
+
+The table `tunnels.lines` holds the utility lines a tunnel can carry (#1745, [TUNNELS.md](TUNNELS.md#services-utility-lines-through-the-tunnel)); every key may be left out, and all are estimates:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `cable_room` | 1.4 | Cable trough in each bore, m: under two walkways, beside the tunnel's own cables |
+| `cable_room_foot` | 0.6 | The same in a foot or cycle tunnel, m |
+| `pipe_room_share` | 0.3 | Room for pipes in the invert, as a share of each bore's inside width |
+| `service_cable_room`, `service_pipe_room` | 1.0, 1.2 | Room in a service bore or a box's service passage, apart from the traffic, m |
+| `gallery_cable_room`, `gallery_pipe_room` | 0.6, 0.5 | Room in the gallery between a plain box's two cells, m |
+| `later_premium` | 0.5 | Laying a line in a standing tunnel costs this much more than with the tunnel |
+| `removal_share` | 0.2 | Taking a line out costs this share of laying it |
+| `sidewalk_trench_share` | 0.6 | The trench under each sidewalk of a road tunnel dug wider for its sidewalks, as a share of the sidewalk's width; for the lines that must lie apart. 0: no line lies under a sidewalk |
+| `sidewalk_gas_factor` | 1.5 | A gas main laid under a sidewalk costs this many times its price elsewhere (a filled trench with leak detection) |
+| `sidewalk_gas_risk` | 0.1 | While a gas main lies under a sidewalk, a lorry's fire in that tunnel becomes a major one this much more often (0.1: a tenth more) |
+| `cable_metres_per_day`, `pipe_metres_per_day` | 200, 60 | Metres of a standing tunnel a day a cable, and a pipe, is laid through, at realistic construction speed; the tunnel is closed for those days of works, one at least. 0: laid at once, nothing closes |
+| `removal_days_share` | 0.33 | Taking a line out takes this share of the days laying it does, one day at least |
+| `night_works_factor` | 3 | In a tunnel with twin bores or a service bore, a line beside the traffic or under a sidewalk is laid in night works: the tunnel is open by day, and the works take this many times the days. 0: no night works, the tunnel is closed for the days |
+| `night_works_from`, `night_works_to` | 22, 5 | The hour of the day night works close the tunnel from, and the hour they open it again, over midnight when that is earlier; 0 to 24, with decimals (22.5 is 22:30). The same hour twice: no night works |
+| `<line>_width` | see TUNNELS.md | Room the line takes, m of trough (cables) or of invert (pipes) |
+| `<line>_apart` | 0; `gas` and `transmission` 2; `high_voltage` 1 | 0: it may lie beside any traffic; 1: not beside a railway's, metro's or tram's track; 2: not beside any traffic. Apart means in a service bore or a box's gallery; a line of 2 may also lie in the trench under a road tunnel's sidewalk |
+
+`<line>` is one of `water`, `sewer`, `storm`, `low_voltage`, `medium_voltage`, `high_voltage` (60 kV), `transmission` (the national grid's cable), `gas`, `heating`, `fibre`, `telephone`, `cable_tv`.
+For example `lines = { gas_apart = 0, cable_room = 2 }` lets a gas main lie beside the traffic and widens the troughs.
+
+The key `tunnels.overhead_reduction` (0.4 m, 0 to 3) is how much lower the contact wire runs in a tunnel than in the open. The table
+`tunnels.overhead` holds how the overhead line is fixed to a tunnel's roof (#1757, [TUNNELS.md](TUNNELS.md#the-overhead-line-1757)); every key
+may be left out. The clearances are the game's defaults for a mod to change, not figures quoted from a standard, and the prices and the pace
+are estimates:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `volts_1`, `volts_2`, `volts_3` | 1500, 3000, 15000 | Lines are grouped by voltage: up to `volts_1`, up to `volts_2`, up to `volts_3`, and above (25 kV). A line whose voltage is not known counts in the highest group |
+| `rail_room_1` … `rail_room_4` | 0.30, 0.35, 0.42, 0.50 | Conductor rail: room from the contact wire up to the roof for each voltage group, m (the bar, its insulators and the air gap) |
+| `rail_bar_height` | 0.11 | Height of the conductor rail's bar, m (drawn) |
+| `rail_spacing`, `rail_spacing_fast`, `rail_fast_from` | 10, 8, 160 | Metres between the conductor rail's supports, and between them on lines faster than `rail_fast_from` km/h |
+| `rail_speed_limit` | 250 | Trains run at most this fast under a conductor rail, km/h; faster lines get tunnel catenary when the game picks. 0: no limit, and the game always picks the conductor rail |
+| `catenary_height` | 0.75 | Tunnel catenary: from the contact wire up to the carrying wire, m |
+| `catenary_clearance_1` … `catenary_clearance_4` | 0.25, 0.30, 0.35, 0.45 | Tunnel catenary: from the carrying wire up to the roof for each voltage group, m |
+| `catenary_spacing` | 40 | Metres between the roof brackets of tunnel catenary |
+| `catenary_speed_limit` | 0 | Speed limit under tunnel catenary, km/h; 0: none |
+| `wire_room` | 0.25 | Single wire: room from the contact wire up to the roof of a railway's bore, m. A road tunnel's street wires keep the room of `tunnel-profiles.toml` |
+| `wire_spacing` | 12 | Metres between the hangers of a single wire |
+| `wire_speed_limit` | 100 | Trains and trams run at most this fast under a single wire, km/h; 0: no limit |
+| `wire_max_volts` | 1500 | A railway other than light rail may have a single wire only up to this voltage |
+| `rail_price`, `catenary_price`, `wire_price` | 500, 400, 200 | Fitting the design in a standing tunnel, euros a metre of track |
+| `metres_per_day` | 150 | Metres of a standing tunnel a day another design is fitted through, at realistic construction speed; the tunnel is closed for those days, one at least. 0: fitted at once, nothing closes |
+| `transition` | 30 | Metres before a mouth over which the open line's wires come down to the tunnel's height; the open line's last mast stands that far out |
+
+A bore is dug as tall as the kind's `clearance` or, under wires, the taller of its `overhead_clearance` less `overhead_reduction` and what the
+design needs: the kind's `contact_wire` less `overhead_reduction`, plus the room above. With the defaults the conductor rail and the
+single wire fit every railway's bore as it was dug before, and tunnel catenary digs a main line's bore 0.7 m taller at 25 kV.
+For example `overhead = { rail_speed_limit = 200, catenary_spacing = 30 }`.
+
+And its keys for rescue platforms:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `rescue_platform_from` | 20000 | Tunnel length from which they are offered, m |
+| `rescue_platform_length` | 450 | Platform length, m |
+| `rescue_platform_reach` | 20000 | How far a burning train still runs, m |
+| `rescue_fire_share` | 0.5 | Closure and evacuation time left where a platform is in reach |
+| `rescue_damage_share` | 0.5 | Chance of major damage left there |
 
 ### The road code
 
@@ -1293,7 +1453,7 @@ traffic = {
   transit_signal_priority = true,      -- trams, and buses on bus lanes, get green held or brought forward (default true)
   tram_priority = true,                -- trams have right of way at junctions without signals (default true)
   tram_signals = "bars",               -- tram signal heads (#1259): bars, bars_north_america, arrows, four_lights, t_lights (#1297), car_heads, or regions by country
-  min_driving_age = 18,
+  min_driving_age = 18,                -- recorded only: no rule of the game reads it yet (issue #1796)
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
   -- the ruleset's own country picks its region; a ruleset with no country goes by the map's (core.rules' default ruleset carries the world's table)
@@ -1301,7 +1461,8 @@ traffic = {
   motorcycle_parking = "car_bays",     -- bays_only, car_bays (also car bays, several to one: the default) or pavements (also pavements at least 3 m wide), or by country
   motorcycle_filtering = "stopped",    -- none (the default), stopped, or { default = { up_to = 50, difference = 20 } } (km/h), or by country
   courier_motorcycle_share = 0.1,      -- share of loads up to 100 kg that go by motorcycle; left out, as motorcycle_share
-  blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,
+  busy_hour_share = { cars = 0.1, lorries = 1.0 },   -- share of a day's trips that drives in an hour of play, 0.01 to 1 (issues #1949, #1783; default 1, all), each a number or by country
+  blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,   -- grams per litre; recorded only too
   lorry_delivery_window = { from = 7, to = 11 },   -- hours a district's delivery window takes when turned on (issue #182)
   min_curve_radius = { [40] = 55, [60] = 130, [120] = 700 },   -- design speed (km/h) = metres
   road_classes = {
@@ -1348,7 +1509,11 @@ motorcycle rules (#935: `motorcycles_in_bus_lanes`, `motorcycle_parking`,
 is `"none"`, `"stopped"` (past traffic up to 5 km/h) or `{ up_to = 50,
 difference = 20 }`: past traffic going up to `up_to` km/h (5 to 130), at most
 `difference` km/h faster than it (5 to 50, 20 when left out)
-(design/TRAFFIC.md, "Motorcycles as motorcycles"). `lorry_delivery_window` (hours, decimals for minutes; `to`
+(design/TRAFFIC.md, "Motorcycles as motorcycles"). `busy_hour_share` (#1949, #1783)
+is the share of a day's trips on the road in its busiest hour, for `cars` and for
+`lorries` (vans too), each a number or such a table by country; each vehicle drawn
+stands for those left out (design/TRAFFIC.md, "A vehicle stands for several"). No
+source has been read yet for the shipped figures. `lorry_delivery_window` (hours, decimals for minutes; `to`
 before `from` runs past midnight) is the window a district gets when the
 players keep lorries to delivery hours there without giving their own
 (docs/TRANSIT.md, "Freight"); left out, 07:00 to 11:00. A road class without `min_curve_radius` takes
@@ -1588,7 +1753,10 @@ earthquakes = {
 },
 ```
 
-Every key is optional; without the table a game uses 0.10 g, magnitude
+`reference_pga`, `max_magnitude`, `region_km` and `depth_km` are for maps of the
+ruleset's own country and invented ones: a real map elsewhere has its place's
+(issue #1819), and so has any real map when the ruleset sets neither of the first
+two. Every key is optional; without the table a game uses 0.10 g, magnitude
 7.0, b = 1, 150 km, 10 km and the codes low from 1960, moderate from 1985
 and high (Eurocode 8) from 2010. Buildings and bridges built (or last
 renovated) before the first code have none. `core.rules-portugal` has
@@ -1614,7 +1782,10 @@ votes: placing services, utility works and dams, expropriating, and listing
 or delisting heritage skip contested-project consent and the other approvals
 altogether. Rulesets need nothing extra
 for this; the game reads it through `Rules.GodMode`, `PlayerBuilds`,
-`PlayerControlsNetwork` and `PlayerApprovalFor`.
+`PlayerControlsNetwork` and `PlayerApprovalFor`. It follows the setup of the
+game being played (`GovernmentGodMode`, issue #1676): a save keeps it, a game
+from a scenario's starting city has the new game's choice, not the city
+author's, and it ends when the game is left.
 
 **What god mode does not lift** (decided for issue #616, and said on the
 new-game screen):
@@ -1660,7 +1831,7 @@ return {
   unlocks = {
     { feature = "service.fire", at_least = { population = 1000 }, message = "A fire station can now be built." },
     { feature = "transport.bus", at_least = { population = 3000, road_length_m = 20000 } },
-    { feature = "service.education_secondary", at_least = { population = 4000 }, after = { "service.fire" } },
+    { feature = "service.education.secondary", at_least = { population = 4000 }, after = { "service.fire" } },
     { feature = "zone.industria_pesada", at_least = { jobs = 1500 }, date = { year = 2028 } },
     { feature = "service.parks", condition = "population >= 500 or households >= 200" },
     { feature = "service.deathcare", when = function() return game.stat("households") >= 800 end },
@@ -1762,7 +1933,9 @@ used (its card says "Own map"):
   (`GameFlow.RestoreStartingCity`): everything in the city comes from the
   save, and the new game keeps its own setup (cheats, pace), editor or game
   mode, an empty timeline and nothing terraformed so far. The city goes on
-  from the day it was saved on, which wins over `start`'s date. The
+  from the day it was saved on, which wins over `start`'s date.
+  `start`'s `money` wins over the city's: without it the city keeps the
+  money it was saved with (#1793). The
   scenario's locks are queued before and apply on the first tick; real
   landmarks and the existing-city import are not placed again.
 
@@ -1800,10 +1973,11 @@ add them to the exported file by hand.
 
 ### The shipped scenarios' towns
 
-`core.scenarios` ships five short scenarios (#652), each on its own map
+`core.scenarios` ships six scenarios (#652, #1793), each on its own map
 with a starting town: Congested town, After the flood, Rail town, The
-island and Mill town. The towns are not drawn by hand: a scripted builder
-lays them, so that they can be made again after a change to the game.
+island, Mill town and River town. The towns are not drawn by hand: a
+scripted builder lays them, so that they can be made again after a change
+to the game.
 The plans (map layout and seed, ruleset, grid, residents, the twist) are
 data in `Core/Setup/ScenarioTowns.cs`; the builder is
 `UI/ScenarioTownBuilder.cs`, run from the player or the editor's player
@@ -1826,7 +2000,8 @@ with `-osscenariotown <id>` ([COMMANDS.md](COMMANDS.md)). It
    (`ScenarioTowns.Capacity`) against it;
 4. plays the twist (the river flood the week before; the works pulled
    down the month before, right after the town is built), then runs the
-   month to the scenario's start, 1 January 2026, flat out: each frame
+   month to the scenario's start (1 January 2026; 1 May for After the
+   flood, whose French town votes in March), flat out: each frame
    runs ticks for half a second, so the calendar goes as fast as the
    machine can take it. Nothing pauses it: an alert the settings pause for
    is logged and the game runs on;
@@ -1857,6 +2032,18 @@ twist, or Mill town's and its works) until nothing within 70 m of it is water
 or off the map (`ScenarioTowns.ClearOfWater`), leads the road on to it, and
 logs any streets of a grid it could not build. The rebuild held 8 035.
 
+Whether a scenario's goals can be met from its town in its time is checked
+by playing it: `-osscenariocheck <id>` (`UI/ScenarioCheck.cs`) starts the
+scenario as a player would and runs it to its end or its last deadline. Once a
+month a plain mayor (`Core/Setup/ScenarioGrowth.cs`, without chance, so two
+runs decide alike) adds blocks to the town's grid while three months' spending
+stay in the bank: homes, or work when more than 8 % have none, and the usual
+services as the town grows. Everything is paid, locked and voted on as for a
+player. It is a yardstick: a goal it reaches is within anybody's reach. It
+draws no lines, asks the state for nothing and repairs nothing, so a goal
+about those needs a person. Goals and deadlines are changed from such runs
+or from play, not from a sum on paper.
+
 The island's town has no bridge to the mainland: its scenario locks
 `tool.bridge` until the town has 8 000 people. While `tool.bridge` is
 locked no road, street or track may be drawn over water: the road tool
@@ -1875,7 +2062,7 @@ listed with the scenarios straight away) and a packed copy for sharing to
 | File | What |
 | --- | --- |
 | `manifest.toml` | Id, name, categories Scenarios and Maps, the scenario, and a dependency (`>=` the version used) on every non-core package the game loaded |
-| `maps/<id>/` | The map as it is now (`MapStorage.WriteEdited`): layer 1 folded into layer 0, so the terraforming is the new map's original ground; the category layers with their changes (land-use plan, zoning, geology, the territory), tiles that are all 0 left out; the rest of the source map's folder (water, buildings, census, climate, territory names) copied. Districts are left to the city (their names belong to it); so is the terrain detail layer, finer than a map's cells. An untouched invented map stays a generator and a seed. It is an ordinary map: copy the folder into `Maps/` to start sandbox games on it |
+| `maps/<id>/` | The map as it is now (`MapStorage.WriteEdited`): layer 1 folded into layer 0, so the terraforming is the new map's original ground; the category layers with their changes (land-use plan, zoning, geology, the territory), tiles that are all 0 left out; the rest of the source map's folder (water, buildings, census, climate, territory names) copied. Districts are left to the city (their names belong to it); so is the terrain detail layer, finer than a map's cells. An untouched invented map stays a generator and a seed; a terraformed one also has its woods, nature reserves and land cover written whole (#1821), as they came from the generator. It is an ordinary map: copy the folder into `Maps/` to start sandbox games on it |
 | `cities/<id>.ossave` | With "Start from this city": the city saved now, its map reference pointed at `maps/<id>` with layer 1 emptied (`MapChunk.Rebase`); layer changes and the detail layer stay as they were, since they read the same over the new ground |
 | `scenarios/<id>.lua` | The scenario. When the editor has a draft (the Scenario panel) or was opened on an installed scenario, that scenario's Lua runs first, unchanged, as a function, and the file then sets `id`, `name`, `map`, `city` and the start date on the table it returns; otherwise a new file with an empty `objectives` and `unlocks` |
 
@@ -1948,11 +2135,19 @@ draft with `ScenarioLuaWriter`.
 ### Features
 
 Feature ids name what a scenario can lock: `service.<service id>`
-(`service.police`), `transport.<mode>` (`transport.bus`, `transport.tram`,
+(`service.police`, `service.education.primary`), `transport.<mode>` (`transport.bus`, `transport.tram`,
 `transport.metro`, `transport.monorail`, `transport.airport`, `transport.ferry`, `transport.cable_car`, `transport.port` and `transport.parking` for car parks), `utility.<network>` (`utility.electricity`,
 `utility.water`, `utility.sewage`), `zone.<land-use class id>`,
 `policy.<id>` and `tool.<id>` (`tool.terraform`). Systems check them with
 `RulesStateAccess.IsUnlocked`.
+
+**Old names of schools and universities** (#1583). `education_primary`,
+`education_secondary` and `higher_education` are other names for
+`education.primary`, `education.secondary` and `education.higher`, in a
+ruleset's `services` and, after `service.`, wherever a feature id is written
+(scenarios, career tables, achievements, `game.is_unlocked`). Before #1583 they
+were read but nothing followed them. When a file has both, today's name counts
+in a ruleset. `Core/Services/ServiceIds.cs` holds the list. Use today's names in new content.
 
 `tool.bridge` (#652) is roads, streets and tracks over water: locked, no
 line may cross water (see "The shipped scenarios' towns" above).
@@ -2027,7 +2222,7 @@ line. `game.query("career")` lists the steps for plugins.
 | `build_road` | `from`, `to` (places `{ x, z }`, metres, with `y` optional: the ground's height when left out), optional `via` (a place the road bends towards); at most 2 km, ends at least 1 m apart | Builds a road of the default kind, as the road tool does: graded, priced and paid by its owner |
 | `zone` | `at` (a place), `radius` (1 to 1000 m), `zone` (a zone id of the ruleset, or `"none"`) | Paints a zone, or removes zoning, where the land-use plan allows it |
 | `place_service_building` | `service` (a service type id or an asset's full id), `at` (a place), optional `yaw` (degrees, -360 to 360) | Places a service building as the service tool does; a contested one goes to politics first (from the rules it is already approved) |
-| `demolish_building` | `at` (a place) | Starts pulling down the building or site standing there; a protected historic building goes to a vote |
+| `demolish_building` | `at` (a place) | Starts pulling down the building or site standing there; a private building in use is paid for ([design/LAND.md](design/LAND.md), "Demolition"), and refused when the city cannot afford it; a protected historic building goes to a vote |
 | `trigger_disaster` | `kind` (a disaster's id, such as `"flood.river"`), optional `at` (a place), `severity` (0 to 1; the disaster's own draw when left out), `radius` (metres, up to 100 000) | Sets off a disaster now, even with disasters switched off. Rulesets and scenarios only, never plugins; an unknown kind is refused when it applies |
 
 A command with bad arguments stops the script with a message saying what

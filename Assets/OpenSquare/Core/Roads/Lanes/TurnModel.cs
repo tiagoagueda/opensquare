@@ -101,6 +101,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public VehicleMask AccessOnly;
 
+        /// <summary>The tallest vehicle that fits, metres (#1679: a two-deck tunnel); 0 for no limit.</summary>
+        public float MaxHeight;
+
         /// <summary>
         /// The road users the lane is signed for (<see cref="LaneSpec.Vehicles"/>, issue #926), none for its
         /// kind's: a lane kept for motorcycles counts as a car lane in <see cref="Allowed"/> (motorcycles drive
@@ -169,8 +172,68 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Centre of the lane in travel direction, between the junctions (trimmed).</summary>
         public Bezier3 Curve;
 
+        /// <summary>
+        /// A lane on a deck of a two-deck tunnel (#1679, <see cref="Underground.DeckLayout"/>): its centre in travel
+        /// direction, piece by piece; <see cref="Curve"/> then only meets it at both ends. Null for every other lane.
+        /// Read a place along a lane with <see cref="PieceAt"/>.
+        /// </summary>
+        public Bezier3[] Path;
+
         public float Length;
         public float Width;
+
+        /// <summary>The curve the lane follows at <paramref name="t"/> (0 to 1 along it), and the parameter there.</summary>
+        public readonly Bezier3 PieceAt(float t, out float u)
+        {
+            u = t;
+            if (Path == null) return Curve;
+            float left = math.saturate(t) * Length;
+            for (int i = 0; i < Path.Length; i++)
+            {
+                float length = Path[i].Length();
+                if (left > length && i < Path.Length - 1)
+                {
+                    left -= length;
+                    continue;
+                }
+
+                u = math.saturate(left / math.max(1e-3f, length));
+                return Path[i];
+            }
+
+            return Curve;
+        }
+
+        /// <summary>The square of the distance on the map from a point to the lane, and where along it (0 to 1).</summary>
+        public readonly float DistanceSqXZ(float3 p, out float t)
+        {
+            if (Path == null)
+            {
+                t = Curve.ClosestT(p, 16);
+                return Bezier3.DistanceSqXZ(Curve.Position(t), p);
+            }
+
+            float best = float.MaxValue, before = 0f;
+            t = 0f;
+            foreach (Bezier3 piece in Path)
+            {
+                float u = piece.ClosestT(p, 16), length = piece.Length();
+                float3 at = piece.Position(u);
+                // One deck lies over the other: of two as near on the map, the one nearer in height, so the upper from above.
+                float d = Bezier3.DistanceSqXZ(at, p) + DeckBias * (at.y - p.y) * (at.y - p.y);
+                if (d < best)
+                {
+                    best = d;
+                    t = math.saturate((before + u * length) / math.max(1e-3f, Length));
+                }
+
+                before += length;
+            }
+
+            return best;
+        }
+
+        const float DeckBias = 1e-4f;
 
         /// <summary>Speed limit of the lane in m/s: its own, or its kind's on its road (issue #923); movement code also applies the surface's speed factor.</summary>
         public float SpeedLimit;
@@ -271,6 +334,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Track only (#1147): the turn takes the switch's diverging road, not its straight one.</summary>
         public bool Diverging;
+
+        /// <summary>Track only (#1729): the track crosses the one run the other way, as the two segments keep to different sides.</summary>
+        public bool ChangesOver;
     }
 
     /// <summary>

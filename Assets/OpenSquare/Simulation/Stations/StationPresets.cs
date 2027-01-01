@@ -6,6 +6,7 @@ using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Transport;
 using Unity.Collections;
@@ -40,6 +41,8 @@ namespace OpenSquare.Simulation.Stations
         public int Platform;
         public bool Relative, OnTrack;
         public float Along, Out;
+
+        /// <summary>Its place on the map, its y the height above the ground; for a part over the track only the y counts, its height above the platform's top (0 as the file has it).</summary>
         public float3 Position;
 
         /// <summary>Radians clockwise from north for a part at a place; degrees from the platform's outward direction for a relative one.</summary>
@@ -114,6 +117,43 @@ namespace OpenSquare.Simulation.Stations
     /// </summary>
     public static class StationPresets
     {
+        /// <summary>The wood under a checked preset's platforms and parts (issue #1823).</summary>
+        public static Core.Forestry.ForestStands.Felling WoodOf(EntityManager em, PresetPlan plan)
+        {
+            var platforms = new List<(Entity, float, float, int, float)>();
+            foreach (PresetPlan.PlatformPiece p in plan.Platforms) platforms.Add((p.Segment, p.Plan.From, p.Plan.To, p.Plan.Side, p.Plan.Width));
+            var parts = new List<StationPart>();
+            foreach (PresetPlan.PartPiece p in plan.Parts) parts.Add(p.Part);
+            return Zoning.WoodlandWorks.Together(new[] { Freight.FreightQueries.WoodOfPlatforms(em, platforms.ToArray()), Zoning.WoodlandWorks.OfParts(parts) });
+        }
+
+        /// <summary>
+        /// About the same before its own track is laid, so that it cannot be checked yet: each platform straight from end to
+        /// end beside its track, and the parts that stand by themselves.
+        /// </summary>
+        public static Core.Forestry.ForestStands.Felling WoodOf(PresetPlatformOrder[] platforms, PresetPartOrder[] parts)
+        {
+            var ground = new List<Core.Zoning.Rect2>();
+            foreach (PresetPlatformOrder p in platforms)
+            {
+                float2 along = p.B.xz - p.A.xz;
+                float length = math.length(along);
+                if (!(length > 0f) || !(p.Width > 0f)) continue;
+                along /= length;
+                float2 aside = new float2(along.y, -along.x) * p.Side; // to the right of its direction
+                float2 middle = (p.A.xz + p.B.xz) * 0.5f + aside * (PlatformGeometry.TrackToEdge + p.Width * 0.5f);
+                ground.Add(new Core.Zoning.Rect2(middle, along, new float2(p.Width * 0.5f, length * 0.5f)));
+            }
+
+            var own = new List<StationPart>();
+            foreach (PresetPartOrder p in parts)
+            {
+                if (p.Platform < 0 && !p.OnTrack) own.Add(new StationPart { Position = p.Position, Yaw = p.Yaw, Level = p.Level, Length = p.Length, Width = p.Width });
+            }
+
+            return Zoning.WoodlandWorks.Together(new[] { Zoning.WoodlandWorks.OfRects(ground), Zoning.WoodlandWorks.OfParts(own) });
+        }
+
         /// <summary>How far from the cursor a track is looked for to fit a preset onto, metres.</summary>
         public const float FitRadius = 30f;
 
@@ -253,7 +293,8 @@ namespace OpenSquare.Simulation.Stations
         /// carries each platform is offered, priced and refused as the station tool does (#1537, <see cref="PlatformSites.Offer"/>),
         /// platforms of one track sharing one box or cavern (X6); a landmark's exempt ones are never refused by it.
         /// With <paramref name="converting"/> an old station's place is taken as it is: nothing is refused for what carries
-        /// it or for the old platforms still there, and no slope is cut.
+        /// it or for the old platforms still there, and no slope is cut. A platform off the ground gets its ways to the
+        /// preset's building (<see cref="WithWays"/>), refused only where the heights leave no room for them (#1708).
         /// </summary>
         public static PresetPlan Plan(EntityManager em, IReadOnlyList<PresetPlatformOrder> platforms, IReadOnlyList<PresetPartOrder> parts, bool exempt,
             PriceFactors factors = null, StationPartCosts costs = null, bool converting = false)
@@ -324,59 +365,141 @@ namespace OpenSquare.Simulation.Stations
 
             if (parts != null)
             {
-                foreach (PresetPartOrder o in WithWaysDown(plan, parts))
+                IReadOnlyList<PresetPartOrder> orders = WithWays(em, plan, parts, out string noWay);
+                if (!converting) plan.Reason = noWay; // #1708
+                foreach (PresetPartOrder o in orders)
                 {
                     PresetPlan.PartPiece piece = PlacePart(em, plan, o);
                     if (piece == null) continue;
                     piece.Part.CostCents = PresetPricing.PartCents(o.Kind, piece.Part.Length, piece.Part.Width, piece.Part.Rise, factors, costs);
                     plan.Cents += piece.Part.CostCents;
                     plan.Parts.Add(piece);
+                    if (!converting) plan.Reason ??= Freight.FreightZones.StationRefusal(em, piece.Part); // #1363
                 }
             }
 
             return plan;
         }
 
-        /// <summary>The parts of a preset as its platforms' levels want them: a hall at the street over a platform in a tunnel gets the ways down to it (#1513, <see cref="PresetHallWays"/>); the same list when none does.</summary>
-        static IReadOnlyList<PresetPartOrder> WithWaysDown(PresetPlan plan, IReadOnlyList<PresetPartOrder> parts)
+        /// <summary>
+        /// The parts of a preset as its platforms' levels want them (<see cref="PresetHallWays"/>): with a platform in a tunnel
+        /// (#1513) or on a viaduct (#1708), its building gets escalators and a lift to it and its crossing the level the track
+        /// asks for; the same list when nothing changes. <paramref name="refusal"/>: why the heights leave no room for them.
+        /// </summary>
+        static IReadOnlyList<PresetPartOrder> WithWays(EntityManager em, PresetPlan plan, IReadOnlyList<PresetPartOrder> parts, out string refusal)
         {
-            if (!plan.Platforms.Exists(p => p.Level == StationLevel.Underground)) return parts;
+            refusal = null;
+            if (!plan.Platforms.Exists(p => p.Level != StationLevel.Surface)) return parts;
             var shapes = new List<PresetHallWays.Part>();
             foreach (PresetPartOrder o in parts)
             {
                 shapes.Add(new PresetHallWays.Part
                 {
-                    Kind = o.Kind, Level = o.Level, Platform = o.Platform,
+                    Kind = o.Kind, Level = o.Level, Platform = o.Platform, Relative = o.Relative,
                     LinkPlatforms = new List<int>(o.LinkPlatforms ?? System.Array.Empty<int>()), LinkParts = new List<int>(o.LinkParts ?? System.Array.Empty<int>()),
                 });
             }
 
-            List<PresetHallWays.Way> ways = PresetHallWays.For(shapes, p => plan.Platforms[p].Level == StationLevel.Underground, plan.Platforms.Count);
+            List<PresetHallWays.Way> ways = PresetHallWays.For(shapes, p => plan.Platforms[p].Level, plan.Platforms.Count);
+            if (ways.Count == 0) return parts;
             var list = new List<PresetPartOrder>(parts);
             for (int i = 0; i < list.Count; i++)
             {
                 PresetPartOrder o = list[i];
                 o.LinkPlatforms = shapes[i].LinkPlatforms.ToArray();
                 o.LinkParts = shapes[i].LinkParts.ToArray();
+                if (shapes[i].Moved)
+                {
+                    o.Kind = shapes[i].Kind;
+                    o.Level = (sbyte)shapes[i].Level;
+                    o.Width = math.max(o.Width, PresetHallWays.CrossingWidth);
+                    o.Position.y = CrossingAbove(em, plan.Platforms[o.Platform], out string shallow);
+                    refusal ??= shallow;
+                }
+
+                list[i] = o;
+            }
+
+            for (int i = 0; i < parts.Count; i++)
+            {
+                PresetPartOrder o = list[i];
+                if (shapes[i].Crossing < 0 || o.Platform < 0 || !o.Relative) continue;
+                ToCrossing(plan, list[shapes[i].Crossing], shapes[i].Toward, ref o);
                 list[i] = o;
             }
 
             foreach (PresetHallWays.Way way in ways)
             {
-                PresetPlan.PlatformPiece on = plan.Platforms[way.Platform];
-                PlatformPlan p = on.Plan;
                 var o = new PresetPartOrder
                 {
-                    Kind = way.Kind, Unit = string.Empty, Platform = way.Platform, Relative = true, Along = p.Length * way.Share, Out = way.Out,
+                    Kind = way.Kind, Unit = string.Empty, Platform = way.Platform, Relative = true,
                     LinkPlatforms = new[] { way.Platform }, LinkParts = new[] { way.Hall },
                 };
-                PresetFit.OnLine(p.BackPoints, p.Length * (on.Reversed ? 1f - way.Share : way.Share), out float3 foot, out _); // where PlacePart puts it
-                o.Rise = math.max(1f, Ground(foot.x, foot.z) - foot.y);
-                (o.Length, o.Width) = StationPartChecks.Footprint(way.Kind, o.Rise);
+                if (shapes[way.Hall].Moved)
+                {
+                    // Beside the platform's other ways to it, or where a stair stands clear of the back edge.
+                    int beside = shapes.FindIndex(s => s.Crossing == way.Hall && s.Platform == way.Platform);
+                    o.Out = beside >= 0 ? list[beside].Out : -2f;
+                    ToCrossing(plan, list[way.Hall], way.Toward, ref o);
+                }
+                else if (!ToBuilding(em, plan, list[way.Hall], way.Toward, ref o) && list[way.Hall].Kind == StationPartKind.UnitFacade)
+                {
+                    refusal ??= PresetHallWays.OutOfReach;
+                }
+
                 list.Add(o);
             }
 
             return list;
+        }
+
+        /// <summary>
+        /// How high a moved crossing's floor is above its platform's top, m: as the station tool places one by hand, over the
+        /// tracks' clearance on a viaduct and over the platform level in a station box, which must leave room for it under
+        /// the street (<paramref name="shallow"/>: the reason when it does not).
+        /// </summary>
+        static float CrossingAbove(EntityManager em, PresetPlan.PlatformPiece on, out string shallow)
+        {
+            shallow = null;
+            PlatformPlan p = on.Plan;
+            int height = p.HeightMm > 0 ? p.HeightMm : PlatformRules.Current.Kind(p.Kind).DefaultHeight();
+            if (on.Level != StationLevel.Underground) return StationPartChecks.FootbridgeRise(RailSections.RailOf(SegmentCrossSection.Read(em, on.Segment))?.Clearance ?? 0f, height);
+            StationPartPlacer.LevelAt(em, on.Segment, p.From, p.To, out float depth, out _);
+            if (depth < UndergroundStations.PlatformHall + UndergroundStations.Concourse) shallow = StationBox.TooShallow;
+            return UndergroundStations.PlatformHall - height / 1000f;
+        }
+
+        /// <summary>The side of its line from A to B a platform of the plan is on: its orders are measured that way, its plan along the segment.</summary>
+        static int OrderSide(PresetPlan.PlatformPiece on) => on.Reversed ? -on.Plan.Side : on.Plan.Side;
+
+        /// <summary>Lays a way up along its platform to a moved crossing, as high as that is.</summary>
+        static void ToCrossing(PresetPlan plan, in PresetPartOrder crossing, int toward, ref PresetPartOrder o)
+        {
+            PresetPlan.PlatformPiece on = plan.Platforms[o.Platform];
+            float turned = math.radians(crossing.Yaw); // at 0 its length lies across the platform
+            float wide = math.abs(math.sin(turned)) * crossing.Length + math.abs(math.cos(turned)) * crossing.Width;
+            o.Level = crossing.Level;
+            o.Rise = math.max(1f, crossing.Position.y);
+            (o.Length, o.Width) = StationPartChecks.Footprint(o.Kind, o.Rise);
+            o.Along = PresetHallWays.AtCrossing(toward, o.Length, crossing.Along, wide, on.Plan.Length);
+            o.Yaw = PresetHallWays.YawAlong(toward, OrderSide(on));
+        }
+
+        /// <summary>Lays a way between a platform and the building <paramref name="hall"/> along the platform, as high as the street is above or below it there; false when it is too long to reach.</summary>
+        static bool ToBuilding(EntityManager em, PresetPlan plan, in PresetPartOrder hall, int toward, ref PresetPartOrder o)
+        {
+            PresetPlan.PlatformPiece on = plan.Platforms[o.Platform];
+            PlatformPlan p = on.Plan;
+            StationPart building = PlacePart(em, plan, hall).Part;
+            PresetFit.Project(p.BackPoints, p.Side, building.Position, out float at, out _);
+            PresetFit.OnLine(p.BackPoints, at, out float3 back, out float2 direction);
+            float turned = building.Yaw - PresetFit.Yaw(direction); // at 0 its length lies along the platform
+            float wide = math.abs(math.cos(turned)) * building.Length + math.abs(math.sin(turned)) * building.Width;
+            o.Rise = math.max(1f, math.abs(building.Position.y - back.y));
+            (o.Length, o.Width) = StationPartChecks.Footprint(o.Kind, o.Rise);
+            bool reaches = PresetHallWays.AtBuilding(toward, on.Level == StationLevel.Underground, o.Length, on.Reversed ? p.Length - at : at, wide, p.Length, out o.Along, out o.Out);
+            o.Yaw = PresetHallWays.YawAlong(toward, OrderSide(on));
+            return reaches;
         }
 
         /// <summary>Where a part of the preset stands, or null for one whose platform is not in the preset (never for a file the reader kept).</summary>
@@ -424,7 +547,7 @@ namespace OpenSquare.Simulation.Stations
                         // Over the track's centre line at that point, across it.
                         RoadSegment road = em.GetComponentData<RoadSegment>(on.Segment);
                         float3 centre = road.Curve.Position(new ArcLength(road.Curve).TAt(p.From + along));
-                        (part.Position, part.Yaw) = PresetFit.Beside(new float3(centre.x, point.y, centre.z), away, 0f, o.Yaw);
+                        (part.Position, part.Yaw) = PresetFit.Beside(new float3(centre.x, point.y + o.Position.y, centre.z), away, 0f, o.Yaw);
                     }
                     else
                     {

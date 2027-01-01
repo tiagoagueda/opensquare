@@ -110,6 +110,13 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>
+        /// A single ticket for the usual ride on a line whose round is <paramref name="roundMetres"/> on the map, before
+        /// discounts: people ride about a third of the way out, a usual figure for lines in town. The riders a line needs
+        /// to pay its way go by it, in the line wizard and on the lines panel's vehicle cards (#1650).
+        /// </summary>
+        public long TypicalSingle(double roundMetres) => SingleFor((float)(roundMetres / 6.0));
+
+        /// <summary>
         /// What a person pays for a journey, cents: one ticket for the whole
         /// journey with an integrated fare (when it fits the transfer window),
         /// else one per leg; less their discount. Commuters with a pass pay
@@ -253,8 +260,8 @@ namespace OpenSquare.Core.Transit
             (long)Math.Round(type.CostPerKmCents * m.VehicleKm + type.HourCostCents * m.VehicleHours)
             + type.CostPerYearCents * m.Fleet / 12;
 
-        /// <summary>Who pays and earns what, by the operator's terms.</summary>
-        public static LineAccounts Settle(TransitOperator op, TransitVehicleType type, in LineMonth m)
+        /// <summary>Who pays and earns what, by the operator's terms; <paramref name="priceBp"/> is what a concessionaire asks against its price per km (<c>CompanyBook.PriceBp</c>).</summary>
+        public static LineAccounts Settle(TransitOperator op, TransitVehicleType type, in LineMonth m, int priceBp = 10_000)
         {
             var a = new LineAccounts { OperatorCostCents = OperatorCost(type, m) };
             switch (op.Kind)
@@ -264,7 +271,7 @@ namespace OpenSquare.Core.Transit
                     a.OperatingCostCents = a.OperatorCostCents;
                     break;
                 case OperatorKind.Concession:
-                    a.ConcessionPaymentCents = (long)Math.Round(op.PricePerKmCents * m.VehicleKm);
+                    a.ConcessionPaymentCents = (long)Math.Round(op.PricePerKmCents * m.VehicleKm * priceBp / 10_000.0);
                     if (op.Contract == ConcessionContract.GrossCost)
                     {
                         a.FareIncomeCents = m.FaresCents;

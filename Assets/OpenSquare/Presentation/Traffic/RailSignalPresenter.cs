@@ -68,6 +68,9 @@ namespace OpenSquare.Presentation.Traffic
         /// </summary>
         const float BufferFaceBeforeOrigin = 1.93f;
 
+        /// <summary>A track's end this near the end of a lorry ramp, metres, is the ramp's.</summary>
+        const float AtRamp = 5f;
+
         static readonly Color Green = new(0.25f, 1f, 0.45f), Amber = new(1f, 0.72f, 0.15f), Red = new(1f, 0.15f, 0.12f);
 
         struct Signal
@@ -102,6 +105,10 @@ namespace OpenSquare.Presentation.Traffic
         readonly ModelSet m_Models = new();
         TrafficNetwork m_For;
         int m_ForCatalog = -1;
+
+        /// <summary>The terminals its buffer stops were placed for: a lorry ramp on the end of a track has none (#1695).</summary>
+        int m_ForTerminals = int.MinValue;
+        readonly List<float2> m_RampEnds = new();
         readonly GroundWatch m_Ground = new GroundWatch();
         Mesh m_Cube;
         readonly List<Matrix4x4>[] m_Lit = { new(), new(), new() };
@@ -126,8 +133,11 @@ namespace OpenSquare.Presentation.Traffic
             // Signals and signal boxes stand on the ground: placed again when disasters or terraforming move it (#838),
             // where they read it (issue #1028).
             TerrainMap map = MapSession.Current;
-            if (sim.Network != m_For || AssetCatalog.Generation != m_ForCatalog || m_Ground.Moved(map))
+            if (sim.Network != m_For || AssetCatalog.Generation != m_ForCatalog || m_Ground.Moved(map) || Simulation.Freight.FreightQueries.Version != m_ForTerminals)
             {
+                m_ForTerminals = Simulation.Freight.FreightQueries.Version;
+                m_RampEnds.Clear();
+                Simulation.Freight.FreightQueries.RampEnds(world.EntityManager, m_RampEnds);
                 using (m_Ground.Watching(map)) Place(sim.Network);
             }
 
@@ -518,6 +528,7 @@ namespace OpenSquare.Presentation.Traffic
             BufferStopCount = 0;
             foreach (TrackEnds.Stop stop in stops)
             {
+                if (m_RampEnds.Exists(r => math.distancesq(r, new float2((float)stop.X, (float)stop.Z)) < AtRamp * AtRamp)) continue; // lorries drive on there
                 string piece = TrackEnds.EndPieceFor(stop.RailKind);
                 // The region kit's buffer stop where it names one (#962, [models] buffer_stop).
                 if (piece == TrackEnds.BufferStop) piece = Core.Regions.RegionKitCatalog.Model("buffer_stop", piece, catalog);
@@ -752,7 +763,7 @@ namespace OpenSquare.Presentation.Traffic
         {
             float3 right = new float3(d.z, 0f, -d.x);
             RailKind kind = lane.RailKind > 0 ? (RailKind)(lane.RailKind - 1) : RailKind.Heavy;
-            bool runOnLeft = RailRules.SideOf(kind, Core.Setup.GameSetup.Current?.TrafficSides ?? Core.Setup.TrafficSides.Default) == Core.Setup.TrafficSide.Left;
+            bool runOnLeft = RailRules.SideOf(kind, TrafficPresenter.SidesOfLane(lane.Id)) == Core.Setup.TrafficSide.Left;
             float nearRight = NearestTrack((at + right * aside).xz, aside), nearLeft = NearestTrack((at - right * aside).xz, aside);
             return right * TrackEnds.SignalSide(runOnLeft, nearRight, nearLeft, aside);
         }

@@ -234,6 +234,11 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The size of roundabout the roundabout tool places. Set by the roads menu and the <c>road roundabout</c> console command.</summary>
         public static RoundaboutSize RoundaboutSize { get; set; } = RoundaboutSize.SingleLane;
 
+        /// <summary>Metres below the ground of the roundabouts placed (#1679); 0 for on it.</summary>
+        public static float RoundaboutDepth { get; set; }
+
+        float m_RoundaboutPlannedDepth;
+
         /// <summary>Raised when <see cref="Vertical"/> changes through <see cref="SetVertical"/>.</summary>
         public static event System.Action VerticalChanged;
 
@@ -277,17 +282,64 @@ namespace OpenSquare.Presentation.Tools
             set => s_Elevation = math.clamp(math.round(value), Vertical.Tunnels() ? -RoadShape.MaxDepth : 0f, RoadShape.MaxElevation);
         }
 
-        /// <summary>Where new road ends stand, in words: so far above or below the ground.</summary>
-        public static string ElevationText() => Elevation < 0f
-            // TRANSLATORS: A text in the road tool. {0} is a length
-            ? Translations.T("New road ends {0} below the ground.", DisplayUnits.Length(-Elevation))
-            // TRANSLATORS: A text in the road tool. {0} is a length
-            : Translations.T("New road ends {0} above the ground.", DisplayUnits.Length(Elevation));
+        /// <summary>
+        /// Where new road ends stand, in words: so far above or below the ground. Once a road's start is clicked it keeps
+        /// its height, so the two ends are said apart when the setting was changed since (#1748).
+        /// </summary>
+        public static string ElevationText()
+        {
+            (float start, float end) = EndHeights;
+            if (start == end)
+            {
+                return end < 0f
+                    // TRANSLATORS: A text in the road tool. {0} is a length
+                    ? Translations.T("New road ends {0} below the ground.", DisplayUnits.Length(-end))
+                    // TRANSLATORS: A text in the road tool. {0} is a length
+                    : Translations.T("New road ends {0} above the ground.", DisplayUnits.Length(end));
+            }
+
+            string from = start < 0f
+                // TRANSLATORS: A text in the road tool, about the road being drawn. {0} is a length
+                ? Translations.T("The road starts {0} below the ground.", DisplayUnits.Length(-start))
+                : start > 0f
+                    // TRANSLATORS: A text in the road tool, about the road being drawn. {0} is a length
+                    ? Translations.T("The road starts {0} above the ground.", DisplayUnits.Length(start))
+                    // TRANSLATORS: A text in the road tool, about the road being drawn
+                    : Translations.T("The road starts on the ground.");
+            string to = end < 0f
+                // TRANSLATORS: A text in the road tool, after "The road starts ...". {0} is a length
+                ? Translations.T("It ends {0} below the ground.", DisplayUnits.Length(-end))
+                : end > 0f
+                    // TRANSLATORS: A text in the road tool, after "The road starts ...". {0} is a length
+                    ? Translations.T("It ends {0} above the ground.", DisplayUnits.Length(end))
+                    // TRANSLATORS: A text in the road tool, after "The road starts ..."
+                    : Translations.T("It ends on the ground.");
+            return from + " " + to;
+        }
 
         static float s_Elevation;
 
+        /// <summary>The height setting when the start of the road being drawn was clicked; null while none is started.</summary>
+        static float? s_StartElevation;
+
+        /// <summary>The heights of the two ends of the road being drawn, or of the next one (#1748).</summary>
+        public static (float Start, float End) EndHeights => RoadShape.EndHeights(s_StartElevation, s_Elevation, Vertical.Tunnels());
+
         /// <summary>What new roads are built with besides their curve, slope and cross-section.</summary>
-        public static RoadShape Shape => new RoadShape(Bridge, Elevation, Elevation) { Walls = Walls };
+        public static RoadShape Shape
+        {
+            get
+            {
+                (float start, float end) = EndHeights;
+                return new RoadShape(Bridge, start, end) { Walls = Walls, Tunnel = Vertical.Tunnels() ? Tunnel : default };
+            }
+        }
+
+        /// <summary>
+        /// What new roads' tunnels are asked for besides their method and bores (#1679): form, mooring, equipment and
+        /// entrances. Set by <c>road form</c>, <c>road mooring</c>, <c>road fittings</c> and <c>road portals</c>.
+        /// </summary>
+        public static TunnelWish Tunnel { get; set; }
 
         /// <summary>
         /// New roads hold their cuttings and embankments with retaining walls
@@ -302,13 +354,14 @@ namespace OpenSquare.Presentation.Tools
         /// </summary>
         public static DigMethod? Dig { get; set; }
 
-        /// <summary>The next dig choice: suggested, cut and cover, boring machine, drill and blast, immersed tube.</summary>
+        /// <summary>The next dig choice: suggested, cut and cover, boring machine, drill and blast, immersed tube, floating.</summary>
         public static DigMethod? NextDig(DigMethod? dig) => dig switch
         {
             null => DigMethod.CutAndCover,
             DigMethod.CutAndCover => DigMethod.TunnelBoring,
             DigMethod.TunnelBoring => DigMethod.DrillAndBlast,
             DigMethod.DrillAndBlast => DigMethod.ImmersedTube,
+            DigMethod.ImmersedTube => DigMethod.Floating,
             _ => null,
         };
 
@@ -319,14 +372,65 @@ namespace OpenSquare.Presentation.Tools
         public static TunnelLayout Layout { get; set; }
 
         /// <summary>
-        /// The utility lines a tunnelled road carries besides its own (power,
-        /// fibre, water, gas, heating). Set by the roads menu and the
-        /// <c>road services</c> console command; used in tunnel mode only.
+        /// The utility lines a tunnel of the road or track in hand carries besides its own, each chosen on its own
+        /// (#1745): water, power by voltage, gas, heating, fibre, drains. Set by the roads menu and the
+        /// <c>road lines</c> console command; used in tunnel mode only.
         /// </summary>
-        public static TunnelServices Services { get; set; }
+        public static BoreLineSet Lines { get; set; }
 
-        /// <summary>The cross-section new roads are built with: <see cref="Section"/>, with the tunnel's services in tunnel mode.</summary>
-        public static CrossSection BuildSection => Vertical.Tunnels() ? TunnelServicePresets.Apply(Section, Services) : Section;
+        /// <summary>
+        /// The same as one of the old bundles, a shortcut for a set of lines (the menu's first row and the
+        /// <c>road services</c> console command); <see cref="TunnelServicePresets.Mixed"/> when the lines in hand are no bundle.
+        /// </summary>
+        public static TunnelServices Services
+        {
+            get => TunnelServicePresets.Of(Lines);
+            set => Lines = TunnelServicePresets.Lines(value);
+        }
+
+        /// <summary>The cross-section new roads are built with: <see cref="Section"/>, with the tunnel's lines in tunnel mode.</summary>
+        public static CrossSection BuildSection => Vertical.Tunnels() && Lines != BoreLineSet.None ? BoreLines.Apply(Section, AllowedLines()) : Section;
+
+        /// <summary>
+        /// Why the player may not lay this line in a tunnel now (marked English), or null: the catalogue has no such pipe
+        /// or cable, a scenario locks its utility, or another level owns it, as for a line under a road.
+        /// </summary>
+        public static string LineRefusal(BoreLine line)
+        {
+            (Core.Networks.UtilityKind kind, ushort rating) = BoreLines.Module(line);
+            Core.Utilities.LineType type = Core.Utilities.UtilityCatalog.ForModule(kind, rating);
+            // TRANSLATORS: Why a utility line cannot be chosen for a tunnel: the game's data has no pipe or cable of that kind. Tooltip of a greyed button in the roads menu
+            if (type == null) return Translations.Mark("No such pipe or cable can be laid in this game.");
+            World world = World.DefaultGameObjectInjectionWorld;
+            return world == null || !world.IsCreated
+                ? null
+                : Simulation.Utilities.UtilityEditor.ModuleTypeRefusal(world.EntityManager, type, GameSession.IsScenarioEditor, ActsAsState);
+        }
+
+        static BoreLineSet s_AllowedOf, s_Allowed;
+        static int s_AllowedFrame = -1;
+
+        /// <summary>The chosen lines the player may lay now (<see cref="LineRefusal"/>); worked out once a frame.</summary>
+        static BoreLineSet AllowedLines()
+        {
+            if (s_AllowedFrame == Time.frameCount && s_AllowedOf == Lines) return s_Allowed;
+            BoreLineSet allowed = Lines;
+            foreach (BoreLine line in BoreLines.In(Lines))
+            {
+                if (LineRefusal(line) != null) allowed = allowed.With(line, false);
+            }
+
+            (s_AllowedFrame, s_AllowedOf, s_Allowed) = (Time.frameCount, Lines, allowed);
+            return allowed;
+        }
+
+        /// <summary>The lines a tunnel drawn now would carry: the chosen ones and those of the road or track in hand, as a list of names; empty for none.</summary>
+        public static string LinesText()
+        {
+            var names = new System.Collections.Generic.List<string>();
+            foreach (BoreLine line in BoreLines.In(BoreLines.Of(BuildSection))) names.Add(Translations.T(BoreLines.Name(line)));
+            return string.Join(", ", names);
+        }
 
         /// <summary>The next bore layout: as the rules suggest, one bore, twin bores.</summary>
         public static TunnelLayout NextLayout(TunnelLayout layout) => layout switch
@@ -357,10 +461,14 @@ namespace OpenSquare.Presentation.Tools
             StarterLines = true;
             Vertical = RoadVerticalMode.FollowTerrain;
             RoundaboutSize = RoundaboutSize.SingleLane;
+            RoundaboutDepth = 0f;
             VerticalChanged = null;
             Bridge = BridgeStyle.Auto;
+            Lines = BoreLineSet.None;
+            s_AllowedFrame = -1;
             Walls = false;
             s_Elevation = 0f;
+            s_StartElevation = null;
             s_BeforeTube = (RoadVerticalMode.FollowTerrain, 0f);
             Dig = null;
             Picked = default;
@@ -391,11 +499,21 @@ namespace OpenSquare.Presentation.Tools
         float m_PlannedHalfWidth;
         DigMethod? m_PlannedDig;
         TunnelLayout m_PlannedLayout;
-        TunnelServices m_PlannedServices;
+        BoreLineSet m_PlannedLines, m_PlannedOwnLines;
         bool m_HasPreviewCurve;
 
         /// <summary>Why the planned line may not cross water now (#652, <see cref="BuildRoadCommand.BridgeRefusal"/>), or be a motorway (#654), or null.</summary>
         string m_BridgeLocked;
+
+        /// <summary>Why the wood the planned line takes may not be felled without a permit (issue #1823), or null; and the woods it was planned with.</summary>
+        string m_WoodLocked;
+
+        /// <summary>Whether the line drawn is shown as one that cannot be built: a wood the state has to permit first counts too (#1823).</summary>
+        bool ShowsRefused => !m_PreviewValid || m_WoodLocked != null;
+        ulong m_PlannedWoods;
+
+        internal static ulong WoodsVersion() =>
+            Simulation.Zoning.ForestrySession.Current is { } stands ? unchecked((ulong)stands.Revision * 100_003UL + (ulong)stands.PermitCount) : 0UL;
         Entity m_HoverSegment;
         Entity m_HoverNode;
         Entity m_LastBulldozed;
@@ -484,6 +602,7 @@ namespace OpenSquare.Presentation.Tools
         {
             m_Mode = mode;
             m_PointCount = 0;
+            s_StartElevation = null;
             DropLowTraffic(); // the area drawn so far (#735)
             if (mode != Mode.Upgrade)
             {
@@ -532,6 +651,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Mode = Mode.None;
                 m_PointCount = 0;
+                s_StartElevation = null;
                 DropLowTraffic();
                 if (Picked.Has)
                 {
@@ -545,7 +665,7 @@ namespace OpenSquare.Presentation.Tools
         {
             if (m_Mode == Mode.None && m_PointCount == 0) return false;
             if (StepLowTrafficBack()) return true; // one corner at a time (#735)
-            if (m_PointCount > 0) m_PointCount = 0;
+            if (m_PointCount > 0) (m_PointCount, s_StartElevation) = (0, null);
             else if (m_Mode == Mode.Junction && Picked.Has) ClearPick();
             else SetMode(Mode.None);
             return true;
@@ -711,7 +831,7 @@ namespace OpenSquare.Presentation.Tools
                 else if (mouse.leftButton.wasPressedThisFrame && m_RoundaboutPlan != null && m_RoundaboutPlan.Valid &&
                     RoundaboutStateRefusal(m_RoundaboutPlan) == null)
                 {
-                    CommandQueue.Enqueue(new BuildRoundaboutCommand(ground, RoundaboutSize) { AsState = ActsAsState });
+                    CommandQueue.Enqueue(new BuildRoundaboutCommand(ground, RoundaboutSize, GameSession.TerraformContext, RoundaboutDepth) { AsState = ActsAsState });
                 }
 
                 return;
@@ -857,10 +977,11 @@ namespace OpenSquare.Presentation.Tools
         {
             m_Hover = ground;
             uint version = RoadNetworkEditor.GetVersion(em);
-            if (m_RoundaboutPlan == null || m_RoundaboutPlan.Size != RoundaboutSize || m_RoundaboutPlannedVersion != version ||
+            if (m_RoundaboutPlan == null || m_RoundaboutPlan.Size != RoundaboutSize || m_RoundaboutPlannedDepth != RoundaboutDepth || m_RoundaboutPlannedVersion != version ||
                 math.distancesq(m_RoundaboutPlannedAt, ground) > 0.25f)
             {
-                m_RoundaboutPlan = RoadNetworkEditor.PlanRoundabout(em, ground, RoundaboutSize);
+                m_RoundaboutPlan = RoadNetworkEditor.PlanRoundabout(em, ground, RoundaboutSize, RoundaboutDepth);
+                m_RoundaboutPlannedDepth = RoundaboutDepth;
                 m_RoundaboutPlannedAt = ground;
                 m_RoundaboutPlannedVersion = version;
             }
@@ -898,8 +1019,9 @@ namespace OpenSquare.Presentation.Tools
             // Planning grades a corridor, so only plan again when something changed.
             uint version = RoadNetworkEditor.GetVersion(em);
             RoadShape shape = Shape;
-            bool same = m_Plan != null && m_PlannedMode == Vertical && m_PlannedVersion == version && m_PlannedDig == Dig && m_PlannedLayout == Layout && m_PlannedServices == Services &&
-                        m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.Walls == shape.Walls &&
+            ulong woods = WoodsVersion();
+            bool same = m_Plan != null && m_PlannedWoods == woods && m_PlannedMode == Vertical && m_PlannedVersion == version && m_PlannedDig == Dig && m_PlannedLayout == Layout && m_PlannedLines == Lines && m_PlannedOwnLines == BoreLines.Of(Section) &&
+                        m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.EndElevation == shape.EndElevation && m_PlannedShape.Walls == shape.Walls && m_PlannedShape.Tunnel.Same(shape.Tunnel) &&
                         math.abs(m_PlannedHalfWidth - Section.HalfWidth) < 0.01f &&
                         math.distancesq(m_PlannedCurve.A, m_PreviewCurve.A) < 0.01f && math.distancesq(m_PlannedCurve.B, m_PreviewCurve.B) < 0.25f &&
                         math.distancesq(m_PlannedCurve.C, m_PreviewCurve.C) < 0.25f && math.distancesq(m_PlannedCurve.D, m_PreviewCurve.D) < 0.25f;
@@ -907,9 +1029,11 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Plan = RoadNetworkEditor.Plan(em, m_PreviewCurve, BuildSection, Vertical, GameSession.TerraformContext, Dig, Layout, shape);
                 m_PlannedShape = shape;
+                m_PlannedWoods = woods;
                 m_PlannedDig = Dig;
                 m_PlannedLayout = Layout;
-                m_PlannedServices = Services;
+                m_PlannedLines = Lines;
+                m_PlannedOwnLines = BoreLines.Of(Section);
                 m_PlannedCurve = m_PreviewCurve;
                 m_PlannedMode = Vertical;
                 m_PlannedVersion = version;
@@ -917,6 +1041,8 @@ namespace OpenSquare.Presentation.Tools
                 // A scenario's locked bridges (#652): said before the click, as the command refuses it.
                 bool author = GameSession.TerraformContext == TerraformContext.ScenarioEditor;
                 m_BridgeLocked = BuildRoadCommand.BridgeRefusal(em, m_PreviewCurve, author) ?? BuildRoadCommand.MotorwayRefusal(em, BuildSection, author); // and a challenge's motorways (#654)
+                m_WoodLocked = author || !m_Plan.Valid || RoadCosts.OwnerOf(BuildSection) != Core.Transport.TransportOwner.Municipal ? null
+                    : FellingPermit.Refusal(Core.Politics.GovernanceSession.LocalPlayer, m_Plan.Wood);
             }
 
             m_PreviewValid = m_Plan.Valid && m_BridgeLocked == null;
@@ -929,6 +1055,7 @@ namespace OpenSquare.Presentation.Tools
                 case 0:
                     m_Start = m_Hover;
                     m_PointCount = 1;
+                    s_StartElevation = s_Elevation;   // the start keeps this height whatever is set afterwards (#1748)
                     BeginDirection();
                     World startWorld = World.DefaultGameObjectInjectionWorld;
                     if (startWorld != null && startWorld.IsCreated) StartAtDeckEnd(startWorld.EntityManager);   // #925
@@ -946,6 +1073,13 @@ namespace OpenSquare.Presentation.Tools
                 default:
                     if (!m_PreviewValid)
                     {
+                        return;
+                    }
+
+                    if (m_WoodLocked != null)
+                    {
+                        // Nothing is built: the button by the hint asks the state for the permit (issue #1823).
+                        StateAsks.OfferFelling(this, FellingPermit.Stands(m_Plan.Wood));
                         return;
                     }
 
@@ -967,6 +1101,7 @@ namespace OpenSquare.Presentation.Tools
                     m_StartAtDeck = false;
                     m_Start = m_Hover;
                     m_PointCount = 1;
+                    s_StartElevation = s_Elevation;   // the next piece starts at the end just set
                     break;
             }
         }
@@ -974,11 +1109,11 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Leaves the road just drawn to be asked of the state (<see cref="StateAsks"/>): as drawn now, whatever is changed afterwards.</summary>
         void OfferToTheState(Core.Roads.Bezier3 curve, CrossSection section, long estimateCents)
         {
-            var command = new LobbyForWorksCommand(curve, section, Vertical, Shape, estimateCents);
+            var command = new LobbyForWorksCommand(curve, section, Vertical, Shape, estimateCents, dig: Dig, layout: Layout);
             string target = section.Id;
             float3 middle = curve.Position(0.5f);
             StateAsks.Offer(this, Core.Politics.LobbyKind.Works, target, middle.xz,
-                share => new LobbyForWorksCommand(command.Curve, command.Section, command.Vertical, command.Shape, command.EstimateCents, share),
+                share => new LobbyForWorksCommand(command.Curve, command.Section, command.Vertical, command.Shape, command.EstimateCents, share, command.Dig, command.Layout),
                 () => this != null && (m_Mode == Mode.StraightRoad || m_Mode == Mode.CurvedRoad) && BuildSection?.Id == target);
         }
 
@@ -1048,7 +1183,7 @@ namespace OpenSquare.Presentation.Tools
                 RoadSegment s = world.EntityManager.GetComponentData<RoadSegment>(m_HoverSegment);
                 float half = m_Mode == Mode.Upgrade ? Section.HalfWidth : SegmentCrossSection.HalfWidth(world.EntityManager, m_HoverSegment);
                 m_Builder.AddFlatStrip(s.Curve, s.Length, PreviewY, half);
-                material = m_Mode == Mode.Upgrade ? m_ValidMaterial
+                material = m_Mode == Mode.Upgrade ? RebuildShowsRefused ? m_InvalidMaterial : m_ValidMaterial
                     : BulldozeRefusal(world.EntityManager) != null ? m_InvalidMaterial : m_BulldozeMaterial;
             }
             else if (m_Mode == Mode.Junction)
@@ -1082,19 +1217,20 @@ namespace OpenSquare.Presentation.Tools
                     m_Builder.AddBridges(new BridgePath(points), spans, Section.HalfWidth, RoadMeshBuilder.MarkingSubMesh, RoadMeshBuilder.MarkingSubMesh);
                 }
 
-                material = m_PreviewValid ? m_ValidMaterial : m_InvalidMaterial;
+                material = ShowsRefused ? m_InvalidMaterial : m_ValidMaterial;
                 structures = true;
             }
             else if (m_HasPreviewCurve)
             {
                 m_Builder.AddFlatStrip(m_PreviewCurve, m_PreviewCurve.Length(), PreviewY, Section.HalfWidth);
-                material = m_PreviewValid ? m_ValidMaterial : m_InvalidMaterial;
+                material = ShowsRefused ? m_InvalidMaterial : m_ValidMaterial;
             }
             else
             {
                 material = m_HoverSnapped ? m_SnapMaterial : m_ValidMaterial;
             }
 
+            if (m_HasPreviewCurve) AddChangeovers();
             if (m_Mode != Mode.Bulldoze && m_Mode != Mode.Upgrade && m_Mode != Mode.Junction && m_Mode != Mode.Roundabout)
             {
                 m_Builder.AddDisc(m_Hover, m_HoverSnapped ? 3f : 2f, PreviewY + 0.02f);
@@ -1109,7 +1245,7 @@ namespace OpenSquare.Presentation.Tools
             Graphics.RenderMesh(renderParams, m_PreviewMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
             if (structures)
             {
-                var deckParams = new RenderParams(m_PreviewValid ? m_StructureMaterial : m_InvalidMaterial)
+                var deckParams = new RenderParams(ShowsRefused ? m_InvalidMaterial : m_StructureMaterial)
                 {
                     shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off,
                 };
@@ -1220,6 +1356,8 @@ namespace OpenSquare.Presentation.Tools
             RoundaboutSpec spec = RoundaboutDesign.Spec(size);
             // TRANSLATORS: A text in the road tool. {0} is the t; {1} is a length
             string what = Translations.T("{0}, {1} across.", Translations.T(RoundaboutDesign.Name(size)), DisplayUnits.Length(spec.InscribedDiameter));
+            // TRANSLATORS: A text in the road tool, about a roundabout placed in a tunnel. {0} is a length
+            if (RoundaboutDepth > 0f) what += " " + Translations.T("{0} below the ground.", DisplayUnits.Length(RoundaboutDepth));
             RoundaboutPlan plan = m_RoundaboutPlan;
             if (plan == null)
             {
@@ -1228,7 +1366,8 @@ namespace OpenSquare.Presentation.Tools
 
             if (!plan.Valid)
             {
-                return what + " " + (plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? Translations.T(plan.PlatformRefusal) : RoundaboutProblem(plan.Issue));   // #1363: or a loading place
+                return what + " " + (plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? Translations.T(plan.PlatformRefusal)
+                    : plan.Issue == RoundaboutPlan.Problem.Cavern ? Translations.T(JunctionArms.RoundaboutProblem(plan)) /* #1679 */ : RoundaboutProblem(plan.Issue));   // #1363: or a loading place
             }
 
             if (RoundaboutStateRefusal(plan) is string states)
@@ -1277,6 +1416,7 @@ namespace OpenSquare.Presentation.Tools
             RoundaboutPlan.Problem.SameDesign => Translations.T("This roundabout has that design already."), // #737
             RoundaboutPlan.Problem.BrokenRing => Translations.T("This roundabout is no longer a whole ring: take it away and build it again."),
             RoundaboutPlan.Problem.RoadMoves => Translations.T("A road here would have to move too far to reach the smaller ring."),
+            RoundaboutPlan.Problem.TooSteep or RoundaboutPlan.Problem.Cavern => Translations.T(JunctionArms.RoundaboutProblem(problem)), // #1679
             _ => string.Empty,
         };
 
@@ -1401,7 +1541,11 @@ namespace OpenSquare.Presentation.Tools
                 {
                     // TRANSLATORS: A text in the road tool. {0} is a length
                     line += " " + Translations.T("{0} under water.", DisplayUnits.Length((float)plan.Tunnel.UnderWater));
-                    if (!float.IsNaN(plan.Tunnel.CoverUnderWater))
+                    if (plan.Tunnel.Method == DigMethod.Floating)
+                    {
+                        line += " " + Translations.T(TunnelForms.NeverBuilt);
+                    }
+                    else if (!float.IsNaN(plan.Tunnel.CoverUnderWater))
                     {
                         // What the view without the water (#1267) is for: how deep the water is over it, and how much bed is left above it.
                         // TRANSLATORS: road tool hint for a tunnel under water; {0} is the deepest water over the tunnel, {1} the least ground (river or sea bed) between the bed and the tunnel, both with units ("8 m").
@@ -1416,6 +1560,28 @@ namespace OpenSquare.Presentation.Tools
                     ? Translations.T("Twin bores {0} across (Shift+M to change).", DisplayUnits.Length(bores.OuterWidth))
                     // TRANSLATORS: A text in the road tool. {0} is a length
                     : Translations.T("One bore {0} across (Shift+M to change).", DisplayUnits.Length(bores.OuterWidth)));
+                if (plan.Tunnel.Form > TunnelForm.Plain)
+                {
+                    line += " " + Translations.T(TunnelForms.Name(plan.Tunnel.Form)) + ".";
+                }
+
+                if (Simulation.Underground.UndergroundTunnels.HasSidewalks(Section))
+                {
+                    // Whether people walk through (#1744): as the road, unless switched off or on two decks.
+                    line += " " + Translations.T(TunnelSidewalkRules.Name(TunnelSidewalkRules.Walked(plan.Tunnel.Sidewalks))) + ".";
+                }
+
+                if (plan.Tunnel.Overhead != TunnelOverhead.Unchosen && (Section.Network == TrackNetwork.Rail || plan.Tunnel.OverheadLimitKmh > 0f))
+                {
+                    // How the overhead line is fixed to the roof (#1757), and a warning where that holds the line's trains to less than it is signed at.
+                    string overhead = Translations.T(TunnelOverheads.Name(plan.Tunnel.Overhead));
+                    line += " " + (plan.Tunnel.OverheadLimitKmh > 0f
+                        ? Translations.T(TunnelOverheads.SlowsText, overhead, DisplayUnits.Speed(plan.Tunnel.OverheadLimitKmh))
+                        : overhead + ".");
+                }
+
+                line += EntranceLine(plan.Tunnel);
+
                 string safety = SafetyLine(plan.Tunnel);
                 if (safety.Length > 0)
                 {
@@ -1435,7 +1601,9 @@ namespace OpenSquare.Presentation.Tools
                         plan.Tunnel.LoadKw.ToString("0", System.Globalization.CultureInfo.InvariantCulture), DisplayUnits.Length(Simulation.Underground.TunnelPower.Reach));
                 }
 
-                line += " " + TunnelServicePresets.Name(Services) + ".";
+                string carried = LinesText();
+                // TRANSLATORS: A text in the road tool, about the tunnel being drawn. {0} is a list of utility lines, such as "Water main, Fibre"
+                if (carried.Length > 0) line += " " + Translations.T("Carries: {0}.", carried);
 
                 if (plan.Tunnel.RelocateCost > 0.0)
                 {
@@ -1477,6 +1645,13 @@ namespace OpenSquare.Presentation.Tools
             {
                 // TRANSLATORS: A text in the road tool. {0} is an amount of money
                 line += " " + Translations.T("Costs {0}.", DisplayUnits.Money(plan.TotalCost));
+                string wood = Simulation.Zoning.WoodlandWorks.Note(plan.Wood); // #1823
+                if (wood.Length > 0) line += " " + wood;
+                if (m_WoodLocked != null)
+                {
+                    line += " " + Translations.T(m_WoodLocked);
+                    if (StateAsks.MayAsk && StateAsks.HintLine(this) == null) line += " " + Translations.T("Click to draw it, then ask the state for the permit.");
+                }
             }
 
             if (plan.UpkeepPerYearCents > 0)
@@ -1517,6 +1692,39 @@ namespace OpenSquare.Presentation.Tools
             && !Core.Politics.GovernanceSession.LocalMay(RoadCosts.StatePermission(section))
             && Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.PoliticsLobby)
             && Core.Politics.PoliticsSession.Current != null;
+
+        /// <summary>The entrances a planned tunnel gets, where it has any, and a warning where trains must slow down for want of a hood (#1679).</summary>
+        static string EntranceLine(in Simulation.Underground.UndergroundTunnels.Result t)
+        {
+            string line = "";
+            TunnelPortalKind a = t.PortalStart, b = t.PortalEnd;
+            if (a == TunnelPortalKind.Auto) a = b;
+            if (b == TunnelPortalKind.Auto) b = a;
+            if (a != TunnelPortalKind.Auto)
+            {
+                string first = Entrance(a, t.PortalStart != TunnelPortalKind.Auto ? t.HoodStart : t.HoodEnd);
+                string last = Entrance(b, t.PortalEnd != TunnelPortalKind.Auto ? t.HoodEnd : t.HoodStart);
+                line = " " + (first == last
+                    // TRANSLATORS: A text in the road tool. {0} is a kind of tunnel entrance, such as "straight wall"
+                    ? Translations.T("Entrances: {0}.", first)
+                    // TRANSLATORS: A text in the road tool. {0} and {1} are kinds of tunnel entrance, at its start and at its end
+                    : Translations.T("Entrances: {0} and {1}.", first, last));
+            }
+
+            if (t.SlowKmh > 0f)
+            {
+                // TRANSLATORS: A warning in the road tool before a railway tunnel is built. A hood is a long roof before the entrance. {0} is a speed; {1} is a length
+                line += " " + Translations.T("Trains must slow to {0} at an entrance: a hood of {1} lets them run on.", DisplayUnits.Speed(t.SlowKmh), DisplayUnits.Length(t.NeedsHood));
+            }
+
+            return line;
+
+            static string Entrance(TunnelPortalKind kind, float hood)
+            {
+                string name = Translations.T(TunnelPortals.Name(kind)).ToLowerInvariant();
+                return hood > 0f ? name + " " + DisplayUnits.Length(hood) : name;
+            }
+        }
 
         /// <summary>The safety works a planned tunnel gets, in a few words.</summary>
         static string SafetyLine(in Simulation.Underground.UndergroundTunnels.Result t)

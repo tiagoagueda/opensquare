@@ -3,8 +3,9 @@
 # notes from the issues closed since the previous v* tag, and publishes:
 # a GitHub Release on the mirror with the zip, then a Forgejo release with the
 # same notes and a link to the zip on GitHub. A tag with a suffix (-alpha,
-# -beta.2) is a normal release too, so GitHub's releases/latest finds it; only
-# a manual run with "prerelease" ticked publishes a pre-release.
+# -beta.2) is a normal release too, so GitHub's releases/latest finds it; a
+# release candidate (-rc.1) and a manual run with "prerelease" ticked publish
+# a pre-release.
 #
 # Started by hand (Actions > Release > Run workflow) it is a dry run unless
 # "dry run" is unticked on a tag: it builds and writes the notes, uploads both
@@ -15,7 +16,7 @@
 # - plan (Linux): the version from the tag, the notes, and their unit tests;
 #   a publishing run stops unless the commit is on main with green Unity and
 #   .NET tests runs, and the tag matches GameVersion.Current (issue #1004).
-# - build (pegasus or frigg, label unity): the player, as unity.yml builds it
+# - build (pegasus, okeanos or frigg, label unity): the player, as unity.yml builds it
 #   on main, in the same clone, with OPENSQUARE_VERSION and OPENSQUARE_RELEASE.
 # - build-linux (label unity): the Linux player, cross-built on the same
 #   machine in a clone of its own (forgejo-ci\opensquare-linux, so building
@@ -27,7 +28,10 @@
 # - publish (Linux): Tools/ci/release_publish.py, only when publishing; it
 #   uploads both archives, then OpenSquare-<version>-SHA256SUMS.txt (one
 #   sha256sum line per archive), which the game's self-upgrade checks a
-#   download against (issue #869).
+#   download against (issue #869). Then it waits, the release still a draft,
+#   for the maintainer's signature of each archive (Tools/ci/release_sign.py,
+#   issue #2050); without them it stops and publishes nothing. The signing key
+#   is on no server and must never become a secret here.
 #
 # Secrets: GH_RELEASE_TOKEN, a fine-grained GitHub token with Contents: read
 # and write on the mirror only. The Forgejo release uses the workflow's own
@@ -442,8 +446,8 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
-    # Mostly waiting for the push mirror and uploading the zip to GitHub.
-    timeout-minutes: 90
+    # Mostly waiting for the push mirror, uploading the archives to GitHub and waiting for their signatures.
+    timeout-minutes: 150
     steps:
       - name: Install Python
         run: |
@@ -482,11 +486,14 @@ jobs:
   # the page never gets a build they do not have. Needs the secret BUTLER_API_KEY (an itch.io API key, made
   # on the account's page for API keys) and the variable ITCH_TARGET (user/game, the page's address, such as
   # the account name and the game's slug). With either missing it says so and ends green: uploading by hand
-  # (docs/ITCH.md) still works. Butler pushes the zip as the "windows" channel, versioned as the release.
+  # (docs/ITCH.md) still works. Butler pushes the Windows zip as the "windows" channel and the Linux build as
+  # the "linux" channel, both versioned as the release. It takes a folder or a zip, not a tar.gz, so the
+  # Linux archive is unpacked first; the files keep their permission to run.
   itch:
     name: Upload to itch.io
     needs: [plan, publish]
-    if: needs.plan.outputs.publish == 'true'
+    # Not a pre-release: a release candidate is not offered to players, and itch.io's channels have no such mark.
+    if: needs.plan.outputs.publish == 'true' && needs.plan.outputs.prerelease != 'true'
     runs-on: ubuntu-latest
     container:
       image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
@@ -496,6 +503,10 @@ jobs:
         with:
           name: release-windows-x64
           path: release
+      - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
+        with:
+          name: release-linux-x64
+          path: release-linux
       - name: Push with butler
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
@@ -514,4 +525,7 @@ jobs:
           curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
           unzip -q butler.zip -d butler
           chmod +x butler/butler
+          mkdir linux
+          tar -xzf "release-linux/OpenSquare-$VERSION-linux-x64.tar.gz" -C linux
           butler/butler push "release/$ZIP" "$ITCH_TARGET:windows" --userversion "$VERSION"
+          butler/butler push linux "$ITCH_TARGET:linux" --userversion "$VERSION"

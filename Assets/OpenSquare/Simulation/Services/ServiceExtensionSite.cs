@@ -59,7 +59,7 @@ namespace OpenSquare.Simulation.Services
                 return Translations.Mark("Something else stands where the extension would go.");
             }
 
-            return null;
+            return Freight.FreightZones.BuildingRefusal(em, wing); // #1363
         }
 
         static Rect2 MainFootprint(float3 size, float2 position, float yawDegrees)

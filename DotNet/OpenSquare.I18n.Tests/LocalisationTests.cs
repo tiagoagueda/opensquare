@@ -314,6 +314,26 @@ namespace OpenSquare.I18n.Tests
         }
 
         [Test]
+        public void SmallAreasShowInSquareMetresOrFeet()
+        {
+            const double acre = 4046.8564224;
+            Assert.AreEqual("0 m²", DisplayUnits.Area(0, UnitSystem.Metric));
+            Assert.AreEqual("100 m²", DisplayUnits.Area(100, UnitSystem.Metric));
+            Assert.AreEqual("-100 m²", DisplayUnits.Area(-100, UnitSystem.Metric));
+            Assert.AreEqual("9,999 m²", DisplayUnits.Area(9_999, UnitSystem.Metric));
+            Assert.AreEqual("1 ha", DisplayUnits.Area(10_000, UnitSystem.Metric));
+            Assert.AreEqual("1.2 ha", DisplayUnits.Area(12_000, UnitSystem.Metric));
+            Assert.AreEqual("0 ft²", DisplayUnits.Area(0, UnitSystem.Imperial));
+            Assert.AreEqual("1,076 ft²", DisplayUnits.Area(100, UnitSystem.Imperial));
+            Assert.AreEqual("43,124 ft²", DisplayUnits.Area(acre * 0.99, UnitSystem.Imperial));
+            Assert.AreEqual("1 ac", DisplayUnits.Area(acre, UnitSystem.Imperial));
+            foreach (UnitSystem system in new[] { UnitSystem.Metric, UnitSystem.Imperial })
+            {
+                Assert.AreEqual(DisplayUnits.Area(250, system), DisplayUnits.SurveyArea(250, system), "measured areas read the same");
+            }
+        }
+
+        [Test]
         public void AreasVolumesSpeedsAndTemperatures()
         {
             Assert.AreEqual("5 ha", DisplayUnits.Area(50_000, UnitSystem.Metric));

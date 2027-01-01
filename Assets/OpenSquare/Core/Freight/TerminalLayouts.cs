@@ -99,7 +99,17 @@ namespace OpenSquare.Core.Freight
                     {
                         TerminalTrack t = m.Tracks[p.Track - 1];
                         t.HasPlace |= LoadingPlaceKinds.WorksTrains(p.Place);
-                        t.HasRamp |= p.Place == LoadingPlaceKind.RollingRoadRamp;
+                        if (p.Place == LoadingPlaceKind.RollingRoadRamp)
+                        {
+                            t.HasRamp = true;
+                            t.RampMetres = Math.Max(t.RampMetres, p.Length);
+                        }
+
+                        for (int s = 1; s < StockClasses.Count; s++)
+                        {
+                            if (LoadingPlaceKinds.WorksTrains(p.Place) && rules.Of(p.Place)?.Works((StockClass)s, p.Product) == true) t.Classes |= 1u << s;
+                        }
+
                         m.Tracks[p.Track - 1] = t;
                     }
                 }

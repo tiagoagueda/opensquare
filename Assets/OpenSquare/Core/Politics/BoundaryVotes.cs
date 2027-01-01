@@ -47,12 +47,17 @@ namespace OpenSquare.Core.Politics
         /// <summary>Growth per year, thousandths, above which a town wants room.</summary>
         public const int GrowingPermille = 15;
 
+        /// <summary>Days a neighbour's assembly keeps its mind on giving up land (issue #1789).</summary>
+        public const int DaysAnAnswerHolds = 365;
+
         /// <summary>
         /// Whether the neighbour's assembly agrees to cede
         /// <paramref name="cellsCeded"/> of its <paramref name="cellsBefore"/>
         /// cells: on relations with the city (0 to 100, 50 neutral) less what
         /// share of its land and people it loses, a vote that leans with a
-        /// draw of its own. A whole merger counts as all of it.
+        /// draw of its own. A whole merger counts as all of it. The draw is the
+        /// year's (issue #1789): asking again next day gets the same answer,
+        /// unless relations, or the land asked for, are others.
         /// </summary>
         public static bool AgreesToCede(uint seed, byte neighbour, long day, int relations, long cellsCeded, long cellsBefore, int residentsLost)
         {
@@ -62,7 +67,7 @@ namespace OpenSquare.Core.Politics
                         - (int)(sharePermille / 5)                             // all of it: -200
                         - Math.Min(100, Math.Max(0, residentsLost) / 50)       // 5 000 residents: -100
                         + 60;                                                  // a little land is no great loss
-            int lean = PoliticsRandom.Range(PoliticsRandom.Hash(seed, 0x424F_5641L, neighbour, day), -40, 41);
+            int lean = PoliticsRandom.Range(PoliticsRandom.Hash(seed, 0x424F_5641L, neighbour, day / DaysAnAnswerHolds), -40, 41);
             return score + lean >= 0;
         }
 
@@ -83,7 +88,7 @@ namespace OpenSquare.Core.Politics
                 Kind = Decisions.Annexation,
                 // TRANSLATORS: A heading in the boundary votes. {0} is a value; {1} is a value; {2} is a value
                 Title = "Cede {1} to {0}, with about {2} residents",
-                TitleArgs = new object[] { neighbourName ?? string.Empty, LocalText.Area(Math.Max(hectares, 0.1) * 10_000), residents },
+                TitleArgs = new object[] { neighbourName ?? string.Empty, LocalText.Area(Math.Round(hectares * 10_000)), residents },
                 HasLocation = true,
                 Location = location,
                 RadiusM = radiusM,

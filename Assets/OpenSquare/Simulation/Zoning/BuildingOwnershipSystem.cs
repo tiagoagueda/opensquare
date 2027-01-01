@@ -187,6 +187,14 @@ namespace OpenSquare.Simulation.Zoning
             }
         }
 
+        /// <summary>The municipality or the state owns the building; false for one without an owner yet.</summary>
+        public static bool IsPublic(EntityManager em, Entity building)
+        {
+            if (building == Entity.Null || !em.Exists(building) || !em.HasComponent<BuildingOwner>(building)) return false;
+            OwnerKind kind = em.GetComponentData<BuildingOwner>(building).Kind;
+            return kind == OwnerKind.Municipality || kind == OwnerKind.State;
+        }
+
         /// <summary>The facts that decide a building's owner.</summary>
         public static OwnershipFacts Facts(in Building b, bool social) => new OwnershipFacts
         {

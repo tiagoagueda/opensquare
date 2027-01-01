@@ -111,7 +111,10 @@ namespace OpenSquare.Presentation
             AddIfMissing<StreetStopValidatorsView>(city); // their ticket validators (#1557)
             AddIfMissing<FreightTool>(city);   // freight terminals: tracks, loading places, stores (#1363)
             AddIfMissing<FreightPlaceView>(city);
+            AddIfMissing<TerminalGroundView>(city);   // the paved ground of the goods terminals (#2068)
+            AddIfMissing<SortingYardView>(city);   // the wagons on the tracks of the sorting yards (#1364)
             AddIfMissing<FreightRoleOverlay>(city);
+            AddIfMissing<FreightZoneOverlay>(city);   // lines round dangerous goods while something is built (#1363)
             AddIfMissing<RopewayView>(city);
             AddIfMissing<RopewayTool>(city);
             AddIfMissing<SkiRunTool>(city); // ski runs (#426)
@@ -123,11 +126,13 @@ namespace OpenSquare.Presentation
             AddIfMissing<NetworkLinesView>(city);   // oil pipelines, walls, canals and irrigation canals on the map (#569)
             AddIfMissing<CanalLockView>(city);   // canal locks and weirs, and the canal tool's preview of them (#842)
             AddIfMissing<MonorailView>(city);   // monorails (#199)
+            AddIfMissing<CanalTunnelView>(city);   // the water in canal tunnels (#1679)
             AddIfMissing<ZoningTool>(city);
             AddIfMissing<AreaBulldozeTool>(city); // rectangle demolition with filters (#689)
             AddIfMissing<FreePathTool>(city); // a path drawn freehand (#701)
             AddIfMissing<AreaReplaceTool>(city); // one thing for another over a rectangle (#692)
             AddIfMissing<FillAreaTool>(city); // the fill cheat over a dragged rectangle (#879)
+            AddIfMissing<DrivingSideTool>(city); // painting the side of the road traffic keeps to (#1729)
             AddIfMissing<EvacuationTool>(city);   // drawing and ordering evacuation zones (#615)
             AddIfMissing<Buildings.BuildingPresenter>(city);
             AddIfMissing<Buildings.FieldPresenter>(city);   // farm fields and their crops (#310)

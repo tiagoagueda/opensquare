@@ -142,6 +142,57 @@ namespace OpenSquare.Tests
             Assert.That(volumes.Exists(v => v.Kind == UndergroundKind.Tunnel && v.Top < 60f - RoadEngineering.TunnelMinCover + 0.01f), Is.True);
         }
 
+        /// <summary>
+        /// #1748: the start of a drawn road keeps the height set when it was clicked; the setting changed afterwards is
+        /// the end's. Click on the surface, lower 13 m, click: a ramp down into a tunnel, with its way in.
+        /// </summary>
+        [Test]
+        public void ADrawnRoadsStartKeepsItsHeightSoLoweringAfterTheFirstClickMakesARampDown()
+        {
+            Assert.That(RoadShape.EndHeights(null, -13f, tunnels: true), Is.EqualTo((-13f, -13f)), "before a start is clicked both ends take the setting");
+            Assert.That(RoadShape.EndHeights(0f, -13f, tunnels: true), Is.EqualTo((0f, -13f)));
+            Assert.That(RoadShape.EndHeights(-13f, 0f, tunnels: true), Is.EqualTo((-13f, 0f)), "and up again from a start below");
+            Assert.That(RoadShape.EndHeights(-13f, -5f, tunnels: false), Is.EqualTo((0f, 0f)), "never below the ground in a mode that does not tunnel");
+            Assert.That(RoadShape.EndHeights(4f, 9f, tunnels: false), Is.EqualTo((4f, 9f)));
+
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new Bump(20f, 0f)), "Flat");
+            Bezier3 down = Bezier3.Line(new float3(-150, 0, 0), new float3(150, 0, 0));
+            (float start, float end) = RoadShape.EndHeights(0f, -13f, tunnels: true);
+            var shape = new RoadShape(OpenSquare.Core.Roads.Bridges.BridgeStyle.Auto, start, end);
+            RoadPlan plan = RoadNetworkEditor.Plan(Em, down, null, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.Game, shape: shape);
+            Assert.That(plan.Valid, Is.True, plan.Issue + " " + plan.Tunnel.Problem);
+            RoadNetworkEditor.BuildRoad(Em, down, null, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.Game, out _, out _, shape: shape);
+
+            float lowest = float.MaxValue, highest = float.MinValue;
+            int tunnelled = 0, open = 0;
+            using EntityQuery all = Em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> segments = all.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in segments)
+            {
+                RoadSegment road = Em.GetComponentData<RoadSegment>(e);
+                lowest = math.min(lowest, math.min(road.Curve.A.y, road.Curve.D.y));
+                highest = math.max(highest, math.max(road.Curve.A.y, road.Curve.D.y));
+                if (UndergroundTunnels.IsInTunnel(Em, e)) tunnelled++;
+                else open++;
+            }
+
+            Assert.That(highest, Is.EqualTo(20f).Within(0.3f), "the start is on the ground");
+            Assert.That(lowest, Is.EqualTo(7f).Within(0.3f), "the end is 13 m below it");
+            Assert.That(tunnelled, Is.EqualTo(1), "the deep part is a tunnel");
+            Assert.That(open, Is.EqualTo(1), "and the way in is an open ramp in its cutting");
+
+            // The tunnel has one mouth, where its ramp comes in; its other end, 13 m down and not built on yet, is a
+            // dead end with a wall, not a second mouth.
+            foreach (Entity e in segments)
+            {
+                if (!UndergroundTunnels.IsInTunnel(Em, e)) continue;
+                RoadSegment road = Em.GetComponentData<RoadSegment>(e);
+                bool startIsHigher = road.Curve.A.y > road.Curve.D.y;
+                Assert.That(UndergroundTunnels.PortalAtEnd(Em, e, atEnd: !startIsHigher), Is.True, "the end the ramp joins");
+                Assert.That(UndergroundTunnels.PortalAtEnd(Em, e, atEnd: startIsHigher), Is.False, "the dead end below the ground");
+            }
+        }
+
         [Test]
         public void ATunnelRemembersHowItWasBuiltAndSlowsTraffic()
         {

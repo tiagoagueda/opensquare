@@ -25,6 +25,9 @@ namespace OpenSquare.Core.Roads.Lanes
             public float EndTrim;
             public CrossSection Section;
 
+            /// <summary>The sides its traffic keeps to where they are its own (#1729, <see cref="SegmentSides"/>); null for the map's.</summary>
+            public TrafficSides? Sides;
+
             /// <summary>
             /// The segment runs in a road tunnel: its traffic keeps to its lanes and
             /// keeps longer gaps (<see cref="Underground.TunnelRules"/>). The whole
@@ -34,6 +37,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
             /// <summary>The road lies on the ground, whatever heights its curve has (#1329: it follows the terrain and is no landmark's deck): traffic on it is drawn on the ground.</summary>
             public bool OnSurface;
+
+            /// <summary>
+            /// The segment is a landmark's deck, which the game does not draw (#591): its line is the model's running
+            /// surface, so traffic on it is drawn at the line, not a road's paving above it (#1746).
+            /// </summary>
+            public bool ModelDeck;
 
             /// <summary>
             /// The heavy-traffic ban on the segment (issue #167, <see cref="Core.Traffic.LorryBans"/>):
@@ -48,6 +57,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// or <see cref="Underground.TunnelAdr.A"/> (and any segment not in a tunnel): no restriction.
             /// </summary>
             public Underground.TunnelAdr DangerousGoods;
+
+            /// <summary>In a two-deck tunnel (#1679): where each carriageway runs, and the tallest vehicle let in; null for every other road.</summary>
+            public Underground.DeckLayout Decks;
 
             /// <summary>
             /// The vehicles a modal filter stops where the segment meets its start node and its
@@ -74,6 +86,15 @@ namespace OpenSquare.Core.Roads.Lanes
 
             /// <summary>The road raised to kerbside tram stops on it, where cars and buses slow (#1562, C1); null for none.</summary>
             public List<Transit.RaisedRoad> RaisedRoads;
+
+            /// <summary>The tunnel entrances on it that trains slow down for (#1679), by shares of its length; null for none.</summary>
+            public List<Underground.SlowMouth> Mouths;
+
+            /// <summary>
+            /// The section as built where works close some of its tracks (#1679), which <see cref="Section"/> then
+            /// lacks: trains on the wrong line still find their track straight on through the works. Null otherwise.
+            /// </summary>
+            public CrossSection Built;
         }
 
         public sealed class Node
@@ -96,6 +117,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The track trams keep to on a road with track both ways; normally the road's side.</summary>
         public TrafficSide TramSide = TrafficSide.Right;
+
+        /// <summary>The side traffic keeps to on a segment (#1729).</summary>
+        public TrafficSide SideOf(Segment segment) => segment.Sides?.Road ?? Side;
+
+        /// <summary>The track trams keep to on a segment (#1729).</summary>
+        public TrafficSide TramSideOf(Segment segment) => segment.Sides?.Tram ?? TramSide;
 
         /// <summary>The <c>RoadNetwork.Version</c> this input was read from.</summary>
         public uint RoadVersion;
@@ -123,18 +150,21 @@ namespace OpenSquare.Core.Roads.Lanes
 
             for (int n = 0; n < Nodes.Count; n++)
             {
+                bool ownSides = endsAt[n].Exists(e => e.segment.Sides.HasValue); // #1729
                 foreach ((Segment s, bool atStart) in endsAt[n])
                 {
-                    armsAt[n].Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
+                    armsAt[n].Add(LaneNetworkBuilder.WithRunning(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
                     {
                         Centre = IntersectionGeometry.Sample(s.Curve, !atStart),
                         LeftHalfWidth = s.Section.HalfWidth,
                         RightHalfWidth = s.Section.HalfWidth,
                         TrackRadius = TrackJunctionRoom.RadiusOf(s.Section), // #1154
                         SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(s.Section), // #1147
-                    }, atStart ? s.Section : s.Section.Reversed())); // tram corners (#1258)
+                    }, atStart ? s.Section : s.Section.Reversed()), this, s, atStart, ownSides)); // tram corners (#1258), tracks that change sides (#1729)
                 }
             }
+
+            for (int n = 0; n < Nodes.Count; n++) LaneNetworkBuilder.AddSides(this, endsAt[n], armsAt[n]); // roads that change side (#1729)
 
             for (int n = 0; n < Nodes.Count; n++)
             {
@@ -179,7 +209,16 @@ namespace OpenSquare.Core.Roads.Lanes
     public sealed class LaneNetwork
     {
         public uint RoadVersion;
+
+        /// <summary>The map's side; <see cref="SideOf"/> tells a segment's.</summary>
         public TrafficSide Side;
+
+        /// <summary>The side traffic keeps to on each input segment (#1729); null where every one has the map's.</summary>
+        public TrafficSide[] SegmentSides;
+
+        /// <summary>The side traffic keeps to on an input segment (#1729).</summary>
+        public TrafficSide SideOf(int segment) =>
+            SegmentSides != null && segment >= 0 && segment < SegmentSides.Length ? SegmentSides[segment] : Side;
 
         public NetLane[] Lanes;
         public NetTurn[] Turns;
@@ -206,6 +245,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public Transit.TramStopShape[] StopShapes;
 
+        /// <summary>The decks of each input segment in a two-deck tunnel (#1679), null for one that is not; null when no road has them.</summary>
+        public Underground.DeckLayout[] Decks;
+
         /// <summary>The parking lanes drawn stops take on each input segment (#1403, C9, <see cref="Transit.StreetStopParking"/>), null for one without.</summary>
         public Transit.ParkingTaken[][] ParkingTaken;
 
@@ -215,8 +257,14 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The road raised to kerbside tram stops on each input segment (#1562), null for one without.</summary>
         public Transit.RaisedRoad[][] RaisedRoads;
 
+        /// <summary>The tunnel entrances trains slow down for on each input segment (#1679), by shares of its lanes' length, null for one without.</summary>
+        public Underground.SlowMouth[][] TunnelMouths;
+
         /// <summary>Whether tram stops stand in or beside each input segment (<see cref="NetworkInput.Segment.Stops"/>): buses do not run on along its track (#1567).</summary>
         public bool[] TramStopsIn;
+
+        /// <summary>Whether each input segment is a landmark's deck (<see cref="NetworkInput.Segment.ModelDeck"/>): its traffic is drawn at its line (#1746).</summary>
+        public bool[] ModelDecks;
 
         public static LaneNetwork Empty => LaneNetworkBuilder.Build(new NetworkInput());
 
@@ -254,16 +302,18 @@ namespace OpenSquare.Core.Roads.Lanes
                     continue;
                 }
 
-                float4 b = Lanes[i].Curve.BoundsXZ();
-                float dx = math.max(0f, math.max(b.x - p.x, p.x - b.z));
-                float dz = math.max(0f, math.max(b.y - p.z, p.z - b.w));
-                if (dx * dx + dz * dz > bestSq)
+                if (Lanes[i].Path == null)
                 {
-                    continue;
+                    float4 b = Lanes[i].Curve.BoundsXZ();
+                    float dx = math.max(0f, math.max(b.x - p.x, p.x - b.z));
+                    float dz = math.max(0f, math.max(b.y - p.z, p.z - b.w));
+                    if (dx * dx + dz * dz > bestSq)
+                    {
+                        continue;
+                    }
                 }
 
-                float ct = Lanes[i].Curve.ClosestT(p, 16);
-                float d = Bezier3.DistanceSqXZ(Lanes[i].Curve.Position(ct), p);
+                float d = Lanes[i].DistanceSqXZ(p, out float ct);
                 if (d < bestSq)
                 {
                     bestSq = d;

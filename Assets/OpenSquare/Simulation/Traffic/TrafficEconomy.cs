@@ -13,6 +13,7 @@ using CargoPort = OpenSquare.Core.Transit.CargoPort;
 using SeaFreight = OpenSquare.Core.Transit.SeaFreight;
 using SeaFreightFleet = OpenSquare.Core.Transit.SeaFreightFleet;
 using SeaFreightBoats = OpenSquare.Core.Transit.SeaFreightBoats;
+using AirFreightBook = OpenSquare.Core.Transit.AirFreightBook;
 
 namespace OpenSquare.Simulation.Traffic
 {
@@ -67,6 +68,9 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Shipments delivered, and those that went by an estimate (no road, or another mode).</summary>
         public int Delivered;
         public int Estimated;
+
+        /// <summary>Loads that took their road without being drawn (#1694): a vehicle on the road stands for them. Not among those <see cref="Estimated"/>.</summary>
+        public int Reckoned;
     }
 
     /// <summary>
@@ -90,13 +94,17 @@ namespace OpenSquare.Simulation.Traffic
     /// railway with no freight service, or sea, air and pipelines) arrive
     /// after an estimate. Times run on the movement clock, like the vehicles.
     /// </summary>
-    public sealed class TrafficFreightCarrier : IFreightCarrier
+    public sealed partial class TrafficFreightCarrier : IFreightCarrier, IDeliveryDays
     {
         /// <summary>Furthest a firm may be from the road it ships from, in metres.</summary>
         public const float MaxAccessMetres = 2000f;
 
-        /// <summary>Docks at an external link (a border crossing, a port gate): many, with forklifts.</summary>
+        /// <summary>Docks at the gate of a port, an airport or a railway whose own number is not known (<see cref="YardGatesAt"/>): many, with forklifts. A road link has no queue (<see cref="IsRoadLink"/>).</summary>
         public const int LinkDocks = 8;
+
+        // The docks where a road leaves the map (#2119): those of every firm beyond it, so nobody waits for another there. What
+        // limits the trade is the road.
+        static readonly BaySchedule s_BeyondTheMap = BaySchedule.Open(BayKind.Dock);
 
         /// <summary>Furthest a kerbside delivery walks its goods from a loading zone, in metres.</summary>
         public const float LoadingZoneMetres = 80f;
@@ -146,11 +154,17 @@ namespace OpenSquare.Simulation.Traffic
         /// class, drawn as a tank lorry (<see cref="TankLorryAsset"/>, by its exact key) when it goes
         /// <see cref="InTank"/>. It drives as the plain vehicle does.
         /// </summary>
-        public static AgentProfile ProfileOf(DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo)
+        public static AgentProfile ProfileOf(DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo) => ProfileOf(v, adr, cargo, false);
+
+        /// <summary>
+        /// The same for goods that may be <paramref name="packed"/> in drums and boxes, as everything that flies is (#1421): never in a
+        /// tank, but kept out of the same tunnels.
+        /// </summary>
+        public static AgentProfile ProfileOf(DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo, bool packed)
         {
             AgentProfile plain = ProfileOf(v);
             VehicleClasses bit = DangerousGoodsClasses.Of(adr);
-            bool tank = InTank(v, adr, cargo);
+            bool tank = !packed && InTank(v, adr, cargo);
             string timber = bit == VehicleClasses.None && !tank ? LorryLoads.TimberAsset(v, cargo) : null;
             if (timber != null)
             {
@@ -195,25 +209,39 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
-        static readonly Dictionary<(string, Core.Underground.AdrTunnelCode), AgentProfile> s_FoodTanks = new Dictionary<(string, Core.Underground.AdrTunnelCode), AgentProfile>();
+        /// <summary>Profiles drawn as one model of the loaded packages, by model, vehicle and code (built once each, so every run shares them).</summary>
+        static readonly Dictionary<(string, DeliveryVehicle, Core.Underground.AdrTunnelCode), AgentProfile> s_DrawnAs = new Dictionary<(string, DeliveryVehicle, Core.Underground.AdrTunnelCode), AgentProfile>();
 
         /// <summary>
         /// The profile of a vehicle with a known good (#1363): food liquids go in a food-grade tank lorry
         /// (<see cref="LorryLoads.FoodTankAsset"/>), or while no such model is loaded in a plain one, never in the fuel tanker;
-        /// everything else as <see cref="ProfileOf(DeliveryVehicle, Core.Underground.AdrTunnelCode, CargoClass)"/> says.
+        /// live animals (#1365) in a livestock lorry (<see cref="LorryLoads.LivestockAsset"/>, one of several by <paramref name="seed"/>),
+        /// or while none is loaded in a plain one; everything else as <see cref="ProfileOf(DeliveryVehicle, Core.Underground.AdrTunnelCode, CargoClass)"/> says.
         /// </summary>
-        static AgentProfile ProfileWith(GoodDef good, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo)
+        static AgentProfile ProfileWith(GoodDef good, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo, bool packed = false, long seed = 0)
         {
+            if (packed) return ProfileOf(v, adr, cargo, true);
+            if (cargo == CargoClass.Livestock)
+            {
+                string animals = LorryLoads.LivestockAsset(Core.Assets.AssetCatalog.Current, v, Core.Setup.GameSetup.Current?.TrafficSides.Road ?? Core.Setup.TrafficSide.Right, seed);
+                return animals == null ? ProfileOf(v, adr, cargo) : DrawnAs(animals, v, adr, cargo);
+            }
+
             if (good == null || !good.FoodGrade || !InTank(v, Core.Underground.AdrTunnelCode.None, cargo)) return ProfileOf(v, adr, cargo);
             string tank = LorryLoads.FoodTankAsset(Core.Assets.AssetCatalog.Current);
             if (tank == null) return adr == Core.Underground.AdrTunnelCode.None ? ProfileOf(v) : ProfileOf(v, adr, cargo);
-            lock (s_FoodTanks)
+            return DrawnAs(tank, v, adr, cargo);
+        }
+
+        static AgentProfile DrawnAs(string asset, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo)
+        {
+            lock (s_DrawnAs)
             {
-                if (!s_FoodTanks.TryGetValue((tank, adr), out AgentProfile p))
+                if (!s_DrawnAs.TryGetValue((asset, v, adr), out AgentProfile p))
                 {
                     p = ProfileOf(v, adr, cargo).Clone();
-                    p.AssetKey = tank;
-                    s_FoodTanks[(tank, adr)] = p;
+                    p.AssetKey = asset;
+                    s_DrawnAs[(asset, v, adr)] = p;
                 }
 
                 return p;
@@ -250,6 +278,13 @@ namespace OpenSquare.Simulation.Traffic
             public MapPoint Origin;
             public ulong LoadFrom, LoadTo;
 
+            /// <summary>Its place beside the road while it loads (<see cref="LorryLoads.SlotAlong"/>), -1 when it is not shown there, and the tick it leaves it (#1358; display only, not saved).</summary>
+            public int BaySlot = -1;
+
+            /// <summary>The model it stands there as (<see cref="StandsAs"/>); null when it is not shown.</summary>
+            public string Asset;
+            public ulong Leaves;
+
             /// <summary>The ticks its unloading in its lane ran from and to (#943), 0 when it has not stood to unload.</summary>
             public ulong UnloadFrom, UnloadTo;
         }
@@ -285,8 +320,10 @@ namespace OpenSquare.Simulation.Traffic
         {
             m_Sim = sim;
             m_Tick = tick;
-            Rail.Goods = Sea.Book.Goods = GoodOf; // #1363: explosives keep their distance in a train
+            Rail.Goods = GoodOf; // #1363: explosives keep their distance in a train; a ship has holds, not wagons
             Rooms = new Freight.FreightTerminalRooms(this);
+            Air.Clock = tick; // #1421
+            Air.AddOnTheWay = AddReckonedForAir;
         }
 
         /// <summary>The city's freight terminals as the economy asks them (#1363): what they take and have room for. Counted again each time the economy collects.</summary>
@@ -345,7 +382,7 @@ namespace OpenSquare.Simulation.Traffic
             return false;
         }
 
-        /// <summary>A timber lorry at its bay while it is loaded (#943): it is not on the road yet, so the view draws it beside it.</summary>
+        /// <summary>A lorry at its bay while it is loaded (#943, #1365): it is not on the road yet, so the view draws it beside it.</summary>
         public readonly struct Loading
         {
             /// <summary>The traffic agent it will be, where it loads, how far through the loading it is (0 to 1), the model it is drawn as and its share of a full load.</summary>
@@ -355,8 +392,12 @@ namespace OpenSquare.Simulation.Traffic
             public readonly string Asset;
             public readonly float Share;
 
-            public Loading(int agent, MapPoint at, float progress, string asset, float share)
+            /// <summary>Its place among the lorries at the same firm (<see cref="LorryLoads.SlotAlong"/>).</summary>
+            public readonly int Slot;
+
+            public Loading(int agent, MapPoint at, float progress, string asset, float share, int slot)
             {
+                Slot = slot;
                 Agent = agent;
                 At = at;
                 Progress = progress;
@@ -366,7 +407,7 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>
-        /// The timber lorries standing at their bays at <paramref name="tick"/> (#943): from the start of their loading to the tick they set
+        /// The lorries that show their work, loading at their bays at <paramref name="tick"/> (#943): from the start of their loading to the tick they set
         /// off, whether still loading or waiting to go. Display only: a loaded game has none until its next loadings.
         /// </summary>
         public void LoadingLorries(ulong tick, List<Loading> into)
@@ -374,10 +415,8 @@ namespace OpenSquare.Simulation.Traffic
             foreach (KeyValuePair<int, Vehicle> pair in m_InTransit)
             {
                 Vehicle v = pair.Value;
-                if (v.LoadTo == 0 || tick < v.LoadFrom) continue;
-                string asset = LorryLoads.TimberAsset(v.Load.Vehicle, v.Cargo);
-                if (asset == null) continue;
-                into.Add(new Loading(pair.Key, v.Origin, LorryLoads.Progress(tick, v.LoadFrom, v.LoadTo), asset, LorryLoads.Share(v.Load.Vehicle, v.Load.MassKg)));
+                if (v.LoadTo == 0 || v.BaySlot < 0 || v.Asset == null || tick < v.LoadFrom) continue;
+                into.Add(new Loading(pair.Key, v.Origin, LorryLoads.Progress(tick, v.LoadFrom, v.LoadTo), v.Asset, LorryLoads.Share(v.Load.Vehicle, v.Load.MassKg), v.BaySlot));
             }
         }
 
@@ -480,6 +519,12 @@ namespace OpenSquare.Simulation.Traffic
             Bind();
             ulong now = m_Tick();
             CargoClass cargo = CargoOf(shipment.Good);
+            if (shipment.Mode == TransportMode.Rail && Core.Freight.RailDispatch.InTown(shipment))
+            {
+                DispatchBetween(shipment, cargo, now);
+                return;
+            }
+
             if (shipment.Mode == TransportMode.Rail && Core.Freight.RailDispatch.TryRoute(Rail, shipment, GoodOf(shipment.Good), out FreightRoute route))
             {
                 DispatchByRail(shipment, route, cargo, now);
@@ -522,8 +567,9 @@ namespace OpenSquare.Simulation.Traffic
                 {
                     // The piped part: one more part of the shipment, arriving at pipeline speed.
                     Stats.Estimated++;
+                    m_ByEstimate.Add(shipment.Id);
                     m_Remaining[shipment.Id] = (m_Remaining.TryGetValue(shipment.Id, out int parts) ? parts : 0) + 1;
-                    m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(landLeg.From, landLeg.To, TransportMode.Pipeline) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
+                    m_Arrivals.Add((now + (ulong)math.ceil(PipelineSeconds(landLeg.From, landLeg.To) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
                 }
 
                 return;
@@ -532,19 +578,25 @@ namespace OpenSquare.Simulation.Traffic
             // Sea shipments by cargo ship (issue #216): the same, between the sea link and its port.
             if (shipment.Mode == TransportMode.Sea && TrySeaRoute(shipment.FromFirm < 0 ? shipment.From : shipment.To, now, out FreightRoute byShip))
             {
+                if (shipment.ToFirm >= 0) NoteSeaWay(shipment, byShip);
                 DispatchByRail(shipment, byShip, cargo, now);
                 return;
             }
 
-            // Oil pipelines (issue #255): nothing drives; the oil flows through at pipeline speed, in one part.
+            // By air from an airport with a cargo shed (issue #1421): lorries at its truck docks and its planes; from any other, the estimate below.
+            if (shipment.Mode == TransportMode.Air && shipment.ByAir != null && DispatchByAir(shipment, now)) return;
+
+            // Oil pipelines (issue #255): nothing drives; the oil flows through at pipeline speed by the calendar, in one part.
             if (shipment.Mode == TransportMode.Pipeline)
             {
                 Stats.Estimated++;
+                m_ByEstimate.Add(shipment.Id);
                 m_Remaining[shipment.Id] = 1;
-                m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(shipment.From, shipment.To, shipment.Mode) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
+                m_Arrivals.Add((now + (ulong)math.ceil(PipelineSeconds(shipment.From, shipment.To) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
                 return;
             }
 
+            int roadPace = RoadPace;
             List<DeliveryLoad> loads = LoadsFor(shipment.MassKg, shipment.From, shipment.To);
             m_Remaining[shipment.Id] = loads.Count;
             foreach (DeliveryLoad load in loads)
@@ -559,11 +611,23 @@ namespace OpenSquare.Simulation.Traffic
                 var byRoad = new List<DeliveryLoad>(loads.Count);
                 foreach (DeliveryLoad load in loads)
                 {
-                    float handling = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId)) + Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId));
                     // A rolling road (#1363) for a lorry to or from beyond the map, by the good it carries; vans never.
                     // Real road links only: the lorry that brings a ship's oil in comes from the port, not from beyond the map.
-                    if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && shipment.LinkId < RoadExternalConnections.RailIdBase && RollingRoad != null && RollingRoad(shipment, load.Vehicle, handling, now)) continue;
-                    if (Shuttle == null || !Shuttle(shipment.Id, load.Vehicle, handling, shipment.From, shipment.To, now)) byRoad.Add(load);
+                    var lorry = new LorryForTrain { Shipment = shipment, Load = load, Good = GoodOf(shipment.Good), Most = roadPace,
+                        LoadSeconds = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId), roadPace),
+                        UnloadSeconds = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId), roadPace),
+                        RoadSeconds = TakesDays ? EstimateSeconds(shipment.From, shipment.To, TransportMode.Road) : 0f };
+                    TrainForLorry train = default;
+                    if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && shipment.LinkId < RoadExternalConnections.RailIdBase && RollingRoad != null) train = RollingRoad(lorry, now);
+                    if (!train.Taken && Shuttle != null) train = Shuttle(lorry, now);
+                    if (!train.Taken)
+                    {
+                        byRoad.Add(load);
+                        continue;
+                    }
+
+                    if (train.Undrawn) Sampling.Count(load.Vehicle, 0);
+                    NoteWay(shipment.Id, (ulong)math.ceil(math.max(0f, train.Seconds) * SimConstants.TicksPerSecond));
                 }
 
                 if (byRoad.Count == 0) return;
@@ -577,14 +641,37 @@ namespace OpenSquare.Simulation.Traffic
                 if (m_Locator.TryNearest(from, TravelMode.Car, MaxAccessMetres, out int fromLane, out float fromAlong, out _)
                     && m_Locator.TryNearest(to, TravelMode.Car, MaxAccessMetres, out int toLane, out float toAlong, out _))
                 {
-                    var agents = new List<int>();
+                    int sent = 0, realPerDrawn = RealPerDrawn;
                     foreach (DeliveryLoad load in loads)
                     {
                         ulong loaded = Handle(SiteOf(shipment.FromFirm, shipment.LinkId, shipment.From), shipment.From, load, cargo, InWindow(load.Vehicle, shipment.From, now), out _,
-                            out Booked booked);
+                            out Booked booked, pace: roadPace);
                         ulong handling = m_LastHandling;
-                        int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, DepartFor(load.Vehicle, shipment.From, shipment.To, loaded, out ulong windowWait),
-                            ProfileWith(GoodOf(shipment.Good), load.Vehicle, AdrOf(shipment.Good), cargo));
+                        ulong depart = DepartFor(load.Vehicle, shipment.From, shipment.To, loaded, out ulong windowWait);
+                        AgentProfile profile = ProfileWith(GoodOf(shipment.Good), load.Vehicle, AdrOf(shipment.Good), cargo, seed: shipment.Id);
+                        int standsFor = Sampling.StandsFor(load.Vehicle, realPerDrawn);
+                        if (standsFor == 0)
+                        {
+                            // Not drawn (#1694): one on the road stands for it, and it is there when its own route would bring it.
+                            float seconds = m_Bound.RouteSeconds(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, profile);
+                            if (seconds < 0f)
+                            {
+                                Unbook(booked);
+                                break;
+                            }
+
+                            CountDepartWait(windowWait);
+                            Sampling.Count(load.Vehicle, 0);
+                            Stats.Reckoned++;
+                            ulong there = depart + (ulong)math.ceil(seconds * SimConstants.TicksPerSecond);
+                            NoteWay(shipment, load, cargo, there - now);
+                            AddReckoned(new ReckonedLoad { Tick = there, Sequence = m_Sequence++, Shipment = shipment.Id, Load = load,
+                                Cargo = cargo, ToFirm = shipment.ToFirm, LinkId = shipment.LinkId, To = shipment.To });
+                            sent++;
+                            continue;
+                        }
+
+                        int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, depart, profile, standsFor: standsFor);
                         if (agent < 0)
                         {
                             Unbook(booked); // it does not set off: its bay is free for the next one (#541)
@@ -592,19 +679,16 @@ namespace OpenSquare.Simulation.Traffic
                         }
 
                         CountDepartWait(windowWait);
-
-                        agents.Add(agent);
+                        Sampling.Count(load.Vehicle, standsFor);
+                        NoteWay(shipment, load, cargo, depart - now + (ulong)math.ceil(m_Bound.DrivingSeconds(agent) * SimConstants.TicksPerSecond));
+                        sent++;
                         m_InTransit[agent] = new Vehicle { Shipment = shipment.Id, Load = load, Cargo = cargo, ToFirm = shipment.ToFirm, LinkId = shipment.LinkId, To = shipment.To,
                             Good = GoodOf(shipment.Good)?.Id ?? string.Empty, Origin = shipment.From, LoadFrom = loaded - handling, LoadTo = loaded };
+                        StandToLoad(agent, m_InTransit[agent], fromLane, fromAlong);
                     }
 
-                    if (agents.Count == loads.Count)
-                    {
-                        return;
-                    }
-
-                    // No route after all: the vehicles already added still drive; the rest go by estimate.
-                    for (int i = agents.Count; i < loads.Count; i++)
+                    // No route after all: those already on their way go on; the rest go by estimate.
+                    for (int i = sent; i < loads.Count; i++)
                     {
                         Estimate(shipment, loads[i], cargo, now);
                     }
@@ -625,14 +709,17 @@ namespace OpenSquare.Simulation.Traffic
         void Estimate(in Shipment shipment, DeliveryLoad load, CargoClass cargo, ulong now)
         {
             Stats.Estimated++;
+            m_ByEstimate.Add(shipment.Id);
             float seconds = EstimateSeconds(shipment.From, shipment.To, shipment.Mode);
             if (shipment.Mode == TransportMode.Road)
             {
                 // Loading and unloading still take their time, at the firms' own bays.
-                seconds += Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId)) + Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId));
+                seconds += Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId), RoadPace) + Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId), RoadPace);
             }
 
-            m_Arrivals.Add((now + (ulong)math.ceil(seconds * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
+            ulong ticks = (ulong)math.ceil(seconds * SimConstants.TicksPerSecond);
+            if (shipment.Mode == TransportMode.Road || shipment.Mode == TransportMode.Sea) NoteWay(shipment.Id, ticks);
+            m_Arrivals.Add((now + ticks, m_Sequence++, shipment.Id));
         }
 
         // ---------------------------------------------------------------- freight trains (#207)
@@ -670,6 +757,22 @@ namespace OpenSquare.Simulation.Traffic
                 good?.Adr ?? Core.Underground.AdrTunnelCode.None, good, goods.Stock);
         }
 
+        /// <summary>From one firm's own siding to another's (#1364): no lorry drives, unless their trains no longer run.</summary>
+        void DispatchBetween(in Shipment shipment, CargoClass cargo, ulong now)
+        {
+            if (Core.Freight.RailDispatch.TryBetween(Rail, shipment, GoodOf(shipment.Good), cargo, now, out Consignment goods))
+            {
+                Rail.Stats.Shipments++;
+                m_Remaining[shipment.Id] = 1;
+                Rail.Consign(goods);
+                return;
+            }
+
+            Shipment byRoad = shipment;
+            byRoad.Mode = TransportMode.Road;
+            Dispatch(byRoad);
+        }
+
         /// <summary>
         /// Goods by van and lorry from <paramref name="from"/> (a firm's, or the link's
         /// yard when <paramref name="fromFirm"/> is -1) to <paramref name="to"/>: loaded
@@ -677,28 +780,57 @@ namespace OpenSquare.Simulation.Traffic
         /// estimate when there is no road. With <paramref name="thenByRail"/>, each
         /// vehicle's load is handed to the freight trains when unloaded at the yard,
         /// instead of being delivered. <paramref name="stock"/>: what the goods ride the train as, for lorries that leave or
-        /// fetch a trailer at the yard (#1363). Returns the vehicles sent.
+        /// fetch a trailer at the yard (#1363). <paramref name="packed"/>: air cargo, in no tank (#1421). To and from a railway's yard
+        /// each stands for several (<see cref="Pace"/>, #1694); of the others some are drawn and the rest reckoned, at bays that work by the calendar
+        /// (<see cref="RoadPace"/>), as straight by road. Returns the vehicles sent.
         /// </summary>
         int Drive(long id, MapPoint from, int fromFirm, int fromLink, MapPoint to, int toFirm, int toLink, CargoClass cargo, long massKg, ulong start, Consignment? thenByRail,
-            Core.Underground.AdrTunnelCode adr, GoodDef good, Core.Freight.StockClass stock, long terminal = 0)
+            Core.Underground.AdrTunnelCode adr, GoodDef good, Core.Freight.StockClass stock, long terminal = 0, bool packed = false)
         {
-            List<DeliveryLoad> loads = LoadsFor(massKg, from, to);
+            bool byYard = terminal != 0 || (thenByRail.HasValue && BookFor(thenByRail.Value.Line) == Rail);
+            int pace = byYard ? Pace : RoadPace;
+            m_LastLorry = -1;
+            List<DeliveryLoad> loads = LoadsFor(massKg, from, to, byYard ? pace : 1);
             foreach (DeliveryLoad load in loads)
             {
                 Stats.Vehicles[(int)load.Vehicle]++;
             }
 
-            int sent = 0;
+            int sent = 0, realPerDrawn = byYard ? 1 : RealPerDrawn;
             if (m_Bound != null && m_Locator != null && !NoRoadFreight
                 && m_Locator.TryNearest(new float2(from.X, from.Z), TravelMode.Car, MaxAccessMetres, out int fromLane, out float fromAlong, out _)
                 && m_Locator.TryNearest(new float2(to.X, to.Z), TravelMode.Car, MaxAccessMetres, out int toLane, out float toAlong, out _))
             {
                 foreach (DeliveryLoad load in loads)
                 {
-                    ulong loaded = Handle(SiteOf(fromFirm, fromLink, from), from, load, cargo, InWindow(load.Vehicle, from, start), out _, out Booked booked, stock);
+                    ulong loaded = Handle(SiteOf(fromFirm, fromLink, from), from, load, cargo, InWindow(load.Vehicle, from, start), out _, out Booked booked, stock, pace);
                     ulong handling = m_LastHandling;
-                    int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, DepartFor(load.Vehicle, from, to, loaded, out ulong windowWait),
-                        ProfileWith(good, load.Vehicle, adr, cargo));
+                    ulong depart = DepartFor(load.Vehicle, from, to, loaded, out ulong windowWait);
+                    AgentProfile profile = ProfileWith(good, load.Vehicle, adr, cargo, packed, id);
+                    int standsFor = byYard ? (int)math.min(int.MaxValue, load.StandsFor) : Sampling.StandsFor(load.Vehicle, realPerDrawn);
+                    if (standsFor == 0)
+                    {
+                        // Not drawn (#1694), as straight by road: what it hands in for a ship or a plane goes with it.
+                        float drive = m_Bound.RouteSeconds(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, profile);
+                        if (drive < 0f)
+                        {
+                            Unbook(booked);
+                            break;
+                        }
+
+                        CountDepartWait(windowWait);
+                        Sampling.Count(load.Vehicle, 0);
+                        Stats.Reckoned++;
+                        m_LastLorry = -1;
+                        m_LastAt = depart + (ulong)math.ceil(drive * SimConstants.TicksPerSecond);
+                        AddReckoned(new ReckonedLoad { Tick = m_LastAt, Sequence = m_Sequence++, Shipment = id, Load = load, Cargo = cargo, ToFirm = toFirm, LinkId = toLink, To = to,
+                            Goods = thenByRail.HasValue ? RailFreightBook.Classed(Part(thenByRail.Value, load.MassKg)) : (Consignment?)null });
+                        sent++;
+                        continue;
+                    }
+
+                    int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, depart, profile, standsFor: standsFor);
+                    m_LastLorry = agent;
                     if (agent < 0)
                     {
                         Unbook(booked); // it does not set off: its bay is free for the next one (#541)
@@ -706,8 +838,9 @@ namespace OpenSquare.Simulation.Traffic
                     }
 
                     CountDepartWait(windowWait);
-
+                    if (!byYard) Sampling.Count(load.Vehicle, standsFor);
                     m_InTransit[agent] = new Vehicle { Shipment = id, Load = load, Cargo = cargo, ToFirm = toFirm, LinkId = toLink, To = to, Good = good?.Id ?? string.Empty, Origin = from, LoadFrom = loaded - handling, LoadTo = loaded, Terminal = terminal, Stock = stock };
+                    StandToLoad(agent, m_InTransit[agent], fromLane, fromAlong);
                     if (thenByRail.HasValue)
                     {
                         BookFor(thenByRail.Value.Line).AddLorry(agent, Part(thenByRail.Value, load.MassKg));
@@ -720,10 +853,11 @@ namespace OpenSquare.Simulation.Traffic
             for (int i = sent; i < loads.Count; i++)
             {
                 Stats.Estimated++;
+                m_ByEstimate.Add(id);
                 float seconds = EstimateSeconds(from, to, TransportMode.Road)
-                    + Core.Freight.TrailerLorries.HandlingSeconds(loads[i], cargo, BayKindOf(fromFirm, fromLink), fromFirm < 0, stock)
-                    + Core.Freight.TrailerLorries.HandlingSeconds(loads[i], cargo, BayKindOf(toFirm, toLink), toFirm < 0, stock);
-                ulong at = start + (ulong)math.ceil(seconds * SimConstants.TicksPerSecond);
+                    + Core.Freight.TrailerLorries.HandlingSeconds(loads[i], cargo, BayKindOf(fromFirm, fromLink), fromFirm < 0, stock, pace)
+                    + Core.Freight.TrailerLorries.HandlingSeconds(loads[i], cargo, BayKindOf(toFirm, toLink), toFirm < 0, stock, pace);
+                ulong at = m_LastAt = start + (ulong)math.ceil(seconds * SimConstants.TicksPerSecond);
                 Finish(id, thenByRail.HasValue ? Part(thenByRail.Value, loads[i].MassKg) : (Consignment?)null, at);
             }
 
@@ -736,14 +870,14 @@ namespace OpenSquare.Simulation.Traffic
         /// <see cref="Deliveries.SplitInVans"/>), since no lorry route reaches it. Of the smallest,
         /// the country's share goes by a courier's motorcycle (issue #935, <see cref="Deliveries.ByMotorcycle"/>).
         /// </summary>
-        List<DeliveryLoad> LoadsFor(long massKg, MapPoint from, MapPoint to)
+        List<DeliveryLoad> LoadsFor(long massKg, MapPoint from, MapPoint to, int pace = 1)
         {
             if (Deliveries.ByMotorcycle(massKg, from, to, MotorcycleRules.CourierSharePermille))
             {
                 return new List<DeliveryLoad> { new DeliveryLoad { Vehicle = DeliveryVehicle.Motorcycle, MassKg = math.max(1L, massKg) } };
             }
 
-            return LorriesKeptOff(from) || LorriesKeptOff(to) ? Deliveries.SplitInVans(massKg) : Deliveries.Split(massKg);
+            return LorriesKeptOff(from) || LorriesKeptOff(to) ? Deliveries.SplitInVans(massKg, pace) : Deliveries.Split(massKg, pace);
         }
 
         /// <summary>
@@ -779,7 +913,8 @@ namespace OpenSquare.Simulation.Traffic
             {
                 Consignment goods = thenByRail.Value;
                 goods.ReadyTick = tick;
-                BookFor(goods.Line).Consign(goods);
+                if (AirFreightBook.IsAirLine(goods.Line)) Air.HandIn(goods);
+                else BookFor(goods.Line).Consign(goods);
                 return;
             }
 
@@ -790,10 +925,10 @@ namespace OpenSquare.Simulation.Traffic
         Core.Freight.StockClass StockAboard(int agent) => Rail.TryLorry(agent, out Consignment goods) ? goods.Stock : Core.Freight.StockClass.None;
 
         Consignment? LorryGoods(int agent) =>
-            Rail.TakeLorry(agent, out Consignment goods) || Sea.Book.TakeLorry(agent, out goods) ? goods : (Consignment?)null;
+            Rail.TakeLorry(agent, out Consignment goods) || Sea.Book.TakeLorry(agent, out goods) || Air.Landside.TakeLorry(agent, out goods) ? goods : (Consignment?)null;
 
-        /// <summary>The book a freight service's goods are in: the cargo ships' for a sea service (#216), else the freight trains'.</summary>
-        RailFreightBook BookFor(int line) => SeaFreight.IsSeaLine(line) ? Sea.Book : Rail;
+        /// <summary>The book a freight service's goods are in: the cargo ships' for a sea service (#216), the lorries' to an airport's docks (#1421), else the freight trains'.</summary>
+        RailFreightBook BookFor(int line) => SeaFreight.IsSeaLine(line) ? Sea.Book : AirFreightBook.IsAirLine(line) ? Air.Landside : Rail;
 
         /// <summary>
         /// What came off the freight trains: exports at the map edge are delivered
@@ -818,8 +953,9 @@ namespace OpenSquare.Simulation.Traffic
                 m_Remaining[id] = (m_Remaining.TryGetValue(id, out int left) ? left : 1) + 1;
             }
 
-            foreach (FreightUnloaded off in m_RailOff)
+            for (int i = 0; i < m_RailOff.Count; i++)
             {
+                FreightUnloaded off = m_RailOff[i];
                 Consignment goods = off.Goods;
                 if (book == Rail && goods.AtSiding && TakeOffSiding(off, now)) continue;
                 if (off.Released || !goods.IsImport)
@@ -829,18 +965,23 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 int left = m_Remaining.TryGetValue(goods.Shipment, out int l) ? l : 1;
+                long kg = goods.MassKg;
+                ulong start = math.max(now, off.Tick);
+                List<(long, long)> with = book == Rail ? TakeWith(i, ref kg, ref start) : null;
                 // Handed on from a train: of a save from before #1363 only the kind of cargo is known (issue #235).
                 GoodDef good = GoodOf(goods.Good);
-                int vehicles = Drive(goods.Shipment, goods.Yard, -1, goods.LinkId, goods.To, goods.ToFirm, goods.LinkId, goods.Cargo, goods.MassKg, math.max(now, off.Tick), null,
+                int vehicles = Drive(goods.Shipment, goods.Yard, -1, goods.LinkId, goods.To, goods.ToFirm, goods.LinkId, goods.Cargo, kg, start, null,
                     good?.Adr ?? Core.Underground.TunnelDangerousGoods.ForCargo(goods.Cargo), good, goods.Stock, book == Rail ? goods.AlightKey : 0);
                 m_Remaining[goods.Shipment] = left + vehicles - 1;
+                SendWith(with);
             }
         }
 
         /// <summary>
         /// Goods of a firm's own siding (#1363). Off a train there they are at the buyer's door, or go on by lorry to where it
         /// has moved. Released because the siding closed or went, they go by another terminal of the same railway end, with a
-        /// lorry as other goods do; with none there, an estimate brings them. False: nothing special, as any other goods.
+        /// lorry as other goods do; with none there, an estimate brings them. Those between two sidings (#1364) go by road from
+        /// the seller. False: nothing special, as any other goods.
         /// </summary>
         bool TakeOffSiding(in FreightUnloaded off, ulong now)
         {
@@ -866,9 +1007,18 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             if (!Core.Freight.RailDispatch.TryEnds(economy, goods, out MapPoint firm, out MapPoint link)) return false;
+            if (goods.Between)
+            {
+                int seller = economy.TryGetShipment(goods.Shipment, out Shipment sold) ? sold.FromFirm : -1;
+                int byRoad = Drive(goods.Shipment, link, seller, -1, firm, goods.ToFirm, -1, goods.Cargo, goods.MassKg, now, null, adr, good, Core.Freight.StockClass.None);
+                m_Remaining[goods.Shipment] = left + byRoad - 1;
+                return true;
+            }
+
             if (!Core.Freight.RailDispatch.TryOnward(Rail, goods, good, firm, link, now, out Consignment onward))
             {
                 Stats.Estimated++;
+                m_ByEstimate.Add(goods.Shipment);
                 m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(firm, link, TransportMode.Rail) * SimConstants.TicksPerSecond), m_Sequence++, goods.Shipment));
                 return true;
             }
@@ -933,6 +1083,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             IReadOnlyList<CargoPort> ports = CargoPorts?.Invoke() ?? CargoPort.FromLinks(m_SeaLinks);
+            Sea.SetPace(RoadPace, now);
             Sea.SetServices(SeaFreight.Services(ports, m_SeaLinks, SeaMetres), now);
             Sea.Advance(now);
         }
@@ -954,12 +1105,14 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             Sea.Boats.ExitOf = SeaExit;
+            Sea.SetPace(RoadPace, now);
             Sea.Advance(now);
         }
 
         bool TrySeaRoute(MapPoint link, ulong now, out FreightRoute route)
         {
             UpdateSea(now);
+            m_SeaAsked = now;
             return Sea.Book.TryRoute(link, out route);
         }
 
@@ -974,18 +1127,17 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>
-        /// Car shuttles (#1197): asked for each lorry's load of a road shipment (shipment, vehicle,
-        /// seconds of loading and unloading, from, to, the tick); true when it takes the load (its part
-        /// is then delivered through <see cref="ShuttleArrivals"/>). Null: none.
+        /// Car shuttles (#1197): asked for each lorry's load of a road shipment, with the tick; when one
+        /// takes the load, its part is delivered through <see cref="ShuttleArrivals"/>. Null: none.
         /// </summary>
-        public Func<long, DeliveryVehicle, float, MapPoint, MapPoint, ulong, bool> Shuttle { get; set; }
+        public Func<LorryForTrain, ulong, TrainForLorry> Shuttle { get; set; }
 
         /// <summary>
-        /// Rolling roads (#1363): asked for each lorry's load of a road shipment to or from beyond the map (the shipment, its
-        /// vehicle, seconds of loading and unloading, the tick) before <see cref="Shuttle"/> is; true when a train takes the
-        /// lorry past the city's roads (its part is then delivered through <see cref="ShuttleArrivals"/>). Null: none.
+        /// Rolling roads (#1363): asked for each lorry's load of a road shipment to or from beyond the map, with the tick, before
+        /// <see cref="Shuttle"/> is; when a train takes the lorry past the city's roads, its part is delivered through
+        /// <see cref="ShuttleArrivals"/>. Null: none.
         /// </summary>
-        public Func<Shipment, DeliveryVehicle, float, ulong, bool> RollingRoad { get; set; }
+        public Func<LorryForTrain, ulong, TrainForLorry> RollingRoad { get; set; }
 
         /// <summary>Loads that crossed by car shuttle and were unloaded (#1197): each is a part of its shipment, delivered at its tick.</summary>
         public void ShuttleArrivals(List<OpenSquare.Simulation.Transport.ShuttleFreightArrival> arrivals)
@@ -1001,8 +1153,11 @@ namespace OpenSquare.Simulation.Traffic
         {
             Bind();
             ulong now = m_Tick();
+            SettleReckoned(now);
             UpdateSea(now);
             TakeFromTrains(now);
+            UpdateAir();
+            TakeOffPlanes(now);
             m_Arrivals.Sort((a, b) => a.tick != b.tick ? a.tick.CompareTo(b.tick) : a.sequence.CompareTo(b.sequence));
             int count = 0;
             while (count < m_Arrivals.Count && m_Arrivals[count].tick <= now)
@@ -1011,6 +1166,7 @@ namespace OpenSquare.Simulation.Traffic
                 if (!m_Remaining.TryGetValue(id, out int left) || left <= 1)
                 {
                     m_Remaining.Remove(id);
+                    m_ByEstimate.Remove(id);
                     deliveredIds.Add(id);
                     Stats.Delivered++;
                 }
@@ -1023,6 +1179,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             m_Arrivals.RemoveRange(0, count);
+            Rooms.Pace = Pace;
             Rooms.Refresh(now); // what lies at the terminals now, before the firms buy and sell
         }
 
@@ -1071,7 +1228,7 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>The ticks the handling <see cref="Handle(long, MapPoint, DeliveryLoad, CargoClass, ulong, out bool, out Booked)"/> booked last takes (#943), for where a vehicle shows its loading.</summary>
         ulong m_LastHandling;
 
-        ulong Handle(long site, MapPoint at, DeliveryLoad load, CargoClass cargo, ulong arrive, out bool inLane, out Booked booked, Core.Freight.StockClass stock = Core.Freight.StockClass.None)
+        ulong Handle(long site, MapPoint at, DeliveryLoad load, CargoClass cargo, ulong arrive, out bool inLane, out Booked booked, Core.Freight.StockClass stock = Core.Freight.StockClass.None, int pace = 1)
         {
             BaySchedule gates = YardGatesAt(site, at), bays = gates ?? BaysAt(site);
             bool atZone = false;
@@ -1082,7 +1239,7 @@ namespace OpenSquare.Simulation.Traffic
                 bays = zone ?? bays;
             }
 
-            ulong ticks = (ulong)math.ceil(Core.Freight.TrailerLorries.HandlingSeconds(load, cargo, bays.Kind, gates != null, stock) * SimConstants.TicksPerSecond);
+            ulong ticks = (ulong)math.ceil(Core.Freight.TrailerLorries.HandlingSeconds(load, cargo, bays.Kind, gates != null, stock, pace) * SimConstants.TicksPerSecond);
             ulong done = bays.Book(arrive, ticks, out ulong waited, out bool doubleParked, out BayBooking booking);
             m_LastHandling = ticks;
             booked = new Booked(bays, booking, waited, doubleParked);
@@ -1102,6 +1259,9 @@ namespace OpenSquare.Simulation.Traffic
         static long SiteOf(int firm, int link, MapPoint at) =>
             firm >= 0 ? firm : link >= 0 ? -1 - link : long.MinValue + ((long)at.X << 24) + at.Z;
 
+        /// <summary>Whether a site (<see cref="SiteOf"/>) is a road's end at the edge of the map, not a railway's, a port's or an airport's.</summary>
+        static bool IsRoadLink(long site) => site < 0 && site >= -RoadExternalConnections.RailIdBase;
+
         /// <summary>
         /// A lorry at a freight yard's gate (#208): the link's goods handled there
         /// at the yard's own gates, as many at once as it has (<see cref="FreightRoute.LorryGates"/>),
@@ -1114,7 +1274,7 @@ namespace OpenSquare.Simulation.Traffic
                 return null;
             }
 
-            int gates = math.max(Rail.LorryGatesAt(at), Sea.Book.LorryGatesAt(at));
+            int gates = math.max(math.max(Rail.LorryGatesAt(at), Sea.Book.LorryGatesAt(at)), Air.Landside.LorryGatesAt(at));
             if (gates <= 0)
             {
                 return null;
@@ -1131,6 +1291,11 @@ namespace OpenSquare.Simulation.Traffic
 
         BaySchedule BaysAt(long site)
         {
+            if (IsRoadLink(site))
+            {
+                return s_BeyondTheMap;
+            }
+
             if (m_Bays.TryGetValue(site, out BaySchedule bays))
             {
                 return bays;
@@ -1213,6 +1378,9 @@ namespace OpenSquare.Simulation.Traffic
             return math.max(60f, from.DistanceTo(to) * 1.3f / (kmh / 3.6f));
         }
 
+        /// <summary>How long oil is in the pipes: as many calendar hours at every pace (#1694), for nobody sees it flow.</summary>
+        float PipelineSeconds(MapPoint from, MapPoint to) => EstimateSeconds(from, to, TransportMode.Pipeline) / RoadPace;
+
         /// <summary>
         /// Follows the traffic now (#540): called by the traffic right after a road edit replaced it
         /// (<see cref="TrafficSim.Rebuild"/>), so the vans and lorries on their way keep their kerb
@@ -1252,12 +1420,14 @@ namespace OpenSquare.Simulation.Traffic
                     }
 
                     Finish(m_InTransit[agent].Shipment, LorryGoods(agent), now);
+                    FinishWith(agent, now);
                     m_InTransit.Remove(agent);
                 }
 
                 if (!followed)
                 {
                     m_InTransit.Clear();
+                    m_AtBays.Clear();
                 }
             }
 
@@ -1266,6 +1436,7 @@ namespace OpenSquare.Simulation.Traffic
             if (sim != null)
             {
                 Attach(sim);
+                MoveBays(); // #1358
             }
         }
 
@@ -1279,11 +1450,15 @@ namespace OpenSquare.Simulation.Traffic
             {
                 m_InTransit.Remove(agent.Id);
                 ulong now = m_Bound.Tick;
+                if (agent.StandingUntil == 0 && !handled && agent.Arrived) SettleReckoned(now); // those there before it take their bays first
                 ulong done = agent.StandingUntil != 0 ? math.max(agent.StandingUntil, now) // stood in the lane while it unloaded
                     : handled ? m_HandledDone
-                    : agent.Arrived ? Handle(SiteOf(v.ToFirm, v.LinkId, v.To), v.To, v.Load, v.Cargo, InWindow(v.Load.Vehicle, v.To, now), out _, out _, StockAboard(agent.Id))
+                    : agent.Arrived ? Handle(SiteOf(v.ToFirm, v.LinkId, v.To), v.To, v.Load, v.Cargo, InWindow(v.Load.Vehicle, v.To, now), out _, out _, StockAboard(agent.Id), PaceOf(agent.Id, v))
                     : now;
+                // At a bay, not in the lane: m_LastHandling is that of the booking above, or of StandAt's in this same call (#1358).
+                if (agent.StandingUntil == 0 && (handled || agent.Arrived)) StandToUnload(v, agent.Profile, done - m_LastHandling, done);
                 Finish(v.Shipment, LorryGoods(agent.Id), done);
+                FinishWith(agent.Id, done);
             }
         }
 
@@ -1307,7 +1482,8 @@ namespace OpenSquare.Simulation.Traffic
                 return 0;
             }
 
-            ulong done = Handle(SiteOf(v.ToFirm, v.LinkId, v.To), v.To, v.Load, v.Cargo, now, out bool inLane, out _, StockAboard(agent.Id));
+            SettleReckoned(now); // those there before it take their bays first
+            ulong done = Handle(SiteOf(v.ToFirm, v.LinkId, v.To), v.To, v.Load, v.Cargo, now, out bool inLane, out _, StockAboard(agent.Id), PaceOf(agent.Id, v));
             m_HandledAgent = agent.Id;
             m_HandledDone = done;
             if (!inLane || done <= now)
@@ -1315,7 +1491,7 @@ namespace OpenSquare.Simulation.Traffic
                 return 0;
             }
 
-            v.UnloadFrom = now; // stands in its lane while it unloads: a timber lorry's crane works (#943)
+            v.UnloadFrom = now; // stands in its lane while it unloads: a timber lorry's crane works (#943), a livestock lorry's ramp is down (#1365)
             v.UnloadTo = done;
 
             Stats.KerbStands++;
@@ -1450,8 +1626,12 @@ namespace OpenSquare.Simulation.Traffic
             m_Bound = null;
             m_Locator = null;
             m_InTransit.Clear();
+            m_AtBays.Clear();
             m_Remaining.Clear();
             m_Arrivals.Clear();
+            m_ByEstimate.Clear();
+            ForgetSupply(); // its own section comes later (#1694)
+            Air.Clear(); // its own section comes later, and an older save has none (#1421)
             m_Bays.Clear();
             m_Zones.Clear();
             m_ZonesOf = null;
@@ -1499,6 +1679,13 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             ReadBays(r, m_Bays);
+            // Saves from before #2119 have a queue where a road leaves the map. Lorries that had their turn in it keep it: their trips
+            // and arrivals are saved with its times.
+            foreach (long site in new List<long>(m_Bays.Keys))
+            {
+                if (IsRoadLink(site)) m_Bays.Remove(site);
+            }
+
             m_AdoptZones = r.ReadBoolean();
             if (m_AdoptZones)
             {

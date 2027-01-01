@@ -57,6 +57,18 @@ namespace OpenSquare.Core.Freight
         public static readonly PartModel CarGrey = new PartModel("core.freight-parts/freight-car-grey", 4.4f, 1.8f, 1.5f, PartModelFit.Footprint);
         public static readonly PartModel LorryBay = new PartModel("core.freight-parts/freight-lorry-bay", 18f, 4f, 0.06f, PartModelFit.Footprint);
 
+        /// <summary>The ramp animals walk up: along the track at its landing, its slope across, from the back.</summary>
+        public static readonly PartModel LivestockRamp = new PartModel("core.freight-parts/freight-livestock-ramp", 10f, 6f, 2.6f, PartModelFit.Footprint);
+        /// <summary>A pen for 25 head, empty; pens stand edge to edge.</summary>
+        public static readonly PartModel LivestockPen = new PartModel("core.freight-parts/freight-livestock-pen", 8f, 5f, 1.6f, PartModelFit.Footprint);
+        /// <summary>Eight standing cattle; two such groups fill a pen (<see cref="Pens"/>).</summary>
+        public static readonly PartModel Cattle = new PartModel("core.freight-parts/animal-cattle", 3.6f, 4.38f, 1.46f, PartModelFit.Footprint);
+
+        /// <summary>The diamond sign at a place or store marked for dangerous goods (<see cref="Sign"/>).</summary>
+        public static readonly PartModel HazardSign = new PartModel("core.freight-parts/freight-hazard-sign", 0.8f, 0.12f, 2.4f, PartModelFit.Footprint);
+        /// <summary>The bar up a tank's side, as high as its liquid stands.</summary>
+        public static readonly PartModel TankLevel = new PartModel("core.freight-parts/freight-tank-level", 0.5f, 0.1f, 2f, PartModelFit.Rise);
+
         /// <summary>A terminal's gate: two lanes along Z, 11 m across.</summary>
         public static readonly PartModel Gate = new PartModel("core.freight-parts/freight-gate", 6f, 11f, 5.6f, PartModelFit.Footprint);
         /// <summary>The mast that lights a yard.</summary>
@@ -72,7 +84,7 @@ namespace OpenSquare.Core.Freight
             Runway, Portal, TyredPortal, ReachStacker, Container, ContainerRed, ContainerGreen, ContainerGrey, ContainerReefer, DockDoor, DockShed, OpenDock,
             CarRamp, BulkLoader, Conveyor, UnloadingPit, RotaryDumper, GrabCrane, TankRack, GasRack, Tank, TankFood, GasTank, Silo, Stockpile, LogStack,
             SteelHall, HallCrane, Forklift, TrailerModule, Trailer, RollingRamp, RollCage, ParcelLift, ParcelBelt, Car, CarBlue, CarGrey, LorryBay,
-            Gate, Floodlight, BufferStop, HumpTower,
+            Gate, Floodlight, BufferStop, HumpTower, HazardSign, TankLevel, LivestockRamp, LivestockPen, Cattle,
         };
 
         /// <summary>The furthest any piece reaches past its place's edge over the track, metres: a gantry over a place 46 m wide.</summary>
@@ -200,13 +212,31 @@ namespace OpenSquare.Core.Freight
             }
         }
 
+        /// <summary>Animal pens edge to edge, a little stretched to fill their ground, and the cattle in them, two groups a pen.</summary>
+        static void Pens(List<PartPiece> into, float x0, float width, float length, float fill)
+        {
+            const float most = 1.25f, group = 1.95f;
+            int nx = Math.Max(1, (int)((width + 0.001f) / LivestockPen.Width)), nz = Math.Max(1, (int)((length + 0.001f) / LivestockPen.Length));
+            float sx = Math.Min(most, width / nx / LivestockPen.Width), sz = Math.Min(most, length / nz / LivestockPen.Length);
+            float px = LivestockPen.Width * sx, pz = LivestockPen.Length * sz, left = x0 + (width - nx * px) * 0.5f;
+            // Animals are not stretched, only made smaller where the pen is.
+            float s = Math.Min(1f, Math.Min(sx, sz));
+            int groups = Filled(2 * nx * nz, fill);
+            for (int i = 0; i < nx * nz; i++)
+            {
+                float across = left + (i % nx + 0.5f) * px, along = (i / nx + 0.5f - nz * 0.5f) * pz;
+                Add(into, LivestockPen, across, 0f, along, sx, 1f, sz);
+                for (int g = 0; g < 2 && 2 * i + g < groups; g++) Add(into, Cattle, across, 0f, along + (g == 0 ? -group : group) * sz, s, s, s, Scatter(i, g) < 0.5f);
+            }
+        }
+
         static float Clamp(float v, float min, float max) => v < min ? min : v > max ? max : v;
 
         static bool Sized(float length, float width) => length > 0f && width > 0f && !float.IsInfinity(length) && !float.IsInfinity(width);
 
         /// <summary>
         /// Adds the pieces of a place; <paramref name="fill"/>, 0 to 1, is how full its buffer is. None for a kind without
-        /// models: the livestock ramp (#1365) and what airports report (#1421).
+        /// models: what airports report (#1421).
         /// </summary>
         public static void Pieces(LoadingPlaceKind kind, float length, float width, int positions, PlaceFlags flags, float fill, List<PartPiece> into)
         {
@@ -407,6 +437,15 @@ namespace OpenSquare.Core.Freight
 
                     break;
                 }
+                case LoadingPlaceKind.LivestockRamp:
+                {
+                    // One ramp in the middle; on a wide place the pens the animals come from stand behind it.
+                    float sx = Math.Min(1f, width / LivestockRamp.Width), sz = Math.Min(1f, length / LivestockRamp.Length);
+                    Add(into, LivestockRamp, half - LivestockRamp.Width * sx * 0.5f, 0f, 0f, sx, 1f, sz);
+                    float room = width - LivestockRamp.Width;
+                    if (room >= LivestockPen.Width) Pens(into, -half, room, length, fill);
+                    break;
+                }
                 case LoadingPlaceKind.ParcelPlatform:
                 {
                     // At the back of the platform: the lift at one end, the belt along the rest; the cages between them and the 2 m kept clear at the edge.
@@ -435,6 +474,19 @@ namespace OpenSquare.Core.Freight
             }
         }
 
+        /// <summary>
+        /// Whether a place or a store has the sign: it is marked for dangerous goods, or it is a rack or a tank for anything
+        /// but food, which needs no mark.
+        /// </summary>
+        public static bool HasSign(PlaceFlags flags, TankProduct product) => (flags & PlaceFlags.DangerousGoods) != 0 || (product != TankProduct.None && product != TankProduct.Food);
+
+        /// <summary>The sign, at the back corner of its ground, away from the track or the road.</summary>
+        public static void Sign(float length, float width, List<PartPiece> into)
+        {
+            if (!Sized(length, width) || width < 1f || length < HazardSign.Length + 0.2f) return;
+            Add(into, HazardSign, 0.4f - width * 0.5f, 0f, HazardSign.Length * 0.5f + 0.1f - length * 0.5f);
+        }
+
         /// <summary>A heap that covers its ground and stands at its own slope when full, and shrinks all round as it empties.</summary>
         static void Pile(List<PartPiece> into, float across, float width, float length, float fill)
         {
@@ -445,17 +497,22 @@ namespace OpenSquare.Core.Freight
         }
 
         /// <summary>A tank on its ground, as high as its size asks for but never a needle.</summary>
-        static void Round(List<PartPiece> into, in PartModel m, float length, float width, float size, float builtFor)
+        static void Round(List<PartPiece> into, in PartModel m, float length, float width, float size, float builtFor, float fill)
         {
             float side = Math.Min(length, width), s = side / m.Width;
             float tallest = Math.Min(2.2f, 1.6f * side / m.Rise);
-            Add(into, m, 0f, 0f, 0f, s, Math.Min(tallest, Math.Max(0.3f, size / builtFor / (s * s))), s);
+            float high = Math.Min(tallest, Math.Max(0.3f, size / builtFor / (s * s)));
+            Add(into, m, 0f, 0f, 0f, s, high, s);
+            if (fill <= 0f) return;
+            // The shell as the generator builds it: how far its back is from the middle, which of the four food tanks, and the liquid's foot and top.
+            (float back, float along, float foot, float top) = m.Id == TankFood.Id ? (6.67f, 3.9f, 0.8f, 11f) : m.Id == GasTank.Id ? (6.87f, 0f, 0.1f, 9f) : (5.98f, 0f, 0.1f, 9.3f);
+            Add(into, TankLevel, -back * s, foot * high, along * s, s, (top - foot) * high * fill / TankLevel.Rise, s);
         }
 
         /// <summary>
         /// Adds the pieces of a store; <paramref name="size"/> is a silo's or tank's (<see cref="StorageRule.Steps"/>),
-        /// <paramref name="fill"/>, 0 to 1, how full it is: an open store shows it, a closed one does not. None for animal
-        /// pens (#1365).
+        /// <paramref name="fill"/>, 0 to 1, how full it is: an open store shows it, a tank by the bar up its side, a silo and a shed
+        /// not at all.
         /// </summary>
         public static void Pieces(FreightStorageKind kind, float length, float width, int size, TankProduct product, float fill, List<PartPiece> into)
         {
@@ -498,10 +555,10 @@ namespace OpenSquare.Core.Freight
                     break;
                 }
                 case FreightStorageKind.Tank:
-                    Round(into, product == TankProduct.Food ? TankFood : product == TankProduct.Gas ? GasTank : Tank, length, width, size, 1_000f);
+                    Round(into, product == TankProduct.Food ? TankFood : product == TankProduct.Gas ? GasTank : Tank, length, width, size, 1_000f, fill);
                     break;
                 case FreightStorageKind.GasTank:
-                    Round(into, GasTank, length, width, size, 1_000f);
+                    Round(into, GasTank, length, width, size, 1_000f, fill);
                     break;
                 case FreightStorageKind.Shed:
                     Sections(into, DockShed, length, 0f, 0f, width / DockShed.Width, Clamp(width / 8f, 0.5f, 1f));
@@ -511,6 +568,9 @@ namespace OpenSquare.Core.Freight
                     break;
                 case FreightStorageKind.LogDeck:
                     Bays(into, LogStack, -half, width, length, 3.8f, 7f, fill);
+                    break;
+                case FreightStorageKind.Pen:
+                    Pens(into, -half, width, length, fill);
                     break;
                 case FreightStorageKind.TrailerPark:
                     // 125 m2 a trailer with its share of the aisles.

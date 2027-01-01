@@ -219,7 +219,24 @@ namespace OpenSquare.UI
                 view.Add(row);
             }
 
+            if (at.Kind == NamedLineKind.Helicopter && OutgrownWarning(em, at.Pad) is string warning) view.Note(Translations.T(warning));
+
             Departures(em, calling, view);
+        }
+
+        /// <summary>The warning of a pad the town has closed in on while a line flies there that no new one could be (#1728), or null.</summary>
+        static string OutgrownWarning(EntityManager em, long padId)
+        {
+            HeliShuttleSystem helicopters = HeliShuttleSystem.Of(em.World);
+            if (helicopters == null || !helicopters.Pads(em, out _).TryGetValue(padId, out HeliPad pad)) return null;
+            foreach (HeliLine l in helicopters.Lines.Lines)
+            {
+                if (l.FromPad != padId && l.ToPad != padId) continue;
+                // Its other pad has a card of its own.
+                if (HeliLineSet.OutgrownWarning(l, id => id == padId ? pad : (HeliPad?)null, id => TransportContent.Current.Helicopters.Find(id)) is string warning) return warning;
+            }
+
+            return null;
         }
 
         static IconKind IconOf(NamedLineKind kind) => kind switch

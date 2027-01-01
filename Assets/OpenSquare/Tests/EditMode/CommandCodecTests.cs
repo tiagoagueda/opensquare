@@ -167,7 +167,11 @@ namespace OpenSquare.Tests
                 new LaneSpec(LaneType.Driving, LaneDirection.Backward, 3.5f),
                 new LaneSpec(LaneType.Driving, LaneDirection.Forward, 3.25f),
             });
-            var shape = new RoadShape(default, 1.5f, 4f) { Walls = true };
+            var shape = new RoadShape(default, 1.5f, 4f)
+            {
+                Walls = true,
+                Tunnel = new TunnelWish { Form = TunnelForm.FlatArch, Mooring = TunnelMooring.Pontoons, PortalEnd = TunnelPortalKind.Hood, HoodEnd = 40f, InStreetStart = true },
+            };
             var command = new BuildRoadCommand(curve, TerraformContext.Game, section, RoadVerticalMode.ConstantSlopeGraded, DigMethod.CutAndCover, TunnelLayout.Auto, shape)
             {
                 Issuer = 5, // not sent: ApplyCommandsSystem sets it from the frame for every issuer but the rules
@@ -185,6 +189,7 @@ namespace OpenSquare.Tests
             Assert.That(back.Vertical, Is.EqualTo(RoadVerticalMode.ConstantSlopeGraded));
             Assert.That(back.Shape.EndElevation, Is.EqualTo(4f));
             Assert.That(back.Shape.Walls, Is.True, "retaining walls instead of slopes travel with the road (#571)");
+            Assert.That(back.Shape.Tunnel.Same(shape.Tunnel), Is.True, "what the player asks of its tunnels too (#1679)");
             Assert.That(back.Dig, Is.EqualTo(DigMethod.CutAndCover));
             Assert.That(back.Context, Is.EqualTo(TerraformContext.Game));
             Assert.That(back.Reason, Is.Null);
@@ -266,6 +271,18 @@ namespace OpenSquare.Tests
 
             // What Apply works out is worked out on each machine's own copy.
             Assert.That((back.Added, back.Reason, back.Part.Reason, back.Part.CostCents), Is.EqualTo((0, (string)null, (string)null, 0L)));
+        }
+
+        [Test]
+        public void TheAirCargoCommandsTravelAndKeepToTheirLimits()
+        {
+            SetAirportCargoRoomCommand room = Sent(new SetAirportCargoRoomCommand(3, 12, AirportPartKind.Vault, 500, true));
+            Assert.That((room.Number, room.ShedId, room.Kind, room.M2, room.Editor), Is.EqualTo((3, 12, (int)AirportPartKind.Vault, 500, false)));
+            SetAirportCargoCommand grade = Sent(new SetAirportCargoCommand(3, 12, CargoGrade.Automated, true));
+            Assert.That((grade.Number, grade.ShedId, grade.Grade, grade.Editor), Is.EqualTo((3, 12, 2, false)));
+            AssertRefusedOnTheWire(new SetAirportCargoRoomCommand(3, 12, AirportPartKind.CargoShed, 500, false), "a shed is no room");
+            AssertRefusedOnTheWire(new SetAirportCargoRoomCommand(3, 12, AirportPartKind.Vault, 2_000_000_000, false), "a vault as large as a city");
+            AssertRefusedOnTheWire(new SetAirportCargoCommand(3, 12, (CargoGrade)7, false), "no such grade");
         }
 
         [Test]

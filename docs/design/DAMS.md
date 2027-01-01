@@ -10,9 +10,10 @@ points are marked **Open**. Issues: #392 to #401 (table at the end).
   `Core/Terrain/WaterSource.cs`: "it does not change in play"); water that
   changes in play goes in a layer over it (#392, built). Reservoirs
   imported from OpenStreetMap (`landuse=reservoir`, see
-  [MAPS.md](../MAPS.md)) are lakes; the dam that holds them is not an object.
+  [MAPS.md](../MAPS.md)) are lakes; those joined to a mapped dam or weir
+  become working dams ("Real maps" below, #400).
 - River flow was one figure a month for the whole map
-  (`StandInClimate.RiverFlowPermille`); since #393 each stretch of river
+  (`RiverRegime` since #1819); since #393 each stretch of river
   has its own (below), and the monthly figure is left for maps without river
   lines and for rivers coming in from beyond the map. It drives the producers with
   `OutputProfile.RiverFlow` in `UtilityCatalog.cs`: `power.small_hydro`
@@ -375,9 +376,20 @@ southern-hemisphere rule curves.
   `power.small_hydro` or `power.pumped_storage` placed within 800 m of a
   dam's wall (`HydroPower.PowerhouseReachM`, plus half its size) works at
   that dam (`HydroSession.Link`, each solve); it joins the grid through its
-  transformer point as any plant. Away from every dam the plants keep their
-  stand-ins (large hydro a lake's season, small hydro the free river's
-  flow, pumped storage its type's 320 MWh), so older towns keep working.
+  transformer point as any plant.
+- **No dam, no station (#1813).** Large hydro and pumped storage
+  (`HydroPower.NeedsDam`) are refused where no dam, built or being built,
+  stands within that reach. One that has none (a game saved before the rule, or
+  its dam was taken away) gives nothing from the next solve, and a notice
+  names it and says why, once for each (damage that puts it out of use for a while does not bring the notice again). Small hydro stands by a river and,
+  away from a dam, runs on the free river (see below). Without a map (tests)
+  the plants keep their stand-ins.
+- **Plants at one dam share its water (#1813)**, by the largest flow their
+  turbines take (`HydroSession.Share`): the stations on the reservoir share
+  what its account lets the turbines have (and pumped storage the volume it
+  holds), the run-of-river plants what the dam lets down the river. Water
+  that fell through a station's turbines is not counted again for the
+  run-of-river plants beside it.
 - **Head and flow.** Head = the reservoir's level less the tailwater: the
   dam's bed, or the powerhouse's own ground where it stands lower down the
   valley (a penstock gives more head). Power = 9 810 × flow × head ×
@@ -399,8 +411,15 @@ southern-hemisphere rule curves.
 - **Run-of-river (small hydro).** At a dam (a weir, or a storage dam's
   compensation flow) its share is what the dam let down the river, less
   seepage, up to its largest flow, across the head (`RunOfRiverPermille`);
-  it draws nothing of its own. While the dam is built the river runs free
-  and the plant reads it as before.
+  it draws nothing of its own. While the dam is being built the river runs
+  free and the plant reads it as one away from a dam.
+- **Small hydro on a free river (#1813).** Its head is the river's own fall
+  over the 1 km above it, along the river line (`RiverFall`, on the map's
+  water or ground before any work), and 2 m of its own weir (the low end of
+  ESHA's low-head range). The plants on a stretch share 70 % of its flow. So
+  2 MW takes about 22 m³/s falling 15 m, and over 90 m³/s on a flat river.
+  With neither a river's line within 150 m of its edge nor a dam in reach a new one is refused, and one from an
+  older save gives nothing, with a notice.
 - **Pumped storage.** At a dam `PowerStorage.EnergyRatingWh` is the live
   volume (full less dead storage) across the head at full level, generated
   back, and the energy it holds (`PowerStorage.StoredWhAt`) is the water
@@ -426,7 +445,7 @@ southern-hemisphere rule curves.
 
 Not yet: the powerhouse is not drawn as a part of the dam (it is the plant
 placed near the wall) nor tied to a particular dam when two walls are in
-reach (the nearest wins); `power.small_hydro` is not yet limited to weirs;
+reach (the nearest wins);
 pumped storage's lower reservoir is the river at the dam (not a second
 reservoir or dam), and its turbines are halved below the rule curve like
 any other (set its dam to manual to swing it freely); pumped storage is not
@@ -539,7 +558,9 @@ Schemes are drawn on the map as light blue bands (`NetworkLinesView`), and
   dam's order of purposes (after drinking water and the minimum flow by
   default) down to the dead storage; the next day `TakeSupply` reads what
   the draw got (`SuppliedM3s`). A river intake takes up to half of what the
-  river carries above its minimum flow (`RiverTakePermille`), as a
+  river carries above its minimum flow (`RiverTakePermille`), never more than
+  the towns' intakes on that stretch leave of it, so together they keep the
+  minimum (#1813); schemes on one stretch share it by what they need. It is a
   `RiverExchange` from the utility solve (`IrrigationSession.AddRiverTakes`).
   Irrigation water is used up as far as the river goes: no return flow to
   the river yet. **The ground water** gets some back (issue #583,
@@ -667,7 +688,8 @@ site, chooses it (`ChooseDamVillageCommand`, `utilities.build` or
 full level by 3 m, within 6 km of the wall, for as many homes as households
 live below the water (or, while the wall rises, below its full level within
 the reservoir's reach) plus those resettled still without a home; its reach
-is room for 600 m² a home (120 to 600 m round the site). Chosen again until
+is room for 600 m² a home (120 to 600 m round the site). A site whose land
+reaches into an airport's grounds is refused, as nothing is built there (#1728). Chosen again until
 its homes are started. Then, as one project paid with the dam
 (`dams:resettlement` for the municipality's, the state's own otherwise):
 its land is planned residential and zoned for houses, a street is laid
@@ -756,10 +778,29 @@ see [SAVES.md](../SAVES.md)).
   cheapest that fits, and never a weir for a mapped dam. A dam that still
   cannot be planned (its ends do not reach the banks within 400 m, no
   valley behind it) is logged and its water stays a lake.
+- **Held to its lake** (`MapLakeHold`, `Core/Terrain/Import/MapLakeHold.cs`):
+  a mapped lake at its mapped level can have a second low shore the map has
+  no wall for, or the elevation model shows a shore lower than it is
+  (Storavatnet in Bergen: 146.0 m, with ground of 140 m to 142 m along a gap
+  of about 100 m in the west; its reservoir ran out there to the sea, 3,386 ha
+  for a lake of 14.7 ha). So the plan floods the real ground and compares it
+  with the map's own water (`TerrainMap.FixedWaterSample`): when more than
+  1 ha and more than a quarter of the lake's area lies on land that is dry on
+  the map, or over water more than 3 m below the full level (the two levels
+  are seldom equal: the freeboard follows the planned wall, a pond's water its
+  lowest rim), the low samples around the lake become its closed shore
+  (`Dam.Shore`), a barrier as the wall is one but without a structure or a
+  cost, and the area, volume and stand-in river are measured again inside it.
+  A reservoir that keeps to its lake is not touched, and the player's own dams
+  never are. Where there is no mapped lake to hold it to, the dam is not made:
+  it stands as the map's ground, its water stays a lake, and it holds nothing.
 - **Placed** (`MapDamSession.PlaceOnce`): once per game, finished and full
   (`DamWorks.Add(plan, now - BuildDays, startFull: true)`, so the next step
-  makes its reservoir body full and `Operating`; the rule curve then brings
-  it to the target of the season within days). One working dam per
+  makes its reservoir body and `Operating`), then set just above its
+  season's target (`OsmDams.StartOnItsRules`, a share of the reservoir as the
+  game's ground, with its shore detail, makes it; one that saves its water, or is
+  worked by hand, stays full), so a new city does not begin with every
+  reservoir letting its flood space down the river. One working dam per
   reservoir: where several are mapped on one water (a main dam and saddle
   dams) the highest is planned, the others are left to the map's ground.
   Owner, upkeep and fines as for any dam: a large dam where the ruleset gives
@@ -769,7 +810,14 @@ see [SAVES.md](../SAVES.md)).
   parts.
 - **Older maps and games:** a map imported before has no `dams.bin` and
   keeps its lakes (importing it again adds the dams); a game saved before
-  (no `utilities.map-dams`) keeps its lakes too.
+  (no `utilities.map-dams`) keeps its lakes too. A game saved while its
+  mapped reservoirs could still spread (version 1 of `utilities.map-dams`)
+  has them looked at once, at its first step (`MapDamSession.HoldToLakes`):
+  one that spread goes back to its lake, and one whose lake lay under that
+  flood, and so held nothing, is filled to its season's target
+  (`MapLakeHold.Repair`). A dam is taken away only when its reservoir lies
+  over more than 10 ha of dry land and has no lake to go back to; the player
+  gets a notice, and the map's water stays.
 
 - **An irrigation outlet** (issue #582): a dam mapped for irrigation gets an
   irrigation scheme fed from its outlet (#398, `MapDamSession.PlaceIrrigation`),
@@ -937,7 +985,10 @@ source ids of their own, `DamAlerts.IsDamZone`):
   400 m either side by how deep the water over the banks would stand
   (0.35 · Q^0.4 of what is beyond twice the mean), heard by the alerts' share
   (no sirens). Lifted with "Dam release over" once the release falls under
-  twice the mean.
+  twice the mean. Under 1 m³/s (`DamAlerts.LeastReleaseM3s`) nothing is said
+  or forecast: many times a brook is still a brook. A warning that stands is
+  lifted under 0.5 m³/s, so a release about 1 m³/s is one warning. A zone's outline is that
+  of all its stations together (`ZoneOutline`), not a ring for each.
 - **A failing dam**: an embankment overtopped and worn a quarter away, or a
   concrete wall with a metre of water over its crest, has the whole valley
   its break would flood evacuated ("Dam failing", each station as wide as its
@@ -952,15 +1003,17 @@ source ids of their own, `DamAlerts.IsDamZone`):
   so a river's plain (#580) and a dam's valley stand until whoever ordered
   them lifts them.
 
-- **A day ahead**: each step the weather outlook for tomorrow
-  (`WeatherOutlook.TryForDay`, a plain function of the saved weather) gives
-  the day's rain; the flood it would bring to each dam
-  (`DamAlerts.ForecastPeakM3s`: the mean plus a quarter to six tenths of the
-  rain running off the catchment, by how wet the ground is, peaking at twice
-  the day's average) makes a large release likely when it is three times the
-  mean or more and either the gates open ahead of floods or its water above
-  the mean is more than the room left in the reservoir. Then "Dam release
-  forecast", once for that day (`DamSafety.ForecastDay`, saved).
+- **A day ahead**: each time the rivers have moved on they are run on over
+  the weather until tomorrow is over (`RiverFlowSession.Ahead`), which gives
+  each dam's own inflow to come; its reservoir's account is run on with it on
+  a copy (`DamAlerts.PeakReleaseM3s`: the rules' release, the draws, the
+  gates and the spillway; dams on one stretch in order, each taking what the
+  one above lets out). When what it lets down the river tomorrow passes
+  the measure of the release alert itself (three times the mean and
+  1 m³/s), "Dam release forecast", once for that day
+  (`DamSafety.ForecastDay`, saved). A flood the reservoir has room for is no
+  release, and a dam that no river of the map runs into has a steady inflow,
+  so none is forecast for it.
 - **Roads closed ahead of the water**: the roads whose middle lies where a
   failing dam's break would reach within half an hour, or where a break's
   wave arrives within half an hour until its water has gone, are closed

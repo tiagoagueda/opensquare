@@ -94,9 +94,9 @@ namespace OpenSquare.Presentation.Transport
             foreach (Drawn d in m_Parts)
             {
                 // The part's own model first: while it is missing or loading, the box stands for the whole part.
-                if (catalog != null && d.Count > 0 && Draw(catalog, m_Pieces[d.First]))
+                if (catalog != null && d.Count > 0 && Draw(catalog, m_Pieces[d.First], d.Glass))
                 {
-                    for (int i = d.First + 1; i < d.First + d.Count; i++) Draw(catalog, m_Pieces[i]);
+                    for (int i = d.First + 1; i < d.First + d.Count; i++) Draw(catalog, m_Pieces[i], d.Glass);
                     continue;
                 }
 
@@ -104,10 +104,13 @@ namespace OpenSquare.Presentation.Transport
             }
         }
 
-        static bool Draw(AssetCatalog catalog, (string id, Matrix4x4 world) piece)
+        /// <summary>Draws a piece; a section of screen doors as far open as the doors of the train beside it (#1679).</summary>
+        static bool Draw(AssetCatalog catalog, (string id, Matrix4x4 world) piece, bool screenDoors)
         {
             CatalogAsset asset = catalog.Find(piece.id);
-            return asset != null && AssetModels.Draw(asset.Key, piece.world);
+            if (asset == null) return false;
+            float open = screenDoors ? ScreenDoorOpening.Of((float3)(Vector3)piece.world.GetColumn(3), Traffic.TrafficPresenter.StandingTrains) : 0f;
+            return open > 0f ? AssetModels.Draw(asset.Key, piece.world, new ModelPose(0, open)) : AssetModels.Draw(asset.Key, piece.world);
         }
 
         /// <summary>A piece's matrix in its part's axes: moved, turned half round if it says so, stretched.</summary>

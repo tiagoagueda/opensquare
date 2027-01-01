@@ -72,12 +72,11 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 data.Id = Unclashed(data.Id, packageId);
                 var problems = new List<string>();
-                CrossSection section = ToCrossSection(data, problems);
-                List<RoadSupplement> starter = ToStarter(data, problems);
-                if (section != null && starter != null)
+                CrossSection section = Build(data, problems, out List<RoadSupplement> starter);
+                if (problems.Count == 0)
                 {
-                    problems.AddRange(RoadPresets.Register(section, starter));
-                    if (problems.Count == 0) RoadPresets.NotePackage(data.Id, packageId);
+                    RoadPresets.Register(section, starter);
+                    RoadPresets.NotePackage(data.Id, packageId);
                 }
 
                 Report(where, data.Id, problems, errors, ref count);
@@ -91,6 +90,70 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             return count;
+        }
+
+        /// <summary>The cross-section and starter lines of a preset, with everything that stops the game from taking it in <paramref name="problems"/>.</summary>
+        static CrossSection Build(RoadPresetData data, List<string> problems, out List<RoadSupplement> starter)
+        {
+            CrossSection section = ToCrossSection(data, problems);
+            starter = ToStarter(data, problems);
+            if (section != null && starter != null) problems.AddRange(RoadPresets.ProblemsOf(section));
+            return section;
+        }
+
+        /// <summary>
+        /// Reads a package's preset files as <see cref="Load"/> does, but registers nothing, so it may run on any
+        /// thread (package verification, issue #1681). What the game would refuse goes to <paramref name="errors"/>
+        /// in the loader's words; a railway only the ruleset in force refuses goes to <paramref name="warnings"/>,
+        /// as another ruleset may take it. A listed file that is missing is left to the caller.
+        /// </summary>
+        public static void Check(ModPackage package, List<string> errors, List<string> warnings)
+        {
+            foreach (string path in package.Manifest.Roads)
+            {
+                string where = $"{package.Id}: {path}";
+                var roads = new List<RoadPresetData>();
+                var rails = new List<RailCrossSection>();
+                try
+                {
+                    if (!package.Exists(path)) continue;
+                    RoadPresetFile.Parse(where, package.ReadText(path), roads, rails, errors);
+                }
+                catch (ModException e)
+                {
+                    errors.Add($"{where}: {e.Message}");
+                    continue;
+                }
+
+                int sound = 0;
+                foreach (RoadPresetData data in roads)
+                {
+                    var problems = new List<string>();
+                    Build(data, problems, out _);
+                    Report(where, data.Id, problems, errors, ref sound);
+                }
+
+                foreach (RailCrossSection rail in rails)
+                {
+                    List<string> problems = rail.Validate();
+                    Report(where, rail.Id, problems, errors, ref sound);
+                    if (problems.Count == 0) Report(where, rail.Id, rail.Validate(RailRules.Current), warnings, ref sound);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The one road of a cross-section written as preset text, as a blueprint keeps it (<c>section</c>), laid out for
+        /// right-hand traffic; null when the text is not one sound road.
+        /// </summary>
+        public static CrossSection FromText(string text)
+        {
+            var roads = new List<RoadPresetData>();
+            var problems = new List<string>();
+            RoadPresetFile.Parse("blueprint", text, roads, new List<RailCrossSection>(), problems);
+            if (problems.Count > 0 || roads.Count != 1) return null;
+            CrossSection made = ToCrossSection(roads[0], problems);
+            return problems.Count == 0 ? made : null;
         }
 
         /// <summary>

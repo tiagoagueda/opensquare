@@ -11,12 +11,15 @@ using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Services;
+using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Zoning;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
+using AirportBook = OpenSquare.Core.Air.AirportBook;
 
 namespace OpenSquare.Presentation.Terrain
 {
@@ -28,8 +31,9 @@ namespace OpenSquare.Presentation.Terrain
     /// (<see cref="TerrainMap.GeneratedCover"/>); on real maps the import's <c>cover</c> layer, or Natural and
     /// Protected land in the plan where an older map has none. Only natural and protected land is drawn, and open
     /// land not yet planned gets a lone tree now and then. Trees follow their stands (<see cref="ForestStands"/>):
-    /// young ones small, felled ones gone. Roads, buildings, services and placed things hide the trees where they
-    /// stand (<see cref="GroundClearing"/>); building does not fell the stand.
+    /// young ones small, felled ones gone. Roads, buildings, services, airports and placed things hide the trees where
+    /// they stand (<see cref="WoodlandWorks.AddEverything"/>, the same ground the stands lose). A wood on land planned for
+    /// something else stays drawn until it is built on (issue #1823).
     /// The map is drawn in blocks of <see cref="BlockSize"/> metres, each two still model sets (one tree in three
     /// out to <see cref="WoodsLayout.FarDistance"/>, the rest to <see cref="WoodsLayout.NearShare"/> of it, both
     /// set by the graphics detail), filled a few at a time, nearest first, and filled again when what they show
@@ -42,9 +46,6 @@ namespace OpenSquare.Presentation.Terrain
 
         /// <summary>How long filling blocks and the tint may take a frame, milliseconds.</summary>
         const double BudgetMs = 3.0;
-
-        /// <summary>How far round roads, buildings and services the trees stand back, metres.</summary>
-        const float RoadMargin = 2.5f, BuildingMargin = 2f;
 
         sealed class Block
         {
@@ -69,14 +70,20 @@ namespace OpenSquare.Presentation.Terrain
         Biome m_Biome;
         int m_AssetCatalog = -1;
         uint m_Plan = uint.MaxValue, m_Ground = uint.MaxValue, m_Stands = uint.MaxValue;
-        uint m_Roads = uint.MaxValue, m_Buildings = uint.MaxValue, m_Services = uint.MaxValue, m_Placed = uint.MaxValue;
+        uint m_Roads = uint.MaxValue, m_Buildings = uint.MaxValue, m_Services = uint.MaxValue, m_Placed = uint.MaxValue, m_Airports = uint.MaxValue;
+        int m_Terminals = int.MinValue;
+        int m_Ways;
+        ulong m_Facilities = ulong.MaxValue;
+        AirportBook m_AirportBook;
         readonly uint[][] m_Keys = new uint[6][];
 
         // The tint: one texel per TintCell metres, filled a few rows a frame.
         Texture2D m_Tint;
         Color32[] m_TintPixels;
         float m_TintCell;
-        int m_TintRow = -1, m_TintGeneration = -1;
+        int m_TintRow = -1, m_TintEnd;
+        ForestStands m_StandsSeen;
+        readonly List<LayerArea> m_Areas = new List<LayerArea>();
 
         static readonly int s_CoverActive = Shader.PropertyToID("_OsCoverActive");
         static readonly int s_CoverRect = Shader.PropertyToID("_OsCoverRect");
@@ -125,7 +132,8 @@ namespace OpenSquare.Presentation.Terrain
             m_TintPixels = null;
             m_TintRow = -1;
             m_Plan = m_Ground = m_Stands = uint.MaxValue;
-            m_Roads = m_Buildings = m_Services = m_Placed = uint.MaxValue;
+            m_Roads = m_Buildings = m_Services = m_Placed = m_Airports = uint.MaxValue;
+            m_Terminals = int.MinValue;
             Shader.SetGlobalFloat(s_CoverActive, 0f);
         }
 
@@ -155,16 +163,35 @@ namespace OpenSquare.Presentation.Terrain
             uint standsRevision = stands?.Revision ?? 0u;
             if (plan != m_Plan || ground != m_Ground || standsRevision != m_Stands)
             {
-                if (plan != m_Plan) m_TintRow = 0; // the tint follows the plan
+                // The tint follows the plan and the woods; some stands felled change only their own rows (issue #1823).
+                if (plan != m_Plan || stands == null || m_Stands == uint.MaxValue) TintAgain(0, int.MaxValue);
+                else if (standsRevision != m_Stands)
+                {
+                    if (stands != m_StandsSeen || !stands.ChangedSince(m_Stands, m_Areas)) TintAgain(0, int.MaxValue);
+                    else
+                    {
+                        foreach (LayerArea a in m_Areas) TintAgain((int)((a.MinZ - map.Definition.Min.y) / m_TintCell) - 1, (int)((a.MaxZ - map.Definition.Min.y) / m_TintCell) + 1);
+                    }
+                }
+
                 m_Plan = plan;
                 m_Ground = ground;
                 m_Stands = standsRevision;
+                m_StandsSeen = stands;
                 changed = true;
             }
 
             uint roads = RoadVersion(em), buildings = BuildingPlacement.Version(em), services = ServiceBuildings.Version(em), placed = PlacedAssets.Version(em);
-            if (roads != m_Roads || buildings != m_Buildings || services != m_Services || placed != m_Placed)
+            AirportBook book = AirportSystem.Of(em.World)?.Book;
+            uint airports = book?.Revision ?? 0u;
+            ulong facilities = WoodlandWorks.FacilitiesVersion(em);
+            if (roads != m_Roads || buildings != m_Buildings || services != m_Services || placed != m_Placed || airports != m_Airports || book != m_AirportBook || m_Terminals != FreightQueries.Version || m_Ways != Transport.TerminalGroundView.WaysVersion || facilities != m_Facilities)
             {
+                m_Facilities = facilities;
+                m_Terminals = FreightQueries.Version;
+                m_Ways = Transport.TerminalGroundView.WaysVersion;
+                m_Airports = airports;
+                m_AirportBook = book;
                 m_Roads = roads;
                 m_Buildings = buildings;
                 m_Services = services;
@@ -206,56 +233,8 @@ namespace OpenSquare.Presentation.Terrain
         void Clear(TerrainMap map, EntityManager em)
         {
             m_Clearing.Clear();
-            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>()))
-            using (NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp))
-            using (NativeArray<RoadSegment> segments = q.ToComponentDataArray<RoadSegment>(Allocator.Temp))
-            {
-                for (int i = 0; i < segments.Length; i++)
-                {
-                    RoadSegment s = segments[i];
-                    float half = SegmentCrossSection.HalfWidth(em, entities[i]) + RoadMargin;
-                    int pieces = math.clamp((int)math.ceil(s.Length / 30f), 1, 128);
-                    float3 from = s.Curve.Position(0f);
-                    for (int p = 1; p <= pieces; p++)
-                    {
-                        float3 to = s.Curve.Position(p / (float)pieces);
-                        m_Clearing.AddSegment(from.x, from.z, to.x, to.z, half);
-                        from = to;
-                    }
-                }
-            }
-
-            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Building>()))
-            using (NativeArray<Building> buildings = q.ToComponentDataArray<Building>(Allocator.Temp))
-            {
-                for (int i = 0; i < buildings.Length; i++)
-                {
-                    Building b = buildings[i];
-                    Rect2 r = b.Plot.HalfSize.x > 0f && b.Plot.HalfSize.y > 0f ? b.Plot : b.Footprint;
-                    if (r.HalfSize.x > 0f && r.HalfSize.y > 0f)
-                        m_Clearing.AddRect(r.Centre.x, r.Centre.y, r.HalfSize.y + BuildingMargin, r.HalfSize.x + BuildingMargin, r.Forward.x, r.Forward.y);
-                }
-            }
-
-            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<ServiceBuilding>()))
-            using (NativeArray<ServiceBuilding> services = q.ToComponentDataArray<ServiceBuilding>(Allocator.Temp))
-            {
-                for (int i = 0; i < services.Length; i++) ClearAsset(services[i].AssetKey, services[i].Position, services[i].Yaw, 1f, 0f);
-            }
-
-            foreach (PlacedAsset a in PlacedAssets.All(em)) ClearAsset(a.AssetKey, a.Position, a.Yaw, a.SizeFactor, 25f);
-        }
-
-        /// <summary>Hides the trees under a model at a place: its width and depth, turned with it; none smaller than <paramref name="minArea"/> m² (a bench, a planted tree).</summary>
-        void ClearAsset(uint key, float2 position, float yaw, float size, float minArea)
-        {
-            AssetDefinition definition = AssetCatalog.Current?.Find(key)?.Definition;
-            if (definition == null) return;
-            float s = size > 0f ? size : 1f;
-            float width = (float)definition.WidthMetres * s, depth = (float)definition.DepthMetres * s;
-            if (width * depth < minArea || width <= 0f || depth <= 0f) return;
-            float radians = math.radians(yaw);
-            m_Clearing.AddRect(position.x, position.y, depth * 0.5f + BuildingMargin, width * 0.5f + BuildingMargin, math.sin(radians), math.cos(radians));
+            WoodlandWorks.AddEverything(em, map, m_Clearing, plants: true);
+            Transport.TerminalGroundView.ClearWays(m_Clearing); // lorries' ways are only drawn (#2068): the stands know nothing of them
         }
 
         static uint RoadVersion(EntityManager em)
@@ -266,17 +245,22 @@ namespace OpenSquare.Presentation.Terrain
 
         // ---------- The cover ----------
 
-        /// <summary>What a point shows: its cover where the plan keeps it natural, a lone tree's open land where nothing is planned yet, else water (nothing).</summary>
-        static LandCoverKind CoverAt(TerrainMap map, CategoryLayer coverLayer, float x, float z)
+        /// <summary>What a point shows: its cover where the plan keeps it natural or its wood still stands, a lone tree's open land where nothing is planned yet, else water (nothing).</summary>
+        static LandCoverKind CoverAt(TerrainMap map, CategoryLayer coverLayer, ForestStands stands, float x, float z)
         {
             var p = new float2(x, z);
-            byte plan = map.LandUsePlan.At(p);
-            bool natural = plan == (byte)LandUse.Natural || plan == (byte)LandUse.Protected;
+            CategoryLayer landUse = map.LandUsePlan;
+            byte plan = landUse.At(p);
+            bool natural = LandCover.IsWild(plan);
+            // Real grassland (issue #1824): grass with a lone tree now and then, no wood.
+            if (natural && TerrainMap.TreePlanAt(landUse, coverLayer, p) == LandCover.Grassland) return LandCoverKind.Open;
+            // Planned for something else, but the wood still stands (issue #1823).
+            if (!natural) natural = stands != null && stands.StandsAt(x, z, out _) && TerrainMap.WoodedAt(landUse, map.CoverForTrees, stands, p);
             if (!natural && plan != (byte)LandUse.Unplanned) return LandCoverKind.Water;
             LandCoverKind kind;
             GeneratedLandUseSource generated = map.GeneratedCover;
             if (generated != null) kind = generated.CoverAt(x, z);
-            else if (coverLayer != null && coverLayer.At(p) is byte value && value > 0) kind = (LandCoverKind)(value - 1);
+            else if (coverLayer != null && coverLayer.At(p) is byte value && value > 0) kind = LandCover.KindOf(value);
             else kind = natural ? LandCoverKind.Woods : LandCoverKind.Open;
             if (natural) return kind == LandCoverKind.Open || kind == LandCoverKind.Water ? LandCoverKind.Woods : kind;
             return kind == LandCoverKind.Open ? LandCoverKind.Open : LandCoverKind.Water;
@@ -335,7 +319,7 @@ namespace OpenSquare.Presentation.Terrain
                 float cx = x0 + ci * WoodsLayout.Cell, cz = z0 + cj * WoodsLayout.Cell;
                 float mx = cx + WoodsLayout.Cell * 0.5f, mz = cz + WoodsLayout.Cell * 0.5f;
                 if (mx < d.Min.x || mz < d.Min.y || mx > d.Min.x + d.Width || mz > d.Min.y + d.Length) continue;
-                LandCoverKind kind = CoverAt(map, coverLayer, mx, mz);
+                LandCoverKind kind = CoverAt(map, coverLayer, stands, mx, mz);
                 if (kind == LandCoverKind.Water) continue;
                 float growth = -1f;
                 bool broadleaf = ((((int)math.floor(cx / 64f) * 73856093) ^ ((int)math.floor(cz / 64f) * 19349663)) & 1) == 0;
@@ -351,8 +335,9 @@ namespace OpenSquare.Presentation.Terrain
                 {
                     uint[] keys = m_Keys[(int)plant.Role];
                     if (keys == null || keys.Length == 0 || m_Clearing.Covers(plant.X, plant.Z)) continue;
+                    if (stands != null && stands.IsBuiltOver(plant.X, plant.Z)) continue; // felled for something: nothing grows there yet (#1823)
                     float y = map.HeightAt(new float2(plant.X, plant.Z));
-                    if (y < d.SeaLevel + 0.3f) continue;
+                    if (y < d.SeaLevel + DryLand.ClearOfShore && !DryLand.PlantsGrow(y - d.SeaLevel, map.WaterSurfaceRound(new float2(plant.X, plant.Z)) - d.SeaLevel)) continue;
                     uint key = keys[plant.Pick % keys.Length];
                     Matrix4x4 m = Matrix4x4.TRS(new Vector3(plant.X, y - 0.15f, plant.Z), Quaternion.Euler(0f, plant.Yaw, 0f), Vector3.one * plant.Scale);
                     (plant.Far ? block.Far : block.Near).Add(key, m);
@@ -396,8 +381,17 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             m_TintPixels = new Color32[w * h];
-            m_TintRow = 0;
+            TintAgain(0, int.MaxValue);
             Shader.SetGlobalFloat(s_CoverActive, 0f);
+        }
+
+        /// <summary>Rows of the tint to fill again, with those still waiting.</summary>
+        void TintAgain(int first, int last)
+        {
+            first = math.max(0, first);
+            int end = last == int.MaxValue ? last : last + 1;
+            m_TintEnd = m_TintRow < 0 ? end : math.max(m_TintEnd, end);
+            m_TintRow = m_TintRow < 0 ? first : math.min(m_TintRow, first);
         }
 
         /// <summary>Fills a few rows of the tint within the frame's budget; uploads it when whole.</summary>
@@ -405,7 +399,7 @@ namespace OpenSquare.Presentation.Terrain
         {
             if (m_TintPixels == null || m_TintRow < 0 || m_Map == null) return;
             MapDefinition d = m_Map.Definition;
-            int w = m_Tint.width, h = m_Tint.height;
+            int w = m_Tint.width, h = math.min(m_Tint.height, m_TintEnd);
             CategoryLayer coverLayer = m_Map.GeneratedCover == null ? m_Map.Layer(LandCover.LayerName) : null;
             ForestStands stands = ForestrySession.Current;
             while (m_TintRow < h && m_Watch.Elapsed.TotalMilliseconds < BudgetMs * 0.5)
@@ -414,7 +408,7 @@ namespace OpenSquare.Presentation.Terrain
                 for (int i = 0; i < w; i++)
                 {
                     float x = d.Min.x + (i + 0.5f) * m_TintCell;
-                    LandCoverKind kind = CoverAt(m_Map, coverLayer, x, z);
+                    LandCoverKind kind = CoverAt(m_Map, coverLayer, stands, x, z);
                     bool broadleaf = stands != null && stands.TryGetAt(x, z, out Stand s) && s.Kind == TreeKind.Broadleaf;
                     m_TintPixels[m_TintRow * w + i] = Tint(kind, broadleaf);
                 }
@@ -427,7 +421,7 @@ namespace OpenSquare.Presentation.Terrain
             m_Tint.SetPixels32(m_TintPixels);
             m_Tint.Apply(false);
             Shader.SetGlobalTexture(s_CoverTex, m_Tint);
-            Shader.SetGlobalVector(s_CoverRect, new Vector4(d.Min.x, d.Min.y, 1f / (w * m_TintCell), 1f / (h * m_TintCell)));
+            Shader.SetGlobalVector(s_CoverRect, new Vector4(d.Min.x, d.Min.y, 1f / (w * m_TintCell), 1f / (m_Tint.height * m_TintCell)));
             Shader.SetGlobalFloat(s_CoverActive, 1f);
         }
 

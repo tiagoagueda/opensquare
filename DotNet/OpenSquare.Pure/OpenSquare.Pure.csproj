@@ -99,6 +99,7 @@
     <Compile Include="$(OsDir)Core\Roads\JunctionPlate.cs" />
     <Compile Include="$(OsDir)Core\Roads\TramKerbs.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSurfaceOrder.cs" />
+    <Compile Include="$(OsDir)Core\Roads\RoadSurfaceLevels.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGroundContact.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadPresetFile.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedRules.cs" />
@@ -156,6 +157,9 @@
     <Compile Include="$(OsDir)Core\Setup\Currency.cs" />
     <Compile Include="$(OsDir)Core\Setup\NameUnits.cs" />
     <Compile Include="$(OsDir)Core\Setup\GameSetup.cs" />
+    <Compile Include="$(OsDir)Core\Setup\DrivingSides.cs" />
+    <Compile Include="$(OsDir)Core\Setup\DrivingSideEdits.cs" />
+    <Compile Include="$(OsDir)Core\Setup\GovernmentGodMode.cs" />
     <Compile Include="$(OsDir)Core\Setup\CareerMilestones.cs" />
     <Compile Include="$(OsDir)Core\Setup\CityImportProgress.cs" />
     <Compile Include="$(OsDir)Core\Sky\*.cs" />
@@ -182,9 +186,11 @@
     <Compile Include="$(OsDir)Core\Zoning\BuildingOwnership.cs" />
     <Compile Include="$(OsDir)Core\Zoning\Expropriation.cs" />
     <Compile Include="$(OsDir)Core\Zoning\LandSale.cs" />
+    <Compile Include="$(OsDir)Core\Zoning\DemolitionRules.cs" />
     <Compile Include="$(OsDir)Core\Zoning\HeritageListing.cs" />
     <Compile Include="$(OsDir)Core\Freight\**\*.cs" />
     <Compile Include="$(OsDir)Core\Zoning\GrowableFit.cs" />
+    <Compile Include="$(OsDir)Core\Zoning\BuildingRoom.cs" />
     <Compile Include="$(OsDir)Core\Transit\**\*.cs" />
     <Compile Include="$(OsDir)Core\People\HomeMoving.cs" />
     <Compile Include="$(OsDir)Core\People\SocialHousing.cs" />
@@ -206,12 +212,18 @@
     <Compile Include="$(OsDir)Core\Terrain\ProceduralSettings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MapLayouts.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MapLayoutSpec.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\MapCode.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\PictureLines.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\MapPictureTones.cs" />
+    <Compile Include="$(OsDir)Core\Setup\MapSurvey.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDrainage.cs" />
     <Compile Include="$(OsDir)Core\Terrain\LandCover.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Vegetation.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Landforms.cs" />
     <Compile Include="$(OsDir)Core\Terrain\LandformField.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundLook.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\DryLand.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\SeaShore.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WoodsLayout.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ContourLabelPlaces.cs" />
     <Compile Include="$(OsDir)Core\People\NeighbourMigration.cs" />
@@ -230,6 +242,7 @@
     <Compile Include="$(OsDir)Core\Traffic\BikeRules.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LorryRules.cs" />
     <Compile Include="$(OsDir)Core\Traffic\MotorcycleRules.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\BusyHour.cs" />
     <Compile Include="$(OsDir)Core\Traffic\MotorcycleFiltering.cs" />
     <Compile Include="$(OsDir)Core\Traffic\IdmMath.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LorryBans.cs" />
@@ -281,9 +294,16 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\ImportResume.cs" />
     <!-- What the land-use import asks for and what the tags mean (#1628); reading the areas is not Unity-free. -->
     <Compile Include="$(OsDir)Core\Terrain\Import\LandUseFeatures.Tags.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\SeasonalWater.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\BuiltData.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealPlots.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmDams.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\MapLakeHold.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\ZoneOutline.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\WaterLevels.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\InlandSea.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\ElevationTiles.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\LithologyMap.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDetail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundRecord.cs" />
@@ -296,9 +316,21 @@
     <Compile Include="$(OsDir)Core\Terrain\PlayWater.Ponds.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.Detail.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Waterworks.Trial.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\TrialGround.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.Locks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.LockWater.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.HandLocks.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\WorksLimits.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\WorksJoins.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\GroundStroke.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\GroundIndex.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\GroundStanding.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\SparedGround.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\GroundRelay.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\MovedGround.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\RoadBed.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\RestoreMoves.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WallPieces.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverFlow.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverMap.cs" />
@@ -306,6 +338,7 @@
     <Compile Include="$(OsDir)Core\Terrain\DamSafety.cs" />
     <Compile Include="$(OsDir)Core\Terrain\DamLosses.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverFloods.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\RiverFloodNews.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Layers\FloodDepth.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Layers\NumberLayer.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Layers\NumberLayerSet.cs" />
@@ -336,9 +369,11 @@
     <Compile Include="$(OsDir)Core\Rules\ScenarioLength.cs" />
     <Compile Include="$(OsDir)Core\Rules\BridgeLock.cs" />
     <Compile Include="$(OsDir)Core\Setup\ScenarioTowns.cs" />
+    <Compile Include="$(OsDir)Core\Setup\ScenarioGrowth.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveFile.cs" />
     <Compile Include="$(OsDir)Core\Saving\CitySaves.cs" />
     <Compile Include="$(OsDir)Core\Saving\NoSaves.cs" />
+    <Compile Include="$(OsDir)Core\Saving\SavesFolder.cs" />
     <Compile Include="$(OsDir)Core\Saving\MapChunk.cs" />
     <Compile Include="$(OsDir)Core\Saving\BoundedRead.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveQueue.cs" />
@@ -350,7 +385,8 @@
     <Compile Include="$(OsDir)Core\Roads\SpeedSignStyles.cs" />
     <Compile Include="$(OsDir)Core\Roads\SignConventions.cs" />
     <Compile Include="$(OsDir)UI\Common\ChartMaths.cs" />
-    <Compile Include="$(OsDir)UI\Common\LatestJob.cs" />
+    <Compile Include="$(OsDir)Core\LatestJob.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\GroundSnapshot.cs" />
     <Compile Include="$(OsDir)UI\Hud\GameDates.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudSlots.cs" />
     <Compile Include="$(OsDir)UI\Hud\ManagerRail.cs" />
@@ -376,6 +412,7 @@
     <Compile Include="$(OsDir)UI\Inspect\FreightTerminalFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\FirmSidingFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\RollingRoadFacts.cs" />
+    <Compile Include="$(OsDir)UI\Inspect\HazardFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\ProblemFacts.cs" />
     <Compile Include="$(OsDir)UI\Markers\MarkerMaths.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\ServicePlacement.cs" />
@@ -435,13 +472,20 @@
          build its lanes and route over them without Unity (#1242). Unity.Mathematics and the
          few Unity.Entities names they carry are stood in for by MathematicsShim.cs and
          EntitiesShim.cs; TrackJunctionRoom.Entities.cs, which reads the world, stays out.
-         The pathfinder (Simulation/Traffic) and the road presets come too, so the same build routes. -->
+         The pathfinder (Simulation/Traffic) and the road presets come too, so the same build routes.
+         The lines and their vehicles (TrafficSim, BusService) run here as well (#1760): JobsShim.cs runs their
+         jobs one after another, SimulationShim.cs stands in for the few systems of the world they name. -->
     <Compile Include="MathematicsShim.cs" />
     <Compile Include="EntitiesShim.cs" />
+    <Compile Include="JobsShim.cs" />
+    <Compile Include="SimulationShim.cs" />
     <Compile Include="$(OsDir)Core\Roads\Bezier3.cs" />
     <!-- Distance along a curve and its t, both ways, for drawn platforms (#1387). -->
     <Compile Include="$(OsDir)Core\Roads\ArcLength.cs" />
     <Compile Include="$(OsDir)Core\Roads\SurfaceFit.cs" />
+    <Compile Include="$(OsDir)Core\Roads\CrestSplits.cs" />
+    <Compile Include="$(OsDir)Core\Roads\SideRuns.cs" />
+    <Compile Include="$(OsDir)Core\Setup\DrivingSidesText.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadComponents.cs" />
     <Compile Include="$(OsDir)Core\Roads\JunctionComponents.cs" />
     <Compile Include="$(OsDir)Core\Roads\JunctionCarryOver.cs" />
@@ -455,6 +499,9 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.Trams.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.TramKerbs.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.TramLoops.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.Sides.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\SideChanges.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.ChangeOver.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\JunctionSettings.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StageTraffic.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetwork.cs" />
@@ -468,6 +515,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramEdgeLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter*.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TunnelApproaches.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackSwitches.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\SwitchBlades.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramSections.cs" />
@@ -487,8 +535,16 @@
     <Compile Include="$(OsDir)Simulation\Traffic\MinHeap.cs" />
     <!-- The street too steep for a line, found on the way it would take (#1339). -->
     <Compile Include="$(OsDir)Simulation\Transport\SteepWays.cs" />
+    <!-- Traffic and the lines' vehicles, so that trains run in the tests here (#1760); JobsShim.cs stands in for jobs and Burst. -->
+    <Compile Include="$(OsDir)Simulation\Traffic\TrafficSim*.cs" />
+    <Compile Include="$(OsDir)Simulation\Traffic\TrafficAgent.cs" />
+    <Compile Include="$(OsDir)Simulation\Transport\BusService*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresets.cs" />
+    <!-- Package verification builds a package's presets as the game does, in ossign too (#1681). -->
+    <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresetLoader.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresetExport.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadSupplements.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TunnelServices.cs" />
     <!-- A road rebuilt in hand and its price (#1314). -->
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneDraft.cs" />
     <!-- Replacing in an area (#692). -->

@@ -59,7 +59,7 @@ namespace OpenSquare.UI
             var offered = new List<Electrification>();
             foreach (Electrification power in TrackElectrification.Options(section, RailRules.Current))
             {
-                if (TrackElectrification.Section(section, power, RailRules.Current, GameSetup.Current.TrafficSides) != null) offered.Add(power);
+                if (TrackElectrification.Section(section, power, RailRules.Current, SegmentSides.Of(em, segment)) != null) offered.Add(power);
             }
 
             s_Page ??= new KeptPage();
@@ -110,7 +110,7 @@ namespace OpenSquare.UI
             {
                 if (!em.Exists(piece) || !em.HasComponent<RoadSegment>(piece)) continue;
                 CrossSection now = SegmentCrossSection.Read(em, piece);
-                CrossSection becomes = TrackElectrification.Section(now, to, RailRules.Current, GameSetup.Current.TrafficSides);
+                CrossSection becomes = TrackElectrification.Section(now, to, RailRules.Current, SegmentSides.Of(em, piece));
                 if (becomes != null) cents += RoadCosts.Upgrade(now, becomes, em.GetComponentData<RoadSegment>(piece).Length).Total;
             }
 

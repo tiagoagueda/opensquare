@@ -38,6 +38,9 @@ namespace OpenSquare.UI
 
         public Func<bool> IsActive = () => false;
 
+        /// <summary>Whether what it does now puts up buildings, for a tool whose group does not tell (<see cref="Hud.Builds"/>, #1363); null otherwise.</summary>
+        public Func<bool> PutsUpBuildings;
+
         /// <summary>Called when the button is clicked: turn the tool on, or off when it is on.</summary>
         public Action Toggle = () => { };
 

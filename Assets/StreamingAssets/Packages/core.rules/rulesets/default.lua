@@ -72,6 +72,11 @@ return {
     agreement            = { { up_to = 1000000, by = "mayor" }, { by = "assembly" } },
   },
 
+  -- A proposal that was turned down (by a vote, the mayor, the state or a
+  -- court) cannot be put forward again for this many months; after a
+  -- referendum said no, longer (issue #1789). 0: at once.
+  proposals = { retry_months = 6, referendum_retry_months = 12 },
+
   -- Contested projects (issue #315): building one of these goes through
   -- the contested_project approval above (consultation, the assembly or a
   -- local referendum, then perhaps a court) and is built once approved.
@@ -86,8 +91,19 @@ return {
     "utility:sewage.treatment_large",
   },
 
+  -- The state's yearly transfers rise and fall with the national
+  -- government's economic line, 9 % either way at most, from January after
+  -- it takes office. Leave it out where a law fixes them by a formula.
+  government_sets_transfers = true,
+
+  -- The share of the electors who must vote for a local referendum's yes to
+  -- count, such as 0.5. Left out: no minimum.
+  -- referendum_min_turnout = 0.5,
+
   -- Taxes ------------------------------------------------------------------
   -- Every tax is local. The municipality picks the rate inside the range.
+  -- The owner of a rented home bears its property tax, unless a tax says
+  -- rented_home_payer = "shared" (half each) or "resident".
   taxes = {
     { id = "property_residential", name = "Property tax, homes", base = "assessed_value",
       default_rate = 0.004, min_rate = 0.001, max_rate = 0.02 },
@@ -253,7 +269,7 @@ return {
   -- the rest need services.build and services.level (docs/GOVERNANCE.md).
   services = {
     police = "municipality", fire = "municipality", health = "municipality", hospitals = "municipality",
-    education_primary = "municipality", education_secondary = "municipality",
+    ["education.primary"] = "municipality", ["education.secondary"] = "municipality",
     garbage = "municipality", parks = "municipality", deathcare = "municipality",
     post = "municipality", social_housing = "municipality", courts = "state", prisons = "state",
   },
@@ -892,6 +908,7 @@ return {
       preferred_ladder_spacing = 6.1, ladder_spacing = 4.5,        -- people walk between the trains there
       buffer_clearance = 10, respot_minutes = 10,                  -- each cut of a train longer than its loading track
       sorted_flat_per_track = 50, sorted_flat_most = 1500, sorted_hump_per_track = 75, sorted_hump_most = 3000,   -- wagons a day
+      wagonload_direct_share = 0.5, sorting_wait_hours = 24,       -- a direct train from half a train of one class on, or when the yard is a day behind
     },
     commuter = { inherits = "heavy" },
     regions = {
@@ -1024,6 +1041,12 @@ return {
       south_asia = { rule = { up_to = 130, difference = 20 }, countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
     },
     novice_blood_alcohol_limit = 0.2,
+    -- Share of a day's trips that is on the road in its busiest hour (#1949, #1783): an hour of play drives that share, and each
+    -- vehicle drawn stands for the others. NO SOURCE HAS BEEN READ FOR THESE FIGURES YET, for any region:
+    -- cars, one in ten: a round guess; not read by the game yet.
+    -- lorries, all of them (1.0): the same guess, one in ten, will hold once wear, noise and tolls count what a vehicle stands for.
+    -- Each is a number, or { default = 0.1, some_region = { rule = 0.08, countries = { "XX" } } }.
+    busy_hour_share = { cars = 0.1, lorries = 1.0 },
     -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
     -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot
     -- before a stop; Germany's BOStrab F signals, France's R17, most of Europe), "bars_north_america"
@@ -1057,6 +1080,31 @@ return {
   -- Aerodrome rules (issues #1415, #1445; docs/AVIATION.md "The rules"): ICAO's defaults hold where nothing is set. The region of the
   -- ruleset's country applies, or the map's when the ruleset has none. Values marked [E] are estimates.
   aerodrome_rules = {
+    -- Air cargo (#1421; docs/AVIATION.md "Air cargo"). Sizes and rates after IATA and ACRP cargo planning; prices, jobs and days [E].
+    cargo = {
+      -- Tonnes a year: a m2 of shed by its grade and of a high-bay store, a truck dock at a standard shed and at a sort hub.
+      shed_manual_t_m2_year = 5, shed_standard_t_m2_year = 10, shed_automated_t_m2_year = 17, high_bay_t_m2_year = 20,
+      t_per_truck_dock_year = 1400, t_per_hub_dock_year = 5000,
+      m2_per_truck_dock = 140, lorry_bays_per_dock = 1.2, lorry_bays_per_dock_min = 1,   -- advice: fewer warns
+      use_warn = 0.9, use_full = 1,                                   -- shares of the capacity
+      uld_per_hour_per_5m = 1, uld_t = 2.5, airside_hours = 16,       -- the front on the apron
+      freighter_turn_min_narrow = 75, freighter_turn_min_wide = 150, freighter_t_narrow = 22, freighter_t_wide = 100,
+      belly_t_narrow = 2.5, belly_t_wide = 20,                        -- a passenger plane's hold besides the bags
+      stand_to_shed_max_m = 60,                                       -- a contact freighter stand
+      sort_hub_parcels_hour_small = 20000, sort_hub_parcels_hour_medium = 60000, sort_hub_parcels_hour_large = 150000,
+      sort_hours_day = 5, kg_per_parcel = 4, movements_share_night = 0.5, integrator_leave_days = 90,
+      needs_bonded = true, domestic_share = 0.25,                     -- without a bonded zone only this share of the trade flies: the country's own
+      rail_fuel_rack_m = 500,
+      -- Euros: a m2, or each.
+      shed_manual_eur_m2 = 1500, shed_standard_eur_m2 = 1500, shed_automated_eur_m2 = 3200, high_bay_premium_pct = 30,
+      cold_room_eur_m2 = 2500, dangerous_room_eur_m2 = 2500, animal_centre_eur_m2 = 2000, vault_eur_m2 = 4000, bonded_zone_eur_m2 = 500,
+      sort_hub_eur_m2 = 3000, mail_centre_eur_m2 = 2500, lorry_yard_eur_m2 = 150, truck_dock_eur = 25000, freighter_stand_eur = 1500000,
+      rent_eur_m2_year = 60, fee_eur_t = 25, freighter_landing_eur_t = 25, freighter_handling_eur_t = 20,
+      jobs_manual_per_1000_m2 = 7, jobs_standard_per_1000_m2 = 10, jobs_automated_per_1000_m2 = 9, jobs_room = 3, jobs_vault = 6, jobs_mail_centre = 20,
+      jobs_truck_dock = 1, jobs_lorry_yard = 2, jobs_sort_hub_small = 200, jobs_sort_hub_medium = 600, jobs_sort_hub_large = 1500,
+      days_shed = 180, days_shed_per_100_m2 = 1, days_shed_max = 600, days_high_bay = 120, days_room = 60, days_vault = 90, days_bonded_zone = 14,
+      days_sort_hub = 365, days_mail_centre = 180, days_truck_docks = 30, days_lorry_yard = 45,
+    },
     regions = {
       -- The EU, the EEA and Switzerland: EASA's CS-ADR-DSN (Issue 7, 2025).
       eu = {

@@ -226,7 +226,11 @@ namespace OpenSquare.Presentation.Underground
 
         void Rebuild(EntityManager em)
         {
-            UndergroundIndex.Collect(em, m_Volumes);
+            using (PlacedUnderground.Shown()) // what a placed landmark keeps below ground shows even where god mode may pierce it (#1684)
+            {
+                UndergroundIndex.Collect(em, m_Volumes);
+            }
+
             m_Vertices.Clear();
             m_Normals.Clear();
             foreach (List<int> t in m_Triangles) t.Clear();
@@ -242,7 +246,7 @@ namespace OpenSquare.Presentation.Underground
                 }
 
                 Shown[(int)v.Kind]++;
-                if (v.Kind == UndergroundKind.Station && v.Owner.Detail == UndergroundStations.BoxDetail)
+                if (v.Kind == UndergroundKind.Station && (v.Owner.Detail == UndergroundStations.BoxDetail || v.Owner.Detail == TunnelHalls.Detail))
                 {
                     // A station box is drawn open, so its platforms and trains show inside it.
                     if (v.CrownRise > 0f) AddCavern(Bucket(v), v);
@@ -255,7 +259,8 @@ namespace OpenSquare.Presentation.Underground
             }
 
             m_Platforms.Clear();
-            UndergroundStationEditor.AddPlatformVolumes(em, m_Platforms);
+            // With the camera in a tunnel the stations' halls are drawn from inside, platforms and all (#1679).
+            if (!TunnelPresenter.CameraInside) UndergroundStationEditor.AddPlatformVolumes(em, m_Platforms);
             foreach (UndergroundVolume v in m_Platforms)
             {
                 Vector3 mid = (ToUnity(v.A) + ToUnity(v.B)) * 0.5f;
@@ -414,9 +419,16 @@ namespace OpenSquare.Presentation.Underground
 
                 int cars = Mathf.Max(1, agent.Profile.Cars);
                 float car = agent.Profile.Length / cars;
+                float begins = sim.WayBehind(agent, agent.Profile.Length); // its cars run on straight behind the start of its way (#1345)
+                (float3 at, float3 dir) Running(float back)
+                {
+                    sim.GetPoseBehind(agent, back, out float3 p, out float3 along);
+                    return (p, along);
+                }
+
                 for (int k = 0; k < cars; k++)
                 {
-                    sim.GetPoseBehind(agent, k * car, out float3 at, out float3 dir);
+                    (float3 at, float3 dir) = Core.Assets.TrainWay.Straight(Running, begins, k * car);
                     AddCar(at, dir, car);
                 }
             }
@@ -444,10 +456,19 @@ namespace OpenSquare.Presentation.Underground
                         float d = Mathf.Clamp(run.Distance - buses.StandBack(line, run), 0f, path.Length);
                         int cars = Mathf.Max(1, line.Profile.Cars);
                         float car = line.Profile.Length / cars;
+                        (float3 at, float3 dir) Standing(float back) => (path.PointAt(Mathf.Clamp(d - back, 0f, path.Length)), path.DirectionAt(Mathf.Clamp(d - back, 0f, path.Length)));
+                        System.Func<float, (float3 at, float3 dir, bool onSurface)> stand = buses.StandingPose(line, run); // on its own tracks at a terminal (#1760)
                         for (int k = 0; k < cars; k++)
                         {
-                            float b = Mathf.Clamp(d - k * car, 0f, path.Length);
-                            AddCar(path.PointAt(b), path.DirectionAt(b), car);
+                            if (stand != null)
+                            {
+                                (float3 p, float3 way, bool _) = stand(k * car);
+                                AddCar(p, way, car);
+                                continue;
+                            }
+
+                            (float3 at, float3 dir) = Core.Assets.TrainWay.Straight(Standing, d, k * car);
+                            AddCar(at, dir, car);
                         }
                     }
                 }
@@ -593,6 +614,10 @@ namespace OpenSquare.Presentation.Underground
                     // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                     _ => Translations.T("Utility line"),
                 },
+                // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
+                UndergroundKind.Foundation when BridgeUnderground.IsMonorail(v.Owner) => Translations.T("Foundations of a monorail"),
+                // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
+                UndergroundKind.Foundation when AssetUnderground.IsBridge(v.Owner) => Translations.T("Foundations of a bridge"),
                 UndergroundKind.Foundation => Translations.T("Basement and foundations"),
                 UndergroundKind.CarPark => Translations.T("Underground car park"),
                 UndergroundKind.Tunnel => TunnelWorks.IsWork(v.Owner.Detail, out TunnelWorkKind work) ? Translations.T(TunnelWorks.Name(work))

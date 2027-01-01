@@ -13,7 +13,7 @@ namespace OpenSquare.Tests
     /// A carrier for the tests of terminals and trade (#1363): goods by rail go through the freight book as the game's
     /// carrier sends them, with lorries that take a fixed time; everything by another way arrives an hour later.
     /// </summary>
-    sealed class BookCarrier : IFreightCarrier
+    sealed class BookCarrier : IFreightCarrier, IDeliveryDays
     {
         public const int LorryTicks = 100;
 
@@ -21,10 +21,33 @@ namespace OpenSquare.Tests
         public readonly TerminalRooms Rooms;
         public readonly List<Shipment> Sent = new List<Shipment>();
         public long InKg, OutKg, ReleasedKg;
+
+        /// <summary>The days it says goods by road are on the way (#1694); 0: none, as at a day an hour. They come an hour later all the same.</summary>
+        public int RoadDays;
+
+        /// <summary>How long goods by any way but the trains take.</summary>
+        public ulong RoadTicks = 150;
+
+        public bool TakesDays => RoadDays > 0;
+
+        /// <summary>How many times as fast as the traffic the calendar runs; <see cref="TerminalRooms.Pace"/> is set by itself.</summary>
+        public int Pace { get; set; } = 1;
+
+        public int DaysOnTheWay(long shipment) => m_BySea.Contains(shipment) ? ShipDays : RoadDays;
+
+        /// <summary>The days it says goods by sea take, at every pace (#2121). They come as soon as by road all the same.</summary>
+        public int ShipDays;
+        readonly HashSet<long> m_BySea = new HashSet<long>();
+
+        public int SeaDays(MapPoint link, GoodDef good, MapPoint buyer) => ShipDays;
+
         public ulong Now;
 
         /// <summary>The town it carries for: its firms' own sidings need no lorry, and their goods go on by another terminal when one closes.</summary>
         public EconomyWorld World;
+
+        /// <summary>The goods its shipments are numbered by.</summary>
+        public GoodsCatalog Catalog = FreightCity.Catalog;
 
         /// <summary>Loads that needed a lorry to or from a terminal.</summary>
         public int Lorries;
@@ -51,10 +74,19 @@ namespace OpenSquare.Tests
         public void Dispatch(in Shipment s)
         {
             Sent.Add(s);
-            GoodDef good = FreightCity.Catalog.Goods[s.Good];
+            if (s.Mode == TransportMode.Sea) m_BySea.Add(s.Id);
+            GoodDef good = Catalog.Goods[s.Good];
+            if (s.Mode == TransportMode.Rail && RailDispatch.TryBetween(Book, s, good, good.Cargo, Now, out Consignment between))
+            {
+                InKg += between.MassKg;
+                m_Remaining[s.Id] = 1;
+                Book.Consign(between);
+                return;
+            }
+
             if (s.Mode != TransportMode.Rail || !RailDispatch.TryRoute(Book, s, good, out FreightRoute route))
             {
-                Arrive(s.Id, Now + 150);
+                Arrive(s.Id, Now + RoadTicks);
                 return;
             }
 
@@ -112,7 +144,7 @@ namespace OpenSquare.Tests
             foreach (FreightUnloaded u in off)
             {
                 if (u.Released && u.Goods.AtSiding && RailDispatch.TryEnds(World, u.Goods, out MapPoint firm, out MapPoint link)
-                    && RailDispatch.TryOnward(Book, u.Goods, FreightCity.Catalog.Good(u.Goods.Good), firm, link, Now, out Consignment onward))
+                    && RailDispatch.TryOnward(Book, u.Goods, Catalog.Good(u.Goods.Good), firm, link, Now, out Consignment onward))
                 {
                     if (onward.IsImport) Book.Consign(onward);
                     else ToYard(onward);
@@ -228,19 +260,21 @@ namespace OpenSquare.Tests
         public readonly EconomyWorld World;
         public readonly BookCarrier Carrier;
         public readonly Firm Farm, Mill;
+        readonly FixedConnections m_Connections = new FixedConnections();
 
         /// <param name="terminals">Whether the economy asks the terminals at all.</param>
         /// <param name="saved">What <see cref="Write"/> wrote, to go on from.</param>
-        public FreightCity(IReadOnlyList<ExternalLinkView> links, IEnumerable<FreightRoute> routes, bool terminals = true, BinaryReader saved = null)
+        /// <param name="catalog">Other goods and firms, by the same two names; null: <see cref="Catalog"/>.</param>
+        public FreightCity(IReadOnlyList<ExternalLinkView> links, IEnumerable<FreightRoute> routes, bool terminals = true, BinaryReader saved = null, GoodsCatalog catalog = null)
         {
-            Carrier = new BookCarrier(links);
+            catalog ??= Catalog;
+            Carrier = new BookCarrier(links) { Catalog = catalog };
             Carrier.Book.SetRoutes(routes);
-            var connections = new FixedConnections();
-            connections.Set(links);
+            m_Connections.Set(links);
             var sites = new VirtualSites();
-            World = new EconomyWorld(Catalog, new FixedFiscalRules(), new EconomyServices
+            World = new EconomyWorld(catalog, new FixedFiscalRules(), new EconomyServices
             {
-                Households = new SyntheticHouseholds(0, new MapPoint(0, 0), 1500, 3), Sites = sites, Connections = connections, Freight = Carrier, Terminals = terminals ? Carrier.Rooms : null,
+                Households = new SyntheticHouseholds(0, new MapPoint(0, 0), 1500, 3), Sites = sites, Connections = m_Connections, Freight = Carrier, Terminals = terminals ? Carrier.Rooms : null,
             }, 3, Start);
             Carrier.World = World;
             sites.TryFindSite("natural", 0, 100, null, new MapPoint(0, 0), out FirmSite unused);
@@ -265,11 +299,14 @@ namespace OpenSquare.Tests
             Assert.That(sites.TryFindSite(landUse, 0, 100, null, new MapPoint(100, 0), out FirmSite site), Is.True);
             sites.Occupy(site.Id, 0);
             if (saved) return null;
-            Firm f = World.Found(Catalog.Industry(industry), site);
+            Firm f = World.Found(World.Catalog.Industry(industry), site);
             for (int i = 0; i < 2; i++) f.Employees.Add(new Employee { PersonId = -10 - 10 * f.Id - i, HouseholdId = -1, Skill = SkillLevel.Basic, RegionId = -1 });
             f.Cash = 10_000_000_00;
             return f;
         }
+
+        /// <summary>Takes away every way out of the map.</summary>
+        public void CutOff() => m_Connections.Set(new ExternalLinkView[0]);
 
         /// <summary>Steps the economy, with <paramref name="trains"/> up to each hour's tick first.</summary>
         public void Hours(int hours, Action<ulong> trains = null)

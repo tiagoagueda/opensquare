@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.IO;
+using OpenSquare.Core;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Services;
+using OpenSquare.Core.Setup;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -281,7 +283,8 @@ namespace OpenSquare.Simulation.Services
     public sealed class ServiceBuildingSaveSection : SaveSection
     {
         public override string Id => "services.buildings";
-        public override int Version => 2;
+        // 3: written since the ruleset decides who runs schools and universities (#1583); the layout is version 2's.
+        public override int Version => 3;
 
         /// <summary>After the zoned buildings (410), before the households (450).</summary>
         public override int Order => 430;
@@ -321,6 +324,15 @@ namespace OpenSquare.Simulation.Services
             ServiceBuildings.Coverage(em).Write(o);
         }
 
+        /// <summary>
+        /// True for a service the town ran in a save from before #1583 and the ruleset now gives the state (universities in
+        /// France and Portugal). What the town had closed or cut back there runs in full again: it could no longer undo it.
+        /// The setup is asked for god mode, as the save's own is read first.
+        /// </summary>
+        internal static bool PassedToTheState(string categoryId) =>
+            ServiceIds.HadOldName(categoryId) && ServiceOwnership.StateRun(categoryId) && !GameSession.IsScenarioEditor
+            && !GameSetup.Current.Has(Cheats.GodModeGovernment);
+
         public override void Read(SaveReader r)
         {
             BinaryReader i = r.In;
@@ -341,6 +353,7 @@ namespace OpenSquare.Simulation.Services
                 b.Position = new float2(i.ReadSingle(), i.ReadSingle());
                 b.Yaw = i.ReadSingle();
                 b.Open = i.ReadBoolean();
+                if (r.Version < 3 && PassedToTheState(type?.CategoryId)) b.Open = true;
                 b.StaffingBp = i.ReadInt32();
                 b.Staffed = i.ReadInt32();
                 b.Load = i.ReadInt32();

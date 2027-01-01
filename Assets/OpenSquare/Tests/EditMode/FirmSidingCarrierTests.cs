@@ -153,5 +153,56 @@ namespace OpenSquare.Tests
             Assert.That(m_Carrier.TrucksOnTheRoad, Is.Zero);
             Assert.That(RunUntilDelivered(Line, Key), Is.EqualTo(new[] { 9L }));
         }
+
+        // ---- from siding to siding (#1364) ----
+
+        const long Seller = 12, Yard = 50;
+        const int SellerLine = 2;
+        static readonly MapPoint SellerAt = new MapPoint(3, 50);
+
+        // The buyer's siding and another's, both with trains to one sorting yard.
+        void WithAYard()
+        {
+            TerminalModel sellers = Terminal(Seller, SellerAt, 410f, Place(LoadingPlaceKind.ContainerPad));
+            sellers.Firm = 78;
+            sellers.FirmSite = Premises + 5;
+            var yardAt = new MapPoint(100, 100);
+            FreightRoute Trip(int line, long key, MapPoint at, TerminalModel work) => new FreightRoute { Line = line, YardKey = key, Yard = at, EdgeKey = Yard, Edge = yardAt, Trains = 1, Work = work, Leg = WagonloadLeg.Trip };
+            m_Carrier.Rail.SetYards(new[] { new SortingYard { Key = Yard, Number = (int)Yard, At = yardAt, Open = true, WagonsPerDay = 100, TrainsHeld = 3, WagonsHeld = 90, TrainWagons = 30 } });
+            m_Carrier.Rail.SetRoutes(new[] { Trip(Line, Key, At, m_Work), Trip(SellerLine, Seller, SellerAt, sellers) });
+        }
+
+        static Shipment InTown() => new Shipment
+        {
+            Id = 6, FromFirm = 4, ToFirm = 5, LinkId = -1, MassKg = 60_000, From = SellerAt, To = Firm, Mode = TransportMode.Rail, Terminal = Seller, ToTerminal = Key, Stock = StockClass.Box,
+        };
+
+        [Test]
+        public void GoodsGoFromSidingToSidingWithoutALorry()
+        {
+            WithAYard();
+            m_Carrier.Dispatch(InTown());
+            Assert.That(m_Carrier.Rail.Waiting.Single().Between, Is.True);
+            m_Carrier.Rail.Load(SellerLine, 0, Seller, m_Tick, RailFreight.TrainKg);
+            m_Carrier.Rail.Unload(SellerLine, 0, Yard, m_Tick);
+            Assert.That(Delivered(), Is.Empty, "at the yard");
+            m_Carrier.Rail.Load(Line, 0, Yard, m_Carrier.Rail.Waiting.Single().ReadyTick, RailFreight.TrainKg);
+            m_Carrier.Rail.Unload(Line, 0, Key, m_Tick);
+            Assert.That(Delivered(), Is.EqualTo(new[] { 6L }));
+            Assert.That(m_Carrier.TrucksOnTheRoad, Is.Zero);
+        }
+
+        [Test]
+        public void TheyGoByRoadWhenTheTrainsAreGone()
+        {
+            // Before they were sent: the way was there as they were booked. A van's load: three lorries at one bay take longer
+            // to load than RunUntilDelivered waits.
+            Shipment few = InTown();
+            few.MassKg = 900;
+            m_Carrier.Dispatch(few);
+            Assert.That(m_Carrier.Rail.Waiting, Is.Empty);
+            Assert.That(m_Carrier.TrucksOnTheRoad, Is.GreaterThan(0));
+            Assert.That(RunUntilDelivered(Line, Key), Is.EqualTo(new[] { 6L }));
+        }
     }
 }

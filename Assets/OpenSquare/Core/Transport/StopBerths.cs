@@ -49,16 +49,21 @@ namespace OpenSquare.Core.Transport
         }
 
         /// <summary>
-        /// The length, metres, of the one row a tram island's or cape's berths make where trams and buses both call (#1568),
-        /// 0 for any other stop. Whatever lane each came by they stand on one path there, one behind the other: a vehicle
-        /// takes the berth behind the last one standing, and leaves after those ahead of it.
+        /// The length, metres, of the one row the berths of a tram island or cape make where trams and buses both call (#1568),
+        /// and of any cape trams call at (#1611); 0 for any other stop. Whatever lane each came by they stand on one path
+        /// there, one behind the other: a vehicle stands behind the last one there, and leaves after those ahead of it. The
+        /// length decides how many stand at once (<see cref="HasRoom"/>), not <see cref="Bays"/>, which counts the longest
+        /// vehicle the stop was drawn for: two buses fit where one tram does.
         /// </summary>
         public readonly float RowLength;
 
-        /// <summary>Whether trams and buses share one row of berths (#1568).</summary>
+        /// <summary>Whether its vehicles stand in one row of berths (#1568).</summary>
         public bool OneRow => RowLength > 0f;
 
-        /// <summary>The berths of a drawn tram island or cape buses call at too (#1568): <paramref name="berths"/> in one row along its <paramref name="length"/> metres.</summary>
+        /// <summary>Whether a vehicle <paramref name="length"/> metres long stands within the row with its front <paramref name="back"/> metres behind the row's, up to <paramref name="slack"/> metres over its end (#1611).</summary>
+        public bool HasRoom(float back, float length, float slack = 0f) => back + length <= RowLength + slack;
+
+        /// <summary>The berths of a drawn tram island or cape buses call at too (#1568), or of a cape of trams alone: one row along its <paramref name="length"/> metres, <paramref name="berths"/> of the longest vehicle it was drawn for.</summary>
         public static StopBerths Shared(int berths, float length, Transit.StopBoarding boarding = default) => new StopBerths(Math.Max(1, berths), false, boarding, true, Math.Max(1f, length));
 
         /// <summary>The berths of a drawn street stop (#1401, C8): <paramref name="berths"/> at the kerb or platform (at least one), for buses and trams.</summary>
@@ -105,15 +110,16 @@ namespace OpenSquare.Core.Transport
         }
 
         /// <summary>
-        /// The bay a vehicle coming to this stop takes, or -1 when it waits: the lowest free one, or in one row (#1568) the
-        /// one behind the last standing there, as it cannot pass them.
+        /// The bay a vehicle coming to this stop takes, or -1 when it waits: the lowest free one. In one row (#1568) it is only
+        /// its number in the row, the next after the last standing there, as it cannot pass them: it may be more than
+        /// <see cref="Bays"/>, as the room behind that one decides whether it waits (#1611, <see cref="HasRoom"/>).
         /// </summary>
         public int NextBay(ICollection<int> taken)
         {
             if (!OneRow) return FreeBay(Bays, taken);
             int last = -1;
             foreach (int bay in taken) last = Math.Max(last, bay);
-            return last + 1 < Bays ? last + 1 : -1;
+            return last + 1;
         }
 
         /// <summary>
@@ -141,13 +147,14 @@ namespace OpenSquare.Core.Transport
 
         /// <summary>
         /// As <see cref="StandBack(int, int, int, float)"/> at this stop: in one row (#1568), where long and short vehicles
-        /// stand one behind the other, each berth is its share of the stop, whatever stands in it.
+        /// stand one behind the other, each berth is its share of the stop, whatever stands in it. (Vehicles draw up close
+        /// behind each other there since #1611; this is for those of an older game, and the queue behind.)
         /// </summary>
         public float BackOf(int bay, int queued, float length)
         {
             if (!OneRow) return StandBack(bay, Bays, queued, length);
             float berth = RowLength / Math.Max(1, Bays);
-            return bay >= 0 ? bay * berth : RowLength + Math.Max(0, queued) * Math.Max(berth, length + GapMetres);
+            return bay >= 0 ? Math.Min(bay, Math.Max(1, Bays) - 1) * berth : RowLength + Math.Max(0, queued) * Math.Max(berth, length + GapMetres);
         }
     }
 }

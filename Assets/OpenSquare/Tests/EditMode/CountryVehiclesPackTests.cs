@@ -854,6 +854,48 @@ namespace OpenSquare.Tests
             Assert.That(opening, Is.GreaterThan(20), "the wagons whose doors or hatches open");
         }
 
+        /// <summary>
+        /// The region packs' open lorries (#944) are drawn empty when they carry nothing and show their load as it grows: a tipper
+        /// its heap in four layers, a flatbed its goods and a car transporter its cars one slot at a time, and a container lorry
+        /// its box as soon as it carries anything, for the box goes with whatever is in it.
+        /// </summary>
+        [TestCase("core.region-europe-extra/tipper", 4)]
+        [TestCase("core.region-europe-extra/dump-truck", 4)]
+        [TestCase("core.region-europe-extra/car-transporter", 6)]
+        [TestCase("core.region-europe-extra/container-artic", 1)]
+        [TestCase("core.region-africa/af-flatbed-lorry", 3)]
+        [TestCase("core.region-africa/af-container-lorry", 1)]
+        [TestCase("core.region-east-asia/ea-crane-flatbed", 2)]
+        [TestCase("core.region-east-asia/ea-dump-truck", 4)]
+        [TestCase("core.region-east-asia/ea-container-artic", 1)]
+        [TestCase("core.region-latin-america/lat-flatbed", 3)]
+        [TestCase("core.region-middle-east/me-flatbed", 3)]
+        [TestCase("core.region-middle-east/me-tipper", 4)]
+        [TestCase("core.region-middle-east/me-artic-container", 1)]
+        [TestCase("core.region-oceania/oc-flatbed", 2)]
+        [TestCase("core.region-south-asia/in-artic-container", 1)]
+        [TestCase("core.region-south-east-asia/sea-flatbed", 4)]
+        [TestCase("core.region-south-east-asia/sea-container-artic", 1)]
+        public void ARegionsOpenLorriesShowTheirLoadAsItGrows(string id, int parts)
+        {
+            string[] at = id.Split('/');
+            GltfInfo model = GltfInfo.ReadFile(Path.Combine(PackagesFolder(), at[0], "assets", at[1], "model.glb"));
+            List<float> shares = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load).Select(n => ModelMotion.LoadShare(n)).ToList();
+            Assert.That(shares.Count, Is.EqualTo(parts), id);
+            Assert.That(shares.Distinct().Count(), Is.EqualTo(parts), $"{id}: each part from its own share");
+            Assert.That(shares.Count(x => ModelMotion.LoadShown(x, 0f)), Is.EqualTo(0), $"{id}: empty shows nothing");
+            Assert.That(shares.Count(x => ModelMotion.LoadShown(x, 1f)), Is.EqualTo(parts), $"{id}: full shows all");
+            if (id.Contains("container")) Assert.That(ModelMotion.LoadShown(shares[0], 0.05f), $"{id}: the box rides with a small load");
+        }
+
+        /// <summary>The eight-axle tank wagon of the 1520 mm lines lifts its dome's lid while it loads, as every other tank wagon does (#944).</summary>
+        [Test]
+        public void TheEightAxleTankWagonOpensItsLid()
+        {
+            GltfInfo model = GltfInfo.ReadFile(Path.Combine(PackagesFolder(), "core.region-europe-extra", "assets", "ru-tank-wagon-8", "model.glb"));
+            Assert.That(model.NodeNames.Count(n => ModelMotion.FromNodeName(n) == PartMotion.HingeX), Is.EqualTo(1));
+        }
+
         /// <summary>A stanchion wagon's load in four layers, each named for the share of a full load it shows from (#939).</summary>
         static void Layers(ModPackage package, AssetDefinition w)
         {

@@ -64,7 +64,7 @@ namespace OpenSquare.Tests
                 }
             }
 
-            Assert.That(count, Is.EqualTo(110), "54 buildings and street models, 56 vehicles");
+            Assert.That(count, Is.EqualTo(112), "54 buildings and street models, 58 vehicles");
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
         }
 

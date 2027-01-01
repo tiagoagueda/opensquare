@@ -60,6 +60,11 @@ namespace OpenSquare.Core.Air
         /// <summary>The pads in a congested area, by id, in order.</summary>
         public IEnumerable<long> Congested => m_Congested;
 
+        readonly HashSet<long> m_NewlyCongested = new HashSet<long>();
+
+        /// <summary>Whether a pad became congested in the last <see cref="RefreshCongested"/>: its lines are warned of once (issue #1728). Not saved: read on the day it is asked.</summary>
+        public bool IsNewlyCongested(long padId) => m_NewlyCongested.Contains(padId);
+
         public bool IsCongested(long padId) => m_Congested.Contains(padId);
 
         /// <summary>
@@ -69,10 +74,14 @@ namespace OpenSquare.Core.Air
         public bool RefreshCongested(long day, IEnumerable<HeliPad> pads, Func<HeliPad, bool> congested)
         {
             if (day == long.MinValue || day == CongestedDay || pads == null || congested == null) return false;
+            var before = new HashSet<long>(m_Congested);
             m_Congested.Clear();
+            m_NewlyCongested.Clear();
             foreach (HeliPad p in pads)
             {
-                if (m_Congested.Count < MaxCongested && congested(p)) m_Congested.Add(p.Id);
+                if (m_Congested.Count >= MaxCongested || !congested(p)) continue;
+                m_Congested.Add(p.Id);
+                if (!before.Contains(p.Id)) m_NewlyCongested.Add(p.Id);
             }
 
             CongestedDay = day;
@@ -106,6 +115,20 @@ namespace OpenSquare.Core.Air
             return true;
         }
 
+        /// <summary>Finishes everything still being built on day <paramref name="today"/> (the instant-construction cheat turned on mid-game).</summary>
+        public void OpenAll(long today)
+        {
+            bool changed = false;
+            foreach (Heliport h in m_Heliports.Values)
+            {
+                if (!h.Plan.OpenAll(today)) continue;
+                h.OpensDay = h.Plan.LastOpensDay;
+                changed = true;
+            }
+
+            if (changed) Revision++;
+        }
+
         /// <summary>Marks a heliport changed (a part added or removed).</summary>
         public void Touch() => Revision++;
 
@@ -113,6 +136,7 @@ namespace OpenSquare.Core.Air
         {
             m_Heliports.Clear();
             m_Congested.Clear();
+            m_NewlyCongested.Clear();
             CongestedDay = long.MinValue;
             NextNumber = 1;
             Revision++;

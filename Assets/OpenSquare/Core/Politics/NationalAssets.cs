@@ -161,7 +161,7 @@ namespace OpenSquare.Core.Politics
         /// <c>rail.high_speed</c> (or <c>rail.hs</c>), <c>utilities.power.transmission</c>
         /// (<c>grid</c> for short), <c>services.health</c>. False with a reason
         /// (English, to translate) for anything else, ports and airports among
-        /// them (the game has none yet).
+        /// them: no national asset stands for them (issue #1796).
         /// </summary>
         public static bool TryParse(string text, out string key, out NationalAssetGroup group, out string reason)
         {
@@ -208,6 +208,7 @@ namespace OpenSquare.Core.Politics
                     break;
                 case "services":
                 case "service":
+                    rest = ServiceIds.Canonical(rest);
                     if (rest.Length > 0 && (ServiceRegistry.Current?.FindCategory(rest) != null || (ServiceOwnership.Current?.Names(rest) ?? false)))
                     {
                         key = ServiceKey(rest);
@@ -220,7 +221,7 @@ namespace OpenSquare.Core.Politics
                 case "port":
                 case "airports":
                 case "airport":
-                    reason = Translations.Mark("The game has no ports or airports to sell yet.");
+                    reason = Translations.Mark("Ports and airports are not traded as national assets.");
                     return false;
             }
 
@@ -468,7 +469,7 @@ namespace OpenSquare.Core.Politics
             int count = i.ReadInt32();
             for (int n = 0; n < count; n++)
             {
-                string key = i.ReadString();
+                string key = ServiceIds.Canonical(i.ReadString());
                 a.m_Holders[key] = (AssetHolder)i.ReadByte();
             }
 
@@ -480,7 +481,7 @@ namespace OpenSquare.Core.Politics
                 a.m_Deals.Add(new AssetDeal
                 {
                     CalendarMs = i.ReadInt64(),
-                    Key = i.ReadString(),
+                    Key = ServiceIds.Canonical(i.ReadString()),
                     From = (AssetHolder)i.ReadByte(),
                     To = (AssetHolder)i.ReadByte(),
                     PriceCents = i.ReadInt64(),

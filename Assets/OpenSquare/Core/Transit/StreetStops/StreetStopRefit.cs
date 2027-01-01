@@ -69,6 +69,46 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>
+        /// A drawn stop's place once its street's traffic keeps to the other side (#1729), its cross-section laid out anew
+        /// from <paramref name="was"/> to <paramref name="becomes"/>. A stop goes to the other side of the street with the
+        /// traffic it serves, so the same vehicles come by it going the same way: <paramref name="moves"/>. One whose own
+        /// kind keeps its side (trams that kept to another than the road) stays by its track. False when it has no place
+        /// there any more, the stop left as it is.
+        /// </summary>
+        public static bool Turned(CrossSection was, TrafficSides from, CrossSection becomes, TrafficSides to, ref StreetStopFit stop, out bool moves, PlatformRules rules = null)
+        {
+            bool trams = (stop.Serves & StreetStopServes.Trams) != 0;
+            moves = trams ? from.Tram != to.Tram : from.Road != to.Road;
+            StreetStopFit now = stop;
+            CrossSection laid = was;
+            if (moves)
+            {
+                laid = was.Mirrored();
+                now.Side = -stop.Side;
+                now.Strip = was.Lanes.Count - 1 - stop.Strip;
+                now.ParkingStrip = stop.ParkingStrip < 0 ? -1 : was.Lanes.Count - 1 - stop.ParkingStrip;
+                now.Across = -stop.Across;
+            }
+
+            if (trams && moves != (from.Road != to.Road))
+            {
+                // Only one of road and trams changes: the tracks are laid with the road, and trams run them the other way.
+                laid = laid.Clone();
+                for (int i = 0; i < laid.Lanes.Count; i++)
+                {
+                    LaneSpec lane = laid.Lanes[i];
+                    if (lane.Type != LaneType.LightRail || lane.Direction == LaneDirection.Both) continue;
+                    lane.Direction = lane.Direction == LaneDirection.Forward ? LaneDirection.Backward : LaneDirection.Forward;
+                    laid.Lanes[i] = lane;
+                }
+            }
+
+            if (Refit(laid, becomes, to.Road, to.Tram, ref now, rules) != null) return false;
+            stop = now;
+            return true;
+        }
+
+        /// <summary>
         /// Why a street cannot change from <paramref name="was"/> to <paramref name="becomes"/> because of how its drawn
         /// stops then stand to each other, or null: each keeps its own place (<see cref="Refit"/>), but two may come to
         /// clash (<see cref="StopsWouldMeet"/>, by <see cref="StreetStopOverlaps.Of"/>), or a median they board from a

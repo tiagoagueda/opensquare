@@ -39,7 +39,7 @@ warm = [[-0.47, 3.65, 16.6], [-11.97, 3.65, 16.6], [15.03, 3.65, 1.6]]
 
 [attraction]
 kind = "landmark"
-points = "auto"
+points = 100
 capacity = 800
 ticket = 30
 stay = 60

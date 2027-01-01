@@ -109,9 +109,9 @@ namespace OpenSquare.Tests
             FleetEstimate mini = all.First(e => e.Type.Id == "bus.mini");
             FleetEstimate midi = all.First(e => e.Type.Id == "bus.midi");
 
-            // Cycle: driving, a planned dwell at each call, the layover at each terminus.
+            // Cycle: driving, a planned dwell at each call, the layover at each terminus with its call in it (#1707).
             float dwell = DwellModel.PlannedSeconds(city.Type);
-            var plan = new ServicePlan(TransitMode.Bus, 1_800 + 20 * dwell, 2);
+            var plan = new ServicePlan(TransitMode.Bus, 1_800 + 20 * dwell, 2, 0, stopSeconds: dwell);
             Assert.That(city.CycleSeconds, Is.EqualTo(plan.CycleSeconds).Within(1e-3));
             Assert.That(city.PeakVehicles, Is.EqualTo(plan.VehiclesFor(480)));
             Assert.That(city.PeakPlacesPerHour, Is.EqualTo(3600 * city.Type.ComfortCapacity / 480));

@@ -3,7 +3,7 @@
 id = "caribbean-left"
 name = "Caribbean and Guianas, driving on the left"
 calendar = "core.festive/latin-america"
-countries = ["JM", "TT", "BB", "GY", "SR", "BS", "AG", "DM", "GD", "KN", "LC", "VC", "KY", "TC", "VG", "VI", "AI", "MS"]
+countries = ["JM", "TT", "BB", "GY", "SR", "BS", "AG", "DM", "GD", "KN", "LC", "VC", "KY", "TC", "VG", "VI", "AI", "MS", "BM"]
 units = "metric"
 region = "latin-america"
 picture = "core.region-latin-america/casa-de-laje"

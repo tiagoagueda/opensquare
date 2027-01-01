@@ -3,13 +3,16 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Pyramids of Meroë",
   "author": "OpenSquare",
+  "description": "The royal cemeteries of Meroë in Sudan as one landmark: some forty steep little pyramids on the northern ridge and the older, more ruined ones on the southern.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Pyramids of Meroë", "unique": true, "location": {"latitude": 16.9382727, "longitude": 33.7499073, "osm": "way/313649889"}, "since": "0001", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
+  "landmark": {"real_name": "Pyramids of Meroë", "unique": true, "location": {"latitude": 16.9382727, "longitude": 33.7499073, "osm": "way/313649889"}, "since": "0001", "build_price_eur": 55000000, "rebuild_price_eur": 55000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[-171.45, -151.05], [171.45, -151.05], [171.45, 151.05], [-171.45, 151.05]], "blend_m": 20.0}
+    {"id": "pad-main", "mode": "level", "outline": [[-171.45, -151.05], [171.45, -151.05], [171.45, 151.05], [-171.45, 151.05]], "blend_m": 20.0},
+    {"id": "pad-south", "mode": "level", "outline": [[24.79, -517.9], [223.19, -517.9], [223.19, -306.55], [24.79, -306.55]], "blend_m": 16.5}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-north-africa/pyramids-of-meroe", "at": {"latitude": 16.9382727, "longitude": 33.7499073, "heading_deg": 0.0}}
+    {"id": "main", "asset": "core.landmarks-north-africa/pyramids-of-meroe", "at": {"latitude": 16.9382727, "longitude": 33.7499073, "heading_deg": 0.0}},
+    {"id": "south", "asset": "core.landmarks-north-africa/pyramids-of-meroe-south", "at": {"latitude": 16.9345696, "longitude": 33.7510716, "heading_deg": 0.0}}
   ]
 }

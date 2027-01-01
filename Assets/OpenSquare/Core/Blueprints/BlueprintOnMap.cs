@@ -379,7 +379,9 @@ namespace OpenSquare.Core.Blueprints
 
                 if (winner != null)
                 {
-                    said?.Add($"{e.Key}: not placed: {winner} already stands in for {shared}");
+                    // An earlier stage of the winner, which names it (#1667), gives way as it should: nothing to say.
+                    bool stage = blueprints.Find(winner)?.Blueprint?.Landmark?.StandsInFor.Contains(e.Key) ?? false;
+                    if (!stage) said?.Add($"{e.Key}: not placed: {winner} already stands in for {shared}");
                     gone[e.Key] = winner;
                     continue;
                 }

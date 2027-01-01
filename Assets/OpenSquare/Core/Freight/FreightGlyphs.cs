@@ -3,7 +3,7 @@ namespace OpenSquare.Core.Freight
     /// <summary>
     /// The glyphs of freight terminals (#1363), in core.pictures (<c>Tools/assets/glyph_shapes.py</c>): what is drawn beside
     /// a track, what goods wait in, what a yard's track is for, and what a place may also take. Every name is written in
-    /// full; empty for what has none (the livestock ramp and pens, #1365, and what airports report, #1421). Unity-free.
+    /// full; empty for what has none (what airports report, #1421). Unity-free.
     /// </summary>
     public static class FreightGlyphs
     {
@@ -28,6 +28,7 @@ namespace OpenSquare.Core.Freight
             LoadingPlaceKind.GasRack => "os-freight-gas-rack",
             LoadingPlaceKind.TimberYard => "os-freight-timber-yard",
             LoadingPlaceKind.SteelHall => "os-freight-steel-hall",
+            LoadingPlaceKind.LivestockRamp => "os-freight-livestock-ramp",
             LoadingPlaceKind.ParcelPlatform => "os-freight-parcel-platform",
             _ => string.Empty,
         };
@@ -42,6 +43,7 @@ namespace OpenSquare.Core.Freight
             FreightStorageKind.Shed => "os-freight-store-shed",
             FreightStorageKind.CarPark => "os-freight-store-car-park",
             FreightStorageKind.LogDeck => "os-freight-store-log-deck",
+            FreightStorageKind.Pen => "os-freight-store-pen",
             FreightStorageKind.TrailerPark => "os-freight-store-trailer-park",
             FreightStorageKind.LorryPark => "os-freight-store-lorry-park",
             _ => string.Empty,
@@ -60,6 +62,32 @@ namespace OpenSquare.Core.Freight
             FreightTrackRole.Bowl => "os-freight-role-bowl",
             FreightTrackRole.Hump => "os-freight-role-hump",
             FreightTrackRole.Depot => "os-freight-role-depot",
+            _ => string.Empty,
+        };
+
+        /// <summary>A UN class's placard, drawn as our own simple picture with the class's number; empty for none.</summary>
+        public static string Of(UnClass c) => c switch
+        {
+            UnClass.C11 => "os-hazard-1-1",
+            UnClass.C12 => "os-hazard-1-2",
+            UnClass.C13 => "os-hazard-1-3",
+            UnClass.C14 => "os-hazard-1-4",
+            UnClass.C15 => "os-hazard-1-5",
+            UnClass.C16 => "os-hazard-1-6",
+            UnClass.C21 => "os-hazard-2-1",
+            UnClass.C22 => "os-hazard-2-2",
+            UnClass.C23 => "os-hazard-2-3",
+            UnClass.C3 => "os-hazard-3",
+            UnClass.C41 => "os-hazard-4-1",
+            UnClass.C42 => "os-hazard-4-2",
+            UnClass.C43 => "os-hazard-4-3",
+            UnClass.C51 => "os-hazard-5-1",
+            UnClass.C52 => "os-hazard-5-2",
+            UnClass.C61 => "os-hazard-6-1",
+            UnClass.C62 => "os-hazard-6-2",
+            UnClass.C7 => "os-hazard-7",
+            UnClass.C8 => "os-hazard-8",
+            UnClass.C9 => "os-hazard-9",
             _ => string.Empty,
         };
 

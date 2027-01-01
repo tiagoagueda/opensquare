@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Air;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
@@ -179,6 +180,40 @@ namespace OpenSquare.Tests
             Assert.That(leave.Single().PersonId, Is.EqualTo(arrive.Single().PersonId));
         }
 
+        /// <summary>Stand-in premises that can all be pulled down.</summary>
+        sealed class Doomed : IFirmSites, IPremisesRegister
+        {
+            readonly IFirmSites m_Of;
+
+            public Doomed(IFirmSites of) => m_Of = of;
+
+            public bool TryFindSite(string landUse, int pollutionClass, int minFloorAreaM2, string resource, MapPoint near, out FirmSite site)
+            {
+                site = default;
+                return false;
+            }
+
+            public bool TryGetSite(int siteId, out FirmSite site) => m_Of.TryGetSite(siteId, out site);
+            public void Occupy(int siteId, int firmId) => m_Of.Occupy(siteId, firmId);
+            public void Vacate(int siteId) => m_Of.Vacate(siteId);
+            public void GetSiteIds(HashSet<int> into) { }
+        }
+
+        [Test]
+        public void AHotelWhoseBuildingHasGoneSendsItsGuestsAway()
+        {
+            EconomyWorld w = World(Catalog());
+            RunDays(w, 20);
+            Firm hotel = Hotel(w);
+            Assert.That(w.HotelStays.Any(s => s.FirmId == hotel.Id && s.DepartureDay > GameCalendar.DayNumber(w.NowMs) + 1), "guests stay on");
+            w.Services.Sites = new Doomed(w.Services.Sites);
+            long earned = hotel.ThisMonth.Exports;
+            RunDays(w, 1);
+            Assert.That(hotel.HasPremises, Is.False);
+            Assert.That(w.HotelStays.Any(s => s.FirmId == hotel.Id), Is.False);
+            Assert.That(hotel.ThisMonth.Exports, Is.EqualTo(earned), "nobody pays for a room that is gone");
+        }
+
         [Test]
         public void NoWayInNoGuests()
         {
@@ -201,6 +236,132 @@ namespace OpenSquare.Tests
             Assert.That(w.LastHotelNight.Booked, Is.Zero);
             Assert.That(w.LastHotelNight.TurnedAway, Is.GreaterThan(0));
             Assert.That(w.GoodsThisMonth[w.LodgingGood].ImportValueCents, Is.GreaterThan(before), "a founding signal for a new hotel");
+        }
+
+        // ---------------------------------------------------------------- hotels on airport land (issue #1728)
+
+        const uint AirportSeed = 5;
+
+        /// <summary>An airport with a hotel of 200 rooms, ready on <paramref name="opens"/>.</summary>
+        static AirportBook AirportHotel(long opens = long.MinValue)
+        {
+            AirportPreset p = AirportPresets.Find("international");
+            var rw = new AirportRunway(0f, 0f, 90f, AirportPresets.ClampRunway(p, 0), 45f, 20f, 20f);
+            var a = new Airport { TypeId = p.TypeId, Runway = rw, Side = 1, Plan = AirportPresets.Build(p, rw, 1) };
+            AirportPart hall = a.Plan.First(AirportPartKind.ProcessorHall);
+            var hotel = new AirportPart { Kind = AirportPartKind.Hotel, Count = 200, HeadingDeg = hall.HeadingDeg, OpensDay = opens };
+            hotel.Points.Add(AirportTerminals.World(hall, 0f, -hall.SizeZ * 0.5f - 120f));
+            a.Plan.Add(hotel);
+            var book = new AirportBook();
+            book.Add(a);
+            return book;
+        }
+
+        /// <summary>As EconomySystem connects them: the airports as of the day asked for.</summary>
+        static void Connect(EconomyWorld w, AirportBook airports) => w.Services.AirportRooms = day =>
+        {
+            airports.Advance(day);
+            return AirportHotels.Night(airports, day, AirportSeed);
+        };
+
+        static long TouristTax(EconomyWorld w)
+        {
+            w.Budget.Current.Income.TryGetValue("tax:tourist", out long cents);
+            return cents;
+        }
+
+        [Test]
+        public void GuestsOnAirportLandPayTheTouristTaxEachNightOnce()
+        {
+            // No way in by road: the city's own hotel stays empty, so all the tax is theirs.
+            EconomyWorld w = World(Catalog(), links: false);
+            AirportBook airports = AirportHotel();
+            Connect(w, airports);
+            RunDays(w, 1); // the game's first hours are a night of their own
+            long due = TouristTax(w);
+            for (int n = 0; n < 5; n++)
+            {
+                RunDays(w, 1);
+                int day = (int)GameCalendar.DayNumber(w.NowMs);
+                var parties = new List<TouristParty>();
+                AirportHotels.InTown(airports, day, AirportSeed, parties);
+                int sleeping = parties.Count(p => !p.LeavesToday);
+                Assert.That(sleeping, Is.InRange(1, 200));
+                Assert.That(sleeping, Is.LessThan(parties.Count), "who leaves today does not pay for tonight");
+                HotelNight night = w.LastHotelNight;
+                Assert.That(night.Day, Is.EqualTo(day));
+                Assert.That((night.OccupiedRooms, night.Hotels), Is.EqualTo((sleeping, 2)));
+                Assert.That(night.Guests, Is.EqualTo(parties.Where(p => !p.LeavesToday).Sum(p => p.Guests)));
+                Assert.That(night.RoomRevenueCents, Is.EqualTo(sleeping * 90_00L), "the price a city hotel opens with");
+                Assert.That(night.TouristTaxCents, Is.EqualTo(EconomyMath.ApplyBp(sleeping * 90_00L, 300)));
+                Assert.That(night.SalesTaxCents, Is.Zero, "only the tourist tax");
+                due += night.TouristTaxCents;
+                Assert.That(TouristTax(w), Is.EqualTo(due), "once a night, on the line of the other hotels");
+            }
+
+            Assert.That(w.HotelStays, Is.Empty, "they are no guests of the city's hotels");
+        }
+
+        [Test]
+        public void TheTaxOnAirportLandComesOnTopOfTheCitysHotels()
+        {
+            EconomyWorld without = World(Catalog()), with = World(Catalog());
+            AirportBook airports = AirportHotel();
+            Connect(with, airports);
+            RunDays(without, 12);
+            RunDays(with, 12);
+            HotelNight a = without.LastHotelNight, b = with.LastHotelNight;
+            Assert.That(a.RoomRevenueCents, Is.GreaterThan(0));
+            int rooms = AirportHotels.Night(airports, b.Day, AirportSeed).OccupiedRooms;
+            Assert.That(b.RoomRevenueCents, Is.EqualTo(a.RoomRevenueCents + rooms * 90_00L));
+            Assert.That(b.TouristTaxCents, Is.EqualTo(EconomyMath.ApplyBp(b.RoomRevenueCents, 300)), "one rate on all of it");
+            Assert.That(b.SalesTaxCents, Is.EqualTo(a.SalesTaxCents));
+            Assert.That((b.Booked, b.TurnedAway), Is.EqualTo((a.Booked, a.TurnedAway)), "the city's own guests are the same");
+        }
+
+        [Test]
+        public void AnAirportHotelBeingBuiltPaysNothing()
+        {
+            EconomyWorld w = World(Catalog(), links: false);
+            long opens = GameCalendar.DayNumber(Start) + 4;
+            Connect(w, AirportHotel(opens));
+            for (int n = 0; n < 6; n++)
+            {
+                RunDays(w, 1);
+                bool open = GameCalendar.DayNumber(w.NowMs) >= opens;
+                Assert.That(w.LastHotelNight.TouristTaxCents > 0, Is.EqualTo(open));
+            }
+        }
+
+        [Test]
+        public void AGameLoadedAtAnyHourPaysEveryNightOnTheAirportOnce()
+        {
+            GoodsCatalog catalog = Catalog();
+            EconomyWorld original = World(catalog);
+            Connect(original, AirportHotel());
+            RunDays(original, 3);
+            long before = TouristTax(original);
+            var saves = new List<byte[]>();
+            for (int h = 0; h < 24; h++)
+            {
+                saves.Add(Save(original));
+                original.Step(original.NowMs + Hour);
+            }
+
+            byte[] end = Save(original); // a day on: saved before the morning or after it, the night is paid once
+            Assert.That(TouristTax(original), Is.GreaterThan(before), "the morning is among those hours");
+            for (int h = 0; h < 24; h++)
+            {
+                var rules = new FixedFiscalRules();
+                rules.TaxList.Add(new TaxRate { Id = "tourist", Name = "Tourist tax", Base = TaxBase.RoomPrice, RateBp = 300, MaxRateBp = 1250, MunicipalShareBp = 10_000 });
+                var loaded = new EconomyWorld(catalog, rules, new EconomyServices(), original.Seed, 0);
+                using (var r = new BinaryReader(new MemoryStream(saves[h]))) loaded.Read(r);
+                Connect(loaded, AirportHotel());
+                loaded.Step(loaded.NowMs); // the first tick after the load, in the hour it was saved in
+                for (int s = h; s < 24; s++) loaded.Step(loaded.NowMs + Hour);
+                Assert.That(TouristTax(loaded), Is.EqualTo(TouristTax(original)), $"loaded at hour {h}");
+                Assert.That(Save(loaded).SequenceEqual(end), $"the same game, loaded at hour {h}");
+            }
         }
 
         [Test]

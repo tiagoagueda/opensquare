@@ -1,15 +1,18 @@
 {
   "format": 3,
   "requires": ["landmark", "units", "ground"],
-  "name": "Kalyan Minaret",
+  "name": "Po-i-Kalyan",
   "author": "OpenSquare",
+  "description": "The heart of old Bukhara, the square at the foot of the great minaret of 1127: the Kalyan Mosque of 1515 with its courtyard and blue dome on one side, the Mir-i-Arab Madrasa of about 1535 with its two domes on the other.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Kalyan Minaret", "unique": true, "location": {"latitude": 39.7756836, "longitude": 64.4150096, "osm": "node/3628025870"}, "since": "1127", "build_price_eur": 7000000, "rebuild_price_eur": 7000000},
+  "landmark": {"real_name": "Po-i-Kalyan", "unique": true, "location": {"latitude": 39.7756836, "longitude": 64.4150096, "osm": "node/3628025870"}, "since": "1535", "build_price_eur": 102000000, "rebuild_price_eur": 102000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[-10.41, -10.41], [10.41, -10.41], [10.41, 10.41], [-10.41, 10.41]], "blend_m": 6.0}
+    {"id": "pad", "mode": "level", "outline": [[-153.31, -35.66], [114.28, -35.66], [114.28, 83.08], [-153.31, 83.08]], "blend_m": 9.9}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-central-asia/kalyan-minaret", "at": {"latitude": 39.7756836, "longitude": 64.4150096, "heading_deg": 0.0}}
+    {"id": "kalyan-minaret", "asset": "core.landmarks-central-asia/kalyan-minaret", "at": {"latitude": 39.7756836, "longitude": 64.4150096, "heading_deg": 0.0}},
+    {"id": "kalyan-mosque", "asset": "core.landmarks-central-asia/kalyan-mosque", "at": {"latitude": 39.7758966, "longitude": 64.4141507, "heading_deg": 83.4}},
+    {"id": "mir-i-arab-madrasa", "asset": "core.landmarks-central-asia/mir-i-arab-madrasa", "at": {"latitude": 39.7760135, "longitude": 64.4155564, "heading_deg": 263.4}}
   ]
 }

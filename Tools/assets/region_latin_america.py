@@ -199,12 +199,15 @@ KITS = [
     ("co", "Colombia", ["CO"], "co", "right", ("COP", "$", "{symbol}{amount}", 4600.0)),
     ("cl", "Chile", ["CL"], "cl", "right", ("CLP", "$", "{symbol}{amount}", 1050.0)),
     ("pe", "Peru", ["PE"], "pe", "right", ("PEN", "S/", "{symbol}{amount}", 4.0)),
-    ("latin-america", "Latin America", ["VE", "EC", "BO", "UY", "PY", "CU", "DO", "GT", "SV", "HN", "NI", "CR", "PA", "HT", "PR", "BZ", "GF"], "", "right",
+    ("latin-america", "Latin America", ["VE", "EC", "BO", "UY", "PY", "CU", "DO", "GT", "SV", "HN", "NI", "CR", "PA", "HT", "PR", "BZ", "GF", "FK"], "", "right",
      ("USD", "$", "{symbol}{amount}", 1.1)),
     # The Caribbean and the Guianas that keep to the left, as their British and Dutch roads did.
-    ("caribbean-left", "Caribbean and Guianas, driving on the left", ["JM", "TT", "BB", "GY", "SR", "BS", "AG", "DM", "GD", "KN", "LC", "VC", "KY", "TC", "VG", "VI", "AI", "MS"], "", "left",
+    ("caribbean-left", "Caribbean and Guianas, driving on the left", ["JM", "TT", "BB", "GY", "SR", "BS", "AG", "DM", "GD", "KN", "LC", "VC", "KY", "TC", "VG", "VI", "AI", "MS", "BM"], "", "left",
      ("USD", "$", "{symbol}{amount}", 1.1)),
 ]
+
+# The countries of a kit that keep to the other side than the rest of it (#1503, #1713): the Falkland Islands.
+OTHER_SIDE = {"latin-america": ["FK"]}
 
 
 def kit_toml(kit):
@@ -225,6 +228,7 @@ def kit_toml(kit):
         f"picture = {quote(PACK + '/' + PICTURE)}",
         'buildings = "LatinAmerica"       # the building tradition generated buildings are drawn in',
         f"traffic = {quote(traffic)}",
+        *(["traffic_exceptions = [" + ", ".join(quote(c) for c in OTHER_SIDE[kid]) + "]   # these keep to the other side"] if kid in OTHER_SIDE else []),
         "packages = [" + ", ".join(quote(p) for p in PACKAGES) + "]",
         MARKINGS.rstrip("\n"),
         "",

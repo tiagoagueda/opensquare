@@ -49,13 +49,22 @@ namespace OpenSquare.Core.Zoning
         public const float FlatArea = 85f;
         public const float SingleHomeMaxArea = 300f;
 
+        /// <summary>The part of a plot inside the zone's setbacks, turned to its street; without size when they leave nothing.</summary>
+        public static Rect2 Buildable(in Plot plot, ZoneRules zone)
+        {
+            float depth = math.max(0f, plot.Depth - zone.FrontSetback - zone.RearSetback);
+            return new Rect2(plot.FrontMiddle - plot.Area.Forward * (zone.FrontSetback + depth * 0.5f), plot.Area.Forward,
+                new float2(math.max(0f, plot.Frontage * 0.5f - zone.SideSetback), depth * 0.5f));
+        }
+
         /// <summary>
         /// The building for a plot, or false when the zone allows none there
         /// (too small after setbacks, height or floor area ratio too low).
         /// <paramref name="full"/> builds every storey the rules allow (a
-        /// redevelopment, issue #259) instead of 60 to 100 % of them.
+        /// redevelopment, issue #259) instead of 60 to 100 % of them. With
+        /// <paramref name="within"/> (<see cref="BuildingRoom"/>, #1728) it stands on that part of the plot.
         /// </summary>
-        public static bool TryGenerate(in Plot plot, ZoneRules zone, ConstructionRules construction, ref Random random, out Building building, bool full = false)
+        public static bool TryGenerate(in Plot plot, ZoneRules zone, ConstructionRules construction, ref Random random, out Building building, bool full = false, Rect2? within = null)
         {
             building = default;
             if (zone == null || !zone.AllowsBuildings)
@@ -66,6 +75,17 @@ namespace OpenSquare.Core.Zoning
             float plotArea = plot.Area.Area;
             float buildableWidth = plot.Frontage - 2f * zone.SideSetback;
             float buildableDepth = plot.Depth - zone.FrontSetback - zone.RearSetback;
+            float front = zone.FrontSetback, across = 0f;
+            if (within.HasValue)
+            {
+                if (!BuildingRoom.Common(Buildable(plot, zone), within.Value, out Rect2 room)) return false;
+                float2 middle = room.Centre - plot.FrontMiddle;
+                buildableWidth = room.HalfSize.x * 2f;
+                buildableDepth = room.HalfSize.y * 2f;
+                front = -math.dot(middle, plot.Area.Forward) - room.HalfSize.y;
+                across = math.dot(middle, plot.Area.Right);
+            }
+
             if (buildableWidth < MinSide || buildableDepth < MinSide)
             {
                 return false;
@@ -129,9 +149,10 @@ namespace OpenSquare.Core.Zoning
             if (floors > 3 && roof == RoofKind.Gable) roof = RoofKind.Flat;
 
             var footprint = new Rect2(
-                plot.FrontMiddle - plot.Area.Forward * (zone.FrontSetback + depth * 0.5f),
+                plot.FrontMiddle - plot.Area.Forward * (front + depth * 0.5f),
                 plot.Area.Forward,
                 new float2(width * 0.5f, depth * 0.5f));
+            if (within.HasValue) footprint.Centre += plot.Area.Right * across;
             if (!attached)
             {
                 // Detached buildings sit anywhere across the buildable width.

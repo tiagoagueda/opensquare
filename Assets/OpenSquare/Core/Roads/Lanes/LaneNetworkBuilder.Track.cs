@@ -412,7 +412,11 @@ namespace OpenSquare.Core.Roads.Lanes
         /// index, and by which end of its segment is at the node (<paramref name="fromEndsHere"/>:
         /// the first segment's End; <paramref name="toStartsHere"/>: the second's Start).
         /// </summary>
-        public static float TrackStep(CrossSection from, int fromLane, bool fromEndsHere, CrossSection to, int toLane, bool toStartsHere)
+        public static float TrackStep(CrossSection from, int fromLane, bool fromEndsHere, CrossSection to, int toLane, bool toStartsHere) =>
+            math.abs(TrackStepRight(from, fromLane, fromEndsHere, to, toLane, toStartsHere));
+
+        /// <summary><see cref="TrackStep"/> with its side: metres to the right of the way through the node, negative to the left; the same read from either end.</summary>
+        public static float TrackStepRight(CrossSection from, int fromLane, bool fromEndsHere, CrossSection to, int toLane, bool toStartsHere)
         {
             if (from == null || to == null || fromLane < 0 || toLane < 0 || fromLane >= from.Lanes.Count || toLane >= to.Lanes.Count)
             {
@@ -427,7 +431,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // Right of the way through the node: a segment read from its End to its Start has its sides swapped.
             float a = from.LaneOffset(fromLane) * (fromEndsHere ? 1f : -1f);
             float b = to.LaneOffset(toLane) * (toStartsHere ? 1f : -1f);
-            return math.abs(b - a);
+            return b - a;
         }
 
         /// <summary>

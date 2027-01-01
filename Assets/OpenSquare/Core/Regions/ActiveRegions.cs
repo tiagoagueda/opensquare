@@ -120,6 +120,14 @@ namespace OpenSquare.Core.Regions
             definition != null && definition.Regions != null && definition.Regions.Length > 0 && Shows(definition);
 
         /// <summary>
+        /// Whether an asset is made for the very country of a real map: it names the country, or its package is that
+        /// country's (<see cref="AssetDefinition.Country"/>). Never where the country is not known.
+        /// </summary>
+        public static bool IsOfCountry(AssetDefinition definition) =>
+            definition != null && s_Country.Length > 0
+            && (Array.IndexOf(definition.Countries ?? Array.Empty<string>(), s_Country) >= 0 || string.Equals(definition.Country, s_Country, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
         /// Region first on a list the game picks from by itself: where fewer than every region
         /// is active and some entries are the regions' own, only those; otherwise the list as it is.
         /// Keeps the order. <paramref name="definitionOf"/> reads an entry's definition.

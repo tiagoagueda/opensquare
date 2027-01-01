@@ -13,18 +13,25 @@ The first is Tower Bridge, London (#40), a combined bascule and suspension
 bridge over the Thames by Sir Horace Jones and John Wolfe Barry, opened in
 1894. Its figures, from the City of London's Tower Bridge pages, the ICE's
 historic engineering record and the usual references (Britannica, Wikipedia):
-about 244 m (800 ft) long between its shore abutments; two towers 65 m
-(213 ft) high on piers in the river; a central span of 61 m (200 ft) between
-the towers, closed by two bascule leaves that rise to about 86 degrees, with
+286.5 m (940 ft) long with its shore abutments; two towers 65 m (213 ft) high
+on piers in the river; a central span of 61 m (200 ft) clear between the
+piers, closed by two bascule leaves that rise to about 86 degrees, with
 8.6 m (28 ft) of headroom shut and 42.5 m (139 ft) open, under the two
 high-level walkways that join the towers' upper storeys 44 m above high
-water; side spans of 82.3 m (270 ft) from each tower to its shore abutment,
+water; side spans of 82.3 m (270 ft) from each pier to its shore abutment,
 hung from curved lattice-girder chains; the towers clad in Cornish granite and
 Portland stone over a steel frame, Victorian Gothic; the steelwork painted
 blue and white since 1977 (the Queen's Silver Jubilee). It carries the A100,
-two lanes, 20 mph (32 km/h), and footways on both sides. The 82.3 m side
-spans are taken from the towers' centre lines, which puts the towers 18.3 m
-along the road (61 + 2 x 18.3 + 2 x 73.2 = 244). High water is taken as
+two lanes, 20 mph (32 km/h), and footways on both sides. The river piers are
+the Act's, 185 ft (56.4 m) from end to end of the cutwaters and 70 ft (21.3 m)
+along the road (G. E. W. Cruttwell, "The Foundations of the River-Piers of the
+Tower Bridge", ICE 1893), so their middles are 41.2 m from the bridge's; the
+towers on them measure 20 by 10.5 m between their turrets, and the abutment
+towers stand 138.7 m out (#1705). OpenStreetMap's pier and tower outlines
+(ways 367652787, 367652791, 367652746 and 367654296) agree within half a
+metre. The leaves turn 2.8 m inside the piers' faces and 1.3 m under the road
+(really 13 ft 3 in, 4 m, inside: with this road's level such a leaf would
+reach the walkways when raised). High water is taken as
 3.3 m above the sea (mean high water springs at Tower Pier is about 3.3 m
 above Ordnance Datum), and the model is drawn in heights above the sea
 ([structure] datum = "sea"), so the game stands it on the map's sea level.
@@ -85,13 +92,17 @@ and Emley Moor are round and need no mirroring, the Shard's faceted plan and the
 - Blackpool Tower (ways 213940301 and 99715340; 1894): 158.1 m (518 ft 9 in), the Tower Top deck at 120 m (Wikipedia), the three-storey
   Tower Buildings 23 m (OSM part) on the OSM footprint; four red lattice legs from 22.2 by 23.2 m (OSM) to a 9.6 by 9.6 m neck.
   Heading 266: the tower's faces (OSM), the front on the Promenade to the west. Lattice and mast tiers stylised.
-- Forth Bridge (the straight run of ways 4074164 and 312411250, 2,361 m; Fowler and Baker, 1890): three cantilever towers 110.03 m
-  above high water, 521.3 m between towers (two 207.3 m arms and a 106.7 m suspended girder), rails 45.72 m above high water,
-  cantilevers 37 m wide at the piers and 9.8 m at the middle (Wikipedia). High water is taken at 3 m above the sea (estimate). The
-  Inchgarvie tower sits at the middle of the islet (way 319902276), 115 m north of the straight run's middle, which puts the
-  approach viaducts at 336 m (Fife) and 566 m (Queensferry), with 6 and 11 spans (estimates; Wikipedia gives 15 approach spans of
-  51.2 m in all). Heading 345 degrees, from South Queensferry to Fife. Symmetric across the track. The leg spread, bracing and the
-  piers' size are stylised. Carries a double-track railway (gauge 1435, not electrified, 50 mph = 80 km/h per OSM).
+- Forth Bridge (the straight run of ways 4074164 and 312411250; Fowler and Baker, 1890): drawn from W. Westhofen, "The Forth
+  Bridge" (Engineering, 28 February 1890, text and plate III), and checked against the piers mapped in OpenStreetMap, which agree
+  within 3 m (#1705). Main spans of 1,710 ft (521 m) are between the columns of two towers, not their middles, which are 582.9 m
+  apart: two arms of 680 ft and a suspended girder of 350 ft. The columns of a tower stand 145 ft apart along the bridge
+  (Inchgarvie 260 ft) on round piers 155 and 270 ft apart along it and 120 ft across, 55 ft wide at low water and 49 ft at the top,
+  18 ft above high water. Towers 361 ft and rails 157 ft above high water, 151 ft of headway. The cantilever end piers are
+  5,349.5 ft apart; from them girder viaducts of 168 ft spans (173 ft at both ends), ten in the south and five in the north, and
+  four and three masonry arches: 8,295 ft 10 in in all. High water is taken at 3 m above the sea (estimate). The junctions of the
+  cantilevers are scaled from plate III; lattice members are drawn solid and only the main bracing is drawn. Heading 345 degrees,
+  from South Queensferry to Fife. Symmetric across the track. Carries a double-track railway (gauge 1435, not electrified,
+  50 mph = 80 km/h per OSM).
 - Humber Bridge (way 3996808, the carriageway, and the outline way 353065606; 1981): 2,220 m, main span 1,410 m, towers 155.5 m
   (Wikipedia) at 580 m south and 830 m north of the middle, which are the OSM outline's tower footprints (1,411 m apart); the side
   spans (530 m south, 280 m north) check against the total; the deck 28.5 m wide and the 30 m clearance above high water (from
@@ -116,8 +127,8 @@ and Emley Moor are round and need no mirroring, the Shard's faceted plan and the
   Wikipedia's tables (seven digital TV multiplexes at up to 174 kW, FM 106.2 MHz at 2.35 kW, four DAB multiplexes at 5 to 10 kW);
   the ranges are design values and no mobile service was verified, so none is declared.
 
-Not verified: any elevation or foundation data (as for Tower Bridge), the exact axes of the Palace beyond its outline, the
-tower positions of the Forth Bridge beyond the islet, and every figure marked estimate above.
+Not verified: any elevation or foundation data (as for Tower Bridge), the exact axes of the Palace beyond its outline,
+and every figure marked estimate above.
 
 What the sources do not give (the towers' plan, the chains' depth, the lamp
 spacing) is drawn in the usual stylised way, true to scale. Original work, MIT
@@ -176,17 +187,22 @@ CLOSED = 8.6                # headroom under the bascules, shut, above high wate
 OPEN = 42.5                 # headroom under the walkways, above high water
 LEAF_DEPTH = 1.6            # the bascules' depth at the tips
 ROAD = HW + CLOSED + LEAF_DEPTH   # the road's surface, 13.5 m above the sea
-OPENING = 61.0              # between the towers
-TOWER = 18.3                # each tower along the road
-HALF = 122.0                # the abutments' outer faces from the middle
+OPENING = 61.0              # clear between the piers, 200 ft
+PIER = 21.3                 # each pier along the road, 70 ft
+PIER_HALF = 28.2            # and half its length across the bridge, 185 ft with its cutwaters
+TOWER = 10.5                # each tower along the road
+SIDE = 82.3                 # each side span, 270 ft from the pier to the abutment
+HALF = 143.25               # the abutments' outer faces from the middle, 940 ft apart
 DECK_HALF = 9.0             # the deck's half width: two lanes and footways
 TOWER_TOP = HW + 65.0       # the pinnacles
 LEAF_ANGLE = 86.0
 
-FACE = OPENING / 2          # the towers' inner faces, the bascules' hinges
-TOWER_C = FACE + TOWER / 2  # the towers' centre lines
-OUTER = FACE + TOWER        # the towers' outer faces
-SHORE = HALF - 10.0         # the shore towers' inner faces
+FACE = OPENING / 2          # the piers' inner faces
+HINGE = FACE + 2.8          # the bascules' hinges, inside them
+HINGE_DOWN = 1.3            # and under the road, so that a raised leaf stays below the walkways
+TOWER_C = FACE + PIER / 2   # the piers' and towers' centre lines
+OUTER = FACE + PIER         # the piers' outer faces
+SHORE = OUTER + SIDE        # the abutments' inner faces
 
 STONE = "render_cream"
 STEEL = "blue_paint"
@@ -194,23 +210,32 @@ WHITE = "paint_white"
 ROADWAY = "concrete_dark"
 
 
+def num2(v):
+    return num(round(v, 2))
+
+
 def gothic_tower(m, zc):
     """A main tower on its pier: four corner turrets with pyramid caps, the body
     between them above the road's archway, a steep roof."""
     # The pier: a long block across the river with pointed cutwaters up and down stream.
-    pier_half_x, pier_half_z = 27.0, TOWER / 2 + 1.0
-    m.box(STONE, -pier_half_x + 6, pier_half_x - 6, -6.0, HW + 1.2, zc - pier_half_z, zc + pier_half_z)
+    pier_half_x, pier_half_z, point = PIER_HALF, PIER / 2, 9.0
+    m.box(STONE, -pier_half_x + point, pier_half_x - point, -8.0, HW + 1.2, zc - pier_half_z, zc + pier_half_z)
     for side in (-1, 1):
-        x0 = side * (pier_half_x - 6)
+        x0 = side * (pier_half_x - point)
         tip = side * pier_half_x
-        pts = [(x0, -6.0, zc - pier_half_z), (x0, -6.0, zc + pier_half_z), (tip, -6.0, zc),
+        pts = [(x0, -8.0, zc - pier_half_z), (x0, -8.0, zc + pier_half_z), (tip, -8.0, zc),
                (x0, HW + 1.2, zc - pier_half_z), (x0, HW + 1.2, zc + pier_half_z), (tip, HW + 1.2, zc)]
         m.solid(STONE, pts, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
 
     base = HW + 1.2
-    turret = 6.0
-    tx = DECK_HALF + turret / 2 - 1.0           # turrets beside the road
-    tz = TOWER / 2 - turret / 2                 # at the tower's corners
+    # The masonry that carries the road over the pier, open towards the river where the leaf's tail swings down.
+    s, wall = (1 if zc > 0 else -1), DECK_HALF + 2.0
+    m.box(STONE, -wall, wall, base, ROAD - 0.35, *sorted((s * (HINGE + 0.05), s * OUTER)))
+    for sx in (-1, 1):
+        m.box(STONE, *sorted((sx * (DECK_HALF + 0.3), sx * wall)), base, ROAD, *sorted((s * FACE, s * (HINGE + 0.05))))
+    turret = 3.0
+    tx = DECK_HALF + 0.75                       # turrets beside the road
+    tz = TOWER / 2 - 0.25                       # at the tower's corners
     body_top = TOWER_TOP - 14.0
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -224,8 +249,7 @@ def gothic_tower(m, zc):
                 m.box("window", min(face, face + sx * 0.06), max(face, face + sx * 0.06), y, y + 2.6, cz - 0.5, cz + 0.5)
     # The walls between the turrets on the river sides, down to the pier.
     for sx in (-1, 1):
-        x0 = sx * (tx + turret / 2 - 1.5)
-        m.box(STONE, min(x0, sx * (tx + turret / 2)), max(x0, sx * (tx + turret / 2)), base, body_top, zc - tz, zc + tz)
+        m.box(STONE, *sorted((sx * tx, sx * (tx + turret / 2 - 0.3))), base, body_top, zc - tz, zc + tz)
     # The body over the archway, and its roof.
     arch_top = ROAD + 7.5
     m.box(STONE, -tx, tx, arch_top, body_top, zc - TOWER / 2 + 0.5, zc + TOWER / 2 - 0.5)
@@ -236,8 +260,8 @@ def gothic_tower(m, zc):
         m.solid(STONE, [(-7.5, arch_top, z - 0.3), (7.5, arch_top, z - 0.3), (0.0, arch_top - 3.0, z - 0.3),
                         (-7.5, arch_top, z + 0.3), (7.5, arch_top, z + 0.3), (0.0, arch_top - 3.0, z + 0.3)],
                 [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
-    # The fixed deck through the tower.
-    deck(m, zc - TOWER / 2, zc + TOWER / 2)
+    # The fixed deck over the pier, through the tower.
+    deck(m, *sorted((s * HINGE, s * OUTER)), girders=False)
 
 
 def deck(m, z0, z1, girders=True):
@@ -278,14 +302,15 @@ def walkways(m):
     """The two high-level walkways between the towers' upper storeys: lattice girders, floor and roof."""
     under = HW + OPEN
     depth = 3.4
+    end = TOWER_C - TOWER / 2
     for s in (-1, 1):
         for x in (s * 5.0, s * 8.0):
-            lattice_girder(m, (x, under, -FACE), (x, under, FACE), (x, under + depth, -FACE), (x, under + depth, FACE), 20)
+            lattice_girder(m, (x, under, -end), (x, under, end), (x, under + depth, -end), (x, under + depth, end), 24)
         lo, hi = min(s * 5.0, s * 8.0), max(s * 5.0, s * 8.0)
-        m.box(STEEL, lo, hi, under - 0.3, under, -FACE, FACE)
-        m.box("glass", lo + 0.2, hi - 0.2, under + depth - 0.05, under + depth + 0.05, -FACE, FACE)
+        m.box(STEEL, lo, hi, under - 0.3, under, -end, end)
+        m.box("glass", lo + 0.2, hi - 0.2, under + depth - 0.05, under + depth + 0.05, -end, end)
     # The ties across between the walkways at the towers.
-    for z in (-FACE + 1.0, FACE - 1.0):
+    for z in (-end + 1.0, end - 1.0):
         m.box(STEEL, -8.0, 8.0, under + depth - 0.6, under + depth, z - 0.4, z + 0.4)
 
 
@@ -300,7 +325,7 @@ def side_span(m, s):
     z0, z1 = s * OUTER, s * SHORE
     deck(m, min(z0, z1), max(z0, z1))
     parapet(m, min(z0, z1), max(z0, z1))
-    n = 16
+    z0, n = s * (TOWER_C + TOWER / 2), 18               # the chains start at the tower, 5.4 m inside the pier's face
     for x in (-(DECK_HALF + 0.4), DECK_HALF + 0.4):
         pts = [(x, chain_y(k / n), z0 + (z1 - z0) * k / n) for k in range(n + 1)]
         for k in range(n):
@@ -328,8 +353,8 @@ def shore_tower(m, s):
     z0, z1 = s * SHORE, s * HALF
     zc = (z0 + z1) / 2
     for x in (-(DECK_HALF + 2.0), DECK_HALF + 2.0):
-        m.cbox(STONE, x, zc, 4.0, 10.0, -2.0, ROAD + 14.0)
-        m.frustum("slate", x, zc, 2.4, 0.2, ROAD + 14.0, ROAD + 19.0, seg=4, rz0=5.5, rz1=0.3)
+        m.cbox(STONE, x, zc, 4.0, HALF - SHORE, -2.0, ROAD + 14.0)
+        m.frustum("slate", x, zc, 2.4, 0.2, ROAD + 14.0, ROAD + 19.0, seg=4, rz0=5.0, rz1=0.3)
     deck(m, min(z0, z1), max(z0, z1), girders=False)
     m.box(STONE, -DECK_HALF, DECK_HALF, -2.0, ROAD - 0.35, min(z0, z1), max(z0, z1))
     for x in (-(DECK_HALF - 0.4), DECK_HALF - 0.4):
@@ -337,31 +362,32 @@ def shore_tower(m, s):
 
 
 def leaf(m, toward):
-    """One bascule leaf, drawn about its hinge (the node's origin, on the road at the tower's face),
+    """One bascule leaf, drawn about its hinge (the node's origin, inside the pier's face and under the road),
     reaching `toward` (+1 along +Z, -1 along -Z) to the middle, its counterweighted tail behind it."""
-    reach = FACE - 0.05
+    reach, up = HINGE - 0.05, HINGE_DOWN
     z0, z1 = sorted((0.0, toward * reach))
-    m.box(ROADWAY, -DECK_HALF + 2.5, DECK_HALF - 2.5, -0.35, 0.0, z0, z1)
-    m.box("concrete_light", -DECK_HALF, -DECK_HALF + 2.5, -0.35, 0.15, z0, z1)
-    m.box("concrete_light", DECK_HALF - 2.5, DECK_HALF, -0.35, 0.15, z0, z1)
+    m.box(ROADWAY, -DECK_HALF + 2.5, DECK_HALF - 2.5, up - 0.35, up, z0, z1)
+    m.box("concrete_light", -DECK_HALF, -DECK_HALF + 2.5, up - 0.35, up + 0.15, z0, z1)
+    m.box("concrete_light", DECK_HALF - 2.5, DECK_HALF, up - 0.35, up + 0.15, z0, z1)
     # Four main girders, deeper at the hinge (2.5 m) than at the tip.
     for x in (-DECK_HALF + 0.4, -3.0, 3.0, DECK_HALF - 0.4):
         hinge, tip = (0.0, toward * reach)
-        pts = [(x - 0.3, -0.35, hinge), (x + 0.3, -0.35, hinge), (x + 0.3, -0.35, tip), (x - 0.3, -0.35, tip),
-               (x - 0.3, -2.5, hinge), (x + 0.3, -2.5, hinge), (x + 0.3, -LEAF_DEPTH, tip), (x - 0.3, -LEAF_DEPTH, tip)]
+        top, low, end = up - 0.35, up - 2.5, up - LEAF_DEPTH
+        pts = [(x - 0.3, top, hinge), (x + 0.3, top, hinge), (x + 0.3, top, tip), (x - 0.3, top, tip),
+               (x - 0.3, low, hinge), (x + 0.3, low, hinge), (x + 0.3, end, tip), (x - 0.3, end, tip)]
         m.solid(STEEL, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
     # The parapets, rising with it.
     for s in (-1, 1):
         x = s * (DECK_HALF - 0.1)
-        m.box(STEEL, x - 0.1, x + 0.1, 1.0, 1.15, z0, z1)
-        for k in range(13):
-            z = toward * reach * k / 12
-            m.box(STEEL, x - 0.08, x + 0.08, 0.15, 1.0, z - 0.08, z + 0.08)
-    # The tail and its counterweight, inside the tower's pier chamber.
-    t0, t1 = sorted((0.0, -toward * 8.0))
-    m.box(STEEL, -DECK_HALF + 0.5, DECK_HALF - 0.5, -2.5, -0.35, t0, t1)
-    w0, w1 = sorted((-toward * 5.0, -toward * 8.0))
-    m.box("iron", -DECK_HALF + 1.0, DECK_HALF - 1.0, -6.5, -2.5, w0, w1)
+        m.box(STEEL, x - 0.1, x + 0.1, up + 1.0, up + 1.15, z0, z1)
+        for k in range(14):
+            z = toward * reach * k / 13
+            m.box(STEEL, x - 0.08, x + 0.08, up + 0.15, up + 1.0, z - 0.08, z + 0.08)
+    # The tail and its counterweight, inside the pier's masonry; raised, they hang in the open chamber before it.
+    t0, t1 = sorted((0.0, -toward * 7.6))
+    m.box(STEEL, -DECK_HALF + 0.5, DECK_HALF - 0.5, up - 2.5, up - 0.4, t0, t1)
+    w0, w1 = sorted((-toward * 4.6, -toward * 7.6))
+    m.box("iron", -DECK_HALF + 1.0, DECK_HALF - 1.0, up - 3.9, up - 2.5, w0, w1)
 
 
 @landmark(
@@ -382,14 +408,14 @@ def tower_bridge(m):
         shore_tower(m, s)
     walkways(m)
     # The two bascules, each a moving part about its hinge (docs/ASSETS.md, "Moving parts"; #39).
-    leaf(m.child("bascule+z", (0.0, ROAD, -FACE)), +1)
-    leaf(m.child("bascule-z", (0.0, ROAD, FACE)), -1)
+    leaf(m.child("bascule+z", (0.0, ROAD - HINGE_DOWN, -HINGE)), +1)
+    leaf(m.child("bascule-z", (0.0, ROAD - HINGE_DOWN, HINGE)), -1)
 
 
 EXTRA["tower-bridge"] = "\n".join([
     "[movable]",
     'kind = "bascule"',
-    f"span_m = {num(OPENING)}",
+    f"span_m = {num(2 * HINGE)}",       # the road that moves: 61 m clear between the piers and 2.8 m over each
     f"width_m = {num(2 * DECK_HALF)}",
     f"closed_clearance_m = {num(CLOSED)}",
     f"open_clearance_m = {num(OPEN)}",
@@ -428,8 +454,8 @@ EXTRA["tower-bridge"] = "\n".join([
     "",
 ])
 
-# What keeps clear of it (#571, [clearance]): the two river towers on their
-# piers and the two shore towers are solid; under the deck (its underside at
+# What keeps clear of it (#571, [clearance]): the two river piers, the towers
+# on them and the two shore towers are solid; under the deck (its underside at
 # the bascules' closed headroom above high water) a quay building may stand
 # with the building clearance, and a bridge over it keeps clear of the
 # high-level walkways (the deck's depth reaches over them).
@@ -437,8 +463,9 @@ UNDERSIDE = HW + CLOSED
 EXTRA["tower-bridge"] += "\n".join([
     "[clearance]",
     "solids = [" + ", ".join(
-        f"[0.0, {num(s * TOWER_C)}, 21.0, {num(TOWER / 2 + 1.0)}, {num(TOWER_TOP)}]" for s in (-1, 1)) + ", " + ", ".join(
-        f"[0.0, {num(s * (SHORE + HALF) / 2)}, {num(DECK_HALF + 4.0)}, {num((HALF - SHORE) / 2)}, {num(ROAD + 14.0)}]" for s in (-1, 1)) + "]",
+        f"[0.0, {num2(s * TOWER_C)}, {num(PIER_HALF)}, {num2(PIER / 2)}, {num(HW + 1.2)}]" for s in (-1, 1)) + ", " + ", ".join(
+        f"[0.0, {num2(s * TOWER_C)}, {num(DECK_HALF + 2.3)}, {num(TOWER / 2 + 1.3)}, {num(TOWER_TOP)}]" for s in (-1, 1)) + ", " + ", ".join(
+        f"[0.0, {num2(s * (SHORE + HALF) / 2)}, {num(DECK_HALF + 4.0)}, {num2((HALF - SHORE) / 2)}, {num(ROAD + 14.0)}]" for s in (-1, 1)) + "]",
     f"deck = [[{num(-HALF)}, {num(UNDERSIDE)}], [{num(HALF)}, {num(UNDERSIDE)}]]",
     f"deck_half_width_m = {num(DECK_HALF)}",
     "deck_x = 0.0",
@@ -1196,10 +1223,6 @@ def blackpool_tower(m):
 # Bridges: the Forth Bridge and the Humber Bridge (docs/LANDMARKS.md 38 and 39)
 # =============================================================================
 
-def num2(v):
-    return num(round(v, 2))
-
-
 def pts_text(points):
     return "[" + ", ".join("[" + ", ".join(num2(c) for c in p) + "]" for p in points) + "]"
 
@@ -1218,111 +1241,263 @@ def game_solid(light_id, x, z, hx, hz, top):
 # ----- The Forth Bridge -------------------------------------------------------
 
 FB_ID = "forth-bridge"
-FB_OSM = (55.9997082, -3.388202)        # the middle of the straight run of ways 4074164 (the ends of the OSM bridge)
+FB_OSM = (55.9997033, -3.3882346)       # the middle of the straight run of ways 4074164 and 312411250, between their two tracks
 FB_HEADING = 345.0                      # the bridge's bearing from South Queensferry to North Queensferry (+Z towards Fife)
+FT = 0.3048
 FB_HW = 3.0                             # high water above the sea (estimate: the tidal range at the bridge is about 6 m)
-FB_RAIL = FB_HW + 45.72                 # the rails, 150 ft above high water (Wikipedia)
-FB_TOP = FB_HW + 110.03                 # the towers, 361 ft above high water
-FB_SPACING = 521.3                      # between the towers: two 207.3 m (680 ft) arms and a 106.7 m (350 ft) suspended span
-FB_ARM = 207.3
-FB_TOWERS = (-FB_SPACING + 115.0, 115.0, FB_SPACING + 115.0)    # Queensferry, Inchgarvie, Fife; Inchgarvie from the islet's middle
-FB_END = 1180.0                         # the OSM bridge's ends, 2,361 m apart
+FB_RAIL = FB_HW + 157 * FT              # the rails, 157 ft above high water, with 151 ft of headway under them in mid-channel
+FB_UNDER = FB_HW + 151 * FT
+FB_TOP = FB_HW + 361 * FT               # the towers, 361 ft above high water
+FB_FOOT = FB_HW + 25 * FT               # the centres of the bottom members at the towers; the top members' are 330 ft above
+FB_HEAD = FB_FOOT + 330 * FT
+FB_ARM = 680 * FT
+FB_GIRDER = 350 * FT                    # the suspended girder between two arms
+FB_SPAN = 2 * FB_ARM + FB_GIRDER        # 1,710 ft between the columns of two towers
+FB_PIER_TOP = FB_HW + 18 * FT           # the round piers and the cutwaters
+FB_GIRDER_FOOT = FB_HW + 130.5 * FT     # the tops of the viaducts' piers
 FB_COLOUR = "terracotta"                # the red oxide paint
+FB_STONE = "concrete_light"
+# Each tower's middle, and from it to its columns and to its round piers (5 ft further out) along the bridge.
+FB_INCHGARVIE = 147.0                   # the middle of its four piers in OpenStreetMap (ways 1459916659 to 1459916662)
+FB_SIDE, FB_MIDDLE = (72.5 * FT, 77.5 * FT), (130.0 * FT, 135.0 * FT)
+FB_STEP = FB_SPAN + FB_SIDE[0] + FB_MIDDLE[0]    # 582.9 m between the middles of two towers
+FB_TOWERS = ((FB_INCHGARVIE - FB_STEP,) + FB_SIDE, (FB_INCHGARVIE,) + FB_MIDDLE, (FB_INCHGARVIE + FB_STEP,) + FB_SIDE)   # Queensferry, Inchgarvie, Fife
+FB_PIER_X = 60 * FT                     # the round piers, 120 ft apart across the bridge
+FB_END_PIERS = (FB_INCHGARVIE - 5349.5 / 2 * FT, FB_INCHGARVIE + 5349.5 / 2 * FT)    # the cantilever end piers
+FB_ENDS = (FB_END_PIERS[0] - 1978 * FT, FB_END_PIERS[1] + (968 + 3.5 / 12) * FT)     # the ends of the masonry arches
 
 
-def fb_half_width(u):
-    """Half the distance between a cantilever's two trusses: 37 m at the pier, 9.8 m at the end (Wikipedia)."""
-    return 18.5 + (4.9 - 18.5) * u
+def fb_supports(start, d, spans):
+    """A girder viaduct's supports from a cantilever end pier outwards: spans of 168 ft, the first and the last 173 ft."""
+    out = [start]
+    for i in range(spans):
+        out.append(out[-1] + d * (173 if i in (0, spans - 1) else 168) * FT)
+    return out
 
 
-def fb_top_y(u):
-    return 61.0 + (FB_TOP - 61.0) * (1.0 - u) ** 1.25
+FB_SOUTH = fb_supports(FB_END_PIERS[0], -1, 10)     # the end pier, piers 9 to 1 and the abutment
+FB_NORTH = fb_supports(FB_END_PIERS[1], 1, 5)       # the end pier, piers 10 to 13 and the abutment
+# The masonry between the arches (along z): four arches 66 ft apart in the south, three of 37, 31 and 46 ft in the north.
+FB_SOUTH_ARCHES = [(FB_ENDS[0], -1263.8), (-1246.3, -1243.6), (-1226.2, -1223.5), (-1206.1, -1203.4), (-1186.0, -1178.3)]
+FB_NORTH_ARCHES = [(1216.9, 1222.4), (1231.3, 1233.7), (1240.7, 1243.1), (1254.7, FB_ENDS[1])]
+# A cantilever's junctions, scaled from Westhofen's plate III: how far along the arm, and the bottom member's height above high water.
+FB_JUNCTIONS = ((0.0, 25), (0.275, 85), (0.484, 121), (0.654, 140), (0.79, 149), (0.905, 152), (1.0, 153))
+FB_ARM_FOOT = FB_HW + 153 * FT          # the arms' ends: 34 ft high, 32 ft wide below and 22 ft above
+FB_ARM_HEAD = FB_ARM_FOOT + 34 * FT
+FB_WALK = FB_RAIL - 6.4                 # the foot of the railway's own girders inside the cantilevers
 
 
-def fb_bottom_y(u):
-    return 15.0 + (FB_RAIL - 2.0 - 15.0) * u ** 0.9
+def between(p, q, t):
+    return tuple(p[i] + (q[i] - p[i]) * t for i in range(3))
 
 
-def fb_truss(m, z0, d, panels, chord=1.6, web=0.8):
-    """One cantilever arm from the tower at z0 towards d (+1 or -1): two trusses with a tubular top and bottom boom,
-    posts and alternating diagonals, and the ties between them."""
+def bar(m, mat, a, b, t):
+    """A square beam t thick from a to b, as Mesh.beam but without its ends, which are hidden in the joints."""
+    length = math.dist(a, b)
+    axis = tuple((b[i] - a[i]) / length for i in range(3))
+    helper = (0.0, 1.0, 0.0) if abs(axis[1]) < 0.9 else (1.0, 0.0, 0.0)
+    pipe(m, mat, a, b, t * math.sqrt(0.5), t * math.sqrt(0.5), 4, axis, helper)
+
+
+def pipe(m, mat, a, b, r0, r1, seg, axis=None, helper=None):
+    """A tube from a (radius r0) to b (radius r1) without its ends."""
+    if axis is None:
+        length = math.dist(a, b)
+        axis = tuple((b[i] - a[i]) / length for i in range(3))
+        helper = (0.0, 1.0, 0.0) if abs(axis[1]) < 0.9 else (1.0, 0.0, 0.0)
+
+    def cross(p, q):
+        return (p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0])
+    u = cross(axis, helper)
+    n = math.sqrt(math.fsum(c * c for c in u))
+    u = tuple(c / n for c in u)
+    v = cross(axis, u)
+    turns = [2 * math.pi * (i + 0.5) / seg for i in range(seg)]
+    rings = [[tuple(round(end[k] + r * (math.cos(t) * u[k] + math.sin(t) * v[k]), 12) for k in range(3)) for t in turns] for end, r in ((a, r0), (b, r1))]
+    middle = between(a, b, 0.5)
+    for i in range(seg):
+        j = (i + 1) % seg
+        m.face(mat, [rings[0][i], rings[0][j], rings[1][j], rings[1][i]], middle)
+
+
+def fb_arm(m, z0, d):
+    """One cantilever from the columns at z0 towards d (+1 or -1): six bays, each with a tubular strut that rises
+    outwards, a lattice tie that falls outwards and a vertical tie from where they cross to the bottom member. The bottom
+    members are 120 ft apart at the tower and 32 ft at the end, the top members, straight, 33 ft and 22 ft."""
+    def foot_at(s, u, h):
+        return (s * (60 + (16 - 60) * u) * FT, FB_HW + h * FT, z0 + d * FB_ARM * u)
+
+    def head_at(s, u):
+        return (s * (16.5 + (11 - 16.5) * u) * FT, FB_HEAD + (FB_ARM_HEAD - FB_HEAD) * u, z0 + d * FB_ARM * u)
+    for k, ((u0, h0), (u1, h1)) in enumerate(zip(FB_JUNCTIONS, FB_JUNCTIONS[1:])):
+        sides = []
+        for s in (-1, 1):
+            b0, b1, t0, t1 = foot_at(s, u0, h0), foot_at(s, u1, h1), head_at(s, u0), head_at(s, u1)
+            r = 1.83 - 0.18 * k                              # 12 ft tubes at the tower, tapering outwards
+            pipe(m, FB_COLOUR, b0, b1, r, r - 0.18, 8)
+            bar(m, FB_COLOUR, t0, t1, 2.6 - 0.2 * k)
+            pipe(m, FB_COLOUR, b0, t1, 1.25 - 0.12 * k, 1.1 - 0.12 * k, 6)
+            bar(m, FB_COLOUR, t0, b1, 1.7 - 0.17 * k)
+            f = (t0[1] - b0[1]) / (t0[1] - b0[1] + t1[1] - b1[1])      # where the strut and the tie cross, seen from the side
+            cross, below = between(b0, t1, f), between(b0, b1, f)
+            bar(m, FB_COLOUR, cross, below, 1.0 - 0.1 * k)
+            sides.append((b0, b1, t0, t1, cross, below))
+        a, b = sides
+        for i in (1, 3, 5):                                  # across, at the junctions and under the crossings
+            bar(m, FB_COLOUR, a[i], b[i], 0.9 - 0.08 * k)
+        bar(m, FB_COLOUR, a[0], b[5], 0.7)                   # the bracing between the bottom members
+        bar(m, FB_COLOUR, b[0], a[5], 0.7)
+        if k < 4:                                            # and between the struts, over the railway
+            p, q = between(a[0], a[3], 0.62 + 0.05 * k), between(b[0], b[3], 0.62 + 0.05 * k)
+            bar(m, FB_COLOUR, p, q, 0.6)
+            bar(m, FB_COLOUR, p, b[3], 0.6)
+            bar(m, FB_COLOUR, q, a[3], 0.6)
+        if k < 2:                                            # the trestle under the railway at the bay's end
+            for s, side in ((-1, a), (1, b)):
+                bar(m, FB_COLOUR, side[1], (s * 2.44, FB_WALK, side[1][2]), 0.8)
+        if k < 3:                                            # the cross-girder under it at the bay's middle
+            f = min(1.0, max(0.0, (FB_WALK - a[5][1]) / (a[4][1] - a[5][1])))
+            bar(m, FB_COLOUR, between(a[5], a[4], f), between(b[5], b[4], f), 0.9)
+
+
+def fb_tower(m, z0, col, pier):
+    """A tower: four round granite piers, and on them four 12 ft tubes, upright seen from the side and leaning in across
+    the bridge, with the top and bottom members between them and tubes crossed in both sides."""
+    def at(sx, y, z):
+        f = (y - FB_FOOT) / (FB_HEAD - FB_FOOT)
+        return (sx * (60 + (16.5 - 60) * f) * FT, y, z)
+    for sz in (-1, 1):
+        z = z0 + sz * col
+        for sx in (-1, 1):
+            zp = z0 + sz * pier
+            # The caisson, the pier from low water (55 ft across to 49 ft) and its coping.
+            revolve(m, lambda i, k: FB_STONE, [(-16.0, 10.0), (FB_HW - 18 * FT, 27.5 * FT), (FB_PIER_TOP - 1.4, 24.5 * FT),
+                                               (FB_PIER_TOP - 1.0, 26 * FT), (FB_PIER_TOP, 26 * FT)], 12, cx=sx * FB_PIER_X, cz=zp)
+            m.taper(FB_COLOUR, 5.2, 3.6, FB_PIER_TOP, FB_FOOT + 1.6, *sorted((z - sz * 4.0, z + sz * 7.0)),
+                    *sorted((z - sz * 2.2, z + sz * 3.4)), cx=sx * FB_PIER_X)                                  # the skewback
+            pipe(m, FB_COLOUR, at(sx, FB_FOOT, z), at(sx, FB_HEAD, z), 1.83, 1.83, 8)
+        bar(m, FB_COLOUR, at(-1, FB_FOOT, z), at(1, FB_FOOT, z), 1.2)
+        bar(m, FB_COLOUR, at(-1, FB_HEAD, z), at(1, FB_HEAD, z), 1.8)
+        for y0, y1 in ((FB_FOOT, FB_WALK), (FB_RAIL + 8.0, 78.0), (78.0, FB_HEAD)):                            # across, clear of the trains
+            bar(m, FB_COLOUR, at(-1, y0, z), at(1, y1, z), 0.8)
+            bar(m, FB_COLOUR, at(1, y0, z), at(-1, y1, z), 0.8)
+        for y in (FB_WALK, FB_RAIL + 8.0, 78.0):
+            bar(m, FB_COLOUR, at(-1, y, z), at(1, y, z), 0.9)
+    for sx in (-1, 1):
+        za, zb = z0 - col, z0 + col
+        pipe(m, FB_COLOUR, at(sx, FB_FOOT, za), at(sx, FB_FOOT, zb), 1.83, 1.83, 8)
+        m.beam(FB_COLOUR, at(sx, FB_HEAD, za), at(sx, FB_HEAD, zb), 2 * (FB_TOP - FB_HEAD))
+        pipe(m, FB_COLOUR, at(sx, FB_FOOT, za), at(sx, FB_HEAD, zb), 1.2, 1.2, 6)
+        pipe(m, FB_COLOUR, at(sx, FB_FOOT, zb), at(sx, FB_HEAD, za), 1.2, 1.2, 6)
+        middle = (FB_FOOT + FB_HEAD) / 2
+        bar(m, FB_COLOUR, at(sx, middle, za), at(sx, middle, zb), 1.2)
+        if col > 30:                                                     # Inchgarvie's middle support
+            bar(m, FB_COLOUR, at(sx, FB_FOOT, z0), at(sx, FB_HEAD, z0), 1.5)
+    if col > 30:
+        bar(m, FB_COLOUR, at(-1, FB_WALK, z0), at(1, FB_WALK, z0), 0.9)
+        bar(m, FB_COLOUR, at(-1, FB_HEAD, z0), at(1, FB_HEAD, z0), 1.5)
+
+
+def fb_suspended(m, z0):
+    """The girder hung between two arms, 350 ft in eight bays, its top a little arched."""
+    def foot(s, k):
+        return (s * 16 * FT, FB_ARM_FOOT, z0 + FB_GIRDER * k / 8)
+
+    def head(s, k):
+        return (s * 11 * FT, FB_ARM_HEAD + 3.0 * (1 - (k / 4 - 1) ** 2), z0 + FB_GIRDER * k / 8)
+    for k in range(8):
+        for s in (-1, 1):
+            bar(m, FB_COLOUR, head(s, k), head(s, k + 1), 1.4)
+            bar(m, FB_COLOUR, foot(s, k), head(s, k + 1), 0.7)
+            bar(m, FB_COLOUR, head(s, k), foot(s, k + 1), 0.6)
+        bar(m, FB_COLOUR, head(-1, k), head(1, k), 0.7)
     for s in (-1, 1):
-        prev_t = prev_b = None
-        for i in range(panels + 1):
-            u = i / panels
-            z = z0 + d * FB_ARM * u
-            x = s * fb_half_width(u)
-            t = (x, fb_top_y(u), z)
-            b = (x, fb_bottom_y(u), z)
-            if prev_t:
-                m.beam(FB_COLOUR, prev_t, t, chord)
-                m.beam(FB_COLOUR, prev_b, b, chord * 0.85)
-                m.beam(FB_COLOUR, b if i % 2 else prev_b, prev_t if i % 2 else t, web)
-            m.beam(FB_COLOUR, b, t, web)
-            prev_t, prev_b = t, b
-    for i in range(1, panels + 1, 2):                    # the ties across, at the top and the bottom
-        u = i / panels
-        z = z0 + d * FB_ARM * u
-        for y in (fb_top_y(u), fb_bottom_y(u)):
-            m.beam(FB_COLOUR, (-fb_half_width(u), y, z), (fb_half_width(u), y, z), 0.7)
+        bar(m, FB_COLOUR, foot(s, 0), foot(s, 8), 1.2)
+        for k in (0, 8):
+            bar(m, FB_COLOUR, foot(s, k), head(s, k), 1.2)
 
 
-def fb_tower(m, z0):
-    """A tower: four tapering steel legs on four granite piers, braced, with the cantilever booms' cross-head."""
-    base_x, base_z, top_x, top_z = 17.0, 12.0, 6.0, 3.5
-    legs = [(sx, sz) for sx in (-1, 1) for sz in (-1, 1)]
-    for sx, sz in legs:
-        m.tube("concrete_light", (sx * base_x, -9.0, z0 + sz * base_z), (sx * base_x, 7.0, z0 + sz * base_z), 5.6, 5.0, seg=10)   # the granite piers
-        m.tube(FB_COLOUR, (sx * base_x, 7.0, z0 + sz * base_z), (sx * top_x, FB_TOP, z0 + sz * top_z), 1.9, 1.3, seg=8)
-    levels = [7.0 + (FB_TOP - 7.0) * k / 5 for k in range(6)]
+def fb_viaduct_girders(m, z0, z1, foot, panels):
+    """The two lattice girders under the railway, 16 ft apart, between two supports."""
+    for x in (-8 * FT, 8 * FT):
+        m.box(FB_COLOUR, x - 0.35, x + 0.35, foot, foot + 0.8, z0, z1)
+        for k in range(panels):
+            ya, yb = (foot + 0.4, FB_UNDER) if k % 2 == 0 else (FB_UNDER, foot + 0.4)
+            bar(m, FB_COLOUR, (x, ya, z0 + (z1 - z0) * k / panels), (x, yb, z0 + (z1 - z0) * (k + 1) / panels), 0.45)
 
-    def leg_at(sx, sz, y):
-        f = (y - 7.0) / (FB_TOP - 7.0)
-        return (sx * (base_x + (top_x - base_x) * f), y, z0 + sz * (base_z + (top_z - base_z) * f))
-    for k, y in enumerate(levels[1:], 1):
-        for (a, b) in (((-1, -1), (1, -1)), ((-1, 1), (1, 1)), ((-1, -1), (-1, 1)), ((1, -1), (1, 1))):
-            m.beam(FB_COLOUR, leg_at(*a, y), leg_at(*b, y), 0.8)
-            if k > 0:
-                y0 = levels[k - 1]
-                m.beam(FB_COLOUR, leg_at(*a, y0), leg_at(*b, y), 0.5)
-                m.beam(FB_COLOUR, leg_at(*b, y0), leg_at(*a, y), 0.5)
+
+def fb_cutwater(m, z, hx0, hz0, hx1, hz1):
+    """A pier's foot with rounded ends, 2 hx wide and 2 hz along the bridge, from the ground to 18 ft above high water."""
+    def ring(hx, hz):
+        half = [(hx - hz + hz * math.cos(t), hz * math.sin(t)) for t in (math.pi * (i - 3) / 6 for i in range(7))]
+        return [(x, z + dz) for x, dz in half] + [(-x, z - dz) for x, dz in half]
+    loft(m, FB_STONE, ring(hx0, hz0), ring(hx1, hz1), -9.0, FB_PIER_TOP)
+
+
+def fb_end_pier(m, z, foot):
+    """A cantilever end pier: a granite tower 210 ft above high water, with an archway for the trains."""
+    floor, top = FB_RAIL - 0.9, FB_HW + 210 * FT
+    spring, r, wide, deep, n = FB_RAIL + 6.6, 12 * FT, 26 * FT, 4.2, 8
+    m.taper(FB_STONE, 66 * FT, 54 * FT, foot, floor, z - 7.0, z + 7.0, z - 4.6, z + 4.6)
+    for s in (-1, 1):
+        m.box(FB_STONE, *sorted((s * r, s * wide)), floor, top, z - deep, z + deep)
+    arch = [(r * math.cos(math.pi * k / n), spring + r * math.sin(math.pi * k / n)) for k in range(n + 1)]
+    for (xa, ya), (xb, yb) in zip(arch, arch[1:]):                       # the archway's soffit, and the walls over it
+        face_out(m, FB_STONE, [(xa, ya, z - deep), (xb, yb, z - deep), (xb, yb, z + deep), (xa, ya, z + deep)], (-(xa + xb), 2 * spring - ya - yb, 0.0))
+        for d in (-1, 1):
+            face_out(m, FB_STONE, [(xa, ya, z + d * deep), (xb, yb, z + d * deep), (xb, top, z + d * deep), (xa, top, z + d * deep)], (0.0, 0.0, d))
+    m.box(FB_STONE, -28.5 * FT, 28.5 * FT, top - 1.4, top, z - 4.9, z + 4.9)
+
+
+def fb_arches(m, blocks, foot):
+    """The masonry arches at the end of a viaduct: the blocks between them, and round arches that spring from their sides."""
+    half, crown, top, n = 4.6, FB_RAIL - 2.6, FB_RAIL - 1.5, 10
+    for z0, z1 in blocks:
+        m.box(FB_STONE, -half, half, foot, top, z0, z1)
+    for (_, z0), (z1, _) in zip(blocks, blocks[1:]):
+        r, c = (z1 - z0) / 2, (z0 + z1) / 2
+        arch = [(c - r * math.cos(math.pi * k / n), crown - r + r * math.sin(math.pi * k / n)) for k in range(n + 1)]
+        for (za, ya), (zb, yb) in zip(arch, arch[1:]):
+            face_out(m, FB_STONE, [(-half, ya, za), (half, ya, za), (half, yb, zb), (-half, yb, zb)], (0.0, 2 * (crown - r) - ya - yb - 1e-6, 2 * c - za - zb))
+            for s in (-1, 1):
+                face_out(m, FB_STONE, [(s * half, ya, za), (s * half, yb, zb), (s * half, top, zb), (s * half, top, za)], (s, 0.0, 0.0))
 
 
 def fb_real(m):
-    for z0 in FB_TOWERS:
-        fb_tower(m, z0)
-        for d in (-1, 1):
-            fb_truss(m, z0, d, 8)
-    # The suspended spans: a lattice girder between the arm ends of two cantilevers, 106.7 m, in four panels.
-    for z_a in (FB_TOWERS[0] + FB_ARM, FB_TOWERS[1] + FB_ARM):
-        z_b = z_a + 106.7
-        for s in (-1, 1):
-            x = s * 4.9
-            top_a, top_b = (x, 61.0, z_a), (x, 61.0, z_b)
-            bot_a, bot_b = (x, FB_RAIL - 2.0, z_a), (x, FB_RAIL - 2.0, z_b)
-            m.beam(FB_COLOUR, top_a, top_b, 1.3)
-            m.beam(FB_COLOUR, bot_a, bot_b, 1.3)
-            for i in range(5):
-                z = z_a + 106.7 * i / 4
-                m.beam(FB_COLOUR, (x, FB_RAIL - 2.0, z), (x, 61.0, z), 0.7)
-                if i < 4:
-                    z1 = z_a + 106.7 * (i + 1) / 4
-                    m.beam(FB_COLOUR, (x, FB_RAIL - 2.0, z) if i % 2 == 0 else (x, 61.0, z),
-                           (x, 61.0, z1) if i % 2 == 0 else (x, FB_RAIL - 2.0, z1), 0.6)
-    # The deck through the lot: two tracks on ballast over the floor girders, 4.9 m either side of the centre line.
-    z_s, z_n = -FB_END, FB_END
-    m.box(FB_COLOUR, -4.6, 4.6, FB_RAIL - 2.4, FB_RAIL - 0.9, z_s, z_n)
+    for z0, col, pier in FB_TOWERS:
+        fb_tower(m, z0, col, pier)
+        fb_arm(m, z0 - col, -1)
+        fb_arm(m, z0 + col, 1)
+        # The railway's own girders, from the third bay of one arm through the tower to that of the other.
+        reach = col + FB_ARM * FB_JUNCTIONS[3][0]
+        fb_viaduct_girders(m, z0 - reach, z0 + reach, FB_WALK, 2 * int(reach / 14.0))
+    for z0, col, _ in FB_TOWERS[:2]:
+        fb_suspended(m, z0 + col + FB_ARM)
+    # The deck through the lot: two tracks on ballast over the floor, 4.6 m either side of the centre line.
+    z_s, z_n = FB_ENDS
+    m.box(FB_COLOUR, -4.6, 4.6, FB_UNDER, FB_RAIL - 0.9, z_s, z_n)
     m.box("gravel", -4.4, 4.4, FB_RAIL - 0.9, FB_RAIL - 0.1, z_s, z_n)
     for tx in (-2.0, 2.0):
         sleepers_z(m, tx, FB_RAIL - 0.08, z_s, z_n)                              # on sleepers (#988)
         for r in (-1, 1):
             m.box("steel", tx + r * 0.7175 - 0.07, tx + r * 0.7175 + 0.07, FB_RAIL - 0.1, FB_RAIL + 0.15, z_s, z_n)
-    # The approach viaducts: red plate girders on stone piers, Fife (north) in six spans, Queensferry (south) in eleven.
-    for end, spans in ((1, 6), (-1, 11)):
-        a, b = (FB_TOWERS[2] + FB_ARM, FB_END) if end > 0 else (-FB_END, FB_TOWERS[0] - FB_ARM)
-        for i in range(spans + 1):
-            z = a + (b - a) * i / spans
-            m.box("concrete_light", -3.4, 3.4, -2.0, FB_RAIL - 2.4, z - 2.2, z + 2.2)
+    # The approach viaducts: lattice girders on granite piers, ten spans in the south and five in the north, then masonry arches.
+    fb_cutwater(m, FB_SOUTH[0], 52.5 * FT, 26.5 * FT, 48.5 * FT, 24 * FT)
+    fb_end_pier(m, FB_SOUTH[0], FB_PIER_TOP)
+    fb_end_pier(m, FB_NORTH[0], 3.0)
+    for supports, wet in ((FB_SOUTH, 7), (FB_NORTH, 0)):
+        for za, zb in zip(supports, supports[1:]):
+            fb_viaduct_girders(m, za, zb, FB_GIRDER_FOOT, 6)
+        for i, z in enumerate(supports[1:-1]):
+            foot = -2.0
+            if i < wet:                                                          # piers 9 to 3 stand on cutwaters
+                foot = FB_PIER_TOP
+                fb_cutwater(m, z, 27 * FT, 11.75 * FT, 23.5 * FT, 9.5 * FT)
+            wide = 1 + (FB_PIER_TOP - foot) / 137.0                              # the same batter carried down to the ground
+            m.taper(FB_STONE, 35.5 * FT * wide, 25 * FT, foot, FB_GIRDER_FOOT - 0.9, z - 8 * FT * wide, z + 8 * FT * wide, z - 4.6 * FT, z + 4.6 * FT)
+            m.box(FB_STONE, -13.5 * FT, 13.5 * FT, FB_GIRDER_FOOT - 0.9, FB_GIRDER_FOOT, z - 5.2 * FT, z + 5.2 * FT)
+    fb_arches(m, FB_SOUTH_ARCHES, 33.0)
+    fb_arches(m, FB_NORTH_ARCHES, 28.0)
 
 
 FB_LAT, FB_LON = origin_at(lambda m: (fb_real(m), finish(m, FB_ID)), FB_ID, FB_OSM[0], FB_OSM[1], FB_HEADING)
@@ -1332,12 +1507,12 @@ FB_LAT, FB_LON = origin_at(lambda m: (fb_real(m), finish(m, FB_ID)), FB_ID, FB_O
     FB_ID, "Forth Bridge",
     "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin "
     "Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms "
-    "and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach "
-    "viaducts: 2.36 km from shore to shore. A World Heritage Site.",
+    "and a 107 m suspended girder each) and the double track 48 m above high water, red from end to end, with the approach "
+    "viaducts and their masonry arches: 2.53 km in all. A World Heritage Site.",
     "Forth Bridge",
     dict(latitude=FB_LAT, longitude=FB_LON, heading_deg=FB_HEADING, osm="way/4074164"),
     structure=dict(rail_speed_kmh=80, datum="sea"),
-    storeys=1, jobs=10, depth_m=12.0)
+    storeys=1, jobs=10, depth_m=16.0)
 def forth_bridge(m):
     fb_real(m)
     finish(m, FB_ID)
@@ -1345,11 +1520,19 @@ def forth_bridge(m):
 
 def fb_tables():
     top = FB_RAIL
-    line = [game_point(FB_ID, 0.0, top, -FB_END), game_point(FB_ID, 0.0, top, 0.0), game_point(FB_ID, 0.0, top, FB_END)]
-    solids = []
-    for z0 in FB_TOWERS:
-        solids.append(game_solid(FB_ID, 0.0, z0, 22.0, 17.0, FB_TOP))
-    deck = [(game_point(FB_ID, 0.0, 0.0, z)[2], FB_RAIL - 2.4) for z in (-FB_END, FB_END)]
+    z_s, z_n = FB_ENDS
+    line = [game_point(FB_ID, 0.0, top, z) for z in (z_s, 0.0, z_n)]
+    # Each tower's four piers (from Queensferry to Fife), as high as the columns on them; the two cantilever end piers;
+    # the viaducts' piers from south to north; the masonry between the arches.
+    solids = [game_solid(FB_ID, sx * FB_PIER_X, z0 + sz * pier, 8.4, 8.4, FB_TOP) for z0, _, pier in FB_TOWERS for sz in (-1, 1) for sx in (-1, 1)]
+    solids += [game_solid(FB_ID, 0.0, FB_SOUTH[0], 14.8, 7.3, FB_HW + 210 * FT), game_solid(FB_ID, 0.0, FB_NORTH[0], 10.1, 7.0, FB_HW + 210 * FT)]
+    solids += [game_solid(FB_ID, 0.0, z, *((7.6, 3.2) if k > 1 else (5.7, 2.6)), FB_GIRDER_FOOT) for k, z in enumerate(reversed(FB_SOUTH[1:-1]))]
+    solids += [game_solid(FB_ID, 0.0, z, 5.7, 2.6, FB_GIRDER_FOOT) for z in FB_NORTH[1:-1]]
+    solids += [game_solid(FB_ID, 0.0, (z0 + z1) / 2, 4.6, (z1 - z0) / 2, FB_UNDER) for z0, z1 in FB_SOUTH_ARCHES + FB_NORTH_ARCHES]
+    deck = [(z_s, FB_RAIL - 2.6), (FB_SOUTH[-1], FB_RAIL - 2.6), (FB_SOUTH[-1] + 0.1, FB_GIRDER_FOOT), (FB_SOUTH[0], FB_GIRDER_FOOT),
+            (FB_SOUTH[0] + 0.1, FB_UNDER), (FB_NORTH[0] - 0.1, FB_UNDER), (FB_NORTH[0], FB_GIRDER_FOOT), (FB_NORTH[-1] - 0.1, FB_GIRDER_FOOT),
+            (FB_NORTH[-1], FB_RAIL - 2.6), (z_n, FB_RAIL - 2.6)]
+    deck = [(game_point(FB_ID, 0.0, 0.0, z)[2], y) for z, y in deck]
     EXTRA[FB_ID] = "\n".join([
         "",
         "[deck-railway]",
@@ -1366,7 +1549,7 @@ def fb_tables():
         "deck = " + pts_text(deck),
         "deck_half_width_m = 4.6",
         "deck_x = 0.0",
-        f"deck_depth_m = {num2(61.0 - (FB_RAIL - 2.4))}",
+        f"deck_depth_m = {num2(FB_ARM_HEAD + 3.0 - FB_UNDER)}",
         "",
     ])
 

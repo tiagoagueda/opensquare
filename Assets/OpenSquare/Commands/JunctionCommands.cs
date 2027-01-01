@@ -253,6 +253,9 @@ namespace OpenSquare.Commands
         /// <summary>What was planned, and why it was refused if it was; null when there was no junction to plan on.</summary>
         public RoundaboutPlan Plan { get; private set; }
 
+        /// <summary>The ring's build itself, once applied, for its undo (#1679).</summary>
+        [Net.NotSent] public BuildRoundaboutCommand Build { get; private set; }
+
         /// <summary>What the ring cost its owner, in cents.</summary>
         public long CostCents { get; private set; }
 
@@ -306,6 +309,7 @@ namespace OpenSquare.Commands
             Built = build.Built;
             Plan = build.Plan;
             CostCents = build.CostCents;
+            Build = build;
             if (!Built)
             {
                 Reason = build.Reason ?? JunctionArms.RoundaboutProblem(Plan);
@@ -354,12 +358,15 @@ namespace OpenSquare.Commands
             RoundaboutPlan.Problem.SameDesign => Translations.Mark("This roundabout has that design already."),
             RoundaboutPlan.Problem.BrokenRing => Translations.Mark("This roundabout is no longer a whole ring: take it away and build it again."),
             RoundaboutPlan.Problem.RoadMoves => Translations.Mark("A road here would have to move too far to reach the smaller ring."),
+            // TRANSLATORS: why a roundabout in a tunnel cannot be built here
+            RoundaboutPlan.Problem.TooSteep => Translations.Mark("A tunnel here would be too steep to meet the ring."),
+            RoundaboutPlan.Problem.Cavern => Translations.Mark("The ground does not allow a roundabout here."),
             _ => null,
         };
 
         /// <summary>The same for a plan, whose guard says which thing beside the track stands in its way (#1388, #1363).</summary>
         public static string RoundaboutProblem(RoundaboutPlan plan) =>
-            plan == null ? null : plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? plan.PlatformRefusal : RoundaboutProblem(plan.Issue);
+            plan == null ? null : plan.Issue == RoundaboutPlan.Problem.Cavern && plan.CavernRefusal != null ? plan.CavernRefusal : plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? plan.PlatformRefusal : RoundaboutProblem(plan.Issue);
 
         /// <summary>True when one of the node's roads is a roundabout's ring.</summary>
         public static bool OnRing(EntityManager em, Entity node)

@@ -3,10 +3,14 @@
   "requires": ["landmark", "units"],
   "name": "Chenab Bridge",
   "author": "OpenSquare",
+  "description": "The highest railway arch in the world, over the Chenab gorge in Jammu and Kashmir, as one landmark: the steel arch and the viaducts that bring the track to it, 1,315 m from end to end.",
   "offered": false,
+  "datum": "sea",
   "real_map": {"off_map": "clip"},
   "landmark": {"real_name": "Chenab Bridge", "unique": true, "location": {"latitude": 33.1509767, "longitude": 74.8826718, "osm": "way/973116007"}, "since": "2025-06", "build_price_eur": 150000000, "rebuild_price_eur": 150000000},
   "units": [
-    {"id": "whole", "asset": "core.landmarks-in/chenab-bridge", "at": {"latitude": 33.1509767, "longitude": 74.8826718, "heading_deg": 304.57}}
+    {"id": "bakkal", "asset": "core.landmarks-in/chenab-bridge-bakkal", "at": {"latitude": 33.1492799, "longitude": 74.8856127, "heading_deg": 304.57}},
+    {"id": "main", "asset": "core.landmarks-in/chenab-bridge", "at": {"latitude": 33.1509767, "longitude": 74.8826718, "heading_deg": 304.57}},
+    {"id": "kauri", "asset": "core.landmarks-in/chenab-bridge-kauri", "at": {"latitude": 33.1539226, "longitude": 74.8776531, "heading_deg": 307.41}}
   ]
 }

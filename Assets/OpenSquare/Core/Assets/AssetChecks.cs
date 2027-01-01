@@ -1044,6 +1044,15 @@ namespace OpenSquare.Core.Assets
                 add(CheckSeverity.Error, "underground", T("The model goes {0} below ground but the underground depth is {1}; tunnels would cut through it.", Metres(-m.MinY), Metres(asset.UndergroundDepthMetres)));
             }
 
+            if (asset.Foundations != null)
+            {
+                CheckFoundations(asset, m, add);
+                if (asset.UndergroundFootprint.Count == 0)
+                {
+                    return; // the foundations say what is below ground (#1686)
+                }
+            }
+
             if (asset.UndergroundFootprint.Count < 3)
             {
                 add(CheckSeverity.Error, "footprint", T("The underground footprint needs at least three corners."));
@@ -1076,6 +1085,52 @@ namespace OpenSquare.Core.Assets
             {
                 // TRANSLATORS: "The underground footprint reac": An asset check message in the asset checks. {0} is a value
                 add(CheckSeverity.Warning, "footprint", T("The underground footprint reaches {0} beyond the building. That is fine for a car park, but check it.", Metres(reach)));
+            }
+        }
+
+        /// <summary>The foundations of a structure on piers (#1686): each of a size that can be, and under the asset or close beside it.</summary>
+        static void CheckFoundations(AssetDefinition asset, Bounds3 m, Action<CheckSeverity, string, string> add)
+        {
+            if (asset.Foundations.Count > 0 && asset.Type == BuildingType.Prop)
+            {
+                add(CheckSeverity.Error, "foundations", T("Street furniture and trees list no foundations; their depth is enough."));
+                return;
+            }
+
+            if (asset.Foundations.Count > AssetFoundation.Max)
+            {
+                // TRANSLATORS: An asset check message in the asset checks. {0} is the most foundations an asset may list
+                add(CheckSeverity.Error, "foundations", T("An asset lists at most {0} foundations.", AssetFoundation.Max));
+                return;
+            }
+
+            double minX = -asset.WidthMetres / 2, maxX = asset.WidthMetres / 2, minZ = -asset.DepthMetres / 2, maxZ = asset.DepthMetres / 2;
+            if (!m.IsEmpty)
+            {
+                (minX, maxX, minZ, maxZ) = (m.MinX, m.MaxX, m.MinZ, m.MaxZ);
+            }
+
+            for (int i = 0; i < asset.Foundations.Count; i++)
+            {
+                AssetFoundation f = asset.Foundations[i];
+                // As "not within", so a number that is none is wrong too.
+                if (!(f.HalfX > 0 && f.HalfX <= AssetFoundation.MaxHalfMetres && f.HalfZ > 0 && f.HalfZ <= AssetFoundation.MaxHalfMetres
+                      && f.Depth > 0 && f.Depth <= AssetFoundation.MaxDepthMetres && Math.Abs(f.Heading) <= 360))
+                {
+                    // TRANSLATORS: An asset check message in the asset checks. {0} is the number of the foundation in its list; {1} and {2} are lengths
+                    add(CheckSeverity.Error, "foundations", T("Foundation {0} needs a size of up to {1} each way and a depth of up to {2}, both above 0, and a heading within 360 degrees.",
+                        i + 1, Metres(AssetFoundation.MaxHalfMetres * 2), Metres(AssetFoundation.MaxDepthMetres)));
+                    continue;
+                }
+
+                (double rx, double rz) = f.Reach;
+                double beyond = Math.Max(Math.Max(minX - (f.X - rx), f.X + rx - maxX), Math.Max(minZ - (f.Z - rz), f.Z + rz - maxZ));
+                if (!(beyond <= AssetFoundation.MaxReachMetres))
+                {
+                    // TRANSLATORS: An asset check message in the asset checks. {0} is the number of the foundation in its list; {1} and {2} are lengths
+                    add(CheckSeverity.Warning, "foundations", T("Foundation {0} reaches {1} beyond the structure, more than the usual {2}; check its position.",
+                        i + 1, Metres(beyond), Metres(AssetFoundation.MaxReachMetres)));
+                }
             }
         }
 

@@ -33,8 +33,10 @@ namespace OpenSquare.Core.Economy
         Refrigerated,
         /// <summary>Car transporters.</summary>
         Vehicles,
-        /// <summary>Logs and sawn timber: stanchion wagons and timber lorries, loaded by grapple or forklift (#939). Last, so saved games keep their numbers.</summary>
+        /// <summary>Logs and sawn timber: stanchion wagons and timber lorries, loaded by grapple or forklift (#939).</summary>
         Timber,
+        /// <summary>Live animals: slatted wagons and lorries, up a ramp from pens (#1365). New classes go last, so saved games keep their numbers.</summary>
+        Livestock,
     }
 
     /// <summary>
@@ -217,14 +219,50 @@ namespace OpenSquare.Core.Economy
     {
         public readonly int Good;
 
-        /// <summary>Milli-units per worker per day.</summary>
-        public readonly long MuPerWorkerDay;
+        /// <summary>
+        /// Millionths of a unit per worker per day: an office uses 0.0002 of a
+        /// computer a worker, less than a milli-unit (issue #1788).
+        /// </summary>
+        public readonly long MicroPerWorkerDay;
 
-        public GoodRate(int good, long muPerWorkerDay)
+        /// <summary>Milli-units per worker per day, rounded down.</summary>
+        public long MuPerWorkerDay => MicroPerWorkerDay / MicroPerMilli;
+
+        const long MicroPerMilli = 1000;
+
+        public GoodRate(int good, long muPerWorkerDay) : this(good, muPerWorkerDay * MicroPerMilli, true)
+        {
+        }
+
+        GoodRate(int good, long microPerWorkerDay, bool _)
         {
             Good = good;
-            MuPerWorkerDay = muPerWorkerDay;
+            MicroPerWorkerDay = microPerWorkerDay;
         }
+
+        public static GoodRate FromMicro(int good, long microPerWorkerDay) => new GoodRate(good, microPerWorkerDay, true);
+
+        /// <summary>Milli-units <paramref name="workers"/> make or use on an average day, rounded down.</summary>
+        public long Mu(long workers) => MicroPerWorkerDay * workers / MicroPerMilli;
+
+        /// <summary>The same rounded up: what a firm keeps in stock for a day of it.</summary>
+        public long MuKept(long workers) => (MicroPerWorkerDay * workers + MicroPerMilli - 1) / MicroPerMilli;
+
+        /// <summary>
+        /// Whole milli-units <paramref name="workers"/> make or use on day
+        /// number <paramref name="day"/> at <paramref name="factorMilli"/>
+        /// thousandths of the full rate. What is under a milli-unit falls on
+        /// some days and not on others, so that the days add up to the rate.
+        /// </summary>
+        public long MuOn(long workers, long day, long factorMilli = 1000)
+        {
+            long micro = EconomyMath.MulDiv(MicroPerWorkerDay * workers, factorMilli, 1000);
+            long part = micro % MicroPerMilli;
+            return micro / MicroPerMilli + EconomyMath.FloorDiv(part * (day + 1), MicroPerMilli) - EconomyMath.FloorDiv(part * day, MicroPerMilli);
+        }
+
+        /// <summary>What a worker's day of it is worth, cents, at <paramref name="priceCents"/> a unit.</summary>
+        public long ValuePerWorkerDay(long priceCents) => EconomyMath.MulDiv(MicroPerWorkerDay, priceCents, MicroPerMilli * EconomyMath.MilliPerUnit);
     }
 
     /// <summary>

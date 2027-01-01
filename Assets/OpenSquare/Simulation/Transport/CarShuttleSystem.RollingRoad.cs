@@ -78,27 +78,30 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// A lorry's load to or from beyond the map (#1363): when a rolling road beats the way by road, the lorry drives to its
-        /// terminal and rides past the map edge, or comes in on the train and drives from there. False: it goes as before,
-        /// as every lorry does while no rolling road runs or all are closed. Vans, motorcycles and dangerous goods never ride.
+        /// terminal and rides past the map edge, or comes in on the train and drives from there. Not taken: it goes as before,
+        /// as every lorry does while no rolling road runs or all are closed. Vans and motorcycles never ride, dangerous goods
+        /// only where the terminal takes them, and explosives nowhere (<see cref="RollingRoads.MayRide"/>). Where the calendar
+        /// is fast it may share the place of one booked before (<see cref="CarShuttleJourneys.PlaceToShare"/>, #1694).
         /// </summary>
-        public bool TakeRollingRoad(long shipment, DeliveryVehicle vehicle, float handlingSeconds, GoodDef good, MapPoint firm, MapPoint gateway, FreightDirection direction,
-            TrafficTravelTimes driving, ulong now)
+        public TrainForLorry TakeRollingRoad(in LorryForTrain lorry, TrafficTravelTimes driving, ulong now)
         {
-            if (RollingRoadSites.Count == 0 || driving == null || good == null || good.UnClasses != 0 || !RollingRoadLines.MayRide(vehicle)) return false;
+            GoodDef good = lorry.Good;
+            if (RollingRoadSites.Count == 0 || driving == null || good == null || !RollingRoadLines.MayRide(lorry.Load.Vehicle)) return default;
+            bool import = lorry.Shipment.FromFirm < 0;
+            MapPoint firm = import ? lorry.Shipment.To : lorry.Shipment.From, gateway = import ? lorry.Shipment.From : lorry.Shipment.To;
             var sites = new List<RollingRoadSite>(RollingRoadSites.Count);
             foreach ((RollingRoadSite site, RollingRoadFigures _) in RollingRoadSites)
             {
-                if (!RollingRoadClosed(site.Line)) sites.Add(site);
+                if (!RollingRoadClosed(site.Line) && RollingRoads.MayRide(good, site)) sites.Add(site);
             }
 
-            if (sites.Count == 0) return false;
+            if (sites.Count == 0) return default;
             System.Func<float, float, float, float, float> seconds = DriveTimes(driving);
-            ShuttleQuote q = RollingRoads.Best(Shuttles, sites, firm, gateway, direction, good.UnClass, (a, b) => (int)seconds(a.X, a.Z, b.X, b.Z),
-                TransitRules.Current.ModeChoice.ValueOfTimeCentsPerHour, null, now, SimConstants.TicksPerSecond);
+            ShuttleQuote q = RollingRoads.Best(Shuttles, sites, firm, gateway, import ? FreightDirection.Import : FreightDirection.Export, good.UnClass, (a, b) => (int)seconds(a.X, a.Z, b.X, b.Z),
+                TransitRules.Current.ModeChoice.ValueOfTimeCentsPerHour, null, now, SimConstants.TicksPerSecond, Journeys.PlaceToShare(Shuttles, lorry, now));
             ShuttleLine line = q.Ok ? Shuttles.Find(q.Line) : null;
-            if (line == null || line.Beyond < 0 || !(GateOf(q.Line, 1 - line.Beyond) is float2 gate)) return false;
-            Journeys.StartRollingRoad(Shuttles, shipment, vehicle, handlingSeconds, q, new float2(firm.X, firm.Z), gate, direction == FreightDirection.Import, now);
-            return true;
+            if (line == null || line.Beyond < 0 || !(GateOf(q.Line, 1 - line.Beyond) is float2 gate)) return default;
+            return Journeys.TakeRollingRoad(Shuttles, lorry, q, gate, import, now);
         }
     }
 }

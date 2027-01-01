@@ -36,6 +36,10 @@ namespace OpenSquare.Core.Terrain
             // The ground under the map, for the underground tools, utilities and costs.
             MapGeology.Current = GeologyLayer.ModelFor(map);
             GroundModel.Current = MapGeology.Current;
+            // How strong its earthquakes, tornadoes and storm surges are: its place's, or an invented map's choice (issue #1819).
+            Disasters.PlaceHazards.Current = map.Definition.IsGeographic
+                ? Disasters.PlaceHazards.Of(map.Definition.CentreLatitude, map.Definition.CentreLongitude, map.Territory?.Country)
+                : Disasters.PlaceHazards.OfType(map.HazardsId);
             Opened?.Invoke(map);
         }
 
@@ -47,6 +51,7 @@ namespace OpenSquare.Core.Terrain
             }
 
             MapGeology.Current = null;
+            Disasters.PlaceHazards.Current = null;
             Current?.Dispose();
             Current = null;
             Name = null;

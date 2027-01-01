@@ -816,7 +816,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// What the line costs to run a year, cents: every vessel's fixed costs,
         /// the piers' upkeep, and each round of the timetable (kilometres and
-        /// crew hours of a whole round, rests included) over a year of days.
+        /// crew hours of a whole round, without the rests at its ends, as for
+        /// buses, trams and trains: #1698, #1707) over a year of days.
         /// </summary>
         public static long YearCents(FerryType type, IReadOnlyList<float> sectionMetres, Timetable timetable)
         {
@@ -835,7 +836,7 @@ namespace OpenSquare.Core.Transit
             ServicePlan plan = Plan(type, sectionMetres);
             double roundKm = 0;
             foreach (float m in sectionMetres) roundKm += 2.0 * m / 1000.0;
-            double roundCents = roundKm * (type.CostPerKmCents + type.FuelCentsPerKm) + plan.CycleSeconds / 3600.0 * type.CostPerHourCents;
+            double roundCents = roundKm * (type.CostPerKmCents + type.FuelCentsPerKm) + plan.RunningSeconds / 3600.0 * type.CostPerHourCents;
             int[] daysPerYear = Core.People.PublicHolidayCalendar.Current.ServiceDaysPerYear();
             double rounds = timetable.DepartureMinutes(ServiceDay.Weekday).Count * (double)daysPerYear[0]
                 + timetable.DepartureMinutes(ServiceDay.Saturday).Count * (double)daysPerYear[1]

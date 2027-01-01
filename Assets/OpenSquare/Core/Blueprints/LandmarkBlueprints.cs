@@ -15,7 +15,10 @@ namespace OpenSquare.Core.Blueprints
     /// version of a shipped landmark names it under <c>stands_in_for</c>) is not offered and not proposed: the one
     /// that stands in for it is, and the replaced one's units lead to it. By date (#1677): on a given day only a
     /// landmark that stands then takes another's place, so the shipped bridge is offered until 2030 and the
-    /// package's version dated 2030 from then on.</para> Unity-free.
+    /// package's version dated 2030 from then on.</para>
+    /// <para>A landmark that changed over time is one blueprint a stage (#1667), dated, the later ones naming all the
+    /// earlier under <c>stands_in_for</c>. A stage that is what a loss left (<see cref="LandmarkInfo.Loss"/>) takes the
+    /// earlier one's place on its day, but is offered to nobody.</para> Unity-free.
     /// </summary>
     public sealed class LandmarkBlueprints
     {
@@ -24,8 +27,9 @@ namespace OpenSquare.Core.Blueprints
         readonly Dictionary<string, string> m_GivingWay = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly Dictionary<string, BlueprintEntry> m_ByKey = new Dictionary<string, BlueprintEntry>(StringComparer.Ordinal);
         readonly HashSet<string> m_Wholes = new HashSet<string>(StringComparer.Ordinal);
+        readonly HashSet<string> m_Gone = new HashSet<string>(StringComparer.Ordinal);
 
-        /// <summary>The landmarks, in the catalogue's order: those no other stands in for on the day.</summary>
+        /// <summary>The landmarks, in the catalogue's order: those no other stands in for on the day, without what a loss left.</summary>
         public IReadOnlyList<BlueprintEntry> Entries => m_Entries;
 
         /// <summary>The day the stand-ins were worked out for; null for no date: every landmark then counts as standing.</summary>
@@ -36,11 +40,15 @@ namespace OpenSquare.Core.Blueprints
             Day = day;
             if (blueprints == null || assets == null) return;
             foreach (KeyValuePair<string, string> gone in LocatedBlueprints.GivingWay(blueprints, assets, day)) m_GivingWay[gone.Key] = gone.Value;
+            var units = new List<BlueprintEntry>();
             foreach (BlueprintEntry e in blueprints.Entries)
             {
                 if (e.Blueprint == null || !e.Blueprint.UnitsCanStand(assets)) continue;
                 m_Wholes.Add(e.Key);
+                if (day is AssetDate today && e.Blueprint.Landmark.Until is AssetDate until && AssetDate.CompareShared(today, until) >= 0) m_Gone.Add(e.Key);
                 if (m_GivingWay.ContainsKey(e.Key)) continue;
+                units.Add(e);
+                if (e.Blueprint.Landmark.Loss) continue;
                 m_Entries.Add(e);
                 m_ByKey[e.Key] = e;
             }
@@ -49,7 +57,7 @@ namespace OpenSquare.Core.Blueprints
             // that gave way lead to the one in its place.
             for (int pass = 0; pass < 2; pass++)
             {
-                foreach (BlueprintEntry e in m_Entries)
+                foreach (BlueprintEntry e in units)
                 {
                     bool stands = day == null || e.Blueprint.Landmark == null || e.Blueprint.Landmark.StandsOn(day.Value);
                     if (stands != (pass == 0)) continue;
@@ -79,7 +87,7 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>
         /// Whether another landmark stands in for this one, so it is neither offered nor proposed; <paramref name="to"/>
         /// is the offered landmark in its place, following a chain of stand-ins, or null when there is none to offer
-        /// (an asset of another package stands in for a unit, or the one in its place cannot stand).
+        /// (an asset of another package stands in for a unit, the one in its place cannot stand, or it is what a loss left).
         /// </summary>
         public bool GivesWay(string key, out BlueprintEntry to)
         {
@@ -96,11 +104,21 @@ namespace OpenSquare.Core.Blueprints
 
         /// <summary>
         /// The landmarks that give way to <paramref name="entry"/>, directly or through a chain of stand-ins: what it
-        /// takes the place of, and what it is built over as an upgrade when one of them stands (#1677).
+        /// takes the place of, and what it is built over as an upgrade when one of them stands (#1677). Those it names
+        /// that were destroyed by the day count too (#1667): a tower lost in 1999 may still stand in this city, and the
+        /// one of 2010 is then built over it.
         /// </summary>
         public IEnumerable<string> GaveWayTo(BlueprintEntry entry)
         {
             if (entry == null) yield break;
+            if (Day is AssetDate day && entry.Blueprint?.Landmark != null && entry.Blueprint.Landmark.StandsOn(day))
+            {
+                foreach (string name in entry.Blueprint.Landmark.StandsInFor)
+                {
+                    if (name != entry.Key && m_Gone.Contains(name)) yield return name;
+                }
+            }
+
             foreach (KeyValuePair<string, string> gone in m_GivingWay)
             {
                 if (GivesWay(gone.Key, out BlueprintEntry to) && to != null && to.Key == entry.Key) yield return gone.Key;

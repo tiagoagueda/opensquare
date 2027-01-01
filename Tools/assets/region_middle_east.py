@@ -262,7 +262,7 @@ def coach(m):
         m.box("glass", x - 0.03, x + 0.03, 1.55, 3.2, -hl + 0.5, hl - 1.9)
     m.box("glass", -W / 2 + 0.12, W / 2 - 0.12, 1.3, H - 0.4, hl - 0.04, hl + 0.02)
     m.box("paint_black", -1.0, 1.0, H - 0.3, H - 0.1, hl - 0.04, hl + 0.03)
-    ev.door(m, -(W / 2 - 0.006), hl - 2.2, 1.0, 0.55, 2.7)
+    ev.door(m, -(W / 2 - 0.002), hl - 2.2, 1.0, 0.55, 2.7)  # just proud of the sides, whose foot is the full width (#1712)
     m.box("paint_black", -W / 2, W / 2, 0.45, 0.58, -hl, hl)
     for sx in (-1, 1):
         m.box("paint_black", sx * (W / 2 - 0.02) - 0.03, sx * (W / 2 - 0.02) + 0.03, 0.7, 1.35, -1.0, 2.6)  # luggage bay doors
@@ -498,7 +498,8 @@ def flatbed(m):
     m.box("paint_black", -W / 2, W / 2, 1.0, 1.15, -hl, hl - 2.35)
     for sx in (-1, 1):
         m.box("me_rust", sx * (W / 2 - 0.03) - 0.03, sx * (W / 2 - 0.03) + 0.03, 1.15, 1.5, -hl, hl - 2.35)  # low side boards
-    m.box("me_stone", -W / 2 + 0.2, W / 2 - 0.2, 1.15, 2.4, -hl + 0.3, hl - 3.3)  # a load of sacks
+    z0, z1 = -hl + 0.3, hl - 3.3  # a load of sacks, a third of the bed at a time from the front (#944)
+    cv.goods_on_deck(m, [[("me_stone", -W / 2 + 0.2, W / 2 - 0.2, 1.15, 2.4, z1 - (z1 - z0) * (k + 1) / 3, z1 - (z1 - z0) * k / 3)] for k in range(3)])
     ev.wheels(m, W, (-hl + 2.3, hl - 1.3), 0.5, 0.3)
 
 
@@ -513,8 +514,7 @@ def tipper(m):
     hl = L / 2
     lorry_cab(m, W, hl - 2.2, hl, 3.0, "me_olive")
     m.box("paint_grey", -0.5, 0.5, 0.55, 0.9, -hl + 0.4, hl - 2.2)
-    m.taper("me_olive", W, W - 0.1, 0.95, 2.7, -hl, hl - 2.3, -hl + 0.1, hl - 2.5)  # dump body
-    m.box("me_phosphate", -W / 2 + 0.15, W / 2 - 0.15, 2.7, 2.78, -hl + 0.2, hl - 2.6)  # sand load
+    cv.tipping_body(m, "me_olive", W, -hl, hl - 2.3, 0.95, 2.7, load="me_phosphate")  # dump body and its load of sand (#944)
     ev.wheels(m, W, (-hl + 1.3, -hl + 2.6, hl - 1.3), 0.5, 0.3)
 
 
@@ -584,7 +584,7 @@ def artic_container(m):
     ev.cab(tractor, W, hl - 2.3, hl, 3.6, "me_cairo_blue")
     tractor.box("paint_grey", -0.5, 0.5, 0.6, 0.98, hl - 6.3, hl - 2.3)
     trailer.box("paint_black", -W / 2 + 0.2, W / 2 - 0.2, 1.0, 1.2, -hl, hl - 3.0)
-    node = trailer.child("load-100", (0.0, 0.0, 0.0))
+    node = trailer.child(cv.CONTAINER_LOAD, (0.0, 0.0, 0.0))
     node.box(cv.BOXES[1], -1.22, 1.22, 1.2, 3.8, -hl + 0.3, hl - 3.2)
     ev.wheels(tractor, W, ev.TRACTOR_AXLES(hl), 0.5, 0.3)
     ev.wheels(trailer, W, ev.TRAILER_AXLES(hl), 0.5, 0.3)
@@ -592,6 +592,21 @@ def artic_container(m):
 
 road("me-artic-container", "Container lorry, Middle East", "A tractor unit with a skeletal container trailer carrying one 40 ft box, 16.5 m, for the port roads, 40 tonnes.",
      "lorry", 90, artic_container, cargo_t=26.0, cargo_m3=67.0, cargo_kind="container", **_ARTIC)
+
+
+# Live animals (#1365): sheep above all, on two levels in the lorry and three in the trailer, as inspectors saw in Turkey in
+# 2013 and at its border in 2012 (eyesonanimals.com). No type with published figures was found, so both are typical lorries: all
+# sizes, masses, loads and years are estimates (a sheep of 50 kg on a quarter of a square metre). No rail wagon of the
+# region was found either; its railways use the general livestock wagon of core.freight-parts.
+road("me-livestock-lorry", "Livestock lorry, Middle East", "A three-axle lorry with a slatted body open to the sky and two decks for 130 sheep, 6.5 tonnes, with a ramp at its back.",
+     "other", 90, ev.livestock_rigid(L=9.5, W=2.5, H=3.3, paint="me_cairo_blue", liv=dict(body="me_rust", frame="paint_grey", ramp="me_rust"), decks=2, animal="sheep",
+                                     floor=1.1, axles=(-3.45, -2.15, 3.45), roof=False),
+     seats=1, kw=200, empty=9.0, gross=22.0, fuel="diesel", per_km=0.26, rng=1000, co2=690, price=90_000, available="1980", cargo_t=6.5, cargo_m3=34.0,
+     cargo_kind="livestock", doors=1, axles=3, turn=9.5, grade=18.0, nox=0.42, pm=10, noise=78, life_y=15, life_km=700_000, maint_km=0.13, maint_y=3_000)
+road("me-livestock-artic", "Livestock lorry with trailer, Middle East",
+     "A tractor and a slatted semi-trailer with three decks for 380 sheep, 19 tonnes, with a ramp at its back, 16.5 m, for the long roads between the pastures and the cities.",
+     "other", 90, ev.livestock_artic(paint="me_sand", liv=dict(body="paint_white", frame="me_olive", roof="paint_white", ramp="paint_grey"), decks=3, animal="sheep"),
+     cargo_t=19.0, cargo_m3=90.0, cargo_kind="livestock", **_ARTIC)
 
 
 def refuse(m):

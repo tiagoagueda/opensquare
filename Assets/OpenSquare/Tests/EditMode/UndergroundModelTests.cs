@@ -220,8 +220,8 @@ namespace OpenSquare.Tests
             Assert.That(plan.Estimate(DigMethod.CutAndCover).Feasible, Is.False, "a 27 m floor is too deep to dig from above");
             Assert.That(plan.Recommended, Is.EqualTo(DigMethod.TunnelBoring));
             DigEstimate tbm = plan.Estimate(DigMethod.TunnelBoring);
-            // 3 km of 10 m bore at 800 €/m³ plus 12 M€ setup: 188 M€ + 12 M€.
-            double perMetre = System.Math.PI * 25.0 * 800.0;
+            // 3 km of 10 m bore at 550 €/m³ (#1679) plus 12 M€ setup: 130 M€ + 12 M€.
+            double perMetre = System.Math.PI * 25.0 * 550.0;
             Assert.That(tbm.CostCents / 100.0, Is.EqualTo(3000.0 * perMetre + 12_000_000.0).Within(3000.0 * perMetre * 0.001));
             Assert.That(tbm.Days, Is.EqualTo(120 + 200));
         }
@@ -233,6 +233,26 @@ namespace OpenSquare.Tests
             DigPlan plan = DigPlanner.Plan(Straight(400f, 40f), 8f, 7f, new StandInGround(Flat), Flat);
             Assert.That(plan.MainGround, Is.EqualTo(DigClass.HardRock));
             Assert.That(plan.Recommended, Is.EqualTo(DigMethod.DrillAndBlast));
+        }
+
+        [Test]
+        public void AHillTooDeepToDigFromAboveIsBoredWithLongBoxedApproaches()
+        {
+            // #1679: 600 m through a soil hill, a 200 m wide peak 26 m over ground that lies 2 m over the bore's crown.
+            // Nearly three quarters of it has too little ground for a machine; the peak is too deep for cut and cover.
+            System.Func<float, float, float> hill = (x, z) => 12f + 26f * System.Math.Max(0f, 1f - System.Math.Abs(z - 300f) / 100f);
+            var soil = new FixedGround(DigClass.Soil, 100f);
+            DigPlan plan = DigPlanner.Plan(Straight(600f, 5f), 10f, 10f, soil, hill);
+            Assert.That(plan.Estimate(DigMethod.CutAndCover).Feasible, Is.False, "the peak is too deep to dig from above");
+            Assert.That(plan.Estimate(DigMethod.DrillAndBlast).Feasible, Is.False, "no blasting in soil");
+            Assert.That(plan.Recommended, Is.EqualTo(DigMethod.TunnelBoring), "bored under the peak, boxes to both sides");
+            Assert.That(plan.BoxFromStart[(int)DigMethod.TunnelBoring], Is.GreaterThan(150f));
+
+            // A lower hill can be dug from above all the way: then long approaches still rule the machine out.
+            System.Func<float, float, float> low = (x, z) => 12f + 11f * System.Math.Max(0f, 1f - System.Math.Abs(z - 300f) / 100f);
+            DigPlan shallow = DigPlanner.Plan(Straight(600f, 5f), 10f, 10f, soil, low);
+            Assert.That(shallow.Recommended, Is.EqualTo(DigMethod.CutAndCover));
+            Assert.That(shallow.Estimate(DigMethod.TunnelBoring).Feasible, Is.False);
         }
 
         [Test]

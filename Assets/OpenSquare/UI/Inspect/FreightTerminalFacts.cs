@@ -28,6 +28,7 @@ namespace OpenSquare.UI
             StockClass.Gas => FreightGlyphs.Of(FreightStorageKind.GasTank),
             StockClass.Vehicles => FreightGlyphs.Of(FreightStorageKind.CarPark),
             StockClass.Timber => FreightGlyphs.Of(FreightStorageKind.LogDeck),
+            StockClass.Livestock => FreightGlyphs.Of(FreightStorageKind.Pen),
             StockClass.Trailer => FreightGlyphs.Of(FreightStorageKind.TrailerPark),
             StockClass.Parcels => FreightGlyphs.Of(LoadingPlaceKind.ParcelPlatform),
             _ => string.Empty,
@@ -36,10 +37,13 @@ namespace OpenSquare.UI
         static string Tonnes(long kg) => DisplayUnits.Mass(kg / 1_000.0);
 
         /// <summary>How full a class's room is, 0 to 1; anything over a cap of nothing is full.</summary>
-        public static float ShareOf(in TerminalUse use) => use.CapKg > 0 ? (float)Math.Min(1.0, use.Kg / (double)use.CapKg) : use.Kg > 0 ? 1f : 0f;
+        public static float ShareOf(in TerminalUse use) => use.CapKg > 0 ? (float)Math.Min(1.0, use.Kg / (double)use.CapKg) : use.Kg > 0 || use.SharedCapKg > 0 ? 1f : 0f;
 
         /// <summary>Whether more lies there than it keeps: what an old yard had when it was converted, or a store pulled down.</summary>
         public static bool Over(in TerminalUse use) => use.Kg > use.CapKg;
+
+        /// <summary>Whether the stores the class shares with another (general and chilled goods in one shed) are full, whichever fills them: it takes no more of either.</summary>
+        public static bool FullShared(in TerminalUse use) => use.SharedCapKg > 0 && use.CapKg - use.Kg < TerminalRooms.LeastRoomKg;
 
         /// <summary>A class of goods at a terminal: what lies there, the most it keeps, and what is on its way.</summary>
         public static string Use(in TerminalUse use)
@@ -47,10 +51,14 @@ namespace OpenSquare.UI
             string name = Translations.T(StockClasses.Name(use.Stock));
             // TRANSLATORS: On a railway goods terminal's card. {0} is a kind of goods (Containers, Bulk goods...), {1} the weight that lies there and {2} the most there is room for.
             string text = Translations.T("{0}: {1} of {2}", name, Tonnes(use.Kg), Tonnes(use.CapKg));
+            // TRANSLATORS: On a railway goods terminal's card, under "0 t of 36,720 t": why the room is larger than its stores. Time in the city runs much faster than the trains. {0} is how many times; {1} is a weight, what fits in the stores at once.
+            if (use.Turns > 1 && use.CapKg > 0) text += "\n" + Translations.N(use.Turns, "Its stores keep {1} at once, filled up to {0} time while a train is on its way", "Its stores keep {1} at once, filled up to {0} times while a train is on its way", Tonnes(use.CapKg / use.Turns));
             // TRANSLATORS: On a railway goods terminal's card, after the weight that lies there. {0} is a weight of goods on lorries and trains to it.
             if (use.OnTheWayKg > 0) text += "\n" + Translations.T("{0} on the way", Tonnes(use.OnTheWayKg));
             // TRANSLATORS: On a railway goods terminal's card: more goods lie there than it has room for, so it takes no more until trains or lorries have fetched some.
             if (Over(use)) text += "\n" + Translations.T("More than there is room for: it takes no more until some has gone");
+            // TRANSLATORS: On a railway goods terminal's card: its sheds, where general goods and chilled goods lie side by side, have no room left.
+            else if (FullShared(use)) text += "\n" + Translations.T("Full: general and chilled goods share the sheds, and it takes no more until some has gone");
             return text;
         }
 
@@ -69,6 +77,14 @@ namespace OpenSquare.UI
             // TRANSLATORS: On a railway goods terminal's card. {0} is a kind of goods (Containers, Timber...): no wagon for them exists yet or runs on the terminal's track.
             Translations.T("{0}: no wagon for them on this track", Translations.T(StockClasses.Name(stock)));
 
+        /// <summary>The same at a terminal: nothing hauls it, or its wagons are too long for the terminal's short track (#1364).</summary>
+        public static string NoWagon(TerminalModel work, StockClass stock) => !work.IsTooLong(stock) ? NoWagon(stock) : TooLong(Translations.T(StockClasses.Name(stock)));
+
+        /// <summary>Why goods, a class or a list of them, do not go by a terminal's trains: its track is too short for their wagons.</summary>
+        public static string TooLong(string goods) =>
+            // TRANSLATORS: On the card of a railway goods terminal or a firm's own siding. {0} is a kind of goods (Containers, Timber...) or a list of dangerous goods, such as "Fuel (UN 1203)": the track is so short that no train with a wagon for them fits, so they go by road.
+            Translations.T("{0}: the track is too short for a train with their wagons", goods);
+
         /// <summary>The classes a terminal's places work but no wagon carries.</summary>
         public static List<StockClass> WithoutWagon(TerminalModel work)
         {
@@ -79,6 +95,37 @@ namespace OpenSquare.UI
             }
 
             return list;
+        }
+
+        /// <summary>
+        /// Why live animals (#1365) do not go by train from a terminal where one might expect it, that has a goods dock, a
+        /// livestock ramp or pens: what is missing there. Null where they do, where only a wagon is missing
+        /// (<see cref="NoWagon"/>), and at any other terminal.
+        /// </summary>
+        public static string NoLivestock(TerminalModel work)
+        {
+            if (work == null || work.Parcels) return null;
+            bool dock = false, ramp = false, pens = work.HasPens;
+            foreach (TerminalPlace p in work.Places)
+            {
+                dock |= p.Kind == LoadingPlaceKind.GoodsDockRail && p.Positions > 0;
+                ramp |= p.Kind == LoadingPlaceKind.LivestockRamp && p.Positions > 0;
+            }
+
+            if (ramp && pens) return null;
+            // TRANSLATORS: On a railway goods terminal's card: why live animals do not go by train from there.
+            if (ramp) return Translations.T("Live animals go by road: there are no pens here for them to wait in");
+            // TRANSLATORS: On a railway goods terminal's card: why live animals do not go by train from there. The livestock ramp is a loading place beside the track.
+            if (pens) return Translations.T("Live animals go by road: there is no livestock ramp here to load them");
+            // TRANSLATORS: On a railway goods terminal's card: why live animals do not go by train from there. The livestock ramp is a loading place beside the track.
+            return dock ? Translations.T("Live animals go by road: they need a livestock ramp and pens, not a goods dock") : null;
+        }
+
+        /// <summary>Whether a firm sends or receives live animals, so that <see cref="NoLivestock"/> matters at its siding.</summary>
+        public static bool TradesLivestock(IndustryDef industry, IReadOnlyList<GoodDef> goods)
+        {
+            bool Animals(int good) => goods != null && good >= 0 && good < goods.Count && goods[good].Cargo == CargoClass.Livestock;
+            return industry != null && (industry.Inputs.Any(r => Animals(r.Good)) || industry.Outputs.Any(r => Animals(r.Good)) || industry.Sells.Any(Animals));
         }
 
         /// <summary>The hours the card offers, each with its days: the usual ones, the same every day, and round the clock.</summary>

@@ -28,15 +28,15 @@ namespace OpenSquare.Simulation.Transport
         /// Why the landside parts of an airport laid out as <paramref name="layout"/>
         /// may not stand where they are (untranslated), or null: a car park, hotel or
         /// rail hub over roads (but tunnels), buildings or utilities; a kerb with no
-        /// road beside it (<see cref="ForecourtReachM"/>).
+        /// road beside it (<see cref="ForecourtReachM"/>). What <paramref name="self"/> has already is not asked again (issue #1703).
         /// </summary>
-        public static string CheckLandside(EntityManager em, AirportLayout layout)
+        public static string CheckLandside(EntityManager em, AirportLayout layout, Airport self = null)
         {
             AirportPlan plan = layout?.Plan;
             if (plan == null) return null;
             foreach (AirportPart p in plan.Parts)
             {
-                if (!AirportTerminals.IsLandside(p.Kind)) continue;
+                if (!AirportTerminals.IsLandside(p.Kind) || !IsNew(self, p.Id)) continue;
                 if (p.Kind == AirportPartKind.Kerb)
                 {
                     if (p.Points.Count < 2) continue;
@@ -67,8 +67,8 @@ namespace OpenSquare.Simulation.Transport
         public static Rect2 FootprintOf(AirportPart p)
         {
             (float w, float d) = AirportPartCatalog.Size(p);
-            float h = math.radians(p.HeadingDeg);
-            return new Rect2(new float2(p.At.x, p.At.z), new float2(math.sin(h), math.cos(h)), new float2(w, d) * 0.5f);
+            Core.Terrain.Layers.GreenCover.SinCosDegrees(p.HeadingDeg, out float sin, out float cos); // the same on every machine (#1823)
+            return new Rect2(new float2(p.At.x, p.At.z), new float2(sin, cos), new float2(w, d) * 0.5f);
         }
 
         /// <summary>Whether a transport facility stands in a hall's or rail hub's footprint (issue #1416): the terminal's own station, not in the airport's way.</summary>

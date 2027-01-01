@@ -58,6 +58,46 @@ namespace OpenSquare.Tests
             Assert.That(Presentation.Traffic.TrafficPresenter.RoleFor(fuel), Is.EqualTo(new[] { "lorry", "van" }), "the ordinary lorries while the tank lorry is not in the catalog");
         }
 
+        /// <summary>Live animals (#1365) are never left without a model: a plain lorry goes while no livestock lorry is loaded.</summary>
+        [Test]
+        public void AnimalsGoInALivestockLorryOrAPlainOne()
+        {
+            var cattle = new Core.Economy.GoodDef { Id = "cattle", Cargo = Core.Economy.CargoClass.Livestock };
+            Core.Assets.AssetCatalog before = Core.Assets.AssetCatalog.Current;
+            var files = new System.Collections.Generic.Dictionary<string, string>
+            {
+                ["assets/cattle/asset.toml"] = "id = \"cattle\"\ntype = \"vehicle\"\nmodel = \"model.glb\"\nwidth_m = 2.55\ndepth_m = 10.0\nheight_m = 3.9\n[vehicle]\nmode = \"road\"\nrole = \"other\"\ncargo_kind = \"livestock\"\n",
+                ["assets/cattle/model.glb"] = "x",
+            };
+            using Core.Modding.ModPackage p = Core.Modding.ModPackage.FromMemory("id = \"test.cattle\"\nname = \"t\"\nversion = \"1.0.0\"\n", files);
+            try
+            {
+                Core.Assets.AssetCatalog.Use(new Core.Assets.AssetCatalog());
+                Assert.That(TrafficFreightCarrier.ProfileOf(cattle, DeliveryVehicle.RigidLorry), Is.SameAs(AgentProfile.Truck));
+                Core.Assets.AssetCatalog.Use(Core.Assets.AssetCatalog.Build(new[] { p }, new System.Collections.Generic.List<string>()));
+                AgentProfile lorry = TrafficFreightCarrier.ProfileOf(cattle, DeliveryVehicle.RigidLorry);
+                Assert.That(lorry.AssetKey, Is.EqualTo("test.cattle/cattle"));
+                Assert.That(lorry.Length, Is.EqualTo(AgentProfile.Truck.Length), "drives as a plain lorry");
+                Assert.That(TrafficFreightCarrier.ProfileOf(cattle, DeliveryVehicle.RigidLorry), Is.SameAs(lorry), "one profile for all");
+                Assert.That(TrafficFreightCarrier.ProfileOf(cattle, DeliveryVehicle.Van), Is.SameAs(TrafficFreightCarrier.Van));
+            }
+            finally
+            {
+                Core.Assets.AssetCatalog.Use(before);
+            }
+        }
+
+        /// <summary>Five tonnes of chemicals to an airport's truck docks (#1421): drums on a rigid lorry, which keeps out of the same tunnels.</summary>
+        [Test]
+        public void DangerousGoodsPackedForAPlaneGoInNoTankButKeepTheirTunnelCode()
+        {
+            Assert.That(Deliveries.Split(5_000).Select(l => l.Vehicle), Is.EqualTo(new[] { DeliveryVehicle.RigidLorry }));
+            AgentProfile packed = TrafficFreightCarrier.ProfileOf(DeliveryVehicle.RigidLorry, AdrTunnelCode.D, Core.Economy.CargoClass.General, true);
+            Assert.That(packed.AssetKey, Is.Null);
+            Assert.That(packed.Class, Is.EqualTo(VehicleClasses.Lorry | VehicleClasses.DangerousD));
+            Assert.That(TrafficFreightCarrier.ProfileOf(DeliveryVehicle.RigidLorry, AdrTunnelCode.D, Core.Economy.CargoClass.General).AssetKey, Is.EqualTo(TrafficFreightCarrier.TankLorryAsset), "all others as before");
+        }
+
         [Test]
         public void RailwayRolesAreLookedUpOnRail()
         {

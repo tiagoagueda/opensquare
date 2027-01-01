@@ -511,7 +511,8 @@ namespace OpenSquare.UI.Economy
         /// <summary>A movement's name: the budget panel's own wording for its line (<see cref="EconomyPanels.LineName"/>), else its category's.</summary>
         static string MovementName(EconomyWorld world, MunicipalBudget b, LargeMovement m)
         {
-            string name = EconomyPanels.LineName(world, m.Line);
+            // A month's transfers are paid on the 1st of the next: they are the day before's.
+            string name = EconomyPanels.LineName(world, m.Line, GameCalendar.YearOf((m.Day - 1) * GameCalendar.MsPerDay));
             return name == m.Line ? LineText(b, m.Line, m.Cents > 0) : name;
         }
 
@@ -544,15 +545,8 @@ namespace OpenSquare.UI.Economy
             // TRANSLATORS: {0} month name, {1} year.
             Translations.TC("date", "{0} {1}", GameDates.MonthName(month), year.ToString("0", System.Globalization.CultureInfo.InvariantCulture));
 
-        /// <summary>Money in thousands or millions, for small chips: 840k, 1.2M (in the ruleset's currency).</summary>
-        static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened);
-
-        static string Shortened(double amount) =>
-            // TRANSLATORS: A text in the treasury view. {0} is a number
-            amount >= 1_000_000 ? Translations.T("{0}M", DisplayUnits.Number(amount / 1_000_000, "0.0"))
-            // TRANSLATORS: A text in the treasury view. {0} is a number
-            : amount >= 1_000 ? Translations.T("{0}k", DisplayUnits.Number(amount / 1_000, "0"))
-            : DisplayUnits.Number(amount, "0");
+        /// <summary>Money kept short, for small chips: 840k, 1.2M (in the game's currency).</summary>
+        static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0);
     }
 
     /// <summary>

@@ -454,7 +454,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ALineStopsWhenTheTownClosesInOnItsPad()
+        public void ALineFliesOnWithAWarningWhenTheTownClosesInOnItsPad()
         {
             var a = new HeliPad { Id = 1, X = 0, Passengers = true };
             var b = new HeliPad { Id = 2, X = 20_000, Passengers = true };
@@ -468,34 +468,99 @@ namespace OpenSquare.Tests
             lines.Update(Start, PadOf, null, 100_000, 5_000, _ => type);
             lines.Update(Start + Day, PadOf, null, 100_000, 5_000, _ => type);
             Assert.IsTrue(lines.Line(n).Flying);
-            Assert.IsNull(HeliLineSet.GroundedReason(lines.Line(n), PadOf, _ => type));
+            Assert.IsNull(HeliLineSet.OutgrownWarning(lines.Line(n), PadOf, _ => type));
 
             congested = true;
+            long flights = lines.Line(n).Stats.Flights;
             lines.Update(Start + 2 * Day, PadOf, null, 100_000, 5_000, _ => type);
-            Assert.IsFalse(lines.Line(n).Flying);
-            StringAssert.Contains("congested", HeliLineSet.GroundedReason(lines.Line(n), PadOf, _ => type));
+            Assert.IsTrue(lines.Line(n).Flying, "an old line flies on (#1728)");
+            Assert.Greater(lines.Line(n).Stats.Flights, flights);
+            StringAssert.Contains("congested", HeliLineSet.OutgrownWarning(lines.Line(n), PadOf, _ => type));
+
+            // A new line there is refused, as before.
+            HeliPad town = PadOf(1).Value, third = new HeliPad { Id = 3, X = 30_000, Passengers = true };
+            Assert.AreEqual(0, lines.Add("single", town, third, type, out reason));
+            StringAssert.Contains("congested", reason);
+            Assert.AreEqual(reason, lines.Refusal("single", town, third, type), "the tool's preview says the same");
+            Assert.IsNull(lines.Refusal("single", b, third, type));
+            Assert.AreEqual(1, lines.Count, "asking opens nothing");
+            Assert.AreEqual(0, lines.Add("other", town, b, type, out _), "nor another craft of one engine between its pads");
+
+            // What else stops a line still does, and then it warns of nothing.
+            lines.Update(Start + 3 * Day, id => id == 2 ? null : PadOf(id), null, 100_000, 5_000, _ => type);
+            Assert.IsFalse(lines.Line(n).Flying, "a pad is gone");
+            Assert.IsNull(HeliLineSet.OutgrownWarning(lines.Line(n), PadOf, _ => type));
+
+            // As an older save has a line this rule had stopped: it flies again the next day.
+            var saved = new HeliLineSet();
+            saved.Read(new BinaryReader(new MemoryStream(Bytes(lines.Write))));
+            Assert.IsFalse(saved.Line(n).Flying);
+            saved.Update(Start + 4 * Day, PadOf, null, 100_000, 5_000, _ => type);
+            Assert.IsTrue(saved.Line(n).Flying);
+            lines = saved;
 
             var warn = new AerodromeRules();
             warn.Apply("heliport.class1", "warn");
             AerodromeRules.Set(warn, null);
-            lines.Update(Start + 3 * Day, PadOf, null, 100_000, 5_000, _ => type);
+            lines.Update(Start + 5 * Day, PadOf, null, 100_000, 5_000, _ => type);
             Assert.IsTrue(lines.Line(n).Flying, "where the rules only warn it flies on");
+            Assert.IsNull(HeliLineSet.OutgrownWarning(lines.Line(n), PadOf, _ => type), "and a new line may too");
 
             AerodromeRules.Set(null, null);
             type.Class1 = true;
-            lines.Update(Start + 4 * Day, PadOf, null, 100_000, 5_000, _ => type);
+            lines.Update(Start + 6 * Day, PadOf, null, 100_000, 5_000, _ => type);
             Assert.IsTrue(lines.Line(n).Flying, "a twin-engine craft flies on");
+            Assert.IsNull(HeliLineSet.OutgrownWarning(lines.Line(n), PadOf, _ => type));
         }
 
         [Test]
-        public void AnOlderLineToARooftopOutOfTheTownFliesOn()
+        public void ThePlayerIsWarnedOnceOfEachLineTheTownClosesInOn()
+        {
+            var pads = new[] { 0f, 20_000f, 40_000f }.Select((x, i) => new HeliPad { Id = i + 1, X = x, Passengers = true }).ToArray();
+            HelicopterServiceType single = Single(), twin = Single();
+            twin.Class1 = true;
+            HelicopterServiceType TypeOf(string id) => id == "twin" ? twin : single;
+            var lines = new HeliLineSet();
+            int n = lines.Add("single", pads[0], pads[1], single, out _), other = lines.Add("single", pads[1], pads[2], single, out _);
+            Assert.Greater(lines.Add("twin", pads[0], pads[1], twin, out _), 0);
+            var book = new HeliportBook();
+            int[] Warned(long day, Func<HeliPad, bool> dense)
+            {
+                Assert.IsTrue(book.RefreshCongested(day, pads, dense));
+                HeliPad? PadOf(long id)
+                {
+                    HeliPad p = pads[id - 1];
+                    p.Congested = book.IsCongested(id);
+                    return p;
+                }
+
+                List<(HeliLine line, HeliPad pad)> found = lines.Outgrown(PadOf, TypeOf, book.IsNewlyCongested);
+                foreach ((HeliLine line, HeliPad pad) in found) Assert.IsTrue(line.FromPad == pad.Id || line.ToPad == pad.Id);
+                return found.Select(f => f.line.Number).ToArray();
+            }
+
+            Assert.IsEmpty(Warned(10, _ => false));
+            Assert.AreEqual(new[] { n }, Warned(11, p => p.Id == 1), "not the twin-engine line");
+            Assert.IsEmpty(Warned(12, p => p.Id == 1), "once");
+
+            // A loaded game does not say it again: the pads it knew are saved.
+            var back = new HeliportBook();
+            back.Read(new BinaryReader(new MemoryStream(Bytes(book.Write))));
+            Assert.IsFalse(back.IsNewlyCongested(1));
+            book = back;
+            Assert.IsEmpty(Warned(13, p => p.Id == 1));
+            Assert.AreEqual(new[] { other }, Warned(14, p => p.Id <= 2), "the first line has had its warning");
+        }
+
+        [Test]
+        public void ARooftopOutOfTheTownWarnsOfNothing()
         {
             HelicopterServiceType type = Single();
             var roof = new HeliPad { Id = 1, HeightM = 30f, Passengers = true };
-            Assert.IsFalse(HeliportReview.Grounds(roof, type), "opened before the rule: the roof has not changed");
+            Assert.IsFalse(HeliportReview.Outgrown(roof, type), "opened before the rule: the roof has not changed");
             Assert.IsNotNull(HeliportReview.Class1Finding(roof, type), "though no new line may");
             roof.Congested = true;
-            Assert.IsTrue(HeliportReview.Grounds(roof, type));
+            Assert.IsTrue(HeliportReview.Outgrown(roof, type));
         }
 
         [Test]

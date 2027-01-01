@@ -89,11 +89,15 @@ namespace OpenSquare.UI
                     continue;
                 }
 
-                float t = Hit(ray, agent.Profile, agent.Mode, back =>
+                (float3, float3) Running(float back)
                 {
                     sim.GetPoseBehind(agent, back, out float3 p, out float3 dir, out int traversable);
-                    return (OnGround(p, sim.Network.OnSurface(traversable)), dir);
-                });
+                    return (TrafficPresenter.OnLane(sim.Network, traversable, p, agent.Mode), dir);
+                }
+
+                // A train just setting off is longer than its way so far: its cars stand straight behind the start of it (#1345).
+                float begins = agent.Profile.Cars > 1 ? sim.WayBehind(agent, agent.Profile.Length) : float.PositiveInfinity;
+                float t = Hit(ray, agent.Profile, agent.Mode, back => Core.Assets.TrainWay.Straight(Running, begins, back));
 
                 if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
                 {
@@ -121,14 +125,23 @@ namespace OpenSquare.UI
                             continue;
                         }
 
-                        Polyline path = sim.Network.Lanes[run.Lane].Path;
-                        bool onSurface = sim.Network.Lanes[run.Lane].OnSurface;
+                        Lane lane = sim.Network.Lanes[run.Lane];
+                        Polyline path = lane.Path;
                         float front = math.clamp(run.Distance, 0f, path.Length);
-                        float t = Hit(ray, line.Profile, line.Travel, back =>
+                        Func<float, (float3 at, float3 dir, bool onSurface)> stand = buses.StandingPose(line, run); // on its own tracks at a terminal (#1760)
+                        (float3, float3) Standing(float back)
                         {
+                            if (stand != null)
+                            {
+                                (float3 at, float3 dir, bool ground) = stand(back);
+                                return (TrafficPresenter.OnGround(at, ground), dir);
+                            }
+
                             float b = math.clamp(front - back, 0f, path.Length);
-                            return (OnGround(path.PointAt(b), onSurface), path.DirectionAt(b));
-                        });
+                            return (TrafficPresenter.OnLane(lane, path.PointAt(b), line.Travel), path.DirectionAt(b));
+                        }
+
+                        float t = Hit(ray, line.Profile, line.Travel, back => stand != null ? Standing(back) : Core.Assets.TrainWay.Straight(Standing, front, back));
 
                         if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
                         {
@@ -181,18 +194,6 @@ namespace OpenSquare.UI
                 : (1.85f, 1.6f),
         };
 
-        /// <summary>On the ground, or up on a viaduct at the lane's own height (as the traffic presenter draws it).</summary>
-        internal static float3 OnGround(float3 p)
-        {
-            float ground = MapSession.GroundHeight(p.x, p.z);
-            p.y = p.y - ground > RoadEngineering.ViaductFrom * 0.5f ? p.y : ground;
-            return p;
-        }
-
-        /// <summary>As <see cref="OnGround(float3)"/>, always on the ground on a lane or turn that lies on it (#1329, as the traffic presenter draws it).</summary>
-        internal static float3 OnGround(float3 p, bool onSurface) =>
-            onSurface ? TrafficPresenter.OnGround(p, true) : OnGround(p);
-
         public bool Exists(EntityManager em, in InspectTarget target) => Locate(em.World, target.Id, out _);
 
         /// <summary>Finds a vehicle by its target id: a traffic agent still on its trip, or a line's run still running.</summary>
@@ -226,7 +227,7 @@ namespace OpenSquare.UI
                     Polyline path = sim.Network.Lanes[run.Lane].Path;
                     float d = math.clamp(run.Distance, 0f, path.Length);
                     spot.Standing = true;
-                    spot.Front = OnGround(path.PointAt(d), sim.Network.Lanes[run.Lane].OnSurface);
+                    spot.Front = TrafficPresenter.OnLane(sim.Network.Lanes[run.Lane], path.PointAt(d), line.Travel);
                     spot.Forward = Level(path.DirectionAt(d));
                 }
                 else
@@ -258,7 +259,7 @@ namespace OpenSquare.UI
         static void Pose(TrafficSim sim, TrafficAgent agent, ref Spot spot)
         {
             sim.GetPose(agent, out float3 p, out float3 dir);
-            spot.Front = OnGround(p, sim.Network.OnSurface(agent.CurrentStep.Traversable));
+            spot.Front = TrafficPresenter.OnLane(sim.Network, agent.CurrentStep.Traversable, p, agent.Mode);
             spot.Forward = Level(dir);
         }
 
@@ -478,16 +479,43 @@ namespace OpenSquare.UI
                 // A freight train (#207): the goods it carries, not a line's passengers.
                 long kg = TransportSystem.Of(world)?.Buses?.FreightAboardKg(line, run) ?? 0;
                 TransitVehicleType train = line.TypeOf(run);
+                // At a fast pace the train drawn stands for several, each with its share of the goods (#1694).
+                int real = Core.Freight.TerminalVisits.Needed(kg, FreightTrains.CargoKg(train), run.RealTrains);
                 // TRANSLATORS: A text in the vehicle inspector, beside the freight icon. Short text: keep the translation short too
                 view.Section(IconKind.Freight, Translations.T("Freight train"));
                 // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is a mass; {1} is a mass
-                view.Row(IconKind.Box, Translations.T("{0} of goods on board, room for {1}", DisplayUnits.Mass(kg / 1000.0), DisplayUnits.Mass(FreightTrains.CargoKg(train) / 1000.0)),
-                    train == null || RailFreight.Find(train.Id) != null
+                view.Row(IconKind.Box, Translations.T("{0} of goods on board, room for {1}", DisplayUnits.Mass(kg / 1000.0), DisplayUnits.Mass(FreightTrains.CargoKg(train) * (long)real / 1000.0)),
+                    line.Leg == Core.Freight.WagonloadLeg.Trip
+                        // TRANSLATORS: On mouse-over of a freight train's load. {0} is its number of wagons. A sorting yard is where wagons are taken out of trains and put into others.
+                        ? Translations.T("{0} wagons behind its locomotive; it runs between a freight terminal and a sorting yard", System.Math.Max(0, train.Cars - train.EndCars))
+                    : line.Leg == Core.Freight.WagonloadLeg.Through
+                        // TRANSLATORS: On mouse-over of a freight train's load. {0} is its number of wagons. A sorting yard is where wagons are taken out of trains and put into others.
+                        ? Translations.T("{0} wagons behind its locomotive; it runs between a sorting yard and the railway out of the map", System.Math.Max(0, train.Cars - train.EndCars))
+                    : train == null || RailFreight.Find(train.Id) != null
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the wagons
                         ? Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", train == null ? RailFreight.Wagons : train.Cars - train.EndCars)
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the max
                         : Translations.T("{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map", System.Math.Max(0, train.Cars - train.EndCars)));
-                if (run.Stock != Core.Freight.StockClass.None)
+                DangerousLoadCard.Train(world, line, run, view);
+                if (real > 1)
+                {
+                    // TRANSLATORS: A row in the vehicle inspector, for a freight train: at a fast game pace one train is drawn for many. {0} is how many real ones it is drawn for, with their goods together.
+                    view.Row(IconKind.Freight, Translations.N(real, "Drawn for {0} train", "Drawn for {0} trains", DisplayUnits.Number(real)),
+                        // TRANSLATORS: On mouse-over of how many real freight trains the one drawn stands for. The goods come in kinds (such as "Bulk goods"), each in wagons of its own.
+                        line.Wagonload != null ? null : Translations.T("The calendar runs faster than the trains; each kind of goods has trains of its own"));
+                }
+
+                if (train?.WagonGroups != null)
+                {
+                    // Single wagons (#1364): a row for each kind of goods.
+                    foreach (Core.Freight.WagonGroup g in train.WagonGroups)
+                    {
+                        view.Row(IconKind.Freight, Translations.T(Core.Freight.StockClasses.Name(g.Stock)),
+                            // TRANSLATORS: On mouse-over of a kind of goods (such as "Bulk goods") a freight train carries. {0} is how many of its wagons are for them.
+                            Translations.N(g.Wagons, "{0} wagon", "{0} wagons", g.Wagons));
+                    }
+                }
+                else if (run.Stock != Core.Freight.StockClass.None)
                 {
                     // Made up at a drawn terminal for one kind of goods (#1363).
                     view.Row(IconKind.Freight, Translations.T(Core.Freight.StockClasses.Name(run.Stock)),
@@ -561,6 +589,7 @@ namespace OpenSquare.UI
             TrafficFreightCarrier freight = world.GetExistingSystemManaged<TrafficSystem>()?.Freight;
             if (freight == null || !freight.TryOnBoard(spot.Agent.Id, out TrafficFreightCarrier.OnBoard load))
             {
+                Riding(CarShuttleSystem.Of(world)?.Journeys.LorryOf(spot.Agent.Id), spot.Agent.StandsFor, view);
                 return;
             }
 
@@ -568,16 +597,22 @@ namespace OpenSquare.UI
             view.Section(IconKind.Freight, Translations.T("Delivery"));
             EconomyWorld economy = EconomySession.Current;
             string goods = Translations.T(VehicleFacts.Cargo(load.Cargo));
-            if (economy != null && economy.TryGetShipment(load.Shipment, out Shipment shipment)
+            GoodDef good = freight.GoodAboard(spot.Agent.Id);
+            if (good == null && economy != null && economy.TryGetShipment(load.Shipment, out Shipment shipment)
                 && economy.Catalog?.Goods != null && shipment.Good >= 0 && shipment.Good < economy.Catalog.Goods.Count)
             {
-                goods = Translations.T(economy.Catalog.Goods[shipment.Good].Name);
+                good = economy.Catalog.Goods[shipment.Good];
             }
 
+            if (good != null) goods = Translations.T(good.Name);
+
+            // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
+            string takes = Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) * load.Load.StandsFor / 1000.0));
+            // At a fast pace one is drawn for several (#1694). One of a freight yard has the goods of them all, any other its own.
+            if (VehicleFacts.DrawnFor(VehicleFacts.Real(spot.Agent.StandsFor, load.Load)) is string several) takes += "\n" + several;
             // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
-            view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)),
-                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
-                Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) / 1000.0)));
+            view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)), takes);
+            DangerousLoadCard.Delivery(good, VehicleFacts.OnOneKg(load.Load), view);
 
             Firm firm = null;
             if (economy != null && load.ToFirm >= 0)
@@ -601,6 +636,15 @@ namespace OpenSquare.UI
             {
                 view.Row(IconKind.Export, Translations.T("Leaving the map: for a buyer outside the city"));
             }
+        }
+
+        /// <summary>A lorry on its way to or from a train that carries lorries: its own load, and for how many it is drawn (#1694).</summary>
+        static void Riding(ShuttleJourney lorry, int standsFor, InspectView view)
+        {
+            if (lorry?.Good == null || lorry.OwnKg <= 0) return;
+            view.Section(IconKind.Freight, Translations.T("Delivery"));
+            view.Row(IconKind.Box, Translations.T("{0}: {1}", Translations.T(lorry.Good.Name), DisplayUnits.Mass(lorry.OwnKg / 1000.0)), VehicleFacts.DrawnFor(standsFor));
+            DangerousLoadCard.Delivery(lorry.Good, lorry.OwnKg, view);
         }
 
         /// <summary>A car: its parking where it goes, and an electric car's battery.</summary>
@@ -667,7 +711,7 @@ namespace OpenSquare.UI
             CatalogAsset model = profile.AssetKey != null ? AssetCatalog.Current.Find(profile.AssetKey) : null;
             if (model == null)
             {
-                CatalogAsset[] models = TrafficPresenter.ModelsFor(profile);
+                CatalogAsset[] models = TrafficPresenter.ModelsFor(profile, world.GetExistingSystemManaged<TrafficSystem>()?.Freight?.StockOf(spot.Agent.Id));
                 if (kind == VehicleKind.ElectricCar)
                 {
                     CatalogAsset[] electric = Array.FindAll(models, m => m.Definition.Spec != null && m.Definition.Spec.Primary == EnergySource.Battery);

@@ -63,7 +63,7 @@ namespace OpenSquare.Presentation.Traffic
         readonly List<Matrix4x4> m_Steel = new();
         readonly List<float> m_ApproachSides = new();
         readonly List<float> m_OpposingSides = new();
-        readonly Dictionary<long, (float3 end, float2 heading, float side)> m_Approaches = new();
+        readonly Dictionary<long, (float3 end, float2 heading, float side, bool left)> m_Approaches = new();
         readonly List<ApproachLane> m_ApproachLanes = new();
         readonly List<int> m_ApproachIds = new();
         readonly Dictionary<int, List<int>> m_Incoming = new(), m_Outgoing = new();
@@ -242,6 +242,9 @@ namespace OpenSquare.Presentation.Traffic
             }
         }
 
+        /// <summary>What a signal by a road stands on: the ground, or the road's own height on a bridge or in a tunnel (#1679), as a railway's signals do.</summary>
+        static float SignalFoot(float roadY, float2 at) => (float)Core.Rail.TrackEnds.StandHeight(roadY, MapSession.GroundHeight(at.x, at.y));
+
         void LayOutJunction(TrafficNetwork network, int nodeIndex, Intersection node, bool driveOnLeft)
         {
             m_Approaches.Clear();
@@ -263,20 +266,21 @@ namespace OpenSquare.Presentation.Traffic
                 Lane lane = network.Lanes[m_ApproachIds[a]];
                 long approachKey = approachOf[a];
 
-                // The kerb side of travel: right where traffic keeps right.
+                // The kerb side of travel: right where traffic keeps right, on this road (#1729).
+                bool left = driveOnLeft != lane.OtherSide;
                 float2 heading = math.normalizesafe(lane.Path.EndHeading, new float2(0f, 1f));
-                float2 kerb = driveOnLeft ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x);
+                float2 kerb = left ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x);
                 float side = math.dot(lane.Path.End.xz, kerb);
                 // The post goes by the lane nearest the kerb (parked cars stand beside it, so it goes outside them).
                 if (m_Approaches.TryGetValue(approachKey, out var approach) && side <= approach.side) continue;
-                m_Approaches[approachKey] = (lane.Path.End, heading, side);
+                m_Approaches[approachKey] = (lane.Path.End, heading, side, left);
             }
 
             List<int> outgoing = m_Outgoing[node.Id];
             foreach (var entry in m_Approaches)
             {
-                (float3 end, float2 heading, float kerbSide) = entry.Value;
-                float2 kerb = driveOnLeft ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x);
+                (float3 end, float2 heading, float kerbSide, bool left) = entry.Value;
+                float2 kerb = left ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x);
                 float2 facing = -heading;   // towards the drivers
                 float yaw = AssetModels.YawOf(facing);
                 Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
@@ -314,7 +318,7 @@ namespace OpenSquare.Presentation.Traffic
                 void Post(float across)
                 {
                     float2 xz = end.xz + kerb * (across - kerbSide);
-                    m_SignalPosts.Add((new Vector3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y), yaw, turn));
+                    m_SignalPosts.Add((new Vector3(xz.x, SignalFoot(end.y, xz), xz.y), yaw, turn));
                 }
 
                 Post(plan.KerbAcross);
@@ -328,7 +332,7 @@ namespace OpenSquare.Presentation.Traffic
                     // A mast on the kerb post, an arm across the lanes, and a head with the lit lamp over each lane.
                     float2 mast = end.xz + kerb * (plan.ArmFrom - kerbSide);
                     float2 tip = end.xz + kerb * (plan.ArmTo - kerbSide);
-                    float ground = MapSession.GroundHeight(mast.x, mast.y);
+                    float ground = SignalFoot(end.y, mast);
                     float length = math.max(math.distance(mast, tip), 0.1f);
                     float2 middle = (mast + tip) * 0.5f;
                     Quaternion along = Quaternion.Euler(0f, AssetModels.YawOf(kerb), 0f);

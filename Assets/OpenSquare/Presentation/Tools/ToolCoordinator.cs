@@ -48,6 +48,12 @@ namespace OpenSquare.Presentation.Tools
         public static bool ToolInHand;
 
         /// <summary>
+        /// True while a tool that puts up buildings or lays roads or tracks is in hand, set by the game UI each frame: the
+        /// lines round dangerous goods are drawn meanwhile (<see cref="Transport.FreightZoneOverlay"/>, #1363).
+        /// </summary>
+        public static bool BuildsInHand;
+
+        /// <summary>
         /// The hand (issue #465), set by the game UI each frame: Look while no
         /// tool that takes clicks on the city is in hand, so a click inspects;
         /// Build while one is, so drags build and a click on something built
@@ -62,7 +68,14 @@ namespace OpenSquare.Presentation.Tools
         public static bool PlainKeys(Keyboard keyboard) =>
             keyboard != null && !keyboard.ctrlKey.isPressed && !keyboard.altKey.isPressed;
 
-        public static void Activate(object tool) => Activated?.Invoke(tool);
+        /// <summary>The tool taken up last; whether it is still in hand is <see cref="ToolInHand"/>.</summary>
+        public static object Latest { get; private set; }
+
+        public static void Activate(object tool)
+        {
+            Latest = tool;
+            Activated?.Invoke(tool);
+        }
 
         /// <summary>Whether a screen position (origin bottom left, as the Input System reports it) is over a panel.</summary>
         public static bool IsOverPanel(Vector2 screen)
@@ -74,10 +87,12 @@ namespace OpenSquare.Presentation.Tools
         static void ResetStatics()
         {
             Activated = null;
+            Latest = null;
             PointerOverUi = null;
             GameUiShowsToolbar = false;
             TextInputActive = false;
             ToolInHand = false;
+            BuildsInHand = false;
             Hand = HandState.Look;
             EscLadder.Clear();
         }

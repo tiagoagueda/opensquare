@@ -1,4 +1,5 @@
 using System;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Politics
 {
@@ -105,8 +106,59 @@ namespace OpenSquare.Core.Politics
             }
 
             proposal = Current.Submit(request);
+            // Turned away unheard (no number): the proposal carries the day the same may be put again, for StandsProposed.
+            if (proposal.Id < 0) proposal.StageEndsDay = Current.RetryDay(request);
             return proposal.Stage == ProposalStage.Enacted;
         }
+
+        /// <summary>
+        /// What a command that <see cref="Gate"/> did not let act tells whoever gave it: true while the proposal is
+        /// open (it is carried out once enacted); false when it was turned down, with <paramref name="why"/>,
+        /// translated, and how long it waits. Every command asks here before saying "proposed" (issue #1789).
+        /// </summary>
+        public static bool StandsProposed(Proposal answer, out string why)
+        {
+            why = null;
+            if (answer == null || answer.IsOpen) return true;
+            long days = answer.Id < 0 ? answer.StageEndsDay - answer.SettledDay : 0;
+            // TRANSLATORS: Why an order was not carried out: the assembly, a referendum or a court turned it down
+            why = days > 0 ? WaitWords(days) : Translations.T("It was turned down.");
+            return false;
+        }
+
+        /// <summary>That something turned down not long ago may be put again in <paramref name="days"/> days, translated.</summary>
+        public static string WaitWords(long days) =>
+            // TRANSLATORS: The same was turned down by the assembly, a referendum or a court not long ago. {0} is a number of days
+            Translations.N(days, "Turned down not long ago: it can be put forward again in {0} day.", "Turned down not long ago: it can be put forward again in {0} days.");
+
+        /// <summary>
+        /// Whether a proposal of the same side with just this payload is open: asking again only returns it, so
+        /// whatever asking costs besides (a neighbour's goodwill) is not paid again.
+        /// </summary>
+        public static bool AlreadyAsked(ProposalRequest request)
+        {
+            if (Current == null || !(request.Payload is IProposalPayload asked)) return false;
+            int Side(int party) => party < 0 ? Current.MayorPartyId : party;
+            byte[] bytes = null;
+            foreach (Proposal p in Current.Proposals)
+            {
+                if (!p.IsOpen || p.Kind != request.Kind || Side(p.SponsorParty) != Side(request.SponsorParty)) continue;
+                if (p.Payload is IProposalPayload open && open.PayloadId == asked.PayloadId
+                    && (bytes ??= Bytes(asked)).AsSpan().SequenceEqual(Bytes(open))) return true;
+            }
+
+            return false;
+        }
+
+        static byte[] Bytes(IProposalPayload payload)
+        {
+            using var bytes = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(bytes, System.Text.Encoding.UTF8, true)) payload.WritePayload(w);
+            return bytes.ToArray();
+        }
+
+        /// <summary>Politics would turn <paramref name="request"/> away unheard, because the same was turned down not long ago (issue #1789).</summary>
+        public static bool Waits(ProposalRequest request) => Current != null && Current.RetryDay(request) > 0;
 
         /// <summary>Who a player action is proposed by: the player's party, or the mayor's office when nothing runs.</summary>
         public static int PlayerSponsor => Current?.PlayerPartyId ?? -1;
@@ -116,9 +168,25 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>
         /// Politics read from a saved game (the bytes of <see cref="PoliticsWorld.Write"/>),
-        /// waiting for the game's first tick to be rebuilt under its ruleset; null for a new game.
+        /// waiting for the start of the game's first tick to be rebuilt under its ruleset; null for a new game.
         /// </summary>
         public static byte[] PendingLoad { get; set; }
+
+        /// <summary>
+        /// Set by the politics system: starts the politics waiting in <see cref="PendingLoad"/> now, if the ruleset is
+        /// in force; the argument is the calendar's time. Called through <see cref="StartBeforeCommands"/>.
+        /// </summary>
+        public static Action<long> StartPending { get; set; }
+
+        /// <summary>
+        /// At the start of a tick: politics loaded with the game are running before its commands and before any system
+        /// that reads them. A month closed on that tick then pays the state's transfers as the game it was saved from
+        /// does (issue #1794), and no order passes without the vote it needs.
+        /// </summary>
+        public static void StartBeforeCommands(long calendarMs)
+        {
+            if (PendingLoad != null) StartPending?.Invoke(calendarMs);
+        }
 
         /// <summary>Forgets the running game's politics but keeps the plugged-in services (the world is being thrown away).</summary>
         public static void EndGame()
@@ -145,6 +213,7 @@ namespace OpenSquare.Core.Politics
         {
             Reset();
             Started = null;
+            StartPending = null;
         }
 #endif
     }

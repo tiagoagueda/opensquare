@@ -65,35 +65,52 @@ namespace OpenSquare.Core.Economy
         /// <summary>Every flow, heaviest first (<see cref="CargoFlows.Aggregate"/>).</summary>
         public List<CargoFlow> Flows { get; }
 
-        /// <summary>Tonnes by <see cref="TransportMode"/>.</summary>
+        /// <summary>
+        /// Kilograms by <see cref="TransportMode"/>. The road's count the loads now on lorries to and from yards, ports and airports
+        /// too (#1358), so goods on such a lorry are in both their carriers' figures: each says what that carrier has to do.
+        /// </summary>
         public long[] KilosByMode { get; }
 
         /// <summary>The goods on their way before any filter (catalogue indexes), for the legend's choice of one.</summary>
         public List<int> GoodsOnTheWay { get; }
 
-        /// <summary>Tonnes by <see cref="TransportMode"/> before any filter, for the legend's carrier toggles.</summary>
+        /// <summary><see cref="KilosByMode"/> before any filter, for the legend's carrier toggles.</summary>
         public long[] KilosByModeUnfiltered { get; }
 
         /// <summary>What the map shows.</summary>
         public CargoFilter Filter { get; }
 
-        /// <summary>Most flows drawn as lines (issue #723).</summary>
+        /// <summary>Most flows drawn as straight lines, of those whose route is not known (issue #723).</summary>
         public const int MaxLines = 30;
 
-        public CargoLensMap(IEnumerable<Shipment> shipments, CargoFilter filter = default)
+        /// <summary>The shipments shown, by id.</summary>
+        public IReadOnlyList<Shipment> Shown => m_Shown;
+
+        /// <summary>The vans and lorries shown (#1358): of every shipment, also those on a leg to or from a train, a ship or a plane.</summary>
+        public IReadOnlyList<CargoLorry> Lorries => m_Lorries;
+
+        readonly List<Shipment> m_Shown = new List<Shipment>();
+        readonly List<CargoLorry> m_Lorries = new List<CargoLorry>();
+        readonly Dictionary<long, Shipment> m_ById = new Dictionary<long, Shipment>();
+        readonly Func<string, int> m_GoodIndex;
+
+        /// <param name="lorries">The vans and lorries with goods, loading or on the road.</param>
+        /// <param name="goodIndex">A good's catalogue index by its id, or -1: for lorries whose shipment is not among <paramref name="shipments"/>.</param>
+        public CargoLensMap(IEnumerable<Shipment> shipments, CargoFilter filter = default, IEnumerable<CargoLorry> lorries = null, Func<string, int> goodIndex = null)
         {
             Filter = filter;
+            m_GoodIndex = goodIndex;
             var every = new List<Shipment>();
             if (shipments != null) every.AddRange(shipments);
             GoodsOnTheWay = CargoFlows.GoodsIn(every);
             KilosByModeUnfiltered = CargoFlows.MassByMode(CargoFlows.Aggregate(every));
-            var all = new List<Shipment>();
             foreach (Shipment s in every)
             {
-                if (filter.Allows(s)) all.Add(s);
+                m_ById[s.Id] = s;
+                if (filter.Allows(s)) m_Shown.Add(s);
             }
 
-            foreach (Shipment s in all)
+            foreach (Shipment s in m_Shown)
             {
                 float tonnes = Math.Max(0, s.MassKg) / 1000f;
                 if (s.FromFirm >= 0)
@@ -109,12 +126,29 @@ namespace OpenSquare.Core.Economy
                 }
             }
 
-            Flows = CargoFlows.Aggregate(all);
+            Flows = CargoFlows.Aggregate(m_Shown);
             KilosByMode = CargoFlows.MassByMode(Flows);
+            if (lorries == null) return;
+            foreach (CargoLorry lorry in lorries)
+            {
+                // A road shipment's own lorries are in its weight already.
+                bool leg = !m_ById.TryGetValue(lorry.Shipment, out Shipment s) || s.Mode != TransportMode.Road;
+                if (leg) KilosByModeUnfiltered[(int)TransportMode.Road] += Math.Max(0, lorry.MassKg);
+                if (!Shows(lorry.Shipment, lorry.Good, TransportMode.Road)) continue;
+                m_Lorries.Add(lorry);
+                if (leg) KilosByMode[(int)TransportMode.Road] += Math.Max(0, lorry.MassKg);
+            }
         }
 
-        /// <summary>The heaviest flows as straight lines between squares, at most <see cref="MaxLines"/> (issue #723).</summary>
-        public List<CargoLine> Lines => CargoFlows.Lines(Flows, MaxLines);
+        /// <summary>
+        /// Whether a part of a shipment is shown while <paramref name="carrier"/> has it: the filter's good, by the shipment or, when
+        /// the economy no longer knows that (sold beyond the map before the game was loaded), by the good's id.
+        /// </summary>
+        public bool Shows(long shipment, string good, TransportMode carrier) =>
+            Filter.Allows(m_ById.TryGetValue(shipment, out Shipment s) ? s.Good : m_GoodIndex?.Invoke(good) ?? -1, carrier);
+
+        /// <summary>The heaviest flows of the shipments <paramref name="which"/> takes as straight lines between squares, at most <see cref="MaxLines"/> (issue #723).</summary>
+        public List<CargoLine> LinesOf(Predicate<Shipment> which) => CargoFlows.Lines(CargoFlows.Aggregate(m_Shown.FindAll(which)), MaxLines);
 
         /// <summary>Tonnes leaving and arriving within the radius: what the lens colours.</summary>
         public float TonnesNear(float x, float z) => Touching.WeightNear(x, z);

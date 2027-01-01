@@ -52,6 +52,7 @@ VEHICLE_COUNTRIES = (
     ("pl-", ("PL",)),
     ("cz-", ("CZ", "SK")),
     ("ie-", ("IE",)),
+    ("uk-", ("GB",)),
 )
 
 

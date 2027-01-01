@@ -197,7 +197,9 @@ namespace OpenSquare.Core.Air
         /// loader; a catering truck, three from D; at a remote stand the buses for a
         /// full plane of its letter (110 a bus); two stairs at a stand without
         /// bridges; half a hydrant dispenser at a stand with a pit; half a cabin
-        /// service set; a tenth of an ambulift.
+        /// service set; a tenth of an ambulift. A freighter stand (issue #1421): a tug
+        /// when nose-in, two trains of dollies, two loaders, a stair for the crew and
+        /// half a dispenser at a pit; no bags, buses, meals or cabin service.
         /// </summary>
         public static void AddStandNeeds(AirportPart stand, double[] into) => AddStandNeeds(stand, stand?.Stand ?? StandKind.Remote, into);
 
@@ -209,6 +211,14 @@ namespace OpenSquare.Core.Air
             bool noseIn = NoseIn(stand);
             if (noseIn) into[(int)GroundPool.Tug] += 1;
             into[(int)GroundPool.BaggageTrain] += 2;
+            if (AirportCargo.IsFreighterStand(stand))
+            {
+                into[(int)GroundPool.HoldLoader] += 2;
+                into[(int)GroundPool.Stairs] += 1;
+                if (stand.Has(AirportPart.Hydrant)) into[(int)GroundPool.FuelDispenser] += 0.5;
+                return;
+            }
+
             if (letter >= CodeLetter.C) into[(int)GroundPool.HoldLoader] += 2;
             into[(int)GroundPool.BeltLoader] += 1;
             into[(int)GroundPool.Catering] += letter >= CodeLetter.D ? 3 : 1;

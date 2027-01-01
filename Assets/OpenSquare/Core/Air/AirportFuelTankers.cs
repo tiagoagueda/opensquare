@@ -112,6 +112,7 @@ namespace OpenSquare.Core.Air
             // On a fast calendar the drive takes days: what the planes use until then beyond the pipelines' share is sent for too,
             // or a small farm far from its source could never be kept supplied.
             long piped = AirportFuel.IsDown(plan, FuelReceiptMode.Pipeline, day) ? 0 : AirportFuel.ReceiptLitresPerDay(plan, FuelReceiptMode.Pipeline, day, rules);
+            piped += AirportFuel.ReceiptLitresPerDay(plan, FuelReceiptMode.Rail, day, rules);   // and by rail (issue #1421)
             long usePerDay = Math.Max(0, plan.Fuel.DemandAvgL - piped), ahead = 0;
             long full = Math.Max(1, (long)Math.Round(rules.FuelTankerM3 * AirportFuel.LitresPerM3));
             foreach (AirportPart rack in plan.Of(AirportPartKind.FuelRack))

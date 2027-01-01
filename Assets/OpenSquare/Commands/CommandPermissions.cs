@@ -57,9 +57,8 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>A command that needs to know who issued it (appointments, dismissals).</summary>
-    public interface IIssuedCommand
+    public interface IIssuedCommand : Core.Politics.IIssuedPayload
     {
-        int Issuer { get; set; }
     }
 
     /// <summary>
@@ -82,6 +81,8 @@ namespace OpenSquare.Commands
             { typeof(JoinStreetsCommand), Permissions.RoadsBuild }, // issue #627
             { typeof(SplitStreetCommand), Permissions.RoadsBuild }, // issue #627
             { typeof(BuildRoundaboutCommand), Permissions.RoadsBuild },
+            { typeof(BuildTunnelCrossoverCommand), Permissions.RoadsBuild }, // issue #1679
+            { typeof(BuildTunnelPlatformsCommand), Permissions.RoadsBuild }, // issue #1679
             { typeof(AddStructureDeckCommand), Permissions.RoadsBuild },
             { typeof(BulldozeRoadCommand), Permissions.RoadsDemolish },
             { typeof(TerraformCommand), Permissions.TerrainShape },
@@ -167,6 +168,7 @@ namespace OpenSquare.Commands
             { typeof(PlaceAssetsCommand), Permissions.PropsPlace },
             { typeof(RemovePlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(MovePlacedAssetCommand), Permissions.PropsPlace }, // issue #591
+            { typeof(UndoMoveAssetCommand), Permissions.PropsPlace }, // #1688
             { typeof(ClearPlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(ThinPlacedTreesCommand), Permissions.PropsPlace }, // the forest brush (#698)
             // A landmark put down or removed as one blueprint (#1623): the same office as its pieces, until the keeper of section 9.
@@ -236,6 +238,7 @@ namespace OpenSquare.Commands
             { typeof(SetProjectBidCommand), Permissions.UtilitiesBuild },
             { typeof(SetLineContractCommand), Permissions.TransportLines }, // issue #1412: what the town contracts a concessionaire for
             { typeof(SetBusLineStopsCommand), Permissions.TransportLines },
+            { typeof(SplitBusLineCommand), Permissions.TransportLines }, // issue #1816
             { typeof(SetBusLineOutsideCommand), Permissions.TransportLines },
             { typeof(SetTransitFaresCommand), Permissions.TransportLines },
             { typeof(BuyTransitVehiclesCommand), Permissions.TransportLines },
@@ -252,6 +255,8 @@ namespace OpenSquare.Commands
             { typeof(PlaceFreightStorageCommand), Permissions.TransportFacilities },
             { typeof(PlaceTerminalPartCommand), Permissions.TransportFacilities },
             { typeof(SetTerminalConnectionCommand), Permissions.TransportFacilities },
+            { typeof(SetDangerousGoodsCommand), Permissions.TransportFacilities },
+            { typeof(SetWagonSortingCommand), Permissions.TransportFacilities }, // #1364
             { typeof(SetTerminalTrainCommand), Permissions.TransportFacilities },
             { typeof(RenameTerminalCommand), Permissions.TransportFacilities },
             { typeof(ConvertYardCommand), Permissions.TransportFacilities },
@@ -315,6 +320,7 @@ namespace OpenSquare.Commands
             { typeof(LobbyForRebuildCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForRoadLineCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForWoodlandCommand), Permissions.PoliticsLobby }, // M13 w2 H2: a woodland permit asked of the state
+            { typeof(LobbyForFellingCommand), Permissions.PoliticsLobby }, // issue #1823: a permit to fell the wood a road takes (StateAllowFellingCommand names its own)
             { typeof(LobbyForWoodlandSwapCommand), Permissions.PoliticsLobby }, // issue #692: a permit to swap woodland's trees (StateSwapWoodlandCommand names its own)
             { typeof(StateStreetGridCommand), Permissions.StateRoads },
             { typeof(StateRoundaboutCommand), Permissions.StateRoads },
@@ -473,6 +479,8 @@ namespace OpenSquare.Commands
             "StartTrafficDemoCommand", "UnlockFeatureCommand", "PlayOnAfterScenarioCommand", "CareerMilestoneCommand",
             // A one-off sum into the budget (issue #894): the HUD's money grant and the console's; a cheat of the host.
             "AddMoneyCommand",
+            // The developer's switch between editor and game pricing (issue #1809): the host's, and it gives the city a small mark of its own.
+            "SwitchEditorPricingCommand",
             // Asset date overrides come from policies once enacted (their proposal is what is governed) or the scenario.
             "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "AppointCommand", "DismissCommand", "DelegateCommand", "ResignCommand",
@@ -481,13 +489,15 @@ namespace OpenSquare.Commands
             // Governing a neighbour as a municipality of its own (issue #305): the scenario editor's and the console's, and later
             // multiplayer's. In a game the governed way to take land over is annexation or merger (issue #337, politics.territory).
             "GovernNeighbourCommand",
+            // The sides of the road and track (issue #1729): the scenario editor's and god mode's, checked by the commands themselves.
+            "PaintDrivingSideCommand", "UndoDrivingSidesCommand", "SetAreaSidesCommand",
             // Done for a neighbour governed by players (issue #442): checked as the command it carries, against that neighbour's government.
             "InMunicipalityCommand",
             // A neighbour's request for the city's land, once politics approved it (issue #576): the rules' only.
             "CedeTerritoryCommand",
             // A storm surge or river flood (issue #38) is the scenario's or the console's event, like an outbreak.
             "StartHighWaterCommand",
-            // A fire in a road tunnel (issue #235): the scenario's or the console's event too.
+            // A fire in a tunnel, a tube's leak or a breakdown (issues #235, #1679): the scenario's or the console's event too.
             "StartTunnelFireCommand",
             // A strike of the tanker drivers or a broken pipeline at an airport (issue #1440): their event as well.
             "DisruptAirportFuelCommand",
@@ -502,6 +512,8 @@ namespace OpenSquare.Commands
             "PlayerDroppedCommand", "PlayerReturnedCommand",
             // Real public transport lines (issue #1070): the city import's and the console's, placed as the editor places, free.
             "ImportTransitLinesCommand",
+            // Real landmarks a new game's import finds something mapped under (issue #1688): the city import's own.
+            "LeaveOutClashingLandmarksCommand",
             // Map pins (issue #806): a player's own notes, which any player may place and only their owner remove.
             "PlaceMapPinCommand", "RemoveMapPinCommand",
             // Where the network diagram draws a station (issue #675): the drawing only, any player's.
@@ -524,7 +536,7 @@ namespace OpenSquare.Commands
         public static readonly IReadOnlyDictionary<string, Core.Setup.Cheats> ChangesRules = new Dictionary<string, Core.Setup.Cheats>
         {
             { "AddRandomTripsCommand", Core.Setup.Cheats.None }, { "AddStubHomesAndJobsCommand", Core.Setup.Cheats.FillBuildings },
-            { "AddMoneyCommand", Core.Setup.Cheats.None },
+            { "AddMoneyCommand", Core.Setup.Cheats.None }, { "SwitchEditorPricingCommand", Core.Setup.Cheats.None },
             { "AdvanceCalendarCommand", Core.Setup.Cheats.None }, { "AdvanceConstructionCommand", Core.Setup.Cheats.InstantConstruction },
             { "BeginRulesCommand", Core.Setup.Cheats.None }, { "ClearTrafficCommand", Core.Setup.Cheats.None },
             // The whole city's traffic detail, a console setting that changes trip times for everyone (issue #1044).
@@ -540,13 +552,16 @@ namespace OpenSquare.Commands
             { "StartTrafficDemoCommand", Core.Setup.Cheats.None },
             { "SetAssetDateOverridesCommand", Core.Setup.Cheats.None }, { "RemoveAssetDateOverridesCommand", Core.Setup.Cheats.None },
             { "GovernNeighbourCommand", Core.Setup.Cheats.GodModeGovernment },
+            // Refused by the commands themselves too without the cheat, to the host as well (issue #1729).
+            { "PaintDrivingSideCommand", Core.Setup.Cheats.GodModeGovernment }, { "UndoDrivingSidesCommand", Core.Setup.Cheats.GodModeGovernment },
+            { "SetAreaSidesCommand", Core.Setup.Cheats.GodModeGovernment },
             { "SeedOutbreakCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartEpidemicCommand", Core.Setup.Cheats.GodModeDisasters },
             { "StartHighWaterCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartTunnelFireCommand", Core.Setup.Cheats.GodModeDisasters },
             { "DisruptAirportFuelCommand", Core.Setup.Cheats.GodModeDisasters },
             { "SetSurgeClimateCommand", Core.Setup.Cheats.GodModeDisasters },
             { "TriggerDisasterCommand", Core.Setup.Cheats.GodModeDisasters }, { "EndDisasterCommand", Core.Setup.Cheats.GodModeDisasters },
             // Real lines placed free with the editor's powers (issue #1070): never a player's to send in a game.
-            { "ImportTransitLinesCommand", Core.Setup.Cheats.None },
+            { "ImportTransitLinesCommand", Core.Setup.Cheats.None }, { "LeaveOutClashingLandmarksCommand", Core.Setup.Cheats.None },
             // The state's challenges (issue #651): the rules offer and settle them, never a player.
             { "OfferChallengeCommand", Core.Setup.Cheats.None }, { "ChallengeResultCommand", Core.Setup.Cheats.None },
             { "RecordScoreCommand", Core.Setup.Cheats.None }, { "GoalResultCommand", Core.Setup.Cheats.None },
@@ -561,7 +576,8 @@ namespace OpenSquare.Commands
             "PlayOnAfterScenarioCommand", "ObjectiveResultCommand", "CareerMilestoneCommand", "PostNotificationCommand", "BeginRulesCommand",
             "OfferChallengeCommand", "ChallengeResultCommand", "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "RecordScoreCommand", "GoalResultCommand",
-            "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "UnlockFeatureCommand",
+            "SwitchEditorPricingCommand", // a mark of its own: the score still counts (issue #1809)
+            "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "LeaveOutClashingLandmarksCommand", "UnlockFeatureCommand",
         };
 
         /// <summary>

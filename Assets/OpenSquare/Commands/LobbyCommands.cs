@@ -9,6 +9,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -37,8 +38,15 @@ namespace OpenSquare.Commands
         /// <summary>The share of the cost the city offers to pay, in basis points.</summary>
         public readonly int CityShareBp;
 
-        public LobbyForWorksCommand(Bezier3 curve, CrossSection section, RoadVerticalMode vertical, RoadShape shape, long estimateCents, int cityShareBp = 0)
+        /// <summary>How its tunnels are dug (null for the method the ground suggests) and their bores laid out (#1679).</summary>
+        public readonly DigMethod? Dig;
+        public readonly TunnelLayout Layout;
+
+        public LobbyForWorksCommand(Bezier3 curve, CrossSection section, RoadVerticalMode vertical, RoadShape shape, long estimateCents, int cityShareBp = 0,
+            DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto)
         {
+            Dig = dig;
+            Layout = layout;
             Curve = curve;
             Section = section?.Clone();
             Vertical = vertical;
@@ -69,7 +77,7 @@ namespace OpenSquare.Commands
                 CityShareBp = CityShareBp,
                 HasLocation = true,
                 Location = new MapPoint((int)Math.Round(middle.x), (int)Math.Round(middle.z)),
-                Payload = new StateWorksCommand(Curve, Section, Vertical, Shape),
+                Payload = new StateWorksCommand(Curve, Section, Vertical, Shape, Dig, Layout),
             };
             return w.RequestFromState(spec, out string refusal) == null ? refusal : null;
         }
@@ -178,8 +186,14 @@ namespace OpenSquare.Commands
         /// <summary>Why the state could not build it, in English, or null.</summary>
         public string Reason { get; private set; }
 
-        public StateWorksCommand(Bezier3 curve, CrossSection section, RoadVerticalMode vertical, RoadShape shape)
+        /// <summary>How its tunnels are dug (null for the method the ground suggests) and their bores laid out (#1679).</summary>
+        public readonly DigMethod? Dig;
+        public readonly TunnelLayout Layout;
+
+        public StateWorksCommand(Bezier3 curve, CrossSection section, RoadVerticalMode vertical, RoadShape shape, DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto)
         {
+            Dig = dig;
+            Layout = layout;
             Curve = curve;
             Section = section?.Clone();
             Vertical = vertical;
@@ -198,7 +212,7 @@ namespace OpenSquare.Commands
             }
 
             long startMs = Now(entityManager);
-            var build = new BuildRoadCommand(Curve, GameSession.TerraformContext, Section, Vertical, shape: Shape) { Issuer = GovernanceActors.Rules };
+            var build = new BuildRoadCommand(Curve, GameSession.TerraformContext, Section, Vertical, Dig, Layout, Shape) { Issuer = GovernanceActors.Rules };
             build.Apply(entityManager, tick);
             Reason = build.SegmentsCreated > 0 ? null : build.Reason ?? Translations.Mark("The works could not be built there.");
             if (Reason == null)
@@ -258,6 +272,9 @@ namespace OpenSquare.Commands
             o.Write(Shape.StartElevation);
             o.Write(Shape.EndElevation);
             o.Write(Shape.Walls);   // retaining walls instead of slopes (#571); payloads saved before read without it
+            Shape.Tunnel.Write(o);   // #1679, from politics save version 18; older payloads end before it
+            o.Write((sbyte)(Dig.HasValue ? (int)Dig.Value : -1));
+            o.Write((byte)Layout);
         }
 
         /// <summary>Reads it back: the preset by its id (an edited preset comes back as the preset).</summary>
@@ -274,8 +291,18 @@ namespace OpenSquare.Commands
             var vertical = (RoadVerticalMode)i.ReadByte();
             var shape = new RoadShape { Bridge = (BridgeStyle)i.ReadInt32(), StartElevation = i.ReadSingle(), EndElevation = i.ReadSingle() };
             if (i.BaseStream.Position < i.BaseStream.Length) shape.Walls = i.ReadBoolean();   // #571
+            DigMethod? dig = null;
+            TunnelLayout layout = TunnelLayout.Auto;
+            if (i.BaseStream.Position < i.BaseStream.Length)   // #1679
+            {
+                shape.Tunnel = TunnelWish.Read(i);
+                int method = i.ReadSByte(), bores = i.ReadByte();
+                if (method >= 0 && Enum.IsDefined(typeof(DigMethod), (DigMethod)method)) dig = (DigMethod)method;
+                if (Enum.IsDefined(typeof(TunnelLayout), (TunnelLayout)bores)) layout = (TunnelLayout)bores;
+            }
+
             CrossSection section = string.IsNullOrEmpty(presetId) ? null : RoadPresets.Get(presetId, GameSetup.Current.TrafficSides);
-            return new StateWorksCommand(new Bezier3(points[0], points[1], points[2], points[3]), section, vertical, shape);
+            return new StateWorksCommand(new Bezier3(points[0], points[1], points[2], points[3]), section, vertical, shape, dig, layout);
         }
     }
 }

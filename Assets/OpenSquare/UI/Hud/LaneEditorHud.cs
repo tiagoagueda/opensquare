@@ -27,6 +27,9 @@ namespace OpenSquare.UI
         /// <summary>The road being edited (the road tool's chosen road). Read it; change it only through <see cref="Edit"/>.</summary>
         public CrossSection Section;
 
+        /// <summary>The side of the road <see cref="Section"/> is laid out for: a built road's own (#1729), the map's for a new one.</summary>
+        public TrafficSide Side;
+
         /// <summary>Index of the strip selected in the lane strip, left to right; -1 when none is.</summary>
         public int Selected;
 
@@ -120,6 +123,9 @@ namespace OpenSquare.UI
         /// <summary>Adds the owner's rows under the editor.</summary>
         public Action<VisualElement> Footer;
 
+        /// <summary>The side the road is laid out for, where it may not be the map's (#1729); null for the map's.</summary>
+        public Func<TrafficSide> Side;
+
         /// <summary>Set when it must be drawn again.</summary>
         public bool Dirty { get; private set; } = true;
 
@@ -203,6 +209,7 @@ namespace OpenSquare.UI
             var context = new LaneEditorContext
             {
                 Section = section,
+                Side = Side?.Invoke() ?? SegmentSides.OfMap.Road,
                 Selected = m_Selected,
                 Edit = change => Edit(change),
                 Select = i =>
@@ -248,9 +255,9 @@ namespace OpenSquare.UI
 
             // What it is.
             var types = Ui.Box("os-row", "os-lane-row");
-            foreach (LaneType type in LaneStripChoices.Palette)
+            foreach (LaneType type in LaneStripChoices.PaletteFor(section))   // a path's own strips on a path (#1759)
             {
-                types.Add(LaneEditorHud.LaneButton(LaneStripChoices.Icon(type), LaneStripChoices.Name(type), lane.Type == type, true,
+                types.Add(LaneEditorHud.LaneButton(LaneStripChoices.Icon(type), LaneStripChoices.Name(type), lane.Type == type, lane.Type == type || LaneStripChoices.OfferedOn(section, type),
                     () => Edit(s => s.SetLaneType(at, type))));
             }
 
@@ -324,7 +331,7 @@ namespace OpenSquare.UI
             arrange.Add(LaneEditorHud.LaneButton("chevron-right", Translations.Mark("Move it right"), false, at < count - 1,
                 () => Edit(s => s.MoveLane(at, 1), at + 1)));
             arrange.Add(Ui.Box("os-lane-gap"));
-            LaneType like = LaneStripChoices.Offered(lane.Type) ? lane.Type : LaneType.Driving;
+            LaneType like = LaneStripChoices.OfferedOn(section, lane.Type) ? lane.Type : LaneStripChoices.IsPath(section) ? LaneType.Sidewalk : LaneType.Driving;
             arrange.Add(LaneEditorHud.LaneButton("arrow-down-left", Translations.Mark("Add a strip like it on its left"), false, true,
                 () => Edit(s => s.InsertLane(at, like), at)));
             arrange.Add(LaneEditorHud.LaneButton("arrow-up-right", Translations.Mark("Add a strip like it on its right"), false, true,
@@ -480,7 +487,7 @@ namespace OpenSquare.UI
         bool m_BuiltMay = true;
 
         /// <summary>The rebuilds sent, one a piece of road, until the simulation has made or refused them; and why one was refused.</summary>
-        List<SetCrossSectionCommand> m_Pending;
+        List<RebuildStreetCommand> m_Pending;
         string m_PendingRefusal;
 
         /// <summary>
@@ -523,6 +530,7 @@ namespace OpenSquare.UI
             {
                 HeaderTools = BuiltRoadTools,
                 Footer = BuiltRoadFooter,
+                Side = () => BuiltSides.Road,
             };
             NetworkPieceCard.AddPage(NetworkPiece.Segment, LanesPage, FillBuiltPage, ShowsBuiltPage);
 
@@ -733,6 +741,16 @@ namespace OpenSquare.UI
             return Core.Politics.Permissions.RoadsBuild;
         }
 
+        /// <summary>The sides traffic keeps to on the built road (#1729): its lanes are shown and changed as they lie.</summary>
+        TrafficSides BuiltSides
+        {
+            get
+            {
+                World world = World.DefaultGameObjectInjectionWorld;
+                return world != null && world.IsCreated && world.EntityManager.Exists(m_Segment) ? SegmentSides.Of(world.EntityManager, m_Segment) : SegmentSides.OfMap;
+            }
+        }
+
         /// <summary>The page's buttons: back to the road as built, and the upgrade tool with these lanes for other roads.</summary>
         void BuiltRoadTools(VisualElement header)
         {
@@ -743,7 +761,7 @@ namespace OpenSquare.UI
             }));
             header.Add(Ui.IconButton(IconKind.RoadUpgrade, "Rebuild other roads with these lanes: the upgrade tool (U)", () =>
             {
-                if (m_Draft != null) RoadTool.EditRoad(m_Draft.Draft);
+                if (m_Draft != null) RoadTool.EditRoad(SegmentSides.Relaid(m_Draft.Draft, BuiltSides, SegmentSides.OfMap)); // a road in hand is laid out for the map's side (#1729)
             }));
         }
 
@@ -779,10 +797,24 @@ namespace OpenSquare.UI
             bool changed = m_Draft.Changed;
             long cents = street && changed ? RoadCosts.Upgrade(m_Draft.Built, m_Draft.Draft, m_StreetMetres).Total : m_Draft.PriceCents;
             World worksWorld = World.DefaultGameObjectInjectionWorld;
+            var tunnel = new RoadBills.TunnelRebuild();
+            WoodOnClick wood = default;
             if (changed && worksWorld != null && worksWorld.IsCreated)
             {
-                body.Add(WorksRow(worksWorld.EntityManager, cents, out long traffic)); // a lane open, or the road closed (#730)
-                cents += traffic;
+                // In a tunnel (#1758): lanes that need wider bores are tunnel works, which close it, at their own price.
+                tunnel = TunnelLanesOf(worksWorld.EntityManager, street);
+                // A lane is kept open, at a price, only on the pieces that are not tunnel works: the commands charge none for those.
+                bool allWorks = street ? tunnel.Works && tunnel.WorksMetres >= m_StreetMetres - 0.005 : tunnel.Works;
+                if (!allWorks)
+                {
+                    long open = street ? RoadWorksRules.OpenRoadCents(cents, m_StreetMetres, tunnel.WorksMetres) : cents;
+                    body.Add(WorksRow(worksWorld.EntityManager, open, out long traffic)); // a lane open, or the road closed (#730)
+                    cents += traffic;
+                }
+
+                cents += tunnel.Cents;
+                if (m_Draft.Widens) wood = WoodOnClick.Of(RebuildStreetCommand.WoodOf(worksWorld.EntityManager, RebuildPieces())); // #1823
+                cents += wood.FeeCents;
             }
 
             var rebuild = new Button(Rebuild);
@@ -792,19 +824,63 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the lane editor hud. Short text: keep the translation short too
             rebuild.Add(Ui.Raw(changed ? DisplayUnits.Money(cents / 100.0) : Translations.T("As built")));
             Ui.LocaliseTooltip(rebuild, "Rebuild the road with these lanes, priced and phased like any rebuild");
-            rebuild.SetEnabled(changed && m_BuiltMay && m_Pending == null);
+            rebuild.SetEnabled(changed && m_BuiltMay && m_Pending == null && tunnel.Problem == null);
             row.Add(rebuild);
             body.Add(row);
+
+            if (tunnel.Problem != null)
+            {
+                body.Add(Ui.Raw(Translations.T(tunnel.Problem), "os-note", "os-lane-refusal"));
+            }
+            else if (tunnel.Works)
+            {
+                // TRANSLATORS: A note under the lane editor's price when the road runs in a tunnel that must be made wider for the new lanes. {0} is an amount of money (already in the price above); {1} is a number of days
+                body.Add(Ui.Raw(Translations.T("Tunnel works: {0}, {1} days.", DisplayUnits.Money(tunnel.Cents / 100.0), tunnel.Days)
+                    + " " + (tunnel.HalfOpen ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile.")), "os-note"));
+            }
+            else if (tunnel.Keeps)
+            {
+                // TRANSLATORS: A note under the lane editor's price when the road runs in a tunnel and the new lanes are narrower than the tunnel. Nothing is paid back for the spare room
+                body.Add(Ui.Text("The tunnel stays as wide as it was dug.", "os-note"));
+            }
 
             if (changed && m_Draft.Widens)
             {
                 body.Add(Ui.Text("Wider: the ground beside it is graded too, at a price of its own.", "os-note"));
             }
 
+            if (wood.Locked != null && wood.Locked != m_PendingRefusal) body.Add(Ui.Raw(Translations.T(wood.Locked), "os-note", "os-lane-refusal")); // the button offers to ask the state
+            else if (wood.Locked == null && !string.IsNullOrEmpty(wood.Note)) body.Add(Ui.Raw(wood.Note, "os-note"));
+
             if (m_PendingRefusal != null)
             {
                 body.Add(Ui.Raw(Translations.T(m_PendingRefusal), "os-note", "os-lane-refusal"));
             }
+        }
+
+        /// <summary>
+        /// The tunnels' side of the rebuild, as the commands will find it (#1758, <see cref="RoadBills.TunnelRebuild"/>):
+        /// each piece planned as <see cref="Rebuild"/> sends it and in that order, the method set up once in each
+        /// tunnel the street runs through, the days of a tunnel's pieces one after another.
+        /// </summary>
+        RoadBills.TunnelRebuild TunnelLanesOf(EntityManager em, bool street)
+        {
+            var sum = new RoadBills.TunnelRebuild();
+            TerraformContext context = GameSession.TerraformContext;
+            bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
+            sum.Add(em, m_Segment, m_Draft.Draft, context, asState);
+            if (street)
+            {
+                foreach (Entity piece in m_StreetPieces)
+                {
+                    if (piece != m_Segment && em.Exists(piece) && em.HasComponent<RoadSegment>(piece))
+                    {
+                        sum.Add(em, piece, RoadNetworkEditor.ForSegment(em, piece, RoadNetworkEditor.InHand(em, m_Segment, m_Draft.Draft)), context, asState);
+                    }
+                }
+            }
+
+            return sum;
         }
 
         /// <summary>
@@ -850,9 +926,17 @@ namespace OpenSquare.UI
             }
 
             m_PendingRefusal = null;
-            m_Pending = new List<SetCrossSectionCommand>();
+            m_Pending = RebuildStreetCommand.Of(RebuildPieces()); // one work (#1823)
+            foreach (RebuildStreetCommand command in m_Pending) SentCommands.Send(command);
+            m_Built.MarkDirty();
+        }
+
+        /// <summary>What the rebuild button orders: this stretch, or each piece of the street.</summary>
+        List<SetCrossSectionCommand> RebuildPieces()
+        {
+            var pieces = new List<SetCrossSectionCommand>();
             bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
-            m_Pending.Add(new SetCrossSectionCommand(m_SegmentMiddle, m_Draft.Draft) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
+            pieces.Add(new SetCrossSectionCommand(m_SegmentMiddle, m_Draft.Draft) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
             World world = World.DefaultGameObjectInjectionWorld;
             if (m_WholeStreet && world != null && world.IsCreated)
             {
@@ -862,12 +946,12 @@ namespace OpenSquare.UI
                 {
                     if (piece == m_Segment || !em.Exists(piece) || !em.HasComponent<RoadSegment>(piece)) continue;
                     float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
-                    m_Pending.Add(new SetCrossSectionCommand(middle, m_Draft.Draft) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
+                    CrossSection alike = RoadNetworkEditor.ForSegment(em, piece, RoadNetworkEditor.InHand(em, m_Segment, m_Draft.Draft));   // #1729: each for its own side
+                    pieces.Add(new SetCrossSectionCommand(middle, alike) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
                 }
             }
 
-            foreach (SetCrossSectionCommand command in m_Pending) SentCommands.Send(command);
-            m_Built.MarkDirty();
+            return pieces;
         }
 
         void SetWholeStreet(bool whole)
@@ -894,11 +978,10 @@ namespace OpenSquare.UI
 
             // Done when every piece is rebuilt or refused; the first refusal is told.
             string refusal = null;
-            foreach (SetCrossSectionCommand sent in m_Pending)
+            foreach (RebuildStreetCommand sent in m_Pending)
             {
-                SetCrossSectionCommand done = SentCommands.Result(sent); // in a session, the copy that applied (issue #544)
-                if (done.Applied) continue;
-                if (done.Reason == null) return;
+                RebuildStreetCommand done = SentCommands.Result(sent); // in a session, the copy that applied (issue #544)
+                if (!done.Done) return;
                 refusal ??= done.Reason;
             }
 

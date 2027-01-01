@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Blueprints;
 using OpenSquare.Core.Modding;
 
 namespace OpenSquare.Tests
@@ -13,7 +14,8 @@ namespace OpenSquare.Tests
     /// bridges ...): wherever two located assets' decks end within two metres of each other on a map centred between them,
     /// placing both through the map's projection (issue #951, <see cref="PlacementFrame"/>) on a map centred far away must
     /// keep that join, whatever it is, to a few centimetres. Rigid, the same pieces drift apart by up to 1.5 m. Two pieces
-    /// of one work (one real name in one package) must meet to ten centimetres as well (#1594).
+    /// of one work (one real name in one package) must meet to ten centimetres as well (#1594), unless they are of two
+    /// stages that never stand together (#1667).
     /// </summary>
     public class LandmarkJoinTests
     {
@@ -65,6 +67,8 @@ namespace OpenSquare.Tests
                 var errors = new List<string>();
                 List<AssetDefinition> located = AssetDefinition.ReadAll(package, errors)
                     .Where(a => a.Location != null && a.Decks != null && a.Decks.Count > 0 && !double.IsNaN(a.Location.Latitude)).ToList();
+                List<HashSet<string>> wholes = BlueprintCatalog.Load(new[] { package }, errors).Entries
+                    .Select(e => new HashSet<string>(e.Blueprint.Units.Select(u => u.Asset.Substring(u.Asset.IndexOf('/') + 1)))).ToList();
                 for (int i = 0; i < located.Count; i++)
                 {
                     for (int j = i + 1; j < located.Count; j++)
@@ -74,7 +78,9 @@ namespace OpenSquare.Tests
                         if (p.MetresTo(q) > 40_000) continue;
                         var near = Decks(located[i], midLat, midLon);
                         var other = Decks(located[j], midLat, midLon);
-                        if (located[i].RealName.Length > 0 && located[i].RealName == located[j].RealName)
+                        bool together = wholes.Any(w => w.Contains(located[i].Id) && w.Contains(located[j].Id)) ||
+                            !wholes.Any(w => w.Contains(located[i].Id)) || !wholes.Any(w => w.Contains(located[j].Id));
+                        if (together && located[i].RealName.Length > 0 && located[i].RealName == located[j].RealName)
                         {
                             var ends = other.SelectMany(o => new[] { o.Line[0], o.Line[o.Line.Count - 1] }).ToList();
                             foreach (var end in near.SelectMany(o => new[] { o.Line[0], o.Line[o.Line.Count - 1] }))

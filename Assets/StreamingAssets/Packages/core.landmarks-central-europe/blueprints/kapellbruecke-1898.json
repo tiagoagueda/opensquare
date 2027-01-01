@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Kapellbrücke before the fire (1898)",
+  "author": "OpenSquare",
+  "description": "The covered bridge of about 1365 at the length it has had since its last shortening, a few metres at the right bank about 1898, with a triangular painting on each of its roof trusses. Most of it burnt in August 1993.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Kapellbrücke", "unique": true, "location": {"latitude": 47.0516194, "longitude": 8.3074098, "osm": "way/396669328"}, "since": "1898", "build_price_eur": 9000000, "rebuild_price_eur": 9000000},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/kapellbruecke", "at": {"latitude": 47.0516194, "longitude": 8.3074098, "heading_deg": 0.0}}
+  ]
+}

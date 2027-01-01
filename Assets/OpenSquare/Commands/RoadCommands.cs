@@ -113,10 +113,16 @@ namespace OpenSquare.Commands
         /// <summary>Points on each new segment, for undo (issue #484, <see cref="UndoCapture.PointsOn"/>); empty when nothing was built.</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>Where it split an older road, for undo to join it again (#1604).</summary>
+        public float3[] UndoSplits { get; private set; } = System.Array.Empty<float3>();
+
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
         /// <summary>Built by the state for a request it granted (issue #829, a street grid): the state pays, whoever owns the road. Never sent.</summary>
         [Net.NotSent] public bool StatePays { get; set; }
+
+        /// <summary>Built as drawn even over more hills than one curve can follow (#1345): a piece of a blueprint or preset, or a grid's street, which its crossings cut. Never sent: the command it is part of sets it.</summary>
+        [Net.NotSent] public bool KeepWhole { get; set; }
 
         /// <summary>State roads need the central government's permission (state railways <c>state.rail</c>); the rest the municipality's.</summary>
         public string Permission => RoadCosts.PermissionFor(Section ?? RoadNetworkEditor.DefaultCrossSection(), Permissions.RoadsBuild);
@@ -201,6 +207,20 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // The lines its tunnels are to carry need room in the bores, and some may not lie beside the traffic
+            // (#1745): refused as the road tool says before the click. Planned once more, only for a tunnel with lines.
+            if (Vertical.Tunnels() && Section != null && Section.Modules.Count > 0)
+            {
+                RoadPlan carrying = RoadNetworkEditor.Plan(entityManager, Curve, Section, Vertical, Context, Dig, Layout, Shape);
+                if (carrying.Issue == RoadPlan.Problem.Tunnel && OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(carrying, Section) != null)
+                {
+                    Reason = RoadPlanText.Why(carrying, Section);
+                    Problem = RoadPlan.Problem.Tunnel;
+                    return;
+                }
+            }
+
+            using Simulation.Zoning.WoodlandWorks.StatePaying felling = Simulation.Zoning.WoodlandWorks.PaidByState(StatePays);   // the state fells what it pays for (#1823)
             CrossSection section = Section ?? RoadNetworkEditor.DefaultCrossSection();
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(section);
             bool free = Context == TerraformContext.ScenarioEditor;
@@ -208,9 +228,16 @@ namespace OpenSquare.Commands
             {
                 // The whole bill, as the tool shows it (#619): the earthworks, bridges and tunnels are paid after
                 // the road is built, and a street over a valley once overdrew a town of 5 million by 13.
+                Core.Forestry.ForestStands.Felling wood = null;
                 long cents = owner == TransportOwner.Municipal
-                    ? RoadBills.RoadCents(entityManager, Curve, section, Vertical, Context, Dig, Layout, Shape)
+                    ? RoadBills.RoadCents(entityManager, Curve, section, Vertical, Context, out wood, Dig, Layout, Shape)
                     : RoadBills.StreetCents(null, section, Curve);
+                if (FellingPermit.Refuse(Issuer, wood) is string permit)   // #1823
+                {
+                    Reason = permit;
+                    return;
+                }
+
                 if (!RoadCharges.CanAfford(owner, cents))
                 {
                     Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this road."));
@@ -219,12 +246,12 @@ namespace OpenSquare.Commands
             }
 
             long switchCents = free ? 0 : RoadNetworkEditor.TrackSwitchCents(entityManager, Curve, section, Vertical, Shape); // #1147, before the build joins it
+            ulong firstId = Core.Saving.PersistentIds.PeekNext(entityManager);
             var created = new List<Entity>();
             SegmentsCreated = RoadNetworkEditor.BuildRoad(entityManager, Curve, Section?.WithMappedTracks(false) /* a copied imported street's track is the player's, #1319 */, Vertical, Context,
                 out TerraformResult grading, out RoadGrading.StructureResult structures, Dig, Layout, Shape, created);
             Grading = grading;
             Structures = structures;
-            UndoPoints = UndoCapture.PointsOn(entityManager, created);
             if (SegmentsCreated == 0)
             {
                 // The sentence the road tool shows for the problem, with the way's own noun (#1181; #632).
@@ -257,6 +284,11 @@ namespace OpenSquare.Commands
 
             RoadCharges.PayGrading(owner, grading.Cost);
             RoadCharges.PayStructures(owner, structures.Cost, section, RoadCharges.SiteAt((Curve.A + Curve.D) * 0.5f));
+
+            // Once it is graded and paid for, so neither changes: a long road over hills in pieces whose curves keep near the ground (#1345).
+            if (!KeepWhole) SegmentsCreated += RoadNetworkEditor.CutAtCrests(entityManager, created);
+            UndoPoints = UndoCapture.LinesOn(entityManager, created);
+            UndoSplits = UndoCapture.SplitsOn(entityManager, created, firstId);
         }
     }
 
@@ -311,7 +343,7 @@ namespace OpenSquare.Commands
             }
             else
             {
-                budget.Receive("refund:roads", -cents);
+                budget.Refund("refund:roads", -cents, ProjectTags.ForRoad(HasTrack(section)));   // off what grants counted (#1786)
             }
         }
 
@@ -473,8 +505,12 @@ namespace OpenSquare.Commands
         /// <summary>Extra grading when the road got wider, and its price.</summary>
         public TerraformResult Grading { get; private set; }
 
-        /// <summary>What rebuilding the road cost its owner (paving and supplements), in cents.</summary>
+        /// <summary>What rebuilding the road cost its owner (paving and supplements, and the works of its tunnel), in cents.</summary>
         public long CostCents { get; private set; }
+
+        /// <summary>Of <see cref="CostCents"/>, the works of the tunnel the road runs in (#1758), and the days they close it; 0 for none.</summary>
+        public long TunnelWorksCents { get; private set; }
+        public int TunnelWorksDays { get; private set; }
 
         public string Reason { get; private set; }
 
@@ -497,6 +533,16 @@ namespace OpenSquare.Commands
             Context = context;
         }
 
+        /// <summary>The wood the wider road fells at the city's cost (#1823), or null where the state pays or nothing is billed.</summary>
+        internal Core.Forestry.ForestStands.Felling WoodIn(EntityManager em)
+        {
+            if (Section == null || StatePays || Context == TerraformContext.ScenarioEditor || RoadCosts.OwnerOf(Section) != TransportOwner.Municipal) return null;
+            Entity segment = RoadNetworkEditor.FindSegment(em, Point, RoadSpec.SnapRadius, out _);
+            if (segment == Entity.Null) return null;
+            CrossSection becomes = AsState ? Section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(SegmentCrossSection.Read(em, segment), Section);
+            return Simulation.Zoning.WoodlandWorks.OfSegments(em, new[] { segment }, becomes.HalfWidth);
+        }
+
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Entity segment = RoadNetworkEditor.FindSegment(entityManager, Point, RoadSpec.SnapRadius, out _);
@@ -506,6 +552,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            using Simulation.Zoning.WoodlandWorks.StatePaying felling = Simulation.Zoning.WoodlandWorks.PaidByState(StatePays);   // #1823
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(Section);
             bool free = Context == TerraformContext.ScenarioEditor;
             CrossSection old = SegmentCrossSection.Read(entityManager, segment);
@@ -518,6 +565,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // A separate path keeps to walking and cycling (#1759): the road tool's upgrade makes it a street.
+            if (LaneStripChoices.PathRefusal(old, becomes) is string path)
+            {
+                Reason = path;
+                return;
+            }
+
             // No glass-topped vacuum tube in a tunnel (#1179), as the track tool refuses to lay one there.
             if (RailSections.RailOf(becomes) is Core.Rail.RailCrossSection { Glazed: true } &&
                 OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))
@@ -526,9 +580,40 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // A line is laid through a standing tunnel, or taken out, from the tunnel's card: that is works which close it (#1745),
+            // not part of a rebuild of the road. So a rebuild leaves the tunnel's lines as they are; one that asks for
+            // nothing else is told where to go.
+            if (!free && OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))
+            {
+                CrossSection asked = becomes;
+                becomes = OpenSquare.Simulation.Underground.TunnelOperationsSystem.KeepLines(old, becomes, out bool otherLines);
+                if (otherLines && RoadWorksSystem.ReworkedWidth(old, becomes) <= 0f && RoadWorksSystem.ReworkedWidth(old, asked) <= 0f)
+                {
+                    Reason = OpenSquare.Core.Underground.TunnelLaneChanges.LinesOnCard;
+                    return;
+                }
+            }
+
+            // Lines added under a road or track in a tunnel need room in its bores, and some may not lie beside its traffic (#1745).
+            if (OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(entityManager, segment, old, becomes) is string lines)
+            {
+                Reason = lines;
+                return;
+            }
+
+            // In a tunnel that stands: lanes its bores hold, or tunnel works at their own price, or not at all (#1758).
+            OpenSquare.Simulation.Underground.TunnelLanePlan tunnel =
+                OpenSquare.Simulation.Underground.TunnelOperationsSystem.PlanLanes(entityManager, segment, old, becomes, Context);
+            if (tunnel.Problem != null)
+            {
+                Reason = tunnel.Problem;
+                return;
+            }
+
             // Track under a drawn platform (#1388, A8, X2): the edit that would break it is refused; remove the platform first.
             if ((OpenSquare.Simulation.Stations.PlatformGuard.SectionRefusal(entityManager, segment, becomes) ??
-                 OpenSquare.Simulation.Freight.FreightGuard.SectionRefusal(entityManager, segment, becomes)) is string platform) // #1363: or beside a loading place
+                 OpenSquare.Simulation.Freight.FreightGuard.SectionRefusal(entityManager, segment, becomes) ??  // #1363: or beside a loading place
+                 RoadNetworkEditor.AirportWideningRefusal(entityManager, segment, becomes)) is string platform)  // #1703: or beside an airport
             {
                 Reason = platform;
                 return;
@@ -542,15 +627,23 @@ namespace OpenSquare.Commands
             }
 
             long cents = free ? 0 : RoadCosts.Upgrade(old, becomes, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
-            long traffic = free ? 0 : RoadBills.TrafficManagementCents(entityManager, old, becomes, cents, Context, CloseRoad); // #730
+            // Tunnel works close the tunnel, half at a time where they can: no lane is kept open at a price.
+            long traffic = free || tunnel.Works ? 0 : RoadBills.TrafficManagementCents(entityManager, old, becomes, cents, Context, CloseRoad); // #730
+            long works = free ? 0 : tunnel.Cents;
 
             // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the
             // rebuild, so they are checked with it.
-            long bill = !free && owner == TransportOwner.Municipal ? RoadBills.RebuildCents(entityManager, segment, Section, Context, AsState, CloseRoad) : cents + traffic;
+            long bill = !free && owner == TransportOwner.Municipal ? RoadBills.RebuildCents(entityManager, segment, Section, Context, AsState, CloseRoad) : cents + traffic + works;
 
             if (!RoadCharges.CanAfford(owner, bill))
             {
                 Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford to rebuild this road."));
+                return;
+            }
+
+            if (!free && owner == TransportOwner.Municipal && FellingPermit.Refuse(Issuer, Simulation.Zoning.WoodlandWorks.OfSegments(entityManager, new[] { segment }, becomes.HalfWidth)) is string permit)   // #1823
+            {
+                Reason = permit;
                 return;
             }
 
@@ -559,16 +652,18 @@ namespace OpenSquare.Commands
             if (Applied)
             {
                 Grading = grading;
-                CostCents = cents + traffic;
-                // The traffic management is spent on the works, not part of the road: no refund gives it back.
+                CostCents = cents + traffic + works;
+                TunnelWorksCents = works;
+                TunnelWorksDays = tunnel.Works ? tunnel.Days : 0;
+                // The traffic management is spent on the works, not part of the road: no refund gives it back. Nor the tunnel's works.
                 RoadCharges.RecordPaid(entityManager, segment, StatePays ? 0 : cents, add: true); // a recent road's rebuild comes back with it (issue #543)
-                RoadCharges.Pay(owner, cents + traffic, becomes, RoadCharges.SiteAt(Point));
+                RoadCharges.Pay(owner, cents + traffic + works, becomes, RoadCharges.SiteAt(Point));
                 RoadCharges.PayGrading(owner, grading.Cost);
                 RoadCharges.PayStructures(owner, structures.Cost, becomes, RoadCharges.SiteAt(Point));
             }
             else
             {
-                // RoadNetworkEditor.SetCrossSection refuses only these two (issue #632).
+                // RoadNetworkEditor.SetCrossSection refuses only these two (issue #632); what a tunnel refuses was told above.
                 Reason = becomes.Validate().Count > 0
                     ? Translations.Mark("This cross-section is not valid.")
                     : Translations.Mark("A railway of another kind cannot join the lines at this road's ends.");
@@ -694,7 +789,7 @@ namespace OpenSquare.Commands
     /// the new ring is paid, and the old one given back or taken down as a demolition is.
     /// Addressed by position so replays do not depend on entity ids.
     /// </summary>
-    public sealed class BuildRoundaboutCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand
+    public sealed class BuildRoundaboutCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand
     {
         /// <summary>Done as the state: needs <c>state.grid</c> when a line of the state's would go.</summary>
         public bool AsState { get; set; }
@@ -702,7 +797,7 @@ namespace OpenSquare.Commands
         public IEnumerable<string> PermissionsIn(EntityManager em)
         {
             yield return PermissionIn(em);
-            if (AsState && Context != TerraformContext.ScenarioEditor && RoadNetworkEditor.PlanRoundabout(em, Point, Size).StateLineRefusal != null)
+            if (AsState && Context != TerraformContext.ScenarioEditor && RoadNetworkEditor.PlanRoundabout(em, Point, Size, Depth).StateLineRefusal != null)
             {
                 yield return Permissions.StateGrid;
             }
@@ -710,6 +805,14 @@ namespace OpenSquare.Commands
 
         public readonly float3 Point;
         public readonly RoundaboutSize Size;
+
+        /// <summary>Metres under the surface for a ring below ground (#1679), on a tunnel at about that depth or anew; 0 to go by the road or junction there.</summary>
+        public readonly float Depth;
+
+        /// <summary>The deepest a ring may be asked for, metres.</summary>
+        public const float MaxDepth = 1000f;
+
+        public string Validate() => CommandLimits.Range("Depth", Depth, 0f, MaxDepth);
         [Net.RulesOnly(TerraformContext.Game)] public readonly TerraformContext Context;
 
         public bool Built { get; private set; }
@@ -734,7 +837,7 @@ namespace OpenSquare.Commands
         [Net.NotSent] public bool StatePays { get; set; }
 
         public string PermissionIn(EntityManager em) =>
-            RoadNetworkEditor.PlanRoundabout(em, Point, Size).StateRoad ? Permissions.StateRoads : Permissions.RoadsBuild;
+            RoadNetworkEditor.PlanRoundabout(em, Point, Size, Depth).StateRoad ? Permissions.StateRoads : Permissions.RoadsBuild;
 
         public BuildRoundaboutCommand(float3 point, RoundaboutSize size) : this(point, size, GameSession.TerraformContext)
         {
@@ -765,8 +868,9 @@ namespace OpenSquare.Commands
             }
         }
 
-        public BuildRoundaboutCommand(float3 point, RoundaboutSize size, TerraformContext context)
+        public BuildRoundaboutCommand(float3 point, RoundaboutSize size, TerraformContext context, float depth = 0f)
         {
+            Depth = depth;
             Point = point;
             Size = size;
             Context = context;
@@ -774,7 +878,7 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            Plan = RoadNetworkEditor.PlanRoundabout(entityManager, Point, Size);
+            Plan = RoadNetworkEditor.PlanRoundabout(entityManager, Point, Size, Depth);
             if (!Plan.Valid)
             {
                 Reason = JunctionArms.RoundaboutProblem(Plan);   // issue #632
@@ -787,8 +891,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            using Simulation.Zoning.WoodlandWorks.StatePaying felling = Simulation.Zoning.WoodlandWorks.PaidByState(StatePays);   // #1823
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(Plan.Ring);
-            long cents = Context == TerraformContext.ScenarioEditor ? 0 : Plan.Construction.Total;
+            long cents = Context == TerraformContext.ScenarioEditor ? 0 : Plan.Construction.Total + Plan.TunnelCents;
 
             // The whole bill (issue #886): the ring's earthworks are paid after it is built, so they are checked with it.
             long bill = owner == TransportOwner.Municipal ? RoadBills.RoundaboutCents(Plan, Context) : cents;
@@ -799,7 +904,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            Built = RoadNetworkEditor.BuildRoundabout(entityManager, Point, Size, Context, out RoundaboutPlan plan, out TerraformResult grading);
+            Built = RoadNetworkEditor.BuildRoundabout(entityManager, Point, Size, Depth, Context, out RoundaboutPlan plan, out TerraformResult grading);
             if (!Built)
             {
                 return;
@@ -814,7 +919,14 @@ namespace OpenSquare.Commands
             if (plan.Replaces != null && Context != TerraformContext.ScenarioEditor && !StatePays)
             {
                 OldRingCents = plan.OldRingCents;
-                RoadCharges.Pay(RoadCosts.OwnerOf(plan.Replaces.Section), -OldRingCents);
+                RoadCharges.Pay(RoadCosts.OwnerOf(plan.Replaces.Section), -OldRingCents, plan.Replaces.Section);
+            }
+
+            if (plan.SettingsDropped)   // #1653
+            {
+                Core.Notifications.NotificationFeed.Post(RulesCommandUtil.CalendarMs(entityManager), Core.Notifications.NotificationArea.Transport, Core.Notifications.Importance.Info,
+                    // TRANSLATORS: A notification: a roundabout was rebuilt with another design, and some of what the player had set at its old junctions (crossings, lane connections, turn bans, signal stages) was dropped
+                    new Core.Politics.LocalText("Some junction settings did not fit the new roundabout"), location: plan.Centre, source: "roundabout");
             }
         }
     }
@@ -938,7 +1050,7 @@ namespace OpenSquare.Commands
             if (Removed)
             {
                 RefundCents = refund;
-                RoadCharges.Pay(RoadCosts.OwnerOf(section), -refund);
+                RoadCharges.Pay(RoadCosts.OwnerOf(section), -refund, section);
             }
         }
     }
@@ -1015,6 +1127,9 @@ namespace OpenSquare.Commands
         /// <summary>Points on each new segment of its streets, for undo (issue #484); empty for the free test city.</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>Where it split an older road, for undo to join it again (#1604).</summary>
+        public float3[] UndoSplits { get; private set; } = System.Array.Empty<float3>();
+
         public BuildRoadGridCommand(float3 centre, int blocks, float blockSize)
         {
             Centre = centre;
@@ -1082,7 +1197,13 @@ namespace OpenSquare.Commands
                 // The whole grid's bill, as the tool shows it (issue #886): each street's road, earthworks, bridges
                 // and tunnels, so that half of one is never built for want of money. Streets that cannot be built
                 // there are left out, and cost nothing.
-                long municipal = RoadBills.GridCents(entityManager, Grid, Section, EdgeSection, Context);
+                var wood = new List<Core.Forestry.ForestStands.Felling>();
+                long municipal = RoadBills.GridCents(entityManager, Grid, Section, EdgeSection, Context, wood);
+                if (FellingPermit.Refuse(Issuer, wood.ToArray()) is string permit)   // the whole grid is one work (#1823)
+                {
+                    Reason = permit;
+                    return;
+                }
 
                 if (!RoadCharges.CanAfford(TransportOwner.Municipal, municipal))
                 {
@@ -1092,17 +1213,20 @@ namespace OpenSquare.Commands
             }
 
             var undoPoints = new List<float3>();
+            var undoSplits = new List<float3>();
             foreach (StreetGrid.Street street in streets)
             {
-                var road = new BuildRoadCommand(CurveOf(street), Context, street.Edge ? outer : inner) { Issuer = Issuer, StatePays = StatePays };
+                var road = new BuildRoadCommand(CurveOf(street), Context, street.Edge ? outer : inner) { Issuer = Issuer, StatePays = StatePays, KeepWhole = true };
                 road.Apply(entityManager, tick);
                 SegmentsCreated += road.SegmentsCreated;
                 CostCents += road.CostCents;
                 undoPoints.AddRange(road.UndoPoints);
+                undoSplits.AddRange(road.UndoSplits);
                 if (road.SegmentsCreated == 0) StreetsRefused++;
             }
 
             UndoPoints = undoPoints.ToArray();
+            UndoSplits = undoSplits.ToArray();
 
             if (StreetsRefused > 0)
             {

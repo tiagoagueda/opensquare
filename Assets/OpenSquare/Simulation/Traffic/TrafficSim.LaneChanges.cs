@@ -240,7 +240,7 @@ namespace OpenSquare.Simulation.Traffic
             int routeLane = target >= 0 ? target : lane;
             VehicleClasses opened = p.ClassFor(agent.Mode) & m_Network.OpenedClasses; // onto the lanes beyond its mode's (motorcycles on bus lanes, #935)
             int hopsNow = Hops(lane, routeLane, agent.Mode, opened);
-            bool nearIsRight = m_Network.NearSideTurn == TurnKind.Right;
+            bool nearIsRight = m_Network.NearSideOf(lane) == TurnKind.Right;
 
             int best = -1;
             int bestSwap = -1;

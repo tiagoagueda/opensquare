@@ -52,10 +52,10 @@ OpenSquare is not affiliated with Cities: Skylines or any other city-building ga
 
 ## Releases and the devlog
 
-- **By hand, at first.** Download the release's zip from the GitHub release, and on the page's
-  **Edit game**, **Uploads**, add it; tick Windows. Name it with the version.
-- **From CI.** The last job of `release.yml` pushes the zip with
-  [butler](https://itch.io/docs/butler/), as the `windows` channel, with the release's version
+- **From CI.** The last job of `release.yml` pushes the Windows and the Linux build with
+  [butler](https://itch.io/docs/butler/), as the `windows` and `linux` channels, with the release's version
   (see [CI.md](CI.md), "Upload to itch.io"). It needs the secret and the variable named there.
+- **By hand, if that fails.** Download the zip and the tar.gz from the GitHub release, and on the page's
+  **Edit game**, **Uploads**, add them; tick Windows and Linux. Name them with the version.
 - **Devlog.** Each release's notes are posted as a devlog entry on the page, copied from the site's
   release notes, so the two say the same.

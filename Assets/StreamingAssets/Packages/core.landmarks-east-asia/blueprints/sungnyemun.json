@@ -3,13 +3,16 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Sungnyemun",
   "author": "OpenSquare",
+  "description": "Seoul's great south gate as restored after the fire of 2008 and opened again in May 2013, with short stretches of the city wall built anew on either side.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Sungnyemun", "unique": true, "location": {"latitude": 37.5599887, "longitude": 126.9753596, "osm": "relation/10647050"}, "since": "1398", "build_price_eur": 20000000, "rebuild_price_eur": 20000000},
+  "landmark": {"real_name": "Sungnyemun", "unique": true, "location": {"latitude": 37.5599887, "longitude": 126.9753596, "osm": "relation/10647050"}, "stands_in_for": ["core.landmarks-east-asia/blueprints/sungnyemun-1398", "core.landmarks-east-asia/blueprints/sungnyemun-1907", "core.landmarks-east-asia/blueprints/sungnyemun-2008"], "since": "2013-05", "build_price_eur": 26000000, "rebuild_price_eur": 26000000, "upgrade_price_eur": 22000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[28.18, -3.25], [-5.79, 27.77], [-28.18, 3.25], [5.79, -27.77]], "blend_m": 6.0}
+    {"id": "pad", "mode": "level", "outline": [[56.39, -29.01], [-19.6, 40.37], [-66.58, -11.07], [9.41, -80.46]], "blend_m": 6.0}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-east-asia/sungnyemun", "at": {"latitude": 37.5599887, "longitude": 126.9753596, "heading_deg": 222.4}}
+    {"id": "main", "asset": "core.landmarks-east-asia/sungnyemun", "at": {"latitude": 37.5599887, "longitude": 126.9753596, "heading_deg": 222.4}},
+    {"id": "wall-west", "asset": "core.landmarks-east-asia/sungnyemun-wall-west", "at": {"latitude": 37.5600555, "longitude": 126.9750638, "heading_deg": 259.2}},
+    {"id": "wall-east", "asset": "core.landmarks-east-asia/sungnyemun-wall-east", "at": {"latitude": 37.559631, "longitude": 126.9754704, "heading_deg": 182.7}}
   ]
 }

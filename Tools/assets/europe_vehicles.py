@@ -20,7 +20,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import NORMAL_DIGITS, Mesh, _cross, _dot, _norm, _qp, _sub, write_glb  # noqa: E402
+from lowpoly import MATERIALS, NORMAL_DIGITS, Mesh, _cross, _dot, _norm, _qp, _sub, write_glb  # noqa: E402
 from asset_pictures import with_picture  # noqa: E402
 from asset_dates import date_lines  # noqa: E402
 from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: E402
@@ -194,14 +194,15 @@ def split(m, joints, carried, cut=None):
     """Divides a vehicle into body sections, front first: the z of each joint, and what carries each section
     (its bogies' centres or its axles, front first; [] hangs between its neighbours). Returns the section
     nodes to build in. With no joints the vehicle stays in one piece and only its table is written. `cut`: how far
-    its bodies' corners are cut back at the gangways (round_joint_ends), JOINT_CUT when not given."""
+    its bodies' corners are cut back at the gangways (round_joint_ends), JOINT_CUT when not given, 0 for square ends."""
     joints, carried = [round(z, 3) for z in joints], [[round(z, 3) for z in row] for row in carried]
     if len(joints) != len(carried) - 1 or any(a <= b for row in [joints] + carried for a, b in zip(row, row[1:])):
         sys.exit(f"sections: joints {joints} and carried {carried} do not run from the front to the back")
     m.sections = (joints, carried)
     if not joints:
         return [m]
-    m.before_write = lambda mesh: round_joint_ends(mesh, JOINT_CUT if cut is None else cut)
+    if cut != 0:
+        m.before_write = lambda mesh: round_joint_ends(mesh, JOINT_CUT if cut is None else cut)
     return [m.child(f"section-{i + 1}", (0, 0, 0)) for i in range(len(carried))]
 
 
@@ -460,7 +461,7 @@ def city_bus(m, side=-1):
 
 
 def bendy_bus(m, paint, side):
-    """An 18 m bus of two bodies, hinged behind its middle axle (#1330), the rear one trailing on one axle. Returns the front body."""
+    """An 18 m bus of two bodies, hinged behind its middle axle (#1330), the rear one trailing on one axle. Returns both bodies."""
     hl = 9.0
     front, rear = split(m, [hl - 11.3], [[hl - 2.7, hl - 8.6], [-hl + 2.2]])
     bus_body(front, hl - 11.0, hl, paint, rear=False)
@@ -471,7 +472,7 @@ def bendy_bus(m, paint, side):
     door(rear, side * 1.275, -hl + 3.6, 1.25, 0.35, 2.75)
     wheels(front, 2.55, (hl - 2.7, hl - 8.6), 0.5, 0.3)
     wheels(rear, 2.55, (-hl + 2.2,), 0.5, 0.3)
-    return front
+    return front, rear
 
 
 @vehicle("articulated-bus", "Articulated bus", "An 18 m bendy bus for busy routes.", "road", 80, passengers=140)
@@ -569,10 +570,12 @@ def coach(m):
 @vehicle("articulated-trolleybus", "Articulated trolleybus", "An 18 m bendy trolleybus fed by two poles from overhead wires, for busy wired routes.", "road", 70, passengers=145)
 def articulated_trolleybus(m, side=-1):
     hl = 9.0
-    front = bendy_bus(m, "paint_orange", side)
+    front, rear = bendy_bus(m, "paint_orange", side)
     front.box("paint_grey", -0.8, 0.8, 3.05, 3.35, hl - 7.0, hl - 3.0)  # traction equipment on the front car's roof
-    for x in (-0.3, 0.3):  # the poles, hinged on the front car, reach out over the bellows
-        front.beam("paint_black", (x, 3.4, hl - 7.0), (x, 3.95, hl - 11.9), 0.07)
+    # The poles stand on the rear car's roof and trail behind it, so they turn with it in a bend (#1341).
+    rear.box("paint_grey", -0.5, 0.5, 3.05, 3.35, hl - 12.9, hl - 12.0)
+    for x in (-0.3, 0.3):
+        rear.beam("paint_black", (x, 3.4, hl - 12.5), (x, 3.95, hl - 17.4), 0.07)
 
 
 @vehicle("double-deck-coach", "Double-deck coach", "A 14 m three-axle double-deck coach with a luggage hold, for the busiest intercity routes.", "road", 100, passengers=80)
@@ -746,6 +749,219 @@ def timber_lorry_artic(m):
     wheels(trailer, W, TRAILER_AXLES(hl), 0.5, 0.3)
 
 
+# --- Livestock (#1365) ----------------------------------------------------------
+# The parts every livestock wagon, lorry and trailer is built from, in every pack: slatted_body the body with its
+# decks, livestock_load the animals in it, tail_ramp the ramp at a lorry's back. livestock_rigid and livestock_artic
+# (below) make whole lorries of them, livestock_wagon in country_vehicles.py whole wagons. A region's generator only
+# calls them with its own sizes and colours (docs/ASSETS.md, "Livestock vehicles").
+
+MATERIALS.update({
+    "hide_brown": (0.36, 0.20, 0.11, 0.0, 0.9),
+    "hide_black": (0.09, 0.08, 0.08, 0.0, 0.9),
+    "hide_cream": (0.80, 0.70, 0.54, 0.0, 0.9),
+    "fleece": (0.86, 0.83, 0.74, 0.0, 1.0),
+    "pig_pink": (0.86, 0.62, 0.55, 0.0, 0.8),
+})
+
+# How an animal is drawn, metres: its length, its width, its belly and back above the floor, the room each takes along
+# the vehicle, how many stand abreast across it, and its colours by turns. Simple shapes, seen through the slats;
+# estimates for the drawing, not figures of the game.
+ANIMALS = {
+    "cattle": dict(length=2.1, width=0.6, belly=0.55, back=1.32, pitch=0.85, abreast=1, hides=("hide_brown", "hide_black", "hide_brown", "hide_cream"), legs=True),
+    "sheep": dict(length=1.0, width=0.42, belly=0.3, back=0.72, pitch=0.95, abreast=2, hides=("fleece",), face="hide_black"),
+    "pigs": dict(length=1.1, width=0.38, belly=0.22, back=0.68, pitch=0.95, abreast=2, hides=("pig_pink",)),
+}
+RAMP_SLOPE = 20    # the steepest a ramp for livestock may be, degrees (decided in #1363)
+
+
+def slot_shares(n, part=(0.0, 1.0)):
+    """The shares of a full load at which each of `n` slots (the first fills first) shows: halfway through its own part.
+    `part`: the stretch of the whole load these slots are, for a vehicle of several bodies."""
+    a, b = part
+    return [max(1, min(100, round(100 * a + 100 * (i + 0.5) / n * (b - a)))) for i in range(n)]
+
+
+def deck_floors(floor, H, decks, roof=0.1):
+    """The height of each deck's floor in a body from `floor` to its roof's top `H`, the lowest first, and the height of a deck."""
+    pitch = (H - roof - floor) / decks
+    return [floor + k * pitch for k in range(decks)], pitch
+
+
+def animal_for(pitch):
+    """What a deck of this height is drawn with where nothing else is asked for: cattle where they can stand, else sheep."""
+    return "cattle" if pitch >= 1.4 else "sheep"
+
+
+def livestock_load(m, W, floors, z0, z1, pens, animal="cattle", part=(0.0, 1.0)):
+    """The animals aboard, `W` the clear width: each deck's length z0 to z1 in `pens` pens, each pen a load node
+    (load-NN) shown from the middle of its own part of a full load, the lowest deck first and each from the front.
+    `part`: where these pens come in the whole vehicle's load, for one of several bodies (0 to 1 for one alone)."""
+    a = ANIMALS[animal]
+    size = (z1 - z0) / pens
+    n = max(1, int((size - 0.2) / a["pitch"]))    # rows of animals in a pen, standing across the vehicle
+    step = (size - 0.2) / n
+    lane = W / a["abreast"]
+    if lane < a["length"]:
+        sys.exit(f"livestock: {animal} do not fit {a['abreast']} abreast in {W:.2f} m")
+    slots = [(y, p) for y in floors for p in range(pens)]
+    for k, ((y, p), share) in enumerate(zip(slots, slot_shares(len(slots), part))):
+        node = m.child(f"load-{share}", (0.0, y, z1 - (p + 0.5) * size))
+        for row in range(n):
+            z = (n / 2 - row - 0.5) * step
+            for c in range(a["abreast"]):
+                i = k * 5 + row * 3 + c
+                xc = (c - (a["abreast"] - 1) / 2) * lane
+                # Cattle face either way by turns, smaller animals the side they stand at.
+                s = (1 if c else -1) if a["abreast"] > 1 else 1 if i % 2 else -1
+                hide, half, w = a["hides"][i % len(a["hides"])], a["length"] / 2, a["width"] / 2
+                head = a["length"] * 0.22
+                x0, x1 = sorted((xc - s * half, xc + s * (half - head)))
+                node.box(hide, x0, x1, a["belly"], a["back"], z - w, z + w)
+                if a.get("legs"):                 # tall enough to be seen under, through a door or over a ramp
+                    for xl in (x0 + 0.15, x1 - 0.15):
+                        node.box(hide, xl - 0.08, xl + 0.08, 0.0, a["belly"], z - w * 0.8, z + w * 0.8)
+                x0, x1 = sorted((xc + s * (half - head), xc + s * half))
+                rise = a["back"] - a["belly"]
+                node.box(a.get("face", hide), x0, x1, a["belly"] + rise * 0.45, a["back"] + rise * 0.12, z - w * 0.45, z + w * 0.45)
+
+
+def slats(y0, y1, solid, bar=0.1, gap=0.17):
+    """The heights of a slatted wall's boards: a kicking board from y0, `solid` high, and bars above it up to y1."""
+    count = max(1, int((y1 - y0 - solid - gap / 2) / (bar + gap)))
+    pitch = (y1 - y0 - solid) / count
+    tops = [y0 + solid + (k + 1) * pitch for k in range(count)]
+    return [(y0, y0 + solid)] + [(t - bar, t) for t in tops]
+
+
+def slatted_body(m, W, z0, z1, floor, H, liv, decks=1, pens=3, animal=None, door=None, roof=True, ramp=False, part=(0.0, 1.0)):
+    """A livestock body from z0 to z1, `W` over all, its lowest floor at `floor` and its roof's top at `H`: slatted sides
+    a deck, posts, a gate between the pens, and the animals as load nodes. liv: "body" the slats, "frame" the posts and
+    floors, "roof". door = (z of its middle, width): a slatted door each side as high as the body, a door+z node that
+    slides open while the vehicle is worked. roof False leaves it open above. ramp True leaves the back to tail_ramp.
+    `part` is livestock_load's, for a vehicle of several such bodies."""
+    body, frame = liv["body"], liv.get("frame", "paint_grey")
+    floors, pitch = deck_floors(floor, H, decks)
+    animal = animal or animal_for(pitch)
+    if ANIMALS[animal]["back"] > pitch - 0.05:
+        sys.exit(f"livestock: {animal} do not fit under a deck of {pitch:.2f} m")
+    proud = 0.04 if door else 0.0                 # a door's leaf slides over the side, inside the width
+    face, post = W / 2 - proud, 0.05
+    solid = ANIMALS[animal]["belly"]              # the kicking board, as high as the animals' bellies
+    spans = [(z0, z1)]
+    if door:
+        d0, d1 = door[0] - door[1] / 2, door[0] + door[1] / 2
+        if d1 + door[1] > z1 or d0 < z0:
+            sys.exit("livestock: the door does not slide inside the body")
+        spans = [(z0, d0), (d1, z1)]
+    top = H - 0.1
+    for y in floors:
+        m.box(frame, -face + 0.01, face - 0.01, y - 0.08, y, z0 + 0.01, z1 - 0.01)
+        for r0, r1 in slats(y, y + pitch - 0.08, solid):
+            for a, b in spans:
+                for sx in (-1, 1):
+                    x0, x1 = sorted((sx * (face - post), sx * (face - post - 0.04)))
+                    m.box(body, x0, x1, r0, r1, a, b)
+            for z in (z1 - 0.04,) if ramp else (z1 - 0.04, z0):
+                m.box(body, -face + post, face - post, r0, r1, z, z + 0.04)
+        for p in range(1, pens):                  # the gates between the pens
+            z = z0 + (z1 - z0) * p / pens
+            for r in (0.35, 0.75):
+                m.box(frame, -face + post, face - post, y + pitch * r - 0.04, y + pitch * r + 0.04, z - 0.02, z + 0.02)
+    for a, b in spans:                            # posts, no more than 1.6 m apart
+        n = max(1, math.ceil((b - a) / 1.6))
+        for k in range(n + 1):
+            z = min(max(a + (b - a) * k / n, a + 0.04), b - 0.04)
+            for sx in (-1, 1):
+                x0, x1 = sorted((sx * face, sx * (face - post)))
+                m.box(frame, x0, x1, floor - 0.08, top, z - 0.04, z + 0.04)
+    if roof:
+        m.taper(liv.get("roof", body), 2 * face, 2 * face - 0.3, top, H, z0, z1, z0, z1)
+    else:
+        for sx in (-1, 1):                        # a rail along the open top
+            x0, x1 = sorted((sx * face, sx * (face - post)))
+            m.box(frame, x0, x1, top, H, z0, z1)
+    if door:
+        for sx in (-1, 1):
+            leaf = m.child("door+z", (sx * W / 2, floor, door[0]))
+            x0, x1 = sorted((0.0, -sx * proud))
+            for za, zb in ((-door[1] / 2, -door[1] / 2 + 0.08), (door[1] / 2 - 0.08, door[1] / 2)):
+                leaf.box(liv.get("door", frame), x0, x1, 0.0, top - floor, za, zb)
+            count = max(4, round((top - floor) / 0.3))
+            for k in range(count):
+                y = (top - floor) * k / count
+                leaf.box(liv.get("door", frame), x0, x1, y, y + (top - floor) / count * (0.9 if k == 0 else 0.4), -door[1] / 2 + 0.08, door[1] / 2 - 0.08)
+    livestock_load(m, 2 * (face - post) - 0.12, floors, z0 + 0.1, z1 - 0.1, pens, animal, part)
+    return floors, pitch
+
+
+def tail_ramp(m, W, z, floor, top, liv):
+    """The ramp at a livestock lorry's back, shut against the body from `floor` up to at most `top`, its outer face at z:
+    it lowers to the ground while the lorry is worked (hinge-x nodes, by how open its doors are), no steeper than
+    RAMP_SLOPE. Where the body is not as high as the ramp is long, its outer half is folded down over it."""
+    length = floor / math.sin(math.radians(RAMP_SLOPE - 0.5))
+    mat, edge = liv.get("ramp", liv.get("frame", "paint_grey")), liv["body"]
+    parts = 1 if length <= top - floor else 2
+    if length / parts > top - floor:
+        sys.exit("livestock: the body is too low for its ramp")
+    size = length / parts
+    t = 0.05
+    inner = m.child(f"hinge-x-{90 + RAMP_SLOPE}", (0.0, floor, z + t * parts))
+    half = W / 2 - 0.06
+    inner.box(mat, -half, half, 0.0, size, -t, 0.0)
+    for k in range(1, int(size / 0.4)):           # battens, for the animals' feet
+        inner.box(edge, -half + 0.05, half - 0.05, k * 0.4 - 0.02, k * 0.4 + 0.02, 0.0, 0.02)
+    if parts == 2:
+        outer = inner.child("hinge-x+180", (0.0, size, -t))
+        outer.box(mat, -half, half, -size, 0.0, -t, 0.0)
+
+
+def livestock_rigid(L=10.0, W=2.55, H=3.3, paint="paint_white", liv=None, decks=1, pens=3, animal=None, floor=1.0,
+                    cab_length=2.2, cab_height=2.9, axles=None, wheel=0.5, tyre=0.3, cab_build=None, ramp=True, roof=True):
+    """A rigid livestock lorry of any size, as a builder. axles: where its wheels are along z (default two); cab_build
+    (m, W, z0, z1, H) draws another cab than the plain one, for a region's own; roof False leaves the body open above."""
+    liv = liv or dict(body="aluminium", frame="paint_grey", roof="paint_white")
+
+    def build(m):
+        hl = L / 2
+        (cab_build or (lambda c, w, a, b, h: cab(c, w, a, b, h, paint)))(m, W, hl - cab_length, hl, cab_height)
+        m.box("paint_grey", -0.5, 0.5, floor - 0.42, floor - 0.08, -hl + 0.4, hl - cab_length)  # chassis
+        slatted_body(m, W, -hl + (0.1 if ramp else 0.0), hl - cab_length - 0.15, floor, H, liv, decks, pens, animal, roof=roof, ramp=ramp)
+        if ramp:
+            tail_ramp(m, W, -hl, floor, H - 0.1, liv)
+        wheels(m, W, axles or (-hl + 2.6, hl - 1.4), wheel, tyre)
+    return build
+
+
+def livestock_artic(L=16.5, W=2.55, H=4.0, paint="paint_white", liv=None, decks=2, pens=4, animal=None, floor=1.0,
+                    cab_length=2.3, cab_height=3.6, tractor_axles=None, trailer_axles=None, kingpin=11.9, front=3.0,
+                    wheel=0.5, tyre=0.3, cab_build=None, ramp=True, roof=True):
+    """A tractor and a livestock semi-trailer of any size, as a builder: two body sections about the kingpin, `kingpin`
+    metres from the trailer's back; the trailer's front is `front` metres behind the bumper. The axles are given as
+    places along z. As semi_trailer and articulated_lorry otherwise."""
+    liv = liv or dict(body="aluminium", frame="paint_grey", roof="paint_white")
+
+    def build(m):
+        hl = L / 2
+        drive, carry = tractor_axles or TRACTOR_AXLES(hl), trailer_axles or TRAILER_AXLES(hl)
+        tractor, trailer = split(m, [-hl + kingpin], [tuple(drive), tuple(carry)])
+        (cab_build or (lambda c, w, a, b, h: cab(c, w, a, b, h, paint)))(tractor, W, hl - cab_length, hl, cab_height)
+        tractor.box("paint_grey", -0.5, 0.5, 0.55, floor - 0.1, min(drive) - 0.4, hl - cab_length)
+        slatted_body(trailer, W, -hl + (0.1 if ramp else 0.0), hl - front, floor, H, liv, decks, pens, animal, roof=roof, ramp=ramp)
+        if ramp:
+            tail_ramp(trailer, W, -hl, floor, H - 0.1, liv)
+        wheels(tractor, W, drive, wheel, tyre)
+        wheels(trailer, W, carry, wheel, tyre)
+    return build
+
+
+# The base game's two, for every region without its own: role "other" and cargo_kind "livestock" keep ordinary
+# goods out of them, as "timber" does for the timber lorries.
+vehicle("livestock-lorry", "Livestock lorry", "A two-axle lorry with a slatted body for cattle in three pens and a ramp at its back, 9 tonnes of animals.", "road", 90,
+        passengers=1, cargo=9.0)(livestock_rigid())
+vehicle("livestock-lorry-artic", "Livestock lorry with trailer", "A tractor and a slatted semi-trailer with two decks of cattle and a ramp at its back, at the 16.5 m limit, 25 tonnes of animals.", "road", 90,
+        passengers=1, cargo=25.0)(livestock_artic(paint="red_paint"))
+
+
 @vehicle("bicycle", "Bicycle", "An upright town bicycle.", "road", 25)
 def bicycle(m):
     r = 0.35
@@ -790,14 +1006,19 @@ def tram(m):
     spans = [(5.0, 15.0), (-5.0, 5.0), (-15.0, -5.0)]
     axles = [(13.0, 7.0), (), (-7.0, -13.0)]
     sections = split(m, [5.0, -5.0], axles, cut=TRAM_CUT)
-    for s, (z0, z1), zs, zc in zip(sections, spans, axles, (11.0, 0.0, -11.0)):
+    # Five doors a side as its data says, each in a gap of the glass and the red skirt, which stand out from the body and hid them (#1341).
+    for s, (z0, z1), zs, doors in zip(sections, spans, axles, ((11.4, 8.6), (0.0,), (-8.6, -11.4))):
         a = z0 + (0.15 if z0 == -15.0 else gap / 2)
         b = z1 - (0.15 if z1 == 15.0 else gap / 2)
         s.taper("paint_white", W, W - 0.15, 0.3, H, a, b, a + 0.05, b - 0.05)
         for sx in (-1, 1):
-            s.box("glass", sx * W / 2 - 0.03, sx * W / 2 + 0.03, 0.9, 2.8, z0 + 0.6, z1 - 0.6)
-            s.box("awning_red", sx * W / 2 - 0.03, sx * W / 2 + 0.03, 0.35, 0.7, a + 0.05, b - 0.05)
-            door(s, sx * W / 2, zc, 1.3, 0.32, 2.65)
+            for mat, y0, y1, back, ahead in (("glass", 0.9, 2.8, z0 + 0.6, z1 - 0.6), ("awning_red", 0.35, 0.7, a + 0.05, b - 0.05)):
+                for zc in doors:
+                    s.box(mat, sx * W / 2 - 0.03, sx * W / 2 + 0.03, y0, y1, zc + 0.7, ahead)
+                    ahead = zc - 0.7
+                s.box(mat, sx * W / 2 - 0.03, sx * W / 2 + 0.03, y0, y1, back, ahead)
+            for zc in doors:
+                door(s, sx * W / 2, zc, 1.3, 0.32, 2.65)
         for z in zs:
             for sx in (-1, 1):
                 spin_wheel(s, "steel", sx * 0.72, 0.33, z, 0.33, 0.12)
@@ -1359,8 +1580,8 @@ def fin(m, mat, z_root, root_chord, tip_chord, height, sweep, y0, thick=0.3):
     m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
 
-@vehicle("narrow-body-airliner", "Narrow-body airliner", "A single-aisle twin-jet airliner for European routes, about 180 seats.", "air", 840, passengers=180, cargo=3.0)
-def narrow_body_airliner(m):
+def narrow_body_body(m, windows=True, fin_mat="paint_navy"):
+    """A single-aisle twin-jet airframe at code C: the airliner's, or without cabin windows the freighter's."""
     L, span, r = 37.6, 35.8, 1.98
     hl = L / 2
     yc = 2.0 + r  # fuselage axis above the ground on the gear
@@ -1369,15 +1590,37 @@ def narrow_body_airliner(m):
     m.tube("paint_white", (0, yc, -hl + 7.0), (0, yc + 1.2, -hl), r, 0.35, seg=14)
     m.box("glass", -1.2, 1.2, yc + 0.5, yc + 1.0, hl - 3.6, hl - 2.7)
     for sx in (-1, 1):
-        m.box("window", sx * r - 0.05, sx * r + 0.05, yc + 0.3, yc + 0.7, -hl + 8.0, hl - 6.0)
+        if windows:
+            m.box("window", sx * r - 0.05, sx * r + 0.05, yc + 0.3, yc + 0.7, -hl + 8.0, hl - 6.0)
         swept_wing(m, "paint_silver", 2.5, 6.5, 1.5, span / 2, 7.0, yc - 1.5, yc - 0.3, 0.5, sx)
         m.tube("paint_grey", (sx * 5.75, yc - 2.2, 3.6), (sx * 5.75, yc - 2.2, -0.6), 1.05, 0.8, seg=12)
         swept_wing(m, "paint_white", -hl + 4.5, 3.6, 1.5, 6.3, 3.0, yc + 0.2, yc + 0.8, 0.25, sx)
         m.box("paint_grey", sx * 2.6 - 0.15, sx * 2.6 + 0.15, 0.0, yc - 1.4, -1.6, -0.6)
         spin_wheel(m, "tyre", sx * 2.6, 0.58, -1.1, 0.58, 0.4)
-    fin(m, "paint_navy", -hl + 6.0, 5.5, 2.0, 7.0, 5.0, yc + 0.8)
+    fin(m, fin_mat, -hl + 6.0, 5.5, 2.0, 7.0, 5.0, yc + 0.8)
     m.box("paint_grey", -0.1, 0.1, 0.0, yc - 1.0, hl - 5.6, hl - 5.2)
     spin_wheel(m, "tyre", 0, 0.38, hl - 5.4, 0.38, 0.3)
+
+
+@vehicle("narrow-body-airliner", "Narrow-body airliner", "A single-aisle twin-jet airliner for European routes, about 180 seats.", "air", 840, passengers=180, cargo=3.0)
+def narrow_body_airliner(m):
+    narrow_body_body(m)
+
+
+@vehicle("narrow-body-freighter", "Narrow-body freighter", "A twin-jet freighter on the single-aisle airframe, about 22 t of cargo in containers on the main deck and loose in two holds, with a side cargo door: ICAO code C, for regional and overnight express flights.", "air", 840, passengers=0, cargo=22.0)
+def narrow_body_freighter(m):
+    narrow_body_body(m, windows=False, fin_mat="paint_orange")
+    hl, r, yc = 18.8, 1.98, 3.98
+    wx = math.sqrt(r * r - 0.6 * 0.6)
+    # The main-deck cargo door, port side (glTF +X) ahead of the wing: a panel on the fuselage's curve in a dark frame.
+    for grow, mat, out in ((0.12, "paint_black", 0.015), (0.0, "paint_grey", 0.03)):
+        z0, z1 = hl - 11.6 - grow, hl - 8.2 + grow
+        a0, a1 = math.radians(-8) - grow / r, math.radians(62) + grow / r
+        ring = [((r + out) * math.cos(a0 + (a1 - a0) * k / 6), yc + (r + out) * math.sin(a0 + (a1 - a0) * k / 6)) for k in range(7)]
+        for (xa, ya), (xb, yb) in zip(ring, ring[1:]):
+            m.face(mat, [(xa, ya, z0), (xa, ya, z1), (xb, yb, z1), (xb, yb, z0)], centre=(0.0, yc, (z0 + z1) / 2))
+    for sx in (-1, 1):
+        m.box("window", sx * wx - 0.05, sx * wx + 0.05, yc + 0.4, yc + 0.75, hl - 6.0, hl - 5.0)    # the crew's windows
 
 
 @vehicle("regional-turboprop", "Regional turboprop", "A high-wing twin turboprop for short regional flights, about 70 seats.", "air", 510, passengers=70, cargo=1.0)
@@ -1741,6 +1984,8 @@ CAPACITY = {
     "tank-lorry":           (1, 0, 0, 1, 20.0, "liquid", 1, 5, False, 40, 1),
     "timber-lorry":         (1, 0, 0, 1, 14.0, "timber", 1, 5, False, 30, 1),
     "timber-lorry-artic":   (1, 0, 0, 1, 38.0, "timber", 1, 5, False, 45, 1),
+    "livestock-lorry":      (1, 0, 0, 1, 38.0, "livestock", 1, 5, False, 20, 1),
+    "livestock-lorry-artic": (1, 0, 0, 1, 90.0, "livestock", 1, 5, False, 45, 1),
     "bicycle":              (0, 0, 0, 1, 0, "", 1, 3, True, 0, 1),
     "motorcycle":           (1, 0, 0, 1, 0, "", 1, 5, False, 0, 1),
     "heritage-tram":        (22, 28, 0, 1, 0, "", 2, 3.5, False, 0, 1),
@@ -1775,6 +2020,7 @@ CAPACITY = {
     "regional-turboprop":   (70, 0, 0, 4, 10.0, "general", 1, 5, False, 20, 1),
     "wide-body-airliner":   (350, 0, 0, 14, 160.0, "general", 3, 5, False, 90, 1),
     "air-freighter":        (0, 0, 0, 3, 650.0, "general", 0, 0, False, 90, 1),
+    "narrow-body-freighter": (0, 0, 0, 2, 185.0, "general", 0, 0, False, 60, 1),
     "floatplane":           (6, 0, 0, 1, 1.0, "general", 1, 8, False, 15, 1),
     "flying-boat":          (30, 0, 0, 3, 8.0, "general", 1, 8, False, 20, 1),
     "light-aircraft":       (3, 0, 0, 1, 0.5, "general", 2, 10, False, 5, 1),
@@ -1815,12 +2061,16 @@ PERFORMANCE = {
     "tank-lorry":           (1.0, 2.0, 6.0, 260, 10.0, 26.0, 3, 10.0, 15),
     "timber-lorry":         (1.2, 2.0, 6.5, 230, 9.0, 18.0, 3, 9.5, 20),
     "timber-lorry-artic":   (0.8, 1.8, 6.0, 330, 16.0, 40.0, 6, 12.5, 15),
+    # Livestock (#1365): a 9.74 m two-axle livestock lorry weighs 7.5 t empty and a 13 m three-axle livestock trailer 6.65 to
+    # 7.3 t (auto-che.com, JLC5162CCQ and ZJV9400CCQDY); the longer lorry and the tractor's 7.8 t, and all else here, are estimates.
+    "livestock-lorry":      (1.2, 2.0, 6.5, 220, 7.8, 18.0, 2, 9.0, 20),
+    "livestock-lorry-artic": (0.8, 1.8, 6.0, 330, 15.0, 40.0, 6, 12.5, 15),
     "bicycle":              (1.0, 1.5, 4.0, 0.15, 0.018, 0.13, 2, 2.0, 12),
     "motorcycle":           (4.0, 3.0, 8.5, 50, 0.2, 0.4, 2, 3.0, 30),
     "heritage-tram":        (1.0, 1.1, 2.5, 100, 12.0, 16.0, 2, 15.0, 9),
     "hill-tram":            (1.0, 1.1, 3.0, 100, 11.0, 15.5, 2, 11.0, 13.5),
     "heritage-streetcar":   (1.0, 1.1, 2.5, 160, 19.0, 26.0, 4, 15.0, 7),
-    "tram":                 (1.3, 1.2, 2.8, 600, 40.0, 55.0, 6, 18.0, 8),
+    "tram":                 (1.3, 1.2, 2.8, 600, 40.0, 55.0, 4, 18.0, 8),  # two axles under each end section, as drawn (#1341)
     "metro-car":            (1.2, 1.1, 1.4, 500, 32.0, 45.0, 4, 100.0, 4),
     "commuter-train-car":   (1.0, 0.9, 1.2, 1000, 45.0, 60.0, 4, 150.0, 3.5),
     "high-speed-power-car": (0.5, 0.6, 1.0, 4400, 68.0, 68.0, 4, 150.0, 3.5),
@@ -1849,6 +2099,7 @@ PERFORMANCE = {
     "regional-turboprop":   (2.2, 2.0, 3.5, 3700, 13.5, 23.0, 0, 18.0, 0),
     "wide-body-airliner":   (1.8, 1.8, 3.5, 55000, 167.0, 351.0, 0, 40.0, 0),
     "air-freighter":        (1.7, 1.8, 3.5, 55000, 144.0, 347.0, 0, 38.0, 0),
+    "narrow-body-freighter": (1.9, 2.0, 4.0, 20000, 41.0, 79.0, 0, 22.0, 0),
     "floatplane":           (1.2, 1.0, 2.0, 340, 1.0, 2.4, 0, 0, 0),
     "flying-boat":          (1.3, 1.2, 2.0, 3500, 12.9, 19.7, 0, 0, 0),
     "light-aircraft":       (1.5, 1.5, 2.5, 134, 0.77, 1.16, 3, 6.0, 0),
@@ -1891,6 +2142,8 @@ ENERGY = {
     "tank-lorry":           ("diesel", 0.30, 1200, None, 0, 0, "single", 790, 0.45, 12, 79),
     "timber-lorry":         ("diesel", 0.27, 1200, None, 0, 0, "single", 700, 0.4, 10, 78),
     "timber-lorry-artic":   ("diesel", 0.33, 3000, None, 0, 0, "single", 860, 0.5, 15, 80),
+    "livestock-lorry":      ("diesel", 0.25, 1200, None, 0, 0, "single", 650, 0.4, 10, 78),
+    "livestock-lorry-artic": ("diesel", 0.33, 3000, None, 0, 0, "single", 860, 0.5, 15, 80),
     "bicycle":              ("muscle", 0, 0, None, 0, 0, "single", 0, 0, 0, 0),
     "motorcycle":           ("petrol", 0.045, 350, None, 0, 0, "single", 104, 0.06, 1, 77),
     "heritage-tram":        ("overhead_wire", 1.5, 0, None, 0, 0, "single", 0, 0, 0, 78),
@@ -1925,6 +2178,7 @@ ENERGY = {
     "regional-turboprop":   ("kerosene", 1.85, 1500, None, 0, 0, "single", 4700, 15, 60, 115),
     "wide-body-airliner":   ("kerosene", 10.3, 14000, None, 0, 0, "single", 26000, 110, 220, 128),
     "air-freighter":        ("kerosene", 9.8, 9000, None, 0, 0, "single", 24800, 105, 210, 128),
+    "narrow-body-freighter": ("kerosene", 3.9, 3700, None, 0, 0, "single", 9750, 37, 103, 125),
     "floatplane":           ("avgas", 0.55, 700, None, 0, 0, "single", 1400, 8, 40, 95),
     "flying-boat":          ("kerosene", 3.2, 2000, None, 0, 0, "single", 8100, 26, 90, 104),
     "light-aircraft":       ("avgas", 0.18, 1200, None, 0, 0, "single", 400, 1.0, 12, 100),
@@ -1967,6 +2221,8 @@ COSTS = {
     "tank-lorry":           (150_000, 12, 900_000, 14, 5, 0.14, 3500, 5, 70_000, 0.4),
     "timber-lorry":         (135_000, 12, 800_000, 14, 5, 0.13, 3000, 5, 70_000, 0.4),
     "timber-lorry-artic":   (185_000, 10, 1_200_000, 15, 8, 0.12, 4000, 5, 90_000, 0.3),
+    "livestock-lorry":      (110_000, 12, 800_000, 14, 5, 0.12, 3000, 5, 80_000, 0.4),
+    "livestock-lorry-artic": (190_000, 10, 1_200_000, 15, 8, 0.12, 4500, 5, 90_000, 0.3),
     "bicycle":              (700, 10, 30_000, 20, 5, 0.02, 60, 5, 4_000, 0.5),
     "motorcycle":           (9_000, 12, 100_000, 15, 5, 0.06, 300, 6, 30_000, 0.5),
     "heritage-tram":        (900_000, 60, 2_500_000, "straight_line", 10, 2.00, 30_000, 2, 8_000, 0.6),
@@ -2001,6 +2257,7 @@ COSTS = {
     "regional-turboprop":   (25_000_000, 25, 25_000_000, "straight_line", 10, 2.0, 250_000, 3, 80_000, 0.4),
     "wide-body-airliner":   (330_000_000, 25, 90_000_000, "straight_line", 10, 6.0, 1_800_000, 3, 120_000, 0.4),
     "air-freighter":        (160_000_000, 30, 90_000_000, "straight_line", 10, 5.5, 1_500_000, 3, 120_000, 0.4),
+    "narrow-body-freighter": (35_000_000, 30, 50_000_000, "straight_line", 10, 3.0, 500_000, 3, 100_000, 0.4),
     "floatplane":           (2_200_000, 30, 6_000_000, "straight_line", 10, 0.6, 40_000, 3, 30_000, 0.4),
     "flying-boat":          (35_000_000, 35, 10_000_000, "straight_line", 10, 3.0, 450_000, 3, 40_000, 0.4),
     "light-aircraft":       (420_000, 30, 3_000_000, "straight_line", 20, 0.25, 6_000, 3, 20_000, 0.4),
@@ -2165,6 +2422,8 @@ AIRCRAFT = {
                                length_m=73.9, fuselage_width_m=6.2, boarding_doors=4, holds=3, fuel_l_per_km=10.3),
     "air-freighter": dict(code_letter="E", omgws_m=10.9, omgws_band=4, tail_height_m=18.5, approach_speed_kt=148, wake_category="H",
                           length_m=63.7, fuselage_width_m=6.2, boarding_doors=1, holds=4, fuel_l_per_km=9.8),
+    "narrow-body-freighter": dict(code_letter="C", omgws_m=8.7, omgws_band=3, tail_height_m=11.8, approach_speed_kt=140, wake_category="M",
+                                  length_m=37.6, fuselage_width_m=3.95, boarding_doors=1, holds=3, fuel_l_per_km=3.9),
     "helicopter": dict(d_m=13.7, rd_m=11.0, ucw_m=2.2, length_m=13.0, fuselage_width_m=1.9, boarding_doors=2, perf_class_capable=True,
                        perf_class=1, rtod_m=120.0, fuel_l_per_km=0.9),
     "police-helicopter": dict(d_m=13.7, rd_m=11.0, ucw_m=2.2, length_m=13.0, fuselage_width_m=1.9, boarding_doors=2, perf_class_capable=True,
@@ -2217,12 +2476,12 @@ ROLES = {
     "tram": "tram", "heritage-tram": "tram", "hill-tram": "tram", "heritage-streetcar": "tram", "metro-car": "metro", "commuter-train-car": "train", "high-speed-power-car": "train",
     "high-speed-coach": "train", "electric-locomotive": "locomotive", "container-wagon": "wagon",
     "tank-wagon": "wagon", "hopper-wagon": "wagon", "ro-pax-ferry": "ship", "container-feeder": "ship",
-    "fishing-trawler": "ship", "narrow-body-airliner": "aircraft", "regional-turboprop": "aircraft", "wide-body-airliner": "aircraft", "air-freighter": "aircraft", "floatplane": "aircraft", "flying-boat": "aircraft",
+    "fishing-trawler": "ship", "narrow-body-airliner": "aircraft", "regional-turboprop": "aircraft", "wide-body-airliner": "aircraft", "air-freighter": "aircraft", "narrow-body-freighter": "aircraft", "floatplane": "aircraft", "flying-boat": "aircraft",
     "light-aircraft": "aircraft", "light-trainer": "aircraft",
     "helicopter": "aircraft", "hot-air-balloon": "aircraft",
     "evtol-air-taxi": "aircraft", "biarticulated-bus": "bus", "autonomous-shuttle": "bus", "robotaxi": "taxi",
     "oil-tanker": "ship", "lng-carrier": "ship", "river-tank-barge": "ship",
-    "hearse": "car", "tank-lorry": "lorry", "timber-lorry": "other", "timber-lorry-artic": "other", "cruise-ship-expedition": "ship", "cruise-ship-small": "ship",
+    "hearse": "car", "tank-lorry": "lorry", "timber-lorry": "other", "timber-lorry-artic": "other", "livestock-lorry": "other", "livestock-lorry-artic": "other", "cruise-ship-expedition": "ship", "cruise-ship-small": "ship",
     "cruise-ship-midsize": "ship", "cruise-ship": "ship", "cruise-ship-mega": "ship", "passenger-catamaran": "ship",
     "motor-launch": "ship", "sailing-yacht": "ship", "river-barge": "ship", "harbour-tug": "ship",
     "police-helicopter": "aircraft", "airship": "aircraft",
@@ -2275,11 +2534,114 @@ category = "vehicles"
 """
 
 
+# --- Doorways (#1712) ---------------------------------------------------------
+# Window bands, skirts and livery stripes run along the whole side, level with a door's leaves or proud of them:
+# drawn straight through, they hid the doors and hung in the doorway when the leaves slid open.
+
+DOORWAY_MARGIN = 0.05   # of a panel, left clear beside a door leaf, metres
+DOORWAY_DEPTH = 0.04    # how far behind the leaf a body or a stripe across the vehicle ends: behind the dark doorway
+PANEL_LEAST = 0.06      # what is left of a panel beside, under or over a door is not drawn when shorter than this
+
+
+def open_doorways(m):
+    """Interrupts what is drawn on a vehicle's sides at each of its sliding doors, so the doors show and nothing is left
+    in the doorway when they open: a panel on the side leaves a gap, a box across the whole vehicle ends behind the
+    doorway. Only upright boxes are cut; check_doorways refuses anything else over a door. Run by check_doors, before
+    the ends of body sections are rounded."""
+    for s, face, y0, y1, z0, z1 in _door_leaves(m):
+        for mat, part in list(m.parts.items()):
+            m.parts[mat] = _boxes_cut(mat, part, s, face, y0, y1, z0, z1)
+            if not m.parts[mat][0]:
+                del m.parts[mat]
+
+
+def _door_leaves(m):
+    """The closed door leaves on the sides of `m` itself: (side, how far out its outer face is, y0, y1, z0, z1)."""
+    for name, origin, c in m.children:
+        if not name.startswith(("door+z", "door-z")) or c.rotation is not None or not c.parts:
+            continue
+        lo, hi = c.bounds()
+        if hi[0] - lo[0] > hi[2] - lo[2]:
+            continue  # in an end wall
+        lo, hi = [a + b for a, b in zip(lo, origin)], [a + b for a, b in zip(hi, origin)]
+        s = 1 if lo[0] + hi[0] > 0 else -1
+        yield s, max(s * lo[0], s * hi[0]), lo[1], hi[1], lo[2], hi[2]
+
+
+def _boxes_cut(mat, part, s, face, y0, y1, z0, z1):
+    """The triangles of one material with its boxes cut away round a door leaf."""
+    pos, nor, idx = part
+    faces = []  # the polygons Mesh.face() added: (first point, points, first index, indices)
+    k = 0
+    while k < len(idx):
+        base, n = idx[k], 1
+        while k + 3 * n < len(idx) and idx[k + 3 * n] == base:
+            n += 1
+        faces.append((base, n + 2, k, 3 * n))
+        k += 3 * n
+    out, cut, i = Mesh(), False, 0
+    new = out.parts.setdefault(mat, ([], [], []))
+    while i < len(faces):
+        six = faces[i:i + 6]
+        if len(six) == 6 and all(f[1] == 4 for f in six) and six[5][0] == six[0][0] + 20:
+            corners = pos[six[0][0]:six[0][0] + 24]
+            lo, hi = [min(p[a] for p in corners) for a in range(3)], [max(p[a] for p in corners) for a in range(3)]
+            near, far = sorted((s * lo[0], s * hi[0]))
+            if (len(set(corners)) == 8 and all(p[a] in (lo[a], hi[a]) for p in corners for a in range(3))
+                    and near < face and face - 1e-3 < far
+                    and min(hi[1], y1) - max(lo[1], y0) > 5e-3 and min(hi[2], z1) - max(lo[2], z0) > 5e-3):
+                across = near < 0
+                margin, least = (0.0, 1e-3) if across else (DOORWAY_MARGIN, PANEL_LEAST)
+                a, b = max(z0 - margin, lo[2]), min(z1 + margin, hi[2])
+                for q0, q1 in ((lo[2], a), (b, hi[2])):  # behind the door and ahead of it
+                    if q1 - q0 >= least:
+                        out.box(mat, lo[0], hi[0], lo[1], hi[1], q0, q1)
+                for p0, p1 in ((lo[1], y0), (y1, hi[1])):  # under it and over it
+                    if p1 - p0 >= least:
+                        out.box(mat, lo[0], hi[0], p0, p1, a, b)
+                if across:
+                    x0, x1 = sorted((s * near, s * (face - DOORWAY_DEPTH)))
+                    out.box(mat, x0, x1, max(lo[1], y0), min(hi[1], y1), a, b)
+                cut, i = True, i + 6
+                continue
+        first, points, start, count = faces[i]
+        shift = len(new[0]) - first
+        new[0].extend(pos[first:first + points])
+        new[1].extend(nor[first:first + points])
+        new[2].extend(j + shift for j in idx[start:start + count])
+        i += 1
+    return new if cut else part
+
+
+def check_doorways(vid, m):
+    """Refuses a model with something fixed drawn over a door leaf, which would hide it (#1712), that open_doorways could
+    not cut. Looked at over a grid of points of the leaf, but for its lowest 15 %, where a bus's sides, which lean in
+    towards the roof, come out as far as it."""
+    for s, face, y0, y1, z0, z1 in _door_leaves(m):
+        grid = [(y0 + (y1 - y0) * (0.15 + 0.85 * (i + 0.5) / 8), z0 + (z1 - z0) * (j + 0.5) / 4) for i in range(8) for j in range(4)]
+        for mat, (pos, _, idx) in m.parts.items():
+            for k in range(0, len(idx), 3):
+                a, b, c = (pos[idx[k + j]] for j in range(3))
+                if not face - 5e-4 < max(s * a[0], s * b[0], s * c[0]):
+                    continue
+                d = (b[2] - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (b[1] - a[1])
+                if abs(d) < 1e-9:
+                    continue
+                for y, z in grid:
+                    u = ((z - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (y - a[1])) / d
+                    v = ((b[2] - a[2]) * (y - a[1]) - (z - a[2]) * (b[1] - a[1])) / d
+                    if u >= 0 and v >= 0 and u + v <= 1 and face - 5e-4 < s * (a[0] + u * (b[0] - a[0]) + v * (c[0] - a[0])) < face + 0.35:
+                        sys.exit(f"{vid}: {mat} is drawn over the door at z {(z0 + z1) / 2:.2f}, y {y:.2f}")
+
+
 def check_doors(vid, m):
     """Refuses a model whose door leaves, slid fully open, would leave the
     body (the game slides each leaf its own depth along Z); in a vehicle of
-    sections, its own section (check_sections)."""
+    sections, its own section (check_sections). Opens the panels on its sides at
+    its doors first (open_doorways)."""
     check_sections(vid, m)
+    open_doorways(m)
+    check_doorways(vid, m)
     lo, hi = m.bounds()
     for name, origin, c in m.children:
         if name not in ("door+z", "door-z"):

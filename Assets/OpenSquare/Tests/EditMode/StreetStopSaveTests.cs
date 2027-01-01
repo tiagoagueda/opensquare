@@ -3,7 +3,9 @@ using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Roads;
@@ -124,6 +126,32 @@ namespace OpenSquare.Tests
             Assert.That(RoadNetworkEditor.Bulldoze(Em, moved.Segment), Is.True);
             Assert.That(Em.Exists(drawn.Stop), Is.True, "the stop stays");
             Assert.That(Em.HasComponent<StreetStop>(drawn.Stop), Is.False, "an old street stop again");
+        }
+
+        [Test]
+        public void ARoundaboutOnTheStreetKeepsTheDrawnStopsOutsideItsRing()
+        {
+            // #1608: one stop on each side of the ring, and one where it is built.
+            Street();
+            DrawStreetStopCommand west = Draw(60f, 84f), east = Draw(200f, 224f), under = Draw(138f, 162f);
+            foreach (DrawStreetStopCommand drawn in new[] { west, east, under }) Assert.That(drawn.Reason, Is.Null);
+            float3 westPole = Em.GetComponentData<TransportFacility>(west.Stop).Position, eastPole = Em.GetComponentData<TransportFacility>(east.Stop).Position;
+            StreetStop before = Em.GetComponentData<StreetStop>(east.Stop);
+
+            Assert.That(RoadNetworkEditor.BuildRoundabout(Em, new float3(150f, 0f, 0f), RoundaboutSize.Compact, TerraformContext.ScenarioEditor, out RoundaboutPlan plan, out _),
+                Is.True, plan.Issue.ToString());
+            Assert.That(TransportEditor.IsDrawnStreetStop(Em, west.Stop), Is.True, "on the piece west of the ring");
+            Assert.That(TransportEditor.IsDrawnStreetStop(Em, east.Stop), Is.True, "and on the piece east of it");
+            StreetStop a = Em.GetComponentData<StreetStop>(west.Stop), b = Em.GetComponentData<StreetStop>(east.Stop);
+            Assert.That(b.Segment, Is.Not.EqualTo(a.Segment));
+            Assert.That(a.From, Is.EqualTo(60f).Within(0.2f));
+            Assert.That(b.From, Is.EqualTo(50f - plan.Spec.CentreRadius).Within(0.2f), "measured from the ring");
+            Assert.That(b.Length, Is.EqualTo(before.Length).Within(0.2f));
+            Assert.That((b.Side, b.Runs, b.Strip, b.Berths), Is.EqualTo((before.Side, before.Runs, before.Strip, before.Berths)));
+            Assert.That(math.distance(Em.GetComponentData<TransportFacility>(west.Stop).Position, westPole), Is.LessThan(0.1f), "where it stood");
+            Assert.That(math.distance(Em.GetComponentData<TransportFacility>(east.Stop).Position, eastPole), Is.LessThan(0.1f));
+            Assert.That(Em.Exists(under.Stop), Is.True, "the stop the ring reaches stays");
+            Assert.That(Em.HasComponent<StreetStop>(under.Stop), Is.False, "as an old street stop");
         }
     }
 }

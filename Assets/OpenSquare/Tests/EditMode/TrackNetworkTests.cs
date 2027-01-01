@@ -250,6 +250,94 @@ namespace OpenSquare.Tests
             Assert.That(book.Stats.KgCarried, Is.EqualTo(50_000));
         }
 
+        /// <summary>A round of a passenger train that leaves the map (#1650): what the accounts book for it is what the vehicle cards count.</summary>
+        [Test]
+        public void ARoundBeyondTheMapIsBookedAsTheVehicleCardsCountIt()
+        {
+            var sim = new TrafficSim(StraightRailway());
+            var line = new BusLineInput
+            {
+                Number = 1, Shape = LineShape.TwoWay, Timetable = Timetable.Every(120), VehicleType = "commuter.emu4",
+                Depot = (2, new float2(-150, 6)), Buses = 1, Powered = true, Outside = (CoachLinks.EdgeKey(1), new float2(295, 6)), OutsideKm = OutsideLinks.MinDistanceKm(TransitMode.CommuterRail),
+            };
+            line.Stops.Add((2, new float2(-150, 6)));
+            Assert.That(BusService.Reachable(sim, line, out long from, out long to), Is.True, $"cut from {from} to {to}");
+
+            var trains = new BusService();
+            trains.Rebuild(sim, new[] { line }, 0);
+            BusService.Line running = trains.Lines[0];
+            double roundKm = running.RoundGeometry.RoundKm;
+            Assert.That(roundKm, Is.GreaterThan(2 * running.OutsideKm));
+            Assert.That(FleetEstimate.For(running.Type, running.RoundGeometry, Timetable.Every(120)).CycleSeconds, Is.EqualTo(running.Plan.CycleSeconds).Within(1.0), "the service's own round");
+
+            LineDayStats booked = trains.Book.Line(1);
+            ulong tick = 0;
+            for (int i = 0; i < 60 * 60 * SimConstants.TicksPerSecond && booked.VehicleKm < 2 * running.OutsideKm * trains.TimeScale; i++)
+            {
+                sim.Step(++tick);
+                trains.Update(tick, GameCalendar.ToMilliseconds(2027, 4, 14, 12));
+            }
+
+            Assert.That(trains.Stats.NoRoute, Is.Zero);
+            Assert.That(booked.VehicleKm, Is.EqualTo(roundKm * trains.TimeScale).Within(0.01));
+        }
+
+        /// <summary>The vehicle cards and the console's comparison go by the same round, the termini where a locomotive has no loop to run round on too (#1698).</summary>
+        [Test]
+        public void TheRoundVehiclesAreComparedOnHasTheTerminiWithoutALoop()
+        {
+            var line = new BusLineInput
+            {
+                Number = 1, Shape = LineShape.TwoWay, Timetable = Timetable.Every(1_800), VehicleType = "intercity.loco",
+                Depot = (1, new float2(-280, 6)), Buses = 1, Powered = true,
+            };
+            line.Stops.Add((2, new float2(-150, 6)));
+            line.Stops.Add((3, new float2(250, 6)));
+            var trains = new BusService();
+            trains.Rebuild(new TrafficSim(StraightRailway()), new[] { line }, 0);
+            BusService.Line running = trains.Lines[0];
+
+            running.TerminiWithoutLoop.Clear();
+            double withLoops = FleetEstimate.For(running.Type, running.RoundGeometry, Timetable.Every(1_800)).CycleSeconds;
+            running.TerminiWithoutLoop.Add(running.Termini[1]);
+            Assert.That(running.RoundGeometry.TerminiWithoutLoop, Is.EqualTo(1));
+            double oneWithout = FleetEstimate.For(running.Type, running.RoundGeometry, Timetable.Every(1_800)).CycleSeconds;
+            Assert.That(oneWithout - withLoops, Is.EqualTo(RunRound.NoLoopSeconds - RunRound.Seconds).Within(1e-3), "a shunting engine has to come there");
+            Assert.That(oneWithout, Is.EqualTo(running.Plan.CycleSeconds).Within(1.0), "the service's own round");
+        }
+
+        /// <summary>A line of multiple units has its termini without a loop looked up too (#1707): a hauled train on its cards, or among its trains, waits longer there.</summary>
+        [Test]
+        public void ALineOfMultipleUnitsKnowsItsTerminiWithoutALoop()
+        {
+            BusService.Line Running(string preset)
+            {
+                var line = new BusLineInput
+                {
+                    Number = 1, Shape = LineShape.TwoWay, Timetable = Timetable.Every(1_800), VehicleType = "commuter.emu4",
+                    Depot = (1, new float2(-280, 6)), Buses = 1, Powered = true,
+                };
+                line.Stops.Add((2, new float2(-150, 6)));
+                line.Stops.Add((3, new float2(250, 6)));
+                var trains = new BusService();
+                trains.Rebuild(new TrafficSim(StraightRailway(preset)), new[] { line }, 0);
+                return trains.Lines[0];
+            }
+
+            BusService.Line single = Running(RailPresets.DefaultId(RailKind.Commuter, 1, Electrification.Overhead, RailRules.Current));
+            Assert.That(single.TerminiWithoutLoop, Is.EquivalentTo(single.Termini), "both ends on single track");
+            Assert.That(single.RunRoundSecondsOverRound, Is.Zero, "its own trains just reverse");
+            Assert.That(single.RunRoundWarning(), Is.Null, "nothing to warn of");
+            Assert.That(Running(null).TerminiWithoutLoop, Is.Empty, "a second track beside each platform");
+
+            TransitVehicleType hauled = TransitVehicleCatalog.Type("intercity.loco");
+            LineGeometry round = single.RoundGeometry;
+            double without = FleetEstimate.For(hauled, round, Timetable.Every(1_800)).CycleSeconds;
+            round.TerminiWithoutLoop = 0;
+            double with = FleetEstimate.For(hauled, round, Timetable.Every(1_800)).CycleSeconds;
+            Assert.That(without - with, Is.EqualTo(2 * (RunRound.NoLoopSeconds - RunRound.Seconds)).Within(1e-2), "the card of a hauled train");
+        }
+
         [Test]
         public void TrainsKeepToABlockEachAndNeverShareAPlatform()
         {

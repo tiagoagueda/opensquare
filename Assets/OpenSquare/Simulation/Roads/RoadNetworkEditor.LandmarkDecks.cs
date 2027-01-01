@@ -231,7 +231,6 @@ namespace OpenSquare.Simulation.Roads
             }
 
             GetOrCreateNetwork(em);
-            TrafficSides sides = GameSetup.Current.TrafficSides;
             var touched = new HashSet<Entity>();
             int made = 0;
             for (int d = 0; d < asset.Decks.Count && d < StructureDeck.MaxDecks; d++)
@@ -260,6 +259,9 @@ namespace OpenSquare.Simulation.Roads
                     continue;
                 }
 
+                // One side from end to end, that of the area its middle stands in (#1729): the ways change over on land.
+                (double X, double Y, double Z) middle = points[points.Count / 2];
+                TrafficSides sides = MapSession.HasMap ? Core.Terrain.Layers.TerritoryLayer.SidesAt(MapSession.Current, new float2((float)middle.X, (float)middle.Z)) : SegmentSides.OfMap;
                 CrossSection section = LandmarkDeckSection(asset, deck, sides);
                 if (section == null)
                 {
@@ -294,6 +296,7 @@ namespace OpenSquare.Simulation.Roads
                     var curve = new Bezier3(F3(piece.A), F3(piece.B), F3(piece.C), F3(piece.D))
                         .WithEnds(Position(em, nodes[i]), Position(em, nodes[i + 1]));
                     Entity segment = CreateSegment(em, nodes[i], nodes[i + 1], curve, section, RoadVerticalMode.ConstantSlopeElevated);
+                    SegmentSides.Set(em, segment, SideRuns.For(section, SegmentSides.OfMap, sides));
                     em.AddComponentData(segment, new LandmarkDeck { AssetId = assetId, Deck = (byte)d, Stopping = deck.Stopping, AdvisorySpeed = advisory > 0f ? advisory : 0f });
                     LaneControlEditor.Apply(em, segment, deck.LaneControl); // issue #926: its reversible lanes, or one lane taken in turns
                     made++;

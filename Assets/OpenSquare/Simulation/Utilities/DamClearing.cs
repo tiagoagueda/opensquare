@@ -154,6 +154,9 @@ namespace OpenSquare.Simulation.Utilities
 
             if (map != null)
             {
+                Core.Forestry.ForestStands.Felling wood = WoodlandWorks.OfReservoir(cells, fullLevel); // #1823
+                l.WoodHectares = wood.Hectares;
+                l.WoodFeeCents = WoodlandWorks.FeeCents(wood);
                 float cell = map.Definition.CellSize;
                 float2 origin = map.Definition.Min;
                 double m2 = cell * (double)cell;
@@ -281,7 +284,11 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             int homes = math.max(1, households);
-            e.Village = new DamVillage { X = site.x, Z = site.y, RadiusM = DamVillageRules.RadiusFor(homes), HomesWanted = homes };
+            float radius = DamVillageRules.RadiusFor(homes);
+            // Homes on the part of its land inside an airport's grounds would never go up (#1728).
+            if (AirportEditor.GroundsHold(em, new Rect2(site, new float2(0f, 1f), new float2(radius)))) return GrowableFit.Text(GrowableRefusal.AirportGround);
+
+            e.Village = new DamVillage { X = site.x, Z = site.y, RadiusM = radius, HomesWanted = homes };
             return null;
         }
 
@@ -309,8 +316,12 @@ namespace OpenSquare.Simulation.Utilities
                 float2 toDam = math.normalizesafe(new float2(d.BedX, d.BedZ) - centre, new float2(0f, 1f));
                 float2 along = new float2(-toDam.y, toDam.x) * (v.RadiusM * 0.9f);
                 var street = Bezier3.Line(new float3(centre.x - along.x, 0f, centre.y - along.y), new float3(centre.x + along.x, 0f, centre.y + along.y));
+                // Its wood, seen before it goes: whoever pays for the dam pays the fee and has the timber (#1823).
+                Core.Forestry.ForestStands.Felling wood = WoodlandWorks.OfCurves(new[] { (street, RoadNetworkEditor.DefaultCrossSection().HalfWidth) });
                 if (RoadNetworkEditor.BuildRoad(em, street, TerraformContext.ScenarioEditor, out _) > 0)
                 {
+                    v.SpentCents += WoodlandWorks.FeeCents(wood);
+                    if (!state) WoodlandWorks.Settle(wood);
                     long cents = (long)math.round(street.Length() * DamLossRules.RoadCentsPerM / 2.0);   // a village street: half a moved road's metre
                     v.SpentCents += cents;
                     if (!state) budget?.Pay(GrantLine, cents);

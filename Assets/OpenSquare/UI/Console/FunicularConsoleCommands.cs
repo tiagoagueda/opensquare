@@ -20,9 +20,9 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "funicular",
-                Usage = "[street | hill <heading> <length> | street | hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2> | remove]",
+                Usage = "[street | hill <heading> <length> | street | hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2> [tunnel [<from depth> <to depth> [<bend depth>|- ...]]] | remove]",
                 // TRANSLATORS: the funicular console command's help, in the console's list of commands.
-                Help = "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there.",
+                Help = "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there. With tunnel, a hill line goes into the ground: metres below it at each station, and at each bend, where the grade changes.",
                 Run = Run,
             });
         }
@@ -48,8 +48,36 @@ namespace OpenSquare.UI
                 case "street":
                 case "hill":
                 {
-                    float[] n = new float[args.Length - 1];
-                    for (int i = 1; i < args.Length; i++)
+                    // "tunnel" and its depths after the points (#1679).
+                    var dig = new FunicularDig();
+                    int points = System.Array.FindIndex(args, x => x.ToLowerInvariant() == "tunnel");
+                    if (points > 0)
+                    {
+                        dig.Tunnel = true;
+                        var depths = new System.Collections.Generic.List<float>();
+                        for (int i = points + 1; i < args.Length; i++)
+                        {
+                            float d = float.NaN;
+                            if (args[i] != "-" && !float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out d))
+                            {
+                                // TRANSLATORS: Console output in the funicular console commands. {0} is the args
+                                return Translations.T("'{0}' is not a number.", args[i]);
+                            }
+
+                            depths.Add(d);
+                        }
+
+                        if (depths.Count > 0 && !float.IsNaN(depths[0])) dig.BottomDepth = depths[0];
+                        if (depths.Count > 1 && !float.IsNaN(depths[1])) dig.TopDepth = depths[1];
+                        if (depths.Count > 2) dig.BendDepths = depths.GetRange(2, depths.Count - 2).ToArray();
+                    }
+                    else
+                    {
+                        points = args.Length;
+                    }
+
+                    float[] n = new float[points - 1];
+                    for (int i = 1; i < points; i++)
                     {
                         if (!float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out n[i - 1]))
                         {
@@ -79,7 +107,7 @@ namespace OpenSquare.UI
                         return Translations.T("Use: funicular street|hill <heading> <length>, or funicular street|hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2>.");
                     }
 
-                    return Place("funicular." + word, from, to, bends);
+                    return Place("funicular." + word, from, to, bends, dig);
                 }
 
                 default:
@@ -87,7 +115,7 @@ namespace OpenSquare.UI
             }
         }
 
-        static string Place(string typeId, float3 from, float3 to, System.Collections.Generic.List<float3> bends)
+        static string Place(string typeId, float3 from, float3 to, System.Collections.Generic.List<float3> bends, FunicularDig dig)
         {
             FunicularType type = Funiculars.Type(typeId);
             if (type == null)
@@ -96,17 +124,24 @@ namespace OpenSquare.UI
                 return Translations.T("There is no '{0}'.", typeId);
             }
 
-            string check = FunicularLines.Check(Em, type, from, to, bends, Core.GameSession.IsScenarioEditor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack _);
+            string check = FunicularLines.Check(Em, type, from, to, bends, dig, Core.GameSession.IsScenarioEditor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack _, out Core.Underground.LineTunnelPlan _);
             if (check != null)
             {
                 return Translations.T(check);
             }
 
-            CommandQueue.Enqueue(new PlaceFunicularCommand(type.Id, from, to, bends));
+            CommandQueue.Enqueue(new PlaceFunicularCommand(type.Id, from, to, bends, dig, Core.GameSession.IsScenarioEditor));
             // TRANSLATORS: Console output in the funicular console commands. {0} is the t; {1} is the length m; {2} is the rise m; {3} is the average gradient pct; {4} is the steepest gradient pct; {5} is the capacity per hour; {6} is an amount of money
-            return Translations.T("Building a {0}: {1:0} m of track climbing {2:0} m ({3:0.#} %, steepest {4:0.#} %), {5} riders an hour, for {6}.",
+            string text = Translations.T("Building a {0}: {1:0} m of track climbing {2:0} m ({3:0.#} %, steepest {4:0.#} %), {5} riders an hour, for {6}.",
                 Translations.T(type.Name), p.LengthM, p.RiseM, p.AverageGradientPct, p.SteepestGradientPct,
                 Funiculars.CapacityPerHour(type, p.LengthM), MunicipalBudget.Money(Funiculars.BuildCostCents(type, p)));
+            if (p.TunnelM > 0f)
+            {
+                // TRANSLATORS: Console output: the part of a line in tunnel. {0} is a length in metres, {1} an amount of money (part of the price before), {2} a number of days
+                text += " " + Translations.T("{0:0} m in tunnel for {1}, dug in {2} days.", p.TunnelM, MunicipalBudget.Money(p.TunnelCents), p.TunnelDays);
+            }
+
+            return text;
         }
 
         static string Remove()

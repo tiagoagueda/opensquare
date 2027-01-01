@@ -66,6 +66,9 @@ def sign(id, name, description):
 
 # ---------------------------------------------------------------- 2D shapes
 # Points are (x, y) on the sign's face: x to the right, y up, from its centre.
+# A face is drawn as it reads, never mirrored for the game (#1504): the import negates
+# glTF's X only to turn right-handed axes into Unity's left-handed ones, and seen from
+# its front (+Z) a model's +X is the reader's right in both.
 
 def ngon(r, n, start=90.0):
     return [(r * math.cos(math.radians(start + 360.0 * i / n)), r * math.sin(math.radians(start + 360.0 * i / n))) for i in range(n)]

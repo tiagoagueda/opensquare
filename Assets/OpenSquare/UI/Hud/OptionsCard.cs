@@ -84,6 +84,7 @@ namespace OpenSquare.UI
                         box.Add(caption);
                     }
 
+                    box.AddToClassList("os-dock-option-row-named");
                     box.Add(controls);
                     break;
                 case DockOptionKind.Readout when DockTray.SharedLabel(row.ConvertAll(o => o.Title())) is string shared:
@@ -91,6 +92,7 @@ namespace OpenSquare.UI
                     var figures = Ui.Box("os-dock-option-controls");
                     foreach (HudMenuOption o in row) figures.Add(element(o));
                     box.Add(Caption(shared));
+                    box.AddToClassList("os-dock-option-row-named");
                     box.Add(figures);
                     break;
                 default:

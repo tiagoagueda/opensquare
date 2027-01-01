@@ -37,7 +37,7 @@ osm = "relation/12982355"
 # Hours, ticket, capacity and stay are estimates, not read from the operator's pages.
 [attraction]
 kind = "landmark"
-points = "auto"
+points = 180
 capacity = 3000
 open = 9
 close = 19

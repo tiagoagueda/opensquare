@@ -37,7 +37,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.Windsock => part != null && part.Value > 0 ? AtcParts.LitWindsockAsset : Pack + "windsock",
             // The apron roads and yards (#1417 follow-up) are drawn as slabs (SlabOf) until they have models.
             // The terminal parts (#1416) and air traffic control parts (#1418) have their models; the heliport parts (#1423) are laid out by HeliportPieces and drawn by HeliportView (#1444).
-            _ => part != null && AirportTerminals.IsTerminalKind(kind) ? AirportTerminals.DefaultAsset(part) : part != null && AtcParts.Is(kind) ? AtcParts.DefaultAsset(part) : string.Empty,
+            _ => part != null && AirportTerminals.IsTerminalKind(kind) ? AirportTerminals.DefaultAsset(part) : part != null && AtcParts.Is(kind) ? AtcParts.DefaultAsset(part) : AirportCargo.DefaultAsset(kind, part),   // #1421
         };
 
         /// <summary>A tower up to this tall, metres, is drawn as the small tower (27 m), a fire station up to this category as the two-bay one (#1425's models).</summary>
@@ -50,7 +50,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.FireStation => p.Value > 0 && p.Value <= SmallFireCategory ? (26f, 28f) : (48f, 34f),
             AirportPartKind.FuelFarm => (95f, 40f),
             AirportPartKind.BowserBay => (26f, 12f),
-            _ => AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.ModelSize(p) : DefaultSize(p),
+            _ => AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.ModelSize(p) : AirportCargo.Is(p.Kind) ? AirportCargo.ModelSize(p) : DefaultSize(p),
         };
 
         /// <summary>A building part's footprint when it gives none, metres (across its front, deep): the models' sizes.</summary>
@@ -66,7 +66,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.BowserBay => (26f, 12f),
             AirportPartKind.GseYard => AirportHandling.YardSize(p.Value > 0 ? p.Value : AerodromeRules.Current.HandlingYardStands),
             AirportPartKind.FuelRack => (14f, 22f),
-            _ => AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.DefaultSize(p) : AtcParts.Is(p.Kind) ? AtcParts.Size(p) : HeliportCatalog.Size(p),   // #1416, #1418, #1423
+            _ => AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.DefaultSize(p) : AtcParts.Is(p.Kind) ? AtcParts.Size(p) : AirportCargo.Is(p.Kind) ? AirportCargo.DefaultSize(p) : HeliportCatalog.Size(p),   // #1416, #1418, #1421, #1423
         };
 
         /// <summary>The road kind (road preset) apron service roads are (decision AG3; core.roads' presets.toml).</summary>
@@ -101,7 +101,7 @@ namespace OpenSquare.Core.Air
                 }
                 // An apron road's stretch: its length along, its width across (the piece's scale, metres).
                 case AirportPieceKind.ServiceRoad: return (AirportLayout.ServiceRoadPieceM * piece.ScaleX, piece.ScaleZ, 0.12f);
-                default: return AirportTerminals.SlabOf(piece, part);
+                default: return part != null && AirportCargo.Is(part.Kind) ? AirportCargo.SlabOf(piece, part) : AirportTerminals.SlabOf(piece, part);
             }
         }
 
@@ -169,7 +169,7 @@ namespace OpenSquare.Core.Air
                     return p.Points.Count >= 3 ? (long)Math.Round(Area(p.Points) * 200.0) * euro : 0;
                 case AirportPartKind.Stand:
                 {
-                    long cost = 300_000 * euro + (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars ? Math.Max(1, (int)p.Bridges) * 1_600_000 * euro : 0);
+                    long cost = AirportCargo.IsFreighterStand(p) ? AirportCargo.StandPriceCents() : 300_000 * euro + (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars ? Math.Max(1, (int)p.Bridges) * 1_600_000 * euro : 0);
                     if (p.Has(AirportPart.Hydrant)) cost += (retrofit ? 2_500_000 : 1_000_000) * euro;
                     return cost;
                 }
@@ -213,7 +213,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.FuelRack:
                     return AirportFuel.PriceCents(p);
                 default:
-                    return AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.PriceCents(p) : AtcParts.Is(p.Kind) ? AtcParts.PriceCents(p) : HeliportCatalog.PriceCents(p);   // #1416, #1418, #1423
+                    return AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.PriceCents(p) : AtcParts.Is(p.Kind) ? AtcParts.PriceCents(p) : AirportCargo.Is(p.Kind) ? AirportCargo.PriceCents(p) : HeliportCatalog.PriceCents(p);   // #1416, #1418, #1421, #1423
             }
         }
 
@@ -234,7 +234,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.Runway: return 300 + (int)(p.Length / 100f * 5f);
                 case AirportPartKind.Taxiway: return 90 + (int)(p.Length / 100f * 2f);
                 case AirportPartKind.Apron: return 90 + (int)(p.Points.Count >= 3 ? Area(p.Points) / 1_000.0 : 0);
-                case AirportPartKind.Stand: return 45 + 30 * (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars ? Math.Max(1, (int)p.Bridges) : 0);
+                case AirportPartKind.Stand: return 45 + 30 * (!AirportCargo.IsFreighterStand(p) && (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars) ? Math.Max(1, (int)p.Bridges) : 0);
                 case AirportPartKind.Terminal:
                 {
                     (float x, float z) = Size(p);
@@ -252,7 +252,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.GseYard: return 120;
                 case AirportPartKind.FuelPipeline:
                 case AirportPartKind.FuelRack: return AirportFuel.BuildDays(p);
-                default: return AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.BuildDays(p) : AtcParts.Is(p.Kind) ? AtcParts.BuildDays(p) : HeliportCatalog.IsHeliKind(p.Kind) ? HeliportCatalog.BuildDays(p) : 30;
+                default: return AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.BuildDays(p) : AtcParts.Is(p.Kind) ? AtcParts.BuildDays(p) : AirportCargo.Is(p.Kind) ? AirportCargo.BuildDays(p) : HeliportCatalog.IsHeliKind(p.Kind) ? HeliportCatalog.BuildDays(p) : 30;
             }
         }
 
@@ -260,8 +260,8 @@ namespace OpenSquare.Core.Air
         public static bool Mechanical(AirportPart p) => HeliportCatalog.Mechanical(p) ||
             p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.BowserBay ||
             p.Kind == AirportPartKind.FuelPipeline || p.Kind == AirportPartKind.FuelRack ||
-            (p.Kind == AirportPartKind.Stand && (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars || p.Has(AirportPart.Hydrant))) ||
-            AirportTerminals.Mechanical(p) || AtcParts.Mechanical(p);
+            (p.Kind == AirportPartKind.Stand && (((p.Stand == StandKind.Contact || p.Stand == StandKind.Mars) && !AirportCargo.IsFreighterStand(p)) || p.Has(AirportPart.Hydrant))) ||
+            AirportTerminals.Mechanical(p) || AtcParts.Mechanical(p) || AirportCargo.Mechanical(p);
 
         /// <summary>A part's yearly upkeep, cents: its price (or what it would cost, for a converted one) by the rules' rate.</summary>
         public static long UpkeepCentsPerYear(AirportPart p, AerodromeRules rules = null)
@@ -310,6 +310,7 @@ namespace OpenSquare.Core.Air
                 default:
                     if (AirportTerminals.IsTerminalKind(p.Kind)) AirportTerminals.AddPosts(p, into);
                     else if (AtcParts.Is(p.Kind)) AtcParts.AddPosts(p, into);   // issue #1418
+                    else if (AirportCargo.Is(p.Kind)) Add(AirportEmployer.Cargo, AirportCargo.Posts(p));   // issue #1421
                     else HeliportCatalog.AddPosts(p, into);
                     break;
             }

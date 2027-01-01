@@ -160,6 +160,36 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>
+        /// The livestock vehicles (#1365): a wagon for the Cape gauge and one for the metre gauge, with a sliding door a side, and a lorry
+        /// open above, without a ramp. Each shows its animals pen by pen.
+        /// </summary>
+        [TestCase("af-livestock-wagon", 1067, 13.07f, 4)]
+        [TestCase("af-livestock-wagon-metre", 1000, 13.4f, 2)]
+        [TestCase("af-livestock-lorry", 0, 9.0f, 3)]
+        public void TheLivestockVehiclesShowTheirAnimalsPenByPen(string id, int gauge, float length, int pens)
+        {
+            AssetDefinition a = Assets().Single(x => x.Id == id);
+            GltfInfo model = GltfInfo.ReadFile(Path.Combine(PackageFolder(), AssetDefinition.Folder, id, a.Model));
+            Assert.That(a.Spec.CargoKind, Is.EqualTo("livestock"));
+            Assert.That(a.Role, Is.EqualTo(gauge > 0 ? "wagon" : "other"), "no ordinary goods in a livestock lorry");
+            if (gauge > 0) Assert.That(a.Spec.GaugeMm, Is.EqualTo(gauge));
+            Assert.That(a.DepthMetres, Is.EqualTo(length).Within(0.06), "as long as its text says");
+            Assert.That(a.Spec.EmptyMassTonnes + a.CargoTonnes, Is.LessThanOrEqualTo(a.Spec.GrossMassTonnes + 0.01), "loaded within its gross weight");
+            if (gauge == 0)
+            {
+                Assert.That(a.WidthMetres, Is.LessThanOrEqualTo(2.56));
+                Assert.That(a.HeightMetres, Is.LessThanOrEqualTo(4.0));
+            }
+
+            List<float> shares = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load).Select(ModelMotion.LoadShare).ToList();
+            Assert.That(shares.Count, Is.EqualTo(pens), "a pen at a time");
+            Assert.That(shares.Distinct().Count(), Is.EqualTo(pens));
+            Assert.That(shares.Count(s => ModelMotion.LoadShown(s, 0f)), Is.EqualTo(0), "empty");
+            Assert.That(shares.Count(s => ModelMotion.LoadShown(s, 1f)), Is.EqualTo(pens), "full");
+            Assert.That(model.NodeNames.Count(n => ModelMotion.FromNodeName(n) == PartMotion.DoorPlusZ), Is.EqualTo(gauge > 0 ? 2 : 0), "a door a side");
+        }
+
         [Test]
         public void TheServicesPointAtModelsOfThePack()
         {

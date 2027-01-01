@@ -652,7 +652,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 float least = lane.Type == LaneType.Rail && Rail.CentralRail.Is(TrackGaugeMm) ? LaneType.LightRail.MinWidth() : lane.Type.MinWidth();
                 if (lane.Width < least - 1e-4f)
                 {
-                    problems.Add($"lane {i} ({lane.Type}) is {lane.Width:0.##} m wide, under the {least:0.##} m minimum");
+                    problems.Add(FormattableString.Invariant($"lane {i} ({lane.Type}) is {lane.Width:0.##} m wide, under the {least:0.##} m minimum"));
                 }
 
                 string own = LaneRules.Problem(lane.Type, lane.SpeedLimit, lane.Vehicles, i); // issues #923, #926
@@ -673,7 +673,7 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 if (math.abs(module.Offset) > HalfWidth + 1e-3f)
                 {
-                    problems.Add($"the {module.Kind} line at {module.Offset:0.##} m is outside the road");
+                    problems.Add(FormattableString.Invariant($"the {module.Kind} line at {module.Offset:0.##} m is outside the road"));
                 }
 
                 if (module.Depth <= 0f)

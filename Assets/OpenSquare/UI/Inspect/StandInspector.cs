@@ -65,7 +65,8 @@ namespace OpenSquare.UI
         {
             if (!TryGet(target.Id, out ForestStands stands, out Stand s, out int i, out int j)) return;
             float x = stands.CentreX(i), z = stands.CentreZ(j);
-            string use = s.Use == StandUse.Reserve ? Translations.T("A reserve: it is never felled") : Translations.T("Managed: felled once it is old enough");
+            string use = s.Use == StandUse.Reserve ? Translations.T("A reserve: it is never felled")
+                : s.Use == StandUse.Planned ? Translations.T("On land planned for something else: it stands until something is built there") : Translations.T("Managed: felled once it is old enough");
             view.Title(IconKind.Trees, HarvestText.Kind(s.Kind), use);
             view.GoTo(new float3(x, MapSession.Current.HeightAt(new float2(x, z)), z));
             view.Lens(HarvestOverlay.Id);
@@ -93,7 +94,14 @@ namespace OpenSquare.UI
             // TRANSLATORS: A row in a panel in the stand inspector, beside the resources icon. {0} is a mass
             view.Row(IconKind.Resources, Translations.T("{0} standing here", DisplayUnits.Mass(HarvestLens.StandTonnes(s), "#,0")),
                 // TRANSLATORS: A row in a panel in the stand inspector, beside the resources icon. {0} is a volume; {1} is an area
-                Translations.T("{0} a hectare, in a cell of {1}", DisplayUnits.Volume(s.VolumePerHa), DisplayUnits.Area(ForestStands.CellMetres * ForestStands.CellMetres)));
+                Translations.T("{0} a hectare, on {1}", DisplayUnits.Volume(s.VolumePerHa), DisplayUnits.Area(s.Hectares * 10_000.0)));
+            if (s.Standing < 0.995f)
+            {
+                // TRANSLATORS: A row in a panel in the stand inspector, beside the route icon. {0} is a percentage
+                view.Row(IconKind.Road, Translations.T("{0} built over", DisplayUnits.Permille((int)Math.Round((1f - s.Standing) * 1000f))),
+                    Translations.T("Roads, buildings and other works took this part of it. Trees grow back where they are removed from natural land."));
+            }
+
             if (s.VolumePerHa <= 0f) view.Note(Translations.T("Nothing is standing: it was felled or burnt, and the trees are growing back."));
 
             Yards(x, z, view);

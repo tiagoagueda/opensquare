@@ -18,7 +18,8 @@ namespace OpenSquare.Simulation.Stations
     /// the line tool's checks of every platform (the longest train, which platform sets it, refusal, #1346), and where
     /// trains stand. A call names a stop as before: a drawn <see cref="Station"/>, or an old station's facility whose
     /// station has legacy platforms (<see cref="Station.Facility"/>). The game picks a free platform there that fits the
-    /// train and lies on the route, and keeps it; the player may pin another (A1). A stop without drawn platforms
+    /// train, on a track that runs the line's way where there is one, and keeps it; the player may pin another (A1).
+    /// A stop without drawn platforms
     /// (a bus or tram stop in the street, an old station not given platforms yet) is left as it was: its length is
     /// <see cref="RailStations.Fits"/>'s, and its trains stand where they always did. The Unity-free rules are
     /// <see cref="LineCalls"/>.
@@ -91,10 +92,31 @@ namespace OpenSquare.Simulation.Stations
         /// The stop a train line takes for a click on a drawn platform within <paramref name="radius"/> (the line tool, and
         /// commands given points): its station's old facility where it stands for one, else the station; null for none.
         /// </summary>
-        public static Entity StopAt(EntityManager em, float3 point, float radius)
+        public static Entity StopAt(EntityManager em, float3 point, float radius) => StopAt(em, point, radius, out _, out _);
+
+        /// <summary>A point this near a stop's own place names it, metres: a command given the place a stop has, whatever its radius (#1764).</summary>
+        public const float NamedWithin = 0.5f;
+
+        /// <summary>The distance of a stop a point names: nearer than one it only lies in.</summary>
+        public const float Named = -1f;
+
+        /// <summary>
+        /// As above, with the platform and how far the point is from it: 0 on it, <see cref="Named"/> when the point is the
+        /// middle of its track, where <see cref="PositionOf(EntityManager, Entity, out float3)"/> puts a drawn station (beside
+        /// the platform, so a small radius would miss it; of platforms over each other the one at the point's height).
+        /// </summary>
+        public static Entity StopAt(EntityManager em, float3 point, float radius, out Entity platform, out float away)
         {
+            platform = Entity.Null;
+            away = float.PositiveInfinity;
             if (!StationQueries.Any(em)) return Entity.Null;
-            Entity platform = StationQueries.PlatformAt(em, point, radius);
+            platform = StationQueries.PlatformNamed(em, point, NamedWithin);
+            if (platform != Entity.Null) away = Named;
+            else
+            {
+                platform = StationQueries.PlatformAt(em, point, radius, out away);
+            }
+
             Entity station = StationQueries.StationOf(em, platform);
             if (station == Entity.Null) return Entity.Null;
             Entity facility = em.GetComponentData<Station>(station).Facility;
@@ -187,7 +209,7 @@ namespace OpenSquare.Simulation.Stations
 
         /// <summary>
         /// What the line's check knows of a platform for one call (#1392): its kind, length, grade, parts (airlocks, screen
-        /// doors), whether the line's trains may stand at it going <paramref name="travel"/> (the way along the map they come
+        /// doors), whether its track runs the line's way, <paramref name="travel"/> (the way along the map its trains come
         /// through the stop; null for either), how busy it is, and how it stands up to the line's kind's limits (A6).
         /// </summary>
         public static CallPlatform Describe(EntityManager em, Entity platform, in CallNeeds needs, float2? travel, Uses uses, int lineNumber, PlatformRules rules = null)
@@ -206,9 +228,10 @@ namespace OpenSquare.Simulation.Stations
             };
 
             PlatformTrack track = StationQueries.Track(em, p.Segment);
-            data.OnRoute = track != null && LineCalls.TrackBeside(track.Section, p.Side, out _, out LaneDirection direction) &&
-                           (!(travel is float2 way) || Serves(track, p, direction, way));
-            data.RunningSide = data.OnRoute && OnRunningSide(em, p, track, travel);   // #1397
+            LaneDirection direction = LaneDirection.Both;
+            data.OnRoute = track != null && LineCalls.TrackBeside(track.Section, p.Side, out _, out direction);
+            data.AgainstWay = data.OnRoute && travel is float2 way && !Serves(track, p, direction, way);
+            data.RunningSide = data.OnRoute && !data.AgainstWay && OnRunningSide(em, p, track, travel);   // #1397
             if (needs.Kind != p.Kind && track != null)
             {
                 // A6: judged again as the line's kind, at the track's speed.
@@ -241,7 +264,7 @@ namespace OpenSquare.Simulation.Stations
             return false;
         }
 
-        /// <summary>Whether trains coming through the platform's stretch the way <paramref name="travel"/> may stand on its track (A1: on the route).</summary>
+        /// <summary>Whether trains coming through the platform's stretch the way <paramref name="travel"/> run the way of its track (A1).</summary>
         static bool Serves(PlatformTrack track, in Platform p, LaneDirection direction, float2 travel)
         {
             if (direction == LaneDirection.Both) return true;
@@ -309,7 +332,7 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>
         /// Why a train line of <paramref name="types"/> (its own first) cannot call at <paramref name="stops"/> in that order,
         /// or null (#1392): at each stop with drawn platforms, no platform takes it (too short, another kind's limits A6,
-        /// too steep to end at A7, no airlocks A17, screen doors for other doors P2, not on the route A1) or the pinned one
+        /// too steep to end at A7, no airlocks A17, screen doors for other doors P2, no track A1) or the pinned one
         /// refuses; stops without are left to the old checks. <paramref name="limit"/> is the longest train it can take and
         /// where that is set. A road line is never refused here.
         /// </summary>
@@ -337,11 +360,7 @@ namespace OpenSquare.Simulation.Stations
                 }
 
                 // Lines call only at an open station (#1362, B3): every underground platform with a way to the street and two ways out.
-                if (refused == null && NotOpen(em, stops[i]) is string shut)
-                {
-                    // TRANSLATORS: A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why its station is not open.
-                    refused = Translations.T("Stop {0}: {1}", i + 1, Translations.T(shut));
-                }
+                if (refused == null && NotOpen(em, stops[i]) is string shut) refused = AtStop(i, shut);
 
                 bool terminus = LineCalls.IsTerminus(i, stops.Count, shape);
                 CallNeeds needs = NeedsOf(types, terminus);
@@ -394,9 +413,23 @@ namespace OpenSquare.Simulation.Stations
         static string Said(in Choice c, int call)
         {
             if (c.Platform != Entity.Null && c.Why == null) return null;
-            string why = c.Why?.Judgement.Reason ?? LineCalls.TrainTooLong;
-            // TRANSLATORS: A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why no platform there takes the line's trains.
-            return Translations.T("Stop {0}: {1}", call + 1, Translations.T(why));
+            return AtStop(call, c.Why?.Judgement.Reason ?? LineCalls.TrainTooLong);
+        }
+
+        static string AtStop(int call, string why) =>
+            // TRANSLATORS: A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why its station is not open, or why no platform there takes the line's trains.
+            Translations.T("Stop {0}: {1}", call + 1, Translations.T(why));
+
+        /// <summary>
+        /// Why a line of <paramref name="type"/> cannot call at the drawn platforms of <paramref name="stop"/> as its stop number
+        /// <paramref name="call"/> (from 0, where it ends), whichever way it comes; null when it can, or the stop has none. The
+        /// line tool asks before a click (#1764); <see cref="Refusal"/> asks the whole line.
+        /// </summary>
+        public static string CallRefusal(EntityManager em, Entity stop, TransitVehicleType type, int call, Uses uses = null)
+        {
+            if (type == null || !AtPlatforms(em, stop)) return null;
+            if (NotOpen(em, stop) is string shut) return AtStop(call, shut);
+            return Said(Choose(em, stop, NeedsOf(new[] { type }, call == 0), null, Entity.Null, Entity.Null, uses ?? new Uses(em, Entity.Null), int.MaxValue), call);
         }
 
         /// <summary>The longest train a line can take, and which call and platform set it (#1346; the lines panel shows it).</summary>
@@ -592,8 +625,16 @@ namespace OpenSquare.Simulation.Stations
             var at = new List<float3>(stops.Count);
             foreach (Entity s in stops) at.Add(PositionOf(em, s));
             CallNeeds needs = NeedsOf(TypesOf(em, line), terminus);
-            Choice c = Choose(em, stops[call], needs, TravelAt(at, call, back), Entity.Null, platform, new Uses(em, line), data.Number);
-            return c.Why is CallVerdict why ? why.Judgement.Reason : null;
+            var uses = new Uses(em, line);
+            float2? travel = TravelAt(at, call, back);
+            Choice c = Choose(em, stops[call], needs, travel, Entity.Null, platform, uses, data.Number);
+            if (c.Why is CallVerdict why) return why.Judgement.Reason;
+
+            // On a track against the line's way only where the game has none better itself (#1764).
+            bool Against(Entity p) => Describe(em, p, needs, travel, uses, data.Number).AgainstWay;
+            if (!Against(platform)) return null;
+            Entity own = Choose(em, stops[call], needs, travel, Entity.Null, Entity.Null, uses, data.Number).Platform;
+            return own != Entity.Null && !Against(own) ? LineCalls.OffRoute : null;
         }
 
         // ---- where trains stand ----------------------------------------------------------------------------
@@ -771,7 +812,7 @@ namespace OpenSquare.Simulation.Stations
 
         /// <summary>
         /// Whether trains coming through an island's face going <paramref name="travel"/> run on the track their kind keeps
-        /// to in this game (#1397), so a line on a two-way pair picks the face beside the track it keeps to. False for a
+        /// to there (#1397, #1729), so a line on a two-way pair picks the face beside the track it keeps to. False for a
         /// side platform and for a call whose way is not known.
         /// </summary>
         static bool OnRunningSide(EntityManager em, in Platform p, PlatformTrack track, float2? travel)
@@ -781,7 +822,7 @@ namespace OpenSquare.Simulation.Stations
             float2 along = math.normalizesafe(track.Curve.Direction(t).xz);
             float d = math.dot(along, math.normalizesafe(way));
             if (math.abs(d) < 0.2f) return false;
-            OpenSquare.Core.Setup.TrafficSides sides = OpenSquare.Core.Setup.GameSetup.Current?.TrafficSides ?? OpenSquare.Core.Setup.TrafficSides.Default;
+            OpenSquare.Core.Setup.TrafficSides sides = SegmentSides.Of(em, p.Segment); // the track's own (#1729)
             OpenSquare.Core.Setup.TrafficSide keeps = p.Kind == PlatformKind.Tram ? sides.Tram : RailRules.SideOf(RailSections.RailOf(track.Section)?.Kind ?? RailKind.Heavy, sides);
             return LineCalls.OnRunningSide(p.Side, d > 0f, keeps == OpenSquare.Core.Setup.TrafficSide.Right);
         }

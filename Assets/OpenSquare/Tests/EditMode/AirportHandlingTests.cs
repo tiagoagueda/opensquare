@@ -74,7 +74,7 @@ namespace OpenSquare.Tests
             bare.Write(new BinaryWriter(v2));
             // The block of a plan without yards: ground (1), next handler id (4), handler count (4), the company (4 + 1 + 1 + 4), yard count (4).
             Assert.AreEqual(23, bare.HandlingBlockBytes());
-            byte[] bytes = v2.ToArray().Take((int)v2.Length - bare.HandlingBlockBytes()).ToArray();
+            byte[] bytes = v2.ToArray().Take((int)v2.Length - bare.HandlingBlockBytes() - bare.CargoBlockBytes()).ToArray();
             BitConverter.GetBytes(2).CopyTo(bytes, 0);
             AirportPlan v1 = AirportPlan.Read(new BinaryReader(new MemoryStream(bytes)));
             Assert.AreEqual(AirportGround.Counted, v1.Ground);
@@ -259,16 +259,16 @@ namespace OpenSquare.Tests
             long fee = AirportHandling.FeeCents(180, false);
             Assert.AreEqual(180 * AerodromeRules.Default.HandlingFeeCentsPerSeat, fee);
             Assert.That(AirportHandling.FeeCents(180, true), Is.GreaterThan(fee), "a wide-body pays more a seat");
-            Assert.AreEqual(fee, AirportHandling.Book(a, null, plane), "the airport company's fee is the city's");
+            Assert.AreEqual(fee, AirportHandling.Book(a, null, plane, null, AirportCharges.OneFlight), "the airport company's fee is the city's");
 
             AirportHandler h = a.Plan.AddHandler(HandlerKind.Licensed, "Ramp", 0x2050A0);
             int yard = layout.Ground.YardOf(stand.Id).Part.Id;
             a.Plan.SetYard(yard, new YardSetting { HandlerId = h.Id, FleetPct = 100 });
             Airport licensed = new Airport { Number = 1, TypeId = a.TypeId, Runway = a.Runway, Side = 1, Plan = a.Plan };
-            Assert.AreEqual(fee * AerodromeRules.Default.HandlingLicenceFeeBp / 10_000, AirportHandling.Book(licensed, null, plane), "a licensed handler pays a share");
+            Assert.AreEqual(fee * AerodromeRules.Default.HandlingLicenceFeeBp / 10_000, AirportHandling.Book(licensed, null, plane, null, AirportCharges.OneFlight), "a licensed handler pays a share");
             licensed.Plan.Ownership = AirportOwnership.Concession;
             Assert.AreEqual(fee * AerodromeRules.Default.HandlingLicenceFeeBp / 10_000 * AerodromeRules.Default.ConcessionFeeBp / 10_000,
-                AirportHandling.Book(licensed, null, plane), 1, "a concession passes on the city's share of it");
+                AirportHandling.Book(licensed, null, plane, null, AirportCharges.OneFlight), 1, "a concession passes on the city's share of it");
         }
 
         [Test]
@@ -433,7 +433,7 @@ namespace OpenSquare.Tests
         /// <summary>The planes the game ships, with the doors, holds and width their package gives (a turboprop of two doors has two stairs).</summary>
         [Test]
         public void TheVehiclesStandClearAtTheShippedPlanes(
-            [Values("regional-turboprop", "narrow-body-airliner", "wide-body-airliner", "air-freighter")] string id,
+            [Values("regional-turboprop", "narrow-body-airliner", "wide-body-airliner", "air-freighter", "narrow-body-freighter")] string id,
             [Values(StandKind.WalkOut, StandKind.Remote, StandKind.Contact, StandKind.Mars)] StandKind kind)
         {
             string file = Path.Combine(PackageFolder("core.europe-vehicles"), "assets", id, "asset.toml");

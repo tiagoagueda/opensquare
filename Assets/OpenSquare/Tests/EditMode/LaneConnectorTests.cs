@@ -181,5 +181,42 @@ namespace OpenSquare.Tests
                 Assert.That(b.Turns[t].Key, Is.EqualTo(a.Turns[t].Key));
             }
         }
+
+        [Test]
+        public void RulesThatFitAJunctionBuiltAgainStay()
+        {
+            // Lane 1 of each street comes in at the junction and lane 2 goes out (#1653).
+            NetworkInput input = Junction();
+            var rules = new List<LaneRule> { TurnBans.Ban(0, 1), TurnBans.Ban(1, 2, VehicleMask.Lorry), LaneRule.Connect(2, 1, 0, 2) };
+            Assert.That(LaneNetworkBuilder.FittingLaneRules(input, 0, rules), Is.EqualTo(rules));
+            Assert.That(LaneNetworkBuilder.FittingLaneRules(input, 0, new List<LaneRule>()), Is.Empty);
+        }
+
+        [Test]
+        public void RulesThatNoLongerFitAreLeftOutAndTheRestStay()
+        {
+            NetworkInput input = Junction();
+            LaneRule ban = TurnBans.Ban(0, 1), alsoBan = TurnBans.Ban(0, 2), lorries = TurnBans.Ban(1, 2, VehicleMask.Lorry);
+            Assert.That(LaneNetworkBuilder.FittingLaneRules(input, 0, new[] { LaneRule.Connect(0, 7, 2, 2), ban, LaneRule.Connect(9, 1, 0, 2) }), Is.EqualTo(new[] { ban }),
+                "a lane and a road that are not there");
+            Assert.That(LaneNetworkBuilder.FittingLaneRules(input, 0, new[] { ban, alsoBan, TurnBans.Ban(0, 3), lorries }), Is.EqualTo(new[] { ban, alsoBan, lorries }),
+                "the third ban would leave the street with no way on");
+        }
+
+        [Test]
+        public void AnEntrysRulesFitARingOfEveryDesign([Values(RoundaboutSize.Compact, RoundaboutSize.SingleLane, RoundaboutSize.TwoLane, RoundaboutSize.Turbo, RoundaboutSize.Signalised)] RoundaboutSize size)
+        {
+            // The east junction of a ring (#1653): its street is 4, lane 2 coming in; the ring comes in by 3 and goes on by 0.
+            NetworkInput input = RingGrid.Build(1, 1, 0f, size: size);
+            Assert.That((input.Segments[4].End, input.Segments[3].End, input.Segments[0].Start), Is.EqualTo((0, 0, 0)));
+            int outer = input.Segments[0].Section.Lanes.FindLastIndex(l => l.Type == LaneType.Driving);
+            var rules = new List<LaneRule> { LaneRule.Connect(4, 2, 0, outer), TurnBans.Ban(3, 4, VehicleMask.Lorry) };
+            Assert.That(LaneNetworkBuilder.FittingLaneRules(input, 0, rules), Is.EqualTo(rules));
+
+            // Parted from the outer lane as well, a street with one lane in has no way onto a ring with one.
+            LaneRule parted = LaneRule.Disconnect(4, 2, 0, outer);
+            List<LaneRule> fitting = LaneNetworkBuilder.FittingLaneRules(input, 0, new[] { parted });
+            if (RoundaboutDesign.Spec(size).RingLanes == 1) Assert.That(fitting, Is.Empty);
+        }
     }
 }

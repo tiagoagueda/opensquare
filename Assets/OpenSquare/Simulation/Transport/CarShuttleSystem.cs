@@ -376,21 +376,23 @@ namespace OpenSquare.Simulation.Transport
         /// A lorry's load (#1197): when a shuttle that takes lorries beats the road for it (or there is
         /// no road), it drives to the terminal, rides and drives on to where it is unloaded, and its
         /// part of the shipment is delivered then (<see cref="TrafficFreightCarrier.ShuttleArrivals"/>),
-        /// its fare paid to the line. False: it goes by road as before. Vans and couriers' motorcycles never do.
+        /// its fare paid to the line. Where the calendar is fast it may share the place of one booked before
+        /// (<see cref="CarShuttleJourneys.PlaceToShare"/>). Not taken: it goes by road as before. Vans and couriers' motorcycles never do.
         /// </summary>
-        public bool TakeLorry(long shipment, DeliveryVehicle vehicle, float handlingSeconds, MapPoint from, MapPoint to, TrafficTravelTimes driving, ulong nowTick)
+        public TrainForLorry TakeLorry(in LorryForTrain lorry, TrafficTravelTimes driving, ulong nowTick)
         {
-            if (vehicle == DeliveryVehicle.Van || vehicle == DeliveryVehicle.Motorcycle || Shuttles.Lines.Count == 0 || driving == null) return false;
-            var a = new float3(from.X, 0f, from.Z);
-            var b = new float3(to.X, 0f, to.Z);
+            DeliveryVehicle vehicle = lorry.Load.Vehicle;
+            if (vehicle == DeliveryVehicle.Van || vehicle == DeliveryVehicle.Motorcycle || Shuttles.Lines.Count == 0 || driving == null) return default;
+            MapPoint from = lorry.Shipment.From, to = lorry.Shipment.To;
             long vot = TransitRules.Current.ModeChoice.ValueOfTimeCentsPerHour;
-            ShuttleQuote q = Quote(a, b, ShuttleVehicle.Lorry, 1, driving, vot, nowTick);
-            if (!q.Ok) return false;
+            ShuttleQuote q = Shuttles.BestTrip(from.X, from.Z, to.X, to.Z, ShuttleVehicle.Lorry, 1, DriveTimes(driving), vot, nowTick, SimConstants.TicksPerSecond, onTheWay: true,
+                join: Journeys.PlaceToShare(Shuttles, lorry, nowTick));
+            if (!q.Ok) return default;
             int road = driving.DriveSeconds(from, to);
-            if (!CarShuttles.BeatsRoad(q, road > 0 ? road : 0f, 0, vot) || !(GateOf(q.Line, q.From) is float2 gate)) return false;
-            Journeys.StartLorry(Shuttles, shipment, vehicle, handlingSeconds, q.Line, q.From, a.xz, gate, b.xz, q.DriveThereSeconds, nowTick);
-            TransportSystem.Of(World)?.Buses?.ChargeFare(q.Line, q.FareCents);
-            return true;
+            if (!CarShuttles.BeatsRoad(q, road > 0 ? road : 0f, 0, vot) || !(GateOf(q.Line, q.From) is float2 gate)) return default;
+            TrainForLorry train = Journeys.TakeLorry(Shuttles, lorry, q, gate, nowTick);
+            if (train.Taken) TransportSystem.Of(World)?.Buses?.ChargeFare(q.Line, q.FareCents); // each real lorry pays its own
+            return train;
         }
 
         // ---------------------------------------------------------------- lorries on a rolling road (#1363)

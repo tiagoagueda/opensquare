@@ -378,7 +378,7 @@ namespace OpenSquare.Presentation.Tools
             Entity found = RoadNetworkEditor.FindSegment(em, ground, RoadSearch, out float t);
             if (found == Entity.Null) return;
             RoadSegment segment = em.GetComponentData<RoadSegment>(found);
-            CrossSection section = SegmentCrossSection.Read(em, found);
+            CrossSection section = RoadNetworkEditor.InHand(em, found);   // #1729: laid out for the map, as any road in hand
             float distance = math.distance(segment.Curve.Position(t).xz, ground.xz);
             if (distance > section.HalfWidth + RoadMargin) return;
             // A tunnel is picked only while the underground shows.

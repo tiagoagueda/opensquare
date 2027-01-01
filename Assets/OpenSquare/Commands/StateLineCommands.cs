@@ -88,7 +88,7 @@ namespace OpenSquare.Commands
             var at = new List<(float x, float z)>();
             foreach (Entity s in stations)
             {
-                float3 p = em.GetComponentData<TransportFacility>(s).Position;
+                float3 p = Simulation.Stations.LinePlatforms.PositionOf(em, s);
                 at.Add((p.x, p.z));
             }
 

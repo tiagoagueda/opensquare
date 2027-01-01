@@ -154,6 +154,25 @@ cv.wagon(OC, "oc-log-wagon", "Log wagon, cape gauge", "A four-axle flat wagon wi
          cv.stanchion_wagon(12.0, 2.5, 0.9, 2.4, 11.0, CAPE, COUPLER, dict(body="livery_maroon"), pairs=5, stacks=3, r=0.4, inset=1.8),
          speed=80, gauge=CAPE, tare=16.0, payload=35.0, kind="timber", m3=55.0, loading=40, available="1975", units=60, price=80_000)
 
+# Livestock (#1365). Sourced:
+# - Queensland's KWA: 13.23 m over buffers, bogies 8.53 m apart, 3.075 m high, 14.0 t, 20 cattle, converted in 1977
+#   (zigzagrailway.com.au/?p=565); three were left in 2000 (westgateswr.blogspot.com).
+# - Victoria's M: 18 ft long, 879 built from 1897 to the 1950s, 6 t of cattle, in use to the mid-1980s
+#   (victorianrailways.net; Wikipedia, "Victorian Railways livestock transport").
+# - New Zealand's J: 15 ft, two decks, 60 sheep (teara.govt.nz), the J5 built 1940-42 (MOTAT, object 8522).
+# Estimates: the other sizes and weights, which have a roof, wheelbases, speeds and prices, 600 kg a head in Queensland, the sheep's 4 t and the
+# year the New Zealand wagon was no longer had.
+cv.wagon(OC, "oc-cattle-wagon", "Cattle wagon, cape gauge", "A bogie wagon with an open-topped cage of steel bars for 20 cattle, from Queensland's western railheads to the meatworks on the coast.",
+         cv.livestock_wagon(13.23, 2.55, 1.0, 3.075, CAPE, COUPLER, dict(body="paint_silver", frame="oc_iron_red"), pens=4, roof=False, end=0.7, inset=2.35, r=0.4, spacing=1.6),
+         speed=80, gauge=CAPE, tare=14.0, payload=12.0, kind="livestock", m3=60.0, loading=25, available="1977", discontinued="2000", units=44, price=75_000)
+cv.wagon(OC, "oc-cattle-wagon-1600", "Cattle wagon, broad gauge", "A four-wheeled wagon of timber slats under a roof, 6 tonnes of cattle, once a common sight on Victoria's 1600 mm lines.",
+         cv.livestock_wagon(6.8, 2.9, 1.1, 3.6, BROAD, COUPLER, dict(body="livery_maroon", frame="paint_black", roof="paint_grey"), pens=2, end=0.65, axles=1, inset=1.9, r=0.46),
+         speed=70, gauge=BROAD, tare=8.0, payload=6.0, kind="livestock", m3=36.0, loading=15, available="1897", discontinued="1985", units=60, price=40_000, axles=2)
+cv.wagon(OC, "oc-sheep-wagon", "Sheep wagon, cape gauge", "A four-wheeled wagon with two decks of slats for 60 sheep, from New Zealand's country yards to the freezing works.",
+         cv.livestock_wagon(5.85, 2.4, 0.95, 3.2, CAPE, COUPLER, dict(body="oc_iron_red", frame="paint_black", roof="paint_grey"), decks=2, pens=2, animal="sheep", door=1.2,
+                            end=0.64, axles=1, inset=1.6, r=0.4),
+         speed=65, gauge=CAPE, tare=6.0, payload=4.0, kind="livestock", m3=22.0, loading=15, available="1940", discontinued="1980", units=50, price=30_000, axles=2)
+
 # --- Trams ---
 cv.tram(OC, "oc-low-floor-tram", "Low-floor tram, Oceania", "A 32 m five-section low-floor tram under 750 V wires for the standard-gauge city networks.",
         sections=[7.5, 5.5, 6.5, 5.5, 7.5], hung=(1, 3), speed=70, gauge=STANDARD, liv=dict(body="paint_white", lower="livery_green", front="paint_white"),
@@ -228,24 +247,35 @@ def curtain(sec, W, zf, zr):
     sec.box("paint_black", -W / 2 - 0.01, W / 2 + 0.01, 3.7, 3.8, zr, zf)
 
 
-def cattle(sec, W, zf, zr):
-    sec.box("paint_grey", -W / 2, W / 2, 0.95, 1.2, zr, zf)
-    for level in (1.2, 2.6):
-        sec.box("paint_silver", -W / 2, W / 2, level, level + 0.1, zr, zf)
-        n = int((zf - zr) / 0.55)
-        for k in range(n + 1):
-            z = zr + 0.1 + k * (zf - zr - 0.2) / max(1, n)
-            for sx in (-1, 1):
-                sec.box("paint_silver", sx * (W / 2 - 0.04) - 0.03, sx * (W / 2 - 0.04) + 0.03, level, level + 1.3, z - 0.04, z + 0.04)
-    sec.box("paint_silver", -W / 2, W / 2, 3.9, 4.0, zr, zf)
-
-
 def tanker(sec, W, zf, zr):
     sec.box("paint_grey", -0.5, 0.5, 0.7, 1.0, zr, zf)
     yc, r = 2.2, 1.15
     sec.tube("paint_silver", (0, yc, zr + 0.2), (0, yc, zf - 0.2), r, r, seg=12)
     sec.box("paint_grey", -0.45, 0.45, yc + r - 0.05, yc + r + 0.08, zr + 0.4, zf - 0.4)
     sec.box("paint_orange", -0.2, 0.2, 0.9, 1.2, zr - 0.01, zr + 0.03)
+
+
+CRATE = dict(body="aluminium", frame="paint_silver", roof="paint_silver")
+
+
+def road_train(m):
+    """Three livestock trailers behind one prime mover, filled one after the other from the front (#1365)."""
+    done = [0]
+
+    def crate(sec, W, zf, zr):
+        k = done[0]
+        done[0] += 1
+        ev.slatted_body(sec, W, zr, zf, 1.1, 4.0, CRATE, decks=2, pens=2, part=(k / 3, (k + 1) / 3))
+    rig(m, 26.75, [15.1, 15.1, 15.1], "paint_white", crate)
+
+
+def stock_cab(paint):
+    """A cab-over prime mover's cab with a bull bar and a deflector on its roof."""
+    def build(m, W, z0, z1, H):
+        cab(m, W, z0, z1, H, paint)
+        m.taper(paint, W - 0.2, W - 0.4, H, H + 0.3, z0, z1 - 0.7, z0 + 0.1, z1 - 1.0)
+        m.box("steel", -0.9, 0.9, 0.3, 1.0, z1 + 0.05, z1 + 0.35)
+    return build
 
 
 def ute(m, L=5.0, W=1.9, H=1.55, paint="paint_silver", cab_len=2.0, tyre=0.33, bar=False, canopy=False, rack=False):
@@ -375,7 +405,7 @@ def flatbed(m):
     m.box("paint_grey", -W / 2, W / 2, 1.15, 2.5, hl - 2.35, hl - 2.2)  # headboard
     for sx in (-1, 1):
         m.box("paint_grey", sx * (W / 2 - 0.03) - 0.03, sx * (W / 2 - 0.03) + 0.03, 1.15, 1.45, -hl, hl - 2.2)
-    m.box("paint_orange", -0.6, 0.6, 1.15, 1.8, -2.0, -0.8)  # a load of pallets
+    cv.goods_on_deck(m, [[("paint_orange", -0.6, 0.6, 1.15, 1.8, z, z + 1.2)] for z in (0.2, -2.0)])  # a load of pallets (#944)
     wheels(m, W, (-hl + 1.9, hl - 1.3), 0.48, 0.3)
 
 
@@ -462,8 +492,20 @@ road("oc-fuel-tanker", "Fuel tanker, semi-trailer", "A prime mover and a fuel ta
      lambda m: rig(m, 9.5, [11.2], "paint_white", tanker), "1985", cargo_m3=40.0, cargo_kind="liquid", cargo_t=30.0, gross=48.0)
 road("oc-b-double", "B-double", "A prime mover with two 9 m trailers, 26 m and 62.5 tonnes, the freight lorry of the main highways.", "articulated-lorry", "lorry", 100,
      lambda m: rig(m, 13.0, [9.0, 9.2], "paint_white", curtain), "1990", cargo_m3=130.0, cargo_t=40.0, gross=62.5, power_kw=450, axles=9)
-road("oc-road-train", "Road train", "A prime mover with three trailers, 53.5 m and 115 tonnes, hauling cattle and ore along the outback highways where no other lorry may.", "articulated-lorry", "lorry", 100,
-     lambda m: rig(m, 26.75, [15.1, 15.1, 15.1], "paint_white", cattle), "1970", cargo_m3=300.0, cargo_kind="livestock", cargo_t=80.0, gross=115.0, power_kw=700, axles=15, turn=20.0)
+road("oc-road-train", "Road train", "A prime mover with three slatted trailers of two decks, 53.5 m and 115 tonnes, hauling cattle along the outback highways where no other lorry may.", "articulated-lorry", "other", 100,
+     road_train, "1970", cargo_m3=300.0, cargo_kind="livestock", cargo_t=80.0, gross=115.0, power_kw=700, axles=15, turn=20.0)
+# Livestock lorries (#1365), role "other" as the road train's, so that ordinary goods never ride in them. Sourced: a semi-trailer's
+# 12.5 m of deck within 19 m, two decks of cattle at most (nhvr.gov.au, livestock notices); a New Zealand truck's 7.5 m
+# deck on four axles, with two decks for cattle (trademe.co.nz listing) under 4.25 m (nztrucking.co.nz). Estimates: the
+# weights, the years and the rest. The ramp is every livestock lorry's: the game loads them at the kerb, the real ones at a yard's race.
+road("oc-livestock-semi", "Livestock semi-trailer", "A prime mover with a bull bar and a slatted aluminium crate of 12.5 m, two decks of cattle or 24 tonnes, between the stations, the saleyards and the abattoir.",
+     "livestock-lorry-artic", "other", 100, ev.livestock_artic(L=15.8, W=2.5, H=4.3, liv=CRATE, decks=2, pens=4, floor=1.15, cab_length=2.5, cab_height=3.5, front=3.3, kingpin=11.2,
+                                                               cab_build=stock_cab("livery_green")),
+     "1980", cargo_m3=95.0, cargo_t=24.0, empty=17.5, gross=42.5, power_kw=400)
+road("oc-stock-truck", "Stock truck", "A four-axle truck with a two-deck aluminium stock crate, collecting cattle from New Zealand's farms for the works, 11 tonnes.",
+     "livestock-lorry", "other", 90, ev.livestock_rigid(L=10.2, W=2.5, H=4.25, liv=CRATE, decks=2, pens=3, floor=1.15, cab_length=2.3, cab_height=3.1,
+                                                        axles=(-5.1 + 1.5, -5.1 + 2.85, 5.1 - 3.1, 5.1 - 1.3), cab_build=stock_cab("livery_red")),
+     "1985", cargo_m3=56.0, cargo_t=11.0, empty=14.0, gross=27.0, power_kw=300, axles=4, turn=10.5)
 road("oc-refuse-truck", "Refuse lorry, Oceania", "A three-axle side-loader with a lifting arm for the wheelie bins.", "refuse-truck", "refuse", 80, refuse_truck, "1990")
 road("oc-fire-tanker", "Bushfire tanker", "A four-wheel-drive crew-cab tanker with 3 000 litres, for rural brigades.", "fire-engine", "fire", 100, fire_tanker, "1980", cargo_m3=3.0)
 road("oc-police-car", "Highway patrol car", "A saloon in chequered patrol markings with a light bar.", "police-car", "police", 210, police_car, "1985")
@@ -1610,19 +1652,21 @@ def write_pack(out, listing):
 
 
 KITS = {
-    "au": dict(name="Australia", countries=["AU"], culture="au", picture="queenslander", code="AUD", symbol="$", scale=1.65,
+    "au": dict(name="Australia", countries=["AU", "NF"],  # Norfolk Island is Australia's and uses its money (#1713)
+               culture="au", picture="queenslander", code="AUD", symbol="$", scale=1.65,
                note="Australia: metric units, left-hand traffic, white centre lines, Australian buildings, vehicles and names."),
     "nz": dict(name="New Zealand", countries=["NZ"], culture="nz", picture="weatherboard-bungalow", code="NZD", symbol="$", scale=1.85,
                note="New Zealand: metric units, left-hand traffic, white centre lines, weatherboard and villa buildings, and New Zealand names."),
-    "pacific": dict(name="Pacific islands", countries=["FJ", "PG", "WS", "TO", "SB", "KI", "TV", "NR", "VU", "CK", "NU", "PW", "FM", "MH"],
+    "pacific": dict(name="Pacific islands", countries=["FJ", "PG", "WS", "TO", "SB", "KI", "TV", "NR", "VU", "CK", "NU", "PW", "FM", "MH", "TK", "PN"],
                     culture="pacific", picture="pacific-fale", code="FJD", symbol="$", scale=2.4,
                     note="The Pacific islands: metric units, one money (the Fiji dollar) for them all, Pacific buildings, vehicles and names."),
 }
-# Left-hand traffic in the countries of each kit (Vanuatu, Palau, Micronesia and the Marshalls keep right: their kit keys are the one sides left below).
-LEFT = {"au": "left", "nz": "left", "pacific": "left"}
+# Every kit keeps left; these of its countries keep right (#1503): Vanuatu, Palau, Micronesia and the Marshall Islands.
+RIGHT = {"pacific": ["VU", "PW", "FM", "MH"]}
 
 
 def kit_text(kid, k):
+    right = "traffic_exceptions = [" + ", ".join(quote(c) for c in RIGHT[kid]) + "]   # these keep right\n" if kid in RIGHT else ""
     models = ("[models]\n"
               f'lamp = "{PACK_ID}/street-lamp-bracket"\n'
               f'distribution_pole = "{PACK_ID}/power-pole-transformer"\n')
@@ -1635,7 +1679,7 @@ def kit_text(kid, k):
             'buildings = "Oceania"\n'
             'region = "oceania"\n'
             f'picture = "{PACK_ID}/{k["picture"]}"\n'
-            f'traffic = "{LEFT[kid]}"\n'
+            'traffic = "left"\n' + right +
             f'packages = ["{PACK_ID}", "core.europe-signs", "core.vehicles-trams"]\n'
             "\n[markings]\n"
             'centre_colour = "white"\n'

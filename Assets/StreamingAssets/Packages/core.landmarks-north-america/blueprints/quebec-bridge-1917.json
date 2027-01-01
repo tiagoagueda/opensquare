@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Quebec Bridge (1917)",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Quebec Bridge (1917)", "unique": true, "location": {"latitude": 46.745724, "longitude": -71.2880008, "osm": "way/487189031"}, "since": "1917-12", "build_price_eur": 250000000, "rebuild_price_eur": 250000000},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-america/quebec-bridge-1917", "at": {"latitude": 46.745724, "longitude": -71.2880008, "heading_deg": 337.66}}
+  ]
+}

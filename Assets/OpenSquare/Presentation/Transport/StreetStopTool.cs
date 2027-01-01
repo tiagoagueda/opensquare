@@ -268,8 +268,11 @@ namespace OpenSquare.Presentation.Transport
             else
             {
                 quote.CostCents = Core.GameSession.IsScenarioEditor ? 0 : m_Plan.CostCents;
-                // TRANSLATORS: By the cursor while drawing a street stop (#1401). {0} is the stop's form (at the kerb, a boarding cape, an island, a median); {1} its length; {2} how many buses or trams stand at it at once
-                string note = Translations.T("{0}, {1} long, {2} at once", StreetStopLayouts.Name(m_Plan.Layout), Core.Setup.DisplayUnits.Length(m_Plan.Length), m_Plan.Berths);
+                string note = StreetStopBuses.OneRow(m_Plan.Layout, m_Plan.Serves)
+                    // TRANSLATORS: By the cursor while drawing a tram stop whose vehicles stand one behind the other (#1611). {0} is the stop's form (a boarding cape, an island); {1} its length; {2} how many of the longest trams stand at it at once: more vehicles do where they are shorter, such as buses
+                    ? Translations.T("{0}, {1} long, at least {2} at once", StreetStopLayouts.Name(m_Plan.Layout), Core.Setup.DisplayUnits.Length(m_Plan.Length), m_Plan.Berths)
+                    // TRANSLATORS: By the cursor while drawing a street stop (#1401). {0} is the stop's form (at the kerb, a boarding cape, an island, a median); {1} its length; {2} how many buses or trams stand at it at once
+                    : Translations.T("{0}, {1} long, {2} at once", StreetStopLayouts.Name(m_Plan.Layout), Core.Setup.DisplayUnits.Length(m_Plan.Length), m_Plan.Berths);
                 // TRANSLATORS: By the cursor while drawing a street stop over an old one (#1404): the old stop is drawn again and keeps its lines.
                 if (m_Redraws != Entity.Null) note += "\n" + Translations.T("Draws the old stop again: its lines keep it.");
                 // TRANSLATORS: By the cursor while drawing a street stop (#1403, C9): the pavement is too narrow for its ramps, so it is brought out over the parking lane.

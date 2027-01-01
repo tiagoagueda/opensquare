@@ -82,24 +82,32 @@ namespace OpenSquare.Tests
             public ulong Tick;
             public bool Closed;
 
-            public Site(List<World> worlds)
+            /// <summary>How many times as fast as the traffic the calendar runs (#1694): a day an hour.</summary>
+            public int Pace = 24;
+
+            /// <param name="flags">Those of its ramp, and of its lorry park unless <paramref name="parkFlags"/> says otherwise.</param>
+            public Site(List<World> worlds, PlaceFlags flags = PlaceFlags.None, PlaceFlags? parkFlags = null)
             {
                 m_Worlds = worlds;
-                m_Work = Terminal(1, Gate, 210f, Place(LoadingPlaceKind.RollingRoadRamp));
+                m_Work = Terminal(1, Gate, 210f, Place(LoadingPlaceKind.RollingRoadRamp, 1, flags));
                 m_Work.Key = Yard;
                 TerminalTrack track = m_Work.Tracks[0];
                 track.HasPlace = false;
                 track.HasRamp = true;
                 m_Work.Tracks[0] = track;
-                m_Work.Stores.Add(new TerminalStore { Kind = FreightStorageKind.LorryPark, Bays = 8 });
+                m_Work.Stores.Add(new TerminalStore { Kind = FreightStorageKind.LorryPark, Bays = 8, Flags = parkFlags ?? flags });
                 m_Train = RollingRoadLines.Train(AssetCatalog.Current, new YardTrack(RailRules.StandardGaugeMm, false, false), m_Work, FreightTrackRules.Current, null);
                 Assert.That(m_Train, Is.Not.Null, "a train for lorries");
                 m_Figures = RollingRoadLines.Figures(AssetCatalog.Current, m_Work, m_Train, ShuttleRules.Default);
-                Carrier = new TrafficFreightCarrier(() => Sim, () => Tick);
+                Carrier = new TrafficFreightCarrier(() => Sim, () => Tick) { Calendar = () => (Tick, (long)Tick * Pace * 1_000 / Second, Pace * 1_000 / Second) };
                 var driving = new TrafficTravelTimes(() => Sim);
                 // As TrafficSystem asks it, with the good given here, and a minute to load and unload where by hand it takes hours.
-                Carrier.RollingRoad = (s, vehicle, _, now) => Shuttles.TakeRollingRoad(s.Id, vehicle, 60f, Load, s.FromFirm < 0 ? s.To : s.From, s.FromFirm < 0 ? s.From : s.To,
-                    s.FromFirm < 0 ? FreightDirection.Import : FreightDirection.Export, driving, now);
+                Carrier.RollingRoad = (lorry, now) =>
+                {
+                    lorry.Good = Load;
+                    lorry.LoadSeconds = lorry.UnloadSeconds = 30f;
+                    return Shuttles.TakeRollingRoad(lorry, driving, now);
+                };
                 Shuttles = NewWorld();
                 Build(true);
                 // The shuttles know the line once they have seen it.
@@ -114,7 +122,9 @@ namespace OpenSquare.Tests
             {
                 var world = new World("Rolling road " + m_Worlds.Count);
                 m_Worlds.Add(world);
-                return world.GetOrCreateSystemManaged<CarShuttleSystem>();
+                CarShuttleSystem shuttles = world.GetOrCreateSystemManaged<CarShuttleSystem>();
+                shuttles.Journeys.GoodOf = _ => Load; // the economy's answer in the game
+                return shuttles;
             }
 
             static OpenSquare.Core.Traffic.TrafficNetwork Network()
@@ -157,8 +167,20 @@ namespace OpenSquare.Tests
                 if (withLine) Assert.That(Service.Lines.Count, Is.EqualTo(1), "the train finds its way");
                 Shuttles.SetRollingRoads(!withLine ? null : new[]
                 {
-                    (new RollingRoadSite { Line = number, Gate = Gate, RailwayEnd = new MapPoint((int)EdgeAt.x, (int)EdgeAt.y) }, m_Figures),
+                    (new RollingRoadSite { Line = number, Gate = Gate, RailwayEnd = new MapPoint((int)EdgeAt.x, (int)EdgeAt.y), DangerousGoods = m_Work.RollingRoadTakesDangerous }, m_Figures),
                 });
+            }
+
+            /// <summary>The switch on the terminal's card (#1695): the mark for dangerous goods goes off its ramp and its lorry park.</summary>
+            public void MarkOff()
+            {
+                TerminalPlace ramp = m_Work.Places[0];
+                ramp.Flags &= ~PlaceFlags.DangerousGoods;
+                m_Work.Places[0] = ramp;
+                TerminalStore park = m_Work.Stores[0];
+                park.Flags &= ~PlaceFlags.DangerousGoods;
+                m_Work.Stores[0] = park;
+                Build(true);
             }
 
             public Shipment Send(long id, bool import, long kg = 50_000, int link = 5)
@@ -238,6 +260,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AtAMonthAnHourSeveralShipmentsShareAPlaceAndEachIsDeliveredOnce([Values] bool import, [Values] bool saved)
+        {
+            var site = new Site(m_Worlds) { Pace = 720 };
+            for (long id = 1; id <= 10; id++) site.Send(id, import);
+            Assert.That(site.Shuttles.Journeys.Journeys.Values.Select(j => j.Loads.Count), Is.EqualTo(new[] { 20 }), "twenty lorries, one drawn");
+            Assert.That(site.Shuttles.Journeys.Journeys.Values.Single().LoadKg, Is.EqualTo(500_000L));
+            if (saved)
+            {
+                site.SaveAndLoad();
+                site.Run(2);
+                site.Send(11, import);
+                Assert.That(site.Shuttles.Journeys.Journeys.Values.Select(j => j.Loads.Count), Is.EqualTo(new[] { 22 }), "after the load too");
+            }
+
+            site.RunUntil(() => site.Line.Runs.Sum(r => r.Aboard) == 1, 480, "it is aboard");
+            site.Send(12, import);
+            Assert.That(site.Shuttles.Journeys.Journeys.Count, Is.EqualTo(2), "nobody joins one aboard");
+            site.RunUntil(() => site.Delivered.Contains(12L), 960, "all are delivered");
+            site.Run(600);
+            Assert.That(site.Delivered, Is.EquivalentTo(Enumerable.Range(1, saved ? 11 : 10).Select(i => (long)i).Append(12L)), "each once");
+            Assert.That(site.Shuttles.Journeys.Journeys, Is.Empty);
+            Assert.That(site.Line.Stranded, Is.Zero);
+        }
+
+        [Test]
         public void ASaveHalfWayLosesAndDoublesNothing([Values] bool import)
         {
             var site = new Site(m_Worlds);
@@ -313,6 +360,62 @@ namespace OpenSquare.Tests
             Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.Zero, "from the port, not from beyond the map");
             site.Send(4, true);
             Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(2));
+        }
+
+        /// <summary>The profiles of the lorries driving to or from the train now.</summary>
+        static List<AgentProfile> Driving(Site site) => site.Shuttles.Journeys.Journeys.Values.Where(j => j.Agent >= 0).Select(j => site.Sim.Agents[j.Agent].Profile).ToList();
+
+        [Test]
+        public void TankLorriesRideWhereRampAndLorryParkTakeDangerousGoods([Values] bool import, [Values] bool saved)
+        {
+            var site = new Site(m_Worlds, PlaceFlags.DangerousGoods) { Load = Good("fuel") };
+            site.Send(1, import);
+            Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(2));
+            if (!import) Assert.That(Driving(site).All(p => (p.Class & OpenSquare.Core.Traffic.DangerousGoodsClasses.Of(Good("fuel").Adr)) != 0), Is.True, "they keep out of tunnels on the way");
+            site.RunUntil(() => site.Line.Runs.Sum(r => r.Aboard) == 2, 480, "both are aboard");
+            if (saved) site.SaveAndLoad();
+            if (import)
+            {
+                site.RunUntil(() => Driving(site).Count > 0, 480, "they drive off");
+                Assert.That(Driving(site).All(p => (p.Class & OpenSquare.Core.Traffic.DangerousGoodsClasses.Of(Good("fuel").Adr)) != 0), Is.True, "and on the way from the train, after a load too");
+            }
+
+            site.RunUntil(() => site.Delivered.Count > 0, 480, "it is delivered");
+            site.Run(600);
+            Assert.That(site.Delivered, Is.EqualTo(new[] { 1L }), "once");
+            Assert.That(site.Line.Stranded, Is.Zero);
+        }
+
+        [Test]
+        public void LorriesWithDangerousGoodsOnTheirWayStillRideWhenTheMarkGoesOff([Values] bool import)
+        {
+            var site = new Site(m_Worlds, PlaceFlags.DangerousGoods) { Load = Good("fuel") };
+            site.Send(1, import);
+            Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(2));
+            site.MarkOff();
+            site.Send(2, import);
+            Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(2), "the next ones drive");
+            site.RunUntil(() => site.Delivered.Contains(1L), 480, "those on the way rode");
+            Assert.That((site.Line.Boarded, site.Line.DrivenOff, site.Line.Stranded), Is.EqualTo((2L, 2L, 0L)));
+            site.Run(600);
+            Assert.That(site.Delivered.Count(d => d == 1L), Is.EqualTo(1), "once");
+        }
+
+        [Test]
+        public void DangerousGoodsDriveWhereOneFlagIsMissingAndExplosivesAlways([Values] bool import)
+        {
+            var ramp = new Site(m_Worlds, PlaceFlags.DangerousGoods, PlaceFlags.None) { Load = Good("fuel") };
+            ramp.Send(1, import);
+            Assert.That(ramp.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.Zero, "only the ramp takes them");
+            var park = new Site(m_Worlds, PlaceFlags.None, PlaceFlags.DangerousGoods) { Load = Good("fuel") };
+            park.Send(1, import);
+            Assert.That(park.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.Zero, "only the lorry park does");
+            var both = new Site(m_Worlds, PlaceFlags.DangerousGoods) { Load = Made("bombs", CargoClass.General, UnClass.C11) };
+            both.Send(1, import);
+            Assert.That(both.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.Zero, "explosives never ride");
+            both.Load = Made("cloth", CargoClass.General);
+            both.Send(2, import);
+            Assert.That(both.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(2), "other goods as ever");
         }
     }
 }

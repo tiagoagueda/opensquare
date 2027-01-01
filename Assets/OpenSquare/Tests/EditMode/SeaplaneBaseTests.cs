@@ -501,7 +501,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(AirportPartKind.Waterlane, back.Parts[0].Kind);
             Assert.AreEqual((byte)100, (byte)AirportPartKind.Waterlane, "saved by value: these numbers are final");
             Assert.AreEqual((byte)105, (byte)AirportPartKind.FuelDock);
-            Assert.AreEqual(3, AirportPlan.FormatVersion, "format 2 is the fuel state (#1420), 3 ground handling (#1417); seaplane bases add no format of their own");
+            Assert.AreEqual(4, AirportPlan.FormatVersion, "format 2 is the fuel state (#1420), 3 ground handling (#1417), 4 air cargo (#1421); seaplane bases add no format of their own");
         }
 
         [Test]

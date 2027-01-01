@@ -475,6 +475,104 @@ namespace OpenSquare.Tests
             Assert.That(d.Receiver[0], Is.EqualTo(-1), "the water must leave somewhere: the edges are open");
         }
 
+        // The longest straight piece of any river, in cells, along the grid or across its corners.
+        static int LongestStraight(TerrainDrainage d)
+        {
+            int longest = 0;
+            foreach (DrainageRiver r in d.Rivers)
+            {
+                int run = 0, way = 0;
+                for (int k = 1; k < r.Cells.Length; k++)
+                {
+                    int step = r.Cells[k] - r.Cells[k - 1];
+                    run = step == way ? run + 1 : 1;
+                    way = step;
+                    longest = Math.Max(longest, run);
+                }
+            }
+
+            return longest;
+        }
+
+        // A plain as flat as a table, 6 km long, walled in but for the sea at one end; the hills at the other feed it.
+        static float[] Table(int w, int l)
+        {
+            var raw = new float[w * l];
+            for (int j = 0; j < l; j++)
+            for (int i = 0; i < w; i++)
+            {
+                bool wall = j < 4 || j >= l - 4;
+                raw[j * w + i] = i < 3 ? -5f : wall ? 60f : i < w - 30 ? 12f : 12f + (i - (w - 30)) * 2f + Value(i / 5f, j / 5f, 3) * 4f;
+            }
+
+            return raw;
+        }
+
+        [Test]
+        public void ARiverWindsOverFlatGroundInsteadOfFollowingTheGrid()
+        {
+            // Issue #1822: up to generator 3 it ran straight along the grid for as long as the ground was flat.
+            float[] raw = Table(200, 60);
+            DrainageOptions before = DrainageOptions.For(0.5f, 3), now = DrainageOptions.For(0.5f, 4, 7);
+            before.RiverArea = now.RiverArea = 0.4e6f;
+            Assert.That(LongestStraight(TerrainDrainage.Build(200, 60, Cell, 0f, raw, before)), Is.GreaterThan(40), "generator 3, as it was");
+            foreach (uint seed in new uint[] { 1, 2, 7, 20 })
+            {
+                now.Wander = DrainageOptions.For(0.5f, 4, seed).Wander;
+                TerrainDrainage d = TerrainDrainage.Build(200, 60, Cell, 0f, raw, now);
+                Assert.That(d.Rivers, Is.Not.Empty);
+                Assert.That(LongestStraight(d), Is.LessThan(20), "seed " + seed);
+            }
+        }
+
+        [Test]
+        public void HighGroundHasAWayDownEverywhereToo()
+        {
+            // Above 4,096 m the least rise over flat ground is less than half a float's step (issue #1822).
+            const int n = 160;
+            foreach (float lift in new[] { 0f, 4200f, 5000f })
+            foreach (uint seed in new uint[] { 1, 2, 3, 4 })
+            {
+                float[] raw = Hills(n, n, seed, 60f, 0.004f);
+                for (int c = 0; c < raw.Length; c++) raw[c] += lift + 20f;
+                DrainageOptions o = DrainageOptions.For(0.5f, 4, seed);
+                o.RiverArea = 0.4e6f;
+                TerrainDrainage d = TerrainDrainage.Build(n, n, Cell, 0f, raw, o);
+                bool OnEdge(int c) => c % n == 0 || c / n == 0 || c % n == n - 1 || c / n == n - 1;
+                int stuck = 0;
+                for (int c = 0; c < raw.Length; c++)
+                    if (d.Receiver[c] < 0 && !OnEdge(c)) stuck++;
+                Assert.That(stuck, Is.EqualTo(0), $"cells with no way down, lift {lift}, seed {seed}");
+                Assert.That(d.Rivers, Is.Not.Empty);
+                foreach (DrainageRiver r in d.Rivers)
+                    if (r.End == DrainageEnd.Edge) Assert.That(OnEdge(r.Cells[r.Cells.Length - 1]), Is.True, $"a river ends inside the map, lift {lift}, seed {seed}");
+            }
+        }
+
+        [Test]
+        public void NoSedimentFillsTheShoreOfStandingWater()
+        {
+            // Issue #1822: a bank a little over the water grew along the grid where a stream ran in.
+            int raisedBefore = 0;
+            foreach (uint seed in new uint[] { 3, 7, 12 })
+            {
+                float[] raw = Hills(128, 128, seed, 40f, 0.01f);
+                DrainageOptions dig = DrainageOptions.For(0.5f, 3);
+                dig.ErosionSteps = 0;
+                dig.LakeMinDepth = 0.5f;
+                TerrainDrainage first = TerrainDrainage.Build(128, 128, Cell, 0f, raw, dig); // the lakes before any wearing
+                TerrainDrainage before = TerrainDrainage.Build(128, 128, Cell, 0f, raw, DrainageOptions.For(0.5f, 3)), now = TerrainDrainage.Build(128, 128, Cell, 0f, raw, DrainageOptions.For(0.5f, 4, seed));
+                for (int c = 0; c < raw.Length; c++)
+                {
+                    if (first.LakeOf[c] < 0) continue;
+                    if (before.CorrectionOf(c) > 0.5f) raisedBefore++;
+                    Assert.That(now.CorrectionOf(c), Is.LessThan(0.3f), $"seed {seed}, cell {c}");
+                }
+            }
+
+            Assert.That(raisedBefore, Is.GreaterThan(50), "generator 3, as it was");
+        }
+
         [Test]
         public void ABadGridIsRefused()
         {

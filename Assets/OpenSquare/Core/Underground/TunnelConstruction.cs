@@ -97,6 +97,7 @@ namespace OpenSquare.Core.Underground
                 DigMethod.TunnelBoring => rates.TunnelBoringSetupDays,
                 DigMethod.DrillAndBlast => rates.DrillAndBlastSetupDays,
                 DigMethod.ImmersedTube => rates.ImmersedSetupDays,
+                DigMethod.Floating => rates.FloatingSetupDays,
                 _ => 0,
             };
         }

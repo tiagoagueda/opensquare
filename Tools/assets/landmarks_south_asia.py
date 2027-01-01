@@ -19,15 +19,16 @@ everything "stylised" or "estimated" is in no source). Geometry (lengths, positi
   1067519232 and 995047310 and the southbound ways 995047311, 1067519237 and 995047314. Along the whole bridge the railway runs
   between the two carriageways, 4.5 to 8.9 m from each, the carriageways 12 to 15 m apart: the road on the upper deck, two lanes
   each way, and the railway on the lower deck, one track, 1676 mm, not electrified, at every point checked from end to end. The
-  main bridge is the stretch of the two carriageways' main ways, 1067519232 (5 985 m) and 1067519237 (5 977 m), between their
-  ends 14.8 and 12.4 m apart; the ways either side (550513468, 995047310, 995047311, 995047314) and the Padma Bridge Rail Link's
-  viaducts, where the railway leaves the road, are the approaches: they are not built, and are left to be snapped to the deck
-  ends in the game (#925). The length is OSM's, not Wikidata's 6 150 m: the alignment is the middle line between the two main ways,
-  sampled at 25 points from their southern ends to their northern (5 979.9 m along it, 5 966 m on the chord, a line that bends
-  about 100 m off its chord); it is built in three pieces of 14, 13 and 14 spans from the southern end, each drawn along the line in its own
+  main bridge is 41 spans of 150 m, 6 150 m in all, between the transition piers P42 (south) and P1 (north), where the road's and the
+  railway's viaducts begin (Wikidata, the project's own figures and e-mosty 4/2022): OSM's two main ways, 1067519232 and 1067519237,
+  are 74 m short of P1 and 120 m short of P42, so the line follows the ways either side (995047310 and 995047311, 550513468 and
+  995047314) up to the two piers, whose places were checked on aerial pictures: 6 150 m from one to the other. The viaducts, where the
+  railway leaves the road, are the approaches: they are not built, and are left to be snapped to the deck ends in the game (#925).
+  The alignment is the middle line between the ways, a line that bends about 100 m off its chord; it is built in three pieces of
+  14, 13 and 14 spans from the southern end, the piers at the joins with the middle one, each drawn along the line in its own
   frame (see "Pieces along a line" below), sea datum ([structure] datum = "sea", the river's water taken as sea level, an estimate).
-  The railway's speed is OSM's maxspeed (120 km/h); the road has none in OSM and keeps the motorway preset's. Estimated: the number
-  of spans (41, equal, 145.9 m), the road's level (26 m above the water, flat), the steel truss (12 m deep, its planes 12.4 m apart,
+  The railway's speed is OSM's maxspeed (120 km/h); the road has none in OSM and keeps the motorway preset's. Estimated: the
+  road's level (26 m above the water, flat), the steel truss (12 m deep, its planes 12.4 m apart,
   panels of 15 m), the rails' level (11 m under the road), the piers (two columns on a pile cap) and the road deck's edges at the
   18.18 m of Wikidata. Symmetric about its axis except for the bend: drawn in real axes and mirrored for the game.
 - Boudhanath, Kathmandu (Wikidata Q889902: 36 m high, no date; read on 23 December 2026, as OSM's here). OSM: the ring wall
@@ -166,7 +167,7 @@ class Curve:
         fw, rt = (math.sin(h), math.cos(h)), (math.cos(h), -math.sin(h))
         self.chord = distance(p0, p1)
         self.mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
-        self.span = s1 - s0
+        self.s0, self.span = s0, s1 - s0
         pts = [(s0, p0)] + [(c, p) for p, c in zip(align.pts, align.cum) if s0 < c < s1] + [(s1, p1)]
         self.ts, self.xz = [], []
         for c, p in pts:
@@ -230,18 +231,18 @@ def register_piece(pid, name, description, real_name, osm, curve, build_real, ta
 # =============================================================================
 
 PADMA_ID = "padma-bridge"
-# The middle line between the two main carriageways (OSM ways 1067519232 and 1067519237, see above), from the southern end to
-# the northern, in 24 equal steps along the northbound way.
+# The middle line between the two carriageways (OSM ways 1067519232 and 1067519237, and the ways either side of them, see above),
+# from the southern transition pier, P42, to the northern, P1.
 PADMA_LINE = Alignment([
-    (23.4167564, 90.2595236), (23.4188926, 90.2600905), (23.4211062, 90.2605031), (23.4233440, 90.2607168),
+    (23.4157340, 90.2591363), (23.4164000, 90.2593893), (23.4170000, 90.2595950), (23.4180000, 90.2598755), (23.4188926, 90.2600905), (23.4211062, 90.2605031), (23.4233440, 90.2607168),
     (23.4255887, 90.2607830), (23.4278309, 90.2608314), (23.4300727, 90.2608775), (23.4323147, 90.2609351),
     (23.4345578, 90.2609828), (23.4368001, 90.2610292), (23.4390424, 90.2610756), (23.4412843, 90.2611242),
     (23.4435267, 90.2611741), (23.4457673, 90.2612328), (23.4480077, 90.2613349), (23.4502453, 90.2614751),
     (23.4524815, 90.2616476), (23.4547141, 90.2618630), (23.4569451, 90.2621123), (23.4591709, 90.2623969),
     (23.4613914, 90.2627287), (23.4636071, 90.2631034), (23.4658167, 90.2635158), (23.4680229, 90.2639513),
-    (23.4702210, 90.2644316)])
-PD_SPANS = 41                                  # equal spans (estimate)
-PD_SPAN = PADMA_LINE.length / PD_SPANS
+    (23.4702210, 90.2644316), (23.4708709, 90.2645879)])
+PD_SPANS = 41                                  # of 150 m, on 42 piers (Padma Multipurpose Bridge project; e-mosty 4/2022)
+PD_SPAN = PADMA_LINE.length / PD_SPANS         # 150.6 in PER_DEGREE's metres, which are that much shorter here than the ground's
 PD_ROAD = 26.0                                 # the road above the water (estimate)
 PD_TOP = PD_ROAD - 1.0                         # the truss's top chord, under the road slab
 PD_BOT = PD_ROAD - 13.0                        # its bottom chord: 12 m deep (estimate)
@@ -251,6 +252,12 @@ PD_TRUSS = 6.2                                 # the truss planes either side of
 PD_PANELS = 10                                 # panels of a span
 PD_PIECES = [(0, 14, "padma-bridge-south", "southern stretch"), (14, 27, PADMA_ID, "middle stretch"),
              (27, PD_SPANS, "padma-bridge-north", "northern stretch")]
+
+
+def padma_piers(n_spans, c):
+    """The piers a piece draws: all of its own; one where two pieces join is the middle stretch's (#1705)."""
+    first, last = c.s0 < 1.0, c.s0 + c.span > PADMA_LINE.length - 1.0
+    return range(1 if last else 0, n_spans if first else n_spans + 1)
 
 
 def padma_build(m, c):
@@ -280,7 +287,7 @@ def padma_build(m, c):
             m.beam("paint_grey", c.at(t, u, PD_BOT), c.at(t, u, PD_TOP), 0.7)
         m.beam("paint_grey", c.at(t, -PD_TRUSS, PD_BOT), c.at(t, PD_TRUSS, PD_BOT), 0.8)
     # the piers: a pile cap at the water, two columns and a crosshead under the truss
-    for j in range(n_spans + 1):
+    for j in padma_piers(n_spans, c):
         t = j * c.span / n_spans
         x, _, z = c.at(t, 0.0, 0.0)
         deg = c.deg(t)
@@ -294,7 +301,7 @@ def padma_build(m, c):
 def padma_tables(at, c):
     n_spans = int(round(c.span / PD_SPAN))
     solids = []
-    for j in range(n_spans + 1):
+    for j in padma_piers(n_spans, c):
         x, _, z = c.at(j * c.span / n_spans, 0.0, 0.0)
         gx, gz = at(x, z)
         solids.append((gx, gz, 9.0, 9.0, PD_BOT - 0.6))
@@ -339,8 +346,8 @@ def padma_register():
         name = "Padma Bridge" if pid == PADMA_ID else f"Padma Bridge, {what}"
         register_piece(
             pid, name,
-            f"The {what} of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs "
-            f"{s0:.0f} to {s1:.0f} m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga "
+            f"The {what} of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs "
+            f"{j0 * 150} to {j1 * 150} m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga "
             "expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end.",
             "Padma Bridge", "way/821981466", Curve(PADMA_LINE, s0, s1), padma_build, padma_tables,
             dict(rail_speed_kmh=120, datum="sea"))

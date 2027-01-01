@@ -172,6 +172,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The road segment (its persistent id) whose cutting or embankment this wall holds (issue #571); 0 for none. It comes down with the road.</summary>
         public ulong RoadId;
 
+        /// <summary>The building (its persistent id) whose pad a developer's wall holds (issue #1810); 0 for none, or one from before it was kept. It comes down with the building.</summary>
+        public ulong BuildingId;
+
         /// <summary>The top at point <paramref name="k"/> of the line.</summary>
         public float TopAt(int k) => Tops != null && k >= 0 && k < Tops.Length ? Tops[k] : TopY;
 
@@ -712,13 +715,20 @@ namespace OpenSquare.Core.Terrain
         // 5: canals' gates, breach and overtopping (#569).
         // 6: each lock's chambers (staircases), damage and flood time (#842).
         // 10: fine terrain restoration records by detail block, in half-metres (#1084).
-        const byte FormatVersion = 10;
+        // 11: the building each pad wall holds (#1810).
+        const byte FormatVersion = 11;
 
         readonly List<WaterWall> m_Walls = new List<WaterWall>();
         readonly List<WaterCanal> m_Canals = new List<WaterCanal>();
         readonly List<HighWater> m_HighWaters = new List<HighWater>();
         readonly List<WaterworksEvent> m_Events = new List<WaterworksEvent>();
         int m_NextId = 1, m_NextHighWater = 1;
+
+        /// <summary>The number the next wall or canal gets: those there now have lower ones.</summary>
+        public int NextWorkId => m_NextId;
+
+        // One put back by an undo gets the number it had, when nothing else has it.
+        int IdFor(int had) => had > 0 && had < m_NextId && Wall(had) == null && Canal(had) == null ? had : m_NextId++;
 
         // Road segments (persistent ids) built with retaining walls instead of slopes (#571): widened, they get walls again.
         readonly SortedSet<ulong> m_WalledRoads = new SortedSet<ulong>();
@@ -878,6 +888,15 @@ namespace OpenSquare.Core.Terrain
             }
 
             float cell = g.CellSize;
+            float reach = kind == WallKind.Levee ? WaterworksDesign.LeveeCrestWidthM * 0.5f + WaterworksDesign.LeveeSlope * WaterworksDesign.MaxLeveeHeightM
+                : kind == WallKind.FloodWall ? 0f
+                : !float.IsNaN(bandM) ? bandM : kind == WallKind.Quay ? WaterworksDesign.DefaultBerthWidthM : WaterworksDesign.DefaultBandM;
+            if (reach > WorksLimits.MaxBandM || !WorksLimits.FitsCells(plan.LengthM, reach, cell))
+            {
+                plan.Reason = Translations.Mark("That wall would move too much ground at once: build it in shorter pieces.");
+                return plan;
+            }
+
             switch (kind)
             {
                 case WallKind.Retaining:
@@ -1158,12 +1177,12 @@ namespace OpenSquare.Core.Terrain
         /// graded already (a road's or a pad's, #571), and
         /// <paramref name="privateWall"/> marks a developer's wall.
         /// </summary>
-        public WaterWall BuildWall(WallPlan plan, IPitGround g, long nowMs, bool stateOwned, bool privateWall)
+        public WaterWall BuildWall(WallPlan plan, IPitGround g, long nowMs, bool stateOwned, bool privateWall, int had = 0)
         {
             if (plan == null || plan.Reason != null) throw new ArgumentException("The wall's plan was refused", nameof(plan));
             var wall = new WaterWall
             {
-                Id = m_NextId++,
+                Id = IdFor(had),
                 Kind = plan.Kind,
                 Type = plan.Type,
                 Xs = plan.Xs,
@@ -1189,6 +1208,7 @@ namespace OpenSquare.Core.Terrain
 
             if (g != null) GradeWall(wall.Id, plan, g);
             m_Walls.Add(wall);
+            if (had > 0) m_Walls.Sort((a, b) => a.Id.CompareTo(b.Id)); // in the order a loaded game has them
             if (wall.HoldsWater) RefreshCrests(g?.Water);
             return wall;
         }
@@ -1394,6 +1414,31 @@ namespace OpenSquare.Core.Terrain
         {
             if (forget) MarkWalledRoad(roadId, false);
             return roadId == 0 ? 0 : m_Walls.RemoveAll(w => w.RoadId == roadId);
+        }
+
+        /// <summary>Takes the walls of a building's pad away with the building (issue #1810). Returns how many went.</summary>
+        public int RemoveBuildingWalls(ulong buildingId) =>
+            buildingId == 0 ? 0 : m_Walls.RemoveAll(w => w.Private && w.BuildingId == buildingId);
+
+        /// <summary>
+        /// Keeps the developers' walls to the buildings that stand (issue
+        /// #1810): one with no building noted (an older save's) goes to the one
+        /// whose plot's edge it runs along (<paramref name="ownerAt"/>, from the
+        /// wall's two ends, in the order that has the pad it holds, its low
+        /// side, on the right; 0 for none), and those whose building
+        /// is gone (<paramref name="stands"/>) are taken away. Returns how many went.
+        /// </summary>
+        public int KeepBuildingWalls(Func<ulong, bool> stands, Func<(float x, float z), (float x, float z), ulong> ownerAt)
+        {
+            foreach (WaterWall w in m_Walls)
+            {
+                if (!w.Private || w.BuildingId != 0) continue;
+                int last = Math.Min(w.Xs.Length, w.Zs.Length) - 1;
+                int from = w.HighSideLeft ? 0 : last;
+                if (last >= 1) w.BuildingId = ownerAt((w.Xs[from], w.Zs[from]), (w.Xs[last - from], w.Zs[last - from]));
+            }
+
+            return m_Walls.RemoveAll(w => w.Private && (w.BuildingId == 0 || !stands(w.BuildingId)));
         }
 
         /// <summary>
@@ -1625,6 +1670,12 @@ namespace OpenSquare.Core.Terrain
             }
 
             float cell = g.CellSize;
+            if (!WorksLimits.FitsCells(plan.LengthM, Max(plan.Widths) * 0.5f, cell))
+            {
+                plan.Reason = Translations.Mark("That canal would move too much ground at once: dig it in shorter pieces.");
+                return plan;
+            }
+
             float[] along = WorksLine.Cumulative(xs, zs);
 
             // The level along the line: pounds, and locks or weirs between them.
@@ -1833,12 +1884,12 @@ namespace OpenSquare.Core.Terrain
         /// writes the ground, then fills each pound as a <see cref="WaterBodyKind.Canal"/>
         /// body held in by its banks and gates. Returns it.
         /// </summary>
-        public WaterCanal BuildCanal(CanalPlan plan, IPitGround g, long nowMs, bool stateOwned)
+        public WaterCanal BuildCanal(CanalPlan plan, IPitGround g, long nowMs, bool stateOwned, int had = 0)
         {
             if (plan == null || plan.Reason != null) throw new ArgumentException("The canal's plan was refused", nameof(plan));
             var canal = new WaterCanal
             {
-                Id = m_NextId++,
+                Id = IdFor(had),
                 Xs = plan.Xs,
                 Zs = plan.Zs,
                 Widths = plan.Widths,
@@ -1857,6 +1908,7 @@ namespace OpenSquare.Core.Terrain
             GradeCanal(canal.Id, plan, g);
             FillPounds(canal, plan, g.Water);
             m_Canals.Add(canal);
+            if (had > 0) m_Canals.Sort((a, b) => a.Id.CompareTo(b.Id));
             return canal;
         }
 
@@ -1921,6 +1973,13 @@ namespace OpenSquare.Core.Terrain
             {
                 // TRANSLATORS: A text in the waterworks. {0} is a height; {1} is a height
                 plan.Reason = Translations.T("Too narrow or too shallow for boats: make it at least {0} wide and {1} deep.", Setup.DisplayUnits.Height(4), Setup.DisplayUnits.Height(0.8));
+                return plan;
+            }
+
+            // As a new canal (issue #1810), but one already that wide may always be made narrower or deeper.
+            if (Max(plan.Widths) > Max(canal.Widths) && !WorksLimits.FitsCells(plan.LengthM, Max(plan.Widths) * 0.5f, g.CellSize))
+            {
+                plan.Reason = Translations.Mark("That canal would move too much ground at once: dig it in shorter pieces.");
                 return plan;
             }
 
@@ -2640,6 +2699,7 @@ namespace OpenSquare.Core.Terrain
                 if (x.Feet != null) WriteFloats(w, x.Feet);
                 w.Write(x.Private);
                 w.Write(x.RoadId);
+                w.Write(x.BuildingId);
             }
 
             w.Write(m_Canals.Count);
@@ -2793,6 +2853,7 @@ namespace OpenSquare.Core.Terrain
                     if (r.ReadBoolean()) x.Feet = ReadFloats(r);
                     x.Private = r.ReadBoolean();
                     if (version >= 3) x.RoadId = r.ReadUInt64();
+                    if (version >= 11) x.BuildingId = r.ReadUInt64();
                 }
 
                 m_Walls.Add(x);
@@ -3084,7 +3145,17 @@ namespace OpenSquare.Core.Terrain
                 for (int j = j0; j <= j1; j++)
                 {
                     float z = minZ + j * cell;
-                    for (int i = i0; i <= i1; i++)
+
+                    // Only the samples of this row the strip along the segment crosses, not its whole box (issue #1810).
+                    int from = i0, to = i1;
+                    if (Math.Abs(dz) > 1e-3f)
+                    {
+                        double middle = ax + (z - az) / (double)dz * dx, half = reach * len / Math.Abs((double)dz) + cell;
+                        from = (int)Math.Max(i0, Math.Floor((middle - half - minX) / cell));
+                        to = (int)Math.Min(i1, Math.Ceiling((middle + half - minX) / cell));
+                    }
+
+                    for (int i = from; i <= to; i++)
                     {
                         float x = minX + i * cell;
                         double t = len2 > 0 ? Math.Max(0, Math.Min(1, ((x - ax) * (double)dx + (z - az) * (double)dz) / len2)) : 0;

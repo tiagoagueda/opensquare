@@ -202,11 +202,16 @@
 /* A picture that came (DockPictures) covers the pictogram; categories and tabs use it too. */
 .os-dock-picture { position: absolute; left: 4px; right: 4px; top: 4px; bottom: 4px; -unity-background-scale-mode: scale-to-fit; }
 .os-dock-pictured > .os-icon { display: none; }
-.os-dock-card { flex-shrink: 0; max-width: 360px; margin-left: 8px; padding: 4px 8px; border-radius: 10px; background-color: var(--os-panel-2); }
+/* A width of its own, and rows of a name and its buttons that do not wrap (only the buttons do): sized by their contents, the last
+   button wrapped where widths round up, after the row's height was settled for one line, onto the next row (#1703). */
+.os-dock-card { flex-shrink: 0; width: 360px; margin-left: 8px; padding: 4px 8px; border-radius: 10px; background-color: var(--os-panel-2); }
 .os-dock-card-rows { flex-grow: 0; }
-.os-dock-option-row { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 2px 0; }
+.os-dock-option-row { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; align-items: center; padding: 2px 0; }
+.os-dock-option-row.os-dock-option-row-named { flex-wrap: nowrap; }
+/* Beside buttons a long name wraps in its own part of the row, and leaves room for four of them (over Panels.uss, which lets it fill the card). */
+.os-dock-option-row-named > .os-dock-option-name { flex-shrink: 0; max-width: 140px; }
 .os-dock-option-row.os-dock-option-row-next { border-top-width: 1px; border-color: var(--os-line); }
-.os-dock-option-controls { flex-direction: row; flex-wrap: wrap; }
+.os-dock-option-controls { flex-direction: row; flex-wrap: wrap; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .os-dock-option-name { font-size: 12px; color: var(--os-dim); margin: 0 6px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .os-dock-choice > .os-dock-option-name { min-width: 60px; }
 .os-dock-key { position: absolute; right: 3px; top: 1px; font-size: 9px; color: var(--os-faint); margin: 0; padding: 0; }

@@ -550,6 +550,8 @@ namespace OpenSquare.Presentation.Utilities
             if (d.Buildings + d.Roads + d.Railways + d.Facilities > 0) text += "\n" + drowned;
             if (d.FarmlandM2 + d.NaturalM2 + d.ProtectedNatureM2 + d.HeritageM2 > 0.0) text += "\n" + land;
             if (DamLossRules.ExpropriationCents(d) + DamLossRules.RelocationCents(d) + DamLossRules.CompensationCents(d) > 0) text += "\n" + bought;
+            string wood = Simulation.Zoning.WoodlandWorks.Note(d.WoodHectares, d.WoodFeeCents); // #1823
+            if (wood.Length > 0) text += "\n" + wood;
             bool state = DamSession.StateBuilds(p);
             if (!GameSession.IsScenarioEditor && !state && !GameSetup.Current.Has(Cheats.GodModeGovernment))
             {

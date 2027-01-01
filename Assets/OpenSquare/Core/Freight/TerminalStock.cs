@@ -7,7 +7,7 @@ namespace OpenSquare.Core.Freight
     /// What lies at each terminal and what is on its way there (#1363), kilograms by terminal, class and good. Worked out
     /// from the freight book and the lorries, never saved; whole numbers in a fixed order.
     /// </summary>
-    public sealed class TerminalStock
+    public sealed partial class TerminalStock
     {
         struct Load
         {
@@ -53,7 +53,22 @@ namespace OpenSquare.Core.Freight
             return i;
         }
 
-        public void Clear() => m_Entries.Clear();
+        public void Clear()
+        {
+            m_Entries.Clear();
+            m_Turns.Clear();
+        }
+
+        readonly Dictionary<long, int> m_Turns = new Dictionary<long, int>();
+
+        /// <summary>
+        /// How many times over a terminal is filled and emptied while one drawn train comes and goes (#1694): so many times its
+        /// caps count. The most of those given, for a terminal with several services.
+        /// </summary>
+        public void SetTurns(long terminal, int turns) => m_Turns[terminal] = Math.Max(TurnsOf(terminal), turns);
+
+        /// <summary>What <see cref="SetTurns"/> gave; 1 where nothing did.</summary>
+        public int TurnsOf(long terminal) => m_Turns.TryGetValue(terminal, out int turns) ? Math.Max(1, turns) : 1;
 
         public void AddStock(long terminal, StockClass stock, string goodId, long kg) => Add(terminal, stock, goodId, kg, 0);
 
@@ -107,7 +122,8 @@ namespace OpenSquare.Core.Freight
         public long RoomKg(TerminalModel work, StockClass stock, string goodId)
         {
             if (work == null || stock == StockClass.None) return 0;
-            long cap = work.CapKg(stock, null);
+            int turns = TurnsOf(work.Key);
+            long cap = work.CapKg(stock, null) * turns;
             m_Entries.TryGetValue((work.Key, stock), out Entry e);
             m_Silos.Clear();
             long shared = cap;
@@ -115,17 +131,18 @@ namespace OpenSquare.Core.Freight
             {
                 if (!FreightStorageKinds.IsStepped(s.Kind) || !FreightStorageKinds.Keeps(s.Kind, s.Product, stock, work.Parcels)) continue;
                 m_Silos.Add(s);
-                shared -= s.CapKg;
+                shared -= s.CapKg * turns;
             }
 
             if (m_Silos.Count == 0) return Room(cap, e?.Stock ?? 0, e?.OnTheWay ?? 0);
             m_Silos.Sort((a, b) => a.Id.CompareTo(b.Id));
             goodId ??= string.Empty;
-            return Math.Max(0, Math.Min(Free(e, goodId, shared, 1), Free(e, goodId, shared, 2)));
+            return Math.Max(0, Math.Min(Free(e, goodId, shared, 1, turns), Free(e, goodId, shared, 2, turns)));
         }
 
-        // Kilograms free for a good with every store counted so many times: once for what lies there, twice with what is on its way.
-        long Free(Entry e, string good, long shared, int times)
+        // Kilograms free for a good with every store counted so many times: once for what lies there, twice with what is on its way
+        // (the shared room is counted by the terminal's turns already).
+        long Free(Entry e, string good, long shared, int times, int turns)
         {
             m_Loads.Clear();
             if (e != null)
@@ -143,13 +160,13 @@ namespace OpenSquare.Core.Freight
             foreach ((string of, long load) in m_Loads)
             {
                 long kg = load;
-                while (kg > 0 && silo < m_Silos.Count) kg -= m_Silos[silo++].CapKg * times;
+                while (kg > 0 && silo < m_Silos.Count) kg -= m_Silos[silo++].CapKg * times * turns;
                 if (kg > 0) left -= kg;
                 else if (of == good) own = -kg;
             }
 
             long free = own + Math.Max(0, left);
-            while (silo < m_Silos.Count) free += m_Silos[silo++].CapKg * times;
+            while (silo < m_Silos.Count) free += m_Silos[silo++].CapKg * times * turns;
             return free;
         }
     }

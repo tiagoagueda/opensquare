@@ -443,12 +443,17 @@ namespace OpenSquare.Core.Terrain.Layers
 
         // ---- Reading -----------------------------------------------------------------
 
-        /// <summary>The height limit over a point, world Y: the lowest surface there, or positive infinity where none reaches.</summary>
-        public float LimitAt(float x, float z)
+        /// <summary>
+        /// The height limit over a point, world Y: the lowest surface there, or positive infinity where none reaches.
+        /// <paramref name="exceptAirport"/>'s own surfaces are left out (0: none are; ids start at 1): they bind what
+        /// stands round an airport, while its own buildings have the airport's checks (issue #1703).
+        /// </summary>
+        public float LimitAt(float x, float z, ulong exceptAirport = 0)
         {
             float low = float.PositiveInfinity;
             foreach (RunwayLimit r in m_Runways)
             {
+                if (IsOf(r, exceptAirport)) continue;
                 if (Inside(r.Bounds, x, z)) low = Math.Min(low, r.LimitAt(x, z));
             }
 
@@ -460,12 +465,15 @@ namespace OpenSquare.Core.Terrain.Layers
             return low;
         }
 
-        /// <summary>What sets the limit over a point: an airport, a protected view, or nothing.</summary>
-        public HeightLimitSource SourceAt(float x, float z)
+        static bool IsOf(in RunwayLimit r, ulong airport) => airport != 0 && r.AirportId == airport;
+
+        /// <summary>What sets the limit over a point: an airport (but <paramref name="exceptAirport"/>, see <see cref="LimitAt"/>), a protected view, or nothing.</summary>
+        public HeightLimitSource SourceAt(float x, float z, ulong exceptAirport = 0)
         {
             float airport = float.PositiveInfinity, view = float.PositiveInfinity;
             foreach (RunwayLimit r in m_Runways)
             {
+                if (IsOf(r, exceptAirport)) continue;
                 if (Inside(r.Bounds, x, z)) airport = Math.Min(airport, r.LimitAt(x, z));
             }
 
@@ -483,9 +491,10 @@ namespace OpenSquare.Core.Terrain.Layers
         /// the direction it faces, and its half sizes across and along that
         /// direction), world Y; positive infinity where no surface reaches it.
         /// The surfaces are read at the corners and every
-        /// <see cref="HeightLimits.SampleStep"/> metres between.
+        /// <see cref="HeightLimits.SampleStep"/> metres between, but for
+        /// <paramref name="exceptAirport"/>'s (see <see cref="LimitAt"/>).
         /// </summary>
-        public float LowestOver(float centreX, float centreZ, float forwardX, float forwardZ, float halfAcross, float halfAlong)
+        public float LowestOver(float centreX, float centreZ, float forwardX, float forwardZ, float halfAcross, float halfAlong, ulong exceptAirport = 0)
         {
             if (IsEmpty) return float.PositiveInfinity;
             float n = (float)Math.Sqrt(forwardX * forwardX + forwardZ * forwardZ);
@@ -507,7 +516,7 @@ namespace OpenSquare.Core.Terrain.Layers
             float reachZ = Math.Abs(rightZ) * halfAcross + Math.Abs(forwardZ) * halfAlong;
             var box = new LayerArea(centreX - reachX, centreZ - reachZ, centreX + reachX, centreZ + reachZ);
             bool any = false;
-            foreach (RunwayLimit r in m_Runways) any |= Overlaps(r.Bounds, box);
+            foreach (RunwayLimit r in m_Runways) any |= !IsOf(r, exceptAirport) && Overlaps(r.Bounds, box);
             foreach (ProtectedView v in m_Views) any |= Overlaps(v.Bounds, box);
             if (!any) return float.PositiveInfinity;
 
@@ -520,7 +529,7 @@ namespace OpenSquare.Core.Terrain.Layers
                 for (int a = 0; a <= nA; a++)
                 {
                     float c = -halfAcross + 2f * halfAcross * a / nA;
-                    low = Math.Min(low, LimitAt(centreX + rightX * c + forwardX * l, centreZ + rightZ * c + forwardZ * l));
+                    low = Math.Min(low, LimitAt(centreX + rightX * c + forwardX * l, centreZ + rightZ * c + forwardZ * l, exceptAirport));
                 }
             }
 

@@ -21,7 +21,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// not in <paramref name="handled"/>; RemoveMergingTurns thins those. Tracks and walking lanes are left alone.
         /// </summary>
         static List<(NetTurn turn, int srcArm, int dstArm)> MatchRoadLanesInLine(List<(NetTurn turn, int srcArm, int dstArm)> input,
-            List<NetLane> lanes, List<ArmInfo> armList, TrafficSide side, out HashSet<long> handled)
+            List<NetLane> lanes, List<ArmInfo> armList, out HashSet<long> handled)
         {
             handled = null;
             if (armList.Count != 2)
@@ -73,7 +73,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 // Side by side: a lane that is gained or dropped goes to the kerb side unless the lane edges say otherwise.
                 // The kerb is on the right of the way of travel where traffic keeps right.
-                bool kerbHigh = side != TrafficSide.Left;
+                bool kerbHigh = srcArm.Side != TrafficSide.Left; // the drivers' own (#1729)
                 var wanted = InLineByKind(lanes, src, dst, ls, ld, kerbHigh);
                 bool all = true;
                 foreach (var (pf, pt) in wanted)

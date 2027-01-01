@@ -438,6 +438,7 @@ namespace OpenSquare.Presentation.Roads
             CollectPockets(em);
             CollectTubeDocks(em); // RoadMeshPresenter.TubeDocks.cs (#1179)
             CollectStopLooks(em); // RoadMeshPresenter.StreetStops.cs (#1550)
+            CollectDecks(em); // RoadMeshPresenter.Decks.cs (#1679)
             for (int i = 0; i < entities.Length; i++)
             {
                 View view = GetOrCreate(m_Segments, entities[i]);
@@ -449,6 +450,7 @@ namespace OpenSquare.Presentation.Roads
                 if (stops != null) pockets = unchecked(pockets * 31 + stops.Stamp);
                 pockets = unchecked(pockets * 31 + StopLooksStamp(entities[i])); // the drawn stops on it (#1550)
                 pockets = unchecked(pockets * 31 + PaintOf(em, entities[i])); // coloured stretches (#1406)
+                if (m_Decks.TryGetValue(entities[i], out OpenSquare.Core.Underground.DeckLayout decks)) pockets = unchecked(pockets * 31 + decks.Stamp); // #1679
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
                 {
                     continue;
@@ -472,6 +474,8 @@ namespace OpenSquare.Presentation.Roads
                 float trimmedLength = math.max(0.01f, s.Length - s.StartTrim - s.EndTrim);
                 bool elevated = s.Vertical.Elevates();
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
+                // No grass without daylight (#1679): a tunnel stretch's grass track and planted strips are a slab.
+                if (OpenSquare.Simulation.Underground.UndergroundTunnels.IsStretch(em, entities[i])) section = section.InTunnel();
                 TintsTo(m_Builder, em, entities[i], s, section);
                 int carriageway = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(section));
                 view.Carriageway = carriageway;
@@ -500,14 +504,31 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
 
+                if (decks != null && decks.StripCount == section.Lanes.Count)
+                {
+                    // One carriageway over the other (#1679): each along its own line, as its lanes are.
+                    m_Builder.Pockets.Clear();
+                    m_Builder.DeckGaps.Clear();
+                    m_Builder.TubeDocks.Clear();
+                    m_Builder.TintSpans.Clear();
+                    m_Builder.StopShape = null;
+                    m_Builder.AddTunnelDecks(s.Curve, s.StartT, s.EndT, section, decks);
+                    Apply(view);
+                    view.Revision = math.max(1u, s.Revision);
+                    continue;
+                }
+
                 List<RoadBridgeSpan> bridges = elevated ? RoadNetworkEditor.BridgeSpans(em, entities[i]) : null;
                 // Where pieces still overlap at a node, the main road lies on top (#1203).
                 m_Builder.SurfaceBias = SurfaceBias(section);
                 if (!elevated && RoundaboutDesign.IsRing(section))
                 {
                     // A roundabout's ring: its wedge of the island, and spiral markings where a road leaves at its end.
-                    bool roadAtEnd = em.HasBuffer<NodeSegment>(s.End) && em.GetBuffer<NodeSegment>(s.End, isReadOnly: true).Length > 2;
-                    m_Builder.AddRingSegment(s.TrimmedCurve, trimmedLength, s.Curve, section, roadAtEnd);
+                    bool back = RoundaboutDesign.RunsBack(section); // a ring turned round (#1729) is drawn the way it runs, as any other
+                    Entity end = back ? s.Start : s.End;
+                    bool roadAtEnd = em.HasBuffer<NodeSegment>(end) && em.GetBuffer<NodeSegment>(end, isReadOnly: true).Length > 2;
+                    m_Builder.AddRingSegment(back ? s.TrimmedCurve.Reversed() : s.TrimmedCurve, trimmedLength, back ? s.Curve.Reversed() : s.Curve,
+                        back ? section.Reversed() : section, roadAtEnd);
                 }
                 else
                 {
@@ -687,6 +708,7 @@ namespace OpenSquare.Presentation.Roads
                 if (newLanes || view.Revision == 0 || view.Revision != nodes[i].Revision)
                 {
                     lanes = m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int junction) ? JunctionDrawStamp.Of(m_LanesFor, junction) : 0UL;
+                    if (DecksGoOn(entities[i])) lanes = ~lanes; // drawn or not (#1679)
                 }
 
                 if (view.Revision == nodes[i].Revision && view.Revision != 0 && view.Lanes == lanes)
@@ -698,9 +720,10 @@ namespace OpenSquare.Presentation.Roads
                 DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(entities[i], isReadOnly: true);
                 bool landmarkOnly = buffer.Length > 0;
                 for (int k = 0; k < buffer.Length && landmarkOnly; k++) landmarkOnly = RoadNetworkEditor.IsLandmarkDeck(em, buffer[k].Segment);
-                if (landmarkOnly)
+                if (landmarkOnly || DecksGoOn(entities[i]))
                 {
-                    // Between a landmark's own decks (#591): its model draws the deck.
+                    // Between a landmark's own decks (#591): its model draws the deck. Between two segments of a two-deck
+                    // tunnel (#1679) the decks themselves reach the node.
                     m_Builder.Clear();
                     Apply(view);
                     view.Revision = math.max(1u, nodes[i].Revision);
@@ -739,6 +762,7 @@ namespace OpenSquare.Presentation.Roads
                         Carriageway = atStart ? carriageway : -carriageway.yx,
                         Outer = new float2(-half, half),
                         Track = section.Network != TrackNetwork.Road,
+                        OtherSide = SegmentSides.Of(em, buffer[k].Segment).Road != SegmentSides.OfMap.Road, // #1729
                         Surface = RoadMeshBuilder.CarriagewaySurface(section),
                         // Seen from the junction, so a bend or a level crossing can carry its strips through (#1130, #1141).
                         Section = RoundaboutDesign.IsRing(section) ? null : atStart ? section : section.Reversed(),

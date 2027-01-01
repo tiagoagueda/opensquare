@@ -170,9 +170,9 @@ namespace OpenSquare.UI
                             // TRANSLATORS: Console output in the heli console commands. Short text: keep the translation short too
                             l.Number, t != null ? Translations.T(t.Name) : l.TypeId, l.FromPad, l.ToPad, l.Flying ? string.Empty : Translations.T(" (not flying)"),
                             d.Departures, d.Passengers, d.AirportPassengers, MunicipalBudget.Money(d.FareCents), MunicipalBudget.Money(d.CostCents)));
-                        // The town has closed in on one of its pads (#1444).
-                        if (!l.Flying && HeliLineSet.GroundedReason(l, id => pads.TryGetValue(id, out HeliPad p) ? p : (HeliPad?)null, id => TransportContent.Current.Helicopters.Find(id)) is string grounded)
-                            sb.Append(" · ").Append(Translations.T(grounded));
+                        // The town has closed in on one of its pads (#1444): it flies on (#1728).
+                        if (HeliLineSet.OutgrownWarning(l, id => pads.TryGetValue(id, out HeliPad p) ? p : (HeliPad?)null, id => TransportContent.Current.Helicopters.Find(id)) is string warning)
+                            sb.Append(" · ").Append(Translations.T(warning));
                         // Its way over the town (#425).
                         HeliRoute r = l.Route;
                         if (r != null && r.Ok && r.ViaCorridor) sb.Append(Translations.T(" · round the dense town by a corridor"));

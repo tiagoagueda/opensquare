@@ -53,6 +53,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            if (Core.Setup.GameSetup.Current.Has(Core.Setup.Cheats.InstantConstruction)) Book.OpenAll(clock.DayNumber);
             int residents = SystemAPI.TryGetSingleton(out Core.People.PopulationStats pop) ? pop.Residents : 0;
             long today = clock.DayNumber;
             SeaplaneLineSet lines = Lines;
@@ -164,7 +165,7 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>What a preset would cost there, cents, or 0 when it cannot be built there.</summary>
         public static long PresetCostCents(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side) =>
-            CheckPreset(em, preset, centre, headingDeg, lengthM, side, true, out SeaplaneBase b) == null ? SeaplanePartCatalog.PlanPriceCents(b) : 0;
+            CheckPreset(em, preset, centre, headingDeg, lengthM, side, true, out SeaplaneBase b) == null ? SeaplanePartCatalog.PlanPriceCents(b) + WoodCents(b.Plan.Parts.ToArray()) : 0;
 
         /// <summary>Builds a ready-made base: each part in its own time, the base open when the last is. Null and a reason (untranslated) when it cannot go there.</summary>
         public static SeaplaneBase PlacePreset(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side, bool editor, out string reason, out long costCents)
@@ -187,15 +188,18 @@ namespace OpenSquare.Simulation.Transport
 
             foreach (AirportPart p in b.Plan.Parts)
             {
-                p.OpensDay = editor || today == long.MinValue
-                    ? long.MinValue
-                    : today + Core.Setup.ConstructionSpeeds.Days(SeaplanePartCatalog.BuildDays(p), Core.Setup.GameSetup.Current.ConstructionSpeed);
+                p.OpensDay = Core.Setup.ConstructionSpeeds.OpensDay(today, SeaplanePartCatalog.BuildDays(p), editor);
                 p.CostCents = editor ? 0 : SeaplanePartCatalog.PriceCents(p);
             }
 
             costCents = editor ? 0 : SeaplanePartCatalog.PlanPriceCents(b);   // it counts a part of no price at its full one
             SeaplaneBase placed = system.Book.Add(b, out reason);
-            if (placed != null) NoteBuilt(em, SeaplaneBuildKind.Base, placed.Id, costCents, placed.Middle);
+            if (placed != null)
+            {
+                NoteBuilt(em, SeaplaneBuildKind.Base, placed.Id, costCents, placed.Middle);
+                Zoning.WoodlandWorks.FellForCity(Zoning.WoodlandWorks.OfRects(GroundsOf(placed.Plan.Parts)), editor); // #1823
+            }
+
             return placed;
         }
 

@@ -40,15 +40,12 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void WhatWaitsForALaterPhaseIsOff()
+        public void EveryPlaceAndStoreCanBeDrawn()
         {
-            LoadingPlaceKind[] off =
-            {
-                LoadingPlaceKind.TankRack, LoadingPlaceKind.GasRack, LoadingPlaceKind.LivestockRamp,
-            };
-            Assert.That(LoadingPlaceKinds.Drawn.Where(k => !Rules.Of(k).Enabled), Is.EquivalentTo(off));
-            Assert.That(FreightPlaceRules.Stores.Where(k => !Rules.Of(k).Enabled),
-                Is.EquivalentTo(new[] { FreightStorageKind.Tank, FreightStorageKind.GasTank, FreightStorageKind.Pen }));
+            Assert.That(LoadingPlaceKinds.Drawn.Where(k => !Rules.Of(k).Enabled), Is.Empty);
+            Assert.That(FreightPlaceRules.Stores.Where(k => !Rules.Of(k).Enabled), Is.Empty);
+            Assert.That(LoadingPlaceKinds.Drawn, Has.Member(LoadingPlaceKind.LivestockRamp), "since #1365");
+            Assert.That(FreightPlaceRules.Stores, Has.Member(FreightStorageKind.Pen));
         }
 
         [Test]
@@ -104,6 +101,8 @@ namespace OpenSquare.Tests
             Assert.That(Takes(LoadingPlaceKind.GasRack, "natural_gas", product: TankProduct.Gas), Is.True);
             Assert.That(Takes(LoadingPlaceKind.SteelHall, "metals"), Is.True);
             Assert.That(Takes(LoadingPlaceKind.SteelHall, "paper"), Is.False);
+            Assert.That(LoadingPlaceKinds.Drawn.Where(k => Takes(k, "livestock", (PlaceFlags)255)), Is.EqualTo(new[] { LoadingPlaceKind.LivestockRamp }), "animals only walk up a ramp");
+            Assert.That(FreightFixtures.Goods.Goods.Where(g => Takes(LoadingPlaceKind.LivestockRamp, g.Id)).Select(g => g.Id), Is.EqualTo(new[] { "livestock" }));
 
             GoodDef fireworks = FreightFixtures.Made("fireworks", CargoClass.General, UnClass.C13, boxed: true);
             Assert.That(Rules.Of(LoadingPlaceKind.ContainerPad).Takes(fireworks, PlaceFlags.None, TankProduct.None), Is.False);
