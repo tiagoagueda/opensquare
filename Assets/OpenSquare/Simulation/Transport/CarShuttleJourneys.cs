@@ -464,7 +464,7 @@ namespace OpenSquare.Simulation.Transport
         /// The journeys: the next ticket, then each by ticket: rider, leg, line, end, kind, count, agent,
         /// start tick, destination, beyond, then the rider's own (a trip as the taxis' section writes it;
         /// a lorry's vehicle, its good's id and its loads, each a shipment, its kilograms and its seconds of loading and of
-        /// unloading, and since version 4 the two firms, where it set off and its seconds by road; until version 4 the seconds of
+        /// unloading, then the two firms, where it set off and its seconds by road (all since version 4); until version 3 the seconds of
         /// loading and unloading of all its loads together stood after the vehicle, and until version 2 it was its shipment,
         /// vehicle and those seconds alone; a coach's line and run).
         /// </summary>
@@ -579,7 +579,7 @@ namespace OpenSquare.Simulation.Transport
                     case ShuttleRider.Lorry:
                         long alone = r.Version < 3 ? i.ReadInt64() : 0;
                         j.Vehicle = (DeliveryVehicle)i.ReadByte();
-                        float together = r.Version < 5 ? i.ReadSingle() : 0f;
+                        float together = r.Version < 4 ? i.ReadSingle() : 0f;
                         if (j.Vehicle > DeliveryVehicle.ArticulatedLorry || !IsTime(together)) throw new InvalidDataException("The save is damaged (a lorry on a car shuttle).");
                         if (r.Version < 3)
                         {
@@ -588,11 +588,11 @@ namespace OpenSquare.Simulation.Transport
                         }
 
                         j.GoodId = i.ReadString();
-                        int loads = r.ReadCount(r.Version < 5 ? 8 + 8 : 8 + 8 + 4 + 4, what: "a lorry's loads on a car shuttle");
+                        int loads = r.ReadCount(r.Version < 4 ? 8 + 8 : 8 + 8 + 4 + 4, what: "a lorry's loads on a car shuttle");
                         for (int l = 0; l < loads; l++)
                         {
                             var g = new ShuttleGoods { Shipment = i.ReadInt64(), Kg = i.ReadInt64() };
-                            if (r.Version >= 5)
+                            if (r.Version >= 4)
                             {
                                 g.LoadSeconds = i.ReadSingle();
                                 g.UnloadSeconds = i.ReadSingle();

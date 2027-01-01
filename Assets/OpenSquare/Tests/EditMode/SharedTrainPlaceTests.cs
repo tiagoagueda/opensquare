@@ -394,22 +394,13 @@ namespace OpenSquare.Tests
             Send(Lorry(3, false));
             Assert.That(Sharing, Is.EqualTo(new[] { 3 }), "sold beyond the map: only the save knows whose it is");
 
-            // Version 4 had the seconds of all its loads together, after the vehicle. Version 3 had not the firms, where it set off and the seconds by road.
-            byte[] Older(int version)
-            {
-                int vehicle = 12 + 41, goods = vehicle + 1, loads = goods + 1 + "cloth".Length + 4;
-                IEnumerable<byte> b = saved.Take(goods).Concat(BitConverter.GetBytes(20f)).Concat(saved.Skip(goods).Take(loads - goods));
-                for (int l = 0; l < 2; l++) b = b.Concat(saved.Skip(loads + l * 24).Take(16));
-                return (version == 4 ? b.Concat(saved.Skip(loads + 2 * 24)) : b).ToArray();
-            }
-
-            m_Journeys = Read(Older(4), 4);
+            // Version 3 had the seconds of all its loads together, after the vehicle, and not the firms, where it set off and the seconds by road.
+            int goods = 12 + 41 + 1, loads = goods + 1 + "cloth".Length + 4;
+            IEnumerable<byte> older = saved.Take(goods).Concat(BitConverter.GetBytes(20f)).Concat(saved.Skip(goods).Take(loads - goods));
+            for (int l = 0; l < 2; l++) older = older.Concat(saved.Skip(loads + l * 24).Take(16));
+            m_Journeys = Read(older.ToArray(), 3);
             j = m_Journeys.Journeys.Values.Single();
-            Assert.That((j.FromFirm, j.ToFirm, j.RoadSeconds), Is.EqualTo((3, -1, 1_000f)));
             Assert.That(j.Loads.Select(g => (g.Shipment, g.LoadSeconds + g.UnloadSeconds)), Is.EqualTo(new[] { (1L, 10f), (2L, 10f) }), "shared alike");
-
-            m_Journeys = Read(Older(3), 3);
-            j = m_Journeys.Journeys.Values.Single();
             Assert.That((j.FromFirm, j.ToFirm, j.RoadSeconds), Is.EqualTo((ShuttleJourney.NotKnown, ShuttleJourney.NotKnown, 0f)));
             Send(Lorry(3, false));
             Assert.That(Sharing, Is.EqualTo(new[] { 2, 1 }));
