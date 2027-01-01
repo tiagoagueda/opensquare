@@ -30,9 +30,6 @@ namespace OpenSquare.Presentation.Audio
         const float Sharpness = 6f;
         const float SilentBelow = 0.002f;
 
-        // SoundPriorities.Sirens, .Loops, .Sites and .WarningSirens
-        const int SirenPriority = 64, BellPriority = 128, SitePriority = 192, WarningPriority = 32;
-
         readonly LoopVoices m_Sirens = new LoopVoices(AlertSoundRules.SirenVoices);
         readonly LoopVoices m_Bells = new LoopVoices(AlertSoundRules.BellVoices);
         readonly JamHorns m_Horns = new JamHorns();
@@ -76,11 +73,11 @@ namespace OpenSquare.Presentation.Audio
         void OnEnable()
         {
             AudioSystem.CatalogChanged += Forget;
-            AddSources(m_Sirens, SirenPriority);
-            AddSources(m_Bells, BellPriority);
-            AddSources(m_Cranes, SitePriority);
-            AddSources(m_Drills, SitePriority);
-            AddSources(m_WarningSirens, WarningPriority);
+            AddSources(m_Sirens, SoundPriorities.Sirens);
+            AddSources(m_Bells, SoundPriorities.Bells);
+            AddSources(m_Cranes, SoundPriorities.BuildingSites);
+            AddSources(m_Drills, SoundPriorities.BuildingSites);
+            AddSources(m_WarningSirens, SoundPriorities.WarningSirens);
         }
 
         void OnDisable()
@@ -99,8 +96,7 @@ namespace OpenSquare.Presentation.Audio
                 source.spatialBlend = 0f;
                 source.volume = 0f;
                 source.dopplerLevel = 0f;
-                GameAudio.Route(source, AudioChannel.Effects);
-                source.priority = priority;
+                GameAudio.Route(source, AudioChannel.Effects, priority);
                 loops.Voices[i] = new Voice { Source = source };
             }
         }

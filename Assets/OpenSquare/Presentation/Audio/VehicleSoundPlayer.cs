@@ -34,9 +34,6 @@ namespace OpenSquare.Presentation.Audio
         const float SwitchSharpness = 30f;
         const float SilentBelow = 0.002f;
 
-        // SoundPriorities.Loops
-        const int Priority = 128;
-
         readonly VehicleVoiceMixer m_Mixer = new VehicleVoiceMixer(Voices);
         readonly Voice[] m_Voices = new Voice[Voices];
         readonly AudioClip[] m_Clips = new AudioClip[VehicleSoundRules.Kinds];
@@ -82,7 +79,6 @@ namespace OpenSquare.Presentation.Audio
                 source.volume = 0f;
                 source.dopplerLevel = 0f;
                 GameAudio.Route(source, AudioChannel.Effects);
-                source.priority = Priority;
                 AudioReverbFilter echo = child.AddComponent<AudioReverbFilter>();
                 echo.reverbPreset = AudioReverbPreset.StoneCorridor;
                 echo.enabled = m_Echo = false;
