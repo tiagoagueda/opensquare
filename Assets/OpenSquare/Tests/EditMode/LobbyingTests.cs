@@ -73,6 +73,7 @@ namespace OpenSquare.Tests
             Assert.That(w.CityRequestAt(LobbyKind.Works, "power.substation_400", at, 60), Is.Null, "another kind");
             Assert.That(w.RequestNear(at, 40), Is.SameAs(r));
             Assert.That(PoliticsWorld.LobbyStatus(r), Does.StartWith("Asked"));
+            Assert.That(w.CityRequestAt(LobbyKind.Grid, "power.substation_400", at, 60, again: true), Is.SameAs(r), "it waits for its answer");
 
             Assert.That(w.WithdrawLobby(r.Id), Is.True);
             Assert.That(w.CityRequestAt(LobbyKind.Grid, "power.substation_400", at, 60), Is.Null, "withdrawn: it can be asked again");
@@ -167,6 +168,23 @@ namespace OpenSquare.Tests
             Assert.IsNull(r.Payload, "then the request lets go of it");
             Assert.AreEqual(r.StateShareCents, w.National.Budget.GrantedCents);
             Assert.That(w.News.Items.Any(n => n.Headline == "The state grants {0}"));
+        }
+
+        [Test]
+        public void AFellingPermitIsNamedInsideASentenceAndCostsNothing()
+        {
+            // Issue #1823: its card has a title with a capital, the news a text of its own.
+            PoliticsWorld w = World(out _);
+            LobbyRequest r = w.RequestFromState(new LobbySpec
+            {
+                Kind = LobbyKind.Works, Title = new LocalText("A permit to fell wood for the city's works"), Target = PoliticsWorld.FellingPermitTarget,
+                CostCents = 1, CityPaysAll = true, Stance = Along(w, 1),
+            }, out _);
+            Assert.IsNotNull(r);
+            Assert.IsTrue(r.IsFree);
+            Assert.AreEqual("A permit to fell wood for the city's works", r.Title.English);
+            NewsItem asked = w.News.Items.Last(n => n.Headline == "The mayor asks the state for {0}");
+            Assert.AreEqual("a permit to fell wood for the city's works", ((LocalText)asked.Args[0]).English);
         }
 
         [Test]

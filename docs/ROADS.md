@@ -245,7 +245,9 @@ anyone, the road's draft follows it unless the player has changed it. Where
 the street has more stretches built like this one, **This stretch** and
 **Whole street** choose what the rebuild takes (#412,
 `RoadTool.StreetPieces`): the whole street is priced for its length and sent
-as one command a stretch.
+as one work (`RebuildStreetCommand`, a `SetCrossSectionCommand` for each
+stretch), so the wood all of it fells counts together for the state's permit
+(#1823, [design/FORESTRY.md](design/FORESTRY.md) "Building in the woods").
 Railways and tram tracks keep the upgrade tool. For later
 tools: `LaneEditorHud.RegisterSection` adds a block under the selected
 strip's rows (it gets the road, the selected strip and an `Edit` that
@@ -1659,14 +1661,15 @@ a state permit"), and the button by the hint, "Ask the state to build this",
 asks the state for the permit as for a state road (`LobbyForWoodlandCommand`,
 `WoodlandPermit`). The permit costs the city a **replanting fee** for each
 hectare cleared (the ruleset's `road_costs.woodland.replanting_per_ha`; a stand
-is 0.41 ha), shown with the woods that stay, on the card by the cursor and in the
+is 0.41 ha, less what is already built over or felled), shown with the woods that stay, on the card by the cursor and in the
 panel before asking; the city pays all of it when the state grants the permit,
 whatever share it offered, so the share coin is not shown on this ask. The state refuses woods of more than 500 stands (about
 200 ha) in one permit, and never touches protected land's woods. Granted, the state clears the box as itself
 (`StateClearWoodlandCommand`, saved in a waiting request as the proposal
 payload `state.woodland`: two corners and the turn). Whoever holds the state's
 say (`state.oversight`, god mode) clears at once (`ClearWoodlandCommand`).
-Cleared woods lose their timber, which is not logged, and grow again from bare
+Cleared woods are felled and the city, which paid the fee, sells the timber (issue #1823; the state's own
+clearing without a fee brings the city nothing), and they grow again from bare
 ground as a felled stand does (`WoodlandClearing`); there is no undo for them. While
 they regrow, households near them lose a little quality of life (up to the ruleset's
 `road_costs.woodland.wellbeing` points, 4 by default, which is two points of
@@ -1738,7 +1741,8 @@ own are left alone.
 
 **Roads** are rebuilt as by the upgrade tool (`ReplaceRoadsCommand`, a
 `SetCrossSectionCommand` each: price, earthworks, roadworks and rules). The
-city pays for all of them or, when it cannot, for none. What is the place's
+city pays for all of them or, when it cannot, for none; the wood they fell
+counts together for the state's permit (#1823). What is the place's
 rather than the type's stays (`AreaReplace.Keeping`): the lines under the road,
 lamps turned off, noise walls, trolleybus wires where buses still run, a slip
 road's mark, tram track's gauge, and the way a one-way street runs. A road the
@@ -2442,7 +2446,7 @@ changes and pays for it.
 | What | Who may | Paid by |
 | --- | --- | --- |
 | Build a road (`BuildRoadCommand`) | `roads.build`; a state road needs `state.roads` | Its owner |
-| Rebuild it (`SetCrossSectionCommand`, upgrade tool U) | `roads.build`; `state.roads` when it is, or becomes, a state road | The new owner |
+| Rebuild it (`SetCrossSectionCommand`, `RebuildStreetCommand`, upgrade tool U) | `roads.build`; `state.roads` when it is, or becomes, a state road | The new owner |
 | Build a roundabout (`BuildRoundaboutCommand`) | `roads.build`; `state.roads` when it takes in, or becomes, a state road | The ring's owner, for the ring alone; redesigning one (#737), less what the old ring gives back |
 | Remove it (`BulldozeRoadCommand`) | `roads.demolish`; `state.roads` for a state road | Its owner |
 | Set a junction or a toll (`SetJunctionCommand`, `SetJunctionArmCommand`, `ResetJunctionCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or for a toll or crossing along one | Nothing to pay |
@@ -2502,8 +2506,13 @@ before earthworks and viaducts, which are priced as before (terraforming,
   payloads `state.streetgrid`, `state.roundabout`, `state.rebuild` and
   `state.roadline`; a permit to clear natural woodland, `state.woodland`, is
   asked the same way from the area bulldoze, above, and one to swap its trees,
-  `state.woodland-swap`, from "Replacing in an area"), and settles what it really spent; a work it can no longer
+  `state.woodland-swap`, from "Replacing in an area", and one to fell more than a
+  hectare of wood for the city's own works, `state.felling`,
+  [design/FORESTRY.md](design/FORESTRY.md) "Building in the woods"), and settles what it really spent; a work it can no longer
   build there is reported instead.
+- **Felling the wood** a road, track, roundabout or wider road takes is part of
+  its price, by the hectare as with the area bulldoze (issue #1823); above
+  1 ha in one work the city needs the state's permit first.
 - **Rebuilding** pays only for what grows (extra paving, added pipes, track,
   wires, chargers), plus 15 % of the new paving when the lanes change;
   nothing is paid back for what goes.

@@ -1753,7 +1753,10 @@ earthquakes = {
 },
 ```
 
-Every key is optional; without the table a game uses 0.10 g, magnitude
+`reference_pga`, `max_magnitude`, `region_km` and `depth_km` are for maps of the
+ruleset's own country and invented ones: a real map elsewhere has its place's
+(issue #1819), and so has any real map when the ruleset sets neither of the first
+two. Every key is optional; without the table a game uses 0.10 g, magnitude
 7.0, b = 1, 150 km, 10 km and the codes low from 1960, moderate from 1985
 and high (Eurocode 8) from 2010. Buildings and bridges built (or last
 renovated) before the first code have none. `core.rules-portugal` has
@@ -2059,7 +2062,7 @@ listed with the scenarios straight away) and a packed copy for sharing to
 | File | What |
 | --- | --- |
 | `manifest.toml` | Id, name, categories Scenarios and Maps, the scenario, and a dependency (`>=` the version used) on every non-core package the game loaded |
-| `maps/<id>/` | The map as it is now (`MapStorage.WriteEdited`): layer 1 folded into layer 0, so the terraforming is the new map's original ground; the category layers with their changes (land-use plan, zoning, geology, the territory), tiles that are all 0 left out; the rest of the source map's folder (water, buildings, census, climate, territory names) copied. Districts are left to the city (their names belong to it); so is the terrain detail layer, finer than a map's cells. An untouched invented map stays a generator and a seed. It is an ordinary map: copy the folder into `Maps/` to start sandbox games on it |
+| `maps/<id>/` | The map as it is now (`MapStorage.WriteEdited`): layer 1 folded into layer 0, so the terraforming is the new map's original ground; the category layers with their changes (land-use plan, zoning, geology, the territory), tiles that are all 0 left out; the rest of the source map's folder (water, buildings, census, climate, territory names) copied. Districts are left to the city (their names belong to it); so is the terrain detail layer, finer than a map's cells. An untouched invented map stays a generator and a seed; a terraformed one also has its woods, nature reserves and land cover written whole (#1821), as they came from the generator. It is an ordinary map: copy the folder into `Maps/` to start sandbox games on it |
 | `cities/<id>.ossave` | With "Start from this city": the city saved now, its map reference pointed at `maps/<id>` with layer 1 emptied (`MapChunk.Rebase`); layer changes and the detail layer stay as they were, since they read the same over the new ground |
 | `scenarios/<id>.lua` | The scenario. When the editor has a draft (the Scenario panel) or was opened on an installed scenario, that scenario's Lua runs first, unchanged, as a function, and the file then sets `id`, `name`, `map`, `city` and the start date on the table it returns; otherwise a new file with an empty `objectives` and `unlocks` |
 

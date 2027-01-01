@@ -53,7 +53,8 @@ namespace OpenSquare.Tests
             Assert.That(Shown(wet, GeologyUnit.DuneSand), Is.InRange(0.3f, 0.7f), "dunes by a wet coast are half grown over");
             Assert.That(Shown(wet, GeologyUnit.Laterite), Is.InRange(0.2f, 0.7f));
             Assert.That(Shown(desert, GeologyUnit.Volcanic, 600f, 1f), Is.GreaterThan(Shown(wet, GeologyUnit.Volcanic, 20f, 1f)), "lava greens over in the wet");
-            Assert.That(GroundLook.At(5f, 5f, 1, desert, GeologyUnit.DuneSand, -3f, 0f).A, Is.EqualTo(0), "nothing under the sea");
+            Assert.That(GroundLook.At(5f, 5f, 1, desert, GeologyUnit.DuneSand, -3f, 0f, dry: false).A, Is.EqualTo(0), "nothing under the sea");
+            Assert.That(Shown(desert, GeologyUnit.Limestone, -85f), Is.GreaterThan(0.7f), "Death Valley is as bare as any desert (#1820)");
         }
 
         [Test]

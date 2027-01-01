@@ -310,6 +310,11 @@ namespace OpenSquare.Simulation.Disasters
         }
 
         public override void Changed(EntityManager em) => TransportEditor.Touch(em);
+
+        /// <summary>Its lines pass it by, a depot sends nothing out, a car park closes (#1816).</summary>
+        public override void OutOfUse(EntityManager em, Entity e) => TransportSystem.KeepWrecked(em, e, true);
+
+        public override void Restored(EntityManager em, Entity e) => TransportSystem.KeepWrecked(em, e, false);
     }
 
     /// <summary>
@@ -335,7 +340,9 @@ namespace OpenSquare.Simulation.Disasters
             hit.X = a.Position.x;
             hit.Z = a.Position.y;
             hit.Size = area;
-            hit.ValueCents = (long)Math.Round(area * DamageRules.BuildingPerM2Cents);
+            // Gardens, lawns, hedges and planters are worth their planting (#1817), whatever else is on them a building's rate.
+            float green = d != null ? Core.Terrain.Layers.GreenCover.GreenShareOf(d) : 0f;
+            hit.ValueCents = (long)Math.Round(area * ((1.0 - green) * DamageRules.BuildingPerM2Cents + green * Core.Geology.OpenPits.PlantingCentsPerSquareMetre));
             return true;
         }
 
@@ -351,11 +358,39 @@ namespace OpenSquare.Simulation.Disasters
         public static bool IsTree(EntityManager em, Entity e) =>
             em.HasComponent<PlacedAsset>(e) && Core.Terrain.Layers.GreenCover.IsTree(DefinitionOf(em.GetComponentData<PlacedAsset>(e)));
 
+        /// <summary>
+        /// A blow to a tree (#1817): from the severity that puts a building out of use it is uprooted, below that it
+        /// stands. Shaking leaves trees alone. No record, no repair, and no building on the toll.
+        /// </summary>
+        public static void BlowTree(EntityManager em, Entity e, int severityPermille, DisasterHazard cause)
+        {
+            if (cause == DisasterHazard.Shaking || severityPermille < DamageRules.UnusableFrom) return;
+            DisasterDamage.Going(em, e);
+            PlacedAssets.Remove(em, new[] { em.GetComponentData<PlacedAsset>(e).Id });
+        }
+
+        /// <summary>A save from before #1817 may have trees under repair as if they were buildings: they stand.</summary>
+        internal static void ForgetTrees(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<PlacedAsset>(), ComponentType.ReadOnly<PersistentId>());
+            using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                ulong id = em.GetComponentData<PersistentId>(e).Value;
+                if (DisasterDamage.City.Record(DamageTarget.Asset, id) != null && IsTree(em, e)) DisasterDamage.City.Forget(DamageTarget.Asset, id);
+            }
+        }
+
         public override void Remove(EntityManager em, Entity e)
         {
             // Its decks and carried lines go with it (#591).
             PlacedAssets.Remove(em, new[] { em.GetComponentData<PlacedAsset>(e).Id });
             if (em.Exists(e)) em.DestroyEntity(e);
         }
+
+        /// <summary>No visitors, no trade and no rent until it is repaired (#1816).</summary>
+        public override void OutOfUse(EntityManager em, Entity e) => WreckedAssets.Changed();
+
+        public override void Restored(EntityManager em, Entity e) => WreckedAssets.Changed();
     }
 }

@@ -205,11 +205,32 @@ namespace OpenSquare.Commands
                 if (plan == null) return;
             }
 
+            // The whole station is one work: what its pieces, stops, platforms and parts fell counts together (#1823).
+            var wood = new List<Core.Forestry.ForestStands.Felling>();
+            if (!Editor)
+            {
+                foreach (PlaceTransportFacilityCommand t in Transport)
+                {
+                    if (!t.Editor) wood.Add(Simulation.Zoning.WoodlandWorks.OfTransport(Core.Transport.TransportCatalog.Type(t.Type), t.Position.xz, t.Yaw));
+                }
+
+                wood.Add(plan != null ? StationPresets.WoodOf(entityManager, plan) : StationPresets.WoodOf(Platforms, Parts));
+            }
+
+            if (Pieces == null && (Reason = FellingPermit.Refuse(Issuer, wood.ToArray())) != null) return;
+
             CityBefore before = Pieces != null || Transport.Length > 0 ? new CityBefore(entityManager, this) : null;
             if (Pieces != null)
             {
                 Pieces.Issuer = Issuer;
+                Pieces.WoodBesides = wood;
                 Pieces.ApplyRoads(entityManager, tick);
+                if (Pieces.NeedsPermit != null)
+                {
+                    Reason = Pieces.NeedsPermit; // nothing of it was built yet
+                    return;
+                }
+
                 if (Pieces.ShortOfMoney)
                 {
                     TakeBack(entityManager, tick, before);
@@ -236,6 +257,7 @@ namespace OpenSquare.Commands
             bool shortOfMoney = Pieces != null && Pieces.ShortOfMoney;
             foreach (PlaceTransportFacilityCommand t in Transport)
             {
+                t.Issuer = Issuer;
                 t.Apply(entityManager, tick);
                 if (t.Placed != Entity.Null)
                 {
@@ -248,7 +270,7 @@ namespace OpenSquare.Commands
             }
 
             // Put down whole or not at all when the money is short: the pieces are paid by now, so what is left must do for the station.
-            if (shortOfMoney || (plan != null && !Affords(plan)))
+            if (shortOfMoney || (plan != null && !Affords(entityManager, plan)))
             {
                 TakeBack(entityManager, tick, before);
                 Reason = Translations.Mark("The city cannot afford it.");
@@ -257,7 +279,9 @@ namespace OpenSquare.Commands
 
             if (plan == null) return;
             long cost = Editor ? 0 : plan.Cents;
+            Core.Forestry.ForestStands.Felling under = StationPresets.WoodOf(entityManager, plan); // its pieces have felled theirs by now
             Built = StationPresets.Build(entityManager, plan, StationNames, exempt);
+            Simulation.Zoning.WoodlandWorks.FellForCity(under, Editor);
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (cost > 0 && budget != null) budget.Pay("construction:transport", cost);
             CostCents = cost;
@@ -278,9 +302,9 @@ namespace OpenSquare.Commands
             }
         }
 
-        bool Affords(PresetPlan plan)
+        bool Affords(EntityManager em, PresetPlan plan)
         {
-            long cost = Editor ? 0 : plan.Cents;
+            long cost = Editor ? 0 : plan.Cents + Simulation.Zoning.WoodlandWorks.FeeCents(StationPresets.WoodOf(em, plan));
             MunicipalBudget budget = EconomySession.Current?.Budget;
             return cost <= 0 || budget == null || budget.CanAfford(cost);
         }
@@ -289,7 +313,7 @@ namespace OpenSquare.Commands
         PresetPlan Checked(EntityManager em, bool exempt)
         {
             PresetPlan plan = StationPresets.Plan(em, Platforms, Parts, exempt);
-            Reason = !plan.Allowed ? plan.Reason : !Affords(plan) ? Translations.Mark("The city cannot afford it.") : null;
+            Reason = !plan.Allowed ? plan.Reason : !Affords(em, plan) ? Translations.Mark("The city cannot afford it.") : null;
             return Reason == null ? plan : null;
         }
 
@@ -392,7 +416,7 @@ namespace OpenSquare.Commands
             /// Takes away what the undo of the preset's roads left of them, if anything: it finds every piece along their lines
             /// (#1604). A piece of a road that stood before stays.
             /// </summary>
-            public void RemoveNewRoads(EntityManager em)
+            public void RemoveNewRoads(EntityManager em) => Simulation.Zoning.WoodlandWorks.TakeBackOpen(em, () => // with the wood they felled (#1823)
             {
                 foreach (Entity s in RoadsOfNow(em))
                 {
@@ -401,7 +425,7 @@ namespace OpenSquare.Commands
                     if (m_RoadLines.Exists(line => line.DistanceXZ(middle) < UndoBuildCommand.SearchRadius)) continue;
                     RoadNetworkEditor.Bulldoze(em, s);
                 }
-            }
+            });
 
             public void PutBack()
             {
@@ -443,6 +467,9 @@ namespace OpenSquare.Commands
         public int Undone { get; private set; }
         public long RefundCents { get; private set; }
         public string Reason { get; private set; }
+
+        /// <summary>The number of the command it takes back, for the wood that one felled (<see cref="Simulation.Zoning.WoodlandWorks.LastFelling"/>, #1823).</summary>
+        public long Felling { get; set; } = Simulation.Zoning.WoodlandWorks.LastFelling;
 
         public UndoPresetCommand(ulong builtTick, ulong[] platforms, ulong[] parts, long paidCents, UndoBuildCommand[] transport, UndoBlueprintCommand pieces)
             : this(builtTick, platforms, parts, paidCents, transport, pieces, GameSession.IsScenarioEditor)
@@ -510,6 +537,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // One command built it all, so its wood comes back at once (#1823).
+            long wood = Simulation.Zoning.WoodlandWorks.TakeBack(entityManager, Issuer, Felling, () => TakeAway(entityManager, tick));
+            RefundCents += wood;
+        }
+
+        void TakeAway(EntityManager entityManager, ulong tick)
+        {
             int undone = StationPresets.Remove(entityManager, Platforms, Parts);
             long refund = 0;
             if (undone > 0)

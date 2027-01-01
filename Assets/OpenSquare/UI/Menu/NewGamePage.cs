@@ -69,9 +69,9 @@ namespace OpenSquare.UI
         // Generated.
         float m_GenWidth = DefaultGeneratedSide, m_GenLength = DefaultGeneratedSide;
         string m_GenClimate = Core.Sky.ClimateCatalog.DefaultTypeId;
+        string m_GenHazards = Core.Disasters.PlaceHazards.UsualId;
         Image m_Preview;
         IVisualElementScheduledItem m_PreviewUpdate;
-        readonly LatestJob<MapCreation.PreviewImage> m_PreviewJob = new LatestJob<MapCreation.PreviewImage>();
         Texture2D m_PreviewTexture;
 
         // The ground of a generated map (issue #892): water level, layout, hills and mountains; the seed is the setup's.
@@ -111,6 +111,11 @@ namespace OpenSquare.UI
             m_Setup.CityName = string.Empty; // each game has its own (#626): see ShownCityName
             ResetGoals(); // no modifiers and no end (#654, #658)
             m_PackagesStamp = PackagesStamp();
+            // The size and climate of the last generated map (issue #1822).
+            m_GenWidth = MapCode.CleanSide(m_Settings.LastGeneratedWidth, DefaultGeneratedSide);
+            m_GenLength = MapCode.CleanSide(m_Settings.LastGeneratedLength, DefaultGeneratedSide);
+            if (Core.Sky.ClimateCatalog.Type(m_Settings.LastGeneratedClimate) != null) m_GenClimate = m_Settings.LastGeneratedClimate;
+            if (Core.Disasters.PlaceHazards.Type(m_Settings.LastGeneratedHazards) != null) m_GenHazards = m_Settings.LastGeneratedHazards;
             m_CellSize = MapCreation.CellSizes.Contains(m_Settings.LastCellSize) ? m_Settings.LastCellSize : 8f;
             if (Core.Terrain.Import.GridSpacing.IsRealPlaceChoice(m_Settings.LastCellSize)) m_RealCellSize = m_Settings.LastCellSize;
             m_Source = startSource;
@@ -152,7 +157,11 @@ namespace OpenSquare.UI
             m_NameOffer.name = "newgame.use-free-name";
             m_NameNote.SetShown(false);
             m_NameOffer.SetShown(false);
-            Root.Add(Ui.Box("os-footer").With(m_Error, m_NameNote, m_NameOffer, m_Start));
+            // A generated map that makes a poor start (issue #1822).
+            m_MapNote = Ui.Raw(string.Empty, "os-error");
+            m_MapNote.name = "newgame.map-note";
+            m_MapNote.SetShown(false);
+            Root.Add(Ui.Box("os-footer").With(m_Error, m_NameNote, m_NameOffer, m_MapNote, m_Start));
 
             m_SourceTabs = Ui.TabView(new List<(Source, string)>
                 {
@@ -408,6 +417,7 @@ namespace OpenSquare.UI
             m_NameOffer.SetShown(taken);
             m_Start.SetEnabled(!taken);
             m_Start.tooltip = reason;
+            ShowMapNote();
         }
 
         static string NameTakenReason(Core.Terrain.Import.MapReuseCheck check) =>
@@ -454,13 +464,14 @@ namespace OpenSquare.UI
             return row;
         }
 
-        VisualElement CellSizeChooser()
+        VisualElement CellSizeChooser(Action changed)
         {
             var options = MapCreation.CellSizes.Select(s => (s, DisplayUnits.Height(s))).ToList();
             VisualElement chooser = Ui.Segmented(options, () => m_CellSize, v =>
             {
                 m_CellSize = v;
                 m_Settings.LastCellSize = v;
+                changed();
             });
             // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             var row = Ui.Field("Terrain grid", chooser);
@@ -473,6 +484,7 @@ namespace OpenSquare.UI
 
         void BuildGenerated(VisualElement body)
         {
+            m_GeneratedBody = body;
             body.Add(Ui.Text("An invented landscape of hills, valleys, rivers and coast, made from a seed. The same seed always makes the same map.", "os-note"));
             body.Add(Ui.Text("It opens at once, with a main road to the outside world. For a real place, open its tab; the first time, its data takes a few minutes to download.", "os-note"));
             float unit = DisplayUnits.DistanceEntryMetres(); // km or miles, as chosen (#776)
@@ -484,13 +496,14 @@ namespace OpenSquare.UI
 
             void QueuePreview()
             {
+                HoldDice();
                 m_PreviewUpdate?.Pause();
                 m_PreviewUpdate = body.schedule.Execute(UpdatePreview).StartingIn(250);
             }
 
             width.RegisterValueChangedCallback(e => { m_GenWidth = Mathf.Clamp(e.newValue * unit, 1_000f, MapDefinition.MaxSide); QueuePreview(); });
             length.RegisterValueChangedCallback(e => { m_GenLength = Mathf.Clamp(e.newValue * unit, 1_000f, MapDefinition.MaxSide); QueuePreview(); });
-            seed.RegisterValueChangedCallback(e => { m_Setup.Seed = (uint)e.newValue; ShowCityName(); QueuePreview(); });
+            seed.RegisterValueChangedCallback(e => { StopDice(); m_Setup.Seed = (uint)e.newValue; ShowCityName(); QueuePreview(); });
             BuildCityName(body);
 
             // As Ui.Field, with the unit in the label.
@@ -504,12 +517,8 @@ namespace OpenSquare.UI
             body.Add(Size(Translations.T("Width ({0})", DisplayUnits.DistanceSymbol()), width));
             // TRANSLATORS: A text in the new game page. {0} is the distance symbol
             body.Add(Size(Translations.T("Length ({0})", DisplayUnits.DistanceSymbol()), length));
-            // TRANSLATORS: "Seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too | "Another seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too
-            body.Add(Ui.Field("Seed", Ui.Box("os-row").With(seed, Ui.IconButton(IconKind.Dice, "Another seed", () =>
-            {
-                seed.value = UnityEngine.Random.Range(1, int.MaxValue);
-            }))));
-            seed.AddToClassList("os-grow");
+            // TRANSLATORS: "Seed": A label in the new game page, beside the dice icon. Short text: keep the translation short too
+            body.Add(Ui.Field("Seed", SeedRow(seed)));
             // A climate type, named for anyone anywhere (issue #595), with one line on its character under it;
             // the map keeps it (map.json, and climate.json when saved to a folder).
             List<string> types = Core.Sky.ClimateCatalog.Types.Select(t => t.Id).ToList();
@@ -526,55 +535,30 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             body.Add(Ui.Field("Climate", climate));
             body.Add(climateNote);
+            // Its natural hazards (issue #1819), kept in map.json: a real place has its own.
+            List<string> hazardIds = Core.Disasters.PlaceHazards.Types.Select(t => t.Id).ToList();
+            string HazardName(string id) => Core.Disasters.PlaceHazards.Type(id) is { } t ? Translations.T(t.Name) : id;
+            var hazards = Ui.PlainChoices(new DropdownField(hazardIds, Math.Max(0, hazardIds.IndexOf(m_GenHazards)), HazardName, HazardName) { name = "newgame.hazards" });
+            hazards.RegisterValueChangedCallback(e =>
+            {
+                m_GenHazards = e.newValue;
+                m_ShowHazards?.Invoke();
+            });
+            // TRANSLATORS: The natural hazards (earthquakes, tornadoes, storm surges) of a generated map, on the new-game page. Short text: keep the translation short too
+            body.Add(Ui.Field("Natural hazards", hazards));
             BuildGround(body, m_Preview, QueuePreview); // the preview, with what each side becomes around it
-            body.Add(CellSizeChooser());
+            body.Add(CellSizeChooser(QueuePreview));
             Image preview = m_Preview;
             preview.image = m_PreviewTexture; // the last one, until the new one is ready
             preview.schedule.Execute(() => TakePreview(preview)).Every(50);
+            preview.tooltip = Translations.T("Click to enlarge");
+            preview.RegisterCallback<ClickEvent>(_ => EnlargePreview());
             preview.RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 // Leaving the tab or the page: the next visit computes it again.
-                if (preview != m_Preview) return;
-                m_PreviewJob.Cancel();
-                DestroyPreview();
+                if (preview == m_Preview) ForgetPreview();
             });
             UpdatePreview();
-        }
-
-        /// <summary>Asks for the preview of the choices as they are, computed off the main thread (issue #815).</summary>
-        void UpdatePreview()
-        {
-            float width = m_GenWidth, length = m_GenLength;
-            ProceduralSettings ground = GeneratedGround;
-            LandformSet landforms = LandformSet.ForNewMap(ground, m_GenClimate, MenuLandforms(m_Setup.EnabledMods));
-            m_PreviewJob.Run(cancel => MapCreation.PreviewPixels(width, length, ground, 320, cancel, landforms));
-        }
-
-        void TakePreview(Image preview)
-        {
-            if (preview != m_Preview || !m_PreviewJob.TryTake(out MapCreation.PreviewImage image, out Exception error))
-            {
-                return;
-            }
-
-            if (error != null)
-            {
-                Debug.LogException(error);
-                return;
-            }
-
-            DestroyPreview();
-            m_PreviewTexture = MapCreation.PreviewTexture(image);
-            preview.image = m_PreviewTexture;
-        }
-
-        void DestroyPreview()
-        {
-            if (m_PreviewTexture != null)
-            {
-                DropPicture(m_PreviewTexture);
-                m_PreviewTexture = null;
-            }
         }
 
         // ---------- A generated map's ground (issue #892) ----------
@@ -586,7 +570,7 @@ namespace OpenSquare.UI
             {
                 ProceduralSettings ground = m_GenGround;
                 ground.Seed = m_Setup.Seed;
-                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959), laid out by side too
+                ground.Shape = m_GenShape; // today's: worn by water, with rivers and lakes (#958, #959), laid out by side too
                 if (IslandChosen) GoalModifiers.ApplyIsland(ref ground); // sea on every side (#654)
                 return ground;
             }
@@ -734,6 +718,7 @@ namespace OpenSquare.UI
                 () => ChooseMiddle(m_GenGround.Layout == MapLayout.Sides && m_GenGround.Middle == MiddleKind.Lake ? MiddleKind.Land : MiddleKind.Lake),
                 "os-layout-choice");
             frame.Add(Ui.Box("os-row", "os-side-row").With(any, lake));
+            frame.Add(MapFacts());
 
             void Show()
             {
@@ -910,6 +895,9 @@ namespace OpenSquare.UI
 
         /// <summary>Each ruleset's country, filled as the rulesets are listed (<see cref="FindRulesets"/>).</summary>
         static readonly Dictionary<string, string> s_RulesetCountries = new Dictionary<string, string>();
+
+        /// <summary>The earthquake rules of each ruleset that has any, with its country, filled beside <see cref="s_RulesetCountries"/>.</summary>
+        static readonly Dictionary<string, Core.Disasters.EarthquakeRules> s_RulesetQuakes = new Dictionary<string, Core.Disasters.EarthquakeRules>();
 
         TextField m_CityNameField;
         string m_TypedCityName;
@@ -1200,6 +1188,15 @@ namespace OpenSquare.UI
 
             // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("DISASTERS", "os-h3"));
+            // What the chosen place has to fear (issue #1819).
+            Label here = Ui.Raw(string.Empty, "os-note");
+            here.name = "newgame.hazards-here";
+            m_ShowHazards = () =>
+            {
+                here.text = m_Setup.Mode == GameMode.Scenario ? string.Empty : HazardsHere();
+                here.SetShown(here.text.Length > 0);
+            };
+            side.Add(here);
             var frequency = new Slider(0.1f, 5f) { value = m_Setup.DisasterFrequency };
             var frequencyLabel = Ui.Raw(string.Empty, "os-dim");
             frequencyLabel.AddToClassList("os-slider-value");
@@ -1284,6 +1281,7 @@ namespace OpenSquare.UI
                 imposed.text = why;
                 imposed.SetShown(why.Length > 0);
                 ShowCityName(); // in the style of the ruleset's country
+                m_ShowHazards?.Invoke(); // and the place's natural hazards
             };
             side.Add(Ui.Text("Country and local rules (election terms, taxes, land-use classes) are Lua rulesets from packages.", "os-note"));
 
@@ -1357,6 +1355,43 @@ namespace OpenSquare.UI
                 ShowNameCheck(); // a scenario with its own map does not use the name's map (issue #1222)
             };
             m_ModeChanged();
+        }
+
+        // Says the natural hazards of the chosen map again, where disasters are switched on (issue #1819).
+        Action m_ShowHazards;
+
+        /// <summary>The natural hazards of the map as chosen now, in words; empty when there is none to speak of.</summary>
+        string HazardsHere()
+        {
+            switch (m_Source)
+            {
+                case Source.RealPlace:
+                    return m_Picker == null ? string.Empty
+                        : DescribeHazards(m_Picker.AreaLatitude, m_Picker.AreaLongitude);
+                case Source.Generated:
+                    return Core.Disasters.PlaceHazards.DescribeType(m_GenHazards, GeneratedWithoutSea());
+                default:
+                    return m_SelectedMap != null && m_SelectedMap.Definition.IsGeographic
+                        ? DescribeHazards(m_SelectedMap.Definition.CentreLatitude, m_SelectedMap.Definition.CentreLongitude)
+                        : string.Empty;
+            }
+        }
+
+        /// <summary>A real place's hazards in words, by the rules a game started now would have; while its country is not known, those of the place alone.</summary>
+        string DescribeHazards(double latitude, double longitude)
+        {
+            string country = MapCountry();
+            Core.Disasters.EarthquakeRules rules = null;
+            if (country != null) s_RulesetQuakes.TryGetValue(ShownRuleset(out _, out _), out rules);
+            return Core.Disasters.PlaceHazards.Of(latitude, longitude, country)?.Describe(rules) ?? string.Empty;
+        }
+
+        /// <summary>Whether the generated map as chosen has no sea: no side of it is sea, or where the seed decides, the preview shows no water at all.</summary>
+        bool GeneratedWithoutSea()
+        {
+            ProceduralSettings ground = GeneratedGround;
+            return ground.Layout == MapLayout.Sides ? MapLayouts.SidesOf(ground, SideKind.Sea) == MapSides.None
+                : m_Shown != null && m_Shown.Survey.DryShare >= 1.0;
         }
 
         // ---------- The rules of the map's country (#1795) ----------
@@ -2098,6 +2133,13 @@ namespace OpenSquare.UI
                 {
                     found.Add((r.FullId, $"{r.Name} ({r.FullId})"));
                     s_RulesetCountries[r.FullId] = r.Country;
+                    s_RulesetQuakes.Remove(r.FullId);
+                    if (r.Earthquakes?.Clone() is { } quakes)
+                    {
+                        quakes.Country = r.Country ?? string.Empty; // as Rules sets it when the game starts
+                        s_RulesetQuakes[r.FullId] = quakes;
+                    }
+
                     r.Dispose();
                 }
             }
@@ -2121,6 +2163,15 @@ namespace OpenSquare.UI
             m_Settings.LastSetup.Pace = m_SandboxPace; // a scenario's own are not the player's choice
             m_Settings.LastSetup.ConstructionSpeed = m_SandboxSpeed;
             m_Settings.LastGround = m_GenGround;
+            if (m_Source == Source.Generated)
+            {
+                m_Settings.LastGeneratedWidth = m_GenWidth;
+                m_Settings.LastGeneratedLength = m_GenLength;
+                m_Settings.LastGeneratedClimate = m_GenClimate;
+                m_Settings.LastGeneratedHazards = m_GenHazards;
+                m_Settings.LastCellSize = m_CellSize;
+            }
+
             m_Settings.Save();
             GameSetup setup = m_Setup.Clone();
             if (setup.Mode == GameMode.Scenario && SelectedScenario == null)
@@ -2167,7 +2218,7 @@ namespace OpenSquare.UI
                     {
                         ProceduralSettings ground = GeneratedGround;
                         ground.Seed = setup.Seed;
-                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate, MenuLandforms(setup.EnabledMods));
+                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate, MenuLandforms(setup.EnabledMods), m_GenHazards);
                         // TRANSLATORS: A text in the new game page. {0} is the seed
                         Launch(setup, map, Translations.T("Generated map {0}", setup.Seed));
                         break;

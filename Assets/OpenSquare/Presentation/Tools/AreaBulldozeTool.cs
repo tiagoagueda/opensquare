@@ -229,9 +229,9 @@ namespace OpenSquare.Presentation.Tools
             // What asking costs (the replanting fee, per hectare, the ruleset's) and what the neighbours put up with, or why the state would refuse.
             string asking = WoodlandPermit.Refusal(WoodlandWithoutPermit) is string refusal
                 ? Translations.T(refusal)
-                // TRANSLATORS: A text in the area bulldoze tool. {0} is an amount of money
-                : Translations.T("Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows.",
-                    DisplayUnits.Money(WoodlandPermit.FeeCents(WoodlandWithoutPermit) / 100.0));
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is an amount of money the city pays; {1} is one it gets for the logs
+                : Translations.T("Asking the state costs {0} in replanting, the timber brings {1}, and homes nearby mind the bare ground while it regrows.",
+                    DisplayUnits.Money(WoodlandPermit.FeeCents(m_Area) / 100.0), DisplayUnits.Money(WoodlandPermit.TimberCents(m_Area) / 100.0));
             return stays + " " + asking;
         }
 
@@ -273,6 +273,12 @@ namespace OpenSquare.Presentation.Tools
                 // TRANSLATORS: A text in the area bulldoze tool: private buildings are pulled down and their owners are paid what they are worth. {0} is the count; {1} is an amount of money
                 quote.Note += "\n" + Translations.N(bill.Compensated, "The owner of {0} building is paid {1}", "The owners of {0} buildings are paid {1}",
                     DisplayUnits.Count(bill.Compensated), DisplayUnits.Money(bill.CompensationCents / 100.0));
+            }
+
+            if (bill.RelayCents > 0)
+            {
+                // TRANSLATORS: A text in the area bulldoze tool: walls and canals go, and the roads on their ground are laid again. {0} is an amount of money
+                quote.Note += "\n" + Translations.T("Relaying roads, tracks and poles costs {0}", DisplayUnits.Money(bill.RelayCents / 100.0));
             }
 
             if (bill.Heritage > 0)

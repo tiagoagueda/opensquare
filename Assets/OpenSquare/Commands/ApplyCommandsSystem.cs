@@ -170,6 +170,7 @@ namespace OpenSquare.Commands
 
                 // A command that throws is logged and passed over, so the rest of the tick's commands still apply (issue #500).
                 // Every machine applies the same command to the same state, so all of them stop at the same point.
+                Core.Forestry.ForestStands felled = Simulation.Zoning.WoodlandWorks.BeginCommand(issuer, clock); // the wood it fells, for its undo (#1823)
                 try
                 {
                     // A neighbour's player's command is paid from its budget and put to its assembly (issue #442); nothing changes in single player.
@@ -184,6 +185,10 @@ namespace OpenSquare.Commands
                     UnityEngine.Debug.LogException(e);
                     Applied?.Invoke(command, issuer, false);
                     continue;
+                }
+                finally
+                {
+                    Simulation.Zoning.WoodlandWorks.EndCommand(felled);
                 }
 
                 try

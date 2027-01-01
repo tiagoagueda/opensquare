@@ -123,8 +123,8 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>A rectangle by its centre, its size (along its front, then its depth) and its yaw in degrees.</summary>
         public static Rect2 GroundOf(float2 centre, float2 size, float yaw)
         {
-            float a = math.radians(yaw);
-            return new Rect2(centre, new float2(math.sin(a), math.cos(a)), size * 0.5f);
+            Core.Terrain.Layers.GreenCover.SinCosDegrees(yaw, out float sin, out float cos); // the wood under it is saved: the same on every machine
+            return new Rect2(centre, new float2(sin, cos), size * 0.5f);
         }
 
         /// <summary>The ground a stretch beside a track covers, in pieces that follow its bends.</summary>

@@ -259,7 +259,7 @@ namespace OpenSquare.Tests
             Assert.That(CommandPermissions.For(new StateSwapWoodlandCommand(0f, 0f, 100f, 100f, 0f, TreeKind.Conifer)), Is.EqualTo(Permissions.StateOversight));
             Assert.That(CommandPermissions.For(new LobbyForWoodlandSwapCommand(0f, 0f, 100f, 100f, 0f, TreeKind.Conifer)), Is.EqualTo(Permissions.PoliticsLobby));
             Assert.That(new LobbyForWoodlandSwapCommand(0f, 0f, 100f, 100f, 0f, TreeKind.Conifer, 20000).Validate(), Is.Not.Null, "a share over 100 %");
-            Assert.That(new SwapWoodlandCommand(0f, 0f, 99999f, 100f, 0f, TreeKind.Conifer).Validate(), Is.Not.Null, "off the map");
+            Assert.That(new SwapWoodlandCommand(0f, 0f, Core.Terrain.MapDefinition.MaxSide * 2f, 100f, 0f, TreeKind.Conifer).Validate(), Is.Not.Null, "off the map");
             Assert.That(new SwapWoodlandCommand(0f, 0f, 100f, 100f, 0f, (TreeKind)7).Validate(), Is.Not.Null, "no such trees");
         }
 

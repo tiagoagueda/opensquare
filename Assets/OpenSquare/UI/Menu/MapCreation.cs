@@ -36,7 +36,7 @@ namespace OpenSquare.UI
     /// </summary>
     public static class MapCreation
     {
-        public static readonly float[] CellSizes = { 4f, 8f, 16f, 32f };
+        public static readonly float[] CellSizes = MapLayoutSpec.CellSizes;
 
         [Serializable]
         class MapFileHeader
@@ -235,21 +235,23 @@ namespace OpenSquare.UI
         /// An invented map, laid out by the seed and worn by water, with its rivers and lakes (issue #959);
         /// <paramref name="climateName"/> is the climate type it takes (issue #595), or an older map's station (null: Lisbon's).
         /// </summary>
-        public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null, LandformCatalog landforms = null) =>
-            Generate(width, length, cellSize, ProceduralSettings.Fresh(seed), climateName, landforms);
+        public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null, LandformCatalog landforms = null, string hazards = null) =>
+            Generate(width, length, cellSize, ProceduralSettings.Fresh(seed), climateName, landforms, hazards);
 
         /// <summary>
         /// An invented map made with chosen settings: water level, layout, hills and mountains (issue #892), and the
         /// shapes of its climate and rock out of <paramref name="landforms"/>, those of the packages the game will load
-        /// (issue #961; null: the ones loaded now).
+        /// (issue #961; null: the ones loaded now). <paramref name="hazards"/> is its kind of natural hazards
+        /// (<see cref="Core.Disasters.PlaceHazards.Types"/>, issue #1819; null: the usual ones).
         /// </summary>
-        public static TerrainMap Generate(float width, float length, float cellSize, ProceduralSettings settings, string climateName = null, LandformCatalog landforms = null)
+        public static TerrainMap Generate(float width, float length, float cellSize, ProceduralSettings settings, string climateName = null, LandformCatalog landforms = null,
+            string hazards = null)
         {
             MapDefinition definition = MapDefinition.Create(width, length, cellSize);
-            TerrainMap map = ProceduralHeightSource.NewMap(definition, settings, LandformSet.ForNewMap(settings, climateName, landforms)); // with its rivers, if it has any (issue #892)
+            TerrainMap map = ProceduralHeightSource.NewMap(definition, settings, LandformSet.ForNewMap(settings, climateName, landforms), climateName); // with its rivers, if it has any (issue #892)
             // Invented maps sit in Lisbon, so they keep its clocks; the climate is the one chosen.
             map.TimeZoneId = Core.Sky.TimeZones.DefaultId;
-            map.ClimateName = string.IsNullOrEmpty(climateName) ? null : climateName;
+            map.HazardsId = Core.Disasters.PlaceHazards.IsUsual(hazards) ? null : hazards;
             // A municipality in the middle, neighbours around it (saves keep it through the map's description).
             map.Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length);
             return map;
@@ -264,9 +266,11 @@ namespace OpenSquare.UI
         /// player's. The same map gets the same road (<see cref="OutsideRoadPlan"/>);
         /// the saved city holds what was built. The map must be open. Returns
         /// what was planned, or null when the map is not a generated one or no
-        /// dry route leads out.
+        /// dry route leads out. <paramref name="beforeTurns"/> for a city that starts
+        /// before its multiplayer session takes turns (a server started with
+        /// <c>-osnewmap</c>): the session would drop what is queued as the rules.
         /// </summary>
-        public static OutsideRoadPlan QueueOutsideRoad(TerrainMap map)
+        public static OutsideRoadPlan QueueOutsideRoad(TerrainMap map, bool beforeTurns = false)
         {
             if (!(map?.Source is ProceduralHeightSource source)) return null;
             MapDefinition d = map.Definition;
@@ -275,7 +279,8 @@ namespace OpenSquare.UI
 
             foreach (ISimCommand command in OutsideRoadCommands(plan, GameSetup.Current.TrafficSides.Road))
             {
-                CommandQueue.EnqueueFromRules(command);
+                if (beforeTurns) CommandQueue.EnqueueFromTurn(command, Core.Politics.GovernanceActors.Rules);
+                else CommandQueue.EnqueueFromRules(command);
             }
 
             return plan;
@@ -400,50 +405,7 @@ namespace OpenSquare.UI
         /// <summary>The preview's pixels for chosen settings, with the <paramref name="landforms"/> of its climate (issue #961; null for none). Safe on a worker thread.</summary>
         public static PreviewImage PreviewPixels(float width, float length, ProceduralSettings settings, int maxSide, CancellationToken cancel, LandformSet landforms = null)
         {
-            MapDefinition definition = MapDefinition.Create(width, length);
-            using var source = new ProceduralHeightSource(settings, landforms);
-            LandformField field = source.LandformsFor(definition);
-            float aspect = definition.Width / definition.Length;
-            int w = aspect >= 1f ? maxSide : Mathf.Max(8, Mathf.RoundToInt(maxSide * aspect));
-            int h = aspect >= 1f ? Mathf.Max(8, Mathf.RoundToInt(maxSide / aspect)) : maxSide;
-            var heights = new float[w * h];
-            for (int j = 0; j < h; j++)
-            {
-                cancel.ThrowIfCancellationRequested();
-                for (int i = 0; i < w; i++)
-                {
-                    float2 xz = definition.Min + new float2((i + 0.5f) / w * definition.Width, (j + 0.5f) / h * definition.Length);
-                    heights[j * w + i] = source.GroundAt(definition, xz, out float surface);
-                    // A river or the lake shows as water: the sea's colour, as a little under the sea.
-                    if (!float.IsNaN(surface) && surface > definition.SeaLevel) heights[j * w + i] = definition.SeaLevel - 2f;
-                }
-            }
-
-            var pixels = new Color32[w * h];
-            float metresPerPixel = definition.Width / w;
-            for (int j = 0; j < h; j++)
-            {
-                cancel.ThrowIfCancellationRequested();
-                for (int i = 0; i < w; i++)
-                {
-                    float height = heights[j * w + i];
-                    float dx = heights[j * w + Mathf.Min(i + 1, w - 1)] - heights[j * w + Mathf.Max(i - 1, 0)];
-                    float dz = heights[Mathf.Min(j + 1, h - 1) * w + i] - heights[Mathf.Max(j - 1, 0) * w + i];
-                    float shade = Mathf.Clamp01(0.75f + (-dx + dz) / (4f * metresPerPixel));
-                    pixels[j * w + i] = ReliefColour(height - definition.SeaLevel, shade);
-                    if (field == null || height <= definition.SeaLevel) continue;
-                    // Dunes, salt and young lava in their own colours (#961).
-                    float2 at = definition.Min + new float2((i + 0.5f) / w * definition.Width, (j + 0.5f) / h * definition.Length);
-                    GroundLook.Tone tone = field.IsPan(at.x, at.y, height) ? GroundLook.Salt
-                        : field.DunesAt(at.x, at.y) > 0.35f ? GroundLook.Sand
-                        : field.LavaAt(at.x, at.y) > 0.5f ? GroundLook.Lava : default;
-                    if (tone.A == 0) continue;
-                    float light = 0.45f + 0.55f * shade;
-                    pixels[j * w + i] = new Color32((byte)(tone.R * light), (byte)(tone.G * light), (byte)(tone.B * light), 255);
-                }
-            }
-
-            return new PreviewImage { Width = w, Height = h, Pixels = pixels };
+            return MapPreview.Make(width, length, 8f, settings, null, landforms, maxSide, cancel).Image;
         }
 
         /// <summary>
@@ -502,7 +464,7 @@ namespace OpenSquare.UI
             return texture;
         }
 
-        static Color32 ReliefColour(float height, float shade)
+        internal static Color32 ReliefColour(float height, float shade)
         {
             Color c;
             if (height < 0f)

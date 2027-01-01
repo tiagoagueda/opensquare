@@ -387,7 +387,7 @@ namespace OpenSquare.Commands
     /// (decision kind <c>land_use_plan_change</c>): it becomes a proposal
     /// (<see cref="Proposed"/>) and its approved copy changes the plan once
     /// enacted. Zoning the new plan no longer allows is cleared; standing
-    /// buildings stay. What the changed cells were is kept in
+    /// buildings stay, and so do the woods until something is built on them (issue #1823). What the changed cells were is kept in
     /// <see cref="Before"/>, for undo (<see cref="RestoreLandUsePlanCommand"/>).
     /// </summary>
     public sealed class ChangeLandUsePlanCommand : ISimCommand, IProposalPayload, IValidatedCommand, IIssuedCommand
@@ -488,6 +488,7 @@ namespace OpenSquare.Commands
             }
 
             CellsChanged = LandUsePlanning.Change(map, Centres, Radius, Use, authority, InScenarioEditor, m_Before);
+            if (InScenarioEditor && CellsChanged > 0) Simulation.Zoning.ForestrySession.PlanEdited(entityManager); // #1823
             if (CellsChanged < 0)
             {
                 Reason = Translations.Mark("In a game the plan changes only through politics.");
@@ -583,6 +584,7 @@ namespace OpenSquare.Commands
             }
 
             CellsChanged = LandUsePlanning.Restore(map, Cells, authority, InScenarioEditor);
+            if (InScenarioEditor && CellsChanged > 0) Simulation.Zoning.ForestrySession.PlanEdited(entityManager); // #1823
             if (CellsChanged < 0)
             {
                 Reason = Translations.Mark("In a game the plan changes only through politics.");

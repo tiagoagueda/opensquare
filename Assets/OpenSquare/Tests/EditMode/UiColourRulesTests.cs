@@ -24,7 +24,7 @@ namespace OpenSquare.Tests
         static readonly Dictionary<string, (int count, string why)> AllowedCs = new Dictionary<string, (int, string)>
         {
             ["Common/UiColours.cs"] = (9, "the one place that builds a Unity colour from data, a tone or a number"),
-            ["Menu/MapCreation.cs"] = (9, "the new-map preview's relief colours (water, lowland, upland, snow; dunes, salt and lava, #961), a picture of ground"),
+            ["Menu/MapCreation.cs"] = (8, "the new-map preview's relief colours (water, lowland, upland, snow), a picture of ground"),
             ["Menu/CreditsPage.cs"] = (2, "the QR code's two pixel values: white on transparent"),
         };
 

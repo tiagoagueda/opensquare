@@ -1266,8 +1266,8 @@ there. There is no hint line above the toolbar any more. Tools and the HUD fill 
 stores each frame and the card only reads them, so a tool put down leaves
 nothing on screen. The card hides while the cursor is over a panel:
 
-- `CostPreview.Show(new CostQuote { Note, CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
-  a note of what it would be (already translated, one line each); the price;
+- `CostPreview.Show(new CostQuote { Note, CostCents, AfterPrice, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
+  a note of what it would be (already translated, one line each); the price; more about it (`AfterPrice`);
   a refund (a demolition's money back, or its price if negative); the upkeep a
   year; the days to build (`BuildDays`); or a refusal, which stands alone. "Can't afford it" is said plainly,
   and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot
@@ -3286,7 +3286,7 @@ menu.
 
 **Quick start** on the main menu (issue #636, `NewGamePage.QuickStart`) opens
 a first city in one click, with no new-game screen: an 8 by 8 km generated
-map (always the same seed, 2026), its road to the outside and a planned
+map (always the same one, seed 20: `GameSetup.QuickStartSeed`), its road to the outside and a planned
 starter area beside it ([MAPS.md](MAPS.md)), Standard difficulty, sandbox
 with no cheats, and the first tutorial on (`core.tutorials/first-town`, else
 the first installed one). From the player's last new game it keeps only the
@@ -3385,10 +3385,33 @@ the highlighted button while there is no save to continue.
   visit still reads everything, and the player's own maps folder is listed
   each time.
 - **The generated map's preview is computed off the main thread** (issue
-  #815): `MapCreation.PreviewPixels` runs on a worker through
+  #815): `MapPreview.Make` runs on a worker through
   `UI/Common/LatestJob`, where a newer choice cancels the one before, and
   the picture is made on the main thread when it is ready; the previous one
   stays until then.
+- **What the picture says** (issue #1822, `UI/Menu/MapPreview`,
+  `NewGamePage.Map.cs`): relief, water, woods, heath, wetland and rock,
+  nature reserves as green hatching, bare ground and lasting snow where the
+  climate makes them, rivers never thinner than a pixel and a half (dry
+  beds in sand), and, a moment later, the main road out with a ring at its
+  town end. A click enlarges it (`newgame.map-enlarged`), with a swatch for
+  each colour, named on mouse-over; a click or Escape closes it. Under it
+  (`newgame.map-facts`), named on mouse-over: the dry land and the land
+  level enough for every kind of building (15 %, the steepest a factory
+  takes), as shares of the map, and whether a road leads out.
+- **A poor map is said, not refused** (`Core/Setup/MapSurvey`): beside Start
+  (`newgame.map-note`) when less than a quarter of the map is dry, when no
+  dry land of 1 km² (a tenth of the map, on a small one) reaches near the
+  middle, or when no road can lead out. Start stays open.
+- **The seed row**: the dice (`newgame.seed-roll`) pass over up to 20 such
+  seeds without a word and keep the first good one, or the best of them; a
+  typed seed is kept. A choice changed during a roll starts it again on the
+  new ground. Beside them, the seed before (`newgame.seed-before`),
+  the map's code to copy and paste (`newgame.map-copy`, `newgame.map-paste`;
+  [MAPS.md](MAPS.md) "The code of a map"; pasting a map that is no island
+  switches the Island rule off and says so beside Start) and the usual size, climate and
+  ground again (`newgame.map-reset`). The size and climate are remembered
+  with the ground (`UserSettings.LastGeneratedWidth`...).
 - **The generated map's ground** (issue #892): under the climate, the
   preview framed by four rows of small pictures, one on each of its sides,
   of what that side becomes: land, sea, a river or mountains (named on
@@ -3408,7 +3431,7 @@ the highlighted button while there is no save to continue.
   on, `newgame.landforms`; on by default; issue #961: the preview shows sand,
   salt and lava). Every change redraws
   the preview; since #960 the pictures of the sea sides show the coast
-  chosen. The choices last while the page is open; see
+  chosen. The choices are remembered with the game started; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips
@@ -3552,9 +3575,13 @@ opening it again in the editor opens its own map and city. A scenario
 that brings its own map ignores the map tabs: the card says "Own map" (or
 "Own map and city") and Start / Open in the editor goes straight to it.
 
-F9 (or `-oseditor`) stays as a developer shortcut that switches editor
-pricing on and off in any city; without `-oseditor` the city keeps the mode
-it was opened or loaded in.
+For developers, `-oseditor` starts with editor pricing on, and F9 then
+switches it off and on (`SwitchEditorPricingCommand`). Without the switch the
+key does nothing, it is not in the player's key list, and the city keeps the
+mode it was opened or loaded in. A city the key was used in keeps a mark of its
+own (`GameSetup.UsedScenarioEditor`, saved): a small icon beside the score,
+explained on mouse-over. The score still counts; achievements do not, as
+after a console tool (#1809).
 
 ### Saved games, Continue and Content
 

@@ -285,6 +285,23 @@ namespace OpenSquare.Core.Disasters
         /// <summary>Under this the slopes are close to going: the civil protection's landslide watch.</summary>
         public const float WatchFs = 1.04f;
 
+        /// <summary>
+        /// Rain water in the ground, millimetres, for a watch to begin and for one to stand. Dry slopes near the steepest
+        /// their ground can stand at are always under <see cref="WatchFs"/>, but only rain sets them off, and the watch says it
+        /// has soaked the hillsides. The least rain known to set off slides anywhere is a mean of 2.20 D^-0.44 mm/h over D
+        /// hours (the global threshold of Guzzetti et al. 2008, in table 1 of Brunetti et al. 2010, Nat. Hazards Earth Syst.
+        /// Sci. 10, 447): 24 mm over three days, of which 17.5 mm are still in the ground at their end
+        /// (<see cref="LandslideRisk.SoilWaterKeepPerHour"/>). A watch stands until half of that has drained, three dry days.
+        /// </summary>
+        public const float WatchFromMm = 17.5f, WatchWhileMm = 8.75f;
+
+        /// <summary>
+        /// Whether the landslide watch stands, given whether it did (<paramref name="on"/>), the weakest slope's factor of
+        /// safety <paramref name="fs"/> and the rain water in the ground.
+        /// </summary>
+        public static bool Watch(bool on, float fs, float soilWaterMm) =>
+            on ? fs < WatchFs + 0.03f && soilWaterMm >= WatchWhileMm : fs < WatchFs && soilWaterMm >= WatchFromMm;
+
         /// <summary>Cells next to a failing one that go with it when their factor of safety is under this.</summary>
         public const float SpreadFs = 1.1f;
 
@@ -717,6 +734,9 @@ namespace OpenSquare.Core.Disasters
     public sealed class LandslideKind : DisasterKind
     {
         public override string Id => DisasterIds.Landslide;
+
+        /// <summary>Its dead and hurt come from where people are when it strikes (issue #1817, <c>NaturalCasualties</c>).</summary>
+        public override bool CountsOwnCasualties => true;
 
         // TRANSLATORS: A name or label in the landslide kind. Short text: keep the translation short too
         public override string Name => Translations.Mark("Landslide");

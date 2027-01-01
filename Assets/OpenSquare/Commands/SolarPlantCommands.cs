@@ -150,7 +150,14 @@ namespace OpenSquare.Commands
             }
 
             UtilityLayer layer = SolarPlants.Type.Layer;
-            if ((Reason = PlaceUtilityFacilityCommand.CannotAfford(entityManager, layer, plan.CostCents, Editor)) != null)
+            Core.Forestry.ForestStands.Felling wood = Simulation.Zoning.WoodlandWorks.OfSolar(Outline, plan); // #1823
+            long felling = Editor ? 0 : PlaceUtilityFacilityCommand.WoodCost(entityManager, SolarPlants.Type, wood);
+            if ((Reason = PlaceUtilityFacilityCommand.CannotAfford(entityManager, layer, plan.CostCents + felling, Editor)) != null)
+            {
+                return;
+            }
+
+            if (!Editor && (Reason = PlaceUtilityFacilityCommand.FellingRefusal(entityManager, SolarPlants.Type, wood, Issuer, refuse: true)) != null)
             {
                 return;
             }
@@ -165,6 +172,7 @@ namespace OpenSquare.Commands
             if (Built != Entity.Null)
             {
                 Panels = plan.Layout.Panels;
+                Simulation.Zoning.WoodlandWorks.Fell(wood, citySells: felling > 0, felling);
                 CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, layer, cost, Editor, RoadCharges.SiteAt(plan.Service));
             }
         }

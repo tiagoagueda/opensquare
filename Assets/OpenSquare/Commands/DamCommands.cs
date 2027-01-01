@@ -145,8 +145,17 @@ namespace OpenSquare.Commands
                 }
             }
 
+            // Seen before the wall stands on some of it, as the losses were.
+            Core.Forestry.ForestStands.Felling wood = Editor || plan.Preview == null || plan.PreviewBody == 0
+                ? null
+                : Simulation.Zoning.WoodlandWorks.OfReservoir(plan.Preview.CellsOf(plan.PreviewBody), plan.FullLevel);
             Dam dam = DamSession.Build(entityManager, plan, Editor);
-            if (!Editor) DamClearing.Track(dam);
+            if (!Editor)
+            {
+                DamClearing.Track(dam);
+                Simulation.Zoning.WoodlandWorks.FellForDam(dam.Id, wood, state); // its fee is in the total (#1823)
+            }
+
             Built = dam.Id;
             CostCents = state ? 0 : PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, total, Editor, new ProjectSite(null, plan.BedX, plan.BedZ));
         }

@@ -107,13 +107,21 @@ Content, not code: package `core.economy` lists `economy = ["economy/goods.lua"]
 in its manifest, and mods add goods and industries the same way (their own
 `economy` files, loaded in package order; an id defined twice is an error).
 The format is documented at the top of that file and in
-`GoodsContentReader`. The base game has 34 goods (11 primary, 15
+`GoodsContentReader`. The base game has 36 goods (13 primary, 15
 manufactured, 8 services, 3 of them private alternatives to public services)
-and 38 industries:
+and 41 industries:
 
 - **Producers** turn inputs into outputs at a rate per worker and day;
   primary producers need a natural **resource** at their site (aggregates,
-  clay, metal ore, oil and gas, forest, fish).
+  clay, metal ore, coal, salt, oil and gas, forest, fish).
+  **Coal** goes to steel mills and power plants, **salt** to chemical plants
+  and food factories (issue #1812). Once a day `PlantCoalSystem` buys the
+  coal the plants burn from the town's own mines first
+  (`EconomyWorld.BuyPlantFuel`, 8.1 kWh a kilogram, at most the €121.50 a
+  tonne the plants' fuel bill already pays, haul included); the rest counts
+  as bought in, which makes room for a mine. A firm of a save from before a
+  good gets four days' stock of it, so nothing stops while the first order
+  comes.
 - **Retail** buys goods in and sells them to households with a markup, up to
   what its staff can handle in a day (`sales_per_worker_day`): customers
   beyond that go to the next shop in reach, or out of town. Fuel and cars
@@ -1251,7 +1259,9 @@ if (!w.Budget.CanAfford(cents)) { /* refuse the build */ }
 ```
 
 Terraforming and road grading (`GameSession.TerraformSpent`) are charged as
-`construction:ground` automatically.
+`construction:ground` automatically, with the relaying of the roads, tracks and poles that go along
+(`GroundRelay`, issue #1808; the prices and their sources are in [MAPS.md](MAPS.md)). For walls, canals and
+locks that relaying is on `construction:waterworks` with the works, and comes back as `refund:waterworks`.
 
 **Utility bills** (issue #242): when the month closes, each household and
 each firm's premises pays a month of what it used at the last utility solve,

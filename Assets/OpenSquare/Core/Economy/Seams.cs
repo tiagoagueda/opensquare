@@ -194,6 +194,9 @@ namespace OpenSquare.Core.Economy
         /// </summary>
         public int FloodDamagePermille;
 
+        /// <summary>The premises are out of use until a disaster's damage is repaired (#1816): no work at all.</summary>
+        public bool Wrecked;
+
         public static SiteServices All => new SiteServices { Power = true, Water = true, Broadband = true };
     }
 

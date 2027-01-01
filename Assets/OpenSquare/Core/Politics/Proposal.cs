@@ -405,17 +405,21 @@ namespace OpenSquare.Core.Politics
         /// <see cref="ProposalRequest.Effect"/>: the cells are only in
         /// <paramref name="payload"/> (the player's command, kept by saved games).
         /// The caller says where it pushes the town and what it does for the
-        /// town and its neighbours.
+        /// town and its neighbours. <paramref name="woodHectares"/>: standing woods in it that may be built on (issue #1823).
         /// </summary>
         public static ProposalRequest LandUsePlanChange(int sponsor, string useEnglish, double hectares, MapPoint location, int radiusM,
-            Ideology stance, int[] cityImpactBp, int[] localImpactBp, bool contested, object payload)
+            Ideology stance, int[] cityImpactBp, int[] localImpactBp, bool contested, object payload, double woodHectares = 0)
         {
+            bool woods = useEnglish != null && woodHectares >= 0.1;
             return new ProposalRequest
             {
                 Kind = Decisions.LandUsePlanChange,
+                // TRANSLATORS: "Change {1} of the land-use plan to {0}, {2} of it woods": A heading in the player requests. {0} is a land-use class; {1} is an area; {2} is the area of woods that may be built on
                 // TRANSLATORS: "Change {1} of the land-use pla": A heading in the player requests. {0} is a value; {1} is a value | "Put back {1} of the land-use p": A heading in the player requests. {1} is a value
-                Title = useEnglish != null ? "Change {1} of the land-use plan to {0}" : "Put back {1} of the land-use plan as it was",
-                TitleArgs = new object[] { new LocalText(useEnglish ?? string.Empty), LocalText.Area(Math.Round(hectares * 10_000)) },
+                Title = woods ? "Change {1} of the land-use plan to {0}, {2} of it woods" : useEnglish != null ? "Change {1} of the land-use plan to {0}" : "Put back {1} of the land-use plan as it was",
+                TitleArgs = woods
+                    ? new object[] { new LocalText(useEnglish), LocalText.Area(Math.Round(hectares * 10_000)), LocalText.Area(Math.Round(woodHectares * 10_000)) }
+                    : new object[] { new LocalText(useEnglish ?? string.Empty), LocalText.Area(Math.Round(hectares * 10_000)) },
                 HasLocation = true,
                 Location = location,
                 RadiusM = radiusM,

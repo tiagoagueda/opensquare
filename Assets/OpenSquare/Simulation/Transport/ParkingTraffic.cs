@@ -808,8 +808,20 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>How long a car stuck in a closed car park waits before it tries to leave again (an hour of movement).</summary>
         public static readonly ulong StuckTicks = 3600UL * (ulong)SimConstants.TicksPerSecond;
 
+        /// <summary>The keys of the car parks a disaster put out of use (#1816), from the damage records.</summary>
+        readonly HashSet<long> m_Wrecked = new HashSet<long>();
+
+        /// <summary>Which car parks are out of use by damage from now on.</summary>
+        public void SetWrecked(IEnumerable<long> keys)
+        {
+            m_Wrecked.Clear();
+            m_Wrecked.UnionWith(keys);
+            RefreshClosures();
+        }
+
         /// <summary>
-        /// Closes the underground car parks standing flooded and opens those
+        /// Closes the car parks out of use by damage (#1816) and the underground
+        /// ones standing flooded, and opens those repaired or
         /// pumped dry (issue #572, <see cref="Underground.UndergroundMitigation.CarParkFlooded"/>):
         /// a closed one takes no cars, and those in it stay until it opens.
         /// </summary>
@@ -825,7 +837,7 @@ namespace OpenSquare.Simulation.Transport
                 ParkingPlace place = Supply.ByKey(key);
                 if (place != null && place.Kind == ParkingPlaceKind.CarPark)
                 {
-                    place.Closed = Underground.UndergroundMitigation.CarParkFlooded(f);
+                    place.Closed = m_Wrecked.Contains(key) || Underground.UndergroundMitigation.CarParkFlooded(f);
                 }
             }
         }

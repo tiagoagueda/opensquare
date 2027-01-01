@@ -490,7 +490,14 @@ namespace OpenSquare.UI
             // A line its depot cannot reach every stop of runs nothing: say which leg is cut.
             if (info.Running?.CutReason != null)
             {
-                m_Detail.Add(CutCard(info.Running));
+                VisualElement cutCard = CutCard(info.Running);
+                bool fromAnother = false;
+                if (TryWorld(out EntityManager cutEm, out _) && TransportSystem.Of(cutEm.World) is TransportSystem cutTransport && cutTransport.SplitReason(number, out fromAnother) == null) // #1816
+                {
+                    cutCard.Add(Ui.IconButton(IconKind.Split, TransportSystem.SplitLabel(fromAnother), () => CommandQueue.Enqueue(new SplitBusLineCommand(number))));
+                }
+
+                m_Detail.Add(cutCard);
             }
 
             AddStanding(info); // #1338, #1339

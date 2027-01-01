@@ -137,6 +137,32 @@ namespace OpenSquare.Core.Terrain
             (plan == 6 || plan == 7) && (coverCell == (byte)LandCoverKind.Sand + 1 || (coverCell & Treeless) != 0) ? (byte)0 : plan;
 
         /// <summary>
+        /// What <see cref="TreePlan(byte, byte, byte)"/> gives for real grassland (issue #1824): prairie, steppe, savanna and
+        /// mountain pasture the map shows as open. No land-use class: only trees and green space read it.
+        /// </summary>
+        public const byte Grassland = 254;
+
+        /// <summary>
+        /// <see cref="TreePlan(byte, byte)"/> of land whose class before anyone planned it is known
+        /// (<paramref name="originalPlan"/>): land that was natural from the start and that the map's cover shows as
+        /// open is <see cref="Grassland"/>, grass with lone trees and no stand (issue #1824). Land the player plans as
+        /// natural was not natural before, so it still grows into woods.
+        /// </summary>
+        public static byte TreePlan(byte plan, byte coverCell, byte originalPlan) =>
+            IsWild(plan) && IsWild(originalPlan) && coverCell == (byte)LandCoverKind.Open + 1 ? Grassland : TreePlan(plan, coverCell);
+
+        /// <summary>
+        /// The cover cell to write into a map whose changed plan is written as if it had always been so (issue #1824): open
+        /// land that was planned natural after the map was made becomes woods, as <see cref="TreePlan(byte, byte, byte)"/>
+        /// would otherwise read it as grassland; every other cell stays.
+        /// </summary>
+        public static byte CoverWithPlanted(byte coverCell, byte plan, byte originalPlan) =>
+            coverCell == (byte)LandCoverKind.Open + 1 && IsWild(plan) && !IsWild(originalPlan) ? (byte)((byte)LandCoverKind.Woods + 1) : coverCell;
+
+        /// <summary>Whether a class of the land-use plan is wild land: natural or protected.</summary>
+        public static bool IsWild(byte plan) => plan == 6 || plan == 7;
+
+        /// <summary>
         /// Whether natural land at a point of a map (its corner <paramref name="minX"/>, <paramref name="minZ"/> and its
         /// size, metres) is a nature reserve (issue #956): broad patches of the seed's noise about 2 km across, the
         /// strongest few with <see cref="ReserveAmount.AFew"/>, more with <see cref="ReserveAmount.Many"/>, and never

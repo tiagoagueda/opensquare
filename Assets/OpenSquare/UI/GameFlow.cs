@@ -345,7 +345,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A text in the game flow. {0} is the city name or
                 Translations.T("Welcome to {0}", setup.CityNameOr(mapName)),
                 editor
-                    ? Translations.T("Scenario editor: terraforming and building are free. F9 switches to game prices.")
+                    ? Translations.T("Scenario editor: terraforming and building are free.")
                     : setup.Mode == GameMode.Sandbox || Scenarios.Current == null
                         // TRANSLATORS: A text in the game flow. {0} is the pace name
                         ? Translations.T("Sandbox: build what you like. Time runs at {0}.", PaceName(setup.Pace))
@@ -456,7 +456,7 @@ namespace OpenSquare.UI
         /// existing city"). Only for a new game: a saved game keeps what the
         /// player left standing.
         /// </summary>
-        static void PostOutsideRoad(long calendarMs, OutsideRoadPlan plan)
+        internal static void PostOutsideRoad(long calendarMs, OutsideRoadPlan plan)
         {
             (double x, double z) = plan.Points[0];
             var at = new float3((float)x, MapSession.GroundHeight((float)x, (float)z), (float)z);
@@ -607,7 +607,7 @@ namespace OpenSquare.UI
         {
             LoadTimings.CityAsked(); // menu-to-city time in the log (#1011)
             // Everything that can fail without changing the running game first.
-            MapSaveSection.Reference map = MapSaveSection.Resolve(file, errors);
+            MapSaveSection.Reference map = MapSaveSection.Resolve(file, errors, shared: quiet);
             if (map == null || !SectionsReadable(file, SaveRegistry.Sections, errors))
             {
                 return false;

@@ -93,7 +93,7 @@ namespace OpenSquare.Simulation.Zoning
 
         static readonly PlotLayout s_Layout = new PlotLayout();
         static readonly List<Plot> s_Occupied = new List<Plot>();
-        static (TerrainMap map, uint roads, uint zoning, uint buildings, object zones, uint seed, int roadsSource, int catalog, object real, uint plazas) s_Built;
+        static (TerrainMap map, uint roads, uint zoning, uint buildings, object zones, uint seed, int roadsSource, int catalog, object real, uint plazas, object pits, uint pitsVersion, ulong holes) s_Built;
 
         /// <summary>How many times the plots were rebuilt, for tests.</summary>
         public static int Rebuilds { get; private set; }
@@ -110,7 +110,8 @@ namespace OpenSquare.Simulation.Zoning
             IReadOnlyList<(ulong key, Rect2 area)> real = RealOverride ?? RealParcels(MapSession.Folder);
             Core.Surfaces.SurfaceLayer surfaces = Surfaces.SurfaceLayerState.Find(em);
             var key = (map, roads.Version, map.Zoning.Revision, BuildingPlacement.Version(em), (object)ZoneCatalog.Zones, seed,
-                RoadsOverride == null ? 0 : RoadsOverride.GetHashCode(), Core.Assets.AssetCatalog.Generation, (object)real, surfaces?.WalkableVersion ?? 0u);
+                RoadsOverride == null ? 0 : RoadsOverride.GetHashCode(), Core.Assets.AssetCatalog.Generation, (object)real, surfaces?.WalkableVersion ?? 0u,
+                (object)Economy.OpenPitSession.Current, Economy.OpenPitSession.Current.Version, Economy.OpenPitSession.HolesStamp(map));
             if (s_Built.Equals(key) && Rebuilds > 0)
             {
                 return s_Layout;
@@ -141,7 +142,7 @@ namespace OpenSquare.Simulation.Zoning
                 return false;
             }
 
-            s_Layout.Build(roads, p => Paved(p) ? default : map.Zoning.At(p), ZoneCatalog.FromValue, s_Occupied, new float4(d.Min, d.Max), seed, WidthsFor, real);
+            s_Layout.Build(roads, p => Paved(p) || Economy.OpenPitSession.Holds(map, p) ? default : map.Zoning.At(p), ZoneCatalog.FromValue, s_Occupied, new float4(d.Min, d.Max), seed, WidthsFor, real);
             s_Built = key;
             Rebuilds++;
             return s_Layout;
@@ -390,10 +391,11 @@ namespace OpenSquare.Simulation.Zoning
                 padDig = works.PadDigCostBp;
             }
 
+            var walls = new List<Core.Terrain.WaterWall>();
             if (map != null)
             {
                 // The pad's retaining walls, from the ground before it is graded: a developer's, saved and drawn with the waterworks (#571).
-                if (padWalls) OpenSquare.Simulation.Utilities.WaterworksSession.PadWalls(PadWallEdges(map, plot.Area, building.Footprint, building.GroundLevel), clock.CalendarMs, true);
+                if (padWalls) OpenSquare.Simulation.Utilities.WaterworksSession.PadWalls(PadWallEdges(map, plot.Area, building.Footprint, building.GroundLevel), clock.CalendarMs, true, walls);
                 TerraformResult pad = Terraformer.GradePad(map, plot.Area, building.Footprint, building.GroundLevel, TerraformContext.Game, walls: padWalls);
                 building.BuildDays += SlopedSite.EarthworksDays(pad.Volume, padDig);
 
@@ -416,8 +418,10 @@ namespace OpenSquare.Simulation.Zoning
             building.BuiltYear = (short)math.clamp(Core.Calendar.GameCalendar.YearOf(clock.CalendarMs), 1, short.MaxValue);
             Entity e = em.CreateEntity(typeof(Building), typeof(UnderConstruction));
             // A stable id from the saved counter, so saves (and households' homes) refer to it the same on every replay.
-            Core.Saving.PersistentIds.Assign(em, e);
+            ulong buildingId = Core.Saving.PersistentIds.Assign(em, e);
+            foreach (Core.Terrain.WaterWall wall in walls) wall.BuildingId = buildingId; // they come down with it (#1810)
             em.SetComponentData(e, building);
+            WoodlandWorks.FellPlot(building); // the wood goes now, not when the plan changed (#1823)
             BuildingOutlines.Attach(em, e, outline);
             // The instant-construction cheat: the site finishes on the next check.
             bool instant = GameSetup.Current.Has(Cheats.InstantConstruction);
@@ -494,8 +498,7 @@ namespace OpenSquare.Simulation.Zoning
             using EntityQuery clockQuery = em.CreateEntityQuery(typeof(SimClock));
             if (GameSetup.Current.Has(Cheats.InstantConstruction) || !clockQuery.TryGetSingleton(out SimClock clock))
             {
-                em.DestroyEntity(e);
-                Bump(em);
+                Cleared(em, e);
                 return true;
             }
 
@@ -633,6 +636,7 @@ namespace OpenSquare.Simulation.Zoning
         /// <summary>Removes a building whose demolition is done, freeing its plot.</summary>
         internal static void Cleared(EntityManager em, Entity e)
         {
+            Utilities.WaterworksSession.Current?.RemoveBuildingWalls(Core.Saving.PersistentIds.Of(em, e)); // its pad's walls (#1810)
             em.DestroyEntity(e);
             Bump(em);
         }

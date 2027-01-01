@@ -135,8 +135,9 @@ namespace OpenSquare.UI
                 (float2 centre, float heading, float length) = Runway(points);
                 string reason = SeaplaneSystem.CheckPreset(em, preset, centre, heading, length, s_AirportSide, Editor, out SeaplaneBase b);
                 if (reason != null) return (reason, null);
+                long wood = SeaplaneSystem.WoodCents(b.Plan.Parts.ToArray()); // #1823
                 // TRANSLATORS: What a ready-made seaplane base would be, by the pointer. {0} is the waterlane's length; {1} is how many berths; {2} is an amount of money
-                return (null, Translations.T("Waterlane of {0}, {1} berths, {2}.", DisplayUnits.Length(b.LongestLaneM), b.Berths, Money(SeaplanePartCatalog.PlanPriceCents(b))));
+                return (null, Translations.T("Waterlane of {0}, {1} berths, {2}.", DisplayUnits.Length(b.LongestLaneM), b.Berths, Money(SeaplanePartCatalog.PlanPriceCents(b) + wood)) + WoodQuote(wood));
             },
             Overlay = (em, points) =>
             {
@@ -265,11 +266,12 @@ namespace OpenSquare.UI
                     AirportPart part = SeaPart(kind, points);
                     string reason = SeaplaneSystem.CheckPart(em, part, 0, s_SeaCraft, Editor, out SeaplaneBase owner, out AirportFinding finding);
                     if (reason != null) return (SeaReason(reason, finding), null);
-                    string price = Money(SeaplanePartCatalog.PriceCents(part));
+                    long wood = SeaplaneSystem.WoodCents(part); // #1823
+                    string price = Money(SeaplanePartCatalog.PriceCents(part) + wood);
                     // TRANSLATORS: By the pointer, before a waterlane is drawn away from every base. {0} is a length; {1} is an amount of money
-                    if (owner.Id == 0) return (null, Translations.T("A new seaplane base: waterlane of {0}, {1}.", DisplayUnits.Length(part.Length), price));
+                    if (owner.Id == 0) return (null, Translations.T("A new seaplane base: waterlane of {0}, {1}.", DisplayUnits.Length(part.Length), price) + WoodQuote(wood));
                     // TRANSLATORS: By the pointer, before a part of a seaplane base is built. {0} is the base's name; {1} is an amount of money
-                    return (null, Translations.T("For {0}, {1}.", SeaBaseName(owner), price));
+                    return (null, Translations.T("For {0}, {1}.", SeaBaseName(owner), price) + WoodQuote(wood));
                 },
                 Overlay = (em, points) =>
                 {
