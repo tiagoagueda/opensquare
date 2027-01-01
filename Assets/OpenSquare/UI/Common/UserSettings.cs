@@ -10,6 +10,7 @@ using OpenSquare.Presentation.Audio;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Scripting;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace OpenSquare.UI
 {
@@ -142,6 +143,12 @@ namespace OpenSquare.UI
         public float AmbienceVolume = 1f;
         public float InterfaceVolume = 0.8f;
         public bool MuteInBackground = true;
+
+        /// <summary>Music and city sounds are lowered while a critical alert or a warning siren sounds (#1933).</summary>
+        public bool LowerSoundsForWarnings = true;
+
+        /// <summary>The asset editor's sound button (#1935). Its build has its own settings file.</summary>
+        public bool AssetEditorSound = true;
 
         // Music.
         public bool MusicEnabled = true;
@@ -679,6 +686,7 @@ namespace OpenSquare.UI
             GameAudio.SetVolume(AudioChannel.Interface, InterfaceVolume);
             GameAudio.SetVolume(AudioChannel.Music, MusicVolume);
             GameAudio.MuteInBackground = MuteInBackground;
+            GameAudio.LowerForWarnings = LowerSoundsForWarnings;
             MusicPlayer.Enabled = MusicEnabled;
             MusicPlayer.Shuffle = MusicShuffle;
             SystemMedia.Source = MusicSource;
@@ -723,6 +731,19 @@ namespace OpenSquare.UI
                 WindowScreen.ApplyAtStart(settings);
             }
 
+            StartMusic(SceneUtility.GetScenePathByBuildIndex(0), SceneManager.GetActiveScene().name);
+        }
+
+        /// <summary>The asset editor's scene (<c>AssetEditorApp.SceneName</c>).</summary>
+        public const string AssetEditorScene = "AssetEditor";
+
+        /// <summary>
+        /// Makes the music player, except for the asset editor (#1935): its own build has that scene
+        /// first, and in the Unity editor it may be the open one.
+        /// </summary>
+        public static void StartMusic(string firstScenePath, string openScene)
+        {
+            if (System.IO.Path.GetFileNameWithoutExtension(firstScenePath) == AssetEditorScene || openScene == AssetEditorScene) return;
             _ = MusicPlayer.Instance;
         }
     }

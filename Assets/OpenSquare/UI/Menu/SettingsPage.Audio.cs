@@ -29,6 +29,8 @@ namespace OpenSquare.UI
             scroll.Add(Volume("Ambience", () => s.AmbienceVolume, v => s.AmbienceVolume = v, () => GameAudio.SetVolume(AudioChannel.Ambience, s.AmbienceVolume)));
             // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Volume("Interface", () => s.InterfaceVolume, v => s.InterfaceVolume = v, () => GameAudio.SetVolume(AudioChannel.Interface, s.InterfaceVolume)));
+            // TRANSLATORS: A checkbox under the volumes: music and city sounds get quieter while a critical alert or a disaster siren sounds. Keep it short
+            scroll.Add(Ui.Field("Lower other sounds for warnings", Check(() => s.LowerSoundsForWarnings, v => s.LowerSoundsForWarnings = v)));
             // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("BACKGROUND", "os-h3"));
             scroll.Add(Ui.Field("Mute in the background", Check(() => s.MuteInBackground, v => s.MuteInBackground = v)));
@@ -119,7 +121,7 @@ namespace OpenSquare.UI
                     });
                     item.Add(include);
                     var title = Ui.Raw(track.Title, "os-grow");
-                    title.tooltip = track.File != null ? track.File.Package.Id : Translations.T("Your Music folder");
+                    title.tooltip = track.File != null ? track.File.Package.Manifest.Name : Translations.T("Your Music folder");
                     item.Add(title);
                     item.SetSelected(player.Current == track && playing != null);
                     item.RegisterCallback<ClickEvent>(e =>
