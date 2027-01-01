@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Transit;
@@ -118,6 +119,62 @@ namespace OpenSquare.Tests
             poor.Hours(49);
             Assert.That(poor.Mill.DeliveryDays[Coal], Is.GreaterThan(0));
             Assert.That(Has(poor), Is.InRange(Usual(poor) * 6 / 10, Usual(poor)), "the wages come first; the usual stock is bought as ever");
+        }
+
+        /// <summary>The town's goods, but the mill uses salt as it does coal: both come from outside.</summary>
+        static GoodsCatalog WithSalt()
+        {
+            var c = new GoodsCatalog();
+            c.Add(new GoodDef { Id = "grain", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk, WorldPriceCents = 230_00 });
+            c.Add(new GoodDef { Id = "coal", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk, WorldPriceCents = 90_00 });
+            c.Add(new GoodDef { Id = "flour", Sector = GoodSector.Primary, Cargo = CargoClass.General, WorldPriceCents = 400_00 });
+            c.Add(new GoodDef { Id = "salt", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk, WorldPriceCents = 90_00 });
+            var farm = new IndustryDef { Id = "farm", LandUse = "agricultural", SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 2 };
+            farm.Outputs.Add(new GoodRate(0, 1_000));
+            c.Add(farm);
+            var mill = new IndustryDef { Id = "mill", LandUse = "industrial", SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 2 };
+            mill.Inputs.Add(new GoodRate(Coal, 40_000));
+            mill.Inputs.Add(new GoodRate(3, 40_000));
+            mill.Outputs.Add(new GoodRate(2, 1));
+            c.Add(mill);
+            return c;
+        }
+
+        [Test]
+        public void TheUsualStockOfEveryGoodComesBeforeWhatIsForTheWay()
+        {
+            var c = new FreightCity(new[] { Rail(1, NearEnd) }, new[] { Track() }, catalog: WithSalt());
+            c.Carrier.Rooms.Pace = Month;
+            c.Mill.DeliveryDays[Coal] = c.Mill.DeliveryDays[3] = 30;
+            long usual = EconomyMath.Value(Usual(c), 90_00);
+            c.Mill.Cash = usual * 4; // enough for both and some days, not for thirty of the first
+            c.Hours(2);
+            Assert.That(Has(c), Is.GreaterThan(Usual(c)), "some of the coal is for the way");
+            Assert.That(c.Mill.Stock[3] + c.Mill.InTransit[3], Is.GreaterThanOrEqualTo(Usual(c) * 6 / 10), "and there was money for the salt");
+        }
+
+        [Test]
+        public void GoodsPaidForAheadAreNoLoss()
+        {
+            // The first month a firm orders ahead it pays for that on top. Its sales are set, to leave less than that missing or more.
+            Firm Reviewed(int missingHalves)
+            {
+                FreightCity c = City(Month, Track());
+                while (GameCalendar.MonthNumber(c.World.NowMs + EconomyMath.MsPerHour) == GameCalendar.MonthNumber(c.World.NowMs)) c.Hours(1);
+                Assert.That(c.Mill.DeliveryDays[Coal], Is.GreaterThan(20));
+                long ahead = EconomyMath.Value(System.Math.Min(c.Mill.InTransit[Coal], Daily(c) * c.Mill.DeliveryDays[Coal]), 90_00);
+                c.Mill.ThisMonth.Rent += ahead * 2; // so that it sold something in both cases
+                c.Mill.ThisMonth.Sales = c.Mill.ThisMonth.Costs - c.Mill.ThisMonth.Exports - ahead * missingHalves / 2;
+                Assert.That(c.Mill.ThisMonth.Revenue, Is.GreaterThan(0));
+                c.Hours(1);
+                Assert.That(c.Mill.LastMonth.Profit, Is.LessThan(0), "in its books, which show what it paid");
+                return c.Mill;
+            }
+
+            Firm fine = Reviewed(1), losing = Reviewed(3);
+            Assert.That(fine.AheadCents, Is.GreaterThan(0));
+            Assert.That(fine.LossMonths, Is.Zero);
+            Assert.That(losing.LossMonths, Is.EqualTo(1), "a real loss is one still");
         }
 
         [Test]
@@ -243,16 +300,34 @@ namespace OpenSquare.Tests
         {
             FreightRoute route = Track();
             FreightCity c = City(Month, route);
-            c.Hours(48);
+            c.Hours(24 * 33); // over a month's end, so that it was reviewed
             int known = c.World.Firms.Sum(f => f.DeliveryDays.Count(d => d > 0));
             Assert.That(known, Is.GreaterThan(0));
+            int ahead = c.World.Firms.Count(f => f.AheadCents != 0);
+            Assert.That(c.Mill.AheadCents, Is.GreaterThan(0));
             byte[] all = Bytes(c.World.Write);
             EconomyWorld back = Load(all);
             Assert.That(back.Firms[c.Mill.Id].DeliveryDays, Is.EqualTo(c.Mill.DeliveryDays));
+            Assert.That(back.Firms[c.Mill.Id].AheadCents, Is.EqualTo(c.Mill.AheadCents));
             Assert.That(Bytes(back.Write), Is.EqualTo(all));
 
-            // Version 13: the same bytes without the days at their end (how many, then firm, good and days of each).
-            byte[] old = all.Take(all.Length - 4 - 12 * known).ToArray();
+            // Version 15: without what was paid ahead at their end (how many, then firm and cents of each). It is worked out.
+            byte[] before = all.Take(all.Length - 4 - 12 * ahead).ToArray();
+            System.BitConverter.GetBytes(15).CopyTo(before, 0);
+            EconomyWorld counted = Load(before);
+            Assert.That(counted.Firms[c.Mill.Id].DeliveryDays, Is.EqualTo(c.Mill.DeliveryDays));
+            Assert.That(counted.Firms[c.Mill.Id].AheadCents, Is.GreaterThan(0), "no jump at the next review");
+
+            // Version 13: without the days before that too (how many, then firm, good and days of each). Before the first month's
+            // end, since the months of the history were shorter then (version 15).
+            c = City(Month, Track());
+            c.Hours(48);
+            known = c.World.Firms.Sum(f => f.DeliveryDays.Count(d => d > 0));
+            Assert.That(known, Is.GreaterThan(0));
+            Assert.That(c.World.Firms.Count(f => f.AheadCents != 0), Is.Zero);
+            Assert.That(c.World.History, Is.Empty);
+            all = Bytes(c.World.Write);
+            byte[] old = all.Take(all.Length - 4 - 4 - 12 * known).ToArray();
             System.BitConverter.GetBytes(13).CopyTo(old, 0);
             EconomyWorld older = Load(old);
             Assert.That(older.Firms[c.Mill.Id].DeliveryDays, Is.EqualTo(new int[Catalog.Goods.Count]));

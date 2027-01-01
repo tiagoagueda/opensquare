@@ -72,6 +72,9 @@ namespace OpenSquare.Core.Economy
         /// <summary>Calendar days the firm reckons an order of each good takes to arrive (<see cref="Freight.DeliveryTimes"/>, #1694), for which it orders ahead; 0: within the day.</summary>
         public int[] DeliveryDays { get; internal set; }
 
+        /// <summary>What it had paid at its last review for goods still on the way that it ordered ahead (<see cref="DeliveryDays"/>), in cents.</summary>
+        public long AheadCents { get; internal set; }
+
         /// <summary>Asking price per good this firm offers, cents per unit.</summary>
         public long[] Price { get; internal set; }
 

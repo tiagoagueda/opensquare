@@ -90,9 +90,15 @@ the buyer uses the goods. By rail, the economy reckons with that:
   days on the way: those would be asked for anew every day, and new makers are
   founded by that figure. The days stay as learnt, and the next orders correct them.
 - **With what it can spare.** What is ordered for the way comes after the usual
-  stock and is bought only with cash beyond a month's wages and rent. From a
+  stock and is bought only with cash beyond a month's wages and rent, and beyond what
+  its other goods lack of their usual stock (issue #1783). From a
   seller in town it is at most one usual stock at a time, and a link that does not
   go by the calendar (sea, air, pipelines) brings only the usual.
+- **Paid is not lost.** Firms pay when they order, so the first long orders cost a
+  month's goods or more at once. The monthly review counts the rise in what is on the way
+  for the days ahead as kept (`Firm.AheadCents`): no worker goes for it, and no month of loss
+  is counted. When less is on the way than a month ago, that much was used and counts as
+  spent. The accounts shown and the taxes stay as paid.
 - **Terminals take more.** Between two drawn trains many real ones would come and go,
   so the caps of a drawn terminal count once for each day on the way and once more
   (`TerminalStock.SetTurns`), as the airports' sheds do.
