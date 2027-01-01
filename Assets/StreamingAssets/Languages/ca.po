@@ -38856,6 +38856,14 @@ msgstr "Un productor del que li falta, amb carreteres, ferrocarril, un port o un
 msgid "Empty premises of its kind, or land zoned for them, give it a new place."
 msgstr ""
 
+#. What would help a firm that is short of a good it makes things from. "It" is that good. {0} is how many days an order takes to come.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+#, csharp-format
+msgid "It is on the way, which takes about {0} day. A maker nearer by, quicker roads or railways, or more loading bays help."
+msgid_plural "It is on the way, which takes about {0} days. A maker nearer by, quicker roads or railways, or more loading bays help."
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Restore the power, water or broadband it lacks."
 msgstr "Restableix l'electricitat, l'aigua o la banda ampla que li falta."
@@ -55953,6 +55961,20 @@ msgstr "Banda ampla més lenta del que esperen les empreses"
 msgid "Flood repairs at its premises"
 msgstr "Reparacions per inundació als locals"
 
+#. On mouse-over of a small lorry beside a good a firm buys. {0} is how many days its orders of that good take to come.
+#: Assets/OpenSquare/UI/Inspect/FirmFacts.cs
+#, csharp-format
+msgid "Its orders are about {0} day on the way, so it orders that much ahead"
+msgid_plural "Its orders are about {0} days on the way, so it orders that much ahead"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On mouse-over of a small lorry beside a good a firm buys, when its orders take very long to come. {0} is how many days they take; {1} is the most days ahead a firm orders, fewer than {0}.
+#: Assets/OpenSquare/UI/Inspect/FirmFacts.cs
+#, csharp-format
+msgid "Its orders are about {0} days on the way; it orders {1} days ahead, the most a firm does"
+msgstr ""
+
 #. A heading in the firm inspector. {0} is the t; {1} is the day
 #: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
 #, csharp-format
@@ -56206,6 +56228,18 @@ msgstr "{0}: {1} en existències, {2}"
 #, csharp-format
 msgid "Uses {0} a day; on order: {1}"
 msgstr "Consumeix {0} al dia; en comanda: {1}"
+
+#. How long a firm's orders of a good take to come, beside a picture of a lorry. {0} is the count
+#. A text in the politics hud (element os-tiny). {0} is the count
+#. How long until a proposal's vote or decision. {0} is the count
+#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
+#: Assets/OpenSquare/UI/Politics/VoteForecasts.cs
+#, csharp-format
+msgid "{0} day"
+msgid_plural "{0} days"
+msgstr[0] "{0} dia"
+msgstr[1] "{0} dies"
 
 #: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
 msgid "Deliveries on the way"
@@ -59129,6 +59163,14 @@ msgid_plural "{0} lorries on their way here"
 msgstr[0] "{0} camió de camí cap aquí"
 msgstr[1] "{0} camions de camí cap aquí"
 
+#. Under the number of lorries queueing for a train, or aboard it: at a fast game pace one lorry is drawn for many. {0} is how many real ones they are drawn for; {1} a mass with its unit, of the goods in all of them.
+#: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
+#, csharp-format
+msgid "Drawn for {0} lorry with {1} of goods"
+msgid_plural "Drawn for {0} lorries with {1} of goods"
+msgstr[0] ""
+msgstr[1] ""
+
 #. On the card of a railway terminal where lorries drive onto trains. {0} is how many lanes its gate has.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
@@ -60487,6 +60529,14 @@ msgstr "Transporta {0}"
 msgid "Another voltage: where it meets anything at its old voltage, a transformer joins it again"
 msgstr "Una altra tensió: on es trobi amb qualsevol element a la tensió antiga, un transformador els torna a connectar"
 
+#. On mouse-over of a lorry's or a van's load: at a fast game pace one is drawn for many. {0} is how many real ones it is drawn for.
+#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
+#, csharp-format
+msgid "Drawn for {0} vehicle"
+msgid_plural "Drawn for {0} vehicles"
+msgstr[0] ""
+msgstr[1] ""
+
 #. A name or label in the vehicle facts. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
 msgid "Electric car"
@@ -60774,14 +60824,6 @@ msgstr "Repartiment"
 #, csharp-format
 msgid "{0}, up to {1}"
 msgstr "{0}, fins a {1}"
-
-#. On mouse-over of a lorry's load: at a fast game pace one lorry is drawn for many. {0} is how many real ones it is drawn for, with their loads together.
-#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
-#, csharp-format
-msgid "Drawn for {0} vehicle"
-msgid_plural "Drawn for {0} vehicles"
-msgstr[0] ""
-msgstr[1] ""
 
 #. "For: {0}": A row in a panel in the vehicle inspector, beside the briefcase icon. {0} is the null | "a firm": A row in a panel in the vehicle inspector, beside the briefcase icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
@@ -65881,16 +65923,6 @@ msgstr "Rebutjat"
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "Annulled by a court"
 msgstr "Anul·lat per un tribunal"
-
-#. A text in the politics hud (element os-tiny). {0} is the count
-#. How long until a proposal's vote or decision. {0} is the count
-#: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
-#: Assets/OpenSquare/UI/Politics/VoteForecasts.cs
-#, csharp-format
-msgid "{0} day"
-msgid_plural "{0} days"
-msgstr[0] "{0} dia"
-msgstr[1] "{0} dies"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "See who supports it and who objects, on the map"
