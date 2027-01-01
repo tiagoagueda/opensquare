@@ -190,6 +190,7 @@ namespace OpenSquare.Tests
             public int Days;
             public bool TakesDays => Days > 0;
             public int DaysOnTheWay(long shipment) => Days;
+            public int SeaDays(MapPoint link, GoodDef good, MapPoint buyer) => Days;
             public void Dispatch(in Shipment shipment) => m_Lorries.Dispatch(shipment);
             public void CollectDelivered(long calendarMs, List<long> deliveredIds) => m_Lorries.CollectDelivered(calendarMs, deliveredIds);
         }

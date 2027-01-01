@@ -5,7 +5,7 @@ using OpenSquare.Core.Economy;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>A town with a port and no road or railway out works at the fast paces of the calendar (#1694), and so does a refinery on a pipeline, as measured by <see cref="RoadDeliveryDaysBenchmarks"/>.</summary>
+    /// <summary>A town with a port and no road or railway out works at every pace of the calendar (#1694), and so does a refinery on a pipeline, as measured by <see cref="RoadDeliveryDaysBenchmarks"/>.</summary>
     [Category(TestCategories.Slow)]
     public class ShipAndPipelineSupplyTests
     {
@@ -13,6 +13,7 @@ namespace OpenSquare.Tests
         public void TearDown() => EconomySession.Reset();
 
         // The least the works make, and the most days they are short of an input and shelves are empty, in hundredths.
+        [TestCase(CalendarPace.DayPerHour, 95, 5)]
         [TestCase(CalendarPace.WeekPerHour, 95, 5)]
         [TestCase(CalendarPace.MonthPerHour, 95, 5)]
         [TestCase(CalendarPace.QuarterPerHour, 95, 5)]

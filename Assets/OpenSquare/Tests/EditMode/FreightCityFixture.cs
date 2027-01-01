@@ -25,9 +25,18 @@ namespace OpenSquare.Tests
         /// <summary>The days it says goods by road are on the way (#1694); 0: none, as at a day an hour. They come an hour later all the same.</summary>
         public int RoadDays;
 
+        /// <summary>How long goods by any way but the trains take.</summary>
+        public ulong RoadTicks = 150;
+
         public bool TakesDays => RoadDays > 0;
 
-        public int DaysOnTheWay(long shipment) => RoadDays;
+        public int DaysOnTheWay(long shipment) => m_BySea.Contains(shipment) ? ShipDays : RoadDays;
+
+        /// <summary>The days it says goods by sea take, at every pace (#2121). They come as soon as by road all the same.</summary>
+        public int ShipDays;
+        readonly HashSet<long> m_BySea = new HashSet<long>();
+
+        public int SeaDays(MapPoint link, GoodDef good, MapPoint buyer) => ShipDays;
 
         public ulong Now;
 
@@ -62,6 +71,7 @@ namespace OpenSquare.Tests
         public void Dispatch(in Shipment s)
         {
             Sent.Add(s);
+            if (s.Mode == TransportMode.Sea) m_BySea.Add(s.Id);
             GoodDef good = Catalog.Goods[s.Good];
             if (s.Mode == TransportMode.Rail && RailDispatch.TryBetween(Book, s, good, good.Cargo, Now, out Consignment between))
             {
@@ -73,7 +83,7 @@ namespace OpenSquare.Tests
 
             if (s.Mode != TransportMode.Rail || !RailDispatch.TryRoute(Book, s, good, out FreightRoute route))
             {
-                Arrive(s.Id, Now + 150);
+                Arrive(s.Id, Now + RoadTicks);
                 return;
             }
 

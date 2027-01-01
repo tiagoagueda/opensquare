@@ -221,6 +221,9 @@ namespace OpenSquare.Core.Freight
             into.Add(booking);
         }
 
+        public int Days(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction) =>
+            (Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) && taken) || AskParcels(linkId, good, firm, true, out c) ? DaysBy(c, firm, linkId) : 0;
+
         // Calendar days by the service of a candidate between a firm and the link asked about.
         int DaysBy(in RouteCandidate c, MapPoint firm, int linkId)
         {

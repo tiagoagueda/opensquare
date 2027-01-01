@@ -85,6 +85,17 @@ the buyer uses the goods. By rail, the economy reckons with that:
   unloading, and the lorry), are kept for each firm and good (`Firm.DeliveryDays`),
   and halve with each order that comes quicker. Where the calendar runs as slowly
   as the trains they are 0 and nothing changes.
+- **Its usual stock does not wait for a slow way** (issue #2121). Where goods by train or ship
+  take longer than that stock lasts, the days on the way go by it and what the stock
+  lacks until they are there comes by a quicker way, if there is one: by road, or from a
+  firm in town. What is late (`Shipment.Late`) counts for that only when it has come. The firm keeps the
+  days of the quicker way apart (`Firm.QuickDays`) and orders for them too. So a works goes
+  on while the first train of a new terminal is on its way, and when one is late. With
+  the slow way alone it orders as before. At a day an hour a train from the map's edge
+  takes 2 or 3 days, less than any usual stock, and nothing changes; a ship is late there too.
+- **No further ahead than 60 days**, even where the way is longer. Small works with a road beside the
+  railway were measured with 120 and 180 days as well: at a quarter an hour they then had their money on the
+  rails and made less (71 to 74 % and 51 to 71 % of what they could, for 82 to 86 %).
 - **A shortage is of the usual stock.** Where nobody offers a good at all (its
   railway is gone), a firm counts as short of what its usual stock lacks, not of the
   days on the way: those would be asked for anew every day, and new makers are
@@ -98,7 +109,9 @@ the buyer uses the goods. By rail, the economy reckons with that:
   month's goods or more at once. The monthly review counts the rise in what is on the way
   for the days ahead as kept (`Firm.AheadCents`): no worker goes for it, and no month of loss
   is counted. When less is on the way than a month ago, that much was used and counts as
-  spent. The accounts shown and the taxes stay as paid.
+  spent. The accounts shown and the taxes stay as paid. Goods that come later than the usual
+  stock lasts come a month's or more at once, so what the firm has of them beyond that stock
+  counts as well: a train that came in is no loss (issue #2121).
 - **Terminals take more.** Between two drawn trains many real ones would come and go,
   so the caps of a drawn terminal count once for each day on the way and once more
   (`TerminalStock.SetTurns`), as the airports' sheds do.
@@ -145,14 +158,19 @@ By sea the ship sails in the map as it is seen, and nobody sees it beyond:
   coming alongside, and the lorry (`DeliveryTimes.SeaSeconds`). With one berth's two ships that is some 27 days at a
   month an hour and 44 at a quarter, 3 km from the port. Liquids and gases that come by tanker take the days of their way
   from the jetty.
-- At a day an hour firms order as ever, though a ship's round is as long.
+- **At a day an hour too**: a ship's round is as long there, so firms order the days ahead by sea at every pace
+  (`IDeliveryDays.SeaDays` says them before the order). What has a road or a railway beside the port gets its usual
+  stock by that.
+- **A long way in at a quarter an hour is too long.** With 20 km from the map's edge to the port a town on ships alone
+  gets nothing in time: works idle for four months close.
 
 - **The firm's card** has a small lorry and the days beside each good it buys whose orders take a
   day or more; how far ahead it orders is on mouse-over (`FirmFacts.OrdersAhead`).
 
-`RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
+`RailOpensTests` holds that small works with little money make as much after a goods terminal
+opens as by road alone, from a day to a quarter an hour. `RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
 a quarter an hour, `ShipAndPipelineSupplyTests` that one supplied by ship alone
-does, and a refinery on a pipeline. `RoadDeliveryDaysBenchmarks` writes the figures.
+does at every pace, and a refinery on a pipeline. `RoadDeliveryDaysBenchmarks` writes the figures.
 
 ## Goods and industries
 

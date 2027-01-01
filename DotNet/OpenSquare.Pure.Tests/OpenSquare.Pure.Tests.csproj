@@ -151,6 +151,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\TankTownFixture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DangerousGoodsTradeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SupplyTrainTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RailOpensFixture.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RailOpensTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DangerousGoodsRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParcelServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundFrameTests.cs" />
