@@ -91,14 +91,14 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
-        // The shipment by road dispatched last, and the ticks until the last of its loads is unloaded, as far as can be told then. Not saved: it is asked for at once.
+        // The shipment by road or by sea dispatched last, and the ticks until the last of its loads is unloaded, as far as can be told then. Not saved: it is asked for at once.
         long m_WayOf = -1;
         ulong m_WayTicks;
 
-        public bool RoadTakesDays => RoadPace > 1;
+        public bool TakesDays => RoadPace > 1;
 
         public int DaysOnTheWay(long shipment) =>
-            RoadTakesDays && shipment == m_WayOf ? Core.Freight.DeliveryTimes.Days((long)(m_WayTicks / SimConstants.TicksPerSecond), Pace) : 0;
+            TakesDays && shipment == m_WayOf ? Core.Freight.DeliveryTimes.Days((long)(m_WayTicks / SimConstants.TicksPerSecond), Pace) : 0;
 
         void NoteWay(long shipment, ulong ticks)
         {
@@ -109,7 +109,7 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Notes a load that is at the buyer's so many ticks from now: with the queue there as it is now, and its unloading.</summary>
         void NoteWay(in Shipment shipment, DeliveryLoad load, CargoClass cargo, ulong ticks)
         {
-            if (!RoadTakesDays || shipment.ToFirm < 0) return;
+            if (!TakesDays || shipment.ToFirm < 0) return;
             BaySchedule bays = BaysAt(SiteOf(shipment.ToFirm, shipment.LinkId, shipment.To));
             ulong there = m_Tick() + ticks, free = bays.Kind == BayKind.Kerbside ? there : bays.FreeAt(0);
             for (int i = 1; i < bays.Bays && free > there; i++) free = math.min(free, bays.FreeAt(i));

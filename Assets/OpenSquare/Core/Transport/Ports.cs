@@ -1304,7 +1304,7 @@ namespace OpenSquare.Core.Transport
 
         /// <summary>
         /// A cargo ship's harbour dues for one call at which it lifts <paramref name="kgOff"/> off and <paramref name="kgOn"/> on, cents.
-        /// A drawn ship's call is <paramref name="calls"/> real ones (<see cref="Transit.SeaFreightFleet.StandsFor"/>, #1782), each
+        /// A drawn ship's call is <paramref name="calls"/> real ones (<see cref="Transit.SeaFreightFleet.CallsOf"/>, #1782), each
         /// paying the dues for the ship; the goods are real shipments, counted on the calendar, and pay once.
         /// </summary>
         public static long CargoCallDues(long kgOff, long kgOn, int calls) =>

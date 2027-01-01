@@ -154,7 +154,7 @@ namespace OpenSquare.Tests
                 m_Carrier.Dispatch(shipment);
             }
 
-            public bool RoadTakesDays => ((IDeliveryDays)m_Carrier).RoadTakesDays;
+            public bool TakesDays => ((IDeliveryDays)m_Carrier).TakesDays;
 
             public int DaysOnTheWay(long shipment) => ((IDeliveryDays)m_Carrier).DaysOnTheWay(shipment);
 
@@ -171,8 +171,8 @@ namespace OpenSquare.Tests
             }
         }
 
-        /// <summary>Runs the town at a pace; <paramref name="goods"/> is the text of goods.lua.</summary>
-        public static Figures Measure(string goods, CalendarPace pace, Supply by = Supply.Road, int warmUpDays = WarmUpDays, int measuredDays = MeasuredDays)
+        /// <summary>Runs the town at a pace; <paramref name="goods"/> is the text of goods.lua, <paramref name="seaMetres"/> the voyage in the map (0: as where nothing says).</summary>
+        public static Figures Measure(string goods, CalendarPace pace, Supply by = Supply.Road, int warmUpDays = WarmUpDays, int measuredDays = MeasuredDays, long seaMetres = 0)
         {
             var catalog = new GoodsCatalog();
             EconomyContent.AddSource(catalog, "core.economy", goods, "economy/goods.lua", SimClock.Create(42, Start));
@@ -194,9 +194,10 @@ namespace OpenSquare.Tests
             OilPipelines pipes = null;
             if (by == Supply.Sea)
             {
-                // A port with one cargo berth at the west edge of the streets, its sea link at it.
-                way.Add(new ExternalLinkView { Id = SeaLink, Mode = TransportMode.Sea, Position = gate, CapacityKgPerDay = SeaLinkCapacity.KgPerCargoBerthPerDay, CommutersPerDay = -1 });
+                // A port with one cargo berth at the west edge of the streets, its sea link at it. Milk comes too, as it does where there are food tanks.
+                way.Add(new ExternalLinkView { Id = SeaLink, Mode = TransportMode.Sea, Position = gate, CapacityKgPerDay = SeaLinkCapacity.KgPerCargoBerthPerDay, CommutersPerDay = -1, FoodGrade = true });
                 lorries.CargoPorts = () => new[] { CargoPort.At(gate, 1) };
+                lorries.SeaMetres = (link, port) => seaMetres;
             }
             else
             {

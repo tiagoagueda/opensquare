@@ -578,6 +578,8 @@ namespace OpenSquare.Simulation.Traffic
             // Sea shipments by cargo ship (issue #216): the same, between the sea link and its port.
             if (shipment.Mode == TransportMode.Sea && TrySeaRoute(shipment.FromFirm < 0 ? shipment.From : shipment.To, now, out FreightRoute byShip))
             {
+                if (TakesDays && shipment.ToFirm >= 0 && Sea.TryService(byShip.Line, out Core.Transit.SeaService service))
+                    NoteWay(shipment.Id, (ulong)Core.Freight.DeliveryTimes.SeaSeconds(service, shipment.To, RoadPace) * SimConstants.TicksPerSecond);
                 DispatchByRail(shipment, byShip, cargo, now);
                 return;
             }
@@ -615,7 +617,7 @@ namespace OpenSquare.Simulation.Traffic
                     var lorry = new LorryForTrain { Shipment = shipment, Load = load, Good = GoodOf(shipment.Good), Most = roadPace,
                         LoadSeconds = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId), roadPace),
                         UnloadSeconds = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId), roadPace),
-                        RoadSeconds = RoadTakesDays ? EstimateSeconds(shipment.From, shipment.To, TransportMode.Road) : 0f };
+                        RoadSeconds = TakesDays ? EstimateSeconds(shipment.From, shipment.To, TransportMode.Road) : 0f };
                     TrainForLorry train = default;
                     if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && shipment.LinkId < RoadExternalConnections.RailIdBase && RollingRoad != null) train = RollingRoad(lorry, now);
                     if (!train.Taken && Shuttle != null) train = Shuttle(lorry, now);
@@ -717,7 +719,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             ulong ticks = (ulong)math.ceil(seconds * SimConstants.TicksPerSecond);
-            if (shipment.Mode == TransportMode.Road) NoteWay(shipment.Id, ticks);
+            if (shipment.Mode == TransportMode.Road || shipment.Mode == TransportMode.Sea) NoteWay(shipment.Id, ticks);
             m_Arrivals.Add((now + ticks, m_Sequence++, shipment.Id));
         }
 
@@ -1082,6 +1084,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             IReadOnlyList<CargoPort> ports = CargoPorts?.Invoke() ?? CargoPort.FromLinks(m_SeaLinks);
+            Sea.SetPace(RoadPace, now);
             Sea.SetServices(SeaFreight.Services(ports, m_SeaLinks, SeaMetres), now);
             Sea.Advance(now);
         }
@@ -1103,6 +1106,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             Sea.Boats.ExitOf = SeaExit;
+            Sea.SetPace(RoadPace, now);
             Sea.Advance(now);
         }
 

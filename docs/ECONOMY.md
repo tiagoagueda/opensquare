@@ -93,7 +93,7 @@ the buyer uses the goods. By rail, the economy reckons with that:
   stock and is bought only with cash beyond a month's wages and rent, and beyond what
   its other goods lack of their usual stock (issue #1783). From a
   seller in town it is at most one usual stock at a time, and a link that does not
-  go by the calendar (sea, air, pipelines) brings only the usual.
+  go by the calendar (air, pipelines) brings only the usual.
 - **Paid is not lost.** Firms pay when they order, so the first long orders cost a
   month's goods or more at once. The monthly review counts the rise in what is on the way
   for the days ahead as kept (`Firm.AheadCents`): no worker goes for it, and no month of loss
@@ -105,7 +105,7 @@ the buyer uses the goods. By rail, the economy reckons with that:
 - **A drawn train and a lorry at a yard stand for several** (docs/TRANSIT.md, "Freight trains").
 
 Exports need no more than the room: a firm sells what is over 6 days' output
-whenever a terminal has room for it. Goods by sea and pipeline are as they were.
+whenever a terminal has room for it. Goods by pipeline are as they were.
 
 By road the lorry itself really drives, but the hour it would spend at bays is not
 to become a month:
@@ -136,11 +136,21 @@ to become a month:
   in a calendar day at every pace ([TRANSIT.md](TRANSIT.md), "Rolling roads"). Their days on the
   way are the train's: the wait, the ride and the drives.
 
+By sea the ship sails in the map as it is seen, and nobody sees it beyond:
+
+- **Away and alongside by the calendar.** A cargo ship's round takes as many calendar days at every pace, about 35,
+  so a port's ships call as often in a calendar month ([TRANSIT.md](TRANSIT.md), "Cargo ships").
+- **Firms order the days ahead**, by `IDeliveryDays` too: a full wait between two ships, the voyage in the map,
+  coming alongside, and the lorry (`DeliveryTimes.SeaSeconds`). With one berth's two ships that is some 27 days at a
+  month an hour and 44 at a quarter, 3 km from the port. Liquids and gases that come by tanker take the days of their way
+  from the jetty.
+- At a day an hour firms order as ever, though a ship's round is as long.
+
 - **The firm's card** has a small lorry and the days beside each good it buys whose orders take a
   day or more; how far ahead it orders is on mouse-over (`FirmFacts.OrdersAhead`).
 
 `RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
-a quarter an hour. `RoadDeliveryDaysBenchmarks` writes the figures.
+a quarter an hour, `ShipAndPipelineSupplyTests` that one supplied by ship alone does. `RoadDeliveryDaysBenchmarks` writes the figures.
 
 ## Goods and industries
 

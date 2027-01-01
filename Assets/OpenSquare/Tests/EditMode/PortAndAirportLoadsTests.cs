@@ -183,6 +183,24 @@ namespace OpenSquare.Tests
         // ------------------------------------------------------------ faster paces
 
         [Test]
+        public void TheCarrierSaysTheDaysAShipTakesButAtADayAnHour()
+        {
+            TrafficFreightCarrier carrier = Carrier(Month);
+            carrier.Dispatch(Sea(1, 600, true));
+            Assert.That(carrier.Sea.Pace, Is.EqualTo(30));
+            int days = Core.Freight.DeliveryTimes.Days(Core.Freight.DeliveryTimes.SeaSeconds(carrier.Sea.Services[0], Firm, 30), Month);
+            Assert.That(days, Is.GreaterThan(10));
+            Assert.That(carrier.DaysOnTheWay(1), Is.EqualTo(days));
+            carrier.Dispatch(Sea(2, 600, false));
+            Assert.That(carrier.DaysOnTheWay(2), Is.Zero, "nobody waits for an export");
+
+            carrier = Carrier(Day);
+            carrier.Dispatch(Sea(1, 600, true));
+            Assert.That(carrier.Sea.Pace, Is.EqualTo(1));
+            Assert.That(carrier.TakesDays, Is.False);
+        }
+
+        [Test]
         public void AtAMonthAnHourOneInThirtyIsDrawnEachWay([Values(false, true)] bool air, [Values(false, true)] bool import)
         {
             TrafficFreightCarrier carrier = Carrier(Month);

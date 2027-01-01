@@ -1,9 +1,7 @@
-using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
-using UnityEngine;
 
 namespace OpenSquare.Tests
 {
@@ -21,8 +19,7 @@ namespace OpenSquare.Tests
         [Timeout(TestTimeouts.Slow)]
         public void WorksKeepRunning(CalendarPace pace, double days, int made, int lacking)
         {
-            string path = Path.Combine(Application.streamingAssetsPath, "Packages", "core.economy", "economy", "goods.lua");
-            RoadDeliveryDaysBenchmarks.Figures f = RoadDeliveryDaysBenchmarks.Measure(File.ReadAllText(path), pace);
+            RoadDeliveryDaysBenchmarks.Figures f = RoadDeliveryDaysBenchmarks.Measure(RoadDeliveryDaysBenchmarks.Goods(), pace);
             string all = f.ToString();
             TestContext.Out.WriteLine(all);
             double[] way = f.Days.Select(d => d.days).OrderBy(d => d).ToArray();

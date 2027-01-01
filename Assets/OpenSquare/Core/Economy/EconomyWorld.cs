@@ -525,23 +525,23 @@ namespace OpenSquare.Core.Economy
             if (mode == TransportMode.Road && payer != null && ArrangeHaulage(s, payer, freightPaid, out long pickupMs) && WaitForVehicles(s, pickupMs))
             {
                 // How long it takes is known when it leaves: until then the buyer reckons with the days it did.
-                if (toFirm >= 0 && RoadTakesDays) m_OrderDays = Math.Max(m_OrderDays, m_Firms[toFirm].DeliveryDays[good]);
+                if (toFirm >= 0 && TakesDays) m_OrderDays = Math.Max(m_OrderDays, m_Firms[toFirm].DeliveryDays[good]);
                 return s.Id;
             }
 
             Services.Freight.Dispatch(s);
-            m_OrderDays = Math.Max(m_OrderDays, DaysByRoad(s));
+            m_OrderDays = Math.Max(m_OrderDays, DaysByCarrier(s));
             return s.Id;
         }
 
-        /// <summary>Whether goods by road are days on the way (<see cref="IDeliveryDays"/>, #1694).</summary>
-        bool RoadTakesDays => Services.Freight is IDeliveryDays d && d.RoadTakesDays;
+        /// <summary>Whether goods by road and by sea are days on the way (<see cref="IDeliveryDays"/>, #1694).</summary>
+        bool TakesDays => Services.Freight is IDeliveryDays d && d.TakesDays;
 
-        /// <summary>The days a shipment by road just dispatched to a firm is on the way; -1 for any other.</summary>
-        int DaysByRoad(in Shipment s) => s.ToFirm >= 0 && s.Mode == TransportMode.Road && RoadTakesDays ? ((IDeliveryDays)Services.Freight).DaysOnTheWay(s.Id) : -1;
+        /// <summary>The days a shipment by road or by sea just dispatched to a firm is on the way; -1 for any other.</summary>
+        int DaysByCarrier(in Shipment s) => s.ToFirm >= 0 && (s.Mode == TransportMode.Road || s.Mode == TransportMode.Sea) && TakesDays ? ((IDeliveryDays)Services.Freight).DaysOnTheWay(s.Id) : -1;
 
-        /// <summary>Whether firms order ahead by a link (#1694): its goods are days on the way, by a terminal's trains or by road.</summary>
-        bool OrdersAhead(ExternalLink l) => ByTerminal(l) || (l.View.Mode == TransportMode.Road && RoadTakesDays);
+        /// <summary>Whether firms order ahead by a link (#1694): its goods are days on the way, by a terminal's trains, by road or by sea.</summary>
+        bool OrdersAhead(ExternalLink l) => ByTerminal(l) || ((l.View.Mode == TransportMode.Road || l.View.Mode == TransportMode.Sea) && TakesDays);
 
         readonly List<Freight.TerminalBooking> m_Bookings = new List<Freight.TerminalBooking>();
 
