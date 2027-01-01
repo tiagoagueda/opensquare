@@ -188,6 +188,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheDaysInTheHearseAreNoWait()
+        {
+            ServiceRegistry r = Registry(graves: 1);
+            (DeathcareLedger ledger, ServiceDispatcher d) = City(r, Point(r, "deathcare.cemetery", 1, 0, 0));
+            ledger.Died(100, 0, 1, 1);
+            long second = ledger.Died(100, 0, 1, 2);
+            ledger.Day(1, d, 0, 2);
+            Run(d, 0, 6 * Second); // there, collecting both
+            Assert.That(ledger.Find(second).State, Is.EqualTo(DeceasedState.InHearse));
+            for (int day = 2; day <= 30; day++) ledger.Day(day, d, 6 * Second, 90); // a month passes meanwhile
+            Run(d, 7 * Second, 300 * Second);
+            Assert.That(ledger.Find(second).State, Is.EqualTo(DeceasedState.Stored), "one grave");
+            ledger.Day(29 + Deathcare.MaxWaitDays, d, 301 * Second);
+            Assert.That(ledger.Find(second), Is.Not.Null, "nine days of its own");
+            ledger.Day(30 + Deathcare.MaxWaitDays, d, 301 * Second);
+            Assert.That(ledger.Find(second), Is.Null);
+            Assert.That(ledger.Stats.Overdue, Is.EqualTo(1));
+        }
+
+        [Test]
         public void TheRegionsUndertakersArePaidAndTheCityGainsFromItsOwn()
         {
             ServiceRegistry r = Registry(graves: 100, hearses: 0);

@@ -63,6 +63,9 @@ namespace OpenSquare.Core.Services
         /// <summary>Rounds' days of mail it takes out, and their items.</summary>
         public int Rounds;
         public int Items;
+
+        /// <summary>The vans it stands for: the pace's, or more for mail held since a faster one.</summary>
+        public int Weight;
     }
 
     /// <summary>The post's fixed numbers and its pure rules (docs/design/SERVICES.md, "Post").</summary>
@@ -279,6 +282,12 @@ namespace OpenSquare.Core.Services
 
             /// <summary>Id of the last round a call parked at: the next call takes the ones after it.</summary>
             public int Last;
+
+            /// <summary>
+            /// The most vans a call stood for since some of it was held: after a change to a
+            /// slower pace, what piled up while days passed in seconds is still carried by as many.
+            /// </summary>
+            public int Weight;
         }
 
         readonly SortedDictionary<int, PostRound> m_Rounds = new SortedDictionary<int, PostRound>();
@@ -360,7 +369,8 @@ namespace OpenSquare.Core.Services
         /// Today's vans (issue #1862). Each round's day of mail is added to what waits at its
         /// office; the vans free there (<paramref name="free"/>: by office id, less the calls
         /// already waiting for one) share it, up to <see cref="PostalRules.RoundsPerVan"/> rounds
-        /// a van, times <paramref name="weight"/>, the vans each call stands for. With none free
+        /// a van, times <paramref name="weight"/>, the vans each call stands for (<see cref="PostCall.Weight"/>:
+        /// the most since any of it was held, so a slower pace does not lose what waited at a faster one). With none free
         /// the mail is held for them until there is a full call's worth or it is that many
         /// days old, then called for. An office without vans (<paramref name="fleet"/>) calls at
         /// once: another's may come. Returns the calls to make, by office, each to be noted with <see cref="Released"/>.
@@ -368,13 +378,13 @@ namespace OpenSquare.Core.Services
         public List<PostCall> ReleaseDay(int weight, Func<int, int> fleet, Func<int, int> free)
         {
             int w = Math.Max(1, weight);
-            int most = PostalRules.RoundsPerVan * w;
             var byOffice = new SortedDictionary<int, List<PostRound>>();
             foreach (PostRound r in m_Rounds.Values)
             {
                 if (!byOffice.TryGetValue(r.Office, out List<PostRound> list)) byOffice[r.Office] = list = new List<PostRound>();
                 list.Add(r);
                 if (!m_Waiting.TryGetValue(r.Office, out Waiting wait)) m_Waiting[r.Office] = wait = new Waiting();
+                wait.Weight = wait.Rounds > 0 ? Math.Max(w, wait.Weight) : w;
                 wait.Rounds++;
                 wait.Items += r.DailyItems;
             }
@@ -392,6 +402,7 @@ namespace OpenSquare.Core.Services
                 }
 
                 wait.Days++;
+                int most = PostalRules.RoundsPerVan * wait.Weight;
                 int vans = Math.Max(0, free(office));
                 int full = (wait.Rounds + most - 1) / most;
                 int calls;
@@ -418,6 +429,7 @@ namespace OpenSquare.Core.Services
                         ServiceSeconds = park.ServiceSeconds,
                         Rounds = take,
                         Items = (int)Math.Min(int.MaxValue, items),
+                        Weight = wait.Weight,
                     });
                 }
 
@@ -513,6 +525,7 @@ namespace OpenSquare.Core.Services
                 w.Write(e.Value.Items);
                 w.Write(e.Value.Days);
                 w.Write(e.Value.Last);
+                w.Write(e.Value.Weight);
             }
 
             w.Write(m_Month.Count);
@@ -579,7 +592,7 @@ namespace OpenSquare.Core.Services
             for (int i = 0; i < waiting; i++)
             {
                 int office = r.ReadInt32();
-                l.m_Waiting[office] = new Waiting { Rounds = r.ReadInt32(), Items = r.ReadInt64(), Days = r.ReadInt32(), Last = r.ReadInt32() };
+                l.m_Waiting[office] = new Waiting { Rounds = r.ReadInt32(), Items = r.ReadInt64(), Days = r.ReadInt32(), Last = r.ReadInt32(), Weight = r.ReadInt32() };
             }
 
             int months = r.ReadInt32();

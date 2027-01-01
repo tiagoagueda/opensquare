@@ -39,6 +39,12 @@ namespace OpenSquare.Core.Services
         /// <summary>The building keeping them (<see cref="DeceasedState.Stored"/>), or 0.</summary>
         public int Building { get; internal set; }
 
+        /// <summary>The day a hearse collected them (<see cref="DeceasedState.InHearse"/> and after).</summary>
+        public int CollectedDay { get; internal set; }
+
+        /// <summary>Calendar days they were in the hearse: at the fastest pace a month, and no wait of theirs (issue #1862).</summary>
+        public int HearseDays { get; internal set; }
+
         /// <summary>Not collected yet: lowers satisfaction and health nearby.</summary>
         public bool Uncollected => State == DeceasedState.AtHome || State == DeceasedState.Called;
     }
@@ -129,7 +135,8 @@ namespace OpenSquare.Core.Services
     /// nearest building with room, else kept in its cold room until one has.
     /// A city with no cemetery or crematorium at all leaves its dead to the
     /// region, at once, as before #291. Nobody waits more than
-    /// <see cref="Deathcare.MaxWaitDays"/>, a hearse called or not. The city pays the
+    /// <see cref="Deathcare.MaxWaitDays"/>, a hearse called or not (the days in the
+    /// hearse aside, <see cref="Deceased.HearseDays"/>). The city pays the
     /// region for those it takes (<see cref="Pay"/>), and gains a little quality of life
     /// from laying its dead to rest itself (<see cref="CareShare"/>, issue #1867).
     /// </summary>
@@ -314,7 +321,7 @@ namespace OpenSquare.Core.Services
             foreach (long id in ids)
             {
                 if (!m_Deceased.TryGetValue(id, out Deceased d)) continue;
-                bool overdue = today - d.DiedDay >= Deathcare.MaxWaitDays;
+                bool overdue = today - d.DiedDay - d.HearseDays >= Deathcare.MaxWaitDays;
                 switch (d.State)
                 {
                     case DeceasedState.AtHome:
@@ -345,8 +352,8 @@ namespace OpenSquare.Core.Services
                             {
                                 d.Job = join.Id;
                                 bool there = join.Status == ServiceJobStatus.OnSite;
-                                d.State = there ? DeceasedState.InHearse : DeceasedState.Called;
-                                if (there) d.Building = join.Building;
+                                d.State = DeceasedState.Called;
+                                if (there) Collect(d, join.Building);
                                 if (--calls[join.Id] <= 0) calls.Remove(join.Id);
                             }
                         }
@@ -474,6 +481,13 @@ namespace OpenSquare.Core.Services
             Pay?.Invoke(Deathcare.RegionLine, Deathcare.RegionCentsPerBody);
         }
 
+        void Collect(Deceased d, int building)
+        {
+            d.State = DeceasedState.InHearse;
+            d.Building = building;
+            d.CollectedDay = m_Today;
+        }
+
         void LayToRest(Deceased d, int building)
         {
             m_LaidThisMonth++;
@@ -509,6 +523,7 @@ namespace OpenSquare.Core.Services
             }
 
             d.State = DeceasedState.Stored;
+            d.HearseDays = Math.Max(0, m_Today - d.CollectedDay);
             d.Job = 0;
             d.Building = m_Buildings.ContainsKey(building) ? building : 0;
         }
@@ -530,11 +545,7 @@ namespace OpenSquare.Core.Services
         /// <summary>The hearse is there: they are collected.</summary>
         public override void Arrived(ServiceDispatcher dispatcher, ServiceJob job, ulong tick)
         {
-            foreach (Deceased d in On(job.Id))
-            {
-                d.State = DeceasedState.InHearse;
-                d.Building = job.Building;
-            }
+            foreach (Deceased d in On(job.Id)) Collect(d, job.Building);
         }
 
         /// <summary>Back at its building: buried or cremated there, or at the nearest with room, or kept.</summary>
@@ -556,7 +567,7 @@ namespace OpenSquare.Core.Services
 
         // ---------------------------------------------------------------- saved games
 
-        /// <summary>Format of <see cref="Write"/>; 1 is the first, 2 the month's laid to rest and taken by the region, last month's share and the days of grace (issues #1862 and #1867).</summary>
+        /// <summary>Format of <see cref="Write"/>; 1 is the first, 2 the month's laid to rest and taken by the region, last month's share, the days of grace and those each was in the hearse (issues #1862 and #1867).</summary>
         public const int SaveVersion = 2;
 
         /// <summary>Writes the totals, the graves, this month's cremations and the deceased, in id order. Not the buildings.</summary>
@@ -586,6 +597,8 @@ namespace OpenSquare.Core.Services
                 w.Write((byte)d.State);
                 w.Write(d.Job);
                 w.Write(d.Building);
+                w.Write(d.CollectedDay);
+                w.Write(d.HearseDays);
             }
         }
 
@@ -633,6 +646,8 @@ namespace OpenSquare.Core.Services
                     Job = r.ReadInt64(),
                     Building = r.ReadInt32(),
                 };
+                d.CollectedDay = version >= 2 ? r.ReadInt32() : m_Today; // before: as if collected on the day saved
+                d.HearseDays = version >= 2 ? r.ReadInt32() : 0;
                 m_Deceased[d.Id] = d;
             }
         }

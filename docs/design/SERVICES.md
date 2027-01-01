@@ -1039,7 +1039,9 @@ system is `Simulation/Services/PostalSystem.cs`.
   round's day of mail is added to what waits at its office, and the office's
   free vans share it (#1862): a van takes the walkers of up to 10 rounds
   (`PostalRules.RoundsPerVan`), who walk them at the same time; a call
-  stands for `SimClock.TripSampleEvery` vans and takes as many times 10. With no
+  stands for `SimClock.TripSampleEvery` vans and takes as many times 10 (mail held
+  since a faster pace still goes by that pace's, `PostCall.Weight`, so a change
+  of pace loses none). With no
   van free the mail is held for one, until there is a full call's worth or it
   has waited as many days as the call stands for. Each is one call
   (`ServiceCall`, category `post`, kind `post.round`, `Target` the round it
@@ -1469,7 +1471,8 @@ Hearses are `vehicles` of kind `car` (the `hearse` model), 20 minutes on site.
   quality of life each (at most 25; `Deathcare.Penalty`) and half that in
   healthcare access, so satisfaction and, over time, health fall
   (`ServiceCityLife.DeathcarePenalty`). Nobody waits more than 10 days
-  (`Deathcare.MaxWaitDays`), a hearse called or not: then the family turns to
+  (`Deathcare.MaxWaitDays`), a hearse called or not, the days in the hearse
+  aside (`Deceased.HearseDays`: a month at the fastest pace): then the family turns to
   the region (`Stats.Overdue`), and so do the kept ones. The hearse still
   comes for the others it was called for.
 - **What the city gains.** Up to 3 points of quality of life in every home, by

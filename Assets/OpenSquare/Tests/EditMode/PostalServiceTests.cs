@@ -180,6 +180,13 @@ namespace OpenSquare.Tests
             Assert.That(ledger.ReleaseDay(7, o => 1, o => 1)[0].Rounds, Is.EqualTo(30));
             Assert.That(ledger.ReleaseDay(7, o => 0, o => 0)[0].Rounds, Is.EqualTo(25));
 
+            // Held at a fast pace, sent at a slow one: by as many vans as it was held for, and the next day's by one.
+            ledger.ReleaseDay(7, o => 1, o => 0);
+            List<PostCall> slower = ledger.ReleaseDay(1, o => 1, o => 1);
+            Assert.That(slower.Count, Is.EqualTo(1));
+            Assert.That((slower[0].Rounds, slower[0].Weight), Is.EqualTo((50, 7)));
+            Assert.That(ledger.ReleaseDay(1, o => 1, o => 1)[0].Weight, Is.EqualTo(1));
+
             // The office closes with mail waiting: it is late.
             ledger.ReleaseDay(7, o => 1, o => 0);
             ledger.StartMonth(new List<PostRound>(), 0, 0, 0);
@@ -267,7 +274,7 @@ namespace OpenSquare.Tests
                 ledger.Released(r, d.Call(new ServiceCall
                 {
                     Category = PostalRules.Category, Kind = PostalRules.RoundKind, X = r.X, Z = r.Z,
-                    ServiceSeconds = r.ServiceSeconds, Target = r.Round, Amount = r.Items, Weight = weight, ExpiresAfterTicks = PostalRules.CallExpiresTicks,
+                    ServiceSeconds = r.ServiceSeconds, Target = r.Round, Amount = r.Items, Weight = r.Weight, ExpiresAfterTicks = PostalRules.CallExpiresTicks,
                 }, tick));
             }
         }

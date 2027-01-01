@@ -156,7 +156,7 @@ namespace OpenSquare.Simulation.Services
                     ServiceSeconds = r.ServiceSeconds,
                     Target = r.Round,
                     Amount = r.Items,
-                    Weight = weight,
+                    Weight = r.Weight,
                     ExpiresAfterTicks = PostalRules.CallExpiresTicks,
                 }, clock.Tick);
                 ledger.Released(r, job);
