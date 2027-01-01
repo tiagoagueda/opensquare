@@ -713,22 +713,15 @@ namespace OpenSquare.Simulation.Traffic
         static Entity[] LaneSegments(LaneNetworkSingleton singleton, TrafficNetworkAdapter.Result built)
         {
             var result = new Entity[built.Network.Lanes.Count];
-            int[] starts = singleton?.Network?.SegmentLaneStart;
-            if (starts == null || singleton.Segments == null)
+            if (singleton?.Network?.Lanes == null || singleton.Segments == null)
             {
                 return result;
             }
 
-            for (int s = 0; s < singleton.Segments.Length && s + 1 < starts.Length; s++)
+            int[] segments = built.Segments(singleton.Network);
+            for (int lane = 0; lane < segments.Length; lane++)
             {
-                for (int roadLane = starts[s]; roadLane < starts[s + 1]; roadLane++)
-                {
-                    int lane = built.TrafficLane[roadLane];
-                    if (lane >= 0)
-                    {
-                        result[lane] = singleton.Segments[s];
-                    }
-                }
+                if ((uint)segments[lane] < (uint)singleton.Segments.Length) result[lane] = singleton.Segments[segments[lane]];
             }
 
             return result;

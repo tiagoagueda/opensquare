@@ -5,6 +5,7 @@ using NUnit.Framework;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
 
 namespace OpenSquare.Tests
 {
@@ -177,6 +178,27 @@ namespace OpenSquare.Tests
             Assert.That(map.KilosByMode[(int)Rail], Is.EqualTo(40_000));
             Assert.That(map.KilosByModeUnfiltered, Is.EqualTo(map.KilosByMode));
             Assert.That(map.Lorries.Select(l => l.Agent), Is.EqualTo(new[] { 4, 5, 6 }));
+        }
+
+        [Test]
+        public void ALorryThatIsNotDrawnCountsAsOneThatIs()
+        {
+            // #2131: where the calendar runs faster one lorry is drawn for many, and carries only its own goods.
+            MapPoint away = new MapPoint(9_000, 0), port = new MapPoint(500, 0);
+            Shipment[] sent = { Sent(1, 0, 24_000, Road), Sent(2, 1, 40_000, Sea) };
+            CargoLorry[] lorries =
+            {
+                new CargoLorry(4, 2, "b", 20_000), new CargoLorry(2, "b", 20_000, DeliveryVehicle.ArticulatedLorry, port, sent[1].To),
+                new CargoLorry(1, "", 24_000, DeliveryVehicle.ArticulatedLorry, null, sent[0].To), new CargoLorry(2, "b", 0, DeliveryVehicle.Van, null, away),
+            };
+            var map = new CargoLensMap(sent, default, lorries, _ => -1);
+            Assert.That(map.KilosByMode[(int)Road], Is.EqualTo(64_000), "and a road shipment's own is not counted twice");
+            Assert.That(map.KilosByMode[(int)Sea], Is.EqualTo(40_000));
+            Assert.That(map.Lorries.Select(l => l.Drawn), Is.EqualTo(new[] { true, false, false, false }));
+            Assert.That(map.Lorries[1].From, Is.EqualTo(port));
+            Assert.That(map.Lorries[2].From, Is.EqualTo(sent[0].From), "of a loaded game: straight by road it set off where its shipment did");
+            Assert.That(map.Lorries[3].From, Is.Null, "to or from a port nobody knows");
+            Assert.That(new CargoLensMap(sent, new CargoFilter(0, 0).WithMode(Road, false), lorries).Lorries, Is.Empty);
         }
 
         [Test]

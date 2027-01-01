@@ -50,6 +50,10 @@ namespace OpenSquare.Simulation.Traffic
 
             /// <summary>What it hands in for a ship or a plane when it is unloaded; null when it is delivered.</summary>
             public Consignment? Goods;
+
+            /// <summary>Where it set off, and its good's id: for the goods lens only (<see cref="AddLorries"/>, #2131). Not saved, so nothing else may read them; not known in a loaded game.</summary>
+            public MapPoint? From;
+            public string Good = string.Empty;
         }
 
         // By the tick they are there, then by sequence.

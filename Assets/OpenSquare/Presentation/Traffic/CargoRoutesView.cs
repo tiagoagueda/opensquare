@@ -34,6 +34,10 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>Lorries, freight services and bands looked at in a frame.</summary>
         const int LorriesAFrame = 100, ServicesAFrame = 2, BandsAFrame = 150;
 
+        /// <summary>Milliseconds a frame for finding the ways of lorries that are not drawn (at least one is found), and the ways kept before those no longer used are dropped.</summary>
+        const double WaysMs = 1.5;
+        const int WaysKept = 2_000;
+
         /// <summary>Frames after the lens last asked for it that the view still draws.</summary>
         const int StaleFrames = 5;
 
@@ -101,6 +105,11 @@ namespace OpenSquare.Presentation.Traffic
         CargoLensMap m_Map;
         TrafficNetwork m_Network;
         int m_Next;
+
+        /// <summary>Whose lanes <see cref="RoadOf"/> and <see cref="Along(int, int, float)"/> are asked about.</summary>
+        TrafficSystem m_Traffic;
+        Func<int, int> m_RoadOf;
+        Func<int, int, float, float> m_Along;
         readonly CargoBands m_Bands = new CargoBands();
         readonly CargoPieces m_Pieces = new CargoPieces();
 
@@ -114,8 +123,24 @@ namespace OpenSquare.Presentation.Traffic
         readonly SortedDictionary<int, long> m_ServiceKg = new SortedDictionary<int, long>();
         readonly List<int> m_ServiceLines = new List<int>();
 
+        /// <summary>The services with a band on this map: the goods of any other get a straight line (#2130).</summary>
+        readonly HashSet<int> m_ServicesDrawn = new HashSet<int>();
+
         /// <summary>Each freight service's routes on this network; null for one whose track does not reach.</summary>
         readonly Dictionary<int, List<Route>> m_ServiceWays = new Dictionary<int, List<Route>>();
+
+        /// <summary>A way of lorries that are not drawn (#2131): null where no road joins its ends. <see cref="Map"/>: the last map it was on.</summary>
+        sealed class LorryWay
+        {
+            public Route Route;
+            public int Map;
+        }
+
+        /// <summary>Those ways on this network, by their ends and what drives there: each is looked for once.</summary>
+        readonly Dictionary<(MapPoint from, MapPoint to, AgentProfile profile), LorryWay> m_LorryWays = new Dictionary<(MapPoint, MapPoint, AgentProfile), LorryWay>();
+        readonly List<(MapPoint, MapPoint, AgentProfile)> m_Unused = new List<(MapPoint, MapPoint, AgentProfile)>();
+        LaneLocator m_Locator;
+        int m_MapNumber;
 
         // ---- What is being built, and what is drawn.
         List<CargoStretch> m_Building;
@@ -151,6 +176,9 @@ namespace OpenSquare.Presentation.Traffic
             m_Stage = Stage.Idle;
             m_Map = null;
             m_Network = m_DrawnNetwork = null;
+            m_Traffic = null;
+            m_Locator = null;
+            m_LorryWays.Clear();
             m_Bands.Clear();
             m_Pieces.Clear();
             m_Roads.Clear();
@@ -158,6 +186,7 @@ namespace OpenSquare.Presentation.Traffic
             m_Known.Clear();
             m_ByTrain.Clear();
             m_ServiceKg.Clear();
+            m_ServicesDrawn.Clear();
             m_ServiceWays.Clear();
             m_Building = null;
             m_Drawn.Clear();
@@ -194,6 +223,8 @@ namespace OpenSquare.Presentation.Traffic
                 m_Roads.Clear();
                 m_RoadWays.Clear();
                 m_ServiceWays.Clear();
+                m_LorryWays.Clear();
+                m_Locator = null;
                 m_Stage = Stage.Idle;
                 m_Map = null;
             }
@@ -232,6 +263,7 @@ namespace OpenSquare.Presentation.Traffic
             m_Known.Clear();
             m_ByTrain.Clear();
             m_ServiceKg.Clear();
+            m_ServicesDrawn.Clear();
             m_ServiceLines.Clear();
             traffic.Freight?.AddArriving(m_Known);
             traffic.Freight?.AddByTrain(m_ByTrain);
@@ -248,19 +280,39 @@ namespace OpenSquare.Presentation.Traffic
                 if (m_ServiceWays.TryGetValue(line, out List<Route> way) && way == null) m_ServiceWays.Remove(line);
             }
 
+            if (m_LorryWays.Count > WaysKept)
+            {
+                m_Unused.Clear();
+                foreach (KeyValuePair<(MapPoint, MapPoint, AgentProfile), LorryWay> way in m_LorryWays)
+                {
+                    if (way.Value.Map != m_MapNumber) m_Unused.Add(way.Key);
+                }
+
+                foreach ((MapPoint, MapPoint, AgentProfile) key in m_Unused) m_LorryWays.Remove(key);
+            }
+
+            m_MapNumber++;
             m_Stage = Stage.Lorries;
             ReadLorries(traffic);
         }
 
-        /// <summary>The next lorries' roads, from where each set off to where it stops.</summary>
+        /// <summary>The next lorries' roads, from where each set off to where it stops. Those not drawn go on until the next map, if they have come by then.</summary>
         void ReadLorries(TrafficSystem traffic)
         {
             IReadOnlyList<CargoLorry> lorries = m_Map.Lorries;
             IReadOnlyList<TrafficAgent> agents = traffic.Sim.Agents;
             int stop = math.min(lorries.Count, m_Next + LorriesAFrame);
+            long searchUntil = 0;
             for (; m_Next < stop; m_Next++)
             {
                 CargoLorry lorry = lorries[m_Next];
+                if (!lorry.Drawn)
+                {
+                    if (!TryLorryWay(traffic, lorry, ref searchUntil, out Route way)) return; // from this one on in the next frame
+                    if (way != null && Follow(traffic, way, TransportMode.Road, lorry.MassKg)) m_Known.Add(lorry.Shipment);
+                    continue;
+                }
+
                 if (traffic.Freight == null || !traffic.Freight.Carries(lorry.Agent, lorry.Shipment))
                 {
                     m_Known.Add(lorry.Shipment); // it has arrived since the map was made
@@ -269,13 +321,33 @@ namespace OpenSquare.Presentation.Traffic
 
                 Route route = (uint)lorry.Agent < (uint)agents.Count ? agents[lorry.Agent].Route : null;
                 if (route == null || route.Steps.Count == 0) continue;
-                m_Known.Add(lorry.Shipment);
-                Follow(traffic, route, TransportMode.Road, lorry.MassKg);
+                if (Follow(traffic, route, TransportMode.Road, lorry.MassKg)) m_Known.Add(lorry.Shipment);
             }
 
             if (m_Next < lorries.Count) return;
             m_Next = 0;
             m_Stage = Stage.Trains;
+        }
+
+        /// <summary>The way of a lorry that is not drawn, null when it has none. False when it is still to be found and this frame's time for that is up.</summary>
+        bool TryLorryWay(TrafficSystem traffic, in CargoLorry lorry, ref long searchUntil, out Route route)
+        {
+            route = null;
+            if (!lorry.From.HasValue || traffic.Freight == null) return true;
+            (MapPoint from, MapPoint to, AgentProfile profile) key = (lorry.From.Value, lorry.To, TrafficFreightCarrier.ProfileOf(lorry));
+            if (!m_LorryWays.TryGetValue(key, out LorryWay way))
+            {
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (searchUntil == 0) searchUntil = now + (long)(WaysMs / 1_000 * System.Diagnostics.Stopwatch.Frequency);
+                else if (now > searchUntil) return false;
+                m_Locator ??= traffic.Freight.LocatorOn(m_Network) ?? new LaneLocator(m_Network);
+                way = new LorryWay { Route = CargoWays.Of(traffic.Sim, m_Locator, key.from, key.to, key.profile, TrafficFreightCarrier.MaxAccessMetres) };
+                m_LorryWays.Add(key, way);
+            }
+
+            way.Map = m_MapNumber;
+            route = way.Route;
+            return true;
         }
 
         /// <summary>The next freight services' track. True when all are read.</summary>
@@ -296,54 +368,53 @@ namespace OpenSquare.Presentation.Traffic
                 }
 
                 if (way == null) continue;
-                foreach (Route route in way) Follow(traffic, route, TransportMode.Rail, m_ServiceKg[line]);
+                bool drawn = false;
+                foreach (Route route in way) drawn |= Follow(traffic, route, TransportMode.Rail, m_ServiceKg[line]);
+                if (drawn) m_ServicesDrawn.Add(line);
             }
 
             foreach (CargoByTrain goods in m_ByTrain)
             {
-                if (m_ServiceWays.TryGetValue(goods.Line, out List<Route> way) && way != null) m_Known.Add(goods.Shipment);
+                if (m_ServicesDrawn.Contains(goods.Line)) m_Known.Add(goods.Shipment);
             }
 
             return true;
         }
 
-        /// <summary>Adds goods along a route: whole roads from junction to junction, and the part used of its first and last one.</summary>
-        void Follow(TrafficSystem traffic, Route route, TransportMode carrier, long massKg)
+        /// <summary>Adds goods along a route (<see cref="CargoWays.Add"/>). False when none of it is on a road there is: no band.</summary>
+        bool Follow(TrafficSystem traffic, Route route, TransportMode carrier, long massKg)
         {
-            int last = route.Steps.Count - 1;
-            for (int i = 0; i <= last; i++)
-            {
-                int lane = route.Steps[i].Traversable;
-                if (m_Network.IsTurnTraversable(lane)) continue;
-                Entity road = traffic.SegmentOfLane(lane);
-                if (road == Entity.Null) continue;
-                if (!m_RoadWays.TryGetValue(road, out int way))
-                {
-                    m_RoadWays[road] = way = m_Roads.Count;
-                    m_Roads.Add(road);
-                }
-
-                if (i > 0 && i < last)
-                {
-                    m_Bands.Add(way, carrier, massKg);
-                    continue;
-                }
-
-                EntityManager em = traffic.EntityManager;
-                if (!em.Exists(road) || !em.HasComponent<RoadSegment>(road)) continue;
-                RoadSegment segment = em.GetComponentData<RoadSegment>(road);
-                Polyline path = m_Network.PathOf(lane);
-                bool along = math.distancesq(path.Start.xz, segment.Curve.A.xz) <= math.distancesq(path.Start.xz, segment.Curve.D.xz);
-                float from = i > 0 ? (along ? 0f : 1f) : Along(segment, path, route.StartOffset, along);
-                float to = i < last ? (along ? 1f : 0f) : Along(segment, path, route.EndOffset, along);
-                m_Bands.Add(way, carrier, from, to, massKg);
-            }
+            m_Traffic = traffic;
+            return CargoWays.Add(m_Bands, m_Network, route, carrier, massKg, m_RoadOf ??= RoadOf, m_Along ??= Along);
         }
 
-        /// <summary>Where a place <paramref name="metres"/> along a lane is on its road, 0 to 1 from the road's start.</summary>
-        static float Along(in RoadSegment segment, Polyline path, float metres, bool along)
+        /// <summary>The way of a lane's road, new or known; below 0 for a lane on none.</summary>
+        int RoadOf(int lane)
         {
-            float share = path.Length > 0f ? math.saturate(metres / path.Length) : 0f;
+            Entity road = m_Traffic.SegmentOfLane(lane);
+            if (road == Entity.Null) return -1;
+            if (!m_RoadWays.TryGetValue(road, out int way))
+            {
+                EntityManager em = m_Traffic.EntityManager;
+                if (!em.Exists(road) || !em.HasComponent<RoadSegment>(road)) return -1;
+                m_RoadWays[road] = way = m_Roads.Count;
+                m_Roads.Add(road);
+            }
+
+            return way;
+        }
+
+        /// <summary>Where a place <paramref name="metres"/> along a lane is on its road, 0 to 1 from the road's start: its very ends at the ends of the lane's path.</summary>
+        float Along(int lane, int way, float metres)
+        {
+            EntityManager em = m_Traffic.EntityManager;
+            if (!em.Exists(m_Roads[way])) return 0f; // gone this frame: the next one reads every way again
+            RoadSegment segment = em.GetComponentData<RoadSegment>(m_Roads[way]);
+            Polyline path = m_Network.PathOf(lane);
+            bool along = math.distancesq(path.Start.xz, segment.Curve.A.xz) <= math.distancesq(path.Start.xz, segment.Curve.D.xz);
+            if (metres <= 0f) return along ? 0f : 1f;
+            if (metres >= path.Length) return along ? 1f : 0f;
+            float share = metres / path.Length;
             return math.lerp(segment.StartT, segment.EndT, along ? share : 1f - share);
         }
 

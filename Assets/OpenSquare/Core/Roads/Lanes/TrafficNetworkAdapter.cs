@@ -28,6 +28,23 @@ namespace OpenSquare.Core.Roads.Lanes
 
             /// <summary>Lane-network lane of each traffic lane.</summary>
             public int[] RoadLane;
+
+            /// <summary>
+            /// The input segment each traffic lane runs on, by traffic lane; -1 for one on none (a lift, a way added between
+            /// roads). Both lanes of a two-way single track are on its segment: <see cref="TrafficLane"/> names only the one
+            /// from its start to its end (#2130).
+            /// </summary>
+            public int[] Segments(LaneNetwork lanes)
+            {
+                var segments = new int[Network.Lanes.Count];
+                for (int lane = 0; lane < segments.Length; lane++)
+                {
+                    int road = lane < RoadLane.Length ? RoadLane[lane] : -1;
+                    segments[lane] = (uint)road < (uint)lanes.Lanes.Length ? lanes.Lanes[road].Segment : -1;
+                }
+
+                return segments;
+            }
         }
 
         /// <summary>The time-gap factor in road tunnels: the ruleset's <c>headway</c> share, never below the open road's.</summary>

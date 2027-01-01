@@ -20,6 +20,7 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>
         /// Adds every van and lorry with goods, loading or on the road, by agent, once for each shipment it has goods of: its
         /// route is the agent's (<see cref="TrafficAgent.Route"/>). Not those being unloaded (<see cref="AddArriving"/>).
+        /// After them those that are not drawn (#1694), by when they are there: the one drawn for them has only its own goods (#2131).
         /// </summary>
         public void AddLorries(List<CargoLorry> into)
         {
@@ -32,7 +33,18 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             into.Sort(first, into.Count - first, s_ByAgent);
+            foreach (ReckonedLoad r in m_Reckoned)
+            {
+                string good = r.Good.Length > 0 ? r.Good : r.Goods?.Good ?? string.Empty;
+                into.Add(new CargoLorry(r.Shipment, good, r.Load.MassKg, r.Load.Vehicle, r.From, r.To));
+            }
         }
+
+        /// <summary>What a van or lorry that is not drawn drives as: it keeps out of the same roads and tunnels as if it were.</summary>
+        public static AgentProfile ProfileOf(in CargoLorry lorry) => ProfileOf(GoodOf(lorry.Good) ?? GoodUnderWay(lorry.Shipment), lorry.Vehicle);
+
+        /// <summary>Where the lanes of a network are, if the carrier is on that one now; else null.</summary>
+        public LaneLocator LocatorOn(OpenSquare.Core.Traffic.TrafficNetwork network) => m_Bound != null && ReferenceEquals(m_Bound.Network, network) ? m_Locator : null;
 
         static readonly IComparer<CargoLorry> s_ByAgent = Comparer<CargoLorry>.Create((a, b) => a.Agent != b.Agent ? a.Agent.CompareTo(b.Agent) : a.Shipment.CompareTo(b.Shipment));
 
@@ -66,7 +78,7 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>
         /// Adds the shipments being unloaded where they were going, at a bay or in the lane, which need no route any more.
         /// Not those an estimate brings: they are still on a way nobody knows. Nor those of loads that are not drawn (#1694) while
-        /// they drive: no lorry shows their way either.
+        /// they drive: they are on the road, as <see cref="AddLorries"/> says.
         /// </summary>
         public void AddArriving(HashSet<long> into)
         {

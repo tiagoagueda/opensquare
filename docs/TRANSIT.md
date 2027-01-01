@@ -5221,9 +5221,18 @@ drawn along the ways they take, as bands on the ground
   yard, a port or an airport is a lorry like any other: its road is orange, and
   its load counts in the road's tonnes as well as in the train's, ship's or
   plane's, because each figure is what that carrier has to do.
+- **Lorries that are not drawn** count too (#2131). Where the calendar runs faster
+  than the traffic one van or lorry is drawn for many (at a month an hour, for
+  thirty), and carries only its own goods. The others have no vehicle to follow: the
+  view looks for the way each takes between its two ends, as its time on the way was
+  reckoned (`CargoWays.Of`), and keeps it until the roads change. In a loaded game
+  those to and from ports and airports that were under way no longer know where they
+  set off: they count in the tonnes, without a band.
 - **Trains** follow their service's track between the yard and the map edge
   (`BusService.TryFreightWay`), with everything that still goes by that service or
-  came by it and is on a lorry from the yard now.
+  came by it and is on a lorry from the yard now. A single track is one band,
+  whichever way its trains run and it was drawn: both its traffic lanes are on its
+  segment (`TrafficNetworkAdapter.Result.Segments`, #2130).
 - **Ships** follow the container feeder's way between the map edge and the quay
   (`ShippingSession.CargoLane`), a straight line where the water does not join them.
 - **Pipelines**: the shortest way through the network's pipes (`PipelineWays`).
@@ -5231,13 +5240,15 @@ drawn along the ways they take, as bands on the ground
   30 of each, the heaviest, between the centres of two 500 m squares: solid with a
   head at the end the goods go to for planes; thin and dashed for goods whose way
   is not known: waiting for a haulier, on a car shuttle or rolling road, or with
-  no road, track or pipe that joins the two ends. Goods merely being unloaded
-  have none.
+  no road, track or pipe that joins the two ends. Goods count as known only when
+  a band was drawn for them (`CargoWays.Add`), so none go without both. Goods
+  merely being unloaded have none.
 - **At the pointer** a label names the carrier and tonnes of the band or line under
   it. Nothing is written on the map otherwise.
 
 The view reads the simulation and changes nothing. A new map's lorries are read
-100 a frame, and the mesh is made again, 150 bands a frame, only when a band
+100 a frame, new ways of lorries that are not drawn are looked for during 1.5 ms of a
+frame at most (always at least one), and the mesh is made again, 150 bands a frame, only when a band
 appears, goes or changes width by a quarter of a metre, or the roads, the ground
 or the camera's height step change. With the map mode off it costs nothing.
 Not yet: which way the goods go along a band.

@@ -86,7 +86,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>The shipments shown, by id.</summary>
         public IReadOnlyList<Shipment> Shown => m_Shown;
 
-        /// <summary>The vans and lorries shown (#1358): of every shipment, also those on a leg to or from a train, a ship or a plane.</summary>
+        /// <summary>The vans and lorries shown (#1358), drawn or not (#2131): of every shipment, also those on a leg to or from a train, a ship or a plane.</summary>
         public IReadOnlyList<CargoLorry> Lorries => m_Lorries;
 
         readonly List<Shipment> m_Shown = new List<Shipment>();
@@ -135,7 +135,8 @@ namespace OpenSquare.Core.Economy
                 bool leg = !m_ById.TryGetValue(lorry.Shipment, out Shipment s) || s.Mode != TransportMode.Road;
                 if (leg) KilosByModeUnfiltered[(int)TransportMode.Road] += Math.Max(0, lorry.MassKg);
                 if (!Shows(lorry.Shipment, lorry.Good, TransportMode.Road)) continue;
-                m_Lorries.Add(lorry);
+                // One of a loaded game no longer knows where it set off: straight by road, where its shipment did.
+                m_Lorries.Add(leg || lorry.Drawn || lorry.From.HasValue ? lorry : new CargoLorry(lorry.Shipment, lorry.Good, lorry.MassKg, lorry.Vehicle, s.From, lorry.To));
                 if (leg) KilosByMode[(int)TransportMode.Road] += Math.Max(0, lorry.MassKg);
             }
         }

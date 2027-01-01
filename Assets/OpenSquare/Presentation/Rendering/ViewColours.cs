@@ -39,9 +39,7 @@ namespace OpenSquare.Presentation.Rendering
             var key = (tone, lighten, unlit, smoothness);
             if (s_Materials.TryGetValue(key, out Material cached) && cached != null) return cached;
 
-            Shader shader = Shader.Find(unlit ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
-
+            Shader shader = unlit ? CityMaterials.Overlay : CityMaterials.LitShader;
             var material = new Material(shader) { name = (unlit ? "Unlit " : "Lit ") + tone, enableInstancing = true };
             material.SetColor(BaseColorId, Of(tone, lighten));
             if (!unlit) material.SetFloat("_Smoothness", smoothness);

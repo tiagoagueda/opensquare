@@ -667,7 +667,8 @@ namespace OpenSquare.Simulation.Traffic
                             ulong there = depart + (ulong)math.ceil(seconds * SimConstants.TicksPerSecond);
                             NoteWay(shipment, load, cargo, there - now);
                             AddReckoned(new ReckonedLoad { Tick = there, Sequence = m_Sequence++, Shipment = shipment.Id, Load = load,
-                                Cargo = cargo, ToFirm = shipment.ToFirm, LinkId = shipment.LinkId, To = shipment.To });
+                                Cargo = cargo, ToFirm = shipment.ToFirm, LinkId = shipment.LinkId, To = shipment.To,
+                                From = shipment.From, Good = GoodOf(shipment.Good)?.Id ?? string.Empty });
                             sent++;
                             continue;
                         }
@@ -825,7 +826,8 @@ namespace OpenSquare.Simulation.Traffic
                         m_LastLorry = -1;
                         m_LastAt = depart + (ulong)math.ceil(drive * SimConstants.TicksPerSecond);
                         AddReckoned(new ReckonedLoad { Tick = m_LastAt, Sequence = m_Sequence++, Shipment = id, Load = load, Cargo = cargo, ToFirm = toFirm, LinkId = toLink, To = to,
-                            Goods = thenByRail.HasValue ? RailFreightBook.Classed(Part(thenByRail.Value, load.MassKg)) : (Consignment?)null });
+                            Goods = thenByRail.HasValue ? RailFreightBook.Classed(Part(thenByRail.Value, load.MassKg)) : (Consignment?)null,
+                            From = from, Good = good?.Id ?? string.Empty });
                         sent++;
                         continue;
                     }

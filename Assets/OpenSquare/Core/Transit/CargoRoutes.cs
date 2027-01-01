@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Transport;
 
 namespace OpenSquare.Core.Transit
 {
-    /// <summary>A van or lorry with goods, loading or on the road (#1358): its traffic agent, the shipment it carries a part of, the good's id and the weight.</summary>
+    /// <summary>
+    /// A van or lorry with goods, loading or on the road (#1358): its traffic agent, the shipment it carries a part of, the good's
+    /// id and the weight. One that is not drawn (#1694) has no agent, and so no route of its own: the kind of vehicle and its two ends instead (#2131).
+    /// </summary>
     public readonly struct CargoLorry
     {
         public readonly int Agent;
@@ -12,12 +16,34 @@ namespace OpenSquare.Core.Transit
         public readonly string Good;
         public readonly long MassKg;
 
+        /// <summary>Of one that is not drawn: what it is, where it set off (null when the game was loaded since) and where it goes.</summary>
+        public readonly DeliveryVehicle Vehicle;
+        public readonly MapPoint? From;
+        public readonly MapPoint To;
+
+        public bool Drawn => Agent >= 0;
+
         public CargoLorry(int agent, long shipment, string good, long massKg)
         {
             Agent = agent;
             Shipment = shipment;
             Good = good;
             MassKg = massKg;
+            Vehicle = default;
+            From = null;
+            To = default;
+        }
+
+        /// <summary>One that is not drawn.</summary>
+        public CargoLorry(long shipment, string good, long massKg, DeliveryVehicle vehicle, MapPoint? from, MapPoint to)
+        {
+            Agent = -1;
+            Shipment = shipment;
+            Good = good;
+            MassKg = massKg;
+            Vehicle = vehicle;
+            From = from;
+            To = to;
         }
     }
 
