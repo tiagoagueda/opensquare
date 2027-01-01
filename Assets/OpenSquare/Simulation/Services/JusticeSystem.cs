@@ -20,8 +20,8 @@ namespace OpenSquare.Simulation.Services
     /// The justice system's entry points for other systems (issue #286,
     /// docs/design/SERVICES.md "Courts and prisons"):
     /// <list type="bullet">
-    /// <item><see cref="FileCases"/>: the police (#285) for arrests, crime (#287)
-    /// for offences brought to court;</item>
+    /// <item><see cref="FileArrests"/>: the police (#285) for arrests;</item>
+    /// <item><see cref="FileCases"/>: crime (#287) or a mod for offences brought to court;</item>
     /// <item><see cref="Deterrence"/>: 0 to 100, what crime reads (100 = a
     /// justice system that works, less = more crime).</item>
     /// </list>
@@ -33,6 +33,8 @@ namespace OpenSquare.Simulation.Services
         public static JusticeLedger Of(EntityManager em) => State(em).Ledger;
 
         public static void FileCases(EntityManager em, int cases) => Of(em).FileCases(cases);
+
+        public static void FileArrests(EntityManager em, int arrests) => Of(em).FileArrests(arrests);
 
         public static int Deterrence(EntityManager em) => Of(em).Deterrence;
 
@@ -86,8 +88,8 @@ namespace OpenSquare.Simulation.Services
                 }
             }
 
-            SetLoads(em, courts, month.CourtStandIn ? 0 : month.Heard);
-            SetLoads(em, prisons, month.PrisonStandIn ? 0 : ledger.Inmates);
+            SetLoads(em, courts, month.Heard - month.HeardElsewhere);
+            SetLoads(em, prisons, ledger.HeldHere);
             return month;
         }
 
@@ -127,7 +129,7 @@ namespace OpenSquare.Simulation.Services
 
     /// <summary>
     /// Saves the justice ledger (<see cref="JusticeLedger.Write"/>): the
-    /// backlog, the prisoners and their release months, the carried
+    /// backlog, the month's arrests, the prisoners and their release months, the carried
     /// remainders, the last month and the totals. A save without it opens
     /// with an empty backlog and no prisoners.
     /// </summary>
@@ -135,7 +137,7 @@ namespace OpenSquare.Simulation.Services
     public sealed class JusticeSaveSection : SaveSection
     {
         public override string Id => "services.justice";
-        public override int Version => 1;
+        public override int Version => JusticeLedger.SaveVersion;
 
         /// <summary>After the service buildings (430) and levels (431).</summary>
         public override int Order => 436;

@@ -108,7 +108,8 @@ namespace OpenSquare.UI
                     JusticeLedger justice = JusticeStore.Of(em);
                     // TRANSLATORS: A row in a panel in the service building inspector, beside the clock icon. {0} is a number; {1} is a number
                     view.Row(IconKind.Clock, Translations.T("{0} cases waiting, {1} months of hearings", DisplayUnits.Number(justice.Backlog), DisplayUnits.Number(justice.BacklogMonthsTenths / 10.0, "0.0")),
-                        Translations.T("Cases filed by the police and the rest of the justice system wait to be heard by the city's courts."));
+                        // TRANSLATORS: The note under the row of cases waiting, in the panel of a courthouse or a prison
+                        Translations.T("Cases wait to be heard by the city's courts. Arrests are heard at once: elsewhere, when the courts here have no room."));
                     // TRANSLATORS: A row in a panel in the service building inspector, beside the residents icon. {0} is the occupancy percent
                     view.Row(IconKind.Residents, Translations.T("Prisons {0}% full", justice.OccupancyPercent),
                         Translations.T("Prison sentences fill the prisons' places; when they are full, sentences are suspended."));
