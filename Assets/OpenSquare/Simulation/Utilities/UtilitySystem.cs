@@ -1487,6 +1487,14 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            if (utilitiesEverywhere)
+            {
+                powerTotals.SupplyAll();
+                waterTotals.SupplyAll();
+                drainage.SewageTotals.SupplyAll();
+                drainage.BackedUp = drainage.NoOutlet = 0;
+            }
+
             // ---- write back: facilities (reservoir levels, plant flows)
             UtilityStatus.Facilities.Clear();
             foreach (FacilityRef f in facilities)
