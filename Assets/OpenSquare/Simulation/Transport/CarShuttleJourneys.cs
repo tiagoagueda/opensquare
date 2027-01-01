@@ -29,13 +29,16 @@ namespace OpenSquare.Simulation.Transport
         Onward = 3,
     }
 
-    /// <summary>What a lorry on a shuttle has of one shipment (#1695).</summary>
+    /// <summary>One real lorry's load on a shuttle: what it has of its shipment (#1695).</summary>
     public struct ShuttleGoods
     {
         public long Shipment;
 
-        /// <summary>Kilograms aboard this lorry; 0 until it is said (<see cref="CarShuttleJourneys.Carries"/>).</summary>
+        /// <summary>Kilograms on this real lorry.</summary>
         public long Kg;
+
+        /// <summary>Seconds of its own loading and unloading.</summary>
+        public float LoadSeconds, UnloadSeconds;
     }
 
     /// <summary>One journey with a car shuttle (#1197): its ticket on the shuttle, where it is, and what to do when it ends.</summary>
@@ -64,12 +67,24 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>A people's trip: the trip it stands for.</summary>
         public TripRequest Trip;
 
-        /// <summary>A lorry: what it has of each shipment, in the order they were loaded. All of one good; one shipment today, but it may be several (#1694).</summary>
+        /// <summary>
+        /// A lorry: the load of each real lorry it is drawn for, in the order they came (#1694). All of one good; one at a day an
+        /// hour, later those that share its place, of its own shipment or of others.
+        /// </summary>
         public readonly List<ShuttleGoods> Loads = new List<ShuttleGoods>(1);
 
-        /// <summary>A lorry: the kind of vehicle, and the seconds of loading and unloading at the two ends.</summary>
+        /// <summary>A lorry: the kind of vehicle.</summary>
         public DeliveryVehicle Vehicle;
-        public float HandlingSeconds;
+
+        /// <summary>A lorry: the seconds its way takes by road, for when it is left behind; 0: its goods are there at once then (at a day an hour).</summary>
+        public float RoadSeconds;
+
+        /// <summary>A lorry of a save that did not say whose goods it has: nobody shares its place.</summary>
+        public const int NotKnown = -2;
+
+        /// <summary>A lorry: the firm its goods are from and the one they go to, each -1 for beyond the map; and where it set off on the map (the origin for one that comes in by rolling road).</summary>
+        public int FromFirm = NotKnown, ToFirm = NotKnown;
+        public float2 Start;
 
         /// <summary>A coach: its line and its place in the line's runs.</summary>
         public int CoachLine, CoachRun;
@@ -94,7 +109,10 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>The good's id, kept also when the game no longer has the good (a mod taken away).</summary>
         public string GoodId { get; internal set; }
 
-        /// <summary>A lorry: the kilograms aboard, of all its shipments.</summary>
+        /// <summary>A lorry: the kilograms on the real lorry that is drawn, the first that took the place. Those that share it have their own.</summary>
+        public long OwnKg => Loads.Count > 0 ? Loads[0].Kg : 0;
+
+        /// <summary>A lorry: the kilograms of all that share its place.</summary>
         public long LoadKg
         {
             get
@@ -196,7 +214,7 @@ namespace OpenSquare.Simulation.Transport
             if (m_ByAgent.ContainsKey(agent.Id)) m_Ended.Add((agent.Id, agent.Arrived));
         }
 
-        int Drive(float2 from, float2 to, ulong tick, AgentProfile profile)
+        int Drive(float2 from, float2 to, ulong tick, AgentProfile profile, int standsFor)
         {
             if (m_Bound == null || m_Locator == null || profile == null) return -1;
             if (!m_Locator.TryNearest(from, AgentMode.Car, MaxAccessMetres, out int fromLane, out float fromAlong, out _)
@@ -206,11 +224,16 @@ namespace OpenSquare.Simulation.Transport
             }
 
             if (m_Bound.Pathfinder.Find(AgentMode.Car, profile.MaxSpeed, fromLane, fromAlong, toLane, toAlong, null, profile.LaneFilter) == null) return -1;
-            return m_Bound.AddTrip(AgentMode.Car, fromLane, fromAlong, toLane, toAlong, tick, profile);
+            return m_Bound.AddTrip(AgentMode.Car, fromLane, fromAlong, toLane, toAlong, tick, profile, standsFor: standsFor);
         }
 
-        static AgentProfile ProfileOf(ShuttleJourney j) =>
-            j.Rider == ShuttleRider.Lorry ? TrafficFreightCarrier.ProfileOf(j.Vehicle) : AgentProfile.Car;
+        // A lorry of a rolling road drives as its good asks; one of a car shuttle as a plain lorry.
+        AgentProfile ProfileOf(ShuttleJourney j) =>
+            j.Rider != ShuttleRider.Lorry ? AgentProfile.Car
+            : RailFreight.IsFreightLine(j.Line) ? TrafficFreightCarrier.ProfileOf(j.Good ?? GoodUnder(j), j.Vehicle) : TrafficFreightCarrier.ProfileOf(j.Vehicle);
+
+        // How many real vehicles a drawn one stands for as it sets off. A car trip's are not counted yet: its weight is its outcome's.
+        static int StandsFor(ShuttleJourney j) => math.max(1, j.Loads.Count);
 
         /// <summary>The good of a shipment under way, for a lorry that comes off a rolling road (#1363): asked only then, so that a loaded game gets the same answer.</summary>
         public System.Func<long, GoodDef> GoodOf { get; set; } = TrafficFreightCarrier.GoodUnderWay;
@@ -232,7 +255,7 @@ namespace OpenSquare.Simulation.Transport
             m_Journeys[j.Ticket] = j;
             if (!fromBeyond)
             {
-                int agent = Drive(from, gate, tick, j.Good != null ? TrafficFreightCarrier.ProfileOf(j.Good, j.Vehicle) : ProfileOf(j));
+                int agent = Drive(from, gate, tick, ProfileOf(j), StandsFor(j));
                 if (agent >= 0)
                 {
                     j.Leg = ShuttleLeg.ToTerminal;
@@ -262,30 +285,6 @@ namespace OpenSquare.Simulation.Transport
                 Rider = ShuttleRider.Trip, Line = line, From = (byte)fromEnd, Kind = ShuttleVehicle.Car, Count = math.max(1, (int)trip.Weight),
                 To = to, ToBeyond = toBeyond, Trip = trip,
             }, shuttles, from, gate, driveSeconds, fromBeyond, tick);
-        }
-
-        /// <summary>A lorry's load by shuttle: from its loading place to the terminal, then on to where it is unloaded.</summary>
-        public void StartLorry(CarShuttles shuttles, long shipment, DeliveryVehicle vehicle, float handlingSeconds, int line, int fromEnd, float2 from, float2 gate, float2 to,
-            float driveSeconds, ulong tick)
-        {
-            Start(new ShuttleJourney
-            {
-                Rider = ShuttleRider.Lorry, Line = line, From = (byte)fromEnd, Kind = ShuttleVehicle.Lorry, Count = 1,
-                To = to, Loads = { new ShuttleGoods { Shipment = shipment } }, Vehicle = vehicle, HandlingSeconds = handlingSeconds,
-            }, shuttles, from, gate, driveSeconds, false, tick);
-        }
-
-        /// <summary>
-        /// A lorry's load by rolling road (#1363): out, from its firm to the terminal's gate and past the map edge, where its trip
-        /// ends; or in, booked beyond the map, and from the gate to its firm.
-        /// </summary>
-        public void StartRollingRoad(CarShuttles shuttles, long shipment, GoodDef good, DeliveryVehicle vehicle, float handlingSeconds, in ShuttleQuote quote, float2 firm, float2 gate, bool import, ulong tick)
-        {
-            Start(new ShuttleJourney
-            {
-                Rider = ShuttleRider.Lorry, Line = quote.Line, From = (byte)quote.From, Kind = ShuttleVehicle.Lorry, Count = 1,
-                To = import ? firm : gate, ToBeyond = !import, Loads = { new ShuttleGoods { Shipment = shipment } }, Vehicle = vehicle, HandlingSeconds = handlingSeconds, Good = good,
-            }, shuttles, firm, gate, quote.DriveThereSeconds, import, tick);
         }
 
         /// <summary>A coach of a line booked at the terminal it has driven to (it drives as its line's run): its ticket.</summary>
@@ -381,7 +380,7 @@ namespace OpenSquare.Simulation.Transport
 
                 j.Leg = ShuttleLeg.Onward;
                 float2? gate = gateOf?.Invoke(j.Line, off.End);
-                int agent = gate.HasValue ? Drive(gate.Value, j.To, tick, RailFreight.IsFreightLine(j.Line) ? TrafficFreightCarrier.ProfileOf(j.Good ?? GoodUnder(j), j.Vehicle) : ProfileOf(j)) : -1;
+                int agent = gate.HasValue ? Drive(gate.Value, j.To, tick, ProfileOf(j), StandsFor(j)) : -1;
                 if (agent < 0)
                 {
                     // No road on from the terminal: it gets there by estimate (#1197 reports the time so far).
@@ -399,7 +398,7 @@ namespace OpenSquare.Simulation.Transport
             m_Journeys.Remove(j.Ticket);
             if (j.Agent >= 0) m_ByAgent.Remove(j.Agent);
             j.Agent = -1;
-            int seconds = (int)math.max(0L, ((long)tick - (long)j.StartTick) / SimConstants.TicksPerSecond);
+            int travelled = (int)math.max(0L, ((long)tick - (long)j.StartTick) / SimConstants.TicksPerSecond);
             if (j.Rider == ShuttleRider.Trip)
             {
                 TripRequest t = j.Trip;
@@ -411,7 +410,7 @@ namespace OpenSquare.Simulation.Transport
                     PersonId = t.PersonId,
                     Purpose = t.Purpose,
                     Mode = PeopleMode.Car,
-                    TravelSeconds = seconds,
+                    TravelSeconds = travelled,
                     Arrived = (byte)(arrived ? 1 : 0),
                     Weight = t.Weight,
                 });
@@ -419,8 +418,10 @@ namespace OpenSquare.Simulation.Transport
             else if (j.Rider == ShuttleRider.Lorry)
             {
                 // Lost or not, the goods are delivered in the end: a lorry left behind goes the long way, as an estimate would.
-                ulong unloaded = tick + (ulong)math.max(0L, (long)math.ceil(j.HandlingSeconds * SimConstants.TicksPerSecond));
-                foreach (ShuttleGoods g in j.Loads) m_Freight.Add(new ShuttleFreightArrival { Shipment = g.Shipment, Tick = unloaded });
+                // Where it may be for many real lorries that takes its time (#1694), or losing a train would be the quickest way.
+                ulong there = tick + (arrived ? 0UL : Ticks(j.RoadSeconds));
+                List<ulong> done = HandledAfter(j);
+                for (int i = 0; i < done.Count; i++) m_Freight.Add(new ShuttleFreightArrival { Shipment = j.Loads[i].Shipment, Tick = there + done[i] });
             }
         }
 
@@ -462,8 +463,10 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// The journeys: the next ticket, then each by ticket: rider, leg, line, end, kind, count, agent,
         /// start tick, destination, beyond, then the rider's own (a trip as the taxis' section writes it;
-        /// a lorry's vehicle, handling seconds, its good's id and its loads, each a shipment and its kilograms, until version 2
-        /// its shipment, vehicle and handling seconds alone; a coach's line and run).
+        /// a lorry's vehicle, its good's id and its loads, each a shipment, its kilograms and its seconds of loading and of
+        /// unloading, then the two firms, where it set off and its seconds by road (all since version 4); until version 3 the seconds of
+        /// loading and unloading of all its loads together stood after the vehicle, and until version 2 it was its shipment,
+        /// vehicle and those seconds alone; a coach's line and run).
         /// </summary>
         public void Write(SaveWriter w)
         {
@@ -502,15 +505,21 @@ namespace OpenSquare.Simulation.Transport
                         break;
                     case ShuttleRider.Lorry:
                         o.Write((byte)j.Vehicle);
-                        o.Write(j.HandlingSeconds);
                         o.Write(j.GoodId ?? string.Empty);
                         o.Write(j.Loads.Count);
                         foreach (ShuttleGoods g in j.Loads)
                         {
                             o.Write(g.Shipment);
                             o.Write(g.Kg);
+                            o.Write(g.LoadSeconds);
+                            o.Write(g.UnloadSeconds);
                         }
 
+                        o.Write(j.FromFirm);
+                        o.Write(j.ToFirm);
+                        o.Write(j.Start.x);
+                        o.Write(j.Start.y);
+                        o.Write(j.RoadSeconds);
                         break;
                     default:
                         o.Write(j.CoachLine);
@@ -570,24 +579,41 @@ namespace OpenSquare.Simulation.Transport
                     case ShuttleRider.Lorry:
                         long alone = r.Version < 3 ? i.ReadInt64() : 0;
                         j.Vehicle = (DeliveryVehicle)i.ReadByte();
-                        j.HandlingSeconds = i.ReadSingle();
-                        if (j.Vehicle > DeliveryVehicle.ArticulatedLorry || !(j.HandlingSeconds >= 0f)) throw new InvalidDataException("The save is damaged (a lorry on a car shuttle).");
+                        float together = r.Version < 4 ? i.ReadSingle() : 0f;
+                        if (j.Vehicle > DeliveryVehicle.ArticulatedLorry || !IsTime(together)) throw new InvalidDataException("The save is damaged (a lorry on a car shuttle).");
                         if (r.Version < 3)
                         {
-                            LoadOfOld(j, alone);
+                            LoadOfOld(j, alone, together);
                             break;
                         }
 
                         j.GoodId = i.ReadString();
-                        int loads = r.ReadCount(8 + 8, what: "a lorry's loads on a car shuttle");
+                        int loads = r.ReadCount(r.Version < 4 ? 8 + 8 : 8 + 8 + 4 + 4, what: "a lorry's loads on a car shuttle");
                         for (int l = 0; l < loads; l++)
                         {
                             var g = new ShuttleGoods { Shipment = i.ReadInt64(), Kg = i.ReadInt64() };
-                            if (g.Kg < 0) throw new InvalidDataException("The save is damaged (a lorry's load on a car shuttle).");
+                            if (r.Version >= 4)
+                            {
+                                g.LoadSeconds = i.ReadSingle();
+                                g.UnloadSeconds = i.ReadSingle();
+                            }
+                            else
+                            {
+                                g.UnloadSeconds = together / loads;
+                            }
+
+                            if (g.Kg < 0 || !IsTime(g.LoadSeconds) || !IsTime(g.UnloadSeconds)) throw new InvalidDataException("The save is damaged (a lorry's load on a car shuttle).");
                             j.Loads.Add(g);
                         }
 
                         if (loads == 0) throw new InvalidDataException("The save is damaged (a lorry with no load on a car shuttle).");
+                        if (r.Version < 4) break; // nobody joins it
+                        j.FromFirm = i.ReadInt32();
+                        j.ToFirm = i.ReadInt32();
+                        j.Start = new float2(i.ReadSingle(), i.ReadSingle());
+                        j.RoadSeconds = i.ReadSingle();
+                        if (j.FromFirm < ShuttleJourney.NotKnown || j.ToFirm < ShuttleJourney.NotKnown || !IsTime(j.RoadSeconds))
+                            throw new InvalidDataException("The save is damaged (whose goods a lorry on a car shuttle has).");
                         break;
                     default:
                         j.CoachLine = i.ReadInt32();
@@ -606,6 +632,8 @@ namespace OpenSquare.Simulation.Transport
 
             m_NextTicket = next;
         }
+
+        static bool IsTime(float seconds) => seconds >= 0f && !float.IsInfinity(seconds);
 
         static void WritePlace(SaveWriter w, PlaceRef p)
         {

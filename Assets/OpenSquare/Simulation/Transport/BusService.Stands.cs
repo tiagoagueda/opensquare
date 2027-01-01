@@ -61,6 +61,9 @@ namespace OpenSquare.Simulation.Transport
             /// <summary>The way trains come in.</summary>
             public int WayIn;
 
+            /// <summary>The way that leads from its lorry ramp; -1 where there is no ramp, or no train runs that way.</summary>
+            public int FromRamp => RampEnd == 0 || Ways[RampEnd > 0 ? 1 : 0] == null ? -1 : RampEnd > 0 ? 1 : 0;
+
             /// <summary>Where the front of a train stands there, metres along a way.</summary>
             public float Front(int way, float train, bool atRamp)
             {
@@ -669,11 +672,22 @@ namespace OpenSquare.Simulation.Transport
             PutOn(line, run);
         }
 
-        /// <summary>Puts a standing train where it stands on its tracks, the way it is facing where it is on them.</summary>
+        /// <summary>
+        /// The way a rolling road's train stands at its ramp (#2069): facing away from it, so that its last wagon is at the foot and
+        /// the lorries drive on there. The locomotive that brought it in nose first has run round it by then, as one that hauls
+        /// coaches does at a terminus. -1 for every other train, and one that only waits.
+        /// </summary>
+        static int WayAtRamp(Stand stand) => stand.Of.Rolling && !stand.Waits ? stand.Tracks[0].FromRamp : -1;
+
+        /// <summary>Whether a rolling road's train stands at its ramp with its last wagon at the foot (<see cref="WayAtRamp"/>), for who draws the lorries on its wagons.</summary>
+        public static bool TurnedAtRamp(Run run) => run.Agent < 0 && run.Lane >= 0 && run.Stand != null && WayAtRamp(run.Stand) is int way && way >= 0 && run.Stand.Tracks[0].WayOf(run.Lane) == way;
+
+        /// <summary>Puts a standing train where it stands on its tracks: away from a lorry ramp, else the way it is facing where it is on them.</summary>
         void PutOn(Line line, Run run)
         {
             StandLanes on = run.Stand.Tracks[0];
-            int way = run.Lane >= 0 ? on.WayOf(run.Lane) : -1;
+            int way = WayAtRamp(run.Stand);
+            if (way < 0 && run.Lane >= 0) way = on.WayOf(run.Lane);
             if (way < 0) way = on.WayIn;
             (run.Lane, run.Distance) = on.At(way, on.Front(way, FirstRake(line, run, run.Stand), run.Stand.Of.Rolling));
         }
@@ -813,7 +827,8 @@ namespace OpenSquare.Simulation.Transport
             Hold(run, stand.Blocks);
             if (run.HeldUntil == 0 && !run.ShortLeg)
             {
-                if (moved) PutOn(line, run); // an old save's: it stood where every train of the terminal did
+                // An old save's: it stood where every train of the terminal did, or with its locomotive at the ramp (#2069).
+                if (moved || (WayAtRamp(stand) >= 0 && !TurnedAtRamp(run))) PutOn(line, run);
                 StandThere(line, run);
             }
             else

@@ -45,12 +45,13 @@ namespace OpenSquare.Simulation.Transport
     /// real trains each stands for; older saves read with trains of one class that stand for themselves.
     /// Version 10 (#1364) writes the freight trains' goods in layout 3 of their book: which go by a sorting yard and between
     /// which terminal and railway end, and how busy each yard is; in older saves no goods go by one.
+    /// Version 11 (#1816) adds, last in the lines' block, the metres of each vehicle on its way past wrecked stops; older saves have none.
     /// </summary>
     [SaveSection]
     public sealed class TransitRunsSaveSection : SaveSection
     {
         public override string Id => "transport.runs";
-        public override int Version => 10;
+        public override int Version => 11;
 
         /// <summary>After the traffic (520).</summary>
         public override int Order => 530;

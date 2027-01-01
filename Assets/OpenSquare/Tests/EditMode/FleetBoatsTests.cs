@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core;
@@ -148,6 +149,51 @@ namespace OpenSquare.Tests
             Assert.That(ship.UntilTick - ship.SinceTick, Is.EqualTo((ulong)SeaFreight.AwaySeconds * Tps));
             Assert.That(fleet.Stats.PortCalls, Is.EqualTo(1));
             Assert.That(fleet.Stats.Voyages, Is.EqualTo(1));
+        }
+
+        /// <summary>#1694: a river's limit makes the voyage longer than the lane's metres say.</summary>
+        [TestCase(WaterwayKind.Open, 90)]
+        [TestCase(WaterwayKind.River, 7)]
+        [TestCase(WaterwayKind.River, 30)]
+        [TestCase(WaterwayKind.River, 90)]
+        [TestCase(WaterwayKind.Canal, 90)]
+        public void OnSlowWaterShipsStillComeInAtEvenTimes(WaterwayKind water, int pace)
+        {
+            float limit = water == WaterwayKind.River ? 5f : water == WaterwayKind.Canal ? 2f : float.PositiveInfinity;
+            var net = new WaterwayNetwork();
+            int edge = net.AddNode(new Vector2(0f, -4000f), 20f, atEdge: true);
+            net.AddLane(edge, net.AddNode(new Vector2(0f, 1000f), 20f), water, 500f, 20f, limit);
+            var traffic = new BoatTraffic(net);
+            var fleet = new SeaFreightFleet { Boats = new SeaFreightBoats(traffic, _ => new Vector2(0f, -4000f)) };
+            SeaService s = Service(1, 1, 2);
+            s.VoyageSeconds = SeaFreight.VoyageSeconds(5000);
+            fleet.SetPace(pace, 0);
+            fleet.SetServices(new[] { s }, 0);
+            var came = new List<ulong>();
+            Run(fleet, traffic, 0, (ulong)(pace > 30 ? 30_000 : 130_000) * Tps, t =>
+            {
+                foreach (CargoShip c in fleet.Ships)
+                {
+                    if (c.Phase == ShipPhase.Inbound && !came.Contains(c.SinceTick)) came.Add(c.SinceTick);
+                }
+            });
+
+            // The first ships may come before the way is known.
+            List<double> gaps = Enumerable.Range(1, came.Count - 1).Select(i => (came[i] - came[i - 1]) / (double)Tps).Skip(3).ToList();
+            string all = string.Join(", ", gaps);
+            Assert.That(gaps.Count, Is.GreaterThan(2), all);
+            Assert.That(gaps.Max(), Is.EqualTo(gaps.Min()).Within(1.0), all);
+            fleet.TryService(s.Line, out SeaService now);
+            double days = Core.Freight.DeliveryTimes.SeaSeconds(now, now.Port.Gate, pace);
+            Assert.That(days, Is.GreaterThanOrEqualTo(gaps.Max() + 5000 / Math.Min(7.0, limit) * 0.98), all);
+
+            // What the boats showed is saved, and the same service again keeps it.
+            if (water != WaterwayKind.Open) Assert.That(now.ReckonedSeconds, Is.EqualTo(5000 / limit).Within(5));
+            var loaded = new SeaFreightFleet();
+            loaded.Read(new BinaryReader(new MemoryStream(Bytes(fleet))));
+            loaded.SetServices(new[] { s, Service(2) }, 0);
+            loaded.TryService(s.Line, out SeaService again);
+            Assert.That(again.SailedSeconds, Is.EqualTo(now.SailedSeconds).And.GreaterThan(0));
         }
 
         [Test]

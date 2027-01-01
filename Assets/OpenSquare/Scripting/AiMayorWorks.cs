@@ -127,7 +127,10 @@ namespace OpenSquare.Scripting
 
             var line = new AddBusLineCommand(depot, path, LineBuses, 15f, false, approved: true);
             var at = new MapPoint((int)math.round(depot.x), (int)math.round(depot.z));
-            if (PoliticsSession.Gate(PlayerRequests.TransitLine(politics.MayorPartyId, path.Count, at, line), out _))
+            ProposalRequest request = PlayerRequests.TransitLine(politics.MayorPartyId, path.Count, at, line,
+                path.Select(s => new MapPoint((int)math.round(s.x), (int)math.round(s.z))).ToList());
+            if (politics.RetryDay(request) > 0) return false; // turned down not long ago (issue #1789): the month goes to something else
+            if (PoliticsSession.Gate(request, out _))
             {
                 Send(line, Translations.T("The mayor opens a bus line"));
             }

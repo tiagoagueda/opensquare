@@ -39,7 +39,10 @@ namespace OpenSquare.Simulation.Freight
                 if (built.Count == 0)
                 {
                     reason = RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, offer.Section);
-                    foreach (Entity e in tracks) RoadNetworkEditor.Bulldoze(em, e);
+                    Zoning.WoodlandWorks.TakeBackOpen(em, () => // with the wood they felled (#1823)
+                    {
+                        foreach (Entity e in tracks) RoadNetworkEditor.Bulldoze(em, e);
+                    });
                     return new List<Entity>();
                 }
 

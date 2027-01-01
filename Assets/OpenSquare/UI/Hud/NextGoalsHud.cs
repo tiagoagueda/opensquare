@@ -643,6 +643,7 @@ namespace OpenSquare.UI
             city.PowerSupplied = Stat("power_supplied", 1);
             city.WaterSupplied = Stat("water_supplied", 1);
             city.SewageCollected = Stat("sewage_collected", 1);
+            city.UtilitiesEverywhere = GameSetup.Current?.Has(Cheats.UtilitiesEverywhere) ?? false;
 
             // Before the first solve of the networks nothing is known to be missing.
             bool solved = UtilityStatus.Revision != 0;

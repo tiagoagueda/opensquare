@@ -364,6 +364,51 @@ namespace OpenSquare.Core.Air
             return Relieved(layer.Sample(x, z));
         }
 
+        /// <summary>The level the contours round an airport start at, dB: where new homes are warned of it, or the first contour drawn.</summary>
+        public static double ContourDb(NoiseRules rules) => rules.ZoneWarnDb > 0 ? rules.ZoneWarnDb : rules.MapFromDb;
+
+        /// <summary>Whether a point lies inside the airports' contours (<see cref="ContourDb"/>), insulated or not (issue #1789).</summary>
+        public static bool InContour(NumberLayerSet layers, float x, float z)
+        {
+            NumberLayer layer = layers?.Get(LayerName);
+            return layer != null && !layer.IsEmpty && layer.Sample(x, z) >= ContourDb(AerodromeRules.NoiseNow);
+        }
+
+        /// <summary>The middle of the airports' contours and a radius that takes them in, metres; false when no airport is heard anywhere.</summary>
+        public static bool TryContour(NumberLayerSet layers, out float x, out float z, out float radius)
+        {
+            x = z = radius = 0f;
+            NumberLayer layer = layers?.Get(LayerName);
+            if (layer == null || layer.IsEmpty) return false;
+            double from = ContourDb(AerodromeRules.NoiseNow);
+            float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
+            for (int j = 0; j < layer.CellsZ; j++)
+            {
+                for (int i = 0; i < layer.CellsX; i++)
+                {
+                    if (!layer.HasTile(i >> NumberLayer.TileShift, j >> NumberLayer.TileShift))
+                    {
+                        i |= NumberLayer.TileMask; // on to the next tile
+                        continue;
+                    }
+
+                    if (layer.Get(i, j) < from) continue;
+                    float cx = layer.CellX(i), cz = layer.CellZ(j);
+                    minX = Math.Min(minX, cx);
+                    maxX = Math.Max(maxX, cx);
+                    minZ = Math.Min(minZ, cz);
+                    maxZ = Math.Max(maxZ, cz);
+                }
+            }
+
+            if (minX > maxX) return false;
+            x = (minX + maxX) / 2;
+            z = (minZ + maxZ) / 2;
+            float wide = maxX - minX, deep = maxZ - minZ;
+            radius = (float)Math.Sqrt(wide * wide + deep * deep) / 2 + layer.CellSize;
+            return true;
+        }
+
         /// <summary>The level a home feels after insulation: from the refusal level up, the loss over <see cref="Traffic.TrafficNoise.QuietDb"/> shrinks by the programme's share of its relief.</summary>
         public static float Relieved(float db)
         {

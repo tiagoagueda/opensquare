@@ -1,4 +1,6 @@
 using OpenSquare.Core;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Assets;
@@ -13,15 +15,16 @@ namespace OpenSquare.Presentation.Transport
     /// <summary>
     /// Draws the tankers of the tanker trade (issue #428, <see cref="TankerTrade.Calls"/>):
     /// each port call's ship comes in from the open sea straight off the jetty's
-    /// front (<see cref="TankerTrade.ShipAt"/>), lies alongside at the head of the
-    /// trestle while it pumps (<see cref="TankerTerminals.BerthHours"/>), and goes
-    /// out again, as its class's model (an oil tanker, an LNG carrier). Only reads
+    /// front (<see cref="TankerTrade.ShipAt"/>), turns on the water
+    /// (<see cref="ShipCourses"/>), lies alongside at the head of the trestle while
+    /// it pumps (<see cref="TankerTerminals.BerthHours"/>), and goes out again, as
+    /// its class's model (an oil tanker, an LNG carrier). Only reads
     /// the saved calls: nothing here moves the simulation.
     /// </summary>
     public sealed class TankerShipView : MonoBehaviour
     {
-        /// <summary>Metres beyond the jetty's front edge a tanker lies alongside.</summary>
-        const float AlongsideM = 25f;
+        /// <summary>A tanker's length to its beam where its model does not say: about that of the big ones (an estimate).</summary>
+        const float LengthToBeam = 6f;
 
         EntityQuery m_Clock;
         World m_World;
@@ -66,12 +69,19 @@ namespace OpenSquare.Presentation.Transport
                     continue;
                 }
 
-                (double fx, double fz) = jetty.Front;
-                var front = new float2((float)fx, (float)fz);
-                float2 berth = new float2(jetty.X, jetty.Z) + front * (float)(jetty.DepthMetres * 0.5 + AlongsideM);
-                float2 p = berth + front * (float)along;
-                // Alongside, the ship lies along the berth; coming in it heads for the jetty, going out away from it.
-                float2 heading = along <= 0.0 ? new float2(front.y, -front.x) : leaving ? front : -front;
+                CatalogAsset model = AssetCatalog.Current?.Find(type.AssetId);
+                float beam = model != null && model.Definition.WidthMetres > 0 ? (float)model.Definition.WidthMetres : (float)type.LengthM / LengthToBeam;
+                if (!ShipCourses.TryTanker(((long)call.JettyId << 44) ^ call.AtMs, line, (float)type.LengthM, beam, (float)along, leaving, out System.Numerics.Vector2 at, out System.Numerics.Vector2 bow))
+                {
+                    // No berth it can use: straight in and out, lying along the front.
+                    (double fx, double fz) = jetty.Front;
+                    var front = new System.Numerics.Vector2((float)fx, (float)fz);
+                    at = new System.Numerics.Vector2(jetty.X, jetty.Z) + front * (jetty.DepthMetres * 0.5f + beam * 0.5f + ShipPlace.GapMetres + (float)along);
+                    bow = along <= 0.0 ? new System.Numerics.Vector2(front.Y, -front.X) : leaving ? front : -front;
+                }
+
+                var p = new float2(at.X, at.Y);
+                var heading = new float2(bow.X, bow.Y);
                 float surface = map.WaterSurfaceAt(p);
                 float y = float.IsNaN(surface) || map.Definition.IsTidal(surface) ? sea : surface;
                 AssetModels.Draw(type.AssetId, new Vector3(p.x, y, p.y), AssetModels.YawOf(heading));

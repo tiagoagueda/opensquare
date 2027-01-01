@@ -160,13 +160,13 @@ namespace OpenSquare.Simulation.Zoning
         }
 
         /// <summary>Empties a building: its firm premises go (the firm loses them, as in a demolition); its homes leave the market when it next recounts.</summary>
-        static void Abandon(EntityManager em, Entity e)
+        internal static void Abandon(EntityManager em, Entity e)
         {
             if (em.HasComponent<FirmSiteSlot>(e)) em.RemoveComponent<FirmSiteSlot>(e);
         }
 
         /// <summary>A building brought back: new premises for firms if it has the floor area for them, as a new building gets.</summary>
-        static void BringBack(EntityManager em, Entity e, in Building b)
+        internal static void BringBack(EntityManager em, Entity e, in Building b)
         {
             if (em.HasComponent<FirmSiteSlot>(e) || b.Zone == 0 || b.FloorArea - b.HousingArea < BuildingPlacement.MinFirmFloorArea) return;
             em.AddComponentData(e, new FirmSiteSlot { Id = BuildingPlacement.Bump(em, true), FirmId = -1 });
@@ -261,6 +261,15 @@ namespace OpenSquare.Simulation.Zoning
             }
 
             return cleared;
+        }
+
+        /// <summary>Whether a building is abandoned, burnt out or destroyed by a disaster, protected or not: nobody is paid for it when it comes down (issue #1792).</summary>
+        public static bool IsRuined(EntityManager em, Entity e)
+        {
+            if (BuildingCondition.IsAbandoned(em, e) || BuildingFire.StateOf(em, e) == Core.Services.FireState.BurntOut) return true;
+            if (!em.HasComponent<PersistentId>(e)) return false;
+            Core.Disasters.DamageRecord damage = Disasters.DisasterDamage.City.Record(Core.Disasters.DamageTarget.Building, em.GetComponentData<PersistentId>(e).Value);
+            return damage != null && damage.PeakPermille >= Core.Disasters.DamageRules.DestroyedFrom;
         }
 
         static bool IsRuin(EntityManager em, Entity e, ulong id)

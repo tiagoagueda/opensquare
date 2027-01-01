@@ -522,6 +522,7 @@ namespace OpenSquare.Presentation.Tools
         {
             m_PlannedVersion = Version;
             m_PlannedKey = m_GuideKey;
+            m_WoodUnplanned = true;
             m_Plans = m_Guide.Count == 0
                 ? new List<StrandPlan>()
                 : ParallelLayout.Plan(m_Guide, Template, ParallelStrandCatalog.Instance, BuildParallelCommand.LeftTraffic(m_Guide));
@@ -613,17 +614,66 @@ namespace OpenSquare.Presentation.Tools
             }
 
             StrandPlan refused = m_Plans?.FirstOrDefault(p => !p.Ok);
-            if (refused != null)
+            if (refused == null)
+            {
+                ShowWood();
+            }
+            else
             {
                 // TRANSLATORS: A text in the parallel tool. {0} is the index; {1} is the problem
                 CostPreview.Show(new CostQuote { Refusal = Translations.T("Strand {0} cannot be laid: {1}", refused.Index + 1, refused.Problem) }, Time.frameCount);
             }
         }
 
+        /// <summary>The strands' wood is worked out again at most this often while drawing, seconds: each is planned as a road.</summary>
+        const float WoodEvery = 0.2f;
+
+        bool m_WoodUnplanned;
+        float m_WoodAt;
+        ulong m_WoodVersion;
+        string m_WoodNote, m_WoodLocked;
+        float2[] m_NeedPermit;
+
+        BuildParallelCommand Drawn() =>
+            new BuildParallelCommand(m_Guide, Template, RoadTool.Vertical, CurrentMode == Mode.AlongRoad, RoadTool.Dig, RoadTool.Layout, RoadTool.Shape);
+
+        /// <summary>The wood the strands would fell all together (issue #1823), and whether the state has to permit it first.</summary>
+        void PlanWood(EntityManager em)
+        {
+            m_WoodUnplanned = false;
+            m_WoodAt = Time.unscaledTime;
+            m_WoodVersion = RoadTool.WoodsVersion();
+            m_WoodNote = m_WoodLocked = null;
+            m_NeedPermit = null;
+            if (m_Guide.Count == 0 || !ParallelLayout.AllOk(m_Plans)) return;
+            Core.Forestry.ForestStands.Felling[] wood = Drawn().WoodOf(em, m_Plans).ToArray();
+            m_WoodNote = Simulation.Zoning.WoodlandWorks.Note(Simulation.Zoning.WoodlandWorks.Together(wood));
+            m_WoodLocked = FellingPermit.Refusal(Core.Politics.GovernanceSession.LocalPlayer, wood);
+            if (m_WoodLocked != null) m_NeedPermit = FellingPermit.Stands(wood);
+        }
+
+        /// <summary>The card by the cursor: the wood the strands fell and its fee, or that it needs the state's permit.</summary>
+        void ShowWood()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return;
+            if ((m_WoodUnplanned || m_WoodVersion != RoadTool.WoodsVersion()) && Time.unscaledTime - m_WoodAt > WoodEvery) PlanWood(world.EntityManager);
+            if (m_Guide.Count == 0) return;
+            if (m_WoodLocked != null) CostPreview.Show(new CostQuote { Refusal = Translations.T(m_WoodLocked) }, Time.frameCount);
+            else if (!string.IsNullOrEmpty(m_WoodNote)) CostPreview.Show(new CostQuote { Note = m_WoodNote }, Time.frameCount);
+        }
+
         bool Build(EntityManager em)
         {
             if (m_Guide.Count == 0 || !ParallelLayout.AllOk(m_Plans)) return false;
-            CommandQueue.Enqueue(new BuildParallelCommand(m_Guide, Template, RoadTool.Vertical, CurrentMode == Mode.AlongRoad, RoadTool.Dig, RoadTool.Layout, RoadTool.Shape));
+            if (m_WoodUnplanned) PlanWood(em);
+            if (m_WoodLocked != null)
+            {
+                StateAsks.OfferFelling(this, m_NeedPermit); // nothing is built: the button by the hint asks the state for the permit
+                return false;
+            }
+
+            CommandQueue.Enqueue(Drawn());
             if (CurrentMode == Mode.AlongRoad) m_Along.Clear();
             return true;
         }
@@ -666,9 +716,10 @@ namespace OpenSquare.Presentation.Tools
 
             int ghosts = 0;
             int selected = Selected;
+            bool permit = m_WoodLocked != null && ParallelLayout.AllOk(m_Plans); // the state has to permit the wood first (#1823)
             foreach (StrandPlan p in m_Plans)
             {
-                RoadMeshBuilder builder = !p.Ok ? m_BadBuilder
+                RoadMeshBuilder builder = !p.Ok || permit ? m_BadBuilder
                     : p.Index == selected ? m_SelectedBuilder
                     : p.Strand.Kind == StrandKind.Rail ? m_LaterBuilder
                     : m_OkBuilder;

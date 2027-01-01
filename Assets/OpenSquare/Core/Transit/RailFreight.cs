@@ -765,8 +765,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>A lorry (traffic agent) taking goods to the yard for a train: they are handed in when it has unloaded (<see cref="TakeLorry"/>).</summary>
         public void AddLorry(int agent, Consignment goods) => m_Lorries[agent] = Classed(goods);
 
-        // Goods booked without a class (#1363) get their cargo's: a train made up for one class would leave them behind for good.
-        static Consignment Classed(Consignment goods)
+        /// <summary>Goods booked without a class (#1363) with their cargo's: a train made up for one class would leave them behind for good.</summary>
+        public static Consignment Classed(Consignment goods)
         {
             if (goods.Stock == StockClass.None) goods.Stock = StockClasses.Of(goods.Cargo);
             return goods;
@@ -1228,6 +1228,21 @@ namespace OpenSquare.Core.Transit
 
             if (layout >= 3) Sorting.Read(r);
             Reconcile(null);
+        }
+
+        /// <summary>Writes goods that are in no book now, as those of a lorry on its way to a yard that is not drawn (#1694), with the layout they are in.</summary>
+        public static void WriteLoose(BinaryWriter w, in Consignment goods)
+        {
+            w.Write(BookLayout);
+            WriteGoods(w, goods, BookLayout);
+        }
+
+        /// <summary>Reads what <see cref="WriteLoose"/> wrote.</summary>
+        public static Consignment ReadLoose(BinaryReader r)
+        {
+            byte layout = r.ReadByte();
+            if (layout < 1 || layout > BookLayout) throw new InvalidDataException($"The freight goods were saved by a newer version of the game (layout {layout}).");
+            return ReadGoods(r, layout);
         }
 
         static void WriteGoods(BinaryWriter w, in Consignment c, byte layout)

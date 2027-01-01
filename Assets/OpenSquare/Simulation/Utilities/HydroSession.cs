@@ -17,8 +17,9 @@ namespace OpenSquare.Simulation.Utilities
     /// <see cref="PowerStorage.StoredWhAt"/> and <see cref="PowerStorage.DischargeLimitW"/>
     /// for pumped storage), and after the power solve turns what each plant
     /// gave and took into the dam's turbine and pump draws for the next step
-    /// (<see cref="HydroLedger"/>). Plants away from any dam keep their old
-    /// stand-ins. Saved by <see cref="HydroSaveSection"/>. Main thread.
+    /// (<see cref="HydroLedger"/>). Plants at one dam share its water
+    /// (<see cref="Share"/>). Large hydro and pumped storage with no dam in
+    /// reach give nothing (<see cref="IsWithoutDam"/>, issue #1813). Saved by <see cref="HydroSaveSection"/>. Main thread.
     /// </summary>
     public static class HydroSession
     {
@@ -27,10 +28,14 @@ namespace OpenSquare.Simulation.Utilities
             public Dam Dam;
             public HydroSite Site;
             public FacilityType Type;
+
+            /// <summary>Its share of the dam's water among the plants of its kind there.</summary>
+            public double Share;
         }
 
         static readonly HydroLedger s_Ledger = new HydroLedger();
         static readonly Dictionary<(float, float), Plant> s_Plants = new Dictionary<(float, float), Plant>();
+        static readonly HashSet<(float, float)> s_WithoutDam = new HashSet<(float, float)>();
         static bool s_Hooked;
 
         public static HydroLedger Ledger => s_Ledger;
@@ -43,20 +48,21 @@ namespace OpenSquare.Simulation.Utilities
 
             var water = PowerPlants.ReservoirWater;
             PowerPlants.ReservoirWater = (x, z, riverPermille) =>
-                s_Plants.TryGetValue((x, z), out Plant p) && p.Type.Fuel == PlantFuel.Water && !PowerStorage.IsStorage(p.Type)
-                    ? HydroPower.ReservoirPermille(p.Site, p.Type) : water(x, z, riverPermille);
+                s_WithoutDam.Contains((x, z)) ? 0
+                : s_Plants.TryGetValue((x, z), out Plant p) && p.Type.Fuel == PlantFuel.Water && !PowerStorage.IsStorage(p.Type)
+                    ? HydroPower.ReservoirPermille(p.Site, p.Type, p.Share) : water(x, z, riverPermille);
 
             var rating = PowerStorage.EnergyRatingWh;
             PowerStorage.EnergyRatingWh = (x, z, type) =>
-                PumpedAt(x, z, out Plant p) ? HydroPower.EnergyRatingWh(p.Site) : rating(x, z, type);
+                s_WithoutDam.Contains((x, z)) ? 0 : PumpedAt(x, z, out Plant p) ? HydroPower.EnergyRatingWh(p.Site, p.Share) : rating(x, z, type);
 
             var stored = PowerStorage.StoredWhAt;
             PowerStorage.StoredWhAt = (x, z, type, kept) =>
-                PumpedAt(x, z, out Plant p) ? HydroPower.StoredWh(p.Site) : stored(x, z, type, kept);
+                PumpedAt(x, z, out Plant p) ? HydroPower.StoredWh(p.Site, p.Share) : stored(x, z, type, kept);
 
             var limit = PowerStorage.DischargeLimitW;
             PowerStorage.DischargeLimitW = (x, z, type) =>
-                PumpedAt(x, z, out Plant p) ? HydroPower.AvailableWatts(p.Site, p.Type) : limit(x, z, type);
+                PumpedAt(x, z, out Plant p) ? HydroPower.AvailableWatts(p.Site, p.Type, p.Share) : limit(x, z, type);
         }
 
         static bool PumpedAt(float x, float z, out Plant p) => s_Plants.TryGetValue((x, z), out p) && PowerStorage.IsStorage(p.Type);
@@ -66,8 +72,41 @@ namespace OpenSquare.Simulation.Utilities
         {
             Hook();
             s_Plants.Clear();
+            s_WithoutDam.Clear();
             s_Ledger.Begin();
         }
+
+        /// <summary>A plant that needs a dam and has none in reach (<see cref="HydroPower.NeedsDam"/>): it gives nothing at this solve.</summary>
+        public static void StopWithoutDam(float x, float z) => s_WithoutDam.Add((x, z));
+
+        /// <summary>Whether the plant here stood without a dam at the last solve, and so gives nothing.</summary>
+        public static bool IsWithoutDam(float x, float z) => s_WithoutDam.Contains((x, z));
+
+        /// <summary>
+        /// Shares each dam's water between the plants linked to it: those that
+        /// draw on the reservoir among themselves, those that run on what it
+        /// lets down the river among themselves. Call once all are linked.
+        /// </summary>
+        public static void Share()
+        {
+            var total = new Dictionary<(int, bool), long>();
+            foreach (Plant p in s_Plants.Values)
+            {
+                (int, bool) group = (p.Dam.Id, HydroPower.NeedsDam(p.Type));
+                total.TryGetValue(group, out long sum);
+                total[group] = sum + HydroPower.ShareWeight(p.Site);
+            }
+
+            foreach ((float, float) at in new List<(float, float)>(s_Plants.Keys))
+            {
+                Plant p = s_Plants[at];
+                p.Share = (double)HydroPower.ShareWeight(p.Site) / total[(p.Dam.Id, HydroPower.NeedsDam(p.Type))];
+                s_Plants[at] = p;
+            }
+        }
+
+        /// <summary>A linked plant's share of its dam's water (0 to 1), 1 for one not linked.</summary>
+        public static double ShareAt(float x, float z) => s_Plants.TryGetValue((x, z), out Plant p) ? p.Share : 1d;
 
         /// <summary>
         /// Links a hydro plant at <paramref name="x"/>, <paramref name="z"/> (on
@@ -84,7 +123,7 @@ namespace OpenSquare.Simulation.Utilities
             if (dam == null) return false;
             WaterBody body = dam.BodyId != 0 ? MapSession.Current?.PlayWater.Get(dam.BodyId) : null;
             site = HydroPower.Site(dam, body?.Level ?? float.NaN, groundY, type);
-            s_Plants[(x, z)] = new Plant { Dam = dam, Site = site, Type = type };
+            s_Plants[(x, z)] = new Plant { Dam = dam, Site = site, Type = type, Share = 1d };
             return true;
         }
 
@@ -179,6 +218,7 @@ namespace OpenSquare.Simulation.Utilities
         {
             s_Ledger.Clear();
             s_Plants.Clear();
+            s_WithoutDam.Clear();
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]

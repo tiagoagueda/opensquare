@@ -54,6 +54,7 @@ namespace OpenSquare.Tests
         readonly FreightRoute m_Route;
         readonly List<Shuttle> m_Shuttles = new List<Shuttle>();
         readonly string[] m_Sells, m_Buys;
+        readonly FixedConnections m_Connections = new FixedConnections();
 
         /// <summary>How many times as fast as the trains the calendar runs (#1694). What the town saves goes by 1.</summary>
         readonly int m_Pace;
@@ -109,12 +110,11 @@ namespace OpenSquare.Tests
             m_Route = FreightCity.Route(Line, FreightCity.NearEnd, work);
             Carrier = new BookCarrier(links) { Catalog = Goods };
             Carrier.Book.SetRoutes(new[] { m_Route });
-            var connections = new FixedConnections();
-            connections.Set(links);
+            m_Connections.Set(links);
             var sites = new VirtualSites();
             World = new EconomyWorld(Goods, new FixedFiscalRules(), new EconomyServices
             {
-                Households = new SyntheticHouseholds(0, new MapPoint(0, 0), 1500, 3), Sites = sites, Connections = connections, Freight = Carrier, Terminals = Carrier.Rooms,
+                Households = new SyntheticHouseholds(0, new MapPoint(0, 0), 1500, 3), Sites = sites, Connections = m_Connections, Freight = Carrier, Terminals = Carrier.Rooms,
             }, 3, FreightCity.Start);
             Carrier.World = World;
             Carrier.Rooms.Pace = pace;
@@ -148,6 +148,9 @@ namespace OpenSquare.Tests
 
         // So much of a good that a firm makes or uses 20 t a day, whatever its unit weighs.
         GoodRate Rate(string id) => new GoodRate(Goods.GoodIndex(id, "test"), KgPerWorkerDay * 1_000 / Good(id).MassKgPerUnit);
+
+        /// <summary>Takes away the way out of the map: nothing more can be bought there. The trains bring what they have.</summary>
+        public void CutOff() => m_Connections.Set(new ExternalLinkView[0]);
 
         public Firm Seller(string id) => World.Firms[Array.IndexOf(m_Sells, id)];
 

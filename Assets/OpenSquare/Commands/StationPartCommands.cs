@@ -19,8 +19,11 @@ namespace OpenSquare.Commands
     /// city's budget (the scenario editor builds for nothing); one undo each (<see cref="UndoKind.StationPart"/>). Refused,
     /// with <see cref="Reason"/>, when a check refuses or the city cannot afford it.
     /// </summary>
-    public sealed class PlacePartCommand : ISimCommand, IValidatedCommand
+    public sealed class PlacePartCommand : ISimCommand, IValidatedCommand, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): whether they need the state's permit to fell a wood (#1823).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly StationPartKind Kind;
         public readonly float3 Point;
         public readonly float Yaw;
@@ -109,14 +112,20 @@ namespace OpenSquare.Commands
             }
 
             long cost = Editor || Free ? 0 : plan.Cents;
+            bool free = Editor || Free;
+            Core.Forestry.ForestStands.Felling wood = Simulation.Zoning.WoodlandWorks.OfParts(new[] { plan.Part }); // #1823
+            long bill = free ? 0 : cost + Simulation.Zoning.WoodlandWorks.FeeCents(wood);
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (cost > 0 && budget != null && !budget.CanAfford(cost))
+            if (bill > 0 && budget != null && !budget.CanAfford(bill))
             {
                 Reason = Translations.Mark("The city cannot afford it.");
                 return;
             }
 
+            if (!free && (Reason = FellingPermit.Refuse(Issuer, wood)) != null) return;
+
             Placed = StationPartPlacer.Place(entityManager, plan, cost);
+            Simulation.Zoning.WoodlandWorks.FellForCity(wood, free);
             CostCents = cost;
             if (cost > 0 && budget != null)
             {
@@ -217,7 +226,7 @@ namespace OpenSquare.Commands
             if (refusal != null) return UndoOutcome.Refused(refusal);
             StationEditor.RemovePart(em, part);
             StationPartPlacer.Touch();
-            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport"));
+            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport", ProjectTags.Transport, ProjectTags.Transit));
         }
     }
 }

@@ -146,13 +146,13 @@ namespace OpenSquare.Commands
             AddOilPipelines(area, found);
             AddTransport(em, area, found);
             AddFreight(em, area, found);   // before the roads: a track stays while goods are loaded beside it
-            AddWaterworks(area, found);
             var platforms = new HashSet<Entity>();
             var tracks = new HashSet<Entity>();
             AreaBulldozePlatforms.Add(em, area, found, ActsAsState, platforms, tracks); // before the roads: track goes once its platforms have (#1580)
             AddRoads(em, area, found, platforms, tracks);
             AddBuildings(em, area, found);
             AddPlacedAssets(em, area, found);
+            AddWaterworks(em, area, found); // after what stands on the ground they hold (#1808)
             AddGalleries(em, area, found); // after the lines: a gallery goes once empty
             AddMalls(em, area, found);
             AddWoodland(area, found);
@@ -456,16 +456,17 @@ namespace OpenSquare.Commands
         }
 
         // Walls and canals wholly inside (issue #828); the command takes each by its id. A wall built with a road or a
-        // building's pad (issue #571) comes down with it, so it is left to that.
-        static void AddWaterworks(in AreaSelection area, Found found)
+        // building's pad (issue #571) comes down with it, so it is left to that; one whose building is gone goes with the area (#1810).
+        static void AddWaterworks(EntityManager em, in AreaSelection area, Found found)
         {
             Waterworks works = WaterworksSession.Current;
             if (works == null) return;
+            HashSet<ulong> standing = null; // the buildings, looked up once for all walls
             foreach (WaterWall w in works.Walls)
             {
-                if (w.Private || w.RoadId != 0 || !AllInside(area, w.Xs, w.Zs)) continue;
+                if (w.RoadId != 0 || !AllInside(area, w.Xs, w.Zs) || w.Private && Simulation.Zoning.PadWallSystem.Held(em, w, ref standing)) continue;
                 Bezier3[] parts = Parts(w.Xs, w.Zs);
-                found.Items.Add(new Item(DemolitionFilter.Waterworks, new RemoveWallCommand(w.Id), parts[0], 1.5f, parts, remake: RemakeWall(w)));
+                found.Items.Add(new Item(DemolitionFilter.Waterworks, new RemoveWallCommand(w.Id), parts[0], 1.5f, parts, remake: w.Private ? null : RemakeWall(w)));
             }
 
             foreach (WaterCanal c in works.Canals)

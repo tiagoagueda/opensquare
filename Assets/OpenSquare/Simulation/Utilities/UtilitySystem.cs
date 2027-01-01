@@ -574,11 +574,13 @@ namespace OpenSquare.Simulation.Utilities
 
             var telecomOperators = new List<string> { null }; // the private ones that own something (issue #1412); 0 is nobody
             var facilities = new List<FacilityRef>();
+            HashSet<Entity> leftOut = LeftOut(em, facilityEntities);
+            var away = new List<string>();   // where those stand
             for (int i = 0; i < facilityEntities.Length; i++)
             {
                 FacilityType type = UtilityCatalog.Facility(facilityData[i].Type.ToString());
-                // Out of use after a disaster (#839): it neither makes nor takes anything until repaired.
-                if (type != null && !OpenSquare.Simulation.Disasters.DisasterDamage.IsCut(facilityEntities[i]))
+                if (leftOut.Contains(facilityEntities[i])) away.Add(HydroLedger.KeyOf(facilityData[i].Position.x, facilityData[i].Position.z));
+                else if (type != null)
                 {
                     facilities.Add(new FacilityRef { Entity = facilityEntities[i], Data = facilityData[i], Type = type });
                 }
@@ -586,9 +588,11 @@ namespace OpenSquare.Simulation.Utilities
 
             // Rivers (issue #393): the weather moves them on; river producers read the flow at their own site.
             AdvanceRivers(em, now, elapsedMs, weather);
-            Dictionary<Entity, int> riverAt = RiverPermilles(facilities);
-            // Hydropower at dams (issue #396): plants linked to the dam that feeds them.
+            var riverAt = new Dictionary<Entity, int>();
+            // Hydropower at dams (issue #396): plants linked to the dam that feeds them; those that need one and have none stop (#1813).
             PrepareHydro(facilities, riverAt);
+            ShareRivers(facilities, riverAt);
+            FindWorksOnSeaWater(facilities, riverAt);
 
             var pointIndex = new Dictionary<Entity, int>();
             for (int i = 0; i < pointEntities.Length; i++)
@@ -731,6 +735,8 @@ namespace OpenSquare.Simulation.Utilities
                         if (solarPlants.TryGetValue(f.Entity, out long solarWatts)) cap = solarWatts;
                         // A dispatched plant (issue #247): as far as its ramp, fuel or reservoir allow, at its place in the merit order.
                         if (PowerPlants.IsDispatched(f.Type)) cap = DispatchedCapacity(em, f, elapsedMs, river);
+                        // A geothermal plant (issue #1812): as far as the heat left in its reach allows.
+                        if (GeothermalWells.IsWell(f.Type)) cap = GeothermalCapacity(em, f);
                         powerSource[f.Entity] = power.Graph.AddSource(na, cap, 0, f.Entity.Index);
                         power.Graph.SetMerit(powerSource[f.Entity], PowerPlants.MeritCentsPerMwh(f.Type, RoadCostRules.Current, OilPiped(f)));
                         // Large hydro at a dam (issue #396): its water is worth more as the reservoir falls below its target.
@@ -768,6 +774,7 @@ namespace OpenSquare.Simulation.Utilities
                 long cap = f.Data.CapacityOverride > 0 ? f.Data.CapacityOverride : f.Type.Capacity;
                 // A gas well (issue #256): as far as the gas left in its reach allows.
                 if (GasWells.IsWell(f.Type)) cap = GasWellCapacity(em, f);
+                if (GeothermalWells.IsWell(f.Type)) cap = GeothermalCapacity(em, f);
                 // An LNG regasification terminal (issue #428): only with an LNG jetty in reach.
                 if (Regasification.IsTerminal(f.Type)) cap = RegasCapacity(f);
                 flowSource[f.Entity] = (f.Type.Kind, b.Graph.AddSource(FlowSourceNode(b, f, points[pa], cap), cap, 0, f.Entity.Index));
@@ -1196,6 +1203,9 @@ namespace OpenSquare.Simulation.Utilities
                             wellState[f.Entity] = ws;
                         }
 
+                        // River works on sea water (issue #1813): nothing they can make drinkable.
+                        if (m_OnSeaWater.Contains(f.Entity)) cap = 0;
+
                         // Sewage in the river, lake or sea it draws from: less water it can make drinkable, none past the limit.
                         if (intakePpm.TryGetValue(f.Entity, out float dirty))
                         {
@@ -1286,7 +1296,8 @@ namespace OpenSquare.Simulation.Utilities
             // What intakes took from the rivers and works and outfalls put in, for the rivers' next step (issue #393).
             // What the hydro plants gave and pumped becomes their dams' draws (issue #396), before the pumps' take from the rivers.
             KeepHydro(facilities, powerSource, pr, now, elapsedMs);
-            SetRiverExchanges(facilities, waterSource, wr.SourceOutput, drainage);
+            // They are saved, so a repeat of the last solve (results only) leaves them as the saved game had them.
+            if (!m_ResultsOnly) SetRiverExchanges(facilities, waterSource, wr.SourceOutput, drainage, elapsedMs);
             // What reservoir intakes gave becomes their draw on the dams' water account (issue #397).
             SetReservoirDraws(facilities, waterSource, wr.SourceOutput);
 
@@ -1381,8 +1392,9 @@ namespace OpenSquare.Simulation.Utilities
             StreetWater.Set(streetDepths, drainage.JunctionDepths);
             SetStreetFlood(em, drainage, streetDepths);   // the flood depth raster and the streets, both ways (issue #123)
 
-            // What the water did to buildings and streets, charged to who owns them (issue #241).
-            StepFloodDamage(em, now, consumerEntities, consumers, drainage, streetDepths);
+            // What the water did to buildings and streets, charged to who owns them (issue #241). All of it is saved, so a
+            // repeat of the last solve (results only) leaves it as the saved game had it.
+            if (!m_ResultsOnly) StepFloodDamage(em, now, elapsedMs, weather, consumerEntities, consumers, facilityEntities, facilityData, drainage, streetDepths);
 
             // ---- write back: consumers
             int tripped = 0, shed = 0, dry = 0, low = 0, high = 0, shortWater = 0;
@@ -1475,6 +1487,14 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            if (utilitiesEverywhere)
+            {
+                powerTotals.SupplyAll();
+                waterTotals.SupplyAll();
+                drainage.SewageTotals.SupplyAll();
+                drainage.BackedUp = drainage.NoOutlet = 0;
+            }
+
             // ---- write back: facilities (reservoir levels, plant flows)
             UtilityStatus.Facilities.Clear();
             foreach (FacilityRef f in facilities)
@@ -1515,6 +1535,15 @@ namespace OpenSquare.Simulation.Utilities
                     em.SetComponentData(f.Entity, data);
                 }
 
+                if (m_RiverUse.TryGetValue(f.Entity, out RiverUse use))
+                {
+                    st.RiverSharers = use.Sharers;
+                    st.RiverHeadM = use.HeadM;
+                }
+
+                st.OnSeaWater = m_OnSeaWater.Contains(f.Entity);
+                st.WithoutRiver = m_WithoutRiver.Contains(f.Entity);
+                st.WithoutDam = HydroPower.NeedsDam(f.Type) && HydroSession.IsWithoutDam(f.Data.Position.x, f.Data.Position.z);
                 if (wellState.TryGetValue(f.Entity, out WellState well))
                 {
                     st.IsWell = true;
@@ -1620,6 +1649,7 @@ namespace OpenSquare.Simulation.Utilities
             ReportOutages(tripped + shed, dry + shortWater, consumers.Length);
             NotifyDrainage(now, drainage, wellsClosed, wellsDry, wellAt);
             NotifyIntakes(now, intakesPolluted, intakeAt);
+            NotifySiteStops(now, facilities, away);
 
             // What each dispatched plant gave and whether its gas came, for the next solve (issue #247); last, as it may add components.
             KeepPlantStates(em, facilities, powerSource, pr, plantGas, flowResult[UtilityKind.Gas]);
@@ -1627,6 +1657,7 @@ namespace OpenSquare.Simulation.Utilities
             KeepStorageStates(em, facilities, powerSource, pr, elapsedMs);
             // What each gas well gave comes out of the deposits in its reach (issue #256).
             KeepGasWells(em, facilities, flowSource, flowResult[UtilityKind.Gas], elapsedMs);
+            KeepGeothermal(em, facilities, powerSource, pr, flowSource, flowResult[UtilityKind.Heating], elapsedMs);
             // The LNG sent out comes in by tanker, and piped fuel oil takes its share of the pipeline's day (issue #428).
             KeepTankerFuel(facilities, powerSource, pr, flowSource, flowResult[UtilityKind.Gas], elapsedMs, now);
         }

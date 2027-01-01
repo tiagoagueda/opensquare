@@ -1,10 +1,13 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Roads;
+using OpenSquare.Simulation.Utilities;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -23,8 +26,8 @@ namespace OpenSquare.Presentation.Tools
     ///
     /// Keys: 4 raise, 5 lower, 6 flatten (to the height where the stroke
     /// started), 7 smooth, 8 restore the original ground; [ and ] brush size;
-    /// F9 switches between scenario editor and game pricing (a stand-in for the
-    /// real editor and game modes).
+    /// in a game started with <c>-oseditor</c>, F9 switches between scenario
+    /// editor and game pricing (issue #1809).
     ///
     /// Two more from the toolbar's terraforming menu (issue #699): an even
     /// slope between two clicks (<see cref="TerraformSlopeCommand"/>; the brush
@@ -58,20 +61,37 @@ namespace OpenSquare.Presentation.Tools
         bool m_HasHover;
         float3 m_Hover;
         float m_FlattenTarget;
+        bool m_Held;
+        readonly GroundStroke m_Stroke = new GroundStroke();
+
+        /// <summary>The button is down and its stroke has begun; and that stroke's number (<see cref="RelayStrokes"/>), the last one's until the next begins.</summary>
+        bool m_Down;
+        int m_StrokeNumber;
         float m_NextApplication;
         TerraformResult m_Estimate;
+
+        /// <summary>What stands in the way where the pointer is (issue #1808), asked a few times a second: null while nothing was asked.</summary>
+        GroundVerdict m_Verdict;
+        float m_NextVerdict;
+        bool m_Around;
+
+        /// <summary>The game was started with <c>-oseditor</c>: only then does F9 switch editor pricing (#1809). Not a player's key, so not in the key map.</summary>
+        bool m_EditorSwitch;
 
         Mesh m_BrushMesh;
         readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder();
         Material m_BrushMaterial;
+        Material m_RefusedMaterial;
 
         void Awake()
         {
             m_BrushMesh = new Mesh { name = "Terraform Brush" };
             m_BrushMesh.MarkDynamic();
             m_BrushMaterial = ViewColours.Unlit(ViewTone.Mark);
+            m_RefusedMaterial = ViewColours.Unlit(ViewTone.Invalid);
             // Only switches the editor on: the start menu's Scenario editor, or a loaded save, may already have.
-            if (DevCommandLineHas("-oseditor")) GameSession.IsScenarioEditor = true;
+            m_EditorSwitch = DevCommandLineHas("-oseditor");
+            if (m_EditorSwitch) GameSession.IsScenarioEditor = true;
         }
 
         static bool DevCommandLineHas(string flag) => Debugging.DevCommandLine.Has(flag);
@@ -79,12 +99,14 @@ namespace OpenSquare.Presentation.Tools
         void OnEnable()
         {
             ToolCoordinator.Activated += OnToolActivated;
+            ApplyCommandsSystem.Applied += OnApplied;
             EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
         }
 
         void OnDisable()
         {
             ToolCoordinator.Activated -= OnToolActivated;
+            ApplyCommandsSystem.Applied -= OnApplied;
             EscLadder.Leave(this);
         }
         void OnDestroy() => Destroy(m_BrushMesh);
@@ -96,6 +118,70 @@ namespace OpenSquare.Presentation.Tools
                 Deactivate();
             }
         }
+
+        /// <summary>Counts what the player's own strokes really moved (issue #1810).</summary>
+        void OnApplied(ISimCommand command, int issuer, bool applied)
+        {
+            if (applied && m_Active && command is TerraformCommand { Result: { Applied: true } r } && issuer == Core.Politics.GovernanceSession.LocalPlayer)
+            {
+                m_Stroke.Add(r.Cut, r.Fill, r.Cost);
+            }
+        }
+
+        /// <summary>Why the ground may not be moved where the pointer is (English, marked), or null.</summary>
+        public string Refusal => m_HasHover ? m_Verdict?.Reason : null;
+
+        /// <summary>Asks what stands in the way and what the brush would move and cost: a few times a second, or <paramref name="now"/> before a step is sent.</summary>
+        void Ask(TerrainMap map, bool now, float2? slopeFrom = null)
+        {
+            if (!now && Time.unscaledTime < m_NextVerdict) return;
+            m_NextVerdict = Time.unscaledTime + 0.2f;
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated)
+            {
+                m_Verdict = null;
+                return;
+            }
+
+            StandingOnGround.Asked asked = slopeFrom is float2 from
+                ? StandingOnGround.Slope(world.EntityManager, map, from, m_Hover.xz, m_Radius)
+                : StandingOnGround.Brush(world.EntityManager, map, Brush());
+            m_Verdict = asked.Verdict;
+            m_Around = asked.Around;
+            // Priced for the ground that really moves, around the plots there.
+            if (slopeFrom == null) m_Estimate = Terraformer.Estimate(map, Brush(), GameSession.TerraformContext, asked.Spared);
+            double earth = m_Estimate.Cost;
+            m_SecondCost = GroundStroke.PerSecond(earth, ApplicationsPerSecond);
+            if (GameSession.TerraformContext != TerraformContext.Game) return;
+
+            // And the roads, tracks and poles that go along, each once in a stroke (issue #1808).
+            RelayWork Stroke() => slopeFrom == null ? RelayStrokes.Of(world.EntityManager, Core.Politics.GovernanceSession.LocalPlayer, m_Down ? m_StrokeNumber : 0, Tick(world.EntityManager)) : null;
+            m_Estimate = m_Estimate.WithRelay(asked.RelayCents(world.EntityManager, Stroke()));
+            if (slopeFrom == null) m_SecondCost += asked.RelayCents(world.EntityManager, Stroke(), ApplicationsPerSecond) / 100.0;
+        }
+
+        int NextStroke()
+        {
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            return world == null || !world.IsCreated ? m_StrokeNumber + 1 : RelayStrokes.Next(world.EntityManager, Core.Politics.GovernanceSession.LocalPlayer, m_StrokeNumber);
+        }
+
+        static ulong Tick(Unity.Entities.EntityManager em)
+        {
+            using Unity.Entities.EntityQuery q = em.CreateEntityQuery(Unity.Entities.ComponentType.ReadOnly<SimClock>());
+            return q.TryGetSingleton(out SimClock clock) ? clock.Tick : 0;
+        }
+
+        double m_SecondCost;
+
+        /// <summary>Whether the brush leaves plots under it as they are (issue #1808).</summary>
+        public bool Around => m_HasHover && m_Around && m_Mode != GroundMode.Slope;
+
+        /// <summary>What the stroke has moved and cost so far; the last one's until the next begins.</summary>
+        public GroundStroke Stroke => m_Stroke;
+
+        /// <summary>What a second of the button held costs here, in currency units.</summary>
+        public double CostPerSecond => m_SecondCost;
 
         public bool IsActive => m_Active;
         public float Radius => m_Radius;
@@ -194,6 +280,7 @@ namespace OpenSquare.Presentation.Tools
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             Mouse mouse = Mouse.current;
+            if (mouse == null || !mouse.leftButton.isPressed) m_Down = false;
             if (keyboard == null || mouse == null)
             {
                 return;
@@ -204,7 +291,7 @@ namespace OpenSquare.Presentation.Tools
             if (KeyInput.Pressed(KeyIds.TerrainFlatten, keyboard)) Select(TerraformOperation.Flatten);
             if (KeyInput.Pressed(KeyIds.TerrainSmooth, keyboard)) Select(TerraformOperation.Smooth);
             if (KeyInput.Pressed(KeyIds.TerrainRestore, keyboard)) Select(TerraformOperation.Restore);
-            if (KeyInput.Pressed(KeyIds.ScenarioEditor, keyboard)) GameSession.IsScenarioEditor = !GameSession.IsScenarioEditor;
+            if (m_EditorSwitch && keyboard.f9Key.wasPressedThisFrame) CommandQueue.Enqueue(new SwitchEditorPricingCommand(!GameSession.IsScenarioEditor));
 
             m_HasHover = false;
             if (!m_Active || !MapSession.HasMap)
@@ -240,22 +327,31 @@ namespace OpenSquare.Presentation.Tools
             if (m_Mode == GroundMode.Level && m_LevelHeight == null)
             {
                 m_Estimate = default;
+                m_SecondCost = 0.0;
+                m_Verdict = null;
+                m_Around = false;
                 return;
             }
 
-            TerraformBrush brush = Brush();
-            m_Estimate = Terraformer.Estimate(map, brush, GameSession.TerraformContext);
+            // Before the button goes down the price is for flattening to the ground under the pointer, as a click would (issue #1810).
+            m_Held = m_Down;
+            m_FlattenTarget = GroundStroke.FlattenTo(m_Held, m_FlattenTarget, m_Hover.y);
 
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (mouse.leftButton.isPressed && !m_Down)
             {
-                m_FlattenTarget = m_Hover.y;
+                m_Down = true;
+                m_StrokeNumber = NextStroke();
+                m_Stroke.Begin();
                 m_NextApplication = 0f;
             }
 
-            if (mouse.leftButton.isPressed && Time.unscaledTime >= m_NextApplication)
+            bool step = mouse.leftButton.isPressed && Time.unscaledTime >= m_NextApplication;
+            Ask(map, step);
+            if (step)
             {
                 m_NextApplication = Time.unscaledTime + 1f / ApplicationsPerSecond;
-                CommandQueue.Enqueue(new TerraformCommand(Brush(), GameSession.TerraformContext));
+                if (m_Verdict != null && !m_Verdict.Allowed) return; // the hint says why, once, not ten times a second
+                CommandQueue.Enqueue(new TerraformCommand(Brush(), GameSession.TerraformContext, stroke: m_StrokeNumber));
             }
         }
 
@@ -266,6 +362,7 @@ namespace OpenSquare.Presentation.Tools
             if (m_SlopeStart is not float2 start)
             {
                 m_Estimate = default;
+                m_Verdict = null;
                 if (mouse.leftButton.wasPressedThisFrame)
                 {
                     m_SlopeStart = m_Hover.xz;
@@ -281,6 +378,7 @@ namespace OpenSquare.Presentation.Tools
             if (!valid)
             {
                 m_Estimate = default;
+                m_Verdict = null;
                 return;
             }
 
@@ -290,6 +388,7 @@ namespace OpenSquare.Presentation.Tools
                 m_NextEstimate = Time.unscaledTime + 0.2f;
                 m_EstimatedEnd = end;
                 m_Estimate = Terraformer.GradeSlope(map, start, end, m_Radius, GameSession.TerraformContext, apply: false);
+                Ask(map, true, start);
             }
 
             if (mouse.leftButton.wasPressedThisFrame)
@@ -317,12 +416,27 @@ namespace OpenSquare.Presentation.Tools
             };
         }
 
+        /// <summary>The card by the cursor: why the ground may not be moved here, else the price (free in the scenario editor, so none).</summary>
+        void ShowPrice()
+        {
+            CostQuote quote = default;
+            if (Refusal is string reason) quote.Refusal = Translations.T(reason);
+            else if (GameSession.TerraformContext == TerraformContext.Game)
+            {
+                quote = GroundStroke.Quote(m_Estimate.Cost, m_Estimate.Relay, m_Mode == GroundMode.Slope ? 0.0 : m_SecondCost, m_Down ? m_Stroke : null);
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
+        }
+
         void LateUpdate()
         {
             if (!m_HasHover)
             {
                 return;
             }
+
+            ShowPrice();
 
             m_Builder.Clear();
             m_Builder.AddRing(m_Hover, m_Radius, math.max(1.5f, m_Radius * 0.03f), 0.6f);
@@ -339,8 +453,16 @@ namespace OpenSquare.Presentation.Tools
                     m_Builder.AddRing(new float3(p.x, 0f, p.y), math.max(2f, m_Radius * 0.12f), 1.5f, 0.6f);
                 }
             }
+
+            // Refused: the brush in the colour of what cannot be built, and a ring round each thing in the way (issue #1808).
+            bool refused = m_Verdict != null && !m_Verdict.Allowed;
+            if (refused)
+            {
+                foreach (StandingThing thing in m_Verdict.Things) m_Builder.AddRing(new float3(thing.X, 0f, thing.Z), thing.RadiusM + 2f, 1.5f, 0.6f);
+            }
+
             m_Builder.ToMesh(m_BrushMesh);
-            var renderParams = new RenderParams(m_BrushMaterial) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
+            var renderParams = new RenderParams(refused ? m_RefusedMaterial : m_BrushMaterial) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
             Graphics.RenderMesh(renderParams, m_BrushMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
         }
     }

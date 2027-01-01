@@ -103,7 +103,7 @@ namespace OpenSquare.Tests
 
             Assert.That(TimeZones.ForPlace(37.74, -25.68).StandardOffsetMinutes, Is.EqualTo(-60), "Azores");
             Assert.That(TimeZones.ForPlace(40.42, -3.70).StandardOffsetMinutes, Is.EqualTo(60), "Madrid");
-            Assert.That(TimeZones.ForPlace(35.68, 139.69).StandardOffsetMinutes, Is.EqualTo(540), "Tokyo, by longitude");
+            Assert.That(TimeZones.ForPlace(35.68, 139.69).StandardOffsetMinutes, Is.EqualTo(540), "Tokyo");
         }
 
         [Test]
@@ -115,7 +115,7 @@ namespace OpenSquare.Tests
             Assert.That(ClimateCatalog.ForPlace(double.NaN, double.NaN).Name, Is.EqualTo("Lisboa"), "invented maps");
 
             Climate london = ClimateCatalog.ForPlace(51.5, -0.1);
-            Assert.That(london.Name, Does.StartWith("Generic"));
+            Assert.That(london.Name, Is.EqualTo("51.5° N, 0.1° W"));
             Assert.That(london.MeanTemperature[6], Is.GreaterThan(london.MeanTemperature[0]));
             Climate sydney = ClimateCatalog.ForPlace(-33.9, 151.2);
             Assert.That(sydney.Southern, Is.True);

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using NUnit.Framework;
+using OpenSquare.Core;
 using OpenSquare.Core.Modding;
 using OpenSquare.UI;
 
@@ -155,6 +156,28 @@ namespace OpenSquare.Tests
             job.Cancel();
             Assert.That(job.Pending, Is.False);
             Assert.That(job.TryTake(out _, out _), Is.False);
+        }
+
+        [Test]
+        public void StopWaitsUntilTheWorkHasEnded()
+        {
+            var job = new LatestJob<int>();
+            using var started = new ManualResetEventSlim();
+            bool ended = false;
+            job.Run(token =>
+            {
+                started.Set();
+                token.WaitHandle.WaitOne(10_000);
+                Thread.Sleep(20);
+                Volatile.Write(ref ended, true);
+                token.ThrowIfCancellationRequested();
+                return 1;
+            });
+            Assert.That(started.Wait(10_000), Is.True);
+            job.Stop();
+            Assert.That(Volatile.Read(ref ended), Is.True);
+            Assert.That(job.Pending, Is.False);
+            job.Stop();   // nothing to stop is fine
         }
     }
 }

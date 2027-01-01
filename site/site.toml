@@ -29,6 +29,14 @@ funding = "https://source.tiagoagueda.com/tiagoagueda/opensquare/src/branch/main
 # embedded, so the site makes no request to another server. Placeholder when empty.
 trailer = ""
 
+# The donations received, one entry a month, oldest first, none left out (issue
+# #2114). Add a month once it is over. The amount is in euros, Bitcoin and Buy Me
+# a Coffee together, after the services' fees, with Bitcoin at its euro rate of the
+# day it arrived. Never a donor's name.
+[[donations]]
+month = "2026-12"
+amount = "0.00"
+
 # The fact sheet of the press kit, in this order.
 [[facts]]
 label = "Name"

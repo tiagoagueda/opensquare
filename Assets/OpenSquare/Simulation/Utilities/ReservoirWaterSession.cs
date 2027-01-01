@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Sky;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Utilities;
 using Unity.Mathematics;
@@ -160,10 +160,8 @@ namespace OpenSquare.Simulation.Utilities
             else
             {
                 // Without river lines: the stand-in mean at the driest month's share.
-                int driest = 1000;
-                for (int m = 1; m <= 12; m++) driest = math.min(driest, StandInClimate.RiverFlowPermille(GameCalendar.ToMilliseconds(2000, m, 15)));
                 mean = d.StandInMeanM3s;
-                lowest = mean * driest / 1000d;
+                lowest = mean * RiverRegime.Driest(SkySession.Climate) / 1000d;
             }
 
             return ReservoirIntakes.FirmYieldM3s(d, body, lowest, mean, UtilityRules.Current.Rivers.MinimumFlowPermille / 1000d);

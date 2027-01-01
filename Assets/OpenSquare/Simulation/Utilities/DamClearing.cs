@@ -154,6 +154,9 @@ namespace OpenSquare.Simulation.Utilities
 
             if (map != null)
             {
+                Core.Forestry.ForestStands.Felling wood = WoodlandWorks.OfReservoir(cells, fullLevel); // #1823
+                l.WoodHectares = wood.Hectares;
+                l.WoodFeeCents = WoodlandWorks.FeeCents(wood);
                 float cell = map.Definition.CellSize;
                 float2 origin = map.Definition.Min;
                 double m2 = cell * (double)cell;
@@ -313,8 +316,12 @@ namespace OpenSquare.Simulation.Utilities
                 float2 toDam = math.normalizesafe(new float2(d.BedX, d.BedZ) - centre, new float2(0f, 1f));
                 float2 along = new float2(-toDam.y, toDam.x) * (v.RadiusM * 0.9f);
                 var street = Bezier3.Line(new float3(centre.x - along.x, 0f, centre.y - along.y), new float3(centre.x + along.x, 0f, centre.y + along.y));
+                // Its wood, seen before it goes: whoever pays for the dam pays the fee and has the timber (#1823).
+                Core.Forestry.ForestStands.Felling wood = WoodlandWorks.OfCurves(new[] { (street, RoadNetworkEditor.DefaultCrossSection().HalfWidth) });
                 if (RoadNetworkEditor.BuildRoad(em, street, TerraformContext.ScenarioEditor, out _) > 0)
                 {
+                    v.SpentCents += WoodlandWorks.FeeCents(wood);
+                    if (!state) WoodlandWorks.Settle(wood);
                     long cents = (long)math.round(street.Length() * DamLossRules.RoadCentsPerM / 2.0);   // a village street: half a moved road's metre
                     v.SpentCents += cents;
                     if (!state) budget?.Pay(GrantLine, cents);

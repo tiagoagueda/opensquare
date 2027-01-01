@@ -22,6 +22,8 @@ namespace OpenSquare.Core.Economy
         public INaturalResources Resources;
         /// <summary>Null: property taxes are the town's rate everywhere (issue #319: districts' property tax policies set it).</summary>
         public ITaxZones TaxZones;
+        /// <summary>Null: nobody lets homes, so only households pay property tax on them (issue #1781; the simulation sets the buildings' owners).</summary>
+        public IHomeOwners HomeOwners;
         /// <summary>Null: no oil pipelines (issue #255; the simulation sets the city's <see cref="OilPipelines"/>).</summary>
         public IPipelines Pipelines;
         /// <summary>Null: rail links take every good without limit (#1363; the simulation sets the city's freight terminals).</summary>
@@ -155,6 +157,7 @@ namespace OpenSquare.Core.Economy
         readonly Dictionary<long, Shipment> m_Leaving = new Dictionary<long, Shipment>();
         readonly List<long> m_Delivered = new List<long>();
         readonly List<HouseholdView> m_Households = new List<HouseholdView>();
+        readonly List<LetHomes> m_LetHomes = new List<LetHomes>();
         readonly List<JobSeeker> m_Seekers = new List<JobSeeker>();
         readonly List<EconomyEvent> m_Events = new List<EconomyEvent>();
         readonly List<ExternalLinkView> m_LinkViews = new List<ExternalLinkView>();
@@ -516,13 +519,40 @@ namespace OpenSquare.Core.Economy
                 ToTerminal = toTerminal,
                 Stock = booking.Stock,
                 ByAir = booking.ByAir,
+                Late = toFirm >= 0 && m_ShipsLate,
             };
             if (toFirm >= 0) m_InTransit.Add(s.Id, s);
             else m_Leaving.Add(s.Id, s);
-            if (mode == TransportMode.Road && payer != null && ArrangeHaulage(s, payer, freightPaid, out long pickupMs) && WaitForVehicles(s, pickupMs)) return s.Id;
+            CountLate(s, qty);
+            if (mode == TransportMode.Road && payer != null && ArrangeHaulage(s, payer, freightPaid, out long pickupMs) && WaitForVehicles(s, pickupMs))
+            {
+                // How long it takes is known when it leaves: until then the buyer reckons with the days it did.
+                if (toFirm >= 0 && TakesDays) m_WaitsForLorry = true;
+                return s.Id;
+            }
+
             Services.Freight.Dispatch(s);
+            m_OrderDays = Math.Max(m_OrderDays, DaysByCarrier(s));
             return s.Id;
         }
+
+        /// <summary>Whether goods by road are days on the way (<see cref="IDeliveryDays"/>, #1694).</summary>
+        bool TakesDays => Services.Freight is IDeliveryDays d && d.TakesDays;
+
+        /// <summary>The days a shipment by road or by sea just dispatched to a firm is on the way; -1 for any other.</summary>
+        int DaysByCarrier(in Shipment s) => s.ToFirm >= 0 && (s.Mode == TransportMode.Sea || (s.Mode == TransportMode.Road && TakesDays)) && Services.Freight is IDeliveryDays d ? d.DaysOnTheWay(s.Id) : -1;
+
+        /// <summary>Whether firms order ahead by a link (#1694): its goods are days on the way, by a terminal's trains, by road or by sea.</summary>
+        bool OrdersAhead(ExternalLink l, GoodDef good, Firm buyer) =>
+            ByTerminal(l) || (l.View.Mode == TransportMode.Road && TakesDays) || (l.View.Mode == TransportMode.Sea && (TakesDays || SeaDays(l, good, buyer) > 0));
+
+        /// <summary>The days goods by a sea link ordered now are on the way, at any pace; 0 where the carrier does not say.</summary>
+        int SeaDays(ExternalLink l, GoodDef good, Firm buyer) => Services.Freight is IDeliveryDays d ? d.SeaDays(l.View.Position, good, buyer.Position) : 0;
+
+        /// <summary>The days goods by a link ordered now are on the way, where that is known before they are (#2121): by a terminal's trains and by cargo ships. Else 0.</summary>
+        int DaysBy(ExternalLink l, GoodDef good, Firm buyer) =>
+            ByTerminal(l) ? Services.Terminals.Days(l.Id, good, buyer.Position, buyer.SiteId, Freight.FreightDirection.Import)
+            : l.View.Mode == TransportMode.Sea ? SeaDays(l, good, buyer) : 0;
 
         readonly List<Freight.TerminalBooking> m_Bookings = new List<Freight.TerminalBooking>();
 
@@ -586,6 +616,7 @@ namespace OpenSquare.Core.Economy
                 m_Leaving.Remove(id);
                 if (!m_InTransit.TryGetValue(id, out Shipment s)) continue;
                 m_InTransit.Remove(id);
+                CountLate(s, -s.QuantityMu);
                 Firm to = m_Firms[s.ToFirm];
                 to.InTransit[s.Good] = Math.Max(0, to.InTransit[s.Good] - s.QuantityMu);
                 if (to.State == FirmState.Active) to.Stock[s.Good] += s.QuantityMu;
@@ -608,6 +639,7 @@ namespace OpenSquare.Core.Economy
             NowMs = calendarMs;
 
             RefreshLinks();
+            FollowPace();
             CollectDeliveries();
             DispatchCollectedHauls(); // shipments whose hauliers' vehicles are at the door now leave (issue #301)
 
@@ -632,7 +664,7 @@ namespace OpenSquare.Core.Economy
 
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active || f.Id % Slices != slice) continue;
+                if (f.State != FirmState.Active || !f.HasPremises || f.Id % Slices != slice) continue;
                 Produce(f);
                 Restock(f);
                 Export(f);
@@ -665,7 +697,7 @@ namespace OpenSquare.Core.Economy
             for (int g = 0; g < m_Offering.Length; g++) m_Offering[g] = new List<Firm>();
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active) continue;
+                if (f.State != FirmState.Active || !f.HasPremises) continue;
                 foreach (int g in f.Industry.Offers()) m_Offering[g].Add(f);
             }
         }
@@ -683,6 +715,7 @@ namespace OpenSquare.Core.Economy
                 AdjustPrices(f);
             }
 
+            CheckPremises();
             CheckOutages();
 
             foreach (ExternalRegion r in m_Regions)
@@ -739,10 +772,25 @@ namespace OpenSquare.Core.Economy
         {
             foreach (GoodRate r in f.Industry.Outputs)
             {
-                if (r.Good == good) return r.MuPerWorkerDay * Math.Max(1, f.Workers);
+                if (r.Good == good) return r.Mu(Math.Max(1, f.Workers));
             }
 
             return 0;
+        }
+
+        /// <summary>
+        /// How much of a good a shop's staff can still sell today, milli-units (issue #1788): each
+        /// handles the industry's sales a worker a day, less in an outage; a
+        /// shop with nobody taken on yet is served by its owner. No limit for
+        /// services: their capacity is what they made today.
+        /// </summary>
+        static long StaffCanSell(Firm f, int good)
+        {
+            if (f.Industry.Kind != IndustryKind.Retail) return long.MaxValue;
+            long can = f.Industry.SalesCentsPerWorkerDay * Math.Max(1, f.Workers) * f.WorkPermille / FirmOutages.Full;
+            // Prices change only as the day starts, so what it sold today was sold at these.
+            foreach (int g in f.Industry.Sells) can -= EconomyMath.Value(f.SoldToday[g], f.Price[g]);
+            return can <= 0 ? 0 : EconomyMath.Affordable(can, f.Price[good]);
         }
 
         long RetailDailyTarget(Firm f, int good)
@@ -815,6 +863,12 @@ namespace OpenSquare.Core.Economy
             foreach (Firm f in m_Firms)
             {
                 if (f.State != FirmState.Active) continue;
+                if (!f.HasPremises)
+                {
+                    f.Hindered = "no premises"; // not an outage (LostPremises.cs)
+                    continue;
+                }
+
                 SiteServices s = Services.Utilities.TryGetServices(f.SiteId, out SiteServices found) ? found : SiteServices.All;
                 int before = f.WorkPermille;
                 f.WorkPermille = FirmOutages.WorkPermille(f.Industry, s);
@@ -862,6 +916,18 @@ namespace OpenSquare.Core.Economy
             return false;
         }
 
+        /// <summary>
+        /// The state pays a firm part of the repairs it paid after a disaster (issue #1817), in cash. False when the firm is
+        /// gone: nobody is left to pay.
+        /// </summary>
+        public bool AidFirm(int firmId, long cents)
+        {
+            Firm f = FirmById(firmId);
+            if (f == null || f.State != FirmState.Active) return false;
+            f.Cash += Math.Max(0L, cents);
+            return true;
+        }
+
         /// <summary>Whether firm <paramref name="firmId"/> is open for business at a calendar time (issue #272).</summary>
         public bool IsFirmOpen(int firmId, long calendarMs) =>
             firmId >= 0 && firmId < m_Firms.Count && m_Firms[firmId].IsOpenAt(calendarMs);
@@ -904,12 +970,15 @@ namespace OpenSquare.Core.Economy
             int workers = f.Workers;
             if (workers == 0 || f.Industry.Kind == IndustryKind.Retail) return;
 
+            // The day's number, a different one for each firm: what is used in less than milli-units falls on different days (issue #1788).
+            long day = GameCalendar.DayNumber(NowMs) + f.Id;
+
             // Stored goods limit production; service inputs (business services) are overheads.
             long factor = 1000;
             foreach (GoodRate r in f.Industry.Inputs)
             {
                 if (Catalog.Goods[r.Good].IsService) continue;
-                long need = r.MuPerWorkerDay * workers;
+                long need = r.MuOn(workers, day);
                 if (need > 0) factor = Math.Min(factor, f.Stock[r.Good] * 1000 / need);
             }
 
@@ -932,7 +1001,7 @@ namespace OpenSquare.Core.Economy
             bool roomForAny = false;
             foreach (GoodRate r in f.Industry.Outputs)
             {
-                if (Catalog.Goods[r.Good].IsService || f.Stock[r.Good] < r.MuPerWorkerDay * workers * Tuning.StorageDays) roomForAny = true;
+                if (Catalog.Goods[r.Good].IsService || f.Stock[r.Good] < r.MuKept(workers) * Tuning.StorageDays) roomForAny = true;
             }
 
             if (!roomForAny || factor <= 0) return;
@@ -949,7 +1018,7 @@ namespace OpenSquare.Core.Economy
             foreach (GoodRate r in f.Industry.Inputs)
             {
                 if (Catalog.Goods[r.Good].IsService || f.Industry.InputsOnSale) continue;
-                long used = r.MuPerWorkerDay * workers * factor / 1000;
+                long used = Math.Min(f.Stock[r.Good], r.MuOn(workers, day, factor));
                 f.Stock[r.Good] -= used;
                 m_ThisMonth[r.Good].ConsumedMu += used;
             }
@@ -957,7 +1026,7 @@ namespace OpenSquare.Core.Economy
             for (int k = 0; k < f.Industry.Outputs.Count; k++)
             {
                 GoodRate r = f.Industry.Outputs[k];
-                long made = extractedMu != null && extractedMu[k] >= 0 ? extractedMu[k] : r.MuPerWorkerDay * workers * factor / 1000;
+                long made = extractedMu != null && extractedMu[k] >= 0 ? extractedMu[k] : r.MuOn(workers, day) * factor / 1000;
                 // A service is today's capacity: what is not sold today is lost.
                 if (Catalog.Goods[r.Good].IsService) f.Stock[r.Good] = made;
                 else f.Stock[r.Good] += made;
@@ -989,7 +1058,7 @@ namespace OpenSquare.Core.Economy
                     continue;
                 }
 
-                long wantedMu = r.MuPerWorkerDay * workers * factor / 1000;
+                long wantedMu = r.Mu(workers) * factor / 1000;
                 double tonnesPerMu = good.MassKgPerUnit / 1_000_000.0;
                 double wanted = wantedMu * tonnesPerMu;
                 if (wanted <= 0) continue;
@@ -1027,14 +1096,14 @@ namespace OpenSquare.Core.Economy
 
             foreach (GoodRate r in f.Industry.Inputs)
             {
-                long daily = r.MuPerWorkerDay * workers;
                 if (Catalog.Goods[r.Good].IsService)
                 {
                     // Bought fresh each day where it is offered; no shipment.
-                    Buy(f, r.Good, daily);
+                    Buy(f, r.Good, r.MuOn(workers, GameCalendar.DayNumber(NowMs) + f.Id));
                     continue;
                 }
 
+                long daily = r.MuKept(workers);
                 Order(f, r.Good, daily, daily * Tuning.InputStockDays);
             }
         }
@@ -1044,27 +1113,151 @@ namespace OpenSquare.Core.Economy
         /// was on the way (#1694), whenever two fifths of the usual are gone. What it orders for the way comes after the usual.
         /// A quicker order than the last halves the days it reckons with: one seller in town with some to spare is no reason to
         /// let the stock for a slow railway run down. While nothing can be bought they stay: they change nothing then.
+        /// <para>Its usual stock never waits for a way that takes longer than that stock lasts (#2121): what is missing of it is
+        /// bought by a quicker way if there is one, whatever is on its way by the slow one, which brings the goods for later.</para>
         /// </summary>
         void Order(Firm f, int good, long daily, long usual)
         {
+            long late = LateMu(f, good);
+            if (late > 0) OrderQuickly(f, good, daily, usual, f.Stock[good] + f.InTransit[good] - late);
             long target = usual + daily * Math.Min(Tuning.MostDeliveryDays, f.DeliveryDays[good]);
             long have = f.Stock[good] + f.InTransit[good];
             if (have * 10 >= target * 10 - usual * 4) return;
             m_OrderDays = -1;
+            int before = f.Late[good] == 0 && f.QuickDays[good] == 0 ? f.DeliveryDays[good] : 0;
             Buy(f, good, target - have, usual, Math.Max(0, usual - have));
-            if (m_OrderDays >= 0) f.DeliveryDays[good] = Math.Max(m_OrderDays, f.DeliveryDays[good] / 2);
+            if (m_PassedDays > 0 && m_BoughtQuickly)
+            {
+                // A late way is the cheapest, and its stock was bought by a quicker one: from now on it orders ahead by the late one.
+                f.DeliveryDays[good] = Math.Max(Math.Max(m_PassedDays, m_OrderDays), f.DeliveryDays[good] / 2);
+                if (m_QuickOrderDays >= 0) f.QuickDays[good] = Math.Max(Math.Max(1, m_QuickOrderDays), f.QuickDays[good] / 2);
+                return;
+            }
+
+            if (m_OrderDays >= 0) LearnDays(f, good, m_OrderDays, m_BoughtLate);
+            if (before > 0 && before * 2 <= m_OrderDays && LateMu(f, good) > 0) f.QuickDays[good] = before; // its first order by a late way: until now all came by the quicker way
+        }
+
+        // What a firm has and gets soon, kept at its usual stock and the days of the quicker way, as Order does. The first time
+        // those are not known: it asks at once, before its stock is down.
+        void OrderQuickly(Firm f, int good, long daily, long usual, long soon)
+        {
+            int days = f.QuickDays[good];
+            long target = usual + daily * Math.Min(Tuning.MostDeliveryDays, days);
+            if (soon * 10 >= target * 10 - (days > 0 ? usual * 4 : 0)) return;
+            m_OrderDays = -1;
+            Buy(f, good, target - soon, usual, Math.Max(0, usual - soon), true);
+            if (m_OrderDays >= 0) LearnDays(f, good, m_OrderDays);
+        }
+
+        /// <summary>Whether goods so many days on the way come later than a firm's usual stock lasts, and than those by the quicker way it knows (#2121).</summary>
+        bool IsLate(Firm f, int good, int days) =>
+            days > (f.Industry.Kind == IndustryKind.Retail ? Tuning.RetailStockDays : Tuning.InputStockDays) && days > f.QuickDays[good];
+
+        /// <summary>What a firm has on its way that its usual stock cannot wait for: what comes by a train or a ship that is late.</summary>
+        long LateMu(Firm f, int good) => IsLate(f, good, f.DeliveryDays[good]) ? Math.Min(f.InTransit[good], f.Late[good]) : 0;
+
+        // The pace the days of the quicker ways are for (0: no hour has gone by yet). Not saved: they are written for the pace then.
+        int m_QuickPace;
+
+        int PaceNow => Services.Freight is IDeliveryDays d ? Math.Max(1, d.Pace) : 1;
+
+        /// <summary>
+        /// Days of a quicker way at the pace now (#2121). In a slower calendar the same way takes fewer days, rounded up: were they
+        /// to stay, a train or a ship would no longer count as late beside them. In a faster one its next order says how many more.
+        /// </summary>
+        int AtPace(int days, int pace) => days <= 0 || m_QuickPace <= pace ? days : (int)(((long)days * pace + m_QuickPace - 1) / m_QuickPace);
+
+        void FollowPace()
+        {
+            int pace = PaceNow;
+            if (pace == m_QuickPace) return;
+            foreach (Firm f in m_Firms)
+                for (int g = 0; g < f.QuickDays.Length; g++) f.QuickDays[g] = AtPace(f.QuickDays[g], pace);
+            m_QuickPace = pace;
+        }
+
+        void CountLate(in Shipment s, long qty)
+        {
+            if (s.Late) m_Firms[s.ToFirm].Late[s.Good] += qty;
+        }
+
+        // Whether what Buy ships now goes by a way that is late for its buyer (IsLate).
+        bool m_ShipsLate;
+
+        /// <summary>The days a firm reckons with after an order took so many. What it buys by a quicker way until late goods come (#2121) says nothing about those: it has days of its own.</summary>
+        /// <param name="late">Whether some of it came by a late way, whose days these then are.</param>
+        void LearnDays(Firm f, int good, int days, bool late = false)
+        {
+            if (days < f.DeliveryDays[good] && !late && LateMu(f, good) > 0)
+            {
+                f.QuickDays[good] = Math.Max(Math.Max(1, days), f.QuickDays[good] / 2);
+                return;
+            }
+
+            f.DeliveryDays[good] = Math.Max(days, f.DeliveryDays[good] / 2);
         }
 
         // The longest any part of the order being made is on its way, in calendar days; -1: nothing was bought yet.
         int m_OrderDays;
 
-        /// <summary>What a firm keeps of its cash when it orders for the way (#1694): the month's wages, and the rent as it last was.</summary>
-        static long KeptCash(Firm f)
+        // Of the last Buy: the days of the late way that was the cheapest but not taken for the stock (0: none), and the longest what
+        // came by other ways takes (-1: none of it says so yet).
+        int m_PassedDays, m_QuickOrderDays;
+
+        // Whether the last Buy bought any by another way than a late one and any by a late one, and whether what it shipped last waits for a haulier's lorry.
+        bool m_BoughtQuickly, m_BoughtLate, m_WaitsForLorry;
+
+        /// <summary>
+        /// What a firm keeps of its cash when it orders a good for the way (#1694): the month's wages, the rent as it last was, and
+        /// what its other goods lack of their usual stock (#1783), so that the first it orders does not take the money for the next.
+        /// What is late (#2121) is not there for that stock.
+        /// </summary>
+        long KeptCash(Firm f, int good)
         {
             long cents = f.LastMonth.Rent;
             foreach (Employee e in f.Employees) cents += e.MonthlyWageCents;
+            if (f.Industry.Kind == IndustryKind.Retail)
+            {
+                foreach (int g in f.Industry.Sells) cents += g == good ? 0 : LackingCents(f, g, RetailDailyTarget(f, g) * Tuning.RetailStockDays);
+                return cents;
+            }
+
+            foreach (GoodRate r in f.Industry.Inputs)
+                cents += r.Good == good || Catalog.Goods[r.Good].IsService ? 0 : LackingCents(f, r.Good, r.MuPerWorkerDay * f.Workers * Tuning.InputStockDays);
             return cents;
         }
+
+        long LackingCents(Firm f, int good, long usual) =>
+            EconomyMath.Value(Math.Max(0, usual - f.Stock[good] - f.InTransit[good] + LateMu(f, good)), Catalog.Goods[good].WorldPriceCents);
+
+        /// <summary>
+        /// What a firm has paid for goods on the way that it ordered ahead (#1694), at about what they cost: for each good at most
+        /// the use of the days it reckons with. 0 for one whose goods all come within the day. Goods that come later than its usual
+        /// stock lasts come many at a time: what it has of them beyond that stock counts too, or each train would bring a loss (#2121).
+        /// </summary>
+        long AheadCents(Firm f)
+        {
+            long cents = 0;
+            if (f.Industry.Kind == IndustryKind.Retail)
+            {
+                foreach (int g in f.Industry.Sells)
+                    if (f.DeliveryDays[g] > 0) cents += AheadCents(f, g, RetailDailyTarget(f, g), f.UnitCost[g] > 0 ? f.UnitCost[g] : Catalog.Goods[g].WorldPriceCents);
+                return cents;
+            }
+
+            foreach (GoodRate r in f.Industry.Inputs)
+                if (f.DeliveryDays[r.Good] > 0) cents += AheadCents(f, r.Good, r.MuPerWorkerDay * f.Workers, Catalog.Goods[r.Good].WorldPriceCents);
+            return cents;
+        }
+
+        long AheadCents(Firm f, int good, long daily, long price) =>
+            EconomyMath.Value(IsLate(f, good, f.DeliveryDays[good])
+                ? Math.Max(0, f.Stock[good] + f.InTransit[good] - daily * (f.Industry.Kind == IndustryKind.Retail ? Tuning.RetailStockDays : Tuning.InputStockDays))
+                : Math.Min(f.InTransit[good], daily * Math.Min(Tuning.MostDeliveryDays, f.DeliveryDays[good])), price);
+
+        // Sellers in town that one order may take all from, beside its three rounds.
+        const int MostSoldOut = 6;
 
         void Buy(Firm buyer, int good, long need) => Buy(buyer, good, need, need, need);
 
@@ -1073,13 +1266,20 @@ namespace OpenSquare.Core.Economy
         /// for its stock; the rest is for the days on the way (#1694): bought with what it can spare
         /// (<see cref="KeptCash"/>), at most <paramref name="usual"/> of it at a time from a firm in town, whose other buyers
         /// want some too, and by no other link that is there within the day. It waits rather for room on the slow one.
+        /// The sure part goes by a late way (<see cref="IsLate"/>, #2121) only when there is no other.
         /// </summary>
-        void Buy(Firm buyer, int good, long need, long usual, long sure)
+        /// <param name="quick">By no late way at all: nothing is bought when there is no other.</param>
+        void Buy(Firm buyer, int good, long need, long usual, long sure, bool quick = false)
         {
             GoodDef g = Catalog.Goods[good];
             bool anyOffer = false;
             m_SharedOut.Clear();
             StartAirTrade();
+            bool quickly = quick, onlyLate = false;
+            m_PassedDays = 0;
+            m_QuickOrderDays = -1;
+            m_BoughtQuickly = m_BoughtLate = false;
+            int soldOut = 0;
             for (int round = 0; round < 3 + m_AirRounds && need > 0; round++)
             {
                 m_AirSharesOnly = false;
@@ -1094,12 +1294,14 @@ namespace OpenSquare.Core.Economy
                 {
                     if (s == buyer || s.Industry.Kind == IndustryKind.Retail || s.Industry.Kind == IndustryKind.Service || s.Stock[good] <= 0) continue;
                     anyOffer = true;
+                    if (soldOut >= MostSoldOut) break;
                     long freight = FreightPerUnit(g, s.Position.DistanceTo(buyer.Position), TransportMode.Road);
                     // Both on one oil pipeline network with room today (issue #255): through it, cheaper, with no lorries.
                     int pipeline = PipelineBetween(s, buyer, g);
                     if (pipeline >= 0) freight = Math.Min(freight, FreightPerUnit(g, s.Position.DistanceTo(buyer.Position), TransportMode.Pipeline));
                     // From its own siding to the buyer's (#1364), when that is cheaper than lorries.
-                    if (BySidings(g, s, buyer, freight, out Freight.SidingTrip trip, out long byRail))
+                    if (BySidings(g, s, buyer, freight, out Freight.SidingTrip trip, out long byRail) && quickly && IsLate(buyer, good, trip.Days)) trip = default;
+                    else if (trip.From != 0)
                     {
                         freight = byRail;
                         pipeline = -1;
@@ -1132,7 +1334,7 @@ namespace OpenSquare.Core.Economy
 
                 foreach (ExternalLink l in m_Links)
                 {
-                    if (g.IsService || !LinkCarries(l, g, buyer, Freight.FreightDirection.Import)) continue;
+                    if (g.IsService || !LinkCarries(l, g, buyer, Freight.FreightDirection.Import) || (quickly && IsLate(buyer, good, DaysBy(l, g, buyer)))) continue;
                     long freight = -1, room = -1;
                     for (int k = 0; k < l.RegionCount; k++)
                     {
@@ -1157,18 +1359,37 @@ namespace OpenSquare.Core.Economy
                     }
                 }
 
-                if (bestFirm == null && bestLink == null && !bestRemote) break;
-                if (SharesByAir(g, buyer, Freight.FreightDirection.Import, need, ref bestLink, ref bestRegion, ref bestFreight)) bestCost = bestRegion.Price[good] + bestFreight;
+                // The cheapest way is a late one: first look for what its stock needs by the others, and if there are none take it after all.
+                bool none = bestFirm == null && bestLink == null && !bestRemote;
+                int wayDays = bestLink != null ? DaysBy(bestLink, g, buyer) : bestTrip.Days;
+                bool late = !none && IsLate(buyer, good, wayDays);
+                if (quickly ? none && !quick : late && sure > 0 && !onlyLate)
+                {
+                    m_PassedDays = quickly ? 0 : wayDays;
+                    onlyLate = quickly;
+                    quickly = !quickly;
+                    round--;
+                    continue;
+                }
 
-                long qty = need;
+                if (none) break;
+                if (SharesByAir(g, buyer, Freight.FreightDirection.Import, quickly && !quick ? sure : need, ref bestLink, ref bestRegion, ref bestFreight))
+                {
+                    bestCost = bestRegion.Price[good] + bestFreight;
+                    late = false;
+                }
+
+                bool instead = quickly && !quick; // the stock's part, by another way than the late one
+                long qty = instead ? sure : need;
                 long affordable = buyer.Cash > 0 ? EconomyMath.Affordable(buyer.Cash, bestCost) : 0;
                 qty = Math.Min(qty, affordable);
                 if (qty > sure)
                 {
-                    if (sure <= 0 && bestLink != null && !ByTerminal(bestLink)) break;
-                    long spare = buyer.Cash - KeptCash(buyer), ahead = spare > 0 ? EconomyMath.Affordable(spare, bestCost) : 0;
+                    bool onlySure = bestLink != null && !OrdersAhead(bestLink, g, buyer);
+                    if (sure <= 0 && onlySure) break;
+                    long spare = buyer.Cash - KeptCash(buyer, good), ahead = spare > 0 ? EconomyMath.Affordable(spare, bestCost) : 0;
                     if (bestFirm != null) ahead = Math.Min(ahead, usual);
-                    qty = bestLink != null && !ByTerminal(bestLink) ? sure : Math.Min(qty, Math.Max(sure, ahead));
+                    qty = onlySure ? sure : Math.Min(qty, Math.Max(sure, ahead));
                 }
 
                 if (bestFirm != null)
@@ -1185,8 +1406,21 @@ namespace OpenSquare.Core.Economy
                 }
 
                 if (qty <= 0 && PassOverAir(bestLink)) continue;
+                if (qty <= 0 && instead)
+                {
+                    // Nothing by that way after all: the late one takes it.
+                    onlyLate = true;
+                    quickly = false;
+                    round--;
+                    continue;
+                }
+
                 if (qty <= 0) break;
 
+                m_ShipsLate = late;
+                int daysBefore = m_OrderDays;
+                m_OrderDays = -1;
+                m_WaitsForLorry = false;
                 long price = bestCost - bestFreight;
                 long value = EconomyMath.Value(qty, price);
                 long freightCost = EconomyMath.Value(qty, bestFreight);
@@ -1242,15 +1476,41 @@ namespace OpenSquare.Core.Economy
                     ShipByLink(good, qty, buyer, bestLink, Freight.FreightDirection.Import, freightCost);
                 }
 
-                m_OrderDays = Math.Max(m_OrderDays, 0); // by a link that knows better, ShipByLink has said so
+                m_ShipsLate = false;
+                m_OrderDays = Math.Max(m_OrderDays, 0); // by a way that knows better, Ship or ShipByLink has said so
+                if (late) m_BoughtLate = true;
+                else
+                {
+                    // One that waits for a haulier's lorry says its days when it leaves; until then what was known stays.
+                    m_BoughtQuickly = true;
+                    if (!m_WaitsForLorry) m_QuickOrderDays = Math.Max(m_QuickOrderDays, m_OrderDays);
+                }
+
+                if (m_WaitsForLorry) m_OrderDays = Math.Max(m_OrderDays, buyer.DeliveryDays[good]);
+                m_OrderDays = Math.Max(m_OrderDays, daysBefore);
                 need -= qty;
                 sure = Math.Max(0, sure - qty);
+                quickly = quick;
+
+                // Sellers in town with little each do not use up the rounds: after so many that sold all they had the rest comes
+                // from elsewhere. And the last round is for the late way that was passed.
+                if (bestFirm != null && !g.IsService && bestFirm.Stock[good] <= 0)
+                {
+                    soldOut++;
+                    round--;
+                }
+                else if (instead && round == 2 + m_AirRounds)
+                {
+                    onlyLate = true;
+                    round--;
+                }
+
                 if (buyer.Cash <= 0) break;
             }
 
             // Short is what is missing from its usual stock, once it would order for that alone (two fifths gone, as in Order): the
             // days on the way (#1694) are asked for anew each day and are nobody's need yet, nor a sign that a maker is wanted.
-            if (!anyOffer && sure * 10 > usual * 4)
+            if (!anyOffer && !quick && sure * 10 > usual * 4)
             {
                 m_ThisMonth[good].UnmetMu += sure;
                 m_ThisMonth[good].ImportValueCents += EconomyMath.Value(sure, g.WorldPriceCents) / 4;
@@ -1272,7 +1532,7 @@ namespace OpenSquare.Core.Economy
             {
                 GoodDef g = Catalog.Goods[r.Good];
                 if (g.IsService) continue;
-                long daily = r.MuPerWorkerDay * f.Workers;
+                long daily = r.Mu(f.Workers);
                 if (f.Stock[r.Good] <= daily * Tuning.ExportAboveStockDays) continue;
                 long surplus = f.Stock[r.Good] - daily * 3;
 
@@ -1383,6 +1643,7 @@ namespace OpenSquare.Core.Economy
 
                 // At the shop today's shopping trip goes to, if it sells the good (issue #303); else the best within reach.
                 Firm shop = TripShop(h.Id, g);
+                if (shop != null && StaffCanSell(shop, g.Index) <= 0) shop = null; // its tills are full today: the next one (issue #1788)
                 long bestScore = long.MaxValue;
                 foreach (Firm s in shop != null ? s_NoFirms : m_Offering[g.Index])
                 {
@@ -1391,7 +1652,7 @@ namespace OpenSquare.Core.Economy
                     long d = s.Position.DistanceTo(h.Home);
                     if (d > Tuning.MaxShoppingDistanceM) continue;
                     long score = s.Price[g.Index] * (20_000 + d) / 20_000; // 5 % per km of the way
-                    if (score < bestScore)
+                    if (score < bestScore && StaffCanSell(s, g.Index) > 0)
                     {
                         bestScore = score;
                         shop = s;
@@ -1399,7 +1660,7 @@ namespace OpenSquare.Core.Economy
                 }
 
                 long price = shop != null ? shop.Price[g.Index] : g.WorldPriceCents + EconomyMath.ApplyBp(g.WorldPriceCents, Tuning.OutsideShoppingMarkupBp);
-                if (shop != null) qty = Math.Min(qty, shop.Stock[g.Index]);
+                if (shop != null) qty = Math.Min(Math.Min(qty, shop.Stock[g.Index]), StaffCanSell(shop, g.Index));
                 long value = EconomyMath.Value(qty, price);
                 long tax = hasSalesTax && shop != null ? EconomyMath.ApplyBp(value, salesBp) : 0;
                 long allowed = g.Necessity < 20 ? Math.Max(0, h.CashCents) : budget;
@@ -1788,7 +2049,7 @@ namespace OpenSquare.Core.Economy
             for (int k = 0; k < count; k++)
             {
                 Firm f = m_Firms[(start + k) % count];
-                if (f.State != FirmState.Active || !due[f.Id % Slices]) continue;
+                if (f.State != FirmState.Active || !f.HasPremises || !due[f.Id % Slices]) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     var skill = (SkillLevel)s;
@@ -1818,7 +2079,7 @@ namespace OpenSquare.Core.Economy
         {
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active || !due[f.Id % Slices]) continue;
+                if (f.State != FirmState.Active || !f.HasPremises || !due[f.Id % Slices]) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     if (f.TargetAt((SkillLevel)s) > f.WorkersAt((SkillLevel)s)) return true;
@@ -1847,7 +2108,7 @@ namespace OpenSquare.Core.Economy
             var open = new int[GoodDef.SkillCount];
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active) continue;
+                if (f.State != FirmState.Active || !f.HasPremises) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++) open[s] += Math.Max(0, f.TargetAt((SkillLevel)s) - f.WorkersAt((SkillLevel)s));
             }
 
@@ -1958,10 +2219,10 @@ namespace OpenSquare.Core.Economy
         void CloseMonth()
         {
             var rng = new EconomyRandom(Seed, StreamFounding, m_LastHour);
-            List<TaxRate> incomeTaxes = Budget.TaxesOn(TaxBase.Income);
-            List<TaxRate> incomeShares = Budget.TaxesOn(TaxBase.IncomeTaxCollected);
-            List<TaxRate> propertyTaxes = Budget.TaxesOn(TaxBase.Property);
-            List<TaxRate> profitTaxes = Budget.TaxesOn(TaxBase.BusinessProfit);
+            List<TaxRate> incomeTaxes = Budget.MonthlyTaxesOn(TaxBase.Income);
+            List<TaxRate> incomeShares = Budget.MonthlyTaxesOn(TaxBase.IncomeTaxCollected);
+            List<TaxRate> propertyTaxes = Budget.MonthlyTaxesOn(TaxBase.Property);
+            List<TaxRate> profitTaxes = Budget.MonthlyTaxesOn(TaxBase.BusinessProfit);
 
             Services.Sidings?.CloseMonth(this); // who pays for each siding, before anyone does (#1363)
             foreach (Firm f in m_Firms)
@@ -1981,7 +2242,7 @@ namespace OpenSquare.Core.Economy
                 {
                     long rent = site.MonthlyRentCents;
                     Incentive inc = Budget.IncentiveFor(f.Industry.Id);
-                    if (relieved && inc != null && inc.RentSubsidyBp > 0)
+                    if (NowMs < f.TaxReliefUntilMs && inc != null && inc.RentSubsidyBp > 0)
                     {
                         long subsidy = EconomyMath.ApplyBp(rent, inc.RentSubsidyBp);
                         Budget.Pay("incentive:rent", subsidy);
@@ -2048,7 +2309,7 @@ namespace OpenSquare.Core.Economy
             Budget.Programmes.ExpireLeases(NowMs, id => id >= 0 && id < m_Firms.Count && m_Firms[id].State == FirmState.Active);
 
             var grants =new EconomyRandom(Seed, StreamGrants, m_LastHour);
-            Budget.CloseMonth(NowMs, Services.Households.Population, bp => grants.Chance(bp));
+            Budget.CloseMonth(NowMs, Services.Households.Population, bp => grants.Chance(bp), Services.TaxZones);
 
             PrivateUse.CloseMonth(); // last month's days served give the private services' effects (issue #298)
             Array.Copy(m_ThisMonth, m_LastMonth, m_ThisMonth.Length);
@@ -2082,10 +2343,10 @@ namespace OpenSquare.Core.Economy
             Services.Households.Credit(e.HouseholdId, e.MonthlyWageCents - tax, MoneyReason.Wage);
         }
 
-        /// <summary>A property tax as charged at a place: its rate there under the districts' policies (<see cref="EconomyServices.TaxZones"/>).</summary>
+        /// <summary>A property tax as charged at a place: its rate there under the districts' policies as the month began (<see cref="MunicipalBudget.ChargedPropertyRateBp"/>).</summary>
         TaxRate InPlace(TaxRate tax, MapPoint where)
         {
-            if (Services.TaxZones != null) tax.RateBp = Services.TaxZones.PropertyRateBp(tax, where);
+            tax.RateBp = Budget.ChargedPropertyRateBp(tax, where, Services.TaxZones);
             return tax;
         }
 
@@ -2111,15 +2372,16 @@ namespace OpenSquare.Core.Economy
         {
             m_Households.Clear();
             Services.Households.GetHouseholds(m_Households);
-            List<TaxRate> homes = Budget.TaxesOn(TaxBase.Property);
-            homes.RemoveAll(t => t.Scope == PropertyScope.Business || t.Scope == PropertyScope.Rural);
+            List<TaxRate> homes = Budget.MonthlyTaxesOn(TaxBase.Property);
+            HomeTaxes.KeepThoseOnHomes(homes);
+            ChargeHomeOwners(homes);
             foreach (HouseholdView h in m_Households)
             {
                 if (h.HomeAssessedValueCents > 0)
                 {
                     foreach (TaxRate t in homes)
                     {
-                        long due = Budget.Rules.TaxDue(t.Id, h.HomeAssessedValueCents / 12, InPlace(t, h.Home).RateBp);
+                        long due = HomeTaxes.HouseholdDue(Budget.Rules, InPlace(t, h.Home), h.HomeAssessedValueCents, h.OwnsHome, h.Dependants);
                         if (due <= 0) continue;
                         if (Services.Households.TryDebit(h.Id, due, MoneyReason.Tax)) ReceiveShare(t, due);
                         else Budget.NoteUncollected(EconomyMath.ApplyBp(due, t.MunicipalShareBp));
@@ -2128,7 +2390,7 @@ namespace OpenSquare.Core.Economy
 
                 foreach (FeeRule fee in Budget.Rules.Fees)
                 {
-                    Collect(h.Id, "fee:" + fee.Id, Budget.FeeCents(fee.Id), MoneyReason.Fee);
+                    Collect(h.Id, "fee:" + fee.Id, Budget.ChargedFeeCents(fee.Id), MoneyReason.Fee);
                 }
 
                 // Utility bills, whole or not at all; what the city would have had of an unpaid one is uncollected.
@@ -2137,6 +2399,33 @@ namespace OpenSquare.Core.Economy
                     if (Services.Households.TryDebit(h.Id, bill.TotalCents, MoneyReason.Utility)) ReceiveTariffs(bill);
                     else Budget.NoteUncollected(bill.CityCents);
                 }
+            }
+        }
+
+        /// <summary>
+        /// The homes let or empty whose owners paid property tax at the last month end, as they were then: what a
+        /// neighbour's part is worked out from in the same tick (<see cref="Politics.NeighbourLandlords"/>). Not saved.
+        /// </summary>
+        public IReadOnlyList<LetHomes> ChargedLetHomes => m_LetHomes;
+
+        /// <summary>Owners pay their part of the property tax on the homes they let or keep empty (issue #1781).</summary>
+        void ChargeHomeOwners(List<TaxRate> homeTaxes)
+        {
+            m_LetHomes.Clear();
+            if (Services.HomeOwners == null || homeTaxes.Count == 0) return;
+            Services.HomeOwners.GetLetHomes(m_LetHomes);
+            foreach (LetHomes let in m_LetHomes)
+            {
+                long owed = 0;
+                foreach (TaxRate t in homeTaxes)
+                {
+                    long due = HomeTaxes.OwnerDue(Budget.Rules, InPlace(t, let.Position), let);
+                    if (due <= 0) continue;
+                    owed += due;
+                    ReceiveShare(t, due);
+                }
+
+                if (owed > 0) Services.HomeOwners.Charge(let.Id, owed);
             }
         }
 
@@ -2159,9 +2448,19 @@ namespace OpenSquare.Core.Economy
         /// <summary>Grow, shrink, move or close, from last month's results.</summary>
         void Review(Firm f)
         {
+            if (!f.HasPremises)
+            {
+                ReviewWithoutPremises(f);
+                return;
+            }
+
             FirmAccounts a = f.LastMonth;
-            long margin = a.Revenue <= 0 ? -10_000 : a.Profit * 10_000 / a.Revenue;
-            f.LossMonths = a.Profit < 0 ? f.LossMonths + 1 : 0;
+            // Goods are paid for when they are ordered: those on the way are not lost (#1783), so the month's rise in them counts as
+            // kept, and what has come in since and was not bought again as spent.
+            long ahead = AheadCents(f), profit = a.Profit + ahead - f.AheadCents;
+            f.AheadCents = ahead;
+            long margin = a.Revenue <= 0 ? -10_000 : profit * 10_000 / a.Revenue;
+            f.LossMonths = profit < 0 ? f.LossMonths + 1 : 0;
             f.IdleMonths = f.Workers == 0 || a.Revenue == 0 ? f.IdleMonths + 1 : 0;
 
             long monthlyWages = Math.Max(1, a.Wages);
@@ -2240,10 +2539,29 @@ namespace OpenSquare.Core.Economy
                 return false;
             }
 
-            Services.Sites.Vacate(f.SiteId);
+            MoveInto(f, site);
+            // TRANSLATORS: A name or label in the economy world. {0} is a value
+            m_Events.Add(new EconomyEvent(0, Translations.Mark("{0} moves to bigger premises"), null, f.Position, f.Industry.Name));
+            return true;
+        }
+
+        /// <summary>
+        /// The firm leaves the premises it has, if any, for these, pays for the move and tells its staff. A move it was
+        /// <paramref name="forced"/> into costs at most a month's wages and never more than it has: finding premises does not bankrupt it.
+        /// </summary>
+        void MoveInto(Firm f, FirmSite site, bool forced = false)
+        {
+            if (f.HasPremises) Services.Sites.Vacate(f.SiteId);
             Services.Sites.Occupy(site.Id, f.Id);
             Budget.Programmes.EndLease(f.Id); // it leaves the cheap land it was founded on (issue #312)
             long moving =(long)f.FloorAreaM2 * 50_00; // about 50 per square metre to move
+            if (forced)
+            {
+                long wages = 0;
+                foreach (Employee e in f.Employees) wages += e.MonthlyWageCents;
+                moving = Math.Min(moving, Math.Max(0, Math.Min(wages, f.Cash)));
+            }
+
             f.Cash -= moving;
             f.ThisMonth.Rent += moving;
             f.SiteId = site.Id;
@@ -2254,17 +2572,13 @@ namespace OpenSquare.Core.Economy
             {
                 if (e.HouseholdId >= 0) Employ(e.PersonId, f, e.MonthlyWageCents);
             }
-
-            // TRANSLATORS: A name or label in the economy world. {0} is a value
-            m_Events.Add(new EconomyEvent(0, Translations.Mark("{0} moves to bigger premises"), null, f.Position, f.Industry.Name));
-            return true;
         }
 
         void CloseFirm(Firm f, string why)
         {
             NoteClosure(f);
             LayOff(f, 0);
-            Services.Sites.Vacate(f.SiteId);
+            if (f.HasPremises) Services.Sites.Vacate(f.SiteId);
             f.State = FirmState.Closed;
             m_OfferingDirty = true;
             Closed++;
@@ -2311,7 +2625,7 @@ namespace OpenSquare.Core.Economy
         {
             if (i.Kind == IndustryKind.Retail) return i.SalesCentsPerWorkerDay * i.StartWorkers * 30;
             long perDay = 0;
-            foreach (GoodRate r in i.Outputs) perDay += EconomyMath.Value(r.MuPerWorkerDay, Catalog.Goods[r.Good].WorldPriceCents);
+            foreach (GoodRate r in i.Outputs) perDay += r.ValuePerWorkerDay(Catalog.Goods[r.Good].WorldPriceCents);
             return perDay * i.StartWorkers * 30;
         }
 
@@ -2320,8 +2634,8 @@ namespace OpenSquare.Core.Economy
         {
             if (i.Kind != IndustryKind.Producer) return false;
             long perDay = 0;
-            foreach (GoodRate r in i.Outputs) perDay += EconomyMath.Value(r.MuPerWorkerDay, Catalog.Goods[r.Good].WorldPriceCents);
-            foreach (GoodRate r in i.Inputs) perDay -= EconomyMath.Value(r.MuPerWorkerDay, Catalog.Goods[r.Good].WorldPriceCents);
+            foreach (GoodRate r in i.Outputs) perDay += r.ValuePerWorkerDay(Catalog.Goods[r.Good].WorldPriceCents);
+            foreach (GoodRate r in i.Inputs) perDay -= r.ValuePerWorkerDay(Catalog.Goods[r.Good].WorldPriceCents);
             long wage = 0;
             for (int s = 0; s < GoodDef.SkillCount; s++) wage += Labour[s].WageCents * i.SkillMixMilli[s] / 1000;
             return perDay * 30 > wage * 125 / 100;
@@ -2349,6 +2663,7 @@ namespace OpenSquare.Core.Economy
         void FoundFirms(ref EconomyRandom rng)
         {
             int population = Services.Households.Population;
+            int taxesLeave = TaxBurden.BusinessPermille(TaxBurden.BusinessBp(Budget));
             int budget = Tuning.FoundingsBase + population / Math.Max(1, Tuning.ResidentsPerFounding);
             bool anyWorkers = m_Seekers.Count > 0 || OutsideJobs.Count > 0 || m_Regions.Any(r => r.CommutersAvailable.Any(c => c > 0)) && m_Links.Count > 0;
 
@@ -2377,8 +2692,9 @@ namespace OpenSquare.Core.Economy
                 if (signal * 2 < expected && chanceBp < 1000) continue;
 
                 Incentive incentive = Budget.IncentiveFor(i.Id);
-                if (incentive != null) chanceBp += EconomyMath.ApplyBp(chanceBp, incentive.TaxReliefBp + incentive.RentSubsidyBp);
+                chanceBp += EconomyMath.ApplyBp(chanceBp, Budget.IncentiveBoostBp(incentive));
                 chanceBp += EconomyMath.ApplyBp(chanceBp, Budget.Programmes.FoundingBoostBp(i.LandUse)); // cheap land (issue #312)
+                chanceBp = chanceBp * taxesLeave / 1000; // heavier business taxes than the region's own put founders off (#1787)
                 if (!rng.Chance(chanceBp)) continue;
 
                 MapPoint near = PlaceFor(i, ref rng);
@@ -2421,6 +2737,8 @@ namespace OpenSquare.Core.Economy
                 Stock = new long[n],
                 InTransit = new long[n],
                 DeliveryDays = new int[n],
+                QuickDays = new int[n],
+                Late = new long[n],
                 Price = new long[n],
                 UnitCost = new long[n],
                 SoldToday = new long[n],

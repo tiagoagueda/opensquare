@@ -57,9 +57,8 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>A command that needs to know who issued it (appointments, dismissals).</summary>
-    public interface IIssuedCommand
+    public interface IIssuedCommand : Core.Politics.IIssuedPayload
     {
-        int Issuer { get; set; }
     }
 
     /// <summary>
@@ -239,6 +238,7 @@ namespace OpenSquare.Commands
             { typeof(SetProjectBidCommand), Permissions.UtilitiesBuild },
             { typeof(SetLineContractCommand), Permissions.TransportLines }, // issue #1412: what the town contracts a concessionaire for
             { typeof(SetBusLineStopsCommand), Permissions.TransportLines },
+            { typeof(SplitBusLineCommand), Permissions.TransportLines }, // issue #1816
             { typeof(SetBusLineOutsideCommand), Permissions.TransportLines },
             { typeof(SetTransitFaresCommand), Permissions.TransportLines },
             { typeof(BuyTransitVehiclesCommand), Permissions.TransportLines },
@@ -320,6 +320,7 @@ namespace OpenSquare.Commands
             { typeof(LobbyForRebuildCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForRoadLineCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForWoodlandCommand), Permissions.PoliticsLobby }, // M13 w2 H2: a woodland permit asked of the state
+            { typeof(LobbyForFellingCommand), Permissions.PoliticsLobby }, // issue #1823: a permit to fell the wood a road takes (StateAllowFellingCommand names its own)
             { typeof(LobbyForWoodlandSwapCommand), Permissions.PoliticsLobby }, // issue #692: a permit to swap woodland's trees (StateSwapWoodlandCommand names its own)
             { typeof(StateStreetGridCommand), Permissions.StateRoads },
             { typeof(StateRoundaboutCommand), Permissions.StateRoads },
@@ -478,6 +479,8 @@ namespace OpenSquare.Commands
             "StartTrafficDemoCommand", "UnlockFeatureCommand", "PlayOnAfterScenarioCommand", "CareerMilestoneCommand",
             // A one-off sum into the budget (issue #894): the HUD's money grant and the console's; a cheat of the host.
             "AddMoneyCommand",
+            // The developer's switch between editor and game pricing (issue #1809): the host's, and it gives the city a small mark of its own.
+            "SwitchEditorPricingCommand",
             // Asset date overrides come from policies once enacted (their proposal is what is governed) or the scenario.
             "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "AppointCommand", "DismissCommand", "DelegateCommand", "ResignCommand",
@@ -533,7 +536,7 @@ namespace OpenSquare.Commands
         public static readonly IReadOnlyDictionary<string, Core.Setup.Cheats> ChangesRules = new Dictionary<string, Core.Setup.Cheats>
         {
             { "AddRandomTripsCommand", Core.Setup.Cheats.None }, { "AddStubHomesAndJobsCommand", Core.Setup.Cheats.FillBuildings },
-            { "AddMoneyCommand", Core.Setup.Cheats.None },
+            { "AddMoneyCommand", Core.Setup.Cheats.None }, { "SwitchEditorPricingCommand", Core.Setup.Cheats.None },
             { "AdvanceCalendarCommand", Core.Setup.Cheats.None }, { "AdvanceConstructionCommand", Core.Setup.Cheats.InstantConstruction },
             { "BeginRulesCommand", Core.Setup.Cheats.None }, { "ClearTrafficCommand", Core.Setup.Cheats.None },
             // The whole city's traffic detail, a console setting that changes trip times for everyone (issue #1044).
@@ -573,6 +576,7 @@ namespace OpenSquare.Commands
             "PlayOnAfterScenarioCommand", "ObjectiveResultCommand", "CareerMilestoneCommand", "PostNotificationCommand", "BeginRulesCommand",
             "OfferChallengeCommand", "ChallengeResultCommand", "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "RecordScoreCommand", "GoalResultCommand",
+            "SwitchEditorPricingCommand", // a mark of its own: the score still counts (issue #1809)
             "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "LeaveOutClashingLandmarksCommand", "UnlockFeatureCommand",
         };
 

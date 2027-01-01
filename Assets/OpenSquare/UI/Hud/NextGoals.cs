@@ -35,6 +35,9 @@ namespace OpenSquare.UI
         /// <summary>Whether any building at all has the network.</summary>
         public bool HasPower, HasWater;
 
+        /// <summary>The utilities-everywhere cheat supplies electricity, water and sewers: none of them is worth a suggestion.</summary>
+        public bool UtilitiesEverywhere;
+
         public bool HasFire, HasPolice, HasHealth, HasParks;
 
         public static CityFacts Empty => new CityFacts { PowerSupplied = 1, WaterSupplied = 1, SewageCollected = 1 };
@@ -96,31 +99,7 @@ namespace OpenSquare.UI
                 Add(new NextGoal("zones", "house", Translations.T("Zone land beside a road so buildings can rise")));
             }
 
-            if (city.Buildings > 0)
-            {
-                if (!city.HasPower) Add(new NextGoal("power.first", "zap", Translations.T("Bring electricity to the first buildings")));
-                if (!city.HasWater) Add(new NextGoal("water.first", "droplet", Translations.T("Bring water to the first buildings")));
-            }
-
-            if (city.NoPower.Count > 0)
-                // TRANSLATORS: A text in the next goals. {0} is the where
-                Add(new NextGoal("power", "zap", Translations.T("Connect electricity to {0}", Where(city.NoPower)), city.NoPower));
-            if (city.NoWater.Count > 0)
-                // TRANSLATORS: A text in the next goals. {0} is the where
-                Add(new NextGoal("water", "droplet", Translations.T("Connect water to {0}", Where(city.NoWater)), city.NoWater));
-            if (city.NoSewer.Count > 0)
-                // TRANSLATORS: A text in the next goals. {0} is the where
-                Add(new NextGoal("sewers", "waves", Translations.T("Connect sewers to {0}", Where(city.NoSewer)), city.NoSewer));
-
-            if (city.PowerSupplied < Enough)
-                // TRANSLATORS: A text in the next goals. {0} is a percentage
-                Add(new NextGoal("power.more", "zap", Translations.T("Make more electricity: {0}% of demand is met", Percent(city.PowerSupplied))));
-            if (city.WaterSupplied < Enough)
-                // TRANSLATORS: A text in the next goals. {0} is a percentage
-                Add(new NextGoal("water.more", "droplet", Translations.T("Supply more water: {0}% of demand is met", Percent(city.WaterSupplied))));
-            if (city.SewageCollected < Enough)
-                // TRANSLATORS: A text in the next goals. {0} is a percentage
-                Add(new NextGoal("sewers.more", "waves", Translations.T("Improve the sewers: {0}% of wastewater is carried away", Percent(city.SewageCollected))));
+            if (!city.UtilitiesEverywhere) AddUtilities(city, Add);
 
             if (city.Residents >= 200 && city.Unemployment > 0.1)
                 // TRANSLATORS: A text in the next goals. {0} is a percentage
@@ -151,6 +130,35 @@ namespace OpenSquare.UI
             if (all.Count > room) all.RemoveRange(room, all.Count - room);
             if (population.HasValue) all.Add(population.Value);
             return all;
+        }
+
+        static void AddUtilities(in CityFacts city, Action<NextGoal> add)
+        {
+            if (city.Buildings > 0)
+            {
+                if (!city.HasPower) add(new NextGoal("power.first", "zap", Translations.T("Bring electricity to the first buildings")));
+                if (!city.HasWater) add(new NextGoal("water.first", "droplet", Translations.T("Bring water to the first buildings")));
+            }
+
+            if (city.NoPower.Count > 0)
+                // TRANSLATORS: A text in the next goals. {0} is the where
+                add(new NextGoal("power", "zap", Translations.T("Connect electricity to {0}", Where(city.NoPower)), city.NoPower));
+            if (city.NoWater.Count > 0)
+                // TRANSLATORS: A text in the next goals. {0} is the where
+                add(new NextGoal("water", "droplet", Translations.T("Connect water to {0}", Where(city.NoWater)), city.NoWater));
+            if (city.NoSewer.Count > 0)
+                // TRANSLATORS: A text in the next goals. {0} is the where
+                add(new NextGoal("sewers", "waves", Translations.T("Connect sewers to {0}", Where(city.NoSewer)), city.NoSewer));
+
+            if (city.PowerSupplied < Enough)
+                // TRANSLATORS: A text in the next goals. {0} is a percentage
+                add(new NextGoal("power.more", "zap", Translations.T("Make more electricity: {0}% of demand is met", Percent(city.PowerSupplied))));
+            if (city.WaterSupplied < Enough)
+                // TRANSLATORS: A text in the next goals. {0} is a percentage
+                add(new NextGoal("water.more", "droplet", Translations.T("Supply more water: {0}% of demand is met", Percent(city.WaterSupplied))));
+            if (city.SewageCollected < Enough)
+                // TRANSLATORS: A text in the next goals. {0} is a percentage
+                add(new NextGoal("sewers.more", "waves", Translations.T("Improve the sewers: {0}% of wastewater is carried away", Percent(city.SewageCollected))));
         }
 
         /// <summary>"the north block": which side of the city the buildings are on.</summary>

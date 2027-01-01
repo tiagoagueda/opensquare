@@ -268,10 +268,35 @@ namespace OpenSquare.Tests
             using (var map = new TerrainMap(d, new ProceduralHeightSource(s)))
             {
                 string json = MapStorage.Describe(map, "Shaped");
-                Assert.That(json, Does.Contain("\"Version\": 4"), "a game from before refuses it (version 4 since shape 3 and reserves, #956, #958)");
+                Assert.That(json, Does.Contain("\"Version\": 6"), "a game from before refuses it (version 6 since generator 4, #1822)");
                 using TerrainMap loaded = MapStorage.FromDescription(json, null, out _);
                 ProceduralSettings back = ((ProceduralHeightSource)loaded.Source).Settings;
                 Assert.That((back.Shape, back.Coast, back.BaseElevation, back.Rivers, back.FeatureSize), Is.EqualTo((s.Shape, s.Coast, s.BaseElevation, s.Rivers, s.FeatureSize)));
+            }
+
+            // Generator 3's maps are written and read as 0.1.0-rc.1 does: with landforms or without, on the ground they had.
+            foreach (bool shaped in new[] { false, true })
+            {
+                ProceduralSettings before = s;
+                before.Shape = 3;
+                var forms = new LandformSet { Forms = new[] { new Landform { Id = "red-earth", Form = LandformForm.Weathering, Share = 0.6f, Size = 5000f } }, Annual = 26f, Warmest = 28f, Rain = 1500f };
+                before.Landforms = shaped ? LandformsChoice.On : LandformsChoice.Off;
+                using var source = new ProceduralHeightSource(before, forms);
+                using var map = new TerrainMap(d, source);
+                string json = MapStorage.Describe(map, "Released");
+                Assert.That(json, Does.Contain(shaped ? "\"Version\": 5" : "\"Version\": 4"));
+                using TerrainMap loaded = MapStorage.FromDescription(json, null, out _);
+                var again = (ProceduralHeightSource)loaded.Source;
+                Assert.That(again.Settings.Shape, Is.EqualTo(3), "a released map keeps its generator");
+                for (int k = 0; k < 40; k++)
+                {
+                    float2 at = d.Min + new float2((k * 0.61803f % 1f) * d.Width, (k + 0.5f) / 40f * d.Length);
+                    Assert.That(again.HeightAt(d, at), Is.EqualTo(source.HeightAt(d, at)), "and its ground");
+                }
+
+                using var now = new ProceduralHeightSource(s, shaped ? forms : null);
+                using var newMap = new TerrainMap(d, now);
+                Assert.That(MapStorage.Describe(newMap, "New"), Does.Contain("\"Version\": 6"), "generator 4 with landforms or without");
             }
 
             using (var map = new TerrainMap(d, new ProceduralHeightSource(ProceduralSettings.Default(31))))
@@ -282,7 +307,9 @@ namespace OpenSquare.Tests
                 Assert.That(((ProceduralHeightSource)loaded.Source).Settings.Shape, Is.EqualTo(0), "a map made before keeps its generator");
             }
 
-            Assert.Throws<System.IO.InvalidDataException>(() => MapStorage.FromDescription("{\"Version\": 6, \"Source\": \"procedural\"}", null, out _));
+            Assert.Throws<System.IO.InvalidDataException>(() => MapStorage.FromDescription("{\"Version\": 7, \"Source\": \"procedural\"}", null, out _));
+            string unknown = "{\"Version\": 6, \"Source\": \"procedural\", \"Procedural\": {\"Shape\": " + (ProceduralSettings.CurrentShape + 1) + "}}";
+            Assert.Throws<System.IO.InvalidDataException>(() => MapStorage.FromDescription(unknown, null, out _), "a generator this game does not have");
         }
 
         [Test]

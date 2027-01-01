@@ -389,6 +389,9 @@ namespace OpenSquare.Core.Transit
             return years * centsPerYear + centsPerYear * rest / Days;
         }
 
+        /// <summary>Adds the exports on their way to the sheds in vehicles that are not drawn (#1694), which <see cref="Landside"/> does not know; null: none.</summary>
+        public Action<HashSet<long>> AddOnTheWay { get; set; }
+
         /// <summary>Forgets how exports were to be handled once no lorry carries any of them (the traffic lost it and delivered them).</summary>
         void DropBooked()
         {
@@ -399,6 +402,7 @@ namespace OpenSquare.Core.Transit
                 if (Landside.TryLorry(agent, out Consignment c)) driving.Add(c.Shipment);
             }
 
+            AddOnTheWay?.Invoke(driving);
             var done = new List<long>();
             foreach (long id in m_Booked.Keys)
             {

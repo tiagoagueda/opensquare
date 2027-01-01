@@ -49,6 +49,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>Why it is refused, or warned about; English, translated when shown; empty when nothing is said.</summary>
         public string Reason = string.Empty;
 
+        /// <summary>All it is warned about, each once: <see cref="Reason"/> is only the first. Wires over a crane say nothing of the trains it holds up.</summary>
+        public readonly List<string> Warnings = new List<string>();
+
         /// <summary>The stretches along the track or front, metres, with what is said of each (E3: green, amber, red).</summary>
         public readonly List<(float from, float to, Judgement judgement)> Stretches = new List<(float, float, Judgement)>();
 
@@ -61,6 +64,7 @@ namespace OpenSquare.Core.Freight
 
         internal void Say(in Judgement j)
         {
+            if (j.Verdict == LimitVerdict.Warn && !Warnings.Contains(j.Reason)) Warnings.Add(j.Reason);
             if (j.Verdict <= m_Worst) return;
             m_Worst = j.Verdict;
             Reason = j.Reason;
@@ -205,14 +209,17 @@ namespace OpenSquare.Core.Freight
         };
 
         /// <summary>The ground a stretch of a place covers beside its track: from the track's edge out, or on both sides of it.</summary>
-        public static Rect2 StretchOf(PlatformTrack track, float ta, float tb, int side, float width)
+        public static Rect2 StretchOf(PlatformTrack track, float ta, float tb, int side, float width) =>
+            StretchOf(track, ta, tb, side, width, side == 0 || track.Section == null ? float.NaN : PlatformGeometry.EdgeOffset(track.Section, side));
+
+        /// <summary>As above with the platform edge's distance from the track known (NaN: the usual one): reads no rules, so it may run on a worker.</summary>
+        public static Rect2 StretchOf(PlatformTrack track, float ta, float tb, int side, float width, float edge)
         {
             float3 a = track.Curve.Position(ta), b = track.Curve.Position(tb);
             float2 along = b.xz - a.xz;
             float length = math.length(along);
             float2 forward = length > 1e-4f ? along / length : track.Curve.Direction(ta).xz;
             float2 right = new float2(forward.y, -forward.x);
-            float edge = side == 0 || track.Section == null ? float.NaN : PlatformGeometry.EdgeOffset(track.Section, side);
             float across = side == 0 ? 0f : side * ((float.IsNaN(edge) ? PlatformGeometry.TrackToEdge : edge) + width / 2f);
             return new Rect2((a.xz + b.xz) / 2f + right * across, forward, new float2(width / 2f, math.max(length, 0.01f) / 2f));
         }
@@ -286,7 +293,7 @@ namespace OpenSquare.Core.Freight
         // TRANSLATORS: warning while drawing a loading place beside a railway line that has no way round it, and on the terminal's card: a train that is being loaded stands on the line.
         public static readonly string OnRunningLine = Translations.Mark("Other trains wait while one is loaded here: this track is the only way through");
         // TRANSLATORS: warning while drawing a loading place: cranes and lifting vehicles work under the railway's electric wires.
-        static readonly string UnderWires = Translations.Mark("Overhead wires are in the way of the lifting");
+        public static readonly string UnderWires = Translations.Mark("Overhead wires are in the way of the lifting");
         // TRANSLATORS: why lorry docks cannot be drawn: no road runs along their front.
         internal static readonly string NoRoad = Translations.Mark("Its front must face a road");
         // TRANSLATORS: warning while drawing lorry docks: the ground slopes.
