@@ -103,6 +103,13 @@ namespace OpenSquare.Core.Services
         /// <summary>Somewhere to go out: households' leisure trips go there.</summary>
         public const string Leisure = "leisure";
 
+        /// <summary>
+        /// Points added to what pupils and students living there learn (a
+        /// public library, #1864), and time off a trainee's way to skilled
+        /// work (<see cref="Schooling.LearningBonus"/>, <see cref="Schooling.StudyDays"/>).
+        /// </summary>
+        public const string Learning = "learning";
+
         /// <summary>A place of worship within reach: religious people are happier.</summary>
         public const string Worship = "worship";
 
@@ -141,8 +148,9 @@ namespace OpenSquare.Core.Services
     }
 
     /// <summary>
-    /// A family of services (health, education, police...). A home is served
-    /// by at most one building of each category: the nearest one with room.
+    /// A family of services (health, education, police...). For each effect its
+    /// buildings have, a home is served by at most one of them: the one that
+    /// gives it most, with room (<see cref="ServiceCoverageMap.Assign"/>).
     /// Upkeep is booked per category, as the budget's monthly cost
     /// <c>services.&lt;id&gt;</c>, which the budget's services department pays.
     /// </summary>

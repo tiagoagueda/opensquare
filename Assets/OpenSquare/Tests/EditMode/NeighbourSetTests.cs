@@ -51,6 +51,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WithoutACountryTheMapsPlaceDecides()
+        {
+            // Issue #1865: a map anywhere on Earth that names no country took its neighbours' sizes from Portugal's census.
+            TerritorySet nameless = RealTerritory();
+            nameless.Country = null;
+            Assert.That(NeighbourSet.Seed(nameless, 1).Find(2).Seed, Is.EqualTo(NeighbourSeed.Estimated), "an invented map lies nowhere");
+            Assert.That(NeighbourSet.Seed(nameless, 1, 38.75, -9.23).Find(2).Seed, Is.EqualTo(NeighbourSeed.Census), "by Lisbon");
+            Assert.That(NeighbourSet.Seed(nameless, 1, -23.55, -46.63).Find(2).Seed, Is.EqualTo(NeighbourSeed.Estimated), "a Lisboa in Brazil");
+            Assert.That(NeighbourSet.Seed(RealTerritory(), 1, -23.55, -46.63).Find(2).Seed, Is.EqualTo(NeighbourSeed.Census), "a country named wins");
+        }
+
+        [Test]
         public void SameSeedSameRegion()
         {
             NeighbourSet a = NeighbourSet.Seed(RealTerritory(), 42), b = NeighbourSet.Seed(RealTerritory(), 42);

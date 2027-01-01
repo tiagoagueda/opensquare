@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Rules;
@@ -114,7 +115,12 @@ namespace OpenSquare.UI
             if (lens != null && lens.Available)
             {
                 // TRANSLATORS: A button label in the city problems panel (element os-frame-action). Short text: keep the translation short too
-                Button show = Ui.Button("Lens", () => InspectPanel.ShowLens(lens), "os-frame-action");
+                Button show = Ui.Button("Lens", () =>
+                {
+                    // On the service that is missing; already up on another one, it only moves to it.
+                    if (ServiceCoverageOverlay.Pick(problem.ServiceId) && lens.IsShown()) return;
+                    InspectPanel.ShowLens(lens);
+                }, "os-frame-action");
                 show.tooltip = Translations.T(lens.Name);
                 show.EnableInClassList("os-on", lens.IsShown());
                 actions.Add(show);
@@ -243,8 +249,11 @@ namespace OpenSquare.UI
             ServiceCoverageMap coverage = ServiceBuildings.Coverage(em);
             if (coverage == null) return;
             List<ServiceSite> sites = ServiceMonthSystem.Sites(em);
-            foreach (ServiceCategory category in ServiceRegistry.Current.Categories)
+            IReadOnlyList<ServiceCategory> categories = ServiceRegistry.Current.Categories;
+            System.Func<ServiceSite, int>[] clients = ServedShares.ClientsByCategory(ServiceRegistry.Current);
+            for (int i = 0; i < categories.Count; i++)
             {
+                ServiceCategory category = categories[i];
                 if (!RulesStateAccess.IsUnlocked(em, Features.Service(category.Id))) continue;
                 bool built = false;
                 foreach (ServiceSite site in sites)
@@ -257,8 +266,10 @@ namespace OpenSquare.UI
                 if (!built) continue;
                 foreach (ServiceSite site in sites)
                 {
-                    if (coverage.ServedBy(site.X, site.Z, category.Id) != 0) continue;
-                    tally.AddUnserved(category.Name, site.Residents, site.X, MapSession.GroundHeight(site.X, site.Z), site.Z);
+                    // Only those it is for: a home with no children misses no school.
+                    int without = System.Math.Min(site.Residents, clients[i](site));
+                    if (without <= 0 || coverage.ServedBy(site.X, site.Z, category.Id) != 0) continue;
+                    tally.AddUnserved(category.Name, without, site.X, MapSession.GroundHeight(site.X, site.Z), site.Z, category.Id);
                 }
             }
         }

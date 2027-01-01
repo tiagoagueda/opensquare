@@ -269,6 +269,10 @@ namespace OpenSquare.Tests
             justice.RunMonth(new JusticeCapacity { CourtCases = 5_000, PrisonPlaces = 5_000 }, 50_000);
             Assert.That(ServiceNeeds.CityWide(ServiceDemand.Cases, justice, null), Is.Zero, "its own court keeps up");
             Assert.That(ServiceNeeds.CityWide(ServiceDemand.Inmates, justice, null), Is.Zero);
+            justice.FileArrests(6_000);
+            justice.RunMonth(new JusticeCapacity { CourtCases = 5_000, PrisonPlaces = 5_000 }, 50_000);
+            Assert.That(justice.Backlog, Is.Zero);
+            Assert.That(ServiceNeeds.CityWide(ServiceDemand.Cases, justice, null), Is.GreaterThanOrEqualTo(1_000), "the arrests its full court passes on show that it needs room");
 
             var post = new PostalLedger();
             post.StartMonth(new List<PostRound>(), 1_000_000, 200_000, 2_500);

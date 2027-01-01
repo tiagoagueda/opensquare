@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Services;
@@ -27,19 +28,41 @@ namespace OpenSquare.Core.Goals
         };
 
         /// <summary>
-        /// Who a category looks after, from its first type in the registry
-        /// (the types of one category take the same clients), or null when the
-        /// loaded packages have no type of it.
+        /// Who a category looks after, from its first type in the registry that
+        /// takes people from their homes (the types of one category take the
+        /// same clients, but a post office's category has sorting centres
+        /// too), else from its first type; null when the loaded packages have
+        /// no type of it.
         /// </summary>
         public static ServiceDemand? DemandOf(ServiceRegistry registry, string categoryId)
         {
             if (registry == null || categoryId == null) return null;
+            ServiceDemand? first = null;
             foreach (ServiceType t in registry.Types)
             {
-                if (t.CategoryId == categoryId) return t.Demand;
+                if (t.CategoryId != categoryId) continue;
+                if (CoveragePreview.ComesFromHomes(t.Demand)) return t.Demand;
+                first ??= t.Demand;
             }
 
-            return null;
+            return first;
+        }
+
+        /// <summary>
+        /// The clients a home has for each of the registry's categories, in
+        /// their order, by <see cref="DemandOf"/>: what the screens that count
+        /// who is served ask for each home.
+        /// </summary>
+        public static Func<ServiceSite, int>[] ClientsByCategory(ServiceRegistry registry)
+        {
+            var clients = new Func<ServiceSite, int>[registry?.Categories.Count ?? 0];
+            for (int i = 0; i < clients.Length; i++)
+            {
+                ServiceDemand? demand = DemandOf(registry, registry.Categories[i].Id);
+                clients[i] = s => demand == null ? 0 : s.DemandFor(demand.Value);
+            }
+
+            return clients;
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Services;
+using OpenSquare.Simulation.People;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -16,17 +17,18 @@ namespace OpenSquare.Simulation.Services
     /// plus a share of the <c>post</c> points times the post office's reliability (<see cref="PostalRules.QualityBonus"/>, issue #296).</item>
     /// <item>Healthcare: the <c>healthcare</c> effect, never below the stand-in's (the region's health service),
     /// plus a share of the <c>leisure</c> points for an active life (<see cref="LeisureEffects.HealthBonus"/>).</item>
-    /// <item>School and university: the building with that effect serving the home whose demand takes the person's level (<see cref="SchoolFor"/>: day care, primary, secondary, university).</item>
-    /// <item>Leisure: the building with the <c>leisure</c> effect serving the home.</item>
+    /// <item>School and university: the building with that effect serving the home whose demand takes the person's level (<see cref="SchoolFor"/>: day care, primary, secondary, university);
+    /// with none, a neighbouring town's, by the road or railway the household leaves the map by (<see cref="WayOut"/>, #1863).</item>
+    /// <item>Leisure: the building the home has most of the <c>leisure</c> effect from; each outing finds its own place (<c>TripDestinations</c>).</item>
+    /// <item>Shops: the nearest open shop within the economy's shopping distance (<see cref="Shops"/>, #1863), which tells how dense the place is; each shopping trip goes to a shop open at the time (<c>TripDestinations</c>, issue #297).</item>
     /// <item>Worship: a building with the <c>worship</c> effect in reach, or the stand-in's.</item>
     /// <item>Uncollected waste at the home's building (issue #283) takes off quality of life and healthcare (<see cref="WasteRules.QualityPenalty"/>, <see cref="WasteRules.HealthPenalty"/>);
     /// the smell and noise of a landfill, composting site or transfer station near the home take off quality of life (issue #284, <see cref="WasteFacilityRules.QualityPenalty"/>).</item>
     /// </list>
-    /// Wherever the city has no building with the effect, or none serves the
-    /// home, the stand-in (<see cref="StubCityLife"/>) answers, so a city
-    /// without services lives as before. Shops are not a public service: the
-    /// household's shops stay the stand-in's, and each shopping trip goes to
-    /// a real shop open at the time instead (<c>TripDestinations</c>, issue #297).
+    /// Wherever the city has no building with a points effect, or none serves
+    /// the home, the stand-in (<see cref="StubCityLife"/>) answers, so a city
+    /// without services lives as before. Places never come from the stand-in:
+    /// it knows none that is there.
     /// </summary>
     public sealed class ServiceCityLife : ICityLife, ISchoolPlaces
     {
@@ -132,30 +134,57 @@ namespace OpenSquare.Simulation.Services
 
         /// <summary>
         /// The place for someone of <paramref name="level"/> (issue #292): the
-        /// building serving the home, in any category, whose demand takes that
-        /// level (<see cref="Schooling.Serves"/>) and which has the
-        /// <c>school</c> effect (<c>university</c> for students); its quality is
-        /// its points times its staffing. With none (no school of that level, or
-        /// all full) the stand-in's place, at <see cref="Schooling.StandInQuality"/>.
+        /// open, staffed building serving the home, in any category, whose
+        /// demand takes that level (<see cref="Schooling.Serves"/>) and which has
+        /// the <c>school</c> effect (<c>university</c> for students); its quality
+        /// is its points times its staffing, but never below the stand-in's
+        /// (<see cref="Schooling.CityPlaceQuality"/>, #1869). With none (no school
+        /// of that level, or all full) a place in a neighbouring town, at
+        /// <see cref="Schooling.StandInQuality"/>: <see cref="PlaceKind.Outside"/>,
+        /// where the household leaves the map (<see cref="WayOut"/>), or
+        /// <see cref="PlaceRef.None"/> on a map with no way out. Pupils and
+        /// students learn a little more near a library
+        /// (<see cref="ServiceEffects.Learning"/>, #1864), wherever they go.
         /// </summary>
         public PlaceRef SchoolFor(float3 home, SchoolLevel level, out int quality)
         {
             quality = Schooling.StandInQuality;
             if (level == SchoolLevel.None) return PlaceRef.None;
             ServiceCoverageMap map = Map;
-            string effect = Schooling.EffectOf(level);
-            foreach (ServiceCategory category in map.Registry.Categories)
+            PlaceRef place;
+            if (map.TrySchool(home.x, home.z, level, out ServicePoint b, out ServiceType t))
             {
-                int id = map.ServedBy(home.x, home.z, category.Id);
-                if (id == 0 || !TryPoint(map, id, out ServicePoint b)) continue;
-                ServiceType t = map.Registry.Find(b.TypeKey);
-                if (t == null || !t.Has(effect) || !Schooling.Serves(t.Demand, level)) continue;
-                quality = Schooling.PlaceQuality(t.PointsOf(effect), b.StaffingBp);
-                return new PlaceRef(PlaceKind.School, b.Id, new float3(b.X, 0f, b.Z));
+                quality = Schooling.CityPlaceQuality(t.PointsOf(Schooling.EffectOf(level)), b.StaffingBp);
+                place = new PlaceRef(PlaceKind.School, b.Id, new float3(b.X, 0f, b.Z));
+            }
+            else
+            {
+                place = WayOut(home);
             }
 
-            return m_Fallback.School(home, level == SchoolLevel.University);
+            if (level != SchoolLevel.DayCare) quality = Schooling.LearningBonus(quality, map.Score(home.x, home.z, ServiceEffects.Learning));
+            return place;
         }
+
+        /// <summary>
+        /// Where a household leaves the map for what the city does not have: the
+        /// road or railway nearest its home that carries people to the
+        /// neighbours and back, as those who work outside
+        /// (<see cref="Core.Economy.EconomyWorld.TryWayOut"/>; the id is the link's).
+        /// <see cref="PlaceRef.None"/> when there is none.
+        /// </summary>
+        public static PlaceRef WayOut(float3 home)
+        {
+            Core.Economy.EconomyWorld economy = Core.Economy.EconomySession.Current;
+            return economy != null && economy.TryWayOut(PointOf(home), out int link, out Core.Economy.MapPoint gate)
+                ? new PlaceRef(PlaceKind.Outside, link, new float3(gate.X, 0f, gate.Z))
+                : PlaceRef.None;
+        }
+
+        static Core.Economy.MapPoint PointOf(float3 at) => new Core.Economy.MapPoint((int)math.round(at.x), (int)math.round(at.z));
+
+        /// <summary>Why a home has no building of a category: full, or out of reach (<see cref="ServiceCoverageMap.GapAt"/>).</summary>
+        public ServiceGap GapAt(in ServiceSite site, string category) => Map.GapAt(site, category);
 
         static bool TryPoint(ServiceCoverageMap map, int id, out ServicePoint point)
         {
@@ -196,17 +225,61 @@ namespace OpenSquare.Simulation.Services
             return m_Plazas.Count == 0 ? score : math.max(score, Core.Surfaces.PlazaRules.LeisureAt(m_Plazas, home.xz));
         }
 
-        public PlaceRef Shops(float3 home) => m_Fallback.Shops(home);
+        Core.Economy.TripVenues m_Shops;
+        Core.Economy.EconomyWorld m_ShopsEconomy;
+        ulong m_ShopsTick;
+        EntityQuery m_Clock;
+        bool m_HasClock;
 
+        /// <summary>
+        /// The economy's shops, listed once a tick: every household of the month
+        /// asks in the same one. Never kept from one tick to the next, so a
+        /// loaded game reads what the one never saved does.
+        /// </summary>
+        Core.Economy.TripVenues OpenShops()
+        {
+            if (!m_HasClock)
+            {
+                m_Clock = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Core.SimClock>());
+                m_HasClock = true;
+            }
+
+            Core.Economy.EconomyWorld economy = Core.Economy.EconomySession.Current;
+            bool timed = m_Clock.TryGetSingleton(out Core.SimClock clock);
+            if (m_Shops == null || !timed || economy != m_ShopsEconomy || clock.Tick != m_ShopsTick)
+            {
+                m_Shops = Core.Economy.TripVenues.From(economy);
+                m_ShopsEconomy = economy;
+                m_ShopsTick = clock.Tick;
+            }
+
+            return m_Shops;
+        }
+
+        /// <summary>
+        /// The nearest shop open for business within the economy's shopping
+        /// distance: how near it is stands for how dense the place is
+        /// (<see cref="HouseholdOps.CarTarget"/>). With none, home itself with
+        /// the id <see cref="TripDestinations.NoPlace"/>.
+        /// </summary>
+        public PlaceRef Shops(float3 home)
+        {
+            Core.Economy.TripVenues shops = OpenShops();
+            return shops.TryNearest(Core.Economy.VenueKind.Shop, PointOf(home), shops.MaxShopMetres, out Core.Economy.Venue shop)
+                ? new PlaceRef(PlaceKind.Shops, shop.FirmId, new float3(shop.Position.X, 0f, shop.Position.Z))
+                : new PlaceRef(PlaceKind.Shops, TripDestinations.NoPlace, home);
+        }
+
+        /// <summary>The building the home has most leisure from; with none, home itself with the id <see cref="TripDestinations.NoPlace"/>.</summary>
         public PlaceRef Leisure(float3 home) =>
             Map.TryServing(home.x, home.z, ServiceEffects.Leisure, out ServicePoint b)
                 ? new PlaceRef(PlaceKind.Leisure, b.Id, new float3(b.X, 0f, b.Z))
-                : m_Fallback.Leisure(home);
+                : new PlaceRef(PlaceKind.Leisure, TripDestinations.NoPlace, home);
 
         public bool ReligiousServiceNear(float3 home) =>
             Map.Score(home.x, home.z, ServiceEffects.Worship) > 0 || m_Fallback.ReligiousServiceNear(home);
 
-        /// <summary>Whether a school or leisure place came from the stand-in, not from a service building.</summary>
+        /// <summary>Whether a school or leisure place is not one of the city's service buildings (a neighbouring town's school, or an older save's stand-in).</summary>
         public bool IsStandIn(PlaceRef place)
         {
             foreach (ServicePoint b in Map.Points)

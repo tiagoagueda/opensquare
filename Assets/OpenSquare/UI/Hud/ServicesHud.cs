@@ -33,6 +33,7 @@ namespace OpenSquare.UI
         ServiceRegistry m_RegisteredRegistry;
         int m_RegisteredVersion = -1;
         int m_RegisteredAssets = -1;
+        string m_CategoryInHand;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -67,6 +68,12 @@ namespace OpenSquare.UI
             {
                 Register(registry);
             }
+
+            // The coverage map mode comes up with the tool: on the service in hand, until the player picks another picture.
+            string category = m_Tool.IsOn(ServiceTool.Mode.Place) ? m_Tool.Type?.CategoryId : null;
+            if (category == m_CategoryInHand) return;
+            m_CategoryInHand = category;
+            ServiceCoverageOverlay.Pick(category);
         }
 
         void Register(ServiceRegistry registry)

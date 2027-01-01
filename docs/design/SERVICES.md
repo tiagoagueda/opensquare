@@ -16,7 +16,7 @@ Code: `Core/Services` (pure, linked into the .NET tests),
 
 | Piece | Where | What |
 | --- | --- | --- |
-| Service category | `ServiceCategory` | A family (health, education, police). A home is served by at most one building per category. Upkeep is booked per category |
+| Service category | `ServiceCategory` | A family (health, education, police). For each effect a category's buildings have, a home is served by the one that gives it most (#1864). Upkeep is booked per category |
 | Service type | `ServiceType` | One kind of building, as data: category, assets, demand, capacity, staff, upkeep, build cost, range, effects |
 | Registry | `ServiceRegistry.Current` | Every category and type of the running game, filled from the packages when a game starts |
 | Service building | `ServiceBuilding` (ECS) | One building in the city: type, asset, position, open or closed, staffing, load. Persistent id, saved |
@@ -57,7 +57,10 @@ return {
   `secondary_pupils` (15 to 17) and `infants` (those who go to day care).
 - **Effects** are named points, 0 to 100, at full staff and close by. The
   framework reads `quality`, `healthcare`, `school`, `university`,
-  `leisure` and `worship` (`ServiceEffects`); any other name (`safety`,
+  `leisure`, `worship` and `learning` (`ServiceEffects`; `learning`: points
+  added to the quality of the school of the pupils and students living
+  there, and 30 days of experience a point for someone who finishes a
+  training course); any other name (`safety`,
   `fire`, `waste`, `post`...) is kept and can be read by the service that
   needs it (`ServiceCoverageMap.Score`, `ServiceCityLife.Score`).
 - **Attraction** (issue #308, optional): `attraction = { kind = "museum",
@@ -317,7 +320,7 @@ and an upgrade or relocate action.
   of full service a click (`SetServiceLevelCommand`; a level the console set
   between tenths goes to the next tenth first), the staff at work against
   the posts as figures and a bar, the posts open, the month's cost to the
-  city at this level, the share of households served and the mean
+  city at this level, the share served of those it is for and the mean
   emergency response time. The level is city-wide, as the command is; the
   district chips at the top switch the figures (staff, posts, cost,
   coverage, response times) to one district's buildings and homes. The
@@ -329,7 +332,7 @@ and an upgrade or relocate action.
   district coverage (`DistrictComparison`) and the response times
   (`ResponseReport`); it is read only. The rows are rebuilt every second
   while the tab is open (one pass over the service buildings); the share of
-  households served is worked out from every home and kept for 15 seconds.
+  clients served is worked out from every home and kept for 15 seconds.
 - **Not yet**: the base game's services declare no `staff_skills` of
   their own yet (all use the default mix); a new building is counted fully
   staffed until the first month's staffing; the inspector shows the
@@ -340,30 +343,50 @@ and an upgrade or relocate action.
 ## Coverage
 
 At the start of each month, before households take stock,
-`ServiceCoverageMap.Assign` shares capacity out:
+`ServiceCoverageMap.Assign` shares capacity out (#1864):
 
 1. **Sites**: every household's home position (homeless excluded); the
    households at one spot (a residential building) form one site, keyed to
    the decimetre, with their residents, households, pupils and students.
-2. **Category by category** (registry order), each site lists the open
-   buildings in reach for which it has clients, nearest first (ties by
-   building id). Sites are served nearest first (ties by key); each takes
-   the first building with room for **all** its clients of that demand.
-   Room is capacity times staffing.
-3. The result: for each site, the building serving it per category (0 for
-   none), and each building's `Load`.
+2. **Category by category** (registry order) and, within one, **effect by
+   effect** (the strongest in the category first, `quality` last,
+   `green-space` not at all; a category without effects counts as one),
+   each site wants the open building in reach for which it has clients that
+   gives it most of the effect: points times reach times staffing. Ties go
+   to a building it already uses, then the nearest, then the lower id.
+3. **Places**: a building more sites want than it has room for takes the
+   nearest (ties by key), each with **all** its clients of that demand;
+   those turned away ask their next best, and so on until nobody moves.
+   Room is capacity times staffing. A site takes its places in a building
+   once, whatever the number of effects it has from it, and takes places in
+   a second building of a category only when that one gives it more of some
+   effect. So a home beside a playground keeps the big park it can walk to,
+   one in reach of a town hall keeps the library, and while the buildings
+   have room for everyone they reach a new one never lowers any home's
+   score (`CoverageAndPlacesTests`).
+4. The result: for each site, the building serving it per category and
+   effect (0 for none), and each building's `Load`: the clients of the
+   homes that use it. `ServedBy(category)` is the building of the
+   category's main effect, else of any other.
 
-The effect at a place is the sum, over the buildings serving it, of the
-effect's points times the reach's strength there times the building's
-staffing, at most 100. A place that was not a home at the last assignment
+The effect at a place is the sum, over the categories, of the serving
+building's points times the reach's strength there times its staffing, at
+most 100. A place that was not a home at the last assignment
 (a building finished mid-month, an inspector query) gets an estimate: per
-category, the nearest open building in reach, without capacity. A
+category and effect, the best open building in reach, without capacity. A
 building removed or closed mid-month stops serving at once; a new one
 takes clients from the next month.
 
 The assignment is deterministic (fixed orders, integer arithmetic for
 loads and scores) and saved, so a loaded game goes on with the month's
-assignment and gets the same answers.
+assignment and gets the same answers. A save from before #1864
+(`services.buildings` up to version 3) has one building a category: it
+gives a home all its effects, as it did, until the next assignment.
+
+20 000 homes and 300 buildings over a street network take about 4 s of the
+month's work where the former share-out took about 35 s on the same
+machine: the network nodes near each home are looked up once, not once a
+building.
 
 ### Reach: travel time over the networks (#280)
 
@@ -405,31 +428,41 @@ gets the same times; the month's assignment is saved as before.
 ### The coverage map mode
 
 "Service coverage" in the overlay menu (`UI/Hud/ServiceCoverageOverlay.cs`)
-shows one category at a time; the legend's last row moves on to the next.
+shows one category at a time. A row of pictures in the legend picks it (the
+name on mouse-over); it opens on the service of the building in hand, or on
+the one the City problems list says is missing.
 `ServiceCoverageLayer.Paint` fills the derived number layer
 `service-coverage` (32 m cells, 0 to 100): per cell, the best over the
 category's open buildings of reach strength times staffing, asked only
 where a building can reach (`IServiceReachArea`: its walking disc and a
 disc round every node it reaches). It shows catchments before capacity: a
-full school's area still shows. The note gives the share of households
-with a place at a building of the category. Redrawn when the buildings,
+full school's area still shows. The homes the service is for that have no
+place are marked over it (`ServiceCoverageLayer.LeftOut`,
+`UI/Hud/ServiceGapView.cs`): a ring for those in reach of a building that is
+full, a disc for those out of reach of all (`ServiceCoverageMap.GapAt`),
+larger where more people live, with their number in the legend. The note
+gives the share with a place of those the service is for
+(`ServedShares.ShareBp`: pupils for a school, residents for a clinic, so a
+home without children counts for no school), as the Services tab, the
+district comparison and the goals count it. Redrawn when the buildings,
 staffing, roads or category change, at most once a second.
 
 ## Effects on households
 
 `ServiceCityLife` is `CityMarkets.Life` while a city runs. Where the city
 has no building with an effect, or none serves the home, the stand-in
-(`StubCityLife`, an ordinary town) answers, so a city without services
-lives exactly as before:
+(`StubCityLife`, an ordinary town) answers for the quality of life, health
+and worship; for the places people go to it does not (#1863), as its are
+fixed points of the map:
 
 | `ICityLife` | From services | Used by |
 | --- | --- | --- |
 | `QualityOfLife` | Stand-in baseline (50) + 40 % of the `quality` points + 10 % of the `leisure` points (`LeisureEffects.QualityBonus`); less the uncollected deceased near it (#291, "Deathcare") | Satisfaction (`HouseholdRules.Satisfaction`), migration, the building inspector |
 | `HealthcareAccess` | The `healthcare` points, never below the stand-in's 60 (the region's health service), + 15 % of the `leisure` points for an active life (`LeisureEffects.HealthBonus`) | Health over the years (`HouseholdMonthSystem.Health`) |
 | `School(home, university)` | The building with the `school` (`university`) effect serving the home; by level with `ISchoolPlaces.SchoolFor` (below) | Infants' day care, pupils' and students' trips, school quality |
-| `Leisure` | The building with the `leisure` effect serving the home | Leisure trips |
+| `Leisure` | The building that gives the home most `leisure`; home itself (id `TripDestinations.NoPlace`) with none | The household's card; each outing finds its own place (below) |
 | `ReligiousServiceNear` | A `worship` building in reach, or the stand-in's (true) | Satisfaction of religious people |
-| `Shops` | Not a public service: the stand-in's | Shopping trips |
+| `Shops` | The nearest open shop within the economy's shopping distance; home itself (id `NoPlace`) with none | How many cars the household wants; each shopping trip finds its own shop ([PEOPLE.md](../PEOPLE.md), "Where trips go") |
 
 The floors (healthcare 60, worship everywhere) are the stand-in standing
 for what neighbouring towns provide; health (#289, below) keeps the floor:
@@ -453,8 +486,12 @@ with a capacity (residents served at once), all walked to:
 
 What a park does for the homes it serves:
 
-- **Leisure trips** go to it (`ServiceCityLife.Leisure`, as for any
-  `leisure` building), instead of the stand-in's place.
+- **Leisure trips** go to it, as to any open, staffed building with
+  `leisure` points (`LeisurePlaces.TryPick`, #1863): each outing takes the
+  one in reach that is best for its points (15 m of walk a point), its
+  distance and how busy it is that day, with up to 400 m of spread by
+  person. A place has room for 35 outings a day per 100 places, and takes
+  nobody past twice that. With none, a walk near home.
 - **Satisfaction**: its `quality` points (40 %) and 10 % of its `leisure`
   points add to quality of life.
 - **Health**: 15 % of its `leisure` points add to healthcare access, and so
@@ -470,15 +507,14 @@ What a park does for the homes it serves:
   down or the types change. So the heat island, wellbeing and anything else
   reading the layer see parks.
 
-As every category serves a home from one building, a home is served by the
-nearest park with room, of whatever size; a home next to a playground and
-in reach of a town park gets the playground. Not yet: separate catchments
+A home has the park with room that gives it most, effect by effect; a
+playground next door takes nothing away from the town park in reach. Two
+parks do not add up. Not yet: separate catchments
 for children's playgrounds (an `infants` or `pupils` demand would make a
 playground serve only families with children, but then those families
 would not be served by a park as well); the park trees drawn into the
 models count as green space, not as tree cover; parks hire no gardeners
-from the job market (as for every service); people do not choose between
-several parks in reach, nor crowd one beyond its capacity.
+from the job market (as for every service).
 
 ## Education: day care, primary and secondary schools (#292)
 
@@ -508,12 +544,17 @@ demand). The pure rules are `Core/Services/Schooling.cs`:
   `pupils` takes both pupil levels, so a combined school still works) and
   which has the `school` effect (`university` for students). With none (no
   school of that level in reach, or all full: a building is never filled
-  past its places) the child goes to the stand-in's place, the neighbouring
-  towns' schools, with longer trips. An infant without day care goes to the
-  stand-in's school place, as before #292.
+  past its places) the child goes to school in a neighbouring
+  town (#1863): `PlaceKind.Outside`, at the road or railway out of the map
+  nearest home that carries people (`EconomyWorld.TryWayOut`, as those who
+  work outside), and so does an infant without day care. On a map with no
+  way out there is no place at all (`PlaceRef.None`).
 - **Quality** (`Schooling.PlaceQuality`): a city school's `school` points
   times its staffing (a budget cut that leaves it short of staff teaches
-  worse); a place elsewhere counts `Schooling.StandInQuality` (50).
+  worse), but never less than a place elsewhere, which counts
+  `Schooling.StandInQuality` (50): an open, staffed school is never worse
+  than none (`Schooling.CityPlaceQuality`, #1869). A library near home adds
+  its `learning` points to either.
   Distance does not change the teaching, only the trip.
 - **Private schools** (#1869): pupils of a household enrolled at one
   (docs/ECONOMY.md, "Private services") go to that firm and take no city
@@ -560,8 +601,9 @@ a public university's running costs. The pure rules are
   nearest building with room for all the students of a home, else the next
   (`ServiceCoverageMap.Assign`). `HouseholdOps.UsePlaces` gives each student
   that building (`ISchoolPlaces.SchoolFor` with `SchoolLevel.University`),
-  or the stand-in's university elsewhere when the city has none or all are
-  full.
+  or one in a neighbouring town when the city has none or all are full (the
+  road or railway out of the map nearest home; no place at all on a map
+  with no way out).
 - **Study quality**: every month a student counts their place's quality
   (`university` points times staffing; 50 elsewhere) into the same running
   mean as pupils (`Person.SchoolMonths`, `Person.SchoolQuality`, restarted
@@ -836,14 +878,33 @@ All drive (catchment by road), and their cars are `core.europe-vehicles/police-c
   given up (`Unanswered`). At the faster paces a car is called to one
   incident in `SimClock.TripSampleEvery` (counted, not drawn: every so-many-th),
   which stands for those since the last: all are counted answered or not,
-  with its response time, and its arrests are the chance times how many (#1862). No police building with cars: no incidents are
-  drawn. Crime or a mod may report incidents of its own with
-  `PoliceDepartment.Report`.
+  with its response time, and its arrests are the chance times how many (#1862).
+  The call keeps the place and severity of each of them (`PoliceIncident.PlaceOf`),
+  so what follows from a crime happens once, where the crime was. No police
+  building with cars: nobody is called, and every incident drawn counts as
+  unanswered at once (#1867). Crime or a mod may report incidents of its own
+  with `PoliceDepartment.Report`.
+- **What they leave behind** (#1867): each arrest lowers crime within 300 m
+  for some months, each unanswered incident raises it for one or two
+  (the `crime-arrests` and `crime-missed` layers, docs/design/LAYERS.md
+  "Crime").
+- **Victims** (#1867): each serious incident takes money from a household
+  within 150 m, or, for 40 % of them near a shop or a restaurant, from its
+  takings: 400 € and 800 € times a half to one and a half, never more than
+  they have. A violent one hurts somebody of a household near, an emergency
+  for the health service ("Health" above), in as many cases as the harm
+  below. The harm is 30 % when the car is there within a minute, rises
+  straight to 100 % at ten minutes, and is 100 % when nobody comes
+  (`PoliceRules.HarmPercent`). It is applied at the start of the next day
+  (`PoliceSystem.ApplyHarms`), each crime once.
+- **Road crashes** with people hurt call the police too, by a kind of their
+  own (`police.crash`, `PoliceDepartment.ReportCrash`, #1867): blue lights
+  and presence, but no crime, so no arrest, no victim and no missed call.
 - **Arrests.** When the car gets there the incident ends in an arrest with
   a chance of 70 % within a minute, falling straight to 10 % at ten
   minutes. Each arrest raises `PoliceDepartment.Arrested` (a
   `PoliceArrest`: incident, place, severity, building, tick, how many) and is filed
-  with the courts, a case for each of them (`JusticeStore.FileCases`, #286), at
+  with the courts, a case for each of them (`JusticeStore.FileArrests`, #286), at
   the end of the tick it was made.
 - **Patrols** (`PoliceDepartment.PlanPatrols`): every 30 s of the movement
   clock, while no police call waits for a car (one no road leads to aside,
@@ -867,11 +928,18 @@ All drive (catchment by road), and their cars are `core.europe-vehicles/police-c
   and `services.level` (#282, docs/GOVERNANCE.md). The base types are one
   police for all three rulesets: a separate state-run category
   (`police.state`, built in god mode) with the municipal police only
-  allowed to keep order and not answer crime calls is left for later.
+  allowed to keep order and not answer crime calls is left for later. Until
+  then the state's police count as 30 safety points everywhere
+  (`Crime.StatePoliceSafety`, #1867), at no cost to the city, and see to
+  every incident no car of the city comes to, in some five minutes
+  (`PoliceRules.StateResponseSeconds`, counted in `StateAnswered`): no missed
+  call, part of the harm, and no arrest in the city's figures.
 - **Saved** in `services.police` (docs/SAVES.md): the totals, the hour last
-  drawn, the open incidents and the arrests not yet filed; their calls
+  drawn, the open incidents, the harm not yet applied and the arrests not
+  yet filed; their calls
   are in `services.dispatch`. Stats: `PoliceDepartment.Stats` (incidents,
-  answered, arrests, unanswered, patrols, mean response).
+  answered, arrests, unanswered, patrols, crashes, victims and their losses,
+  mean response).
 
 Code: `Core/Services/Policing.cs` (pure), `Simulation/Services/PoliceSystem.cs`.
 Tests: `PoliceTests` (pure), `PoliceServiceContentTests` (Unity).
@@ -990,9 +1058,8 @@ has, so coverage never assigns them; they have no effects on homes.
 **The path from arrest to sentence** (`JusticeLedger`, pure, monthly):
 
 1. **Filed.** Cases enter the courts' backlog through
-   `JusticeStore.FileCases(em, n)`: the police file one per arrest (#285,
-   above); crime (#287) or a mod may file offences brought to court the
-   same way. Every month the rest of the justice system (the state's police,
+   `JusticeStore.FileCases(em, n)`: crime (#287) or a mod may file offences
+   brought to court. Every month the rest of the justice system (the state's police,
    private complaints) files a baseline of 3 cases per 10 000 residents
    (remainders carried, so small towns get theirs too).
 2. **Heard.** At the start of each month (`JusticeMonthSystem`, right after
@@ -1000,30 +1067,44 @@ has, so coverage never assigns them; they have no effects on homes.
    capacity: each open courthouse's capacity times its staffing. A city
    with **no** courthouse (the usual case where the state runs them) sends
    its cases to the district court elsewhere, which hears 4 a month per
-   10 000 residents (at least 1); one whose courts are closed or unstaffed
+   10 000 residents (at least 1) and never less than a third of those
+   waiting (#1867); one whose courts are closed or unstaffed
    hears none, and the backlog grows.
+   **Arrests** by the city's police come by `JusticeStore.FileArrests` (#285,
+   above) and never wait (#1867): the city's courts hear them with the room
+   the other cases leave that month, the courts elsewhere hear the rest
+   (`JusticeMonth.HeardElsewhere`).
 3. **Sentenced.** 20 % of the cases heard end in prison; the rest are
    acquittals, fines and suspended sentences. Sentences are 6, 12, 24 and
-   60 months (40, 30, 20 and 10 % of them; the rounding goes to the short).
+   60 months (40, 30, 20 and 10 % of them; what rounding leaves each length
+   short of is carried over, so a small town gives long ones too, #1867).
 4. **Imprisoned.** Prisoners whose sentence is over go free first; the new
    ones then take places up to 150 % of the prisons' places (each open
    prison's capacity times its staffing; with no prison in the city, the
-   state's elsewhere: 12 places per 10 000 residents, at least 10). Beyond
-   that their sentences are suspended.
+   state's elsewhere: 12 places per 10 000 residents, at least 10, and as
+   many more as there are prisoners, #1867). Beyond
+   that their sentences are suspended. Those of arrests take the places the
+   others leave, up to 100 %, and the state's prisons hold the rest.
 
 **Deterrence** (`JusticeStore.Deterrence(em)`, `JusticeLedger.Deterrence`),
 0 to 100, reckoned every month: 100 less
 - 6 points per month of backlog beyond three months (the backlog over the
   courts' monthly capacity), at most 50;
 - 1 point per 2 % of prison occupancy over 100 %, at most 25;
-- up to 25 points for the share of the month's prison sentences suspended.
+- up to 25 points for the share of the month's prison sentences suspended;
+- 5 points in a city without a courthouse (#1867).
+
+Arrests count in none of these: with the two reckoned apart, police that
+make more arrests never cost deterrence, whatever courts the city has.
+Before #1867 they filled courts of a fixed size, and a station raised crime
+in every street it did not cover.
 
 **For crime (#287):** read `JusticeStore.Deterrence(em)` each month; 100 is
-a justice system that works (no change to crime), lower is more crime. That
-and `FileCases` are the whole interface.
+a justice system that works (no change to crime), lower is more crime. That,
+`FileCases` and `FileArrests` are the whole interface.
 
 The courts' and prisons' `Load` is the month's cases heard and the
-prisoners held, shared between the city's buildings by their room; the
+prisoners held in the city, shared between the city's buildings by their room; the
 building inspector shows it, the backlog in months, the occupancy and the
 deterrence.
 
@@ -1486,7 +1567,9 @@ Hearses are `vehicles` of kind `car` (the `hearse` model), 20 minutes on site.
 - **Deaths.** `LifeCycleSystem` keeps the day's deaths with their home
   (`LifeEvent.Home`, `LifeCycleSystem.DeathsToday`); `DeathcareSystem`, right
   after it each day (and before households take stock), hands them to the
-  ledger (`Died`). A city with no cemetery or crematorium at all leaves its
+  ledger (`Died`). Deaths in hospital, of a disease, in a disaster or a crash
+  are handed over where they are counted (`HouseholdLosses.Die`, #1866), so
+  each is told once. A city with no cemetery or crematorium at all leaves its
   dead to the region's undertakers at once (`Stats.Elsewhere`), as before.
   The city pays them € 1 200 a body, whenever they take one, on the budget line
   `undertakers:region` (#1867).
@@ -1758,8 +1841,7 @@ worked out each morning from saved state (`DiseaseSession.IllToday`), not
 saved. **Not yet:** no UI panel, map mode or info view for disease (the
 console only); the campaign costs nothing; the vaccine is for flu only;
 contacts at work and school mix the whole city alike, not by workplace or
-school; the homeless have no emergencies (as #289); disease deaths are not
-collected by the hearses (#291 collects the life table's); absences take
+school; the homeless have no emergencies (as #289); absences take
 the trips away but the economy does not yet lose the day's work; no
 heat-related illness beyond #289's emergencies.
 
@@ -2085,7 +2167,7 @@ each is the municipality's (a category the ruleset does not name is).
 | Service | Model | Serves | Effects |
 | --- | --- | --- | --- |
 | `civic.town_hall`, the municipality's seat | `core.europe-city/town-hall` | the whole town (20 km, 30 min drive), 120 staff | quality 3 |
-| `civic.library` | `core.europe-city/public-library` | 20 000 residents within 15 min walk, 18 staff | leisure 30, quality 3 |
+| `civic.library` | `core.europe-city/public-library` | 20 000 residents within 15 min walk, 18 staff | leisure 30, quality 3, learning 5 |
 | `sports.pool` Swimming pool (#890), category `sports` (declared again here as in `core.europe-landmarks`' sports.lua) | `core.europe-services/swimming-pool` | 8 000 residents within 12 min drive, 28 staff, upkeep 120 000, build 7 000 000 | leisure 40, quality 4 |
 | `social_care.care_home` | `core.europe-services/care-home` | 15 000 residents within 12 min drive, 75 staff | healthcare 15, quality 3 |
 | `worship.church`, `.chapel`, `.mosque`, `.synagogue` | `modern-church`, `small-chapel`, `mosque`, `synagogue` | 1 500 to 6 000 residents within a walk, 1 to 6 staff | worship 60 to 70, quality 2 |

@@ -189,6 +189,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\HigherEducationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServiceToolTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoveragePreviewTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CoverageAndPlacesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PickChoiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeasureMathTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EscLadderTests.cs" />
@@ -550,6 +551,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ShippingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BoatSpacingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DevelopmentDemandTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TownGrowthTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SkyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WorldClimateTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RiverRegimeTests.cs" />

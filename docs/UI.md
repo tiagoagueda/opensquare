@@ -1583,7 +1583,7 @@ district included) side by side.
 | Happiness | the households' average satisfaction, 0 to 100 |
 | Crime | the crime index where residents live, a resident each, 0 to 100 |
 | Land value | the average of the land-value layer at its buildings (those on building land) |
-| Service coverage | the share of households served, averaged over the service categories that reach any home in the city; the tooltip lists each |
+| Service coverage | the share with a place of those each service is for (pupils for a school, residents for a clinic), averaged over the service categories that reach any home in the city; the tooltip lists each |
 
 A heading sorts by its column, best first (most residents, least crime), with
 districts that have no figure last. The best and worst district of each

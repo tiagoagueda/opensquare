@@ -76,7 +76,8 @@ namespace OpenSquare.Simulation.People
 
         /// <summary>
         /// Cars the household wants now (see <see cref="CarOwnership.Target"/>):
-        /// by its income, adults and children, and how near its shops are.
+        /// by its income, adults and children, and how near the nearest open
+        /// shop is (none in reach counts as sparse, #1863).
         /// </summary>
         public static int CarTarget(in Household household, NativeArray<Person> members, int today)
         {
@@ -87,7 +88,7 @@ namespace OpenSquare.Simulation.People
                 if (HouseholdRules.IsAdult(members[i], today)) adults++;
             }
 
-            int shopsMetres = household.Shops.IsSet ? (int)math.distance(household.HomePosition.xz, household.Shops.Position.xz) : -1;
+            int shopsMetres = household.Shops.IsSet && household.Shops.Id != TripDestinations.NoPlace ? (int)math.distance(household.HomePosition.xz, household.Shops.Position.xz) : -1;
             int target = CarOwnership.Target(household.MonthlyIncomeCents, adults, members.Length - adults, CarOwnership.DensityFrom(shopsMetres), CarOwnership.HouseholdSeed(household.Id));
             // Shared cars near home (#424): some households keep one car fewer.
             return Core.Transit.CarShareOwnership.TargetAt(target, household.HomePosition.x, household.HomePosition.z, CarOwnership.HouseholdSeed(household.Id));
@@ -282,7 +283,7 @@ namespace OpenSquare.Simulation.People
         {
             Household h = em.GetComponentData<Household>(e);
             if (!h.IsHomeless) DisplacementLog.Record(em, Today(em, h.MovedInDay), h.HomePosition, DisplacementKind.LostHome); // issue #754
-            // A home it owned goes with the building; its value and mortgage are settled outside the city (issue #275).
+            // A home it owned goes with the building. Whoever pulled it down has paid for it by now (OwnerPayments, #1792 and #1866); a fire or a disaster pays nothing (#1857).
             Zoning.HomeSalesOps.EndDeed(ref h, Core.Zoning.HomeTenure.Tenant);
             h.HomeId = -1;
             h.HomeBuilding = Entity.Null;
@@ -375,7 +376,7 @@ namespace OpenSquare.Simulation.People
         }
 
         /// <summary>Today's day number from the clock, or <paramref name="fallback"/> in a world without one.</summary>
-        static int Today(EntityManager em, int fallback)
+        internal static int Today(EntityManager em, int fallback)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             return query.CalculateEntityCount() == 1 ? (int)query.GetSingleton<SimClock>().DayNumber : fallback;

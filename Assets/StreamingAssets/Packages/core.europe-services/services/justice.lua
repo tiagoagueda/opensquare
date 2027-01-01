@@ -3,9 +3,9 @@
 --
 -- They serve the whole city, not the homes around them: a courthouse's
 -- capacity is the cases it hears a month (demand "cases"), a prison's its
--- places (demand "inmates"), both times their staffing. Cases filed by the
--- police and the rest of the justice system wait in the courts' backlog; a
--- share of the cases heard end in prison sentences, which fill the prisons'
+-- places (demand "inmates"), both times their staffing. Cases wait in the
+-- courts' backlog; arrests by the city's police are heard at once, elsewhere
+-- when the courts here have no room (#1867); a share of the cases heard end in prison sentences, which fill the prisons'
 -- places. A long backlog and overcrowded prisons lower deterrence, which
 -- crime reads. A city without a courthouse (or prison) sends its cases (or
 -- prisoners) to the state's elsewhere.

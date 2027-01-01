@@ -22,28 +22,85 @@ namespace OpenSquare.Core.People
 
         public static bool IsAdult(in Person p, int today) => Demography.AgeOn(p.BirthDay, today) >= Demography.AdultAge;
 
+        /// <summary>
+        /// The kind of household by its members' roles (issue #1866): a son or
+        /// daughter who has grown up is still the family's child, so a couple
+        /// with a 19-year-old is a couple with children.
+        /// </summary>
         public static HouseholdKind Classify(NativeArray<Person> members, int today)
         {
-            int adults = 0, children = 0;
-            bool partner = false;
+            if (members.Length == 1 && IsAdult(members[0], today)) return HouseholdKind.Single;
+            int parents = 0, children = 0, others = 0;
+            for (int i = 0; i < members.Length; i++)
+            {
+                switch (members[i].Role)
+                {
+                    case HouseholdRole.Head:
+                    case HouseholdRole.Partner: parents++; break;
+                    case HouseholdRole.Child: children++; break;
+                    default: others++; break;
+                }
+            }
+
+            if (others > 0 || parents == 0 || parents > 2) return HouseholdKind.Other;
+            if (parents == 2) return children > 0 ? HouseholdKind.CoupleWithChildren : HouseholdKind.Couple;
+            return children > 0 ? HouseholdKind.SingleParent : HouseholdKind.Single;
+        }
+
+        /// <summary>
+        /// Makes sure a grown-up heads the household (issue #1866), after a
+        /// death or a separation: the head if there is one, else the partner,
+        /// else the oldest other adult, else the oldest grown-up child. False
+        /// when no adult is left, only children (or nobody).
+        /// </summary>
+        public static bool EnsureHead(NativeArray<Person> members, int today)
+        {
+            int best = -1, bestRank = int.MaxValue;
             for (int i = 0; i < members.Length; i++)
             {
                 Person p = members[i];
-                if (p.Role == HouseholdRole.Partner) partner = true;
-                if (p.Role == HouseholdRole.Child && !IsAdult(p, today)) children++;
-                else adults++;
+                if (!IsAdult(p, today)) continue;
+                int rank = p.Role == HouseholdRole.Head ? 0 : p.Role == HouseholdRole.Partner ? 1 : p.Role == HouseholdRole.Other ? 2 : 3;
+                if (best >= 0)
+                {
+                    Person b = members[best];
+                    bool older = p.BirthDay < b.BirthDay || (p.BirthDay == b.BirthDay && p.Id < b.Id);
+                    if (rank > bestRank || (rank == bestRank && !older)) continue;
+                }
+
+                best = i;
+                bestRank = rank;
             }
 
-            if (adults == 1 && children == 0) return HouseholdKind.Single;
-            if (partner && adults == 2) return children > 0 ? HouseholdKind.CoupleWithChildren : HouseholdKind.Couple;
-            if (!partner && adults == 1 && children > 0) return HouseholdKind.SingleParent;
-            return HouseholdKind.Other;
+            if (best < 0) return false;
+            if (bestRank > 0)
+            {
+                Person head = members[best];
+                head.Role = HouseholdRole.Head;
+                members[best] = head;
+            }
+
+            return true;
         }
 
         /// <summary>Bedrooms a household wants: one for the couple or each other adult, one per two children.</summary>
         public static int BedroomsNeeded(NativeArray<Person> members, int today)
         {
-            int adultRooms = 0, children = 0;
+            CountRooms(members, today, out int adultRooms, out int children);
+            return math.clamp(adultRooms + (children + 1) / 2, 1, 4);
+        }
+
+        /// <summary>How many more children a home of this many bedrooms has beds for, two to a room, with these people in it.</summary>
+        public static int SpareBeds(NativeArray<Person> members, int today, int bedrooms)
+        {
+            CountRooms(members, today, out int adultRooms, out int children);
+            return math.max(0, (bedrooms - adultRooms) * 2 - children);
+        }
+
+        static void CountRooms(NativeArray<Person> members, int today, out int adultRooms, out int children)
+        {
+            adultRooms = 0;
+            children = 0;
             bool couple = false;
             for (int i = 0; i < members.Length; i++)
             {
@@ -54,7 +111,6 @@ namespace OpenSquare.Core.People
             }
 
             if (couple && adultRooms == 0) adultRooms = 1;
-            return math.clamp(adultRooms + (children + 1) / 2, 1, 4);
         }
 
         /// <summary>Income the household can count on: wages, pensions, benefits, or what its skills would earn here.</summary>

@@ -263,6 +263,13 @@ namespace OpenSquare.Core.People
         /// <summary>The mortgage's monthly instalment, cents (0 once paid off).</summary>
         public int MortgagePaymentCents;
 
+        /// <summary>
+        /// Somebody of the household died, moved out or separated since the last
+        /// monthly step (issue #1866): who is left does not pair up this month.
+        /// The monthly step clears it.
+        /// </summary>
+        public bool LostMember;
+
         /// <summary>Housed, sleeping rough or sheltered (issue #268).</summary>
         public readonly Homelessness.State HomelessState => Homelessness.Of(IsHomeless, Sheltered);
 

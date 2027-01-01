@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using OpenSquare.Core;
+using OpenSquare.Core.People;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Terrain.Layers;
 
@@ -331,6 +332,211 @@ namespace OpenSquare.Tests
             foreach (PoliceIncident i in old.Open) Assert.That(i.Weight, Is.EqualTo(1));
             old.Reconcile(new ServiceDispatcher());
             Assert.That(old.Stats.Unanswered, Is.EqualTo(5), "the four before, and the open one");
+        }
+
+        static double Sum(NumberLayer layer)
+        {
+            double sum = 0;
+            for (int j = 0; j < layer.CellsZ; j++)
+            {
+                for (int i = 0; i < layer.CellsX; i++) sum += layer.Get(i, j);
+            }
+
+            return sum;
+        }
+
+        /// <summary>A police force over a city of even crime 40, run for some game hours with a pace's weight; without cars when <paramref name="cars"/> is 0.</summary>
+        static PoliceDepartment Patrolled(int weight, int hours, int secondsPerDay, int cars, out NumberLayerSet set, out int serious, out double unit)
+        {
+            ServiceRegistry r = Registry(System.Math.Max(1, cars));
+            var d = new ServiceDispatcher();
+            var police = new PoliceDepartment { Seed = 4 };
+            police.Attach(d);
+            d.SetBuildings(cars > 0 ? new[] { Station(r, 1, 2000f, 2000f) } : new ServicePoint[0], r);
+            NumberLayer crime = CrimeLayer(out set);
+            crime.Splat(2000f, 2000f, 900f, 40f, NumberFalloff.Flat, NumberCombine.Replace);
+            NumberLayer one = Crime.ResponseLayer(set, "one");
+            Crime.Mark(one, 2000f, 2000f, 1f);
+            unit = Sum(one);
+            police.ArrestsMade = Crime.ResponseLayer(set, Crime.ArrestsLayer);
+            police.MissedCalls = Crime.ResponseLayer(set, Crime.MissedLayer);
+            police.RollIncidents(d, crime, 0, 0, weight, cars > 0);
+            serious = 0;
+            for (int h = 1; h <= hours; h++)
+            {
+                ulong tick = (ulong)h * (ulong)secondsPerDay * Second / 24;
+                police.RollIncidents(d, crime, h, tick, weight, cars > 0);
+                foreach ((float _, float _, IncidentSeverity severity) in PoliceDepartment.Draw(crime, 4, h)) serious += severity >= IncidentSeverity.Serious ? 1 : 0;
+                for (ulong t = tick; t < tick + (ulong)secondsPerDay * Second / 24; t += Second) d.Update(t, null);
+            }
+
+            return police;
+        }
+
+        [TestCase(1, 3600)]
+        [TestCase(7, 514)]
+        [TestCase(30, 120)]
+        public void EachArrestAndEachVictimCountsOnceAtEveryPace(int weight, int secondsPerDay)
+        {
+            PoliceDepartment police = Patrolled(weight, 480, secondsPerDay, 6, out NumberLayerSet set, out int serious, out double unit);
+            Assert.That(police.Stats.Unanswered, Is.Zero);
+            Assert.That(police.Stats.Arrests, Is.GreaterThan(50));
+            Assert.That(Sum(set.Get(Crime.ArrestsLayer)), Is.EqualTo(police.Stats.Arrests * Crime.ArrestPoints * unit).Within(4).Percent);
+            Assert.That(set.Get(Crime.MissedLayer).IsEmpty, Is.True);
+            int open = 0, late = police.Stats.Incidents - police.Stats.Answered;
+            foreach (PoliceIncident i in police.Open) open += i.Weight;
+            Assert.That(late, Is.EqualTo(open));
+            Assert.That(police.HarmCount, Is.InRange(serious - open - weight, serious), "a victim for each serious crime, whatever a call stands for");
+            foreach (CrimeHarm harm in police.TakeHarms())
+            {
+                Assert.That(harm.Place.Severity, Is.GreaterThanOrEqualTo(IncidentSeverity.Serious));
+                Assert.That(harm.Percent, Is.LessThan(100), "the police came in time to spare some of it");
+            }
+
+            Assert.That(police.HarmCount, Is.Zero, "given once");
+        }
+
+        [Test]
+        public void WhereTheStateRunsThePoliceItsOwnSeeToWhatTheCityMisses()
+        {
+            ServiceRegistry r = Registry();
+            var d = new ServiceDispatcher();
+            NumberLayer missed = Crime.ResponseLayer(new NumberLayerSet(0f, 0f, 1024f, 1024f, 8f), Crime.MissedLayer);
+            var police = new PoliceDepartment { StateOnDuty = () => true, MissedCalls = missed };
+            police.Attach(d);
+            d.SetBuildings(new ServicePoint[0], r);
+            police.Report(d, 500f, 500f, IncidentSeverity.Serious, 0, 3);
+            d.Update(1, null);
+            Assert.That((police.Stats.StateAnswered, police.Stats.Unanswered), Is.EqualTo((3, 0)));
+            Assert.That(missed.IsEmpty, Is.True, "no missed call, so no more crime");
+            var ms = new MemoryStream();
+            using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) police.Write(w);
+            var copy = new PoliceDepartment();
+            ms.Position = 0;
+            using (var rd = new BinaryReader(ms)) copy.Read(rd);
+            Assert.That(copy.Stats.StateAnswered, Is.EqualTo(3));
+            List<CrimeHarm> harms = police.TakeHarms();
+            Assert.That(harms.Count, Is.EqualTo(3));
+            foreach (CrimeHarm harm in harms) Assert.That(harm.Percent, Is.InRange(PoliceRules.FastHarmPercent + 1, 99), "they come, but later");
+        }
+
+        [Test]
+        public void WithoutPoliceEveryCrimeIsCountedMissedAndDoneInFull()
+        {
+            PoliceDepartment police = Patrolled(30, 240, 120, 0, out NumberLayerSet set, out int serious, out double unit);
+            Assert.That(police.Stats.Incidents, Is.GreaterThan(50));
+            Assert.That(police.Stats.Unanswered, Is.EqualTo(police.Stats.Incidents));
+            Assert.That(police.OpenCount, Is.Zero);
+            Assert.That(Sum(set.Get(Crime.MissedLayer)), Is.EqualTo(police.Stats.Incidents * Crime.MissedPoints * unit).Within(4).Percent);
+            Assert.That(set.Get(Crime.ArrestsLayer).IsEmpty, Is.True);
+            Assert.That(police.HarmCount, Is.EqualTo(serious));
+            foreach (CrimeHarm harm in police.TakeHarms()) Assert.That(harm.Percent, Is.EqualTo(100));
+        }
+
+        [Test]
+        public void HarmIsLessTheSoonerThePoliceComeAndNeverMoreThanOnce()
+        {
+            Assert.That(PoliceRules.HarmPercent(10), Is.EqualTo(PoliceRules.FastHarmPercent));
+            Assert.That(PoliceRules.HarmPercent(200), Is.LessThan(PoliceRules.HarmPercent(400)));
+            Assert.That(PoliceRules.HarmPercent(PoliceRules.SlowResponseSeconds), Is.EqualTo(100));
+
+            var place = new CrimePlace(0f, 0f, IncidentSeverity.Serious);
+            for (ulong k = 0; k < 200; k++)
+            {
+                ulong draw = PoliceRules.Hash(k);
+                long soon = new CrimeHarm(place, 30, draw).Loss(1_000), late = new CrimeHarm(place, 100, draw).Loss(1_000);
+                Assert.That(late, Is.InRange(500, 1_500));
+                Assert.That(soon, Is.EqualTo(late * 30 / 100));
+                var violent = new CrimePlace(0f, 0f, IncidentSeverity.Violent);
+                Assert.That(new CrimeHarm(violent, 100, draw).Hurts, Is.True);
+                Assert.That(new CrimeHarm(violent, 100, draw).AtFirm, Is.False);
+                Assert.That(new CrimeHarm(place, 100, draw).Hurts, Is.False, "a burglary hurts nobody");
+            }
+        }
+
+        [Test]
+        public void VictimsAreThoseNearTheCrime()
+        {
+            var map = new VictimMap();
+            map.Add(3, -10f, -10f);
+            map.Add(7, 100f, 0f);
+            map.Add(9, 400f, 0f);
+            var seen = new HashSet<int>();
+            for (ulong k = 0; k < 40; k++) seen.Add(map.Pick(0f, 0f, PoliceRules.Hash(k)));
+            Assert.That(seen, Is.EquivalentTo(new[] { 3, 7 }));
+            Assert.That(map.Pick(-400f, 0f, 1), Is.EqualTo(-1));
+            Assert.That(map.Pick(0f, 0f, 12345), Is.EqualTo(map.Pick(0f, 0f, 12345)));
+        }
+
+        [Test]
+        public void ARoadCrashBringsThePoliceAndNoArrest()
+        {
+            ServiceRegistry r = Registry(cars: 2);
+            var d = new ServiceDispatcher();
+            var police = new PoliceDepartment { Seed = 11 };
+            police.Attach(d);
+            int arrests = 0;
+            police.Arrested += a => arrests++;
+            d.SetBuildings(new[] { Station(r, 5, 0f, 0f) }, r);
+            ulong tick = 0;
+            for (int k = 0; k < 40; k++)
+            {
+                ServiceJob job = d.Job(police.ReportCrash(d, 50f, 0f, tick));
+                Assert.That(job.Call.Emergency && job.Call.Kind == PoliceRules.CrashKind, Is.True);
+                Run(d, tick, tick + 90 * Second);
+                tick += 90 * Second + 1;
+            }
+
+            Assert.That(police.Stats.Crashes, Is.EqualTo(40));
+            Assert.That(arrests + police.Stats.Incidents + police.Stats.Answered + police.HarmCount, Is.Zero, "no crime");
+            d.SetBuildings(new ServicePoint[0], r);
+            police.ReportCrash(d, 50f, 0f, tick);
+            d.Update(tick, null);
+            Assert.That(police.Stats.Unanswered, Is.Zero, "nor a crime missed");
+        }
+
+        [Test]
+        public void ACallThatStandsForSeveralIsSavedWithEachOfThemAndTheHarmDone()
+        {
+            ServiceRegistry r = Registry();
+            var d = new ServiceDispatcher();
+            var police = new PoliceDepartment { Seed = 3 };
+            police.Attach(d);
+            d.SetBuildings(new[] { Station(r, 1, 1000f, 1000f) }, r);
+            NumberLayer crime = CrimeLayer(out NumberLayerSet set);
+            crime.Splat(1000f, 1000f, 900f, 100f, NumberFalloff.Flat, NumberCombine.Replace);
+            police.RollIncidents(d, crime, 0, 0, 1);
+            int hour = 0;
+            while (police.HarmCount == 0) police.RollIncidents(d, crime, ++hour, 0, 1, cars: false);
+            while (police.OpenCount == 0) police.RollIncidents(d, crime, ++hour, 0, 20);
+            police.RollIncidents(d, crime, ++hour, 0, 1_000);
+
+            var ms = new MemoryStream();
+            police.Write(new BinaryWriter(ms));
+            byte[] before = ms.ToArray();
+            ms.Position = 0;
+            var copy = new PoliceDepartment { Seed = 3 };
+            copy.Read(new BinaryReader(ms));
+            Assert.That(ms.Position, Is.EqualTo(ms.Length));
+            ms = new MemoryStream();
+            copy.Write(new BinaryWriter(ms));
+            Assert.That(ms.ToArray(), Is.EqualTo(before));
+            PoliceIncident open = new List<PoliceIncident>(copy.Open)[0];
+            Assert.That(open.Weight, Is.EqualTo(20));
+            var places = new HashSet<(float, float)>();
+            for (int k = 0; k < open.Weight; k++) places.Add((open.PlaceOf(k).X, open.PlaceOf(k).Z));
+            Assert.That(places.Count, Is.GreaterThan(10), "each where it happened");
+
+            // Both go on the same.
+            copy.Attach(new ServiceDispatcher());
+            police.MissedCalls = Crime.ResponseLayer(set, "a");
+            copy.MissedCalls = Crime.ResponseLayer(set, "b");
+            police.RollIncidents(d, crime, ++hour, 0, 1, cars: false);
+            copy.RollIncidents(new ServiceDispatcher(), crime, hour, 0, 1, cars: false);
+            Assert.That(Sum(copy.MissedCalls), Is.EqualTo(Sum(police.MissedCalls)).And.GreaterThan(0));
+            List<CrimeHarm> a = police.TakeHarms(), b = copy.TakeHarms();
+            Assert.That(b.Count, Is.EqualTo(a.Count));
+            for (int k = 0; k < a.Count; k++) Assert.That((b[k].Draw, b[k].Percent, b[k].Place.X), Is.EqualTo((a[k].Draw, a[k].Percent, a[k].Place.X)));
         }
 
         [Test]

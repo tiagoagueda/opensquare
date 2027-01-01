@@ -129,15 +129,29 @@ namespace OpenSquare.Tests
         public void MissingServicesAreNamedByTheService()
         {
             var tally = new CityProblemTally();
-            tally.AddUnserved("Fire", 30, 1, 0, 1);
-            tally.AddUnserved("Police", 10, 1, 0, 1);
-            tally.AddUnserved("Fire", 20, 5, 0, 5);
-            tally.AddUnserved("Fire", 0, 9, 0, 9);
+            tally.AddUnserved("Fire", 30, 1, 0, 1, "fire");
+            tally.AddUnserved("Police", 10, 1, 0, 1, "police");
+            tally.AddUnserved("Fire", 20, 5, 0, 5, "fire");
+            tally.AddUnserved("Fire", 0, 9, 0, 9, "fire");
             CityProblem p = tally.Worst().Single();
             Assert.That(p.Kind, Is.EqualTo(CityProblemKind.MissingService));
-            Assert.That(p.People, Is.EqualTo(60));
+            Assert.That(p.People, Is.EqualTo(50), "those who lack both are counted once (#1864)");
+            Assert.That(p.Places, Is.EqualTo(2));
             Assert.That(p.Reason, Is.EqualTo("Fire"), "the commonest by people");
+            Assert.That(p.ServiceId, Is.EqualTo("fire"), "what the map mode opens on");
             Assert.That(p.LensId, Is.EqualTo("services"));
+        }
+
+        [Test]
+        public void AHomeWithoutSeveralServicesCountsTheMostPeopleWhoMissOne()
+        {
+            var tally = new CityProblemTally();
+            tally.AddUnserved("Schools", 2, 1, 0, 1, "education.primary");
+            tally.AddUnserved("Police", 10, 1, 0, 1, "police");
+            tally.AddUnserved("Fire", 10, 1, 0, 1, "fire");
+            CityProblem p = tally.Worst().Single();
+            Assert.That((p.People, p.Places), Is.EqualTo((10, 1)));
+            Assert.That((p.X, p.Z), Is.EqualTo((1f, 1f)));
         }
 
         [Test]

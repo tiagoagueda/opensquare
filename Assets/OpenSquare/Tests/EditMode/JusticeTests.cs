@@ -112,6 +112,104 @@ namespace OpenSquare.Tests
             Assert.That(full.Deterrence, Is.EqualTo(100 - 25 - 5 * JusticeRules.MaxSuspendedPenalty / 20));
         }
 
+        static IEnumerable<JusticeCapacity> Courts()
+        {
+            yield return new JusticeCapacity { CourtCases = 8, PrisonPlaces = 24, CourtStandIn = true, PrisonStandIn = true };
+            yield return new JusticeCapacity { CourtCases = 120, PrisonPlaces = 400 };
+            yield return new JusticeCapacity { CourtCases = 7, PrisonPlaces = 20 }; // room for a few arrests, not for all
+            yield return new JusticeCapacity { CourtCases = 3, PrisonPlaces = 2 }; // too small without them
+            yield return new JusticeCapacity { CourtCases = 0, PrisonPlaces = 0 }; // closed
+        }
+
+        [TestCaseSource(nameof(Courts))]
+        public void ArrestsNeverLowerDeterrence(JusticeCapacity capacity)
+        {
+            var quiet = new JusticeLedger();
+            var busy = new JusticeLedger();
+            var flooded = new JusticeLedger();
+            for (int month = 0; month < 36; month++)
+            {
+                busy.FileArrests(10 + month % 3);
+                flooded.FileArrests(1_500);
+                quiet.RunMonth(capacity, 20_000);
+                JusticeMonth b = busy.RunMonth(capacity, 20_000), f = flooded.RunMonth(capacity, 20_000);
+                Assert.That(busy.Deterrence, Is.EqualTo(quiet.Deterrence), $"month {month}");
+                Assert.That(flooded.Deterrence, Is.EqualTo(quiet.Deterrence), $"month {month}");
+                Assert.That(busy.Backlog, Is.EqualTo(quiet.Backlog));
+                Assert.That(b.Heard - b.HeardElsewhere, Is.LessThanOrEqualTo(capacity.CourtStandIn ? 0 : capacity.CourtCases));
+                Assert.That(f.Heard, Is.GreaterThanOrEqualTo(1_500), "every arrest is heard");
+                if (!capacity.PrisonStandIn) Assert.That(flooded.HeldHere, Is.LessThanOrEqualTo(System.Math.Max(quiet.Inmates, capacity.PrisonPlaces)));
+            }
+
+            Assert.That(flooded.Inmates, Is.GreaterThan(busy.Inmates));
+            Assert.That(busy.TotalImprisoned, Is.GreaterThan(quiet.TotalImprisoned));
+        }
+
+        [Test]
+        public void TheCourtsElsewhereGrowWithTheCasesAtAMildCost()
+        {
+            ServiceRegistry r = Registry();
+            JusticeCapacity none = JusticeCapacity.Of(r, new List<ServicePoint>(), 20_000);
+            var j = new JusticeLedger();
+            j.RunMonth(none, 20_000);
+            Assert.That(j.Deterrence, Is.EqualTo(100 - JusticeRules.NoCourtPenalty), "no court in the city");
+            j.FileCases(900);
+            for (int month = 0; month < 12; month++)
+            {
+                j.RunMonth(none, 20_000);
+                Assert.That(j.Deterrence, Is.EqualTo(100 - JusticeRules.NoCourtPenalty), $"month {month}");
+                Assert.That(j.OccupancyPercent, Is.LessThanOrEqualTo(100));
+            }
+
+            Assert.That(j.Backlog, Is.LessThan(20), "heard within the year");
+            Assert.That(j.TotalSuspended, Is.Zero);
+            Assert.That(j.HeldHere, Is.Zero);
+
+            var own = new JusticeLedger();
+            own.RunMonth(new JusticeCapacity { CourtCases = 100, PrisonPlaces = 200 }, 20_000);
+            Assert.That(own.Deterrence, Is.EqualTo(100), "a court of its own");
+        }
+
+        [Test]
+        public void SmallTownsGiveEveryLengthOfSentence()
+        {
+            // Five cases a month, one sentence: rounded down each month all would get the shortest, and six would be in prison.
+            var j = new JusticeLedger();
+            var cap = new JusticeCapacity { CourtCases = 50, PrisonPlaces = 1_000 };
+            for (int month = 0; month < 200; month++)
+            {
+                j.FileCases(100 / JusticeRules.CustodialPercent);
+                j.RunMonth(cap, 0);
+            }
+
+            double mean = 0;
+            for (int i = 0; i < JusticeRules.SentenceMonths.Length; i++) mean += JusticeRules.SentenceMonths[i] * JusticeRules.SentencePercent[i] / 100.0;
+            Assert.That(j.Inmates, Is.EqualTo(mean).Within(2.0), "as many as the mean sentence in months");
+            Assert.That(j.TotalImprisoned, Is.EqualTo(200));
+        }
+
+        [Test]
+        public void AnOldSaveOpensWithItsCasesAndPrisoners()
+        {
+            var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            w.Write(1);
+            foreach (int v in new[] { 14, 500, 30, 50, 7, 1_234, 40 }) w.Write(v); // months, backlog, prisoners, deterrence, filed, two remainders
+            foreach (long v in new[] { 900L, 400L, 80L, 5L }) w.Write(v);
+            foreach (int v in new[] { 60, 8, 2, 1, 1, 8, 24 }) w.Write(v);
+            w.Write(true);
+            w.Write(true);
+            w.Write(2);
+            foreach (int v in new[] { 14, 10, 40, 20 }) w.Write(v);
+            ms.Position = 0;
+            JusticeLedger j = JusticeLedger.Read(new BinaryReader(ms));
+            Assert.That(ms.Position, Is.EqualTo(ms.Length));
+            Assert.That((j.Month, j.Backlog, j.Inmates, j.Deterrence, j.TotalFiled), Is.EqualTo((14, 500, 30, 50, 900L)));
+            JusticeMonth m = j.RunMonth(JusticeCapacity.Of(Registry(), new List<ServicePoint>(), 20_000), 20_000);
+            Assert.That(m.Released, Is.EqualTo(10));
+            Assert.That(j.Deterrence, Is.EqualTo(100 - JusticeRules.NoCourtPenalty), "the cases the police had filed no longer hold it down");
+        }
+
         [Test]
         public void ShareOutSplitsByRoomAndGivesEveryCase()
         {
@@ -128,7 +226,13 @@ namespace OpenSquare.Tests
             var a = new JusticeLedger();
             var cap = new JusticeCapacity { CourtCases = 7, PrisonPlaces = 30 };
             a.FileCases(50);
-            for (int i = 0; i < 5; i++) a.RunMonth(cap, 3_333);
+            for (int i = 0; i < 5; i++)
+            {
+                a.FileArrests(4);
+                a.RunMonth(cap, 3_333);
+            }
+
+            a.FileArrests(3); // not heard yet when saved
 
             var buffer = new MemoryStream();
             a.Write(new BinaryWriter(buffer));
@@ -139,9 +243,13 @@ namespace OpenSquare.Tests
             {
                 a.FileCases(i % 4);
                 b.FileCases(i % 4);
+                a.FileArrests(i % 7);
+                b.FileArrests(i % 7);
                 JusticeMonth ma = a.RunMonth(cap, 3_333), mb = b.RunMonth(cap, 3_333);
                 Assert.That(mb.Heard, Is.EqualTo(ma.Heard));
                 Assert.That(mb.Released, Is.EqualTo(ma.Released));
+                Assert.That(mb.HeardElsewhere, Is.EqualTo(ma.HeardElsewhere));
+                Assert.That(b.HeldHere, Is.EqualTo(a.HeldHere));
                 Assert.That(b.Inmates, Is.EqualTo(a.Inmates));
                 Assert.That(b.Backlog, Is.EqualTo(a.Backlog));
                 Assert.That(b.Deterrence, Is.EqualTo(a.Deterrence));

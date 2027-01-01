@@ -318,7 +318,10 @@ namespace OpenSquare.Simulation.People
             Person p = members[index];
             if (p.Activity != Activity.JobSeeking || p.Skill >= SkillLevel.Skilled) return false;
             p.Education = TrainedEducation(p.Education);
-            p.DaysWorked = math.max(p.DaysWorked, TrainingExperienceDays);
+            // Those living near a library study there besides (#1864).
+            int studied = CityMarkets.Life is Services.ServiceCityLife life
+                ? Core.Services.Schooling.StudyDays(life.Score(Em.GetComponentData<Household>(e).HomePosition, Core.Services.ServiceEffects.Learning)) : 0;
+            p.DaysWorked = math.max(p.DaysWorked, TrainingExperienceDays + studied);
             p.Skill = Demography.SkillFor(p.Education, p.DaysWorked);
             members[index] = p;
             return true;
@@ -410,14 +413,19 @@ namespace OpenSquare.Simulation.People
 
     /// <summary>
     /// The job market while the economy hires: the people model takes no
-    /// jobs itself (job seekers wait for <see cref="IHouseholdDirectory.SetEmployment"/>)
+    /// jobs itself, only sees how many are open (job seekers wait for <see cref="IHouseholdDirectory.SetEmployment"/>)
     /// and records who left a job, so the economy can free the place.
     /// </summary>
     public sealed class EconomyJobs : IJobMarket
     {
         readonly List<(long personId, int firmId)> m_Leavers = new List<(long, int)>();
 
-        public int OpenJobs(SkillLevel skill) => 0;
+        /// <summary>The vacancies of the economy's firms and public services at this skill after the last hiring (issue #1865), saved with it.</summary>
+        public int OpenJobs(SkillLevel skill)
+        {
+            SkillMarket[] labour = EconomySession.Current?.Labour;
+            return labour != null && (int)skill < labour.Length ? math.max(0, labour[(int)skill].Vacancies) : 0;
+        }
 
         public bool TryHire(SkillLevel skill, float3 home, out JobOffer job)
         {

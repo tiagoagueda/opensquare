@@ -53,8 +53,8 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>
         /// What is left over of a city-wide demand, by last month's books:
-        /// cases a court elsewhere hears for a city without one, or more than a
-        /// month's work waiting at its own; prisoners held elsewhere, or beyond
+        /// cases the courts elsewhere hear for the city (all without one of its own, else the
+        /// arrests it has no room for, #1867), and more than a month's work waiting at its own; prisoners held elsewhere, or beyond
         /// its prisons' places with the sentences suspended for want of them;
         /// mail sorted out of town. 0 for the others: undertakers, waste and
         /// shelters keep no count of what the city lacks.
@@ -65,7 +65,7 @@ namespace OpenSquare.Core.Politics
             {
                 case ServiceDemand.Cases:
                     if (justice == null || justice.Month == 0) return 0;
-                    return justice.Last.CourtStandIn ? (long)justice.Last.Heard + justice.Backlog : Math.Max(0, justice.Backlog - justice.Last.CourtCases);
+                    return justice.Last.HeardElsewhere + (justice.Last.CourtStandIn ? (long)justice.Backlog : Math.Max(0, justice.Backlog - justice.Last.CourtCases));
                 case ServiceDemand.Inmates:
                     if (justice == null || justice.Month == 0) return 0;
                     return justice.Last.PrisonStandIn ? justice.Inmates : Math.Max(0, justice.Inmates - justice.Last.PrisonPlaces) + (long)justice.Last.Suspended;

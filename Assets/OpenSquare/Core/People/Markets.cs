@@ -416,7 +416,11 @@ namespace OpenSquare.Core.People
         }
     }
 
-    /// <summary>Stand-in services: an ordinary town with a school, shops and a park near the centre.</summary>
+    /// <summary>
+    /// Stand-in services: an ordinary town with a school, shops and a park near
+    /// the centre. The game asks it only for points (quality of life,
+    /// healthcare, worship); its places are for tests without a city (#1863).
+    /// </summary>
     public sealed class StubCityLife : ICityLife
     {
         public int QualityOfLife(float3 home) => 50;

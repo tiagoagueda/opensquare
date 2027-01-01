@@ -28,7 +28,10 @@ person it draws from their own random stream
   78.6 for men and 84.0 for women as simulated), raised or lowered by health.
 - **Birth** for women aged 15 to 49 from fertility by age (Portugal 2022,
   1.43 children per woman), more with a partner at home, less with two
-  children already.
+  children already. A household has no other birth within 300 days of its
+  youngest child's birthday; the daily chance makes up for that pause
+  (`Demography.SpacedBirthThreshold`), so a year brings as many children
+  (issue #1866).
 - **Birthdays** move people on: school at 6, basic school done at 15,
   secondary at 18 (then university for about half, or work), a degree at
   22, retirement at the ruleset's age (66 by default). Health drifts towards
@@ -44,6 +47,21 @@ person it draws from their own random stream
 Every person draws every day, so births and deaths never come in waves. The
 tables are integer thresholds out of 2^32, built by `Tools/people/tables.py`,
 so results are the same on every machine.
+
+**After a death** (issue #1866; `Simulation/People/HouseholdLosses.cs`) the
+same routine puts the household in order, whoever reports the death: the life
+table, the hospitals, a disease, a disaster or a crash. It runs on the main
+thread after the parallel jobs, in household id order, with no random draw.
+The partner becomes the head, else the oldest other adult, else the oldest
+grown-up child. Children left without a grown-up are taken in by a household
+of the city. Family comes first: a parent who had moved out or a grown-up
+brother or sister, known by the household they were first counted in
+(`PersonIds.FirstHousehold`). Otherwise it is the nearest household with a
+head of 25 to 64, beds and money for all of them, and no debt. What their
+parents owned goes with them: savings or debt, cars, and a home that is sold
+less its mortgage (`HouseholdSavings.Join`). With nobody here they go to
+relatives outside and count as departures. Deathcare hears of every death
+once.
 
 ## Every month
 
@@ -74,13 +92,21 @@ so results are the same on every machine.
    they are behind, between half and double (`NeighbourMigration`, issue #271).
 5. **Moving out.** Grown-up children with work leave home, about 1% of
    couples a year separate, and people living alone pair up; each needs a
-   vacant home it can afford.
+   vacant home it can afford. The last grown-up never leaves, so no child is
+   left alone. Who separates takes half of the savings, or of the debt; who
+   stays keeps the home with its mortgage and the cars. Nobody pairs up in the
+   month their household lost someone (`Household.LostMember`, issue #1866).
 6. **Moving within the city.** Homeless households look for a home, and
    households with a reason move to a better one (see below), before
    newcomers get the vacant homes.
 7. **Newcomers.** If homes are vacant, households arrive in proportion to the
    city's attraction: unemployment and quality of life here against outside
-   (`PeopleSettings`), and whether jobs are open. With neighbouring
+   (`PeopleSettings`), and whether jobs are open. The quality of life is the
+   average at the households' homes at this month's step
+   (`PopulationStats.HomeQuality`, saved; 50, an ordinary town, until there is
+   one), and with the economy connected the open jobs are its firms' and public
+   services' vacancies (`EconomyJobs.OpenJobs`). The demand for homes and the
+   region's comparison use the same two figures (issue #1865). With neighbouring
    municipalities, "outside" is half the settings and half the neighbours,
    weighted by population.
    **A small town's newcomers arrive daily** (issue #975, `Core/People/EarlyNewcomers.cs`,
@@ -93,7 +119,7 @@ so results are the same on every machine.
    takes at least one household a day while it has a vacant home, so the first street fills as it is built.
    Meanwhile the monthly step leaves newcomers out, so a share is never counted twice; from 500 residents
    on it does it as before, so grown cities and their saves keep their monthly arrivals. The daily phase judges
-   the town by a neutral quality of life (50). Nothing new is saved. The alpha bar's run
+   the town by last month's average quality of life at its homes, like the monthly step. The alpha bar's run
    ([CI.md](CI.md), "Alpha bar run") checks it: residents after ten minutes at normal speed.
 
 **Neighbours** (`Core/People/NeighbourMigration.cs`, issue #271). Migration
@@ -114,6 +140,8 @@ attractiveness and its yearly growth, whole numbers only. Seeding
 and seed always give the same region): a neighbour named like a municipality
 in the shipped census figures (`CensusCatalog`, Portugal) starts with its
 census population; others with 8 000 to 60 000 residents drawn from the seed.
+A map that names no country has Portugal's figures only when its centre lies
+there (issue #1865).
 Each gets 360 to 460 jobs per thousand residents and a quality of life within
 8 points of 50. Every calendar month, before the households decide
 (`NeighbourSet.AdvanceMonth`):
@@ -129,8 +157,8 @@ Each gets 360 to 460 jobs per thousand residents and a quality of life within
 - residents change by natural change (-2 per thousand a year) plus migration
   towards the more attractive places of the region: a thousandth a year per
   point above the region's average (population weighted, the governed city
-  counting with its residents, unemployment and households' average
-  satisfaction), at most 3 % a year either way; fractions of a person are
+  counting with its residents, unemployment, open jobs and the average
+  quality of life at its homes), at most 3 % a year either way; fractions of a person are
   carried over so small towns change too;
 - jobs move a twenty-fourth of the way to what the residents carry, with a
   0.2 % shock either way.
@@ -210,8 +238,8 @@ month, as they would have started.
 number of cars: per adult, about a third on pensions or benefits (under 600 a
 month per adult), 0.6 under 1 000, 0.8 under 1 600 and 0.95 above; a tenth
 more with children; times 0.6 where shops are under 500 m away (dense), 0.85
-under 1 500 m and 1.05 further or with no shops (the walk to the household's
-shops stands in for density until buildings know theirs). Never more than its
+under 1 500 m and 1.05 further or with no open shop within the shopping distance
+(the distance to the nearest one stands in for density, #1863). Never more than its
 adults, nor three. The household's seed (from its id) rounds the fraction, so
 the same household always wants the same and the city averages out. Each
 month a household short of cars buys one with a 20 % chance if it has 2 000
@@ -385,8 +413,8 @@ Portugal), and far fewer under three when an adult of the household is
 retired or looking for work. Day care is a service (#292,
 [design/SERVICES.md](design/SERVICES.md#education-day-care-primary-and-secondary-schools-292)):
 an infant's place (`Person.School`, given with the household's other places
-each month) is the day care centre serving the home, else the stand-in's
-school place. Infants are always taken there; with nobody to take them they
+each month) is the day care centre serving the home, else one in a
+neighbouring town (#1863). Infants are always taken there; with nobody to take them they
 stay home.
 
 **Escorts.** Pupils under 10 (`DayPlanner.EscortAge`) and infants in day
@@ -415,11 +443,12 @@ trips home) by the day's outlook, and mode choice puts people off walking and
 cycling in rain, snow, heat and wind. Heat waves and hard frost raise the
 day's deaths. Details in [SKY.md](SKY.md#weather-in-peoples-days-building-sites-and-the-economy-issue-339).
 
-**Where trips go** (issue #297). Every trip goes to a real place where the
-city has one, else to the household's stand-in place as before:
+**Where trips go** (issue #297). Every trip goes to a real place, out of the
+map, or for a walk near home; none to a fixed point of the map (#1863):
 - Work: the firm's premises; school, university and day care (and the
   escort's stops): the building assigned to each child (`Person.School`, the
-  school of their level serving the home, #292).
+  school of their level serving the home, #292), else a neighbouring town's,
+  by the road or railway out of the map nearest home.
 - Shopping, nights out and some evening outings: after the weather,
   `DayPlanSystem` sorts the day's new trips and `TripDestinations.Resolve`
   moves each to a firm of the economy (`TripVenues`, built that morning from
@@ -442,17 +471,23 @@ city has one, else to the household's stand-in place as before:
   (a score is at least the distance), so a day's 20 000 outings no longer
   each look at every venue (issue #556); the picks are exactly a full scan's
   (`TripVenuesTests.PicksBySquaresAreThePicksOfAFullScan`).
-- Daytime outings, and the other evening outings: the park serving the
-  home (#294).
+  With none open and in reach (no shops yet, Sunday), a shopping trip leaves
+  the map by the road or railway nearest home that carries people.
+- Daytime outings, and the other evening outings: a park, sports ground,
+  library or other service building with `leisure` points that reaches the
+  home, the best by its points, distance and how busy it is that day
+  (`LeisurePlaces`, see [design/SERVICES.md](design/SERVICES.md)).
+- With none of these, and at night with nothing open, a walk near home, on
+  foot: 250 to 600 m in a direction by person and day, on dry land
+  (`TripDestinations.WalkNear`); so too a shopping trip on a map with no way
+  out.
 - Viewpoints (issue #790, `Core/People/ViewpointVisits.cs`): one daytime
   outing from home in five (a draw by person and day, 06:00 to 18:00) goes
   instead to one of the city's viewpoints within reach (1.5 km in a straight
   line on foot, 8 km with a car) that has a street within 400 m, and the trip
   home leaves from there. No firm or service takes the visit. See
   [CAMERA.md](CAMERA.md), "Viewpoints".
-Where no such firm is open and in reach (no shops yet, Sunday, the middle of
-the night) the trip keeps the household's place, so a city without them
-lives as before. Deterministic (candidates in firm order, trips in schedule
+Deterministic (candidates in firm order, trips in schedule
 order); nothing new is saved: the picks are in the saved schedule.
 `DayPlanSystem.Venues` holds the day's venues and visits planned to each.
 The household then buys at the shop its trip went to (issue #303): the
@@ -694,7 +729,7 @@ The people model asks for homes, jobs and services through interfaces in
 | --- | --- | --- |
 | `IHousingMarket` | Zoning and buildings: vacant homes, moving in and out, rent | `ZonedHousingMarket` over the zoned buildings; `StubHousingMarket` (flats on a grid, added with `people stub`) only as its fallback |
 | `IJobMarket` | Firms (the economy) | `StubJobMarket`: jobs by skill at 2025 Portuguese wages, added with `people stub` |
-| `ICityLife` | Services and environment: quality of life, healthcare, schools, shops, leisure, places of worship | `ServiceCityLife` over the city's service buildings (installed by `ServiceMonthSystem`, see [design/SERVICES.md](design/SERVICES.md)), with `StubCityLife` (an ordinary town) answering wherever no service does |
+| `ICityLife` | Services and environment: quality of life, healthcare, schools, shops, leisure, places of worship | `ServiceCityLife` over the city's service buildings (installed by `ServiceMonthSystem`, see [design/SERVICES.md](design/SERVICES.md)), with `StubCityLife` (an ordinary town) answering for the quality of life, health and worship wherever no service does; its places, fixed points of the map, are only used without a city (tests) |
 | `IShelters` | Services: shelter beds for the homeless (#268) | `StubShelters`: a city-wide count of beds, none until `people shelter` adds some |
 
 All calls happen on the main thread in a fixed order; implementations must be
@@ -1015,7 +1050,10 @@ flats, so their homes load as they were. Version 3 saves each household's
 cars and electric cars (and the car counts in the statistics); a version 2
 save only knew whether a household had a car, so one that had gets the cars
 it would want now (at least one), electric at the fleet's share, from its
-own seed. See [SAVES.md](SAVES.md).
+own seed. Version 9 adds whether a household lost a member this month and the
+last month's average home quality (issues #1865 and #1866); an older save has
+neither, and a household it left without a head is put right at the next
+monthly step. See [SAVES.md](SAVES.md).
 
 ## Code
 
@@ -1024,6 +1062,7 @@ own seed. See [SAVES.md](SAVES.md).
 | `Core/People/PeopleComponents.cs` | `Person`, `Household`, `PeopleSettings`, enums |
 | `Core/People/Demography.cs` | Life tables, `LifeCycle.StepDay` |
 | `Core/People/Households.cs` | `HouseholdRules` (kind, rooms, income, satisfaction), `HouseholdGenerator` |
+| `Simulation/People/HouseholdLosses.cs`, `Simulation/People/HouseholdSavings.cs` | After a death: a new head, a home for children; savings, cars and a sold home when people join or part (#1866) |
 | `Core/People/Trips.cs` | `TripRequest`, `TripOutcome`, `TripExchange`, `DayPlanner` |
 | `Core/People/TripDestinations.cs`, `Core/Economy/TripVenues.cs` | Shopping and going out to real, open shops, restaurants and bars (#297); households buy at the shop their trip goes to (#303) |
 | `Core/People/OutsideVisitors.cs`, `Core/Economy/InCommuterPlaces.cs`, `Simulation/People/OutsideVisitorSystem.cs` | In-commuters, day visitors and fans from outside travelling in town (#212) |

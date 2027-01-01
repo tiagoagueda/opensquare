@@ -128,7 +128,7 @@ namespace OpenSquare.Simulation.People
     /// Every calendar day, every person may die, give birth, start school,
     /// finish it, graduate or retire, each drawn from their own seeded random
     /// stream in a parallel Burst job. The consequences that touch other
-    /// systems (giving a job back, an empty home) are handled afterwards on the
+    /// systems (giving a job back, who is left behind, an empty home) are handled afterwards on the
     /// main thread, in a fixed order.
     /// </summary>
     [UpdateInGroup(typeof(PeopleSystemGroup))]
@@ -205,7 +205,8 @@ namespace OpenSquare.Simulation.People
             }
 
             list.Dispose();
-            HouseholdOps.RemoveEmptyHouseholds(EntityManager);
+            // Who is left behind (issue #1866): a new head, a home for children on their own, and empty homes given back.
+            HouseholdLosses.Settle(EntityManager, (int)clock.DayNumber);
         }
 
         [BurstCompile]
@@ -302,11 +303,14 @@ namespace OpenSquare.Simulation.People
             planned = KeepForEvacuation(planned, EvacuationSystem.Of(World));
 
             // Shopping and going out go to the economy's shops, restaurants and
-            // bars open at the time (issue #297), in schedule order so the
-            // picks never depend on job order; without any, the household's places.
+            // bars open at the time (issue #297), and to the parks and the like
+            // in reach (#1863), in schedule order so the picks never depend on
+            // job order; without any, out of the map or for a walk near home.
             planned.Sort(new DayPlanner.DepartureOrder());
             Venues = Core.Economy.TripVenues.From(Core.Economy.EconomySession.Current);
-            TripDestinations.Resolve(planned, Venues, clock.WorldSeed);
+            TripDestinations.Resolve(planned, Venues, clock.WorldSeed,
+                Core.Services.LeisurePlaces.From(OpenSquare.Simulation.Services.ServiceBuildings.Coverage(em)),
+                OpenSquare.Simulation.Services.ServiceCityLife.WayOut, CanWalkTo);
 
             // Some daytime outings go to see one of the city's viewpoints instead of the park (issue #790).
             if (ViewpointSession.Current.All.Count > 0)
@@ -353,6 +357,14 @@ namespace OpenSquare.Simulation.People
             exchange.CompletedToday = 0;
             exchange.TravelSecondsToday = 0;
             em.SetComponentData(singleton, exchange);
+        }
+
+        /// <summary>Whether a walk near home can go there: on the map and not in the water.</summary>
+        static bool CanWalkTo(float2 at)
+        {
+            if (!Core.Terrain.MapSession.HasMap) return true;
+            Core.Terrain.TerrainMap map = Core.Terrain.MapSession.Current;
+            return math.all(map.Definition.Clamp(at) == at) && !map.IsWater(at);
         }
 
         /// <summary>Random stream of the weather's say in shopping and going out.</summary>

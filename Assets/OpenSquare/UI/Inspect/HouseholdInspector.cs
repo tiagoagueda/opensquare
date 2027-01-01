@@ -89,6 +89,12 @@ namespace OpenSquare.UI
             if (panel != null) panel.Show(BuildingInspector.Instance, new InspectTarget(building));
         }
 
+        static void OpenServiceBuilding(Entity building)
+        {
+            InspectPanel panel = Object.FindAnyObjectByType<InspectPanel>();
+            if (panel != null) panel.Show(ServiceBuildingInspector.Instance, new InspectTarget(building));
+        }
+
         /// <summary>
         /// Opens the household after the one last opened this way, by id, back
         /// to the first after the last: the population panel's way in.
@@ -414,6 +420,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: A row in a panel in the household inspector, beside the health icon. {0} is the health
             view.Row(IconKind.Health, Translations.T("Health: {0} of 100", p.Health), Translations.T("Moves with age and healthcare; poor health raises the chance of dying"),
                 HouseholdFacts.HealthTone(p.Health));
+            InHospital(em, p.Id, (int)clock.DayNumber, view);
             view.Row(IconKind.Graduate, Translations.T(HouseholdFacts.Education((int)p.Education)), Translations.T("Highest education completed"));
             if (age >= Demography.AdultAge)
             {
@@ -443,7 +450,21 @@ namespace OpenSquare.UI
                     null, p.MonthsSeeking >= 6 ? FactTone.Bad : FactTone.Warning);
             }
 
-            if ((p.Activity == Activity.Pupil || p.Activity == Activity.Student) && p.School.IsSet)
+            if (p.Activity == Activity.Pupil && !p.School.IsSet)
+            {
+                // TRANSLATORS: A text in the household inspector, beside the pupil icon. Short text: keep the translation short too
+                view.Section(IconKind.Pupil, Translations.T("School"));
+                // TRANSLATORS: A row in a panel in the household inspector, beside the pupil icon: this child goes to no school
+                view.Row(IconKind.Pupil, Translations.T("No place at a school"), Translations.T("No school within reach has a place left, here or in a neighbouring town"), FactTone.Bad);
+            }
+            else if (p.Activity == Activity.Pupil && p.School.Kind == PlaceKind.Outside)
+            {
+                // TRANSLATORS: A text in the household inspector, beside the pupil icon. Short text: keep the translation short too
+                view.Section(IconKind.Pupil, Translations.T("School"));
+                // TRANSLATORS: A row in a panel in the household inspector, beside the departures icon: this child's school is in another town
+                view.Row(IconKind.Departures, Translations.T("In a neighbouring town"), Translations.T("No school of the city within reach has a place for them"), FactTone.Warning);
+            }
+            else if ((p.Activity == Activity.Pupil || p.Activity == Activity.Student) && p.School.IsSet)
             {
                 // TRANSLATORS: "School": A text in the household inspector, beside the pupil icon. Short text: keep the translation short too | "University": A text in the household inspector, beside the pupil icon. Short text: keep the translation short too
                 view.Section(p.Activity == Activity.Pupil ? IconKind.Pupil : IconKind.Graduate, p.Activity == Activity.Pupil ? Translations.T("School") : Translations.T("University"));
@@ -451,6 +472,22 @@ namespace OpenSquare.UI
             }
 
             Trips(em, e, h, members, clock, personId, view);
+        }
+
+        /// <summary>A row for someone in a hospital bed (issue #1869): until when, with a link to the hospital.</summary>
+        static void InHospital(EntityManager em, ulong personId, int today, InspectView view)
+        {
+            Core.Services.HealthCare care = Simulation.Services.HealthSystem.CareOf(em.World);
+            if (care == null) return;
+            foreach (Core.Services.Inpatient patient in care.Inpatients)
+            {
+                if (patient.PersonId != personId || patient.UntilDay <= today) continue;
+                // TRANSLATORS: A row in a panel in the household inspector, beside the health icon. {0} is the day they go home
+                VisualElement row = view.Row(IconKind.Health, Translations.T("In hospital until {0}", GameDates.Day(patient.UntilDay * GameCalendar.MsPerDay)),
+                    Translations.T("Makes no trips until then. Click to look at the hospital."), FactTone.Warning);
+                if (Simulation.Services.ServiceBuildings.TryFind(em, patient.Hospital, out Entity hospital, out _)) Link(row, () => OpenServiceBuilding(hospital));
+                return;
+            }
         }
 
         /// <summary>Where someone works or studies: the building (a link) when it is one, else how far.</summary>
@@ -463,6 +500,17 @@ namespace OpenSquare.UI
             }
 
             float metres = math.distance(h.HomePosition, place.Position);
+            if (!standIn && place.Kind == PlaceKind.School && place.Id > 0
+                && Simulation.Services.ServiceBuildings.TryFind(em, place.Id, out Entity school, out Simulation.Services.ServiceBuilding found))
+            {
+                Core.Services.ServiceType type = Core.Services.ServiceRegistry.Current.Find(found.TypeKey);
+                // TRANSLATORS: A row in a panel in the household inspector, beside the building icon. {0} is a length
+                Link(view.Row(IconKind.Building, type != null ? Translations.T(type.Name) : Translations.T("Public service building"),
+                        Translations.T("{0} from home. Click to look at the building.", DisplayUnits.Length(metres))),
+                    () => OpenServiceBuilding(school));
+                return;
+            }
+
             Entity building = standIn ? Entity.Null : BuildingAt(em, place.Position);
             if (building != Entity.Null)
             {

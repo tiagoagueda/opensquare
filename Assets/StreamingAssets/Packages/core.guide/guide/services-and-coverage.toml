@@ -14,12 +14,12 @@ text = "A service building serves the homes it can reach in a set travel time, o
 
 [[section]]
 title = "Capacity"
-text = "At the start of each month each home takes the nearest open building that has room for all its clients. Room is the building's capacity times how well it is staffed. So a full school's area still shows on the map, but its homes may be sent elsewhere or left out."
+text = "At the start of each month each home takes the open building that gives it most and has room for all its clients; the nearest homes come first. Room is the building's capacity times how well it is staffed. A playground next door does not take the big park away, and a new building never makes a home worse off while there is room."
 
 [[section]]
 title = "What it does"
-text = "Services add to quality of life, health and leisure, and so to satisfaction, migration and land value. A city with no clinics still gets a baseline of healthcare from the region."
+text = "Services add to quality of life, health and leisure, and so to satisfaction, migration and land value. A city with no clinics still gets a baseline of healthcare from the region. Children without a school place go to one in a neighbouring town, by the road or railway out of the map. An open, staffed school is never worse than none, and a library near home helps those who study."
 
 [[section]]
 title = "Keep them open"
-text = "Staff and upkeep cost money every month. The services map mode shows one category at a time and the share of households with a place. Place buildings near the homes left out, on roads that reach them."
+text = "Staff and upkeep cost money every month. The services map mode shows one service at a time: pick it by its picture. A ring marks homes near a building that is full, a disc those out of reach of any. Place buildings near them, on roads that reach them, or extend the full one."

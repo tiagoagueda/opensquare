@@ -109,6 +109,9 @@ namespace OpenSquare.Core.People
     /// declare it) takes up to <see cref="PoliceShare"/> off the target.</item>
     /// <item><b>Justice</b>: the courts' and prisons' deterrence (issue #286,
     /// 0 to 100, 100 neutral) adds up to <see cref="ImpunityShare"/>.</item>
+    /// <item><b>Arrests and missed calls</b> (issue #1867): arrests made nearby in the
+    /// last months take up to <see cref="ArrestShare"/> off; calls the police did not
+    /// come to add up to <see cref="MissedShare"/>, for a month or two.</item>
     /// </list>
     /// Plain C# and deterministic: fixed source order, cells visited by tile
     /// (Z then X) then cell (Z then X), single-precision +, -, x, / only.
@@ -179,6 +182,53 @@ namespace OpenSquare.Core.People
         {
             int extra = presence > 0f ? (int)(Math.Min(100f, presence) * PresenceWeight) : 0;
             return Math.Max(0, Math.Min(100, coverage + extra));
+        }
+
+        /// <summary>
+        /// Safety points everywhere at least where the state runs the police (issue #1867): its own stations, outside the
+        /// city's budget, answer for a basic order. A city police building gives more where it covers.
+        /// </summary>
+        public const int StatePoliceSafety = 30;
+
+        /// <summary>The coverage points that count at a place: at least <see cref="StatePoliceSafety"/> where the state runs the police.</summary>
+        public static int Coverage(int coverage, bool statePolice) => statePolice ? Math.Max(StatePoliceSafety, coverage) : coverage;
+
+        /// <summary>Saved number layer: arrests made around here in the last months (issue #1867), 0 to 100.</summary>
+        public const string ArrestsLayer = "crime-arrests";
+
+        /// <summary>Saved number layer: crimes around here the police did not come to lately (issue #1867), 0 to 100.</summary>
+        public const string MissedLayer = "crime-missed";
+
+        /// <summary>Cells of the two layers, and how far one arrest or missed call is heard of, metres.</summary>
+        public const float ResponseCellMetres = 64f, ResponseMetres = 300f;
+
+        /// <summary>What one arrest and one missed call add at their place.</summary>
+        public const float ArrestPoints = 2f, MissedPoints = 2f;
+
+        /// <summary>What is left of them each month: an arrest counts for some four months, a missed call for one or two.</summary>
+        public const float ArrestsKeptPerMonth = 0.75f, MissedKeptPerMonth = 0.4f;
+
+        /// <summary>
+        /// At 100 of <see cref="ArrestsLayer"/> the target is this much lower, at 100 of <see cref="MissedLayer"/> this much higher.
+        /// Small enough to settle: fewer crimes mean fewer arrests, and crime moves only <see cref="MonthlyRate"/> of the way a month.
+        /// </summary>
+        public const float ArrestShare = 0.3f, MissedShare = 0.15f;
+
+        /// <summary>One of the two layers, made empty if the map has none. Same settings every time.</summary>
+        public static NumberLayer ResponseLayer(NumberLayerSet layers, string name) =>
+            layers.GetOrCreateMetres(name, NumberLayerKind.Saved, ResponseCellMetres, baseline: 0f, min: 0f, max: 100f, negligible: 0.01f);
+
+        /// <summary>Marks <paramref name="count"/> arrests or missed calls at a place on their layer (null: nowhere).</summary>
+        public static void Mark(NumberLayer layer, float x, float z, float points, int count = 1)
+        {
+            if (layer != null && count > 0) layer.Splat(x, z, ResponseMetres, points * count, NumberFalloff.Linear);
+        }
+
+        /// <summary>A month passes over arrests and missed calls: once a month, after crime has read them.</summary>
+        public static void FadeResponses(NumberLayerSet layers)
+        {
+            layers?.Get(ArrestsLayer)?.Decay(ArrestsKeptPerMonth);
+            layers?.Get(MissedLayer)?.Decay(MissedKeptPerMonth);
         }
 
         /// <summary>
@@ -269,9 +319,10 @@ namespace OpenSquare.Core.People
 
         /// <summary>
         /// The index a cell heads for: social share and place points, made
-        /// worse by darkness (0 to 1) and better by police (0 to 100 points).
+        /// worse by darkness (0 to 1) and better by police (0 to 100 points);
+        /// better by arrests made nearby and worse by calls missed (0 to 100 each, issue #1867).
         /// </summary>
-        public static float Target(float residents, float risk, float placePoints, float darkness, int safety, int deterrence = 100)
+        public static float Target(float residents, float risk, float placePoints, float darkness, int safety, int deterrence = 100, float arrests = 0f, float missed = 0f)
         {
             float social = 0f;
             if (residents > 0f && risk > 0f)
@@ -285,6 +336,8 @@ namespace OpenSquare.Core.People
             if (darkness > 0f) target *= 1f + DarknessShare * Math.Min(1f, darkness);
             if (deterrence < 100) target *= ImpunityFactor(deterrence);
             if (safety > 0) target *= 1f - PoliceShare * Math.Min(100, safety) / 100f;
+            if (arrests > 0f) target *= 1f - ArrestShare * Math.Min(100f, arrests) / 100f;
+            if (missed > 0f) target *= 1f + MissedShare * Math.Min(100f, missed) / 100f;
             return Math.Min(Max, target);
         }
 
@@ -293,11 +346,13 @@ namespace OpenSquare.Core.People
         /// places, asks <paramref name="safetyAt"/> (police points at a cell's
         /// centre; null: none) and <paramref name="darknessAt"/> (0 to 1; null:
         /// lit) only where the target is above none, and moves each cell
-        /// <see cref="MonthlyRate"/> of the way there.
+        /// <see cref="MonthlyRate"/> of the way there. <paramref name="arrests"/> and
+        /// <paramref name="missed"/> are the map's layers of them (null: none), read and not faded (<see cref="FadeResponses"/>).
         /// </summary>
         public static CrimeMonth StepMonth(
             NumberLayer layer, IEnumerable<CrimeHousehold> households, IEnumerable<CrimeSource> places,
-            Func<float, float, int> safetyAt = null, Func<float, float, float> darknessAt = null, int deterrence = 100)
+            Func<float, float, int> safetyAt = null, Func<float, float, float> darknessAt = null, int deterrence = 100,
+            NumberLayer arrests = null, NumberLayer missed = null)
         {
             if (layer == null) throw new ArgumentNullException(nameof(layer));
             var month = new CrimeMonth();
@@ -337,6 +392,8 @@ namespace OpenSquare.Core.People
 
             foreach (CrimeSource s in sources) points.Splat(s.X, s.Z, s.Radius, s.Points, NumberFalloff.Smooth);
 
+            if (arrests != null && arrests.IsEmpty) arrests = null;
+            if (missed != null && missed.IsEmpty) missed = null;
             float peak = 0f;
             int cells = 0;
             for (int tj = 0; tj < layer.TilesZ; tj++)
@@ -363,9 +420,10 @@ namespace OpenSquare.Core.People
                                 float x = layer.CellX(i), z = layer.CellZ(j);
                                 float dark = darknessAt != null ? darknessAt(x, z) : 0f;
                                 // Police are asked only where there is something to hold down.
-                                float unpoliced = Target(residents.Get(i, j), r, p, dark, 0, deterrence);
+                                float taken = arrests?.Sample(x, z) ?? 0f, unanswered = missed?.Sample(x, z) ?? 0f;
+                                float unpoliced = Target(residents.Get(i, j), r, p, dark, 0, deterrence, taken, unanswered);
                                 int safety = unpoliced > 0f && safetyAt != null ? safetyAt(x, z) : 0;
-                                target = safety > 0 ? Target(residents.Get(i, j), r, p, dark, safety, deterrence) : unpoliced;
+                                target = safety > 0 ? Target(residents.Get(i, j), r, p, dark, safety, deterrence, taken, unanswered) : unpoliced;
                             }
 
                             float next = now + (target - now) * MonthlyRate;

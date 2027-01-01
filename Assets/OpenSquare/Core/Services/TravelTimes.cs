@@ -56,7 +56,17 @@ namespace OpenSquare.Core.Services
         TravelSearch m_WalkSearch;
         TravelSearch m_DriveSearch;
         readonly Dictionary<int, Catchment> m_Cache = new Dictionary<int, Catchment>();
-        readonly List<NodeDistance> m_Near = new List<NodeDistance>();
+
+        /// <summary>The network nodes near the place last asked about, on each network: a home asks about every building in turn (#1864).</summary>
+        sealed class NearNodes
+        {
+            public TravelGraph Graph;
+            public float X, Z;
+            public readonly List<NodeDistance> Nodes = new List<NodeDistance>();
+        }
+
+        readonly NearNodes m_NearWalk = new NearNodes();
+        readonly NearNodes m_NearDrive = new NearNodes();
 
         sealed class Catchment
         {
@@ -97,6 +107,7 @@ namespace OpenSquare.Core.Services
             m_WalkSearch = Usable(walk) ? new TravelSearch(walk) : null;
             m_DriveSearch = Usable(drive) ? new TravelSearch(drive) : null;
             m_Cache.Clear();
+            m_NearWalk.Graph = m_NearDrive.Graph = null;
             Revision++;
         }
 
@@ -159,13 +170,26 @@ namespace OpenSquare.Core.Services
             long best = WalkMs(Math.Sqrt(dx * dx + dz * dz));
             Dictionary<int, long> times = CatchmentOf(building, search, budget).Times;
             if (times.Count == 0) return best;
-            search.Graph.Nearest(x, z, Access.RadiusMetres, Access.MaxNodes, m_Near);
-            foreach (NodeDistance n in m_Near)
+            foreach (NodeDistance n in Near(search, x, z))
             {
                 if (times.TryGetValue(n.Node, out long t)) best = Math.Min(best, t + WalkMs(n.Metres));
             }
 
             return best;
+        }
+
+        List<NodeDistance> Near(TravelSearch search, float x, float z)
+        {
+            NearNodes near = search == m_WalkSearch ? m_NearWalk : m_NearDrive;
+            if (near.Graph != search.Graph || near.X != x || near.Z != z)
+            {
+                search.Graph.Nearest(x, z, Access.RadiusMetres, Access.MaxNodes, near.Nodes);
+                near.Graph = search.Graph;
+                near.X = x;
+                near.Z = z;
+            }
+
+            return near.Nodes;
         }
 
         Catchment CatchmentOf(in ServicePoint building, TravelSearch search, long budget)
@@ -222,7 +246,7 @@ namespace OpenSquare.Core.Services
     /// much of their effect reaches it (reach strength times staffing), 0 to
     /// 100. Every building's reach decides, as in the simulation, so the map
     /// shows what households get (before capacity: a full school's catchment
-    /// still shows).
+    /// still shows; the homes left out are marked over it, <see cref="LeftOut"/>).
     /// </summary>
     public static class ServiceCoverageLayer
     {
@@ -287,18 +311,29 @@ namespace OpenSquare.Core.Services
             }
         }
 
-        /// <summary>Share of the households at the sites a category serves, 0 to 10 000 (for the legend's note).</summary>
-        public static int ServedShareBp(ServiceCoverageMap map, IReadOnlyList<ServiceSite> sites, string categoryId)
+        /// <summary>
+        /// The homes with clients of the category that no building of it
+        /// serves, and why (<see cref="ServiceCoverageMap.GapAt"/>); returns the
+        /// clients left out for want of a place and those out of reach.
+        /// </summary>
+        public static (long full, long outOfReach) LeftOut(ServiceCoverageMap map, IReadOnlyList<ServiceSite> sites, string categoryId, List<(ServiceSite site, ServiceGap gap)> into)
         {
-            if (map == null || sites == null || sites.Count == 0) return 0;
-            long served = 0, all = 0;
+            into.Clear();
+            long full = 0, outOfReach = 0;
+            ServiceDemand? demand = Goals.ServedShares.DemandOf(map?.Registry, categoryId);
+            if (demand == null || sites == null) return (0, 0);
             foreach (ServiceSite s in sites)
             {
-                all += s.Households;
-                if (map.ServedBy(s.X, s.Z, categoryId) != 0) served += s.Households;
+                int clients = s.DemandFor(demand.Value);
+                if (clients <= 0) continue;
+                ServiceGap gap = map.GapAt(s, categoryId);
+                if (gap == ServiceGap.None) continue;
+                if (gap == ServiceGap.Full) full += clients;
+                else outOfReach += clients;
+                into.Add((s, gap));
             }
 
-            return all == 0 ? 0 : (int)EconomyMath.MulDiv(EconomyMath.BasisPoints, served, all);
+            return (full, outOfReach);
         }
     }
 }

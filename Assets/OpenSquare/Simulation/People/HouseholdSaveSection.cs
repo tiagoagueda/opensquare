@@ -48,8 +48,12 @@ namespace OpenSquare.Simulation.People
         /// (issue #275: <see cref="Household.Tenure"/>, a byte, then the price
         /// and the mortgage owed, longs, and the instalment, an int), after
         /// whether it is sheltered; older saves read <see cref="Core.Zoning.HomeTenure.Unknown"/>.
+        /// 9: whether the household lost a member this month (issue #1866,
+        /// <see cref="Household.LostMember"/>), a byte after the mortgage's
+        /// instalment, and last month's average home quality at the end of the
+        /// statistics (issue #1865, two ints); older saves have no average yet.
         /// </summary>
-        public override int Version => 8;
+        public override int Version => 9;
 
         /// <summary>After the buildings (400 to 449) that homes will be.</summary>
         public override int Order => 450;
@@ -111,6 +115,7 @@ namespace OpenSquare.Simulation.People
                 o.Write(household.HomePriceCents);
                 o.Write(household.MortgageCents);
                 o.Write(household.MortgagePaymentCents);
+                o.Write(household.LostMember);
                 DynamicBuffer<Person> members = em.GetBuffer<Person>(e, true);
                 o.Write(members.Length);
                 for (int i = 0; i < members.Length; i++) WritePerson(o, members[i]);
@@ -165,7 +170,8 @@ namespace OpenSquare.Simulation.People
             em.SetComponentData(singleton, ReadSettings(i));
             em.SetComponentData(singleton, new PeopleIds { NextHouseholdId = i.ReadUInt32() });
 
-            em.SetComponentData(singleton, r.Version >= 3 ? r.ReadRaw<PopulationStats>() : ReadStatsV2(i));
+            em.SetComponentData(singleton, r.Version >= 9 ? r.ReadRaw<PopulationStats>()
+                : ReadOldStats(i, PopulationStats.HomeQualityFieldsBytes + (r.Version >= 3 ? 0 : PopulationStats.CarFieldsBytes)));
             int bands = r.ReadRawCount<AgePyramidBand>(1024, "the age pyramid");
             var pyramid = new AgePyramidBand[bands];
             for (int n = 0; n < bands; n++) pyramid[n] = r.ReadRaw<AgePyramidBand>();
@@ -198,6 +204,9 @@ namespace OpenSquare.Simulation.People
                     h.MortgageCents = i.ReadInt64();
                     h.MortgagePaymentCents = i.ReadInt32();
                 }
+
+                // Before version 9 nobody noted a loss (issue #1866).
+                h.LostMember = r.Version >= 9 && i.ReadBoolean();
                 int people = r.ReadCount(PersonMinBytes, 4096, "a household");
                 var members = new Person[people];
                 for (int p = 0; p < people; p++) members[p] = ReadPerson(i, r.Version);
@@ -458,11 +467,11 @@ namespace OpenSquare.Simulation.People
             HouseholdOps.SetCars(ref h, CarOwnership.Arriving(target, year, CarOwnership.HouseholdSeed(h.Id)));
         }
 
-        /// <summary>The statistics as version 2 wrote them: without the car counts at the end.</summary>
-        static unsafe PopulationStats ReadStatsV2(BinaryReader i)
+        /// <summary>The statistics as an older version wrote them, without the <paramref name="missing"/> bytes of the fields added at the end since: the home quality (before 9) and the car counts (before 3).</summary>
+        static unsafe PopulationStats ReadOldStats(BinaryReader i, int missing)
         {
             PopulationStats s = default;
-            var bytes = new System.Span<byte>(&s, sizeof(PopulationStats) - PopulationStats.CarFieldsBytes);
+            var bytes = new System.Span<byte>(&s, sizeof(PopulationStats) - missing);
             if (i.Read(bytes) != bytes.Length)
             {
                 throw new EndOfStreamException();

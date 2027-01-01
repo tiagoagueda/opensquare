@@ -7,6 +7,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
@@ -15,6 +16,7 @@ using OpenSquare.Core.Zoning;
 using OpenSquare.Scripting;
 using OpenSquare.Simulation;
 using OpenSquare.Simulation.Freight;
+using OpenSquare.Simulation.People;
 using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Zoning;
 using Unity.Collections;
@@ -157,6 +159,93 @@ namespace OpenSquare.Tests
             Assert.That(all[0].PlotKey, Is.EqualTo(old.PlotKey), "on the same plot");
             Assert.That(all[0].FloorArea, Is.GreaterThan(old.FloorArea * Redevelopment.MinGain - 1f), "bigger");
             Assert.That(em.HasComponent<UnderConstruction>(entities[0]), Is.True, "a new building site");
+        }
+
+        /// <summary>Gives the old house an owner, and the household in it a deed and savings.</summary>
+        static Entity Own(EntityManager em, Entity house, OwnerKind owner, HomeTenure tenure, long mortgage)
+        {
+            if (em.HasComponent<BuildingOwner>(house)) em.SetComponentData(house, new BuildingOwner { Kind = owner });
+            else em.AddComponentData(house, new BuildingOwner { Kind = owner });
+            using EntityQuery households = em.CreateEntityQuery(typeof(Household));
+            using NativeArray<Entity> entities = households.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                Household h = em.GetComponentData<Household>(e);
+                h.Tenure = tenure;
+                h.CashCents = 500_00;
+                h.MortgageCents = mortgage;
+                em.SetComponentData(e, h);
+            }
+
+            return entities[0];
+        }
+
+        [Test]
+        public void TheDeveloperPaysTheOwnersBeforeTheyLoseTheirHomes()
+        {
+            // Issue #1866: owners lost their homes for nothing, and their mortgage with them.
+            using var world = new World("Redevelopment test");
+            EntityManager em = world.EntityManager;
+            Entity e = OldHouse(em, out EntityQuery clockQuery, 1);
+            SimClock clock = clockQuery.GetSingleton<SimClock>();
+            const long Owed = 10_000_00;
+            Entity owner = Own(em, e, OwnerKind.OwnerOccupiers, HomeTenure.Owner, Owed);
+            long price = OwnerPayments.PurchaseCents(em, e);
+            Assert.That(price, Is.GreaterThan(Owed));
+            int homes = em.GetComponentData<Building>(e).Homes;
+            long share = price / homes;
+
+            RedevelopmentSystem.Start(em, e, em.GetComponentData<Building>(e).Zone, 1f, clock);
+            Household paid = em.GetComponentData<Household>(owner);
+            Assert.That(paid.CashCents, Is.EqualTo(500_00 + share - Owed), "the price, less the mortgage, once");
+            Assert.That(paid.MortgageCents, Is.Zero);
+            Assert.That(paid.Tenure, Is.EqualTo(HomeTenure.Tenant), "the deed is sold");
+            Assert.That(em.GetComponentData<BuildingOwner>(e).BalanceCents, Is.EqualTo(price - share), "other flats' owners: nothing of the price is lost");
+        }
+
+        [Test]
+        public void AnOwnerGetsTheAskingPriceWhereHomesHaveAMarket()
+        {
+            using var world = new World("Redevelopment test");
+            EntityManager em = world.EntityManager;
+            Entity e = OldHouse(em, out EntityQuery clockQuery, 1);
+            try
+            {
+                Entity owner = Own(em, e, OwnerKind.OwnerOccupiers, HomeTenure.Owner, 0);
+                ZonedHousingMarket market = HousingMarketSystem.Install(em);
+                market.Refresh(force: true);
+                long asking = market.AskingPrice(HomeIds.ForBuilding(PersistentIds.Of(em, e)));
+                Assert.That(asking, Is.GreaterThan(0));
+                RedevelopmentSystem.Start(em, e, em.GetComponentData<Building>(e).Zone, 1f, clockQuery.GetSingleton<SimClock>());
+                Assert.That(em.GetComponentData<Household>(owner).CashCents, Is.EqualTo(500_00 + asking), "what any buyer would pay");
+            }
+            finally
+            {
+                CityMarkets.Reset();
+            }
+        }
+
+        [TestCase(OwnerKind.Municipality, false)]
+        [TestCase(OwnerKind.State, false)]
+        [TestCase(OwnerKind.Landlord, true)]
+        public void SocialHousingAndPublicBuildingsAreNotForDevelopers(OwnerKind kind, bool social)
+        {
+            // Issue #1868.
+            using var world = new World("Redevelopment test");
+            EntityManager em = world.EntityManager;
+            Entity e = OldHouse(em, out EntityQuery clockQuery, 4);
+            SimClock clock = clockQuery.GetSingleton<SimClock>();
+            Own(em, e, kind, HomeTenure.Tenant, 0);
+            int homeId = HomeIds.ForBuilding(em.GetComponentData<PersistentId>(e).Value);
+            if (social) SocialHousingOps.Add(em, homeId);
+            ZoneCatalog.Set(new[] { Houses(30f, 2.5f, 0.5f) }, new ConstructionRules());
+            RedevelopmentSystem.ChanceScale = 1e6f;
+            for (int day = 0; day < 5; day++) Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), MapSession.Current), Is.Zero);
+
+            // The same building in private hands is replaced.
+            Own(em, e, OwnerKind.Landlord, HomeTenure.Tenant, 0);
+            if (social) SocialHousingOps.Remove(em, homeId);
+            Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), MapSession.Current), Is.EqualTo(1));
         }
 
         [Test]

@@ -20,6 +20,8 @@ namespace OpenSquare.UI
                 case WildfireRules.Kind: return Translations.Mark("A wildfire is burning");
                 case HealthRules.AmbulanceCall: return Translations.Mark("Somebody needs an ambulance");
                 case PoliceRules.IncidentKind: return Translations.Mark("A crime was reported");
+                // TRANSLATORS: Why a police car was sent, in the panel of the vehicle: a road crash in which people were hurt
+                case PoliceRules.CrashKind: return Translations.Mark("A road crash with people hurt");
                 case PoliceRules.PatrolKind: return Translations.Mark("A patrol of a district");
                 case PostalRules.RoundKind: return Translations.Mark("Mail to collect and deliver");
                 case WasteRules.CallKind: return Translations.Mark("Rubbish to collect");

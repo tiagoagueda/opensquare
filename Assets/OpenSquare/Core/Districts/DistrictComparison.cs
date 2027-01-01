@@ -34,7 +34,7 @@ namespace OpenSquare.Core.Districts
         /// <summary>The average land value where its buildings stand, money per m².</summary>
         public double LandValue = double.NaN;
 
-        /// <summary>The share of households served, 0 to 1, averaged over the services the city provides.</summary>
+        /// <summary>The share of those the services are for who have a place, 0 to 1, averaged over the services the city provides.</summary>
         public double Coverage = double.NaN;
 
         /// <summary>The average level of its homes, 0 to 5 (issue #660), a home each.</summary>
@@ -68,7 +68,7 @@ namespace OpenSquare.Core.Districts
             public long StandardHomes, StandardLevels;
             public double Satisfaction, Crime, LandValue;
 
-            /// <summary>Households looked at and served, by service.</summary>
+            /// <summary>People (or households) the service is for and those served, by service.</summary>
             public long[] Asked, Served;
         }
 
@@ -123,16 +123,19 @@ namespace OpenSquare.Core.Districts
             m_All.StandardLevels += (long)homes * level;
         }
 
-        /// <summary>Households of one home, and whether service number <paramref name="service"/> reaches them.</summary>
-        public void AddService(byte district, int service, int households, bool served)
+        /// <summary>
+        /// The clients one home has for service number <paramref name="service"/> (pupils for a school, residents for a
+        /// clinic: <see cref="Goals.ServedShares.ClientsByCategory"/>), and whether they have a place there.
+        /// </summary>
+        public void AddService(byte district, int service, int clients, bool served)
         {
-            if (service < 0 || service >= m_Services || households <= 0) return;
+            if (service < 0 || service >= m_Services || clients <= 0) return;
             Sums s = Of(district);
-            s.Asked[service] += households;
-            m_All.Asked[service] += households;
+            s.Asked[service] += clients;
+            m_All.Asked[service] += clients;
             if (!served) return;
-            s.Served[service] += households;
-            m_All.Served[service] += households;
+            s.Served[service] += clients;
+            m_All.Served[service] += clients;
         }
 
         /// <summary>

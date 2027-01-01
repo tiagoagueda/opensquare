@@ -112,7 +112,7 @@ namespace OpenSquare.Simulation.Disasters
     /// chances the kind gives that spot (<see cref="Casualties.Draw"/>). The
     /// dead leave their households and jobs, are counted in the population's
     /// deaths and wait for the hearses (<see cref="DeathcareLedger.Died"/>);
-    /// households left empty go. The hurt are emergencies of the health
+    /// their households are put in order (<see cref="HouseholdLosses"/>). The hurt are emergencies of the health
     /// service where they are (<see cref="HealthCare.Report"/>,
     /// <see cref="EmergencyCause.Disaster"/>, the first
     /// <see cref="DisasterResponseRules.MaxDispatchedCasualties"/> of a blow
@@ -160,7 +160,7 @@ namespace OpenSquare.Simulation.Disasters
             long day = Core.Calendar.GameCalendar.DayNumber(ms);
             int minute = (int)((ms - day * Core.Calendar.GameCalendar.MsPerDay) / DisasterTime.Minute);
             bool hasWork = p.JobId >= 0 && p.Work.IsSet;
-            bool hasSchool = (p.Activity == Activity.Pupil || p.Activity == Activity.Student) && p.School.IsSet;
+            bool hasSchool = (p.Activity == Activity.Pupil || p.Activity == Activity.Student) && p.School.Kind == PlaceKind.School; // not one outside the city (#1863)
             DisasterRandom random = DisasterRandom.For(clock.WorldSeed, WhereaboutsStream, Core.Calendar.GameCalendar.FloorDiv(ms, WhereaboutsPeriodMs), p.Id);
             double u = random.NextDouble();
             Whereabouts where = PeopleWhereabouts.Of(hasWork, p.ShiftStartMinute, hasSchool, minute, PeopleWhereabouts.IsWorkday(day) && !PublicHolidayCalendar.Current.IsHoliday((int)day), u);
@@ -270,46 +270,16 @@ namespace OpenSquare.Simulation.Disasters
             return count;
         }
 
-        /// <summary>Households the dead left empty go (after blows taken with <c>tidy: false</c>).</summary>
-        public static void Tidy(EntityManager em) => HouseholdOps.RemoveEmptyHouseholds(em);
+        /// <summary>Puts the households the dead left in order, and removes the empty ones (after blows taken with <c>tidy: false</c>): <see cref="HouseholdLosses.Settle"/>.</summary>
+        public static void Tidy(EntityManager em) => HouseholdLosses.Settle(em, HouseholdOps.Today(em, 0));
 
-        /// <summary>The dead leave their households and jobs, are counted and wait for the hearses where they died. How many died.</summary>
+        /// <summary>The dead leave their households and jobs, are counted and wait for the hearses where they died (<see cref="HouseholdLosses.Die"/>). How many died.</summary>
         public static int Die(EntityManager em, List<(Entity household, ulong person, float x, float z)> dead, int today, bool tidy = true)
         {
             if (dead == null || dead.Count == 0) return 0;
-            DeathcareLedger deathcare = DeathcareSystem.Of(em.World);
-            int n = 0;
-            foreach ((Entity e, ulong id, float x, float z) in dead)
-            {
-                if (!em.Exists(e) || !em.HasBuffer<Person>(e)) continue;
-                Household h = em.GetComponentData<Household>(e);
-                DynamicBuffer<Person> members = em.GetBuffer<Person>(e);
-                for (int i = 0; i < members.Length; i++)
-                {
-                    if (members[i].Id != id) continue;
-                    if (members[i].JobId >= 0) CityMarkets.Jobs.Release(members[i].JobId, id);
-                    members.RemoveAt(i);
-                    deathcare?.Died(x, z, today, h.Id);
-                    n++;
-                    break;
-                }
-            }
-
-            if (n == 0) return 0;
-            using (EntityQuery q = em.CreateEntityQuery(typeof(PopulationStats)))
-            {
-                if (q.CalculateEntityCount() == 1)
-                {
-                    Entity statsEntity = q.GetSingletonEntity();
-                    PopulationStats stats = em.GetComponentData<PopulationStats>(statsEntity);
-                    stats.DeathsThisMonth += n;
-                    stats.DeathsThisYear += n;
-                    em.SetComponentData(statsEntity, stats);
-                }
-            }
-
-            if (tidy) HouseholdOps.RemoveEmptyHouseholds(em);
-            return n;
+            var deaths = new List<PersonDeath>(dead.Count);
+            foreach ((Entity e, ulong id, float x, float z) in dead) deaths.Add(new PersonDeath { Household = e, PersonId = id, X = x, Z = z });
+            return HouseholdLosses.Die(em, deaths, today, tidy);
         }
 
         /// <summary>The people in the buildings a blow damaged (<see cref="BuildingHits"/>), wherever they are: at home or at work or school in them.</summary>

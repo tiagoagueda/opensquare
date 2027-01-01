@@ -41,6 +41,9 @@ namespace OpenSquare.UI
         /// <summary>The map mode (<see cref="HudOverlay"/> id) that explains it.</summary>
         public string LensId;
 
+        /// <summary>The service category the map mode is to open on, for a missing service; null otherwise.</summary>
+        public string ServiceId;
+
         /// <summary>Where Go to takes the camera: the place with the most people.</summary>
         public bool HasPlace;
         public float X, Y, Z;
@@ -68,7 +71,7 @@ namespace OpenSquare.UI
         {
             public long People;
             public int Places;
-            public string LensId;
+            public string LensId, ServiceId;
         }
 
         sealed class Sum
@@ -82,6 +85,9 @@ namespace OpenSquare.UI
         }
 
         readonly SortedDictionary<CityProblemKind, Sum> m_Sums = new SortedDictionary<CityProblemKind, Sum>();
+
+        /// <summary>The homes that lack a service, with the residents already counted there for another one.</summary>
+        readonly Dictionary<(float x, float z), int> m_Unserved = new Dictionary<(float, float), int>();
 
         /// <summary>
         /// Counts one place in trouble. <paramref name="reason"/> is why (English
@@ -147,11 +153,20 @@ namespace OpenSquare.UI
             return true;
         }
 
-        /// <summary>Counts the residents of a home site that a service built somewhere in the city does not reach; the reason is the service's name.</summary>
-        public void AddUnserved(string serviceName, int residents, float x, float y, float z)
+        /// <summary>
+        /// Counts the residents of a home site who have no place at a service
+        /// built somewhere in the city; the reason is the service's name. A
+        /// home that lacks several is one place, and its people are counted
+        /// once: the most that any one of the services is missed by.
+        /// </summary>
+        public void AddUnserved(string serviceName, int residents, float x, float y, float z, string serviceId = null)
         {
             if (residents <= 0) return;
-            AddAt(CityProblemKind.MissingService, residents, x, y, z, serviceName, "services");
+            bool again = m_Unserved.TryGetValue((x, z), out int counted);
+            m_Unserved[(x, z)] = Math.Max(counted, residents);
+            Reason r = Add(CityProblemKind.MissingService, residents, true, x, y, z, serviceName, "services",
+                again ? Math.Max(0, residents - counted) : residents, again ? 0 : 1);
+            r.ServiceId = serviceId;
         }
 
         /// <summary>
@@ -165,12 +180,16 @@ namespace OpenSquare.UI
             return true;
         }
 
-        void Add(CityProblemKind kind, int people, bool hasPlace, float x, float y, float z, string reason, string lensId)
+        void Add(CityProblemKind kind, int people, bool hasPlace, float x, float y, float z, string reason, string lensId) =>
+            Add(kind, people, hasPlace, x, y, z, reason, lensId, people, 1);
+
+        /// <summary>Counts for the reason, and <paramref name="newPeople"/> at <paramref name="newPlaces"/> for the kind: those not counted yet.</summary>
+        Reason Add(CityProblemKind kind, int people, bool hasPlace, float x, float y, float z, string reason, string lensId, int newPeople, int newPlaces)
         {
             people = Math.Max(0, people);
             if (!m_Sums.TryGetValue(kind, out Sum sum)) m_Sums[kind] = sum = new Sum();
-            sum.People += people;
-            sum.Places++;
+            sum.People += Math.Max(0, newPeople);
+            sum.Places += newPlaces;
             if (hasPlace && people > sum.MostAtOnePlace)
             {
                 sum.MostAtOnePlace = people;
@@ -184,6 +203,7 @@ namespace OpenSquare.UI
             if (!sum.Reasons.TryGetValue(key, out Reason r)) sum.Reasons[key] = r = new Reason { LensId = lensId };
             r.People += people;
             r.Places++;
+            return r;
         }
 
         /// <summary>
@@ -212,6 +232,7 @@ namespace OpenSquare.UI
                     Places = sum.Places,
                     Reason = reason,
                     LensId = best?.LensId ?? LensFor(pair.Key),
+                    ServiceId = best?.ServiceId,
                     HasPlace = sum.HasPlace,
                     X = sum.X,
                     Y = sum.Y,

@@ -14,6 +14,8 @@
 --   quality      points of quality of life for the homes served
 --   leisure      somewhere to go out (a library's reading rooms): households'
 --                leisure trips go there, as to parks
+--   learning     how much better pupils and students learn with it near, and job
+--                seekers train (ServiceEffects.Learning)
 --   worship      a place of worship within reach: religious people are
 --                happier (ServiceEffects.Worship)
 --   healthcare   points of healthcare access for the homes a care home serves
@@ -42,7 +44,7 @@ return {
       demand = "residents", capacity = 20000, staff = 18,
       upkeep = 70000, build_cost = 2500000,
       range = 1500, travel = "walk", minutes = 15,
-      effects = { leisure = 30, quality = 3 } },
+      effects = { leisure = 30, quality = 3, learning = 5 } },
 
     -- A municipal pool: a 25 m pool hall and an outdoor leisure pool. Leisure
     -- trips go there like to the sports hall (leisure 35, quality 4), a little

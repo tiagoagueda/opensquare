@@ -369,6 +369,33 @@ namespace OpenSquare.Core.Economy
             return best;
         }
 
+        /// <summary>
+        /// The road or railway a household leaves the map by for what the city
+        /// lacks (a school place, a shop, #1863): the nearest to its home, in a
+        /// straight line, of those that carry people to any neighbour and back
+        /// (ties to the lower id), as <see cref="CommuterLink"/> for a job outside.
+        /// False on a map with no way out.
+        /// </summary>
+        public bool TryWayOut(MapPoint home, out int linkId, out MapPoint gate)
+        {
+            linkId = 0;
+            gate = default;
+            bool found = false;
+            long bestD = long.MaxValue;
+            foreach (ExternalLink l in m_Links)
+            {
+                if (!l.CarriesCommuters) continue;
+                long d = l.View.Position.DistanceTo(home);
+                if (d >= bestD) continue;
+                bestD = d;
+                linkId = l.Id;
+                gate = l.View.Position;
+                found = true;
+            }
+
+            return found;
+        }
+
         /// <summary>Counts the in-commuters coming in by each link (<see cref="ExternalLink.Commuters"/>).</summary>
         void CountLinkCommuters()
         {
@@ -914,6 +941,20 @@ namespace OpenSquare.Core.Economy
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// A robbery or burglary at a firm (issue #1867) takes up to <paramref name="cents"/> of its takings, never more than it
+        /// has, counted with its inputs for the month as flood repairs are. Returns what was taken.
+        /// </summary>
+        public long RobFirm(int firmId, long cents)
+        {
+            Firm f = FirmById(firmId);
+            if (f == null || f.State != FirmState.Active) return 0;
+            long taken = Math.Max(0L, Math.Min(cents, f.Cash));
+            f.Cash -= taken;
+            f.ThisMonth.Inputs += taken;
+            return taken;
         }
 
         /// <summary>
