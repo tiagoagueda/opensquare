@@ -160,6 +160,11 @@ msgstr ""
 msgid "Frame the model (F)"
 msgstr ""
 
+#. Tooltip of a button in the asset editor app that turns all its sound off and on. Short text: keep the translation short too
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Sound on or off"
+msgstr ""
+
 #. "'{0}' was not read; the field ": A text in the asset editor app. {0} is a value
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 #, csharp-format
@@ -10362,6 +10367,16 @@ msgstr ""
 #: Assets/OpenSquare/Core/Modding/ModCompatibility.cs
 #, csharp-format
 msgid "A package it needs cannot load: {0}"
+msgstr ""
+
+#. A mild warning about a sound package without a credits file
+#: Assets/OpenSquare/Core/Modding/ModCredits.cs
+msgid "This package has sounds but does not say where they come from."
+msgstr ""
+
+#. Shown instead of a package's credits file when it is very large
+#: Assets/OpenSquare/Core/Modding/ModCredits.cs
+msgid "The credits of this package are too long to show."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModDiagnostics.cs
@@ -30901,7 +30916,7 @@ msgid "Controls the music player, or another app's music; without an argument, s
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AudioConsole.cs
-msgid "Lists or plays the loaded sounds, shows the ambience levels, or reloads the sound packages."
+msgid "Lists or plays the loaded sounds, shows the ambience levels or the voices in use, or reloads the sound packages."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AudioConsole.cs
@@ -31014,6 +31029,20 @@ msgstr ""
 msgid "Paused. {0}"
 msgstr ""
 
+#. Console output in the audio console: how many sounds are heard at this moment, and how many at most. {0} and {1} are counts
+#: Assets/OpenSquare/UI/Console/AudioConsole.cs
+#, csharp-format
+msgid "Sounds heard now: {0} of at most {1}."
+msgstr ""
+
+#. Console output in the audio console: sounds that are playing but silent, because too many play at once. {0} is the count
+#: Assets/OpenSquare/UI/Console/AudioConsole.cs
+#, csharp-format
+msgid "{0} sound has to wait."
+msgid_plural "{0} sounds have to wait."
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/UI/Console/AudioConsole.cs
 msgid "No sounds loaded."
 msgstr ""
@@ -31041,7 +31070,7 @@ msgid "Sounds: {0}. Music tracks: {1}. Packages: {2}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AudioConsole.cs
-msgid "Use: sound list, sound play <id>, sound ambience or sound reload."
+msgid "Use: sound list, sound play <id>, sound ambience, sound voices or sound reload."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/BridgeUpkeepConsole.cs
@@ -59535,7 +59564,8 @@ msgstr ""
 #. A label in the credits page (element os-h2). Short text: keep the translation short too
 #. A text in the credits page. Short text: keep the translation short too
 #. A text in the main menu. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Menu/CreditsPage.cs Assets/OpenSquare/UI/Menu/MainMenu.cs
+#. A foldout in the mods page with a package's credits. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/CreditsPage.cs Assets/OpenSquare/UI/Menu/MainMenu.cs Assets/OpenSquare/UI/Menu/ModsPage.cs
 msgid "Credits"
 msgstr ""
 
@@ -61868,6 +61898,11 @@ msgstr ""
 #. A text in the settings page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
 msgid "Interface"
+msgstr ""
+
+#. A checkbox under the volumes: music and city sounds get quieter while a critical alert or a disaster siren sounds. Keep it short
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Lower other sounds for warnings"
 msgstr ""
 
 #. A label in the settings page (element os-h3). Short text: keep the translation short too
