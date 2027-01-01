@@ -33495,11 +33495,11 @@ msgstr[0] "화물 야드 {0}곳을 변환합니다."
 msgid "Calendar {0} times as fast as the traffic · those on the road stand for {1} vans and lorries"
 msgstr ""
 
-#. Console output of transit freight, a line for each freight train service. {0} is its number; {1} is how many trains it has; {2} is how many calendar days goods need from the order to the yard.
+#. Console output of transit freight, a line for each freight train service. {0} is how many trains it has; {1} is its number; {2} is how many calendar days goods need from the order to the yard.
 #: Assets/OpenSquare/UI/Console/FreightSupplyFacts.cs
 #, csharp-format
-msgid "Service {0}: {1} train · days from the order to the yard: {2}"
-msgid_plural "Service {0}: {1} trains · days from the order to the yard: {2}"
+msgid "Service {1}: {0} train · days from the order to the yard: {2}"
+msgid_plural "Service {1}: {0} trains · days from the order to the yard: {2}"
 msgstr[0] ""
 
 #. the funicular console command's help, in the console's list of commands.
@@ -47400,6 +47400,42 @@ msgstr "첫 도로 그리기"
 msgid "Zone land beside a road so buildings can rise"
 msgstr "도로 옆 토지를 구역 지정해 건물이 들어서게 하기"
 
+#. A text in the next goals. {0} is a percentage
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+#, csharp-format
+msgid "Make room for jobs: {0}% are looking for work"
+msgstr "일자리 늘리기: {0}%가 구직 중"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Build a fire station"
+msgstr "소방서 건설"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Give residents a place to see a doctor"
+msgstr "주민이 진료받을 곳 마련"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Start a first transit line"
+msgstr "첫 대중교통 노선 개설"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Lay out a park"
+msgstr "공원 조성"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Build a police station"
+msgstr "경찰서 건설"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Draw a district to give a neighbourhood its name"
+msgstr "구역을 그려 동네에 이름 붙이기"
+
+#. A text in the next goals. {0} is a number
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+#, csharp-format
+msgid "Reach {0} residents"
+msgstr "주민 {0}명 달성"
+
 #: Assets/OpenSquare/UI/Hud/NextGoals.cs
 msgid "Bring electricity to the first buildings"
 msgstr "첫 건물에 전기 공급"
@@ -47443,42 +47479,6 @@ msgstr "물 공급 늘리기: 수요의 {0}% 충족"
 #, csharp-format
 msgid "Improve the sewers: {0}% of wastewater is carried away"
 msgstr "하수관 개선: 하수의 {0}% 배출"
-
-#. A text in the next goals. {0} is a percentage
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-#, csharp-format
-msgid "Make room for jobs: {0}% are looking for work"
-msgstr "일자리 늘리기: {0}%가 구직 중"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Build a fire station"
-msgstr "소방서 건설"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Give residents a place to see a doctor"
-msgstr "주민이 진료받을 곳 마련"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Start a first transit line"
-msgstr "첫 대중교통 노선 개설"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Lay out a park"
-msgstr "공원 조성"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Build a police station"
-msgstr "경찰서 건설"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Draw a district to give a neighbourhood its name"
-msgstr "구역을 그려 동네에 이름 붙이기"
-
-#. A text in the next goals. {0} is a number
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-#, csharp-format
-msgid "Reach {0} residents"
-msgstr "주민 {0}명 달성"
 
 #: Assets/OpenSquare/UI/Hud/NextGoals.cs
 msgid "the central block"
@@ -56248,6 +56248,13 @@ msgid "and {0} more fleet"
 msgid_plural "and {0} more fleets"
 msgstr[0] "외 선단 {0}개"
 
+#. On a railway goods terminal's card, under "0 t of 36,720 t": why the room is larger than its stores. Time in the city runs much faster than the trains. {0} is how many times; {1} is a weight, what fits in the stores at once.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "Its stores keep {1} at once, filled up to {0} time while a train is on its way"
+msgid_plural "Its stores keep {1} at once, filled up to {0} times while a train is on its way"
+msgstr[0] ""
+
 #. On a railway goods terminal's card, after the weight that lies there. {0} is a weight of goods on lorries and trains to it.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 #, csharp-format
@@ -58589,9 +58596,7 @@ msgid "Elsewhere"
 msgstr "다른 곳"
 
 #. A text in the road inspector. Short text: keep the translation short too
-#. A heading in the hover card, beside the road icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
-#: Assets/OpenSquare/UI/Markers/HoverCard.cs
 msgid "Unnamed road"
 msgstr "이름 없는 도로"
 
@@ -58953,12 +58958,12 @@ msgid "Lorries check in at {0} gate lane"
 msgid_plural "Lorries check in at {0} gate lanes"
 msgstr[0] "트럭 접수 게이트 차로 {0}개"
 
-#. On the card of a railway terminal where lorries drive onto trains. {0} and {1} are lengths of queueing lane, with their units; {2} is how many lorries fit there.
+#. On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries fit there; {1} and {2} are lengths of queueing lane, with their units: how much is taken, and how much there is.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
-msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
-msgid_plural "{0} of {1} of queueing lane taken; room for {2} lorries"
-msgstr[0] "대기 차선 {1} 중 {0} 사용, 트럭 {2}대 여유"
+msgid "{1} of {2} of queueing lane taken; room for {0} lorry"
+msgid_plural "{1} of {2} of queueing lane taken; room for {0} lorries"
+msgstr[0] ""
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries a train carries.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
@@ -99200,6 +99205,11 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#, csharp-format
+#~ msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
+#~ msgid_plural "{0} of {1} of queueing lane taken; room for {2} lorries"
+#~ msgstr[0] "대기 차선 {1} 중 {0} 사용, 트럭 {2}대 여유"
 
 #, csharp-format
 #~ msgid "Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows."

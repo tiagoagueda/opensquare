@@ -33831,11 +33831,11 @@ msgstr[3] "ממיר {0} חצרות מטענים."
 msgid "Calendar {0} times as fast as the traffic · those on the road stand for {1} vans and lorries"
 msgstr ""
 
-#. Console output of transit freight, a line for each freight train service. {0} is its number; {1} is how many trains it has; {2} is how many calendar days goods need from the order to the yard.
+#. Console output of transit freight, a line for each freight train service. {0} is how many trains it has; {1} is its number; {2} is how many calendar days goods need from the order to the yard.
 #: Assets/OpenSquare/UI/Console/FreightSupplyFacts.cs
 #, csharp-format
-msgid "Service {0}: {1} train · days from the order to the yard: {2}"
-msgid_plural "Service {0}: {1} trains · days from the order to the yard: {2}"
+msgid "Service {1}: {0} train · days from the order to the yard: {2}"
+msgid_plural "Service {1}: {0} trains · days from the order to the yard: {2}"
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -47862,6 +47862,42 @@ msgstr "שרטטו את הכביש הראשון שלכם"
 msgid "Zone land beside a road so buildings can rise"
 msgstr "ייעדו קרקע לצד כביש כדי שבניינים יוכלו לקום"
 
+#. A text in the next goals. {0} is a percentage
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+#, csharp-format
+msgid "Make room for jobs: {0}% are looking for work"
+msgstr "פנו מקום למשרות: {0}% מחפשים עבודה"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Build a fire station"
+msgstr "בנו תחנת כיבוי אש"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Give residents a place to see a doctor"
+msgstr "תנו לתושבים מקום לפגוש רופא"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Start a first transit line"
+msgstr "הפעילו קו תחבורה ציבורית ראשון"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Lay out a park"
+msgstr "הקימו פארק"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Build a police station"
+msgstr "בנו תחנת משטרה"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Draw a district to give a neighbourhood its name"
+msgstr "שרטטו רובע כדי לתת לשכונה את שמה"
+
+#. A text in the next goals. {0} is a number
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+#, csharp-format
+msgid "Reach {0} residents"
+msgstr "הגיעו ל־{0} תושבים"
+
 #: Assets/OpenSquare/UI/Hud/NextGoals.cs
 msgid "Bring electricity to the first buildings"
 msgstr "הביאו חשמל לבניינים הראשונים"
@@ -47905,42 +47941,6 @@ msgstr "ספקו יותר מים: {0}% מהביקוש מסופק"
 #, csharp-format
 msgid "Improve the sewers: {0}% of wastewater is carried away"
 msgstr "שפרו את הביוב: {0}% מהשפכים מסולקים"
-
-#. A text in the next goals. {0} is a percentage
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-#, csharp-format
-msgid "Make room for jobs: {0}% are looking for work"
-msgstr "פנו מקום למשרות: {0}% מחפשים עבודה"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Build a fire station"
-msgstr "בנו תחנת כיבוי אש"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Give residents a place to see a doctor"
-msgstr "תנו לתושבים מקום לפגוש רופא"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Start a first transit line"
-msgstr "הפעילו קו תחבורה ציבורית ראשון"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Lay out a park"
-msgstr "הקימו פארק"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Build a police station"
-msgstr "בנו תחנת משטרה"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Draw a district to give a neighbourhood its name"
-msgstr "שרטטו רובע כדי לתת לשכונה את שמה"
-
-#. A text in the next goals. {0} is a number
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-#, csharp-format
-msgid "Reach {0} residents"
-msgstr "הגיעו ל־{0} תושבים"
 
 #: Assets/OpenSquare/UI/Hud/NextGoals.cs
 msgid "the central block"
@@ -56827,6 +56827,16 @@ msgstr[1] "ועוד {0} ציים"
 msgstr[2] "ועוד {0} ציים"
 msgstr[3] "ועוד {0} ציים"
 
+#. On a railway goods terminal's card, under "0 t of 36,720 t": why the room is larger than its stores. Time in the city runs much faster than the trains. {0} is how many times; {1} is a weight, what fits in the stores at once.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "Its stores keep {1} at once, filled up to {0} time while a train is on its way"
+msgid_plural "Its stores keep {1} at once, filled up to {0} times while a train is on its way"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
 #. On a railway goods terminal's card, after the weight that lies there. {0} is a weight of goods on lorries and trains to it.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 #, csharp-format
@@ -59240,9 +59250,7 @@ msgid "Elsewhere"
 msgstr "במקום אחר"
 
 #. A text in the road inspector. Short text: keep the translation short too
-#. A heading in the hover card, beside the road icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
-#: Assets/OpenSquare/UI/Markers/HoverCard.cs
 msgid "Unnamed road"
 msgstr "כביש ללא שם"
 
@@ -59631,15 +59639,15 @@ msgstr[1] "משאיות עוברות צ׳ק-אין ב־{0} נתיבי שער"
 msgstr[2] "משאיות עוברות צ׳ק-אין ב־{0} נתיבי שער"
 msgstr[3] "משאיות עוברות צ׳ק-אין ב־{0} נתיבי שער"
 
-#. On the card of a railway terminal where lorries drive onto trains. {0} and {1} are lengths of queueing lane, with their units; {2} is how many lorries fit there.
+#. On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries fit there; {1} and {2} are lengths of queueing lane, with their units: how much is taken, and how much there is.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
-msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
-msgid_plural "{0} of {1} of queueing lane taken; room for {2} lorries"
-msgstr[0] "{0} מתוך {1} של נתיבי המתנה תפוסים; מקום למשאית אחת"
-msgstr[1] "{0} מתוך {1} של נתיבי המתנה תפוסים; מקום ל־{2} משאיות"
-msgstr[2] "{0} מתוך {1} של נתיבי המתנה תפוסים; מקום ל־{2} משאיות"
-msgstr[3] "{0} מתוך {1} של נתיבי המתנה תפוסים; מקום ל־{2} משאיות"
+msgid "{1} of {2} of queueing lane taken; room for {0} lorry"
+msgid_plural "{1} of {2} of queueing lane taken; room for {0} lorries"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries a train carries.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
@@ -99962,6 +99970,14 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#, csharp-format
+#~ msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
+#~ msgid_plural "{0} of {1} of queueing lane taken; room for {2} lorries"
+#~ msgstr[0] "{0} מתוך {1} של נתיבי המתנה תפוסים; מקום למשאית אחת"
+#~ msgstr[1] "{0} מתוך {1} של נתיבי המתנה תפוסים; מקום ל־{2} משאיות"
+#~ msgstr[2] "{0} מתוך {1} של נתיבי המתנה תפוסים; מקום ל־{2} משאיות"
+#~ msgstr[3] "{0} מתוך {1} של נתיבי המתנה תפוסים; מקום ל־{2} משאיות"
 
 #, csharp-format
 #~ msgid "Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows."

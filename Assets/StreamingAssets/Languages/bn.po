@@ -33607,11 +33607,11 @@ msgstr[1] "{0}টি মালবাহী ইয়ার্ড রূপান
 msgid "Calendar {0} times as fast as the traffic · those on the road stand for {1} vans and lorries"
 msgstr ""
 
-#. Console output of transit freight, a line for each freight train service. {0} is its number; {1} is how many trains it has; {2} is how many calendar days goods need from the order to the yard.
+#. Console output of transit freight, a line for each freight train service. {0} is how many trains it has; {1} is its number; {2} is how many calendar days goods need from the order to the yard.
 #: Assets/OpenSquare/UI/Console/FreightSupplyFacts.cs
 #, csharp-format
-msgid "Service {0}: {1} train · days from the order to the yard: {2}"
-msgid_plural "Service {0}: {1} trains · days from the order to the yard: {2}"
+msgid "Service {1}: {0} train · days from the order to the yard: {2}"
+msgid_plural "Service {1}: {0} trains · days from the order to the yard: {2}"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -47554,6 +47554,42 @@ msgstr "আপনার প্রথম সড়ক আঁকুন"
 msgid "Zone land beside a road so buildings can rise"
 msgstr "সড়কের পাশে জমি জোন করুন যাতে ভবন গড়ে উঠতে পারে"
 
+#. A text in the next goals. {0} is a percentage
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+#, csharp-format
+msgid "Make room for jobs: {0}% are looking for work"
+msgstr "কাজের জন্য জায়গা করুন: {0}% কাজ খুঁজছেন"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Build a fire station"
+msgstr "একটি ফায়ার স্টেশন নির্মাণ করুন"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Give residents a place to see a doctor"
+msgstr "বাসিন্দাদের ডাক্তার দেখানোর একটি জায়গা দিন"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Start a first transit line"
+msgstr "প্রথম গণপরিবহন রুট চালু করুন"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Lay out a park"
+msgstr "একটি পার্ক তৈরি করুন"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Build a police station"
+msgstr "একটি পুলিশ স্টেশন নির্মাণ করুন"
+
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+msgid "Draw a district to give a neighbourhood its name"
+msgstr "একটি পাড়াকে নাম দিতে একটি এলাকা আঁকুন"
+
+#. A text in the next goals. {0} is a number
+#: Assets/OpenSquare/UI/Hud/NextGoals.cs
+#, csharp-format
+msgid "Reach {0} residents"
+msgstr "{0} জন বাসিন্দায় পৌঁছান"
+
 #: Assets/OpenSquare/UI/Hud/NextGoals.cs
 msgid "Bring electricity to the first buildings"
 msgstr "প্রথম ভবনগুলোতে বিদ্যুৎ আনুন"
@@ -47597,42 +47633,6 @@ msgstr "আরও পানি সরবরাহ করুন: চাহিদ�
 #, csharp-format
 msgid "Improve the sewers: {0}% of wastewater is carried away"
 msgstr "পয়ঃনিষ্কাশন উন্নত করুন: বর্জ্যপানির {0}% সরিয়ে নেওয়া হচ্ছে"
-
-#. A text in the next goals. {0} is a percentage
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-#, csharp-format
-msgid "Make room for jobs: {0}% are looking for work"
-msgstr "কাজের জন্য জায়গা করুন: {0}% কাজ খুঁজছেন"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Build a fire station"
-msgstr "একটি ফায়ার স্টেশন নির্মাণ করুন"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Give residents a place to see a doctor"
-msgstr "বাসিন্দাদের ডাক্তার দেখানোর একটি জায়গা দিন"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Start a first transit line"
-msgstr "প্রথম গণপরিবহন রুট চালু করুন"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Lay out a park"
-msgstr "একটি পার্ক তৈরি করুন"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Build a police station"
-msgstr "একটি পুলিশ স্টেশন নির্মাণ করুন"
-
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-msgid "Draw a district to give a neighbourhood its name"
-msgstr "একটি পাড়াকে নাম দিতে একটি এলাকা আঁকুন"
-
-#. A text in the next goals. {0} is a number
-#: Assets/OpenSquare/UI/Hud/NextGoals.cs
-#, csharp-format
-msgid "Reach {0} residents"
-msgstr "{0} জন বাসিন্দায় পৌঁছান"
 
 #: Assets/OpenSquare/UI/Hud/NextGoals.cs
 msgid "the central block"
@@ -56441,6 +56441,14 @@ msgid_plural "and {0} more fleets"
 msgstr[0] "এবং আরও {0}টি নৌবহর"
 msgstr[1] "এবং আরও {0}টি নৌবহর"
 
+#. On a railway goods terminal's card, under "0 t of 36,720 t": why the room is larger than its stores. Time in the city runs much faster than the trains. {0} is how many times; {1} is a weight, what fits in the stores at once.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "Its stores keep {1} at once, filled up to {0} time while a train is on its way"
+msgid_plural "Its stores keep {1} at once, filled up to {0} times while a train is on its way"
+msgstr[0] ""
+msgstr[1] ""
+
 #. On a railway goods terminal's card, after the weight that lies there. {0} is a weight of goods on lorries and trains to it.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 #, csharp-format
@@ -58806,9 +58814,7 @@ msgid "Elsewhere"
 msgstr "অন্যত্র"
 
 #. A text in the road inspector. Short text: keep the translation short too
-#. A heading in the hover card, beside the road icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
-#: Assets/OpenSquare/UI/Markers/HoverCard.cs
 msgid "Unnamed road"
 msgstr "নামহীন সড়ক"
 
@@ -59179,13 +59185,13 @@ msgid_plural "Lorries check in at {0} gate lanes"
 msgstr[0] "লরিগুলো গেটের {0}টি লেনে চেক-ইন করে"
 msgstr[1] "লরিগুলো গেটের {0}টি লেনে চেক-ইন করে"
 
-#. On the card of a railway terminal where lorries drive onto trains. {0} and {1} are lengths of queueing lane, with their units; {2} is how many lorries fit there.
+#. On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries fit there; {1} and {2} are lengths of queueing lane, with their units: how much is taken, and how much there is.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
-msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
-msgid_plural "{0} of {1} of queueing lane taken; room for {2} lorries"
-msgstr[0] "সারির লেনের {1}-এর মধ্যে {0} ভরা; আরও {2}টি লরির জায়গা"
-msgstr[1] "সারির লেনের {1}-এর মধ্যে {0} ভরা; আরও {2}টি লরির জায়গা"
+msgid "{1} of {2} of queueing lane taken; room for {0} lorry"
+msgid_plural "{1} of {2} of queueing lane taken; room for {0} lorries"
+msgstr[0] ""
+msgstr[1] ""
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries a train carries.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
@@ -99454,6 +99460,12 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#, csharp-format
+#~ msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
+#~ msgid_plural "{0} of {1} of queueing lane taken; room for {2} lorries"
+#~ msgstr[0] "সারির লেনের {1}-এর মধ্যে {0} ভরা; আরও {2}টি লরির জায়গা"
+#~ msgstr[1] "সারির লেনের {1}-এর মধ্যে {0} ভরা; আরও {2}টি লরির জায়গা"
 
 #, csharp-format
 #~ msgid "Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows."
