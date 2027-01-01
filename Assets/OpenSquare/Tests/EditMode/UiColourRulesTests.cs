@@ -494,6 +494,52 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheOverlaysShaderIsInResourcesAndFlat()
+        {
+            // #2129: a player has only the shaders a scene, a material asset or Resources bring. URP/Unlit is in none of
+            // them, so every overlay was drawn lit; only the editor showed them as meant.
+            string code = File.ReadAllText(Path.Combine(Folder("Presentation"), "Rendering", "CityMaterials.cs"));
+            Match path = Regex.Match(code, "const string OverlayPath = \"([^\"]+)\"");
+            Assert.That(path.Success, Is.True, "CityMaterials names the overlays' shader");
+            string file = Path.Combine(Folder("Resources"), path.Groups[1].Value + ".shader");
+            Assert.That(File.Exists(file), Is.True, file + " is missing: a player draws the overlays lit");
+            Assert.That(File.Exists(file + ".meta"), Is.True, file + ".meta");
+
+            string shader = WithoutComments(File.ReadAllText(file));
+            Assert.That(shader, Does.Contain("_BaseColor (\"").And.Contain("CBUFFER_START(UnityPerMaterial)").And.Contain("\"LightMode\" = \"UniversalForward\""));
+            Assert.That(Regex.Matches(shader, "#pragma multi_compile_instancing").Count, Is.EqualTo(Regex.Matches(shader, "HLSLPROGRAM").Count), "the overlays are drawn instanced");
+            Assert.That(shader, Does.Not.Contain("MixFog").And.Not.Contain("multi_compile_fog").And.Not.Contain("GetMainLight"), "flat colour: no fog, no light");
+        }
+
+        [Test]
+        public void EveryShaderTheViewsAskForIsInThePlayer()
+        {
+            string root = Path.GetDirectoryName(Folder("Presentation"));
+            var problems = new List<string>();
+            int loads = 0;
+            foreach (string file in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
+            {
+                string name = Path.GetRelativePath(root, file).Replace('\\', '/');
+                if (name.StartsWith("Editor/", StringComparison.Ordinal) || name.StartsWith("Tests/", StringComparison.Ordinal)) continue;
+                string code = WithoutComments(File.ReadAllText(file));
+                // URP/Lit is on the ground's material asset, so players have it; any other by name may be stripped.
+                foreach (Match m in Regex.Matches(code, "Shader\\.Find\\(([^)]*)\\)"))
+                {
+                    if (m.Groups[1].Value != "\"Universal Render Pipeline/Lit\"") problems.Add($"{name}: {m.Value}  (put the shader in Resources/Shaders and load it from there)");
+                }
+
+                foreach (Match m in Regex.Matches(code, "Resources\\.Load<Shader>\\(\"([^\"]+)\"\\)"))
+                {
+                    loads++;
+                    if (!File.Exists(Path.Combine(root, "Resources", m.Groups[1].Value + ".shader"))) problems.Add($"{name}: {m.Value}  (no such file)");
+                }
+            }
+
+            Assert.That(loads, Is.GreaterThan(10), "the sources were read");
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+        }
+
+        [Test]
         public void NoLiteralColourInStylesheetsOutsideTheTokens()
         {
             string ui = Folder("UI");
