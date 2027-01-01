@@ -401,6 +401,9 @@ namespace OpenSquare.Core.Disasters
 
         /// <summary>Crew-hours of mending still needed.</summary>
         public int CrewHoursLeft;
+
+        /// <summary>The disaster that brought it down (<c>Disaster.Id</c>), whose event its repair counts on (issue #1817); 0 unknown.</summary>
+        public int DisasterId;
     }
 
     /// <summary>
@@ -432,10 +435,10 @@ namespace OpenSquare.Core.Disasters
         public bool IsDown(ulong line) => m_Ids.Contains(line);
 
         /// <summary>Brings a line down; false when it already is.</summary>
-        public bool BringDown(ulong line, ushort rating, long hour)
+        public bool BringDown(ulong line, ushort rating, long hour, int disasterId = 0)
         {
             if (line == 0 || !m_Ids.Add(line)) return false;
-            var d = new DownedLine { Line = line, Rating = rating, DownHour = hour, CrewHoursLeft = StormRules.RepairCrewHours(rating) };
+            var d = new DownedLine { Line = line, Rating = rating, DownHour = hour, CrewHoursLeft = StormRules.RepairCrewHours(rating), DisasterId = disasterId };
             int at = m_Down.Count;
             while (at > 0 && Before(d, m_Down[at - 1])) at--;
             m_Down.Insert(at, d);
@@ -461,9 +464,10 @@ namespace OpenSquare.Core.Disasters
         /// <summary>
         /// An hour of mending: unless it still blows too hard, each crew works
         /// an hour on the first line not yet taken (two crews never on one line
-        /// of poles; a pylon line takes up to four). Returns the lines mended.
+        /// of poles; a pylon line takes up to four). Returns the lines mended, and adds
+        /// them to <paramref name="bills"/>, when given, to be paid (<see cref="StormRules.LineRepairCents"/>).
         /// </summary>
-        public List<ulong> RepairHour(float gustMs, bool callIn)
+        public List<ulong> RepairHour(float gustMs, bool callIn, List<DownedLine> bills = null)
         {
             var mended = new List<ulong>();
             if (m_Down.Count == 0 || gustMs > StormRules.CrewsStandDownMs) return mended;
@@ -485,6 +489,7 @@ namespace OpenSquare.Core.Disasters
             {
                 if (m_Down[i].CrewHoursLeft > 0) continue;
                 mended.Add(m_Down[i].Line);
+                bills?.Add(m_Down[i]);
                 m_Ids.Remove(m_Down[i].Line);
                 m_Down.RemoveAt(i);
                 Mended++;
@@ -493,6 +498,7 @@ namespace OpenSquare.Core.Disasters
             if (mended.Count > 0)
             {
                 mended.Reverse();
+                bills?.Reverse(bills.Count - mended.Count, mended.Count); // this hour's alone
                 Revision++;
             }
 
@@ -508,7 +514,8 @@ namespace OpenSquare.Core.Disasters
             Revision++;
         }
 
-        public const byte Format = 1;
+        /// <summary>The save layout: 2 (issue #1817) adds each line's disaster; layout 1 reads as unknown.</summary>
+        public const byte Format = 2;
 
         public void Write(BinaryWriter w)
         {
@@ -524,6 +531,7 @@ namespace OpenSquare.Core.Disasters
                 w.Write(d.Rating);
                 w.Write(d.DownHour);
                 w.Write(d.CrewHoursLeft);
+                w.Write(d.DisasterId);
             }
         }
 
@@ -541,6 +549,7 @@ namespace OpenSquare.Core.Disasters
             for (int i = 0; i < n; i++)
             {
                 var d = new DownedLine { Line = r.ReadUInt64(), Rating = r.ReadUInt16(), DownHour = r.ReadInt64(), CrewHoursLeft = r.ReadInt32() };
+                if (format >= 2) d.DisasterId = r.ReadInt32();
                 if (m_Ids.Add(d.Line)) m_Down.Add(d);
             }
         }
@@ -572,6 +581,9 @@ namespace OpenSquare.Core.Disasters
     public sealed class StormKind : DisasterKind
     {
         public override string Id => DisasterIds.Storm;
+
+        /// <summary>Its dead and hurt come from where people are when it strikes (issue #1817, <c>NaturalCasualties</c>).</summary>
+        public override bool CountsOwnCasualties => true;
 
         // TRANSLATORS: A name or label in the storm kind. Short text: keep the translation short too
         public override string Name => Localization.Translations.Mark("Storm");

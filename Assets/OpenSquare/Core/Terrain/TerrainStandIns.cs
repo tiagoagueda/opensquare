@@ -104,6 +104,30 @@ namespace OpenSquare.Core.Terrain
             draw.RemoveAll(k => HasAncestorIn(k, drawSet, topLevel));
         }
 
+        /// <summary>
+        /// The wanted chunks to build, in order: first those not built at all, the coarse ones first, so there is
+        /// always something on screen; then the built ones whose ground has changed since, the longest waiting first,
+        /// so ground that changes every frame cannot keep the others out of date (issue #1780).
+        /// </summary>
+        /// <param name="staleSince">A built chunk's place in line since its ground changed; 0 when it is up to date.</param>
+        /// <param name="order">Filled with the chunks to build.</param>
+        public static void BuildOrder<T>(List<TerrainChunkKey> wanted, Dictionary<TerrainChunkKey, T> built, Func<T, long> staleSince, List<TerrainChunkKey> order)
+        {
+            order.Clear();
+            foreach (TerrainChunkKey key in wanted)
+            {
+                if (!built.TryGetValue(key, out T chunk) || staleSince(chunk) != 0) order.Add(key);
+            }
+
+            if (order.Count < 2) return;
+            order.Sort((a, b) =>
+            {
+                long since = built.TryGetValue(a, out T chunkA) ? staleSince(chunkA) : 0;   // 0: not built
+                long other = built.TryGetValue(b, out T chunkB) ? staleSince(chunkB) : 0;
+                return since != other ? since.CompareTo(other) : b.Level.CompareTo(a.Level);
+            });
+        }
+
         static bool HasAncestorIn(TerrainChunkKey key, HashSet<TerrainChunkKey> set, int topLevel)
         {
             for (int level = key.Level + 1; level <= topLevel; level++)

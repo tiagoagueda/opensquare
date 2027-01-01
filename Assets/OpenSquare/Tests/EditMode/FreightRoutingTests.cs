@@ -284,7 +284,7 @@ namespace OpenSquare.Tests
         // 72 km/h everywhere.
         static int DriveAnywhere(MapPoint a, MapPoint b) => (int)(Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Z - b.Z, 2)) / 20);
 
-        static ShuttleQuote Best(FreightDirection direction, UnClass dangerous, bool takesDanger, long fare, MapPoint gate, Func<MapPoint, MapPoint, int> drive = null, int queued = 0)
+        static ShuttleQuote Best(FreightDirection direction, UnClass dangerous, bool takesDanger, long fare, MapPoint gate, Func<MapPoint, MapPoint, int> drive = null, int queued = 0, bool join = false)
         {
             var s = new CarShuttles();
             ShuttleTrain train = ShuttleTrain.Of(new Core.Assets.VehicleSpec { CarriesVehicles = new[] { "lorry" } }, 10);
@@ -292,8 +292,9 @@ namespace OpenSquare.Tests
             s.SetEnds(line, (2, 400, 2), (0, 0, 0), 1, 0);
             var sites = new[] { new RollingRoadSite { Line = 7, Gate = gate, RailwayEnd = new MapPoint(20_000, 0), DangerousGoods = takesDanger } };
             var rule = new RollingRoadRule { FareCents = fare };
-            if (queued > 0) Assert.That(s.Book(7, 0, ShuttleVehicle.Lorry, queued, 0, Tps), Is.True);
-            return RollingRoads.Best(s, sites, new MapPoint(0, 0), new MapPoint(20_000, 0), direction, dangerous, drive ?? DriveAnywhere, 3_000, rule, 0, Tps);
+            if (queued > 0) Assert.That(s.Book(7, 0, ShuttleVehicle.Lorry, queued, 0, Tps, ticket: 9), Is.True);
+            Func<ShuttleLine, int, float, ShuttleQuote> shared = (l, from, there) => s.QuoteWith(l, from, ShuttleVehicle.Lorry, 9, true, there, 0, Tps);
+            return RollingRoads.Best(s, sites, new MapPoint(0, 0), new MapPoint(20_000, 0), direction, dangerous, drive ?? DriveAnywhere, 3_000, rule, 0, Tps, join ? shared : null);
         }
 
         [Test]
@@ -333,6 +334,18 @@ namespace OpenSquare.Tests
             Assert.That(full.Ok, Is.False);
             Assert.That(full.Reason, Does.Contain("lanes are full"));
             Assert.That(Best(FreightDirection.Import, UnClass.None, false, 0, gate, queued: 20).Ok, Is.True, "those coming in wait at the other end");
+        }
+
+        [Test]
+        public void ALorryThatSharesAPlaceNeedsNoLaneAndStillWeighsTheRoad()
+        {
+            // #1694: where the calendar is fast. It is asked for before a place of its own.
+            var gate = new MapPoint(2_000, 0);
+            ShuttleQuote q = Best(FreightDirection.Export, UnClass.None, false, 500, gate, queued: 20, join: true);
+            Assert.That((q.Ok, q.Ticket, q.FareCents), Is.EqualTo((true, 9L, 500L)), q.Reason);
+            Assert.That(q.DriveThereSeconds, Is.EqualTo(100f));
+            Assert.That(Best(FreightDirection.Export, UnClass.None, false, 100_000_00, gate, queued: 20, join: true).Ok, Is.False, "too dear");
+            Assert.That(Best(FreightDirection.Import, UnClass.None, false, 0, gate, queued: 20, join: true).Ticket, Is.Zero, "that one queues at the other end");
         }
 
         [Test]

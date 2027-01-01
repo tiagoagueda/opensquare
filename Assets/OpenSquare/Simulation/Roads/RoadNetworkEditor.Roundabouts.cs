@@ -424,10 +424,26 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 foreach ((Bezier3 curve, float halfWidth) in plan.Extensions) GradeExtension(map, curve, halfWidth, context, ref total, apply: false);
+
+                // The wood under the ring (issue #1823), as BuildRoundabout fells it.
+                if (context == TerraformContext.Game) total.Cost += Zoning.WoodlandWorks.FeeCents(RingWood(plan, angles, anticlockwise)) / 100.0;
             }
 
             plan.Earthworks = total;
             return total;
+        }
+
+        /// <summary>The wood under a planned roundabout's ring and the roads carried on to it.</summary>
+        static Core.Forestry.ForestStands.Felling RingWood(RoundaboutPlan plan, List<float> angles, bool anticlockwise)
+        {
+            var curves = new List<(Bezier3 curve, float halfWidth)>(plan.Extensions);
+            for (int i = 0; i < angles.Count; i++)
+            {
+                float sweep = RoundaboutDesign.Sweep(angles[i], angles[(i + 1) % angles.Count], anticlockwise);
+                curves.Add((RoundaboutDesign.Arc(plan.Centre, plan.Spec.CentreRadius, angles[i], angles[i] + sweep), plan.Ring.HalfWidth));
+            }
+
+            return Zoning.WoodlandWorks.OfCurves(curves);
         }
 
         /// <summary>
@@ -616,6 +632,7 @@ namespace OpenSquare.Simulation.Roads
                 GradeSegment(em, segment, ring.HalfWidth, ring.HalfWidth * 2f, context, ref grading, ref structures);
             }
 
+            if (!plan.Below) FellFor(RingWood(plan, angles, anticlockwise), ring, context, ref grading); // #1823
             foreach (Entity s in plan.RingSegments) SegmentSides.Set(em, s, plan.Sides); // #1729
             plan.SettingsDropped = CarryRingSettings(em, ringJunctions, entries, plan.RingSegments, out List<Entity> carried);
             Commit(em, touched);

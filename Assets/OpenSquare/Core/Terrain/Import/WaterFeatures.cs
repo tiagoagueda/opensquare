@@ -24,6 +24,13 @@ namespace OpenSquare.Core.Terrain.Import
         /// <summary>True for a bed with no water of its own (<see cref="WadiKind"/>): nothing to draw, sail or pump from.</summary>
         public bool IsDry => Kind == WadiKind;
 
+        /// <summary>Makes it a bed with no water of its own, shallower than a river's; its name and width stay.</summary>
+        public void DryOut()
+        {
+            Kind = WadiKind;
+            Depth = math.min(Depth, 1.6f);
+        }
+
         public float2[] Points;
         public float Width;
         public float Depth;
@@ -46,8 +53,17 @@ namespace OpenSquare.Core.Terrain.Import
         public string Kind;
         public List<float2[]> Rings = new List<float2[]>();
         public bool Flowing;
+
+        /// <summary>
+        /// Tagged as a lake, a reservoir or the like. Untagged water (natural=water alone) is not: rivers are still
+        /// drawn so in places.
+        /// </summary>
+        public bool Lake;
         public float Surface;
         public float4 Bounds;
+
+        /// <summary>Its <c>ele</c> tag, metres above the sea, or NaN.</summary>
+        public float Ele = float.NaN;
     }
 
     /// <summary>
@@ -68,6 +84,9 @@ namespace OpenSquare.Core.Terrain.Import
         /// elevation data only knows to about 30 m.
         /// </summary>
         public readonly List<float2[]> Coastlines = new List<float2[]>();
+
+        /// <summary>The inland sea beside the map's coastlines (the Caspian, issue #1820), or null; found by <see cref="ComputeLevels(WaterGround, in MapDefinition)"/>.</summary>
+        public InlandSea InlandSea;
 
         /// <summary>Mean sea level and the highest tide above it, set before filling tiles.</summary>
         public float SeaLevel;
@@ -140,10 +159,65 @@ namespace OpenSquare.Core.Terrain.Import
 
         // ------------------------------------------------------------------ OSM
 
-        /// <summary>Reads an OSM XML file with geometry (Overpass "out geom").</summary>
-        public static WaterFeatures LoadOsm(string path, in MapDefinition map)
+        // Whether the place's rivers and lakes that are not there all year are dry (issue #1819, SeasonalWater).
+        bool m_DryLand;
+
+        /// <summary>Lakes and river beds that are dry ground here, with what covers each: on dry land only.</summary>
+        public readonly List<(WaterArea Area, LandCoverKind Cover)> DryAreas = new List<(WaterArea, LandCoverKind)>();
+
+        /// <summary>
+        /// OpenStreetMap tags a river's surface and its centre line apart, and the two may disagree on whether it is
+        /// there all year. The line decides, as it carries the flow: a river area most of whose lines are dry beds is dry
+        /// ground, any other keeps its water. An area without a line, and a lake, goes by its own tags.
+        /// </summary>
+        void LetLinesDecide()
         {
-            var features = new WaterFeatures();
+            bool? DryByLine(WaterArea area)
+            {
+                if (area.Lake) return null;
+                double dry = 0, wet = 0;
+                foreach (WaterLine line in Lines)
+                {
+                    if (line.Kind != "river" && line.Kind != "stream" && !line.IsDry) continue;
+                    if (line.Bounds.x > area.Bounds.z || line.Bounds.z < area.Bounds.x || line.Bounds.y > area.Bounds.w || line.Bounds.w < area.Bounds.y) continue;
+                    for (int i = 1; i < line.Points.Length; i++)
+                    {
+                        float2 a = line.Points[i - 1], b = line.Points[i];
+                        if (!Inside(area, (a + b) * 0.5f)) continue;
+                        if (line.IsDry) dry += math.distance(a, b);
+                        else wet += math.distance(a, b);
+                    }
+                }
+
+                return dry + wet > 0 ? dry > wet : (bool?)null;
+            }
+
+            var toDry = new List<WaterArea>();
+            foreach (WaterArea area in Areas)
+                if (DryByLine(area) == true) toDry.Add(area);
+            var toWet = new List<WaterArea>();
+            foreach ((WaterArea area, _) in DryAreas)
+                if (DryByLine(area) == false) toWet.Add(area);
+            foreach (WaterArea area in toDry)
+            {
+                Areas.Remove(area);
+                DryAreas.Add((area, LandCoverKind.Sand));
+            }
+
+            foreach (WaterArea area in toWet)
+            {
+                DryAreas.RemoveAll(d => d.Area == area);
+                Areas.Add(area);
+            }
+        }
+
+        /// <summary>
+        /// Reads an OSM XML file with geometry (Overpass "out geom"). On <paramref name="dryLand"/>
+        /// what holds water only for a season is dry (<see cref="SeasonalWater"/>).
+        /// </summary>
+        public static WaterFeatures LoadOsm(string path, in MapDefinition map, bool dryLand = false)
+        {
+            var features = new WaterFeatures { m_DryLand = dryLand };
             using var stream = File.OpenRead(path);
             using XmlReader xml = XmlReader.Create(stream, new XmlReaderSettings { IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Ignore });
 
@@ -200,6 +274,7 @@ namespace OpenSquare.Core.Terrain.Import
                 }
             }
 
+            if (dryLand) features.LetLinesDecide();
             return features;
         }
 
@@ -248,6 +323,13 @@ namespace OpenSquare.Core.Terrain.Import
                    (tags.TryGetValue("landuse", out string landuse) && (landuse == "reservoir" || landuse == "basin"));
         }
 
+        /// <summary>The water=* values of still water, beside landuse=reservoir and basin.</summary>
+        static readonly HashSet<string> s_LakeWater = new HashSet<string> { "lake", "reservoir", "basin", "pond", "lagoon", "oxbow" };
+
+        static bool IsLakeTag(Dictionary<string, string> tags) => tags.TryGetValue("water", out string water)
+            ? s_LakeWater.Contains(water)
+            : tags.TryGetValue("landuse", out string landuse) && (landuse == "reservoir" || landuse == "basin");
+
         void AddWay(in MapDefinition map, Dictionary<string, string> tags, List<double2> nodes)
         {
             if (nodes.Count < 2 || Underground(tags))
@@ -258,9 +340,9 @@ namespace OpenSquare.Core.Terrain.Import
             bool closed = nodes.Count > 3 && nodes[0].Equals(nodes[nodes.Count - 1]);
             if (closed && IsAreaTag(tags, out bool flowing))
             {
-                var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing };
+                var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing, Lake = IsLakeTag(tags), Ele = Elevation(tags) };
                 area.Rings.Add(ProjectAll(map, nodes));
-                AddArea(area, map);
+                AddArea(area, map, tags);
                 return;
             }
 
@@ -282,6 +364,7 @@ namespace OpenSquare.Core.Terrain.Import
                     Name = tags.TryGetValue("name", out string name) ? name : null,
                     MeanFlowM3s = RiverMap.MeanFromTags(tags),   // a real mean flow where it is tagged (#581)
                 };
+                if (m_DryLand && SeasonalWater.IsDryBed(tags)) line.DryOut();
                 line.Bounds = BoundsOf(line.Points, Reach(line));
                 if (Overlaps(line.Bounds, map))
                 {
@@ -297,7 +380,7 @@ namespace OpenSquare.Core.Terrain.Import
                 return;
             }
 
-            var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing };
+            var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing, Lake = IsLakeTag(tags), Ele = Elevation(tags) };
             foreach (List<double2> ring in JoinRings(members))
             {
                 area.Rings.Add(ProjectAll(map, ring));
@@ -305,18 +388,21 @@ namespace OpenSquare.Core.Terrain.Import
 
             if (area.Rings.Count > 0)
             {
-                AddArea(area, map);
+                AddArea(area, map, tags);
             }
         }
 
-        void AddArea(WaterArea area, in MapDefinition map)
+        static float Elevation(Dictionary<string, string> tags) => tags.TryGetValue("ele", out string ele) ? WaterLevels.ParseElevation(ele) : float.NaN;
+
+        void AddArea(WaterArea area, in MapDefinition map, Dictionary<string, string> tags)
         {
             var points = new List<float2>();
             foreach (float2[] ring in area.Rings) points.AddRange(ring);
             area.Bounds = BoundsOf(points.ToArray(), 0f);
             // Water that is nowhere near the map is of no use, and costs time to sample (issue #1073).
             if (!Overlaps(area.Bounds, map)) return;
-            Areas.Add(area);
+            if (m_DryLand && SeasonalWater.CoverOf(tags) is LandCoverKind cover) DryAreas.Add((area, cover)); // its ground is in the land cover
+            else Areas.Add(area);
         }
 
         /// <summary>Joins multipolygon member ways that share end points into closed rings.</summary>
@@ -388,29 +474,28 @@ namespace OpenSquare.Core.Terrain.Import
         /// the lowest ground along it and never rises downstream; each area sits
         /// at a low percentile of the ground inside it, or follows a river through it.
         /// </summary>
-        public void ComputeLevels(IElevation elevation, in MapDefinition map)
+        public void ComputeLevels(IElevation elevation, in MapDefinition map) => ComputeLevels(new WaterGround(elevation, map), map);
+
+        /// <summary>
+        /// The same, over ground that knows where the sea reaches: inland water below sea level keeps its level (issue
+        /// #1820, <see cref="WaterLevels"/>), and coastlines that are an inland sea's leave <see cref="Coastlines"/>.
+        /// </summary>
+        public void ComputeLevels(WaterGround land, in MapDefinition map)
         {
-            float sea = map.SeaLevel;
             foreach (WaterLine line in new List<WaterLine>(Lines))
             {
                 Densify(line, 12f, map);
                 int n = line.Points.Length;
                 var ground = new float[n];
-                for (int i = 0; i < n; i++) ground[i] = elevation.HeightAt(map, line.Points[i]);
-
-                // Lowest ground within about 50 m either way: trees and bridges in a
-                // surface model sit above the water, the low points are the water.
-                line.Surface = new float[n];
+                var reached = new bool[n];
                 for (int i = 0; i < n; i++)
                 {
-                    float low = ground[i];
-                    for (int k = math.max(0, i - 4); k <= math.min(n - 1, i + 4); k++) low = math.min(low, ground[k]);
-                    line.Surface[i] = low;
+                    ground[i] = land.At(line.Points[i].x, line.Points[i].y);
+                    reached[i] = land.Reached(line.Points[i].x, line.Points[i].y);
                 }
 
-                // Water flows from the first point to the last.
-                for (int i = 1; i < n; i++) line.Surface[i] = math.min(line.Surface[i], line.Surface[i - 1]);
-                for (int i = 0; i < n; i++) line.Surface[i] = math.max(sea, line.Surface[i] - line.Depth * 0.25f);
+                line.Surface = new float[n];
+                WaterLevels.Flowing(ground, reached, line.Depth * 0.25f, map.SeaLevel, line.Surface);
                 ClipToMap(line, map);
             }
 
@@ -418,9 +503,82 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 // A pond on a hillside is level at its lowest rim, so it never stands above the ground below it (#1117);
                 // a big lake keeps the low percentile, which ignores a few pits and the odd tree in a surface model.
-                bool small = IsPond(area);
-                area.Surface = math.max(sea, small ? LowestRim(elevation, map, area) : Percentile(elevation, map, area, 0.2f));
+                area.Surface = new StillWaterSurvey
+                {
+                    MinX = area.Bounds.x, MinZ = area.Bounds.y, MaxX = area.Bounds.z, MaxZ = area.Bounds.w,
+                    Contains = (x, z) => Inside(area, new float2(x, z)), Shore = ShoreOf(area),
+                    Ground = land.At, Reached = land.KnowsSea ? land.Reached : null,
+                    CellSize = map.CellSize, SeaLevel = map.SeaLevel, HalfWidth = map.HalfWidth, HalfLength = map.HalfLength,
+                    Ele = area.Ele, LowestRim = IsPond(area),
+                }.Level();
             }
+
+            if (land.KnowsSea) FindInlandSea(land, map);
+        }
+
+        /// <summary>
+        /// Adds the outlines of all water surfaces, and the coastlines, to the hash of what a map was built from (issue
+        /// #1819), as they reach the map. Call it before <see cref="ComputeLevels(WaterGround, in MapDefinition)"/>.
+        /// </summary>
+        public void AddOutlines(BuiltData data, in MapDefinition map)
+        {
+            static float[] Pairs(float2[] line)
+            {
+                var pairs = new float[line.Length * 2];
+                for (int i = 0; i < line.Length; i++) (pairs[2 * i], pairs[2 * i + 1]) = (line[i].x, line[i].y);
+                return pairs;
+            }
+
+            float2 min = map.Min - CoastReach, max = map.Max + CoastReach;
+            var surfaces = new List<(IReadOnlyList<float[]>, bool, bool, float, bool)>();
+            foreach (WaterArea area in Areas)
+                surfaces.Add((area.Rings.ConvertAll(Pairs), area.Flowing, area.Lake, area.Ele, Inside(area, (min + max) * 0.5f)));
+            data.Add(surfaces, min.x, min.y, max.x, max.y);
+            data.AddLines(Coastlines.ConvertAll(Pairs), min.x, min.y, max.x, max.y);
+        }
+
+        static IEnumerable<(float x, float z)> ShoreOf(WaterArea area)
+        {
+            foreach (float2[] ring in area.Rings)
+                foreach (float2 p in ring) yield return (p.x, p.y);
+        }
+
+        /// <summary>Takes the coastlines of an inland sea far below sea level out of <see cref="Coastlines"/>, and finds the water beside them.</summary>
+        void FindInlandSea(WaterGround land, in MapDefinition map)
+        {
+            float2 boxMin = map.Min - CoastReach, boxMax = map.Max + CoastReach;
+            var found = new List<(float x, float z, float ground)>();
+            var kept = new List<float2[]>();
+            foreach (float2[] coast in Coastlines)
+            {
+                var run = new List<float2>();
+                for (int k = 1; k < coast.Length; k++)
+                {
+                    float2 a = coast[k - 1], b = coast[k];
+                    bool inland = ClipToBox(a, b, boxMin, boxMax, out float t0, out float t1);
+                    if (inland)
+                    {
+                        float2 from = math.lerp(a, b, t0), to = math.lerp(a, b, t1);
+                        inland = InlandSea.Beside(from.x, from.y, to.x, to.y, land.At, land.Reached, map.SeaLevel, found);
+                    }
+
+                    if (!inland)
+                    {
+                        if (run.Count == 0) run.Add(a);
+                        run.Add(b);
+                        continue;
+                    }
+
+                    if (run.Count > 1) kept.Add(run.ToArray());
+                    run.Clear();
+                }
+
+                if (run.Count > 1) kept.Add(run.ToArray());
+            }
+
+            Coastlines.Clear();
+            Coastlines.AddRange(kept);
+            InlandSea = InlandSea.Fill(found, map.Width, map.Length, land.At);
         }
 
         /// <summary>An area no wider than this, metres, is a pond: level at its lowest rim.</summary>
@@ -434,12 +592,17 @@ namespace OpenSquare.Core.Terrain.Import
         /// The ponds with their outlines and levels (call after <see cref="ComputeLevels"/>), to be kept with the map
         /// and drawn to their outline instead of as squares of the water grid (issue #1117).
         /// </summary>
-        public List<WaterPond> Ponds()
+        public List<WaterPond> Ponds() => Outlines(IsPond);
+
+        /// <summary>The outlines of the lakes and reservoirs wider than a pond (issue #1814), which a river's line runs through but not its current.</summary>
+        public List<WaterPond> Lakes() => Outlines(area => area.Lake && !area.Flowing && !IsPond(area));
+
+        List<WaterPond> Outlines(Func<WaterArea, bool> which)
         {
             var ponds = new List<WaterPond>();
             foreach (WaterArea area in Areas)
             {
-                if (!IsPond(area)) continue;
+                if (!which(area)) continue;
                 var pond = new WaterPond { Surface = area.Surface };
                 foreach (float2[] ring in area.Rings)
                 {
@@ -458,18 +621,6 @@ namespace OpenSquare.Core.Terrain.Import
             }
 
             return ponds;
-        }
-
-        /// <summary>The lowest ground under the outline of an area, and under a sparse sample of its inside.</summary>
-        static float LowestRim(IElevation elevation, in MapDefinition map, WaterArea area)
-        {
-            float low = float.MaxValue;
-            foreach (float2[] ring in area.Rings)
-            {
-                foreach (float2 p in ring) low = math.min(low, elevation.HeightAt(map, p));
-            }
-
-            return math.min(low, Percentile(elevation, map, area, 0f));
         }
 
         /// <summary>
@@ -592,34 +743,6 @@ namespace OpenSquare.Core.Terrain.Import
             }
 
             return true;
-        }
-
-        static float Percentile(IElevation elevation, in MapDefinition map, WaterArea area, float fraction)
-        {
-            float4 b = area.Bounds;
-            float extent = math.max(b.z - b.x, b.w - b.y);
-            float step = math.max(map.CellSize, extent / 80f);
-            var values = new List<float>();
-            // Counted, not added up: a step lost beside a huge coordinate once never advanced (issue #1073).
-            int countZ = SampleCount(b.w - b.y, step), countX = SampleCount(b.z - b.x, step);
-            for (int iz = 0; iz < countZ; iz++)
-            {
-                float z = b.y + iz * step;
-                for (int ix = 0; ix < countX; ix++)
-                {
-                    var p = new float2(b.x + ix * step, z);
-                    if (Inside(area, p)) values.Add(elevation.HeightAt(map, p));
-                }
-            }
-
-            if (values.Count == 0)
-            {
-                // Smaller than the sample grid: use its first point.
-                return elevation.HeightAt(map, area.Rings[0][0]);
-            }
-
-            values.Sort();
-            return values[(int)((values.Count - 1) * fraction)];
         }
 
         /// <summary>How many samples a step apart fit in a span, from the first at its start; 1 when the span or step is no use, never more than 1000.</summary>
@@ -847,6 +970,22 @@ namespace OpenSquare.Core.Terrain.Import
                                 ground[cell] = high + 0.3f + best * 0.02f;
                             }
                         }
+                    }
+                }
+            }
+
+            // An inland sea with a coastline and no outline of its own (the Caspian, #1820): the flat water beside it.
+            if (InlandSea != null)
+            {
+                for (int j = 0; j < size; j++)
+                {
+                    for (int i = 0; i < size; i++)
+                    {
+                        float2 p = position(i, j);
+                        int cell = j * size + i;
+                        if (!InlandSea.Covers(p.x, p.y, ground[cell])) continue;
+                        ground[cell] = math.min(ground[cell], InlandSea.Level - AreaDepth);
+                        surface[cell] = InlandSea.Level;
                     }
                 }
             }

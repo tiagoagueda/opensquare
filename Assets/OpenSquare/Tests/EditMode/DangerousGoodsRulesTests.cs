@@ -86,6 +86,8 @@ namespace OpenSquare.Tests
             TerminalModel gas = Terminal(1, default, 200f, Place(LoadingPlaceKind.GasRack, 1, product: TankProduct.Gas));
             GoodDef natural = Good("natural_gas");
             Assert.That(Why(gas, natural), Is.EqualTo(GoodRefusal.None));
+            gas.TooLong = 1u << (int)StockClass.Gas;
+            Assert.That(Why(gas, natural), Is.EqualTo(GoodRefusal.TooLong), "the track is too short for the wagon there is");
             gas.Wagons &= ~(1u << (int)StockClass.Gas);
             Assert.That(Why(gas, natural), Is.EqualTo(GoodRefusal.NoWagon));
         }

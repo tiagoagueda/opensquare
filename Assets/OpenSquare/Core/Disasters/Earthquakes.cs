@@ -68,7 +68,9 @@ namespace OpenSquare.Core.Disasters
     /// <c>earthquakes</c> table: how strong the shaking the place should
     /// expect is, the largest quake its faults can make, the building codes
     /// by year, and the city's earthquake plan's cost. Defaults are a
-    /// moderately seismic European country.
+    /// moderately seismic European country; on a real map the strength is the
+    /// place's own unless the ruleset is its country's and sets it
+    /// (<see cref="PlaceHazards"/>).
     /// </summary>
     public sealed class EarthquakeRules
     {
@@ -98,13 +100,39 @@ namespace OpenSquare.Core.Disasters
             (2010, SeismicCode.High),
         };
 
+        /// <summary>Whether the ruleset says how strong its country's quakes are itself; a real map in that country then has these, not the world table's (<see cref="PlaceHazards"/>).</summary>
+        public bool SetsHazard;
+
+        /// <summary>The ruleset's country, two letters; empty when it has none.</summary>
+        public string Country = string.Empty;
+
         /// <summary>The rules in force; null means the defaults (<see cref="Default"/>).</summary>
         public static EarthquakeRules Current { get; set; }
 
-        /// <summary>The rules in force, or the defaults.</summary>
-        public static EarthquakeRules InForce => Current ?? s_Default;
+        /// <summary>The rules in force, or the defaults, with the strength of the open map's own quakes (<see cref="PlaceHazards"/>, issue #1819).</summary>
+        public static EarthquakeRules InForce
+        {
+            get
+            {
+                EarthquakeRules rules = Current ?? s_Default;
+                PlaceHazards place = PlaceHazards.Current;
+                if (place == null) return rules;
+                if (!ReferenceEquals(rules, s_HereOf) || !ReferenceEquals(place, s_HereAt))
+                {
+                    s_Here = place.Over(rules);
+                    s_HereOf = rules;
+                    s_HereAt = place;
+                }
+
+                return s_Here;
+            }
+        }
 
         static readonly EarthquakeRules s_Default = new EarthquakeRules();
+
+        // The last answer of InForce, and what it was for.
+        static EarthquakeRules s_Here, s_HereOf;
+        static PlaceHazards s_HereAt;
 
         public static EarthquakeRules Default() => new EarthquakeRules();
 
@@ -139,7 +167,7 @@ namespace OpenSquare.Core.Disasters
         };
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Current = null;
+        static void ResetStatics() => Current = s_Here = s_HereOf = null;
     }
 
     /// <summary>How the ground at a place answers shaking: its stiffness and whether it can liquefy.</summary>

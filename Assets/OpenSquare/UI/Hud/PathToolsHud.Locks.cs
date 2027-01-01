@@ -93,13 +93,14 @@ namespace OpenSquare.UI
                 if (works == null || map == null || !(works.CanalAt(p.x, p.z, 15f) is WaterCanal c)) return (null, null);
                 LockPlacement plan = works.PlanHandLock(WaterworksSession.Ground(map), GroundModel.Current, c.Id, p.x, p.z, WaterworksSession.WaterAt(map), Editor);
                 if (plan.Reason != null) return (Translations.T(plan.Reason), null);
-                string price = c.StateOwned ? Translations.T("the state pays") : Money(plan.CostCents);
+                if (InTheWay(em, "lock" + c.Id + math.round(p.xz / 8f), c.StateOwned, () => StandingOnGround.CanalReshaped(em, map, c, plan.Plan)) is string stands) return (Translations.T(stands), null);
+                string price = c.StateOwned ? Translations.T("the state pays") : Money(plan.CostCents + s_RelayCents);
                 string what = plan.Lock.Navigable
                     // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a height; {2} is the price
                     ? Translations.T("A lock on canal {0} here, lifting boats {1}: {2}.", c.Id, DisplayUnits.Height(plan.Lock.RiseM), price)
                     // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a height; {2} is the price
                     : Translations.T("A weir on canal {0} here, dropping the water {1}: {2}.", c.Id, DisplayUnits.Height(plan.Lock.RiseM), price);
-                return (what, new PlaceCanalLockCommand(c.Id, p.xz));
+                return (what + RelayNote(), new PlaceCanalLockCommand(c.Id, p.xz));
             },
             c => c is PlaceCanalLockCommand placed && (placed.Index >= 0 || placed.Reason != null)
                 ? placed.Reason != null ? Translations.T(placed.Reason)
@@ -120,14 +121,15 @@ namespace OpenSquare.UI
                 if (!c.Locks[k].ByHand) return (Translations.T("Only a lock placed by hand can be taken out."), null);
                 LockPlacement plan = works.PlanRemoveHandLock(WaterworksSession.Ground(map), GroundModel.Current, c.Id, k, WaterworksSession.WaterAt(map), Editor || c.StateOwned);
                 if (plan.Reason != null) return (Translations.T(plan.Reason), null);
+                if (InTheWay(em, "-lock" + c.Id + "|" + k, c.StateOwned, () => StandingOnGround.CanalReshaped(em, map, c, plan.Plan)) is string stands) return (Translations.T(stands), null);
                 string what = c.Locks[k].Navigable
                     // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a value
                     ? Translations.T("Take out lock {0} of canal {1}.", k + 1, c.Id)
                     // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a value
                     : Translations.T("Take out weir {0} of canal {1}.", k + 1, c.Id);
-                return (what + Cost(plan.CostCents), new RemoveCanalLockCommand(c.Id, c.Locks[k].Along));
+                return (what + Cost(plan.CostCents + s_RelayCents) + RelayNote(), new RemoveCanalLockCommand(c.Id, c.Locks[k].Along));
             },
             // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
-            c => c is RemoveCanalLockCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
+            c => c is RemoveCanalLockCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") + Cost(r.CostCents) : null);
     }
 }

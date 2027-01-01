@@ -66,5 +66,19 @@ namespace OpenSquare.Tests
             Assert.That(ScriptedLaunch.AsksMachinePreset(new[] { "OpenSquare.exe", "-osfreshsettings" }), Is.False);
             Assert.That(ScriptedLaunch.AsksMachinePreset(null), Is.False);
         }
+
+        [Test]
+        public void AHostedInventedMapIsMadeWhole()
+        {
+            // Issue #1822: a joining player opens the map's description with its water and shores, so the host's needs them.
+            foreach (string flag in new[] { "-osserver", "-oshost", "-osoutsideroad" })
+            {
+                Assert.That(ScriptedLaunch.MakesWholeMap(new[] { "OpenSquare.exe", flag, "-osnewmap", "4000,4000" }), Is.True, flag);
+                Assert.That(ScriptedLaunch.MakesWholeMap(new[] { "OpenSquare.exe", flag }), Is.False, flag + " without a new map");
+            }
+
+            Assert.That(ScriptedLaunch.MakesWholeMap(new[] { "OpenSquare.exe", "-osnewmap", "4000,4000" }), Is.False, "a scripted map stays bare");
+            Assert.That(ScriptedLaunch.MakesWholeMap(null), Is.False);
+        }
     }
 }

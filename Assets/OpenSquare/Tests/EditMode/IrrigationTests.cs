@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -53,6 +54,22 @@ namespace OpenSquare.Tests
             Zs = new[] { -1000f, 1000f },
             OutletLevel = level,
         };
+
+        [Test]
+        public void TownsAndFieldsTogetherLeaveTheRiverItsMinimum()
+        {
+            // The yearly mean is 1 m³/s, so 0.1 stays in the river.
+            foreach (double flow in new[] { 0.05, 0.11, 0.143, 0.3, 2d })
+            {
+                double town = OpenSquare.Core.Utilities.RiverIntakes.AllowedMlPerS(flow, 1d, 100) / 1e6;
+                double fields = Irrigation.RiverAvailableM3s(flow, 0.1, town);
+                Assert.That(fields, Is.GreaterThanOrEqualTo(0d));
+                Assert.That(flow - town - fields, Is.GreaterThanOrEqualTo(Math.Min(flow, 0.1) - 1e-9), flow + " m³/s");
+            }
+
+            Assert.That(Irrigation.RiverAvailableM3s(2d, 0.1, 0d), Is.EqualTo(0.95).Within(1e-9), "half of what is spare, with no town");
+            Assert.That(Irrigation.RiverAvailableM3s(2d, 0.1, 1.5), Is.EqualTo(0.4).Within(1e-9), "what the town leaves");
+        }
 
         [Test]
         public void DemandFollowsTheWeatherAndTheCrop()

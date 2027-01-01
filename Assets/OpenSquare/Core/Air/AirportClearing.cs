@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 
 namespace OpenSquare.Core.Air
 {
@@ -8,8 +9,7 @@ namespace OpenSquare.Core.Air
     /// The ground of an airport no wild tree, bush or rock stands on (issue #1703; docs/AVIATION.md "Drawn as a site"):
     /// the runways with their strips, the taxiways as wide as their planes need free, the aprons, stands, roads and
     /// buildings, and the places of the works. The same from the day it is ordered, so nothing grows back when it
-    /// opens. Only the drawing: the stands of trees are not felled, as under roads and buildings
-    /// (<see cref="GroundClearing"/>).
+    /// opens. The stands of trees are felled there, as under roads and buildings (issue #1823).
     /// </summary>
     public static class AirportClearing
     {
@@ -20,9 +20,11 @@ namespace OpenSquare.Core.Air
         public const float SiteHalfM = 20f;
 
         /// <summary>Clears the ground of every part of an airport, those being built too.</summary>
-        public static void Add(Airport airport, GroundClearing into)
+        public static void Add(Airport airport, GroundClearing into) => Add(airport?.WholeLayout, into);
+
+        /// <summary>The same for a layout not built yet.</summary>
+        public static void Add(AirportLayout layout, GroundClearing into)
         {
-            AirportLayout layout = airport?.WholeLayout;
             if (layout == null) return;
             foreach (LaidRunway r in layout.Runways) Runway(layout, r, into);
             foreach ((IReadOnlyList<(float x, float z)> points, CodeLetter letter, float _, float paved, AirportPart _) in TaxiwayPaving.Lines(layout))
@@ -104,9 +106,9 @@ namespace OpenSquare.Core.Air
 
                 case AirportPartKind.ApproachLights:
                 {
-                    double h = p.HeadingDeg * Math.PI / 180;
+                    GreenCover.SinCosDegrees(p.HeadingDeg, out float sin, out float cos);
                     float length = AtcParts.LightsLengthM(p.Value);
-                    into.AddSegment(p.At.x, p.At.z, p.At.x - (float)Math.Sin(h) * length, p.At.z - (float)Math.Cos(h) * length, 15f);
+                    into.AddSegment(p.At.x, p.At.z, p.At.x - sin * length, p.At.z - cos * length, 15f);
                     return;
                 }
 
@@ -133,8 +135,8 @@ namespace OpenSquare.Core.Air
 
         static void Rect(GroundClearing into, float x, float z, float yawDeg, float width, float depth)
         {
-            double h = yawDeg * Math.PI / 180;
-            into.AddRect(x, z, depth * 0.5f + MarginM, width * 0.5f + MarginM, (float)Math.Sin(h), (float)Math.Cos(h));
+            GreenCover.SinCosDegrees(yawDeg, out float sin, out float cos); // the stands save what it clears: the same on every machine
+            into.AddRect(x, z, depth * 0.5f + MarginM, width * 0.5f + MarginM, sin, cos);
         }
 
         static void Along(GroundClearing into, IReadOnlyList<(float x, float z)> line, float half)

@@ -48,7 +48,7 @@ namespace OpenSquare.Core.Terrain
         /// <summary>A dry bed (issue #961): it floods when it runs, from its bed up (<see cref="RiverFloodDesign.BedRunsM3s"/>), not when water leaves its banks.</summary>
         public bool Dry { get; internal set; }
 
-        /// <summary>The long-run mean flow, m³/s: what the channel is shaped by (an average over <see cref="RiverFloodDesign.MeanYears"/>, starting from the stand-in climate).</summary>
+        /// <summary>The long-run mean flow, m³/s: what the channel is shaped by (an average over <see cref="RiverFloodDesign.MeanYears"/>, starting from what the climate runs off its land).</summary>
         public double MeanM3s { get; internal set; }
 
         /// <summary>The land that drains to it, m², the part beyond the map's edge included (as much as its river's mean flow needs).</summary>
@@ -71,6 +71,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>When the warning was given, the hours it expected before the water went over the banks.</summary>
         public double LeadHours { get; internal set; }
+
+        /// <summary>When the weather to come will send it over its banks (<see cref="RiverFlow.Ahead"/>), calendar ms; long.MinValue: not foreseen.</summary>
+        public long ExpectedMs { get; internal set; } = long.MinValue;
 
         /// <summary>When it went over its banks (long.MinValue: not in flood).</summary>
         public long FloodSinceMs { get; internal set; } = long.MinValue;
@@ -213,13 +216,13 @@ namespace OpenSquare.Core.Terrain
         /// <summary>How far a station's flood reaches from a river this wide, metres.</summary>
         public static float RadiusM(float widthM) => Math.Max(MinRadiusM, Math.Min(MaxRadiusM, 30f * widthM));
 
-        /// <summary>The land a river with this mean flow drains, m², at the stand-in climate's runoff (<see cref="RiverFlow.WarmStartRunoffMmPerYear"/>).</summary>
-        public static double CatchmentForMean(double meanM3s) =>
-            Math.Max(0, meanM3s) * YearSeconds / (RiverFlow.WarmStartRunoffMmPerYear / 1000d);
+        /// <summary>The land a river with this mean flow drains, m², where <paramref name="runoffMm"/> run off in a year.</summary>
+        public static double CatchmentForMean(double meanM3s, double runoffMm = RiverFlow.WarmStartRunoffMmPerYear) =>
+            Math.Max(0, meanM3s) * YearSeconds / (runoffMm / 1000d);
 
-        /// <summary>The mean flow the stand-in climate gives this much land, m³/s.</summary>
-        public static double MeanForCatchment(double catchmentM2) =>
-            Math.Max(0, catchmentM2) * (RiverFlow.WarmStartRunoffMmPerYear / 1000d) / YearSeconds;
+        /// <summary>The mean flow this much land gives where <paramref name="runoffMm"/> run off in a year, m³/s.</summary>
+        public static double MeanForCatchment(double catchmentM2, double runoffMm = RiverFlow.WarmStartRunoffMmPerYear) =>
+            Math.Max(0, catchmentM2) * (runoffMm / 1000d) / YearSeconds;
     }
 
     /// <summary>
@@ -241,6 +244,7 @@ namespace OpenSquare.Core.Terrain
     ///
     /// Warning: a stretch whose flow passes <see cref="RiverFloodDesign.WarnShare"/>
     /// of bankfull and rising, whose inflow from above will pass bankfull,
+    /// that the weather to come will send over its banks (<see cref="RiverFlow.Ahead"/>),
     /// or below a stretch in flood, gets a warning with the hours expected
     /// before it goes over (the rise extrapolated, or the travel time from
     /// above). Response: on the first warning of a flood the gates of every
@@ -257,7 +261,14 @@ namespace OpenSquare.Core.Terrain
     /// </summary>
     public sealed class RiverFloods
     {
-        const byte FormatVersion = 1;
+        /// <summary>2: when each stretch is expected over its banks; the mean flows of a version 1 save, begun from a dry climate's, are at least the map's climate's. 3: whether they still have to be raised so, and whether the rivers were looked at since they last moved on.</summary>
+        const byte FormatVersion = 3;
+
+        /// <summary>A warning from the weather to come stands this long past the time foreseen, hours.</summary>
+        const double ExpectedGraceHours = 3;
+
+        /// <summary>A flood foreseen is warned of this long before, hours: time to clear a plain, not a day of closed gates and empty homes for it.</summary>
+        public const double WarnAheadHours = 12;
 
         RiverFloodReach[] m_Reaches = Array.Empty<RiverFloodReach>();
         uint m_Signature;
@@ -274,6 +285,7 @@ namespace OpenSquare.Core.Terrain
         // A save read before the rivers were worked out: taken up at the next attach.
         uint m_LoadedSignature;
         RiverFloodReach[] m_Loaded;
+        bool m_LoadedDryMeans, m_LoadedLooked;
 
         /// <summary>Close the gates of every flood wall and levee on a flood warning, and open them when it is over (the city's flood response).</summary>
         public bool CloseGates = true;
@@ -346,20 +358,23 @@ namespace OpenSquare.Core.Terrain
             foreach (RiverFloodReach old in m_Reaches) CollectBodies(old, m_Orphans);
             m_Signature = flow.Signature;
             m_Attached = true;
-            m_Looked = false;
+            m_Looked = false;   // a save's: below
 
             int n = flow.Count;
             var edgeUp = new double[n];
             var landUp = new double[n];
+            var landMean = new double[n];
             foreach (int r in flow.UpstreamFirst)
             {
                 RiverReach reach = flow.Reach(r);
                 edgeUp[r] += reach.EdgeMeanM3s;
                 landUp[r] += reach.CatchmentM2;
+                landMean[r] += RiverFloodDesign.MeanForCatchment(reach.CatchmentM2, double.IsNaN(reach.GaugedMm) ? flow.RunoffMmPerYear : reach.GaugedMm);
                 if (reach.Down >= 0)
                 {
                     edgeUp[reach.Down] += edgeUp[r];
                     landUp[reach.Down] += landUp[r];
+                    landMean[reach.Down] += landMean[r];
                 }
             }
 
@@ -375,13 +390,19 @@ namespace OpenSquare.Core.Terrain
                 RiverFloodReach s = loaded ? m_Loaded[r] : new RiverFloodReach();
                 s.Reach = r;
                 s.Dry = flow.Reach(r).Dry;
-                s.CatchmentM2 = landUp[r] + RiverFloodDesign.CatchmentForMean(edgeUp[r]);
-                if (!loaded || !(s.MeanM3s > 0)) s.MeanM3s = Math.Max(1e-4, RiverFloodDesign.MeanForCatchment(landUp[r]) + edgeUp[r]);
+                s.CatchmentM2 = landUp[r] + RiverFloodDesign.CatchmentForMean(edgeUp[r], flow.RunoffMmPerYear);
+                double mean = Math.Max(1e-4, landMean[r] + edgeUp[r]);
+                // Older games started every mean at a dry climate's, a gauged river's too, though its real mean is known.
+                bool dry = m_LoadedDryMeans && (s.MeanM3s < mean || !double.IsNaN(flow.Reach(r).GaugedMm));
+                if (!loaded || !(s.MeanM3s > 0) || dry) s.MeanM3s = mean;
                 Shape(s);
                 m_Reaches[r] = s;
             }
 
             m_Loaded = null;
+            m_LoadedDryMeans = false;
+            m_Looked = loaded && m_LoadedLooked;
+            m_LoadedLooked = false;
             Revision++;
         }
 
@@ -493,10 +514,12 @@ namespace OpenSquare.Core.Terrain
         /// (the gates of <paramref name="works"/>). <paramref name="surfaceAt"/>
         /// is the map's own water surface at a point (NaN where dry),
         /// <paramref name="ground"/> the ground at a level-0 sample of
-        /// <paramref name="water"/>.
+        /// <paramref name="water"/>. <paramref name="ahead"/>, when the
+        /// rivers have just moved on: what the weather to come will bring them,
+        /// so a stretch that will go over its banks is warned of hours before.
         /// </summary>
         public void Step(RiverFlow flow, long nowMs, PlayWater water, Func<float, float, float> surfaceAt, Func<int, int, float> ground,
-            Waterworks works = null)
+            Waterworks works = null, RiverAhead ahead = null)
         {
             m_Surges.RemoveAll(s => s.Over(nowMs));
             if (flow != null) Attach(flow);
@@ -531,7 +554,10 @@ namespace OpenSquare.Core.Terrain
                 bool flooding = rise >= RiverFloodDesign.MinRiseM;
                 double rate = !double.IsNaN(last) && hours > 0 ? (q - last) / hours : 0;
                 bool coming = Math.Max(q, reach.InflowM3s) >= s.BankfullM3s || fromAbove[r];
-                bool warn = coming || (rate > 0 && q >= RiverFloodDesign.WarnShare * s.BankfullM3s)
+                if (ahead != null) s.ExpectedMs = ExpectedAt(s, ahead, nowMs);
+                bool foreseen = s.ExpectedMs != long.MinValue && s.ExpectedMs - nowMs <= (long)(WarnAheadHours * 3_600_000d)
+                                && nowMs <= s.ExpectedMs + (long)(ExpectedGraceHours * 3_600_000d);
+                bool warn = coming || foreseen || (rate > 0 && q >= RiverFloodDesign.WarnShare * s.BankfullM3s)
                                    || (s.Stage != RiverFloodStage.Normal && q >= RiverFloodDesign.KeepWarningShare * s.BankfullM3s);
 
                 if ((flooding || warn) && !Active) Begin(nowMs);
@@ -574,6 +600,7 @@ namespace OpenSquare.Core.Terrain
                     // What comes in from above reaches the lower end in the travel time; a rising river passes bankfull at the rate it rises.
                     double lead = coming ? TravelHours(reach) : double.MaxValue;
                     if (rate > 0) lead = Math.Min(lead, Math.Max(0, (s.BankfullM3s - q) / rate));
+                    if (foreseen) lead = Math.Max(0, (s.ExpectedMs - nowMs) / 3_600_000d);   // the rain that is coming knows better
                     s.LeadHours = lead == double.MaxValue ? TravelHours(reach) : lead;
                     changed = true;
                     m_Events.Add(Event(RiverFloodEventKind.Warning, s, reach, 0f));
@@ -612,6 +639,19 @@ namespace OpenSquare.Core.Terrain
             }
 
             if (changed) Revision++;
+        }
+
+        /// <summary>When the weather to come sends a stretch over its banks (the end of the first step it floods in), or long.MinValue.</summary>
+        static long ExpectedAt(RiverFloodReach s, RiverAhead ahead, long nowMs)
+        {
+            double hours = 0;
+            for (int k = 0; k < ahead.Count; k++)
+            {
+                hours += ahead.Hours[k];
+                if (RiverFloodDesign.RiseM(ahead.FlowM3s[k][s.Reach], s.BankfullM3s, s.BankfullDepthM) >= RiverFloodDesign.MinRiseM) return nowMs + (long)(hours * 3_600_000d);
+            }
+
+            return long.MinValue;
         }
 
         bool m_Beginning;
@@ -815,7 +855,7 @@ namespace OpenSquare.Core.Terrain
                 CollectBodies(s, bodies);
                 s.Stage = RiverFloodStage.Normal;
                 s.RiseM = 0f;
-                s.FloodSinceMs = long.MinValue;
+                s.FloodSinceMs = s.ExpectedMs = long.MinValue;
             }
 
             if (m_Loaded != null)
@@ -836,8 +876,8 @@ namespace OpenSquare.Core.Terrain
 
         // ------------------------------------------------------------------ saving
 
-        /// <summary>The network's signature, each stretch's state and stations, the flood now, the floods from upstream and the gates closed; for <c>utilities.river-floods</c>.</summary>
-        public void Write(BinaryWriter w)
+        /// <summary>The network's signature, each stretch's state and stations, the flood now, the floods from upstream and the gates closed; for <c>utilities.river-floods</c>. <paramref name="flow"/>: the rivers as saved beside it.</summary>
+        public void Write(BinaryWriter w, RiverFlow flow = null)
         {
             w.Write(FormatVersion);
             w.Write(CloseGates);
@@ -853,6 +893,7 @@ namespace OpenSquare.Core.Terrain
                 w.Write(s.PeakRiseM);
                 w.Write(s.LeadHours);
                 w.Write(s.FloodSinceMs);
+                w.Write(s.ExpectedMs);   // format 2
                 w.Write(s.Stations.Count);
                 foreach (RiverFloodStation st in s.Stations)
                 {
@@ -867,6 +908,8 @@ namespace OpenSquare.Core.Terrain
                 }
             }
 
+            w.Write(!m_Attached && m_LoadedDryMeans);   // format 3
+            w.Write((m_Attached ? m_Looked : m_LoadedLooked) && flow != null && flow.Revision == m_FlowRevision);
             w.Write(m_LastMs);
             w.Write(Active);
             w.Write(StartMs);
@@ -899,8 +942,10 @@ namespace OpenSquare.Core.Terrain
         /// Reads what <see cref="Write"/> wrote. The stretches are taken up at
         /// the next <see cref="Attach"/>; saved for another network (the map's
         /// rivers changed), their flood bodies are taken away at the next step.
+        /// <paramref name="flow"/>: the rivers read before it, so that what was
+        /// looked at when it was saved is not looked at again, as in the game that ran on.
         /// </summary>
-        public void Read(BinaryReader r)
+        public void Read(BinaryReader r, RiverFlow flow = null)
         {
             byte version = r.ReadByte();
             if (version > FormatVersion) throw new InvalidDataException("River flood format " + version + " is newer than this game reads");
@@ -915,6 +960,7 @@ namespace OpenSquare.Core.Terrain
             m_LoadedSignature = r.ReadUInt32();
             int n = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 41, what: "the river reaches");
             m_Loaded = new RiverFloodReach[n];
+            m_LoadedDryMeans = version < 2;
             for (int k = 0; k < n; k++)
             {
                 var s = new RiverFloodReach
@@ -922,6 +968,7 @@ namespace OpenSquare.Core.Terrain
                     Reach = k, Stage = (RiverFloodStage)r.ReadByte(), MeanM3s = r.ReadDouble(), FlowM3s = r.ReadDouble(), RiseM = r.ReadSingle(),
                     PeakRiseM = r.ReadSingle(), LeadHours = r.ReadDouble(), FloodSinceMs = r.ReadInt64(),
                 };
+                if (version >= 2) s.ExpectedMs = r.ReadInt64();
                 int stations = r.ReadInt32();
                 for (int m = 0; m < stations; m++)
                 {
@@ -935,6 +982,9 @@ namespace OpenSquare.Core.Terrain
                 m_Loaded[k] = s;
             }
 
+            if (version >= 3) m_LoadedDryMeans = r.ReadBoolean();
+            m_LoadedLooked = version >= 3 && r.ReadBoolean() && flow != null;
+            m_FlowRevision = flow?.Revision ?? 0;
             m_LastMs = r.ReadInt64();
             Active = r.ReadBoolean();
             StartMs = r.ReadInt64();

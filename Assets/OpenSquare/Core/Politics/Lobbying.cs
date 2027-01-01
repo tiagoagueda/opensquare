@@ -196,6 +196,9 @@ namespace OpenSquare.Core.Politics
         /// <summary>The day the state's works for it end, while <see cref="WorksUnderWay"/>.</summary>
         public long WorksEndDay { get; internal set; }
 
+        /// <summary>Nobody pays anything for it: a permit, whose request is held at a cent because every request has a price.</summary>
+        public bool IsFree => CostCents <= 1;
+
         /// <summary>What the city pays itself when the state grants it: its offered share of works; nothing up front for co-funding.</summary>
         public long CityShareCents => Kind == LobbyKind.Funding ? 0 : CostCents * CityShareBp / 10_000;
 
@@ -306,6 +309,16 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>Every request made to the state, oldest first.</summary>
         public IReadOnlyList<LobbyRequest> Lobbies => m_Lobbies;
+
+        /// <summary>
+        /// What the state tab lists, still open first and then the newest: the city's requests, or the state's own
+        /// projects (<paramref name="fromState"/>, issue #1796), open or decided in the past year.
+        /// </summary>
+        public IEnumerable<LobbyRequest> ListedLobbies(bool fromState)
+        {
+            bool Open(LobbyRequest r) => r.IsWaiting || r.Stage == LobbyStage.Announced;
+            return m_Lobbies.Where(r => r.FromState == fromState && (Open(r) || Day - r.DecidedDay <= 365)).OrderByDescending(Open).ThenByDescending(r => r.SubmittedDay);
+        }
 
         public LobbyRequest Lobby(int id) => m_Lobbies.FirstOrDefault(r => r.Id == id);
 
@@ -522,7 +535,7 @@ namespace OpenSquare.Core.Politics
 
             // TRANSLATORS: A heading in the politics world. {0} is a value
             Publish(NewsKind.National, "The mayor asks the state for {0}", MayorPartyId, 300, 1, location: r.HasLocation ? r.Location : (MapPoint?)null,
-                radius: r.HasLocation ? 1_500 : 0, args: r.Title);
+                radius: r.HasLocation ? 1_500 : 0, args: InSentence(r));
             return r;
         }
 
@@ -783,13 +796,15 @@ namespace OpenSquare.Core.Politics
         /// <summary>
         /// The city's newest request of a kind for a target within <paramref name="withinM"/> of a spot, not
         /// withdrawn, or null: how a tool tells that the line or place drawn has been asked for.
+        /// <paramref name="again"/>: what is asked for can be used up and asked for again (a permit), so one granted says
+        /// nothing about the next.
         /// </summary>
-        public LobbyRequest CityRequestAt(LobbyKind kind, string target, MapPoint at, int withinM)
+        public LobbyRequest CityRequestAt(LobbyKind kind, string target, MapPoint at, int withinM, bool again = false)
         {
             for (int i = m_Lobbies.Count - 1; i >= 0; i--)
             {
                 LobbyRequest r = m_Lobbies[i];
-                if (!r.FromState && r.Stage != LobbyStage.Withdrawn && r.Kind == kind && r.Target == target && Within(r, at, withinM)) return r;
+                if (!r.FromState && r.Stage != LobbyStage.Withdrawn && r.Kind == kind && r.Target == target && Within(r, at, withinM)) return again && r.Stage == LobbyStage.Granted ? null : r;
             }
 
             return null;
@@ -1106,12 +1121,21 @@ namespace OpenSquare.Core.Politics
                 if (mayor != null) mayor.TrustBp = Math.Min(10_000, mayor.TrustBp + 200);
                 // TRANSLATORS: A heading in the politics world. {0} is a value
                 Publish(NewsKind.National, "The state grants {0}", MayorPartyId, 1_500, 2, location: r.HasLocation ? r.Location : (MapPoint?)null,
-                    radius: r.HasLocation ? 2_000 : 0, args: r.Title);
+                    radius: r.HasLocation ? 2_000 : 0, args: InSentence(r));
             }
 
             LobbyGranted?.Invoke(r);
             r.Payload = null;
         }
+
+        /// <summary>The target of a request for a permit to fell wood (issue #1823).</summary>
+        public const string FellingPermitTarget = "felling-permit";
+
+        /// <summary>What a request is for, inside a sentence of the news, where the title of a card would have the wrong capital.</summary>
+        static LocalText InSentence(LobbyRequest r) => r.Target == FellingPermitTarget
+            // TRANSLATORS: Inside a sentence such as "The mayor asks the state for {0}", "The state grants {0}" or "The state turns down {0}"
+            ? new LocalText("a permit to fell wood for the city's works")
+            : r.Title;
 
         void TurnDown(LobbyRequest r, [Localised] string headline)
         {
@@ -1119,7 +1143,7 @@ namespace OpenSquare.Core.Politics
             r.DecidedDay = Day;
             r.Payload = null;
             r.AnsweredBy = GovernanceActors.Ai;
-            Publish(NewsKind.National, headline, MayorPartyId, -500, 1, args: r.Title);
+            Publish(NewsKind.National, headline, MayorPartyId, -500, 1, args: InSentence(r));
         }
 
         // ---------- saving (politics version 4) ----------

@@ -12,7 +12,7 @@ namespace OpenSquare.UI
     /// <summary>
     /// The legend of the land-use plan (L): every class with its colour on the
     /// map. The rows are brushes: click one, then paint. In the scenario editor
-    /// (F9) the plan changes as the brush moves; in a game a stroke is a
+    /// the plan changes as the brush moves; in a game a stroke is a
     /// request that goes through politics where the ruleset says. Below the
     /// rows: the brush size, undo (Ctrl+Z), what came of the last request, and
     /// how many changes are waiting for a decision (striped on the map).
@@ -64,6 +64,14 @@ namespace OpenSquare.UI
                 undo.SetEnabled(tool.CanUndo);
                 string said = tool.Status;
                 string text = said != null ? Translations.T(said) : string.Empty;
+                double wood = tool.WoodAtRisk;
+                if (wood >= 0.05)
+                {
+                    // TRANSLATORS: A text in the land use legend, while the brush is over woods. {0} is an area
+                    string risk = Translations.T("{0} of woods here could be built on. They stand until something is built.", DisplayUnits.Area(wood * 10_000.0));
+                    text = text.Length > 0 ? text + "\n" + risk : risk;
+                }
+
                 int pending = tool.PendingCount;
                 if (pending > 0)
                 {

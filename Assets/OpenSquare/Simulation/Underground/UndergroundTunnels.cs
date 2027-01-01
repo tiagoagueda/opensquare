@@ -68,7 +68,10 @@ namespace OpenSquare.Simulation.Underground
             public int JetFanPairs, VentilationShafts, CrossPassages, ExitShafts, LayBys, Portals;
             public double EscapeGallery;
 
-            /// <summary>Of <see cref="Cost"/>, the fit-out and safety works.</summary>
+            /// <summary>
+            /// Of <see cref="Cost"/>, the fit-out and safety works. Known also where nothing is charged and the cost is 0 (the scenario editor, a city import):
+            /// upkeep, renewals and a later change of an entrance go by it.
+            /// </summary>
             public double EquipmentCost;
 
             /// <summary>Of <see cref="EquipmentCost"/>, the entrances with their hoods (#1679); their kind and each hood's length, of the longest tunnel.</summary>
@@ -1309,11 +1312,15 @@ namespace OpenSquare.Simulation.Underground
                 }
 
                 if (design.Problem == null) SlowAt(ref run, UseOf(section), SpeedOf(section), joinedStart, joinedEnd);
+                if (design.Problem == null)
+                {
+                    run.EquipmentCost = design.Equipment.CostCents / 100.0;
+                    run.PortalsCost = design.Equipment.PortalsCents / 100.0;
+                }
+
                 if (priced && design.Problem == null)
                 {
                     run.Cost = design.CostCents / 100.0;
-                    run.EquipmentCost = design.Equipment.CostCents / 100.0;
-                    run.PortalsCost = design.Equipment.PortalsCents / 100.0;
                     float wider = WideMouths(owner, profile, first, last, section, design.Section, !joinedStart, !joinedEnd, null);   // two decks (#1679)
                     if (wider > 0f && run.Length > 0.0) run.Cost += (run.Cost - run.EquipmentCost) / run.Length * wider;
                     // A gas main in the trench under a sidewalk costs more than the same main under the road (#1745).
@@ -1528,11 +1535,8 @@ namespace OpenSquare.Simulation.Underground
             ChamberPrice price = TunnelJunctions.Price(chamber, arms, design.Dig.MainGround, Surface(p.x, p.z) - chamber.Floor, before);
             run.Chambers++;
             run.Days += price.Days;
-            if (priced)
-            {
-                run.Cost += price.TotalCents / 100.0;
-                run.EquipmentCost += price.EquipmentCents / 100.0;
-            }
+            run.EquipmentCost += price.EquipmentCents / 100.0;
+            if (priced) run.Cost += price.TotalCents / 100.0;
         }
 
         /// <summary>Adds an arm, or widens one already there in nearly the same direction (the twin bores of one tunnel, its pieces).</summary>

@@ -117,7 +117,7 @@ namespace OpenSquare.Simulation.Disasters
                     t.CountCasualties(people.Deaths, people.Injured);
                 }
 
-                if (t.Stage == TornadoStage.OnGround || m_Events.Count > 0) toll.CostCents += DownLines(t, clock);
+                if (t.Stage == TornadoStage.OnGround || m_Events.Count > 0) toll.CostCents += DownLines(d, t, clock);
                 if (!toll.IsZero) scheduler.Report(d, toll, clock.CalendarMs);
                 if (t.Stage == TornadoStage.Over) Finish(scheduler, d, t, clock);
             }
@@ -265,7 +265,7 @@ namespace OpenSquare.Simulation.Disasters
         /// passes through a gust strong enough to snap its poles or buckle its
         /// pylons comes down. The repairs' cost, cents.
         /// </summary>
-        long DownLines(Tornado t, in SimClock clock)
+        long DownLines(Disaster d, Tornado t, in SimClock clock)
         {
             if (t.Stage != TornadoStage.OnGround && t.Stage != TornadoStage.Over) return 0;
             EntityManager em = EntityManager;
@@ -300,8 +300,9 @@ namespace OpenSquare.Simulation.Disasters
                 if (type == null || !type.Overhead || type.Kind != Core.Networks.UtilityKind.Power) continue;
                 bool pylons = type.Rating >= 600;
                 if (t.GustAt(s, px, pz) < TornadoDamage.LineDownMs(pylons)) continue;
-                if (!lines.BringDown(id, type.Rating, hour)) continue;
-                cents += StormRules.LineRepairCents(type.Rating);
+                long repair = StormSystem.BringDown(em, id, type.Rating, hour, d, (float)px, (float)pz);
+                if (repair <= 0) continue;
+                cents += repair;
                 any = true;
             }
 

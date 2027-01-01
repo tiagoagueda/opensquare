@@ -200,7 +200,8 @@ namespace OpenSquare.UI
                 string quote = Translations.N(pads, "{0} pad", "{0} pads", pads);
                 // TRANSLATORS: the heliport tool's price, after the pads; {0} the number of parking circles for helicopters.
                 if (stands > 0) quote += ", " + Translations.N(stands, "{0} stand", "{0} stands", stands);
-                return (null, WithWarnings(quote + ", " + Money(plan.CostCents) + ".", HeliportParts.Warnings(null, plan)));
+                long wood = HeliportEditor.WoodCents(plan.Parts); // #1823
+                return (null, WithWarnings(quote + ", " + Money(plan.CostCents + wood) + "." + WoodQuote(wood), HeliportParts.Warnings(null, plan)));
             },
             Overlay = (em, points) => AirportPresets.Find(presetId) is AirportPreset preset && points.Count > 0
                 ? HeliLines(HeliportEditor.PresetPlan(em, preset, points[0].xz, HeadingOf(points), long.MinValue)) : null,
@@ -226,7 +227,8 @@ namespace OpenSquare.UI
                 if (reason != null) return (reason, null);
                 long cost = 0;
                 foreach (AirportPart p in added) cost += p.CostCents;
-                string quote = Editor || cost == 0 ? string.Empty : Money(cost);
+                long wood = HeliportEditor.WoodCents(added); // #1823
+                string quote = Editor || cost + wood == 0 ? string.Empty : Money(cost + wood) + WoodQuote(wood);
                 if (says?.Invoke(part) is string said) quote = quote.Length > 0 ? said + " " + quote : said;
                 return (null, WithWarnings(quote, HeliportParts.Warnings(target.Plan, trial, obstacles)));
             },

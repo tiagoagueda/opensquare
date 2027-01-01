@@ -11,7 +11,7 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// The legend of the geology map mode: every unit with its colour, and the
-    /// unit under the pointer. In the scenario editor (F9) the rows are
+    /// unit under the pointer. In the scenario editor the rows are
     /// brushes: click one, then paint; below them the strata depth and water
     /// table brushes with the value each paints, the brush size and undo
     /// (Ctrl+Z). In a game it is a key only: the ground is what it is.

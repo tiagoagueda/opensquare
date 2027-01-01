@@ -140,6 +140,7 @@ namespace OpenSquare.Core.Utilities
             "power.oil" => 25,                         // fed by pipeline or road tanker (issue #428)
             Regasification.TypeId => 30,               // an LNG terminal's regasification and send-out (issue #428)
             "power.large_hydro" => 6,
+            GeothermalWells.PowerTypeId => 6,          // run like a small hydro scheme: no fuel to handle (issue #1812)
             PowerStorage.BatteryTypeId => 0.5,         // storage (issue #248): a battery is run remotely and visited
             PowerStorage.PumpedTypeId => 6,
             "power.wind_turbine" => 0.05,              // a visiting technician's share (issue #43)
@@ -155,6 +156,7 @@ namespace OpenSquare.Core.Utilities
             "sewage.treatment_large" => 15,
             "heat.boiler_plant" => 6,
             "heat.biomass_plant" => 5,
+            GeothermalWells.HeatTypeId => 1,        // pumps and exchangers, run remotely and visited (issue #1812)
             WasteHeat.ExchangerTypeId => 0.5,       // visited, like a pumping station (issue #250)
             "fibre.exchange" or "copper.exchange" => 2,
             "gas.city_gate" => 1,

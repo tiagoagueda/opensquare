@@ -534,6 +534,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The wall's samples (the reservoir's barrier), along the line.</summary>
         public List<(int i, int j)> Wall = new List<(int i, int j)>();
 
+        /// <summary>Samples along the shore of a real map's lake its water does not pass (<see cref="Import.MapLakeHold"/>); empty for a dam built in the game.</summary>
+        public List<(int i, int j)> Shore = new List<(int i, int j)>();
+
         /// <summary>The reservoir body's seed and extent (samples), as <see cref="PlayWater.Add"/> takes them.</summary>
         public int SeedI, SeedJ, MinI, MinJ, MaxI, MaxJ;
 
@@ -1031,6 +1034,12 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The wall's samples: the reservoir's barrier.</summary>
         public List<(int i, int j)> Wall { get; } = new List<(int i, int j)>();
 
+        /// <summary>
+        /// Samples along the shore of a real map's lake its water does not pass, where the elevation data shows the shore
+        /// lower than the lake (<see cref="Import.MapLakeHold"/>); empty for a dam built in the game. Saved from format 3.
+        /// </summary>
+        public List<(int i, int j)> Shore { get; } = new List<(int i, int j)>();
+
         public int SeedI { get; internal set; }
         public int SeedJ { get; internal set; }
         public int MinI { get; internal set; }
@@ -1109,6 +1118,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>The reservoir's volume at full level, m³ (0 until built).</summary>
         public double FullVolumeM3 { get; internal set; }
+
+        /// <summary>How full its reservoir is made, thousandths, when it is made (a real map's dam, in the same step it is placed, so never saved); -1: as <see cref="VolumeM3"/> has it.</summary>
+        internal int StartPermille = -1;
 
         /// <summary>Water the river below went without since the month began, m³: the minimum flow not kept (fines, harm to the river).</summary>
         public double ShortM3 { get; internal set; }
@@ -1430,7 +1442,7 @@ namespace OpenSquare.Core.Terrain
     /// </summary>
     public sealed class DamWorks
     {
-        const byte FormatVersion = 2;
+        const byte FormatVersion = 3;
 
         /// <summary>The minimum flow the river below a dam must keep, a share of its mean flow (the ruleset's, #395).</summary>
         public double MinimumFlowShare { get; set; } = DamDesign.MinReleaseShare;
@@ -1507,6 +1519,7 @@ namespace OpenSquare.Core.Terrain
                 VolumeM3 = startFull ? double.MaxValue : 0,
             };
             d.Wall.AddRange(plan.Wall);
+            d.Shore.AddRange(plan.Shore);
             m_Dams.Add(d);
             Revision++;
             return d;
@@ -1548,6 +1561,9 @@ namespace OpenSquare.Core.Terrain
             released?.Invoke(d);
             Revision++;
         }
+
+        /// <summary>What the rivers usually bring in the month it is, thousandths of their mean (<see cref="Sky.RiverRegime"/>); set before each step, never saved.</summary>
+        public int SeasonPermille = 1000;
 
         /// <summary>
         /// Moves the dams on by <paramref name="seconds"/> to <paramref name="nowMs"/>
@@ -1607,7 +1623,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>The dams in chains: those on one stretch together, upstream first; each other dam alone. In order of the first dam's id.</summary>
-        List<List<Dam>> Chains(Func<Dam, (int reach, double along)> chain)
+        internal List<List<Dam>> Chains(Func<Dam, (int reach, double along)> chain)
         {
             var groups = new List<List<Dam>>();
             var byReach = new Dictionary<int, List<Dam>>();
@@ -1760,7 +1776,7 @@ namespace OpenSquare.Core.Terrain
 
                 if (safety != null)
                 {
-                    spill = safety.Route(ref v, full, area, s, d.CrestLevel - d.FullLevel, d.LengthM, inflow);   // gates ahead of a flood (#584)   // #401: the spillway's capacity, overtopping
+                    spill = safety.Route(ref v, full, area, s, d.CrestLevel - d.FullLevel, d.LengthM, inflow, SeasonPermille);   // gates ahead of a flood (#584)   // #401: the spillway's capacity, overtopping
                 }
                 else if (v > full)
                 {
@@ -1870,11 +1886,62 @@ namespace OpenSquare.Core.Terrain
             return at;
         }
 
+        /// <summary>What a reservoir's water does not pass: the wall, and the shore of a real map's lake where it is held to it.</summary>
+        internal static List<(int i, int j)> HeldBy(List<(int i, int j)> wall, List<(int i, int j)> shore)
+        {
+            if (shore.Count == 0) return wall;
+            var held = new List<(int i, int j)>(wall);
+            held.AddRange(shore);
+            return held;
+        }
+
+        /// <summary>
+        /// Holds a real map's reservoir that has spread over the land to its mapped lake (a game from before that was
+        /// checked): its water, as full as it was, its size and all that follows from it. What goes down the river is what comes in, until the next step.
+        /// </summary>
+        public void HoldToLake(Dam d, Import.MapLakeHold hold, PlayWater water)
+        {
+            if (d == null || hold == null || !hold.Held) return;
+            double share = d.FullVolumeM3 > 0 ? Math.Max(0, Math.Min(1, d.VolumeM3 / d.FullVolumeM3)) : 1;
+            if (d.BodyId != 0) water?.Remove(d.BodyId);
+            d.BodyId = 0;
+            d.Shore.Clear();
+            d.Shore.AddRange(hold.Shore);
+            d.SeedI = hold.SeedI;
+            d.SeedJ = hold.SeedJ;
+            d.FullVolumeM3 = hold.StoredM3;
+            d.VolumeM3 = hold.StoredM3 * share;
+            d.StandInMeanM3s = DamPlanner.StandInMeanM3s(hold.AreaM2);
+            d.Large = DamDesign.IsLarge(d.HeightM, hold.StoredM3);
+            d.ReleaseM3s = d.InflowM3s;
+            if (water != null)
+            {
+                MakeBody(d, water);
+                d.FullVolumeM3 = water.Get(d.BodyId).Table.FullVolume;   // on the game's own ground
+                d.VolumeM3 = d.FullVolumeM3 * share;
+                water.SetVolume(d.BodyId, d.VolumeM3);
+            }
+
+            Revision++;
+        }
+
+        /// <summary>Fills a reservoir that has more room than it had to at least <paramref name="permille"/> of what it holds now.</summary>
+        internal void FillAgain(Dam d, int permille, PlayWater water)
+        {
+            WaterBody body = water?.Get(d.BodyId);
+            if (body == null) return;
+            d.FullVolumeM3 = body.Table.FullVolume;
+            d.VolumeM3 = Math.Min(d.FullVolumeM3, Math.Max(d.VolumeM3, d.FullVolumeM3 * permille / 1000d));
+            water.SetVolume(d.BodyId, d.VolumeM3);
+            Revision++;
+        }
+
         static void MakeBody(Dam d, PlayWater water)
         {
-            WaterBody body = water.Add(WaterBodyKind.Reservoir, d.SeedI, d.SeedJ, d.MinI, d.MinJ, d.MaxI, d.MaxJ, d.FullLevel, float.NaN, d.Wall);
+            WaterBody body = water.Add(WaterBodyKind.Reservoir, d.SeedI, d.SeedJ, d.MinI, d.MinJ, d.MaxI, d.MaxJ, d.FullLevel, float.NaN, HeldBy(d.Wall, d.Shore));
             d.BodyId = body.Id;
-            d.VolumeM3 = Math.Min(d.VolumeM3, body.Table.FullVolume);
+            d.VolumeM3 = d.StartPermille >= 0 ? body.Table.FullVolume * d.StartPermille / 1000d : Math.Min(d.VolumeM3, body.Table.FullVolume);
+            d.StartPermille = -1;
             water.SetVolume(body.Id, d.VolumeM3);
         }
 
@@ -1941,6 +2008,12 @@ namespace OpenSquare.Core.Terrain
                 w.Write(d.InflowM3s);
                 w.Write(d.ReleaseM3s);
                 d.WriteAccount(w);   // version 2 (#395)
+                w.Write(d.Shore.Count);   // version 3: the mapped lake's shore
+                foreach ((int i, int j) in d.Shore)
+                {
+                    w.Write(i);
+                    w.Write(j);
+                }
             }
 
             w.Write(m_ShortMonth);
@@ -2000,6 +2073,12 @@ namespace OpenSquare.Core.Terrain
                 d.InflowM3s = r.ReadDouble();
                 d.ReleaseM3s = r.ReadDouble();
                 if (version >= 2) d.ReadAccount(r);
+                if (version >= 3)
+                {
+                    int shore = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 8, what: "a reservoir's shore");
+                    for (int k = 0; k < shore; k++) d.Shore.Add((r.ReadInt32(), r.ReadInt32()));
+                }
+
                 m_Dams.Add(d);
                 m_NextId = Math.Max(m_NextId, d.Id + 1);
             }

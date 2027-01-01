@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Zoning;
 
 namespace OpenSquare.Core.Setup
 {
@@ -285,9 +286,12 @@ namespace OpenSquare.Core.Setup
         /// The quick start's planned starter area (issue #636), by the road's
         /// town end: homes on one side, shops near the end on the other and
         /// light industry farther out. Only the land-use plan: the player lays
-        /// the streets and zones. A circle whose centre is wet or off the map
-        /// is left out; a use with none left moves farther out along the road,
-        /// then to its other side, and is left out only if that fails too.
+        /// the streets and zones. A circle that is wet or off the map, or too
+        /// steep, is left out (issue #1822). A use takes the first place along
+        /// the road, then across it, that has room for all its circles on
+        /// ground level enough for any building, else the place with the most;
+        /// where nothing is that level, ground its own buildings can still
+        /// stand on; and is left out only if that fails too.
         /// </summary>
         public List<StarterPatch> StarterArea(double width, double length, Func<double, double, double> aboveSea)
         {
@@ -295,27 +299,58 @@ namespace OpenSquare.Core.Setup
             foreach ((StarterUse use, int side, double off, double radius, double[] distances) in s_Starter)
             {
                 var patch = new StarterPatch { Use = use, Radius = radius };
-                // Its usual place first; where that is all wet or off the map, farther out, then across the road.
-                for (int attempt = 0; attempt < 2 * StarterShifts && patch.Centres.Count == 0; attempt++)
+                foreach (double grade in new[] { MapSurvey.LevelGrade, SlopedSite.MaxSlope(BuildingOf(use)) })
                 {
-                    int at = attempt < StarterShifts ? side : -side;
-                    double shift = attempt % StarterShifts * StarterShift;
-                    foreach (double distance in distances)
+                    // Its usual place first, then farther out, then across the road.
+                    for (int attempt = 0; attempt < 2 * StarterShifts && patch.Centres.Count < distances.Length; attempt++)
                     {
-                        ((double X, double Z) on, double ux, double uz) = Along(distance + shift);
-                        var centre = (X: on.X - uz * off * at, Z: on.Z + ux * off * at);
-                        if (Math.Abs(centre.X) < width * 0.5 && Math.Abs(centre.Z) < length * 0.5 && aboveSea(centre.X, centre.Z) >= DryHeight
-                            && !Overlaps(patches, centre, radius))
+                        int at = attempt < StarterShifts ? side : -side;
+                        double shift = attempt % StarterShifts * StarterShift;
+                        var centres = new List<(double X, double Z)>();
+                        foreach (double distance in distances)
                         {
-                            patch.Centres.Add(centre);
+                            ((double X, double Z) on, double ux, double uz) = Along(distance + shift);
+                            var centre = (X: on.X - uz * off * at, Z: on.Z + ux * off * at);
+                            if (Math.Abs(centre.X) < width * 0.5 && Math.Abs(centre.Z) < length * 0.5 && Suits(centre, radius, grade, aboveSea)
+                                && !Overlaps(patches, centre, radius) && !centres.Contains(centre)) // past the road's end every place is the same
+                            {
+                                centres.Add(centre);
+                            }
                         }
+
+                        if (centres.Count <= patch.Centres.Count) continue;
+                        patch.Centres.Clear();
+                        patch.Centres.AddRange(centres);
                     }
+
+                    if (patch.Centres.Count > 0) break;
                 }
 
                 if (patch.Centres.Count > 0) patches.Add(patch);
             }
 
             return patches;
+        }
+
+        // The BuildingUse of what is built there.
+        static int BuildingOf(StarterUse use) => use == StarterUse.Homes ? 0 : use == StarterUse.Shops ? 1 : 3;
+
+        // Whether a circle is dry and no steeper than the grade, from its middle to eight points well inside its rim.
+        static bool Suits((double X, double Z) centre, double radius, double grade, Func<double, double, double> aboveSea)
+        {
+            double middle = aboveSea(centre.X, centre.Z), reach = radius * 0.75, diagonal = reach * Math.Sqrt(0.5);
+            if (middle < DryHeight) return false;
+            foreach ((double dx, double dz) in new[]
+                     {
+                         (reach, 0.0), (diagonal, diagonal), (0.0, reach), (-diagonal, diagonal),
+                         (-reach, 0.0), (-diagonal, -diagonal), (0.0, -reach), (diagonal, -diagonal),
+                     })
+            {
+                double h = aboveSea(centre.X + dx, centre.Z + dz);
+                if (h < DryHeight || Math.Abs(h - middle) > grade * reach) return false;
+            }
+
+            return true;
         }
 
         const int StarterShifts = 4;

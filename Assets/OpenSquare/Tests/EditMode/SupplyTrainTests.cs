@@ -171,6 +171,35 @@ namespace OpenSquare.Tests
                 return town;
             }
 
+            // Never short while the railway runs; and once nothing more comes and the shelves are bare, as short a day at every pace.
+            // The last goods are on the way for as long as the days they were ordered ahead.
+            const int Running = 150, Cut = 90, Last = 20;
+            double ShortADay(int pace)
+            {
+                TankTown town = Town(pace);
+                int[] index = goods.Select(g => town.Goods.GoodIndex(g, "test")).ToArray();
+                long total = 0, seen = 0;
+                void Days(int days)
+                {
+                    for (int h = 0; h < days * 24; h++)
+                    {
+                        long month = Core.Calendar.GameCalendar.MonthNumber(town.World.NowMs);
+                        town.Hours(1);
+                        long now = index.Sum(g => town.World.GoodsThisMonth[g].UnmetMu);
+                        total += Core.Calendar.GameCalendar.MonthNumber(town.World.NowMs) == month ? now - seen : now;
+                        seen = now;
+                    }
+                }
+
+                Days(Running);
+                Assert.That(total, Is.Zero, $"pace {pace}: a railway that runs is no shortage");
+                town.CutOff();
+                Days(Cut - Last);
+                long before = total;
+                Days(Last);
+                return (total - before) / (double)Last;
+            }
+
             Dictionary<string, double> asOne = Supplied(Town(1), goods), asMany = Supplied(Town(Month), goods);
             TestContext.WriteLine($"{DeliveryTimes.RailDays(way, way.Yard, Month)} days on the way; as one {string.Join(", ", asOne)}; as many {string.Join(", ", asMany)}");
             foreach (string g in goods)
@@ -178,6 +207,11 @@ namespace OpenSquare.Tests
                 Assert.That(asMany[g], Is.GreaterThan(0.9), g);
                 Assert.That(asOne[g], Is.LessThan(asMany[g]), g);
             }
+
+            double oneShort = ShortADay(1), manyShort = ShortADay(Month);
+            TestContext.WriteLine($"short a day once cut off: as one {oneShort}, as many {manyShort}");
+            Assert.That(oneShort, Is.GreaterThan(0));
+            Assert.That(manyShort, Is.EqualTo(oneShort).Within(10).Percent);
         }
     }
 }

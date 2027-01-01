@@ -75,9 +75,10 @@ namespace OpenSquare.Core.Politics
 
     /// <summary>
     /// A household's approval of the mayor in its parts (<see cref="Electorate.ApprovalOf"/>,
-    /// issue #664): undecided (5 000) plus mood, trust in the mayor's party, how
-    /// close the household stands to it, the news it heard, projects near
-    /// its home and what its interest groups feel (issue #756).
+    /// issue #664): undecided (5 000) plus mood, how close the household stands
+    /// to the mayor's party, the news it heard, projects near its home and what
+    /// its interest groups feel (issue #756). Trust in the party is not here: it
+    /// counts once, in the vote itself (<see cref="Electorate.Utility"/>, issue #1789).
     /// <see cref="Approval"/> is the clamped sum.
     /// </summary>
     public struct ApprovalParts
@@ -86,7 +87,6 @@ namespace OpenSquare.Core.Politics
         public const int Undecided = 5_000;
 
         public int Mood;
-        public int Trust;
         public int Closeness;
         public int News;
         public int Local;
@@ -95,7 +95,7 @@ namespace OpenSquare.Core.Politics
         public int Groups;
 
         /// <summary>Undecided plus every part, before the clamp.</summary>
-        public int Sum => Undecided + Mood + Trust + Closeness + News + Local + Groups;
+        public int Sum => Undecided + Mood + Closeness + News + Local + Groups;
 
         /// <summary>Approval, 0 to 10 000; above 5 000 approves.</summary>
         public int Approval => PMath.Clamp(Sum, 0, 10_000);
@@ -277,6 +277,7 @@ namespace OpenSquare.Core.Politics
             o.Weight[(int)Topic.Jobs] = v.Unemployed > 0 ? 250 : 80;
             o.Weight[(int)Topic.Commute] = v.CommuteMinutes > 0 ? 120 : 50;
             o.Weight[(int)Topic.Housing] = v.OwnsHome ? 70 : 160;
+            o.Weight[(int)Topic.Taxes] = 100 + Math.Max(0, o.Ideology.Economy) + TaxWeight(v);
 
             for (int t = 0; t < Topics.Count; t++)
             {
@@ -295,6 +296,15 @@ namespace OpenSquare.Core.Politics
 
             o.MoodBp = (int)(sum / Math.Max(1, weights));
         }
+
+        /// <summary>Local taxes a household takes for granted, basis points of its income; above it they weigh more and more on its mood.</summary>
+        public const int UsualTaxBp = 500;
+
+        /// <summary>Local taxes and fees as a share of income, basis points; 0 without an income.</summary>
+        static long TaxShareBp(in VoterHousehold v) => v.MonthlyIncomeCents <= 0 ? 0 : v.LocalTaxCents * 10_000 / v.MonthlyIncomeCents;
+
+        /// <summary>What heavy local taxes add to the topic's weight (issue #1787): 10 for each 1 % of income over the usual, up to half of it.</summary>
+        static int TaxWeight(in VoterHousehold v) => (int)(Math.Max(0, Math.Min(5_000, TaxShareBp(v)) - UsualTaxBp) / 10);
 
         /// <summary>How happy a household would be on a topic living as it does now.</summary>
         public static int Target(Topic topic, in VoterHousehold v)
@@ -317,7 +327,7 @@ namespace OpenSquare.Core.Politics
                     return v.Electors <= 0 ? 5_000 : PMath.Lerp(v.Unemployed * 10_000L / v.Electors, 0, 7_000, 10_000, 1_000);
                 default:
                     if (v.MonthlyIncomeCents <= 0) return 5_000;
-                    return PMath.Lerp(v.LocalTaxCents * 10_000 / v.MonthlyIncomeCents, 0, 8_000, 1_500, 2_000);
+                    return PMath.Lerp(TaxShareBp(v), 0, 8_000, 2_000, 0); // nothing left to like at a fifth of the income
             }
         }
 
@@ -333,7 +343,6 @@ namespace OpenSquare.Core.Politics
             var parts = new ApprovalParts { Mood = (o.MoodBp - 6_000) * 3 / 2 };
             if (mayor != null)
             {
-                parts.Trust = (mayor.TrustBp - 5_000) / 2;
                 parts.Closeness = (150 - o.Ideology.DistanceTo(mayor.Ideology)) * 12;
                 parts.News = world.News.EffectOn(mayor.Id, v.Home, world.Day);
             }
@@ -344,9 +353,8 @@ namespace OpenSquare.Core.Politics
         }
 
         /// <summary>
-        /// Sums the day's approval of the mayor: mood, trust in the mayor's
-        /// party, how close the household stands to it, the news it heard and
-        /// projects near its home.
+        /// Sums the day's approval of the mayor: mood, how close the household
+        /// stands to the mayor's party, the news it heard and projects near its home.
         /// </summary>
         public void UpdateApproval(PoliticsWorld world)
         {
@@ -436,6 +444,15 @@ namespace OpenSquare.Core.Politics
         /// <summary><see cref="StatedStanceOf"/> as one figure, -10 000 to 10 000.</summary>
         public static int StatedStance(HouseholdOpinion o, in VoterHousehold v, Proposal p) => StatedStanceOf(o, v, p, null).Stance;
 
+        /// <summary>What trust in a party adds to its vote at most, either way, in points (issue #1789): the state of the city, through approval, weighs far more.</summary>
+        public const int TrustPoints = 40;
+
+        /// <summary>What approval of the mayor adds to the vote for the mayor's party at most, either way, in points.</summary>
+        public const int RecordPoints = 330;
+
+        /// <summary>The same for the mayor's partners: they share in the record, less.</summary>
+        public const int PartnerRecordPoints = 110;
+
         /// <summary>
         /// How much the household likes a party, in points: closeness, trust,
         /// how the party has governed (for the mayor's party and partners),
@@ -445,14 +462,14 @@ namespace OpenSquare.Core.Politics
         public static int Utility(HouseholdOpinion o, Party party, PoliticsWorld world, IReadOnlyList<Promise> campaign, uint seed, long salt)
         {
             int u = -o.Ideology.DistanceTo(party.Ideology);
-            u += (party.TrustBp - 5_000) / 25;
+            u += (party.TrustBp - 5_000) * TrustPoints / 5_000;
             if (party.Id == world.MayorPartyId)
             {
-                u += (o.ApprovalBp - 5_000) / 25;
+                u += (o.ApprovalBp - 5_000) * RecordPoints / 5_000;
             }
             else if (world.InCoalition(party.Id))
             {
-                u += (o.ApprovalBp - 5_000) / 60;
+                u += (o.ApprovalBp - 5_000) * PartnerRecordPoints / 5_000;
             }
 
             int appeal = 0;
@@ -467,9 +484,10 @@ namespace OpenSquare.Core.Politics
                 appeal += worry * o.Weight[(int)p.Spec.Topic] / 100 + o.Ideology.Agreement(p.Spec.Stance) / 4;
             }
 
-            // Promises reach voters through the campaign: funds buy reach, trust makes it believed.
+            // Promises reach voters through the campaign: funds buy reach, and half of what is heard is believed
+            // (trust counts once, above).
             int reach = world.CampaignReachBp(party);
-            u += (int)((long)appeal * reach / 10_000 * party.TrustBp / 10_000);
+            u += (int)((long)appeal * reach / 20_000);
             u += PoliticsWorld.EndorsementBonus(o, party.Id);
             u += PoliticsRandom.Range(PoliticsRandom.Hash(seed, 0x707E, o.Id, party.Id, salt), 0, 140);
             return u;

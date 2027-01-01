@@ -130,6 +130,9 @@ namespace OpenSquare.Commands
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>The number of the command it takes back, for the wood that one felled (<see cref="Simulation.Zoning.WoodlandWorks.LastFelling"/>, #1823).</summary>
+        public long Felling { get; set; } = Simulation.Zoning.WoodlandWorks.LastFelling;
+
         public UndoRoundaboutBelowCommand(RoundaboutPlan plan, ulong builtTick, long paidCents)
         {
             BuiltTick = builtTick;
@@ -167,7 +170,7 @@ namespace OpenSquare.Commands
             if (Validate() != null) return;
             Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick);
             if (Reason != null) return;
-            Undone = RoadNetworkEditor.UndoRoundaboutBelow(em, Centre, Size, Roads, Sections);
+            Simulation.Zoning.WoodlandWorks.TakeBack(em, Issuer, Felling, () => Undone = RoadNetworkEditor.UndoRoundaboutBelow(em, Centre, Size, Roads, Sections)); // #1823
             if (!Undone)
             {
                 // TRANSLATORS: why an undo did nothing
@@ -175,7 +178,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            RoadCharges.Pay(RoadCosts.OwnerOf(Ring), -PaidCents);
+            RoadCharges.Pay(RoadCosts.OwnerOf(Ring), -PaidCents, Ring);
         }
     }
 
@@ -231,7 +234,8 @@ namespace OpenSquare.Commands
             Undone = true;
             long paid = RoadCharges.PaidCents(em, segment);
             if (paid >= 0) RoadCharges.RecordPaid(em, segment, math.max(0L, paid - PaidCents));
-            RoadCharges.Pay(RoadCosts.OwnerOf(SegmentCrossSection.Read(em, segment)), -PaidCents);
+            CrossSection section = SegmentCrossSection.Read(em, segment);
+            RoadCharges.Pay(RoadCosts.OwnerOf(section), -PaidCents, section);
         }
     }
 }

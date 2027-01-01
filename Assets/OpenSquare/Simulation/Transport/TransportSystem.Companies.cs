@@ -183,8 +183,8 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// A private company gone insolvent, played or not: the town takes over what it ran. Its lines and vehicles go to the town's own
-        /// company, the layers and projects it held in concession back to the town. Its books start again from its capital,
-        /// and the town may hand it lines again.
+        /// company, the layers and projects it held in concession back to the town. It is out of business for
+        /// <see cref="CompanyAccounts.YearsOut"/> years (issue #1786); then its owners start it again with its capital, and the town may hand it lines again, dearer.
         /// </summary>
         internal void WindUp(OrganisationDefinition org)
         {
@@ -247,11 +247,16 @@ namespace OpenSquare.Simulation.Transport
                 case CompanyEvent.Insolvent:
                     importance = Importance.Critical;
                     title = s.PastDebtLimit
-                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money
-                        ? new LocalText("{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and its owners start it again.",
-                            org.Name, LocalText.Money(s.DebtLimitCents))
-                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
-                        : new LocalText("{0} is insolvent: the town takes over its lines and networks, and its owners start it again.", org.Name);
+                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money; {2} is a count of years
+                        ? new LocalText("{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and it is out of business for {2} years.",
+                            org.Name, LocalText.Money(s.DebtLimitCents), CompanyAccounts.YearsOut)
+                        // TRANSLATORS: A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is a count of years
+                        : new LocalText("{0} is insolvent: the town takes over its lines and networks, and it is out of business for {1} years.", org.Name, CompanyAccounts.YearsOut);
+                    break;
+                case CompanyEvent.Returned:
+                    importance = Importance.Info;
+                    // TRANSLATORS: A notice about a company's accounts (issue #1786). {0} is the company's name (a proper name)
+                    title = new LocalText("{0} is back in business after its insolvency, and asks more for its contracts than before.", org.Name);
                     break;
                 default:
                     return;

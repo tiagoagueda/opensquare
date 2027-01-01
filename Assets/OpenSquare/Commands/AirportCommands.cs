@@ -342,7 +342,7 @@ namespace OpenSquare.Commands
 
             AirportPart part = Part();
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            long price = AirportPartCatalog.PriceCents(part);
+            long price = AirportPartCatalog.PriceCents(part) + (Editor ? 0 : AirportEditor.PartWoodCents(AirportEditor.Book(entityManager).Find(Number), part)); // with the wood it fells (#1823)
             if (!Editor && budget != null && price > 0 && !budget.CanAfford(price))
             {
                 Reason = Translations.Mark("The city cannot afford it.");

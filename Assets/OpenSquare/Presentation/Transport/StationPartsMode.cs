@@ -215,13 +215,13 @@ namespace OpenSquare.Presentation.Transport
         }
 
         /// <summary>Draws the preview: the part's box, green where it can go, red where it cannot.</summary>
-        public void Draw()
+        public void Draw(bool refused = false)
         {
             StationPartPlan plan = Preview;
             if (plan == null) return;
             EnsureAssets();
             Matrix4x4 m = StationPartsView.BoxMatrix(plan.Part);
-            Graphics.RenderMesh(new RenderParams(plan.Allowed ? s_Good : s_Bad), s_Cube, 0, m);
+            Graphics.RenderMesh(new RenderParams(plan.Allowed && !refused ? s_Good : s_Bad), s_Cube, 0, m);
         }
 
         static void EnsureAssets()

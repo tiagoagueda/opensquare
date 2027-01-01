@@ -301,7 +301,7 @@ namespace OpenSquare.Core.Economy
         }
 
         bool IsActiveHotel(int firmId) =>
-            firmId >= 0 && firmId < m_Firms.Count && m_Firms[firmId].State == FirmState.Active && IsHotel(m_Firms[firmId].Industry);
+            firmId >= 0 && firmId < m_Firms.Count && m_Firms[firmId].State == FirmState.Active && m_Firms[firmId].HasPremises && IsHotel(m_Firms[firmId].Industry);
 
         /// <summary>Each morning, after prices and staff: guests who left are gone, tonight's guests pay, tomorrow's book.</summary>
         void RunHotelNight()
@@ -311,7 +311,7 @@ namespace OpenSquare.Core.Economy
             int today = (int)GameCalendar.DayNumber(NowMs);
 
             // Those who left before today are gone (today's leavers stay listed for their trips);
-            // a hotel that closed sends its guests away.
+            // a hotel that closed, or whose building has gone, sends its guests away.
             m_Stays.RemoveAll(s => s.DepartureDay < today || !IsActiveHotel(s.FirmId));
 
             var night = new HotelNight { Day = today };

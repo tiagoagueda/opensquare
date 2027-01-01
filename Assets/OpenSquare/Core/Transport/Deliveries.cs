@@ -226,7 +226,7 @@ namespace OpenSquare.Core.Transport
     /// when it does. Kerbside sites have one loading zone; vehicles that find
     /// it busy double-park instead of waiting (counted; they stand in the traffic
     /// lane while they load, issue #182, <see cref="Deliveries.StandsInLane"/>).
-    /// Times are movement-clock ticks.
+    /// An <see cref="Open"/> one has room for all. Times are movement-clock ticks.
     /// </summary>
     public sealed class BaySchedule
     {
@@ -247,6 +247,15 @@ namespace OpenSquare.Core.Transport
             m_FreeAt = new ulong[Math.Max(1, bays)];
         }
 
+        BaySchedule(BayKind kind)
+        {
+            Kind = kind;
+            m_FreeAt = Array.Empty<ulong>();
+        }
+
+        /// <summary>Room for every vehicle at once (#2119): none waits, and as it keeps no bookings one can serve many sites. It has no <see cref="Bays"/>.</summary>
+        public static BaySchedule Open(BayKind kind) => new BaySchedule(kind);
+
         /// <summary>
         /// Books a bay for a vehicle that arrives at <paramref name="arrive"/> and
         /// needs <paramref name="durationTicks"/>. Returns the tick it is done;
@@ -260,6 +269,13 @@ namespace OpenSquare.Core.Transport
         public ulong Book(ulong arrive, ulong durationTicks, out ulong waited, out bool doubleParked, out BayBooking booking)
         {
             booking = BayBooking.None;
+            if (m_FreeAt.Length == 0)
+            {
+                doubleParked = false;
+                waited = 0;
+                return arrive + durationTicks;
+            }
+
             int best = 0;
             for (int i = 1; i < m_FreeAt.Length; i++)
             {

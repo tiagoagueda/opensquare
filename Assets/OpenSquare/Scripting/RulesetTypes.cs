@@ -74,8 +74,10 @@ namespace OpenSquare.Scripting
         public int MunicipalShareBp { get; internal set; }
         /// <summary>What the rate applies to, for the economy: "assessed_value", "taxable_income", "taxable_profit", "sale_price", "income_tax_collected", "room_price" (the tourist tax), ...</summary>
         public string Base { get; internal set; }
-        /// <summary>How often it is charged: "year", "month" or "transaction".</summary>
+        /// <summary>How often it is charged: "year", "month" or "transaction". Recorded only: the base decides when it is collected (issue #1796).</summary>
         public string Period { get; internal set; }
+        /// <summary>Who bears a property tax on a rented home ("rented_home_payer", issue #1781).</summary>
+        public Core.Economy.HomeTaxPayer RentedHomePayer { get; internal set; }
 
         public bool MunicipalitySetsRate => SetBy == GovernmentLevel.Municipality;
     }
@@ -402,6 +404,7 @@ namespace OpenSquare.Scripting
 
         /// <summary><c>lamp_junction_reach</c>: how far from a junction a road with automatic street lamps is lit, metres (#1146). Default 60.</summary>
         public int LampJunctionReachMetres { get; internal set; } = (int)Core.Roads.LampRules.DefaultJunctionReach;
+        /// <summary>Recorded only, as the blood alcohol limits are: no rule of the game reads them yet (issue #1796).</summary>
         public int MinDrivingAge { get; internal set; }
         /// <summary>Blood alcohol limit in milligrams per litre of blood (0.5 g/l = 500).</summary>
         public int BloodAlcoholLimitMgPerL { get; internal set; }
@@ -431,6 +434,12 @@ namespace OpenSquare.Scripting
 
         /// <summary><c>courier_motorcycle_share</c> (0 to 1, issue #935): the share of small loads a courier takes by motorcycle, in thousandths; null for the riders' share.</summary>
         public int? CourierMotorcyclePermille { get; internal set; }
+
+        /// <summary><c>busy_hour_share.cars</c> (0.01 to 1, issue #1949): the share of a day's car trips that drives in an hour of play, in thousandths, by country. Default all.</summary>
+        public Core.Traffic.CountryRule<int> CarsBusyHourPermille { get; internal set; }
+
+        /// <summary><c>busy_hour_share.lorries</c>: the same for vans and lorries (issue #1783).</summary>
+        public Core.Traffic.CountryRule<int> LorriesBusyHourPermille { get; internal set; }
 
         /// <summary>
         /// <c>lorry_delivery_window = { from = 7, to = 11 }</c> (hours, decimals for minutes): the hours

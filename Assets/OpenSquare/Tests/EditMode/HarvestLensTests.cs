@@ -87,6 +87,10 @@ namespace OpenSquare.Tests
         {
             Assert.That(HarvestLens.ClassOf(default(Stand)), Is.EqualTo(HarvestLens.WoodClass.None));
             Assert.That(HarvestLens.ClassOf(new Stand(StandUse.Managed, TreeKind.Conifer, 5f, 20f, 1f)), Is.EqualTo(HarvestLens.WoodClass.Young));
+            Assert.That(HarvestLens.ClassOf(new Stand(StandUse.Planned, TreeKind.Conifer, 90f, 400f, 1f)), Is.EqualTo(HarvestLens.WoodClass.Growing), "no yard fells it");
+            var whole = new Stand(StandUse.Managed, TreeKind.Conifer, 90f, 400f, 1f);
+            var half = new Stand(StandUse.Managed, TreeKind.Conifer, 90f, 400f, 1f, 0.5f);
+            Assert.That(HarvestLens.StandTonnes(half), Is.EqualTo(HarvestLens.StandTonnes(whole) / 2).Within(1e-3), "half built over");
             Assert.That(HarvestLens.ClassOf(new Stand(StandUse.Managed, TreeKind.Conifer, 30f, 200f, 1f)), Is.EqualTo(HarvestLens.WoodClass.Growing));
             Assert.That(HarvestLens.ClassOf(new Stand(StandUse.Managed, TreeKind.Conifer, 50f, 400f, 1f)), Is.EqualTo(HarvestLens.WoodClass.Ready));
             Assert.That(HarvestLens.ClassOf(new Stand(StandUse.Managed, TreeKind.Broadleaf, 50f, 300f, 1f)), Is.EqualTo(HarvestLens.WoodClass.Growing), "broadleaves are felled at 80");

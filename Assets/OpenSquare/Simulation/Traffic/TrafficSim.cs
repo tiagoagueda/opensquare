@@ -487,8 +487,9 @@ namespace OpenSquare.Simulation.Traffic
         /// <paramref name="departTick"/>. Returns the agent id, or -1 if there is no route.
         /// </summary>
         /// <param name="ahead">Metres further along its route it appears, still on that route from its start: a train that stands across the points as it sets off (TrafficSim.StartAhead.cs).</param>
+        /// <param name="standsFor">How many real vehicles make the trip for this one (<see cref="TrafficAgent.StandsFor"/>).</param>
         public int AddTrip(TravelMode mode, int startLane, float startDist, int endLane, float endDist, ulong departTick,
-            AgentProfile profile = null, float ahead = 0f)
+            AgentProfile profile = null, float ahead = 0f, int standsFor = 1)
         {
             Stats.TripsAdded++;
             profile ??= AgentProfile.For(mode);
@@ -508,11 +509,31 @@ namespace OpenSquare.Simulation.Traffic
                 EndLane = endLane,
                 EndDistance = endDist,
                 DepartTick = departTick,
+                StandsFor = math.max(1, standsFor),
             };
             m_Agents.Add(agent); // gives it the next id
             if (ahead > 0f) StartAhead(agent, ahead);
             m_Pending.Add(agent.Id);
             return agent.Id;
+        }
+
+        /// <summary>
+        /// Seconds a trip as <see cref="AddTrip"/> takes would drive, for one that is not drawn: on the same route, with the same
+        /// bans, speeds and weather, without tolls and the like (<see cref="Pathfinder.DrivingSeconds"/>). -1 if there is no route.
+        /// </summary>
+        public float RouteSeconds(TravelMode mode, int startLane, float startDist, int endLane, float endDist, AgentProfile profile = null)
+        {
+            profile ??= AgentProfile.For(mode);
+            Route route = m_Pathfinder.Find(mode, profile.MaxSpeed, startLane, startDist, endLane, endDist, profile.BannedTurns, profile.LaneFilter,
+                profile.ClassFor(mode), profile.RoadClassCost);
+            return route == null ? -1f : m_Pathfinder.DrivingSeconds(mode, route, profile.ClassFor(mode));
+        }
+
+        /// <summary>The seconds an agent's own route takes to drive (<see cref="RouteSeconds"/>).</summary>
+        public float DrivingSeconds(int agent)
+        {
+            TrafficAgent a = m_Agents[agent];
+            return m_Pathfinder.DrivingSeconds(a.Mode, a.Route, a.Profile.ClassFor(a.Mode));
         }
 
         /// <summary>
@@ -817,6 +838,7 @@ namespace OpenSquare.Simulation.Traffic
                     GridlockRetries = previous.GridlockRetries,
                     Beyond = previous.Beyond,
                     HandOvers = previous.HandOvers,
+                    StandsFor = previous.StandsFor,
                     Finished = true,
                     Arrived = previous.Arrived,
                     FinishTick = previous.Finished ? previous.FinishTick : old.Tick,
@@ -2158,6 +2180,17 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
+        // Of Stats.TollCents, the municipality's since they were last taken. Taken every tick, so never saved.
+        long m_CityTollCents;
+
+        /// <summary>The tolls paid on the municipality's own roads since the last call, cents, for its budget; the state's roads keep theirs (issue #1788).</summary>
+        public long TakeCityTolls()
+        {
+            long cents = m_CityTollCents;
+            m_CityTollCents = 0;
+            return cents;
+        }
+
         void Grant(TrafficAgent agent)
         {
             Turn turn = m_Network.Turns[agent.RequestedTurn];
@@ -2171,9 +2204,11 @@ namespace OpenSquare.Simulation.Traffic
             CountDelay(agent, turn); // how long it waited, for the panels: TrafficSim.TransitPriority.cs
             if (agent.IsVehicle)
             {
-                int toll = m_Network.Intersections[turn.Intersection].TollCents;
+                Intersection booth = m_Network.Intersections[turn.Intersection];
+                int toll = booth.TollCents;
                 if (toll > 0)
                 {
+                    if (booth.TollIsTheCitys) m_CityTollCents += toll;
                     Stats.TollCents += toll;
                     Stats.TollsPaid++;
                 }

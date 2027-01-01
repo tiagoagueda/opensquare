@@ -73,6 +73,7 @@ namespace OpenSquare.Tests
             Assert.That(w.CityRequestAt(LobbyKind.Works, "power.substation_400", at, 60), Is.Null, "another kind");
             Assert.That(w.RequestNear(at, 40), Is.SameAs(r));
             Assert.That(PoliticsWorld.LobbyStatus(r), Does.StartWith("Asked"));
+            Assert.That(w.CityRequestAt(LobbyKind.Grid, "power.substation_400", at, 60, again: true), Is.SameAs(r), "it waits for its answer");
 
             Assert.That(w.WithdrawLobby(r.Id), Is.True);
             Assert.That(w.CityRequestAt(LobbyKind.Grid, "power.substation_400", at, 60), Is.Null, "withdrawn: it can be asked again");
@@ -167,6 +168,23 @@ namespace OpenSquare.Tests
             Assert.IsNull(r.Payload, "then the request lets go of it");
             Assert.AreEqual(r.StateShareCents, w.National.Budget.GrantedCents);
             Assert.That(w.News.Items.Any(n => n.Headline == "The state grants {0}"));
+        }
+
+        [Test]
+        public void AFellingPermitIsNamedInsideASentenceAndCostsNothing()
+        {
+            // Issue #1823: its card has a title with a capital, the news a text of its own.
+            PoliticsWorld w = World(out _);
+            LobbyRequest r = w.RequestFromState(new LobbySpec
+            {
+                Kind = LobbyKind.Works, Title = new LocalText("A permit to fell wood for the city's works"), Target = PoliticsWorld.FellingPermitTarget,
+                CostCents = 1, CityPaysAll = true, Stance = Along(w, 1),
+            }, out _);
+            Assert.IsNotNull(r);
+            Assert.IsTrue(r.IsFree);
+            Assert.AreEqual("A permit to fell wood for the city's works", r.Title.English);
+            NewsItem asked = w.News.Items.Last(n => n.Headline == "The mayor asks the state for {0}");
+            Assert.AreEqual("a permit to fell wood for the city's works", ((LocalText)asked.Args[0]).English);
         }
 
         [Test]
@@ -329,7 +347,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(0, old.National.Budget.ProgrammeGrantedCents);
 
             // As the save section upgrades it: the old bytes with zeros for the programme (and, from versions 12 to 15, no state lines or ledger, no region's say, nobody answering for the state, no interest groups).
-            byte[] upgraded = saved.Take(saved.Length - 44 - PoliticsSaveBytes.Groups(a)).Concat(new byte[44 + 4 + 1]).ToArray(); // and the flag of the terms (#656), false
+            byte[] upgraded = saved.Take(saved.Length - 44 - PoliticsSaveBytes.Groups(a)).Concat(new byte[44 + 4 + 1 + PoliticsSaveBytes.EmptyVersion19]).ToArray(); // and the flag of the terms (#656), false, and no partners (#1790)
             PoliticsWorld migrated = Load(upgraded, PoliticsWorld.SaveVersion);
             Assert.AreEqual(StateBudget.ProgrammeFor(migrated.National.Ideology), migrated.National.Budget.ProgrammeYearCents);
             Assert.AreEqual(0, migrated.National.Budget.ProgrammeGrantedCents);
@@ -552,6 +570,8 @@ namespace OpenSquare.Tests
             Assert.AreEqual(cash + 700_000_00, budget.BalanceCents, "paid at once");
             Assert.AreEqual(1_000_000_00, g.RequiredSpendCents, "the state's 70 % and the city's 30 %");
             budget.ReportProject(ProjectTags.Roads, 1_000_000_00);
+            long now = Start;
+            for (int m = 0; m < 2; m++) budget.CloseMonth(now += 31 * EconomyMath.MsPerDay, 10_000, _ => true); // spent, then a month in which it could still be undone (#1786)
             Assert.AreEqual(GrantStatus.Completed, g.Status);
         }
 

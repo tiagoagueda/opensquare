@@ -143,6 +143,34 @@ namespace OpenSquare.Tests
                 Assert.That(LandCover.TreePlan(Natural, (byte)((byte)kind + 1)), Is.EqualTo(Natural), kind.ToString());
         }
 
+        /// <summary>Issue #1824: real grassland is grass, not a grown wood; what the player plans as natural still grows into one.</summary>
+        [Test]
+        public void GrasslandHasNoStandAndOnlyALoneTreesCanopy()
+        {
+            const byte Open = (byte)LandCoverKind.Open + 1;
+            Assert.That(LandCover.TreePlan(Natural, Open, Natural), Is.EqualTo(LandCover.Grassland));
+            Assert.That(LandCover.TreePlan(Protected, Open, Natural), Is.EqualTo(LandCover.Grassland), "a steppe made a reserve is still a steppe");
+            Assert.That(LandCover.TreePlan(Natural, Open, 5), Is.EqualTo(Natural), "a meadow the player leaves to nature grows into woods");
+            Assert.That(LandCover.TreePlan(Natural, 0, Natural), Is.EqualTo(Natural), "cover not known: woods, as before");
+            Assert.That(LandCover.TreePlan(Residential, Open, Natural), Is.EqualTo(Residential));
+            Assert.That(LandCover.TreePlan(Natural, SandCell, Natural), Is.EqualTo(0));
+
+            // An old game laid woods out over the whole 1024 m; now its west half is known to be grassland.
+            var stands = new ForestStands(0f, 0f, 1024f, 1024f);
+            stands.Sync((x, z) => Natural, null, null);
+            Assert.That(stands.Count, Is.EqualTo(16 * 16));
+            byte Plan(float x, float z) => LandCover.TreePlan(Natural, x < 512f ? Open : (byte)0, Natural);
+            stands.Sync((x, z) => LandCover.IsWild(Plan(x, z)) ? Plan(x, z) : ForestStands.LandTreeless, null, null);
+            Assert.That(stands.Count, Is.EqualTo(8 * 16), "the wrong woods are gone");
+            Assert.That(stands.TryGetAt(100f, 100f, out _), Is.False);
+
+            var set = new NumberLayerSet(0f, 0f, 1024f, 1024f, 8f);
+            NumberLayer trees = GreenCover.TreeCover(set), green = GreenCover.GreenSpace(set);
+            GreenCover.Rebuild(trees, green, Plan, null, stands.CanopyAt);
+            Assert.That(trees.Sample(100f, 100f), Is.InRange(0.001f, 0.05f), "a lone tree now and then");
+            Assert.That(green.Sample(100f, 100f), Is.GreaterThan(0.8f), "but green");
+        }
+
         [Test]
         public void ABeachHasNoTimberNoCanopyAndNoClearingPermit()
         {

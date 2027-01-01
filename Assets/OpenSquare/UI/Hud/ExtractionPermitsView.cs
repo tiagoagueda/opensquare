@@ -106,6 +106,12 @@ namespace OpenSquare.UI
                     v.WouldPass ? Translations.T("It would pass.") : Translations.T("It would be turned down.")));
             }
 
+            if (v.RetryDay > 0 && PoliticsSession.Current is PoliticsWorld politics)
+            {
+                // TRANSLATORS: Preview of a permit that was turned down here not long ago (issue #1789). {0} is a number of days
+                lines.Add(Translations.T("Turned down here not long ago: it can be asked for again in {0} days.", math.max(1, v.RetryDay - politics.Day)));
+            }
+
             if (v.NeighbourHouseholds > 0 && (v.DecidedBy != Approver.Body || !v.WouldPass))
             {
                 lines.Add(Translations.T("A site further from homes takes in fewer neighbours."));

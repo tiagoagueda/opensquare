@@ -130,7 +130,7 @@ Decided without asking: the lamp rule data in the ruleset (not code); the 30-min
 
 These answers settle the choices above; where they differ from a recommendation, they win.
 
-- #869: check + notice AND self-upgrade, both in M14 (not the recommendation). Self-upgrade needs signed players and the Linux build path.
+- #869: check + notice AND self-upgrade, both in M14 (not the recommendation). Self-upgrade needs signed players (#2050, done: [UPDATES.md](../UPDATES.md), "Signatures") and the Linux build path.
 - #869: update check on by default in release builds, with a switch to turn it off.
 - #1146: old saves keep their lamps; a one-click action applies the new defaults.
 - #863: a menu icon after 30 min of play, once per version.

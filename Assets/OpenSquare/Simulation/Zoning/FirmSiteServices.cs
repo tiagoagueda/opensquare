@@ -26,6 +26,7 @@ namespace OpenSquare.Simulation.Zoning
         readonly Dictionary<int, SiteServices> m_BySite = new Dictionary<int, SiteServices>();
         uint m_Revision = uint.MaxValue;
         int m_Order = -1;
+        int m_Wrecks = -1;
 
         public FirmSiteServices(EntityManager entityManager) => m_EntityManager = entityManager;
 
@@ -49,9 +50,10 @@ namespace OpenSquare.Simulation.Zoning
         {
             using EntityQuery query = m_EntityManager.CreateEntityQuery(ComponentType.ReadOnly<FirmSiteSlot>(), ComponentType.ReadOnly<UtilityService>());
             int order = query.GetCombinedComponentOrderVersion(false);
-            if (m_Revision == UtilityStatus.Revision && m_Order == order) return;
+            if (m_Revision == UtilityStatus.Revision && m_Order == order && m_Wrecks == Disasters.WreckedAssets.Revision) return;
             m_Revision = UtilityStatus.Revision;
             m_Order = order;
+            m_Wrecks = Disasters.WreckedAssets.Revision;
             m_BySite.Clear();
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<FirmSiteSlot> slots = query.ToComponentDataArray<FirmSiteSlot>(Allocator.Temp);
@@ -74,6 +76,21 @@ namespace OpenSquare.Simulation.Zoning
                     SiteServices flooded = SiteServices.All;
                     flooded.FloodDamagePermille = 1000;
                     m_BySite[unit.SiteId] = flooded;
+                }
+            }
+
+            // So are the shops of a placed asset a disaster put out of use (#1816), until it is repaired.
+            if (!Disasters.DisasterDamage.AnyCut) return;
+            using EntityQuery shops = m_EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Assets.CommerceUnit>(), ComponentType.ReadOnly<Assets.PlacedAsset>());
+            using NativeArray<Entity> assets = shops.ToEntityArray(Allocator.Temp);
+            foreach (Entity asset in assets)
+            {
+                if (!Disasters.DisasterDamage.IsCut(asset)) continue;
+                foreach (Assets.CommerceUnit unit in m_EntityManager.GetBuffer<Assets.CommerceUnit>(asset, true))
+                {
+                    SiteServices wrecked = SiteServices.All;
+                    wrecked.Wrecked = true;
+                    m_BySite[unit.SiteId] = wrecked;
                 }
             }
         }

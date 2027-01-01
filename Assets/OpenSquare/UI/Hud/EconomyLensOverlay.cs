@@ -278,7 +278,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>One need in words: what is short, and what would help.</summary>
-        public static string NeedLine(FirmNeed n) => EconomyPanels.NeedText(n) + ". " + EconomyPanels.NeedHelp(n.Help);
+        public static string NeedLine(FirmNeed n) => EconomyPanels.NeedText(n) + ". " + EconomyPanels.NeedHelp(n);
 
         // Enter Play Mode runs without a domain reload, so static state must be reset by hand.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

@@ -22,7 +22,7 @@ namespace OpenSquare.Commands
     /// copy applies once enacted. The scenario editor and approved copies
     /// apply at once. See docs/TRANSIT.md.
     /// </summary>
-    public sealed class SetTransitFaresCommand : ISimCommand, IProposalPayload, IIssuedCommand, IRegionalNetworkCommand
+    public sealed class SetTransitFaresCommand : ISimCommand, IProposalPayload, IProposalSubject, IIssuedCommand, IRegionalNetworkCommand
     {
         /// <summary>The fares of buses the rules give the region (issue #1408).</summary>
         public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.BusesAreRegional;
@@ -105,14 +105,18 @@ namespace OpenSquare.Commands
                 long nowSingle = FareState.Effective(entityManager, TransitRules.Current.Fares).SingleFor(0f);
                 long single = policy.Apply(TransitRules.Current.Fares).SingleFor(0f);
                 long pass = policy.Apply(TransitRules.Current.Fares).MonthlyPassCents;
-                if (!Approved && !Editor && PoliticsSession.Current != null && !PoliticalGate.TransitFares(this, nowSingle, single, pass))
+                if (!Approved && !Editor && PoliticsSession.Current != null && !PoliticalGate.TransitFares(this, nowSingle, single, pass, out Proposal answer, FareState.Effective(entityManager, TransitRules.Current.Fares).MonthlyPassCents))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: the new fares apply once they are approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: the new fares apply once they are approved.");
                     return;
                 }
 
                 FareState.Set(entityManager, policy);
+            }
+            else if (Reason == null && !Approved && !Editor)
+            {
+                PoliticsSession.Current?.WithdrawPending(ProposalSubject, CommandSponsor.Of(this)); // back to the fares in force: nothing left to ask (#1791)
             }
 
             if (Approved && Reason != null)
@@ -124,10 +128,12 @@ namespace OpenSquare.Commands
         }
 
         public SetTransitFaresCommand AsApproved() =>
-            new SetTransitFaresCommand(Custom, SingleCents, MonthlyPassCents, PerZoneCents, CentreX, CentreZ, Rings, Editor, approved: true, parkAndRideTicketCents: ParkAndRideTicketCents);
+            new SetTransitFaresCommand(Custom, SingleCents, MonthlyPassCents, PerZoneCents, CentreX, CentreZ, Rings, Editor, approved: true, parkAndRideTicketCents: ParkAndRideTicketCents) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open (PoliticalGate.TransitFares).
         public string PayloadId => "transport.fares";
+
+        public string ProposalSubject => ProposalSubjects.Fares;
 
         public void WritePayload(BinaryWriter o)
         {

@@ -367,22 +367,36 @@ namespace OpenSquare.Presentation.Transport
                 m_Parts.Hover(em, hit);
             }
 
+            WoodOnClick wood = PartWood(m_Parts.Preview);
+            m_PartNeedsPermit = wood.Locked != null;
             if (clicked)
             {
                 bool first = StationPartCatalog.TwoClicks(m_Parts.Kind) && m_Parts.From == null;
-                PlacePartCommand place = m_Parts.Click(em, hit);
+                PlacePartCommand place = first || wood.Locked == null ? m_Parts.Click(em, hit) : null;
                 if (place != null) SentCommands.Send(place);
+                else if (!first && wood.Locked != null)
+                {
+                    wood.Ask(this); // #1823: the state is asked first
+                    SentCommands.Tell(wood.Locked);
+                }
                 else if (!first && m_Parts.Preview != null && !m_Parts.Preview.Allowed) SentCommands.Tell(m_Parts.Preview.Reason);
                 m_PartsAskedKind = 0;
             }
 
-            ShowPartQuote(m_Parts.Preview);
+            ShowPartQuote(m_Parts.Preview, wood);
         }
+
+        /// <summary>The wood a part would fell (#1823).</summary>
+        static WoodOnClick PartWood(StationPartPlan plan) =>
+            plan == null || !plan.Allowed || Core.GameSession.IsScenarioEditor ? default : WoodOnClick.Of(Simulation.Zoning.WoodlandWorks.OfParts(new[] { plan.Part }));
 
         int m_LastTurn;
 
+        /// <summary>The part previewed takes a wood the state has to permit first (#1823): drawn as refused.</summary>
+        bool m_PartNeedsPermit;
+
         /// <summary>The card by the cursor for a part: its name and price and upkeep, or why it cannot go there.</summary>
-        void ShowPartQuote(StationPartPlan plan)
+        void ShowPartQuote(StationPartPlan plan, in WoodOnClick wood)
         {
             if (plan == null) return;
             var quote = new CostQuote();
@@ -391,14 +405,19 @@ namespace OpenSquare.Presentation.Transport
             {
                 quote.Refusal = Translations.T(plan.Reason);
             }
+            else if (wood.Locked != null)
+            {
+                quote.Refusal = Translations.T(wood.Locked);
+            }
             else
             {
                 bool editor = Core.GameSession.IsScenarioEditor;
                 string key = StationPartKinds.CostKey(kind);
-                quote.CostCents = editor ? 0 : plan.Cents;
+                quote.CostCents = editor ? 0 : plan.Cents + wood.FeeCents;
                 quote.UpkeepPerYearCents = editor || key == null ? 0 : StationPricing.PartUpkeepCentsPerYear(key, plan.Cents);
                 string warning = string.IsNullOrEmpty(plan.Reason) ? null : Translations.T(plan.Reason);
                 quote.Note = warning == null ? StationPartCatalog.Name(kind) : StationPartCatalog.Name(kind) + "\n" + warning;
+                if (!string.IsNullOrEmpty(wood.Note)) quote.Note += "\n" + wood.Note;
             }
 
             if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
@@ -433,6 +452,7 @@ namespace OpenSquare.Presentation.Transport
             float half = GhostLength * 0.5f;
             float from = math.clamp(m_Along - half, 0f, math.max(0f, m_Track.Length - GhostLength)), to = math.min(m_Track.Length, from + GhostLength);
             Check(em, from, to);
+            CheckWood(em);
             if (pressed)
             {
                 m_Phase = Phase.Drawing;
@@ -472,11 +492,16 @@ namespace OpenSquare.Presentation.Transport
             m_Along = PlatformDrawing.Along(m_Track, hit);
             float2 span = PlatformDrawing.Span(m_Anchor, m_Along, m_Track.Length);
             Check(em, span.x, span.y);
+            CheckWood(em);
             if (!released) return;
 
             if (span.y - span.x >= PlatformDrawing.ClickLength)
             {
-                if (m_Island != null)
+                if (AsksForWood())
+                {
+                    // Nothing is built: the state is asked first (#1823).
+                }
+                else if (m_Island != null)
                 {
                     // #1397: one command for both faces and the track moved apart.
                     if (m_Island.Allowed && !m_Overlaps)
@@ -595,10 +620,15 @@ namespace OpenSquare.Presentation.Transport
             m_IslandFrom = from;
             m_IslandTo = to;
             CheckIslandResize(em, from, to);
+            CheckWood(em);
             if (!released) return;
 
             bool changed = math.abs(from - m_IslandBase.From) > 0.05f || math.abs(to - m_IslandBase.To) > 0.05f || math.abs(m_Width - 2f * m_Before.Width) > 0.05f;
-            if (changed && m_Island != null && m_Island.Allowed && !m_Overlaps)
+            if (changed && AsksForWood())
+            {
+                // #1823
+            }
+            else if (changed && m_Island != null && m_Island.Allowed && !m_Overlaps)
             {
                 SentCommands.Send(new ResizeIslandCommand(m_HeldAt, from, to, m_Width));
             }
@@ -665,10 +695,15 @@ namespace OpenSquare.Presentation.Transport
             }
 
             Check(em, from, to);
+            CheckWood(em);
             if (!released) return;
 
             bool changed = math.abs(from - m_Before.From) > 0.05f || math.abs(to - m_Before.To) > 0.05f || math.abs(m_Width - m_Before.Width) > 0.05f;
-            if (changed && m_Plan != null && m_Plan.Allowed && !m_Overlaps)
+            if (changed && AsksForWood())
+            {
+                // #1823
+            }
+            else if (changed && m_Plan != null && m_Plan.Allowed && !m_Overlaps)
             {
                 SentCommands.Send(new ResizePlatformCommand(m_HeldAt, from, to, m_Width, m_EndWidth));
             }
@@ -750,6 +785,37 @@ namespace OpenSquare.Presentation.Transport
 
         bool m_Overlaps;
 
+        // The wood the platform previewed would fell (#1823), for what was last checked and the woods as they are.
+        WoodOnClick m_Wood;
+        string m_WoodAsked;
+        ulong m_WoodVersion;
+
+        void CheckWood(EntityManager em)
+        {
+            ulong version = RoadTool.WoodsVersion();
+            if (m_WoodAsked == m_Asked && m_WoodVersion == version) return;
+            m_WoodAsked = m_Asked;
+            m_WoodVersion = version;
+            m_Wood = default;
+            if (Core.GameSession.IsScenarioEditor || m_Overlaps || m_Plan == null || !(m_Island?.Allowed ?? m_Plan.Allowed)) return;
+            if (m_Island == null) m_Wood = WoodOnClick.Of(Simulation.Freight.FreightQueries.WoodOf(em, m_Segment, m_Plan));
+            else if (m_IslandBase == null) m_Wood = WoodOnClick.Of(Simulation.Freight.FreightQueries.WoodOf(em, m_Segment, m_Far, m_Island));
+            else
+            {
+                Entity near = em.GetComponentData<Platform>(m_IslandBase.Near).Segment, far = em.GetComponentData<Platform>(m_IslandBase.Far).Segment;
+                m_Wood = WoodOnClick.Of(Simulation.Freight.FreightQueries.WoodOf(em, near, far, m_Island));
+            }
+        }
+
+        /// <summary>Whether the state has to permit the wood first: then the button by the hint asks for it, and nothing is built.</summary>
+        bool AsksForWood()
+        {
+            if (m_Wood.Locked == null) return false;
+            m_Wood.Ask(this);
+            SentCommands.Tell(m_Wood.Locked);
+            return true;
+        }
+
         /// <summary>What carries the platform previewed; of an island its near face, and <see cref="m_FarOffer"/> its far one (null for a side platform).</summary>
         PlatformOffer m_Offer, m_FarOffer;
 
@@ -762,13 +828,14 @@ namespace OpenSquare.Presentation.Transport
             if (m_Plan == null) return;
             var quote = new CostQuote();
             string refusal = m_Overlaps ? PlatformBuilds.Overlaps : m_Island != null ? m_Island.Refusal : m_Plan.Refusal?.Judgement.Reason;
+            if (string.IsNullOrEmpty(refusal)) refusal = m_Wood.Locked;
             if (!string.IsNullOrEmpty(refusal))
             {
                 quote.Refusal = Translations.T(refusal);
             }
             else
             {
-                quote.CostCents = PriceCents;
+                quote.CostCents = PriceCents + m_Wood.FeeCents;
                 quote.UpkeepPerYearCents = m_Phase == Phase.Resizing ? 0 : m_UpkeepCents;
                 Judgement here = PlatformDrawing.AtCursor(m_Plan, m_Along);
                 string warning = here.IsOk ? m_Plan.Worst.Reason : here.Reason;
@@ -778,6 +845,7 @@ namespace OpenSquare.Presentation.Transport
                 if (m_Island != null && string.IsNullOrEmpty(warning)) warning = m_Island.Reason;
                 // TRANSLATORS: Under the size of an island platform being drawn, when the tracks beside it must be moved apart for it (#1397).
                 if (m_Island != null && m_Island.Spreads) size += "\n" + Translations.T("The tracks are moved apart for it.");
+                if (!string.IsNullOrEmpty(m_Wood.Note)) size += "\n" + m_Wood.Note;
                 quote.Note = string.IsNullOrEmpty(warning) ? size : size + "\n" + Translations.T(warning);
             }
 
@@ -821,7 +889,7 @@ namespace OpenSquare.Presentation.Transport
             EntityManager em = maybe.Value;
             if (CurrentMode == Mode.Parts)
             {
-                m_Parts.Draw();
+                m_Parts.Draw(m_PartNeedsPermit);
                 return;
             }
 
@@ -845,7 +913,7 @@ namespace OpenSquare.Presentation.Transport
             else if (m_Island != null)
             {
                 // #1397: both faces, and the track moved apart (marked where it fits, red where it does not).
-                bool refused = m_Island.IslandRefusal != null;
+                bool refused = m_Island.IslandRefusal != null || m_Wood.Locked != null;
                 if (m_Plan != null && m_Plan.EdgePoints.Count >= 2) AddPlan(m_Plan, refused);
                 if (m_Island.Far != null && m_Island.Far.EdgePoints.Count >= 2) AddPlan(m_Island.Far, refused);
                 if (m_Island.NearSpread != null) AddLine(m_Island.NearSpread.Line, m_Island.NearSpread.Fits ? Held : Refused);
@@ -853,7 +921,7 @@ namespace OpenSquare.Presentation.Transport
             }
             else if (m_Plan != null && m_Plan.EdgePoints.Count >= 2)
             {
-                AddPlan(m_Plan, carrier: m_Offer?.Carrier);
+                AddPlan(m_Plan, m_Wood.Locked != null, m_Offer?.Carrier);
             }
 
             if (m_Sweep.Vertices.Count == 0) return;

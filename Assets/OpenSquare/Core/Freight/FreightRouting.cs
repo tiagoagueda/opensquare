@@ -15,6 +15,12 @@ namespace OpenSquare.Core.Freight
         public long Key;
         public MapPoint Gate;
         public TerminalModel Work;
+
+        /// <summary>It has no line there of its own and is reached by a sorting yard (#1364), where explosives never go.</summary>
+        public bool ByYard;
+
+        /// <summary>The classes whose wagons are too long for the trains to the yard or from it (<see cref="FreightRoute.TooLong"/>).</summary>
+        public uint TooLong;
     }
 
     /// <summary>A line a terminal gets beside the one each railway end has.</summary>
@@ -54,11 +60,12 @@ namespace OpenSquare.Core.Freight
             for (int i = 0; atEnd != null && i < atEnd.Count; i++)
             {
                 RouteCandidate c = atEnd[i];
+                if (c.ByYard && good != null && !WagonloadChoice.MaySort(good.UnClasses)) continue;
                 bool own = false;
                 if (c.Work != null)
                 {
                     own = c.Work.IsOwnOf(site);
-                    if ((c.Work.Firm != 0 && !own) || c.Work.Missing != null || !c.Work.Takes(good, direction)) continue;
+                    if ((c.Work.Firm != 0 && !own) || c.Work.Missing != null || c.Work.StockOf(good, direction, null, c.TooLong) == StockClass.None) continue;
                     if (roomKg != null && roomKg(c.Key, good) <= 0) continue;
                 }
 

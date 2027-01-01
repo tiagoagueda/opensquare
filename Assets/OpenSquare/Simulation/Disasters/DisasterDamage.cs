@@ -6,6 +6,7 @@ using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Core.People;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Services;
@@ -86,6 +87,9 @@ namespace OpenSquare.Simulation.Disasters
         /// </summary>
         public static bool IsCut(Entity thing) => s_Cut.Count > 0 && s_Cut.Contains(thing);
 
+        /// <summary>Whether anything at all is out of use by damage.</summary>
+        public static bool AnyCut => s_Cut.Count > 0;
+
         /// <summary>The damage target kinds beyond the four built in (facilities, placed assets, transport facilities, and those other lanes add), by target.</summary>
         public static IReadOnlyList<DamageTargetKind> Kinds => DamageTargetKind.All;
 
@@ -130,6 +134,17 @@ namespace OpenSquare.Simulation.Disasters
             return Apply(em, entity, hit, raise);
         }
 
+        /// <summary><see cref="Hit"/> for a road, a track or a line hit along part of its length only (#1818): the stretches <paramref name="reached"/> are charged, all of it when null.</summary>
+        internal static DamageOutcome HitLength(EntityManager em, Entity entity, int severityPermille, LengthSpans reached, DisasterHazard cause, int disasterId = 0, bool raise = false)
+        {
+            if (!TryDescribe(em, entity, out DamageHit hit)) return default;
+            hit.SeverityPermille = severityPermille;
+            hit.Cause = cause;
+            hit.DisasterId = disasterId;
+            hit.Reached = reached;
+            return Apply(em, entity, hit, raise);
+        }
+
         /// <summary>
         /// Damages everything of <paramref name="targets"/> within
         /// <paramref name="radiusM"/> of (x, z): <paramref name="intensityPermille"/>
@@ -153,7 +168,7 @@ namespace OpenSquare.Simulation.Disasters
         /// <summary>
         /// Damages everything of <paramref name="targets"/> by the intensity
         /// (0 to 1000) <paramref name="intensityAt"/> gives at its point (a
-        /// building's centre, a segment's or line's middle), times its
+        /// building's centre, a segment or line where it is hit hardest), times its
         /// vulnerability to the cause. Things in persistent-id order, so the
         /// same blow does the same everywhere. A bounding box, when given,
         /// skips what lies outside it without asking.
@@ -167,6 +182,7 @@ namespace OpenSquare.Simulation.Disasters
             foreach ((ulong _, Entity e, DamageHit described) in Things(em, targets))
             {
                 DamageHit hit = described;
+                if (!AlongLength.Narrow(em, e, ref hit, intensityAt, cause, minX, minZ, maxX, maxZ)) continue; // where along it, and how much of it (#1818)
                 if (hit.X < minX || hit.X > maxX || hit.Z < minZ || hit.Z > maxZ) continue;
                 int intensity = intensityAt(hit.X, hit.Z);
                 if (intensity <= 0) continue;
@@ -240,7 +256,7 @@ namespace OpenSquare.Simulation.Disasters
         }
 
         /// <summary>Whether this is a building coming down, which damage and repairs leave alone.</summary>
-        static bool ComingDown(EntityManager em, Entity e) => em.HasComponent<Building>(e) && em.HasComponent<UnderDemolition>(e);
+        internal static bool ComingDown(EntityManager em, Entity e) => em.HasComponent<Building>(e) && em.HasComponent<UnderDemolition>(e);
 
         /// <summary>Settles the records of buildings already coming down (a save made before <see cref="BuildingGoing"/> dropped them), before a day's repairs are paid.</summary>
         internal static void SettleComingDown(EntityManager em, Dictionary<DamageKey, Entity> byKey)
@@ -368,6 +384,13 @@ namespace OpenSquare.Simulation.Disasters
 
         static DamageOutcome Apply(EntityManager em, Entity e, DamageHit hit, bool raise)
         {
+            // A tree is no building (#1817): it stands or it is uprooted, with nothing to repair.
+            if (hit.Target == DamageTarget.Asset && AssetDamage.IsTree(em, e))
+            {
+                AssetDamage.BlowTree(em, e, hit.SeverityPermille, hit.Cause);
+                return default;
+            }
+
             hit.Id = PersistentIds.Assign(em, e);
             long day = Today(em);
             int conditionBefore = hit.Target == DamageTarget.Building ? ConditionOf(em, e) : -1;
@@ -574,7 +597,7 @@ namespace OpenSquare.Simulation.Disasters
                 }
 
                 live.Add(e);
-                if (r.Target != DamageTarget.Building && r.Target != DamageTarget.Service && r.Target != DamageTarget.Road && r.State >= DamageState.Unusable) s_Cut.Add(e);
+                if (r.Target != DamageTarget.Building && r.Target != DamageTarget.Service && r.Target != DamageTarget.Road && r.OutOfUse) s_Cut.Add(e);
                 Mark(em, e, r);
             }
 
@@ -732,11 +755,13 @@ namespace OpenSquare.Simulation.Disasters
             foreach (DamageEvent e in d.Ended)
             {
                 if (e.Damaged == 0) continue;
+                // TRANSLATORS: Ends the notice that everything a disaster damaged is repaired. {0} is an amount of money
+                string aid = e.OwnerAidCents > 0 ? " " + Translations.T("The state gave owners {0} towards theirs.", MunicipalBudget.Money(e.OwnerAidCents)) : string.Empty;
                 // TRANSLATORS: A text in the damage system. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Planning, Importance.Info, Translations.T("Rebuilding done"),
                     // TRANSLATORS: A text in the damage system. {0} is the damaged; {1} is the destroyed; {2} is an amount of money; {3} is an amount of money
                     Translations.T("Everything the disaster damaged is repaired: {0} things, {1} of them destroyed, for {2}; the state refunded {3}.",
-                        e.Damaged, e.Destroyed, MunicipalBudget.Money(e.CityPaidCents + e.OwnersPaidCents), MunicipalBudget.Money(e.RefundedCents)),
+                        e.Damaged, e.Destroyed, MunicipalBudget.Money(e.CityPaidCents + e.OwnersPaidCents), MunicipalBudget.Money(e.RefundedCents)) + aid,
                     new float3(e.X, 0f, e.Z));
             }
         }
@@ -747,10 +772,37 @@ namespace OpenSquare.Simulation.Disasters
             EntityManager m_Em;
             Dictionary<DamageKey, Entity> m_ByKey;
 
+            /// <summary>The households by id, and those that own their home by building, in id order; read when first needed.</summary>
+            readonly Dictionary<uint, Entity> m_Households = new Dictionary<uint, Entity>();
+            readonly Dictionary<Entity, List<uint>> m_OwnersIn = new Dictionary<Entity, List<uint>>();
+            bool m_HouseholdsRead;
+
             public void Begin(EntityManager em, Dictionary<DamageKey, Entity> byKey)
             {
                 m_Em = em;
                 m_ByKey = byKey;
+                m_HouseholdsRead = false;
+            }
+
+            void ReadHouseholds()
+            {
+                if (m_HouseholdsRead) return;
+                m_HouseholdsRead = true;
+                m_Households.Clear();
+                m_OwnersIn.Clear();
+                using EntityQuery q = m_Em.CreateEntityQuery(ComponentType.ReadOnly<Household>());
+                using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
+                using NativeArray<Household> households = q.ToComponentDataArray<Household>(Allocator.Temp);
+                for (int i = 0; i < entities.Length; i++)
+                {
+                    Household h = households[i];
+                    m_Households[h.Id] = entities[i];
+                    if (h.HomeBuilding == Entity.Null || h.Tenure == HomeTenure.Tenant) continue;
+                    if (!m_OwnersIn.TryGetValue(h.HomeBuilding, out List<uint> owners)) m_OwnersIn[h.HomeBuilding] = owners = new List<uint>();
+                    owners.Add(h.Id);
+                }
+
+                foreach (List<uint> owners in m_OwnersIn.Values) owners.Sort();
             }
 
             public bool TryPay(DamageRecord record, long cents)
@@ -761,21 +813,104 @@ namespace OpenSquare.Simulation.Disasters
                 return ReliefFundSession.Current.TryPay(budget, DisasterDamage.LineOf(record.Target), cents);
             }
 
-            public void OwnersPay(DamageRecord record, long cents)
+            public void OwnersPay(DamageRecord record, long cents, List<(DamagePayer payer, long cents)> payers)
             {
                 if (m_ByKey == null || !m_ByKey.TryGetValue(record.Key, out Entity e) || !m_Em.Exists(e) || !m_Em.HasComponent<BuildingOwner>(e)) return;
                 BuildingOwner owner = m_Em.GetComponentData<BuildingOwner>(e);
                 if (!BuildingOwnership.KeepsAccount(owner.Kind)) return;
                 owner.BalanceCents -= cents;
                 m_Em.SetComponentData(e, owner);
+                if (owner.Kind != OwnerKind.OwnerOccupiers)
+                {
+                    payers.Add((new DamagePayer(owner.Kind == OwnerKind.Firm ? PayerKind.Firm : PayerKind.Landlord, owner.OwnerId), cents));
+                    return;
+                }
+
+                // The households that own their homes there, each an equal part of the common account's bill; the first the odd cents.
+                ReadHouseholds();
+                if (!m_OwnersIn.TryGetValue(e, out List<uint> owners))
+                {
+                    payers.Add((new DamagePayer(PayerKind.CommonAccount), cents));
+                    return;
+                }
+
+                long part = cents / owners.Count, odd = cents % owners.Count;
+                for (int i = 0; i < owners.Count; i++)
+                {
+                    long paid = part + (i == 0 ? odd : 0);
+                    if (paid > 0) payers.Add((new DamagePayer(PayerKind.Household, owners[i]), paid));
+                }
             }
 
             public void Refund(RecoveryRule rule, long cents) =>
                 EconomySession.Current?.Budget?.Receive(DisasterDamage.RefundLinePrefix + (rule.Id ?? "state"), cents);
 
-            public void AidOwners(RecoveryRule rule, long cents)
+            /// <summary>
+            /// The state pays who paid, outside the city's budget: into the building's account the repair was paid from while it
+            /// is still theirs, else to them wherever they are now (a landlord's next building, a firm's or a household's cash).
+            /// </summary>
+            public bool AidOwner(RecoveryRule rule, DamageKey thing, DamagePayer payer, long cents)
             {
-                // The state pays owners directly: outside the city's budget, counted on the event.
+                bool stands = m_ByKey != null && m_ByKey.TryGetValue(thing, out Entity e) && HasAccount(e, out _);
+                e = stands ? m_ByKey[thing] : Entity.Null;
+                BuildingOwner owner = stands ? m_Em.GetComponentData<BuildingOwner>(e) : default;
+                switch (payer.Kind)
+                {
+                    case PayerKind.OwnerOfToday:
+                        return stands && Credit(e, cents);
+                    case PayerKind.Landlord:
+                        if (stands && owner.Kind == OwnerKind.Landlord && owner.OwnerId == payer.Id) return Credit(e, cents);
+                        return Credit(AnotherOf(payer.Id), cents);
+                    case PayerKind.Firm:
+                        // Premises whose firm had not moved in yet (-1) are the first firm's once it has.
+                        if (stands && owner.Kind == OwnerKind.Firm && (payer.Id < 0 || owner.OwnerId == payer.Id)) return Credit(e, cents);
+                        return payer.Id >= 0 && EconomySession.Current?.AidFirm((int)payer.Id, cents) == true;
+                    case PayerKind.Household:
+                        ReadHouseholds();
+                        if (!m_Households.TryGetValue((uint)payer.Id, out Entity home)) return false;
+                        Household h = m_Em.GetComponentData<Household>(home);
+                        if (stands && owner.Kind == OwnerKind.OwnerOccupiers && h.HomeBuilding == e && h.Tenure != HomeTenure.Tenant) return Credit(e, cents);
+                        h.CashCents += cents;
+                        m_Em.SetComponentData(home, h);
+                        return true;
+                    case PayerKind.CommonAccount:
+                        return stands && owner.Kind == OwnerKind.OwnerOccupiers && Credit(e, cents);
+                    default:
+                        return false;
+                }
+            }
+
+            /// <summary>Whether a building stands and its owner keeps an account for it.</summary>
+            bool HasAccount(Entity e, out BuildingOwner owner)
+            {
+                owner = default;
+                if (e == Entity.Null || !m_Em.Exists(e) || DisasterDamage.ComingDown(m_Em, e) || !m_Em.HasComponent<BuildingOwner>(e)) return false;
+                owner = m_Em.GetComponentData<BuildingOwner>(e);
+                return BuildingOwnership.KeepsAccount(owner.Kind);
+            }
+
+            bool Credit(Entity e, long cents)
+            {
+                if (!HasAccount(e, out BuildingOwner owner)) return false;
+                owner.BalanceCents += cents;
+                m_Em.SetComponentData(e, owner);
+                return true;
+            }
+
+            /// <summary>Of a landlord's buildings the first by persistent id; none when it has no building left in the city, and so no account.</summary>
+            Entity AnotherOf(long landlord)
+            {
+                Entity best = Entity.Null;
+                ulong lowest = ulong.MaxValue;
+                foreach (KeyValuePair<DamageKey, Entity> b in m_ByKey)
+                {
+                    if (b.Key.Target != DamageTarget.Building || b.Key.Id >= lowest || !HasAccount(b.Value, out BuildingOwner owner)) continue;
+                    if (owner.Kind != OwnerKind.Landlord || owner.OwnerId != landlord) continue;
+                    best = b.Value;
+                    lowest = b.Key.Id;
+                }
+
+                return best;
             }
         }
 
@@ -802,13 +937,23 @@ namespace OpenSquare.Simulation.Disasters
         {
             DisasterDamage.Reset();
             DisasterDamage.City.Read(r.In, r.Version);
+            AssetDamage.ForgetTrees(r.EntityManager);
             DisasterDamage.Sync(r.EntityManager, DisasterDamage.ByKey(r.EntityManager));
+            Learned(r.EntityManager);
         }
 
         public override void ReadMissing(SaveReader r)
         {
             DisasterDamage.Reset();
             DisasterDamage.Sync(r.EntityManager, DisasterDamage.ByKey(r.EntityManager));
+            Learned(r.EntityManager);
+        }
+
+        /// <summary>The lines and the car parks, read before this section, learn what is out of use (#1816).</summary>
+        static void Learned(EntityManager em)
+        {
+            Transport.TransportSystem.KeepWrecked(em);
+            WreckedAssets.Changed();
         }
     }
 }

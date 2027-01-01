@@ -128,8 +128,9 @@ namespace OpenSquare.Simulation.Transport
             if (!ReferenceEquals(book, m_ChargedBook))
             {
                 m_ChargedBook = book;
-                m_Landed = book == null ? null : (Action<LightAircraft, bool>)((a, touch) => LightCharges.BookLanding(book, EconomySession.Current?.Budget, a, touch));
-                m_Refuelled = book == null ? null : (Action<LightAircraft, double>)((a, litres) => LightCharges.BookFuel(book, EconomySession.Current?.Budget, a, litres));
+                // They fly on the airliners' clock, so each stands for as many real ones as a plane does (#1782).
+                m_Landed = book == null ? null : (Action<LightAircraft, bool>)((a, touch) => LightCharges.BookLanding(book, EconomySession.Current?.Budget, a, touch, AirTrafficSession.Traffic.StandsFor));
+                m_Refuelled = book == null ? null : (Action<LightAircraft, double>)((a, litres) => LightCharges.BookFuel(book, EconomySession.Current?.Budget, a, litres, AirTrafficSession.Traffic.StandsFor));
             }
 
             bool own = ReferenceEquals(source, book);

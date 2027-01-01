@@ -19,7 +19,7 @@ namespace OpenSquare.Commands
         {
             OrganisationDefinition org = PowerLinkCompanies.CompanyOf(id);
             // TRANSLATORS: Why an order to a private company that runs direct-current power links does nothing
-            reason = org == null ? Translations.Mark("There is no such link company here.") : null;
+            reason = org == null ? Translations.Mark("There is no such link company here.") : CompanyBooks.OutRefusal(org);
             return org;
         }
     }
@@ -63,10 +63,13 @@ namespace OpenSquare.Commands
             Reason = reason ?? PowerLinkCompanies.CheckFacility(entityManager, type, Position) ?? CompanyBooks.CannotAfford(org, type.CostCents);
             if (Reason != null) return;
 
+            Core.Forestry.ForestStands.Felling wood = Simulation.Zoning.WoodlandWorks.OfUtility(type, Position.xz, Yaw); // #1823
             Placed = UtilityEditor.PlaceFacility(entityManager, type, Position, Yaw, editor: true, 0, out reason, out long cost);
             Reason = reason;
             if (Placed == Entity.Null) return;
 
+            // The company has its own permit and the timber, as a concessionaire; left standing, the wood would be billed to the city.
+            Simulation.Zoning.WoodlandWorks.Fell(wood, citySells: false);
             CostCents = cost;
             TelecomWorks.Pay(entityManager, org, Placed, cost);
             if (PowerLinkCompanies.IsLanding(type)) return;
@@ -167,13 +170,9 @@ namespace OpenSquare.Commands
             if (id.Length == 0) return null;
             // The scenario editor knows no companies: only the id's form is checked there.
             bool wellFormed = id.Length <= TelecomCompanies.MaxIdLength && id != "*" && Owners.IsWellFormed(Owners.PowerLink(id));
-            if (!wellFormed || (!Core.GameSession.IsScenarioEditor && PowerLinkCompanies.CompanyOf(id) == null))
-            {
-                PowerLinkWorks.Company(null, out string none);
-                return none;
-            }
-
-            return null;
+            if (wellFormed && Core.GameSession.IsScenarioEditor) return null;
+            PowerLinkWorks.Company(wellFormed ? id : null, out string refused);
+            return refused;
         }
     }
 }
