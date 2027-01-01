@@ -56,6 +56,138 @@ namespace OpenSquare.Tests
         static PortFacility Quay(int id, float x, Func<float, float, float> water = null) =>
             At("quay-section", id, x, -(float)Assets()["quay-section"].DepthMetres * 0.5f, 0f, water);
 
+        // ------------------------------------------------------------------ decks (#2125)
+
+        /// <summary>The highest the ground stands over the deck anywhere under it; below 0, all of the deck shows.</summary>
+        static float GroundOverDeck(QuayDecks decks, PortFacility quay, Func<float, float, float> ground)
+        {
+            float most = float.MinValue;
+            for (double x = -0.5; x <= 0.5; x += 0.05)
+            {
+                for (double z = -0.5; z <= 0.5; z += 0.05)
+                {
+                    (float px, float pz) = quay.ToMap(x * 0.999 * quay.WidthMetres, z * 0.999 * quay.DepthMetres);
+                    Assert.That(decks.TryAt(px, pz, out float deck), Is.True);
+                    most = Math.Max(most, ground(px, pz) - deck);
+                }
+            }
+
+            return most;
+        }
+
+        [Test]
+        public void AQuaysDeckStandsOverTheGroundOnLevelAndSlopingShores()
+        {
+            // Levelled at 2.3 m behind a quay wall whose top is at 2.4 m.
+            float Level(float x, float z) => z > 0f ? 0f : z > -2f ? 2.4f : 2.3f;
+            // 1 in 25 down to the water, and 1 in 100 along it.
+            float Slope(float x, float z) => 1f - z * 0.04f + x * 0.01f;
+            foreach (Func<float, float, float> ground in new Func<float, float, float>[] { Level, Slope })
+            {
+                PortFacility[] row = { Quay(1, 0f), Quay(2, 50f), Quay(3, 100f), Quay(4, 150f) };
+                var decks = new QuayDecks(row, ground);
+                foreach (PortFacility q in row) Assert.That(GroundOverDeck(decks, q, ground), Is.LessThan(-0.05f));
+            }
+        }
+
+        [Test]
+        public void TheSectionsOfARowMeetWithoutAStep()
+        {
+            float Along(float x, float z) => 2f + x * 0.01f;
+            PortFacility a = Quay(1, 0f), b = Quay(2, 50f), c = Quay(3, 100f), apart = Quay(4, 400f);
+            var decks = new QuayDecks(new[] { a, c, apart, b }, Along);
+            Assert.That(decks.TryAt(a.X, a.Z, out float first), Is.True);
+            Assert.That(decks.TryAt(b.X, b.Z, out float second), Is.True);
+            Assert.That(decks.TryAt(c.X, c.Z, out float third), Is.True);
+            Assert.That(decks.TryAt(apart.X, apart.Z, out float alone), Is.True);
+            Assert.That(first, Is.InRange(2f + QuayDecks.Lift, 2.1f + QuayDecks.Lift), "close over the ground");
+            Assert.That(second - first, Is.EqualTo(0.5f).Within(0.05f), "it follows the shore");
+            Assert.That(third - second, Is.EqualTo(0.5f).Within(0.05f));
+            Assert.That(alone, Is.InRange(6f + QuayDecks.Lift, 6.1f + QuayDecks.Lift));
+            foreach (float joint in new[] { 25f, 75f }) Assert.That(StepAt(decks, joint, a.Z), Is.LessThan(0.01f));
+            Assert.That(decks.TryAt(a.X - 26f, a.Z, out _), Is.False, "off the quay the ground counts");
+
+            // A section about to be placed beside the row shows at the level the row will have.
+            var before = new QuayDecks(new[] { a, b }, Along);
+            QuayDecks with = before.With(new[] { Quay(-1, 100f) }, 0, Along);
+            Assert.That(with.TryAt(100f, c.Z, out float ghost), Is.True);
+            Assert.That(ghost, Is.EqualTo(third).Within(0.001f));
+            // One that is being moved no longer stands where it was.
+            QuayDecks moved = decks.With(new[] { Quay(-1, 200f) }, 3, Along);
+            Assert.That(moved.TryQuay(3, out _, out _), Is.False);
+            Assert.That(moved.TryAt(c.X, c.Z, out _), Is.False);
+            Assert.That(decks.TryQuay(3, out _, out _), Is.True, "the decks that stand are left alone");
+        }
+
+        /// <summary>The step between the decks on both sides of a joint at x.</summary>
+        static float StepAt(QuayDecks decks, float x, float z)
+        {
+            Assert.That(decks.TryAt(x - 0.01f, z, out float left), Is.True);
+            Assert.That(decks.TryAt(x + 0.01f, z, out float right), Is.True);
+            return Math.Abs(left - right);
+        }
+
+        [Test]
+        public void ALongRowOnASlopeStaysCloseToTheGroundAtBothEnds()
+        {
+            float Along(float x, float z) => 2f + x * 0.01f;
+            PortFacility[] row = Enumerable.Range(0, 10).Select(i => Quay(i + 1, i * 50f)).ToArray();
+            var decks = new QuayDecks(row, Along);
+            foreach (PortFacility q in row)
+            {
+                Assert.That(GroundOverDeck(decks, q, Along), Is.LessThan(-0.05f));
+                Assert.That(decks.TryAt(q.X, q.Z, out float deck), Is.True);
+                Assert.That(deck - Along(q.X, q.Z), Is.LessThan(0.3f), "no gap under it");
+            }
+        }
+
+        [Test]
+        public void AHighSectionLiftsOnlyTheOneBesideIt()
+        {
+            float Mound(float x, float z) => x > 175f ? 5f : 2f;
+            PortFacility[] row = { Quay(1, 0f), Quay(2, 50f), Quay(3, 100f), Quay(4, 150f) };
+            var low = new QuayDecks(row, Mound);
+            QuayDecks with = low.With(new[] { Quay(5, 200f) }, 0, Mound);
+            foreach (PortFacility q in row.Take(3))
+            {
+                low.TryQuay(q.Id, out float before, out _);
+                with.TryQuay(q.Id, out float after, out _);
+                Assert.That(after, Is.EqualTo(before).Within(0.001f));
+            }
+
+            Assert.That(StepAt(with, 175f, row[0].Z), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void ARoadAcrossAQuayStaysInSight()
+        {
+            // A road on the ground, its surface a quarter of a metre over it, where the ground falls 30 cm along the section.
+            float Along(float x, float z) => 2f + x * 0.006f;
+            PortFacility a = Quay(1, 0f), b = Quay(2, 50f);
+            (float x, float z, float height)[] road = Enumerable.Range(0, 9).Select(i => (x: 5f, z: a.Z - 20f + i * 5f, height: Along(5f, 0f) + 0.25f)).ToArray();
+            var decks = new QuayDecks(new[] { a, b }, Along, f => f.Id == 1 ? road : Array.Empty<(float, float, float)>());
+            foreach ((float x, float z, float height) in road)
+            {
+                if (a.Covers(x, z)) Assert.That(decks.TryAt(x, z, out float deck) && deck < height, Is.True);
+            }
+
+            // One deep under the quay (a tunnel) pulls nothing down.
+            var plain = new QuayDecks(new[] { a, b }, Along);
+            var tunnel = new QuayDecks(new[] { a, b }, Along, f => new[] { (f.X, f.Z, -8f) });
+            Assert.That(tunnel.SameAs(plain), Is.True);
+            Assert.That(tunnel.SameAs(decks), Is.EqualTo(plain.SameAs(decks)));
+        }
+
+        [Test]
+        public void ACliffBehindAQuayDoesNotLiftItsDeck()
+        {
+            float back = -(float)Assets()["quay-section"].DepthMetres + 1f;
+            float Cliff(float x, float z) => z < back ? 30f : 2f;
+            PortFacility quay = Quay(1, 0f);
+            Assert.That(new QuayDecks(new[] { quay }, Cliff).TryAt(quay.X, quay.Z, out float deck), Is.True);
+            Assert.That(deck, Is.EqualTo(2f + QuayDecks.MostAboveMiddle + QuayDecks.Lift).Within(0.001f));
+        }
+
         [Test]
         public void ThePortAssetsSayWhatTheyAre()
         {
@@ -242,6 +374,8 @@ namespace OpenSquare.Tests
 
             // The quay with the booking is demolished: its booking goes with it.
             loaded.SetFacilities(new[] { Quay(1, 0f) });
+            Assert.That(loaded.Bookings(7 * hour).Count(), Is.EqualTo(1), "only the simulation's tick changes what is saved (#2124)");
+            loaded.Settle(0);
             Assert.That(loaded.Bookings(7 * hour).Count(), Is.EqualTo(0));
             Assert.That(loaded.Line(1).Capacity(PortCargo.Containers), Is.EqualTo(0.0), "the crane is gone too");
         }

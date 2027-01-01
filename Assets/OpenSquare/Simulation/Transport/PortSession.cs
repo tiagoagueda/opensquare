@@ -102,6 +102,95 @@ namespace OpenSquare.Simulation.Transport
             return f;
         }
 
+        // ------------------------------------------------------------------ the decks (#2125)
+
+        static QuayDecks s_Decks;
+        static PortFacilities s_DecksOf;
+        static uint s_DecksRevision, s_DecksRoads;
+
+        /// <summary>How high the quays' decks stand, worked out again when a facility, the ground or a road changed; null without a map.</summary>
+        public static QuayDecks Decks(EntityManager em)
+        {
+            PortFacilities ports = Refresh(em);
+            if (ports == null) return null;
+            uint roads = Roads.RoadNetworkEditor.GetVersion(em);
+            if (s_Decks == null || !ReferenceEquals(ports, s_DecksOf) || ports.FacilitiesRevision != s_DecksRevision || roads != s_DecksRoads)
+            {
+                s_Decks = new QuayDecks(ports.All, GroundOrWater, f => RoadsOn(em, f));
+                s_DecksOf = ports;
+                s_DecksRevision = ports.FacilitiesRevision;
+                s_DecksRoads = roads;
+            }
+
+            return s_Decks;
+        }
+
+        /// <summary>Points along the roads and tracks that may cross a facility, at their middle and both edges, with the height of their surface.</summary>
+        static IEnumerable<(float x, float z, float height)> RoadsOn(EntityManager em, PortFacility f)
+        {
+            const float step = 2f;
+            var points = new List<(float, float, float)>();
+            float reach = math.length(new float2(f.WidthMetres, f.DepthMetres)) * 0.5f;
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Core.Roads.RoadSegment>());
+            using Unity.Collections.NativeArray<Entity> entities = q.ToEntityArray(Unity.Collections.Allocator.Temp);
+            using Unity.Collections.NativeArray<Core.Roads.RoadSegment> segments = q.ToComponentDataArray<Core.Roads.RoadSegment>(Unity.Collections.Allocator.Temp);
+            for (int i = 0; i < segments.Length; i++)
+            {
+                Core.Roads.Bezier3 c = segments[i].Curve;
+                // Inside the box of its four points.
+                float2 min = math.min(math.min(c.A.xz, c.B.xz), math.min(c.C.xz, c.D.xz)), max = math.max(math.max(c.A.xz, c.B.xz), math.max(c.C.xz, c.D.xz));
+                float half = Core.Roads.SegmentCrossSection.HalfWidth(em, entities[i]), near = reach + half;
+                if (f.X < min.x - near || f.X > max.x + near || f.Z < min.y - near || f.Z > max.y + near) continue;
+                int steps = math.max(1, (int)math.ceil(segments[i].Length / step));
+                float3 before = c.Position(0f);
+                for (int k = 0; k <= steps; k++)
+                {
+                    float3 at = c.Position(k / (float)steps), ahead = k < steps ? c.Position((k + 1) / (float)steps) : 2f * at - before;
+                    float2 along = math.normalizesafe(ahead.xz - at.xz, new float2(0f, 1f));
+                    float2 side = new float2(along.y, -along.x) * half;
+                    float height = at.y + Core.Roads.RoadSurfaceLevels.Carriageway;
+                    points.Add((at.x, at.z, height));
+                    points.Add((at.x + side.x, at.z + side.y, height));
+                    points.Add((at.x - side.x, at.z - side.y, height));
+                    before = at;
+                }
+            }
+
+            return points;
+        }
+
+        static float GroundOrWater(float x, float z)
+        {
+            float water = s_Map.WaterSurfaceAt(new float2(x, z)), ground = MapSession.GroundHeight(x, z);
+            return water > ground ? water : ground;   // NaN where dry
+        }
+
+        /// <summary>
+        /// The decks there would be with these things placed too, for the placing tool: the quay that is number i of them has the
+        /// id <see cref="GhostId"/> of i. <paramref name="moving"/>: the placed asset that is being moved, gone from where it stands; 0 for none.
+        /// </summary>
+        public static QuayDecks DecksWith(EntityManager em, IReadOnlyList<(CatalogAsset asset, float2 at, float yaw)> ghosts, int moving = 0)
+        {
+            QuayDecks decks = Decks(em);
+            if (decks == null) return null;
+            var more = new List<PortFacility>();
+            for (int i = 0; i < ghosts.Count; i++)
+            {
+                (CatalogAsset asset, float2 at, float yaw) = ghosts[i];
+                AssetDefinition d = asset?.Definition;
+                if (d?.Port == null || d.Port.Kind != PortKind.Quay) continue;
+                more.Add(new PortFacility { Id = GhostId(i), Spec = d.Port, X = at.x, Z = at.y, Yaw = yaw, WidthMetres = (float)d.WidthMetres, DepthMetres = (float)d.DepthMetres });
+            }
+
+            return more.Count == 0 && (moving == 0 || s_Ports.Get(moving)?.Kind != PortKind.Quay) ? decks : decks.With(more, moving, GroundOrWater);
+        }
+
+        public static int GhostId(int i) => -1 - i;
+
+        /// <summary>The height a hand-placed thing stands at: the deck of the quay there, else the ground.</summary>
+        public static float StandingHeight(QuayDecks decks, float x, float z) =>
+            decks != null && decks.TryAt(x, z, out float deck) ? deck : MapSession.GroundHeight(x, z);
+
         /// <summary>The water's depth over the ground at a point at low tide, metres; 0 where dry.</summary>
         public static float LowWaterDepth(TerrainMap map, float x, float z)
         {
@@ -170,7 +259,7 @@ namespace OpenSquare.Simulation.Transport
             if (!working && berthed != null && line != null)
             {
                 // A cargo ship of #216 alongside the line's cargo port.
-                working = berthed(CargoPort.KeyOf(new MapPoint((int)math.round(line.X), (int)math.round(line.Z)))) > 0;
+                working = berthed(KeyOf(line)) > 0;
             }
 
             work = working ? 1f : 0f;
@@ -340,6 +429,38 @@ namespace OpenSquare.Simulation.Transport
             return s_CargoPorts.Count > 0 ? s_CargoPorts : null;
         }
 
+        /// <summary>The line of the cargo port with a key (<see cref="CargoPort.Key"/>), or null.</summary>
+        public static PortLine LineOfPort(long key)
+        {
+            PortFacilities ports = s_Ports;
+            if (ports == null) return null;
+            foreach (PortLine l in ports.Lines)
+            {
+                if (KeyOf(l) == key) return l;
+            }
+
+            return null;
+        }
+
+        /// <summary>The key of the cargo port a line is (<see cref="CargoPorts"/>).</summary>
+        public static long KeyOf(PortLine line) => CargoPort.KeyOf(new MapPoint((int)math.round(line.X), (int)math.round(line.Z)));
+
+        /// <summary>The month now, as the ports' figures count it (<see cref="PortLedger"/>).</summary>
+        public static long Month => Core.Calendar.GameCalendar.MonthNumber(NowMs);
+
+        /// <summary>Notes what a cargo ship paid at its port (#2124).</summary>
+        internal static void NoteDues(in SeaService service, long cents)
+        {
+            if (LineOfPort(service.Port.Key) is PortLine line) s_Ports.Ledger.Pay(line, Month, cents);
+        }
+
+        /// <summary>Notes the goods a cargo ship lifted at its port, by class (#2124).</summary>
+        internal static void NoteLifted(SeaService service, long[] kg, bool off)
+        {
+            if (!(LineOfPort(service.Port.Key) is PortLine line)) return;
+            for (int i = 0; i < kg.Length; i++) s_Ports.Ledger.Lift(line, Month, (Core.Freight.StockClass)i, kg[i], off);
+        }
+
         /// <summary>Cargo ships berthed at the cargo port with a key (#216, <c>SeaFreightFleet.Berthed</c>); null until the ships say.</summary>
         public static System.Func<long, int> CargoShipsBerthed { get; set; }
 
@@ -367,6 +488,8 @@ namespace OpenSquare.Simulation.Transport
             s_Map = null;
             s_Catalog = null;
             s_Built = false;
+            s_Decks = null;
+            s_DecksOf = null;
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -382,10 +505,15 @@ namespace OpenSquare.Simulation.Transport
     [UpdateAfter(typeof(SimTickBeginGroup))]                // after the tick's placements
     [UpdateBefore(typeof(Economy.EconomySystem))]           // the sea lanes read the ports
     [UpdateBefore(typeof(Traffic.TrafficSystem))]           // the cargo ships too
+    [UpdateBefore(typeof(Shipping.FleetBoatsSystem))]       // and their boats: they advance the ships, whose dues and goods are noted here (#2124)
+    [UpdateBefore(typeof(Utilities.UtilitySystem))]         // the gas that came in by tanker is noted at its jetty
+    [UpdateBefore(typeof(FerrySystem))]
+    [UpdateBefore(typeof(People.PeopleSystemGroup))]        // who works there
     public sealed partial class PortSystem : SystemBase
     {
         static readonly PortSession.FishingHarbours s_Harbours = new PortSession.FishingHarbours();
 
+        static readonly System.Action<SeaService, long[], bool> s_Lifted = PortSession.NoteLifted;
         System.Action<Core.Transit.SeaService, long, long> m_Dues;
         Traffic.TrafficFreightCarrier m_Freight;
         MunicipalBudget m_Budget;
@@ -398,6 +526,7 @@ namespace OpenSquare.Simulation.Transport
             bool hasClock = SystemAPI.TryGetSingleton(out SimClock clock);
             if (hasClock) PortSession.NowMs = clock.CalendarMs;
             PortFacilities ports = PortSession.Refresh(EntityManager);
+            ports?.Settle(PortSession.Month);
             BookCosts(ports);
             if (Zoning.FishingSession.Harbours == null) Zoning.FishingSession.Harbours = s_Harbours;
             Traffic.TrafficSystem traffic = World.GetExistingSystemManaged<Traffic.TrafficSystem>();
@@ -418,11 +547,17 @@ namespace OpenSquare.Simulation.Transport
                     m_Freight = freight;
                     PortSession.CargoShipsBerthed = freight.Sea.Berthed;
                     Core.Transit.SeaFreightFleet sea = freight.Sea;
-                    m_Dues = (service, kgOff, kgOn) => EconomySession.Current?.Budget?.Receive(PortBudget.DuesLine, PortBudget.CargoCallDues(kgOff, kgOn, sea.CallsOf(service)));
+                    m_Dues = (service, kgOff, kgOn) =>
+                    {
+                        long cents = PortBudget.CargoCallDues(kgOff, kgOn, sea.CallsOf(service));
+                        EconomySession.Current?.Budget?.Receive(PortBudget.DuesLine, cents);
+                        PortSession.NoteDues(service, cents);
+                    };
                 }
 
                 // Each cargo ship's call pays the harbour dues (#570).
                 freight.Sea.Called = m_Dues;
+                freight.Sea.Lifted = s_Lifted;
             }
         }
 

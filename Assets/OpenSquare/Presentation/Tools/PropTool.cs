@@ -10,10 +10,12 @@ using OpenSquare.Core.Networks.Parallel;
 using OpenSquare.Core.Setup;
 using AreaSelection = OpenSquare.Core.Roads.AreaSelection;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Roads;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Transport;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -327,6 +329,15 @@ namespace OpenSquare.Presentation.Tools
                 points.Add(new float2((float)point.X, (float)point.Z));
                 yaws.Add((float)heading);
             }
+        }
+
+        readonly List<(CatalogAsset asset, float2 at, float yaw)> m_Ghosts = new List<(CatalogAsset, float2, float)>();
+
+        /// <summary>The quays' decks as they would be with <see cref="m_Ghosts"/> placed; null without a game.</summary>
+        QuayDecks DecksWithGhosts(int moving)
+        {
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            return world != null && world.IsCreated ? PortSession.DecksWith(world.EntityManager, m_Ghosts, moving) : null;
         }
 
         readonly List<float2> m_Points = new List<float2>();
@@ -1427,11 +1438,18 @@ namespace OpenSquare.Presentation.Tools
                     return;
                 }
 
+                m_Ghosts.Clear();
                 foreach (PlacedGroup.Item it in Held.Items)
                 {
-                    if (!m_HeldAssets.TryGetValue(it.AssetId, out CatalogAsset held)) continue;
-                    float x = Hover.x + it.Dx, z = Hover.y + it.Dz;
-                    AssetModels.Draw(held.Key, Matrix4x4.TRS(new Vector3(x, MapSession.GroundHeight(x, z), z), Quaternion.Euler(0f, it.Yaw, 0f), Vector3.one * it.Size));
+                    m_HeldAssets.TryGetValue(it.AssetId, out CatalogAsset held);
+                    m_Ghosts.Add((held, Hover + new float2(it.Dx, it.Dz), it.Yaw));
+                }
+
+                QuayDecks heldDecks = DecksWithGhosts(0);
+                for (int i = 0; i < m_Ghosts.Count; i++)
+                {
+                    (CatalogAsset held, float2 p, float yaw) = m_Ghosts[i];
+                    if (held != null) AssetModels.Draw(held.Key, PlacedAssetPresenter.Standing(heldDecks, PortSession.GhostId(i), p.x, p.y, yaw, Held.Items[i].Size));
                 }
 
                 foreach (PlacedGroup.Service sv in Held.Services)
@@ -1509,11 +1527,14 @@ namespace OpenSquare.Presentation.Tools
             (float across, float along) = PropObstacles.Foot(asset.Definition);
             float ringRadius = math.max(0.6f, math.max(across, along) + 0.3f);
             m_Ring.Clear();
+            m_Ghosts.Clear();
+            for (int i = 0; i < m_Points.Count; i++) m_Ghosts.Add((IsSkipped(i) ? null : asset, m_Points[i], m_Yaws[i]));
+            QuayDecks decks = DecksWithGhosts(CurrentMode == Mode.Move ? MovingId : 0);   // on the quay there, or a quay itself (#2125)
             bool anySkipped = false;
             for (int i = 0; i < m_Points.Count; i++)
             {
                 float2 p = m_Points[i];
-                float3 at = new float3(p.x, MapSession.GroundHeight(p.x, p.y), p.y);
+                float3 at = new float3(p.x, PortSession.StandingHeight(decks, p.x, p.y), p.y);
                 if (IsSkipped(i))
                 {
                     m_Ring.AddRing(at, ringRadius, math.max(0.1f, ringRadius * 0.12f), 0.3f);
@@ -1521,7 +1542,7 @@ namespace OpenSquare.Presentation.Tools
                     continue;
                 }
 
-                AssetModels.Draw(asset.Key, new Vector3(at.x, at.y, at.z), m_Yaws[i]);
+                AssetModels.Draw(asset.Key, PlacedAssetPresenter.Standing(decks, PortSession.GhostId(i), p.x, p.y, m_Yaws[i]));
             }
 
             if (anySkipped)

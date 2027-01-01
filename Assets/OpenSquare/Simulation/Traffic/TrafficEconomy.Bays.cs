@@ -121,6 +121,10 @@ namespace OpenSquare.Simulation.Traffic
         bool FindLane(BayLorry l) =>
             m_Locator != null && m_Locator.TryNearest(new float2(l.At.X, l.At.Z), TravelMode.Car, MaxAccessMetres, out l.Lane, out l.Along, out _);
 
+        /// <summary>Whether a lorry finds a road from a place, within <see cref="MaxAccessMetres"/>; true while the roads are not known yet (a game just loaded).</summary>
+        public bool HasRoad(MapPoint at) =>
+            m_Locator == null || m_Bound != m_Sim() || m_Locator.TryNearest(new float2(at.X, at.Z), TravelMode.Car, MaxAccessMetres, out int _, out float _, out _);
+
         /// <summary>After a road edit the lorries at the bays stand beside the new road; one that has no room there any more is shown no longer.</summary>
         void MoveBays() => m_AtBays.RemoveAll(l => !FindLane(l) || !LorryLoads.SlotFits(l.Slot, l.Along, m_Bound.Network.LengthOf(l.Lane)));
     }

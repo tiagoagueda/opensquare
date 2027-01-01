@@ -830,6 +830,9 @@ namespace OpenSquare.Core.Transport
         // Handled this hour, by line: the hour (calendar ms / MsPerHour) and the count by PortUnit.
         readonly SortedDictionary<int, (long hour, double[] used)> m_Handled = new SortedDictionary<int, (long, double[])>();
 
+        /// <summary>What each line's ships lifted and paid this month and the one before (#2124).</summary>
+        public PortLedger Ledger { get; } = new PortLedger();
+
         /// <summary>Changes whenever the facilities, their lines or the bookings change.</summary>
         public uint Revision { get; private set; }
 
@@ -848,6 +851,9 @@ namespace OpenSquare.Core.Transport
 
         /// <summary>The line a facility is on (a crane's: its quay's), or null.</summary>
         public PortLine LineOf(int facilityId) => Get(facilityId) is PortFacility f ? Line(f.LineId) : null;
+
+        /// <summary>Everything of a line: its facilities along it, its cranes and its tank farms.</summary>
+        public IEnumerable<PortFacility> Parts(PortLine line) => line.Facilities.Concat(line.Cranes).Concat(line.Tanks).Select(Get).Where(f => f != null);
 
         /// <summary>A berth by key, or null.</summary>
         public PortBerth? Berth(long key)
@@ -907,9 +913,9 @@ namespace OpenSquare.Core.Transport
 
         /// <summary>
         /// Puts in the facilities in play (measured by <see cref="PortSiting.Measure"/>):
-        /// works out which quay each crane stands on, joins the quays into
-        /// lines, and forgets bookings of berths that are gone and the hour's
-        /// handling of lines that are gone.
+        /// works out which quay each crane stands on and joins the quays into
+        /// lines. Drawing and the cards do this too, so what is saved stays as
+        /// it is: <see cref="Settle"/> brings that up to the lines.
         /// </summary>
         public void SetFacilities(IEnumerable<PortFacility> facilities)
         {
@@ -938,6 +944,23 @@ namespace OpenSquare.Core.Transport
 
             BuildLines(quays);
 
+            Revision++;
+            FacilitiesRevision++;
+        }
+
+        uint m_SettledRevision = uint.MaxValue;
+        long m_SettledMonth = long.MinValue;
+
+        /// <summary>
+        /// Brings the saved state up to the facilities and the month now: forgets bookings of berths that are gone and the hour's
+        /// handling of lines that are gone, and moves the lines' figures (<see cref="PortLedger.Settle"/>). Only in the simulation's
+        /// tick, where every computer of a shared game does it at the same moment (#2124).
+        /// </summary>
+        public void Settle(long month)
+        {
+            if (FacilitiesRevision == m_SettledRevision && month == m_SettledMonth) return;
+            m_SettledRevision = FacilitiesRevision;
+            m_SettledMonth = month;
             var gone = new List<long>();
             foreach (long key in m_Bookings.Keys)
             {
@@ -946,8 +969,8 @@ namespace OpenSquare.Core.Transport
 
             foreach (long key in gone) m_Bookings.Remove(key);
             foreach (int line in m_Handled.Keys.Where(id => !m_LineById.ContainsKey(id)).ToList()) m_Handled.Remove(line);
-            Revision++;
-            FacilitiesRevision++;
+            Ledger.Settle(this, month);
+            if (gone.Count > 0) Revision++;
         }
 
         void BuildLines(List<PortFacility> quays)
@@ -955,29 +978,14 @@ namespace OpenSquare.Core.Transport
             m_Lines.Clear();
             m_LineById.Clear();
 
-            // Quays: join each to the lowest-id quay it touches, in a straight line, facing the same way.
-            var parent = new Dictionary<int, int>();
-            int Root(int id)
-            {
-                while (parent[id] != id) id = parent[id] = parent[parent[id]];
-                return id;
-            }
-
-            foreach (PortFacility q in quays) parent[q.Id] = q.Id;
-            for (int i = 0; i < quays.Count; i++)
-            {
-                for (int j = i + 1; j < quays.Count; j++)
-                {
-                    if (!Joined(quays[i], quays[j])) continue;
-                    int a = Root(quays[i].Id), b = Root(quays[j].Id);
-                    if (a != b) parent[Math.Max(a, b)] = Math.Min(a, b);
-                }
-            }
+            var rowOf = new Dictionary<int, int>();
+            int[] rows = RowsOf(quays);
+            for (int i = 0; i < rows.Length; i++) rowOf[quays[i].Id] = rows[i];
 
             foreach (PortFacility f in m_Facilities)
             {
                 if (f.Kind == PortKind.Crane || f.Kind == PortKind.TankFarm) continue;
-                int id = f.Kind == PortKind.Quay ? Root(f.Id) : f.Id;
+                int id = f.Kind == PortKind.Quay ? rowOf[f.Id] : f.Id;
                 if (!m_LineById.TryGetValue(id, out PortLine line))
                 {
                     line = new PortLine { Id = id, Kind = f.Kind };
@@ -1030,6 +1038,34 @@ namespace OpenSquare.Core.Transport
                 // Tank farms add their storage, not what the line handles (a farm of gas tanks does not make an oil jetty a gas one).
                 foreach (int id in line.Tanks) line.StorageTonnes += Get(id).Spec.StorageTonnes;
             }
+        }
+
+        /// <summary>The row each quay is in, by the lowest id in it: each is joined to those it touches in a straight line, facing the same way (<see cref="Joined"/>).</summary>
+        public static int[] RowsOf(IReadOnlyList<PortFacility> quays)
+        {
+            var parent = new int[quays.Count];
+            int Root(int i)
+            {
+                while (parent[i] != i) i = parent[i] = parent[parent[i]];
+                return i;
+            }
+
+            for (int i = 0; i < parent.Length; i++) parent[i] = i;
+            for (int i = 0; i < parent.Length; i++)
+            {
+                for (int j = i + 1; j < parent.Length; j++)
+                {
+                    if (!Joined(quays[i], quays[j])) continue;
+                    int a = Root(i), b = Root(j);
+                    if (a == b) continue;
+                    if (quays[a].Id > quays[b].Id) (a, b) = (b, a);
+                    parent[b] = a;
+                }
+            }
+
+            var rows = new int[quays.Count];
+            for (int i = 0; i < rows.Length; i++) rows[i] = quays[Root(i)].Id;
+            return rows;
         }
 
         static void Add(PortLine line, PortSpec spec)
@@ -1196,9 +1232,10 @@ namespace OpenSquare.Core.Transport
 
         // ------------------------------------------------------------------ saving
 
-        public const byte FormatVersion = 1;
+        /// <summary>2 adds the lines' months (<see cref="Ledger"/>, #2124).</summary>
+        public const byte FormatVersion = 2;
 
-        /// <summary>The state: the bookings (berth key, vessel, until), then the hour's handling by line (id, hour, five counts). Facilities are worked out again from the placed assets.</summary>
+        /// <summary>The state: the bookings (berth key, vessel, until), the hour's handling by line (id, hour, five counts), then the lines' months (<see cref="PortLedger.Write"/>). Facilities are worked out again from the placed assets.</summary>
         public void Write(BinaryWriter w)
         {
             w.Write(FormatVersion);
@@ -1217,9 +1254,11 @@ namespace OpenSquare.Core.Transport
                 w.Write(kv.Value.hour);
                 foreach (double u in kv.Value.used) w.Write(u);
             }
+
+            Ledger.Write(w);
         }
 
-        /// <summary>Reads what <see cref="Write"/> wrote, replacing the state. Bookings of berths that are not there are dropped at the next <see cref="SetFacilities"/>.</summary>
+        /// <summary>Reads what <see cref="Write"/> wrote, replacing the state. Bookings of berths that are not there are dropped at the next <see cref="Settle"/>.</summary>
         public void Read(BinaryReader r)
         {
             ClearState();
@@ -1242,14 +1281,17 @@ namespace OpenSquare.Core.Transport
                 m_Handled[id] = (hour, used);
             }
 
+            if (version >= 2) Ledger.Read(r);
+            m_SettledRevision = uint.MaxValue;
             Revision++;
         }
 
-        /// <summary>Forgets the bookings and the hour's handling (not the facilities).</summary>
+        /// <summary>Forgets the bookings, the hour's handling and the months (not the facilities).</summary>
         public void ClearState()
         {
             m_Bookings.Clear();
             m_Handled.Clear();
+            Ledger.Clear();
             Revision++;
         }
 
@@ -1327,11 +1369,13 @@ namespace OpenSquare.Core.Transport
         }
 
         /// <summary>The ports' monthly cost, cents: every facility's upkeep and its staff's wages (<paramref name="wages"/>, by post id; null: none known).</summary>
-        public static long MonthlyCents(PortFacilities ports, Func<int, long> wages)
+        public static long MonthlyCents(PortFacilities ports, Func<int, long> wages) => ports == null ? 0 : MonthlyCentsOf(ports.All, wages);
+
+        /// <summary>The same of some facilities, such as one port's (<see cref="PortFacilities.Parts"/>).</summary>
+        public static long MonthlyCentsOf(IEnumerable<PortFacility> facilities, Func<int, long> wages)
         {
-            if (ports == null) return 0;
             long yearly = 0, monthlyWages = 0;
-            foreach (PortFacility f in ports.All)
+            foreach (PortFacility f in facilities)
             {
                 yearly += Math.Max(0, f.Spec?.UpkeepCentsPerYear ?? 0);
                 if (wages != null && f.Jobs > 0) monthlyWages += wages(PostId(f.Id));

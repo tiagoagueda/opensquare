@@ -5898,6 +5898,22 @@ sections. Every other facility is a line of its own. A line handles what
 its facilities and the cranes on them handle, and as much an hour as they
 do together (TEU, tonnes, passengers, vehicles; boats are not limited).
 
+**The deck of a quay (#2125).** A deck (`QuayDecks`) is level from its back
+to the water and slopes along the quay: two sections of a row have one height
+where they meet, `Lift` (0.12 m) over the ground there, and each runs straight
+from one end to the other, raised until no ground under it shows (sampled every
+2.5 m). So a row follows the shore without a step, however long it is, and a
+high section changes only the ones beside it. A deck rises at most 2 m over the
+ground at its middle line: on a steeper shore, level the ground first. A road or
+track across a quay stays in sight: that section lies just under its surface,
+with a small step to its neighbours where it must. What is placed on a
+quay (cranes, containers, bollards) stands on the deck, and the placing
+tool shows a section as it will stand in its row
+(`PortSession.StandingHeight`, `DecksWith`). Only the drawing is raised:
+the ground is not changed, so it is there again when the quay goes, and
+nothing is saved. The model's slab is 3 m thick, to meet the ground where
+it falls away under the deck.
+
 | Model | Kind | Handles | Berths | Ships up to | An hour |
 | --- | --- | --- | --- | --- | --- |
 | `quay-section` | quay | general, bulk, fish | 1 of 50 m (sections join) | 11 m draught, needs 4 m | 100 t (ships' gear) |
@@ -5927,6 +5943,24 @@ stands for (`SeaFreightFleet.CallsOf`, #1782); the tonnes are real
 shipments and pay once. Ferry fares already go through the transit fares
 (`FerrySystem.ChargeFare`, `fee:transit_fares`, "Ferries" below), and
 cruise passengers pay their fee per head (`fee:cruise-passengers`).
+
+**The port's card (#2124).** A click on a quay section, a crane, a jetty
+or a tank farm of a port for cargo opens one card for the whole line
+(`PortInspector`, texts in `PortFacts`; docs/UI.md "The port's card").
+For it each line keeps what its ships lifted off and on, by kind of goods,
+and the dues they paid, this month and the one before (`PortLedger`): the
+fleet says what it lifts (`SeaFreightFleet.Lifted`, off as a ship comes
+alongside, on as it leaves), the tankers' shipments and the gas a
+regasification terminal sends out are noted as they are booked. The months
+go with the sections: two lines that join have theirs added together, and a
+line whose lowest-numbered section is taken away keeps them under its new
+number. That happens in the simulation's tick only (`PortFacilities.Settle`),
+as does forgetting the bookings of berths that are gone: drawing and the card
+work the lines out again too, and must not change what is saved.
+
+**Tanker jetties alone.** Where a city's only port is a tanker jetty, no
+container ship calls there and only liquids and gas go by sea
+(`SeaCargo.TankersOnly`).
 
 **For the ships.** `PortSession.Refresh(em)` (or `PortSession.Current`,
 refreshed every tick by `PortSystem` before the economy and the traffic)

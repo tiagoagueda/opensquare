@@ -3,8 +3,10 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Rendering;
 using System.Collections.Generic;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -13,7 +15,7 @@ namespace OpenSquare.Presentation.Assets
 {
     /// <summary>
     /// Draws the hand-placed assets (trees, street furniture) as their package
-    /// models, standing on the ground. Reads the simulation only. Placed again
+    /// models, standing on the ground, or on the deck of a quay (#2125). Reads the simulation only. Placed again
     /// when the props change, a model or the catalogue arrives, or the ground
     /// moves under a prop (issue #1028: not on a timer), so props follow terraforming.
     /// A landmark or structure longer than the map (the Ponte 25 de Abril's
@@ -109,7 +111,7 @@ namespace OpenSquare.Presentation.Assets
             uint version = PlacedAssets.Version(em);
             TerrainMap map = MapSession.Current;
             if (version != m_BuiltVersion || map != m_BuiltMap || (m_WaitingForModels && AssetModels.Version != m_BuiltModels) || AssetCatalog.Generation != m_BuiltCatalog
-                || m_Ground.Moved(map))
+                || m_Ground.Moved(map) || DecksMoved(em))
             {
                 using (m_Ground.Watching(map)) Rebuild(em);
                 m_BuiltVersion = version;
@@ -134,6 +136,36 @@ namespace OpenSquare.Presentation.Assets
             }
         }
 
+        QuayDecks m_Decks;
+        uint m_DeckRoads;
+
+        /// <summary>Whether a road edit changed the height of a quay's deck (#2125).</summary>
+        bool DecksMoved(EntityManager em)
+        {
+            if (m_Decks == null || !m_Decks.Any) return false;
+            uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
+            if (roads == m_DeckRoads) return false;
+            m_DeckRoads = roads;
+            return !m_Decks.SameAs(PortSession.Decks(em));
+        }
+
+        /// <summary>
+        /// Where a hand-placed thing is drawn (#2125): on the ground or the deck of the quay there, and a quay (<paramref name="id"/>)
+        /// at its own deck's height, sloping along it as the deck does; its bollards stay upright.
+        /// </summary>
+        internal static Matrix4x4 Standing(QuayDecks decks, int id, float x, float z, float yaw, float size = 1f)
+        {
+            bool quay = false;
+            float y = 0f, slope = 0f;
+            if (decks != null) quay = decks.TryQuay(id, out y, out slope);
+            if (!quay) y = PortSession.StandingHeight(decks, x, z);
+            Matrix4x4 world = Matrix4x4.TRS(new Vector3(x, y, z), Quaternion.Euler(0f, yaw, 0f), Vector3.one * size);
+            if (slope == 0f) return world;
+            Matrix4x4 rise = Matrix4x4.identity;
+            rise.m10 = slope;
+            return world * rise;
+        }
+
         void Rebuild(EntityManager em)
         {
             m_Instances.Clear();
@@ -142,12 +174,21 @@ namespace OpenSquare.Presentation.Assets
             m_Seen.Clear();
             m_WaitingForModels = false;
             MapDefinition map = MapSession.Current.Definition;
+            // What stands on a quay stands on its deck, over the ground (#2125): the ground under the decks counts as read here.
+            QuayDecks decks = m_Decks = PortSession.Decks(em);
+            m_DeckRoads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
+            if (decks != null)
+            {
+                foreach ((float minX, float minZ, float maxX, float maxZ) in decks.Boxes()) m_Ground.Footprint.AddBox(minX, minZ, maxX, maxZ);
+            }
+
             foreach (PlacedAsset a in PlacedAssets.All(em))
             {
                 // On the ground, but for a structure drawn in heights above sea level (a bridge, a viaduct).
                 AssetDefinition definition = AssetCatalog.Current?.Find(a.AssetKey)?.Definition;
-                float y = StructureSpec.BaseHeight(definition, MapSession.GroundHeight(a.Position.x, a.Position.y), map.SeaLevel);
-                Matrix4x4 world = Matrix4x4.TRS(new Vector3(a.Position.x, y, a.Position.y), Quaternion.Euler(0f, a.Yaw, 0f), Vector3.one * a.SizeFactor) * FrameMatrix(a.Frame);
+                Matrix4x4 world = Standing(decks, a.Id, a.Position.x, a.Position.y, a.Yaw, a.SizeFactor);
+                world.m13 = StructureSpec.BaseHeight(definition, world.m13, map.SeaLevel);
+                world *= FrameMatrix(a.Frame);
                 bool cut = CutAtEdge(definition);
                 if (cut && !AssetModels.TryGet(a.AssetKey, out _)) m_WaitingForModels = true;
                 if (cut && TryClip(a, world, map, out Clipped clipped))
@@ -159,7 +200,7 @@ namespace OpenSquare.Presentation.Assets
 
                 m_Instances.Add((a.AssetKey, world));
                 (double width, double depth, double height) = definition != null ? (definition.WidthMetres, definition.DepthMetres, definition.HeightMetres) : (0.0, 0.0, 0.0);
-                m_Extents.Add((PropDrawing.Reach(width, depth, a.SizeFactor), PropDrawing.Height(height, a.SizeFactor)));
+                m_Extents.Add((PropDrawing.Reach(width, depth, a.SizeFactor), PropDrawing.Height(height + Mathf.Abs(world.m10) * width, a.SizeFactor)));
             }
 
             GroupChunks();
@@ -213,6 +254,7 @@ namespace OpenSquare.Presentation.Assets
                     signature = Mix(signature, (uint)m.m23.GetHashCode());
                     signature = Mix(signature, (uint)m.m00.GetHashCode());
                     signature = Mix(signature, (uint)m.m02.GetHashCode());
+                    signature = Mix(signature, (uint)m.m10.GetHashCode());
                 }
 
                 bool refill = signature != c.Signature || c.Still.Count != run.Count;

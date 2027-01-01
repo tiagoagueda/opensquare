@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transport;
 
@@ -46,8 +47,9 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// As above, with where tank lorries load and unload at the jetty: behind it on land (its tank farm's gate), for the land leg to or from the firm.
         /// Food liquids (<paramref name="foodGrade"/>, #1363) only by a tank farm and a tanker of their own, and nothing else by those.
+        /// <paramref name="stock"/> and <paramref name="off"/> (from the ship, not on to it) go into the jetty's month (#2124).
         /// </summary>
-        public static bool TryShip(CargoClass cargo, bool foodGrade, long kg, out double seconds, out MapPoint gate)
+        public static bool TryShip(CargoClass cargo, bool foodGrade, long kg, out double seconds, out MapPoint gate, StockClass stock = StockClass.None, bool off = true)
         {
             seconds = 0;
             gate = default;
@@ -55,6 +57,7 @@ namespace OpenSquare.Simulation.Transport
             PortLine line = JettyFor(ports, cargo, foodGrade, out PortCargo port, out TankerType type, out PortFacility farm);
             if (line == null) return false;
             seconds = Trade.Book(line.Id, line.X, line.Z, port, kg, type, line.PerHour[(int)PortUnit.Tonnes], PortSession.NowMs);
+            if (stock != StockClass.None) ports.Ledger.Lift(line, PortSession.Month, stock, kg, off);
             gate = GateOf(ports, line, farm);
             return true;
         }
@@ -129,6 +132,7 @@ namespace OpenSquare.Simulation.Transport
             TankerType type = line == null ? null : TankerTerminals.Largest(line, PortCargo.Gas, TankerTerminals.Types);
             if (type == null) return;
             Trade.Book(line.Id, line.X, line.Z, PortCargo.Gas, kg, type, line.PerHour[(int)PortUnit.Tonnes], nowMs);
+            PortSession.Current.Ledger.Lift(line, Core.Calendar.GameCalendar.MonthNumber(nowMs), StockClass.Gas, kg, true);
         }
 
         /// <summary>

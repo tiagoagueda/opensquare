@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Shipping;
 
 namespace OpenSquare.Core.Transit
@@ -162,7 +163,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// The sea services for these sea links and cargo ports: each sea link
-        /// (by id; those that carry no freight, below 0 capacity, are passed over)
+        /// (by id; those that carry no freight, below 0 capacity, and tanker jetties alone are passed over)
         /// to the nearest port that takes the ship (by whole metres, then key).
         /// The voyage inside the map is <paramref name="inMapMetres"/> for the
         /// link and its port when that gives more than 0 (where the sea lane
@@ -190,7 +191,7 @@ namespace OpenSquare.Core.Transit
             var sorted = new List<ExternalLinkView>();
             foreach (ExternalLinkView l in links)
             {
-                if (l.Mode == TransportMode.Sea && l.CapacityKgPerDay >= 0) sorted.Add(l);
+                if (l.Mode == TransportMode.Sea && l.CapacityKgPerDay >= 0 && !Transport.SeaCargo.TankersOnly(l.PortHandles)) sorted.Add(l);
             }
 
             sorted.Sort((a, b) => a.Id.CompareTo(b.Id));
@@ -272,7 +273,7 @@ namespace OpenSquare.Core.Transit
         /// The ports behind the sea links when no port says more (#223: a sea
         /// link stands at its port's quay, its freight a day by cargo berths,
         /// <see cref="SeaLinkCapacity.KgPerCargoBerthPerDay"/>): one at each sea
-        /// link that carries freight, by link id.
+        /// link that carries freight, by link id, but for jetties that take tankers only.
         /// </summary>
         public static List<CargoPort> FromLinks(IReadOnlyList<ExternalLinkView> links)
         {
@@ -281,7 +282,7 @@ namespace OpenSquare.Core.Transit
             var sorted = new List<ExternalLinkView>();
             foreach (ExternalLinkView l in links)
             {
-                if (l.Mode == TransportMode.Sea && l.CapacityKgPerDay >= 0) sorted.Add(l);
+                if (l.Mode == TransportMode.Sea && l.CapacityKgPerDay >= 0 && !Transport.SeaCargo.TankersOnly(l.PortHandles)) sorted.Add(l);
             }
 
             sorted.Sort((a, b) => a.Id.CompareTo(b.Id));
@@ -448,6 +449,12 @@ namespace OpenSquare.Core.Transit
         /// Not saved: whoever sets it does so before each advance.
         /// </summary>
         public Action<SeaService, long, long> Called;
+
+        /// <summary>
+        /// Called with the kilograms by <see cref="StockClass"/> a ship lifts at the port, or null: what comes off (true) as it comes
+        /// alongside, what it takes as it leaves (#2124, the port's month). Not saved, as <see cref="Called"/>.
+        /// </summary>
+        public Action<SeaService, long[], bool> Lifted;
 
         /// <summary>
         /// Calendar days in an hour of play, at least 1 (#1694): what a ship's time beyond the map and alongside is divided by.
@@ -758,6 +765,7 @@ namespace OpenSquare.Core.Transit
                 case ShipPhase.Berthed:
                     // Goods handed in while it was worked go too, as far as it has room.
                     Book.Load(s.Line, ship.Index, s.Port.Key, t, HoldKg(s, Pace));
+                    Lifted?.Invoke(s, Book.AboardByClass(s.Line, ship.Index), false);
                     if (ship.BoatId > 0 && BoatsReady && Boats.SailOut(Boats.Find(ship.BoatId, ship.Line, ship.Index), s))
                     {
                         Set(i, ShipPhase.Outbound, t, ulong.MaxValue);
@@ -909,6 +917,7 @@ namespace OpenSquare.Core.Transit
             CargoShip ship = m_Ships[i];
             long off = Book.KgToUnload(s.Line, ship.Index, s.Port.Key);
             ulong unloaded = t + Alongside(SeaFreight.MooringMinutes * 60 + SeaFreight.HandlingSeconds(off, s.Port.CranesPerBerth, s.Port.SecondsPerMove));
+            Lifted?.Invoke(s, Book.ToUnloadByClass(s.Line, ship.Index, s.Port.Key), true);
             Book.Unload(s.Line, ship.Index, s.Port.Key, unloaded);
             long on = Book.Load(s.Line, ship.Index, s.Port.Key, t, HoldKg(s, Pace));
             Stats.PortCalls++;
