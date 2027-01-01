@@ -43,5 +43,20 @@ namespace OpenSquare.Tests
             Assert.That(Resources.FindObjectsOfTypeAll<MusicPlayer>().Length, Is.EqualTo(before));
             Assert.That(MusicPlayer.HasInstance, Is.EqualTo(had));
         }
+
+        [Test]
+        public void AnyOtherSceneMakesTheMusicPlayer()
+        {
+            bool had = MusicPlayer.HasInstance;
+            try
+            {
+                UserSettings.StartMusic("Assets/Scenes/MainMenu.unity", "MainMenu");
+                Assert.That(MusicPlayer.HasInstance, Is.True);
+            }
+            finally
+            {
+                if (!had && MusicPlayer.HasInstance) Object.DestroyImmediate(MusicPlayer.Instance.gameObject);
+            }
+        }
     }
 }
