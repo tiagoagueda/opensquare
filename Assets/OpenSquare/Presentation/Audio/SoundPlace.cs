@@ -24,5 +24,13 @@ namespace OpenSquare.Presentation.Audio
             SoundWhere where = HeardUnderground.Where(p.y, MapSession.GroundHeight(p.x, p.z), inBore, toDaylight, TrafficPresenter.BelowGroundFrom);
             return HeardUnderground.Heard(TunnelPresenter.CameraInside, where);
         }
+
+        /// <summary>
+        /// Whether a vehicle or a walker is under the ground, so not part of the streets' hum. Cheap enough for
+        /// everybody in view: on a road that lies on the ground it is one look at the lane.
+        /// </summary>
+        public static bool UnderTheStreets(TrafficSim sim, TrafficAgent agent, float3 position) =>
+            !sim.Network.OnSurface(agent.CurrentStep.Traversable)
+            && HeardUnderground.OutOfTheStreets(position.y, MapSession.GroundHeight(position.x, position.z), TrafficPresenter.BelowGroundFrom);
     }
 }

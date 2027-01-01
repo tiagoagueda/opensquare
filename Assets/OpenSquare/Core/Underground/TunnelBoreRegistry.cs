@@ -180,7 +180,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>The room round a place along a bore, or null.</summary>
         public static TunnelBore RoomAt(TunnelBore bore, float along)
         {
-            foreach ((TunnelBore room, float from, float to) in Rooms(bore))
+            // Asked for every vehicle near the camera: over the list itself, since a walk over the interface allocates (#1932).
+            if (bore == null || !s_Rooms.TryGetValue(bore, out List<(TunnelBore room, float from, float to)> rooms)) return null;
+            foreach ((TunnelBore room, float from, float to) in rooms)
             {
                 if (along >= from && along <= to) return room;
             }
