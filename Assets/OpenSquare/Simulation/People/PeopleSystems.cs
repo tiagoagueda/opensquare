@@ -275,6 +275,7 @@ namespace OpenSquare.Simulation.People
                 SampleEvery = sampleEvery,
                 Calendar = CalendarUnder(SchoolCalendar.Current, response),
                 Holiday = PublicHolidayCalendar.Current.At((int)clock.DayNumber),
+                MinDrivingAge = DrivingAge.Current,
                 Trips = trips.AsParallelWriter(),
             }.ScheduleParallel(m_Households, Dependency).Complete();
 
@@ -503,10 +504,11 @@ namespace OpenSquare.Simulation.People
             public int SampleEvery;
             public SchoolCalendar Calendar;
             public HolidayDay Holiday;
+            public int MinDrivingAge;
             public NativeQueue<TripRequest>.ParallelWriter Trips;
 
             void Execute(Entity entity, in Household household, in DynamicBuffer<Person> members) =>
-                DayPlanner.Plan(entity, household, members.AsNativeArray(), Day, Seed, SampleEvery, Calendar, Holiday, Trips);
+                DayPlanner.Plan(entity, household, members.AsNativeArray(), Day, Seed, SampleEvery, Calendar, Holiday, MinDrivingAge, Trips);
         }
     }
 
