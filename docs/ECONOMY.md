@@ -85,6 +85,14 @@ the buyer uses the goods. By rail, the economy reckons with that:
   unloading, and the lorry), are kept for each firm and good (`Firm.DeliveryDays`),
   and halve with each order that comes quicker. Where the calendar runs as slowly
   as the trains they are 0 and nothing changes.
+- **Its usual stock does not wait for a slow train** (issue #2121). Where goods by rail
+  take longer than that stock lasts, the days on the way go by rail and what the stock
+  lacks until they are there comes by a quicker way, if there is one: by road, or from a
+  firm in town. What is on the rails counts for that only when it has come. The firm keeps the
+  days of the quicker way apart (`Firm.QuickDays`) and orders for them too. So a works goes
+  on while the first train of a new terminal is on its way, and when one is late. With
+  the railway alone it orders as before. At a day an hour a train from the map's edge
+  takes 2 or 3 days, less than any usual stock, and nothing changes.
 - **A shortage is of the usual stock.** Where nobody offers a good at all (its
   railway is gone), a firm counts as short of what its usual stock lacks, not of the
   days on the way: those would be asked for anew every day, and new makers are
@@ -98,7 +106,9 @@ the buyer uses the goods. By rail, the economy reckons with that:
   month's goods or more at once. The monthly review counts the rise in what is on the way
   for the days ahead as kept (`Firm.AheadCents`): no worker goes for it, and no month of loss
   is counted. When less is on the way than a month ago, that much was used and counts as
-  spent. The accounts shown and the taxes stay as paid.
+  spent. The accounts shown and the taxes stay as paid. Goods that come later than the usual
+  stock lasts come a month's or more at once, so what the firm has of them beyond that stock
+  counts as well: a train that came in is no loss (issue #2121).
 - **Terminals take more.** Between two drawn trains many real ones would come and go,
   so the caps of a drawn terminal count once for each day on the way and once more
   (`TerminalStock.SetTurns`), as the airports' sheds do.
@@ -139,7 +149,8 @@ to become a month:
 - **The firm's card** has a small lorry and the days beside each good it buys whose orders take a
   day or more; how far ahead it orders is on mouse-over (`FirmFacts.OrdersAhead`).
 
-`RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
+`RailOpensTests` holds that small works with little money make as much after a goods terminal
+opens as by road alone, from a day to a quarter an hour. `RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
 a quarter an hour. `RoadDeliveryDaysBenchmarks` writes the figures.
 
 ## Goods and industries

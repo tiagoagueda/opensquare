@@ -25,6 +25,9 @@ namespace OpenSquare.Tests
         /// <summary>The days it says goods by road are on the way (#1694); 0: none, as at a day an hour. They come an hour later all the same.</summary>
         public int RoadDays;
 
+        /// <summary>How long goods by any way but the trains take.</summary>
+        public ulong RoadTicks = 150;
+
         public bool RoadTakesDays => RoadDays > 0;
 
         public int DaysOnTheWay(long shipment) => RoadDays;
@@ -73,7 +76,7 @@ namespace OpenSquare.Tests
 
             if (s.Mode != TransportMode.Rail || !RailDispatch.TryRoute(Book, s, good, out FreightRoute route))
             {
-                Arrive(s.Id, Now + 150);
+                Arrive(s.Id, Now + RoadTicks);
                 return;
             }
 
