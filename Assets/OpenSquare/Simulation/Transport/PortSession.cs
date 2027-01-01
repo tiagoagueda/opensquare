@@ -102,6 +102,55 @@ namespace OpenSquare.Simulation.Transport
             return f;
         }
 
+        // ------------------------------------------------------------------ the decks (#2125)
+
+        static QuayDecks s_Decks;
+        static PortFacilities s_DecksOf;
+        static uint s_DecksRevision;
+
+        /// <summary>How high the quays' decks stand, as last refreshed (the facilities are worked out again whenever the ground moves); null without a map.</summary>
+        public static QuayDecks Decks
+        {
+            get
+            {
+                PortFacilities ports = Current;
+                if (ports == null) return null;
+                if (s_Decks == null || !ReferenceEquals(ports, s_DecksOf) || ports.FacilitiesRevision != s_DecksRevision)
+                {
+                    s_Decks = new QuayDecks(ports.All, GroundOrWater);
+                    s_DecksOf = ports;
+                    s_DecksRevision = ports.FacilitiesRevision;
+                }
+
+                return s_Decks;
+            }
+        }
+
+        static float GroundOrWater(float x, float z)
+        {
+            float water = s_Map.WaterSurfaceAt(new float2(x, z)), ground = MapSession.GroundHeight(x, z);
+            return water > ground ? water : ground;   // NaN where dry
+        }
+
+        /// <summary>The decks there would be with quays of <paramref name="asset"/> at these places too, for the placing tool; those that stand when it is no quay.</summary>
+        public static QuayDecks DecksWith(CatalogAsset asset, IReadOnlyList<float2> positions, IReadOnlyList<float> yaws)
+        {
+            QuayDecks decks = Decks;
+            AssetDefinition d = asset?.Definition;
+            if (decks == null || d?.Port == null || d.Port.Kind != PortKind.Quay) return decks;
+            var more = new List<PortFacility>();
+            for (int i = 0; i < positions.Count; i++)
+            {
+                more.Add(new PortFacility { Id = -1 - i, Spec = d.Port, X = positions[i].x, Z = positions[i].y, Yaw = yaws[i], WidthMetres = (float)d.WidthMetres, DepthMetres = (float)d.DepthMetres });
+            }
+
+            return new QuayDecks(decks, more, GroundOrWater);
+        }
+
+        /// <summary>The height a hand-placed thing stands at: the deck of the quay there, else the ground.</summary>
+        public static float StandingHeight(QuayDecks decks, float x, float z) =>
+            decks != null && decks.TryAt(x, z, out float deck) ? deck : MapSession.GroundHeight(x, z);
+
         /// <summary>The water's depth over the ground at a point at low tide, metres; 0 where dry.</summary>
         public static float LowWaterDepth(TerrainMap map, float x, float z)
         {
@@ -367,6 +416,8 @@ namespace OpenSquare.Simulation.Transport
             s_Map = null;
             s_Catalog = null;
             s_Built = false;
+            s_Decks = null;
+            s_DecksOf = null;
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]

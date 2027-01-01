@@ -955,29 +955,14 @@ namespace OpenSquare.Core.Transport
             m_Lines.Clear();
             m_LineById.Clear();
 
-            // Quays: join each to the lowest-id quay it touches, in a straight line, facing the same way.
-            var parent = new Dictionary<int, int>();
-            int Root(int id)
-            {
-                while (parent[id] != id) id = parent[id] = parent[parent[id]];
-                return id;
-            }
-
-            foreach (PortFacility q in quays) parent[q.Id] = q.Id;
-            for (int i = 0; i < quays.Count; i++)
-            {
-                for (int j = i + 1; j < quays.Count; j++)
-                {
-                    if (!Joined(quays[i], quays[j])) continue;
-                    int a = Root(quays[i].Id), b = Root(quays[j].Id);
-                    if (a != b) parent[Math.Max(a, b)] = Math.Min(a, b);
-                }
-            }
+            var rowOf = new Dictionary<int, int>();
+            int[] rows = RowsOf(quays);
+            for (int i = 0; i < rows.Length; i++) rowOf[quays[i].Id] = rows[i];
 
             foreach (PortFacility f in m_Facilities)
             {
                 if (f.Kind == PortKind.Crane || f.Kind == PortKind.TankFarm) continue;
-                int id = f.Kind == PortKind.Quay ? Root(f.Id) : f.Id;
+                int id = f.Kind == PortKind.Quay ? rowOf[f.Id] : f.Id;
                 if (!m_LineById.TryGetValue(id, out PortLine line))
                 {
                     line = new PortLine { Id = id, Kind = f.Kind };
@@ -1030,6 +1015,34 @@ namespace OpenSquare.Core.Transport
                 // Tank farms add their storage, not what the line handles (a farm of gas tanks does not make an oil jetty a gas one).
                 foreach (int id in line.Tanks) line.StorageTonnes += Get(id).Spec.StorageTonnes;
             }
+        }
+
+        /// <summary>The row each quay is in, by the lowest id in it: each is joined to those it touches in a straight line, facing the same way (<see cref="Joined"/>).</summary>
+        public static int[] RowsOf(IReadOnlyList<PortFacility> quays)
+        {
+            var parent = new int[quays.Count];
+            int Root(int i)
+            {
+                while (parent[i] != i) i = parent[i] = parent[parent[i]];
+                return i;
+            }
+
+            for (int i = 0; i < parent.Length; i++) parent[i] = i;
+            for (int i = 0; i < parent.Length; i++)
+            {
+                for (int j = i + 1; j < parent.Length; j++)
+                {
+                    if (!Joined(quays[i], quays[j])) continue;
+                    int a = Root(i), b = Root(j);
+                    if (a == b) continue;
+                    if (quays[a].Id > quays[b].Id) (a, b) = (b, a);
+                    parent[b] = a;
+                }
+            }
+
+            var rows = new int[quays.Count];
+            for (int i = 0; i < rows.Length; i++) rows[i] = quays[Root(i)].Id;
+            return rows;
         }
 
         static void Add(PortLine line, PortSpec spec)

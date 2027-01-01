@@ -10,10 +10,12 @@ using OpenSquare.Core.Networks.Parallel;
 using OpenSquare.Core.Setup;
 using AreaSelection = OpenSquare.Core.Roads.AreaSelection;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Roads;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Transport;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -1509,11 +1511,12 @@ namespace OpenSquare.Presentation.Tools
             (float across, float along) = PropObstacles.Foot(asset.Definition);
             float ringRadius = math.max(0.6f, math.max(across, along) + 0.3f);
             m_Ring.Clear();
+            QuayDecks decks = PortSession.DecksWith(asset, m_Points, m_Yaws);   // on the quay there, or a quay itself (#2125)
             bool anySkipped = false;
             for (int i = 0; i < m_Points.Count; i++)
             {
                 float2 p = m_Points[i];
-                float3 at = new float3(p.x, MapSession.GroundHeight(p.x, p.y), p.y);
+                float3 at = new float3(p.x, PortSession.StandingHeight(decks, p.x, p.y), p.y);
                 if (IsSkipped(i))
                 {
                     m_Ring.AddRing(at, ringRadius, math.max(0.1f, ringRadius * 0.12f), 0.3f);

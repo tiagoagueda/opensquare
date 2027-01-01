@@ -5898,6 +5898,18 @@ sections. Every other facility is a line of its own. A line handles what
 its facilities and the cranes on them handle, and as much an hour as they
 do together (TEU, tonnes, passengers, vehicles; boats are not limited).
 
+**The deck of a quay (#2125).** A row of quay sections has one deck level
+(`QuayDecks`): `Lift` (0.12 m) over the highest ground under any of its
+sections, sampled every 2.5 m, so no ground shows through and no section
+steps against the next. It rises at most 2 m over the ground at a section's
+middle: on a steeper shore, level the ground first. What is placed on a
+quay (cranes, containers, bollards) stands on the deck, and the placing
+tool shows a section at the level its row will have
+(`PortSession.StandingHeight`, `DecksWith`). Only the drawing is raised:
+the ground is not changed, so it is there again when the quay goes, and
+nothing is saved. The model's slab is 3 m thick, to meet the ground where
+it falls away under the level deck.
+
 | Model | Kind | Handles | Berths | Ships up to | An hour |
 | --- | --- | --- | --- | --- | --- |
 | `quay-section` | quay | general, bulk, fish | 1 of 50 m (sections join) | 11 m draught, needs 4 m | 100 t (ships' gear) |

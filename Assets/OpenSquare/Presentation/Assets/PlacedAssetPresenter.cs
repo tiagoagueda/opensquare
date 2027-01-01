@@ -3,8 +3,10 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Rendering;
 using System.Collections.Generic;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -13,7 +15,7 @@ namespace OpenSquare.Presentation.Assets
 {
     /// <summary>
     /// Draws the hand-placed assets (trees, street furniture) as their package
-    /// models, standing on the ground. Reads the simulation only. Placed again
+    /// models, standing on the ground, or on the deck of a quay (#2125). Reads the simulation only. Placed again
     /// when the props change, a model or the catalogue arrives, or the ground
     /// moves under a prop (issue #1028: not on a timer), so props follow terraforming.
     /// A landmark or structure longer than the map (the Ponte 25 de Abril's
@@ -142,11 +144,19 @@ namespace OpenSquare.Presentation.Assets
             m_Seen.Clear();
             m_WaitingForModels = false;
             MapDefinition map = MapSession.Current.Definition;
+            // What stands on a quay stands on its deck, over the ground (#2125): the ground under the decks counts as read here.
+            PortSession.Refresh(em);
+            QuayDecks decks = PortSession.Decks;
+            if (decks != null)
+            {
+                foreach ((float minX, float minZ, float maxX, float maxZ) in decks.Boxes()) m_Ground.Footprint.AddBox(minX, minZ, maxX, maxZ);
+            }
+
             foreach (PlacedAsset a in PlacedAssets.All(em))
             {
                 // On the ground, but for a structure drawn in heights above sea level (a bridge, a viaduct).
                 AssetDefinition definition = AssetCatalog.Current?.Find(a.AssetKey)?.Definition;
-                float y = StructureSpec.BaseHeight(definition, MapSession.GroundHeight(a.Position.x, a.Position.y), map.SeaLevel);
+                float y = StructureSpec.BaseHeight(definition, PortSession.StandingHeight(decks, a.Position.x, a.Position.y), map.SeaLevel);
                 Matrix4x4 world = Matrix4x4.TRS(new Vector3(a.Position.x, y, a.Position.y), Quaternion.Euler(0f, a.Yaw, 0f), Vector3.one * a.SizeFactor) * FrameMatrix(a.Frame);
                 bool cut = CutAtEdge(definition);
                 if (cut && !AssetModels.TryGet(a.AssetKey, out _)) m_WaitingForModels = true;

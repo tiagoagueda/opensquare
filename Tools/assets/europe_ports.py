@@ -103,7 +103,7 @@ def quay_section(m):
     L = 50.0
     edge = 15.0
     back = edge - STS_WATER_RAIL - STS_GAUGE - 3.0
-    m.box("concrete", -L / 2, L / 2, -0.8, 0.0, back, edge - 1.5)                     # deck slab
+    m.box("concrete", -L / 2, L / 2, -3.0, 0.0, back, edge - 1.5)                     # deck slab: the deck is level, so deep enough to meet lower ground (#2125)
     m.box("concrete_light", -L / 2, L / 2, -1.6, 0.0, edge - 1.5, edge)               # capping beam
     m.box("concrete_dark", -L / 2, L / 2, -QUAY_DEPTH, -1.6, edge - 1.2, edge)        # quay wall
     m.box("concrete_dark", -L / 2, L / 2, -QUAY_DEPTH, -QUAY_DEPTH + 1.0, edge - 6.0, edge)  # toe
