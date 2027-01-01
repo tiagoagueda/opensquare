@@ -13,7 +13,7 @@ namespace OpenSquare.Core.Politics.Policies
         /// <summary>The district's name (players' text, not translated); unused city-wide.</summary>
         public string Name;
 
-        /// <summary>The district's middle and a radius that takes it in, metres; no radius when unknown.</summary>
+        /// <summary>The district's middle (or, for an airport policy, its noise contours') and a radius that takes it in, metres; no radius when unknown.</summary>
         public MapPoint Centre;
         public int RadiusM;
 
@@ -27,7 +27,8 @@ namespace OpenSquare.Core.Politics.Policies
     /// where it would hold and the whole town expect of it. A district's policy is a local
     /// matter: its residents weigh it as neighbours of a project (the district's area), the rest
     /// of the town by its <see cref="PolicyDefinition.TownImpactBp"/>. A city-wide one is felt
-    /// by everyone as residents. Repealing is the same with every sign turned.
+    /// by everyone as residents, but an airport's by those under its flight paths as neighbours
+    /// (<see cref="PolicyDefinition.ForAirportNoise"/>, issue #1789). Repealing is the same with every sign turned.
     /// </summary>
     public static class PolicyRequests
     {
@@ -101,41 +102,53 @@ namespace OpenSquare.Core.Politics.Policies
             return Request(policy, place, -policy.EffectScaleBp(nowValue), title, args, false, 0, nowValue, sponsor, payload);
         }
 
+        /// <summary>What a refusal is of (issue #1789): each choice is a matter of its own, and so is raising a figure in force or lowering it.</summary>
+        static ProposalMatter MatterOf(PolicyDefinition policy, byte district, bool enact, int value, int? nowValue)
+        {
+            string target = EffectTarget(enact, policy.Id, district);
+            if (enact && policy.Value.IsChoice) return new ProposalMatter { Id = FormattableString.Invariant($"{target}={value}") };
+            return enact && nowValue.HasValue ? ProposalMatter.Change(target, nowValue.Value, value) : new ProposalMatter { Id = target };
+        }
+
         static ProposalRequest Request(PolicyDefinition policy, PolicyPlace place, int scaleBp, string title, object[] args,
             bool enact, int value, int? nowValue, int sponsor, object payload)
         {
             // What the choice brings, less what the one in force already does (#751).
             int Choice(int t) => (enact ? policy.ResidentChoice(value, (Topic)t) : 0) - (nowValue.HasValue ? policy.ResidentChoice(nowValue.Value, (Topic)t) : 0);
+            int TownChoice(int t) => (enact ? policy.TownChoice(value, (Topic)t) : 0) - (nowValue.HasValue ? policy.TownChoice(nowValue.Value, (Topic)t) : 0);
+            bool local = place.District != 0 || policy.ForAirportNoise; // some feel it as neighbours, the rest as the town
             int Scaled(int bp) => (int)Math.Max(-10_000, Math.Min(10_000, (long)bp * scaleBp / 10_000));
             var city = new int[Topics.Count];
-            var local = new int[Topics.Count];
+            var near = new int[Topics.Count];
             for (int t = 0; t < Topics.Count; t++)
             {
-                if (place.District == 0)
+                if (!local)
                 {
                     city[t] = Scaled(policy.ResidentImpactBp[t]) + Choice(t);
                 }
                 else
                 {
-                    city[t] = Scaled(policy.TownImpactBp[t]);
-                    local[t] = Scaled(policy.ResidentImpactBp[t]) + Choice(t);
+                    city[t] = Scaled(policy.TownImpactBp[t]) + TownChoice(t);
+                    near[t] = Scaled(policy.ResidentImpactBp[t]) + Choice(t);
                 }
             }
 
-            int sign = scaleBp < 0 ? -1 : 1;
+            // Going from one choice to another is a matter of degree, and one that changes nothing takes no side.
+            int sign = Math.Sign(scaleBp);
             return new ProposalRequest
             {
                 Kind = string.IsNullOrEmpty(policy.Decision) ? Decisions.Policy : policy.Decision,
                 Title = title,
                 TitleArgs = args,
                 SponsorParty = sponsor,
-                HasLocation = place.District != 0 && place.RadiusM > 0,
+                HasLocation = local && place.RadiusM > 0,
                 Location = place.Centre,
-                RadiusM = place.District != 0 ? Math.Max(0, place.RadiusM) : 0,
+                RadiusM = local ? Math.Max(0, place.RadiusM) : 0,
                 Stance = new Ideology(policy.Stance.Economy * sign, policy.Stance.Environment * sign, policy.Stance.Growth * sign, policy.Stance.Social * sign),
                 CityImpactBp = city,
-                LocalImpactBp = local,
+                LocalImpactBp = near,
                 Effect = new ProposalEffect { Kind = EffectKind, Target = EffectTarget(enact, policy.Id, place.District), Value = value },
+                Matter = MatterOf(policy, place.District, enact, value, nowValue),
                 Payload = payload,
             };
         }

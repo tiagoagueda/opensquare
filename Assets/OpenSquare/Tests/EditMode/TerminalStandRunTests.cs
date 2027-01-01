@@ -586,6 +586,73 @@ namespace OpenSquare.Tests
             Assert.That(math.min(a, b), Is.EqualTo(-300f + 1f).Within(0.6f), "in line with it, a metre short");
         }
 
+        static Track Ramp(float metres, bool twoPieces = false) => new Track { Role = FreightTrackRole.Loading, Metres = metres, Place = true, Ramp = true, TwoPieces = twoPieces };
+
+        /// <summary>#2069: the locomotive in front, away from the ramp at x = <paramref name="foot"/>, and the last wagon a metre from its foot.</summary>
+        static void ExpectWagonsAtTheRamp(Site site, float foot)
+        {
+            Func<float, (float3 at, float3 dir, bool onSurface)> pose = site.Service.StandingPose(site.Line, site.Train(0));
+            float length = site.Line.ProfileFor(site.Train(0)).Length;
+            Assert.That(pose(length).at.x, Is.EqualTo(foot + 1f).Within(0.6f), $"its last wagon, a metre short\n{site.Report()}");
+            Assert.That(pose(0f).at.x, Is.EqualTo(foot + 1f + length).Within(0.6f), $"its locomotive at the other end\n{site.Report()}");
+            Assert.That(pose(0f).dir.x, Is.GreaterThan(0.9f), "facing the line");
+            Assert.That(BusService.TurnedAtRamp(site.Train(0)), Is.True);
+        }
+
+        [Test]
+        public void ALorryTrainFromTheEdgeOfTheMapHasItsLastWagonAtTheRamp(
+            [Values(YardConnection.Signalled, YardConnection.GroundFrame)] YardConnection connection, [Values] bool twoPieces)
+        {
+            var site = new Site(new[] { Ramp(330f, twoPieces) }, goods: 0, lorries: 1, connection: connection);
+            site.StepUntil(() => site.There == 1, 5, "a new train is there");
+            ExpectWagonsAtTheRamp(site, -300f);
+            for (int round = 0; round < 2; round++)
+            {
+                site.StepUntil(() => site.Away == 1, 240, "it leaves the map");
+                site.StepUntil(() => site.There == 1 && site.Train(0).InSiding, 240, "it comes in from the edge");
+                ExpectWagonsAtTheRamp(site, -300f);
+                string before = site.State();
+                site.SaveAndLoad();
+                Assert.That(site.State(), Is.EqualTo(before));
+                site.EditRoads();
+                Assert.That(site.State(), Is.EqualTo(before));
+                ExpectWagonsAtTheRamp(site, -300f);
+            }
+        }
+
+        /// <summary>A game saved with the locomotive at the ramp: the train is turned as it is loaded, and leaves.</summary>
+        [Test]
+        public void ALorryTrainSavedTheOtherWayRoundIsTurned()
+        {
+            var site = new Site(new[] { Ramp(330f) }, goods: 0, lorries: 1);
+            site.StepUntil(() => site.There == 1, 5, "it is there");
+            BusService.Run train = site.Train(0);
+            BusService.StandLanes on = train.Stand.Tracks[0];
+            int nose = 1 - on.FromRamp;
+            (train.Lane, train.Distance) = on.At(nose, on.Front(nose, site.Length, true));
+            Assert.That(BusService.TurnedAtRamp(train), Is.False);
+            site.SaveAndLoad();
+            ExpectWagonsAtTheRamp(site, -300f);
+            site.StepUntil(() => site.Away == 1, 240, "it gets out");
+        }
+
+        [Test]
+        public void ADividedLorryTrainHasWagonsAtEachRamp()
+        {
+            var site = new Site(new[] { Ramp(180f), Ramp(180f) }, goods: 0, lorries: 1);
+            Assert.That(site.Length, Is.GreaterThan(150f), "longer than either track has beside its ramp");
+            site.StepUntil(() => site.There == 1, 5, "a new train is there");
+            site.StepUntil(() => site.Away == 1, 240, "it leaves the map");
+            site.StepUntil(() => site.There == 1 && site.Train(0).InSiding, 240, "it comes in from the edge");
+            Assert.That(site.Train(0).Stand.Tracks.Count, Is.EqualTo(2), site.Report());
+            Func<float, (float3 at, float3 dir, bool onSurface)> pose = site.Service.StandingPose(site.Line, site.Train(0));
+            List<float2> under = site.Under(0);
+            Assert.That(under.Min(p => p.x), Is.GreaterThan(-150f), $"nothing on a ramp\n{site.Report()}");
+            foreach (float side in new[] { -1f, 1f }) Assert.That(under.Where(p => p.y * side > 0f).Min(p => p.x), Is.LessThan(-140f), $"no gap to either\n{site.Report()}");
+            Assert.That(pose(0f).dir.x, Is.GreaterThan(0.9f), "its locomotive faces the line");
+            site.StepUntil(() => site.Away == 1, 240, "it gets out");
+        }
+
         [Test]
         public void TrainsOfAnOldSaveInOnePlaceGoToTracksOfTheirOwn()
         {

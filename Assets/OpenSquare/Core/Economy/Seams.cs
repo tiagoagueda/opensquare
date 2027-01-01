@@ -26,8 +26,14 @@ namespace OpenSquare.Core.Economy
         /// <summary>All income last month after tax (wages, pensions, benefits), in cents.</summary>
         public long MonthlyIncomeCents;
 
-        /// <summary>Assessed value of the home for property tax, in cents; 0 when someone else pays it.</summary>
+        /// <summary>Assessed value of the home for property tax, in cents; 0 for a home that pays none (homeless, or the municipality's own).</summary>
         public long HomeAssessedValueCents;
+
+        /// <summary>It owns the home it lives in, so it pays the property tax itself; what a tenant pays follows <see cref="TaxRate.RentedHomePayer"/> (issue #1781).</summary>
+        public bool OwnsHome;
+
+        /// <summary>Children and students without an income, for rules that tax a family's home less.</summary>
+        public int Dependants;
     }
 
     /// <summary>A person who wants a job, or a better one.</summary>
@@ -188,6 +194,9 @@ namespace OpenSquare.Core.Economy
         /// </summary>
         public int FloodDamagePermille;
 
+        /// <summary>The premises are out of use until a disaster's damage is repaired (#1816): no work at all.</summary>
+        public bool Wrecked;
+
         public static SiteServices All => new SiteServices { Power = true, Water = true, Broadband = true };
     }
 
@@ -265,6 +274,9 @@ namespace OpenSquare.Core.Economy
         /// <see cref="Terminal"/> is then that airport's number. Null: no shed. Used while it is dispatched, never saved.
         /// </summary>
         public Air.AirCargoLoad ByAir;
+
+        /// <summary>It comes later than its buyer's usual stock lasts (#2121), as known when it was ordered: that stock does not wait for it.</summary>
+        public bool Late;
     }
 
     /// <summary>
@@ -279,6 +291,46 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Adds the ids of shipments that have arrived since the last call, in arrival order.</summary>
         void CollectDelivered(long calendarMs, List<long> deliveredIds);
+    }
+
+    /// <summary>
+    /// Optional, beside <see cref="IFreightCarrier"/> (issue #1694): how long goods by road are on their way where the calendar
+    /// runs faster than the traffic, and goods by sea always, so that firms order that much ahead. Goods by rail say so when they are booked.
+    /// </summary>
+    public interface IDeliveryDays
+    {
+        /// <summary>How many times as fast as the traffic the calendar runs: 24 at a day an hour.</summary>
+        int Pace { get; }
+
+        /// <summary>Whether goods by road are ordered for the days on the way at all now; not where an hour of play is a day.</summary>
+        bool TakesDays { get; }
+
+        /// <summary>Calendar days until the goods of the shipment dispatched last are at the buyer's, the nearest whole number; 0 for any other, or one by neither.</summary>
+        int DaysOnTheWay(long shipment);
+
+        /// <summary>
+        /// Calendar days until goods ordered now by the sea link at <paramref name="link"/> are at the buyer's (#2121), at any pace:
+        /// ships come weeks apart. 0 where it cannot say, and for what tankers bring: a jetty has it in store.
+        /// </summary>
+        int SeaDays(MapPoint link, GoodDef good, MapPoint buyer);
+    }
+
+    /// <summary>
+    /// Optional, beside <see cref="IFreightCarrier"/> (issues #1694 and #1949): what a trip by road takes a real vehicle as the roads
+    /// and the bays are now, for how long a haulier's is away. A carrier without roads does not say: the straight line and a fixed
+    /// time to load are used then.
+    /// </summary>
+    public interface IRoadTimes
+    {
+        /// <summary>Seconds a vehicle drives from one place to another at the speeds of today, or -1 when no road takes it there.</summary>
+        int DriveSeconds(MapPoint from, MapPoint to, Transport.DeliveryVehicle vehicle);
+
+        /// <summary>
+        /// Seconds a vehicle that is there <paramref name="inSeconds"/> from now spends at the seller's bay, or at the buyer's
+        /// (<paramref name="unloading"/>): what is left of the queue of now, and its own loading or unloading.
+        /// Where a road leaves the map there is no queue.
+        /// </summary>
+        int BaySeconds(in Shipment shipment, Transport.DeliveryLoad load, bool unloading, long inSeconds);
     }
 
     /// <summary>Travel times over the networks, from traffic and pathfinding.</summary>
@@ -409,6 +461,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>True when the state sets the rate and the player cannot change it.</summary>
         public bool SetByState;
+
+        /// <summary>Who bears a property tax on a rented home (issue #1781).</summary>
+        public HomeTaxPayer RentedHomePayer;
     }
 
     public struct FeeRule
@@ -442,6 +497,8 @@ namespace OpenSquare.Core.Economy
         /// <summary>What must be built, as a tag the building systems report (for example "transit", "school").</summary>
         public string Requires;
         public int MinPopulation;
+        /// <summary>Years from the day the city got it until it may apply again (issue #1786); 0: as soon as it is settled.</summary>
+        public int AgainAfterYears;
     }
 
     /// <summary>Bank lending terms. The legal debt limit itself is <see cref="IFiscalRules.DebtLimitCents"/>.</summary>

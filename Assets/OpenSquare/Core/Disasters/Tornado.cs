@@ -85,19 +85,23 @@ namespace OpenSquare.Core.Disasters
     /// United States' plains many more. Tornadoes come from thunderstorms, so
     /// the year's chance is spread over the days with thunder of the place's
     /// climate. The disaster frequency chosen at the start
-    /// (<c>GameSetup.DisasterFrequency</c>) scales it.
+    /// (<c>GameSetup.DisasterFrequency</c>) scales it. A real map has its
+    /// place's rate, and an invented one its player's choice (<see cref="PlaceHazards"/>).
     /// </summary>
     public static class TornadoClimatology
     {
         /// <summary>Tornadoes a square kilometre a year, a European mean (ESSL).</summary>
         public const double PerKm2Year = 3e-5;
 
+        /// <summary>Tornadoes a square kilometre a year on the open map.</summary>
+        public static double PerKm2YearHere => PlaceHazards.Current is { } here && !double.IsNaN(here.TornadoesPerKm2Year) ? here.TornadoesPerKm2Year : PerKm2Year;
+
         /// <summary>The fewest thunder days a year assumed, so a dry climate's storms are not each sure to bring one.</summary>
         public const double MinThunderDays = 5;
 
         /// <summary>Tornadoes a year expected on a map of this area, at this frequency.</summary>
         public static double YearlyRate(double areaKm2, double frequency) =>
-            Math.Max(0, areaKm2) * PerKm2Year * Math.Max(0, frequency);
+            Math.Max(0, areaKm2) * PerKm2YearHere * Math.Max(0, frequency);
 
         /// <summary>The chance that a day with thunder brings a tornado onto the map.</summary>
         public static double ChancePerStormDay(double areaKm2, double thunderDaysPerYear, double frequency)
@@ -815,7 +819,7 @@ namespace OpenSquare.Core.Disasters
         /// <summary>The people in the buildings it wrecks, from the households (issue #580, <c>TornadoSystem</c>).</summary>
         public override bool CountsOwnCasualties => true;
 
-        /// <summary>The map's area times the European rate (ESSL), a year at the realistic frequency.</summary>
+        /// <summary>The map's area times its place's rate, a year at the realistic frequency.</summary>
         public override double RateAt(DisasterSite site)
         {
             if (site == null || site.MaxX <= site.MinX || site.MaxZ <= site.MinZ) return 0d;

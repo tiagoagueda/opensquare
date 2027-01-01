@@ -6,6 +6,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.People;
 using OpenSquare.Simulation.Traffic;
 using Unity.Mathematics;
 using RoadControl = OpenSquare.Core.Roads.Lanes.IntersectionControl;
@@ -257,11 +258,11 @@ namespace OpenSquare.Tests
 
         // ------------------------------------------------------------ tolls
 
-        static TrafficSim TollRoad(RoadControl control, int cents, out int from, out int to)
+        static TrafficSim TollRoad(RoadControl control, int cents, out int from, out int to, string preset = RoadPresets.TrunkRoad)
         {
             JunctionInput settings = With(control);
             settings.Settings.TollCents = cents;
-            LaneNetwork network = LaneNetworkBuilder.Build(Straight(settings, RoadPresets.TrunkRoad));
+            LaneNetwork network = LaneNetworkBuilder.Build(Straight(settings, preset));
             Assert.That(network.Junctions[0].Control, Is.EqualTo(control));
             TrafficNetwork traffic = TrafficNetworkAdapter.Build(network).Network;
             // West node (2) to the toll (0), then on to the east node (1).
@@ -286,6 +287,44 @@ namespace OpenSquare.Tests
             }
 
             return tick;
+        }
+
+        [TestCase(RoadPresets.LocalStreet, 150)]
+        [TestCase(RoadPresets.TrunkRoad, 0)]
+        public void ATollGoesToTheRoadsOwner(string preset, int citys)
+        {
+            // Issue #1788: a trunk road is the state's by the default rules, a street the city's.
+            RoadCostRules before = RoadCostRules.Current;
+            RoadCostRules.Current = RoadCostRules.Default();
+            try
+            {
+                TrafficSim sim = TollRoad(RoadControl.TollGantry, 150, out int from, out int to, preset);
+                int car = sim.AddTrip(TravelMode.Car, from, 20f, to, 180f, 0);
+                long taken = 0;
+                Route way = null;
+                for (ulong tick = 1; tick < 5 * 60 * SimConstants.TicksPerSecond && sim.Stats.Arrived == 0; tick++)
+                {
+                    sim.Step(tick);
+                    way ??= sim.Agents[car].Route;
+                    taken += sim.TakeCityTolls();
+                }
+
+                Assert.That(sim.Stats.TollCents, Is.EqualTo(150), "the driver pays either way");
+                Assert.That(taken, Is.EqualTo(citys), "what the car on the road paid the city");
+                Assert.That(HouseholdTraffic.TollsOnTheWay(way, sim.Network, out long sampled), Is.EqualTo(150));
+                Assert.That(sampled, Is.EqualTo(citys), "and what each car it stands for did");
+
+                // The city buys the road (or sells its street): the next toll is the new owner's.
+                RoadCostRules other = RoadCostRules.Default();
+                for (int c = 0; c < other.Owners.Length; c++) other.Owners[c] = citys > 0 ? TransportOwner.State : TransportOwner.Municipal;
+                RoadCostRules.Current = other;
+                HouseholdTraffic.TollsOnTheWay(way, sim.Network, out sampled);
+                Assert.That(sampled, Is.EqualTo(150 - citys));
+            }
+            finally
+            {
+                RoadCostRules.Current = before;
+            }
         }
 
         [Test]

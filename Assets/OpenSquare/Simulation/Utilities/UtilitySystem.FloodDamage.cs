@@ -23,6 +23,9 @@ namespace OpenSquare.Simulation.Utilities
     /// (<see cref="FirmOutages"/>); the city pays for its public buildings.
     /// Cars in a flooded basement car park are charged with the building.</item>
     /// <item>Streets under 10 cm of water or more are damaged; the city pays.</item>
+    /// <item>Power stations, substations and waterworks under deep water stop
+    /// and are damaged, and crops under water are spoiled (issue #1815,
+    /// <c>UtilitySystem.FloodSpares.cs</c>).</item>
     /// <item>Each flood is charged by the deepest water it reached; the repair
     /// runs on after the water goes down. The player hears when a flood begins
     /// to do damage and what it cost once the water is gone.</item>
@@ -35,8 +38,8 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>Budget lines the city's flood repairs are booked on.</summary>
         public const string FloodBuildingsLine = "flood:buildings", FloodRoadsLine = "flood:roads";
 
-        void StepFloodDamage(EntityManager em, long now, NativeArray<Entity> consumerEntities, NativeArray<UtilityConsumer> consumers,
-            DrainageOutcome d, Dictionary<Entity, long> streetDepths)
+        void StepFloodDamage(EntityManager em, long now, long elapsedMs, WeatherSample weather, NativeArray<Entity> consumerEntities, NativeArray<UtilityConsumer> consumers,
+            NativeArray<Entity> facilityEntities, NativeArray<UtilityFacility> facilities, DrainageOutcome d, Dictionary<Entity, long> streetDepths)
         {
             Dictionary<Entity, FloodDamageRecord> buildings = FloodDamageSession.Buildings;
             Dictionary<Entity, FloodDamageRecord> roads = FloodDamageSession.Roads;
@@ -128,7 +131,7 @@ namespace OpenSquare.Simulation.Utilities
                 long cents = charge.TotalCents;
                 if (use == DamageUse.Public)
                 {
-                    budget?.Pay(FloodBuildingsLine, cents);
+                    Disasters.ReliefFundSession.Current.Pay(budget, FloodBuildingsLine, cents);   // the relief fund first (#1642)
                     step.CityCents += cents;
                 }
                 else if (use == DamageUse.Homes && isBuilding)
@@ -193,7 +196,7 @@ namespace OpenSquare.Simulation.Utilities
                     changed = true;
                     where ??= street.Middle;
                     if (first) step.Streets++;
-                    budget?.Pay(FloodRoadsLine, charge.TotalCents);
+                    Disasters.ReliefFundSession.Current.Pay(budget, FloodRoadsLine, charge.TotalCents);
                     step.CityCents += charge.TotalCents;
                 }
             }
@@ -209,6 +212,9 @@ namespace OpenSquare.Simulation.Utilities
                 foreach (Entity e in gone) roads.Remove(e);
                 changed = true;
             }
+
+            wet |= FloodFacilities(em, now, facilityEntities, facilities, floodDepth, ref step, ref where, ref changed);
+            wet |= FloodFields(now, elapsedMs, weather, floodDepth, ref step, ref where);
 
             if (changed)
             {
@@ -323,7 +329,7 @@ namespace OpenSquare.Simulation.Utilities
         static void NotifyFloodDamage(long now, in FloodLosses step, bool wet, float3? where)
         {
             ref FloodLosses flood = ref FloodDamageSession.Event;
-            if (step.TotalCents > 0)
+            if (step.TotalCents > 0 || step.Facilities > 0 || step.Fields > 0)
             {
                 if (!FloodDamageSession.Active)
                 {
@@ -331,7 +337,9 @@ namespace OpenSquare.Simulation.Utilities
                     FloodDamageSession.Active = true;
                     // TRANSLATORS: A text in the utility system. Short text: keep the translation short too
                     NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Flood damage"),
-                        Translations.T("Water is getting into buildings and damaging streets. Owners, firms and the city pay the repairs; firms in flooded premises work less until they are done."),
+                        step.TotalCents > 0
+                            ? Translations.T("Water is getting into buildings and damaging streets. Owners, firms and the city pay the repairs; firms in flooded premises work less until they are done.")
+                            : Translations.T("Fields are under water. The longer it stands on them, the more of the harvest is lost."),
                         where);
                 }
 
@@ -342,10 +350,11 @@ namespace OpenSquare.Simulation.Utilities
             if (FloodDamageSession.Active && !wet)
             {
                 FloodDamageSession.Active = false;
-                NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Info, Translations.T("The flood has gone down"),
+                FloodDamageSession.Fields.Clear();
+                NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Info, Translations.T("The water has gone down"),
                     // TRANSLATORS: A text in the utility system. {0} is the buildings; {1} is the streets; {2} is the vehicles; {3} is an amount of money; {4} is an amount of money
                     Translations.T("It damaged {0} buildings, {1} streets and {2} cars: {3} of repairs, {4} of them paid by the city.",
-                        flood.Buildings, flood.Streets, flood.Vehicles, MunicipalBudget.Money(flood.TotalCents), MunicipalBudget.Money(flood.CityCents)));
+                        flood.Buildings, flood.Streets, flood.Vehicles, MunicipalBudget.Money(flood.TotalCents), MunicipalBudget.Money(flood.CityCents)) + SparesText(flood));
             }
         }
     }

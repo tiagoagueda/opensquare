@@ -58,6 +58,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>Kilograms the chosen terminal still takes. <paramref name="wantedKg"/>: what the firm would move, of which a parcel share is a part.</summary>
         long RoomKg(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long wantedKg);
 
+        /// <summary>Calendar days goods take by the chosen terminal (<see cref="TerminalBooking.Days"/>), before anything is booked; 0: within the day, or none takes them.</summary>
+        int Days(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction);
+
         /// <summary>
         /// Books <paramref name="kg"/> and adds one booking to <paramref name="into"/>, or two with a parcel share first; their
         /// kilograms add up to it. The economy sends a shipment for each; a part that rounds to no quantity joins the other.

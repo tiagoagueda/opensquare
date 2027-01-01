@@ -82,6 +82,7 @@ namespace OpenSquare.Simulation.Transport
             TransitVehicleCatalog.Refresh(Core.Assets.AssetCatalog.Current);
             TrafficSim sim = TrafficSystem.Of(World);
             RecheckIslandStops();
+            JoinSplits(SystemAPI.GetSingleton<SimClock>()); // #1816
             uint version = TransportEditor.Version(EntityManager);
             TransportRules rules = TransportRules.Current;
             uint buildings = BuildingPlacement.Version(EntityManager);
@@ -108,12 +109,14 @@ namespace OpenSquare.Simulation.Transport
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             Parking.Update(tick);
             Buses.TimeScale = TransitSampling.Factor(clock.CalendarMsPerTick, 1);
+            Buses.Book.TripsPerRider = Buses.TimeScale; // in a town whose only riders come from beyond the map too (#1782)
             Buses.FreightPace = math.min(Buses.TimeScale, Core.Freight.FreightRunRecord.MaxRealTrains);
             KeepTraction();
             KeepServiceLevel(clock.CalendarMs);
             Buses.Update(tick, clock.CalendarMs);
             KeepFleet(clock);
             NotifyCuts(clock.CalendarMs);
+            NotifyWrecks(clock.CalendarMs); // #1816
             NotifyPowerStops(clock.CalendarMs);
             NotifySteepStops(clock.CalendarMs); // #1339
             NotifyDeadWires(clock.CalendarMs); // #1338
@@ -503,6 +506,8 @@ namespace OpenSquare.Simulation.Transport
             // Stops in tunnels (#1679): reached by their stairs, and closed until their hall is dug.
             Underground.TunnelHallEditor.AddStops(em, keys, Buses.StopAccess, null, Buses.ClosedStops);
             Buses.FreightBook = freight?.Rail;
+            ReadWrecked(); // #1816
+            m_Splits.Clear();
             Buses.Rebuild(sim, lines, tick);
             DescribeCuts(keys, sim != null);
         }
@@ -929,6 +934,12 @@ namespace OpenSquare.Simulation.Transport
         {
             foreach ((int line, string reason) in m_NewlyCut)
             {
+                if (CutByDamage(line))
+                {
+                    NotifyCutByDamage(now, line, reason); // #1816: suspend it, or split it in two
+                    continue;
+                }
+
                 // TRANSLATORS: A text in the transport system. {0} is the line
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Line {0} suspended", line), reason);
             }
@@ -1497,7 +1508,7 @@ namespace OpenSquare.Simulation.Transport
 
             // Another operator's company pays for its own: out of its cash, played or not (#1411).
             Core.Politics.OrganisationDefinition company = PaidByCity(operatorId) ? null : Economy.CompanyBooks.OfOperator(operatorId);
-            if (Economy.CompanyBooks.CannotAfford(company, type.PurchaseCents * count) is string companyShort)
+            if ((Economy.CompanyBooks.OutRefusal(company) ?? Economy.CompanyBooks.CannotAfford(company, type.PurchaseCents * count)) is string companyShort)
             {
                 return companyShort;
             }

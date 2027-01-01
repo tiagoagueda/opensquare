@@ -94,8 +94,10 @@ namespace OpenSquare.Core.Freight
         /// <param name="gateway">Where the road the goods were priced for leaves the map.</param>
         /// <param name="dangerous">The good's UN class: explosives never ride, others only where the site takes them.</param>
         /// <param name="drive">Seconds by road between two points, below 0 where there is no way.</param>
+        /// <param name="join">A lorry booked before whose place it may share on a line, from an end, its own drive there so many seconds (#1694): asked before a place of its own. Not Ok when there is none.</param>
         public static ShuttleQuote Best(CarShuttles shuttles, IReadOnlyList<RollingRoadSite> sites, MapPoint firm, MapPoint gateway, FreightDirection direction, UnClass dangerous,
-            Func<MapPoint, MapPoint, int> drive, long valueOfTimeCentsPerHour, RollingRoadRule rule, ulong now, int ticksPerSecond)
+            Func<MapPoint, MapPoint, int> drive, long valueOfTimeCentsPerHour, RollingRoadRule rule, ulong now, int ticksPerSecond,
+            Func<ShuttleLine, int, float, ShuttleQuote> join = null)
         {
             var none = new ShuttleQuote { From = -1, GeneralisedSeconds = float.PositiveInfinity, Reason = NoneBetter };
             if (shuttles == null || sites == null || drive == null || UnClassSet.Has(UnClassSet.Class1, dangerous)) return none;
@@ -127,7 +129,8 @@ namespace OpenSquare.Core.Freight
                 if (there < 0) continue;
                 int from = export ? 1 - line.Beyond : line.Beyond;
                 ulong arrives = export ? now + (ulong)there * (ulong)tps : now;
-                ShuttleQuote q = shuttles.Quote(line, from, ShuttleVehicle.Lorry, 1, arrives, tps);
+                ShuttleQuote q = join?.Invoke(line, from, export ? there : 0f) ?? default;
+                if (!q.Ok) q = shuttles.Quote(line, from, ShuttleVehicle.Lorry, 1, arrives, tps);
                 if (!q.Ok)
                 {
                     if (!best.Ok) best.Reason = q.Reason;

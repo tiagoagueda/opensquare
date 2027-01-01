@@ -506,6 +506,7 @@ namespace OpenSquare.Tests
             typeof(SetHeritageListingCommand), typeof(EnactPolicyCommand), typeof(RepealPolicyCommand), typeof(SetTaxRateCommand),
             typeof(PlaceServiceBuildingCommand), typeof(AnnexTerritoryCommand), typeof(MergeNeighbourCommand), typeof(AddBusLineCommand),
             typeof(PlaceUtilityFacilityCommand), typeof(ChangeLandUsePlanCommand), typeof(RestoreLandUsePlanCommand),
+            typeof(SetServiceLevelCommand), typeof(SetWinterServiceCommand),
         };
 
         [Test]
@@ -524,6 +525,69 @@ namespace OpenSquare.Tests
 
             Assert.That(issued, Is.GreaterThanOrEqualTo(s_VoteGated.Length));
             Assert.That(sent, Is.Empty);
+        }
+
+        /// <summary>The copy politics carries out weeks later still tells the player who asked, not player 0 (issue #1796).</summary>
+        [Test]
+        public void TheApprovedCopyOfAnOrderKeepsWhoAsked()
+        {
+            // Those that take no missing list or name; the others are made blank.
+            var made = new Dictionary<Type, ISimCommand>
+            {
+                [typeof(ChangeLandUsePlanCommand)] = new ChangeLandUsePlanCommand(new float2(1f, 2f), 20f, LandUse.Residential, PlanAuthority.Politics, false),
+                [typeof(RestoreLandUsePlanCommand)] = new RestoreLandUsePlanCommand(new PlanCell[0], PlanAuthority.Politics, false),
+                [typeof(SetTaxRateCommand)] = new SetTaxRateCommand("property_residential", 50, 10, 200),
+                [typeof(AddBusLineCommand)] = new AddBusLineCommand(float3.zero, new[] { float3.zero }, 1, 15f, false),
+            };
+            int copies = 0;
+            foreach (Type t in typeof(IIssuedCommand).Assembly.GetTypes().Where(t => !t.IsAbstract && typeof(IIssuedCommand).IsAssignableFrom(t)))
+            {
+                MethodInfo approve = t.GetMethod("AsApproved");
+                if (approve == null) continue;
+                copies++;
+                object order = made.TryGetValue(t, out ISimCommand command) ? command : RuntimeHelpers.GetUninitializedObject(t);
+                ((IIssuedCommand)order).Issuer = Friend;
+                object copy = approve.Invoke(order, approve.GetParameters().Select(p => Activator.CreateInstance(p.ParameterType)).ToArray());
+                Assert.That(((IIssuedCommand)copy).Issuer, Is.EqualTo(Friend), t.Name);
+            }
+
+            Assert.That(copies, Is.GreaterThanOrEqualTo(22));
+            var thereAndBack = new AddBusLineCommand(float3.zero, new[] { float3.zero }, null, null, null, null, 1, 15f, false) { Issuer = Friend };
+            Assert.That(thereAndBack.AsApproved().Issuer, Is.EqualTo(Friend));
+        }
+
+        /// <summary>A refusal is for whoever gave the order: another player's and the game's own offices' stay out of this player's feed (issue #1796).</summary>
+        [Test]
+        public void OnlyTheIssuerHearsThatAnOrderWasNotDone()
+        {
+            using var world = new World("refusals");
+            int before = GovernanceSession.LocalPlayer, heard = 0;
+            void Hear(Core.Notifications.Notification n) => heard++;
+            Core.Notifications.NotificationFeed.Posted += Hear;
+            Core.Economy.EconomySession.Reset(); // nothing runs: every one of them is refused
+            try
+            {
+                GovernanceSession.LocalPlayer = Host;
+                ISimCommand[] Orders(int issuer) => new ISimCommand[]
+                {
+                    new TakeLoanCommand(1_000_00, 10) { Issuer = issuer }, new DeclareBankruptcyCommand { Issuer = issuer },
+                    new TransferNationalAssetCommand("nothing", AssetHolder.Municipality) { Issuer = issuer },
+                };
+                foreach (ISimCommand order in Orders(Friend).Concat(Orders(GovernanceActors.Ai))) order.Apply(world.EntityManager, 0);
+                Assert.That(heard, Is.Zero, "somebody else's");
+                ExpropriationOps.Tell(world.EntityManager, "No.", Friend);
+                Assert.That(heard, Is.Zero);
+                foreach (ISimCommand order in Orders(Host)) order.Apply(world.EntityManager, 0);
+                Assert.That(heard, Is.EqualTo(3), "one's own");
+                ExpropriationOps.Tell(world.EntityManager, "No.", Host);
+                Assert.That(heard, Is.EqualTo(4));
+            }
+            finally
+            {
+                Core.Notifications.NotificationFeed.Posted -= Hear;
+                Core.Notifications.NotificationFeed.Clear();
+                GovernanceSession.LocalPlayer = before;
+            }
         }
 
         [Test]
@@ -545,15 +609,23 @@ namespace OpenSquare.Tests
                 Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = Friend }), Is.EqualTo(2), "a defector proposes for their new party");
                 Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = Host }), Is.EqualTo(w.PlayerPartyId));
                 Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = GovernanceActors.Rules }), Is.EqualTo(w.PlayerPartyId), "the rules: unchanged");
-                Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = GovernanceActors.Ai }), Is.EqualTo(w.PlayerPartyId), "the game's AI: unchanged");
+                Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = GovernanceActors.Ai }), Is.EqualTo(w.PlayerPartyId), "the game's offices: the mayor's party");
                 Assert.That(CommandSponsor.Of(new AdvanceCalendarCommand(0)), Is.EqualTo(PoliticsSession.PlayerSponsor), "a command with no issuer: the player's party");
 
                 // Through the gate: the proposal carries the defector's party.
                 Assert.That(w.Proposals.Any(p => p.Kind == Decisions.Loan), Is.False, "no loan proposed before");
-                PoliticalGate.Loan(new TakeLoanCommand(50_000_000_00, 20) { Issuer = Friend });
+                PoliticalGate.Loan(new TakeLoanCommand(50_000_000_00, 20) { Issuer = Friend }, out _);
                 Proposal loan = w.Proposals.SingleOrDefault(p => p.Kind == Decisions.Loan);
                 Assert.That(loan, Is.Not.Null, "the loan went to politics");
                 Assert.That(loan.SponsorParty, Is.EqualTo(2));
+
+                // In opposition, the offices the game runs are the new mayor's (issue #1796).
+                foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 0 : 10_000;
+                Assert.That(w.TableNoConfidence(1), Is.Not.Null);
+                for (long day = w.Day + 1; day < w.Day + 300 && w.PlayerIsMayor; day++) w.StepDay(day * Core.Calendar.GameCalendar.MsPerDay);
+                Assert.That(w.PlayerIsMayor, Is.False, "the motion passed");
+                Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = GovernanceActors.Ai }), Is.EqualTo(w.MayorPartyId));
+                Assert.That(CommandSponsor.Of(new TakeLoanCommand(1_000_00, 10) { Issuer = Host }), Is.EqualTo(w.PlayerPartyId));
             }
             finally
             {

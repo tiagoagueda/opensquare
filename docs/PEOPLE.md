@@ -522,8 +522,8 @@ household trips to the traffic on the player's roads (not a demo grid):
 - **Sampling.** Only the sampled trips are driven (one agent each, whatever
   its weight); outcomes carry the weight, so statistics scale as below. Tolls
   a sampled car paid are booked once by the traffic and `Weight - 1` more
-  times by `HouseholdTraffic` (`fee:tolls`), counted on the route the car
-  finished on.
+  times by `HouseholdTraffic` (`fee:tolls`, the city's own tolls only), counted
+  on the route the car finished on.
 - **Saved** in `people.trips-in-traffic` (after the traffic): every trip on
   the road with its agent and held bay, outcomes not yet handed over, the
   totals, and where every household car stands (version 2), and each car
@@ -569,6 +569,7 @@ noise). What the trip does as an agent happens once, as simulated.
 | A household's commute (`CommuteMinutes`) and satisfaction | Agent-level: each outcome counts once in its household's moving average |
 | Vehicles on roads, congestion, bus loads and crowding | As simulated, never scaled |
 | Traffic counts and tolls | Vehicles count once on the road, as simulated; the tolls a sampled household car pays are booked times its weight, like fares (the traffic books one, `HouseholdTraffic` the other `Weight - 1`) |
+| Vans and lorries | Not by this rule: one is drawn for the real ones of its kind left out before it, see [TRAFFIC.md](design/TRAFFIC.md), "A vehicle stands for several" |
 
 Weights are fixed when the day is planned and all scaling is integer
 arithmetic, so the same seed gives the same figures, and saves keep them.

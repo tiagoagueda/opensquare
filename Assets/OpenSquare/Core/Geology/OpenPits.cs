@@ -54,7 +54,6 @@ namespace OpenSquare.Core.Geology
     public sealed class PitRestorationPlan
     {
         public PitRestoration Method;
-        public float CentreX, CentreZ, Radius;
 
         /// <summary>Earth brought in, cubic metres.</summary>
         public double FillCubicMetres;
@@ -73,21 +72,20 @@ namespace OpenSquare.Core.Geology
         /// <summary>Why it cannot be done (translatable, <see cref="Translations.Mark"/>), or null.</summary>
         public string Refusal;
 
+        /// <summary>The pit's samples, as found.</summary>
+        public IReadOnlyList<(int i, int j)> Outline;
+
         internal readonly List<(int i, int j, float delta)> Changes = new List<(int, int, float)>();
         internal int SeedI, SeedJ, MinI, MinJ, MaxI, MaxJ;
     }
 
     /// <summary>
-    /// Open pits change the ground (issue #135, docs/GEOLOGY.md "Open
-    /// pits"). A quarry (aggregates) or clay pit works the ground under its
-    /// premises (<see cref="ExtractionReach"/>): as material is taken, the
-    /// pit deepens by the volume taken out, in benches stepping down from
-    /// the rim to a floor no deeper than the resource's
-    /// <see cref="ExtractionReach.Depth"/>. The pit's depth is a function of
-    /// what the saved <c>resource-extracted-*</c> layers say was taken out,
-    /// and the ground it lowers is the terrain's saved layer 1, so nothing new
-    /// is saved and every machine digs the same. The ground only ever goes
-    /// down here, and only where it stands above the pit's shape.
+    /// Open pits change the ground (issues #135 and #1811, docs/GEOLOGY.md
+    /// "Open pits"): the shape of their benches, and restoring them.
+    /// <see cref="PitWorks"/> digs them; the ground it lowers is the terrain's
+    /// saved layer 1, and how deep each point was ever dug is a saved layer of
+    /// its own (<see cref="PitBook.EverDugLayerName"/>), so ground dug for a
+    /// road or a canal is never taken for a pit.
     /// A worked-out pit is restored at a price through
     /// <see cref="PlanRestoration"/> and <see cref="ApplyRestoration"/>.
     /// Main thread only, like the geology.
@@ -139,184 +137,167 @@ namespace OpenSquare.Core.Geology
         }
 
         /// <summary>
-        /// Rock dug for what was taken out of a site's reach, cubic metres: each
-        /// cell's extracted tonnes over the yield of a cubic metre at the
-        /// grade of its shallowest deposit (poor deposits move more ground).
+        /// The samples of the pit nearest a point, within a search distance:
+        /// joined ground a pit once dug (<paramref name="everDug"/>) that still
+        /// lies lower than it did. Road cuttings and canals are none, nor is a
+        /// pit that was filled back. Empty when there is no such ground.
         /// </summary>
-        public static double ExcavatedCubicMetres(ResourceDeposits deposits, string resource, MapPoint at, int floorAreaM2)
+        public static List<(int i, int j)> Outline(IPitGround g, Func<int, int, float> everDug, float x, float z, float search)
         {
-            if (deposits == null) return 0;
-            ResourceKind[] kinds = ResourceDeposits.ForIndustryResource(resource);
-            List<(int i, int j)> cells = deposits.CellsAround(at.X, at.Z, ExtractionReach.Radius(resource, floorAreaM2));
-            double volume = 0;
-            foreach (ResourceKind kind in kinds)
-            {
-                float yield = ResourceDeposits.YieldPerCubicMetre(kind);
-                if (!(yield > 0f)) continue;
-                foreach ((int i, int j) in cells)
-                {
-                    float taken = deposits.ExtractedAt(kind, i, j);
-                    if (!(taken > 0f)) continue;
-                    Deposit[] found = deposits.DepositsAt(kind, i, j);
-                    int grade = found.Length > 0 ? Math.Max(100, found[0].GradePermille) : 1000;
-                    volume += taken / (yield * grade / 1000.0);
-                }
-            }
-
-            return volume;
-        }
-
-        /// <summary>The samples inside a disc with their inset from its rim, by Z then X.</summary>
-        static List<(int i, int j, float inset)> Disc(IPitGround g, float cx, float cz, float radius)
-        {
-            var list = new List<(int, int, float)>();
+            var outline = new List<(int i, int j)>();
+            if (g == null || everDug == null || !(search > 0f)) return outline;
+            bool Pit(int i, int j) => -g.Delta(i, j) > DisturbedDepth && everDug(i, j) > DisturbedDepth;
             float cell = g.CellSize;
-            int i0 = Math.Max(0, (int)Math.Floor((cx - radius - g.MinX) / cell));
-            int i1 = Math.Min(g.SamplesX - 1, (int)Math.Ceiling((cx + radius - g.MinX) / cell));
-            int j0 = Math.Max(0, (int)Math.Floor((cz - radius - g.MinZ) / cell));
-            int j1 = Math.Min(g.SamplesZ - 1, (int)Math.Ceiling((cz + radius - g.MinZ) / cell));
+            int i0 = Math.Max(0, (int)Math.Floor((x - search - g.MinX) / cell)), i1 = Math.Min(g.SamplesX - 1, (int)Math.Ceiling((x + search - g.MinX) / cell));
+            int j0 = Math.Max(0, (int)Math.Floor((z - search - g.MinZ) / cell)), j1 = Math.Min(g.SamplesZ - 1, (int)Math.Ceiling((z + search - g.MinZ) / cell));
+            float nearest = search * search;
+            int si = -1, sj = -1;
             for (int j = j0; j <= j1; j++)
             {
                 for (int i = i0; i <= i1; i++)
                 {
-                    float dx = g.MinX + i * cell - cx, dz = g.MinZ + j * cell - cz;
-                    float r = (float)Math.Sqrt(dx * dx + dz * dz);
-                    if (r < radius) list.Add((i, j, radius - r));
+                    float dx = g.MinX + i * cell - x, dz = g.MinZ + j * cell - z;
+                    float d = dx * dx + dz * dz;
+                    if (d > nearest || (d == nearest && si >= 0) || !Pit(i, j)) continue;
+                    nearest = d;
+                    si = i;
+                    sj = j;
                 }
             }
 
-            return list;
-        }
-
-        /// <summary>Volume of a pit dug to <paramref name="depth"/> below the original ground, cubic metres.</summary>
-        static double Volume(List<float> walls, float depth, float cellArea)
-        {
-            double v = 0;
-            foreach (float w in walls) v += Math.Min(depth, w);
-            return v * cellArea;
-        }
-
-        /// <summary>
-        /// The pit's floor depth below the original ground once
-        /// <paramref name="volume"/> cubic metres are dug out of a disc of
-        /// <paramref name="radius"/>, in whole <see cref="DepthStep"/>s, at most
-        /// the resource's depth.
-        /// </summary>
-        public static float DepthFor(IPitGround g, string resource, float cx, float cz, float radius, double volume)
-        {
-            if (g == null || !(volume > 0)) return 0f;
-            float maxDepth = ExtractionReach.Depth(resource);
-            if (float.IsPositiveInfinity(maxDepth)) return 0f;
-            var walls = new List<float>();
-            foreach ((_, _, float inset) in Disc(g, cx, cz, radius)) walls.Add(WallDepth(resource, inset));
-            if (walls.Count == 0) return 0f;
-            float area = g.CellSize * g.CellSize;
-            if (volume >= Volume(walls, maxDepth, area)) return maxDepth;
-            float lo = 0f, hi = maxDepth;
-            for (int n = 0; n < 40; n++)
+            if (si < 0) return outline;
+            var seen = new HashSet<(int, int)> { (si, sj) };
+            var next = new Queue<(int i, int j)>();
+            next.Enqueue((si, sj));
+            while (next.Count > 0)
             {
-                float mid = (lo + hi) * 0.5f;
-                if (Volume(walls, mid, area) <= volume) lo = mid;
-                else hi = mid;
+                (int i, int j) = next.Dequeue();
+                outline.Add((i, j));
+                for (int b = -1; b <= 1; b++)
+                {
+                    for (int a = -1; a <= 1; a++)
+                    {
+                        int ni = i + a, nj = j + b;
+                        if (ni < 0 || nj < 0 || ni >= g.SamplesX || nj >= g.SamplesZ || seen.Contains((ni, nj)) || !Pit(ni, nj)) continue;
+                        seen.Add((ni, nj));
+                        next.Enqueue((ni, nj));
+                    }
+                }
             }
 
-            return (float)Math.Floor(lo / DepthStep) * DepthStep;
+            outline.Sort((a, b) => a.j != b.j ? a.j.CompareTo(b.j) : a.i.CompareTo(b.i));
+            return outline;
         }
 
-        /// <summary>
-        /// Lowers the ground of a site's pit to the shape <paramref name="volume"/>
-        /// cubic metres dug out of it gives: each sample within the premises'
-        /// disc goes down to the lesser of the floor depth and the benched
-        /// wall's, below the original ground, where it stands higher. Returns
-        /// the floor depth; commits the change only when a sample moved.
-        /// </summary>
-        public static float Dig(IPitGround g, string resource, float cx, float cz, float radius, double volume)
+        /// <summary>Whether a quarry or clay pit still works a pit (it must close first): it holds part of its outline, or its premises stand in it.</summary>
+        public static bool StillWorked(IPitGround g, IReadOnlyList<(int i, int j)> outline, PitBook book, IEnumerable<Firm> firms)
         {
-            float depth = DepthFor(g, resource, cx, cz, radius, volume);
-            if (!(depth > 0f)) return 0f;
-            bool changed = false;
-            foreach ((int i, int j, float inset) in Disc(g, cx, cz, radius))
-            {
-                float target = -Math.Min(depth, WallDepth(resource, inset));
-                if (target >= 0f || g.Delta(i, j) <= target + 1e-4f) continue;
-                g.SetDelta(i, j, target);
-                changed = true;
-            }
-
-            if (changed) g.Commit(cx - radius, cz - radius, cx + radius, cz + radius);
-            return depth;
-        }
-
-        /// <summary>Whether an extraction site that digs an open pit is still working within a disc (it must close first).</summary>
-        public static bool WorkingSiteWithin(IEnumerable<Firm> firms, float cx, float cz, float radius)
-        {
-            if (firms == null) return false;
+            if (g == null || outline == null || firms == null) return false;
             foreach (Firm f in firms)
             {
                 if (f.State != FirmState.Active || f.Industry == null || !IsOpenPit(f.Industry.Resource)) continue;
-                float dx = f.Position.X - cx, dz = f.Position.Z - cz;
-                float reach = radius + ExtractionReach.Radius(f.Industry.Resource, f.FloorAreaM2);
-                if (dx * dx + dz * dz < reach * reach) return true;
+                PitSite site = book?.Find(f.Industry.Resource, f.Position);
+                float radius = ExtractionReach.SiteRadius(f.FloorAreaM2);
+                foreach ((int i, int j) in outline)
+                {
+                    float x = g.MinX + i * g.CellSize, z = g.MinZ + j * g.CellSize;
+                    float dx = x - f.Position.X, dz = z - f.Position.Z;
+                    if (site != null ? site.Holds(x, z) : dx * dx + dz * dz <= radius * radius) return true;
+                }
             }
 
             return false;
         }
 
         /// <summary>
-        /// What restoring the pit inside a disc would do and cost. The pit is
-        /// the samples lowered more than <see cref="DisturbedDepth"/>.
-        /// <see cref="PitRestoration.Fill"/> brings them back to the original
+        /// What restoring the pit nearest a point would do and cost. The pit is
+        /// its own <see cref="Outline"/>, less what <paramref name="stands"/>
+        /// says something stands on (x, z); refused when that leaves nothing.
+        /// <see cref="PitRestoration.Fill"/> brings it back to the original
         /// ground; <see cref="PitRestoration.Landscape"/> grades the walls back
-        /// to 1:<see cref="RestoredBatter"/> from the disc's edge;
+        /// to 1:<see cref="RestoredBatter"/> from its edge;
         /// <see cref="PitRestoration.Lake"/> does that only above the water
-        /// and lets the pit flood to the water table at the centre
-        /// (<paramref name="waterTableY"/>), kept <see cref="LakeFreeboard"/>
-        /// below the lowest ground round the disc; refused when the floor is
-        /// above the table. Priced at <see cref="RestorationSetUpCents"/> plus
-        /// the earth brought in and the ground planted; free in the editor.
+        /// and lets the pit flood to the water table (<paramref name="waterTableY"/>),
+        /// kept <see cref="LakeFreeboard"/> below the lowest ground round it;
+        /// refused when the floor is above the table, or when something stands
+        /// in the pit. Priced at <see cref="RestorationSetUpCents"/> plus the
+        /// earth brought in and the ground planted; free in the editor.
+        /// <paramref name="found"/> is the pit's outline when it is known already.
         /// </summary>
-        public static PitRestorationPlan PlanRestoration(IPitGround g, float cx, float cz, float radius, PitRestoration method, float waterTableY, bool free = false)
+        public static PitRestorationPlan PlanRestoration(IPitGround g, Func<int, int, float> everDug, float x, float z, float search, PitRestoration method,
+            float waterTableY, bool free = false, Func<float, float, bool> stands = null, List<(int i, int j)> found = null)
         {
-            var plan = new PitRestorationPlan { Method = method, CentreX = cx, CentreZ = cz, Radius = radius };
-            if (g == null || !(radius > 0f))
+            var plan = new PitRestorationPlan { Method = method };
+            List<(int i, int j)> outline = found ?? Outline(g, everDug, x, z, search);
+            plan.Outline = outline;
+            if (outline.Count == 0)
             {
                 plan.Refusal = Translations.Mark("There is no pit here.");
                 return plan;
             }
 
             float cell = g.CellSize, area = cell * cell;
+            const int margin = 2;
+            int minI = int.MaxValue, minJ = int.MaxValue, maxI = 0, maxJ = 0;
+            foreach ((int i, int j) in outline)
+            {
+                minI = Math.Min(minI, i);
+                minJ = Math.Min(minJ, j);
+                maxI = Math.Max(maxI, i);
+                maxJ = Math.Max(maxJ, j);
+            }
+
+            plan.MinI = Math.Max(0, minI - margin);
+            plan.MinJ = Math.Max(0, minJ - margin);
+            plan.MaxI = Math.Min(g.SamplesX - 1, maxI + margin);
+            plan.MaxJ = Math.Min(g.SamplesZ - 1, maxJ + margin);
+
+            // One row more all round, so a pit at the map's edge has an edge too.
+            int left = plan.MinI - 1, low = plan.MinJ - 1, width = plan.MaxI - left + 2, height = plan.MaxJ - low + 2;
+            var outside = new bool[width * height];
+            for (int n = 0; n < outside.Length; n++) outside[n] = true;
+            foreach ((int i, int j) in outline) outside[(j - low) * width + i - left] = false;
+            float[] inside = DistanceField.To(outside, width, height, cell);
+
             var pit = new List<(int i, int j, float inset, float depth)>();
             float floor = float.PositiveInfinity;
-            int seedI = -1, seedJ = -1;
-            foreach ((int i, int j, float inset) in Disc(g, cx, cz, radius))
+            foreach ((int i, int j) in outline)
             {
+                if (stands != null && Occupied(stands, g.MinX + i * cell, g.MinZ + j * cell, cell)) continue;
                 float d = -g.Delta(i, j);
-                if (d <= DisturbedDepth) continue;
-                pit.Add((i, j, inset, d));
+                pit.Add((i, j, inside[(j - low) * width + i - left], d));
                 float y = g.OriginalY(i, j) - d;
                 if (y < floor)
                 {
                     floor = y;
-                    seedI = i;
-                    seedJ = j;
+                    plan.SeedI = i;
+                    plan.SeedJ = j;
                 }
             }
 
             if (pit.Count == 0)
             {
-                plan.Refusal = Translations.Mark("There is no pit here.");
+                plan.Refusal = Translations.Mark("Something stands on all of this pit, so it cannot be restored.");
                 return plan;
             }
 
             plan.FloorY = floor;
             if (method == PitRestoration.Lake)
             {
-                // The lowest ground round the disc: two samples' width outside it.
-                float rimLow = float.PositiveInfinity;
-                foreach ((int i, int j, float inset) in Disc(g, cx, cz, radius + 2f * cell))
+                if (pit.Count < outline.Count)
                 {
-                    if (inset > 2f * cell) continue;
-                    rimLow = Math.Min(rimLow, g.OriginalY(i, j) + g.Delta(i, j));
+                    plan.Refusal = Translations.Mark("Something stands in the pit: it cannot be flooded.");
+                    return plan;
+                }
+
+                // The lowest ground just round the pit.
+                float rimLow = float.PositiveInfinity;
+                for (int j = plan.MinJ; j <= plan.MaxJ; j++)
+                {
+                    for (int i = plan.MinI; i <= plan.MaxI; i++)
+                    {
+                        if (outside[(j - low) * width + i - left] && Beside(outside, width, i - left, j - low)) rimLow = Math.Min(rimLow, g.OriginalY(i, j) + g.Delta(i, j));
+                    }
                 }
 
                 float level = Math.Min(rimLow - LakeFreeboard, waterTableY);
@@ -327,34 +308,12 @@ namespace OpenSquare.Core.Geology
                 }
 
                 plan.LakeLevel = level;
-                plan.SeedI = seedI;
-                plan.SeedJ = seedJ;
-                int reach = (int)Math.Ceiling(radius / cell) + 2;
-                int ci = (int)Math.Round((cx - g.MinX) / cell), cj = (int)Math.Round((cz - g.MinZ) / cell);
-                plan.MinI = Math.Max(0, ci - reach);
-                plan.MinJ = Math.Max(0, cj - reach);
-                plan.MaxI = Math.Min(g.SamplesX - 1, ci + reach);
-                plan.MaxJ = Math.Min(g.SamplesZ - 1, cj + reach);
             }
 
             foreach ((int i, int j, float inset, float depth) in pit)
             {
-                float ground = g.OriginalY(i, j) - depth;
-                float next;
-                switch (method)
-                {
-                    case PitRestoration.Fill:
-                        next = 0f;
-                        break;
-                    case PitRestoration.Landscape:
-                        next = Math.Min(depth, inset / RestoredBatter);
-                        break;
-                    default:
-                        if (ground < plan.LakeLevel) continue; // under the water: left as dug
-                        next = Math.Min(depth, inset / RestoredBatter);
-                        break;
-                }
-
+                float next = method == PitRestoration.Fill ? 0f : Math.Min(depth, inset / RestoredBatter);
+                if (method == PitRestoration.Lake && g.OriginalY(i, j) - depth < plan.LakeLevel) continue; // under the water: left as dug
                 plan.PlantedSquareMetres += area;
                 if (next < depth)
                 {
@@ -370,6 +329,36 @@ namespace OpenSquare.Core.Geology
             return plan;
         }
 
+        /// <summary>Whether a sample outside the pit touches one inside it.</summary>
+        static bool Beside(bool[] outside, int width, int a, int b)
+        {
+            for (int n = -1; n <= 1; n++)
+            {
+                for (int m = -1; m <= 1; m++)
+                {
+                    int at = (b + n) * width + a + m;
+                    if (at >= 0 && at < outside.Length && !outside[at]) return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether something stands on the ground that moves with a sample.</summary>
+        static bool Occupied(Func<float, float, bool> stands, float x, float z, float cell)
+        {
+            int steps = Math.Max(1, (int)Math.Ceiling(cell / 4f));
+            for (int b = -steps; b <= steps; b++)
+            {
+                for (int a = -steps; a <= steps; a++)
+                {
+                    if (stands(x + a * cell / steps, z + b * cell / steps)) return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Carries out a plan (<see cref="PlanRestoration"/> with no refusal):
         /// raises the ground and, for a lake, adds a <see cref="WaterBodyKind.Basin"/>
@@ -379,8 +368,11 @@ namespace OpenSquare.Core.Geology
         {
             if (g == null || plan == null || plan.Refusal != null) return 0;
             foreach ((int i, int j, float delta) in plan.Changes) g.SetDelta(i, j, delta);
-            float r = plan.Radius + g.CellSize;
-            if (plan.Changes.Count > 0) g.Commit(plan.CentreX - r, plan.CentreZ - r, plan.CentreX + r, plan.CentreZ + r);
+            if (plan.Changes.Count > 0)
+            {
+                g.Commit(g.MinX + plan.MinI * g.CellSize, g.MinZ + plan.MinJ * g.CellSize, g.MinX + plan.MaxI * g.CellSize, g.MinZ + plan.MaxJ * g.CellSize);
+            }
+
             if (float.IsNaN(plan.LakeLevel) || g.Water == null) return 0;
             WaterBody body = g.Water.Add(WaterBodyKind.Basin, plan.SeedI, plan.SeedJ, plan.MinI, plan.MinJ, plan.MaxI, plan.MaxJ,
                 plan.LakeLevel, plan.LakeLevel);

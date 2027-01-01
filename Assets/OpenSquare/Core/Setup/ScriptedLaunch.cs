@@ -70,6 +70,18 @@ namespace OpenSquare.Core.Setup
         }
     
         /// <summary>
+        /// True when the invented map of <c>-osnewmap</c> is made as a whole new game's, with its water, shores and road
+        /// to the outside (issue #1822): for a hosted game (<c>-osserver</c>, <c>-oshost</c>), whose joining players are
+        /// sent the map's description and open it with its water and shores, or when <c>-osoutsideroad</c> asks.
+        /// Other scripted maps stay bare.
+        /// </summary>
+        public static bool MakesWholeMap(string[] args)
+        {
+            bool Has(string flag) => Array.IndexOf(args, flag) >= 0;
+            return args != null && Has("-osnewmap") && (Has("-osserver") || Has("-oshost") || Has("-osoutsideroad"));
+        }
+
+        /// <summary>
         /// The community packages a launch with these arguments switches on, or null when it names none
         /// (no <see cref="PackagesFlag"/>: the game decides as usual). <c>-osmods a,b</c> gives those ids,
         /// trimmed and each once; <c>-osmods last</c> asks <paramref name="last"/> (the player's last

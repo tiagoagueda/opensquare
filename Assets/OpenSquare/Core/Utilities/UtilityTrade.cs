@@ -141,6 +141,9 @@ namespace OpenSquare.Core.Utilities
         public const int TermPermillePerYear = 10;
         public const int MaxTermPermille = 40;
 
+        /// <summary>The share of what is left of a contract paid to leave it early, thousandths.</summary>
+        public const int ExitPermille = 100;
+
         /// <summary>Terms on offer, months.</summary>
         public const int MinMonths = 6, MaxMonths = 120;
 
@@ -335,6 +338,19 @@ namespace OpenSquare.Core.Utilities
             }
 
             return m;
+        }
+
+        /// <summary>
+        /// What leaving <paramref name="contract"/> in <paramref name="month"/> costs the city, cents (issue #1786):
+        /// <see cref="ExitPermille"/> of what it could still have carried to the end of its term, at its price. So a
+        /// long term's better price is only for who keeps to it.
+        /// </summary>
+        public static long ExitCents(TradeContract contract, long month)
+        {
+            if (contract == null) return 0;
+            long left = Math.Max(0, contract.EndMonth - Math.Max(month, contract.StartMonth));
+            UtilityTradeMonth full = Month(new[] { contract }, new[] { contract.Capacity }, new RoadCostRules());
+            return (full.ImportCents + full.ExportCents) * left * ExitPermille / 1000;
         }
 
         /// <summary>

@@ -168,7 +168,9 @@ elections = {
 
 `approvals` maps a kind of decision to who must approve it. A decision can
 have tiers by cost: the first tier whose `up_to` (euros) covers the cost
-applies; the last tier has no `up_to`.
+applies; the last tier has no `up_to`. A loan is judged with what the city
+borrowed over the last twelve months, and an extension or a redrawn site with
+the whole of what it is part of, so neither is cut into slices (#1786).
 
 ```lua
 approvals = {
@@ -237,6 +239,39 @@ contested. Dams decide it themselves (a large dam, or one drowning homes
 or much farmland, see [design/DAMS.md](design/DAMS.md)), and quarries and
 mines need an `environmental_permit` instead.
 
+#### State transfers and the national government
+
+`government_sets_transfers = true` (issue #1794) lets the national
+government's economic line move the state's yearly transfers
+(the economy's fiscal profile) by up to 9 % either way: a government of the left pays
+more, one of the right less. It is one government for the player's town,
+its neighbours and the region, and a new one's figure counts from its first
+budget year, the January after it takes office. Left out, or `false`, the
+transfers are the plain formula, as where a law fixes them (Portugal's and
+France's rules). The default rules have it on.
+
+#### Referendum turnout
+
+`referendum_min_turnout = 0.5` (issue #1796) makes a local referendum's yes
+count only when at least that share of the electors voted (0 to 1). Left out,
+there is no minimum, and more yes than no is enough. No shipped ruleset
+sets it.
+
+#### Proposals that were turned down
+
+`proposals` says how long a proposal waits before the same one may be put
+forward again by the same side (issue #1789): after an elected body, the
+mayor, the state or the region turned it down or a court annulled it, and
+after a local referendum said no. See "A proposal that was turned down" in
+[POLITICS.md](POLITICS.md).
+
+```lua
+proposals = {
+  retry_months = 6,              -- 0 to 60 (default 6; 0: at once)
+  referendum_retry_months = 12,  -- 0 to 60 (default 12)
+}
+```
+
 #### Public works
 
 The `works` tiers apply to what the municipality builds and pays for
@@ -274,8 +309,16 @@ taxes = {
   `transfer` or `mutation` in it, or Portugal's `imt`, is the property
   transfer tax: the buyer of a home pays it on the price (issue #275), and
   the hook's `details` say `use = "own_home"` and `own_home = true` for a
-  home bought to live in.
-- `period`: `year` (default), `month` or `transaction`.
+  home bought to live in, and `use = "home"` for one bought to let.
+- `rented_home_payer`: who bears an `assessed_value` tax on a rented home
+  (issue #1781): `owner` (the default, from the building owner's account),
+  `shared` (half the owner, half the household living in it) or `resident`
+  (all of it from the household, as France's TEOM). A household that owns
+  its home always pays its tax, and an empty home's owner too. An error on
+  a tax with another base.
+- `period`: `year` (default), `month` or `transaction`. A description of the
+  real tax only: nothing reads it yet (issue #1796), and the base decides
+  when a tax is collected.
 
 Without a hook, the tax owed is `base * rate`. A `tax_due` hook can add
 brackets, allowances and deductions. It gets the tax id, the base in
@@ -293,6 +336,12 @@ end,
 ```
 
 Negative results count as 0.
+
+For the property tax on a home the hook gets the whole year's assessed
+value, `use = "own_home"` or `"home"` (let or empty), `own_home` and
+`dependents` (children, and students up to 25, without a wage; 0 for a
+home that is not its owner's), so an allowance a year is written once; the
+game charges a twelfth of the result each month.
 
 ### Debt
 
@@ -507,7 +556,13 @@ The terms of a contract handing a municipal utility layer to a
 concessionaire (`utility operator <layer> concession`, issue #243), or one
 facility of it as a project (M13 decision 6). A
 contract keeps the terms it was signed under for its whole term. All keys
-are optional; the values above are the game's defaults. See "Concession
+are optional; the values above are the game's defaults. Who must agree is
+the approval of the kind `concession` ("Local government" above): it is
+asked for handing over a whole network, for a facility a concessionaire
+builds (tiered by all its fees together), for buying either back early
+(tiered by the price, also when a conceded facility is removed) and for
+renewing a contract; letting one lapse needs no approval. God mode and the
+scenario editor ask nobody (issue #1792). See "Concession
 contracts" in [design/NETWORKS.md](design/NETWORKS.md).
 
 ### Car parks, depots and stops
@@ -539,12 +594,19 @@ Building costs are in euros (`cost_per_space` for each bay on a level,
 `cost_per_space` for every bay of every level, each level below the first
 `deeper_level_premium` dearer than the one above (0.15: the second level costs
 115 %, the third 130 %). Every entry and key is optional: what is left out
-keeps the game's defaults, which are the ones above. A car parked in a
+keeps the game's defaults, which are the ones above. A resident's car parked in a
 municipal car park, or on a kerb where `street_parking_fee_per_hour` is set,
-pays the charge for its stay into the municipal budget (`fee:parking`).
-An electric car that charges at a kerb charger pays for the energy it took,
-at `charging_fee_per_kwh` on AC or `fast_charging_fee_per_kwh` on DC, into
-`fee:charging`. `ev_share` is the share of private cars that are electric;
+pays into the municipal budget (`fee:parking`) once, as it parks: the charge for the
+hours its driver plans to stay (8.5 for work, 7 for school, 1 for shopping, 2 for
+leisure, a quarter for an escort), for every trip it stands for, the same at every
+pace of the calendar (#1785). A car kept at home in a municipal car park pays 12
+hours once a calendar day; on a kerb it pays its district's permit, if there is one,
+and nothing otherwise. A car park of another owner keeps its charge,
+a building's own bays are free, and who parks and rides pays that instead.
+An electric car that charges at a kerb charger pays for the energy it took, not the
+time, at `charging_fee_per_kwh` on AC or `fast_charging_fee_per_kwh` on DC, into
+`fee:charging`; residents' own electric cars do not use kerb chargers yet
+(docs/ROADS.md, "Electric cars"). `ev_share` is the share of private cars that are electric;
 `home_charger_share` and `work_charger_share` say how many of them charge at
 home or at work, so need the kerb chargers less (docs/ROADS.md, "Electric cars").
 
@@ -1426,7 +1488,7 @@ traffic = {
   transit_signal_priority = true,      -- trams, and buses on bus lanes, get green held or brought forward (default true)
   tram_priority = true,                -- trams have right of way at junctions without signals (default true)
   tram_signals = "bars",               -- tram signal heads (#1259): bars, bars_north_america, arrows, four_lights, t_lights (#1297), car_heads, or regions by country
-  min_driving_age = 18,
+  min_driving_age = 18,                -- recorded only: no rule of the game reads it yet (issue #1796)
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
   -- the ruleset's own country picks its region; a ruleset with no country goes by the map's (core.rules' default ruleset carries the world's table)
@@ -1434,7 +1496,8 @@ traffic = {
   motorcycle_parking = "car_bays",     -- bays_only, car_bays (also car bays, several to one: the default) or pavements (also pavements at least 3 m wide), or by country
   motorcycle_filtering = "stopped",    -- none (the default), stopped, or { default = { up_to = 50, difference = 20 } } (km/h), or by country
   courier_motorcycle_share = 0.1,      -- share of loads up to 100 kg that go by motorcycle; left out, as motorcycle_share
-  blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,
+  busy_hour_share = { cars = 0.1, lorries = 1.0 },   -- share of a day's trips that drives in an hour of play, 0.01 to 1 (issues #1949, #1783; default 1, all), each a number or by country
+  blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,   -- grams per litre; recorded only too
   lorry_delivery_window = { from = 7, to = 11 },   -- hours a district's delivery window takes when turned on (issue #182)
   min_curve_radius = { [40] = 55, [60] = 130, [120] = 700 },   -- design speed (km/h) = metres
   road_classes = {
@@ -1481,7 +1544,11 @@ motorcycle rules (#935: `motorcycles_in_bus_lanes`, `motorcycle_parking`,
 is `"none"`, `"stopped"` (past traffic up to 5 km/h) or `{ up_to = 50,
 difference = 20 }`: past traffic going up to `up_to` km/h (5 to 130), at most
 `difference` km/h faster than it (5 to 50, 20 when left out)
-(design/TRAFFIC.md, "Motorcycles as motorcycles"). `lorry_delivery_window` (hours, decimals for minutes; `to`
+(design/TRAFFIC.md, "Motorcycles as motorcycles"). `busy_hour_share` (#1949, #1783)
+is the share of a day's trips on the road in its busiest hour, for `cars` and for
+`lorries` (vans too), each a number or such a table by country; each vehicle drawn
+stands for those left out (design/TRAFFIC.md, "A vehicle stands for several"). No
+source has been read yet for the shipped figures. `lorry_delivery_window` (hours, decimals for minutes; `to`
 before `from` runs past midnight) is the window a district gets when the
 players keep lorries to delivery hours there without giving their own
 (docs/TRANSIT.md, "Freight"); left out, 07:00 to 11:00. A road class without `min_curve_radius` takes
@@ -1721,7 +1788,10 @@ earthquakes = {
 },
 ```
 
-Every key is optional; without the table a game uses 0.10 g, magnitude
+`reference_pga`, `max_magnitude`, `region_km` and `depth_km` are for maps of the
+ruleset's own country and invented ones: a real map elsewhere has its place's
+(issue #1819), and so has any real map when the ruleset sets neither of the first
+two. Every key is optional; without the table a game uses 0.10 g, magnitude
 7.0, b = 1, 150 km, 10 km and the codes low from 1960, moderate from 1985
 and high (Eurocode 8) from 2010. Buildings and bridges built (or last
 renovated) before the first code have none. `core.rules-portugal` has
@@ -1898,7 +1968,9 @@ used (its card says "Own map"):
   (`GameFlow.RestoreStartingCity`): everything in the city comes from the
   save, and the new game keeps its own setup (cheats, pace), editor or game
   mode, an empty timeline and nothing terraformed so far. The city goes on
-  from the day it was saved on, which wins over `start`'s date. The
+  from the day it was saved on, which wins over `start`'s date.
+  `start`'s `money` wins over the city's: without it the city keeps the
+  money it was saved with (#1793). The
   scenario's locks are queued before and apply on the first tick; real
   landmarks and the existing-city import are not placed again.
 
@@ -1936,10 +2008,11 @@ add them to the exported file by hand.
 
 ### The shipped scenarios' towns
 
-`core.scenarios` ships five short scenarios (#652), each on its own map
+`core.scenarios` ships six scenarios (#652, #1793), each on its own map
 with a starting town: Congested town, After the flood, Rail town, The
-island and Mill town. The towns are not drawn by hand: a scripted builder
-lays them, so that they can be made again after a change to the game.
+island, Mill town and River town. The towns are not drawn by hand: a
+scripted builder lays them, so that they can be made again after a change
+to the game.
 The plans (map layout and seed, ruleset, grid, residents, the twist) are
 data in `Core/Setup/ScenarioTowns.cs`; the builder is
 `UI/ScenarioTownBuilder.cs`, run from the player or the editor's player
@@ -1962,7 +2035,8 @@ with `-osscenariotown <id>` ([COMMANDS.md](COMMANDS.md)). It
    (`ScenarioTowns.Capacity`) against it;
 4. plays the twist (the river flood the week before; the works pulled
    down the month before, right after the town is built), then runs the
-   month to the scenario's start, 1 January 2026, flat out: each frame
+   month to the scenario's start (1 January 2026; 1 May for After the
+   flood, whose French town votes in March), flat out: each frame
    runs ticks for half a second, so the calendar goes as fast as the
    machine can take it. Nothing pauses it: an alert the settings pause for
    is logged and the game runs on;
@@ -1993,6 +2067,18 @@ twist, or Mill town's and its works) until nothing within 70 m of it is water
 or off the map (`ScenarioTowns.ClearOfWater`), leads the road on to it, and
 logs any streets of a grid it could not build. The rebuild held 8 035.
 
+Whether a scenario's goals can be met from its town in its time is checked
+by playing it: `-osscenariocheck <id>` (`UI/ScenarioCheck.cs`) starts the
+scenario as a player would and runs it to its end or its last deadline. Once a
+month a plain mayor (`Core/Setup/ScenarioGrowth.cs`, without chance, so two
+runs decide alike) adds blocks to the town's grid while three months' spending
+stay in the bank: homes, or work when more than 8 % have none, and the usual
+services as the town grows. Everything is paid, locked and voted on as for a
+player. It is a yardstick: a goal it reaches is within anybody's reach. It
+draws no lines, asks the state for nothing and repairs nothing, so a goal
+about those needs a person. Goals and deadlines are changed from such runs
+or from play, not from a sum on paper.
+
 The island's town has no bridge to the mainland: its scenario locks
 `tool.bridge` until the town has 8 000 people. While `tool.bridge` is
 locked no road, street or track may be drawn over water: the road tool
@@ -2011,7 +2097,7 @@ listed with the scenarios straight away) and a packed copy for sharing to
 | File | What |
 | --- | --- |
 | `manifest.toml` | Id, name, categories Scenarios and Maps, the scenario, and a dependency (`>=` the version used) on every non-core package the game loaded |
-| `maps/<id>/` | The map as it is now (`MapStorage.WriteEdited`): layer 1 folded into layer 0, so the terraforming is the new map's original ground; the category layers with their changes (land-use plan, zoning, geology, the territory), tiles that are all 0 left out; the rest of the source map's folder (water, buildings, census, climate, territory names) copied. Districts are left to the city (their names belong to it); so is the terrain detail layer, finer than a map's cells. An untouched invented map stays a generator and a seed. It is an ordinary map: copy the folder into `Maps/` to start sandbox games on it |
+| `maps/<id>/` | The map as it is now (`MapStorage.WriteEdited`): layer 1 folded into layer 0, so the terraforming is the new map's original ground; the category layers with their changes (land-use plan, zoning, geology, the territory), tiles that are all 0 left out; the rest of the source map's folder (water, buildings, census, climate, territory names) copied. Districts are left to the city (their names belong to it); so is the terrain detail layer, finer than a map's cells. An untouched invented map stays a generator and a seed; a terraformed one also has its woods, nature reserves and land cover written whole (#1821), as they came from the generator. It is an ordinary map: copy the folder into `Maps/` to start sandbox games on it |
 | `cities/<id>.ossave` | With "Start from this city": the city saved now, its map reference pointed at `maps/<id>` with layer 1 emptied (`MapChunk.Rebase`); layer changes and the detail layer stay as they were, since they read the same over the new ground |
 | `scenarios/<id>.lua` | The scenario. When the editor has a draft (the Scenario panel) or was opened on an installed scenario, that scenario's Lua runs first, unchanged, as a function, and the file then sets `id`, `name`, `map`, `city` and the start date on the table it returns; otherwise a new file with an empty `objectives` and `unlocks` |
 
@@ -2171,7 +2257,7 @@ line. `game.query("career")` lists the steps for plugins.
 | `build_road` | `from`, `to` (places `{ x, z }`, metres, with `y` optional: the ground's height when left out), optional `via` (a place the road bends towards); at most 2 km, ends at least 1 m apart | Builds a road of the default kind, as the road tool does: graded, priced and paid by its owner |
 | `zone` | `at` (a place), `radius` (1 to 1000 m), `zone` (a zone id of the ruleset, or `"none"`) | Paints a zone, or removes zoning, where the land-use plan allows it |
 | `place_service_building` | `service` (a service type id or an asset's full id), `at` (a place), optional `yaw` (degrees, -360 to 360) | Places a service building as the service tool does; a contested one goes to politics first (from the rules it is already approved) |
-| `demolish_building` | `at` (a place) | Starts pulling down the building or site standing there; a protected historic building goes to a vote |
+| `demolish_building` | `at` (a place) | Starts pulling down the building or site standing there; a private building in use is paid for ([design/LAND.md](design/LAND.md), "Demolition"), and refused when the city cannot afford it; a protected historic building goes to a vote |
 | `trigger_disaster` | `kind` (a disaster's id, such as `"flood.river"`), optional `at` (a place), `severity` (0 to 1; the disaster's own draw when left out), `radius` (metres, up to 100 000) | Sets off a disaster now, even with disasters switched off. Rulesets and scenarios only, never plugins; an unknown kind is refused when it applies |
 
 A command with bad arguments stops the script with a message saying what

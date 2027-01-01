@@ -15,6 +15,7 @@ namespace OpenSquare.Core.Economy
     /// (card payments, bookings); producers at 95 %.</description></item>
     /// <item><term>Flood repairs</term><description>Shops and services lose four times the share of
     /// the premises the flood damaged (a quarter shuts them), offices and producers twice.</description></item>
+    /// <item><term>Wrecked premises</term><description>Shut until a disaster's damage is repaired (#1816).</description></item>
     /// </list>
     /// </summary>
     public static class FirmOutages
@@ -23,6 +24,7 @@ namespace OpenSquare.Core.Economy
 
         public static int WorkPermille(IndustryDef industry, in SiteServices s)
         {
+            if (s.Wrecked) return 0; // #1816
             int work = Full;
             if (!s.Power) work = work * WithoutPower(industry) / Full;
             if (!s.Water) work = work * WithoutWater(industry) / Full;
@@ -46,6 +48,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>The service whose loss hurts the firm most, in English for the player, or null when it lacks none.</summary>
         public static string Reason(IndustryDef industry, in SiteServices s)
         {
+            if (s.Wrecked) return "wrecked premises";
             int power = s.Power ? Full : WithoutPower(industry);
             int water = s.Water ? Full : WithoutWater(industry);
             int broadband = s.Broadband ? Full : WithoutBroadband(industry);

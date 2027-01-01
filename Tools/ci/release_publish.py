@@ -11,7 +11,15 @@
 2. Makes the GitHub Release as a draft, uploads the zip (and the Linux archive, --asset), then publishes it,
    so the release never shows without its download. A release that already
    exists for the tag (a run started again) gets the new notes and zip.
-3. Makes or updates the Forgejo release with the same notes, which link to
+3. Before the release is published, waits for the maintainer's signature of
+   each archive (issue #2050): <archive>.sig, uploaded to the draft by
+   Tools/ci/release_sign.py from the machine that holds the key. Each is
+   checked against the public keys in the game. With none after
+   --sign-minutes it stops with the draft in place; run the job again once
+   they are there. A release that is public already is never given other
+   archives: with this run's own, only what is left is done; with others the
+   run stops and changes nothing.
+4. Makes or updates the Forgejo release with the same notes, which link to
    the zip on GitHub. Nothing is uploaded to Forgejo.
 
 Beside the archives, the GitHub Release carries OpenSquare-<version>-SHA256SUMS.txt,
@@ -31,9 +39,13 @@ Standard library only.
 """
 
 import argparse
+import base64
+import binascii
 import hashlib
+import http.client
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -47,6 +59,12 @@ GITHUB_API = "https://api.github.com"
 GITHUB_UPLOADS = "https://uploads.github.com"
 # GitHub refuses a release body over 125,000 characters.
 BODY_LIMIT = 120000
+# The game's own list of keys and the rules of the signed text (issue #2050).
+SIGNING_SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                              "Assets", "OpenSquare", "Core", "Updates", "ReleaseSigning.cs")
+SIGNATURE_LIMIT = 8 * 1024
+# DigestInfo of a SHA-256 in a PKCS#1 v1.5 signature (RFC 8017, section 9.2).
+SHA256_PREFIX = bytes.fromhex("3031300d060960864801650304020105000420")
 
 
 class ApiError(Exception):
@@ -55,11 +73,12 @@ class ApiError(Exception):
         self.status = status
 
 
-def request(method, url, token, auth_scheme, body=None, data=None, headers=None, timeout=120):
-    """JSON in and out; data (a file) is sent as it is. Retries server errors three times."""
+def request(method, url, token, auth_scheme, body=None, data=None, headers=None, timeout=120, raw_limit=None):
+    """JSON in and out; data (a file) is sent as it is. Retries server errors three times.
+
+    raw_limit: the answer's bytes as they are, at most that many and one more, in place of JSON.
+    """
     all_headers = {"Accept": "application/json", "User-Agent": "opensquare-release"}
-    if token:
-        all_headers["Authorization"] = "%s %s" % (auth_scheme, token)
     if "api.github.com" in url or "uploads.github.com" in url:
         all_headers["Accept"] = "application/vnd.github+json"
         all_headers["X-GitHub-Api-Version"] = "2022-11-28"
@@ -71,8 +90,13 @@ def request(method, url, token, auth_scheme, body=None, data=None, headers=None,
         if hasattr(data, "seek"):
             data.seek(0)
         req = urllib.request.Request(url, data=data, method=method, headers=all_headers)
+        if token:
+            # Not sent on to where a redirect leads: GitHub serves a release's files from another host.
+            req.add_unredirected_header("Authorization", "%s %s" % (auth_scheme, token))
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
+                if raw_limit is not None:
+                    return r.read(raw_limit + 1)
                 raw = r.read()
                 return json.loads(raw) if raw else None
         except urllib.error.HTTPError as e:
@@ -136,6 +160,114 @@ def sums_text(files):
     return "".join("%s  %s\n" % (digest, name) for name, digest in files)
 
 
+def signature_name(archive):
+    """The signature beside an archive (issue #2050), as ReleaseSigning.SignatureName."""
+    return archive + ".sig"
+
+
+def platform_of(archive):
+    return "windows-x64" if archive.endswith("-windows-x64.zip") else "linux-x64"
+
+
+def game_keys(source):
+    """The public keys in ReleaseSigning.cs: {fingerprint: (exponent, modulus, bytes in the modulus)}."""
+    keys = {}
+    for text in re.findall(r'"(rsa:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+)"', source):
+        _, e, n = text.split(":")
+        modulus = base64.b64decode(n, validate=True)
+        if len(modulus) * 8 < 2048:
+            raise ValueError("A release key has at least 2048 bits, not %d." % (len(modulus) * 8))
+        keys[hashlib.sha256(text.encode("ascii")).hexdigest()] = (
+            int.from_bytes(base64.b64decode(e, validate=True), "big"), int.from_bytes(modulus, "big"), len(modulus))
+    if not keys:
+        raise ValueError("ReleaseSigning.cs holds no key.")
+    return keys
+
+
+def signed_text(version, platform, digest):
+    """What a signature covers, as ReleaseSigning.SignedText."""
+    return "OpenSquare release 1\nversion=%s\nplatform=%s\nsha256=%s\n" % (version, platform, digest)
+
+
+def signature_problem(text, version, platform, digest, keys):
+    """Why the game would refuse this signature file, or None when it is good.
+
+    The rules of ReleaseSigning.Verify, and one more: every key of the game must have signed.
+    """
+    if not text or len(text) > SIGNATURE_LIMIT:
+        return "it is empty or too large"
+    signed = set()
+    for line in text.replace("\r\n", "\n").split("\n"):
+        if not line:
+            continue
+        match = re.fullmatch(r"([0-9a-f]{64}) ([A-Za-z0-9+/]{1,2048}={0,2})", line)
+        try:
+            signature = base64.b64decode(match.group(2), validate=True) if match else None
+        except binascii.Error:
+            signature = None
+        if signature is None:
+            return "a line of it cannot be read"
+        if match.group(1) not in keys:
+            continue
+        exponent, modulus, size = keys[match.group(1)]
+        value = int.from_bytes(signature, "big")
+        tail = SHA256_PREFIX + hashlib.sha256(signed_text(version, platform, digest).encode("utf-8")).digest()
+        want = b"\x00\x01" + b"\xff" * (size - len(tail) - 3) + b"\x00" + tail
+        if len(signature) != size or value >= modulus or pow(value, exponent, modulus).to_bytes(size, "big") != want:
+            return "it does not fit this version, system and file"
+        signed.add(match.group(1))
+    if not signed:
+        return "it is not made with a key the game holds"
+    # While a key is being replaced the game lists two: older copies know only the one, so both must sign.
+    missing = sorted(set(keys) - signed)
+    return "it has no line of the key %s" % missing[0][:16] if missing else None
+
+
+def unsigned(repo, release_id, version, digests, token, keys):
+    """The archives whose signature is not on the draft yet or does not fit: [(archive, why)]."""
+    release = request("GET", "%s/releases/%s" % (repo, release_id), token, "Bearer")
+    assets = {a.get("name"): a.get("id") for a in release.get("assets") or []}
+    left = []
+    for name, digest in digests:
+        asset = assets.get(signature_name(name))
+        if asset is None:
+            left.append((name, "it is not there yet"))
+            continue
+        raw = request("GET", "%s/releases/assets/%s" % (repo, asset), token, "Bearer",
+                      headers={"Accept": "application/octet-stream"}, raw_limit=SIGNATURE_LIMIT)
+        why = signature_problem(raw.decode("ascii", "replace"), version, platform_of(name), digest, keys)
+        if why:
+            left.append((name, why))
+    return left
+
+
+def wait_for_signatures(repo, release_id, args, token):
+    """Returns once every archive has a good signature; stops the run, the draft left as it is, when time is up."""
+    print("The archives are on the draft. Sign them on the machine that holds the key:")
+    print("  python3 Tools/ci/release_sign.py --tag %s %s"
+          % (args.tag, " ".join("--sha256 %s=%s" % (platform_of(n), d) for n, d in args.digests)))
+    print("(docs/UPDATES.md, \"Signatures\"). Waiting up to %d minutes." % args.sign_minutes, flush=True)
+    deadline = time.time() + args.sign_minutes * 60
+    said = None
+    while True:
+        try:
+            left = unsigned(repo, release_id, args.version, args.digests, token, args.keys)
+        except (ApiError, OSError, http.client.HTTPException) as e:
+            # One dropped connection, or a signature replaced between two calls, does not end the wait.
+            left = [(name, "GitHub did not answer (%s)" % e) for name, _ in args.digests]
+        if not left:
+            print("Every archive is signed with a key the game holds.")
+            return
+        if left != said:
+            for name, why in left:
+                print("%s: %s." % (signature_name(name), why), flush=True)
+            said = left
+        if time.time() >= deadline:
+            raise SystemExit("Not signed in time. Nothing is published: the GitHub release is still a draft. "
+                             "Sign its archives, then run this job again.")
+        time.sleep(20)
+
+
 def content_type(path):
     if path.endswith(".tar.gz"):
         return "application/gzip"
@@ -190,10 +322,17 @@ def publish_github(args, body, token):
     else:
         print("GitHub: the release for %s exists (%s); updating it." % (args.tag, release["id"]))
 
-    # The checksum file last: a release whose upload stopped half-way has no
-    # file to check against, so the game refuses its archives (issue #869).
-    for path in [args.zip] + list(args.asset) + [args.sums]:
-        upload_asset(repo, release, path, token, args.github_repo)
+    if release.get("draft"):
+        # The checksum file last: a release whose upload stopped half-way has no
+        # file to check against, so the game refuses its archives (issue #869).
+        for path in [args.zip] + list(args.asset) + [args.sums]:
+            upload_asset(repo, release, path, token, args.github_repo)
+        wait_for_signatures(repo, release["id"], args, token)
+    elif unsigned(repo, release["id"], args.version, args.digests, token, args.keys):
+        raise SystemExit("The release %s is public already, with other archives than this run built (each build differs). "
+                         "Nothing was changed. Run again only the last job of the run that published it." % args.tag)
+    else:
+        print("GitHub: public already, with this run's archives and their signatures; they stay as they are.")
 
     fields = {"name": name, "body": body, "draft": False, "prerelease": args.prerelease,
               "make_latest": "false" if args.prerelease else "true"}
@@ -270,6 +409,8 @@ def main(argv=None):
     parser.add_argument("--rehearse", action="store_true",
                         help="only read from both servers and say what a real run would do; publishes nothing")
     parser.add_argument("--wait-minutes", type=int, default=30)
+    parser.add_argument("--sign-minutes", type=int, default=45,
+                        help="how long to wait for the maintainer's signatures on the draft (issue #2050)")
     parser.add_argument("--github-repo", default=release_notes.GITHUB_REPO)
     parser.add_argument("--server", default=release_notes.FORGEJO_SERVER)
     parser.add_argument("--repo", default=release_notes.FORGEJO_REPO)
@@ -304,7 +445,9 @@ def main(argv=None):
 
     with open(args.notes, encoding="utf-8") as f:
         notes = f.read()
-    digests = [(os.path.basename(path), sha256(path)) for path in [args.zip] + list(args.asset)]
+    with open(SIGNING_SOURCE, encoding="utf-8") as f:
+        args.keys = game_keys(f.read())
+    args.digests = digests = [(os.path.basename(path), sha256(path)) for path in [args.zip] + list(args.asset)]
     body = release_body(notes, digests[0][0], digests[0][1], digests[1:])
     # Written beside the notes, so it is uploaded under its own name.
     args.sums = os.path.join(os.path.dirname(os.path.abspath(args.notes)), sums_name(args.version))

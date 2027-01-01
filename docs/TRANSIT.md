@@ -709,7 +709,8 @@ service and acts only through commands:
 
 Commands: `SetBusLineServiceCommand` (vehicle, shape, operator, colour),
 `SetBusLineBusesCommand`, `SetBusLineTimetableCommand`,
-`SetBusLineStopsCommand`, `RemoveBusLineCommand`, `SetTransitFaresCommand`,
+`SetBusLineStopsCommand`, `SplitBusLineCommand` (#1816),
+`RemoveBusLineCommand`, `SetTransitFaresCommand`,
 `SetTransitLineNameCommand` (issue #721; `transport.lines`); for the other
 lines `SetFerryTimetableCommand`, `SetFerryColourCommand`,
 `SetCableCarColourCommand`, `SetFunicularColourCommand`,
@@ -1044,6 +1045,66 @@ A stop takes as many buses at once as it has **bays** (`StopBerths`,
   lay-by itself (the paved bay) is not drawn, only the stop set back; buses
   are drawn in the traffic lane. Multimodal hubs (#195) build on the
   interchange.
+
+## Wrecked stops
+
+What a disaster put out of use (`DamageState.Unusable` or worse) among stops,
+stations, depots and car parks (#1816, `BusService.Wrecked.cs`,
+`TransportSystem.Wrecked.cs`), until its repair is done, not only until the
+damage left is small (`DamageRecord.OutOfUse`):
+
+- **A stop or station**: a line whose road or track is whole keeps running and
+  passes it by, driving straight to the next stop in use. Those waiting there
+  leave (their journeys fail), those aboard for it get off where the vehicle
+  leaves from, and the journey planner knows no stop there, so riders take
+  others. A terminus is not skipped: the vehicle drives there, nobody gets on
+  or off, and it turns round. A leg over passed stops costs its metres and is
+  not learnt from.
+- **A depot**: no vehicle leaves it; those on the road go on.
+- **A car park**: closed, as a flooded one (`ParkingTraffic.RefreshClosures`):
+  no car goes in, and those inside stay until it opens.
+
+One notice names the lines, and another says when they are back. What is
+shut is not saved: the damage records are (`disasters.damage`), and the lines and
+car parks read it from them after a load and at every rebuild. The metres of the
+stops a vehicle is passing right now are saved with it (`transport.runs` version 11). Drawn stations
+and platforms (#1346), ferries and airports take no damage yet, so they are
+never wrecked (#1831).
+
+## A line whose way is cut
+
+A line whose vehicles cannot get from one stop to the next is suspended, and
+runs again by itself when the way is open. When its own way goes over a road or
+track closed by a disaster's damage (`CutWay`: the shortest way over everything
+built uses one; damage elsewhere in the city does not count) the notice says that
+it waits for the repair, and where it
+can, offers to **split it in two** (#1816; also a button on the line's card,
+and `bus split <line>`; `SplitBusLineCommand`):
+
+- `LineSplit.TryPlan` (pure) finds the longest first part from the first stop
+  and the longest second part to the last one that each have a depot whose
+  vehicles reach every stop and get back: the line's own depot first, then up
+  to eleven more of its kind the town may use, in use and with room, nearest
+  the line first. Each part has two stops or more; stops between two cuts are
+  left out for now. No depot for a part: no split, the line stays suspended.
+- Where another of those depots, with room for all its vehicles, reaches every
+  stop (only the way to its own depot is cut), nothing is split: the notice and
+  the button offer to run the whole line from that depot
+  (`LineSplit.WholeFrom`), and it goes back to its own the morning after the way
+  is open and there is room.
+- A line of fewer than four stops cannot be split, and is told so.
+- The first part keeps the number; the second is a new line with the same
+  vehicles, operator, timetable, fares, name and colour, and the way out of
+  the map if the line had one. Both run there and back. The vehicles are shared
+  by the number of stops, at least one each and as many as its depot has room
+  for; a concession's contract is shared alike.
+- Each morning `TransportEditor.JoinSplitLines` looks whether the whole line's
+  way is open again and its depot not wrecked, and makes it one line again, as
+  it was, with all the vehicles it had, up to the room in its depot; when the
+  player gave a part more or fewer, with those of both. If the player changed
+  the stops of a part or closed one meanwhile, the two stay lines of their own.
+- Saved in `transport.split-lines`. A state line is the national operator's
+  and is not split by the town.
 
 ## Where a bus stop may go
 
@@ -2140,8 +2201,10 @@ like everyone else (capacity, dwell, crowding, the line's statistics); those
 who do not fit are not carried and do not wait for the next one. Each pays
 a ticket by distance (`OutsideLinks.FareCents`: coaches €2 + 6 c/km,
 commuter €1.50 + 8 c/km, intercity €3 + 9 c/km, high-speed €5 + 13 c/km),
-booked like other fares under the line's operator terms. Totals in
-`BusStats.OutsideIn`, `OutsideOut`, `OutsideTurnedAway` (`bus stats` in the
+booked like other fares under the line's operator terms. They come with the
+vehicle, so they are on its clock: each pays for as many people as the vehicle
+stands for, as its kilometres and hours do (#1782, "Two clocks" below). Totals,
+in real people, in `BusStats.OutsideIn`, `OutsideOut`, `OutsideTurnedAway` (`bus stats` in the
 console); saved in `transport.runs` version 3, and the groups on board are
 saved as riders. All in whole numbers from the vehicle, the hour and the
 place in the round, so runs replay the same.
@@ -2163,6 +2226,29 @@ the trains; a line passing through the map (in by one edge, out by
 another); freight trains that run to the economy's summed capacity (they run on
 the track since #207, see "Freight trains", but to a fixed headway); outside demand scaled by the size of the city and the far
 town.
+
+### Two clocks (issue #1782)
+
+Vehicles, planes and ships move on the movement clock, in real seconds; wages,
+upkeep and people's trips follow the calendar, which runs 24 times faster at a day
+an hour and 720 times at the default month an hour (`TransitSampling.Factor`). Money
+comes out right only when both sides are on one clock. One rule does it
+(`TransitSampling.Real`, `CarriedVehicles` for places and fares aboard):
+
+- **What moves on the movement clock** stands for that many real ones, so what it
+  earns and what it costs are booked that many times: a line's kilometres, hours and
+  passengers to and from beyond the map, a plane's landing, a ship's call, a shared
+  bike's day.
+- **What is already counted on the calendar** pays once: a trip with its weight (a
+  car on a shuttle, a shared bike's rider, a car parked), a shipment's tonnes.
+
+Never both for the same thing. `ServiceClocksTests` holds the rules in `Core` to it: a
+calendar month earns and costs the same at every pace they are given. That the
+systems of `Simulation` give them the game's pace has no test: a landing, a light
+aircraft or a ship's call booked without one does not compile, but
+`BikeShareFleet.TimeScale` and `AirTraffic.StandsFor` are 1 until their system sets
+them each tick. Cargo ships reckon their calls from their own pace
+(`SeaFreightFleet.CallsOf`).
 
 ## High-speed lines and stations (issue #209)
 
@@ -4046,11 +4132,14 @@ nothing places yet.
   each started minute), and the better of bike and scooter. It weighs the walk
   double, the ride as cycling (in the weather) and the fare at the value of
   time, with `shared_bias`.
-- A trip that chooses one **takes** as many vehicles as it stands for
-  (sampled trips), keeps a dock at the far end for each bike, and the vehicles
-  arrive there when the ride ends, so stations empty and fill with use.
-  When fewer vehicles or docks are left than the trip stands for (those
-  before took them), as many ride as there are, paying a fare each, and the
+- A trip that chooses one **takes** vehicles for the riders it stands for. Trips
+  are the calendar's and bikes ride on the movement clock, so a bike serves
+  as many riders as the calendar runs faster (24 at a day an hour, 720 at a month
+  an hour; `CarriedVehicles.Places`, those who make up no bike yet counted for
+  the next, #1782), each paying a fare. A dock at the far end is kept for each
+  bike, and it arrives there when the ride ends, so stations empty and fill with use.
+  When fewer vehicles or docks are left than the riders need (those
+  before took them), as many ride as they carry, and the
   rest choose again as a trip of their own with the stations as they are
   now (its trip id tagged `TripSampling.SplitBit`, so it counts in the
   statistics by its weight but the household's commute only once); with none left, the whole trip chooses again without a shared one
@@ -4062,7 +4151,11 @@ nothing places yet.
 - **Money**: a `municipal` operator (Lisbon's GIRA) puts the fares under
   transit fares and pays `vehicle_per_day` a vehicle and
   `rebalance_per_vehicle` a move under transit operations; any other operator
-  is private and keeps both (`BikeShareStats` still counts them).
+  is private and keeps both (`BikeShareStats` still counts them). Both costs are
+  in calendar time: €1.50 a vehicle a calendar day, and a vans' round of the movement
+  clock for as many of the calendar's (#1782). When the pace changes, and once for a
+  save from before #1782, rides under way end and every station goes back to its target
+  free, so no vehicle moved at one pace is charged at another's.
 - A dock removed hands its bikes to the nearest station with room; rides
   heading to it end at the nearest with room.
 - **Routing hook** (issue #181): `BikeShareFleet.TryPickUp` and `TryDropOff`
@@ -4361,9 +4454,9 @@ On a line that leaves the map, riders to and from beyond it count first, as many
 as its vehicles carry over the timetable, each at the ticket beyond the map
 ("Lines beyond the map" above); riders in town pay what is left of the costs
 (#1650). They pay with free travel in town too, so there the figure shows only
-when they cover the costs alone. The accounts still book one fare for
-each simulated rider from beyond the map, whatever the pace (#1581), so such a
-line earns less than the figure takes it to.
+when they cover the costs alone. The accounts book their fares for as many
+people as each vehicle stands for (#1782), so such a line earns what the figure
+takes it to at every pace.
 
 All these figures are in real riders at every pace (#1627). Every real trip
 pays its fare and the costs are those of the calendar, so costs over a fare
@@ -4513,7 +4606,8 @@ headway give its punctuality, its riders against the town's its share. A
 private company, played or not, buys vehicles only out of its cash ("The
 company cannot afford it."), and one insolvent (four months overdrawn, or
 past its debt limit) hands its lines and vehicles to the town's own
-company. The town's own company's books mirror the town's budget.
+company and takes no line for three years (issue #1786); after that it asks
+10 % more per kilometre for each time it failed. The town's own company's books mirror the town's budget.
 
 **A concession's contract** (issue #1412, `Commands/LineContracts.cs`).
 While a player runs a private company, each line it operates under a
@@ -4579,7 +4673,11 @@ haulier's vehicles are at the seller's door, so a busy fleet delays it:
   door off the lane. A haulier still books one of its vans for the job.
 - **Bays** come from what a firm does and its floor area: producers a dock
   per 2 000 m² (at least one), shops a yard per 2 500 m² (smaller shops unload
-  at the kerb), offices and services the kerb. External links have 8 docks.
+  at the kerb), offices and services the kerb. Where a road leaves the
+  map every vehicle has a dock at once (#2119): they are those of all the firms
+  beyond the map, so nobody queues there and the road is what limits the trade.
+  Freight yards, ports and airports have their own gates; one whose number is
+  not known has 8 docks (`TrafficFreightCarrier.LinkDocks`).
 - **Handling time**: a few minutes to pull in and do the paperwork (3 for a
   van, 6 for a rigid lorry, 10 for an articulated one), then the goods at the
   bay's rate: about 100 kg a minute by hand trolley at the kerb, 400 with a
@@ -5213,7 +5311,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   Its card has all the goods and how many trains it is drawn for. How many is set
   when it is loaded empty and is saved with the train, so a change of pace leaves a loaded
   one as it is. Trains of old yards do the same, and one given another locomotive or
-  wagon still stands for as many while it has their goods. Rolling roads and ships do not.
+  wagon still stands for as many while it has their goods. Ships do not; a rolling road's
+  places each take several lorries instead (see "Rolling roads").
 - **Lorries that stand for several** (issue #1694): where the calendar runs faster
   than the traffic, a lorry between a yard and a firm is drawn for up to as many
   real ones (`TrafficFreightCarrier.Pace`; 720 at a month an hour) and carries what
@@ -5222,8 +5321,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   other in calendar time (`Deliveries.HandlingSeconds` with the pace), so a gate
   handles the same tonnes a calendar day at every pace. The goods one buyer has more of the
   same off one train share its lorries and arrive with them (`TrafficEconomy.Supply.cs`,
-  saved in `freight.supply`). Lorries straight by road, to a port or to an airport
-  stand for themselves.
+  saved in `freight.supply`). Of the lorries straight by road and of those to and from a
+  port or an airport some are drawn for the others (docs/ECONOMY.md, "The days on the way").
   Trains load first come first served up to what they carry (960 t for the
   container train, the wagons' payload for a yard's own); what does not fit is split
   and the rest waits for the next train (the shipment arrives in one more
@@ -5516,9 +5615,10 @@ it is: a terminal holds as many trains as it has loading tracks that take one.
   claims nothing for its way back until it has a track to come to.
 - **A loading place beside a through track** (`FreightQueries.KeepsLineWaiting`):
   where both ends of the track lead on and no other way joins them, the other trains
-  wait while one is loaded there. The tool warns while such a place is drawn and the
-  terminal's card says so. A train there is worked at any hour and leaves as soon as
-  it is worked.
+  wait while one is loaded there. The tool warns while such a place is drawn, beside
+  any other warning such as wires over a crane (`LoadingPlacePlan.Warnings`), and the
+  terminal's card has an amber mark that says so under the pointer. A train there
+  is worked at any hour and leaves as soon as it is worked.
 - Parcel trains stop at their platform, and a converted yard whose own tracks no
   train reaches (`LegacyAccess`) works as the old yard did.
 
@@ -5720,6 +5820,55 @@ or store that has the mark, and of each rack and tank but those for food
 where there is free ground near it (`FreightQueries.TryTower`; no part, nothing
 keeps its ground free). Buffer stops are the railway's.
 
+**The ground** (`TerminalGroundView`, #2068). Under each part lies a surface by
+what stands on it (`TerminalPaving`): concrete under containers, trailers,
+lorries, tanks and buildings, asphalt under cars, gravel under logs and bulk.
+`TerminalGround` works out the pieces and `TerminalWays` the lorries' way; both
+are plain code in `Core/Freight`, fed by `FreightQueries.PavingOf`. It is a
+picture only: no rule, price or save knows of it, lorries are not driven along
+the way, and rain runs off it as off grass.
+
+- It is laid by the surface layer's `SurfaceMesher` in the roads' own materials
+  ([SURFACES.md](SURFACES.md)), cut to follow the ground. Places on the ground lie
+  on it; a place beside a track lies at the track's height, where its machines
+  stand, with an edge down to the ground where that is lower. The models are
+  lifted by the same 5 cm, and so is a lorry that is loaded beside the road where
+  that is on the paving of a gate or dock or before it (`LiftAt`; the only lorries
+  of the traffic that leave the road there).
+- Nothing is in one plane with anything else: pieces over one another get a level
+  each (1.3 cm), and all lie 5 to 15 cm up, under the paving of roads and the
+  ballast of tracks at 25 cm. So a rolling road's track and ramp show on top of
+  their surface; the ground behind its track is paved too where it is free.
+- The gate, and the lorry docks by a road, are paved up to that road.
+- The way is 6 m wide and goes from the gate to each loading place and to the
+  stores lorries stand on (container stacks, car, trailer and lorry parks); to a
+  dock from its back, which may be the shed right behind it. It
+  keeps off buildings and their plots, services, placed things, other terminals,
+  roads, bridges, water and slopes over 12 %, and goes on from a place or way it
+  has reached. It goes round tracks, or straight over the terminal's own where
+  that saves more than 60 m a track: square to them, level 2 cm under the top of
+  the rails with a ramp on each side, and off switches, buffer stops, humps,
+  sorting tracks, live rails and running lines. Of several tracks close together
+  it crosses all in one line.
+- **Where no clear way exists, none is drawn**: at a place shut in by tracks or
+  buildings, without a gate, with no room behind the gate, or in a terminal so
+  large (over about 90 hectares with its surroundings) that it would take too long
+  to look. The places keep their surfaces.
+- It is worked out when a terminal changes, when the ground under it moves, and at
+  most every 5 seconds when something else was built in the city, one terminal at a
+  time, and only when what stands round the terminal is not as it was. What stands
+  there and a copy of the ground (`GroundSnapshot`) are taken on the main thread,
+  the copy in steps of 1.5 ms a frame; the pieces, the way and their triangles are
+  worked out on a worker (`LatestJob`), and the mesh is made when they are ready.
+  The old one stays until then. A result whose terminal changed meanwhile is
+  dropped and worked out again, and closing the city ends the work. What stands in
+  the city is read once for all terminals of a round (`PavingObstacles`). Water that
+  rises or falls in the game is compared every 5 seconds while it does, and only a
+  terminal with other places wet is worked out again.
+- Each terminal is one mesh, not drawn when it is under 1 % of the screen's height.
+  No wild tree is drawn on a way; the wood itself stays. The trees are told once,
+  when all terminals are done, and only if a way changed.
+
 **Removing.** Each part goes by hand (`RemoveLoadingPlaceCommand`,
 `RemoveFreightStorageCommand`, `RemoveTerminalPartCommand`) or with the area
 bulldozer ([ROADS.md](ROADS.md), "Clearing an area"), which can be undone.
@@ -5782,7 +5931,9 @@ staff's wages as the recurring cost `transport.ports`, paid from the
 transport budget (`PortBudget.MonthlyCents`). Each cargo ship's call
 pays harbour dues (`SeaFreightFleet.Called`, `PortBudget.CargoCallDues`:
 1 000 € a call and 0.80 € a tonne lifted off or on), the budget line
-`tariff:harbour_dues`. Ferry fares already go through the transit fares
+`tariff:harbour_dues`. The dues for the call are for the real ships the drawn one
+stands for (`SeaFreightFleet.CallsOf`, #1782); the tonnes are real
+shipments and pay once. Ferry fares already go through the transit fares
 (`FerrySystem.ChargeFare`, `fee:transit_fares`, "Ferries" below), and
 cruise passengers pay their fee per head (`fee:cruise-passengers`).
 
@@ -6262,12 +6413,31 @@ go by container ship, in the same shipment model as the freight trains
   1.3 times the straight line; 5 km when nothing says, `TrafficFreightCarrier.SeaMetres`
   for the shipping lanes' own lengths); then the port. New services start
   their ships spread over the round, so they come in one after another.
+- **At faster paces** (issue #1694; `SeaFreightFleet.Pace`, the calendar days
+  in an hour of play: 7, 30 or 90) the time beyond the map and alongside goes
+  by the calendar: it is divided by the pace. The voyage in the map is sailed
+  as it is seen, so it takes more calendar days; they come off the time beyond
+  the map, down to 35 hours of the calendar. So a round takes as many calendar
+  days as at a day an hour (`SeaFreight.RoundSecondsAt`). The ships of a service
+  come in at even times, whatever held one up: a ship back from the far port
+  takes the next time no other has. Where the voyage in the map is too long for
+  such a round, a ship carries as many shiploads as are due, rounded up
+  (`SeaFreight.ShiploadsAt`), and its call pays for as many real calls as the
+  round is longer, to the nearest (`SeaFreight.CallsAt`), so a calendar month
+  pays the same dues at every pace. The voyage is reckoned at service speed
+  (26 km/h) until a ship's boat has sailed it, then at the speed limits on its
+  way where they make it longer, as on rivers and canals
+  (`SeaService.SailedSeconds`). When the pace changes the ships beyond the map
+  spread again, and what is left of a ship's time alongside changes with it;
+  back at a day an hour they keep their order and, by the calendar, the time
+  between them, or all a little less of it where the last would be away for
+  longer than a ship ever is. Goods just lifted off keep the time they had.
 - **Port handling**: a ship finding every berth taken waits at anchor
   (first come first served; the time is counted). As a boat (#955) it learns
   this 2 km before the quay (`SeaFreightBoats.DecideMetres`): with a berth
-  free it holds it and sails on to it (`ShipPhase.Approach`; berths side by
-  side, 35 m apart), coming alongside when it gets there; without, it stops
-  at its place at anchor on its way in (the first 400 m short of the quay,
+  free it holds it and sails on to it (`ShipPhase.Approach`; its berth is
+  one of the port's, side by side), coming alongside when it gets there;
+  without, it stops at its place at anchor on its way in (the first 400 m short of the quay,
   each next 200 m further out), and when a berth frees it weighs anchor and
   sails to it. Alongside it takes 30
   minutes to moor, unloads the goods for the port (they come off when the
@@ -6287,14 +6457,31 @@ go by container ship, in the same shipment model as the freight trains
   at once, never lost.
 - **No service** (no port deep enough, no sea link with freight): the
   shipment arrives after the sea estimate, as before.
-- **Saved** in `freight.sea` (version 3, after `transport.runs`): the
+- **Saved** in `freight.sea` (version 4, after `transport.runs`): the
   services, each ship's phase and when it began and ends, its boat and its
-  berth or place at anchor (#955), the totals, and the goods (waiting, aboard, unloaded, on lorries to a port). A save without it
+  berth or place at anchor (#955), the totals, the goods (waiting, aboard, unloaded, on lorries to a port), the pace its times are at and the seconds its boats need in the map. A save without it
   starts the ships from the next sea shipment.
 
 `transit freight` adds the cargo ships' line: services, ships at sea,
 alongside and at anchor, shipments by sea, port calls and tonnes lifted off
 and on, tonnes waiting, waits at anchor.
+
+**Alongside** (issue #2127, `Core/Shipping/BerthCourse.cs`): a ship lies
+parallel to the quay on its water side, its hull 1.5 m off the front edge,
+the middle of it at its berth (`ShipPlace`; the port's berths share the
+quay's length evenly). Its course as a boat still ends at the middle of the
+quay, so its times, goods and dues are what they were; over the last lengths
+of it the ship is drawn on another way instead: it turns on the water until
+it is parallel to the quay and goes sideways to its place, as with tugs, and
+the same backwards when it leaves. The way is the first of these whose hull
+touches neither the quay, another berth's place nor land: a curve; a straight
+way on which tugs turn it; out of a basin too narrow to turn in, stern first
+until there is room. Where none is clear it takes the one that is most so.
+At a quay shorter than the ship it lies up to 12 m further out where its ends
+would touch the shore. Nothing of this is saved: it follows from the course,
+the quay and the water, so the ships of an older save lie right at once. A
+port with no quay placed (at a sea link) has no such place. Cruise ships and
+tankers go the same way to theirs (`ShipCourses` in the views).
 
 **The ships are boats** (issue #955, `Core/Transit/SeaFreightBoats.cs`):
 each ship in the map is a container feeder of `BoatTraffic` (owner
@@ -7031,8 +7218,10 @@ replay spills the same.
 - **Tankers drawn at sea** (`TankerShipView`): the trade keeps its last
   64 port calls (jetty, class, when; `TankerTrade.Calls`, saved). Each
   call's ship is drawn with its class's model coming in straight off the
-  jetty's front over its last 6 km, alongside at the head of the trestle
-  while it pumps, and going out again (`TankerTrade.ShipAt`). The calls
+  jetty's front over its last 6 km, turning on the water to lie alongside at
+  the head of the trestle while it pumps, its hull 1.5 m off it (see
+  "Alongside" under "Cargo ships"), and going out again
+  (`TankerTrade.ShipAt`). The calls
   come from the shiploads the trade books, not from the sea lanes'
   services, so tankers do not use the container feeder's routes or
   anchorage.
@@ -7756,6 +7945,33 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   booked there and drives from the gate to the firm. Each load counts once in its
   shipment. When the line goes, lorries on it are left behind and their loads
   still delivered.
+- **Lorries that share a place** (issue #1694). Where the calendar runs faster than
+  the trains, one drawn train comes for the many real ones of those days, so one place
+  on it takes as many real lorries as there are days in an hour of play
+  (`TrafficFreightCarrier.RoadPace`: 7, 30 or 90; at a day an hour each has its own, as
+  ever). A lorry looks for one booked before it with the same good from the same sender to
+  the same receiver, of the same kind (`CarShuttleJourneys.PlaceToShare`), still driving to
+  the terminal or queueing there, and asks for a place of its own only when there is none
+  (`CarShuttles.QuoteWith`). Full lanes do not stop it, and only the lorries ahead of
+  that place are ahead of it; one whose drive to the terminal is longer than the wait for the
+  train does not join. It still weighs the train against the road as one real lorry. Places,
+  booths and lanes count drawn lorries. Each real lorry's load stays apart
+  (`ShuttleJourney.Loads`) and is delivered once, at its own turn: the lorries of a place
+  are loaded and unloaded one after another at the firm's bays, side by side where it
+  has several, and beyond the map all at once, as straight by road
+  (`CarShuttleJourneys.HandledAfter`). So the first does not wait for the last.
+- **On the streets** the drawn lorry stands for those it has when it sets off: one
+  on its way to the terminal, all of them on the way from it. Those that join one
+  that has set off are added to the lorries not drawn (`RoadSampling`), which the next one
+  drawn stands for.
+- **On the cards** the terminal's queue and trains count drawn lorries; the real ones and
+  the tonnes in all of them are on mouse-over where there are more
+  (`RollingRoadFacts.DrawnFor`, `CarShuttleJourneys.Real`). A lorry's own card and the placards
+  for dangerous goods have the load of the one drawn (`ShuttleJourney.OwnKg`).
+- **Days on the way**: the quote's time and the bays' is what the buyer orders ahead
+  for ([ECONOMY.md](ECONOMY.md), "The days on the way").
+- **Left behind**, a lorry's loads are delivered at once at a day an hour. At a faster
+  pace they take as long as the whole way would by road, since there may be up to 90 lorries of them.
 - **Money**: the railway keeps the fare. It only weighs in the choice
   (`rolling_road.fare`, #1581), so no line and no budget gets it. The city pays the
   ramp's, the waiting area's and the gate's upkeep and staff.
@@ -7764,9 +7980,12 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
 - **Drawn**: each wagon with the lorry on it, and lorries on the waiting area's
   bays as the queue fills it. The ramp lies on the last 30 m of its track, in
   line with it, and the train stands with its last wagon at the ramp's foot
-  (#1695); there is no buffer stop. The strip beside the track is the lorries' way
-  to it; lorries are not drawn driving over it.
-- **Saves**: in the car shuttles' section and the trains' own, both unchanged.
+  (#1695); there is no buffer stop. A train comes in locomotive first. Once it
+  stands, its locomotive has run round and is at the end away from the ramp
+  (`BusService.TurnedAtRamp`, #2069), so the lorries drive straight onto the
+  wagons and the train leaves forwards. The strip beside the track is the
+  lorries' way to it; lorries are not drawn driving over it.
+- **Saves**: in the car shuttles' section and the trains' own.
 
 ## Car shuttles
 
@@ -7820,6 +8039,10 @@ the terminal, arriving after the drive there, and pays the fare (EUR 30 a
 car, 150 a coach, 120 a lorry, people included) to the line
 (`BusService.ChargeFare`, the line's operator's terms). Since #1197's
 terminals its trip reports back when it arrives (below), not at once.
+
+Lorries share places as on a rolling road where the calendar is fast
+(issue #1694, "Rolling roads" above): the same sender and the same receiver.
+Each real lorry pays its fare. Cars and coaches do not share.
 
 **Saves and multiplayer.** The queues, the vehicles on each train's carriers
 and the totals are saved (`transport.car_shuttles`, [SAVES.md](SAVES.md));

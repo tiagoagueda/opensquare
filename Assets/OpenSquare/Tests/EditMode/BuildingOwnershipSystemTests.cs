@@ -3,6 +3,7 @@ using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Zoning;
@@ -241,6 +242,86 @@ namespace OpenSquare.Tests
             Assert.That(rich.CashCents - before, Is.EqualTo(price - owed));
             Assert.That(rich.Tenure, Is.EqualTo(HomeTenure.Tenant));
             Assert.That(rich.MortgageCents, Is.EqualTo(0));
+        }
+
+        // ---------- Property tax on homes (issue #1781) ----------
+
+        /// <summary>
+        /// A block of 12 flats, one owned by the household in it and one let, and a social block with a tenant,
+        /// through a month of the economy with the real directory and owners. Returns what the budget
+        /// received, and what the owning household, the tenant and the block's owner paid. With
+        /// <paramref name="loadedOnTheLastTick"/> the market is the stand-in a load leaves when the month closes.
+        /// </summary>
+        (long budget, long owner, long tenant, long block) AMonthOfHomeTax(int rateBp, HomeTaxPayer payer, bool loadedOnTheLastTick = false)
+        {
+            World w = NewWorld();
+            EntityManager em = w.EntityManager;
+            CityMarkets.Reset();
+            Entity block = Block(em, new float2(0f, 0f), 12);
+            em.AddComponentData(block, new BuildingOwner { Kind = OwnerKind.OwnerOccupiers });
+            Entity social = Block(em, new float2(100f, 0f), 12);
+            em.AddComponentData(social, new BuildingOwner { Kind = OwnerKind.Municipality });
+            SocialHousingOps.Add(em, HomeIds.ForBuilding(PersistentIds.Of(em, social)));
+            ZonedHousingMarket market = HousingMarketSystem.Install(em);
+            market.Refresh(force: true);
+
+            const long cash = 1_000_000_00;
+            Entity Resident(uint id, Entity building, HomeTenure tenure)
+            {
+                Assert.That(market.TryMoveInto(HomeIds.ForBuilding(PersistentIds.Of(em, building)), out HomeOffer home), Is.True);
+                Entity e = em.CreateEntity(typeof(Household));
+                em.SetComponentData(e, new Household { Id = id, HomeId = home.HomeId, HomeBuilding = building, HomePosition = home.Position, Tenure = tenure, CashCents = cash });
+                em.AddBuffer<Person>(e).Add(new Person { Id = id, JobId = -1, Activity = Activity.Retired });
+                return e;
+            }
+
+            Entity owner = Resident(1, block, HomeTenure.Owner);
+            Entity tenant = Resident(2, block, HomeTenure.Tenant);
+            Entity socialTenant = Resident(3, social, HomeTenure.Tenant);
+
+            var rules = new FixedFiscalRules { FeeList = new List<FeeRule>() };
+            rules.TaxList = new List<TaxRate>
+            {
+                new TaxRate { Id = "homes", Base = TaxBase.Property, Scope = PropertyScope.Homes, RateBp = rateBp, MaxRateBp = 1_000, MunicipalShareBp = 10_000, RentedHomePayer = payer },
+            };
+            var services = new EconomyServices { Households = new HouseholdDirectory(w), Sites = new VirtualSites(), HomeOwners = new HomeOwnersLedger(em) };
+            var economy = new EconomyWorld(new GoodsCatalog(), rules, services, 3, GameCalendar.ToMilliseconds(2026, 1, 1));
+            for (int h = 1; h <= 24 * 32; h++)
+            {
+                if (loadedOnTheLastTick && h == 24 * 31) CityMarkets.Housing = new StubHousingMarket();
+                economy.Step(GameCalendar.ToMilliseconds(2026, 1, 1) + h * EconomyMath.MsPerHour);
+            }
+
+            Assert.That(economy.Budget.History.Count, Is.EqualTo(1));
+
+            Assert.That(em.GetComponentData<Household>(socialTenant).CashCents, Is.EqualTo(cash), "the municipality's homes pay none");
+            Assert.That(em.GetComponentData<BuildingOwner>(social).BalanceCents, Is.EqualTo(0));
+            economy.Budget.History[economy.Budget.History.Count - 1].Income.TryGetValue("tax:homes", out long received);
+            return (received, cash - em.GetComponentData<Household>(owner).CashCents, cash - em.GetComponentData<Household>(tenant).CashCents, -em.GetComponentData<BuildingOwner>(block).BalanceCents);
+        }
+
+        [Test]
+        public void HomesPayPropertyTaxFromTheHouseholdOrTheOwner()
+        {
+            (long budget, long owner, long tenant, long block) = AMonthOfHomeTax(40, HomeTaxPayer.Owner);
+            Assert.That(owner, Is.GreaterThan(0), "a household pays on the home it owns");
+            Assert.That(tenant, Is.EqualTo(0), "the owner bears it on a rented home by default");
+            Assert.That(block, Is.EqualTo(11 * owner), "the let flat and ten empty ones");
+            Assert.That(budget, Is.EqualTo(owner + block));
+
+            Assert.That(AMonthOfHomeTax(80, HomeTaxPayer.Owner).budget, Is.EqualTo(2 * budget).Within(24), "a higher rate brings in more");
+
+            (long _, long owner2, long tenant2, long block2) = AMonthOfHomeTax(40, HomeTaxPayer.Resident);
+            Assert.That(tenant2, Is.EqualTo(owner2));
+            Assert.That(block2, Is.EqualTo(10 * owner2), "only the empty ones");
+        }
+
+        [Test]
+        public void AGameLoadedOnTheLastTickOfAMonthChargesTheSame()
+        {
+            (long budget, long owner, long tenant, long block) played = AMonthOfHomeTax(40, HomeTaxPayer.Shared);
+            Assert.That(played.budget, Is.GreaterThan(0));
+            Assert.That(AMonthOfHomeTax(40, HomeTaxPayer.Shared, loadedOnTheLastTick: true), Is.EqualTo(played));
         }
 
         [Test]

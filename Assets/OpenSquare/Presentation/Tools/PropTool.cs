@@ -972,6 +972,41 @@ namespace OpenSquare.Presentation.Tools
             if (LineNote(m_LineCents) is string moved) m_CopyNote = m_CopyNote == null ? moved : m_CopyNote + "\n" + moved;
         }
 
+        string m_CopyWoodLocked;
+        int m_CopyWoodKey;
+        float m_CopyWoodMoved;
+        bool m_CopyWoodAsked;
+
+        /// <summary>
+        /// Whether the roads and utility facilities of the copy or blueprint held take a wood the state has to permit first
+        /// (#1823). Each road is planned for it, so only once the pointer has rested. A station preset's own quote says it.
+        /// </summary>
+        void RefreshCopyWood()
+        {
+            const float Rest = 0.2f;
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            if (Held == null || (Held.Roads.Count == 0 && Held.Facilities.Count == 0) || PresetPlacement.IsPreset(HeldBlueprint?.Blueprint) ||
+                world == null || !world.IsCreated)
+            {
+                m_CopyWoodLocked = null;
+                m_CopyWoodKey = 0;
+                return;
+            }
+
+            int key = System.HashCode.Combine(Held, Hover, Held.Turned, Held.Mirrored, RoadTool.WoodsVersion());
+            if (key != m_CopyWoodKey)
+            {
+                m_CopyWoodKey = key;
+                m_CopyWoodMoved = Time.unscaledTime;
+                m_CopyWoodAsked = false;
+                m_CopyWoodLocked = null;
+            }
+
+            if (m_CopyWoodAsked || Time.unscaledTime - m_CopyWoodMoved < Rest) return;
+            m_CopyWoodAsked = true;
+            m_CopyWoodLocked = CopyPieces.Paste(Held, Hover)?.PermitRefusal(world.EntityManager, OpenSquare.Core.Politics.GovernanceSession.LocalPlayer);
+        }
+
         /// <summary>Whether the point at this index of the ghost would be left out.</summary>
         bool IsSkipped(int i) => m_Refused != null && i < m_Refused.Length && m_Refused[i] != null;
 
@@ -1055,7 +1090,9 @@ namespace OpenSquare.Presentation.Tools
             {
                 // What its buildings meet below ground, before the click (#1688); a station preset's price joins it as it is drawn.
                 RefreshCopySiting();
-                if (m_CopyNote != null || m_CopyRefusal != null) CostPreview.Show(new CostQuote { Note = m_CopyNote, Refusal = m_CopyRefusal }, Time.frameCount);
+                RefreshCopyWood();
+                string stopped = m_CopyRefusal ?? (m_CopyWoodLocked != null ? Translations.T(m_CopyWoodLocked) : null);
+                if (m_CopyNote != null || stopped != null) CostPreview.Show(new CostQuote { Note = m_CopyNote, Refusal = stopped }, Time.frameCount);
             }
             else if (CurrentMode == Mode.Remove && RemovalRefusal() is string refused)
             {
@@ -1363,8 +1400,10 @@ namespace OpenSquare.Presentation.Tools
                     if (world == null || !world.IsCreated) return;
                     OpenSquare.Core.Blueprints.Blueprint preset = HeldBlueprint.Blueprint;
                     OpenSquare.Core.Transit.PresetPose pose = PresetPlacement.Pose(world.EntityManager, preset, Hover, Held.Turned, Held.Mirrored);
+                    ViewTone tone = ViewTone.Mark;
                     if (PresetPlacement.TryQuote(world.EntityManager, HeldBlueprint, pose, out CostQuote quote)) // #1537
                     {
+                        if (quote.Refusal != null) tone = ViewTone.Invalid;
                         // The lines its own buildings move are part of its price (#1688).
                         if (quote.Refusal == null) quote.CostCents += m_LineCents;
                         if (m_CopyNote != null) quote.Note = string.IsNullOrEmpty(quote.Note) ? m_CopyNote : quote.Note + "\n" + m_CopyNote;
@@ -1384,7 +1423,7 @@ namespace OpenSquare.Presentation.Tools
                     }
 
                     m_Ring.ToMesh(m_RingMesh);
-                    Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
+                    Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(tone)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
                     return;
                 }
 
@@ -1434,7 +1473,7 @@ namespace OpenSquare.Presentation.Tools
                     }
 
                     m_Ring.ToMesh(m_RingMesh);
-                    Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
+                    Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(m_CopyWoodLocked != null ? ViewTone.Invalid : ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
                 }
 
                 return;

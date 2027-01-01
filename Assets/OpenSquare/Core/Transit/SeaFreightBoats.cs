@@ -138,6 +138,20 @@ namespace OpenSquare.Core.Transit
             return boat.Id;
         }
 
+        /// <summary>Seconds a boat needs for the whole of its course, at its service speed or the speed limit of each piece of it.</summary>
+        public static int SailSeconds(Boat boat)
+        {
+            if (boat == null) return 0;
+            double seconds = 0;
+            for (int i = 1; i < boat.Path.Count; i++)
+            {
+                float limit = boat.Limits.Count == 0 ? float.PositiveInfinity : boat.Limits[Math.Min(boat.Limits.Count, i) - 1];
+                seconds += Vector2.Distance(boat.Path[i - 1], boat.Path[i]) / Math.Max(0.1, Math.Min(boat.Type.SpeedMs, limit));
+            }
+
+            return (int)Math.Min(int.MaxValue, Math.Ceiling(seconds));
+        }
+
         /// <summary>Sends a ship to berth <paramref name="slot"/>: on its way in, on along its course; from anywhere else, by the water network. False when there is no way.</summary>
         public bool ToBerth(Boat boat, in SeaService s, int slot)
         {

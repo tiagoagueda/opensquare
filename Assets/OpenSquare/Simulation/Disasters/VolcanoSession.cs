@@ -242,7 +242,7 @@ namespace OpenSquare.Simulation.Disasters
             UpdateAshRoads(em, map.NumberLayers.Get(VolcanicAsh.LayerName));
         }
 
-        /// <summary>The speed the ash takes on every road, from the ash at its middle; the revision moves when any changed.</summary>
+        /// <summary>The speed the ash takes on every road, from the ash where it lies deepest along it (#1818); the revision moves when any changed.</summary>
         static void UpdateAshRoads(EntityManager em, NumberLayer deposit)
         {
             s_AshRoadsDirty = false;
@@ -256,8 +256,7 @@ namespace OpenSquare.Simulation.Disasters
                 using Unity.Collections.NativeArray<Core.Roads.RoadSegment> segments = q.ToComponentDataArray<Core.Roads.RoadSegment>(Unity.Collections.Allocator.Temp);
                 for (int i = 0; i < entities.Length; i++)
                 {
-                    float3 mid = segments[i].Curve.Position(0.5f);
-                    int loss = VolcanicAsh.RoadSpeedLossPermille(deposit.Sample(mid.x, mid.z));
+                    int loss = AlongLength.OnSegment(em, entities[i], segments[i], (x, z) => VolcanicAsh.RoadSpeedLossPermille(deposit.Sample(x, z))).Strongest;
                     if (loss > 0) next[entities[i]] = (short)loss;
                 }
             }
@@ -432,12 +431,15 @@ namespace OpenSquare.Simulation.Disasters
             int hit = summary.Buildings + summary.Services;
             e.BuildingsBuried += hit;
             e.UnreportedBuried += hit;
+            summary.Toll.Add(NaturalCasualties.Lava(em, d.Id, (x, z) => lava.CellOf(x, z, out int i, out int j) && buried.Contains(j * LavaField.Size + i),
+                new float4(lava.OriginX + minI * LavaField.CellM, lava.OriginZ + minJ * LavaField.CellM,
+                    lava.OriginX + (maxI + 1) * LavaField.CellM, lava.OriginZ + (maxJ + 1) * LavaField.CellM), FloorDiv(now, GameCalendar.MsPerHour)).Toll); // #1817
             if (!summary.Toll.IsZero) scheduler.Report(d, summary.Toll, now);
             BlockRoads(em, lava, buried);
         }
 
         /// <summary>
-        /// Roads the lava buried (at their middle) are closed until it has set
+        /// Roads the lava buried (anywhere along them but in a tunnel or on a deck over it, #1818) are closed until it has set
         /// and cooled enough to be built over (<see cref="VolcanicAsh.LavaRoadClosedDays"/>,
         /// issue #580), whatever the damage model's repair says; in
         /// persistent-id order.
@@ -452,8 +454,8 @@ namespace OpenSquare.Simulation.Disasters
                 using Unity.Collections.NativeArray<PersistentId> ids = q.ToComponentDataArray<PersistentId>(Unity.Collections.Allocator.Temp);
                 for (int k = 0; k < entities.Length; k++)
                 {
-                    float3 mid = segments[k].Curve.Position(0.5f);
-                    if (lava.CellOf(mid.x, mid.z, out int i, out int j) && buried.Contains(j * LavaField.Size + i)) hit.Add((ids[k].Value, entities[k]));
+                    if (!AlongLength.OnSegment(em, entities[k], segments[k], (x, z) =>
+                        lava.CellOf(x, z, out int i, out int j) && buried.Contains(j * LavaField.Size + i) ? 1000 : 0, onGround: true).None) hit.Add((ids[k].Value, entities[k]));
                 }
             }
 
@@ -490,6 +492,7 @@ namespace OpenSquare.Simulation.Disasters
             deposit.Range(out _, out float deepest);
             if (deepest < VolcanicAsh.RoofDamageMm) return;
             int damaged = 0, collapsed = 0;
+            var levels = new Dictionary<(float x, float z), int>();
             DamageSummary summary = DisasterDamage.Where(em, (x, z) =>
             {
                 int level = VolcanicAsh.RoofDamage(deposit.Sample(x, z));
@@ -497,6 +500,7 @@ namespace OpenSquare.Simulation.Disasters
                 ulong key = ((ulong)math.asuint(x) << 32) | math.asuint(z);
                 if (e.AshHits.TryGetValue(key, out int had) && had >= level) return 0;
                 e.AshHits[key] = level;
+                levels[(x, z)] = level;
                 if (level >= 1000) collapsed++;
                 else damaged++;
                 return level;
@@ -504,6 +508,7 @@ namespace OpenSquare.Simulation.Disasters
             e.RoofsCollapsed += collapsed;
             e.RoofsDamaged += damaged;
             e.UnreportedRoofs += collapsed + damaged;
+            summary.Toll.Add(NaturalCasualties.Roofs(em, d.Id, levels, FloorDiv(now, GameCalendar.MsPerHour)).Toll); // #1817
             if (!summary.Toll.IsZero) scheduler.Report(d, summary.Toll, now);
         }
 
@@ -602,7 +607,7 @@ namespace OpenSquare.Simulation.Disasters
                     NotificationFeed.Post(ev.AtMs, NotificationArea.Environment, Importance.Info, Translations.T("Eruption over"),
                         // TRANSLATORS: A text in the volcano session. {0} is an area
                         Translations.T("The volcano has stopped erupting. Its lava covers {0} and will take weeks to cool; the ash is being cleared.",
-                            DisplayUnits.Area(e.Lava?.CoveredM2 ?? 0)), where);
+                            DisplayUnits.Area(e.Lava?.CoveredM2 ?? 0)) + NaturalCasualties.Sentence(d.Toll.Deaths, d.Toll.Injured), where);
                     break;
             }
         }

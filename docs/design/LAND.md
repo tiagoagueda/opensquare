@@ -249,20 +249,19 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   need; for business no jobs (the job seekers' share outweighs the firms')
   or no shops, offices, industrial or farm space; or that what is wanted
   is empty or being built; or that taxes hold it back. Taxes weigh on
-  demand (issue #828): each side's **tax pressure** (`TaxPressure`) is the
-  mean, over the taxes that fall on it, of the rate in force as a share of
-  the ruleset's own rate, which is taken as neutral (income, sales and
-  home property taxes on households; profit and business property taxes
-  on firms; a tax with no neutral rate is left out). At the neutral rate
-  nothing changes; no tax counts for more than twice its neutral rate: at
-  that rate or more the households that would move in, or the floor
-  area firms look for, are 20 % fewer, and with no tax 20 % more
-  (`DevelopmentDemand.TaxWeightPercent`, a default to tune). Taxes are
+  demand by what they raise (issues #828 and #1787, `TaxBurden`): each
+  tax counts for the part of a typical household's income (income tax all
+  of it, sales taxes 60 %, home property tax a home worth 60 months of
+  income) or of a typical firm's profit (profit tax all of it, business
+  property tax premises worth 24 months of profit) that it takes over the
+  ruleset's own rate, which is neutral. For each 1 % of income more, 4 %
+  fewer households would move in; for each 1 % of profit more, 3 % less
+  floor area is looked for and as many fewer firms are founded; lighter
+  taxes bring more, and there is no cap. The newcomers who really arrive
+  each month follow the same share. Taxes are
   named as the reason, before the others, when for the use in most demand
   they took away a tenth of what would be wanted and more than is still
-  wanted ("Held back by taxes"). A household's satisfaction and the
-  attraction of the city still do not count them. Not yet: taxes as a
-  term of the city's attraction, rates by district,
+  wanted ("Held back by taxes"). Not yet: rates by district,
   land value and rents deciding which plots pay best (M4), developers
   choosing what to build on a plot by its return (the building still comes
   from the zone's rules), and demand by district.
@@ -338,7 +337,8 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   renovation makes it as new at once. Below 300 it is **derelict**. A
   derelict building with nobody in it, or any below 100, is **abandoned**:
   its homes leave the housing market (households living there are evicted
-  with notice, as in a demolition) and its firm premises go. An abandoned
+  with notice, as in a demolition) and its firm premises go (the firm looks
+  for others, ECONOMY.md, "Lost premises"). An abandoned
   building keeps rotting until it is redeveloped, demolished, or brought
   back where the space is in demand (at least 500) on good land (1 % a
   month at best), with new premises. Worn and derelict homes are less
@@ -555,7 +555,9 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   enacted, paying besides the demolition the survey, recording and
   salvage, 300 € a m² of floor and at least 50 000 €
   (`HeritageDemolition.CostCents`, budget line
-  `property:heritage_demolition`). Other buildings come down as before.
+  `property:heritage_demolition`), and its private owner the building's
+  value as below. Other buildings come down at once, at the price in
+  "Demolition".
   God mode skips both votes; the scenario editor neither votes nor pays.
   What became of a proposal or a refusal is posted on the planning
   timeline. **Later:** a tool and inspector button for expropriation,
@@ -564,6 +566,25 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   court over the compensation, dams' and roads' land going through the
   same proposal, and "heavily altering" a protected building (a
   redevelopment the owner asks for) needing the same approval.
+- **Demolition** (issue #1792, decided 28 December 2026;
+  `Core/Zoning/DemolitionRules.cs`, `Commands/DemolitionCompensation.cs`).
+  In a game the city may pull down a finished private building without a
+  vote, but it pays the owner what the building and its plot are worth
+  (`LandSale.PriceCents`: expropriation's figures without the 5 000 € for
+  the procedure; budget line `property:demolition`). The owner really gets
+  it: owner-occupiers an equal share per home, each one's mortgage paid
+  off first (what the share does not cover is written off); the shares of
+  empty and let flats and a landlord's building go to the building's
+  account; a firm that owns its premises to the firm's cash. The city must
+  be able to afford it, and the price shows by the cursor before the click;
+  the area bulldozer adds up its buildings' and will not remove what the
+  city cannot pay for. **Free:** municipal and state buildings, empty ones
+  (no household and no firm), ruins, building sites, abandoned ones, god
+  mode and the scenario editor. The neighbours react
+  (`Core/Politics/DemolitionAnger.cs`): a local story against the mayor's
+  party within 300 m, heavier the more homes and jobs go, gone in 120
+  days; several on one day in one neighbourhood are one story. After a
+  vote (a protected building) there is no such story: the vote had its own.
 - **Home sales** (issue #275, `HomeSales`, `HomeSaleRules` and
   `PropertyTransferTax` in `Core/Zoning/BuildingOwnership.cs`,
   `HomeSalesOps` in `Simulation/Zoning/BuildingOwnershipSystem.cs`). The

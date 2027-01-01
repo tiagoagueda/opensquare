@@ -1,4 +1,6 @@
+using System;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Goals;
@@ -36,6 +38,18 @@ namespace OpenSquare.Tests
                     Modifiers = new[] { "island", "peça/ação:x" }, Cheats = Cheats.UnlimitedMoney,
                 },
             };
+        }
+
+        [Test]
+        public void ACodeCarriesTheMapsHazards()
+        {
+            ChallengeCode made = Full();
+            string usual = made.ToString();
+            Assert.That(ChallengeCode.Read(usual, out _).Hazards, Is.Empty, "the usual ones, as in codes made before #1819");
+            made.Hazards = "earthquakes";
+            Assert.That(ChallengeCode.Read(made.ToString(), out string error)?.Hazards, Is.EqualTo("earthquakes"), error);
+            made.Hazards = string.Empty;
+            Assert.That(made.ToString(), Is.EqualTo(usual));
         }
 
         [Test]
@@ -108,6 +122,102 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(ChallengeCode.Read(text.Substring(0, text.Length - 4), out _), Is.Null, "cut short");
+        }
+
+        // Every choice of the ground, by its field: one added later and left out of the code fails here (issue #1822).
+        [Test]
+        public void ACodeCarriesEveryFieldOfTheGround()
+        {
+            foreach (FieldInfo field in typeof(ProceduralSettings).GetFields(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (field.FieldType == typeof(MapLayout)) continue; // sides, as the others need it; "any" is tested below
+                ChallengeCode made = Full();
+                object ground = made.Ground;
+                object was = field.GetValue(ground);
+                object other = was switch
+                {
+                    uint seed => seed + 1u,
+                    int shape => shape - 1,
+                    float number => number + 1f / 16f,
+                    _ => Enum.GetValues(field.FieldType).Cast<object>().First(v => !v.Equals(was)),
+                };
+                field.SetValue(ground, other);
+                made.Ground = (ProceduralSettings)ground;
+                made.Setup.Seed = made.Ground.Seed;
+                ChallengeCode read = ChallengeCode.Read(made.ToString(), out string error);
+                Assert.That(read, Is.Not.Null, field.Name + ": " + error);
+                Assert.That(field.GetValue(read.Ground), Is.EqualTo(other), field.Name);
+            }
+        }
+
+        // The bytes of a code: base 32 after the prefix.
+        static int FormatOf(ChallengeCode code)
+        {
+            string letters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+            string text = code.ToString().Substring(ChallengeCode.Prefix.Length).Replace("-", string.Empty);
+            return (letters.IndexOf(text[0]) << 3) | (letters.IndexOf(text[1]) >> 2);
+        }
+
+        [Test]
+        public void OnlyAMapOfTheNewGeneratorIsRefusedByAnOlderGame()
+        {
+            // 0.1.0-rc.1 reads format 1 and says of a higher one that a newer version made it; it never looks at the generator.
+            ChallengeCode made = Full();
+            Assert.That(made.Ground.Shape, Is.EqualTo(ProceduralSettings.CurrentShape));
+            Assert.That(FormatOf(made), Is.EqualTo(2));
+            made.Ground.Shape = 3;
+            Assert.That(FormatOf(made), Is.EqualTo(1), "a released game's map is a code it reads");
+            Assert.That(ChallengeCode.Read(made.ToString(), out string error)?.Ground.Shape, Is.EqualTo(3), error);
+            Assert.That(FormatOf(new ChallengeCode { Setup = new GameSetup { Mode = GameMode.Scenario, ScenarioId = "core.scenarios/river-town" } }), Is.EqualTo(1));
+
+            made.Ground.Shape = ProceduralSettings.CurrentShape + 1;
+            Assert.That(ChallengeCode.Read(made.ToString(), out error), Is.Null, "a generator this game does not have");
+            Assert.That(error, Does.Contain("newer version"));
+        }
+
+        [Test]
+        public void ACodeOfTheFirstReleaseGivesItsGroundAndTheUsualHazards()
+        {
+            // Written by the code of 0.1.0-rc.1.
+            const string text = "OSQ-055002HG5RRJWC1DE9HJWCFFQTPXW68GCDQQ4S9EE1QQ4X3NCXGPRBVGEH6G0000002FPDVE000007G0CG068034001000108000007T8M080ET600000G8341SPRV3D5HP62TV55GR2WCSK5GP2RB1C5GP76VVDCMP6CSBQ5HQPW2BMCNPQ0SBJC5T6AMR0BVFG";
+            ChallengeCode read = ChallengeCode.Read(text, out string error);
+            Assert.That(read, Is.Not.Null, error);
+            Assert.That(read.Ground.Shape, Is.EqualTo(3), "its generator, not today's");
+            Assert.That(read.Hazards, Is.Empty);
+            Assert.That(Core.Disasters.PlaceHazards.OfType(read.Hazards), Is.Null, "the disasters' own figures, as then");
+            Assert.That(read.ToString(), Is.EqualTo(text), "shared again it is still one that game reads");
+        }
+
+        [Test]
+        public void WhatTheFirstReleaseWouldPlayDifferentlyHasAFormatItRefuses()
+        {
+            foreach (int shape in new[] { 1, 3, ProceduralSettings.CurrentShape })
+            foreach (string hazards in new[] { string.Empty, "usual", "quiet", "earthquakes" })
+            {
+                bool usual = Core.Disasters.PlaceHazards.IsUsual(hazards);
+                ChallengeCode made = Full();
+                made.Ground.Shape = shape;
+                made.Hazards = hazards;
+                Assert.That(FormatOf(made), Is.EqualTo(shape <= 3 && usual ? 1 : 2), $"generator {shape}, hazards '{hazards}'");
+                ChallengeCode read = ChallengeCode.Read(made.ToString(), out string error);
+                Assert.That(read, Is.Not.Null, error);
+                Assert.That(read.Ground, Is.EqualTo(made.Ground));
+                Assert.That(read.Hazards, Is.EqualTo(usual ? string.Empty : hazards));
+            }
+
+            ChallengeCode unknown = Full();
+            unknown.Hazards = "dragons";
+            Assert.That(ChallengeCode.Read(unknown.ToString(), out string why), Is.Null, "never the usual ones in their place");
+            Assert.That(why, Does.Contain("newer version"));
+        }
+
+        [Test]
+        public void ACodeSharedBeforeTheLandformsMeansNone()
+        {
+            ProceduralSettings ground = ProceduralSettings.Default(4);
+            Assert.That(MapLayoutSpec.TryParse("lsll,,,,,,,cliffs,,some,few".Split(','), 0, ref ground, out string error), Is.True, error);
+            Assert.That(ground.Landforms, Is.EqualTo(LandformsChoice.Off));
+            Assert.That(MapLayoutSpec.Format(ground), Is.EqualTo("lsll,,,,,,,cliffs,,some,few"), "and is written as it was");
         }
 
         [TestCase(null)]

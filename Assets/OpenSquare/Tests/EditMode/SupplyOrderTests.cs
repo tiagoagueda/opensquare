@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Transit;
@@ -120,6 +121,62 @@ namespace OpenSquare.Tests
             Assert.That(Has(poor), Is.InRange(Usual(poor) * 6 / 10, Usual(poor)), "the wages come first; the usual stock is bought as ever");
         }
 
+        /// <summary>The town's goods, but the mill uses salt as it does coal: both come from outside.</summary>
+        static GoodsCatalog WithSalt()
+        {
+            var c = new GoodsCatalog();
+            c.Add(new GoodDef { Id = "grain", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk, WorldPriceCents = 230_00 });
+            c.Add(new GoodDef { Id = "coal", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk, WorldPriceCents = 90_00 });
+            c.Add(new GoodDef { Id = "flour", Sector = GoodSector.Primary, Cargo = CargoClass.General, WorldPriceCents = 400_00 });
+            c.Add(new GoodDef { Id = "salt", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk, WorldPriceCents = 90_00 });
+            var farm = new IndustryDef { Id = "farm", LandUse = "agricultural", SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 2 };
+            farm.Outputs.Add(new GoodRate(0, 1_000));
+            c.Add(farm);
+            var mill = new IndustryDef { Id = "mill", LandUse = "industrial", SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 2 };
+            mill.Inputs.Add(new GoodRate(Coal, 40_000));
+            mill.Inputs.Add(new GoodRate(3, 40_000));
+            mill.Outputs.Add(new GoodRate(2, 1));
+            c.Add(mill);
+            return c;
+        }
+
+        [Test]
+        public void TheUsualStockOfEveryGoodComesBeforeWhatIsForTheWay()
+        {
+            var c = new FreightCity(new[] { Rail(1, NearEnd) }, new[] { Track() }, catalog: WithSalt());
+            c.Carrier.Rooms.Pace = Month;
+            c.Mill.DeliveryDays[Coal] = c.Mill.DeliveryDays[3] = 30;
+            long usual = EconomyMath.Value(Usual(c), 90_00);
+            c.Mill.Cash = usual * 4; // enough for both and some days, not for thirty of the first
+            c.Hours(2);
+            Assert.That(Has(c), Is.GreaterThan(Usual(c)), "some of the coal is for the way");
+            Assert.That(c.Mill.Stock[3] + c.Mill.InTransit[3], Is.GreaterThanOrEqualTo(Usual(c) * 6 / 10), "and there was money for the salt");
+        }
+
+        [Test]
+        public void GoodsPaidForAheadAreNoLoss()
+        {
+            // The first month a firm orders ahead it pays for that on top. Its sales are set, to leave less than that missing or more.
+            Firm Reviewed(int missingHalves)
+            {
+                FreightCity c = City(Month, Track());
+                while (GameCalendar.MonthNumber(c.World.NowMs + EconomyMath.MsPerHour) == GameCalendar.MonthNumber(c.World.NowMs)) c.Hours(1);
+                Assert.That(c.Mill.DeliveryDays[Coal], Is.GreaterThan(20));
+                long ahead = EconomyMath.Value(System.Math.Min(c.Mill.InTransit[Coal], Daily(c) * c.Mill.DeliveryDays[Coal]), 90_00);
+                c.Mill.ThisMonth.Rent += ahead * 2; // so that it sold something in both cases
+                c.Mill.ThisMonth.Sales = c.Mill.ThisMonth.Costs - c.Mill.ThisMonth.Exports - ahead * missingHalves / 2;
+                Assert.That(c.Mill.ThisMonth.Revenue, Is.GreaterThan(0));
+                c.Hours(1);
+                Assert.That(c.Mill.LastMonth.Profit, Is.LessThan(0), "in its books, which show what it paid");
+                return c.Mill;
+            }
+
+            Firm fine = Reviewed(1), losing = Reviewed(3);
+            Assert.That(fine.AheadCents, Is.GreaterThan(0));
+            Assert.That(fine.LossMonths, Is.Zero);
+            Assert.That(losing.LossMonths, Is.EqualTo(1), "a real loss is one still");
+        }
+
         [Test]
         public void ALinkThatIsThereWithinTheDayBringsOnlyTheUsual()
         {
@@ -131,6 +188,41 @@ namespace OpenSquare.Tests
             c.Hours(72);
             Assert.That(Has(c), Is.InRange(1, Usual(c)));
             Assert.That(c.Mill.DeliveryDays[Coal], Is.LessThan(30), "each quick order halves what it reckons with");
+        }
+
+        /// <summary>A town whose coal comes by road: its only terminal takes boxes.</summary>
+        static FreightCity ByRoad(int days)
+        {
+            FreightRoute boxes = Route(1, NearEnd, Terminal(11, new MapPoint(200, 0), 410f, Place(LoadingPlaceKind.ContainerPad)));
+            FreightCity c = City(Month, boxes, new ExternalLinkView { Id = 2, Mode = TransportMode.Road, Position = NearEnd });
+            c.Carrier.RoadDays = days;
+            return c;
+        }
+
+        [Test]
+        public void ByRoadAFirmOrdersForTheDaysOnTheWayToo()
+        {
+            FreightCity c = ByRoad(5);
+            c.Hours(72);
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.EqualTo(5));
+            long target = Usual(c) + 5 * Daily(c);
+            Assert.That(Has(c), Is.InRange(target - Usual(c) * 4 / 10, target));
+
+            // A quicker road: each order halves the days, down to what it takes now.
+            c.Carrier.RoadDays = 1;
+            c.Hours(24 * 20);
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.EqualTo(1));
+            Assert.That(Has(c), Is.LessThanOrEqualTo(Usual(c) + Daily(c)));
+        }
+
+        [Test]
+        public void WhatIsForTheWayByRoadIsBoughtWithWhatItCanSpareToo()
+        {
+            FreightCity poor = ByRoad(5);
+            PayAMonth(poor.Mill, 6_000_000_00);
+            poor.Hours(49);
+            Assert.That(poor.Mill.DeliveryDays[Coal], Is.EqualTo(5));
+            Assert.That(Has(poor), Is.InRange(1, Usual(poor)));
         }
 
         [Test]
@@ -208,20 +300,127 @@ namespace OpenSquare.Tests
         {
             FreightRoute route = Track();
             FreightCity c = City(Month, route);
-            c.Hours(48);
+            c.Hours(24 * 33); // over a month's end, so that it was reviewed
             int known = c.World.Firms.Sum(f => f.DeliveryDays.Count(d => d > 0));
             Assert.That(known, Is.GreaterThan(0));
+            int ahead = c.World.Firms.Count(f => f.AheadCents != 0);
+            Assert.That(c.Mill.AheadCents, Is.GreaterThan(0));
             byte[] all = Bytes(c.World.Write);
             EconomyWorld back = Load(all);
             Assert.That(back.Firms[c.Mill.Id].DeliveryDays, Is.EqualTo(c.Mill.DeliveryDays));
+            Assert.That(back.Firms[c.Mill.Id].AheadCents, Is.EqualTo(c.Mill.AheadCents));
             Assert.That(Bytes(back.Write), Is.EqualTo(all));
 
-            // Version 13: the same bytes without the days at their end (how many, then firm, good and days of each).
-            byte[] old = all.Take(all.Length - 4 - 12 * known).ToArray();
+            // Version 15: without what was paid ahead (how many, then firm and cents of each) and the days of a quicker way, of which
+            // there are none, at their end. It is worked out.
+            Assert.That(c.World.Firms.Sum(f => f.QuickDays.Sum()), Is.Zero);
+            byte[] before = all.Take(all.Length - 4 - 4 - 4 - 12 * ahead).ToArray();
+            System.BitConverter.GetBytes(15).CopyTo(before, 0);
+            EconomyWorld counted = Load(before);
+            Assert.That(counted.Firms[c.Mill.Id].DeliveryDays, Is.EqualTo(c.Mill.DeliveryDays));
+            Assert.That(counted.Firms[c.Mill.Id].AheadCents, Is.GreaterThan(0), "no jump at the next review");
+
+            // Version 13: without the days before that too (how many, then firm, good and days of each). Before the first month's
+            // end, since the months of the history were shorter then (version 15).
+            c = City(Month, Track());
+            c.Hours(48);
+            known = c.World.Firms.Sum(f => f.DeliveryDays.Count(d => d > 0));
+            Assert.That(known, Is.GreaterThan(0));
+            Assert.That(c.World.Firms.Count(f => f.AheadCents != 0), Is.Zero);
+            Assert.That(c.World.History, Is.Empty);
+            all = Bytes(c.World.Write);
+            byte[] old = all.Take(all.Length - 4 - 4 - 4 - 4 - 12 * known).ToArray();
             System.BitConverter.GetBytes(13).CopyTo(old, 0);
             EconomyWorld older = Load(old);
             Assert.That(older.Firms[c.Mill.Id].DeliveryDays, Is.EqualTo(new int[Catalog.Goods.Count]));
             Assert.That(older.Firms[c.Mill.Id].InTransit[Coal], Is.EqualTo(c.Mill.InTransit[Coal]));
+        }
+
+        /// <summary>A town whose coal comes by rail, the cheapest way, or by road in three days.</summary>
+        static FreightCity ByBoth(BinaryReader saved = null)
+        {
+            FreightRoute route = Track();
+            var c = new FreightCity(new[] { Rail(1, NearEnd), new ExternalLinkView { Id = 2, Mode = TransportMode.Road, Position = NearEnd } }, new[] { route }, saved: saved);
+            c.Carrier.RoadDays = 3;
+            c.Carrier.Rooms.Pace = Month;
+            c.Carrier.Rooms.Refresh(c.Carrier.Now);
+            return c;
+        }
+
+        [Test]
+        public void UntilTheTrainComesItsUsualStockIsBoughtByRoad()
+        {
+            // No train comes here: what goes by rail stays on the way.
+            FreightCity c = ByBoth();
+            c.Hours(24 * 5);
+            int days = c.Mill.DeliveryDays[Coal];
+            Assert.That(days, Is.GreaterThan(20), "it reckons with the railway");
+            Assert.That(c.Mill.QuickDays[Coal], Is.EqualTo(3), "and with the road");
+            long byRail = c.Carrier.Sent.Where(s => s.Mode == TransportMode.Rail && s.ToFirm == c.Mill.Id).Sum(s => s.QuantityMu);
+            Assert.That(byRail, Is.InRange(Daily(c) * (days - 4), Daily(c) * days), "the days on the way go by rail");
+            for (int day = 0; day < 20; day++)
+            {
+                c.Hours(24);
+                Assert.That(c.Mill.Stock[Coal], Is.GreaterThanOrEqualTo(Daily(c)), "day " + day);
+                Assert.That(c.Mill.Stock[Coal] + c.Mill.InTransit[Coal] - byRail, Is.LessThanOrEqualTo(Usual(c) + 3 * Daily(c)), "no more than it needs by road");
+            }
+
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.EqualTo(days), "what came by road taught it nothing of the railway");
+        }
+
+        [Test]
+        public void TheDaysOfTheQuickerWayAreSavedAndAnOlderSaveHasNone()
+        {
+            FreightCity c = ByBoth();
+            c.Hours(24 * 9);
+            Assert.That(c.Mill.QuickDays[Coal], Is.GreaterThan(0));
+            byte[] all = Bytes(c.World.Write);
+            FreightCity back = ByBoth(new BinaryReader(new MemoryStream(Bytes(c.Write))));
+            Assert.That(back.Mill.QuickDays, Is.EqualTo(c.Mill.QuickDays));
+            Assert.That(Bytes(back.World.Write), Is.EqualTo(all));
+            back.Carrier.Now = c.Carrier.Now;
+            back.Carrier.Rooms.Refresh(back.Carrier.Now);
+            c.Hours(24 * 9);
+            back.Hours(24 * 9);
+            Assert.That(Bytes(back.World.Write), Is.EqualTo(Bytes(c.World.Write)), "and it goes on the same");
+
+            // Version 16: without them at the end (how many, then firm, good and days of each) and the late shipments (how many, then the id of each).
+            int late = c.World.ShipmentsOnTheWay.Count(s => s.Late);
+            Assert.That(late, Is.GreaterThan(0));
+            byte[] before = all.Take(all.Length - 4 - 12 - 4 - 8 * late).ToArray();
+            System.BitConverter.GetBytes(16).CopyTo(before, 0);
+            EconomyWorld older = Load(before);
+            Assert.That(older.Firms[c.Mill.Id].QuickDays, Is.EqualTo(new int[Catalog.Goods.Count]));
+            Assert.That(older.Firms[c.Mill.Id].DeliveryDays[Coal], Is.GreaterThan(0));
+        }
+
+        static ExternalLinkView Sea => new ExternalLinkView { Id = 3, Mode = TransportMode.Sea, Position = NearEnd };
+
+        [Test]
+        public void ByShipItOrdersForTheDaysOnTheWayAtADayAnHourToo()
+        {
+            // At a day an hour nothing by road is days on the way; ships come weeks apart.
+            var c = new FreightCity(new[] { Sea }, new FreightRoute[0]);
+            c.Carrier.ShipDays = 18;
+            c.Hours(72);
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.EqualTo(18));
+            Assert.That(Has(c), Is.InRange(Usual(c) * 6 / 10 + 18 * Daily(c), Usual(c) + 18 * Daily(c)));
+        }
+
+        [Test]
+        public void UntilTheShipComesItsUsualStockIsBoughtByRoad()
+        {
+            var c = new FreightCity(new[] { Sea, new ExternalLinkView { Id = 2, Mode = TransportMode.Road, Position = NearEnd } }, new FreightRoute[0]);
+            c.Carrier.ShipDays = 18;
+            c.Hours(24 * 4);
+            List<Shipment> sent = c.Carrier.Sent.Where(s => s.ToFirm == c.Mill.Id).ToList();
+            List<Shipment> first = sent.Where(s => s.DispatchedMs == sent[0].DispatchedMs).ToList();
+            Assert.That(first, Is.All.Matches<Shipment>(s => s.Mode == TransportMode.Road));
+            Assert.That(first.Sum(s => s.QuantityMu), Is.EqualTo(Usual(c)), "the usual stock at once");
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.EqualTo(18));
+            Assert.That(c.Mill.QuickDays[Coal], Is.EqualTo(1));
+            Assert.That(sent.Where(s => s.Mode == TransportMode.Sea).Sum(s => s.QuantityMu), Is.InRange(14 * Daily(c), 22 * Daily(c)), "and by sea for later");
+            Assert.That(c.Mill.Stock[Coal], Is.GreaterThan(Daily(c)));
         }
 
         static byte[] Bytes(System.Action<BinaryWriter> write)

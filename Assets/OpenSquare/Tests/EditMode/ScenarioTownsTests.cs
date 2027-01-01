@@ -17,9 +17,9 @@ namespace OpenSquare.Tests
     public class ScenarioTownsTests
     {
         [Test]
-        public void FiveTownsWithDistinctIdsSeedsAndLayoutsThatParse()
+        public void SixTownsWithDistinctIdsSeedsAndLayoutsThatParse()
         {
-            Assert.That(ScenarioTowns.All.Count, Is.EqualTo(5));
+            Assert.That(ScenarioTowns.All.Count, Is.EqualTo(6));
             var ids = new HashSet<string>();
             var seeds = new HashSet<uint>();
             foreach (ScenarioTownPlan plan in ScenarioTowns.All)
@@ -234,6 +234,24 @@ namespace OpenSquare.Tests
                 Assert.That(save - build, Is.GreaterThanOrEqualTo(plan.TwistDaysBefore * GameCalendar.MsPerDay), plan.Id + ": the twist comes after the town is built");
                 Assert.That(save - build, Is.LessThanOrEqualTo(31 * GameCalendar.MsPerDay), plan.Id + ": a month to settle, no more");
             }
+        }
+
+        [Test]
+        public void TheFloodedTownBeginsAfterItsElection()
+        {
+            // France's towns vote in March 2026, on the 8th at the earliest and the 31st at the latest (#1793).
+            ScenarioTownPlan flood = ScenarioTowns.Find("after-the-flood");
+            Assert.That(GameCalendar.ToMilliseconds(flood.BuildYear, flood.BuildMonth, 1), Is.GreaterThan(GameCalendar.ToMilliseconds(2026, 3, 31)),
+                "the builder's own game must not hold it either: it could lose the player the town");
+        }
+
+        [Test]
+        public void TheRiverVillageHasNoPoliceStation()
+        {
+            // Its scenario opens the police at 2 500 residents.
+            ScenarioTownPlan river = ScenarioTowns.Find("river-town");
+            Assert.That(river.Police, Is.False);
+            Assert.That(ScenarioTowns.Count(river, TownBlock.Service), Is.EqualTo(2), "a school and a clinic");
         }
 
         [Test]

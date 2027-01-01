@@ -21,6 +21,8 @@ dependencies = []
 audio = ["numpy>=2.1,<3"]
 # Tools/brand/draw_brand.py
 brand = ["Pillow>=11,<12", "fonttools>=4.55,<5", "uharfbuzz>=0.43,<1", "resvg-py>=0.1.5,<1"]
+# Tools/climate/build_world_climate.py, build_time_zones.py
+climate = ["numpy>=2.1,<3", "netCDF4>=1.7,<2", "numcodecs>=0.16,<1", "tzdata>=2026.6"]
 # Tools/icon/export_icons.py
 icons = ["Pillow>=11,<12"]
 # Tools/tides/build_tide_table.py

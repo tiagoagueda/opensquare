@@ -40,8 +40,11 @@ namespace OpenSquare.Core.Economy
         /// forecast, issue #667) follow the hauliers.
         /// 13: the treasury's daily balances and big movements (<see cref="Treasury"/>, issue #415) follow the closed rates.
         /// 14: the days each firm's orders are on the way (<see cref="Firm.DeliveryDays"/>, issue #1694) follow the treasury.
+        /// 15: the monthly history keeps the money of imports and of exports (<see cref="EconomyMonth"/>, issue #1788).
+        /// 16: what each firm had paid ahead for goods on the way at its last review (<see cref="Firm.AheadCents"/>, issue #1783) follows the days.
+        /// 17: the days of the quicker way a firm buys by until goods by a slow one are there (<see cref="Firm.QuickDays"/>, issue #2121) follow what was paid ahead, then the shipments that are late (<see cref="Shipment.Late"/>).
         /// </summary>
-        public const int SaveVersion = 14;
+        public const int SaveVersion = 17;
 
         public void Write(BinaryWriter w)
         {
@@ -206,33 +209,86 @@ namespace OpenSquare.Core.Economy
             WriteClosures(w);
             Budget.WriteClosedRates(w);
             Treasury.Write(w);
-            WriteDeliveryDays(w);
+            WriteDays(w, f => f.DeliveryDays);
+            WriteAhead(w);
+            int pace = PaceNow;
+            WriteDays(w, f => f.QuickDays.Select(d => AtPace(d, pace)).ToArray());
+            WriteLate(w);
+        }
+
+        // The shipments on the way that are late for their buyers: how many, then the id of each.
+        void WriteLate(BinaryWriter w)
+        {
+            List<long> late = m_InTransit.Values.Where(s => s.Late).Select(s => s.Id).OrderBy(id => id).ToList();
+            w.Write(late.Count);
+            foreach (long id in late) w.Write(id);
+        }
+
+        void ReadLate(BinaryReader r)
+        {
+            int count = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 8, what: "the late shipments");
+            for (int i = 0; i < count; i++) SetLate(r.ReadInt64());
+        }
+
+        // One whose good or buyer is no longer known is not on the way any more.
+        void SetLate(long id)
+        {
+            if (!m_InTransit.TryGetValue(id, out Shipment s) || s.Late) return;
+            if (s.ToFirm < 0 || s.ToFirm >= m_Firms.Count) throw new InvalidDataException("The save is damaged (the buyer of a shipment).");
+            s.Late = true;
+            m_InTransit[id] = s;
+            CountLate(s, s.QuantityMu);
+        }
+
+        // Those that are not 0: how many, then the firm and the cents of each.
+        void WriteAhead(BinaryWriter w)
+        {
+            w.Write(m_Firms.Count(f => f.AheadCents != 0));
+            foreach (Firm f in m_Firms)
+            {
+                if (f.AheadCents == 0) continue;
+                w.Write(f.Id);
+                w.Write(f.AheadCents);
+            }
+        }
+
+        void ReadAhead(BinaryReader r)
+        {
+            int count = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 12, what: "what the firms paid ahead");
+            for (int i = 0; i < count; i++)
+            {
+                int firm = r.ReadInt32();
+                long cents = r.ReadInt64();
+                if (firm < 0 || firm >= m_Firms.Count) throw new InvalidDataException("The save is damaged (what a firm paid ahead).");
+                m_Firms[firm].AheadCents = cents;
+            }
         }
 
         // Those that are not 0: how many, then the firm, the good and the days of each.
-        void WriteDeliveryDays(BinaryWriter w)
+        void WriteDays(BinaryWriter w, Func<Firm, int[]> of)
         {
-            w.Write(m_Firms.Sum(f => f.DeliveryDays.Count(d => d > 0)));
+            w.Write(m_Firms.Sum(f => of(f).Count(d => d > 0)));
             foreach (Firm f in m_Firms)
             {
-                for (int g = 0; g < f.DeliveryDays.Length; g++)
+                int[] days = of(f);
+                for (int g = 0; g < days.Length; g++)
                 {
-                    if (f.DeliveryDays[g] <= 0) continue;
+                    if (days[g] <= 0) continue;
                     w.Write(f.Id);
                     w.Write(g);
-                    w.Write(f.DeliveryDays[g]);
+                    w.Write(days[g]);
                 }
             }
         }
 
-        void ReadDeliveryDays(BinaryReader r, int[] goodMap)
+        void ReadDays(BinaryReader r, int[] goodMap, Func<Firm, int[]> of)
         {
             int count = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 12, what: "the firms' delivery days");
             for (int i = 0; i < count; i++)
             {
                 int firm = r.ReadInt32(), good = r.ReadInt32(), days = r.ReadInt32();
                 if (firm < 0 || firm >= m_Firms.Count || good < 0 || good >= goodMap.Length || days < 0) throw new InvalidDataException("The save is damaged (a firm's delivery days).");
-                if (goodMap[good] >= 0) m_Firms[firm].DeliveryDays[goodMap[good]] = days;
+                if (goodMap[good] >= 0) of(m_Firms[firm])[goodMap[good]] = days;
             }
         }
 
@@ -326,8 +382,10 @@ namespace OpenSquare.Core.Economy
                     Population = r.ReadInt32(),
                 };
                 region.Price = ReadLongs(r, goodMap, Catalog.Goods.Select(g => g.WorldPriceCents).ToArray());
-                region.DemandMuPerDay = ReadLongs(r, goodMap);
-                region.SupplyMuPerDay = ReadLongs(r, goodMap);
+                // The world trades goods new since the save without a limit too; the neighbours' figures are worked out again.
+                long[] trade = Enumerable.Repeat(region.Kind == RegionKind.OutsideWorld ? long.MaxValue : 0L, Catalog.Goods.Count).ToArray();
+                region.DemandMuPerDay = ReadLongs(r, goodMap, trade);
+                region.SupplyMuPerDay = ReadLongs(r, goodMap, trade);
                 region.BoughtToday = ReadLongs(r, goodMap);
                 region.SoldToday = ReadLongs(r, goodMap);
                 for (int s = 0; s < GoodDef.SkillCount; s++)
@@ -366,6 +424,8 @@ namespace OpenSquare.Core.Economy
                 f.Stock = ReadLongs(r, goodMap);
                 f.InTransit = ReadLongs(r, goodMap);
                 f.DeliveryDays = new int[Catalog.Goods.Count];
+                f.QuickDays = new int[Catalog.Goods.Count];
+                f.Late = new long[Catalog.Goods.Count];
                 f.Price = ReadLongs(r, goodMap, Catalog.Goods.Select(g => g.WorldPriceCents).ToArray());
                 f.UnitCost = ReadLongs(r, goodMap, Catalog.Goods.Select(g => g.WorldPriceCents).ToArray());
                 f.SoldToday = ReadLongs(r, goodMap);
@@ -382,6 +442,15 @@ namespace OpenSquare.Core.Economy
                         MonthlyWageCents = r.ReadInt64(),
                         RegionId = r.ReadInt32(),
                     });
+                }
+
+                // An input new since the save (coal for steel, salt for food; issue #1812): enough to work while the first order comes.
+                if (industry != null)
+                {
+                    foreach (GoodRate input in industry.Inputs)
+                    {
+                        if (Array.IndexOf(goodMap, input.Good) < 0) f.Stock[input.Good] = input.MuKept(f.Workers) * Tuning.InputStockDays;
+                    }
                 }
 
                 f.ThisMonth = ReadAccounts(r);
@@ -451,7 +520,7 @@ namespace OpenSquare.Core.Economy
             }
 
             // Saves from before the history (version 1) start with none.
-            if (version >= 2) ReadHistory(r);
+            if (version >= 2) ReadHistory(r, version);
             else m_MonthHistory.Clear();
 
             // Saves from before budget shares (version 2 and older): not shared out, nothing behind.
@@ -540,7 +609,22 @@ namespace OpenSquare.Core.Economy
             else Treasury.Clear();
 
             // Saves from before orders ahead (version 13 and older): each firm's next order tells it how long the way is.
-            if (version >= 14) ReadDeliveryDays(r, goodMap);
+            if (version >= 14) ReadDays(r, goodMap, f => f.DeliveryDays);
+
+            // Saves from before that was noted (version 15 and older) or from before it counted late goods in stock (16): what it is
+            // now, so that the next review sees no jump.
+            if (version >= 16) ReadAhead(r);
+            if (version < 17) foreach (Firm f in m_Firms) f.AheadCents = f.State == FirmState.Active ? AheadCents(f) : 0;
+
+            // Saves from before a quicker way was used beside a slow one (version 16 and older): the first order by it tells. What
+            // comes by train or ship counts as late if the days its buyer reckons with are (LateMu).
+            if (version >= 17)
+            {
+                ReadDays(r, goodMap, f => f.QuickDays);
+                ReadLate(r);
+            }
+            else foreach (Shipment s in m_InTransit.Values.Where(s => s.Mode == TransportMode.Rail || s.Mode == TransportMode.Sea).ToList()) SetLate(s.Id);
+            m_QuickPace = PaceNow; // they were written for the pace the city was saved at
 
             AssignLinkRegions();
 

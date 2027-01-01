@@ -1158,6 +1158,26 @@ namespace OpenSquare.Core.Terrain
             Revision++;
         }
 
+        /// <summary>A layer of its own with copies of these tiles (those there are), to try works on without moving the map's ground (<see cref="TrialGround"/>).</summary>
+        internal TerrainDetail Copy(IEnumerable<(int x, int z)> tiles)
+        {
+            var copy = new TerrainDetail(MinX, MinZ, Width, Length, CellSize);
+            foreach ((int x, int z) in tiles)
+            {
+                if (GetTile(x, z) is DetailTile tile) copy.m_Tiles[Key(x, z)] = new DetailTile(x, z, CopyOf(tile.Root));
+            }
+
+            return copy;
+        }
+
+        static DetailTile.Node CopyOf(DetailTile.Node node)
+        {
+            DetailBlock leaf = node.Leaf == null ? null : new DetailBlock(node.Leaf.X, node.Leaf.Z, node.Leaf.Size, node.Leaf.Spacing, (float[])node.Leaf.Residuals.Clone());
+            var copy = new DetailTile.Node(node.X, node.Z, node.Size, leaf);
+            if (node.Children != null) copy.Children = Array.ConvertAll(node.Children, child => CopyOf(child));
+            return copy;
+        }
+
         /// <summary>Puts a whole tile in the place of the one there (<see cref="GroundKept"/>); follow with <see cref="TerrainMap.CommitDeltas"/>.</summary>
         internal void PutTile(DetailTile tile)
         {

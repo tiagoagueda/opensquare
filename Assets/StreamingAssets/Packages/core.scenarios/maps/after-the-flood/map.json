@@ -45,7 +45,18 @@
         "Coast": 0,
         "Rivers": 0,
         "Woods": 0,
-        "Reserves": 0
+        "Reserves": 0,
+        "Landforms": 0
+    },
+    "Landforms": {
+        "Forms": [],
+        "Annual": 0.0,
+        "Warmest": 0.0,
+        "Rain": 0.0,
+        "StationHeight": 0.0,
+        "WindX": 0.0,
+        "WindZ": 0.0,
+        "TreelessGround": false
     },
     "FlatHeight": 0.0,
     "Attribution": "",

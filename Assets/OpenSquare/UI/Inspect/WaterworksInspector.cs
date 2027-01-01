@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -80,9 +81,19 @@ namespace OpenSquare.UI
             if (works == null) return;
             if (m_SaidFor != target.Id) m_Said = null;
             CollectResult(target.Id);
+            m_Em = em;
             if (target.Id > 0) FillWall(works.Wall((int)target.Id), view);
             else FillCanal(works.Canal((int)-target.Id), view);
             if (!string.IsNullOrEmpty(m_Said)) view.Note(m_Said);
+        }
+
+        EntityManager m_Em;
+
+        /// <summary>What taking a work away costs, to relay the roads and poles on the ground it held (issue #1808), or nothing.</summary>
+        string RelayPrice(bool state, System.Func<StandingOnGround.Asked> gone)
+        {
+            long cents = state || GameSession.IsScenarioEditor || !MapSession.HasMap ? 0 : gone().RelayCents(m_Em);
+            return cents > 0 ? " " + Money(cents) : string.Empty;
         }
 
         static string Money(long cents) => DisplayUnits.Money(cents / 100.0);
@@ -182,7 +193,7 @@ namespace OpenSquare.UI
             var remove = Ui.Box("os-row");
             int wallId = w.Id;
             // TRANSLATORS: A text in the waterworks inspector (element os-quiet). Short text: keep the translation short too
-            remove.Add(Act(Translations.T("Remove"), () => Send(new RemoveWallCommand(wallId), wallId), "os-quiet"));
+            remove.Add(Act(Translations.T("Remove") + RelayPrice(w.StateOwned, () => StandingOnGround.WallGone(m_Em, MapSession.Current, WaterworksSession.Current, w)), () => Send(new RemoveWallCommand(wallId), wallId), "os-quiet"));
             view.Add(remove);
         }
 
@@ -298,7 +309,7 @@ namespace OpenSquare.UI
             if (c.Gates.Count == 0) view.Note(Translations.T("Closed, stop gates hold the canal: nothing runs along it and no boat passes."));
 
             var remove = Ui.Box("os-row");
-            remove.Add(Act(Translations.T("Fill it in"), () => Send(new RemoveCanalCommand(id), -id), "os-quiet"));
+            remove.Add(Act(Translations.T("Fill it in") + RelayPrice(c.StateOwned, () => StandingOnGround.CanalGone(m_Em, MapSession.Current, WaterworksSession.Current, c)), () => Send(new RemoveCanalCommand(id), -id), "os-quiet"));
             view.Add(remove);
         }
 

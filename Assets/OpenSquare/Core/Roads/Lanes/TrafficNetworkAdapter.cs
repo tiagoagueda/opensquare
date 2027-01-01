@@ -437,8 +437,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 case RoadControl.TollBarrier:
                 case RoadControl.TollGantry:
-                    network.SetToll(j, junction.TollCents, junction.Control == RoadControl.TollBarrier ? Ticks(junction.TollStopMs) : 0);
+                {
+                    var roads = new RoadClass[junction.ArmCount];
+                    for (int a = 0; a < roads.Length; a++) roads[a] = lanes.Arms[junction.ArmStart + a].Class;
+                    network.SetToll(j, junction.TollCents, junction.Control == RoadControl.TollBarrier ? Ticks(junction.TollStopMs) : 0, roads);
                     break;
+                }
 
                 case RoadControl.Roundabout:
                 {

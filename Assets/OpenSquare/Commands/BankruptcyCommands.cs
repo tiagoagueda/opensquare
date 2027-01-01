@@ -20,8 +20,10 @@ namespace OpenSquare.Commands
     /// sandbox. Refused, with a notification, when the municipality is not
     /// insolvent.
     /// </summary>
-    public sealed class DeclareBankruptcyCommand : ISimCommand, IProposalPayload
+    public sealed class DeclareBankruptcyCommand : ISimCommand, IProposalPayload, IIssuedCommand
     {
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         /// <summary>Politics declared it (false: the player accepted it).</summary>
         [Net.RulesOnly] public readonly bool ByPolitics;
 
@@ -39,6 +41,7 @@ namespace OpenSquare.Commands
             Error = world == null ? Translations.T("The economy has not started yet.") : world.Budget.DeclareBankruptcy(world.NowMs, ByPolitics);
             if (Error != null)
             {
+                if (!ByPolitics && Issuer != GovernanceSession.LocalPlayer) return; // whoever gave the order hears it, nobody else (issue #1796); politics' own motion is everybody's
                 // TRANSLATORS: A text in the declare bankruptcy command. Short text: keep the translation short too
                 NotificationFeed.Post(world?.NowMs ?? 0, NotificationArea.Finance, Importance.Warning, Translations.T("Not done"), Error, null, "finance");
                 return;

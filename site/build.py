@@ -7,7 +7,7 @@
     python3 site/build.py --strict             # fail on any placeholder or warning
 
 Sources, each text with one home:
-- site/site.toml: facts, features and links;
+- site/site.toml: facts, features, links and the donations of each month;
 - docs/OUTREACH.md: the pitch texts, read by their level-2 headings
   (One-liner, Elevator pitch, Description (50/150/500 words), Pillars, FAQ;
   see HEADINGS). If the file or a heading is missing, the page shows a
@@ -34,6 +34,7 @@ import shutil
 import sys
 import tomllib
 import zipfile
+from decimal import Decimal
 
 SITE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(SITE)
@@ -55,6 +56,8 @@ HEADINGS = {
 }
 WORD_TARGETS = {"desc_50": 50, "desc_150": 150, "desc_500": 500}
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".svg")
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September",
+          "October", "November", "December")
 LFS_POINTER = b"version https://git-lfs.github.com/spec/v1"
 
 warnings = []
@@ -268,6 +271,38 @@ def features_html(features):
         f'<div class="card"><h3>{esc(f["title"])}</h3><p>{esc(f["text"])}</p></div>' for f in features) + "</div>"
 
 
+def donations_html(donations):
+    """The donations received, newest month first, with their total (issue #2114). The entries
+    are oldest first; a wrong month or amount, a repeat or a month left out stops the build."""
+    if not donations:
+        return ""
+
+    def wrong(what):
+        sys.exit(f"site/build.py: site.toml's donations: {what}")
+
+    rows, total, last = [], Decimal(0), None
+    for entry in donations:
+        month, amount = str(entry.get("month", "")), str(entry.get("amount", ""))
+        m = re.fullmatch(r"([0-9]{4})-(0[1-9]|1[0-2])", month)
+        if not m:
+            wrong(f"'{month}' is not a month like 2026-12")
+        if not re.fullmatch(r"[0-9]+\.[0-9]{2}", amount):
+            wrong(f"the amount of {month}, '{amount}', is not one like 12.50")
+        number = int(m.group(1)) * 12 + int(m.group(2)) - 1
+        if last is not None and number != last + 1:
+            wrong(f"{month} does not follow the month before it")
+        last = number
+        total += Decimal(amount)
+        rows.append(f'<tr><th scope="row">{MONTHS[number % 12]} {m.group(1)}</th>'
+                    f'<td>&euro;{Decimal(amount):,.2f}</td></tr>')
+    return ('<h3 id="donations">Donations received</h3>'
+            '<p class="dim narrow">Bitcoin and Buy Me a Coffee together, in euros, after their fees. '
+            'Bitcoin is counted at its rate on the day it arrived. Each month is added once it is over.</p>'
+            '<table class="donations"><thead><tr><th scope="col">Month</th><th scope="col">Received</th></tr></thead>'
+            f'<tbody>{"".join(reversed(rows))}</tbody>'
+            f'<tfoot><tr><th scope="row">Total</th><td>&euro;{total:,.2f}</td></tr></tfoot></table>')
+
+
 def alt_from_name(filename):
     stem = os.path.splitext(os.path.basename(filename))[0]
     stem = re.sub(r"^\d+[-_ ]*", "", stem)
@@ -446,7 +481,8 @@ def build(out, outreach_path, release_tag):
         '</div>'
         f'<p class="dim narrow">Both go to the project\'s maintainer, for the servers, translation hosting and time '
         f'to work on the game. Buy Me a Coffee and the Bitcoin network take their own fees. Nothing in the game is '
-        f'behind a donation. Thank you. More in <a href="{esc(links["funding"])}">FUNDING.md</a>.</p>')
+        f'behind a donation. Thank you. More in <a href="{esc(links["funding"])}">FUNDING.md</a>.</p>'
+        + donations_html(config.get("donations", [])))
     good_first = (f'<p>New here? Try a <a href="{esc(links["good_first_issues"])}">good first issue</a>.</p>'
                   if links.get("good_first_issues") else "")
     release = (f'<p>The latest release is <strong>{esc(release_tag)}</strong>.</p>' if release_tag else "")

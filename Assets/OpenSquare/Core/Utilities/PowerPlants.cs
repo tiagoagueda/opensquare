@@ -48,8 +48,9 @@ namespace OpenSquare.Core.Utilities
     /// the grid or shed, as a real system would.</item>
     /// <item><b>Fuel.</b> Gas plants take their gas from the gas network:
     /// one the gas does not reach (or that the mains cannot feed at full
-    /// burn) gives nothing at the next solve. Coal, uranium and biomass are
-    /// bought in (deliveries by rail or road are not yet modelled). Large
+    /// burn) gives nothing at the next solve. Coal comes from the town's own
+    /// mines first, else it is bought in, as uranium and biomass are
+    /// (deliveries by rail or road are not yet modelled). Large
     /// hydro runs on the water its reservoir gives (<see cref="ReservoirWater"/>,
     /// the hook issue #396 links to the dams' reservoirs).</item>
     /// <item><b>Emissions.</b> CO₂ by fuel (<see cref="Co2GramsPerKwhFuel"/>; biomass
@@ -66,6 +67,19 @@ namespace OpenSquare.Core.Utilities
     {
         /// <summary>Hard coal at about €120 a tonne and 8.1 kWh a kilogram, cents a kWh of fuel.</summary>
         public const double CoalCentsPerKwh = 1.5;
+
+        /// <summary>The good coal plants burn, where the goods have it (issue #1812).</summary>
+        public const string CoalGood = "coal";
+
+        /// <summary>Energy in a kilogram of hard coal, watt-hours: the coal equivalent, 29.3 MJ.</summary>
+        public const long CoalWhPerKg = 8_100;
+
+        /// <summary>What a plant pays for a tonne of coal delivered, cents.</summary>
+        public const double CoalCentsPerTonne = CoalCentsPerKwh * CoalWhPerKg;
+
+        /// <summary>Kilograms of coal a day a plant burns at <paramref name="outputWatts"/>; 0 for other fuels.</summary>
+        public static long CoalKgPerDay(FacilityType type, long outputWatts) =>
+            type?.Fuel == PlantFuel.Coal ? FuelWatts(type, outputWatts) * 24 / CoalWhPerKg : 0;
 
         /// <summary>Nuclear fuel (enrichment and fabrication), cents a kWh of heat.</summary>
         public const double UraniumCentsPerKwh = 0.2;

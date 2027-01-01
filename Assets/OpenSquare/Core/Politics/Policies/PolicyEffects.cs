@@ -213,14 +213,23 @@ namespace OpenSquare.Core.Politics.Policies
         /// topic, basis points: each one's resident effect at its value
         /// (<see cref="PolicyDefinition.EffectScaleBp"/>), summed, at most 3 000 either way.
         /// </summary>
-        public static int TopicShiftBp(PolicyBook book, PolicyCatalog catalog, byte district, Topic topic)
+        public static int TopicShiftBp(PolicyBook book, PolicyCatalog catalog, byte district, Topic topic) =>
+            TopicShiftBp(book, catalog, district, topic, default, null);
+
+        /// <summary>
+        /// The same for a home at <paramref name="home"/>: an airport policy's resident effects are
+        /// felt only where <paramref name="inAirportNoise"/> says its contours reach, its town
+        /// effects elsewhere (issue #1789; null when nobody knows, and every home feels them).
+        /// </summary>
+        public static int TopicShiftBp(PolicyBook book, PolicyCatalog catalog, byte district, Topic topic, MapPoint home, Func<MapPoint, bool> inAirportNoise)
         {
             long shift = 0;
             foreach ((PolicyDefinition d, PolicyInForce e) in At(book, catalog, district))
             {
-                int bp = d.ResidentImpactBp[(int)topic];
+                bool resident = !d.ForAirportNoise || inAirportNoise == null || inAirportNoise(home);
+                int bp = (resident ? d.ResidentImpactBp : d.TownImpactBp)[(int)topic];
                 if (bp != 0) shift += (long)bp * d.EffectScaleBp(e.Value) / 10_000;
-                shift += d.ResidentChoice(e.Value, topic); // what this choice brings (#751)
+                shift += resident ? d.ResidentChoice(e.Value, topic) : d.TownChoice(e.Value, topic); // what this choice brings (#751)
             }
 
             return (int)Math.Max(-3_000, Math.Min(3_000, shift));
@@ -236,10 +245,13 @@ namespace OpenSquare.Core.Politics.Policies
         readonly Func<MapPoint, byte> m_DistrictAt;
         readonly Func<PolicyBook> m_Book;
         readonly Func<PolicyCatalog> m_Catalog;
+        readonly Func<MapPoint, bool> m_InAirportNoise;
 
         /// <param name="districtAt">The district at a place (0 for none); null when there are no districts.</param>
-        public PolicyOpinion(Func<MapPoint, byte> districtAt, Func<PolicyBook> book = null, Func<PolicyCatalog> catalog = null)
+        /// <param name="inAirportNoise">Whether a place lies inside the airports' noise contours; null when nobody knows.</param>
+        public PolicyOpinion(Func<MapPoint, byte> districtAt, Func<PolicyBook> book = null, Func<PolicyCatalog> catalog = null, Func<MapPoint, bool> inAirportNoise = null)
         {
+            m_InAirportNoise = inAirportNoise;
             m_DistrictAt = districtAt;
             m_Book = book ?? (() => PolicySession.Book);
             m_Catalog = catalog ?? (() => PolicySession.Catalog);
@@ -254,7 +266,7 @@ namespace OpenSquare.Core.Politics.Policies
             }
 
             byte district = m_DistrictAt?.Invoke(v.Home) ?? 0;
-            return PolicyEffects.TopicShiftBp(book, m_Catalog(), district, topic);
+            return PolicyEffects.TopicShiftBp(book, m_Catalog(), district, topic, v.Home, m_InAirportNoise);
         }
     }
 
@@ -287,6 +299,20 @@ namespace OpenSquare.Core.Politics.Policies
             byte district = m_DistrictAt?.Invoke(where) ?? 0;
             int percent = PolicyEffects.PropertyTaxChangePercent(book, m_Catalog(), district);
             return PolicyEffects.AdjustedRateBp(tax.RateBp, tax.MinRateBp, tax.MaxRateBp, percent);
+        }
+
+        public byte DistrictAt(MapPoint where) => m_DistrictAt?.Invoke(where) ?? 0;
+
+        public void GetPropertyTaxChanges(SortedDictionary<byte, int> into)
+        {
+            PolicyBook book = m_Book();
+            if (book == null || book.Count == 0) return;
+            PolicyCatalog catalog = m_Catalog();
+            foreach (PolicyInForce p in book.All)
+            {
+                if (catalog?.Find(p.Id)?.Mechanism != PolicyMechanism.PropertyTax || into.ContainsKey(p.District)) continue;
+                into[p.District] = PolicyEffects.PropertyTaxChangePercent(book, catalog, p.District);
+            }
         }
     }
 }

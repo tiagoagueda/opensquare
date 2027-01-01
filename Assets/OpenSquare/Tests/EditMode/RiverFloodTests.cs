@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Geology;
+using OpenSquare.Core.Sky;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Underground;
@@ -406,6 +409,356 @@ namespace OpenSquare.Tests
             other.Step(elsewhere, Hour, g.Water, null, g.Y);
             Assert.That(FloodBodies(g.Water), Is.Zero, "the old flood's bodies are taken away");
             Assert.That(other.Of(0).Stage, Is.Not.EqualTo(RiverFloodStage.Flooding));
+        }
+
+        // ------------------------------------------------------------------ the weather to come
+
+        static byte[] Bytes(RiverFlow flow)
+        {
+            using var ms = new MemoryStream();
+            using (var w = new BinaryWriter(ms)) flow.Write(w);
+            return ms.ToArray();
+        }
+
+        [Test]
+        public void LookingAheadGivesWhatComesAndLeavesTheRiversAsTheyAre()
+        {
+            RiverFlow flow = Valley();
+            flow.WarmStart(1000, 2_000);
+            flow.Step(Weather(3, 1, 10), 1000, null, 2030);
+            byte[] before = Bytes(flow);
+            uint revision = flow.Revision;
+            RiverWeather[] coming = { Weather(3, 0, 10), Weather(3, 12, 10), Weather(3, 4, 9) };
+            RiverAhead ahead = flow.Ahead(coming, 1000);
+            Assert.That(Bytes(flow), Is.EqualTo(before));
+            Assert.That(flow.Revision, Is.EqualTo(revision));
+            Assert.That(ahead.Count, Is.EqualTo(3));
+            Assert.That(ahead.WaterMmPerHour[1], Is.EqualTo(12).Within(1e-9));
+            for (int k = 0; k < 3; k++)
+            {
+                flow.Step(coming[k], 1000, null, 2030);
+                Assert.That(ahead.FlowM3s[k][0], Is.EqualTo(flow.Reach(0).FlowM3s));
+                Assert.That(ahead.InflowM3s[k][0], Is.EqualTo(flow.Reach(0).InflowM3s));
+            }
+        }
+
+        [Test]
+        public void AFloodIsWarnedOfHoursBeforeItComes()
+        {
+            var g = new Grid();
+            RiverFlow flow = Valley();
+            var floods = new RiverFloods();
+            var rain = new double[12];
+            for (int k = 6; k < 12; k++) rain[k] = 30;
+            long now = 0, warned = long.MinValue, flooded = long.MinValue;
+            double lead = 0;
+            for (int k = 0; k < 12 && flooded == long.MinValue; k++)
+            {
+                flow.Step(Weather(3, rain[k], 15), 1000, null, 2030);
+                now += 3 * Hour;
+                RiverAhead ahead = flow.Ahead(rain.Skip(k + 1).Select(mm => Weather(3, mm, 15)).ToList(), 1000);
+                floods.Step(flow, now, g.Water, null, g.Y, null, ahead);
+                foreach (RiverFloodEvent e in floods.TakeEvents())
+                {
+                    if (e.Kind == RiverFloodEventKind.Warning)
+                    {
+                        warned = now;
+                        lead = e.LeadHours;
+                    }
+
+                    if (e.Kind == RiverFloodEventKind.Flooding) flooded = now;
+                }
+            }
+
+            Assert.That(warned, Is.Not.EqualTo(long.MinValue));
+            Assert.That(flooded, Is.Not.EqualTo(long.MinValue));
+            Assert.That(flooded - warned, Is.GreaterThanOrEqualTo(6 * Hour), "time to leave");
+            Assert.That(lead * Hour, Is.EqualTo(flooded - warned).Within(1), "as said");
+        }
+
+        /// <summary>A year of a place's own weather over the valley: hours a stretch is over its banks, floods, floods without a warning before them, and its highest flow as a share of the 1-in-1,000-year flood dams are built for.</summary>
+        static (int hours, int floods, int unwarned, double peak) AYear(Climate climate, double runoffMm)
+        {
+            var g = new Grid();
+            RiverFlow flow = Valley(width: 4f);
+            long start = GameCalendar.ToMilliseconds(2026, 1, 1);
+            flow.WarmStart(RiverRegime.Permille(climate, start), runoffMm);
+            var floods = new RiverFloods();
+            ClimateSettings settings = ClimateSettings.Default;
+            WeatherState state = WeatherModel.Start(climate, 20, start, settings);
+            RiverWeather Three(ref WeatherState s, long hour)
+            {
+                var w = new RiverWeather();
+                for (int h = 1; h <= 3; h++)
+                {
+                    WeatherModel.AdvanceTo(ref s, climate, 20, hour + h, settings);
+                    float rain = s.PrecipitationKind == PrecipitationKind.Snow ? 0f : Math.Max(0f, s.PrecipitationRate);
+                    float melt = s.SnowWater > 0f && s.Temperature > 0f ? Math.Min(s.SnowWater, 0.15f * s.Temperature) : 0f;
+                    w.Add(1, rain + melt, s.Temperature);
+                }
+
+                return w;
+            }
+
+            int over = 0, count = 0, unwarned = 0;
+            double peak = 0;
+            long hour = WeatherModel.HourNumber(start), warnedMs = long.MinValue;
+            for (int k = 0; k < 365 * 8; k++)
+            {
+                long now = (hour + 3) * Hour;
+                int edge = RiverRegime.Permille(climate, now);
+                flow.Step(Three(ref state, hour), edge, null, 2026);
+                hour += 3;
+                WeatherState later = state;
+                var coming = new List<RiverWeather>();
+                for (int n = 0; n < 8; n++) coming.Add(Three(ref later, hour + 3 * n));
+                floods.Step(flow, now, g.Water, null, g.Y, null, flow.Ahead(coming, edge));
+                foreach (RiverFloodEvent e in floods.TakeEvents())
+                {
+                    if (e.Kind == RiverFloodEventKind.Warning) warnedMs = now;
+                    if (e.Kind == RiverFloodEventKind.Over) warnedMs = long.MinValue;
+                    if (e.Kind != RiverFloodEventKind.Flooding) continue;
+                    count++;
+                    if (warnedMs == long.MinValue || now - warnedMs < 3 * Hour) unwarned++;
+                }
+
+                if (floods.Flooding > 0) over += 3;
+                peak = Math.Max(peak, flow.Reach(0).InflowM3s);
+            }
+
+            RiverFloodReach s = floods.Of(0);
+            return (over, count, unwarned, peak / DamFloodDesign.PeakM3s(s.MeanM3s, s.CatchmentM2, 1_000));
+        }
+
+        [Test]
+        public void ABrookInARainyPlaceHasTheChannelItsRainHasMade()
+        {
+            Climate bergen = WorldClimate.Shipped.ClimateAt(60.385, 5.33);
+            double runoff = RiverRegime.RunoffMmPerYear(bergen);
+            Assert.That(runoff, Is.InRange(1_200, 3_000));
+            Assert.That(RiverRegime.RunoffMmPerYear(ClimateCatalog.Lisbon), Is.InRange(80, 400));
+
+            (int hours, int floods, int unwarned, double peak) dry = AYear(bergen, RiverFlow.WarmStartRunoffMmPerYear), own = AYear(bergen, runoff);
+            TestContext.WriteLine($"Bergen, runoff {runoff:0} mm: channel of a dry climate {dry}, of its own {own}");
+            Assert.That(own.floods, Is.LessThanOrEqualTo(6), "bankfull is a flood of every second year or so");
+            Assert.That(own.floods, Is.LessThan(dry.floods));
+            Assert.That(own.unwarned, Is.Zero);
+            Assert.That(own.peak, Is.InRange(0.02, 0.7), "a year's highest flow is well under the 1-in-1,000-year flood of the same river");
+        }
+
+        // ------------------------------------------------------------------ what is told
+
+        static RiverFloodEvent Warned() => new RiverFloodEvent { Kind = RiverFloodEventKind.Warning, LeadHours = 6 };
+        static RiverFloodEvent Flooded() => new RiverFloodEvent { Kind = RiverFloodEventKind.Flooding, RiseM = 1f };
+        static RiverFloodEvent Over() => new RiverFloodEvent { Kind = RiverFloodEventKind.Over, Count = 1 };
+
+        static RiverFloodReach[] InFlood(float rise) => new[] { new RiverFloodReach { Stage = RiverFloodStage.Flooding, RiseM = rise } };
+
+        static RiverFloodSay[] Say(RiverFloodNews news, RiverFloodReach[] reaches, FloodStake stake, bool look, params RiverFloodEvent[] events) =>
+            news.Sort(events, reaches, look, r => stake).Select(x => x.say).ToArray();
+
+        static readonly RiverFloodReach[] Quiet = { new RiverFloodReach() };
+
+        [Test]
+        public void AFloodOverHousesIsWarnedOfThenTheAlarmThenOver()
+        {
+            var news = new RiverFloodNews();
+            Assert.That(Say(news, Quiet, FloodStake.Buildings, false, Warned()), Is.EqualTo(new[] { RiverFloodSay.Warning }));
+            Assert.That(Say(news, InFlood(1f), FloodStake.Reached, false, Flooded()), Is.EqualTo(new[] { RiverFloodSay.Alarm }));
+            Assert.That(Say(news, InFlood(1.5f), FloodStake.Reached, true, Warned(), Flooded()), Is.Empty, "once a flood");
+            Assert.That(Say(news, Quiet, FloodStake.Buildings, false, Over()), Is.EqualTo(new[] { RiverFloodSay.Over }));
+
+            Assert.That(Say(news, InFlood(0.06f), FloodStake.Reached, false, Flooded()), Is.EqualTo(new[] { RiverFloodSay.Alarm }), "water at a house is an alarm however shallow");
+        }
+
+        [Test]
+        public void ABrookOverItsBanksInEmptyLandIsNoAlarm()
+        {
+            var news = new RiverFloodNews();
+            Assert.That(Say(news, Quiet, FloodStake.None, false, Warned()), Is.Empty);
+            Assert.That(Say(news, InFlood(0.1f), FloodStake.None, false, Flooded()), Is.Empty);
+            Assert.That(Say(news, Quiet, FloodStake.None, false, Over()), Is.Empty, "nothing was said, so nothing is over");
+
+            Assert.That(Say(news, InFlood(0.6f), FloodStake.None, false, Flooded()), Is.EqualTo(new[] { RiverFloodSay.Note }), "deep enough to drown in");
+            Assert.That(Say(news, InFlood(0.6f), FloodStake.None, true), Is.Empty);
+        }
+
+        [Test]
+        public void AFloodThatRisesToTheHousesIsToldAgain()
+        {
+            var news = new RiverFloodNews();
+            Assert.That(Say(news, InFlood(0.1f), FloodStake.Buildings, false, Warned(), Flooded()), Is.EqualTo(new[] { RiverFloodSay.Near }), "no warning in the minute of the flood");
+            Assert.That(Say(news, InFlood(0.2f), FloodStake.Buildings, true), Is.Empty);
+            Assert.That(Say(news, InFlood(0.4f), FloodStake.Reached, false), Is.Empty, "looked at once an hour");
+            Assert.That(Say(news, InFlood(0.4f), FloodStake.Reached, true), Is.EqualTo(new[] { RiverFloodSay.Alarm }));
+        }
+
+        [Test]
+        public void HousesAreWarnedOfThoughARoadsFloodWasToldOfBefore()
+        {
+            var news = new RiverFloodNews();
+            var road = new RiverFloodReach { Reach = 0, Stage = RiverFloodStage.Flooding, RiseM = 0.2f };
+            var houses = new RiverFloodReach { Reach = 1 };
+            RiverFloodReach[] reaches = { road, houses };
+            RiverFloodSay[] Told(bool look, RiverFloodEventKind kind, int reach) =>
+                news.Sort(new[] { new RiverFloodEvent { Kind = kind, Reach = reach } }, reaches, look, r => r == 0 ? FloodStake.Roads : FloodStake.Buildings).Select(x => x.say).ToArray();
+
+            Assert.That(Told(false, RiverFloodEventKind.Flooding, 0), Is.EqualTo(new[] { RiverFloodSay.Road }));
+            Assert.That(Told(false, RiverFloodEventKind.Warning, 0), Is.Empty, "a road's flood is known");
+            houses.Stage = RiverFloodStage.Warning;
+            Assert.That(Told(false, RiverFloodEventKind.Warning, 1), Is.EqualTo(new[] { RiverFloodSay.Warning }));
+            Assert.That(Told(false, RiverFloodEventKind.Warning, 1), Is.Empty, "once");
+            houses.Stage = RiverFloodStage.Flooding;
+            houses.RiseM = 0.8f;
+            Assert.That(Told(true, RiverFloodEventKind.Flooding, 1), Is.EqualTo(new[] { RiverFloodSay.Near }));
+        }
+
+        // ------------------------------------------------------------------ saves
+
+        const double BergenMm = 2_400;
+
+        static byte[] Save(RiverFloods floods, RiverFlow flow)
+        {
+            using var ms = new MemoryStream();
+            using (var w = new BinaryWriter(ms)) floods.Write(w, flow);
+            return ms.ToArray();
+        }
+
+        static RiverFloods Load(byte[] bytes, RiverFlow flow)
+        {
+            var floods = new RiverFloods();
+            using var r = new BinaryReader(new MemoryStream(bytes));
+            floods.Read(r, flow);
+            return floods;
+        }
+
+        /// <summary>A save as format 1 wrote it, of floods with no stations: without the time each stretch is expected over its banks and the two marks after them.</summary>
+        static byte[] AsFormat1(byte[] now)
+        {
+            using var ms = new MemoryStream();
+            using (var w = new BinaryWriter(ms))
+            {
+                w.Write((byte)1);
+                w.Write(now, 1, 9);
+                int count = BitConverter.ToInt32(now, 6), at = 10;
+                for (int k = 0; k < count; k++)
+                {
+                    w.Write(now, at, 41);
+                    Assert.That(BitConverter.ToInt32(now, at + 49), Is.Zero, "no stations");
+                    w.Write(0);
+                    at += 53;
+                }
+
+                w.Write(now, at + 2, now.Length - at - 2);
+            }
+
+            return ms.ToArray();
+        }
+
+        static byte[] OldSave(RiverFlow flow, double mean = double.NaN)
+        {
+            var floods = new RiverFloods();
+            floods.Attach(flow);
+            if (!double.IsNaN(mean)) floods.Of(0).MeanM3s = mean;
+            return AsFormat1(Save(floods, flow));
+        }
+
+        static RiverFlow Rainy(RiverFlow flow)
+        {
+            flow.RunoffMmPerYear = BergenMm;
+            return flow;
+        }
+
+        [Test]
+        public void AnOldSaveSavedAgainBeforeTheFirstSolveGivesTheSameFloods()
+        {
+            byte[] old = OldSave(Valley());
+            RiverFlow a = Rainy(Valley()), b = Rainy(Valley());
+            RiverFloods host = Load(old, a);
+            byte[] snapshot = Save(host, a);
+            RiverFloods friend = Load(snapshot, b);
+            Assert.That(Save(friend, b), Is.EqualTo(snapshot));
+
+            var ga = new Grid();
+            var gb = new Grid();
+            for (int k = 1; k <= 30; k++)
+            {
+                double mm = k > 4 && k < 9 ? 30 : 0;
+                a.Step(Weather(3, mm, 10), 1000, null, 2030);
+                b.Step(Weather(3, mm, 10), 1000, null, 2030);
+                Look(host, a, ga, 3 * k * Hour);
+                Look(friend, b, gb, 3 * k * Hour);
+                Assert.That(Save(friend, b), Is.EqualTo(Save(host, a)));
+            }
+
+            Assert.That(host.PeakRiseM, Is.GreaterThan(0f), "it did flood");
+            RiverFloods attached = Load(snapshot, a);
+            attached.Attach(a);
+            Assert.That(attached.Of(0).MeanM3s, Is.EqualTo(RiverFloodDesign.MeanForCatchment(a.Reach(0).CatchmentM2, BergenMm)).Within(1e-9), "its channel put right");
+        }
+
+        /// <summary>The mean an older game saved: the real one after some years, a dry climate's in a young game, or above the real one.</summary>
+        [TestCase(0.25)]
+        [TestCase(0.0185)]
+        [TestCase(0.6)]
+        public void ARiverWithARealMeanKeepsItsChannelInARainyClimate(double saved)
+        {
+            const double real = 0.25;
+            RiverFlow Known() => new RiverFlow(new List<RiverLine> { Line(4f, 200f, 1000f, Side, 1000f) }, 0f, 0f, Side, Side, -100f, Ground,
+                new List<RiverMeanFlow> { new RiverMeanFlow(1900f, 1000f, real, "R") });
+            RiverFlow before = Known();
+            Assert.That(before.Gauged(0), Is.True);
+            byte[] rivers = Bytes(before), old = OldSave(before, saved);
+            RiverFlow now = Rainy(Known());
+            using (var r = new BinaryReader(new MemoryStream(rivers))) Assert.That(now.Read(r), Is.True);
+            RiverFloods loaded = Load(old, now);
+            loaded.Attach(now);
+            Assert.That(loaded.Of(0).MeanM3s, Is.EqualTo(real).Within(0.002 * real));
+
+            // A new game's, whether its channels are asked for before the rivers start (the console, a disaster) or after.
+            RiverFlow early = Rainy(Known()), late = Known();
+            late.WarmStart(1000, BergenMm);
+            var first = new RiverFloods();
+            var then = new RiverFloods();
+            first.Attach(early);
+            then.Attach(late);
+            Assert.That(first.Of(0).BankfullM3s, Is.EqualTo(then.Of(0).BankfullM3s));
+            Assert.That(loaded.Of(0).BankfullM3s, Is.EqualTo(then.Of(0).BankfullM3s).Within(1e-6));
+        }
+
+        [Test]
+        public void AGameJoinedBetweenTwoRiverStepsLooksWhenTheHostDoes()
+        {
+            RiverFlow a = Valley();
+            a.WarmStart(1000, BergenMm);
+            var g = new Grid();
+            var host = new RiverFloods();
+            Flows(a, 0.01);
+            var ahead = new RiverAhead
+            {
+                Hours = new[] { 3d, 3d }, WaterMmPerHour = new[] { 9d, 0d }, FlowM3s = new[] { new[] { 1_000d }, new[] { 0.01 } }, InflowM3s = new[] { new[] { 1_000d }, new[] { 0.01 } },
+            };
+            host.Step(a, 0, g.Water, null, g.Y, null, ahead);
+            Flows(a, 0.01);
+            Look(host, a, g, 6 * Hour);
+            Assert.That(host.Of(0).Stage, Is.EqualTo(RiverFloodStage.Warning));
+            host.TakeEvents();
+
+            RiverFlow b = Rainy(Valley());
+            using (var r = new BinaryReader(new MemoryStream(Bytes(a)))) Assert.That(b.Read(r), Is.True);
+            RiverFloods friend = Load(Save(host, a), b);
+            Look(host, a, g, 8 * Hour);
+            Look(friend, b, g, 8 * Hour);
+            Assert.That(friend.TakeEvents(), Is.Empty);
+            Assert.That(friend.Of(0).Stage, Is.EqualTo(RiverFloodStage.Warning));
+            Assert.That(Save(friend, b), Is.EqualTo(Save(host, a)));
+
+            Flows(a, 0.01);
+            Flows(b, 0.01);
+            Look(host, a, g, 9 * Hour);
+            Look(friend, b, g, 9 * Hour);
+            Assert.That(friend.Of(0).Stage, Is.EqualTo(host.Of(0).Stage));
+            Assert.That(Save(friend, b), Is.EqualTo(Save(host, a)));
         }
 
         [Test]

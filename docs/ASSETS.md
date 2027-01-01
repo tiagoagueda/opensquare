@@ -1918,7 +1918,7 @@ already.
 | `core.services` | europe-services, the services in europe-city, the europe-waste plants | Hospitals, clinics, schools, university, fire, police, ambulance, prisons, library, sports, places of worship, crematorium, civil protection, waste plants |
 | `core.street` | Props from europe-starter and europe-city, europe-waste's street bins | LED lamp column, bench, bollard, cycle stands, litter and wheelie bins, bus shelter, kiosk, planter, statue, fountain, traffic signal |
 | `core.parks` | europe-parks (neutral parts) | Pitches, courts, skate park, pond, playground, picnic, whole parks |
-| `core.nature` | Trees from starter, city and parks; new species | Trees, hedges and shrubs tagged by climate; animals in a later wave |
+| `core.nature` | Trees from starter, city and parks; new species | Trees, hedges and shrubs tagged by climate (wild animals are in `core.wildlife`, not drawn yet) |
 | `core.people` | europe-people | As is |
 | `core.signs` | europe-signs | The Vienna Convention set, with its `-lh` variants |
 | `core.railways` | europe-railways (neutral parts) | Buffer stop, sidings, goods shed, depot, footbridge, colour-light signals, gantry, tram signal heads by region and the tram points indicator (#1259) |
@@ -2153,7 +2153,8 @@ names culture. The pack's `names/` holds four cultures: Thai (`th`), Malay and I
 - Species of one world region are here too, with `regions`; the region packs of wave 15 brought seven of their own.
 - **The first new species** fill the missing climates: tropical, desert, boreal, eucalyptus,
   bamboo and shrubs.
-- **Animals** come in a later wave: birds, then livestock in fields, with simple motion.
+- **Animals**: the models are made ("Wildlife" below); drawing them in the world, birds
+  then livestock in fields, with simple motion, comes later.
 
 ### Renamed ids
 

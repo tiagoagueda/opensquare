@@ -70,6 +70,9 @@ namespace OpenSquare.Core.Terrain.Import
 
         public float MinX = float.MaxValue, MinZ = float.MaxValue, MaxX = float.MinValue, MaxZ = float.MinValue;
 
+        /// <summary>Its <c>ele</c> tag, metres above the sea, or NaN.</summary>
+        public float Ele = float.NaN;
+
         /// <summary>The surface level, as the water importer works it out (<see cref="OsmDams.ComputeLevels"/>), or NaN.</summary>
         public float Level = float.NaN;
 
@@ -456,6 +459,23 @@ namespace OpenSquare.Core.Terrain.Import
             }
         }
 
+        /// <summary>
+        /// Puts a real dam's full reservoir just above the target its rules hold it at (<see cref="DamRules.TargetAt"/>), as
+        /// a dam that has worked for years stands: else each let the difference down the river in the game's first days, a
+        /// release nobody ordered. One that saves its water stays full. Call it after <see cref="ApplyPurposes"/>, before the first step.
+        /// </summary>
+        public static void StartOnItsRules(Dam dam, DamPlan plan, long nowMs)
+        {
+            if (dam == null || plan == null) return;
+            int start = StartPermille(dam.Rules, nowMs);
+            dam.StartPermille = start;   // of the game's own reservoir, whose ground has the shore detail the plan's has not
+            if (start < 1000) dam.VolumeM3 = Math.Min(dam.VolumeM3, plan.StoredM3 * start / 1000d);
+        }
+
+        /// <summary>How full a dam that has worked for years stands, thousandths: just above its rules' target; full when it saves its water or is worked by hand.</summary>
+        public static int StartPermille(DamRules rules, long nowMs) =>
+            rules.Mode == DamMode.Conserve || rules.Mode == DamMode.Manual ? 1000 : Math.Min(1000, rules.TargetAt(nowMs) + 10);
+
         /// <summary>The purposes the tags give (on the dam or the reservoir).</summary>
         public static MapDamPurposes ParsePurposes(Dictionary<string, string> tags)
         {
@@ -531,7 +551,7 @@ namespace OpenSquare.Core.Terrain.Import
 
             if (closed && IsStillWater(tags, out bool tagged))
             {
-                var r = new OsmReservoir { Id = id, Name = Tag(tags, "name"), Tagged = tagged, Purposes = ParsePurposes(tags) };
+                var r = new OsmReservoir { Id = id, Name = Tag(tags, "name"), Tagged = tagged, Purposes = ParsePurposes(tags), Ele = WaterLevels.ParseElevation(Tag(tags, "ele")) };
                 r.AddRing(ProjectRing(nodes, lat0, lon0));
                 Reservoirs.Add(r);
             }
@@ -548,7 +568,7 @@ namespace OpenSquare.Core.Terrain.Import
             }
 
             if (!IsStillWater(tags, out bool tagged)) return;
-            var r = new OsmReservoir { Id = id, Name = Tag(tags, "name"), Tagged = tagged, Purposes = ParsePurposes(tags) };
+            var r = new OsmReservoir { Id = id, Name = Tag(tags, "name"), Tagged = tagged, Purposes = ParsePurposes(tags), Ele = WaterLevels.ParseElevation(Tag(tags, "ele")) };
             foreach (List<(double lon, double lat)> ring in JoinRings(members))
             {
                 r.AddRing(ProjectRing(ring, lat0, lon0));
@@ -660,48 +680,31 @@ namespace OpenSquare.Core.Terrain.Import
 
         /// <summary>
         /// The reservoirs' surface levels from the elevation, as
-        /// <c>WaterFeatures.ComputeLevels</c> works out a water area's
-        /// (a low percentile of the ground inside it, never below the sea), so
-        /// a dam's full level is the lake's mapped level.
+        /// <c>WaterFeatures.ComputeLevels</c> works out a lake's
+        /// (<see cref="StillWaterSurvey"/>), so a dam's full level is the
+        /// lake's mapped level. <paramref name="heightAt"/> gives NaN where
+        /// there is no data. With <paramref name="reached"/>, which says where
+        /// the sea reaches, a reservoir below sea level keeps its level;
+        /// without it none stands below the sea.
         /// </summary>
-        public void ComputeLevels(Func<float, float, float> heightAt, float cellSize, float seaLevel)
+        public void ComputeLevels(Func<float, float, float> heightAt, float cellSize, float seaLevel,
+            Func<float, float, bool> reached = null, float halfWidth = 0f, float halfLength = 0f)
         {
             foreach (OsmReservoir r in Reservoirs)
             {
-                var values = new List<float>();
-                // Counted steps, not a float that grows (#1073 F87): far-off or broken bounds, where
-                // z + step == z, ended the loop never. At most 81 samples each way.
-                bool finite = IsFinite(r.MinX) && IsFinite(r.MaxX) && IsFinite(r.MinZ) && IsFinite(r.MaxZ);
-                if (finite)
+                r.Level = new StillWaterSurvey
                 {
-                    float extent = Math.Max(r.MaxX - r.MinX, r.MaxZ - r.MinZ);
-                    float step = Math.Max(Math.Max(cellSize, 1e-3f), extent / 80f);
-                    int nz = SampleCount(r.MaxZ - r.MinZ, step), nx = SampleCount(r.MaxX - r.MinX, step);
-                    for (int iz = 0; iz < nz; iz++)
-                    {
-                        float z = r.MinZ + iz * step;
-                        for (int ix = 0; ix < nx; ix++)
-                        {
-                            float x = r.MinX + ix * step;
-                            if (r.Contains(x, z)) values.Add(heightAt(x, z));
-                        }
-                    }
-                }
-
-                float level;
-                if (values.Count == 0)
-                {
-                    float fx = r.Rings[0][0], fz = r.Rings[0][1];
-                    level = IsFinite(fx) && IsFinite(fz) ? heightAt(fx, fz) : seaLevel;
-                }
-                else
-                {
-                    values.Sort();
-                    level = values[(int)((values.Count - 1) * 0.2f)];
-                }
-
-                r.Level = Math.Max(seaLevel, level);
+                    MinX = r.MinX, MinZ = r.MinZ, MaxX = r.MaxX, MaxZ = r.MaxZ,
+                    Contains = r.Contains, Shore = ShoreOf(r), Ground = heightAt, Reached = reached,
+                    CellSize = cellSize, SeaLevel = seaLevel, HalfWidth = halfWidth, HalfLength = halfLength, Ele = r.Ele,
+                }.Level();
             }
+        }
+
+        static IEnumerable<(float x, float z)> ShoreOf(OsmReservoir r)
+        {
+            foreach (float[] ring in r.Rings)
+                for (int k = 0; k + 1 < ring.Length; k += 2) yield return (ring[k], ring[k + 1]);
         }
 
         /// <summary>
@@ -997,10 +1000,11 @@ namespace OpenSquare.Core.Terrain.Import
         /// to the <c>height</c> tag when there is one. The tagged type is
         /// asked for; when the site does not allow it, the cheapest that fits
         /// (never a weir for a mapped dam, whose full level would be its crest).
-        /// The plan's reason says why it could not be made.
+        /// The plan's reason says why it could not be made. With <paramref name="mappedWater"/>, the map's own water
+        /// (NaN where dry), a reservoir that would spread over the land is held to its mapped lake (<see cref="MapLakeHold"/>).
         /// </summary>
         public static DamPlan Plan(MapDamSite site, int samplesX, int samplesZ, float originX, float originZ, float cellSize,
-            Func<int, int, float> ground, IGroundModel geology, double meanInflowM3s = double.NaN)
+            Func<int, int, float> ground, IGroundModel geology, double meanInflowM3s = double.NaN, Func<int, int, float> mappedWater = null)
         {
             bool weir = site.Kind == "weir" || site.Type == DamType.Weir;
             float full = site.FullLevel;
@@ -1096,6 +1100,7 @@ namespace OpenSquare.Core.Terrain.Import
                 }
             }
 
+            if (plan.Reason == null && mappedWater != null) MapLakeHold.Apply(plan, samplesX, samplesZ, originX, originZ, cellSize, ground, mappedWater, !(meanInflowM3s >= 0));
             return plan;
         }
     }
