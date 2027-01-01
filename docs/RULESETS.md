@@ -2183,7 +2183,7 @@ id (lower-case letters, digits, `-` and `_`, up to 48 long):
 
 Steps are read in rising order of residents, whatever order they are written
 in, and two steps may not need the same number. Everything the steps list is
-locked when a career game starts. The command that opens a step carries its
+locked when a career game starts; a service category no step lists is open from the start (`service.garbage`, rubbish collection, is). The command that opens a step carries its
 id, not its place in the table, so a table that is reordered cannot open the
 wrong step. The grant is booked as `grant:career_<id>` in the Grants income
 line. `game.query("career")` lists the steps for plugins.

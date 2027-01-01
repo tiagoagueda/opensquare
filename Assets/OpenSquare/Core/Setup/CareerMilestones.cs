@@ -67,14 +67,14 @@ namespace OpenSquare.Core.Setup
         /// <summary>The steps built into the game: the same as <c>core.rules/career/career.toml</c> (a test keeps them equal).</summary>
         public static readonly IReadOnlyList<CareerMilestone> Default = new[]
         {
-            new CareerMilestone("village", 300, Translations.Mark("Village"), 100, "", "service.fire", "transport.bus"),
+            new CareerMilestone("village", 300, Translations.Mark("Village"), 100, "", "service.fire", "transport.bus", "service.post", "service.worship", "service.sports", "service.civic"),
             // TRANSLATORS: A name or label in the career milestones. Short text: keep the translation short too
-            new CareerMilestone("small-town", 1000, Translations.Mark("Small town"), 200, "", "service.police", "service.health", "service.education.primary", "service.parks"),
+            new CareerMilestone("small-town", 1000, Translations.Mark("Small town"), 200, "", "service.police", "service.health", "service.education.primary", "service.education.daycare", "service.parks"),
             // TRANSLATORS: A name or label in the career milestones. Short text: keep the translation short too
-            new CareerMilestone("town", 3000, Translations.Mark("Town"), 300, "", "service.education.secondary", "service.deathcare", "transport.tram", "transport.parking", "transport.cable_car", "policy.traffic", "policy.parking"),
+            new CareerMilestone("town", 3000, Translations.Mark("Town"), 300, "", "service.education.secondary", "service.deathcare", "service.hospitals", "service.social_care", "service.civil_protection", "transport.tram", "transport.parking", "transport.cable_car", "policy.traffic", "policy.parking"),
             // TRANSLATORS: A name or label in the career milestones. Short text: keep the translation short too
-            new CareerMilestone("large-town", 8000, Translations.Mark("Large town"), 500, "", "transport.rail", "utility.gas", "utility.telecom", "utility.heating", "transport.ferry", "policy.taxes", "policy.incentives", "policy.land"),
-            new CareerMilestone("city", 20000, Translations.Mark("City"), 800, "", "tool.terraform", "transport.port", "policy.transport", "policy.general"),
+            new CareerMilestone("large-town", 8000, Translations.Mark("Large town"), 500, "", "service.courts", "service.education.higher", "transport.rail", "utility.gas", "utility.telecom", "utility.heating", "transport.ferry", "policy.taxes", "policy.incentives", "policy.land"),
+            new CareerMilestone("city", 20000, Translations.Mark("City"), 800, "", "service.prisons", "tool.terraform", "transport.port", "policy.transport", "policy.general"),
             new CareerMilestone("big-city", 50000, Translations.Mark("Big city"), 1200, "", "transport.metro", "transport.monorail"),
             new CareerMilestone("metropolis", 100000, Translations.Mark("Metropolis"), 2000, "", "transport.airport"),
         };
