@@ -132,15 +132,57 @@ namespace OpenSquare.Tests
 
         // ------------------------------------------------------------------ build actions
 
-        /// <summary>Commands that build or remove by their names but are heard by nobody.</summary>
-        // Map pins and airspace are notes, not building; withdrawing a ground handler's licence (#1417) is paperwork.
+        /// <summary>First words of commands that are paperwork, or that an undo sends after its own sound: none of them needs a name below.</summary>
+        static readonly string[] SilentVerbs = { "Lobby", "Rename", "Appoint", "Restore" };
+
+        /// <summary>Commands that make no sound, on purpose (#1931): any other needs one in core.audio's [commands].</summary>
         static readonly string[] Silent =
         {
-            // Added, but nothing is built: a contract, money, test trips and homes, an area on the map, a kept view.
-            "AddAirportHandlerCommand", "AddMoneyCommand", "AddRandomTripsCommand", "AddRestrictedAreaCommand", "AddStubHomesAndJobsCommand", "AddViewpointCommand",
-            // A freight track's role and a terminal's train and name (#1363) build nothing.
-            "SetTrackRoleCommand", "SetTerminalTrainCommand", "RenameTerminalCommand",
-            "PlaceMapPinCommand", "RemoveAirportHandlerCommand", "RemoveAssetDateOverridesCommand", "RemoveMapPinCommand", "RemoveRestrictedAreaCommand",
+            // Settings, timetables, prices and rules: nothing is built.
+            "SetAirportContractTowerCommand", "SetAirportHandlerColourCommand", "SetAirportOwnershipCommand", "SetAirportProcessorsCommand", "SetAirportYardCommand",
+            "SetAreaSidesCommand", "SetAssetDateOverridesCommand", "SetBudgetSharesCommand", "SetBusLineBusesCommand", "SetBusLineMixCommand", "SetBusLineOutsideCommand",
+            "SetBusLineServiceCommand", "SetBusLineTimetableCommand", "SetCableCarColourCommand", "SetCalendarPaceCommand", "SetCampaignSpendingCommand",
+            "SetCityEventCommand", "SetCityEventHostCommand", "SetCityNameCommand", "SetConcessionRenewalCommand", "SetConcessionStanceCommand",
+            "SetConcessionUpkeepCommand", "SetDamRulesCommand", "SetDamSafetyCommand", "SetDangerousGoodsCommand", "SetDistrictColourCommand",
+            "SetDistrictDeliveryWindowCommand", "SetDistrictParkingCommand", "SetEpidemicResponseCommand", "SetFeeCommand", "SetFerryColourCommand",
+            "SetFerryTimetableCommand", "SetFleetRenewalCommand", "SetFloodResponseCommand", "SetFreightYardTrackCommand", "SetFreightYardTrainCommand", "SetFunicularColourCommand",
+            "SetHeliLineColourCommand", "SetHeritageListingCommand", "SetIncentiveCommand", "SetIntakeLevelCommand", "SetJunctionArmCommand", "SetJunctionCommand",
+            "SetLampChoiceCommand", "SetLandIncentiveCommand", "SetLaneConnectionCommand", "SetLaneControlCommand", "SetLineContractCommand", "SetLineFareCheckCommand",
+            "SetLineHeadwayHoldingCommand", "SetLineTopSpeedCommand", "SetLorryRoutesCommand", "SetMonorailColourCommand", "SetMonorailTrainsCommand",
+            "SetMovableBridgeRulesCommand", "SetMoverFareCheckCommand", "SetPartyVoteCommand", "SetPathTunnelHoursCommand", "SetProjectBidCommand",
+            "SetRegionGrantCommand", "SetReliefFundCommand", "SetRenovationGrantCommand", "SetRepairPriorityCommand", "SetRoadLorryBanCommand",
+            "SetRooftopSolarSubsidyCommand", "SetRunwayUseCommand", "SetSeaplaneBaseCommand", "SetSeaplaneLineColourCommand", "SetServiceAreaCommand",
+            "SetServiceBuildingOpenCommand", "SetServiceLevelCommand", "SetSignalStagesCommand", "SetSimulationDetailCommand", "SetSpeedZoneCommand",
+            "SetStormReadinessCommand", "SetStreetStopValidatorsCommand", "SetTaxRateCommand", "SetTelecomPricesCommand", "SetTerminalTrainCommand",
+            "SetTrackRestrictionCommand", "SetTrackRoleCommand", "SetTrafficDetailCommand", "SetTrafficViewCommand", "SetTrainingProgrammeCommand",
+            "SetTransitFaresCommand", "SetTransitLineNameCommand", "SetTunnelDangerousGoodsCommand", "SetTurnBanCommand", "SetUtilityOperatorCommand",
+            "SetVaccinationCampaignCommand", "SetWagonSortingCommand", "SetWaterRationingCommand", "SetWinterServiceCommand",
+            // Decisions, contracts, politics, notes on the map and orders to people: paperwork.
+            "AcceptChallengeCommand", "AddAirportHandlerCommand", "AddRestrictedAreaCommand", "AddViewpointCommand", "AnnexTerritoryCommand", "AnswerLobbyCommand",
+            "AnswerRegionalFundingCommand", "ApplyForGrantCommand", "ApplyLampDefaultsCommand", "AskStateLineCommand", "BuyBackConcessionCommand",
+            "CallReferendumCommand", "CedeTerritoryCommand", "ChangePartyCommand", "ChooseDamVillageCommand", "CommissionSurveyCommand", "ConcedeFacilityCommand",
+            "DecideAsRegionCommand", "DecideAsStateCommand", "DecideProposalCommand", "DeclareBankruptcyCommand", "DeclineChallengeCommand", "DelegateCommand",
+            "DismissCommand", "EnactPolicyCommand", "EndAgreementCommand", "EndCoalitionCommand", "EndTradeContractCommand", "EvacuateCoastCommand",
+            "EvacuateWarningCommand", "GiveRegionOpinionCommand", "GiveStateOpinionCommand", "GovernNeighbourCommand", "GovernanceCommand", "JoinStreetsCommand",
+            "LiftEvacuationCommand", "MakePromiseCommand", "MergeNeighbourCommand", "MitigateAirportRadarCommand", "MoveDiagramStationCommand",
+            "NegotiateAgreementCommand", "NoConfidenceCommand", "ObjectToStateProjectCommand", "OfferChallengeCommand", "OfferRegionalFundingCommand",
+            "OpenMovableBridgeCommand", "OrderEvacuationCommand", "PinLinePlatformCommand", "PlaceMapPinCommand", "PlanTunnelRenewalCommand", "PolicyCommand",
+            "PoliticsCommand", "ProposeCoalitionCommand", "ReleaseSocialHousingCommand", "RemoveAirportHandlerCommand", "RemoveAssetDateOverridesCommand",
+            "RemoveMapPinCommand", "RemoveRestrictedAreaCommand", "RepayLoanCommand", "RepealPolicyCommand", "RequestExtractionPermitCommand", "ResetDiagramCommand",
+            "ResetJunctionCommand", "ResetLaneConnectionsCommand", "ResignCommand", "RevokeExtractionPermitCommand", "RunAgainstMayorCommand", "SellPropertyCommand",
+            "SignAgreementCommand", "SignTradeContractCommand", "SpeakOutCommand", "SplitStreetCommand", "StartPetitionCommand", "TakeIntoSocialHousingCommand",
+            "TakeLoanCommand", "TakeOfficeCommand", "TeamPoliticsCommand", "TransferNationalAssetCommand", "WithdrawLobbyCommand", "WithdrawProposalCommand",
+            // Sent by the rules, a joining player or an import, not by a click on the map.
+            "BeginRulesCommand", "CareerMilestoneCommand", "ChallengeResultCommand", "GoalResultCommand", "ImportOsmBuildingsCommand", "ImportStreetsCommand",
+            "ImportTransitLinesCommand", "InMunicipalityCommand", "LeaveOutClashingLandmarksCommand", "ObjectiveResultCommand", "PlayOnAfterScenarioCommand",
+            "PlayerDroppedCommand", "PlayerPresenceCommand", "PlayerReturnedCommand", "PostNotificationCommand", "RecordScoreCommand", "SetWorldRegionsCommand",
+            "SettleCensusCommand", "SettleHouseholdsCommand", "SplitBusLineCommand", "StateAllowFellingCommand",
+            // Cheats, demonstrations and disasters started by hand.
+            "AddMoneyCommand", "AddRandomTripsCommand", "AddStubHomesAndJobsCommand", "AdvanceCalendarCommand", "AdvanceConstructionCommand", "BreakDamCommand",
+            "ClearTrafficCommand", "DisruptAirportFuelCommand", "EconomyCommand", "EndDisasterCommand", "FillBuildingsCommand", "SeedContaminationCommand",
+            "SeedOutbreakCommand", "SetClearRuinsCommand", "SetConstructionSpeedCommand", "SetDisasterKindCommand", "SetDisastersCommand",
+            "SetSurgeClimateCommand", "SetWeatherCommand", "StartEconomyDemoCommand", "StartEpidemicCommand", "StartHighWaterCommand", "StartTrafficDemoCommand",
+            "StartTunnelFireCommand", "SwitchEditorPricingCommand", "TriggerDisasterCommand", "UnlockFeatureCommand",
         };
 
         static string Root()
@@ -162,7 +204,7 @@ namespace OpenSquare.Tests
         static Dictionary<string, object> Table(Dictionary<string, object> toml, string name) => (Dictionary<string, object>)toml[name];
 
         [Test]
-        public void EveryBuildActionHasASound()
+        public void EveryCommandHasASoundOrIsSilentOnPurpose()
         {
             string root = Root();
             Assert.That(root, Is.Not.Null, "the repository");
@@ -178,9 +220,10 @@ namespace OpenSquare.Tests
                 Assert.That(sounds.ContainsKey((string)pair.Value), Is.True, $"{pair.Key} plays the unknown sound {pair.Value}");
             }
 
-            string[] unheard = classes.Where(c => Regex.IsMatch(c, "^(Add|Build|Place|Paint|Remove|Demolish|Bulldoze|Dig|Lay)[A-Z]"))
-                .Where(c => !commands.ContainsKey(c) && !Silent.Contains(c)).OrderBy(c => c, StringComparer.Ordinal).ToArray();
+            string[] unheard = classes.Where(c => !commands.ContainsKey(c) && !Silent.Contains(c) && !SilentVerbs.Any(v => c.StartsWith(v, StringComparison.Ordinal)))
+                .OrderBy(c => c, StringComparer.Ordinal).ToArray();
             Assert.That(unheard, Is.Empty, "give these a sound in core.audio's [commands], or list them as silent here: " + string.Join(", ", unheard));
+            Assert.That(Silent.Where(c => !classes.Contains(c) || commands.ContainsKey(c)), Is.Empty, "listed as silent, but gone or heard");
 
             // Zoning, services, utilities, transit and demolition each sound their own way.
             Assert.That(new[] { "PaintZoneCommand", "PlaceServiceBuildingCommand", "BuildUtilityLineCommand", "AddBusLineCommand", "DemolishBuildingCommand" }

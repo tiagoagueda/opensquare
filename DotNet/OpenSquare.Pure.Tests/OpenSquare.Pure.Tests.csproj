@@ -797,6 +797,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SystemMediaTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VehicleSoundsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityNoiseTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\Audio\*.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ThunderRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CameraPreferencesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GovernanceScriptTests.cs" />

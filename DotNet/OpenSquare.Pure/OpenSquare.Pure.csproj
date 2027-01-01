@@ -423,6 +423,7 @@
     <Compile Include="$(OsDir)Presentation\Roads\PavingPatterns.cs" />
     <Compile Include="$(OsDir)UI\Camera\CameraTargetChoice.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\SystemMedia\*.cs" Exclude="$(OsDir)Presentation\Audio\SystemMedia\SystemMedia.cs" />
+    <Compile Include="$(OsDir)Presentation\Audio\Rules\*.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\VehicleSounds.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\CityNoise.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\ThunderRules.cs" />

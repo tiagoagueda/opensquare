@@ -309,10 +309,10 @@ replace = true           # drop the music of the packages loaded before this one
 BulldozeRoadCommand = "city.bulldoze"
 ```
 
-The base game gives every command that builds or removes something a sound;
-settings, policies and the economy make none. `CityNoiseTests.EveryBuildActionHasASound`
-fails for a new command whose name starts with Build, Place, Paint, Remove,
-Demolish, Bulldoze, Dig or Lay and has none (or is not listed there as silent).
+The base game gives every command that builds, changes, removes or undoes something
+a sound; settings, policies and the economy make none.
+`CityNoiseTests.EveryCommandHasASoundOrIsSilentOnPurpose` fails for a new command
+that has no sound here and is not listed there as silent.
 
 Files are .ogg (best), .wav or .mp3, inside the package. Packages are read in
 load order, so a mod replaces a base sound by using its id; a sound mod should
