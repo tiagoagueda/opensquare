@@ -108,7 +108,7 @@ namespace OpenSquare.Presentation.Tools
             if (!editor)
             {
                 quote.CostCents = m_RowCost;
-                quote.UpkeepPerYearCents = Difficulty.Upkeep(type.UpkeepCentsPerMonth) * 12 * m_RowCount;
+                quote.UpkeepPerYearCents = MonthlyCost(em, type) * 12 * m_RowCount;
             }
 
             CostPreview.Show(quote, Time.frameCount);
