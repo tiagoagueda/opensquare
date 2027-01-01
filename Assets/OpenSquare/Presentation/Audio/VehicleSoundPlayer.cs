@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
+using OpenSquare.Presentation.Underground;
 using OpenSquare.Simulation;
 using OpenSquare.Simulation.Traffic;
 using Unity.Entities;
@@ -20,7 +21,8 @@ namespace OpenSquare.Presentation.Audio
     /// can replace each loop through its id; without one the loop is
     /// synthesised at load (<see cref="VehicleSynth"/>). From high up nothing
     /// is near enough and the ambience's traffic layer carries the city's hum.
-    /// Reads the simulation only.
+    /// In a tunnel only the vehicles in tunnels are heard, with an echo, and
+    /// outside only the others (#1932). Reads the simulation only.
     /// </summary>
     public sealed class VehicleSoundPlayer : MonoBehaviour
     {
@@ -32,6 +34,9 @@ namespace OpenSquare.Presentation.Audio
         const float SwitchSharpness = 30f;
         const float SilentBelow = 0.002f;
 
+        // SoundPriorities.Loops
+        const int Priority = 128;
+
         readonly VehicleVoiceMixer m_Mixer = new VehicleVoiceMixer(Voices);
         readonly Voice[] m_Voices = new Voice[Voices];
         readonly AudioClip[] m_Clips = new AudioClip[VehicleSoundRules.Kinds];
@@ -42,6 +47,7 @@ namespace OpenSquare.Presentation.Audio
 
         readonly System.Random m_Random = new System.Random();
         float m_NextLook;
+        bool m_Echo;
 
         /// <summary>Vehicles heard and voices playing at the last look, for the developer console.</summary>
         public static int Heard, Playing;
@@ -49,6 +55,7 @@ namespace OpenSquare.Presentation.Audio
         sealed class Voice
         {
             public AudioSource Source;
+            public AudioReverbFilter Echo;
             public int Id = -1;
             public VehicleSoundKind Kind;
             public float Volume, Pitch = 1f, Pan;
@@ -65,14 +72,21 @@ namespace OpenSquare.Presentation.Audio
             for (int i = 0; i < m_Voices.Length; i++)
             {
                 if (m_Voices[i] != null) continue;
-                AudioSource source = gameObject.AddComponent<AudioSource>();
+                // An object each, so the echo of a tunnel touches the vehicles only.
+                var child = new GameObject("Vehicle voice");
+                child.transform.SetParent(transform, false);
+                AudioSource source = child.AddComponent<AudioSource>();
                 source.playOnAwake = false;
                 source.loop = true;
                 source.spatialBlend = 0f;
                 source.volume = 0f;
                 source.dopplerLevel = 0f;
                 GameAudio.Route(source, AudioChannel.Effects);
-                m_Voices[i] = new Voice { Source = source };
+                source.priority = Priority;
+                AudioReverbFilter echo = child.AddComponent<AudioReverbFilter>();
+                echo.reverbPreset = AudioReverbPreset.StoneCorridor;
+                echo.enabled = m_Echo = false;
+                m_Voices[i] = new Voice { Source = source, Echo = echo };
             }
 
             LoadClips();
@@ -143,6 +157,12 @@ namespace OpenSquare.Presentation.Audio
             {
                 m_NextLook = Time.unscaledTime + LookInterval;
                 Look();
+            }
+
+            if (m_Echo != TunnelPresenter.CameraInside)
+            {
+                m_Echo = TunnelPresenter.CameraInside;
+                foreach (Voice v in m_Voices) v.Echo.enabled = m_Echo;
             }
 
             float dt = Time.unscaledDeltaTime;
@@ -218,6 +238,7 @@ namespace OpenSquare.Presentation.Audio
                     if (d2 >= reach) continue;
                     float distance = math.sqrt(d2);
                     if (distance >= VehicleSoundRules.Range(kind.Value)) continue;
+                    if (!SoundPlace.Heard(sim, agent, position)) continue;
 
                     float speed = paused ? 0f : agent.CurrentSpeed;
                     float pan = VehicleSoundRules.Pan(offset.x, offset.z, side.x, side.y, distance);
