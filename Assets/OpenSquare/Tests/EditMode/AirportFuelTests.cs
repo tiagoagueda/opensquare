@@ -265,11 +265,11 @@ namespace OpenSquare.Tests
             book.Add(a);
             AircraftType t = new AircraftType { FullId = "narrow", Wingspan = 35.8, Length = 37.6, Seats = 180 };
             long start = AirportFuel.StockL(a.Plan, long.MinValue);
-            (long bought, long sold) = AirportCharges.BookFuel(a, null, t);
+            (long bought, long sold) = AirportCharges.BookFuel(a, null, t, AirportCharges.OneFlight);
             Assert.Greater(bought, 0);
             Assert.AreEqual(start - AirportFuel.StockL(a.Plan, long.MinValue), System.Math.Round(Turnaround.FuelUplift(t.Design, AerodromeRules.Current)), 1);
             a.Plan.Fuel.StockL = 0;
-            Assert.AreEqual((0L, 0L), AirportCharges.BookFuel(a, null, t), "an empty farm sells nothing");
+            Assert.AreEqual((0L, 0L), AirportCharges.BookFuel(a, null, t, AirportCharges.OneFlight), "an empty farm sells nothing");
         }
 
         [Test]

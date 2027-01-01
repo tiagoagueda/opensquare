@@ -54,7 +54,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Carry(entityManager);
-            ExpropriationOps.Tell(entityManager, Reason);
+            ExpropriationOps.Tell(entityManager, Reason, Issuer);
         }
 
         void Carry(EntityManager em)
@@ -98,10 +98,10 @@ namespace OpenSquare.Commands
                 }
 
                 var at = new MapPoint((int)math.round(b.Footprint.Centre.x), (int)math.round(b.Footprint.Centre.y));
-                if (!PoliticsSession.Gate(LandSale.Request(CommandSponsor.Of(this), b.Homes, price, at, new SellPropertyCommand(Point, approved: true, buildingId: id)), out _))
+                if (!PoliticsSession.Gate(LandSale.Request(CommandSponsor.Of(this), b.Homes, price, at, AsApproved(id)), out Proposal answer))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: the building is sold once it is approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: the building is sold once it is approved.");
                     return;
                 }
             }
@@ -124,6 +124,9 @@ namespace OpenSquare.Commands
             PriceCents = price;
             Sold = true;
         }
+
+        /// <summary>The copy politics carries out once it approves the sale of the building <paramref name="buildingId"/>.</summary>
+        public SellPropertyCommand AsApproved(ulong buildingId) => new SellPropertyCommand(Point, approved: true, buildingId: buildingId) { Issuer = Issuer };
 
         // Kept in saved games while its proposal is open.
         public string PayloadId => "buildings.sell";

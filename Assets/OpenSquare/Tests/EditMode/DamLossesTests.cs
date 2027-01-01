@@ -33,6 +33,8 @@ namespace OpenSquare.Tests
             Assert.That(DamLossRules.RelocationCents(l), Is.EqualTo(1_000L * 150_000 + 200L * 400_000 + 50_000_000));
             Assert.That(DamLossRules.CompensationCents(l), Is.EqualTo(25 * DamLossRules.HouseholdGrantCents));
             Assert.That(DamLossRules.UpfrontCents(l), Is.EqualTo(DamLossRules.ExpropriationCents(l) + DamLossRules.RelocationCents(l)));
+            l.WoodFeeCents = 1_234_00;
+            Assert.That(DamLossRules.UpfrontCents(l), Is.EqualTo(DamLossRules.ExpropriationCents(l) + DamLossRules.RelocationCents(l) + 1_234_00), "and for felling the wood (#1823)");
             Assert.That(DamLossRules.TotalCents(new DamLosses()), Is.Zero);
             Assert.That(DamLossRules.TotalCents(null), Is.Zero);
         }

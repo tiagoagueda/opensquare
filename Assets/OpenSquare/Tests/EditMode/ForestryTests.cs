@@ -104,9 +104,13 @@ namespace OpenSquare.Tests
             Assert.That(grown.VolumePerHa, Is.GreaterThan(0f));
             Assert.That(ForestStands.CanopyOf(grown), Is.EqualTo(0.5f).Within(1e-4f), "canopy closed by 30 years");
 
-            // Woods built over go.
+            // Planned for homes, the woods stay until something is built there (#1823), but forestry leaves them alone.
             s.Sync((x, z) => Residential, null, null);
-            Assert.That(s.Count, Is.EqualTo(0));
+            Assert.That(s.Count, Is.EqualTo(16 * 16));
+            s.TryGet(15, 0, out Stand left);
+            Assert.That(left.Use, Is.EqualTo(StandUse.Planned));
+            Assert.That(left.VolumePerHa, Is.EqualTo(grown.VolumePerHa));
+            Assert.That(s.MatureTonnes(512f, 512f, 5000f), Is.EqualTo(0));
         }
 
         [Test]
@@ -185,9 +189,7 @@ namespace OpenSquare.Tests
             NumberLayer green = GreenCover.GreenSpace(set);
             ForestStands s = new ForestStands(0f, 0f, 1024f, 1024f);
             s.Sync(Plan, null, null);
-            s.Fell(32f, 32f, 1f, 1e9); // the stand at (0, 0) if mature
-            s.Sync((x, z) => x < 64f && z < 64f ? Residential : Plan(x, z), null, null);
-            s.Sync(Plan, null, null); // back to natural: bare regrowth there
+            WoodlandClearing.Clear(s, OpenSquare.Core.Roads.AreaSelection.Drag(0f, 0f, 64f, 64f)); // the stand at (0, 0): bare regrowth there
             GreenCover.Rebuild(trees, green, Plan, null, s.CanopyAt);
             Assert.That(trees.Sample(32f, 32f), Is.EqualTo(0f).Within(1e-4f), "bare regrowth");
             s.TryGet(5, 5, out Stand st);

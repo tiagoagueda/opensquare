@@ -106,6 +106,35 @@ namespace OpenSquare.Tests
             Assert.That(road.StarterArea(8000.0, 8000.0, (x, z) => -5.0), Is.Empty);
         }
 
+        // Beside the road's usual place the ground falls away; farther out it is level (issue #1822).
+        [Test]
+        public void TheStarterAreaKeepsToLevelGround()
+        {
+            OutsideRoadPlan road = OutsideRoadPlan.Find(8000.0, 8000.0, Flat);
+            (double X, double Z) end = road.Points[0];
+            double Hill(double x, double z)
+            {
+                double r = Math.Sqrt((x - end.X) * (x - end.X) + (z - end.Z) * (z - end.Z));
+                return 20.0 + 0.4 * Math.Max(0.0, 700.0 - r);
+            }
+
+            var patches = road.StarterArea(8000.0, 8000.0, Hill);
+            Assert.That(patches.Count, Is.EqualTo(3));
+            foreach (OutsideRoadPlan.StarterPatch patch in patches)
+            foreach ((double X, double Z) c in patch.Centres)
+            {
+                foreach ((double dx, double dz) in new[] { (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0) })
+                {
+                    double rise = Math.Abs(Hill(c.X + dx * patch.Radius * 0.75, c.Z + dz * patch.Radius * 0.75) - Hill(c.X, c.Z));
+                    Assert.That(rise / (patch.Radius * 0.75), Is.LessThanOrEqualTo(0.151), patch.Use + " on a hillside");
+                }
+            }
+
+            // All of it at one in three: homes can stand there, shops and industry cannot.
+            var steep = road.StarterArea(8000.0, 8000.0, (x, z) => 2000.0 + x / 3.0);
+            Assert.That(steep.ConvertAll(p => p.Use), Is.EqualTo(new[] { OutsideRoadPlan.StarterUse.Homes }));
+        }
+
         static double ToSegment((double X, double Z) p, (double X, double Z) a, (double X, double Z) b)
         {
             double dx = b.X - a.X, dz = b.Z - a.Z;

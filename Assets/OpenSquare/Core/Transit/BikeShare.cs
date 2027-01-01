@@ -120,7 +120,7 @@ namespace OpenSquare.Core.Transit
         public int Count(ShareVehicleKind kind) => kind == ShareVehicleKind.Scooter ? Scooters : Bikes;
     }
 
-    /// <summary>A shared vehicle (or several, for a sampled trip that stands for several) on its way between stations.</summary>
+    /// <summary>A shared vehicle (or several, for trips that stand for many riders) on its way between stations.</summary>
     public struct BikeShareRide
     {
         public long Id;
@@ -179,7 +179,8 @@ namespace OpenSquare.Core.Transit
     public sealed class BikeShareFleet
     {
         /// <summary>Format of <see cref="Write"/>.</summary>
-        public const int SaveVersion = 1;
+        /// <remarks>2 (#1782): what is left over of the daily cost, and the rides of each kind that took no vehicle of their own yet, and the pace the stations' stock is for.</remarks>
+        public const int SaveVersion = 2;
 
         /// <summary>The way ridden is this much longer than the straight line.</summary>
         public const float DetourFactor = 1.2f;
@@ -195,6 +196,20 @@ namespace OpenSquare.Core.Transit
         bool m_CostClockSet;
         long m_PendingIncome;
         long m_PendingCost;
+        long m_CostRemainder;
+        long m_BikePart;
+        long m_ScooterPart;
+
+        /// <summary>The <see cref="TimeScale"/> the rides since moved the vehicles at: 0 before any, <see cref="UnknownStock"/> in a version 1 save.</summary>
+        int m_StockScale;
+        const int UnknownStock = -1;
+
+        /// <summary>
+        /// Calendar time per movement time, set by whoever runs the fleet. Vehicles ride and vans drive on the movement
+        /// clock while trips, fares and the vehicles' upkeep are the calendar's (#1782): a vehicle stands for as many real
+        /// ones' rides as this (<see cref="CarriedVehicles"/>), and its days and the vans' moves cost that many times.
+        /// </summary>
+        public int TimeScale { get; set; } = 1;
 
         public BikeShareRules Rules { get; set; } = new BikeShareRules();
         public BikeShareStats Stats { get; private set; } = new BikeShareStats();
@@ -349,37 +364,51 @@ namespace OpenSquare.Core.Transit
             2.0 * q.WalkMetres / Math.Max(0.1f, walkSpeed) + q.RideSeconds + q.FareCents * 3600.0 / Math.Max(1L, centsPerHour);
 
         /// <summary>
-        /// Takes up to <paramref name="count"/> vehicles for a quoted ride leaving at <paramref name="tick"/>
-        /// (several when a sampled trip stands for several); returns how many were taken
-        /// (0 when the quote no longer holds). The fare is charged for each.
+        /// Serves up to <paramref name="count"/> real riders on a quoted ride leaving at <paramref name="tick"/>
+        /// (several when a sampled trip stands for several); returns how many were served
+        /// (0 when the quote no longer holds). The fare is charged for each. They take a vehicle for every
+        /// <see cref="TimeScale"/> of them, those who make up none yet counted for the next (<see cref="CarriedVehicles.Places"/>).
         /// </summary>
         public int Take(in BikeShareQuote q, int count, ulong tick)
         {
             if (!q.Ok || count <= 0) return 0;
+            KeepPace();
             BikeShareStation from = Station(q.FromStation), to = Station(q.ToStation);
             if (from == null || to == null) return 0;
-            int n = Math.Min(count, from.Count(q.Kind));
-            if (q.Kind == ShareVehicleKind.Bike) n = Math.Min(n, to.FreeDocks);
-            if (n <= 0) return 0;
+            int free = from.Count(q.Kind);
+            if (q.Kind == ShareVehicleKind.Bike) free = Math.Min(free, to.FreeDocks);
+            if (free <= 0) return 0;
+            int n = q.Kind == ShareVehicleKind.Scooter
+                ? CarriedVehicles.Places(ref m_ScooterPart, count, TimeScale)
+                : CarriedVehicles.Places(ref m_BikePart, count, TimeScale);
+            int served = count;
+            if (n > free)
+            {
+                // Those the vehicles missing would have carried find none: at least one is served, as free is at least 1.
+                served = (int)(count - TransitSampling.Real(n - free, TimeScale));
+                n = free;
+            }
+
             if (q.Kind == ShareVehicleKind.Scooter)
             {
                 from.Scooters -= n;
-                Stats.ScooterRides += n;
+                Stats.ScooterRides += served;
             }
             else
             {
                 from.Bikes -= n;
                 to.Incoming += n;
-                Stats.BikeRides += n;
+                Stats.BikeRides += served;
             }
 
-            long fares = q.FareCents * n;
+            long fares = q.FareCents * served;
             Stats.FareCents += fares;
             if (Rules.Municipal) m_PendingIncome += fares;
+            if (n == 0) return served;
             ulong ticks = (ulong)Math.Max(1.0, Math.Ceiling(q.RideSeconds * SimConstants.TicksPerSecond));
             long id = m_NextRide++;
             m_Rides[id] = new BikeShareRide { Id = id, Kind = q.Kind, Count = n, From = from.Id, To = to.Id, EndTick = tick + ticks };
-            return n;
+            return served;
         }
 
         /// <summary>
@@ -388,6 +417,37 @@ namespace OpenSquare.Core.Transit
         /// and a rebalancing round runs when one is due.
         /// </summary>
         public void Update(ulong tick)
+        {
+            KeepPace();
+            EndRides(tick);
+            AccrueCosts(tick);
+            ulong interval = (ulong)Math.Max(1, Rules.RebalanceMinutes) * 60UL * SimConstants.TicksPerSecond;
+            if (m_NextRebalance == 0) m_NextRebalance = tick + interval;
+            if (tick >= m_NextRebalance)
+            {
+                Rebalance();
+                m_NextRebalance = tick + interval;
+            }
+        }
+
+        /// <summary>
+        /// When the pace changed, a vehicle out of place stands for another number of rides than the vans would now charge for.
+        /// So the rides under way end and every station goes back to its target, once and free, before anything is counted at the new
+        /// pace. The same after a version 1 save, where each rider took a vehicle of their own.
+        /// </summary>
+        void KeepPace()
+        {
+            int scale = Math.Max(1, TimeScale);
+            if (m_StockScale == scale) return;
+            bool settle = m_StockScale != 0;
+            m_StockScale = scale;
+            if (!settle) return;
+            EndRides(ulong.MaxValue);
+            MoveToTargets(int.MaxValue);
+        }
+
+        /// <summary>The rides that end by <paramref name="tick"/> leave their vehicles, in the order they end.</summary>
+        void EndRides(ulong tick)
         {
             List<long> ended = null;
             foreach (BikeShareRide r in m_Rides.Values)
@@ -404,15 +464,6 @@ namespace OpenSquare.Core.Transit
                     m_Rides.Remove(id);
                     Arrive(r);
                 }
-            }
-
-            AccrueCosts(tick);
-            ulong interval = (ulong)Math.Max(1, Rules.RebalanceMinutes) * 60UL * SimConstants.TicksPerSecond;
-            if (m_NextRebalance == 0) m_NextRebalance = tick + interval;
-            if (tick >= m_NextRebalance)
-            {
-                Rebalance();
-                m_NextRebalance = tick + interval;
             }
         }
 
@@ -452,7 +503,7 @@ namespace OpenSquare.Core.Transit
             }
         }
 
-        /// <summary>The vehicles' daily cost, for the ticks since the last update.</summary>
+        /// <summary>The vehicles' daily cost, for the calendar time of the ticks since the last update: by the minute of the movement clock, which is half a day at a month an hour.</summary>
         void AccrueCosts(ulong tick)
         {
             if (!m_CostClockSet || tick < m_LastCostTick)
@@ -462,13 +513,15 @@ namespace OpenSquare.Core.Transit
                 return;
             }
 
-            const ulong Hour = 3600UL * SimConstants.TicksPerSecond;
-            ulong hours = (tick - m_LastCostTick) / Hour;
-            if (hours == 0) return;
-            m_LastCostTick += hours * Hour;
+            const ulong Minute = 60UL * SimConstants.TicksPerSecond;
+            const long MinutesPerDay = 24 * 60;
+            ulong minutes = (tick - m_LastCostTick) / Minute;
+            if (minutes == 0) return;
+            m_LastCostTick += minutes * Minute;
             long vehicles = Total(ShareVehicleKind.Bike) + Total(ShareVehicleKind.Scooter);
-            long cost = vehicles * Rules.VehicleCentsPerDay * (long)hours / 24;
-            Charge(cost);
+            m_CostRemainder += TransitSampling.Real(vehicles * Rules.VehicleCentsPerDay * (long)minutes, TimeScale);
+            Charge(m_CostRemainder / MinutesPerDay);
+            m_CostRemainder %= MinutesPerDay;
         }
 
         void Charge(long cents)
@@ -487,7 +540,14 @@ namespace OpenSquare.Core.Transit
         {
             if (m_Stations.Count < 2) return;
             int vans = Math.Max(1, (m_Stations.Count + Math.Max(1, Rules.StationsPerVan) - 1) / Math.Max(1, Rules.StationsPerVan));
-            int room = vans * Math.Max(0, Rules.VanCapacity);
+            long real = TransitSampling.Real(MoveToTargets(vans * Math.Max(0, Rules.VanCapacity)), TimeScale);   // a round of the movement clock is as many of the calendar's (#1782)
+            Stats.Rebalanced += real;
+            Charge(real * Rules.RebalanceCentsPerVehicle);
+        }
+
+        /// <summary>Moves up to <paramref name="room"/> vehicles from the stations over their target to those under it; how many it moved.</summary>
+        int MoveToTargets(int room)
+        {
             int moved = 0;
             foreach (ShareVehicleKind kind in new[] { ShareVehicleKind.Bike, ShareVehicleKind.Scooter })
             {
@@ -509,8 +569,7 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
-            Stats.Rebalanced += moved;
-            Charge(moved * Rules.RebalanceCentsPerVehicle);
+            return moved;
         }
 
         int Target(BikeShareStation s, ShareVehicleKind kind) =>
@@ -574,6 +633,10 @@ namespace OpenSquare.Core.Transit
             m_CostClockSet = false;
             m_PendingIncome = 0;
             m_PendingCost = 0;
+            m_CostRemainder = 0;
+            m_BikePart = 0;
+            m_ScooterPart = 0;
+            m_StockScale = 0;
             Stats = new BikeShareStats();
         }
 
@@ -614,6 +677,11 @@ namespace OpenSquare.Core.Transit
                 w.Write(r.To);
                 w.Write(r.EndTick);
             }
+
+            w.Write(m_CostRemainder);
+            w.Write(m_BikePart);
+            w.Write(m_ScooterPart);
+            w.Write(m_StockScale);
         }
 
         public void Read(BinaryReader r, int version = SaveVersion)
@@ -662,6 +730,21 @@ namespace OpenSquare.Core.Transit
                 };
                 m_Rides[ride.Id] = ride;
             }
+
+            if (version < 2)
+            {
+                // Its costs were counted by the hour of the movement clock: they start from now, by the calendar.
+                m_CostClockSet = false;
+                m_StockScale = UnknownStock;
+                return;
+            }
+
+            m_CostRemainder = r.ReadInt64();
+            m_BikePart = r.ReadInt64();
+            m_ScooterPart = r.ReadInt64();
+            m_StockScale = r.ReadInt32();
+            // The pace of whatever was played before is not this game's: trips may take a vehicle before whoever runs the fleet says it again.
+            if (m_StockScale > 0) TimeScale = m_StockScale;
         }
 
         /// <summary>

@@ -17,7 +17,8 @@ namespace OpenSquare.Core.Updates
     /// <c>Tools/ci/release_notes.py</c> and <c>release_publish.py</c> name
     /// them: <c>OpenSquare-&lt;version&gt;-windows-x64.zip</c>,
     /// <c>OpenSquare-&lt;version&gt;-linux-x64.tar.gz</c> and the checksum file
-    /// <c>OpenSquare-&lt;version&gt;-SHA256SUMS.txt</c>, under
+    /// <c>OpenSquare-&lt;version&gt;-SHA256SUMS.txt</c>, with a signature
+    /// beside each archive (<see cref="ReleaseSigning"/>), under
     /// <c>&lt;downloads&gt;/v&lt;version&gt;/</c>. Addresses are built here from a
     /// checked version and the player's own setting, never taken from an
     /// answer. Unity-free.

@@ -87,7 +87,10 @@ namespace OpenSquare.Tests
             Assert.That(new TsunamiKind().CountsOwnCasualties, Is.True);
             Assert.That(new MeteorKind().CountsOwnCasualties, Is.True);
             Assert.That(new MonsterKind().CountsOwnCasualties, Is.True);
-            Assert.That(new StormKind().CountsOwnCasualties, Is.False, "the response draws the hurt of the others");
+            Assert.That(new StormKind().CountsOwnCasualties, Is.True);
+            Assert.That(new VolcanoKind().CountsOwnCasualties, Is.True);
+            Assert.That(new LandslideKind().CountsOwnCasualties, Is.True);
+            Assert.That(new WildfireKind().CountsOwnCasualties, Is.True);
         }
 
         // ------------------------------------------------------------------ storms: trees on the roads

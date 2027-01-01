@@ -2180,6 +2180,17 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
+        // Of Stats.TollCents, the municipality's since they were last taken. Taken every tick, so never saved.
+        long m_CityTollCents;
+
+        /// <summary>The tolls paid on the municipality's own roads since the last call, cents, for its budget; the state's roads keep theirs (issue #1788).</summary>
+        public long TakeCityTolls()
+        {
+            long cents = m_CityTollCents;
+            m_CityTollCents = 0;
+            return cents;
+        }
+
         void Grant(TrafficAgent agent)
         {
             Turn turn = m_Network.Turns[agent.RequestedTurn];
@@ -2193,9 +2204,11 @@ namespace OpenSquare.Simulation.Traffic
             CountDelay(agent, turn); // how long it waited, for the panels: TrafficSim.TransitPriority.cs
             if (agent.IsVehicle)
             {
-                int toll = m_Network.Intersections[turn.Intersection].TollCents;
+                Intersection booth = m_Network.Intersections[turn.Intersection];
+                int toll = booth.TollCents;
                 if (toll > 0)
                 {
+                    if (booth.TollIsTheCitys) m_CityTollCents += toll;
                     Stats.TollCents += toll;
                     Stats.TollsPaid++;
                 }

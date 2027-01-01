@@ -16,7 +16,7 @@ text = "The ruleset lists the taxes of your region. A tax may be charged on the 
 
 [[section]]
 title = "Who sets them"
-text = "Each tax has a range the ruleset allows, and you move it with its minus and plus. Who must approve a change is the ruleset's: the mayor may decide alone, or the assembly must vote and the change becomes a proposal. A tax set by the state is shown and cannot be changed. Only its municipal share reaches your budget."
+text = "Each tax has a range the ruleset allows, and you move it with its minus and plus. Who must approve a change is the ruleset's: the mayor may decide alone, or the assembly must vote and the change becomes a proposal. What you asked for then shows under the rate in force, with the seats for and against and the days left. Minus and plus change it, and you can withdraw it. A tax set by the state is shown and cannot be changed. Only its municipal share reaches your budget."
 
 [[section.figures]]
 label = "Who approves tax changes here"

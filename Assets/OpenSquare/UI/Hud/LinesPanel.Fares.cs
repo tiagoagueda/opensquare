@@ -2,6 +2,7 @@ using System;
 using OpenSquare.Commands;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transit;
 using OpenSquare.Simulation.Transport;
@@ -42,6 +43,9 @@ namespace OpenSquare.UI
         SetTransitFaresCommand m_FaresSent;
         string m_FaresShownReason;
 
+        /// <summary>The open proposal for other fares the panel shows, or null.</summary>
+        Proposal m_ShownFaresAsked;
+
         void ToggleFares()
         {
             m_ShowFares = !m_ShowFares;
@@ -63,6 +67,16 @@ namespace OpenSquare.UI
                 changed = true;
             }
 
+            // Asked for, amended, voted on or withdrawn (#1791).
+            PoliticsWorld politics = PoliticsSession.Current;
+            Proposal asked = politics?.PendingFor(ProposalSubjects.Fares, CommandSponsor.PartyOf(politics, GovernanceSession.LocalPlayer));
+            if (asked != m_ShownFaresAsked)
+            {
+                m_ShownFaresAsked = asked;
+                m_FaresDraft = null;
+                changed = true;
+            }
+
             string reason = m_FaresSent?.Reason;
             if (reason != m_FaresShownReason)
             {
@@ -77,7 +91,11 @@ namespace OpenSquare.UI
         {
             FarePolicy now = FareState.Policy(em);
             FareRules inForce = FareState.Effective(em, TransitRules.Current.Fares);
-            FarePolicy draft = m_FaresDraft ??= FarePolicy.From(inForce, now);
+            PoliticsWorld politics = PoliticsSession.Current;
+            Proposal asked = politics?.PendingFor(ProposalSubjects.Fares, CommandSponsor.PartyOf(politics, GovernanceSession.LocalPlayer));
+            // From what is asked already, so another change adds to it (#1791); else from what is in force.
+            FarePolicy askedFares = (asked?.Payload as SetTransitFaresCommand)?.Policy();
+            FarePolicy draft = m_FaresDraft ??= askedFares != null ? FarePolicy.From(askedFares.Apply(TransitRules.Current.Fares), askedFares) : FarePolicy.From(inForce, now);
             string owner = FareState.OwnerReason(Core.GameSession.IsScenarioEditor);
 
             m_Detail.Add(SectionTitle(IconKind.Ticket, "Fares: what a ticket and a monthly pass cost"));
@@ -175,13 +193,19 @@ namespace OpenSquare.UI
             }
 
             var actions = Ui.Box("os-row", "os-lines-section");
-            actions.Add(Ui.IconButton(IconKind.Check, "Apply these fares (they may need approval, as fee changes do)", () =>
+            Button apply = Ui.IconButton(IconKind.Check, "Apply these fares (they may need approval, as fee changes do)", () =>
             {
                 m_FaresSent = new SetTransitFaresCommand(draft);
                 CommandQueue.Enqueue(m_FaresSent);
                 m_FaresDraft = null;
                 m_ShownVersion = uint.MaxValue;
-            }));
+            });
+            Tooltips.SetExtra(apply, () =>
+            {
+                FareRules asks = draft.Apply(TransitRules.Current.Fares);
+                return VoteForecasts.Words(w => draft.SameAs(now) ? default : PlayerRequests.TransitFares(w.PlayerPartyId, inForce.SingleFor(0f), asks.SingleFor(0f), asks.MonthlyPassCents, null, inForce.MonthlyPassCents));
+            });
+            actions.Add(apply);
             actions.Add(Ui.IconButton(IconKind.Restore, "Back to the ruleset's prices (the zones stay)", () =>
             {
                 var back = new FarePolicy { Custom = false, PerZoneCents = draft.PerZoneCents, Zones = draft.Zones?.Clone() };
@@ -196,6 +220,15 @@ namespace OpenSquare.UI
             }
 
             m_Detail.Add(actions);
+            if (asked != null)
+            {
+                m_Detail.Add(VoteForecasts.Pending(politics, asked, askedFares == null ? null : DisplayUnits.Money(askedFares.Apply(TransitRules.Current.Fares).SingleFor(0f) / 100.0), c =>
+                {
+                    CommandQueue.Enqueue(c);
+                    m_FaresSent = null;
+                    m_FaresDraft = null;
+                }));
+            }
         }
 
         /// <summary>Evenly spaced rings round the draft's centre.</summary>

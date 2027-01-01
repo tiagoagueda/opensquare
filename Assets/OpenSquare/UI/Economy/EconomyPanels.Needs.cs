@@ -26,6 +26,8 @@ namespace OpenSquare.UI.Economy
             FirmNeedKind.Buyers => Translations.T("Goods piling up unsold"),
             // TRANSLATORS: Reason a firm is struggling, in the list of firms in need. {0} is the name of a good it makes things from and is running short of.
             FirmNeedKind.Inputs => Translations.T("Short of {0}", InputName(n.Good)),
+            // TRANSLATORS: Reason a firm is struggling, in the list of firms in need: its building was pulled down, burnt or abandoned.
+            FirmNeedKind.Premises => Translations.T("Lost its premises"),
             // TRANSLATORS: Reason a firm is struggling, in the list of firms in need. {0} is the already translated cause that holds it back.
             _ => Translations.T("Held back: {0}", n.Firm.Hindered != null ? Translations.T(n.Firm.Hindered) : string.Empty),
         };
@@ -43,6 +45,7 @@ namespace OpenSquare.UI.Economy
             FirmHelp.MoreCustomers => Translations.T("Homes, and better roads or transit, near it bring customers."),
             FirmHelp.FreightLinks => Translations.T("Roads, rail, a port or an airport let its goods reach buyers."),
             FirmHelp.SupplierLinks => Translations.T("A maker of what it lacks, with roads, rail, a port or an airport between them, supplies it."),
+            FirmHelp.EmptyPremises => Translations.T("Empty premises of its kind, or land zoned for them, give it a new place."),
             _ => Translations.T("Restore the power, water or broadband it lacks."),
         };
 
@@ -56,6 +59,7 @@ namespace OpenSquare.UI.Economy
             FirmNeedKind.Customers => IconKind.Residents,
             FirmNeedKind.Buyers => IconKind.Freight,
             FirmNeedKind.Inputs => IconKind.Import,
+            FirmNeedKind.Premises => IconKind.Building,
             _ => IconKind.Warning,
         };
 
@@ -65,6 +69,8 @@ namespace OpenSquare.UI.Economy
             FirmNeedKind.Customers => Translations.T("Few customers"),
             FirmNeedKind.Buyers => Translations.T("Goods piling up unsold"),
             FirmNeedKind.Inputs => Translations.T("Short of the goods they make things from"),
+            // TRANSLATORS: A group in the list of firms in need: firms whose building was pulled down, burnt or abandoned.
+            FirmNeedKind.Premises => Translations.T("Without premises"),
             _ => Translations.T("Held back by an outage"),
         };
 

@@ -182,6 +182,30 @@ namespace OpenSquare.Tests
             }
         }
 
+        [Test]
+        public void ANewGameTakesTheRulesOfItsMapsCountryUnlessSomebodyChose()
+        {
+            var errors = new List<string>();
+            ModRequest[] all = { new ModRequest("core.rules"), new ModRequest("core.rules-portugal"), new ModRequest("core.rules-france") };
+            try
+            {
+                Assert.That(GameContent.StartGame(all, null, null, errors, "PT"), Is.True, string.Join("; ", errors));
+                Assert.That(Rules.Current.FullId, Is.EqualTo("core.rules-portugal/portugal"));
+                Assert.That(Rules.ImposedByScenario, Is.False, "the player may choose others");
+                Assert.That(GameContent.StartGame(all, null, null, errors, "JP"), Is.True, string.Join("; ", errors));
+                Assert.That(Rules.Current.FullId, Is.EqualTo(Rules.DefaultRulesetId), "no rules for the place");
+                Assert.That(GameContent.StartGame(all, null, Rules.DefaultRulesetId, errors, "PT"), Is.True, string.Join("; ", errors));
+                Assert.That(Rules.Current.FullId, Is.EqualTo(Rules.DefaultRulesetId), "the player's choice wins");
+                Assert.That(GameContent.StartGame(all, "core.rules-france/france", null, errors, "PT"), Is.True, string.Join("; ", errors));
+                Assert.That(Rules.Current.FullId, Is.EqualTo("core.rules-france/france"), "the scenario wins");
+                Assert.That(errors, Is.Empty);
+            }
+            finally
+            {
+                Rules.Clear();
+            }
+        }
+
         const string Custom = @"
 return {
   id = 'portugal', name = 'Portugal',

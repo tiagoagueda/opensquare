@@ -309,7 +309,7 @@ namespace OpenSquare.Presentation.Tools
             string asking = WoodlandPermit.Refusal(WoodlandWithoutPermit) is string refusal
                 ? Translations.T(refusal)
                 // TRANSLATORS: A text in the area replace tool. {0} is an amount of money
-                : Translations.T("Asking the state costs {0} in replanting.", DisplayUnits.Money(WoodlandPermit.FeeCents(WoodlandWithoutPermit) / 100.0));
+                : Translations.T("Asking the state costs {0} in replanting.", DisplayUnits.Money((To == null ? WoodlandPermit.FeeCents(m_Area) : WoodlandSwapPermit.FeeCents(m_Area, AreaReplace.WoodlandOf(To))) / 100.0));
             return stays + " " + asking;
         }
 
@@ -321,11 +321,21 @@ namespace OpenSquare.Presentation.Tools
             // TRANSLATORS: A text in the area replace tool. {0} is the count
             quote.Note = Translations.N(m_Chosen.Count, "{0} thing to replace", "{0} things to replace", DisplayUnits.Count(m_Chosen.Count));
             if (from.Kind != ReplaceKind.Roads || m_ToSection == null) return quote;
+            var rebuilds = new List<SetCrossSectionCommand>();
             var tunnels = new RoadBills.TunnelRebuild();   // as the command charges it: a tunnel's works are set up once (#1758)
             foreach (AreaReplaceFinder.Item item in m_Chosen)
             {
                 quote.CostCents += ReplaceRoadsCommand.BillCents(em, item.Segment, item.Section, m_ToSection, GameSession.TerraformContext, tunnels);
+                CrossSection next = AreaReplace.Keeping(item.Section, RoadNetworkEditor.ForSegment(em, item.Segment, m_ToSection));
+                rebuilds.Add(new SetCrossSectionCommand(item.Point, next));
             }
+
+            // The wood all of them fell is one work's (#1823): above a hectare the state is asked first, as the click offers.
+            Core.Forestry.ForestStands.Felling[] felled = RebuildStreetCommand.WoodOf(em, rebuilds);
+            WoodOnClick wood = WoodOnClick.Of(felled);
+            quote.CostCents -= Simulation.Zoning.WoodlandWorks.SharedCents(felled);
+            if (wood.Locked != null) quote.Refusal = Translations.T(wood.Locked);
+            else if (!string.IsNullOrEmpty(wood.Note)) quote.Note += "\n" + wood.Note;
 
             return quote;
         }
@@ -448,7 +458,7 @@ namespace OpenSquare.Presentation.Tools
                 }
             }
 
-            Draw(m_ItemBuilder, m_ItemMesh, m_ItemMaterial, m_ItemsStale);
+            Draw(m_ItemBuilder, m_ItemMesh, To != null && m_Quote.Refusal != null ? ViewColours.Unlit(ViewTone.Invalid) : m_ItemMaterial, m_ItemsStale);
             m_ItemsStale = false;
         }
 

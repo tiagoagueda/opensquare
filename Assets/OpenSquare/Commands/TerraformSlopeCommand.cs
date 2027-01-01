@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -71,10 +72,14 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            StandingOnGround.Asked ground = StandingOnGround.Slope(entityManager, MapSession.Current, From, To, HalfWidth); // as the brush (issue #1808)
+            if ((Reason = ground.Verdict.Reason) != null) return;
+
+            long relay = Context == TerraformContext.Game ? ground.RelayCents(entityManager) : 0;
             MunicipalBudget budget = Context == TerraformContext.Game ? EconomySession.Current?.Budget : null;
             if (budget != null)
             {
-                TerraformResult quote = Terraformer.GradeSlope(MapSession.Current, From, To, HalfWidth, Context, apply: false);
+                TerraformResult quote = Terraformer.GradeSlope(MapSession.Current, From, To, HalfWidth, Context, apply: false).WithRelay(relay);
                 long cents = (long)math.round(quote.Cost * 100.0);
                 long pending = entityManager.World?.GetExistingSystemManaged<OpenSquare.Simulation.Economy.EconomySystem>()?.UnchargedConstructionCents ?? 0;
                 if (cents > 0 && !budget.CanAfford(cents + pending))
@@ -85,10 +90,11 @@ namespace OpenSquare.Commands
                 }
             }
 
-            Result = Terraformer.GradeSlope(MapSession.Current, From, To, HalfWidth, Context, Budget);
+            Result = Terraformer.GradeSlope(MapSession.Current, From, To, HalfWidth, Context, Budget - relay / 100.0).WithRelay(relay);
             if (Result.Applied)
             {
                 GameSession.TerraformSpent += Result.Cost;
+                ground.Follow(entityManager);
             }
         }
     }

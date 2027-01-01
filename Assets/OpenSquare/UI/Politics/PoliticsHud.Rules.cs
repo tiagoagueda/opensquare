@@ -77,6 +77,8 @@ namespace OpenSquare.UI
                 {
                     Button repeal = Ui.IconButton(IconKind.Minus, "Propose repealing it across the town", () => Act(new RepealPolicyCommand(id, 0)));
                     repeal.name = "policy.repeal." + id;
+                    int valueNow = inForce.Find(p => p.District == 0).Value;
+                    Tooltips.SetExtra(repeal, () => VoteForecasts.Words(x => PolicyRequests.Repeal(d, PolicyPlace.City, valueNow, x.PlayerPartyId, null)));
                     row.Add(repeal);
                 }
 
@@ -114,6 +116,16 @@ namespace OpenSquare.UI
                 row.Add(draft);
 
                 card.Add(row);
+                // What residents feel of it, at its usual value (issue #1791); the draft below shows its own.
+                if (!drafting && VoteForecasts.Felt(PolicyRequests.Enact(d, PolicyPlace.City, d.DefaultValue, null, w.PlayerPartyId, null).CityImpactBp, null) is VisualElement felt) card.Add(felt);
+                foreach (byte place in PolicyDraft.Places(d, districts))
+                {
+                    if (w.PendingFor(ProposalSubjects.Policy(id, place), w.PlayerPartyId) is not Proposal asked) continue;
+                    PolicyRequests.ParseEffectTarget(asked.Effect.Target, out bool enact, out _, out _);
+                    string value = PlaceName(place) + (enact && d.Value.Has ? ", " + (d.Value.IsChoice ? Translations.T(d.ValueText((int)asked.Effect.Value)) : d.ValueText((int)asked.Effect.Value)) : string.Empty);
+                    card.Add(VoteForecasts.Pending(w, asked, value, Act));
+                }
+
                 foreach (PolicyInForce p in inForce)
                 {
                     var line = Ui.Box("os-row");
@@ -124,13 +136,16 @@ namespace OpenSquare.UI
                     if (p.District != 0)
                     {
                         byte district = p.District;
-                        line.Add(Ui.IconButton(IconKind.Minus, "Propose repealing it here", () => Act(new RepealPolicyCommand(id, district)), "os-lines-small"));
+                        int valueNow = p.Value;
+                        Button here = Ui.IconButton(IconKind.Minus, "Propose repealing it here", () => Act(new RepealPolicyCommand(id, district)), "os-lines-small");
+                        Tooltips.SetExtra(here, () => VoteForecasts.Words(x => PolicyRequests.Repeal(d, PolicyMechanisms.PlaceOf(d, district), valueNow, x.PlayerPartyId, null)));
+                        line.Add(here);
                     }
 
                     card.Add(line);
                 }
 
-                if (drafting) PolicyDraftRows(card, book, d, districts);
+                if (drafting) PolicyDraftRows(card, w, book, d, districts);
                 into.Add(card);
             }
         }
@@ -146,7 +161,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>The place, the value and Propose, under the policy's card.</summary>
-        void PolicyDraftRows(VisualElement card, PolicyBook book, PolicyDefinition d, List<byte> districts)
+        void PolicyDraftRows(VisualElement card, PoliticsWorld w, PolicyBook book, PolicyDefinition d, List<byte> districts)
         {
             string id = d.Id;
             List<byte> places = PolicyDraft.Places(d, districts);
@@ -194,6 +209,15 @@ namespace OpenSquare.UI
 
             byte at = m_PolicyPlace;
             int? chosen = d.Value.Has ? m_PolicyValue : (int?)null;
+            // What residents would feel, and how the vote would go (issue #1791).
+            int? now = ValueAt(book, id, at);
+            if (now != (chosen ?? d.DefaultValue))
+            {
+                ProposalRequest request = PolicyRequests.Enact(d, PolicyMechanisms.PlaceOf(d, at), chosen ?? d.DefaultValue, now, w.PlayerPartyId, null);
+                if (VoteForecasts.Felt(request.CityImpactBp, request.LocalImpactBp) is VisualElement felt) card.Add(felt);
+                if (VoteForecasts.Row(w, request) is VisualElement forecast) card.Add(forecast);
+            }
+
             // TRANSLATORS: A button label in the politics hud. Short text: keep the translation short too
             Button propose = Ui.Button("Propose", () =>
             {
@@ -270,6 +294,11 @@ namespace OpenSquare.UI
                 ? Ui.IconButton(IconKind.Minus, "Propose lifting its listing: decided like a heritage demolition", () => Act(new SetHeritageListingCommand(at, false)), "os-lines-small")
                 : Ui.IconButton(IconKind.Plus, "Propose listing it: protected from demolition", () => Act(new SetHeritageListingCommand(at, true)), "os-lines-small");
             change.name = listed ? "heritage.delist" : "heritage.list";
+            Building shown = em.GetComponentData<Building>(building);
+            var spot = new MapPoint((int)math.round(at.x), (int)math.round(at.y));
+            Tooltips.SetExtra(change, () => VoteForecasts.Words(w => listed
+                ? HeritageListing.DelistRequest(w.PlayerPartyId, shown.BuiltYear, spot, null)
+                : HeritageListing.ListRequest(w.PlayerPartyId, shown.BuiltYear, spot, null)));
             heritage.Add(change);
             card.Add(heritage);
 
@@ -283,15 +312,20 @@ namespace OpenSquare.UI
             else
             {
                 Building b = em.GetComponentData<Building>(building);
-                string money = MunicipalBudget.Money(Expropriation.CompensationCents(b.FloorArea, b.Plot.Area));
+                long compensation = Expropriation.CompensationCents(b.FloorArea, b.Plot.Area);
+                int households = ExpropriationOps.HouseholdsIn(em, building);
+                string Forecast(bool demolish) => VoteForecasts.Words(w => Expropriation.Request(w.PlayerPartyId, b.Homes, households, b.Jobs, compensation, spot, demolish, null));
+                string money = MunicipalBudget.Money(compensation);
                 var price = Ui.Raw(money, "os-small", "os-grow");
                 Ui.LocaliseTooltip(price, "Compensation to the owner");
                 expropriation.Add(price);
                 Button take = Ui.IconButton(IconKind.Gavel, "Propose expropriating it, for its compensation", () => Act(new ExpropriateBuildingCommand(at, false)), "os-lines-small");
                 take.name = "expropriate";
+                Tooltips.SetExtra(take, () => Forecast(false));
                 expropriation.Add(take);
                 Button down = Ui.IconButton(IconKind.Demolish, "Propose expropriating it and pulling it down", () => Act(new ExpropriateBuildingCommand(at, true)), "os-lines-small");
                 down.name = "expropriate.demolish";
+                Tooltips.SetExtra(down, () => Forecast(true));
                 expropriation.Add(down);
             }
 

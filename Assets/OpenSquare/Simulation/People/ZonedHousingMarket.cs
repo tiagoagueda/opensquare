@@ -534,5 +534,15 @@ namespace OpenSquare.Simulation.People
             CityMarkets.Housing = zoned;
             return zoned;
         }
+
+        /// <summary>
+        /// For the economy, which values homes before this system has run in a tick: right after a load the
+        /// stand-in is in the market's place, and a month closing in that tick would find no home worth anything
+        /// (issue #1781). Outside any loop over households.
+        /// </summary>
+        public static void CountAfterLoad(EntityManager em)
+        {
+            if (CityMarkets.Housing is StubHousingMarket) Install(em).Refresh();
+        }
     }
 }

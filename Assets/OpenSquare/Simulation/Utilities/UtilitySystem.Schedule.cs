@@ -48,6 +48,8 @@ namespace OpenSquare.Simulation.Utilities
             public List<(ulong facility, long flow)> PlantFlow;
             /// <summary>The drainage and intake alarms (<see cref="DrainageAlarms"/>), or -1 in a version 1 save, which had none.</summary>
             public int Alarms = -1;
+            /// <summary>The facilities out of use at the last solve, by persistent id; null in a save before version 3.</summary>
+            public List<ulong> LeftOut;
         }
 
         SavedSchedule m_Resume;
@@ -55,6 +57,9 @@ namespace OpenSquare.Simulation.Utilities
         ulong m_ConsumerSignature;
         ulong m_SolvedSignature = ulong.MaxValue;
         bool m_ResultsOnly;
+
+        /// <summary>The facilities out of use at the last solve (persistent ids, in order); null when not known.</summary>
+        SortedSet<ulong> m_LeftOut;
         bool m_HasLastWeather;
         WeatherSample m_LastWeather;
         int m_LastSolar;
@@ -122,6 +127,28 @@ namespace OpenSquare.Simulation.Utilities
             return x;
         }
 
+        /// <summary>
+        /// The facilities this solve leaves out: cut by a disaster (#839) or stopped by a flood (#1815). A solve may
+        /// stop or free some at its end, so the repeat of the last solve after a load takes those it left out then.
+        /// </summary>
+        HashSet<Entity> LeftOut(EntityManager em, NativeArray<Entity> facilities)
+        {
+            SortedSet<ulong> saved = m_ResultsOnly ? m_LeftOut : null;
+            var ids = new SortedSet<ulong>();
+            var left = new HashSet<Entity>();
+            foreach (Entity e in facilities)
+            {
+                ulong id = PersistentIds.Of(em, e);
+                bool isOut = saved != null ? saved.Contains(id) : OpenSquare.Simulation.Disasters.DisasterDamage.IsCut(e) || FloodDamageSession.IsStopped(e);
+                if (!isOut) continue;
+                left.Add(e);
+                if (id != 0) ids.Add(id);
+            }
+
+            m_LeftOut = saved ?? ids;
+            return left;
+        }
+
         /// <summary>The first tick of a loaded game: the last solve's results back, then the saved schedule.</summary>
         void ResumeSchedule(SimClock clock, Entity networks)
         {
@@ -157,6 +184,7 @@ namespace OpenSquare.Simulation.Utilities
                 m_HasLastWeather = true;
             }
 
+            m_LeftOut = s.LeftOut == null ? null : new SortedSet<ulong>(s.LeftOut);
             m_LastSolveMs = s.LastSolveMs;
             m_NextSolveMs = s.NextSolveMs;
             if (s.LastSolveMs != long.MinValue)
@@ -210,6 +238,7 @@ namespace OpenSquare.Simulation.Utilities
             m_NextSolveMs = long.MinValue;
             m_LastSolveMs = long.MinValue;
             m_HasLastWeather = false;
+            m_LeftOut = null;
             m_PowerOutage = false;
             m_WaterOutage = false;
             DrainageAlarms = 0;
@@ -217,7 +246,7 @@ namespace OpenSquare.Simulation.Utilities
             m_PlantFlow.Clear();
         }
 
-        /// <summary>Writes the schedule (<see cref="UtilitySolveSaveSection"/>, version 2).</summary>
+        /// <summary>Writes the schedule (<see cref="UtilitySolveSaveSection"/>, version 3).</summary>
         internal void WriteSchedule(BinaryWriter w)
         {
             EntityManager em = EntityManager;
@@ -264,6 +293,15 @@ namespace OpenSquare.Simulation.Utilities
 
             // Version 2 (issue #535): the drainage and intake alarms.
             w.Write((byte)DrainageAlarms);
+            WriteLeftOut(w, m_LeftOut);
+        }
+
+        /// <summary>Version 3 (issue #1815): the facilities the last solve left out: a count (-1: not known), then their ids in order.</summary>
+        static void WriteLeftOut(BinaryWriter w, ICollection<ulong> ids)
+        {
+            w.Write(ids?.Count ?? -1);
+            if (ids == null) return;
+            foreach (ulong id in ids) w.Write(id);
         }
 
         static void WriteSaved(BinaryWriter w, SavedSchedule s)
@@ -296,6 +334,7 @@ namespace OpenSquare.Simulation.Utilities
 
             // Not known (read from a version 1 save) stays not known.
             w.Write(s.Alarms < 0 ? UnknownAlarms : (byte)s.Alarms);
+            WriteLeftOut(w, s.LeftOut);
         }
 
         /// <summary>The alarms byte of a schedule whose alarms are not known (read from a version 1 save and not yet ticked).</summary>
@@ -342,6 +381,18 @@ namespace OpenSquare.Simulation.Utilities
                 s.Alarms = alarms == UnknownAlarms ? -1 : alarms & 63;
             }
 
+            int left = version >= 3 ? r.ReadInt32() : -1;
+            if (left > 1_000_000)
+            {
+                throw new InvalidDataException("The utility schedule's facilities out of use are damaged.");
+            }
+
+            if (left >= 0)
+            {
+                s.LeftOut = new List<ulong>();
+                for (int i = 0; i < left; i++) s.LeftOut.Add(r.ReadUInt64());
+            }
+
             m_Resume = s;
         }
     }
@@ -352,9 +403,10 @@ namespace OpenSquare.Simulation.Utilities
     /// versions and the consumers' signature the last solve saw, whether the traction load changed
     /// since, the outage flags, the last solve's weather and the plants' last flows by persistent id;
     /// from version 2 (issue #535) the drainage and intake alarms (a byte of bits, 0xFF: not known),
-    /// then, after the schedule, when the "Buildings never connected" warning was last posted
+    /// from version 3 (issue #1815) the facilities the last solve left out (a count, -1 for not known,
+    /// then their persistent ids), then, after the schedule, when the "Buildings never connected" warning was last posted
     /// (<see cref="UnconnectedBuildingSystem.LastWarnMs"/>: a bool, then the calendar ms).
-    /// Version 2, Order 151 (after the networks and the facilities it names). A save without it
+    /// Version 3, Order 151 (after the networks and the facilities it names). A save without it
     /// solves on the first tick, as before; a version 1 save takes its alarms up from the repeat of
     /// the last solve, posting nothing, and may warn of unconnected buildings at once.
     /// </summary>
@@ -362,7 +414,7 @@ namespace OpenSquare.Simulation.Utilities
     public sealed class UtilitySolveSaveSection : SaveSection
     {
         public override string Id => "utilities.solve";
-        public override int Version => 2;
+        public override int Version => 3;
         public override int Order => 151;
 
         public override void Write(SaveWriter w)

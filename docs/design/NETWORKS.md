@@ -757,13 +757,27 @@ the steps in `UtilitySystem.cs` / `UtilitySystem.Drainage.cs` (`WaterSpills`,
   Each goes into the water cell nearest it within 96 m. A river's outfall cell
   settles near the spill over a 5 m³/s river: 50 L/s of raw sewage is about
   1 % (10 000 ppm).
-- **Carried downstream.** Every 5 game minutes, a cell whose neighbour's water
-  surface is at least 2 cm lower (a river) carries half of what it holds to the
+- **Down the rivers (#1814).** Water on a river's line (`RiverCourse`: within
+  its width, or open water up to 400 m from the line with no land between)
+  goes the way the line runs, however level it is: shared between the
+  neighbours ahead (east or west, north or south) as the line points, at
+  1 m/s as the river model's water, in 14 hops an iteration, never back up. It spreads 1 % a hop to the cells beside it and
+  keeps 96 % each 300 m, so half is left after about 5 km. At its end, and
+  where a lake or reservoir stands over its line, it goes into that water (scaled to how slowly it moves), or off
+  the map. Up to 400 m of dry line (a dam, a culvert, a wide bridge) does not stop it. Lakes and reservoirs over a
+  line stay still water. A river that leaves one, over a dam too, starts as dirty as the water it comes from,
+  and so does a river whose line starts from a stream without one. Such a stream that joins a river further down
+  only adds a little, as its flow is not known. From one stretch of the river flow (`RiverFlow`) into the next the
+  dirt thins by the flow of the first over the second's now, so a tributary's dirt mixes into the river it joins
+  (`RiverCourse.MixInto`). Lakes are known from the generator on invented maps, from OpenStreetMap's outlines on
+  imported ones (`water/lakes.bin`, see [MAPS.md](../MAPS.md)), and dams' reservoirs everywhere.
+- **Other water.** Every 5 game minutes, a cell whose neighbour's water
+  surface is at least 2 cm lower (a stream without a line) carries half of what it holds to the
   lowest such neighbour and spreads 4 % to each water neighbour; still water
-  (lakes, the sea, level reaches) spreads 20 % to each; still cells on the map's
+  (lakes, the sea) spreads 20 % to each; still cells on the map's
   edge let 10 % out of the map. Flowing water keeps 98.9 % per step, still
   water 98 % (bacteria die, sunlight, mixing into deeper water). So a plume
-  reaches kilometres down a river but a few hundred metres round a sea outfall,
+  reaches many kilometres down a river but a few hundred metres round a sea outfall,
   and clears in days once the spill stops. Deterministic: fixed steps, cells
   visited by tile then cell, no time or random input.
 - **Intakes.** River and lake intakes, river works and desalination read the
@@ -870,6 +884,8 @@ type), closes it on the first corner or with Enter, and the game does the rest
 - **Redrawing.** Drawing a site that starts inside a plant redraws that
   plant's site: the panels are laid out again, the service building stays
   (the new outline must keep it), and the city pays for the panels added.
+  New and redrawn plants are public works, judged by the whole plant's cost
+  (#1786): above the mayor's tier they are proposed and built once approved.
 - **Seen.** The rows of panels drawn tilted on the ground in steps, with
   their frames and the fence (`SolarPlantView`); a click on the site opens
   its panel: panels, peak, now and what this sun and cloud allow, the tilt,
@@ -1059,7 +1075,7 @@ and `OutputProfile.Reservoir`). Sized for a town's 60 kV and 15 kV networks:
 | `power.nuclear` small modular reactor | 60 MW | 60 kV | uranium, 33 % | 50 %, 1 %/min | by water (cooling) |
 | `power.biomass` | 10 MW | 15 kV | wood chips, 28 % | 40 %, 3 %/min | anywhere |
 | `power.oil` steam plant (issue #428, drawn as `power-oil`) | 40 MW | 60 kV | fuel oil, 38 % | 30 %, 5 %/min | anywhere |
-| `power.large_hydro` powerhouse | 40 MW | 60 kV | reservoir water | 10 %, 50 %/min | fresh water |
+| `power.large_hydro` powerhouse | 40 MW | 60 kV | reservoir water | 10 %, 50 %/min | a dam within 800 m, fresh water |
 
 - **Merit order.** Every power source has a place in the order
   (`UtilitySource.Merit`, cents a MWh): sun, wind, rivers and waste at 0;
@@ -1084,7 +1100,8 @@ and `OutputProfile.Reservoir`). Sized for a town's 60 kV and 15 kV networks:
   solve. Their gas is bought at the city gate with the town's; they pay
   only their allowances. Coal, uranium (1.5 and 0.2 cents a kWh) and chips
   (3 cents) are bought in, with the allowances, as fuel costs
-  (`PowerPlants.MonthFuelCents`). Fuel oil (279 g of CO₂ a kWh) comes by
+  (`PowerPlants.MonthFuelCents`); the town's own coal mines sell the plants
+  what they have first (issue #1812, see [ECONOMY.md](../ECONOMY.md)). Fuel oil (279 g of CO₂ a kWh) comes by
   road tanker at 4.6 cents a kWh, or at 4.0 through an oil products
   pipeline from a tanker jetty's tank farm (issue #428,
   `TankFarmPipelines.PlantNetwork`: a network reaching the plant and a
@@ -1102,8 +1119,8 @@ and `OutputProfile.Reservoir`). Sized for a town's 60 kV and 15 kV networks:
 - **State.** Each plant's output at the last solve and whether its gas was
   short (`PowerPlantState`), saved in `utilities.power-plants`.
 
-Not yet: coal and chips delivered by rail and road as goods (they are
-bought in), plants run below their minimum load (unit commitment), start-up
+Not yet: coal and chips delivered by rail and road as goods (a mine's
+coal is only paid for), plants run below their minimum load (unit commitment), start-up
 costs and times, plants derated when their cooling river runs low or warm,
 thermal discharges into rivers, CO₂ shown in a panel, and selling plant
 output to neighbours (#245).
@@ -1827,8 +1844,11 @@ concession`, `SetUtilityOperatorCommand`) runs under a contract
   signed in the month it is next stepped.
 - `utility operator` lists each contract: its end, terms, last month's
   service, rent and penalties paid, and what buying it out costs now.
-- **Not yet:** the ruleset's `concession` approval (who must approve
-  handing a layer over) is not asked; there is no tender or choice between
+- **Who decides** (issue #1792): the ruleset's `concession` approval, for
+  handing over, buying back and renewing, and for removing a conceded
+  facility ([POLITICS.md](../POLITICS.md), "Concessions"). Letting a
+  contract lapse needs none.
+- **Not yet:** there is no tender or choice between
   bidders for a whole layer (a project has bids), no tariff cap separate from the ruleset's tariffs, no
   notification when a contract renews, ends or is penalised, and no panel
   beyond the console.
@@ -1852,7 +1872,9 @@ pure C#, tested in `UtilityTradeTests`; booked by `UtilityCostSystem` and
   capacity (W or mL/s), for 6 to 120 months, at the price the neighbour
   offers when signed, which then holds for the term. There must be an
   interconnector of that utility towards the neighbour. `trade end` ends one
-  early, with no penalty yet; at the end of its term a contract ends.
+  early for an exit payment (`UtilityTrade.ExitCents`, issue #1786): a tenth
+  of what it could still have carried to the end of its term at its price
+  (`trade:exit`), refused when the city cannot pay; at the end of its term a contract ends.
 - **Offers** (`UtilityTrade.Offer`): prices follow the ruleset's bulk
   prices (`road_costs.bulk_supply`). A neighbour pays 85 % of them for what
   it buys and asks 95 % for what it sells, each neighbour up to 4 % either
@@ -2034,10 +2056,51 @@ basin outlets in `UtilitySystem.Drainage.cs`; Unity tests in
   shares a household cannot afford fall on owners the game does not keep
   (counted, not charged).
 - **Shown.** A "Flood damage" warning when a flood begins to do damage, and
-  "The flood has gone down" with what it cost and how much the city paid;
+  "The water has gone down" (it may have been rain the drains could not take) with what it cost and how much the city paid;
   the building inspect panel's utilities say how deep the water got in and
   what it did, or how long the repairs still take; `flood` lists the flood
   under way (or the last), every flood since the game began and who paid.
+  The disaster relief fund pays the city's part first, as far as it goes
+  (#1642, `ReliefFund.Pay`).
+- **Power stations, substations and waterworks (#1815).** `FacilityFlood`,
+  `UtilitySystem.FloodSpares.cs`. The flood depth raster (or a dam break's
+  wave) stops a site once it is deep enough over its ground: the network solve leaves
+  it out (`FloodDamageSession.IsStopped`). Its damage goes through the shared
+  disaster damage (`DisasterDamage.Hit`, cause water, raised to the depth's
+  share and never added twice). Each kind of site has its own figures
+  (`FacilityFlood.SiteOf`):
+
+  | Site | Stops at | Ruined at 4 ft (1.2 m) | at 10 ft (3 m) | Which |
+  |---|---|---|---|---|
+  | Substation | 4 ft | 7 % | 15 % | substations, switching yards, transformers; also exchanges, masts and gas stations |
+  | Power station | 4 ft | 10 % | 30 % | all power plants that are harmed, solar farms; also heating plants |
+  | Open works | 30 cm | 17 % | 40 % | sewage and water treatment works, river works: their settling tanks and clarifiers stand open |
+  | Closed works | 4 ft | 15 % | 40 % | intakes, wells, desalination, pumping and lift stations |
+
+  From FEMA's Hazus-MH Flood Technical Manual 2.1, tables 7.4, 7.5 and 7.9 (7.9 for substations, whose figures
+  Karagiannakis, Panteli and Argyroudis quote too, arXiv 2504.20056, 2024). Open works follow the whole curve of the Hazus Flood
+  Model Technical Manual 5.1, figure 10-1 (0, 5, 8, 10, 17, 24, 30, 30, 30, 30
+  and 40 % at 0 to 10 ft). The same manual ends damage at 10 ft, and so does the game. The game's own:
+  the 30 cm for open works (the manual has them out of use from 3 cm, which any shallow flood reaches),
+  the straight line between 4 and 10 ft for the other three, no damage to them below 4 ft, and the figures for the
+  sites named after "also", for wells, intakes and desalination, and for pumping and lift stations. A site runs again 3 days after the water has gone plus one for
+  each per cent ruined (a game figure); the rest of the repair is paid and
+  finished meanwhile. Not harmed: outfalls, basins, tanks and towers, pipes
+  from outside the map, wind turbines and hydropower stations. A tsunami's
+  blow is its own damage: it is reckoned with what is there already, as every blow (`DisasterDamage.Where`), so
+  water that stood on the site at a solve before the largest wave counts a little on top of it; after the blow
+  the flood only raises the damage to its own share, if that is more.
+- **Crops (#1815).** `CropFlood`, after the USDA's Economics Technical Note
+  200-ECN-7 (2023), whose figures are for corn and wheat: fully under water (50 cm) they lose 75 % in four days
+  from 21 °C and half in four cooler days; waterlogged ground (from 5 cm)
+  takes a third of that. The game's own: the other crops lose as much, in the cold (under 5 °C) it is a quarter of
+  the cool rate, and grass and clover lose a third as fast (the note gives no loss for forage and pasture). The loss runs with the clock
+  while water stands (`FarmFields.Spoil`), so nothing is saved for it; bare
+  fields lose nothing.
+- Flood walls and raised ground keep sites and fields dry, as the raster is
+  the water over the ground where they stand. A notice says which sites
+  stopped and why, another when they run again; the flood's report adds the
+  sites stopped and the fields that lost crops.
 - **Basins drain somewhere.** A retention basin lets out what it holds
   through its throttle, up to 150 L/s (as much as would empty it within a
   solve): straight into the river, lake or sea when it stands within 80 m

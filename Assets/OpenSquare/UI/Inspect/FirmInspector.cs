@@ -92,10 +92,11 @@ namespace OpenSquare.UI
             view.Row(IconKind.Calendar, FirmFacts.HoursText(hours),
                 f.Industry.CustomerFacing ? Translations.T("Its staff come half an hour before it opens") : Translations.T("Its staff start within an hour and a half of opening"));
 
-            Fact outlook = FirmFacts.Outlook(f.State, f.LossMonths, f.IdleMonths, f.Cash, f.LastMonth.Wages);
-            string why = f.IdleMonths > 0
+            int idle = f.HasPremises ? f.IdleMonths : 0; // without premises they count something else, said below
+            Fact outlook = FirmFacts.Outlook(f.State, f.LossMonths, idle, f.Cash, f.LastMonth.Wages);
+            string why = idle > 0
                 // TRANSLATORS: A text in the firm inspector. {0} is the count
-                ? Translations.N(f.IdleMonths, "Idle {0} month in a row; a firm closes after four", "Idle {0} months in a row; a firm closes after four")
+                ? Translations.N(idle, "Idle {0} month in a row; a firm closes after four", "Idle {0} months in a row; a firm closes after four")
                 : f.LossMonths > 0
                     // TRANSLATORS: A text in the firm inspector. {0} is the count
                     ? Translations.N(f.LossMonths, "Lost money {0} month in a row; three months of losses with no cash close it", "Lost money {0} months in a row; three months of losses with no cash close it")
@@ -120,8 +121,17 @@ namespace OpenSquare.UI
                 foreach (GoodRate r in f.Industry.Inputs)
                 {
                     GoodDef g = economy.Catalog.Goods[r.Good];
-                    if (!g.IsService && f.Stock[r.Good] < r.MuPerWorkerDay * f.Workers) shortInputs.Add(g);
+                    if (!g.IsService && f.Stock[r.Good] < r.MuKept(f.Workers)) shortInputs.Add(g);
                 }
+            }
+
+            if (!f.HasPremises)
+            {
+                view.Section(IconKind.Warning, Translations.T("Held back today"));
+                // TRANSLATORS: A row in the firm inspector: the firm's building was pulled down, burnt or abandoned
+                view.Row(IconKind.Building, Translations.T("Its building has gone"),
+                    Translations.T("It looks for other premises every morning, and closes after a month without any"), FactTone.Bad);
+                return;
             }
 
             if (holdbacks.Count == 0 && shortInputs.Count == 0 && f.WorkPermille >= FirmOutages.Full)
@@ -232,7 +242,7 @@ namespace OpenSquare.UI
                     // TRANSLATORS: A row in a panel in the firm inspector, beside the building icon. {0} is an amount of money
                     site.AssessedValueCents > 0 ? Translations.T("Assessed at {0}", DisplayUnits.Money(site.AssessedValueCents / 100.0)) : null);
             }
-            else
+            else if (f.HasPremises)
             {
                 // TRANSLATORS: A row in a panel in the firm inspector, beside the building icon. {0} is an area
                 view.Row(IconKind.Building, Translations.T("Premises: {0}", DisplayUnits.Area(f.FloorAreaM2)));
@@ -262,7 +272,7 @@ namespace OpenSquare.UI
             {
                 foreach (GoodRate r in f.Industry.Inputs)
                 {
-                    if (!economy.Catalog.Goods[r.Good].IsService && f.Stock[r.Good] < r.MuPerWorkerDay * f.Workers) inputsShort = true;
+                    if (!economy.Catalog.Goods[r.Good].IsService && f.Stock[r.Good] < r.MuKept(f.Workers)) inputsShort = true;
                 }
             }
 
@@ -298,7 +308,7 @@ namespace OpenSquare.UI
             foreach (GoodRate r in industry.Outputs)
             {
                 GoodDef good = goods[r.Good];
-                long daily = r.MuPerWorkerDay * workers;
+                long daily = r.Mu(workers);
                 string tip = good.IsService
                     // TRANSLATORS: A text in the firm inspector. {0} is the quantity
                     ? Translations.T("A service: what is not sold the same day is lost. Sold yesterday: {0}", Quantity(f.SoldYesterday[r.Good], good))
@@ -318,7 +328,7 @@ namespace OpenSquare.UI
             foreach (GoodRate r in industry.Inputs)
             {
                 GoodDef good = goods[r.Good];
-                long daily = r.MuPerWorkerDay * workers;
+                long daily = r.Mu(workers);
                 if (good.IsService)
                 {
                     // TRANSLATORS: A row in a panel in the firm inspector, beside the briefcase icon. {0} is the t; {1} is the quantity
@@ -390,7 +400,7 @@ namespace OpenSquare.UI
 
         /// <summary>An amount in milli-units, with the good's unit.</summary>
         static string Quantity(long mu, GoodDef good) =>
-            Translations.T("{0} {1}", DisplayUnits.Number(mu / 1000.0, "#,0.#"), good.Unit);
+            Translations.T("{0} {1}", DisplayUnits.GoodsAmount(mu), good.Unit);
 
         static string DaysText(long tenths) =>
             // TRANSLATORS: A text in the firm inspector. {0} is a number

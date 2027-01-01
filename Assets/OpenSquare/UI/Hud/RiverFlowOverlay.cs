@@ -12,7 +12,7 @@ namespace OpenSquare.UI
     /// stretch of river drawn as a band over the map, as wide as its flow now
     /// (<see cref="RiverMap.HalfWidthM"/>) and coloured by how that flow
     /// stands against its yearly mean (<see cref="RiverMap.Band"/>), from red
-    /// in a drought to purple in flood; across a reservoir that drowns it the
+    /// in a drought to purple in flood, a dry bed (a wadi) brown and dashed; across a reservoir that drowns it the
     /// band carries on, pale, over the water; each dam a white disc on its
     /// wall (<see cref="RiverFlowView"/> draws them). A legend
     /// (<see cref="MapLegend"/>) names the colours and counts the stretches
@@ -22,7 +22,7 @@ namespace OpenSquare.UI
     {
         public const string Id = "river-flow";
 
-        // The legend's colours, also the materials': very low, low, normal, high, flood, through a reservoir, a dam.
+        // The legend's colours, also the materials': very low, low, normal, high, flood, a dry bed, through a reservoir, a dam.
         // From the palette in force (#487): short of water is bad and warm, plenty of it cool and then deep.
         static Color[] s_Colours;
         static ColourPalette s_ColoursFor;
@@ -38,7 +38,7 @@ namespace OpenSquare.UI
                     s_Colours = new[]
                     {
                         UiColours.Tone(UiTone.Bad), UiColours.Tone(UiTone.Warn), info, UiColours.Series(4),
-                        UiColours.Shade(UiColours.Series(4), 0.45f), UiColours.Tint(info, 0.55f), UiColours.Tone(UiTone.OnDark),
+                        UiColours.Shade(UiColours.Series(4), 0.45f), UiColours.FromRgb(DryBedRgb), UiColours.Tint(info, 0.55f), UiColours.Tone(UiTone.OnDark),
                     };
                 }
 
@@ -46,7 +46,10 @@ namespace OpenSquare.UI
             }
         }
 
-        internal const int ThroughBucket = 5, DamBucket = 6;
+        /// <summary>Bare earth, darker than the other classes; a dry bed is dashed too, so it needs no eye for colour.</summary>
+        const int DryBedRgb = 0x6B4A2B;
+
+        internal const int DryBucket = (int)RiverFlowBand.Dry, ThroughBucket = DryBucket + 1, DamBucket = DryBucket + 2;
 
         static MapLegend s_Legend;
         static RiverFlowView s_View;
@@ -103,7 +106,7 @@ namespace OpenSquare.UI
                 int low = 0, flood = 0;
                 foreach (RiverReach r in flow.Reaches)
                 {
-                    RiverFlowBand band = RiverMap.Band(r.FlowM3s, r.YearlyMeanM3s);
+                    RiverFlowBand band = RiverMap.Band(r.FlowM3s, r.YearlyMeanM3s, r.Dry);
                     if (band == RiverFlowBand.VeryLow) low++;
                     else if (band == RiverFlowBand.Flood) flood++;
                 }
@@ -124,6 +127,8 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry { Colour = Colours[2], Name = Translations.T("Normal: half to twice its mean") };
             yield return new MapLegend.Entry { Colour = Colours[1], Name = Translations.T("Low: under half its mean") };
             yield return new MapLegend.Entry { Colour = Colours[0], Name = Translations.T("Very low: under a quarter of its mean") };
+            // TRANSLATORS: A class of the river flow map's key: a wadi, a river bed with no water but after storms, drawn as a dashed line
+            yield return new MapLegend.Entry { Colour = Colours[DryBucket], Name = Translations.T("Dry bed (dashed): water only after hard rain") };
             yield return new MapLegend.Entry { Colour = Colours[ThroughBucket], Name = Translations.T("Through a reservoir") };
             // TRANSLATORS: A map lens title in the river flow overlay. Short text: keep the translation short too
             yield return new MapLegend.Entry { Colour = Colours[DamBucket], Name = Translations.T("Dam") };

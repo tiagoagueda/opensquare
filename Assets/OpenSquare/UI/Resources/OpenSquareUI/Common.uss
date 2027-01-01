@@ -502,6 +502,13 @@
 .os-side-middle { align-items: center; }
 .os-side-middle > .os-preview { width: auto; flex-grow: 1; margin-top: 0; }
 .os-side-picker { justify-content: center; }
+/* What a generated map offers, under its picture, and the picture enlarged (#1822) */
+.os-map-facts { justify-content: center; min-height: 22px; }
+.os-map-fact { align-items: center; margin: 0 10px; }
+.os-map-fact > .os-icon { width: 18px; height: 18px; margin: 0 4px; }
+.os-map-panel { width: 90%; height: 90%; padding: 10px; }
+.os-map-enlarged { flex-grow: 1; flex-shrink: 1; min-height: 0; }
+.os-map-swatch { width: 26px; height: 16px; margin: 8px 5px 0 5px; border-radius: 4px; }
 .os-root .unity-button.os-side-choice { width: 34px; height: 34px; padding: 2px; margin: 2px; }
 .os-side-choice > .unity-image { flex-grow: 1; border-radius: 3px; }
 .os-root .unity-button.os-layout-choice { width: 48px; height: 48px; padding: 3px; margin: 4px; }

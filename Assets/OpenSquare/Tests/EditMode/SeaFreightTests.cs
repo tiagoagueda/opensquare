@@ -207,7 +207,7 @@ namespace OpenSquare.Tests
             fleet.Called = (service, off, on) =>
             {
                 calls.Add((service.Line, off, on));
-                budget.Receive(PortBudget.DuesLine, PortBudget.CargoCallDues(off, on));
+                budget.Receive(PortBudget.DuesLine, PortBudget.CargoCallDues(off, on, 1));
             };
 
             ulong atPort = Ship(fleet).UntilTick + Ticks(s.VoyageSeconds);
@@ -215,7 +215,7 @@ namespace OpenSquare.Tests
             fleet.Advance(atPort + Ticks(60)); // still alongside: no second call
             Assert.That(calls, Is.EqualTo(new[] { (s.Line, 24_000L, 0L) }));
             Assert.AreEqual(PortBudget.CallDuesCents + 24 * PortBudget.DuesCentsPerTonne, budget.Current.Income[PortBudget.DuesLine]);
-            Assert.That(PortBudget.CargoCallDues(12_000_000, 12_000_000), Is.EqualTo(PortBudget.CallDuesCents + 24_000 * PortBudget.DuesCentsPerTonne), "a full feeder each way");
+            Assert.That(PortBudget.CargoCallDues(12_000_000, 12_000_000, 1), Is.EqualTo(PortBudget.CallDuesCents + 24_000 * PortBudget.DuesCentsPerTonne), "a full feeder each way");
         }
 
         [Test]

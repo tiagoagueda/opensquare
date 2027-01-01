@@ -147,7 +147,7 @@ namespace OpenSquare.Commands
             s_Pending.Enqueue((command, issuer));
         }
 
-        /// <summary>Queues a command that came out of the multiplayer session's turn, for this tick, with its issuer. The runtime's only.</summary>
+        /// <summary>Queues a command that came out of the multiplayer session's turn, for this tick, with its issuer. The runtime's only, but for what a city is given before its session's first turn (<c>MapCreation.QueueOutsideRoad</c>, issue #1822).</summary>
         public static void EnqueueFromTurn(ISimCommand command, int issuer)
         {
             if (command == null)

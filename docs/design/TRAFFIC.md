@@ -1529,9 +1529,12 @@ in no district has no rules.
   kerb only on a permit or within a time limit that allows a night. While
   cruising for a space the same rules apply at every loop.
 - **Paying**: a household's car left on a charged kerb where its driver went
-  pays the district's charge for the calendar hours it stood there when its
-  driver drives it back (times the trips it stands for), into the budget as
-  `fee:parking`; on a permit it pays nothing. The stand-in trips pay the
+  pays the district's charge for the stay it was chosen for (above), once, as it
+  parks (times the trips it stands for), into the budget as `fee:parking`; on a
+  permit it pays nothing. A municipal car park gets its own charge the same way
+  (#1785). Not as it leaves: at a month an hour the trip home is due before the
+  car has arrived, and the daily round fetches it. A car kept at home in a
+  municipal car park pays 12 hours of its charge once a calendar day. The stand-in trips pay the
   district's charge on leaving, as before at the city's. Once a calendar day
   every car standing at home on a kerb of its own district where the scheme
   has a price pays a day of the permit (`fee:parking-permits`; 365 days add up
@@ -1583,8 +1586,8 @@ bicycles and motorcycles sharing stands; theft.
 permit (with #176's enforcement; today drivers simply keep to the rules or
 cruise on); time limits and charges by hour of the day (free at night and on
 Sundays); per-street rules and pay-by-the-minute; residents' permits for a
-second car at a higher price, waiting lists; cars at home pay no charge (only
-the permit), and a car fetched home after a whole day away pays nothing;
+second car at a higher price, waiting lists; cars at home on a kerb pay no
+charge (only the permit), and residents have no cheaper rate in a car park;
 mode choice does not yet know a resident's permit makes their own district's
 kerbs free, nor the time limits; advisors and opinion reading the rules.
 
