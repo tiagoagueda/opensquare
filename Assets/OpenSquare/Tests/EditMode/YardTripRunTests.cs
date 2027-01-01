@@ -366,6 +366,7 @@ namespace OpenSquare.Tests
             TrafficSim between = m_Sim;
             m_Sim = TrafficSim.Rebuild(m_Sim, Railway());
             Assert.That((m_Sim.Follows(before), m_Sim.Follows(between), before.Follows(m_Sim)), Is.EqualTo((true, true, false)), "two edits without a step are one");
+            Assert.That((m_Sim.Continues(before), m_Sim.Continues(m_Sim), before.Continues(null), m_Sim.Continues(null)), Is.EqualTo((true, true, true, false)), "after a load there is no last traffic: what was read is of this one");
             m_Book.Hand(Younger, Older, null, yard: true);
             m_Service.Hand(Younger, Older);
             (long, int, int[]) one = (Older, OlderLine, new[] { 2, 0, 1 });
