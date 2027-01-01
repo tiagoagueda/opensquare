@@ -6,6 +6,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using OpenSquare.UI;
 using Unity.Entities;
@@ -24,17 +25,20 @@ namespace OpenSquare.Tests
             shuttles.Keep(7, new ShuttleTrain(places), 0f, 0f, 2000f, 0f, 120f, 130f, 600, 0);
             var journeys = new CarShuttleJourneys();
             GoodDef fuel = FreightFixtures.Good("fuel");
-            void Start(long shipment) => journeys.StartLorry(shuttles, shipment, DeliveryVehicle.ArticulatedLorry, 60f, 7, 0, float2.zero, float2.zero, new float2(2000f, 0f), 10f, 1);
-            Start(5);
-            journeys.Carries(5, fuel, 25_000);
-            Start(5);
-            journeys.Carries(5, fuel, 20_000);
-            Start(6);
-            journeys.Carries(9, fuel, 1);
+            void Start(long shipment, GoodDef good, long kg) => Assert.That(journeys.TakeLorry(shuttles, Lorry(shipment, good, kg), new ShuttleQuote { Ok = true, Line = 7, DriveThereSeconds = 10f }, float2.zero, 1).Taken, Is.True);
+            Start(5, fuel, 25_000);
+            Start(5, fuel, 20_000);
+            Start(6, null, 3_000);
             var loads = new List<(string, long)>();
             foreach (ShuttleJourney j in journeys.Journeys.Values) loads.Add((j.Good?.Id, j.LoadKg));
-            Assert.That(loads, Is.EqualTo(new[] { ("fuel", 25_000L), ("fuel", 20_000L), ((string)null, 0L) }), "the last was not that shipment's");
+            Assert.That(loads, Is.EqualTo(new[] { ("fuel", 25_000L), ("fuel", 20_000L), ((string)null, 3_000L) }), "nobody knows the good of the last");
         }
+
+        static LorryForTrain Lorry(long shipment, GoodDef good, long kg) => new LorryForTrain
+        {
+            Shipment = new Shipment { Id = shipment, FromFirm = 1, ToFirm = 2, LinkId = -1, To = new MapPoint(2000, 0), Mode = TransportMode.Road },
+            Load = new DeliveryLoad { Vehicle = DeliveryVehicle.ArticulatedLorry, MassKg = kg }, Good = good, HandlingSeconds = 60f, Most = 1,
+        };
 
         [Test]
         public void ALorrysLoadsAreSavedAndAnOlderSaveHasOneRealLorrysLoad()
@@ -48,8 +52,7 @@ namespace OpenSquare.Tests
                 var shuttles = new CarShuttles();
                 shuttles.Keep(7, new ShuttleTrain(new List<ShuttleVehicle[]> { new[] { ShuttleVehicle.Lorry } }), 0f, 0f, 2000f, 0f, 120f, 130f, 600, 0);
                 var journeys = new CarShuttleJourneys();
-                journeys.StartLorry(shuttles, 5, DeliveryVehicle.ArticulatedLorry, 60f, 7, 0, float2.zero, float2.zero, new float2(2000f, 0f), 10f, 1);
-                journeys.Carries(5, FreightFixtures.Good("fuel"), 18_000);
+                journeys.TakeLorry(shuttles, Lorry(5, FreightFixtures.Good("fuel"), 18_000), new ShuttleQuote { Ok = true, Line = 7, DriveThereSeconds = 10f }, float2.zero, 1);
                 // Several shipments on one lorry (#1694) fit the save already.
                 foreach (ShuttleJourney j in journeys.Journeys.Values) j.Loads.Add(new ShuttleGoods { Shipment = 6, Kg = 2_000 });
                 var warnings = new List<string>();
@@ -76,7 +79,7 @@ namespace OpenSquare.Tests
                 Assert.That(now.Loads.ConvertAll(g => (g.Shipment, g.Kg)), Is.EqualTo(new[] { (5L, 18_000L), (6L, 2_000L) }));
 
                 // Version 2 had a lorry's shipment, vehicle and handling seconds; what comes before them is the same.
-                int lorry = 1 + 4 + ("fuel".Length + 1) + 4 + 2 * 16;
+                int lorry = 1 + 4 + ("fuel".Length + 1) + 4 + 2 * 16 + 20;
                 byte[] older;
                 using (var ms = new MemoryStream())
                 {

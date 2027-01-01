@@ -4,6 +4,37 @@ using OpenSquare.Core.Transport;
 
 namespace OpenSquare.Simulation.Traffic
 {
+    /// <summary>One real lorry's load that may go by train instead of the road: what the carrier asks the car shuttles (#1197) and the rolling roads (#1363) with.</summary>
+    public struct LorryForTrain
+    {
+        public Shipment Shipment;
+        public DeliveryLoad Load;
+
+        /// <summary>Null when it is not known.</summary>
+        public GoodDef Good;
+
+        /// <summary>Seconds of loading and unloading at its two ends.</summary>
+        public float HandlingSeconds;
+
+        /// <summary>Seconds the whole way takes by road, for one its train leaves behind; 0 at a day an hour, where its goods are there at once.</summary>
+        public float RoadSeconds;
+
+        /// <summary>How many real lorries may share one place on a train (#1694): the calendar days in an hour of play.</summary>
+        public int Most;
+    }
+
+    /// <summary>The answer: whether a train takes it, and how it goes.</summary>
+    public struct TrainForLorry
+    {
+        public bool Taken;
+
+        /// <summary>Seconds until its goods are unloaded, as far as can be told now.</summary>
+        public float Seconds;
+
+        /// <summary>It shares the place of a lorry that had already set out for the terminal: none drawn stands for its own drive there.</summary>
+        public bool Undrawn;
+    }
+
     public sealed partial class TrafficFreightCarrier
     {
         /// <summary>

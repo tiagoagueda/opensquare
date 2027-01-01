@@ -119,6 +119,10 @@ to become a month:
   at the buyer's bay as it is then, and unloading, of the slowest load, in whole calendar
   days. Goods that wait for a haulier's lorry say so when it sets off. At a day an hour it is
   0 and firms order as ever.
+- **Lorries on trains** (rolling roads and car shuttles) share places: one takes as many
+  real lorries as there are days in an hour of play, so a line carries as many tonnes
+  in a calendar day at every pace ([TRANSIT.md](TRANSIT.md), "Rolling roads"). Their days on the
+  way are the train's: the wait, the ride and the drives.
 
 `RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
 a quarter an hour. `RoadDeliveryDaysBenchmarks` writes the figures.

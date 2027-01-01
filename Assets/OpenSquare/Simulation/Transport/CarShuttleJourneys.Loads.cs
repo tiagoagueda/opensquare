@@ -1,19 +1,89 @@
 using System;
+using OpenSquare.Core;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Traffic;
+using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Transport
 {
     public sealed partial class CarShuttleJourneys
     {
-        /// <summary>Says what the lorry that has just started carries (#1363): one of several that a shipment may need.</summary>
-        public void Carries(long shipment, GoodDef good, long kg)
+        /// <summary>A lorry's load by car shuttle (#1197): from its loading place to the terminal, then on to where it is unloaded; or in the place it shares.</summary>
+        public TrainForLorry TakeLorry(CarShuttles shuttles, in LorryForTrain lorry, in ShuttleQuote quote, float2 gate, ulong tick)
         {
-            if (!m_Journeys.TryGetValue(m_NextTicket - 1, out ShuttleJourney j) || j.Rider != ShuttleRider.Lorry) return;
-            int at = j.Loads.FindIndex(g => g.Shipment == shipment);
-            if (at < 0) return;
-            j.Good = good;
-            j.Loads[at] = new ShuttleGoods { Shipment = shipment, Kg = Math.Max(0L, kg) };
+            MapPoint from = lorry.Shipment.From, to = lorry.Shipment.To;
+            return Take(shuttles, lorry, quote, new float2(from.X, from.Z), new float2(to.X, to.Z), gate, false, false, tick);
+        }
+
+        /// <summary>
+        /// A lorry's load by rolling road (#1363): out, from its firm to the terminal's gate and past the map edge, where its trip
+        /// ends; or in, booked beyond the map, and from the gate to its firm; or in the place it shares.
+        /// </summary>
+        public TrainForLorry TakeRollingRoad(CarShuttles shuttles, in LorryForTrain lorry, in ShuttleQuote quote, float2 gate, bool import, ulong tick)
+        {
+            MapPoint firm = import ? lorry.Shipment.To : lorry.Shipment.From;
+            var at = new float2(firm.X, firm.Z);
+            return Take(shuttles, lorry, quote, at, import ? at : gate, gate, import, !import, tick);
+        }
+
+        TrainForLorry Take(CarShuttles shuttles, in LorryForTrain lorry, in ShuttleQuote quote, float2 from, float2 to, float2 gate, bool fromBeyond, bool toBeyond, ulong tick)
+        {
+            var load = new ShuttleGoods { Shipment = lorry.Shipment.Id, Kg = Math.Max(0L, lorry.Load.MassKg) };
+            var train = new TrainForLorry { Taken = true, Seconds = quote.Seconds + lorry.HandlingSeconds };
+            if (quote.Ticket != 0)
+            {
+                if (!m_Journeys.TryGetValue(quote.Ticket, out ShuttleJourney shared)) return default;
+                shared.Loads.Add(load);
+                // Its part of a bay's time: together as long as they all take there, one after the other.
+                shared.HandlingSeconds += lorry.HandlingSeconds;
+                shared.RoadSeconds = Math.Max(shared.RoadSeconds, lorry.RoadSeconds);
+                train.Seconds = quote.Seconds + shared.HandlingSeconds;
+                // From the terminal on, the lorry they share drives for all of them. To it, it set off before.
+                train.Undrawn = !fromBeyond;
+                return train;
+            }
+
+            Start(new ShuttleJourney
+            {
+                Rider = ShuttleRider.Lorry, Line = quote.Line, From = (byte)quote.From, Kind = ShuttleVehicle.Lorry, Count = 1, To = to, ToBeyond = toBeyond, Loads = { load },
+                Vehicle = lorry.Load.Vehicle, HandlingSeconds = lorry.HandlingSeconds, RoadSeconds = lorry.RoadSeconds, Good = lorry.Good,
+                FromFirm = lorry.Shipment.FromFirm, ToFirm = lorry.Shipment.ToFirm, Start = fromBeyond ? float2.zero : from,
+            }, shuttles, from, gate, quote.DriveThereSeconds, fromBeyond, tick);
+            return train;
+        }
+
+        /// <summary>
+        /// The lorries booked before whose place one may share, for a quote (<see cref="CarShuttles.BestTrip"/>,
+        /// <see cref="Core.Freight.RollingRoads.Best"/>), or null at a day an hour, where each real lorry takes its own (#1694).
+        /// Where the calendar is fast a train comes once for many real ones, so a place takes as many lorries as there are days
+        /// in an hour of play, with the same good from one sender to one receiver. They must still be on their way to the
+        /// terminal or queueing there. The one booked first is taken.
+        /// </summary>
+        public Func<ShuttleLine, int, float, ShuttleQuote> PlaceToShare(CarShuttles shuttles, LorryForTrain lorry, ulong tick)
+        {
+            if (lorry.Most <= 1) return null;
+            return (line, from, thereSeconds) =>
+            {
+                foreach (ShuttleJourney j in m_Journeys.Values)
+                {
+                    if (j.Rider != ShuttleRider.Lorry || j.Line != line.Number || j.From != from || j.Leg == ShuttleLeg.Onward || j.Loads.Count >= lorry.Most || !SameWay(j, lorry)) continue;
+                    ShuttleQuote q = shuttles.QuoteWith(line, from, ShuttleVehicle.Lorry, j.Ticket, j.Leg == ShuttleLeg.Booked, thereSeconds, tick, SimConstants.TicksPerSecond);
+                    if (q.Ok) return q;
+                }
+
+                return default;
+            };
+        }
+
+        // Whether a lorry booked before has the same good from the same sender to the same receiver, at the same places on the map.
+        static bool SameWay(ShuttleJourney j, in LorryForTrain lorry)
+        {
+            Shipment s = lorry.Shipment;
+            if (j.Vehicle != lorry.Load.Vehicle || j.FromFirm != s.FromFirm || j.ToFirm != s.ToFirm || (j.GoodId ?? string.Empty) != (lorry.Good?.Id ?? string.Empty)) return false;
+            bool rolling = RailFreight.IsFreightLine(j.Line); // beyond the map it does not matter which road the goods were priced for
+            return (rolling && s.FromFirm < 0 || j.Start.Equals(new float2(s.From.X, s.From.Z))) && (j.ToBeyond || j.To.Equals(new float2(s.To.X, s.To.Z)));
         }
 
         // The good of the first shipment aboard that is still known: all are of one good.

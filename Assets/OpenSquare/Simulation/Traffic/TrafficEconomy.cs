@@ -608,14 +608,19 @@ namespace OpenSquare.Simulation.Traffic
                     float handling = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId), roadPace) + Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId), roadPace);
                     // A rolling road (#1363) for a lorry to or from beyond the map, by the good it carries; vans never.
                     // Real road links only: the lorry that brings a ship's oil in comes from the port, not from beyond the map.
-                    if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && shipment.LinkId < RoadExternalConnections.RailIdBase && RollingRoad != null && RollingRoad(shipment, load.Vehicle, handling, now))
+                    var lorry = new LorryForTrain { Shipment = shipment, Load = load, Good = GoodOf(shipment.Good), HandlingSeconds = handling, Most = roadPace,
+                        RoadSeconds = RoadTakesDays ? EstimateSeconds(shipment.From, shipment.To, TransportMode.Road) : 0f };
+                    TrainForLorry train = default;
+                    if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && shipment.LinkId < RoadExternalConnections.RailIdBase && RollingRoad != null) train = RollingRoad(lorry, now);
+                    if (!train.Taken && Shuttle != null) train = Shuttle(lorry, now);
+                    if (!train.Taken)
                     {
-                        Boards?.Invoke(shipment.Id, GoodOf(shipment.Good), load.MassKg);
+                        byRoad.Add(load);
                         continue;
                     }
 
-                    if (Shuttle == null || !Shuttle(shipment.Id, load.Vehicle, handling, shipment.From, shipment.To, now)) byRoad.Add(load);
-                    else Boards?.Invoke(shipment.Id, GoodOf(shipment.Good), load.MassKg);
+                    if (train.Undrawn) Sampling.Count(load.Vehicle, 0);
+                    NoteWay(shipment.Id, (ulong)math.ceil(math.max(0f, train.Seconds) * SimConstants.TicksPerSecond));
                 }
 
                 if (byRoad.Count == 0) return;
@@ -1088,18 +1093,17 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>
-        /// Car shuttles (#1197): asked for each lorry's load of a road shipment (shipment, vehicle,
-        /// seconds of loading and unloading, from, to, the tick); true when it takes the load (its part
-        /// is then delivered through <see cref="ShuttleArrivals"/>). Null: none.
+        /// Car shuttles (#1197): asked for each lorry's load of a road shipment, with the tick; when one
+        /// takes the load, its part is delivered through <see cref="ShuttleArrivals"/>. Null: none.
         /// </summary>
-        public Func<long, DeliveryVehicle, float, MapPoint, MapPoint, ulong, bool> Shuttle { get; set; }
+        public Func<LorryForTrain, ulong, TrainForLorry> Shuttle { get; set; }
 
         /// <summary>
-        /// Rolling roads (#1363): asked for each lorry's load of a road shipment to or from beyond the map (the shipment, its
-        /// vehicle, seconds of loading and unloading, the tick) before <see cref="Shuttle"/> is; true when a train takes the
-        /// lorry past the city's roads (its part is then delivered through <see cref="ShuttleArrivals"/>). Null: none.
+        /// Rolling roads (#1363): asked for each lorry's load of a road shipment to or from beyond the map, with the tick, before
+        /// <see cref="Shuttle"/> is; when a train takes the lorry past the city's roads, its part is delivered through
+        /// <see cref="ShuttleArrivals"/>. Null: none.
         /// </summary>
-        public Func<Shipment, DeliveryVehicle, float, ulong, bool> RollingRoad { get; set; }
+        public Func<LorryForTrain, ulong, TrainForLorry> RollingRoad { get; set; }
 
         /// <summary>Loads that crossed by car shuttle and were unloaded (#1197): each is a part of its shipment, delivered at its tick.</summary>
         public void ShuttleArrivals(List<OpenSquare.Simulation.Transport.ShuttleFreightArrival> arrivals)

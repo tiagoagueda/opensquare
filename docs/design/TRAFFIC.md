@@ -399,6 +399,11 @@ The goods map shows it as a line from seller to buyer, since no vehicle shows it
 of a freight yard are all drawn and stand for the full loads aboard. Those to a port
 or an airport are all drawn too, each for itself.
 
+A lorry bound for a rolling road or a car shuttle is always drawn. Where several share its
+place on the train ([TRANSIT.md](../TRANSIT.md), "Rolling roads") it stands for those it has as it
+sets off: one to the terminal, all of them from it. Those that join after it set off go into the sum
+of their kind, for their own way to the terminal.
+
 ### Lorry bans (issue #167)
 
 Heavy-traffic bans keep lorries (`VehicleClasses.Lorry`; vans are cars) off

@@ -152,11 +152,9 @@ namespace OpenSquare.Simulation.Traffic
                 Detail = () => m_ClockQuery.IsEmptyIgnoreFilter ? Core.Calendar.SimulationDetail.Full : m_ClockQuery.GetSingleton<SimClock>().Detail,
             };
             // Lorries by car shuttle where one beats the road (#1197, CarShuttleSystem.TakeLorry).
-            Freight.Shuttle = (shipment, vehicle, handling, from, to, tick) =>
-                !DemoActive && (OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.TakeLorry(shipment, vehicle, handling, from, to, TravelTimes, tick) ?? false);
+            Freight.Shuttle = (lorry, tick) => DemoActive ? default : OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.TakeLorry(lorry, TravelTimes, tick) ?? default;
             // Lorries to and from beyond the map by rolling road (#1363, CarShuttleSystem.TakeRollingRoad).
-            Freight.RollingRoad = (shipment, vehicle, handling, tick) => !DemoActive && TakeRollingRoad(shipment, vehicle, handling, tick);
-            Freight.Boards = (shipment, good, kg) => OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.Journeys?.Carries(shipment, good, kg);
+            Freight.RollingRoad = (lorry, tick) => DemoActive ? default : OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.TakeRollingRoad(lorry, TravelTimes, tick) ?? default;
             m_ClockQuery = GetEntityQuery(typeof(SimClock));
             TravelTimes = new TrafficTravelTimes(() => Sim)
             {
@@ -174,17 +172,6 @@ namespace OpenSquare.Simulation.Traffic
             // Air cargo (#1421): the sheds of the city's airports, and the planes its goods are aboard.
             Freight.Airports = () => OpenSquare.Simulation.Transport.AirportSystem.Of(World)?.Book;
             Freight.FlyingPlane = PlaneFlies;
-        }
-
-        /// <summary>Asks the car shuttles for a train past the map edge for one lorry of a shipment (#1363), by the good it carries and the end of it that is a firm.</summary>
-        bool TakeRollingRoad(Shipment shipment, Core.Transport.DeliveryVehicle vehicle, float handlingSeconds, ulong tick)
-        {
-            OpenSquare.Simulation.Transport.CarShuttleSystem shuttles = OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World);
-            System.Collections.Generic.IReadOnlyList<GoodDef> goods = EconomySession.Current?.Catalog?.Goods;
-            if (shuttles == null || goods == null || shipment.Good < 0 || shipment.Good >= goods.Count) return false;
-            bool import = shipment.FromFirm < 0;
-            return shuttles.TakeRollingRoad(shipment.Id, vehicle, handlingSeconds, goods[shipment.Good], import ? shipment.To : shipment.From, import ? shipment.From : shipment.To,
-                import ? Core.Freight.FreightDirection.Import : Core.Freight.FreightDirection.Export, TravelTimes, tick);
         }
 
         /// <summary>Where a sea link's lane leaves the map (#223), or null when the connections do not say.</summary>

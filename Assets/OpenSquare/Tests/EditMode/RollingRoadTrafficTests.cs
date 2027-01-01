@@ -82,6 +82,9 @@ namespace OpenSquare.Tests
             public ulong Tick;
             public bool Closed;
 
+            /// <summary>How many times as fast as the traffic the calendar runs (#1694): a day an hour.</summary>
+            public int Pace = 24;
+
             /// <param name="flags">Those of its ramp, and of its lorry park unless <paramref name="parkFlags"/> says otherwise.</param>
             public Site(List<World> worlds, PlaceFlags flags = PlaceFlags.None, PlaceFlags? parkFlags = null)
             {
@@ -96,11 +99,15 @@ namespace OpenSquare.Tests
                 m_Train = RollingRoadLines.Train(AssetCatalog.Current, new YardTrack(RailRules.StandardGaugeMm, false, false), m_Work, FreightTrackRules.Current, null);
                 Assert.That(m_Train, Is.Not.Null, "a train for lorries");
                 m_Figures = RollingRoadLines.Figures(AssetCatalog.Current, m_Work, m_Train, ShuttleRules.Default);
-                Carrier = new TrafficFreightCarrier(() => Sim, () => Tick);
+                Carrier = new TrafficFreightCarrier(() => Sim, () => Tick) { Calendar = () => (Tick, (long)Tick * Pace * 1_000 / Second, Pace * 1_000 / Second) };
                 var driving = new TrafficTravelTimes(() => Sim);
                 // As TrafficSystem asks it, with the good given here, and a minute to load and unload where by hand it takes hours.
-                Carrier.RollingRoad = (s, vehicle, _, now) => Shuttles.TakeRollingRoad(s.Id, vehicle, 60f, Load, s.FromFirm < 0 ? s.To : s.From, s.FromFirm < 0 ? s.From : s.To,
-                    s.FromFirm < 0 ? FreightDirection.Import : FreightDirection.Export, driving, now);
+                Carrier.RollingRoad = (lorry, now) =>
+                {
+                    lorry.Good = Load;
+                    lorry.HandlingSeconds = 60f;
+                    return Shuttles.TakeRollingRoad(lorry, driving, now);
+                };
                 Shuttles = NewWorld();
                 Build(true);
                 // The shuttles know the line once they have seen it.
@@ -250,6 +257,31 @@ namespace OpenSquare.Tests
             Assert.That(site.Carrier.Stats.Delivered, Is.EqualTo(1));
             Assert.That(site.Shuttles.Journeys.Journeys, Is.Empty);
             Assert.That(site.Service.FreightBook.Routes, Is.Empty, "no goods are ever booked on it");
+        }
+
+        [Test]
+        public void AtAMonthAnHourSeveralShipmentsShareAPlaceAndEachIsDeliveredOnce([Values] bool import, [Values] bool saved)
+        {
+            var site = new Site(m_Worlds) { Pace = 720 };
+            for (long id = 1; id <= 10; id++) site.Send(id, import);
+            Assert.That(site.Shuttles.Journeys.Journeys.Values.Select(j => j.Loads.Count), Is.EqualTo(new[] { 20 }), "twenty lorries, one drawn");
+            Assert.That(site.Shuttles.Journeys.Journeys.Values.Single().LoadKg, Is.EqualTo(500_000L));
+            if (saved)
+            {
+                site.SaveAndLoad();
+                site.Run(2);
+                site.Send(11, import);
+                Assert.That(site.Shuttles.Journeys.Journeys.Values.Select(j => j.Loads.Count), Is.EqualTo(new[] { 22 }), "after the load too");
+            }
+
+            site.RunUntil(() => site.Line.Runs.Sum(r => r.Aboard) == 1, 480, "it is aboard");
+            site.Send(12, import);
+            Assert.That(site.Shuttles.Journeys.Journeys.Count, Is.EqualTo(2), "nobody joins one aboard");
+            site.RunUntil(() => site.Delivered.Contains(12L), 960, "all are delivered");
+            site.Run(600);
+            Assert.That(site.Delivered, Is.EquivalentTo(Enumerable.Range(1, saved ? 11 : 10).Select(i => (long)i).Append(12L)), "each once");
+            Assert.That(site.Shuttles.Journeys.Journeys, Is.Empty);
+            Assert.That(site.Line.Stranded, Is.Zero);
         }
 
         [Test]
