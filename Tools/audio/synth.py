@@ -9,9 +9,10 @@ Usage, from the repository root (needs numpy and ffmpeg with libvorbis):
     python Tools/audio/synth.py            # everything
     python Tools/audio/synth.py ui music   # only some groups
 
-A full run also writes Tools/audio/synth.sha256, the hash of this script and the number of sounds;
+A full run also writes Tools/audio/synth.sha256, the hash of this script and the number of sounds it wrote;
 Tools/ci/check_audio.py compares it in plain Python (no numpy or ffmpeg), so CI notices a script that
-changed without the sounds being made again (issue #1036).
+changed without the sounds being made again (issue #1036). After a run, python Tools/audio/sources.py --update
+writes the new hashes into Tools/audio/sources.json (issue #1934).
 
 Writes Ogg Vorbis files into Assets/StreamingAssets/Packages/core.audio.
 The output is deterministic: each sound has its own random seed.
@@ -195,6 +196,10 @@ REPLACED = {
 }
 
 
+# The files this run wrote.
+WRITTEN = set()
+
+
 def write(path, x, quality=4):
     """Writes x (mono 1-D or channels x samples, -1..1) as Ogg Vorbis at OUT/path."""
     if path in REPLACED:
@@ -212,6 +217,7 @@ def write(path, x, quality=4):
             w.writeframes(pcm.tobytes())
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-c:a", "libvorbis", "-q:a", str(quality),
                         "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", full], check=True)
+    WRITTEN.add(path)
     print(f"  {path}  {x.shape[-1] / RATE:.1f} s")
 
 
@@ -994,23 +1000,21 @@ GROUPS = {"ui": make_ui, "city": make_city, "ambience": make_ambience, "music": 
           "actions": make_actions, "alerts": make_alerts}
 
 
-def source_hash():
-    """SHA-256 of this script with LF line endings: the sounds are a function of it (and of numpy and ffmpeg)."""
-    with open(os.path.abspath(__file__), "rb") as f:
+def source_hash(path=__file__):
+    """SHA-256 of a script with LF line endings: the sounds are a function of it (and of numpy and ffmpeg)."""
+    with open(os.path.abspath(path), "rb") as f:
         return hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
 
 
-def sound_files():
-    found = []
-    for folder, _, names in os.walk(OUT):
-        found += [n for n in names if n.endswith(".ogg")]
-    return len(found)
-
-
-def write_stamp():
-    """Records which version of this script made the sounds now in core.audio (a full run only). Keep in step with Tools/ci/check_audio.py."""
+def write_stamp(entries):
+    """Records in the stamp which version of a script made its sounds. Keep in step with Tools/ci/check_audio.py."""
+    stamp = {}
+    if os.path.isfile(STAMP):
+        with open(STAMP, encoding="utf-8") as f:
+            stamp = json.load(f)
+    stamp.update(entries)
     with open(STAMP, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"synth.py": source_hash(), "sounds": sound_files()}, f, indent=1)
+        json.dump(stamp, f, indent=1)
         f.write("\n")
 
 
@@ -1020,7 +1024,7 @@ def main(args):
     for name in args or list(GROUPS):
         GROUPS[name]()
     if not args:
-        write_stamp()
+        write_stamp({"synth.py": source_hash(), "sounds": len(WRITTEN)})
 
 
 if __name__ == "__main__":

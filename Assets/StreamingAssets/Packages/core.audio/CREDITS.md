@@ -13,7 +13,7 @@ dedicated to the public domain under CC0 1.0
 `ambience/traffic-detail-*.ogg`),
 `ambience/wind.ogg`, `ambience/sea.ogg`, `ambience/crowd.ogg`,
 `ambience/traffic.ogg`, `ambience/industry.ogg`, `ambience/rain.ogg` (with the thunder `ambience/rain-detail-*.ogg`), every `ambience/*-detail-*.ogg`
-and `ambience/insects-detail.ogg`, and the music tracks
+`ambience/insects-detail.ogg` and `ambience/industry-detail.ogg`, and the music tracks
 `music/harbour-morning.ogg`, `music/long-avenue.ogg`, `music/lights-at-dusk.ogg`.
 
 The vehicle loops (`vehicle.car`, `.truck`, `.bus`, `.tram`, `.train`) have no

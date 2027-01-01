@@ -16,13 +16,14 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
-for sub in ("Tools/ci", "Tools/assets", "Tools/people", "Tools/icon"):
+for sub in ("Tools/ci", "Tools/assets", "Tools/audio", "Tools/people", "Tools/icon"):
     sys.path.insert(0, os.path.join(REPO, sub))
 import asset_pictures  # noqa: E402
 import check_audio  # noqa: E402
 import check_pictures  # noqa: E402
 import draw_icon  # noqa: E402
 import pictures_sources as ps  # noqa: E402
+import sources  # noqa: E402
 import tables  # noqa: E402
 
 
@@ -103,35 +104,129 @@ class PictureTests(Temp):
 
 
 class AudioTests(Temp):
-    def stamp(self, synth, sounds):
-        return self.write("synth.sha256", json.dumps({"synth.py": check_audio.source_hash(synth), "sounds": sounds}).encode())
+    """A package with one synthesised sound and one recording, with its list and stamp."""
 
-    def test_a_current_stamp_passes_and_a_changed_script_fails(self):
-        synth = self.write("synth.py", b"print(1)\n")
-        self.write("core.audio/a.ogg", b"x")
-        stamp = self.stamp(synth, 1)
-        folder = os.path.join(self.dir.name, "core.audio")
-        self.assertEqual(check_audio.problems(stamp, synth, folder), [])
-        self.write("synth.py", b"print(2)\n")
-        self.assertEqual(check_audio.problems(stamp, synth, folder), ["Tools/audio/synth.py changed since the sounds were made"])
+    def setUp(self):
+        super().setUp()
+        self.folder = os.path.join(self.dir.name, "core.audio")
+        self.write("core.audio/CREDITS.md", b"Made for OpenSquare: `sounds/*`.\n| `ambience/birds.ogg` | Ann |\n")
+        self.synth = self.write("synth.py", b"print(1)\n")
+        self.loops = self.write("loops.py", b"print(2)\n")
+        self.files = {}
+        self.add("sounds/a.ogg", b"a", origin="synth", author="OpenSquare", licence="CC0 1.0")
+        self.add("ambience/birds.ogg", b"b", origin="recording", author="Ann", licence="CC BY 4.0",
+                 page="https://example.org/birds", checked="2027-01-01", original_sha256="0" * 64)
+        self.list = os.path.join(self.dir.name, "sources.json")
+        self.stamp = self.write("synth.sha256", json.dumps({
+            "synth.py": check_audio.source_hash(self.synth), "sounds": 1,
+            "loop_recordings.py": check_audio.source_hash(self.loops)}).encode())
+
+    def add(self, name, data, **entry):
+        self.write("core.audio/" + name, data)
+        self.files[name] = dict(entry, sha256=hashlib.sha256(data).hexdigest())
+
+    def problems(self):
+        sources.save(self.files, self.list)
+        return check_audio.problems(self.list, self.folder, self.stamp, self.synth, self.loops)
+
+    def one(self, text):
+        found = self.problems()
+        self.assertEqual(len(found), 1, found)
+        self.assertIn(text, found[0])
+
+    def test_a_listed_package_passes(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_a_swapped_sound_fails(self):
+        self.write("core.audio/sounds/a.ogg", b"another")
+        self.one("another SHA-256")
+
+    def test_an_lfs_pointer_agrees_with_its_file(self):
+        oid = self.files["sounds/a.ogg"]["sha256"]
+        self.write("core.audio/sounds/a.ogg",
+                   ("version https://git-lfs.github.com/spec/v1\noid sha256:%s\nsize 1\n" % oid).encode())
+        self.assertEqual(self.problems(), [])
+
+    def test_an_unlisted_mp3_fails(self):
+        self.write("core.audio/sounds/song.mp3", b"m")
+        self.one("sounds/song.mp3: no entry")
+
+    def test_a_listed_file_that_is_gone_fails(self):
+        os.remove(os.path.join(self.folder, "ambience", "birds.ogg"))
+        self.one("the file is gone")
+
+    def test_only_cc0_public_domain_and_cc_by_pass(self):
+        entry = self.files["ambience/birds.ogg"]
+        for licence in ("CC0 1.0", "Public domain", "CC BY 3.0"):
+            entry["licence"] = licence
+            self.assertEqual(self.problems(), [], licence)
+        for licence in ("CC BY-SA 4.0", "CC BY-NC 3.0", "CC BY", "royalty free"):
+            entry["licence"] = licence
+            self.one("is not CC0")
+        entry["licence"] = ""
+        self.one("no licence")
+
+    def test_a_file_or_author_missing_from_the_credits_fails(self):
+        self.files["ambience/birds.ogg"]["author"] = "Bob"
+        self.one("does not name Bob")
+        self.files["ambience/birds.ogg"]["author"] = "Ann"
+        self.add("music/new.ogg", b"n", origin="download", author="Ann", licence="CC0 1.0",
+                 page="https://example.org/new", checked="2027-01-01")
+        self.one("music/new.ogg: CREDITS.md neither names it")
+
+    def test_a_pattern_stays_in_its_folder(self):
+        self.assertTrue(check_audio.covered("sounds/a.ogg", ["sounds/*"]))
+        self.assertFalse(check_audio.covered("sounds/ui/a.ogg", ["sounds/*"]))
+
+    def test_an_outside_file_needs_its_page_and_original(self):
+        del self.files["ambience/birds.ogg"]["page"]
+        self.one("no page")
+
+    def test_a_new_recording_needs_no_synthesiser_run(self):
+        self.write("core.audio/CREDITS.md", b"`sounds/*` `ambience/*.ogg` OpenSquare Ann\n")
+        self.add("ambience/rain.ogg", b"r", origin="recording", author="Ann", licence="CC0 1.0",
+                 page="https://example.org/rain", checked="2027-01-01", original_sha256="1" * 64)
+        self.assertEqual(self.problems(), [])
+        self.add("sounds/c.ogg", b"c", origin="synth", author="OpenSquare", licence="CC0 1.0")
+        self.write("core.audio/CREDITS.md", b"`sounds/*` `ambience/*.ogg` OpenSquare Ann\n")
+        self.one("2 synthesised files")
+
+    def test_a_changed_script_fails(self):
+        self.write("synth.py", b"print(3)\n")
+        self.one("synth.py changed")
+        self.write("synth.py", b"print(1)\n")
+        self.write("loops.py", b"print(3)\n")
+        self.one("loop_recordings.py changed")
 
     def test_line_endings_do_not_change_the_hash(self):
         a = self.write("a.py", b"x\ny\n")
         b = self.write("b.py", b"x\r\ny\r\n")
         self.assertEqual(check_audio.source_hash(a), check_audio.source_hash(b))
 
-    def test_a_sound_that_came_or_went_fails(self):
-        synth = self.write("synth.py", b"print(1)\n")
-        self.write("core.audio/a.ogg", b"x")
-        stamp = self.stamp(synth, 2)
-        found = check_audio.problems(stamp, synth, os.path.join(self.dir.name, "core.audio"))
-        self.assertEqual(len(found), 1)
-        self.assertIn("1 .ogg", found[0])
-
-    def test_a_missing_stamp_fails(self):
+    def test_a_missing_list_or_stamp_fails(self):
         self.assertEqual(len(check_audio.problems(os.path.join(self.dir.name, "none"))), 1)
+        os.remove(self.stamp)
+        self.one("synth.sha256 is missing")
 
-    def test_the_committed_stamp_matches(self):
+    def test_update_refreshes_listed_hashes_only(self):
+        sources.save(self.files, self.list)
+        self.write("core.audio/sounds/a.ogg", b"made again")
+        self.write("core.audio/sounds/x.ogg", b"x")
+        self.assertEqual(sources.update(self.list, self.folder), (["sounds/a.ogg"], ["sounds/x.ogg"], []))
+        files = sources.load(self.list)
+        self.assertEqual(files["sounds/a.ogg"]["sha256"], hashlib.sha256(b"made again").hexdigest())
+        self.assertNotIn("sounds/x.ogg", files)
+
+    def test_another_download_is_refused(self):
+        self.files["ambience/birds.ogg"]["original_sha256"] = hashlib.sha256(b"original").hexdigest()
+        sources.save(self.files, self.list)
+        good = self.write("downloads/birds.wav", b"original")
+        self.assertIsNone(sources.original_problem("ambience/birds.ogg", good, self.list))
+        self.write("downloads/birds.wav", b"other")
+        self.assertIn("another SHA-256", sources.original_problem("ambience/birds.ogg", good, self.list))
+        self.assertIn("no original_sha256", sources.original_problem("sounds/a.ogg", good, self.list))
+
+    def test_the_committed_sounds_pass(self):
         self.assertEqual(check_audio.problems(), [])
 
 

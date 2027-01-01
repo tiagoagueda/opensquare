@@ -1,4 +1,5 @@
 {
- "synth.py": "239715bfde91059b6cd5b5b72d032b914c9ff2f5a5c3e0d91f58247cf8426982",
- "sounds": 55
+ "synth.py": "b0952980548b36468360b0490f18aa838bc5bf5d87d4f91807d9758c8ef9b22f",
+ "sounds": 38,
+ "loop_recordings.py": "30588e1f9e95e019587657c0338c0604e7da5df3b79d5187e470a0c22f7ce27c"
 }

@@ -1,0 +1,432 @@
+{
+ "files": {
+  "ambience/birds-breeze.ogg": {
+   "sha256": "60ce36d542bf4b13c140bdfcc65a4a978626b01ed460a45b2e2c6a27bbcaccb5",
+   "origin": "recording",
+   "author": "ezwa",
+   "licence": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261214180421/https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg",
+   "original_sha256": "399c31051dfe42f5f5af4bb2334b16aee9263ceaf594158654fa6f06d036d483"
+  },
+  "ambience/birds-dawn.ogg": {
+   "sha256": "07b703e73a7ea1a09d6526736954991f0bb48fede28f7c5a2fe8faa1ed4f848b",
+   "origin": "recording",
+   "author": "DivyaCM",
+   "licence": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Dawn_chorus_at_Glencairnie_big_bungalow_Craigmore_DM.ogg",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261214180413/https://commons.wikimedia.org/wiki/File:Dawn_chorus_at_Glencairnie_big_bungalow_Craigmore_DM.ogg",
+   "original_sha256": "58c80c0e90546df7dab0f8af1407fd31d8c4bed755fc7e6d35063f3a8244c417"
+  },
+  "ambience/birds-detail-1.ogg": {
+   "sha256": "44dfa1a0a3a1a0f87bd075cfc326b85057809d2294b423dc8824090c4967ab3d",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/birds-detail-2.ogg": {
+   "sha256": "e78fdd853d35a7891d5ccacabe3559dea1f6ff2387fa77b2e1f5762bb4962324",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/birds-detail-3.ogg": {
+   "sha256": "4fc8dc64abf76fa0a0731583c4d0ba8adfef193953fc1a632eda43e8ec869f37",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/crowd.ogg": {
+   "sha256": "9457bb684e970765ecb458a0ea5d63b87c5c131de6f76c8f5393391e97baf21f",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/industry-detail.ogg": {
+   "sha256": "3ac6adb2ff387b1f3123757bc31a2bf81fa1269370f2118c94c3af2e2b16374e",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/industry.ogg": {
+   "sha256": "a31acb388feae8f1adb441a0ce0557e6ae964770f9eb55e6d5b1dc3ef7d3137a",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/insects-detail.ogg": {
+   "sha256": "7d31fd25d876d84e8fa6f6a80160d727b36b98260e80c4237089d924e6b76c51",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/insects-pond.ogg": {
+   "sha256": "fa25b73cc16b31356ffc0b0cc2cbb5836bae21a6a20312915888f81daba00659",
+   "origin": "recording",
+   "author": "Glaneur de sons",
+   "licence": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Nature_sounds_ambience_in_a_Dordogne_pond.ogg",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223142706/https://commons.wikimedia.org/wiki/File:Nature_sounds_ambience_in_a_Dordogne_pond.ogg",
+   "original_sha256": "ebc99f767a1832608ef5a8e2fd170a19c01720a8ba957fd7521f291bba57b21f"
+  },
+  "ambience/rain-detail-1.ogg": {
+   "sha256": "bd635b93828fcc9228b2e617788fe6aa6a27fd7d0f18e741650166c1d15b542f",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/rain-detail-2.ogg": {
+   "sha256": "9d9b5a430f0c7ec70368154ab7efbedd8de99b0c275c86c9778af75aeb59eb80",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/rain.ogg": {
+   "sha256": "e744174880cce6134f3ab6939651a7b4f3bfda19108102a35446ccef4b7cb022",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/sea-detail-1.ogg": {
+   "sha256": "a8a5dd6320da67d55e49f266291d3e6695f9c4a92389c07eaa76af5e1786268b",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/sea-detail-2.ogg": {
+   "sha256": "8ccf4bf705fd2f21c9d51dd0f64e039354e6873f64af506dfaff900d40eb26fc",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/sea.ogg": {
+   "sha256": "c947d1fed5b81f384770f37b1700556e8d4f9e49666fed4585969b630983e695",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/traffic-detail-1.ogg": {
+   "sha256": "ac14eed2541912a27f95c63399b9ed2ea2d8304fda235b506c1a8d354f5f6803",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/traffic-detail-2.ogg": {
+   "sha256": "4133603246ec9c1acfc192010b7e6cfbd3481e47256882c260817674dab3961f",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/traffic.ogg": {
+   "sha256": "5331e19266ff52f1bd8577ab8eba1bad6c8fb88c1cab757872d6919cd34b765b",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/water-detail-1.ogg": {
+   "sha256": "94d808f8edf542197c96461cac71af22d72657014bee025282460768ef384ba5",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/water-detail-2.ogg": {
+   "sha256": "6edc50f2d450474459ee2ef3c6203090a408acc900c0054b55b010356867f771",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "ambience/water-river.ogg": {
+   "sha256": "ac1d8dfe61bb894ac085138472ab6efcc1ff41a437a09ab2e6426174ddb042d7",
+   "origin": "recording",
+   "author": "jackthemurray",
+   "licence": "CC0 1.0",
+   "page": "https://commons.wikimedia.org/wiki/File:433589_jackthemurray_stream-river-water-up-close.wav",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223142707/https://commons.wikimedia.org/wiki/File:433589_jackthemurray_stream-river-water-up-close.wav",
+   "original_sha256": "be201d2fd0d110fc3ef5d8af060e5ac48439fd54e9f26ce6b69825182748a95b"
+  },
+  "ambience/wind.ogg": {
+   "sha256": "b578830b2ccb30a08d6669c731f5de67dfe7994c1a6642101bd7c0ee5a351375",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "music/airport-lounge.mp3": {
+   "sha256": "e20d316b541c72690a3b0311c9f3d40fd00717359ab7567d7df82a9316c1dec4",
+   "origin": "download",
+   "author": "Kevin MacLeod",
+   "licence": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Airport_Lounge_(ISRC_USUAN1100806).mp3",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261005101214/https://commons.wikimedia.org/wiki/File:Airport_Lounge_(ISRC_USUAN1100806).mp3",
+   "original_sha256": "e20d316b541c72690a3b0311c9f3d40fd00717359ab7567d7df82a9316c1dec4"
+  },
+  "music/easy-lemon.mp3": {
+   "sha256": "2486b8ecfe4575f9ab31613a2c03c2ee45e6e5280301d05b4dd7237c9e1c2531",
+   "origin": "download",
+   "author": "Kevin MacLeod",
+   "licence": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Easy_Lemon_(ISRC_USUAN1200076).mp3",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261206212555/https://commons.wikimedia.org/wiki/File:Easy_Lemon_(ISRC_USUAN1200076).mp3",
+   "original_sha256": "2486b8ecfe4575f9ab31613a2c03c2ee45e6e5280301d05b4dd7237c9e1c2531"
+  },
+  "music/harbour-morning.ogg": {
+   "sha256": "96c48aff8864da6e23c2bea361bc67742707fededef48b28b3c47b177cb48219",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "music/lights-at-dusk.ogg": {
+   "sha256": "9cbc333917569ab76ce7360032d3ad90846bccd946f24836980e05501e4da566",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "music/local-forecast-slower.mp3": {
+   "sha256": "8214ce19de17d6edfe4b83a156feb321d814278deb582fdd5209dcb47f56d440",
+   "origin": "download",
+   "author": "Kevin MacLeod",
+   "licence": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Local_Forecast_-_Slower_(ISRC_USUAN1300011).mp3",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20250531091211/https://commons.wikimedia.org/wiki/File:Local_Forecast_-_Slower_(ISRC_USUAN1300011).mp3",
+   "original_sha256": "8214ce19de17d6edfe4b83a156feb321d814278deb582fdd5209dcb47f56d440"
+  },
+  "music/long-avenue.ogg": {
+   "sha256": "bd0728a40e57de688c46300e427a32a2e2bb1d9b27abbd0114b561b29275fcb7",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/alerts/crossing-bell.ogg": {
+   "sha256": "42fa8123078f7854246fafd40e090fe4bbc498c9f4aa6fe44243209d49f3eafc",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/alerts/siren-wail.ogg": {
+   "sha256": "6d35d80e6cad492adf4b5df6532e286027502da7565d4c42d92e9d87ef8d944e",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/alerts/siren.ogg": {
+   "sha256": "a2b1f2c44296445810b95e89463a1a955ebf8d2c0e701f9b4ba0040692ded59b",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/build.ogg": {
+   "sha256": "4cb7175cd8269ef84a5a8cdb3cbfac433caf2cf60c2f7050560ad377176cb54e",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/bulldoze.ogg": {
+   "sha256": "c7542ef7cfd61f996ee1eeca45a36b0aac88342abe1a8303f620580c3e590d66",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/remove.ogg": {
+   "sha256": "663514c716864010b386956c3b972f8dca7212bc8eb6f25f61399a988cd14dc7",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/road-build-1.ogg": {
+   "sha256": "700dab13a38dc3aa86ee7f81c66bd92e17a6acbdbe970f266301df80acd19327",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/road-build-2.ogg": {
+   "sha256": "2ed7facfbd90c505a247120b38ed5bd8af2567ad99d8ed7f34851eefffbaaf09",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/service.ogg": {
+   "sha256": "401145baf0fcb9d73dc4949e6e38c7c14d915a6cbc50b8f07dc353ca3981b769",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/terraform-1.ogg": {
+   "sha256": "e75fc495e9345b66a5a01b9da07510fe1a67a418a0f1ff65869ae39bfd8d446e",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/terraform-2.ogg": {
+   "sha256": "8404c4c10f24537ab1685590ecb0b32fb7909125d92e17437a08078583c3ba38",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/transit.ogg": {
+   "sha256": "8a3e2ccef770d922594a3786f74174a1a7b18a2a3ded1ab3284ff386e47b308b",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/utility.ogg": {
+   "sha256": "d0dc74b121b24a9da9453c3176eade3540c0b872338788058184cc0f3c05679e",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/city/zone.ogg": {
+   "sha256": "1f1ea35234bd0b46c0436f55adbb28e8f6c900f6673bc96db2d6e87fca993ea2",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/ui/kenney/click_002.ogg": {
+   "sha256": "adcd1f4adc35f1b41bc1b5bbefeff7aa44f2f3f0d96d3199b544140c7c1e761c",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/click_003.ogg": {
+   "sha256": "2fa929138bc3a0f432696588f66eac94b8f6d463905ec8808c6461ce4b054292",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/click_004.ogg": {
+   "sha256": "09e2c1b643b71b9aff9932b4e02d78db116446b9a14b00a5b2a9b28d2668fd8e",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/confirmation_001.ogg": {
+   "sha256": "063564703b6094d70718a3e787a55cc9141611e4ecd6b6637f8828f79b4a8c3a",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/error_004.ogg": {
+   "sha256": "0b574cea597d96507e782ae9764f88482ce49f46e931e57054bf7150047f2d69",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/glass_002.ogg": {
+   "sha256": "08e972c73e53c91d6d310e107e80db60edce78ae47225889a028e628a6f3da49",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/maximize_008.ogg": {
+   "sha256": "57c074e600e193a303ce781c04c0ccc191c6030f9f106594fd94a65e55435c17",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/minimize_008.ogg": {
+   "sha256": "bc14c17875436dcaaf809c25db5e61454dbc35612880f329ff37a95ef9b6a865",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/select_007.ogg": {
+   "sha256": "cd4390dd2b24f09016a5fa1be63334fa0f1859811f4cf29c02e8e2750f6a2cd0",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/tick_002.ogg": {
+   "sha256": "869442f54214be902ec7437f79e400dc91c1bfd90d18a6dd2d5b7e41ffbf457b",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/tick_004.ogg": {
+   "sha256": "0253d5f7d8d2afbbc370eac2a4539bb844239f0c98343e516d376b137c06d27c",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/toggle_001.ogg": {
+   "sha256": "ca1d2dde5f0b286abac4f070e23edab8f30927c8a533665cdf2ac6492a415e49",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/kenney/toggle_002.ogg": {
+   "sha256": "1f564f5520cfa0764028ce245ad97599d3ece8f0ab504554c403af92ac72b900",
+   "origin": "download",
+   "author": "Kenney",
+   "licence": "CC0 1.0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "checked": "2027-01-01",
+   "archive": "http://web.archive.org/web/20261223144604/https://kenney.nl/assets/interface-sounds",
+   "original_sha256": ""
+  },
+  "sounds/ui/notify-critical.ogg": {
+   "sha256": "aaedf42f3ff9cedfd3a9d9597b7529bbed08ca5e91d2579657e5a754fe52ab02",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  },
+  "sounds/ui/notify-warning.ogg": {
+   "sha256": "f5402f5bcdccff254b97b6e6fe53ab78da87d203efc3585793f5b499f3a104c4",
+   "origin": "synth",
+   "author": "OpenSquare",
+   "licence": "CC0 1.0"
+  }
+ }
+}

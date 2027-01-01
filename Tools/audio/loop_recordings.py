@@ -3,7 +3,8 @@
 The recordings themselves are not kept in the repository; CREDITS.md in the
 package names each one with its author, source page and licence. To rebuild:
 download the files listed in RECORDINGS into one folder, then run, from the
-repository root (needs numpy and ffmpeg with libvorbis):
+repository root (needs numpy and ffmpeg with libvorbis). A download that is not
+the file of Tools/audio/sources.json (by SHA-256) is refused (issue #1934):
 
     python Tools/audio/loop_recordings.py <folder with the downloads>
 
@@ -18,7 +19,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
-from synth import OUT, RATE, spectrum_filter, highpass, write  # noqa: E402
+from sources import original_problem  # noqa: E402
+from synth import OUT, RATE, highpass, source_hash, spectrum_filter, write, write_stamp  # noqa: E402
 
 # output, source file, loop seconds, start seconds (None: pick the steadiest stretch), high-pass Hz, loudness dB RMS
 RECORDINGS = [
@@ -62,6 +64,9 @@ def make_loop(x, length):
 
 
 def main(folder):
+    wrong = [p for p in (original_problem(r[0], os.path.join(folder, r[1])) for r in RECORDINGS) if p]
+    if wrong:
+        sys.exit("\n".join(wrong))
     for output, source, length, start, hp, rms in RECORDINGS:
         x = decode(os.path.join(folder, source))
         if x.shape[1] < (length + FADE) * RATE:
@@ -73,6 +78,7 @@ def main(folder):
         loop = np.clip(loop * gain, -0.98, 0.98)
         write(output, loop, quality=4)
         print(f"    from {source} at {s / RATE:.1f} s")
+    write_stamp({"loop_recordings.py": source_hash(__file__)})
 
 
 if __name__ == "__main__":
