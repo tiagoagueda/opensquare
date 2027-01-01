@@ -56,7 +56,7 @@ namespace OpenSquare.Presentation.Traffic
         {
             if (m_Hazards.Count > 0 && Mathf.Repeat(Time.time * HazardBlinksPerSecond, 1f) < 0.5f)
             {
-                Draw(m_Hazards, Rendering.CityMaterials.Unlit(HazardColor));
+                Draw(m_Hazards, Rendering.CityMaterials.UnlitInFog(HazardColor));
             }
 
             m_Hazards.Clear();

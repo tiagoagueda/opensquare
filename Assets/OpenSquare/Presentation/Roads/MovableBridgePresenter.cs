@@ -158,7 +158,7 @@ namespace OpenSquare.Presentation.Roads
         void Render(List<Matrix4x4> matrices, Color color, bool lit)
         {
             if (matrices.Count == 0 || m_Cube == null) return;
-            var parameters = new RenderParams(lit ? CityMaterials.Lit(color) : CityMaterials.Unlit(color))
+            var parameters = new RenderParams(lit ? CityMaterials.Lit(color) : CityMaterials.UnlitInFog(color))
             {
                 shadowCastingMode = lit ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off,
                 receiveShadows = lit,

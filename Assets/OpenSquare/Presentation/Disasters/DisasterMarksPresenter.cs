@@ -91,13 +91,13 @@ namespace OpenSquare.Presentation.Disasters
                 BuildWarningAreas(world.EntityManager);
             }
 
-            Render(m_Warned, AreaOutline.Orange, false);
+            AreaOutline.Draw(m_Cube, m_Warned, m_Buffer, AreaOutline.Orange);
             BuildFlames();
             m_Trees.Draw();
-            Render(m_Hot, HotLava, false);
-            Render(m_Cooling, CoolingLava, false);
-            Render(m_Orange, FlameOrange, false);
-            Render(m_Yellow, FlameYellow, false);
+            Render(m_Hot, HotLava);
+            Render(m_Cooling, CoolingLava);
+            Render(m_Orange, FlameOrange);
+            Render(m_Yellow, FlameYellow);
         }
 
         void BuildLava()
@@ -210,7 +210,8 @@ namespace OpenSquare.Presentation.Disasters
             return false;
         }
 
-        void Render(List<Matrix4x4> matrices, Color color, bool shadows) => AreaOutline.Draw(m_Cube, matrices, m_Buffer, color, shadows);
+        /// <summary>Lava and flames: they shine by night and fade into the fog, as the outlines do not.</summary>
+        void Render(List<Matrix4x4> matrices, Color color) => AreaOutline.Draw(m_Cube, matrices, m_Buffer, CityMaterials.UnlitInFog(color));
     }
 
     /// <summary>
@@ -258,13 +259,16 @@ namespace OpenSquare.Presentation.Disasters
             return float.IsNaN(water) ? ground : math.max(ground, water);
         }
 
-        /// <summary>Draws instances of a cube in one flat colour, through <paramref name="buffer"/> (1023 long).</summary>
-        public static void Draw(Mesh cube, List<Matrix4x4> matrices, Matrix4x4[] buffer, Color color, bool shadows = false)
+        /// <summary>Draws an outline in one flat colour, through <paramref name="buffer"/> (1023 long).</summary>
+        public static void Draw(Mesh cube, List<Matrix4x4> matrices, Matrix4x4[] buffer, Color color) => Draw(cube, matrices, buffer, CityMaterials.Unlit(color));
+
+        /// <summary>Draws instances of a cube, without shadows.</summary>
+        internal static void Draw(Mesh cube, List<Matrix4x4> matrices, Matrix4x4[] buffer, Material material)
         {
             if (matrices.Count == 0 || cube == null) return;
-            var parameters = new RenderParams(CityMaterials.Unlit(color))
+            var parameters = new RenderParams(material)
             {
-                shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off,
+                shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off,
                 receiveShadows = false,
             };
             for (int start = 0; start < matrices.Count; start += buffer.Length)

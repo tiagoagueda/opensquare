@@ -790,7 +790,7 @@ namespace OpenSquare.Presentation.Traffic
         void Draw(List<Matrix4x4> matrices, Color color)
         {
             if (matrices.Count == 0) return;
-            var parameters = new RenderParams(CityMaterials.Unlit(color)) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
+            var parameters = new RenderParams(CityMaterials.UnlitInFog(color)) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
             for (int start = 0; start < matrices.Count; start += m_Buffer.Length)
             {
                 int count = Mathf.Min(m_Buffer.Length, matrices.Count - start);

@@ -404,7 +404,7 @@ namespace OpenSquare.Presentation.Roads
         void Render(List<Matrix4x4> matrices, Color color, bool lit)
         {
             if (matrices.Count == 0) return;
-            var parameters = new RenderParams(lit ? CityMaterials.Lit(color) : CityMaterials.Unlit(color))
+            var parameters = new RenderParams(lit ? CityMaterials.Lit(color) : CityMaterials.UnlitInFog(color))
             {
                 shadowCastingMode = lit ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off,
                 receiveShadows = lit,
@@ -561,7 +561,7 @@ namespace OpenSquare.Presentation.Roads
             if (m_Lamps.Count > 0)
             {
                 if (m_Disc == null) m_Disc = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
-                Draw(m_Disc, 0, m_Lamps, new RenderParams(CityMaterials.Unlit(LightRed)) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off, receiveShadows = false });
+                Draw(m_Disc, 0, m_Lamps, new RenderParams(CityMaterials.UnlitInFog(LightRed)) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off, receiveShadows = false });
                 m_Lamps.Clear();
             }
         }

@@ -29,7 +29,7 @@ by default.
 | Street lamps | `Presentation/Sky/StreetLampPresenter.cs`, `Resources/Shaders/LampGlow.shader` |
 | Festive lights | `Core/Festivities/FestiveLighting.cs`, `Presentation/Sky/FestiveLightPresenter.cs` |
 | Building at night: the ambient lift and the cursor spotlight | `Presentation/Sky/NightWork.cs`, `CursorSpotlight.cs`, `Resources/Shaders/LampPool.shader` |
-| Overlays and other flat colour, the same by day and night | `Presentation/Rendering/CityMaterials.cs`, `ViewColours.cs`, `Resources/Shaders/Overlay.shader` |
+| Overlays, lamps and other flat colour, the same by day and night | `Presentation/Rendering/CityMaterials.cs`, `ViewColours.cs`, `Resources/Shaders/Overlay.shader` (no fog), `UnlitInFog.shader` |
 | Rain and snow | `Presentation/Sky/WeatherParticles.cs`, `Resources/Shaders/Precipitation.shader` |
 | Star sphere, star field, the moon's lit side; the cloud layer | `Core/Sky/NightSky.cs`, `Core/Sky/CloudLayer.cs` |
 | Stars, the moon's disc, cloud shadows | `Presentation/Sky/SkyLayersPresenter.cs`, `Resources/Shaders/Stars.shader`, `Moon.shader` |
@@ -607,6 +607,14 @@ the work under the pointer were hard to read (#596). So, only on screen:
   and the fog does not grey them. They use the game's own
   `Resources/Shaders/Overlay.shader`: URP/Unlit is used by nothing else, so
   players have no such shader and drew the overlays lit (#2129).
+- **Flat things in the world itself**: the lamps of traffic, tram, rail and lane
+  signals, level crossings, movable bridges and stopped cars, flames and lava,
+  shut tunnel mouths and the ferry lines on the water. They are as bright by
+  night, but fade into the fog with what they stand on
+  (`CityMaterials.UnlitInFog`, `ViewColours.UnlitInFog`,
+  `Resources/Shaders/UnlitInFog.shader`). It is a shader of its own, since a
+  player build strips a keyword that only code sets. Water in canals and
+  irrigation channels is lit, so it is dark at night.
 - **Spotlight under the cursor at night** (Settings, Graphics; off by
   default): with a tool in hand while the street lamps are on, a soft pool of
   cool light follows the pointer on the ground, 100 m across near the
