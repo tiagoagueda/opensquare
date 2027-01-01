@@ -65,6 +65,9 @@ namespace OpenSquare.Simulation.People
             var leaving = new List<Entity>();
             OpenSquare.Simulation.Utilities.RooftopSolarOps.BeginMonth(em);
             OpenSquare.Simulation.Transport.PortSession.Refresh(em); // the tanker terminals' safety distances as placed now (#428)
+            // Schools shut by an epidemic teach less (issue #1869).
+            bool schoolsShut = Core.Services.EpidemicRules.SchoolsShut(
+                OpenSquare.Simulation.Services.DiseaseSystem.Of(em.World)?.Response ?? Core.Services.EpidemicResponse.None);
             var movers = new List<(Person person, uint fromHousehold)>();
             var singles = new List<(ulong personId, Entity e, Sex sex)>();
             long qualitySum = 0;
@@ -106,7 +109,7 @@ namespace OpenSquare.Simulation.People
 
                     Homelessness.State homeless = h.HomelessState;
                     Jobs(ref h, members, ref random, today, Homelessness.ExtraJobLossPer10000(homeless));
-                    HouseholdOps.UsePlaces(ref h, members, today, true);
+                    HouseholdOps.UsePlaces(ref h, members, today, true, schoolsShut);
                     HomeHazards hazards = CityMarkets.Hazards.At(h.HomePosition);
                     // Air pollution at home (issue #112) takes health too.
                     int airPenalty = h.IsHomeless ? 0 : OpenSquare.Simulation.Air.AirPollutionSession.HealthPenaltyAt(h.HomePosition);

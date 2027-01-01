@@ -483,6 +483,10 @@ demand). The pure rules are `Core/Services/Schooling.cs`:
   times its staffing (a budget cut that leaves it short of staff teaches
   worse); a place elsewhere counts `Schooling.StandInQuality` (50).
   Distance does not change the teaching, only the trip.
+- **Private schools** (#1869): pupils of a household enrolled at one
+  (docs/ECONOMY.md, "Private services") go to that firm and take no city
+  place. While an epidemic keeps schools shut, a month counts for
+  `Schooling.ClosedQualityPercent` (50 %) of the place's quality.
 - **Outcomes**: every month a pupil counts their place's quality into a
   running mean (`Person.SchoolMonths`, `Person.SchoolQuality`, over about
   two years, restarted when basic school ends and when secondary does).
@@ -1506,7 +1510,7 @@ so a home has a family doctor and a hospital at once:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `health.centre` Health centre | `health` | `core.europe-city/health-centre` | 12 000 residents | | 75 / 2 | | 160 000 | 3 500 000 |
 | `health.clinic` Medical clinic | `health` | `core.europe-services/medical-clinic` | 8 000 residents | | 80 / 2 | | 190 000 | 4 500 000 |
-| `health.hospital` District hospital | `hospitals` | `core.europe-city/hospital` | 120 000 residents (catchment) | 350 | 30 / 2 | 6 | 5 500 000 | 90 000 000 |
+| `health.hospital` District hospital | `hospitals` | `core.europe-city/hospital` | 115 000 residents (catchment) | 350 | 30 / 2 | 6 | 5 500 000 | 90 000 000 |
 | `health.ambulance-station` Ambulance station (#890) | `hospitals` | `core.europe-services/ambulance-station` | 0 (no catchment of its own) | | | 4 | 110 000 | 3 000 000 |
 
 All but the ambulance station are driven to (10 and 20 minute catchments).
@@ -1566,8 +1570,8 @@ go into them.
   within 15 minutes (`Expired`), the region's ambulance comes in 20
   minutes (plus the wait) and takes the patient to the region's hospital.
 - **Admission**: every life-threatening patient and 30 % of the others are
-  admitted, to the ambulance's own hospital (or the one with most beds
-  free) for 7 or 2 days; a full hospital takes them in a corridor (70 % of
+  admitted, to the ambulance's own hospital while it has a free bed (else
+  the one with most beds free) for 7 or 2 days; a full hospital takes them in a corridor (70 % of
   the care), the region's hospital gives 85 %. The rest are treated and
   sent home.
 - **Outcome**: an emergency takes 25 health points (8 when not
@@ -1579,9 +1583,12 @@ go into them.
   next morning (deaths give their job back and count in the population
   statistics).
 - **Beds**: a hospital's beds are its type's times its staffing; the
-  people of its catchment take 2.7 beds per 1 000 (planned care, chronic
-  illness, births: Portugal's 3.2 beds per 1 000 at 85 %), and the
-  emergencies admitted the rest.
+  people of its catchment take 2.7 beds per 1 000 in all (Portugal's 3.2
+  beds per 1 000 at 85 %): 2.0 for planned care, chronic illness and births,
+  and about 0.7 the emergencies admitted one by one. Each hospital's
+  capacity is set from its beds, about 3 beds per 1 000 it serves, so one
+  at full staff and rated capacity is under full.
+- **Patients** stay in hospital: they make no trips until discharged (#1869).
 
 **Hook for disease (#290).** `HealthSystem.CareOf(world)` is the
 `HealthCare`: `Report(...)` adds an emergency (`EmergencyCause.Disease`;

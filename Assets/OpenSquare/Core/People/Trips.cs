@@ -152,6 +152,17 @@ namespace OpenSquare.Core.People
     }
 
     /// <summary>
+    /// The age from which someone may drive: the ruleset's <c>min_driving_age</c> (issue #1869), else
+    /// <see cref="Default"/>. Set when a ruleset activates; the day planner's jobs take it by value.
+    /// </summary>
+    public static class DrivingAge
+    {
+        public const int Default = 18;
+
+        public static int Current = Default;
+    }
+
+    /// <summary>
     /// Plans a household's day on the calendar: commutes to work and school,
     /// shopping and going out, by weekday, school holidays and the hours of
     /// each person's job (from the firm's opening hours, see
@@ -243,7 +254,15 @@ namespace OpenSquare.Core.People
         /// Friday's, and a festival's like a Saturday's, with more going out.
         /// </summary>
         public static int Plan(Entity entity, in Household household, NativeArray<Person> members, int day, uint worldSeed,
-            int sampleEvery, in SchoolCalendar calendar, HolidayDay holiday, NativeQueue<TripRequest>.ParallelWriter trips)
+            int sampleEvery, in SchoolCalendar calendar, HolidayDay holiday, NativeQueue<TripRequest>.ParallelWriter trips) =>
+            Plan(entity, household, members, day, worldSeed, sampleEvery, calendar, holiday, DrivingAge.Default, trips);
+
+        /// <summary>
+        /// As above, with the age from which someone may drive (issue #1869; the game passes
+        /// <see cref="DrivingAge.Current"/>): a younger pupil or student goes by car only with an adult free to drive.
+        /// </summary>
+        public static int Plan(Entity entity, in Household household, NativeArray<Person> members, int day, uint worldSeed,
+            int sampleEvery, in SchoolCalendar calendar, HolidayDay holiday, int minDrivingAge, NativeQueue<TripRequest>.ParallelWriter trips)
         {
             if (household.IsHomeless || members.Length == 0)
             {
@@ -275,6 +294,7 @@ namespace OpenSquare.Core.People
             // Who takes the young children to school and day care today (-1: nobody can, so pupils go alone).
             bool escortWorks = false, carerAtHome = false;
             int escort = weekday ? Escort(members, day, worldSeed, home.Position, out escortWorks, out carerAtHome) : -1;
+            bool driverFree = weekday && AdultFreeToDrive(members, day, worldSeed, home.Position, minDrivingAge);
 
             var stops = new FixedList128Bytes<EscortStop>();
             int workLeave = 0, workBack = 0;
@@ -317,8 +337,8 @@ namespace OpenSquare.Core.People
                     bool escorted = p.Activity == Activity.Pupil && age < EscortAge && escort >= 0 && AddStop(ref stops, p.School, leave, back);
                     if (!escorted)
                     {
-                        // Driven (or driving) only in a car nobody took to work.
-                        ctx.Car = (byte)(carsAtHome > 0 ? 1 : 0);
+                        // Driven (or driving) only in a car nobody took to work; below the driving age, only with an adult to drive it.
+                        ctx.Car = (byte)(carsAtHome > 0 && (age >= minDrivingAge || driverFree) ? 1 : 0);
                         planned += Pair(ref ctx, p.Id, home, p.School, TripPurpose.School, leave, back, trips);
                     }
                 }
@@ -465,6 +485,26 @@ namespace OpenSquare.Core.People
 
             commutes = commuter >= 0;
             return commuter;
+        }
+
+        /// <summary>
+        /// Whether some adult old enough to drive is at home in the morning: neither going to work by car nor at
+        /// university (as <see cref="Escort"/> takes them).
+        /// </summary>
+        static bool AdultFreeToDrive(NativeArray<Person> members, int day, uint seed, float3 home, int minDrivingAge)
+        {
+            for (int i = 0; i < members.Length; i++)
+            {
+                Person p = members[i];
+                int age = Demography.AgeOn(p.BirthDay, day);
+                if (age >= Demography.AdultAge && age >= minDrivingAge && p.Activity != Activity.Student
+                    && !CommutesByCar(p, day, seed, true, home, out _))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

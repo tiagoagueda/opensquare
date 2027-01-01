@@ -433,6 +433,49 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AChildTakesACarOnlyWithAnAdultFreeToDriveThem()
+        {
+            Household home = Home();
+            home.Cars = 2; // one stays at home beside the commuter's
+            var pupil = new Person
+            {
+                Id = 3, BirthDay = Monday - 12 * 366, Activity = Activity.Pupil,
+                School = new PlaceRef(PlaceKind.School, 4, new float3(2000, 0, 0)),
+            };
+            var atHome = new Person { Id = 4, BirthDay = Monday - 70 * 366, Activity = Activity.Retired };
+
+            Assert.That(SchoolCars(home, Worker(Monday), pupil), Is.All.EqualTo(0), "the only adult is at work");
+            Assert.That(SchoolCars(home, Worker(Monday), atHome, pupil), Is.All.EqualTo(1), "someone at home drives");
+
+            Person grown = pupil;
+            grown.BirthDay = Monday - 19 * 366;
+            grown.Activity = Activity.Student;
+            Assert.That(SchoolCars(home, Worker(Monday), grown), Is.All.EqualTo(1), "old enough to drive alone");
+        }
+
+        /// <summary>Whether each school trip over some Mondays had a car.</summary>
+        static List<byte> SchoolCars(in Household home, params Person[] members)
+        {
+            var queue = new NativeQueue<TripRequest>(Allocator.Temp);
+            var array = new NativeArray<Person>(members, Allocator.Temp);
+            for (int w = 0; w < 4; w++)
+            {
+                DayPlanner.Plan(Entity.Null, home, array, Monday + w * 7, 7u, 1, queue.AsParallelWriter());
+            }
+
+            var cars = new List<byte>();
+            while (queue.TryDequeue(out TripRequest t))
+            {
+                if (t.Purpose == TripPurpose.School) cars.Add(t.CarAvailable);
+            }
+
+            array.Dispose();
+            queue.Dispose();
+            Assert.That(cars, Is.Not.Empty);
+            return cars;
+        }
+
+        [Test]
         public void AHouseholdWithoutCarsNeverHasOne()
         {
             Household home = Home();

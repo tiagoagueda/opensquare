@@ -44,6 +44,11 @@ namespace OpenSquare.Core.Services
         /// <summary>Quality of a place in the neighbouring towns' schools: no place in the city's own.</summary>
         public const int StandInQuality = 50;
 
+        /// <summary>Per cent of its quality a month at a school shut for an epidemic counts for (issue #1869): lessons from home.</summary>
+        public const int ClosedQualityPercent = 50;
+
+        public static int ClosedQuality(int quality) => quality * ClosedQualityPercent / 100;
+
         /// <summary>Months the running mean of school quality looks back over, about.</summary>
         public const int MeanMonths = 24;
 

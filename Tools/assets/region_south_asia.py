@@ -2244,7 +2244,7 @@ return {
 
     { id = "health.hospital_sa", name = "District hospital", category = "hospitals",
       assets = { "core.region-south-asia/in-district-hospital" },
-      demand = "residents", capacity = 150000, beds = 400, staff = 900,
+      demand = "residents", capacity = 130000, beds = 400, staff = 900,
       upkeep = 2200000, build_cost = 40000000,
       range = 12000, travel = "drive", minutes = 25,
       effects = { healthcare = 30, quality = 2 },

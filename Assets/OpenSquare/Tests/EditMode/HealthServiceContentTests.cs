@@ -14,6 +14,43 @@ namespace OpenSquare.Tests
     public class HealthServiceContentTests
     {
         [Test]
+        public void EveryHospitalHasRoomForItsWholeCatchment()
+        {
+            string packages = Path.Combine(Application.streamingAssetsPath, "Packages");
+            var opened = new List<ModPackage>();
+            try
+            {
+                // The shared categories first: the region packs add types to them.
+                opened.Add(ModPackage.Open(Path.Combine(packages, "core.europe-services")));
+                foreach (string folder in Directory.GetDirectories(packages, "core.region-*"))
+                {
+                    opened.Add(ModPackage.Open(folder));
+                }
+
+                var errors = new List<string>();
+                ServiceRegistry r = ServiceContent.LoadRegistry(opened, SimClock.Create(42, GameCalendar.DefaultStartMs), errors);
+                Assert.That(errors, Is.Empty, string.Join("\n", errors));
+
+                int hospitals = 0;
+                foreach (ServiceType t in r.Types)
+                {
+                    if (t.CategoryId != HealthRules.HospitalCategory || t.Capacity <= 0) continue;
+                    hospitals++;
+                    int beds = HealthRules.BedsOf(t, 10_000, true);
+                    int occupied = (int)((long)t.Capacity * HealthRules.InpatientsPer100k / 100_000);
+                    Assert.That(beds, Is.GreaterThan(0), t.Id);
+                    Assert.That(HealthRules.OccupancyBp(occupied, beds), Is.LessThan(10_000), $"{t.Id}: full at its rated capacity");
+                }
+
+                Assert.That(hospitals, Is.GreaterThanOrEqualTo(9), "one for each region of the base game");
+            }
+            finally
+            {
+                foreach (ModPackage p in opened) p.Dispose();
+            }
+        }
+
+        [Test]
         public void ClinicsAndHospitalsLoadWithBedsAndAmbulances()
         {
             string folder = Path.Combine(Application.streamingAssetsPath, "Packages", "core.europe-services");
@@ -39,7 +76,6 @@ namespace OpenSquare.Tests
             Assert.That(hospital.Vehicles, Is.Not.Null);
             Assert.That(hospital.Vehicles.Kind, Is.EqualTo("ambulance"));
             Assert.That(hospital.Vehicles.Count, Is.GreaterThan(0));
-            Assert.That(HealthRules.BackgroundInpatients(hospital.Capacity), Is.LessThan(hospital.Beds), "a full catchment leaves beds for emergencies");
 
             Assert.That(r.ForAsset("core.europe-city/hospital")?.Id, Is.EqualTo("health.hospital"));
             Assert.That(r.ForAsset("core.europe-city/health-centre")?.Id, Is.EqualTo("health.centre"));

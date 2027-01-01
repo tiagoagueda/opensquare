@@ -707,9 +707,13 @@ households do not shop for it: they **subscribe by income**.
 - **Saved** in `economy.private-services` (`PrivateServicesSaveSection`,
   Order 401, right after the economy): per household and good, the clients
   planned today and the days served this month and last, goods by id.
-- **Not yet**: pupils travel to their public (or stand-in) school place,
-  not to the private one; day care and universities have no private
-  alternative; private clinics do not take emergencies or hospital
+- **Enrolled pupils** (issue #1869): a household served at least half the
+  month (`PrivateServices.EnrolledDays`) sends its pupils to the firm it
+  would buy from (`EconomyWorld.PrivateSchoolOf`, worked out, not saved):
+  they travel there and take no place in the city's schools.
+- **Not yet**: day care and universities have no private
+  alternative; a private school has no limit of places of its own beyond
+  what it sells in a day; private clinics do not take emergencies or hospital
   patients (#289's hospitals stay public); security does not lower crime
   itself, only how much it spoils subscribers' lives; the stand-in
   households (the demo) report no pupils; no panel lists subscribers yet

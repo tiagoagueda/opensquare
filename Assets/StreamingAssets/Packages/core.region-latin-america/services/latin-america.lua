@@ -39,7 +39,7 @@ return {
 
     { id = "health.hospital.latam", name = "Hospital regional", category = "hospitals",
       assets = { "core.region-latin-america/hospital-regional" },
-      demand = "residents", capacity = 120000, beds = 320, staff = 1100,
+      demand = "residents", capacity = 105000, beds = 320, staff = 1100,
       upkeep = 4200000, build_cost = 70000000,
       range = 12000, travel = "drive", minutes = 20,
       effects = { healthcare = 30, quality = 2 },

@@ -185,11 +185,19 @@ namespace OpenSquare.Core.Services
         public static int StayDays(bool critical) => critical ? 7 : 2;
 
         /// <summary>
-        /// Beds taken by everyone else (planned surgery, chronic illness, births)
-        /// per 100 000 people in a hospital's catchment: Portugal has about 3.2
-        /// beds per 1 000 at 85 % occupancy.
+        /// Beds taken per 100 000 people in a hospital's catchment, all told:
+        /// Portugal has about 3.2 beds per 1 000 at 85 % occupancy.
         /// </summary>
-        public const int BackgroundInpatientsPer100k = 270;
+        public const int InpatientsPer100k = 270;
+
+        /// <summary>
+        /// Of those, the beds the emergencies admitted one by one take (about, worked out from
+        /// <see cref="EmergencyPpm"/>, <see cref="CriticalPercent"/> and <see cref="StayDays"/> for a European age mix).
+        /// </summary>
+        public const int EmergencyInpatientsPer100k = 70;
+
+        /// <summary>Beds taken by everyone else (planned surgery, chronic illness, births): the emergencies are counted on their own (issue #1869).</summary>
+        public const int BackgroundInpatientsPer100k = InpatientsPer100k - EmergencyInpatientsPer100k;
 
         public static int BackgroundInpatients(int residents) => (int)((long)Math.Max(0, residents) * BackgroundInpatientsPer100k / 100_000);
 
@@ -538,10 +546,10 @@ namespace OpenSquare.Core.Services
             return outcome;
         }
 
-        /// <summary>The ambulance's own hospital when it has beds, else the one with most beds free (ties: lowest id), else 0.</summary>
+        /// <summary>The ambulance's own hospital while it has a free bed, else the one with most beds free (ties: lowest id), else 0.</summary>
         int PickHospital(int preferred)
         {
-            if (preferred != 0 && m_Hospitals.TryGetValue(preferred, out HospitalBeds own) && own.Beds > 0) return preferred;
+            if (preferred != 0 && m_Hospitals.TryGetValue(preferred, out HospitalBeds own) && own.Beds > Occupied(preferred)) return preferred;
             int best = 0, bestFree = int.MinValue;
             foreach (HospitalBeds h in m_Hospitals.Values)
             {
@@ -555,6 +563,18 @@ namespace OpenSquare.Core.Services
             }
 
             return best;
+        }
+
+        /// <summary>The people in the city's hospitals on <paramref name="today"/>: they make no trips (issue #1869).</summary>
+        public HashSet<ulong> InpatientPeople(int today)
+        {
+            var people = new HashSet<ulong>();
+            foreach (Inpatient p in m_Inpatients)
+            {
+                if (p.UntilDay > today) people.Add(p.PersonId);
+            }
+
+            return people;
         }
 
         /// <summary>Sends home the patients whose stay is over by <paramref name="today"/>, and those of hospitals that are gone.</summary>

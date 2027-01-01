@@ -8,7 +8,9 @@ answers. Decisions are dated; open points are marked **Open**.
 - Population is 1:1, simulated one agent per household, with the people
   in it as data.
 - Households have daily trip schedules (from A/B Street's trip-based
-  demand); at fast paces only a sample of trips is driven.
+  demand); at fast paces only a sample of trips is driven. A pupil below the
+  ruleset's `min_driving_age` goes by car only with an adult free to drive,
+  and hospital patients make no trips (#1869).
 
 ## Life cycle (decided 19 November 2026)
 
@@ -57,4 +59,5 @@ answers. Decisions are dated; open points are marked **Open**.
   network; emergency priority, bus lanes and signal pre-emption help.
 - **Private alternatives.** Private schools, clinics and security firms
   are businesses. Households choose between public and private by price,
-  quality and distance.
+  quality and distance. Pupils of a private school take no place in the
+  city's (#1869).

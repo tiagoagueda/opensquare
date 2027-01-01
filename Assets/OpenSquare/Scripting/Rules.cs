@@ -127,6 +127,7 @@ namespace OpenSquare.Scripting
             if (Core.Disasters.EarthquakeRules.Current != null) Core.Disasters.EarthquakeRules.Current.Country = ruleset.Country ?? string.Empty; // issue #1819
             if (ruleset?.SchoolCalendar is Core.People.SchoolCalendar calendar) Core.People.SchoolCalendar.Current = calendar;
             else Core.People.SchoolCalendar.UseDefault();
+            Core.People.DrivingAge.Current = ruleset?.Traffic?.MinDrivingAge ?? Core.People.DrivingAge.Default; // issue #1869
             Core.People.PublicHolidayCalendar.Current = ruleset?.PublicHolidays; // issue #760; null is the default
             Core.Calendar.RestDays.Set(ruleset?.RestDays, ruleset?.RestDaysByCountry, ruleset?.Country); // issue #773
         }
