@@ -5851,9 +5851,13 @@ the way, and rain runs off it as off grass.
   the copy in steps of 1.5 ms a frame; the pieces, the way and their triangles are
   worked out on a worker (`LatestJob`), and the mesh is made when they are ready.
   The old one stays until then. A result whose terminal changed meanwhile is
-  dropped and worked out again, and closing the city ends the work.
+  dropped and worked out again, and closing the city ends the work. What stands in
+  the city is read once for all terminals of a round (`PavingObstacles`). Water that
+  rises or falls in the game is compared every 5 seconds while it does, and only a
+  terminal with other places wet is worked out again.
 - Each terminal is one mesh, not drawn when it is under 1 % of the screen's height.
-  No wild tree is drawn on a way; the wood itself stays.
+  No wild tree is drawn on a way; the wood itself stays. The trees are told once,
+  when all terminals are done, and only if a way changed.
 
 **Removing.** Each part goes by hand (`RemoveLoadingPlaceCommand`,
 `RemoveFreightStorageCommand`, `RemoveTerminalPartCommand`) or with the area

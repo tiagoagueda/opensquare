@@ -91,6 +91,22 @@ namespace OpenSquare.Core.Freight
         /// <summary>How many of the served parts no way reaches, those next to each other counted once.</summary>
         public int Unreached;
 
+        /// <summary>Whether two sets of ways are the same to the point: then nothing that keeps off them has to be worked out again.</summary>
+        public static bool SameWays(List<List<float2>> a, List<List<float2>> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (a[i].Count != b[i].Count) return false;
+                for (int k = 0; k < a[i].Count; k++)
+                {
+                    if (!a[i][k].Equals(b[i][k])) return false;
+                }
+            }
+
+            return true;
+        }
+
         // A piece of a place beside a track, at the track's height: the way climbs to it.
         struct Pad
         {

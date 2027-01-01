@@ -9,6 +9,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Surfaces;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
 using Unity.Mathematics;
@@ -499,6 +500,88 @@ namespace OpenSquare.Tests
 
             Assert.That(copy.IsClosed(new float2(box.z + 0.1f, 0f)), Is.True, "nothing is known out there");
             Assert.That(copy.HeightAt(new float2(5000f, 0f)), Is.Not.NaN);
+        }
+
+        [Test]
+        public void TheCopyTellsWhetherTheWaterIsStill()
+        {
+            var ground = new Ground { Shore = -60f };
+            GroundSnapshot.Water then = ground.In(new float4(-103f, -91f, 118f, 77f)).WaterThen;
+            Assert.That(then.IsStill(p => p.y < ground.Shore), Is.True);
+            ground.Shore = -50f;
+            Assert.That(then.IsStill(p => p.y < ground.Shore), Is.False, "it rose");
+            ground.Shore = -500f;
+            Assert.That(then.IsStill(p => p.y < ground.Shore), Is.False, "it went");
+        }
+
+        [Test]
+        public void TheSameWaysAreToldFromOthers()
+        {
+            TerminalSite site = ReadyMade(s_Yards[1]);
+            List<List<float2>> a = TerminalGround.Build(site).Ways, b = TerminalGround.Build(ReadyMade(s_Yards[1])).Ways;
+            Assert.That(TerminalGround.SameWays(a, b), Is.True);
+            Assert.That(TerminalGround.SameWays(a, new List<List<float2>>()), Is.False, "taken up");
+            b[0][1] += new float2(0.5f, 0f);
+            Assert.That(TerminalGround.SameWays(a, b), Is.False, "moved");
+        }
+
+        /// <summary>What stands in the city is read once for all terminals: each gets from it what it got when it was read for its own box. The time of that part is printed.</summary>
+        [Test]
+        public void OneReadingOfTheCityGivesEachTerminalTheSame()
+        {
+            const int Things = 50_000, Terminals = 20;
+            var random = new System.Random(2068);
+            float Next(float from, float to) => math.lerp(from, to, (float)random.NextDouble());
+            var things = new List<(float x, float z, float l, float w, float dx, float dz)>();
+            for (int i = 0; i < Things; i++) things.Add((Next(-4000f, 4000f), Next(-4000f, 4000f), Next(1f, 30f), Next(1f, 30f), Next(-1f, 1f), Next(-1f, 1f)));
+            var boxes = new List<LayerArea>();
+            for (int i = 0; i < Terminals; i++)
+            {
+                float x = Next(-3500f, 3500f), z = Next(-3500f, 3500f);
+                boxes.Add(new LayerArea(x - 210f, z - 130f, x + 210f, z + 130f));
+            }
+
+            void Read(GroundClearing into)
+            {
+                foreach ((float x, float z, float l, float w, float dx, float dz) in things) into.AddRect(x, z, l, w, dx, dz);
+            }
+
+            for (int run = 0; run < 3; run++)
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var each = new List<List<Rect2>>();
+                foreach (LayerArea box in boxes)
+                {
+                    var own = new GroundClearing { Within = box };
+                    Read(own);
+                    each.Add(new List<Rect2>());
+                    own.CopyTo(each[each.Count - 1]);
+                }
+
+                double before = clock.Elapsed.TotalMilliseconds;
+                clock.Restart();
+                var all = new GroundClearing();
+                Read(all);
+                double once = clock.Elapsed.TotalMilliseconds;
+                var shared = new List<List<Rect2>>();
+                foreach (LayerArea box in boxes)
+                {
+                    shared.Add(new List<Rect2>());
+                    all.CopyTo(shared[shared.Count - 1], box);
+                }
+
+                double after = clock.Elapsed.TotalMilliseconds;
+                TestContext.WriteLine($"{Things} things, {Terminals} terminals: each for itself {before:0.0} ms; once for all {after:0.0} ms, of that the reading {once:0.0} ms and {(after - once) / Terminals:0.00} ms a terminal");
+                for (int i = 0; i < Terminals; i++)
+                {
+                    Assert.That(each[i], Is.Not.Empty);
+                    Assert.That(shared[i].Count, Is.EqualTo(each[i].Count));
+                    for (int k = 0; k < each[i].Count; k++)
+                    {
+                        Assert.That(shared[i][k].Centre.Equals(each[i][k].Centre) && shared[i][k].Forward.Equals(each[i][k].Forward) && shared[i][k].HalfSize.Equals(each[i][k].HalfSize), Is.True);
+                    }
+                }
+            }
         }
 
         [Test]

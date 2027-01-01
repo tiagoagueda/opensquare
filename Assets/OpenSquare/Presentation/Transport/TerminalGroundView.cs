@@ -26,8 +26,8 @@ namespace OpenSquare.Presentation.Transport
     /// </summary>
     public sealed class TerminalGroundView : MonoBehaviour
     {
-        /// <summary>Seconds between two looks at the terminals because of something else in the city, and because of the ground.</summary>
-        const float CityEvery = 5f, GroundEvery = 0.5f;
+        /// <summary>Seconds between two looks at the terminals because of something else in the city, because of the ground, and because of water that rises or falls.</summary>
+        const float CityEvery = 5f, GroundEvery = 0.5f, WaterEvery = 5f;
 
         /// <summary>Milliseconds a frame for the copy of the ground: that of a large terminal on finely graded ground takes some frames.</summary>
         const double CopyMilliseconds = 1.5;
@@ -45,6 +45,7 @@ namespace OpenSquare.Presentation.Transport
             public GroundWatch Ground = new GroundWatch();
             public readonly List<List<float2>> Ways = new List<List<float2>>();
             public readonly List<Rect2> Fronts = new List<Rect2>();
+            public GroundSnapshot.Water Water;
         }
 
         /// <summary>What the worker gives back.</summary>
@@ -62,11 +63,22 @@ namespace OpenSquare.Presentation.Transport
         // The terminal being worked out: what it was when that began, the ground under it, and the copy of that while it is taken.
         readonly LatestJob<Laid> m_Job = new LatestJob<Laid>();
         Entity m_Working;
-        ulong m_WorkingKey, m_WorkingCity;
-        int m_WorkingVersion;
+        ulong m_WorkingKey;
+        PavingObstacles m_WorkingAround;
         GroundWatch m_WorkingGround;
+        GroundSnapshot.Water m_WorkingWater;
         TerminalSite m_WorkingSite;
         GroundSnapshot m_Copy;
+
+        /// <summary>What stands in the city, read once for a round of looks at the terminals; null before the first look of one and after the last.</summary>
+        PavingObstacles m_Around;
+
+        /// <summary>Terminals whose water is still to be compared, one a frame.</summary>
+        readonly Queue<Entity> m_Wet = new Queue<Entity>();
+        uint m_Water;
+
+        /// <summary>A way was laid or taken up that <see cref="WaysVersion"/> does not tell of yet: it does once all terminals are done, for the whole map's trees are worked out again then.</summary>
+        bool m_WaysChanged;
 
         bool Busy => m_Copy != null || m_Job.Pending;
         World m_World;
@@ -75,7 +87,7 @@ namespace OpenSquare.Presentation.Transport
         int m_Version;
         ulong m_City;
         uint m_Ground;
-        float m_NextCity, m_NextGround;
+        float m_NextCity, m_NextGround, m_NextWater;
 
         static TerminalGroundView s_Current;
 
@@ -134,6 +146,12 @@ namespace OpenSquare.Presentation.Transport
                 m_Version = FreightQueries.Version - 1;
             }
 
+            if (!Busy && m_Ask.Count == 0)
+            {
+                m_Around = null;
+                TellOfWays();
+            }
+
             if (m_Floors.Count == 0 && m_Ask.Count == 0 && !Busy && m_Version == FreightQueries.Version) return;
             if (RoadImport.Holding(em)) return;   // the streets are still coming: once, when they are all there
             float now = Time.unscaledTime;
@@ -164,6 +182,35 @@ namespace OpenSquare.Presentation.Transport
             if (m_Job.TryTake(out Laid laid, out Exception error)) Finish(em, map, laid, error);
             if (m_Copy != null) Copy();
             else if (!Busy && m_Ask.Count > 0) Look(em, m_Ask.Dequeue(), map);
+            else if (!Busy && map != null) LookAtWater(map, now);
+        }
+
+        void TellOfWays()
+        {
+            if (!m_WaysChanged) return;
+            m_WaysChanged = false;
+            WaysVersion++;
+        }
+
+        /// <summary>
+        /// Water of the game rises and falls without the ground changing (a reservoir that fills): every few seconds while it does,
+        /// each terminal's is compared with what its way was laid by, one a frame, and only one with other places wet is worked out again.
+        /// </summary>
+        void LookAtWater(TerrainMap map, float now)
+        {
+            if (m_Wet.Count == 0)
+            {
+                if (map.WaterRevision == m_Water || now < m_NextWater) return;
+                m_Water = map.WaterRevision;
+                m_NextWater = now + WaterEvery;
+                foreach (Entity e in m_Floors.Keys) m_Wet.Enqueue(e);
+                return;
+            }
+
+            Entity terminal = m_Wet.Dequeue();
+            if (!m_Floors.TryGetValue(terminal, out Floor floor) || floor.Water == null || floor.Water.IsStill(p => FreightQueries.IsClosed(map, p))) return;
+            floor.Key = 0;
+            m_Ask.Enqueue(terminal);
         }
 
         void AskAll(EntityManager em, float now)
@@ -171,6 +218,7 @@ namespace OpenSquare.Presentation.Transport
             m_City = FreightQueries.PavingVersion(em);
             m_NextCity = now + CityEvery;
             m_Ask.Clear();
+            m_Around = null;
             var there = new HashSet<Entity>();
             foreach (Entity e in FreightQueries.All<FreightTerminal>(em))
             {
@@ -190,7 +238,7 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>Looks at one terminal, and has its ground worked out anew when it is not as it was.</summary>
         void Look(EntityManager em, Entity terminal, TerrainMap map)
         {
-            TerminalSite site = FreightQueries.PavingOf(em, terminal);
+            TerminalSite site = FreightQueries.PavingOf(em, terminal, Around(em));
             if (site == null)
             {
                 Remove(terminal);
@@ -201,8 +249,8 @@ namespace OpenSquare.Presentation.Transport
             if (m_Floors.TryGetValue(terminal, out Floor floor) && floor.Key == key) return;
             m_Working = terminal;
             m_WorkingKey = key;
-            m_WorkingVersion = FreightQueries.Version;
-            m_WorkingCity = FreightQueries.PavingVersion(em);
+            m_WorkingAround = m_Around;
+            m_WorkingWater = null;
             m_WorkingGround = new GroundWatch();
             m_WorkingGround.Building(map);
             m_WorkingGround.Footprint.AddBox(site.Box.x, site.Box.y, site.Box.z, site.Box.w);
@@ -216,6 +264,7 @@ namespace OpenSquare.Presentation.Transport
         {
             if (!m_Copy.Take(CopyMilliseconds)) return;
             m_WorkingSite.StandOn(m_Copy);
+            m_WorkingWater = m_Copy.WaterThen;
             m_Copy = null;
             Start();
         }
@@ -244,10 +293,10 @@ namespace OpenSquare.Presentation.Transport
             }
 
             bool changed = m_WorkingGround.Moved(map);
-            if (!changed && (m_WorkingVersion != FreightQueries.Version || m_WorkingCity != FreightQueries.PavingVersion(em)))
+            if (!changed && m_WorkingAround != m_Around)
             {
-                // Something in the city did: mostly nothing near the terminal.
-                TerminalSite now = FreightQueries.PavingOf(em, terminal);
+                // Another round began, for something in the city did: mostly nothing near the terminal.
+                TerminalSite now = FreightQueries.PavingOf(em, terminal, Around(em));
                 changed = now == null || (now.Key() | 1UL) != m_WorkingKey;
             }
 
@@ -261,16 +310,19 @@ namespace OpenSquare.Presentation.Transport
             if (!m_Floors.TryGetValue(terminal, out Floor floor)) m_Floors[terminal] = floor = Create();
             floor.Key = m_WorkingKey;
             floor.Ground = m_WorkingGround;
+            floor.Water = m_WorkingWater;
             if (laid == null) return;
             floor.Object.transform.position = new Vector3(laid.Origin.x, 0f, laid.Origin.y);
             SurfaceMeshes.Fill(floor.Mesh, floor.Renderer, laid.Mesh);
-            if (floor.Ways.Count > 0 || laid.Ground.Ways.Count > 0) WaysVersion++;
+            m_WaysChanged |= !TerminalGround.SameWays(floor.Ways, laid.Ground.Ways);
             floor.Ways.Clear();
             floor.Ways.AddRange(laid.Ground.Ways);
             floor.Fronts.Clear();
             floor.Fronts.AddRange(laid.Ground.Fronts);
             floor.Lod.RecalculateBounds();
         }
+
+        PavingObstacles Around(EntityManager em) => m_Around ??= FreightQueries.ObstaclesOf(em);
 
         Floor Create()
         {
@@ -294,7 +346,7 @@ namespace OpenSquare.Presentation.Transport
         void Remove(Entity terminal)
         {
             if (!m_Floors.TryGetValue(terminal, out Floor floor)) return;
-            if (floor.Ways.Count > 0) WaysVersion++;
+            m_WaysChanged |= floor.Ways.Count > 0;
             Destroy(floor.Mesh);
             Destroy(floor.Object);
             m_Floors.Remove(terminal);
@@ -305,6 +357,8 @@ namespace OpenSquare.Presentation.Transport
             m_Job.Stop();   // nothing runs on for a city that is closed
             m_Copy = null;
             m_WorkingSite = null;
+            m_WorkingAround = m_Around = null;
+            m_Wet.Clear();
             m_Gone.Clear();
             m_Gone.AddRange(m_Floors.Keys);
             foreach (Entity e in m_Gone) Remove(e);
@@ -314,6 +368,7 @@ namespace OpenSquare.Presentation.Transport
         void OnDestroy()
         {
             ClearAll();
+            TellOfWays();
             if (s_Current == this) s_Current = null;
         }
     }
