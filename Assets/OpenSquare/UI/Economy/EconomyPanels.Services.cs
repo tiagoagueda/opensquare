@@ -122,6 +122,7 @@ namespace OpenSquare.UI.Economy
             string refusal = null;
             if (!ServiceOwnership.PlayerRuns(id)) refusal = Translations.T("The state runs this service.");
             else if (!GovernanceSession.LocalMay(ServiceOwnership.LevelPermission(id))) refusal = GovernanceText.Missing(ServiceOwnership.LevelPermission(id));
+            else if (PoliticalGate.ServiceLevelPending(id)) refusal = Translations.T("The council is already deciding this service's level.");
 
             Button less = Small(IconKind.Minus, "Lower the service level", () => SetServiceLevel(id, ServiceLevelReport.Stepped(row.LevelBp, -1)));
             Button more = Small(IconKind.Plus, "Raise the service level", () => SetServiceLevel(id, ServiceLevelReport.Stepped(row.LevelBp, 1)));

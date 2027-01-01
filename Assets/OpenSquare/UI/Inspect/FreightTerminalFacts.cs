@@ -51,6 +51,8 @@ namespace OpenSquare.UI
             string name = Translations.T(StockClasses.Name(use.Stock));
             // TRANSLATORS: On a railway goods terminal's card. {0} is a kind of goods (Containers, Bulk goods...), {1} the weight that lies there and {2} the most there is room for.
             string text = Translations.T("{0}: {1} of {2}", name, Tonnes(use.Kg), Tonnes(use.CapKg));
+            // TRANSLATORS: On a railway goods terminal's card, under "0 t of 36,720 t": why the room is larger than its stores. Time in the city runs much faster than the trains. {0} is how many times; {1} is a weight, what fits in the stores at once.
+            if (use.Turns > 1 && use.CapKg > 0) text += "\n" + Translations.N(use.Turns, "Its stores keep {1} at once, filled up to {0} time while a train is on its way", "Its stores keep {1} at once, filled up to {0} times while a train is on its way", Tonnes(use.CapKg / use.Turns));
             // TRANSLATORS: On a railway goods terminal's card, after the weight that lies there. {0} is a weight of goods on lorries and trains to it.
             if (use.OnTheWayKg > 0) text += "\n" + Translations.T("{0} on the way", Tonnes(use.OnTheWayKg));
             // TRANSLATORS: On a railway goods terminal's card: more goods lie there than it has room for, so it takes no more until trains or lorries have fetched some.

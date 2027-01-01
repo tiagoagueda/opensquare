@@ -47,7 +47,7 @@ namespace OpenSquare.UI.Economy
                 GoodStats st = stats[g.Index];
                 if (st.ProducedMu + st.ConsumedMu + st.ImportedMu + st.ExportedMu == 0) continue;
                 string unit = g.Unit;
-                string Q(long mu) => DisplayUnits.Money(mu / 1000.0);
+                string Q(long mu) => DisplayUnits.GoodsAmount(mu);
                 m_Body.Add(Line(new Icon(g.Icon),
                     // TRANSLATORS: A text in the economy panels (element os-econ-strong). {0} is the t; {1} is the unit
                     Translations.T("{0} ({1})", Translations.T(g.Name), unit),
@@ -111,11 +111,14 @@ namespace OpenSquare.UI.Economy
                     string tip = Translations.T("{0}: up to {1} at {2}", NeighbourName(map, c.Neighbour), Amount(c.Kind, c.Capacity), UnitPrice(c.Kind, c.PriceMillicents))
                                  // TRANSLATORS: A text in the economy panels. {0} is the count
                                  + "\n" + Translations.N(c.EndMonth - System.Math.Max(month, c.StartMonth), "{0} month left", "{0} months left");
+                    Button end = Small(IconKind.Close, "End this contract early", () => CommandQueue.Enqueue(new EndTradeContractCommand(id)));
+                    // TRANSLATORS: Tooltip of the button that ends a contract before its term. {0} is an amount of money
+                    end.tooltip = Translations.T("End this contract early, for {0}", Money(UtilityTrade.ExitCents(c, month)));
                     VisualElement row = Line(new Icon(UtilityIcon(c.Kind)), tip,
                         Cell(NeighbourName(map, c.Neighbour)),
                         Cell((buying ? "↓" : "↑") + Amount(c.Kind, c.Capacity), buying ? "os-econ-bad" : "os-econ-good"),
                         Ui.Box("os-grow"),
-                        Small(IconKind.Close, "End this contract early", () => CommandQueue.Enqueue(new EndTradeContractCommand(id))));
+                        end);
                     row.name = "contract-" + id;
                     m_Body.Add(row);
                 }

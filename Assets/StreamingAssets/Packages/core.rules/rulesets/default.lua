@@ -72,6 +72,11 @@ return {
     agreement            = { { up_to = 1000000, by = "mayor" }, { by = "assembly" } },
   },
 
+  -- A proposal that was turned down (by a vote, the mayor, the state or a
+  -- court) cannot be put forward again for this many months; after a
+  -- referendum said no, longer (issue #1789). 0: at once.
+  proposals = { retry_months = 6, referendum_retry_months = 12 },
+
   -- Contested projects (issue #315): building one of these goes through
   -- the contested_project approval above (consultation, the assembly or a
   -- local referendum, then perhaps a court) and is built once approved.
@@ -86,8 +91,19 @@ return {
     "utility:sewage.treatment_large",
   },
 
+  -- The state's yearly transfers rise and fall with the national
+  -- government's economic line, 9 % either way at most, from January after
+  -- it takes office. Leave it out where a law fixes them by a formula.
+  government_sets_transfers = true,
+
+  -- The share of the electors who must vote for a local referendum's yes to
+  -- count, such as 0.5. Left out: no minimum.
+  -- referendum_min_turnout = 0.5,
+
   -- Taxes ------------------------------------------------------------------
   -- Every tax is local. The municipality picks the rate inside the range.
+  -- The owner of a rented home bears its property tax, unless a tax says
+  -- rented_home_payer = "shared" (half each) or "resident".
   taxes = {
     { id = "property_residential", name = "Property tax, homes", base = "assessed_value",
       default_rate = 0.004, min_rate = 0.001, max_rate = 0.02 },
@@ -1025,6 +1041,12 @@ return {
       south_asia = { rule = { up_to = 130, difference = 20 }, countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
     },
     novice_blood_alcohol_limit = 0.2,
+    -- Share of a day's trips that is on the road in its busiest hour (#1949, #1783): an hour of play drives that share, and each
+    -- vehicle drawn stands for the others. NO SOURCE HAS BEEN READ FOR THESE FIGURES YET, for any region:
+    -- cars, one in ten: a round guess; not read by the game yet.
+    -- lorries, all of them (1.0): the same guess, one in ten, will hold once wear, noise and tolls count what a vehicle stands for.
+    -- Each is a number, or { default = 0.1, some_region = { rule = 0.08, countries = { "XX" } } }.
+    busy_hour_share = { cars = 0.1, lorries = 1.0 },
     -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
     -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot
     -- before a stop; Germany's BOStrab F signals, France's R17, most of Europe), "bars_north_america"

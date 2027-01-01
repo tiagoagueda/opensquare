@@ -190,6 +190,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASlopeThatPassesSeaLevelAtTheEdgeIsNoSea()
+        {
+            // The shore of the Caspian (#1820): the land comes down through 0 m, at the map's edge too, to flat water at -28 m.
+            float[] g = Grid(
+                new[] { 9f, 8f, 7f, 6f, 5f },
+                new[] { 0.21f, 0.21f, -0.12f, 0.27f, 3f }, // two even samples by chance
+                new[] { -9f, -9f, -8f, -4f, -0.2f },
+                new[] { -28f, -28f, -28f, -20f, -9f });
+            Assert.That(SeaRule.Flood(g, 5, 4, 0.3f), Has.None.True);
+
+            // Level water beside the same slope is the sea, though it does not stand at 0 m exactly.
+            g[0] = g[1] = 0.21f;
+            Assert.That(SeaRule.Flood(g, 5, 4, 0.3f)[1 * 5 + 0], Is.True);
+        }
+
+        [Test]
         public void NoDataIsTheSeaAndCarriesItInland()
         {
             // No tile over the open sea in the east; flat 0 m ground joins it inside the map (a lagoon) but not across a ridge.

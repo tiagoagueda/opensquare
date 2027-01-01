@@ -290,6 +290,17 @@ namespace OpenSquare.Simulation.Disasters
             losses.Lines = summary.Lines;
             losses.OutOfUse = summary.NowUnusable;
 
+            // The people there, where they are at this time of day; those evacuated are safe (#1817).
+            if (s_HasEm)
+            {
+                CasualtyCount people = NaturalCasualties.Landslide(s_Em, d?.Id ?? 0, (x, z) =>
+                {
+                    hazard.CellOf(x, z, out int i, out int j);
+                    return change.TryGetValue(hazard.Key(i, j), out float c) ? c : 0f;
+                }, (x, z) => IntensityPermille(hazard, change, x, z), area);
+                losses.Toll.Add(people.Toll);
+            }
+
             // Earth into a reservoir sends a wave at its dam, which may go over the crest and break it (issue #584).
             var debris = new List<(float x, float z, float thicknessM)>(plan.Deposit.Count);
             foreach (LandslideCell c in plan.Deposit)
@@ -360,7 +371,8 @@ namespace OpenSquare.Simulation.Disasters
             int weakest = LandslideTriggers.Weakest(hazard, rise, null, s_Resting.Keys, out float fs);
 
             // The watch: the civil protection's word that the soaked slopes are close to going.
-            if (!WatchOn && weakest >= 0 && fs < LandslideTriggers.WatchFs)
+            bool watch = weakest >= 0 && LandslideTriggers.Watch(WatchOn, fs, SoilWaterMm);
+            if (!WatchOn && watch)
             {
                 WatchOn = true;
                 // TRANSLATORS: A text in the landslide session. Short text: keep the translation short too
@@ -370,7 +382,7 @@ namespace OpenSquare.Simulation.Disasters
                         DisplayUnits.Millimetres(System.Math.Round(SoilWaterMm))),
                     Where(hazard, weakest), DisasterIds.Landslide);
             }
-            else if (WatchOn && (weakest < 0 || fs >= LandslideTriggers.WatchFs + 0.03f))
+            else if (WatchOn && !watch)
             {
                 WatchOn = false;
                 NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Info, Translations.T("Landslide watch lifted"),
@@ -481,6 +493,7 @@ namespace OpenSquare.Simulation.Disasters
             if (losses.Toll.Destroyed > 0 || losses.Toll.Damaged > 0)
                 // TRANSLATORS: A text in the landslide session. {0} is the destroyed; {1} is the damaged
                 body += " " + Translations.T("Buildings destroyed: {0}; damaged: {1}.", losses.Toll.Destroyed, losses.Toll.Damaged);
+            body += NaturalCasualties.Sentence(losses.Toll.Deaths, losses.Toll.Injured);
             // TRANSLATORS: A text in the landslide session. {0} is the roads
             if (losses.Roads > 0) body += " " + Translations.T("Roads buried or cut: {0}, closed until they are cleared and repaired.", losses.Roads);
             if (rec != null && rec.Trigger == LandslideTrigger.Rain)

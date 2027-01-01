@@ -19,6 +19,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Debts above three months of wages.</summary>
         Debts,
+
+        /// <summary>Its building has gone, and it found no other premises (issue #1784).</summary>
+        LostPremises,
     }
 
     /// <summary>One firm that closed: when, why, and its last month's figures.</summary>
@@ -75,7 +78,7 @@ namespace OpenSquare.Core.Economy
                 Month = (int)(GameCalendar.MonthNumber(NowMs) - 1),
                 FirmId = f.Id,
                 IndustryId = f.Industry.Id,
-                Reason = ClosureReasonFor(f.Workers, f.IdleMonths, f.LossMonths, f.Cash),
+                Reason = !f.HasPremises ? ClosureReason.LostPremises : ClosureReasonFor(f.Workers, f.IdleMonths, f.LossMonths, f.Cash),
                 Position = f.Position,
                 Workers = f.Workers,
                 CashCents = f.Cash,

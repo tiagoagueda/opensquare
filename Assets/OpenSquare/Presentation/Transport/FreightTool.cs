@@ -224,7 +224,12 @@ namespace OpenSquare.Presentation.Transport
         void Send(ISimCommand command, string refused)
         {
             if (command != null) SentCommands.Send(command);
-            else if (!string.IsNullOrEmpty(refused)) SentCommands.Tell(refused);
+            else if (!string.IsNullOrEmpty(refused))
+            {
+                SentCommands.Tell(refused);
+                if (Draft.Offer?.NeedPermit is { } stands) StateAsks.OfferFelling(this, stands); // #1823
+            }
+
             Again();
         }
 
@@ -241,7 +246,7 @@ namespace OpenSquare.Presentation.Transport
             m_AskedWhen = Time.unscaledTime;
         }
 
-        /// <summary>The card by the cursor: why it cannot be built, else what it is, a warning, the price and the upkeep.</summary>
+        /// <summary>The card by the cursor: why it cannot be built, else what it is, the warnings, the price and the upkeep.</summary>
         void ShowQuote()
         {
             FreightToolOffer offer = Draft.Offer;
@@ -249,13 +254,14 @@ namespace OpenSquare.Presentation.Transport
             var quote = new CostQuote();
             if (!offer.Allowed)
             {
-                quote.Refusal = Translations.T(offer.Reason);
+                quote.Refusal = offer.Said();
             }
             else
             {
                 quote.CostCents = offer.CostCents;
                 quote.UpkeepPerYearCents = offer.UpkeepCentsPerYear;
-                quote.Note = string.IsNullOrEmpty(offer.Reason) ? offer.Note : offer.Note + "\n" + Translations.T(offer.Reason);
+                string said = offer.Said();
+                quote.Note = said.Length == 0 ? offer.Note : offer.Note + "\n" + said;
             }
 
             if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);

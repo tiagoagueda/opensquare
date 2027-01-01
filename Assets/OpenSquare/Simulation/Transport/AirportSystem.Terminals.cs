@@ -67,8 +67,8 @@ namespace OpenSquare.Simulation.Transport
         public static Rect2 FootprintOf(AirportPart p)
         {
             (float w, float d) = AirportPartCatalog.Size(p);
-            float h = math.radians(p.HeadingDeg);
-            return new Rect2(new float2(p.At.x, p.At.z), new float2(math.sin(h), math.cos(h)), new float2(w, d) * 0.5f);
+            Core.Terrain.Layers.GreenCover.SinCosDegrees(p.HeadingDeg, out float sin, out float cos); // the same on every machine (#1823)
+            return new Rect2(new float2(p.At.x, p.At.z), new float2(sin, cos), new float2(w, d) * 0.5f);
         }
 
         /// <summary>Whether a transport facility stands in a hall's or rail hub's footprint (issue #1416): the terminal's own station, not in the airport's way.</summary>

@@ -9,7 +9,7 @@ namespace OpenSquare.Core.Sky
     /// A map's own climate: <c>climate.json</c> in the map folder, the same
     /// monthly normals a <see cref="Climate"/> holds (and the shipped stations
     /// give). Written when a real map is built (from the nearest station, or
-    /// the generic climate of its latitude) and when a generated map is saved
+    /// the world grid, <see cref="ClimateCatalog.ForPlace(double, double)"/>) and when a generated map is saved
     /// with its chosen climate; read when the map opens, so the climate goes
     /// with the map and can be edited by hand. A map without the file, or with
     /// one this version cannot read, falls back to the stations.
@@ -63,9 +63,13 @@ namespace OpenSquare.Core.Sky
         /// is missing or not twelve finite numbers, or numbers out of range.
         /// Unknown fields are ignored.
         /// </summary>
-        public static Climate Read(string json, out string error)
+        public static Climate Read(string json, out string error) => Read(json, out error, out _);
+
+        /// <summary>The same, with where the file says its normals come from (empty when it does not).</summary>
+        public static Climate Read(string json, out string error, out string source)
         {
             error = null;
+            source = string.Empty;
             Dictionary<string, object> fields;
             try
             {
@@ -88,6 +92,8 @@ namespace OpenSquare.Core.Sky
                 Name = fields.TryGetValue("Name", out object name) && name is string s && s.Length > 0 ? s : "Map climate",
                 StationHeight = fields.TryGetValue("StationHeight", out object height) && height is double h ? (float)h : 0f,
             };
+
+            if (fields.TryGetValue("Source", out object from) && from is string text) source = text;
 
             foreach (string series in s_Series)
             {

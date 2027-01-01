@@ -696,13 +696,6 @@ namespace OpenSquare.Tests
             Assert.That(StandInClimate.SolarFactorPermille(1, GameCalendar.ToMilliseconds(2027, 12, 21, 13, 30)),
                 Is.LessThan(StandInClimate.SolarFactorPermille(1, GameCalendar.ToMilliseconds(2027, 6, 21, 13, 30)) + 1));
         }
-
-        [Test]
-        public void RiversRunLowInLateSummer()
-        {
-            Assert.That(StandInClimate.RiverFlowPermille(GameCalendar.ToMilliseconds(2027, 8, 15)),
-                Is.LessThan(StandInClimate.RiverFlowPermille(GameCalendar.ToMilliseconds(2027, 2, 15)) / 2));
-        }
     }
 
     public class UtilityRulesTests

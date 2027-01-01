@@ -308,6 +308,25 @@ namespace OpenSquare.Tests
         // ---- saves ------------------------------------------------------------------------
 
         [Test]
+        public void AnInsolventRegionIsStillInsolventAfterALoad()
+        {
+            GovernanceState home = StartWithPresident();
+            RegionGovernment region = GovernanceSession.Region;
+            long now = GameCalendar.DaysFromCivil(2030, 1, 1) * 86_400_000L;
+            region.EnsureBudget(new FixedFiscalRules(), now, 100);
+            region.Budget.Pay("construction:roads", region.Budget.BalanceCents + 100_000_000_000);
+            for (int m = 1; m <= MunicipalBudget.OverdrawnMonthsToInsolvency; m++) region.Budget.CloseMonth(now + m * 31 * 86_400_000L, 0, _ => true);
+            Assert.That(region.Budget.Insolvent, Is.True);
+
+            byte[] bytes = SaveSection(home);
+            GovernanceSession.EndGame();
+            GovernanceSession.PendingLoad = bytes;
+            GovernanceSession.Start(RegionAndTown(), VacancyPolicy.AppointerActs);
+            GovernanceSession.Region.EnsureBudget(new FixedFiscalRules(), now, 100);
+            Assert.That(GovernanceSession.Region.Budget.Insolvent, Is.True);
+        }
+
+        [Test]
         public void TheRegionRoundTripsThroughTheSave()
         {
             GovernanceState home = StartWithPresident();

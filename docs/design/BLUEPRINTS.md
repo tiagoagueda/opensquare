@@ -225,7 +225,7 @@ A pre-modelled asset that belongs to the blueprint and stays whole: a bridge spa
 - Several patches: the height of every `level` pad and the shift of every `shape` are read first, from the ground as it is before any of them. Then they are made in the file's order, a later one over an earlier one.
 - On a real map a `shape` patch is shifted up or down to fit the ground along its outline before blending, unless `"absolute": true`. The map's heights come from 30 m data and will not match a survey.
 - An `absolute` shape above the sea is the real hill, so its ground is solid rock (the map layer `geology-rock`, docs/GEOLOGY.md), not made ground: loose fill that steep would give way in the first hours of a game with disasters on.
-- `"reclaim": true` lets a patch land in water: reclaimed land, priced as fill. Otherwise a `shape` or `offset` patch is refused where it meets water. It is always refused where it meets standing roads, buildings or tunnels. (Tunnels are not looked at yet; terraforming does not either.) In a new game no landmark goes missing for this: where its ground is refused, it stands on the ground as it lies, and the log says so.
+- `"reclaim": true` lets a patch land in water: reclaimed land, priced as fill. Otherwise a `shape` or `offset` patch is refused where it meets water. It is always refused where it meets standing roads, buildings or tunnels. (A patch does not look at tunnels yet; the terraforming tools, walls and canals do, #1808.) In a new game no landmark goes missing for this: where its ground is refused, it stands on the ground as it lies, and the log says so.
 - A patch is written in one go, past the terraformer's 5 m step. It is priced as terraforming, and free when a new real map places it.
 - The ground is a height field: no vertical faces. Terrace walls are units or `walls` at the steps.
 - A blueprint without a real place that carries ground (a copied cutting or mound) may be put down anywhere.
@@ -644,7 +644,7 @@ Nothing that stands changes by itself. The card offers its keeper "update to the
 
 ### 8.8 Undo, removal and money
 
-- **Undo** within the minute takes back everything, the earlier ground included, which is kept for that minute. (**New**: terraforming, dams, canals, walls and tunnels have no undo today.)
+- **Undo** within the minute takes back everything, the earlier ground included, which is kept for that minute. (**New**: terraforming, dams, canals, walls and tunnels have no undo today.) Not built for the ground yet: undo leaves it as the blueprint made it (#1657).
 - **Removal** later leaves the ground and filled reservoirs as they are, and fills canals in at a price.
 - **Refunds** follow every tool's rule: only what was paid for a piece, and only within the undo minute. Later a removed piece costs its demolition. Nothing comes back for pieces a new real-map game placed free, or the editor.
 - **A real landmark is not undone.** Built, it goes only as a landmark goes: removed for a price when public opinion agrees (section 9, #1662). A plain blueprint is put down as often as wanted, moved for a price, damaged and removed as its pieces are.

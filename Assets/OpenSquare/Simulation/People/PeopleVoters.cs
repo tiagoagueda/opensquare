@@ -62,7 +62,7 @@ namespace OpenSquare.Simulation.People
                 today = (int)c.DayNumber;
             }
 
-            var taxes = new LocalTaxBill(EconomySession.Current?.Budget);
+            var taxes = new LocalTaxBill(EconomySession.Current?.Budget, EconomySession.Services?.TaxZones);
             m_Places.Clear();
             using NativeArray<Entity> households = HouseholdOps.SortedHouseholds(em, Allocator.Temp);
             foreach (Entity e in households)
@@ -105,7 +105,7 @@ namespace OpenSquare.Simulation.People
                     NoisePenalty = place.Noise,
                     // A private security firm (issue #298) takes its share of the crime away, as in the household's month.
                     CrimePenalty = PrivateServices.CrimePenaltyFor((int)h.Id, place.Crime),
-                    LocalTaxCents = taxes.For(m_Members),
+                    LocalTaxCents = taxes.For(m_Members) + taxes.OnPurchases(h.MonthlyIncomeCents) + taxes.OnHome(HouseholdDirectory.HomeForTax(em, h, people, today)),
                 };
                 into.Add(HouseholdVoters.Make(life, m_Members));
             }

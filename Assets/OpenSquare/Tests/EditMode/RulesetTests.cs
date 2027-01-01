@@ -185,6 +185,17 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>A referendum's minimum turnout is off unless a ruleset asks for it, and is a share (issue #1796).</summary>
+        [Test]
+        public void ARulesetMayAskForAReferendumTurnout()
+        {
+            using Ruleset def = LoadShipped("core.rules");
+            Assert.That(def.ReferendumMinTurnoutBp, Is.Zero);
+            using Ruleset half = Ruleset.FromSource("a.mod", "return { id = 'x', referendum_min_turnout = 0.5 }", "r.lua", Clock());
+            Assert.That(half.ReferendumMinTurnoutBp, Is.EqualTo(5_000));
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', referendum_min_turnout = 50 }", "r.lua", Clock()));
+        }
+
         [Test]
         public void ARulesetReadsRestDaysByCountry()
         {
@@ -534,6 +545,21 @@ namespace OpenSquare.Tests
             Assert.That(pt.TaxDue("imi_urban", 15_000_000, 30, clock), Is.EqualTo(45_000));
 
             Assert.That(pt.Debt.LimitCents(new long[] { 10_000, 20_000, 30_000, 99_999_999 }), Is.EqualTo(30_000), "1.5 x the average of the last three years");
+        }
+
+        /// <summary>Who bears the property tax on a rented home is the region's rules' to say; the owner unless they do (issue #1781).</summary>
+        [Test]
+        public void TheRulesSayWhoPaysThePropertyTaxOfARentedHome()
+        {
+            foreach (string package in new[] { "core.rules", "core.rules-portugal", "core.rules-north-america" })
+            {
+                using Ruleset shipped = LoadShipped(package);
+                Assert.That(shipped.Taxes.All(t => t.RentedHomePayer == Core.Economy.HomeTaxPayer.Owner), package);
+            }
+
+            using Ruleset fr = LoadShipped("core.rules-france");
+            Assert.That(fr.Tax("tfpb").RentedHomePayer, Is.EqualTo(Core.Economy.HomeTaxPayer.Owner));
+            Assert.That(fr.Tax("teom").RentedHomePayer, Is.EqualTo(Core.Economy.HomeTaxPayer.Resident), "recovered from the tenant with the charges");
         }
 
         [Test]
@@ -1001,6 +1027,8 @@ namespace OpenSquare.Tests
         [TestCase("return { id = 'x', services = { police = 'aliens' } }", "municipality, intermunicipal, state")]
         [TestCase("return { id = 'x', traffic = { road_classes = { { id = 'r', max_grade = 0.9 } } } }", "max_grade")]
         [TestCase("return { id = 'x', taxes = { { id = 't', min_rate = 0.2, max_rate = 0.1 } } }", "min_rate")]
+        [TestCase("return { id = 'x', taxes = { { id = 't', base = 'assessed_value', rented_home_payer = 'cat' } } }", "rented_home_payer")]
+        [TestCase("return { id = 'x', taxes = { { id = 't', base = 'sale_price', rented_home_payer = 'owner' } } }", "rented_home_payer")]
         [TestCase("return { id = 'x', rail = { monorail = { } } }", "unknown entry 'monorail'")]
         [TestCase("return { id = 'x', rail = { heavy = { overhead = { '25 bananas' } } } }", "power systems")]
         [TestCase("return { id = 'x', rail = { heavy = { gauge = 'lunar' } } }", "gauge name")]
@@ -1100,6 +1128,24 @@ namespace OpenSquare.Tests
             var e = Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", source, "r.lua", Clock()));
             Assert.That(e.Message, Does.Contain("at most").Or.Contain("values"), e.Message);
             Assert.That(watch.ElapsedMilliseconds, Is.LessThan(10_000));
+        }
+
+        [Test]
+        public void HowLongARefusedProposalWaitsIsTheRulesets()
+        {
+            using (Ruleset r = Ruleset.FromSource("a.mod", "return { id = 'x', proposals = { retry_months = 3, referendum_retry_months = 24 } }", "r.lua", Clock()))
+            {
+                Assert.That(r.RetryMonths, Is.EqualTo(3));
+                Assert.That(r.ReferendumRetryMonths, Is.EqualTo(24));
+            }
+
+            using (Ruleset r = Ruleset.FromSource("a.mod", "return { id = 'x' }", "r.lua", Clock()))
+            {
+                Assert.That(r.RetryMonths, Is.EqualTo(6));
+                Assert.That(r.ReferendumRetryMonths, Is.EqualTo(12));
+            }
+
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', proposals = { retry_months = -1 } }", "r.lua", Clock()));
         }
     }
 }

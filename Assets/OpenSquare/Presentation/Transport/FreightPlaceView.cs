@@ -212,13 +212,27 @@ namespace OpenSquare.Presentation.Transport
             y.Models.Clear();
             y.HasBeds = false;
             m_Placed.Clear();
-            foreach (Part part in y.Parts) Place(em, part.Entity, part.Fill / (float)FreightPartPoses.FillSteps);
+            foreach (Part part in y.Parts)
+            {
+                int first = m_Placed.Count;
+                Place(em, part.Entity, part.Fill / (float)FreightPartPoses.FillSteps);
+                if (StandsOnPaving(em, part.Entity)) FreightPartPoses.Raise(m_Placed, first, TerminalGround.Lift);
+            }
+
             foreach (PlacedPiece p in m_Placed)
             {
                 bool bed = p.Id == FreightPartModels.TrailerModule.Id;
                 y.HasBeds |= bed;
                 y.Models.Add(KeyOf(p.Id), Matrix4x4.TRS(p.Position, Quaternion.Euler(0f, p.Yaw, 0f), p.Scale), tag: bed ? index : -1);
             }
+        }
+
+        /// <summary>Whether a part stands on the surface laid under it (#2068): not on a platform's deck, nor on the track as a rolling road's ramp does.</summary>
+        static bool StandsOnPaving(EntityManager em, Entity e)
+        {
+            if (!em.Exists(e) || !em.HasComponent<LoadingPlace>(e)) return true;
+            LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
+            return p.Host != LoadingHost.Platform && p.Kind != LoadingPlaceKind.RollingRoadRamp;
         }
 
         void Place(EntityManager em, Entity e, float fill)

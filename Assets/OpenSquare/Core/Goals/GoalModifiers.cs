@@ -188,6 +188,10 @@ namespace OpenSquare.Core.Goals
             if (ground.Middle != MiddleKind.Lake) ground.Middle = MiddleKind.Land;
         }
 
+        /// <summary>Whether <paramref name="ground"/> is already as <see cref="ApplyIsland"/> makes it.</summary>
+        public static bool IsIsland(in ProceduralSettings ground) =>
+            ground.Layout == MapLayout.Sides && ground.North == SideKind.Sea && ground.East == SideKind.Sea && ground.South == SideKind.Sea && ground.West == SideKind.Sea;
+
         public static bool Has(string[] ids, string id) => ids != null && Array.IndexOf(ids, id) >= 0;
     }
 }

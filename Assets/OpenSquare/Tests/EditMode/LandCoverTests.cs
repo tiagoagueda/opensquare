@@ -28,6 +28,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WoodsPlantedOnOpenLandAreWoodsInAnExportedMap()
+        {
+            const byte natural = 6, isProtected = 7;
+            byte open = (byte)LandCoverKind.Open + 1, woods = (byte)LandCoverKind.Woods + 1, sand = (byte)LandCoverKind.Sand + 1;
+            Assert.That(LandCover.CoverWithPlanted(open, natural, 0), Is.EqualTo(woods));
+            Assert.That(LandCover.CoverWithPlanted(open, isProtected, 1), Is.EqualTo(woods));
+            Assert.That(LandCover.CoverWithPlanted(open, natural, natural), Is.EqualTo(open), "a meadow that always was one");
+            Assert.That(LandCover.CoverWithPlanted(open, 1, 0), Is.EqualTo(open));
+            Assert.That(LandCover.CoverWithPlanted(sand, natural, 0), Is.EqualTo(sand));
+            // As trees read it once the plan is the map's own.
+            Assert.That(LandCover.TreePlan(natural, LandCover.CoverWithPlanted(open, natural, 0), natural), Is.EqualTo(natural));
+        }
+
+        [Test]
         public void TheSameSeedGivesTheSameCover()
         {
             for (float x = 0f; x < 3000f; x += 37f)

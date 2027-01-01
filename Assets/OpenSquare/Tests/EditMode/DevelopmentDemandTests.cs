@@ -197,22 +197,20 @@ namespace OpenSquare.Tests
         [Test]
         public void TaxesOverTheNeutralRateWeighOnArrivalsAndSpace()
         {
-            Assert.That(DevelopmentDemand.TaxFactorPermille(0), Is.EqualTo(1000), "not given is neutral");
-            Assert.That(DevelopmentDemand.TaxFactorPermille(1000), Is.EqualTo(1000));
-            Assert.That(DevelopmentDemand.TaxFactorPermille(2000), Is.EqualTo(800));
-            Assert.That(DevelopmentDemand.TaxFactorPermille(5000), Is.EqualTo(800), "capped at twice the neutral rate");
-            Assert.That(DevelopmentDemand.TaxFactorPermille(500), Is.EqualTo(1100), "lighter taxes bring a few more");
-
             DevelopmentDemand.Inputs input = City(households: 10_000, homes: 1000);
             Assert.That(DevelopmentDemand.Compute(input).WouldBeArrivals, Is.EqualTo(240));
-            input.ResidentTaxPermille = 2000;
-            Assert.That(DevelopmentDemand.Compute(input).WouldBeArrivals, Is.EqualTo(192));
+            input.ResidentTaxExcessBp = 500;
+            Assert.That(DevelopmentDemand.Compute(input).WouldBeArrivals, Is.EqualTo(192), "a twentieth of the income more keeps a fifth away");
+            input.ResidentTaxExcessBp = 1_500;
+            Assert.That(DevelopmentDemand.Compute(input).WouldBeArrivals, Is.EqualTo(96), "and three times that keeps three fifths away: no cap");
+            input.ResidentTaxExcessBp = -250;
+            Assert.That(DevelopmentDemand.Compute(input).WouldBeArrivals, Is.EqualTo(264), "lighter taxes bring a few more");
 
             input = City();
             input.PremisesWantedM2[Shops] = 1000;
             long neutral = DevelopmentDemand.Compute(input).Wanted[Shops];
-            input.BusinessTaxPermille = 2000;
-            Assert.That(DevelopmentDemand.Compute(input).Wanted[Shops], Is.EqualTo(neutral * 8 / 10));
+            input.BusinessTaxExcessBp = 1_500;
+            Assert.That(DevelopmentDemand.Compute(input).Wanted[Shops], Is.EqualTo(neutral * TaxBurden.BusinessPermille(1_500) / 1000).And.LessThan(neutral * 9 / 10));
         }
 
         [Test]
@@ -220,36 +218,79 @@ namespace OpenSquare.Tests
         {
             DevelopmentDemand.Inputs input = City(households: 10_000, homes: 1000, vacant: 1000);
             Assert.That(DevelopmentDemand.Compute(input).MainReason(), Is.EqualTo(DemandReason.EnoughBuilt));
-            input.ResidentTaxPermille = 1200;
+            input.ResidentTaxExcessBp = 100;
             Assert.That(DevelopmentDemand.Compute(input).MainReason(), Is.EqualTo(DemandReason.EnoughBuilt), "a few percent is not the reason");
-            input.ResidentTaxPermille = 2000;
+            input.ResidentTaxExcessBp = 500;
             Assert.That(DevelopmentDemand.Compute(input).MainReason(out int use), Is.EqualTo(DemandReason.TaxesOnHouseholds));
             Assert.That(use, Is.EqualTo(Housing));
 
             input = City(households: 10_000, homes: 1000);
-            input.ResidentTaxPermille = 2000;
+            input.ResidentTaxExcessBp = 500;
             Assert.That(DevelopmentDemand.Compute(input).MainReason(), Is.EqualTo(DemandReason.HouseholdsMovingIn), "much is still wanted: taxes are not the reason");
 
             input = City(vacant: 100);
             input.PremisesWantedM2[Shops] = 100_000;
-            input.PremisesVacantM2[Shops] = 79_000;
-            input.BusinessTaxPermille = 2000;
+            input.PremisesVacantM2[Shops] = 75_000;
+            input.BusinessTaxExcessBp = 800; // 24 % less: 76 000 m² wanted, a thousand short
             Assert.That(DevelopmentDemand.Compute(input).MainReason(out use), Is.EqualTo(DemandReason.TaxesOnBusiness));
             Assert.That(use, Is.EqualTo(Shops));
         }
 
+        /// <summary>
+        /// Taxes weigh by what they raise (issue #1787): the same rise in rate counts for as much as its base is of
+        /// a household's income or a firm's profit, with no limit at twice the ruleset's own rate.
+        /// </summary>
         [Test]
-        public void TaxPressureIsTheMeanOfTheRatesAgainstTheirNeutral()
+        public void TaxesWeighByWhatTheyRaise()
         {
-            var none = new TaxPressure();
-            Assert.That(none.Permille, Is.EqualTo(1000));
-            var p = new TaxPressure();
-            p.Add(500, 500);
-            p.Add(300, 200);
-            p.Add(900, 0); // no neutral rate to compare with
-            Assert.That(p.Permille, Is.EqualTo(1250));
-            p.Add(10_000, 100);
-            Assert.That(p.Permille, Is.EqualTo((1000 + 1500 + 2000) / 3));
+            var rules = new FixedFiscalRules();
+            var budget = new MunicipalBudget(rules, GameCalendar.ToMilliseconds(2026, 1, 1));
+            Assert.That((TaxBurden.HouseholdsBp(budget), TaxBurden.BusinessBp(budget)), Is.EqualTo((0, 0)), "the ruleset's own rates are neutral");
+            Assert.That((TaxBurden.HouseholdsBp(null), TaxBurden.BusinessBp(null)), Is.EqualTo((0, 0)));
+
+            Assert.That(budget.SetTaxRate("income", 500), Is.Null);
+            Assert.That(TaxBurden.HouseholdsBp(budget), Is.EqualTo(200), "two points of all income");
+            Assert.That(budget.SetTaxRate("income", 300), Is.Null);
+            Assert.That(budget.SetTaxRate("sales", 300), Is.Null);
+            Assert.That(TaxBurden.HouseholdsBp(budget), Is.EqualTo(200 * TaxBurden.PurchasesPercent / 100), "two points of what is spent");
+            Assert.That(TaxBurden.BusinessBp(budget), Is.Zero);
+            Assert.That(budget.SetTaxRate("sales", 100), Is.Null);
+            Assert.That(budget.SetTaxRate("property_residential", 45), Is.Null);
+            Assert.That(TaxBurden.HouseholdsBp(budget), Is.EqualTo(10 * TaxBurden.HomeValueMonths / 12));
+
+            Assert.That(budget.SetTaxRate("property_business", 80), Is.Null);
+            Assert.That(budget.SetTaxRate("business_profit", 150), Is.Null);
+            Assert.That(TaxBurden.BusinessBp(budget), Is.EqualTo(50 + 40 * TaxBurden.PremisesValueMonths / 12));
+
+            // Every further rise costs more, up to nobody coming.
+            int[] factors = new[] { -200, 0, 400, 800, 1_600, 3_000 }.Select(TaxBurden.ArrivalsPermille).ToArray();
+            Assert.That(factors, Is.Ordered.Descending);
+            Assert.That(factors[1], Is.EqualTo(1000));
+            Assert.That(factors.Last(), Is.Zero);
+        }
+
+        [Test]
+        public void NobodyFoundsAFirmTheTaxesWouldRuin()
+        {
+            int Founded(int premisesRateBp)
+            {
+                var rules = new FixedFiscalRules();
+                int i = rules.TaxList.FindIndex(t => t.Id == "property_business");
+                TaxRate tax = rules.TaxList[i];
+                tax.MaxRateBp = 5_000;
+                rules.TaxList[i] = tax;
+                var c = new FixedConnections();
+                c.Set(new[] { new ExternalLinkView { Id = 1, Mode = TransportMode.Road, Position = new MapPoint(-5000, 0), RegionId = 0 } });
+                var services = new EconomyServices { Households = new SyntheticHouseholds(400, new MapPoint(0, 0), 1500, 11), Sites = new VirtualSites(), Connections = c };
+                long start = GameCalendar.ToMilliseconds(2026, 1, 1);
+                var w = new EconomyWorld(FreightFixtures.ReadGoods(), rules, services, 11, start);
+                Assert.That(w.Budget.SetTaxRate("property_business", premisesRateBp), Is.Null);
+                for (int h = 1; h <= 24 * 95; h++) w.Step(start + h * EconomyMath.MsPerHour);
+                return w.Founded;
+            }
+
+            Assert.That(Founded(40), Is.GreaterThan(0));
+            Assert.That(Founded(5_000), Is.Zero);
         }
 
         // ---------------- The economy's side ----------------

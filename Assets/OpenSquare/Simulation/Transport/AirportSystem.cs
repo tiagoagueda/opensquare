@@ -283,7 +283,29 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>What building it would cost, cents, or 0 when it cannot be built there.</summary>
         public static long CostCents(EntityManager em, AirportType type, float2 centre, float headingDeg, float lengthM, int side) =>
-            Check(em, type, centre, headingDeg, lengthM, side, true, out AirportLayout layout) == null ? Airports.BuildCostCents(type, (int)layout.Runway.LengthM) : 0;
+            Check(em, type, centre, headingDeg, lengthM, side, true, out AirportLayout layout) == null ? Airports.BuildCostCents(type, (int)layout.Runway.LengthM) + WoodCents(layout) : 0;
+
+        /// <summary>What felling the wood on an airport's ground adds to its price, cents (issue #1823): only what its parts did not take before.</summary>
+        public static long WoodCents(AirportLayout layout) => Zoning.WoodlandWorks.FeeCents(Zoning.WoodlandWorks.OfAirport(layout));
+
+        /// <summary>The same for a part added to an airport.</summary>
+        public static long PartWoodCents(Airport a, AirportPart part) => WoodCents(With(a, part));
+
+        /// <summary>An airport's layout with one more part, to look at only.</summary>
+        static AirportLayout With(Airport a, AirportPart part)
+        {
+            if (a?.Plan == null || part == null) return null;
+            AirportPlan trial = a.Plan.Clone();
+            AirportTerminals.Snap(trial.Add(part.Clone()));
+            return new AirportLayout(a.Type, a.Runway, trial);
+        }
+
+        /// <summary>Fells the wood on an airport's ground: the city pays the fee here, not with the airport's price, and sells the timber (nothing in the scenario editor).</summary>
+        static void FellFor(AirportLayout layout, bool editor)
+        {
+            Core.Forestry.ForestStands.Felling wood = Zoning.WoodlandWorks.OfAirport(layout);
+            Zoning.WoodlandWorks.Fell(wood, citySells: !editor, editor ? 0 : Zoning.WoodlandWorks.FeeCents(wood));
+        }
 
         /// <summary>Builds an airport; null and a reason (untranslated) when it cannot go there.</summary>
         public static Airport Place(EntityManager em, AirportType type, float2 centre, float headingDeg, float lengthM, int side, ulong tick, bool editor, out string reason, out long costCents)
@@ -307,6 +329,7 @@ namespace OpenSquare.Simulation.Transport
 
             // Built over its construction time (#570); the scenario editor's stand ready.
             long opens = type.ConstructionDays > 0 ? OpenSquare.Core.Setup.ConstructionSpeeds.OpensDay(Today(em), type.ConstructionDays, editor) : long.MinValue;
+            FellFor(layout, editor); // #1823
 
             return system.Book.Add(new Airport
             {
@@ -337,10 +360,10 @@ namespace OpenSquare.Simulation.Transport
             {
                 if (!level || !AirportGradients.LevellingHelps(reason) || !MapSession.HasMap) return 0;
                 if (LayOutPreset(preset, centre, headingDeg, lengthM, side, true, out layout) != null) return 0;
-                return Measure(AirportGrading.ForAirport(layout, Margin), false, out Levelling levelling) == null ? layout.Plan.CostCents + levelling.Cents : 0;
+                return Measure(AirportGrading.ForAirport(layout, Margin), false, out Levelling levelling) == null ? layout.Plan.CostCents + levelling.Cents + WoodCents(layout) : 0;
             }
 
-            return layout.Plan.CostCents;
+            return layout.Plan.CostCents + WoodCents(layout);
         }
 
         /// <summary>
@@ -376,12 +399,13 @@ namespace OpenSquare.Simulation.Transport
             }
 
             costCents = plan.CostCents;
+            FellFor(layout, editor); // #1823
             return system.Book.Add(new Airport
             {
                 TypeId = preset.TypeId,
                 Runway = layout.Runway,
                 Side = layout.Side,
-                CostCents = costCents,
+                CostCents = plan.CostCents,
                 OpenedTick = tick,
                 OpensDay = plan.LastOpensDay,
                 Plan = plan,
@@ -451,7 +475,7 @@ namespace OpenSquare.Simulation.Transport
             part = part.Clone();
             AirportTerminals.Snap(part);   // a hall or satellite on whole bays (decision AC15)
             reason = CheckPart(em, a, part, editor, level, out Levelling levelling);
-            if (reason == null && levelling != null && affords != null && !affords(AirportPartCatalog.PriceCents(part) + levelling.Cents)) reason = Translations.Mark("The city cannot afford it.");
+            if (reason == null && levelling != null && affords != null && !affords(AirportPartCatalog.PriceCents(part) + levelling.Cents + PartWoodCents(a, part))) reason = Translations.Mark("The city cannot afford it.");
             if (reason != null)
             {
                 return 0;
@@ -463,6 +487,7 @@ namespace OpenSquare.Simulation.Transport
             real.CostCents = editor ? 0 : AirportPartCatalog.PriceCents(real);
             Schedule(real, Today(em), editor);
             costCents = real.CostCents;
+            FellFor(new AirportLayout(a.Type, a.Runway, a.Plan), editor); // #1823
             book.Touch(a);
             return real.Id;
         }

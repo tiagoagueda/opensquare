@@ -713,12 +713,12 @@ namespace OpenSquare.Tests
             int touches = 0;
             sky.Light.Landed = (a, touch) =>
             {
-                fees += LightCharges.BookLanding(book, null, a, touch);
+                fees += LightCharges.BookLanding(book, null, a, touch, 1);
                 if (touch) touches++;
             };
             sky.Light.Refuelled = (a, litres) =>
             {
-                (long b, long s) = LightCharges.BookFuel(book, null, a, litres);
+                (long b, long s) = LightCharges.BookFuel(book, null, a, litres, 1);
                 bought += b;
                 sold += s;
             };
@@ -731,8 +731,8 @@ namespace OpenSquare.Tests
             Assert.That(sold, Is.GreaterThan(bought));
 
             ga.Plan.Ownership = AirportOwnership.Concession;
-            Assert.That(LightCharges.BookLanding(book, null, sky.Light.Aircraft[0], false), Is.EqualTo(1_500 * AerodromeRules.Current.ConcessionFeeBp / 10_000));
-            Assert.AreEqual((0L, 0L), LightCharges.BookFuel(book, null, sky.Light.Aircraft[0], 100));
+            Assert.That(LightCharges.BookLanding(book, null, sky.Light.Aircraft[0], false, 1), Is.EqualTo(1_500 * AerodromeRules.Current.ConcessionFeeBp / 10_000));
+            Assert.AreEqual((0L, 0L), LightCharges.BookFuel(book, null, sky.Light.Aircraft[0], 100, 1));
         }
 
         [Test]

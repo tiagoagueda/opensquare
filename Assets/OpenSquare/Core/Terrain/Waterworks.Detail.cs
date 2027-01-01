@@ -71,10 +71,11 @@ namespace OpenSquare.Core.Terrain
             });
         }
 
-        void GradeCanal(int owner, CanalPlan plan, IPitGround ground)
+        void GradeCanal(int owner, CanalPlan plan, IPitGround ground) => GradeCanal(owner, plan, ground, Canal(owner)?.Widths);
+
+        void GradeCanal(int owner, CanalPlan plan, IPitGround ground, float[] oldWidths)
         {
             float half = Max(plan.Widths) * .5f;
-            float[] oldWidths = Canal(owner)?.Widths;
             float oldHalf = oldWidths == null ? half : Max(oldWidths) * .5f;
             float[] distances = AlongDistances(plan.Xs, plan.Zs);
             Grade(owner, ground, plan.Xs, plan.Zs, Math.Max(half, oldHalf) + ground.CellSize * 2, Min(plan.Widths) * .5f, half, plan.Changes, (distance, along, left, before, x, z) =>
@@ -142,9 +143,12 @@ namespace OpenSquare.Core.Terrain
                 int x1 = Math.Min(lastX, (int)Math.Floor((patch.MaxX - detail.MinX) / size) + 1);
                 int z1 = Math.Min(lastZ, (int)Math.Floor((patch.MaxZ - detail.MinZ) / size) + 1);
                 var centres = new List<(float x, float z)>();
-                for (int cz = z0; cz <= z1; cz++)
-                for (int cx = x0; cx <= x1; cx++)
+                // Only the cells near the line, not every one of its box: a long slanted line's box is most of a map (issue #1810).
+                foreach (LineCell near in WorksLine.CellsNear(lastX + 1, lastZ + 1, detail.MinX + .5f * size, detail.MinZ + .5f * size, size, xs, zs,
+                             reach + ground.CellSize * 2 + size))
                 {
+                    int cx = near.I, cz = near.J;
+                    if (cx < x0 || cx > x1 || cz < z0 || cz > z1) continue;
                     float x = detail.MinX + (cx + .5f) * size, z = detail.MinZ + (cz + .5f) * size;
                     WorksLine.Nearest(xs, zs, x, z, out float distance, out _, out _);
                     // Any width along a varying canal may put a bank in this cell.
@@ -245,7 +249,8 @@ namespace OpenSquare.Core.Terrain
             }
         }
 
-        void RestoreGrading(int owner, IPitGround ground)
+        /// <param name="forecast">Only to know what moves (<see cref="MovesOfRemoval"/>, on a <see cref="TrialGround"/>): the records stay as they are.</param>
+        void RestoreGrading(int owner, IPitGround ground, bool forecast = false)
         {
             if (ground == null) return; // Legacy callers leave their earthworks in place.
             TerrainDetail detail = (ground as IWaterworksDetailGround)?.Detail;
@@ -274,17 +279,19 @@ namespace OpenSquare.Core.Terrain
                             bool dependant = false;
                             for (int later = k + 1; later < m_Grading.Count; later++)
                             {
+                                if (m_Grading[later].Owner == owner) continue; // gone already
                                 // Transfer the original surface through the undo chain, including
                                 // an identical later wall which did not need to move the ground:
                                 // into every record of the next patch that holds the point (blocks share edges).
                                 foreach (var nextPair in m_Grading[later].Tiles)
                                 {
                                     if (!nextPair.owned.Contains(hx, hz) || nextPair.owned.Sample(hx * .5f - nextPair.owned.MinU, hz * .5f - nextPair.owned.MinV) < .5f) continue;
+                                    dependant = true;
+                                    if (forecast) continue;
                                     nextPair.before.Refine(spacing);
                                     int ni = (hx - nextPair.before.X) / nextPair.before.Spacing, nj = (hz - nextPair.before.Z) / nextPair.before.Spacing;
                                     if (Math.Abs(nextPair.before[ni, nj] - after) < .0001f)
                                         nextPair.before.Set(ni, nj, before);
-                                    dependant = true;
                                 }
                                 if (dependant) break;
                             }
@@ -299,10 +306,11 @@ namespace OpenSquare.Core.Terrain
                     for (int later = k + 1; later < m_Grading.Count; later++)
                     {
                         var next = m_Grading[later];
+                        if (next.Owner == owner) continue;
                         int at = next.Coarse.FindIndex(v => v.x == c.x && v.z == c.z);
                         if (at < 0) continue;
                         var sample = next.Coarse[at];
-                        if (Math.Abs(sample.before - c.after) < .0001f)
+                        if (!forecast && Math.Abs(sample.before - c.after) < .0001f)
                             next.Coarse[at] = (sample.x, sample.z, c.before, sample.after);
                         dependant = true;
                         break;
@@ -319,7 +327,7 @@ namespace OpenSquare.Core.Terrain
                     if (Math.Abs(residual) < .00001f) residual = 0;
                     detail.SetResidual(t.spacing, t.x, t.z, residual);
                 }
-                m_Grading.RemoveAt(k);
+                if (!forecast) m_Grading.RemoveAt(k);
                 ground.Commit(patch.MinX, patch.MinZ, patch.MaxX, patch.MaxZ);
             }
         }

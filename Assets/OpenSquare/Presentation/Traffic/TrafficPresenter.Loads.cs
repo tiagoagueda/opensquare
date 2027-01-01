@@ -195,7 +195,8 @@ namespace OpenSquare.Presentation.Traffic
             int carriers = 0;
             float[] fill = shuttles?.CarrierFill(line.Number, index, line.TypeOf(run), out carriers);
             if (fill == null) return null;
-            bool homeward = line.OutsideIndex > 0 && (run.At >= line.OutsideIndex || (standing && run.At == 0));
+            // At its ramp the locomotive has run round already (#2069), so each lorry stays where it stood.
+            bool homeward = line.OutsideIndex > 0 && (run.At >= line.OutsideIndex || (standing && run.At == 0 && !BusService.TurnedAtRamp(run)));
             if (s_CarLoads.Length < cars) s_CarLoads = new float[cars];
             for (int k = 0; k < cars; k++)
             {
@@ -285,12 +286,16 @@ namespace OpenSquare.Presentation.Traffic
             float3 point = path.PointAt(at);
             if ((firm.X - point.x) * side.x + (firm.Z - point.z) * side.z < 0f) side = -side;
             float3 place = OnGround(point + side * BayOffsetMetres, sim.Network.OnSurface(traversable));
+            place.y += Transport.TerminalGroundView.LiftAt(place.xz, heading.xz * BayHalfLengthMetres);   // on the paving before a goods terminal's gate, not in it (#2068)
             ModelPose pose = new ModelPose(0, 0f).WithLoad(share * LorryLoads.Handled(progress, unloading)).WithDoors(LorryLoads.CraneWork(progress));
             AssetModels.Draw(found.Key, Standing(place, new float3(heading.x, 0f, heading.z), 0f), pose);
         }
 
         /// <summary>How far beside the lane a lorry loading or unloading at a bay stands, metres (#943).</summary>
         const float BayOffsetMetres = 3.4f;
+
+        /// <summary>About half a lorry, metres: where its wheels are looked for.</summary>
+        const float BayHalfLengthMetres = 6f;
 
         /// <summary>A car's pose with its load (#939), when one is known for it.</summary>
         static ModelPose WithCarLoad(in ModelPose pose, float[] loads, int k)

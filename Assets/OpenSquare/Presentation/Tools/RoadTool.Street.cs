@@ -120,14 +120,19 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Rebuilds every piece of the street of <paramref name="segment"/> built as it is (<see cref="StreetPieces"/>) with <see cref="Section"/>.</summary>
         void UpgradeStreet(EntityManager em, Entity segment)
         {
+            var pieces = new List<SetCrossSectionCommand>(); // one work (#1823)
             foreach (Entity piece in StreetPieces(em, segment))
             {
                 CrossSection old = SegmentCrossSection.Read(em, piece);
                 CrossSection next = KeepingPaint(old, RoadNetworkEditor.ForSegment(em, piece, Section));
                 if (LaneDraft.Same(old, next)) continue;
                 float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
-                CommandQueue.Enqueue(new SetCrossSectionCommand(middle, next) { AsState = ActsAsState, CloseRoad = CloseRoadForWorks });
+                var rebuild = new SetCrossSectionCommand(middle, next) { AsState = ActsAsState, CloseRoad = CloseRoadForWorks };
+                if (RebuildAsksTheState(old, next)) CommandQueue.Enqueue(rebuild); // the state's piece does not keep the city's from being rebuilt
+                else pieces.Add(rebuild);
             }
+
+            foreach (RebuildStreetCommand street in RebuildStreetCommand.Of(pieces)) CommandQueue.Enqueue(street);
         }
 
         /// <summary>The road chosen, with the lamps and the paint of the road it replaces kept where they still fit (#435, #1406).</summary>

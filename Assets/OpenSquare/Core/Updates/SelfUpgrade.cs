@@ -40,14 +40,15 @@ namespace OpenSquare.Core.Updates
     /// <para>Everything downloaded is hostile until checked. The archive's
     /// SHA-256 must equal both the release's checksum file (from the download
     /// host) and the release notes' line for it (from the release server), so
-    /// one server alone cannot change the player; then the archive is
+    /// one server alone cannot change the player, and the archive must be
+    /// signed for this version and system with a key the game holds
+    /// (<see cref="ReleaseSigning"/>, issue #2050), so both servers together
+    /// cannot either; then the archive is
     /// unpacked by <see cref="PlayerArchive"/>, which refuses any name or
     /// entry it does not expect. No downloaded byte is run before these
     /// checks pass, and nothing downloaded is ever run but the new player
     /// itself, by the helper. The helper is the running game's own text, not
-    /// downloaded. There are no signed players yet: a SHA-256 shows the file
-    /// is the one the release lists, not who made it (signing is a follow-up,
-    /// docs/UPDATES.md).</para>
+    /// downloaded.</para>
     ///
     /// <para>The work folder is <see cref="PlayerArchive.StageFolderName"/>
     /// inside the game's folder, so every move is a rename on one disk and
@@ -216,10 +217,13 @@ namespace OpenSquare.Core.Updates
         /// is told the archive's file before its transfer starts, so the menu
         /// can show its size growing. Throws <see cref="UpgradeRefused"/> (or
         /// OperationCanceledException) and leaves no download, no unpacked
-        /// files and no marker when anything fails.
+        /// files and no marker when anything fails. <paramref name="keys"/>
+        /// are the public keys a release may be signed with; null is the
+        /// game's own (<see cref="ReleaseSigning.Keys"/>), the tests give theirs.
         /// </summary>
         public static Pending Prepare(IHttpTransport http, ReleaseInfo release, string downloads, PlayerPlatform platform, string install,
-            CancellationToken cancel, Action<string> downloading = null, Action<string> markExecutable = null)
+            CancellationToken cancel, Action<string> downloading = null, Action<string> markExecutable = null,
+            IReadOnlyList<string> keys = null)
         {
             if (release?.Version == null) throw new UpgradeRefused("no release to download");
             string archiveName = ReleaseFiles.ArchiveName(release.Version.Text, platform);
@@ -241,14 +245,23 @@ namespace OpenSquare.Core.Updates
                 string expected = ReleaseFiles.ExpectedDigest(archiveName, sums, release.NoteDigests, out why);
                 if (expected == null) throw new UpgradeRefused(why);
 
-                // 2. The archive, then its SHA-256 before anything else reads it.
+                // 2. The signature over the version, the system and that SHA-256, before the large download.
+                string signatureName = ReleaseSigning.SignatureName(archiveName);
+                string signaturePath = Path.Combine(download, signatureName);
+                Get(http, ReleaseFiles.Url(downloads, release.Version, signatureName), signaturePath, SumsTimeoutSeconds, ReleaseSigning.MaxBytes, cancel);
+                if (!ReleaseSigning.Verify(File.ReadAllText(signaturePath, Encoding.UTF8), release.Version.Text, platform, expected, keys ?? ReleaseSigning.Keys, out why))
+                {
+                    throw new UpgradeRefused(why);
+                }
+
+                // 3. The archive, then its SHA-256 before anything else reads it.
                 string archive = Path.Combine(download, archiveName);
                 downloading?.Invoke(archive);
                 Get(http, ReleaseFiles.Url(downloads, release.Version, archiveName), archive, ArchiveTimeoutSeconds, ReleaseFiles.MaxArchiveBytes, cancel);
                 string actual = Sha256Of(archive, cancel);
                 if (actual != expected) throw new UpgradeRefused("the download does not match its SHA-256 (" + actual.Substring(0, 12) + "…, expected " + expected.Substring(0, 12) + "…)");
 
-                // 3. Unpacked by the careful reader, into new/.
+                // 4. Unpacked by the careful reader, into new/.
                 PlayerArchive.Extract(archive, platform, release.Version.Text, Path.Combine(stage, NewFolder), cancel, markExecutable);
                 PlayerArchive.DeleteFolder(download);
 

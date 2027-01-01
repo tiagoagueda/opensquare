@@ -101,7 +101,7 @@ namespace OpenSquare.Core.Farming
             if (s.Use == StandUse.None) return WoodClass.None;
             if (s.VolumePerHa <= 0f) return WoodClass.Cleared;
             if (s.Use == StandUse.Reserve) return WoodClass.Reserve;
-            if (ForestStands.IsMature(s)) return WoodClass.Ready;
+            if (ForestStands.IsMature(s) && s.Use != StandUse.Planned) return WoodClass.Ready; // yards leave the wood on land planned for something else (#1823)
             return s.AgeYears < TreeKinds.CanopyCloseYears(s.Kind) ? WoodClass.Young : WoodClass.Growing;
         }
 
@@ -219,6 +219,6 @@ namespace OpenSquare.Core.Farming
         public static float RotationShare(in Stand s) => s.AgeYears / TreeKinds.RotationYears(s.Kind);
 
         /// <summary>The standing timber in a stand, tonnes (the cell, not a hectare).</summary>
-        public static double StandTonnes(in Stand s) => s.VolumePerHa * ForestStands.StandHectares * ForestStands.TonnesPerCubicMetre;
+        public static double StandTonnes(in Stand s) => s.CubicMetres * ForestStands.TonnesPerCubicMetre;
     }
 }

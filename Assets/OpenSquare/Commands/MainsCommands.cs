@@ -184,6 +184,7 @@ namespace OpenSquare.Commands
             string firstReason = null;
             var spent = new Dictionary<UtilityLayer, long>();
             var free = new Dictionary<UtilityLayer, bool>();
+            var laidAt = new Dictionary<UtilityLayer, List<float3>>();
             foreach (MainsLay lay in plan)
             {
                 LineType type = UtilityCatalog.ForModule(lay.Kind, lay.Rating);
@@ -223,13 +224,16 @@ namespace OpenSquare.Commands
                     spent.TryGetValue(type.Layer, out long before);
                     spent[type.Layer] = before + cost;
                     free[type.Layer] = noCharge;
+                    if (!laidAt.TryGetValue(type.Layer, out List<float3> at)) laidAt[type.Layer] = at = new List<float3>();
+                    at.Add(middle);
                 }
             }
 
-            // One bill per layer, as the run of single streets would have made in all.
+            // One bill per layer, as the run of single streets would have made in all, at the middle one of its streets.
             foreach (KeyValuePair<UtilityLayer, long> kv in spent)
             {
-                CostCents += PlaceUtilityFacilityCommand.Charge(entityManager, kv.Key, kv.Value, free[kv.Key]);
+                CostCents += PlaceUtilityFacilityCommand.Charge(entityManager, kv.Key, kv.Value, free[kv.Key],
+                    laidAt.TryGetValue(kv.Key, out List<float3> at) ? RoadCharges.SiteAt(at[at.Count / 2]) : default);
             }
 
             if (Laid == 0)
@@ -371,7 +375,7 @@ namespace OpenSquare.Commands
 
             if (type != null)
             {
-                CostCents += PlaceUtilityFacilityCommand.Charge(em, type.Layer, cost, free);
+                CostCents += PlaceUtilityFacilityCommand.Charge(em, type.Layer, cost, free, RoadCharges.SiteAt(streets.MiddleOf[route[route.Count / 2]]));
             }
 
             Joined++;

@@ -46,6 +46,10 @@ namespace OpenSquare.Simulation.Freight
         public string Reason = string.Empty;
         public long CostCents;
 
+        /// <summary>The wood the tracks and the parts fell together (#1823), its fee, cents, and that of the parts alone: on top of <see cref="CostCents"/>, paid as it is felled.</summary>
+        public Core.Forestry.ForestStands.Felling Wood, PartsWood;
+        public long WoodCents;
+
         internal DeclaredGround Ground;
         internal List<DeclaredPart> DeclaredTracks;
 
@@ -101,6 +105,9 @@ namespace OpenSquare.Simulation.Freight
             }
 
             offer.CostCents = context == TerraformContext.ScenarioEditor ? 0 : offer.CostCents + offer.Tracks.CostCents;
+            offer.PartsWood = Zoning.WoodlandWorks.OfRects(offer.Parts.ConvertAll(part => part.Ground));
+            offer.Wood = Zoning.WoodlandWorks.Together(new[] { offer.Tracks.Wood, offer.PartsWood });
+            offer.WoodCents = context == TerraformContext.ScenarioEditor ? 0 : Zoning.WoodlandWorks.FeeCents(offer.Wood);
             return offer;
         }
 

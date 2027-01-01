@@ -9,6 +9,10 @@ return {
   id = "river-town",
   name = "River town",
   description = "Grow a riverside village into a town of 10 000 people by 2036, under Portuguese rules.",
+  region = "Portugal",
+  picture = "pictures/river-town.png",
+  map = "maps/river-town",
+  city = "cities/river-town.ossave",
 
   -- The scenario imposes its ruleset: the player cannot change it.
   ruleset = "core.rules-portugal/portugal",

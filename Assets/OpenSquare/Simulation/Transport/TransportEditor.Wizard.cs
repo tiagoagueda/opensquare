@@ -417,7 +417,7 @@ namespace OpenSquare.Simulation.Transport
         {
             TransitFleet fleet = TransportSystem.Of(em.World)?.Fleet;
             if (fleet == null) return 0;
-            string own = TransitRules.Current.DefaultOperatorFor(mode).Id;
+            string own = Economy.CompanyBooks.NewLineOperator(mode).Id;
             int n = 0;
             foreach (FleetVehicle v in fleet.Vehicles) if (v.Line == 0 && v.TypeId == vehicle.Id && v.OperatorId == own) n++;
             return n;

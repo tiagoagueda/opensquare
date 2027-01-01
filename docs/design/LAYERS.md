@@ -233,7 +233,10 @@ Made from:
   out (#311, [FORESTRY.md](FORESTRY.md)), natural and protected land takes
   its stand's canopy instead (`ForestStands.CanopyAt`): 0.5 and 0.6 at most,
   rising as the trees grow, gone where they are felled, bare where land was
-  newly left to nature. Rebuilt whenever the stands grow (every 30 days).
+  newly left to nature or built over (#1823). Rebuilt whenever the stands grow
+  (every 30 days) or are felled. Natural land whose cover is grassland has 0.02
+  canopy and 0.9 green (#1824); wood still standing on land planned for
+  something else keeps its canopy.
   The beaches and dunes of a real map (its `cover` layer's sand, #1628, and
   pebbles, #1652) have
   neither canopy nor green, whatever the plan; nor have the dunes, salt pans
@@ -261,8 +264,7 @@ series of + and x (`GreenCover.SinCosDegrees`), not the platform's sine.
 Map mode: Overlays › Tree cover and green space, a green ramp with a legend;
 the legend's last row switches between the two layers.
 
-Not yet: buildings and roads do not clear the land-cover background (a road
-through a wood still reads as wooded); only placed assets count (by hand,
+Not yet: only placed assets count (by hand,
 in rows, or planted by the parallel tool), not trees drawn as decoration
 around buildings or OSM's single trees until those become placed assets;
 the canopy does not grow with the trees' age or change with the
@@ -468,13 +470,13 @@ no section of its own and no version bump. Saves from before #113 open with
 no contamination.
 
 Not yet: the ground does not spread contamination to the groundwater
-(`GroundwaterField` has its own sewage pollution) or along it; no landfill
-or fuel station exists in the simulation yet (they plug in through
-`Providers`); clean-up is instant rather than a works site that takes
-months; contamination does not yet harm health or land value (it lowers soil
-fertility, #120)
-(#109, #126 can read the layer); new games do not seed old contamination
-automatically (only the scenario editor's command does).
+(`GroundwaterField` has its own sewage pollution) or along it; fuel stations
+do not contaminate (landfills do, through `Providers`); clean-up is instant
+rather than a works site that takes months; contamination does not yet harm
+health or land value (it lowers soil fertility, #120, draws fewer households
+to homes and developers to plots on it, and counts in the wellbeing view);
+new games do not seed old contamination automatically (only the scenario
+editor's command does).
 
 ## Soil fertility (#120)
 
@@ -1186,6 +1188,11 @@ long overMm = FloodDepthSession.DepthOverMm(layer, at);  // over a floor or a ca
   (`StreetWater.DepthMmOf`), so lanes slow and close (`StreetFlooding`'s
   wading limits) under a river or the sea as under a cloudburst. A bridge's
   deck above the water stays dry.
+- **Utility sites and farm fields** (#1815, `UtilitySystem.FloodSpares`):
+  1.2 m over a power station, substation or closed waterworks, or 30 cm
+  over works with open tanks, stops and damages it;
+  crops are lost by depth, time and warmth. See
+  [NETWORKS.md](NETWORKS.md), "Flood damage and where basins drain".
 - **Disasters**: the river flood's `IntensityAt` is the depth (2 m is 1).
 
 Map mode: Overlays › Flood depth, pale blue at a few centimetres through
@@ -1291,9 +1298,6 @@ ground yet; Lua and mods cannot read it.
 
 ## Not done yet
 
-- Only tree cover, the heat island, fire risk (`FireRiskOverlay`), landslide risk (`LandslideRiskOverlay`) and air pollution (`AirPollutionOverlay`) have a map
-  mode so far: the other systems above add theirs, each with its own HUD
-  overlay entry and legend, as `GreenCoverOverlay` does.
 - No coarser levels: drawing a far chunk samples the layer at 64x64 points,
   which can miss features smaller than the spacing (a 16 m hot spot seen
   from 10 km). A mean pyramid can be added inside `NumberLayer` if it shows.

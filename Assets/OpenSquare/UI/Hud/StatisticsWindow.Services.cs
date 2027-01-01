@@ -213,6 +213,9 @@ namespace OpenSquare.UI
 
         void FillDemandOutlook(VisualElement body)
         {
+            // Under the utilities-everywhere cheat no demand waits for a plant (#2070).
+            if (GameSetup.Current?.Has(Cheats.UtilitiesEverywhere) ?? false) return;
+
             // The residents' growth stands in for demand's until two years of it are kept.
             var residents = new List<int>();
             int year = 0;

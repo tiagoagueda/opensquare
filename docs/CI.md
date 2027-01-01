@@ -665,7 +665,9 @@ mirror**, so downloads cost nothing and stay off the Forgejo server, and a
 **Versions** follow [semantic versioning](https://semver.org): `v` and then
 `major.minor.patch`, with an optional suffix (`v0.1.0-alpha`,
 `v0.1.0-alpha.2`, `v0.2.0`). Every release, suffix or not, is published as
-a normal release, not a pre-release (see "latest" below). The player carries the version without the `v`
+a normal release, not a pre-release (see "latest" below); only a release
+candidate (`v0.1.0-rc.1`) is a pre-release. Write `rc.1`, not `rc1`: without
+the dot, `rc10` comes before `rc2`. The player carries the version without the `v`
 (`BuildInfo.Version`, stamped by `PlayerBuild` into `BuildInfo.txt` and shown in the menu and the issue report form): the workflow passes it
 in `OPENSQUARE_VERSION`, and `PlayerBuild` uses it for that build only, so the
 project's `bundleVersion` stays as it is. A publishing run stops when the
@@ -690,7 +692,9 @@ items 3 and 4):
    (`type/bug`), Documentation (`type/docs`) and Other changes; questions and
    tracking issues are left out. The notes also carry the download, a
    thank-you line, the Support links from `.forgejo/FUNDING.yml` and the
-   not-affiliated notice. For the first release, with no tag before it, they
+   not-affiliated notice. When `docs/releases/<version>.md` is there (plain
+   Markdown points, on `main` before the tag), they carry it as "Known
+   problems", before the list of changes. For the first release, with no tag before it, they
    give only how many issues of each kind. Issue links point at Forgejo.
 2. *Windows player* (label `unity`): the same clone, build, shortcut-launch
    check and 40-second smoke test as `unity.yml`, with `OPENSQUARE_VERSION` and
@@ -736,6 +740,11 @@ items 3 and 4):
    and refuses a release that lacks either ([UPDATES.md](UPDATES.md), issue
    #869). Do not rename the archives or reword the notes' "SHA-256 of" lines
    without changing `Core/Updates/ReleaseFiles.cs` and `ReleaseInfo.cs`.
+   Before it publishes, the job waits 45 minutes for the maintainer's
+   signature of each archive (issue #2050), which `Tools/ci/release_sign.py`
+   makes and uploads from the machine that holds the key
+   ([UPDATES.md](UPDATES.md), "Signatures"). Unsigned, the release stays a
+   draft and nothing is published.
 
 `OPENSQUARE_RELEASE=1` marks a public release build: `PlayerBuild.IsReleaseBuild`
 is true, and build steps that must leave something out of public releases
@@ -760,9 +769,14 @@ are not release builds.
    git push origin v0.1.0-alpha
    ```
 
-4. Watch **Actions > Release**. If publishing fails (the mirror was late, a
+4. Watch **Actions > Release**. When the last job says so, sign the archives
+   with the command it prints ([UPDATES.md](UPDATES.md), "Signatures").
+5. If publishing fails (the mirror was late, a
    token expired), fix the cause and re-run the run's jobs; a manual run on the
-   tag with "Dry run" unticked does the same.
+   tag with "Dry run" unticked does the same. Once the GitHub release is
+   public, re-run only the last job, *Publish on GitHub and Forgejo*: a new
+   build has other files, and a public release is never given others (the job
+   stops and changes nothing).
 
 **A rehearsal that publishes nothing.** `python3 Tools/ci/release_publish.py --rehearse --tag v0.1.0-alpha --version 0.1.0-alpha --sha <commit> --prerelease true`, with `GH_RELEASE_TOKEN` and `FORGEJO_TOKEN` set, only reads from both servers: it checks that both tokens work, that the tag or its commit is on GitHub, and says whether a real run would make or update each release. Run it before tagging; it needs no zip or notes.
 
@@ -785,8 +799,9 @@ throwaway tag:
    on GitHub (the release, then the tag), and note the date here.
 
 **Pre-releases and "latest".** GitHub's `releases/latest` link (used by the
-README and the website) skips pre-releases, so a tag push never makes one:
-`v0.1.0-alpha` is the latest release like any other. To publish a
+README and the website) skips pre-releases, so a tag push makes one only of a
+release candidate (`-rc.1`): `v0.1.0-alpha` is the latest release like any
+other. The game never offers a pre-release as an upgrade. To publish another
 pre-release on purpose, run the workflow by hand on the tag with "Dry run"
 unticked and "Prerelease" ticked; `releases/latest` then keeps pointing at
 the release before it.
@@ -1134,7 +1149,7 @@ has a domain. Nothing is hosted on the project's own server.
 | Path | What it does |
 | --- | --- |
 | `site/build.py` | Writes the site into `site/_out/` (ignored by git). Standard library only, Python 3.11 or later. |
-| `site/site.toml` | The fact sheet, the features, the links and the contact address. |
+| `site/site.toml` | The fact sheet, the features, the links, the contact address and the donations of each month. |
 | `site/templates/`, `site/style/` | The pages, and their styles. Colours and fonts are all in `style/brand.css`, so the brand kit can replace them in one file. |
 | `site/media/` | Optional: `hero.png` (or `.jpg`, `.webp`) and `screenshots/*`. A screenshot's alt text comes from its file name (`02-traffic-at-dusk.png` becomes "Traffic at dusk"). |
 | `site/test_build.py` | Tests of the generator. |
@@ -1152,6 +1167,20 @@ and the wordmark and banners from `Branding/Wordmark/` and
 `Branding/Banners/` when they exist. Whatever is missing shows as a
 "Coming soon" box, and the build lists it as a warning; `--strict` turns the
 warnings into a failure.
+
+**Donations, every month** (issue #2114). Once a month is over, add it at the end of
+the `[[donations]]` entries of `site/site.toml`, also when nothing came in:
+
+```toml
+[[donations]]
+month = "2027-01"
+amount = "0.00"
+```
+
+The amount is one figure in euros for Bitcoin and Buy Me a Coffee together, after
+their fees, with Bitcoin at its euro rate of the day it arrived; no donor is
+named. The page adds up the total, and a month left out or written wrongly fails
+the build. The figure is on the site once `main` has it and the mirror has run.
 
 **Locally:** `python3 site/build.py`, then open `site/_out/index.html` in a
 browser. The pages use no JavaScript, no cookies and nothing from other
@@ -1245,7 +1274,8 @@ of their time.
 The last job of `.forgejo/workflows/release.yml`, *Upload to itch.io* (issue #858), runs
 after the GitHub and Forgejo releases are out and pushes both builds to the game's itch.io
 page with [butler](https://itch.io/docs/butler/), versioned as the release: the Windows zip as the
-`windows` channel, and the Linux archive, unpacked, as the `linux` channel. It needs two settings of the repository, both the maintainer's:
+`windows` channel, and the Linux archive, unpacked, as the `linux` channel. A pre-release, such as
+a release candidate, is not pushed. It needs two settings of the repository, both the maintainer's:
 
 - the **secret** `BUTLER_API_KEY`: an itch.io API key, made on the account's page for API keys;
 - the **variable** `ITCH_TARGET`: the page's address as `user/game` (the account name and the game's

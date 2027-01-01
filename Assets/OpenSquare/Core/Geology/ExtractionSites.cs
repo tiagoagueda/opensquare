@@ -9,7 +9,7 @@ namespace OpenSquare.Core.Geology
     /// How far and how deep an extraction site reaches (issue #134,
     /// docs/GEOLOGY.md "Extraction sites"), by the industry's <c>resource</c>
     /// (core.economy's goods.lua). An open pit (aggregates, clay) works the
-    /// ground under its premises down to its floor; a mine's galleries and a
+    /// ground of its permit down to its floor (<see cref="PitWorks"/>); a mine's galleries and a
     /// field's wells reach out from the site, the wells to any depth.
     /// </summary>
     public static class ExtractionReach
@@ -22,7 +22,7 @@ namespace OpenSquare.Core.Geology
         {
             "metal_ore" or "coal" or "salt" => 400f,
             "oil_gas" => 1_000f,
-            "geothermal" => 500f,
+            "geothermal" => 1_000f,
             _ => 0f,
         };
 
@@ -60,9 +60,11 @@ namespace OpenSquare.Core.Geology
     /// issue #134): an extraction site reaches the 32 m cells within
     /// <see cref="ExtractionReach.Radius"/> of its premises, down to
     /// <see cref="ExtractionReach.Depth"/> below the original ground at its
-    /// centre (the deposits are placed from the original ground). It opens
-    /// only where surveys show at least <see cref="MinimumKnownTonnes"/> within
-    /// reach (issue #133), and, given the map's <see cref="ExtractionPermits"/>,
+    /// centre (the deposits are placed from the original ground). Quarries and
+    /// clay pits, given the map's ground, dig theirs instead
+    /// (<see cref="PitWorks"/>, issue #1811). A site opens only where surveys
+    /// show <see cref="YearsToOpen"/> years of its first workers' output within
+    /// reach and above the floor (issues #133, #1811), and, given the map's <see cref="ExtractionPermits"/>,
     /// only inside an environmental permit for its resource (issue #136). It
     /// takes what the deposits truly hold, eating them
     /// through <see cref="ResourceDeposits"/>' saved extraction layers, shared
@@ -72,8 +74,11 @@ namespace OpenSquare.Core.Geology
     /// </summary>
     public sealed class ExtractionSites : INaturalResources
     {
-        /// <summary>What surveys must show within reach for a site to open, tonnes (MWh for geothermal).</summary>
+        /// <summary>What surveys must show within reach for a site to open when its output is not known, tonnes (MWh for geothermal).</summary>
         public const float MinimumKnownTonnes = 1_000f;
+
+        /// <summary>Years of its first workers' output surveys must show for a site to open.</summary>
+        public const double YearsToOpen = 5.0;
 
         readonly Func<ResourceDeposits> m_Deposits;
 
@@ -82,6 +87,12 @@ namespace OpenSquare.Core.Geology
 
         // The environmental permits a site needs to open (issue #136); null, or returning null, asks for none.
         readonly Func<ExtractionPermits> m_Permits;
+
+        // The working pits and the town round them (issue #1811), and what a resource's industry takes out in a year.
+        readonly Func<PitBook> m_Book;
+        readonly IPitSurroundings m_Around;
+        readonly Func<string, SiteOutput> m_Output;
+        PitWorks m_Works;
 
         // The cells and what each holds above the floor, from the last RemainingTonnes, for the Extract that follows it.
         ResourceDeposits m_CacheDeposits;
@@ -93,16 +104,39 @@ namespace OpenSquare.Core.Geology
         /// <param name="deposits">The map's deposits now; null with no map or geology.</param>
         /// <param name="ground">The map's ground, which quarries and clay pits dig (<see cref="OpenPits"/>); null to leave it alone.</param>
         /// <param name="permits">The map's environmental permits (<see cref="ExtractionPermits"/>): a site opens only inside one for its resource; null to ask for none.</param>
-        public ExtractionSites(Func<ResourceDeposits> deposits, Func<IPitGround> ground = null, Func<ExtractionPermits> permits = null)
+        /// <param name="book">The map's working pits; needed with a ground.</param>
+        /// <param name="around">What stands round a pit and whose land it is; null keeps pits to a square of their floor area.</param>
+        /// <param name="output">What an industry's resource yields a year (<see cref="SiteOutput.Of"/>); null: <see cref="MinimumKnownTonnes"/> are enough to open.</param>
+        public ExtractionSites(Func<ResourceDeposits> deposits, Func<IPitGround> ground = null, Func<ExtractionPermits> permits = null,
+            Func<PitBook> book = null, IPitSurroundings around = null, Func<string, SiteOutput> output = null)
         {
             m_Deposits = deposits ?? throw new ArgumentNullException(nameof(deposits));
             m_Ground = ground;
             m_Permits = permits;
+            m_Book = book;
+            m_Around = around;
+            m_Output = output;
         }
 
-        public ExtractionSites(ResourceDeposits deposits, IPitGround ground = null, ExtractionPermits permits = null)
-            : this(() => deposits, ground == null ? null : () => ground, permits == null ? null : () => permits)
+        public ExtractionSites(ResourceDeposits deposits, IPitGround ground = null, ExtractionPermits permits = null,
+            PitBook book = null, IPitSurroundings around = null, Func<string, SiteOutput> output = null)
+            : this(() => deposits, ground == null ? null : () => ground, permits == null ? null : () => permits,
+                book == null ? null : () => book, around, output)
         {
+        }
+
+        SiteOutput OutputOf(string resource) => m_Output?.Invoke(resource) ?? default;
+
+        /// <summary>The digger of an open pit's resource, or null where the ground is left alone.</summary>
+        PitWorks Works(ResourceDeposits d, string resource)
+        {
+            if (!OpenPits.IsOpenPit(resource)) return null;
+            IPitGround ground = m_Ground?.Invoke();
+            PitBook book = m_Book?.Invoke();
+            if (ground == null || book == null) return null;
+            ExtractionPermits permits = m_Permits?.Invoke();
+            if (m_Works == null || !m_Works.Fits(d, ground, permits, book)) m_Works = new PitWorks(d, ground, permits, book, m_Around);
+            return m_Works;
         }
 
         /// <summary>The floor of a site's workings: the original ground at its centre less the resource's depth.</summary>
@@ -110,8 +144,11 @@ namespace OpenSquare.Core.Geology
         {
             float depth = ExtractionReach.Depth(resource);
             if (float.IsPositiveInfinity(depth)) return float.NegativeInfinity;
-            return deposits.Model.ColumnAt(at.X, at.Z).OriginalSurfaceY - depth;
+            return SurfaceY(deposits, at) - depth;
         }
+
+        /// <summary>The original ground at a place, metres.</summary>
+        public static float SurfaceY(ResourceDeposits deposits, MapPoint at) => deposits.Model.ColumnAt(at.X, at.Z).OriginalSurfaceY;
 
         public bool Reaches(string resource, MapPoint at, int floorAreaM2)
         {
@@ -120,6 +157,10 @@ namespace OpenSquare.Core.Geology
             if (d == null || kinds.Length == 0) return false;
             ExtractionPermits permits = m_Permits?.Invoke();
             if (permits != null && !permits.Covers(resource, at)) return false;
+            SiteOutput output = OutputOf(resource);
+            double enough = output.StartYearTonnes > 0 ? output.StartYearTonnes * YearsToOpen : MinimumKnownTonnes;
+            PitWorks works = Works(d, resource);
+            if (works != null) return works.Shows(resource, at, floorAreaM2, enough);
             float floor = FloorY(d, resource, at);
             List<(int i, int j)> cells = d.CellsAround(at.X, at.Z, ExtractionReach.Radius(resource, floorAreaM2));
             double known = 0;
@@ -127,26 +168,27 @@ namespace OpenSquare.Core.Geology
             {
                 foreach ((int i, int j) in cells)
                 {
-                    float k = d.KnownRemaining(kind, i, j);
-                    if (k <= 0f || !WithinDepth(d, kind, i, j, floor)) continue;
-                    known += k;
-                    if (known >= MinimumKnownTonnes) return true;
+                    known += KnownAbove(d, kind, i, j, floor);
+                    if (known >= enough) return true;
                 }
             }
 
             return false;
         }
 
-        /// <summary>Whether a cell's deposits of a kind begin above the floor (the geology map shows the depths).</summary>
-        static bool WithinDepth(ResourceDeposits d, ResourceKind kind, int i, int j, float floorY)
+        /// <summary>What surveys say is left of a cell above a floor: their estimate shared over its depth as the deposits lie, less what was taken.</summary>
+        static double KnownAbove(ResourceDeposits d, ResourceKind kind, int i, int j, float floorY)
         {
-            if (float.IsNegativeInfinity(floorY)) return true;
-            foreach (Deposit deposit in d.DepositsAt(kind, i, j))
+            double known = d.KnownOriginal(kind, i, j);
+            if (known <= 0) return 0;
+            if (!float.IsNegativeInfinity(floorY))
             {
-                if (deposit.TopY > floorY) return true;
+                double all = d.Original(kind, i, j);
+                if (all <= 0) return 0;
+                known *= d.OriginalBetween(kind, i, j, float.PositiveInfinity, floorY) / all;
             }
 
-            return false;
+            return Math.Max(0.0, known - d.ExtractedAt(kind, i, j));
         }
 
         public double RemainingTonnes(string resource, string good, MapPoint at, int floorAreaM2)
@@ -159,6 +201,10 @@ namespace OpenSquare.Core.Geology
                 return double.PositiveInfinity;
             }
 
+            SiteOutput output = OutputOf(resource);
+            PitWorks works = Works(d, resource);
+            if (works != null) return works.Remaining(resource, at, floorAreaM2, output);
+
             List<(ResourceKind, int, int, float)> cells = Available(d, kinds, resource, at, floorAreaM2);
             m_CacheDeposits = d;
             m_CacheResource = resource;
@@ -168,6 +214,16 @@ namespace OpenSquare.Core.Geology
             m_Cache = cells;
             double sum = 0;
             foreach ((_, _, _, float available) in cells) sum += available;
+
+            // The workings have now seen for themselves what the surveys guessed (issue #1811).
+            if (sum < output.StartYearTonnes)
+            {
+                foreach ((int i, int j) in d.CellsAround(at.X, at.Z, ExtractionReach.Radius(resource, floorAreaM2)))
+                {
+                    foreach (ResourceKind kind in kinds) d.RecordSurvey(kind, i, j, 0);
+                }
+            }
+
             return sum;
         }
 
@@ -179,6 +235,8 @@ namespace OpenSquare.Core.Geology
             ResourceDeposits d = m_Deposits();
             ResourceKind[] kinds = ExtractionReach.KindsFor(resource, good);
             if (d == null || kinds.Length == 0) return tonnes;
+            PitWorks works = Works(d, resource);
+            if (works != null) return works.Haulage(resource, at, floorAreaM2, tonnes, OutputOf(resource));
             if (cells == null || d != m_CacheDeposits || resource != m_CacheResource || good != m_CacheGood || !at.Equals(m_CacheAt) || floorAreaM2 != m_CacheArea)
             {
                 cells = Available(d, kinds, resource, at, floorAreaM2);
@@ -201,17 +259,7 @@ namespace OpenSquare.Core.Geology
             }
 
             foreach (NumberLayer layer in touched) layer.Flush();
-            if (taken > 0 && OpenPits.IsOpenPit(resource)) DigPit(d, resource, at, floorAreaM2);
             return taken;
-        }
-
-        /// <summary>An open pit deepens by what has been dug out of its reach (issue #135).</summary>
-        void DigPit(ResourceDeposits d, string resource, MapPoint at, int floorAreaM2)
-        {
-            IPitGround ground = m_Ground?.Invoke();
-            if (ground == null) return;
-            double volume = OpenPits.ExcavatedCubicMetres(d, resource, at, floorAreaM2);
-            OpenPits.Dig(ground, resource, at.X, at.Z, ExtractionReach.Radius(resource, floorAreaM2), volume);
         }
 
         /// <summary>The cells in reach holding some of the kinds above the floor, kind by kind, then by Z then X.</summary>

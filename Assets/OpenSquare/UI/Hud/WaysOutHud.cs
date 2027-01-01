@@ -347,6 +347,8 @@ namespace OpenSquare.UI
             chip.Add(new Icon(IconOf(way)));
             chip.Add(Ui.Raw(ChipText(way, facts)));
             chip.tooltip = Tooltip(way, facts);
+            // Handing the network over is a vote of its own (#1792): how it would go.
+            if (way == WayOut.Concession && layer is UtilityLayer network) Tooltips.SetExtra(chip, () => VoteForecasts.Words(w => ConcessionRequests.Network(w.PlayerPartyId, network, null)));
             return chip;
         }
 
@@ -357,7 +359,7 @@ namespace OpenSquare.UI
         {
             PoliticsWorld w = PoliticsSession.Current;
             if (w == null) return false;
-            ApprovalRule rule = w.Rules.ApprovalFor(Decisions.Loan, cents);
+            ApprovalRule rule = w.Rules.ApprovalFor(Decisions.Loan, cents + (EconomySession.Current?.Budget.BorrowedLastYearCents ?? 0));
             return rule.By != Approver.Mayor || rule.ConsultationDays > 0 || rule.StateOpinion || rule.RegionOpinion;
         }
 
@@ -442,6 +444,8 @@ namespace OpenSquare.UI
                 chip.Add(new Icon(IconKind.Calendar));
                 // TRANSLATORS: A text in the ways out hud. {0} is the count
                 chip.Add(Ui.Raw(Translations.N(bid.TermYears, "{0} year", "{0} years")));
+                Tooltips.SetExtra(chip, () => VoteForecasts.Words(w => ConcessionRequests.Facility(w.PlayerPartyId, UtilityCatalog.Facility(refused.type)?.EnglishName, bid.TotalCents(built), bid.TermYears,
+                    new MapPoint((int)refused.position.x, (int)refused.position.z), null)));
                 chip.tooltip = BidTooltip(bid, built, UtilityCatalog.Facility(refused.type)?.Layer ?? default);
                 m_Root.Add(chip);
             }

@@ -35,13 +35,13 @@ namespace OpenSquare.Commands
             return BuildRecords.Undoable(built.CalendarMs, undo.BuiltMs);
         }
 
-        /// <summary>Gives the city back what it paid, on the budget line <paramref name="line"/>; returns the cents.</summary>
-        public static long Refund(NetworkBuilt built, bool editor, string line)
+        /// <summary>Gives the city back what it paid, on the budget line <paramref name="line"/>, and takes it off the grants that counted it by <paramref name="tags"/> (none: it was never reported); returns the cents.</summary>
+        public static long Refund(NetworkBuilt built, bool editor, string line, params string[] tags)
         {
             long cents = BuildRecords.Refund(built.PaidCents, editor);
             if (cents > 0)
             {
-                EconomySession.Current?.Budget?.Receive(line, cents);
+                EconomySession.Current?.Budget?.Refund(line, cents, tags);
             }
 
             return cents;
@@ -126,9 +126,10 @@ namespace OpenSquare.Commands
             long refund = 0;
             foreach ((Entity line, NetworkBuilt built) in Find(em, undo))
             {
+                LineType type = UtilityCatalog.Line(em.GetComponentData<UtilityLine>(line).Type.ToString());
                 if (!UtilityEditor.RemoveLine(em, line)) continue;
                 undone++;
-                refund += NetworkUndo.Refund(built, undo.Editor, "refund:utilities");
+                refund += NetworkUndo.Refund(built, undo.Editor, "refund:utilities", type != null ? ProjectTags.ForUtility(type.Layer) : new[] { ProjectTags.Utilities });
             }
 
             if (undone == 0) return default;
@@ -224,7 +225,8 @@ namespace OpenSquare.Commands
                 return default;
             }
 
-            long refund = NetworkUndo.Refund(built, undo.Editor, "refund:utilities");
+            FacilityType type = UtilityCatalog.Facility(f.Type.ToString());
+            long refund = NetworkUndo.Refund(built, undo.Editor, "refund:utilities", type != null ? ProjectTags.ForUtility(type.Layer) : new[] { ProjectTags.Utilities });
             GameSession.UtilitySpent -= refund / 100.0;
             return new UndoOutcome(1, refund);
         }
@@ -303,6 +305,10 @@ namespace OpenSquare.Commands
 
         public IEnumerable<float2> PlacesIn(UndoBuildCommand undo, EntityManager em) => NetworkUndo.Places(undo);
 
+        /// <summary>The grant tags its building was booked with (none for a type no loaded package has).</summary>
+        internal static string[] TagsOf(in TransportFacility f) =>
+            Core.Transport.TransportCatalog.Type(f.Type.ToString()) is { } type ? ProjectTags.ForTransport(type.Kind) : System.Array.Empty<string>();
+
         public UndoOutcome Apply(UndoBuildCommand undo, EntityManager em)
         {
             Entity facility = Find(em, undo, out NetworkBuilt built);
@@ -316,11 +322,12 @@ namespace OpenSquare.Commands
                 return UndoOutcome.Refused(Translations.Mark("A line uses it now: remove the line first."));
             }
 
+            string[] tags = TagsOf(em.GetComponentData<TransportFacility>(facility));
             // No line uses it, so this is all the bulldozer would do (TransportEditor.Remove), for this very one.
             TransportEditor.UndoIslandAccess(em, facility); // a stop drawn since as an island: its new crossing too (#1402)
             em.DestroyEntity(facility);
             TransportEditor.Touch(em);
-            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport"));
+            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport", tags));
         }
     }
 
@@ -367,7 +374,7 @@ namespace OpenSquare.Commands
                     if (TransportFacilityUndo.LinesUse(em, e)) break; // another line calls here since: the stop stays
                     em.DestroyEntity(e);
                     TransportEditor.Touch(em);
-                    refund += NetworkUndo.Refund(built, undo.Editor, "refund:transport");
+                    refund += NetworkUndo.Refund(built, undo.Editor, "refund:transport", TransportFacilityUndo.TagsOf(f));
                     break;
                 }
             }

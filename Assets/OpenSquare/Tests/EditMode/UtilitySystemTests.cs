@@ -88,6 +88,39 @@ namespace OpenSquare.Tests
             Assert.That(UtilityStatus.Power.Served, Is.GreaterThan(0));
         }
 
+        /// <summary>#2070: cables and mains under the streets, nothing feeding them, and the cheat that supplies every building.</summary>
+        [Test]
+        public void TheUtilitiesEverywhereCheatCountsAsSupplied()
+        {
+            Core.Setup.GameSetup before = Core.Setup.GameSetup.Current;
+            try
+            {
+                Apply(new BuildRoadGridCommand(float3.zero, 2, 100f));
+                Apply(new LayRoadUtilityCommand(new float3(-50, 0, -100), UtilityKind.Power, 4));
+                Apply(new LayRoadUtilityCommand(new float3(-50, 0, -100), UtilityKind.Water, 150));
+                Homes(new float3(-50, 0, -50));
+                Core.Setup.GameSetup.Current = new Core.Setup.GameSetup();
+                m_System.SolveNow();
+                Assert.That(UtilityStatus.Power.Demand, Is.GreaterThan(0));
+                Assert.That(UtilityStatus.Power.Served, Is.Zero, "no power station");
+
+                Core.Setup.GameSetup.Current.Cheats |= Core.Setup.Cheats.UtilitiesEverywhere;
+                m_System.SolveNow();
+                foreach (UtilityTotals t in new[] { UtilityStatus.Power, UtilityStatus.Water, UtilityStatus.Sewage })
+                {
+                    Assert.That(t.Served, Is.EqualTo(t.Demand));
+                    Assert.That(t.Ok, Is.EqualTo(t.Consumers));
+                    Assert.That(t.Problems + t.NotConnected, Is.Zero);
+                }
+
+                Assert.That(UtilityStatus.Power.Capacity, Is.Zero, "the cheat builds nothing");
+            }
+            finally
+            {
+                Core.Setup.GameSetup.Current = before;
+            }
+        }
+
         /// <summary>Marks the road segment through <paramref name="p"/> as a tunnel drawing <paramref name="kw"/>.</summary>
         Entity Tunnel(float3 p, float kw)
         {
