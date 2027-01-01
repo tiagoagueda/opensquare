@@ -384,6 +384,16 @@ namespace OpenSquare.Core.Modding
         }
 
         /// <summary>
+        /// The path on disk of one file of a plain folder package, whether or not it is there;
+        /// null for a package that is packed or was read into memory (<see cref="LoadIntoMemory"/>).
+        /// </summary>
+        public string FileOnDisk(string path)
+        {
+            string relative = ModPaths.Normalise(path);
+            return m_Files is FolderSource folder ? Path.Combine(folder.Root, relative.Replace('/', Path.DirectorySeparatorChar)) : null;
+        }
+
+        /// <summary>
         /// Writes every file under <paramref name="path"/> (a folder inside the
         /// package) to <paramref name="destination"/>, keeping the layout below
         /// it. Returns how many files were written.

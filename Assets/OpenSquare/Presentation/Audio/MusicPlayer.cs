@@ -150,10 +150,15 @@ namespace OpenSquare.Presentation.Audio
             }
         }
 
-        /// <summary>Reads the playlist again: the packages' music, then the Music folders.</summary>
+        /// <summary>
+        /// Reads the playlist again: the packages' music, then the Music folders.
+        /// The track playing or loading goes on when it is still in the list;
+        /// otherwise it fades out and the next one starts (#1935).
+        /// </summary>
         public void Rescan()
         {
             string current = m_Current?.Key;
+            string skipTo = m_SkipTo >= 0 && m_SkipTo < m_Tracks.Count ? m_Tracks[m_SkipTo].Key : null;
             m_Tracks = AudioSystem.Catalog.Music.ToList();
             m_Tracks.AddRange(Folders
                 .Where(Directory.Exists)
@@ -163,10 +168,16 @@ namespace OpenSquare.Presentation.Audio
                 .Select(f => new MusicTrack(f))
                 .GroupBy(t => t.Key).Select(g => g.Last()));
             m_Tracks.RemoveAll(t => m_Unreadable.Skips(t.Key, Stamp(t)));
-            if (m_Tracks.Find(t => t.Key == current) is { } playing)
+            m_SkipTo = skipTo == null ? -1 : m_Tracks.FindIndex(t => t.Key == skipTo);
+            m_Current = m_Tracks.Find(t => t.Key == current);
+            if (m_Current != null)
             {
-                m_Gain = playing.Gain; // the package may have changed its level
+                m_Gain = m_Current.Gain; // the package may have changed its level
                 ApplyVolume();
+            }
+            else if (current != null && (m_Loading || (m_Source != null && m_Source.clip != null)))
+            {
+                m_Skipping = true; // its package is not used any more
             }
 
             m_Queue.Reset(m_Tracks.Count, m_Tracks.FindIndex(t => t.Key == current));
@@ -368,13 +379,13 @@ namespace OpenSquare.Presentation.Audio
             }
 
             StopClip();
-            if (m_Current != track || !Enabled)
+            if (m_Current?.Key != track.Key || !Enabled) // by key: the list may have been read again meanwhile
             {
                 yield break;
             }
 
             m_Source.clip = DownloadHandlerAudioClip.GetContent(request);
-            m_Gain = track.Gain;
+            m_Gain = m_Current.Gain;
             m_Fade = 0f;
             ApplyVolume();
             m_Source.Play();
@@ -391,28 +402,9 @@ namespace OpenSquare.Presentation.Audio
             Changed?.Invoke();
         }
 
-        /// <summary>Changes when the track's package version or the file it comes from does.</summary>
-        static string Stamp(MusicTrack track)
-        {
-            string path = track.LoosePath;
-            string version = string.Empty;
-            if (track.File != null)
-            {
-                version = track.File.Package.Version.ToString();
-                string location = track.File.Package.Location;
-                path = Directory.Exists(location) ? Path.Combine(location, track.File.Path) : location;
-            }
-
-            try
-            {
-                var file = new FileInfo(path);
-                return file.Exists ? $"{version}:{file.Length}:{file.LastWriteTimeUtc.Ticks}" : version;
-            }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)
-            {
-                return version;
-            }
-        }
+        /// <summary>Changes when the track's package or the file it comes from does.</summary>
+        static string Stamp(MusicTrack track) =>
+            track.File != null ? SoundPackages.Stamp(track.File.Package, track.File.Path) : SoundPackages.FileStamp(track.LoosePath);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()

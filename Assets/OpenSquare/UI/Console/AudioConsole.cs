@@ -88,7 +88,7 @@ namespace OpenSquare.UI
                     // TRANSLATORS: Console output in the audio console. {0} is the title
                     return Translations.T("Now playing: {0}", player.Tracks[n - 1].Title);
                 case "rescan":
-                    player.Rescan();
+                    AudioPackages.LookAgain();
                     // TRANSLATORS: Console output in the audio console. {0} is the count
                     return Translations.N(player.Tracks.Count, "{0} track.", "{0} tracks.");
                 default:
@@ -199,7 +199,7 @@ namespace OpenSquare.UI
                 case "voices":
                     return Voices();
                 case "reload":
-                    AudioSystem.LoadInstalled();
+                    AudioPackages.LookAgain();
                     // TRANSLATORS: Console output in the audio console. {0} is the count; {1} is the count; {2} is the count
                     return Translations.T("Sounds: {0}. Music tracks: {1}. Packages: {2}.",
                         AudioSystem.Catalog.Sounds.Count, AudioSystem.Catalog.Music.Count, AudioSystem.Catalog.Packages.Count);

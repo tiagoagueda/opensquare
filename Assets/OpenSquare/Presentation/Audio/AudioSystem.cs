@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Setup;
 using OpenSquare.Simulation;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -39,6 +40,9 @@ namespace OpenSquare.Presentation.Audio
 
         static AudioSystem s_Instance;
 
+        /// <summary>What is loaded now (<see cref="AudioCatalog.Fingerprint"/>).</summary>
+        static string s_Loaded;
+
         readonly Dictionary<string, AudioClip> m_Clips = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
         readonly Dictionary<string, List<Action<AudioClip>>> m_Loading = new Dictionary<string, List<Action<AudioClip>>>(StringComparer.Ordinal);
         readonly HashSet<string> m_Failed = new HashSet<string>(StringComparer.Ordinal);
@@ -46,6 +50,7 @@ namespace OpenSquare.Presentation.Audio
         readonly List<AudioSource>[] m_Voices = { new List<AudioSource>(), new List<AudioSource>(), new List<AudioSource>(), new List<AudioSource>() };
         readonly System.Random m_Random = new System.Random();
         int m_CommandsSeen;
+        int m_Reloads; // what was being loaded at an earlier count is no longer wanted
 
         public static AudioSystem Instance => s_Instance;
 
@@ -80,7 +85,7 @@ namespace OpenSquare.Presentation.Audio
             _ = GameAudio.Mixer;
             if (Catalog == AudioCatalog.Empty)
             {
-                LoadInstalled();
+                UseInstalled(GameSetup.Current?.EnabledMods); // the UI says which packages once it runs (AudioPackages)
             }
 
             gameObject.AddComponent<AmbiencePlayer>();
@@ -92,34 +97,65 @@ namespace OpenSquare.Presentation.Audio
         // ------------------------------------------------------------------ catalog
 
         /// <summary>
-        /// Reads the audio of every installed package (base game and mods), the
-        /// newest compatible versions, the same set a new game uses. If the mods
-        /// conflict, only the game's own packages are used.
+        /// Uses the audio of the game's own packages and of those switched on
+        /// (the newest compatible versions, as a new game), never of one that is
+        /// only installed. If they conflict, only the game's own are used.
+        /// Returns whether anything changed, as <see cref="Use"/>.
         /// </summary>
-        public static void LoadInstalled()
+        public static bool UseInstalled(IEnumerable<string> enabled, IReadOnlyList<string> loadLast = null)
         {
             var errors = new List<string>();
             List<ModPackage> installed = InstalledPackages.Open(errors); // the set the menu and games use, not a copy of its own (#1011)
-            ModResolution resolution = ModResolver.Resolve(installed, installed.Select(p => p.Id).Distinct().Select(id => new ModRequest(id)));
-            if (!resolution.Success)
-            {
-                errors.AddRange(resolution.Errors);
-                resolution = ModResolver.Resolve(installed, installed.Where(p => p.Manifest.IsCore).Select(p => p.Id).Distinct().Select(id => new ModRequest(id)));
-            }
-
-            Load(resolution.LoadOrder, errors);
+            return Use(SoundPackages.SwitchedOn(installed, enabled, loadLast, errors), errors);
         }
 
-        /// <summary>Uses the audio of these packages (in load order), for example the packages of a loaded game.</summary>
-        public static void Load(IEnumerable<ModPackage> loadOrder, List<string> earlierErrors = null)
+        /// <summary>
+        /// Uses the audio of these packages (in load order), for example those of
+        /// a running game, without any whose signature is broken. Does nothing,
+        /// and returns false, when their sounds are the ones loaded already, so no
+        /// sound or loop is cut for nothing (#1935).
+        /// </summary>
+        public static bool Use(IEnumerable<ModPackage> loadOrder, List<string> earlierErrors = null)
         {
-            Errors.Clear();
-            if (earlierErrors != null) Errors.AddRange(earlierErrors);
-            Catalog = AudioCatalog.Build(loadOrder, Errors);
-            foreach (string e in Errors)
+            var errors = new List<string>(earlierErrors ?? new List<string>());
+            AudioCatalog catalog = AudioCatalog.Build(ModSigning.DropInvalid(loadOrder.ToList(), ModTrust.Current, errors), errors);
+            string fingerprint = catalog.Fingerprint();
+            if (fingerprint != s_Loaded)
+            {
+                Put(catalog, fingerprint, errors);
+                return true;
+            }
+
+            Report(errors);
+            if (s_Instance != null) s_Instance.m_Failed.Clear(); // one that was locked may be read now
+            return false;
+        }
+
+        /// <summary>Reads the audio of these packages (in load order) as they are, even if nothing changed.</summary>
+        public static void Load(IEnumerable<ModPackage> loadOrder)
+        {
+            var errors = new List<string>();
+            AudioCatalog catalog = AudioCatalog.Build(loadOrder, errors);
+            Put(catalog, catalog.Fingerprint(), errors);
+        }
+
+        /// <summary>Keeps the problems for the console, and logs those not said before.</summary>
+        static void Report(List<string> errors)
+        {
+            foreach (string e in errors.Except(Errors).ToList())
             {
                 Debug.LogWarning("OpenSquare audio: " + e);
             }
+
+            Errors.Clear();
+            Errors.AddRange(errors);
+        }
+
+        static void Put(AudioCatalog catalog, string fingerprint, List<string> errors)
+        {
+            Report(errors);
+            Catalog = catalog;
+            s_Loaded = fingerprint;
 
             if (s_Instance != null)
             {
@@ -133,7 +169,7 @@ namespace OpenSquare.Presentation.Audio
 
         void ForgetClips()
         {
-            StopAllCoroutines();
+            m_Reloads++; // files still loading end by themselves and are thrown away
             foreach (List<AudioSource> voices in m_Voices)
             {
                 voices.ForEach(v => { v.Stop(); v.clip = null; });
@@ -197,13 +233,14 @@ namespace OpenSquare.Presentation.Audio
         IEnumerator LoadClip(SoundFile file, bool compressed)
         {
             string key = file.Key;
+            int reloads = m_Reloads;
             AudioClip clip = null;
             string path = null;
             try
             {
                 path = LocalPath(file);
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ModException)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidDataException || e is ModException)
             {
                 Debug.LogWarning($"OpenSquare audio: cannot read {file}: {e.Message}");
             }
@@ -226,6 +263,13 @@ namespace OpenSquare.Presentation.Audio
                 }
             }
 
+            if (reloads != m_Reloads)
+            {
+                // The sounds were read again meanwhile: whoever still wants this one has asked for it anew.
+                if (clip != null) Destroy(clip);
+                yield break;
+            }
+
             if (clip != null) m_Clips[key] = clip;
             else m_Failed.Add(key);
 
@@ -241,27 +285,18 @@ namespace OpenSquare.Presentation.Audio
         /// <summary>
         /// A file the audio loader can open: the file itself for a package
         /// folder, otherwise a copy in the cache folder (Unity decodes audio
-        /// only from files, not from inside a packed .osmod).
+        /// only from files, not from inside a packed .osmod). A signed folder
+        /// plays what was read when its signature was checked, not what the
+        /// folder holds since.
         /// </summary>
         public static string LocalPath(SoundFile file)
         {
-            string location = file.Package.Location;
-            if (Directory.Exists(location))
-            {
-                return Path.Combine(location, file.Path.Replace('/', Path.DirectorySeparatorChar));
-            }
+            string onDisk = file.Package.FileOnDisk(file.Path);
+            if (onDisk != null) return onDisk;
 
             // Never outside the cache folder, whatever the package calls its file (#1063).
             string cached = ModPaths.Under(Path.Combine(Application.temporaryCachePath, "Audio", $"{file.Package.Id}-{file.Package.Version}"), file.Path);
-            byte[] bytes = file.Package.ReadBytes(file.Path);
-            var info = new FileInfo(cached);
-            if (!info.Exists || info.Length != bytes.Length)
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(cached));
-                File.WriteAllBytes(cached, bytes);
-            }
-
-            return cached;
+            return SoundFileCache.Put(cached, file.Package.ReadBytes(file.Path));
         }
 
         public static AudioType TypeOf(string path) => Path.GetExtension(path).ToLowerInvariant() switch
@@ -384,6 +419,7 @@ namespace OpenSquare.Presentation.Audio
         static void ResetStatics()
         {
             s_Instance = null;
+            s_Loaded = null;
             Catalog = AudioCatalog.Empty;
             CatalogChanged = null;
             CoveredByMenu = false;
