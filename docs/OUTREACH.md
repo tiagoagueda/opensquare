@@ -238,6 +238,16 @@ likes city builders about it. And if you can, donate.
 - **The name** is OpenSquare: one word, capital O and S. Lower case
   (`opensquare`) only in addresses and handles.
 - **Every public page** carries the not-affiliated notice (below).
+- **Videos with the game's sound** carry the credits of what is heard. The
+  three tracks with an author's name are CC BY 3.0: "Local Forecast (Slower)",
+  "Easy Lemon" and "Airport Lounge" by Kevin MacLeod (incompetech.com),
+  licensed under Creative Commons: By Attribution 3.0
+  (https://creativecommons.org/licenses/by/3.0/). The other three are CC0 and
+  need none. Two background recordings need a credit too where they are heard:
+  the morning birds ("Dawn chorus at Glencairnie big bungalow Craigmore" by
+  DivyaCM, CC BY 4.0) and the night insects ("Nature sounds ambience in a
+  Dordogne pond" by Glaneur de sons, CC BY 3.0), both cut into loops and
+  levelled. Links: `Assets/ThirdParty/CREDITS.md`.
 
 ## Not-affiliated notice
 
