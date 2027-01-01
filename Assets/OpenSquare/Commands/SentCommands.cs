@@ -38,7 +38,7 @@ namespace OpenSquare.Commands
         public static event System.Action<string> RefusalRaised;
 
         /// <summary>
-        /// While <see cref="RefusalRaised"/> is raised: the command did something all the same, so its reason is shown
+        /// While <see cref="RefusalRaised"/> is raised: the command did something all the same, or was sent for approval, so its reason is shown
         /// but the error sound is not played (#1931; <see cref="ICommandOutcome"/>).
         /// </summary>
         public static bool DoneInPart { get; private set; }
@@ -55,7 +55,7 @@ namespace OpenSquare.Commands
 
             try
             {
-                DoneInPart = doneInPart;
+                DoneInPart = doneInPart || CommandRefusalText.IsProposal(reason);
                 RefusalRaised?.Invoke(Translations.T(reason));
             }
             catch (System.Exception e)

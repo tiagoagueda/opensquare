@@ -95,6 +95,12 @@ namespace OpenSquare.Core.Notifications
         /// <summary>Whether an applied command did anything: as it says itself (<see cref="ICommandOutcome"/>), else when it has no reason why not.</summary>
         public static bool DidSomething(object command) => command is ICommandOutcome outcome ? outcome.DidSomething : Of(command) == null;
 
+        /// <summary>
+        /// Whether a command's reason (English) says that its wish was sent for approval: no refusal, so no error
+        /// sound, and nothing is built yet, so no sound of a finished build either (#1931).
+        /// </summary>
+        public static bool IsProposal(string reason) => reason != null && reason.StartsWith("Proposed:", StringComparison.Ordinal);
+
         static PropertyInfo[] Find(Type type)
         {
             var found = new System.Collections.Generic.List<PropertyInfo>();

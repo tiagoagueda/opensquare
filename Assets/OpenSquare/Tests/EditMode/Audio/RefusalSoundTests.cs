@@ -69,6 +69,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AProposalSoundsNeitherRefusedNorDone()
+        {
+            const string sent = "Proposed: the building is sold once it is approved.";
+            Assert.That(CommandRefusalText.IsProposal(sent), Is.True);
+            Assert.That(RefusalSoundRules.CommandSounds(new Build(sent)), Is.False, "nothing is built yet");
+            Assert.That(CommandRefusalText.IsProposal("Already proposed: the building is sold once it is approved."), Is.False, "a second request is refused");
+            Assert.That(CommandRefusalText.IsProposal(null), Is.False);
+            string commands = Path.Combine(Root(), "Assets", "OpenSquare", "Commands");
+            Assert.That(File.ReadAllText(Path.Combine(commands, "LandSaleCommands.cs")), Does.Contain("\"" + sent + "\""), "the commands still word it so");
+            Assert.That(File.ReadAllText(Path.Combine(commands, "SentCommands.cs")), Does.Contain("CommandRefusalText.IsProposal(reason)"));
+        }
+
+        [Test]
         public void ARefusedCommandPlaysNoSuccessSound()
         {
             Assert.That(RefusalSoundRules.CommandSounds(new Build("There is no road there.")), Is.False);
