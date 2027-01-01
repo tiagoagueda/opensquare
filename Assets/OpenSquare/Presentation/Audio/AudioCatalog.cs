@@ -153,14 +153,11 @@ namespace OpenSquare.Presentation.Audio
             var catalog = new AudioCatalog();
             foreach (ModPackage package in loadOrder)
             {
-                if (!package.Exists(FileName))
-                {
-                    continue;
-                }
-
                 Dictionary<string, object> toml;
                 try
                 {
+                    // Looking for a file lists a folder, which may have been deleted while the city runs (#1935).
+                    if (!package.Exists(FileName)) continue;
                     toml = TomlLite.Parse(package.ReadText(FileName));
                 }
                 catch (TomlLite.ParseException e)

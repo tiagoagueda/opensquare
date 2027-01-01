@@ -46,6 +46,7 @@ namespace OpenSquare.Presentation.Audio
         /// A running game's packages as they are on disk now: a package that was
         /// packed again in the same place under the same version is taken from
         /// <paramref name="installed"/>, one that is no longer there stays as it was loaded.
+        /// Its files may be gone with it: <c>AudioCatalog.Build</c> then leaves it out.
         /// </summary>
         public static List<ModPackage> Renewed(IEnumerable<ModPackage> loaded, IReadOnlyCollection<ModPackage> installed) =>
             loaded.Select(p => installed.FirstOrDefault(i => i.Id == p.Id && i.Version.Equals(p.Version) && i.Location == p.Location) ?? p).ToList();
