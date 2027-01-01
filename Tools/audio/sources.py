@@ -9,6 +9,8 @@ For each file, by its path in the package: "sha256", "origin" ("synth", made by 
 download by loop_recordings.py; "download", taken as published), "author" and "licence" (CC0 1.0, Public domain or
 CC BY). A file from outside also has "page", "checked" (the day the page was read), "archive" (a copy of the page
 in a web archive) and "original_sha256" (of the downloaded file; empty for a download that was not compared).
+"recipe" names the version of a sound that has several, when it is not the first; synth.py and loop_recordings.py
+make the version named here, and write it with --use (#1932, #1933).
 
 Standard library only.
 """
@@ -35,6 +37,30 @@ def save(files, path=LIST):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"files": dict(sorted(files.items()))}, f, indent=1)
         f.write("\n")
+
+
+FIRST = "first"
+
+
+def recipe(name, path=LIST):
+    """The version of a sound that the package holds."""
+    return load(path).get(name, {}).get("recipe", FIRST)
+
+
+def recipes(files):
+    """{file: version} for the files that are not in their first version."""
+    return {n: e["recipe"] for n, e in sorted(files.items()) if "recipe" in e}
+
+
+def choose(name, version, path=LIST, folder=SOUNDS):
+    """Lists the file now in the package as this version of the sound; one not listed yet is the synthesiser's."""
+    files = load(path)
+    entry = files.setdefault(name, {"sha256": "", "origin": "synth", "author": "OpenSquare", "licence": "CC0 1.0"})
+    entry["sha256"] = sha256_of(os.path.join(folder, name))
+    entry.pop("recipe", None)
+    if version != FIRST:
+        entry["recipe"] = version
+    save(files, path)
 
 
 def sound_files(folder=SOUNDS):

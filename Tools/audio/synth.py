@@ -8,11 +8,19 @@ Usage, from the repository root (needs numpy and ffmpeg with libvorbis):
 
     python Tools/audio/synth.py            # everything
     python Tools/audio/synth.py ui music   # only some groups
+    python Tools/audio/synth.py --try FOLDER            # every other version of a sound, to listen to
+    python Tools/audio/synth.py --use FILE=VERSION ...  # put another version in the package
+
+Some sounds have more than one version (ALTERNATIVES, issues #1932 and #1933). The package holds the one that
+Tools/audio/sources.json names under "recipe", and the first one when it names none; a run makes that one. A
+sound that has only new versions and is not in the list is not made at all. --use makes the file, and writes the
+version and the new hash into the list and the stamp, so Tools/ci/check_audio.py stays content.
 
 A full run also writes Tools/audio/synth.sha256, the hash of this script and the number of sounds it wrote;
 Tools/ci/check_audio.py compares it in plain Python (no numpy or ffmpeg), so CI notices a script that
 changed without the sounds being made again (issue #1036). After a run, python Tools/audio/sources.py --update
-writes the new hashes into Tools/audio/sources.json (issue #1934).
+writes the new hashes into Tools/audio/sources.json (issue #1934). Another ffmpeg writes other bytes for the same
+samples: after a run that changed no sound, keep the committed files (git restore) and commit only the stamp.
 
 Writes Ogg Vorbis files into Assets/StreamingAssets/Packages/core.audio.
 The output is deterministic: each sound has its own random seed.
@@ -30,6 +38,9 @@ import tempfile
 import wave
 
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sources  # noqa: E402
 
 RATE = 44100
 OUT = os.path.join("Assets", "StreamingAssets", "Packages", "core.audio")
@@ -183,6 +194,80 @@ def soft_limit(x, limit):
     return limit * np.tanh(x / limit)
 
 
+# ---------------------------------------------------------------------------- loudness
+
+def ear_weight(f):
+    """The K weighting of ITU-R BS.1770 as a gain per frequency: a little more treble, no deep bass."""
+    z = np.exp(-2j * np.pi * f / RATE)
+    k = np.tan(np.pi * 1681.974450955533 / RATE)
+    q, vh = 0.7071752369554196, 10 ** (3.999843853973347 / 20)
+    vb = vh ** 0.4996667741545416
+    shelf = ((vh + vb * k / q + k * k) + 2 * (k * k - vh) * z + (vh - vb * k / q + k * k) * z ** 2) / \
+            ((1 + k / q + k * k) + 2 * (k * k - 1) * z + (1 - k / q + k * k) * z ** 2)
+    k = np.tan(np.pi * 38.13547087602444 / RATE)
+    q = 0.5003270373238773
+    deep = (1 - 2 * z + z ** 2) / (1 + 2 * (k * k - 1) / (1 + k / q + k * k) * z + (1 - k / q + k * k) / (1 + k / q + k * k) * z ** 2)
+    return np.abs(shelf * deep)
+
+
+def momentary(x, hop):
+    """Loudness (LUFS) of each stretch of 0.4 s of x, one every `hop` seconds, going round from the end to the start."""
+    x = np.atleast_2d(x)
+    power = np.sum(spectrum_filter(x, ear_weight) ** 2, axis=0)
+    size = seconds(0.4)
+    total = np.concatenate([[0.0], np.cumsum(np.concatenate([power, power[:size]]))])
+    at = np.arange(0, len(power), seconds(hop))
+    return -0.691 + 10 * np.log10((total[at + size] - total[at]) / size + 1e-12)
+
+
+def loudness(x):
+    """Integrated loudness of a loop (LUFS), with the two gates of BS.1770."""
+    db = momentary(x, 0.1)
+    mean = lambda v: 10 * np.log10(np.mean(10 ** (v / 10)))
+    db = db[db > -70]
+    return mean(db[db > mean(db) - 10])
+
+
+def loudest(x):
+    """Loudness of the loudest 0.4 s of a short sound, with silence round it (LUFS)."""
+    x = np.atleast_2d(x)
+    return np.max(momentary(np.pad(x, ((0, 0), (seconds(0.4), seconds(0.4)))), 0.01))
+
+
+def limit_peaks(x, ceiling):
+    """Turns x down for about 20 ms round each peak above `ceiling`, so nothing is cut off; a loop stays a loop."""
+    x = np.atleast_2d(x)
+    gain = np.minimum(1.0, ceiling / np.maximum(np.max(np.abs(x), axis=0), 1e-9))
+    if np.min(gain) >= 1.0:
+        return x
+    step, width = 1, 1024
+    while step < width:     # the smallest gain of the next `width` samples
+        gain = np.minimum(gain, np.roll(gain, -step))
+        step *= 2
+    window = np.zeros(len(gain))
+    window[:width] = np.hanning(width + 2)[1:-1]
+    gain = np.fft.irfft(np.fft.rfft(gain) * np.fft.rfft(window / np.sum(window)), n=len(gain))
+    return x * np.minimum(gain, 1.0)
+
+
+def start_quietly(x):
+    """A loop turned round so that its seam lies in its quietest 0.4 s."""
+    return np.roll(x, -(np.argmin(momentary(x, 0.05)) * seconds(0.05) + seconds(0.2)), axis=-1)
+
+
+def level(x, target, measure, peak_db=-3.0):
+    """Brings x to `target` LUFS by loudness() or loudest(), with its peaks under peak_db (Vorbis adds some)."""
+    x = np.atleast_2d(np.asarray(x, dtype=np.float64))
+    short = measure is loudest
+    if short:
+        x = np.pad(x, ((0, 0), (0, 2048)))     # room, so the limiter does not reach round from the end
+    gain = 1.0
+    for _ in range(12):
+        y = limit_peaks(x * gain, 10 ** (peak_db / 20))
+        gain *= 10 ** ((target - measure(y)) / 20)
+    return y[:, :-2048] if short else y
+
+
 # ---------------------------------------------------------------------------- output
 
 # Sounds this script can make that the package takes from elsewhere instead
@@ -199,14 +284,33 @@ REPLACED = {
 # The files this run wrote.
 WRITTEN = set()
 
+# For --try and --use: {path in the package: (version, file to write)}. When it is not empty, nothing else is written.
+ONLY = {}
+
 
 def write(path, x, quality=4):
-    """Writes x (mono 1-D or channels x samples, -1..1) as Ogg Vorbis at OUT/path."""
-    if path in REPLACED:
+    """Writes x (mono 1-D or channels x samples, -1..1) as Ogg Vorbis at OUT/path, in the version the list names.
+
+    x is the first version, or None for a sound that has only new ones."""
+    if path in REPLACED or (ONLY and path not in ONLY):
         return
+    if ONLY:
+        recipe, full = ONLY[path]
+    else:
+        recipe, full = sources.recipe(path), os.path.join(OUT, path)
+    if recipe != sources.FIRST:
+        x = ALTERNATIVES[path][1][recipe](x)
+    elif x is None:
+        print(f"  {path}  not made: it is not in Tools/audio/sources.json")
+        return
+    encode(full, x, quality)
+    WRITTEN.add(path)
+    print(f"  {path}  {recipe}  {np.shape(x)[-1] / RATE:.1f} s")
+
+
+def encode(full, x, quality):
     x = np.atleast_2d(np.asarray(x, dtype=np.float64))
     pcm = (np.clip(x, -1, 1) * 32767).astype("<i2").T.copy()
-    full = os.path.join(OUT, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         wav = os.path.join(tmp, "x.wav")
@@ -217,8 +321,6 @@ def write(path, x, quality=4):
             w.writeframes(pcm.tobytes())
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-c:a", "libvorbis", "-q:a", str(quality),
                         "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", full], check=True)
-    WRITTEN.add(path)
-    print(f"  {path}  {x.shape[-1] / RATE:.1f} s")
 
 
 # ---------------------------------------------------------------------------- instruments
@@ -506,6 +608,99 @@ def make_sea():
         wave_ = wave_ * np.vstack([np.full(m, 1 + 0.3 * r.uniform(-1, 1)), np.full(m, 1 + 0.3 * r.uniform(-1, 1))])
         add_wrapped(x, wave_ / (np.std(wave_) + 1e-9) * 0.5, seconds(at))
     write("ambience/sea.ogg", normalise(x, -2, rms_db=-17))
+
+
+def surf(name, length, waves, jitter, strengths, body, far):
+    """Waves breaking on a beach one after another, evenly spread over a loop of `length` seconds."""
+    r = rng(name)
+    n = seconds(length)
+    shaped = lambda count, m, lo, hi: (lambda y: y / np.std(y))(spectrum_filter(r.standard_normal((count, m)), bandpass(lo, hi, 1)))
+    bed = spectrum_filter(stereo_noise(r, n, "pink", 0.8), bandpass(60, 1600, 1))
+    x = bed / np.std(bed) * far * (1 + 0.15 * slow_random(r, n, 0.1))
+    m = seconds(13)
+    t = timeline(m) - 4.0       # 0 where the wave breaks
+    burst = lambda at, attack, decay: np.where(t > at, (1 - np.exp(-np.maximum(t - at, 0) / attack)) * np.exp(-np.maximum(t - at, 0) / decay), 0)
+    for k in range(waves):
+        # The swell comes in low, ...
+        rise = np.where(t < 0, np.exp(-(t / 1.5) ** 2), np.exp(-np.maximum(t, 0) / 1.3))
+        wave_ = shaped(2, m, 50, 420) * rise * body
+        # ... the crest breaks along the beach, from one side to the other, ...
+        side = r.choice([-1, 1])
+        for p in np.linspace(-1, 1, 6):
+            crash = shaped(1, m, 220, 3200)[0] * burst((p + 1) * 0.6 + r.uniform(0, 0.25), 0.28, r.uniform(0.8, 1.2))
+            wave_ += pan(crash * r.uniform(0.32, 0.44), side * p * 0.75)
+        # ... and the foam hisses out and runs back over the sand.
+        wave_ += shaped(2, m, 1500, 7500) * burst(0.4, 0.7, 1.9) * 0.3
+        back = np.exp(-((t - 4.3) / 1.2) ** 2) * (1 + 0.25 * slow_random(r, m, 9))
+        wave_ += shaped(2, m, 500, 3000) * back * 0.12
+        at = (k + 0.5) * length / waves + r.uniform(-jitter, jitter)
+        add_wrapped(x, fade(wave_, 0.3, 1.5) * r.uniform(*strengths), seconds(at))
+    return x
+
+
+def wavelets(r, n, count, one):
+    """A loop of n samples with `count` small sounds of one(), evenly spread but never in step, left and right."""
+    x = np.zeros((2, n))
+    for k in range(count):
+        s = one() * r.uniform(0.6, 1.0)
+        add_wrapped(x, s if s.ndim == 2 else pan(s, r.uniform(-0.8, 0.8)), int((k + r.uniform(-0.35, 0.35)) * n / count) % n)
+    return x
+
+
+def gurgle(r, lo, hi):
+    """A bubble of air leaving the water: a short rising tone."""
+    m = seconds(r.uniform(0.04, 0.1))
+    f = r.uniform(lo, hi)
+    return np.sin(glide(f, f * r.uniform(1.2, 1.6), m, 0.7)) * np.sin(np.pi * np.linspace(0, 1, m) ** 0.5) ** 2
+
+
+def quiet_water(name, length):
+    r = rng(name)
+    n = seconds(length)
+    bed = spectrum_filter(stereo_noise(r, n, "pink", 0.8), bandpass(120, 1100, 1))
+    return r, n, bed / np.std(bed) * (1 + 0.2 * slow_random(r, n, 0.15))
+
+
+def calm_quay():
+    """Still water against a quay wall or a boat: small slaps, each with a gurgle or two."""
+    r, n, bed = quiet_water("calm-quay", 40.0)
+
+    def slap():
+        m = seconds(0.9)
+        t = timeline(m)
+        lo = r.uniform(180, 320)
+        hit = spectrum_filter(r.standard_normal(m), bandpass(lo, lo * r.uniform(3, 4.5)))
+        hit = hit / np.std(hit) * np.clip(t / 0.07, 0, 1) ** 2 * np.exp(-t / r.uniform(0.12, 0.22))
+        parts = [(0, fade(hit, 0.002, 0.1))]
+        for _ in range(r.integers(1, 4)):
+            parts.append((r.uniform(0.08, 0.5), gurgle(r, 260, 620) * r.uniform(0.3, 0.8)))
+        return sequence(parts, 0.9)
+
+    x = bed * 0.16 + wavelets(r, n, 34, slap)
+    return reverb(x, 0.7, 0.5, 0.2, r, circular=True, brightness=2500)
+
+
+def calm_shore():
+    """A lake or a sheltered bay: low wavelets running up the sand."""
+    r, n, bed = quiet_water("calm-shore", 40.0)
+
+    def ripple():
+        m = seconds(4.0)
+        t = timeline(m)
+        out = np.zeros((2, m))
+        for p in (-1, 0, 1):
+            start = 0.25 * (p + 1) + r.uniform(0, 0.2)
+            u = np.maximum(t - start, 0)
+            wash = spectrum_filter(r.standard_normal(m), bandpass(300, 2200, 1))
+            out += pan(wash / np.std(wash) * (u / 0.45) ** 2 / (1 + (u / 0.45) ** 2) * np.exp(-u / 0.75), 0.7 * p)
+        return fade(out, 0.01, 0.3)
+
+    x = bed * 0.22 + wavelets(r, n, 14, ripple) + wavelets(r, n, 40, lambda: gurgle(r, 350, 900) * 0.18)
+    return reverb(x, 0.5, 0.4, 0.15, r, circular=True, brightness=3000)
+
+
+def make_calm_water():
+    write("ambience/water-calm.ogg", None)
 
 
 def make_water():
@@ -800,6 +995,7 @@ def make_ambience():
     make_sea()
     make_sea_details()
     make_water()
+    make_calm_water()
     make_water_details()
     make_birds()
     make_insects()
@@ -1000,6 +1196,29 @@ GROUPS = {"ui": make_ui, "city": make_city, "ambience": make_ambience, "music": 
           "actions": make_actions, "alerts": make_alerts}
 
 
+# Other versions of a sound: {path: (what makes the first version, {version: first version -> new one})}. Short
+# sounds are levelled by their loudest 0.4 s and loops by their whole loudness, measured as the ear weighs them
+# (LUFS, #1933); the first versions went by peak or plain average.
+ALTERNATIVES = {
+    "ambience/sea.ogg": (make_sea, {
+        "near": lambda x: level(start_quietly(surf("surf-near", 32.0, 6, 0.7, (0.85, 1.1), 0.5, 0.2)), -17, loudness),
+        "wide": lambda x: level(start_quietly(surf("surf-wide", 64.0, 9, 0.9, (0.75, 1.1), 0.85, 0.28)), -17, loudness),
+    }),
+    "ambience/water-calm.ogg": (make_calm_water, {
+        "quay": lambda x: level(start_quietly(calm_quay()), -18.5, loudness),
+        "shore": lambda x: level(start_quietly(calm_shore()), -18.5, loudness),
+    }),
+    "sounds/city/build.ogg": (make_actions, {"level": lambda x: level(x, -19, loudest)}),
+    "sounds/city/utility.ogg": (make_actions, {"level": lambda x: level(x, -19, loudest)}),
+    "sounds/city/remove.ogg": (make_actions, {"level": lambda x: level(x, -19, loudest)}),
+    "sounds/ui/notify-warning.ogg": (make_ui, {"level": lambda x: level(x, -18.5, loudest)}),
+    "sounds/ui/notify-critical.ogg": (make_ui, {"level": lambda x: level(x, -16, loudest)}),
+}
+
+# Sounds without a first version: not in the package until one is chosen.
+ONLY_NEW = {"ambience/water-calm.ogg"}
+
+
 def source_hash(path=__file__):
     """SHA-256 of a script with LF line endings: the sounds are a function of it (and of numpy and ffmpeg)."""
     with open(os.path.abspath(path), "rb") as f:
@@ -1018,13 +1237,62 @@ def write_stamp(entries):
         f.write("\n")
 
 
+def read_choices(args, alternatives):
+    """{path: version} from arguments like ambience/sea.ogg=near; stops at a name that does not exist."""
+    chosen = {}
+    for arg in args:
+        path, _, recipe = arg.partition("=")
+        first = [] if path in ONLY_NEW else [sources.FIRST]
+        known = first + list(alternatives[path][1]) if path in alternatives else []
+        if recipe not in known:
+            sys.exit(f"{arg}: the versions of {path} are {', '.join(known) or 'none'}")
+        chosen[path] = recipe
+    return chosen
+
+
+def candidate(folder, path, recipe):
+    return os.path.join(folder, path[:-len(".ogg")] + "." + recipe + ".ogg")
+
+
+def record(script, script_hash, chosen):
+    """Writes the chosen versions and the new hashes into the list and the stamp."""
+    for path, recipe in chosen.items():
+        sources.choose(path, recipe)
+    files = sources.load()
+    write_stamp({script: script_hash, "sounds": sum(e["origin"] == "synth" for e in files.values()),
+                 "recipes": sources.recipes(files)})
+
+
+def need_fresh_stamp(script, script_hash):
+    with open(STAMP, encoding="utf-8") as f:
+        if json.load(f).get(script) != script_hash:
+            sys.exit(f"{script} changed since the sounds were made: run it in full first")
+
+
 def main(args):
     if not os.path.isdir(OUT):
         sys.exit(f"Run from the repository root: {OUT} not found")
+    if args[:1] == ["--try"] and len(args) == 2:
+        for path, (make, versions) in ALTERNATIVES.items():
+            for recipe in versions:
+                ONLY.clear()
+                ONLY[path] = (recipe, candidate(args[1], path, recipe))
+                make()
+        return
+    if args[:1] == ["--use"] and len(args) > 1:
+        need_fresh_stamp("synth.py", source_hash())
+        chosen = read_choices(args[1:], ALTERNATIVES)
+        ONLY.update({path: (recipe, os.path.join(OUT, path)) for path, recipe in chosen.items()})
+        for make in dict.fromkeys(ALTERNATIVES[path][0] for path in chosen):
+            make()
+        record("synth.py", source_hash(), chosen)
+        return
+    if any(a not in GROUPS for a in args):
+        sys.exit(__doc__)
     for name in args or list(GROUPS):
         GROUPS[name]()
     if not args:
-        write_stamp({"synth.py": source_hash(), "sounds": len(WRITTEN)})
+        write_stamp({"synth.py": source_hash(), "sounds": len(WRITTEN), "recipes": sources.recipes(sources.load())})
 
 
 if __name__ == "__main__":
