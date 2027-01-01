@@ -44,6 +44,8 @@ namespace OpenSquare.Core.Modding
         ContentError,
         /// <summary>The set as a whole cannot load, for a reason none of the other problems explains.</summary>
         SetCannotLoad,
+        /// <summary>A sound package with no CREDITS.md (#1934): mild, it loads as usual.</summary>
+        MissingCredits,
     }
 
     /// <summary>What a one-click fix does.</summary>
@@ -417,6 +419,10 @@ namespace OpenSquare.Core.Modding
             {
                 PackageProblems(d, p, byId, installed, enabled, game, apis);
                 ListedFiles(p, brokenFiles);
+                if (ModCredits.SoundsWithoutCredits(p))
+                {
+                    d.Problems.Add(new ModProblem(ModProblemKind.MissingCredits, ModHealth.Warning, new[] { p.Id }, p.Id + ": " + ModCredits.MissingText));
+                }
             }
 
             DeclaredConflicts(d, enabled);

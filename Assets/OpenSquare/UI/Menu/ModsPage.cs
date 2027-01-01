@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using OpenSquare.Core.Licences;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Modding;
 using OpenSquare.Scripting;
@@ -143,6 +144,46 @@ namespace OpenSquare.UI
                 forget.tooltip = Translations.T("Stop trusting key {0}; its packages show as signed by an unknown key.", signature.Key);
                 item.Actions.Add(forget);
             }
+        }
+
+        /// <summary>
+        /// The package's CREDITS.md under its details, read when first opened,
+        /// or a mild line when a sound package has none (#1934). Plain text:
+        /// mod authors write it.
+        /// </summary>
+        static void AddCredits(PackageListItem item)
+        {
+            ModPackage package = item.Newest;
+            if (!package.Exists(ModCredits.FileName))
+            {
+                if (ModCredits.HasSounds(package)) item.Details.Add(Ui.Raw(ModCredits.MissingText, "os-tiny", "os-faint"));
+                return;
+            }
+
+            // TRANSLATORS: A foldout in the mods page with a package's credits. Short text: keep the translation short too
+            var foldout = new Foldout { text = Translations.T("Credits"), value = false };
+            foldout.AddToClassList("os-tiny");
+            bool read = false;
+            foldout.RegisterValueChangedCallback(e =>
+            {
+                if (!e.newValue || read) return;
+                read = true;
+                string text = ModCredits.Read(package);
+                if (text == null)
+                {
+                    if (ModCredits.HasSounds(package)) foldout.Add(Ui.Raw(ModCredits.MissingText, "os-tiny", "os-faint"));
+                    return;
+                }
+
+                foreach (string paragraph in LicenceFiles.Paragraphs(text))
+                {
+                    Label label = Ui.Raw(paragraph, "os-tiny", "os-mt-s");
+                    label.enableRichText = false;
+                    label.style.whiteSpace = WhiteSpace.Normal;
+                    foldout.Add(label);
+                }
+            });
+            item.Details.Add(foldout);
         }
 
         /// <summary>The tab open last, kept while the game runs; null is "All".</summary>
@@ -451,6 +492,7 @@ namespace OpenSquare.UI
                 item.Actions.Add(check);
                 item.Actions.Add(toggle);
                 health.Attach(item);
+                AddCredits(item);
                 return item;
             }
 

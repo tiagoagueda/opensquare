@@ -349,6 +349,9 @@ namespace OpenSquare.Core.Modding
             return m_Files.Exists(p);
         }
 
+        /// <summary>A file's size in bytes, without reading it; the file must exist.</summary>
+        public long FileSize(string path) => m_Files.Size(ModPaths.Normalise(path));
+
         public byte[] ReadBytes(string path)
         {
             string p = ModPaths.Normalise(path);
