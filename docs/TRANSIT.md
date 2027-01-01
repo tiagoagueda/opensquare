@@ -6064,7 +6064,9 @@ edge (#223) put their boats on it.
   - *Lines*: at a closed movable bridge or a lock, boats wait one behind
     another; those in line ask the bridge or lock too, so a lock takes
     them in their order. A boat bound for where another is moored waits
-    off the berth, in line, until it leaves (`BoatHold.Berth`).
+    off the berth, in line, until it leaves (`BoatHold.Berth`). Cargo
+    ships do not for one another (#2132): their fleet gives each its own
+    berth of the quay and keeps the others at anchor.
   - *Passing*: boats meeting head-on each stand aside to starboard (their
     right), by half the room the two need, more when the other has no
     room, as far as the lane's width allows (`Boat.Lateral`, 1 m/s across).
@@ -6460,10 +6462,11 @@ go by container ship, in the same shipment model as the freight trains
 - **Port handling**: a ship finding every berth taken waits at anchor
   (first come first served; the time is counted). As a boat (#955) it learns
   this 2 km before the quay (`SeaFreightBoats.DecideMetres`): with a berth
-  free it holds it and sails on to it (`ShipPhase.Approach`; its berth is
-  one of the port's, side by side), coming alongside when it gets there;
-  without, it stops at its place at anchor on its way in (the first 400 m short of the quay,
-  each next 200 m further out), and when a berth frees it weighs anchor and
+  free it holds it and sails on to it (`ShipPhase.Approach`; one ship a
+  berth, and all berths of a quay are worked at the same time, #2132),
+  coming alongside when it gets there; without, it stops at its place at
+  anchor on its way in (the first 400 m short of the quay, each next 200 m
+  further out), and when a berth frees it weighs anchor and
   sails to it. Alongside it takes 30
   minutes to moor, unloads the goods for the port (they come off when the
   cranes have lifted the last of them), loads the exports waiting and ready,

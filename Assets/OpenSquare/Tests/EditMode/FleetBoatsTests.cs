@@ -238,6 +238,73 @@ namespace OpenSquare.Tests
             Assert.That(fleet.Stats.AnchorSeconds, Is.GreaterThan(0L));
         }
 
+        /// <summary>#2132: the berths are 35 m apart, and a ship used to wait 190 m off any other moored there.</summary>
+        [Test]
+        public void EveryBerthOfAQuayIsWorkedAtOnceAndAShipWithoutOneWaits()
+        {
+            var traffic = new BoatTraffic(Harbour());
+            var fleet = new SeaFreightFleet { Boats = BoatsOn(traffic) };
+            SeaService[] services = { Service(1, berths: 2), Service(2, berths: 2), Service(3, berths: 2) };
+            fleet.SetServices(services, 0);
+            long port = services[0].Port.Key;
+            ulong comesIn = ShipOf(fleet, services[0].Line).UntilTick;
+            Assume.That(services.All(s => ShipOf(fleet, s.Line).UntilTick == comesIn), Is.True, "all three due together");
+
+            void OneShipABerth(SeaFreightFleet f, BoatTraffic t)
+            {
+                List<CargoShip> held = f.Ships.Where(c => c.Phase == ShipPhase.Berthed || c.Phase == ShipPhase.Approach).ToList();
+                Assert.That(held.Count, Is.LessThanOrEqualTo(2));
+                Assert.That(held.Select(c => c.Slot).Distinct().Count(), Is.EqualTo(held.Count));
+                List<Boat> moored = held.Where(c => c.Phase == ShipPhase.Berthed).Select(c => t.Get(c.BoatId)).ToList();
+                if (moored.Count == 2) Assert.That(Vector2.Distance(moored[0].Position, moored[1].Position), Is.EqualTo(SeaFreightBoats.BerthGapMetres).Within(1f));
+            }
+
+            ulong both = 0, third = 0, left = 0;
+            byte[] ships = null, boats = null;
+            ulong saved = 0, end = comesIn + (ulong)(4 * services[0].VoyageSeconds + 2 * 3600) * Tps;
+            Run(fleet, traffic, 0, end, t =>
+            {
+                OneShipABerth(fleet, traffic);
+                if (fleet.Berthed(port) == 2 && both == 0)
+                {
+                    both = t;
+                    left = fleet.Ships.Where(c => c.Phase == ShipPhase.Berthed).Min(c => c.UntilTick);
+                }
+
+                if (both > 0 && saved == 0 && t == both + 120UL * Tps)
+                {
+                    Assert.That(fleet.AtAnchor(port), Is.EqualTo(1), "the third waits");
+                    saved = t;
+                    ships = Bytes(fleet);
+                    boats = Bytes(traffic);
+                }
+
+                if (third == 0 && fleet.Stats.PortCalls == 3) third = t;
+            });
+
+            Assert.That(both, Is.GreaterThan(0UL), "two alongside at once");
+            Assert.That(both - comesIn, Is.LessThan((ulong)(2 * services[0].VoyageSeconds) * Tps), "the second does not wait for the first to leave");
+            Assert.That(third, Is.GreaterThan(left), "the third when a berth is free");
+            TestContext.WriteLine($"in {(both - comesIn) / (double)Tps:0} s two alongside, the first leaves at {(left - comesIn) / (double)Tps:0} s, the third alongside at {(third - comesIn) / (double)Tps:0} s");
+
+            // Saved with both alongside and loaded, it goes on the same.
+            var sea = new BoatTraffic(Harbour());
+            sea.Read(new BinaryReader(new MemoryStream(boats)), out int dropped);
+            Assert.That(dropped, Is.Zero);
+            var again = new SeaFreightFleet { Boats = BoatsOn(sea) };
+            again.Read(new BinaryReader(new MemoryStream(ships)));
+            Run(again, sea, saved, end, _ => OneShipABerth(again, sea));
+            CollectionAssert.AreEqual(Bytes(fleet), Bytes(again));
+            CollectionAssert.AreEqual(Bytes(traffic), Bytes(sea));
+        }
+
+        static byte[] Bytes(BoatTraffic traffic)
+        {
+            var m = new MemoryStream();
+            traffic.Write(new BinaryWriter(m));
+            return m.ToArray();
+        }
+
         [Test]
         public void TwoShipsDueTogetherKeepClearOfEachOtherOnTheWayIn()
         {
