@@ -71,7 +71,7 @@ namespace OpenSquare.Commands
                     }
                     else if (issuer == GovernanceSession.LocalPlayer)
                     {
-                        NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Info, Translations.T("Not your office's to do"),
+                        NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Info, new LocalText("Not your office's to do"),
                             Translations.T("Cheats, demos and the scenario's own events need the cheat turned on, or the host."), null, "politics");
                         SentCommands.Tell(Translations.T("Cheats, demos and the scenario's own events need the cheat turned on, or the host."));
                     }
@@ -160,7 +160,7 @@ namespace OpenSquare.Commands
                             ? GovernanceText.OutsideTerritory(permission)
                             : GovernanceText.Missing(permission));
                         NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Info,
-                            Translations.T("Not your office's to do"), why, null, "politics");
+                            new LocalText("Not your office's to do"), why, null, "politics");
                         SentCommands.Tell(why);   // by the pointer too (issue #632)
                     }
 

@@ -253,7 +253,7 @@ namespace OpenSquare.Commands
     /// low-voltage one for power, which is what buildings join). Each street is checked, priced and refused as
     /// <see cref="LayRoadUtilityCommand"/> does; all or nothing for one utility, so no cable is left going nowhere.
     /// </summary>
-    public sealed class ConnectToNetworkCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand
+    public sealed class ConnectToNetworkCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>How far from the point the street it fronts may be, metres.</summary>
         public const float FrontReach = 60f;
@@ -275,6 +275,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why a utility could not be joined, or null; the first one when several.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Laid > 0;
 
         public ConnectToNetworkCommand(float3 point, UtilityKind[] kinds) : this(point, kinds, GameSession.IsScenarioEditor)
         {

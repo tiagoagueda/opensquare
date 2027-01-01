@@ -14,7 +14,7 @@ namespace OpenSquare.Commands
     /// serves, its Count the charging bays), then its handler, electric share
     /// and fleet share.
     /// </summary>
-    public sealed class AddAirportYardCommand : ISimCommand, IGovernedCommand, IValidatedCommand
+    public sealed class AddAirportYardCommand : ISimCommand, IGovernedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         public readonly AddAirportPartCommand Part;
         public readonly int HandlerId;
@@ -23,6 +23,8 @@ namespace OpenSquare.Commands
 
         public int Added => Part?.Added ?? 0;
         public string Reason { get; private set; }
+
+        public bool DidSomething => Part?.Added > 0;
 
         public string Permission => Permissions.TransportFacilities;
 

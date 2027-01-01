@@ -19,7 +19,7 @@ namespace OpenSquare.Commands
     /// need, for the whole municipality (<see cref="PermissionsIn"/>). What was built is undone
     /// as one (<see cref="BlueprintUndo"/>, <see cref="UndoBlueprintCommand"/>).
     /// </summary>
-    public sealed class PasteBlueprintCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
+    public sealed class PasteBlueprintCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>The most roads, lines, facilities and service buildings one paste holds (as a copy).</summary>
         public const int MaxPieces = PlacedGroup.MaxPieces;
@@ -43,6 +43,8 @@ namespace OpenSquare.Commands
 
         /// <summary>What was refused and the first reason, translated; null when everything was built.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Built > 0;
 
         /// <summary>The parts that built something, in the order they applied, for the undo (never sent).</summary>
         public IReadOnlyList<ISimCommand> Done { get; private set; } = System.Array.Empty<ISimCommand>();

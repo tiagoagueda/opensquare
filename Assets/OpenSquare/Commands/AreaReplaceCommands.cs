@@ -27,7 +27,7 @@ namespace OpenSquare.Commands
     /// or one refused, stays as it is and <see cref="Reason"/> tells the first
     /// refusal. Undone within the undo minute (<see cref="NetworkEditUndo"/>).
     /// </summary>
-    public sealed class ReplaceRoadsCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand
+    public sealed class ReplaceRoadsCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         public readonly float3[] Points;
 
@@ -48,6 +48,8 @@ namespace OpenSquare.Commands
         public long CostCents { get; private set; }
 
         public string Reason { get; private set; }
+
+        public bool DidSomething => Changed > 0;
 
         /// <summary>What it rebuilt, road by road, for its undo (<see cref="NetworkEditUndo"/>).</summary>
         [Net.NotSent] public List<SectionEdit> Edits { get; private set; } = new List<SectionEdit>();
@@ -201,7 +203,7 @@ namespace OpenSquare.Commands
     /// bridge) the old one stays, counted in <see cref="Skipped"/> with the
     /// first <see cref="Reason"/>. One gone or changed meanwhile is left out.
     /// </summary>
-    public sealed class ReplacePlacedAssetsCommand : ISimCommand, IGovernedCommand, IPlacedCommand, IValidatedCommand
+    public sealed class ReplacePlacedAssetsCommand : ISimCommand, IGovernedCommand, IPlacedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>The placed assets, by <see cref="PlacedAsset.Id"/>.</summary>
         public readonly int[] Ids;
@@ -216,6 +218,8 @@ namespace OpenSquare.Commands
         public int Skipped { get; private set; }
 
         public string Reason { get; private set; }
+
+        public bool DidSomething => SwappedIds?.Length > 0;
 
         public ReplacePlacedAssetsCommand(int[] ids, string fromId, string toId)
         {

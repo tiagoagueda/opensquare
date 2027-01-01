@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Notifications;
 using OpenSquare.Presentation.Audio;
 
 namespace OpenSquare.Tests
@@ -14,6 +16,56 @@ namespace OpenSquare.Tests
         {
             public string Reason { get; private set; }
             public Build(string reason = null) => Reason = reason;
+        }
+
+        /// <summary>A command that says itself whether it did something, like the row of props.</summary>
+        sealed class Row : ICommandOutcome
+        {
+            public int Placed { get; private set; }
+            public string Reason { get; private set; }
+            public bool DidSomething => Placed > 0;
+            public Row(int placed, string reason = null) => (Placed, Reason) = (placed, reason);
+        }
+
+        [Test]
+        public void ACommandDoneInPartSoundsDone()
+        {
+            const string reason = "Not on a road.";
+            Assert.That(RefusalSoundRules.CommandSounds(new Row(3)), Is.True, "all of it");
+            Assert.That(RefusalSoundRules.CommandSounds(new Row(2, reason)), Is.True, "part of it");
+            Assert.That(RefusalSoundRules.CommandSounds(new Row(0, reason)), Is.False, "none of it");
+            Assert.That(RefusalSoundRules.CommandSounds(new Row(0)), Is.False, "nothing to do, and no reason");
+            Assert.That(CommandRefusalText.Of(new Row(2, reason)), Is.EqualTo(reason), "the text still shows");
+        }
+
+        [Test]
+        public void WhetherACommandDidSomethingIsNeverAField()
+        {
+            // The wire and the saves write fields only: the answer must add none.
+            string[] fields = typeof(Row).GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).Select(f => f.Name).ToArray();
+            Assert.That(fields, Has.None.Contains(nameof(ICommandOutcome.DidSomething)));
+            string commands = Path.Combine(Root(), "Assets", "OpenSquare", "Commands");
+            string[] stored = Directory.GetFiles(commands, "*.cs").Where(f => Regex.IsMatch(File.ReadAllText(f), @"bool DidSomething\s*(\{|;|=[^>])"))
+                .Select(Path.GetFileName).ToArray();
+            Assert.That(stored, Is.Empty, "DidSomething must be worked out (=>), not stored");
+        }
+
+        [Test]
+        public void TheNoticeOfAnOfficeRefusalIsNamedAlikeWhereItIsPostedAndSilenced()
+        {
+            string code = Path.Combine(Root(), "Assets", "OpenSquare");
+            const string name = "\"Not your office's to do\"";
+            Assert.That(Regex.Matches(File.ReadAllText(Path.Combine(code, "Commands", "ApplyCommandsSystem.cs")), Regex.Escape("new LocalText(" + name + ")")).Count, Is.EqualTo(2));
+            Assert.That(File.ReadAllText(Path.Combine(code, "UI", "Common", "UiSounds.cs")), Does.Contain("n.MessageId == " + name));
+        }
+
+        [Test]
+        public void AKeyIsANewPressUnlessTheButtonIsHeld()
+        {
+            Assert.That(RefusalSoundRules.NewPress(clicked: true, held: true, key: false), Is.True);
+            Assert.That(RefusalSoundRules.NewPress(clicked: false, held: false, key: true), Is.True, "Ctrl+Z again");
+            Assert.That(RefusalSoundRules.NewPress(clicked: false, held: true, key: true), Is.False, "moving the camera under a held brush");
+            Assert.That(RefusalSoundRules.NewPress(clicked: false, held: false, key: false), Is.False);
         }
 
         [Test]

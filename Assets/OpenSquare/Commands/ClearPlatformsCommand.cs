@@ -20,7 +20,7 @@ namespace OpenSquare.Commands
     /// its owner). What went is kept on the command (<see cref="Taken"/>), so <see cref="RestorePlatformsCommand"/> brings it
     /// back whole within the minute. Both are named by points, as those two commands name them.
     /// </summary>
-    public sealed class ClearPlatformsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand
+    public sealed class ClearPlatformsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>How near its point a platform or a piece of track must be, m: the points lie on them.</summary>
         const float Reach = 0.1f;
@@ -47,6 +47,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why something stayed (marked for translation), or null.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => PlatformsRemoved > 0;
 
         public ClearPlatformsCommand(float3[] platforms, float3[] tracks)
         {

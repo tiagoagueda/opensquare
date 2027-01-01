@@ -20,12 +20,18 @@ namespace OpenSquare.Presentation.Audio
         double m_Last = double.NegativeInfinity;
         int m_LastPress;
 
-        /// <summary>Whether an applied command plays its own sound: not when it says why it was refused.</summary>
-        public static bool CommandSounds(object command) => CommandRefusalText.Of(command) == null;
+        /// <summary>Whether an applied command plays its own sound: when it did something, if only in part.</summary>
+        public static bool CommandSounds(object command) => CommandRefusalText.DidSomething(command);
+
+        /// <summary>
+        /// Whether what the player just pressed is a new press. A key counts only while the mouse button is up:
+        /// moving the camera with the keys does not make a held brush a new click.
+        /// </summary>
+        public static bool NewPress(bool clicked, bool held, bool key) => clicked || (key && !held);
 
         /// <summary>
         /// Whether a refusal shown now plays the error sound. <paramref name="press"/>
-        /// names the last press of the mouse button: the same one as at the last
+        /// names the last press of the mouse button or a key: the same one as at the last
         /// sound is a held tool, another one is a new click, which is answered
         /// even when the text is the same.
         /// </summary>

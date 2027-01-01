@@ -52,6 +52,16 @@ namespace OpenSquare.Core.Notifications
     }
 
     /// <summary>
+    /// A command that may be done in part, or do nothing without a reason (#1931): it says so itself. Worked out from
+    /// its results, so never a field: nothing of it is saved or sent.
+    /// </summary>
+    public interface ICommandOutcome
+    {
+        /// <summary>Whether it changed anything, once applied: then it sounds done, even when it also says why part of it was refused.</summary>
+        bool DidSomething { get; }
+    }
+
+    /// <summary>
     /// Reads why a command was refused, after it applied. A command says so in
     /// a public string property it sets itself, named <c>Reason</c>,
     /// <c>Refusal</c> or <c>Error</c> (English, marked for translation, or
@@ -81,6 +91,9 @@ namespace OpenSquare.Core.Notifications
 
             return null;
         }
+
+        /// <summary>Whether an applied command did anything: as it says itself (<see cref="ICommandOutcome"/>), else when it has no reason why not.</summary>
+        public static bool DidSomething(object command) => command is ICommandOutcome outcome ? outcome.DidSomething : Of(command) == null;
 
         static PropertyInfo[] Find(Type type)
         {

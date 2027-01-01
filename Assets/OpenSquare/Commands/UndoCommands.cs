@@ -45,7 +45,7 @@ namespace OpenSquare.Commands
     /// for them back; a service building and zoning, which carry no stamp, by
     /// the proof noted as their sender built them (<see cref="UndoLedger"/>).
     /// </summary>
-    public sealed class UndoBuildCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand, IOwnedCommand
+    public sealed class UndoBuildCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand, IOwnedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>The most road points, zone cells and ids one undo carries.</summary>
         public const int MaxPoints = 1 << 16, MaxCells = 1 << 20, MaxIds = PlaceAssetsCommand.MaxCopies;
@@ -99,6 +99,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing (or not all) was undone, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Undone > 0;
 
         /// <summary>Who sent it: a service building or zoning is undone only by the player who built it (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;

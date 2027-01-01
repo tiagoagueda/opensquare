@@ -27,7 +27,7 @@ namespace OpenSquare.Commands
     /// state's. A stretch that has it already, or where it is refused, is
     /// left as it is; <see cref="Reason"/> tells the first refusal.
     /// </summary>
-    public sealed class SetPieceFeatureCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand
+    public sealed class SetPieceFeatureCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         public readonly float3[] Points;
         public readonly RoadSupplement Feature;
@@ -44,6 +44,8 @@ namespace OpenSquare.Commands
 
         public long CostCents { get; private set; }
         public string Reason { get; private set; }
+
+        public bool DidSomething => Changed > 0;
 
         /// <summary>What it rebuilt, stretch by stretch, for its undo (<see cref="NetworkEditUndo"/>).</summary>
         [Net.NotSent] public List<SectionEdit> Edits { get; private set; } = new List<SectionEdit>();
@@ -198,7 +200,7 @@ namespace OpenSquare.Commands
     /// is no road work, so it costs nothing. A stretch already so, or not a road, is left as it is;
     /// <see cref="Reason"/> tells the first refusal. Undone within the undo minute (<see cref="NetworkEditUndo"/>).
     /// </summary>
-    public sealed class SetLampChoiceCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand
+    public sealed class SetLampChoiceCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         public readonly float3[] Points;
         public readonly LampChoice Lamps;
@@ -213,6 +215,8 @@ namespace OpenSquare.Commands
         public int Changed { get; private set; }
 
         public string Reason { get; private set; }
+
+        public bool DidSomething => Changed > 0;
 
         /// <summary>What it rebuilt, stretch by stretch, for its undo (<see cref="NetworkEditUndo"/>).</summary>
         [Net.NotSent] public List<SectionEdit> Edits { get; private set; } = new List<SectionEdit>();

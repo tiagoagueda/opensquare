@@ -75,7 +75,7 @@ namespace OpenSquare.Commands
     /// (a stroke's <see cref="GeologyStroke.Before"/>). Scenario editor only,
     /// like <see cref="PaintGeologyCommand"/>.
     /// </summary>
-    public sealed class RestoreGeologyCommand : ISimCommand
+    public sealed class RestoreGeologyCommand : ISimCommand, Core.Notifications.ICommandOutcome
     {
         public readonly GeologyCell[] Cells;
 
@@ -84,6 +84,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Geology cells changed; -1 when refused.</summary>
         public int CellsChanged { get; private set; }
+
+        public bool DidSomething => CellsChanged > 0;
 
         /// <summary>It has been applied (whatever came of it).</summary>
         public bool Applied { get; private set; }

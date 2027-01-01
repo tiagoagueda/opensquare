@@ -51,7 +51,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Puts back the stops, stations, depots and car parks an area bulldoze took (undo kind 14), each as placing it by hand.</summary>
-    public sealed class RestoreAreaStopsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestoreAreaStopsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>Who sent it: only what they removed comes back (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -69,6 +69,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing (or not all) was put back, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Undone > 0;
 
         public RestoreAreaStopsCommand(ulong builtTick, string[] types, float3[] positions, float[] yaws, int[] levels, int[] mitigations)
         {
@@ -140,7 +142,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Puts back the walls an area bulldoze took (undo kind 15), each as building it by hand: a flat list of lines.</summary>
-    public sealed class RestoreAreaWallsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestoreAreaWallsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>Who sent it: only what they removed comes back (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -160,6 +162,8 @@ namespace OpenSquare.Commands
         public int Undone { get; private set; }
 
         public string Reason { get; private set; }
+
+        public bool DidSomething => Undone > 0;
 
         public RestoreAreaWallsCommand(ulong builtTick, int[] kinds, int[] types, int[] pointCounts, float[] tops, float[] foots, float[] bands, int[] highSideLeft, float2[] points)
         {
@@ -248,7 +252,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Puts back the canals an area bulldoze took (undo kind 16), each as digging it by hand: a flat list of lines.</summary>
-    public sealed class RestoreAreaCanalsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestoreAreaCanalsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>Who sent it: only what they removed comes back (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -267,6 +271,8 @@ namespace OpenSquare.Commands
         public int Undone { get; private set; }
 
         public string Reason { get; private set; }
+
+        public bool DidSomething => Undone > 0;
 
         public RestoreAreaCanalsCommand(ulong builtTick, int[] banks, int[] uses, int[] pointCounts, float2[] points, float[] widths, float[] depths)
         {

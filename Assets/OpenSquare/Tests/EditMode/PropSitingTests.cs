@@ -65,6 +65,7 @@ namespace OpenSquare.Tests
                 Assert.That(row.Skipped, Is.GreaterThan(0), "some points fell on the road");
                 Assert.That(row.Placed + row.Skipped, Is.EqualTo(points.Count));
                 Assert.That(row.Reason, Is.Not.Null.And.Not.Empty);
+                Assert.That(row.DidSomething, Is.True, "done in part: it sounds done (#1931)");
                 foreach (PlacedAsset p in placed)
                 {
                     Assert.That(math.abs(p.Position.y), Is.GreaterThan(3.5f), $"a tree stands on the carriageway at z {p.Position.y}");
@@ -90,6 +91,7 @@ namespace OpenSquare.Tests
                 var onRoad = new PlaceAssetsCommand("test.town/tree", new float2(50f, 0f), 0f);
                 onRoad.Apply(em, 1);
                 Assert.That(onRoad.Placed, Is.EqualTo(0));
+                Assert.That(onRoad.DidSomething, Is.False, "refused (#1931)");
                 Assert.That(onRoad.Reason, Is.Not.Null.And.Not.Empty);
                 Assert.That(PlacedAssets.All(em), Is.Empty);
 
@@ -97,6 +99,7 @@ namespace OpenSquare.Tests
                 onPavement.Apply(em, 2);
                 Assert.That(onPavement.Placed, Is.EqualTo(1), "street trees still work");
                 Assert.That(onPavement.Reason, Is.Null);
+                Assert.That(onPavement.DidSomething, Is.True);
             }
         }
 

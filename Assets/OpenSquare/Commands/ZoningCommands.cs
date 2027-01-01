@@ -534,7 +534,7 @@ namespace OpenSquare.Commands
     /// scenario editor, through politics in a game where the ruleset says.
     /// Zoning the change cleared does not come back.
     /// </summary>
-    public sealed class RestoreLandUsePlanCommand : ISimCommand, IProposalPayload, IIssuedCommand
+    public sealed class RestoreLandUsePlanCommand : ISimCommand, IProposalPayload, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -546,6 +546,8 @@ namespace OpenSquare.Commands
         public int CellsChanged { get; private set; }
         public bool Proposed { get; private set; }
         public string Reason { get; private set; }
+
+        public bool DidSomething => CellsChanged > 0;
         public bool Applied { get; private set; }
 
         public RestoreLandUsePlanCommand(IEnumerable<PlanCell> cells, PlanAuthority authority, bool inScenarioEditor)
@@ -699,7 +701,7 @@ namespace OpenSquare.Commands
     /// #707): it goes only where it could have grown, and from then on it is a
     /// grown building like any (<see cref="BuildingPlacement.PlaceChosen"/>).
     /// </summary>
-    public sealed class PlaceBuildingCommand : ISimCommand, IValidatedCommand, IIssuedCommand
+    public sealed class PlaceBuildingCommand : ISimCommand, IValidatedCommand, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>The longest asset id taken, characters.</summary>
         public const int MaxIdLength = 256;
@@ -716,6 +718,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing was started (translatable), or null.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Placed != Entity.Null;
 
         public PlaceBuildingCommand(float2 point, string assetId = null)
         {

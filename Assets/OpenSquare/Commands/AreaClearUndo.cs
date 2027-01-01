@@ -169,7 +169,7 @@ namespace OpenSquare.Commands
     /// Checked on the simulation's tick, as <see cref="UndoBuildCommand"/>;
     /// the real minute is the player's machine's to keep (<see cref="BuildUndo"/>).
     /// </summary>
-    public sealed class RestoreAreaPropsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestoreAreaPropsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>Who sent it: what they removed themselves comes back without paying for its lines again (#1688).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -189,6 +189,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing (or not all) was put back, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Undone > 0;
 
         public RestoreAreaPropsCommand(ulong builtTick, string[] assetIds, float2[] positions, float[] yaws)
         {

@@ -74,6 +74,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThinningWhereNoTreeStandsDoesNothingAndSaysNothing()
+        {
+            using var world = new World("thin nothing");
+            var thin = new ThinPlacedTreesCommand(new float2(14f, 8f), 20f, 50f, 1);
+            thin.Apply(world.EntityManager, 0);
+            Assert.That(Core.Notifications.CommandRefusalText.Of(thin), Is.Null);
+            Assert.That(thin.DidSomething, Is.False, "no sound of its own (#1931)");
+        }
+
+        [Test]
         public void ARadiusOrShareOutOfBoundsIsRefused()
         {
             var thin = new ThinPlacedTreesCommand(float2.zero, 20f, 300f, 1);
