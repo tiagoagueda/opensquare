@@ -435,10 +435,12 @@ namespace OpenSquare.Presentation.Audio
             float2 forward = new float2(math.sin(yaw), math.cos(yaw));
             float totalWeight = 0f;
             int n = math.max(2, GridSize);
-            for (int i = 0; i < n; i++)
+            for (int a = 0; a < n; a++)
             {
-                for (int j = 0; j < n; j++)
+                for (int b = 0; b < n; b++)
                 {
+                    // From the middle outwards: sources that judge a few places a pass take those first (#1932).
+                    int i = AmbienceRules.MiddleFirst(a, n), j = AmbienceRules.MiddleFirst(b, n);
                     float2 local = new float2(i, j) / (n - 1) * 2f - 1f; // -1..1 across, back to front
                     float weight = math.exp(-2f * math.lengthsq(local));
                     float2 xz = focus.xz + (right * local.x + forward * local.y) * radius;
