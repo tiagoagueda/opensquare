@@ -114,17 +114,30 @@ to become a month:
   an hour of play, 1, 7, 30 or 90). Loading and unloading take that many times less, so
   a bay handles as many tonnes in a calendar day at every pace. At a day an hour nothing
   changes.
+- **Where a road leaves the map nobody queues** (#2119). The docks there are those of every
+  firm beyond the map, so each vehicle takes its own loading or unloading and waits for no
+  other. What limits the trade over a road is the road. Ports, airports and freight yards
+  keep their gates and docks, and the queue at them.
 - **Some loads are drawn, the others reckoned.** An hour of play at a month an hour has 30
   days' loads, which no street carries in an hour. So one van or lorry in 30 is drawn and
   stands for the others (docs/design/TRAFFIC.md, "A vehicle stands for several"). One that is
   not drawn takes its turn at the same bays, keeps to the same delivery windows and bans, and
   is on the way as long as its own route takes at the speeds of today
-  (`TrafficEconomy.Reckoned.cs`). Goods and money know no difference.
+  (`TrafficEconomy.Reckoned.cs`). Goods and money know no difference. Vans and lorries to and
+  from a port or an airport go the same way, at its gates and truck docks too; an export is
+  handed in for the ship or the plane when it is unloaded there, drawn or not.
 - **Firms order the days on the way ahead**, as by rail. The carrier tells them as the
   goods leave (`IDeliveryDays`): loading, the wait for a delivery window, the drive, the queue
   at the buyer's bay as it is then, and unloading, of the slowest load, in whole calendar
   days. Goods that wait for a haulier's lorry say so when it sets off. At a day an hour it is
   0 and firms order as ever.
+- **Lorries on trains** (rolling roads and car shuttles) share places: one takes as many
+  real lorries as there are days in an hour of play, so a line carries as many tonnes
+  in a calendar day at every pace ([TRANSIT.md](TRANSIT.md), "Rolling roads"). Their days on the
+  way are the train's: the wait, the ride and the drives.
+
+- **The firm's card** has a small lorry and the days beside each good it buys whose orders take a
+  day or more; how far ahead it orders is on mouse-over (`FirmFacts.OrdersAhead`).
 
 `RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
 a quarter an hour. `RoadDeliveryDaysBenchmarks` writes the figures.
@@ -359,12 +372,28 @@ thousand tonne-km (world price 120: the outside road rate of 0.12 a tonne-km).
   the leg between a road link and the firm) goes to the local haulier that
   quotes least, handling plus its price per tonne-km over the route, at no
   more than the outside rate, and whose vans and lorries can be at the
-  seller's door within 12 hours; at the same price, the one there first.
+  seller's door within 12 hours; at the same price, the one there first by
+  the straight line. Only for that one are routes searched; when it cannot
+  be there in time by the roads the next is tried, three at most
+  (`EconomyWorld.HauliersTried`), and then the job goes outside.
   The shipment is split into vehicle loads as the traffic splits it
   (`Deliveries.Split`), and each load goes on the vehicle free soonest that
   takes it (the smallest on a tie): out from the depot to the pickup,
-  loaded to the delivery (30 minutes of loading plus the trip), and back to
-  the depot, at 40 km/h over the straight distance times 1.3.
+  loaded to the delivery, and back to the depot. It is away for the real
+  seconds of that trip, counted once in calendar time at every pace (issues
+  #1694 and #1949): the three drives by its own routes at the speeds of
+  today, and at both bays what is left of the queue when it gets there and its
+  loading or unloading (`IRoadTimes`, which the traffic's carrier answers,
+  `TrafficEconomy.Hauls.cs`); where a road leaves the map there is no queue
+  ("The days on the way" above). So jams, detours and full bays cost a haulier
+  time. The queue is the one of when it is booked; delivery windows and the
+  other loads of the same job are not counted. Where no road leads there, as
+  with a carrier without roads, it is 30 minutes of loading and 40 km/h over
+  the straight distance times 1.3. On empty streets the
+  drives come to about the same as that line; the bays are what differs. A
+  job of 1 km out, 3 km loaded and back between two yards is 23 minutes for
+  a van with 1 t, 54 for a rigid lorry with 6 t and 132 for an articulated
+  one with 20 t, where the line says 43 for each (`HaulierTimesTests`).
 - **Delays.** The goods leave when the last vehicle is at the door (in the
   economy's hour in which it arrives before the half hour); until then the
   shipment waits, sold and counted as on its way. A busy or distant fleet
@@ -1669,7 +1698,10 @@ firm id, so every machine lists it alike. The economy panel shows the first
 eight, each with a "Go to" button and the help in its tooltip. A works with
 workers but under a day's stock of a good it makes things from is short of that
 good (the supplier's help: a maker of it, and roads, rail, a port or an airport
-between them). The map mode "Firms that need help" (`firms-in-need`, `EconomyLenses.cs`
+between them). When at least a day's use of it is on the way and its orders take two
+days or more (`Firm.DeliveryDays`, `EconomyWorld.SlowDeliveryDays`), it has a supplier, and
+the help is a quicker one (`FirmHelp.SlowDeliveries`): a maker nearer by, quicker roads or
+railways, or more bays. The map mode "Firms that need help" (`firms-in-need`, `EconomyLenses.cs`
 and `UI/Hud/EconomyLensOverlay.cs`) colours the ground within 150 m of each firm
 by how many needs stand there; its legend names the three worst firms where the
 camera looks, each with what is short and what would help. It is built at most

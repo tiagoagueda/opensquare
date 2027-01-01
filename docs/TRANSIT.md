@@ -4663,7 +4663,11 @@ haulier's vehicles are at the seller's door, so a busy fleet delays it:
   door off the lane. A haulier still books one of its vans for the job.
 - **Bays** come from what a firm does and its floor area: producers a dock
   per 2 000 m² (at least one), shops a yard per 2 500 m² (smaller shops unload
-  at the kerb), offices and services the kerb. External links have 8 docks.
+  at the kerb), offices and services the kerb. Where a road leaves the
+  map every vehicle has a dock at once (#2119): they are those of all the firms
+  beyond the map, so nobody queues there and the road is what limits the trade.
+  Freight yards, ports and airports have their own gates; one whose number is
+  not known has 8 docks (`TrafficFreightCarrier.LinkDocks`).
 - **Handling time**: a few minutes to pull in and do the paperwork (3 for a
   van, 6 for a rigid lorry, 10 for an articulated one), then the goods at the
   bay's rate: about 100 kg a minute by hand trolley at the kerb, 400 with a
@@ -5297,7 +5301,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   Its card has all the goods and how many trains it is drawn for. How many is set
   when it is loaded empty and is saved with the train, so a change of pace leaves a loaded
   one as it is. Trains of old yards do the same, and one given another locomotive or
-  wagon still stands for as many while it has their goods. Rolling roads and ships do not.
+  wagon still stands for as many while it has their goods. Ships do not; a rolling road's
+  places each take several lorries instead (see "Rolling roads").
 - **Lorries that stand for several** (issue #1694): where the calendar runs faster
   than the traffic, a lorry between a yard and a firm is drawn for up to as many
   real ones (`TrafficFreightCarrier.Pace`; 720 at a month an hour) and carries what
@@ -5306,8 +5311,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   other in calendar time (`Deliveries.HandlingSeconds` with the pace), so a gate
   handles the same tonnes a calendar day at every pace. The goods one buyer has more of the
   same off one train share its lorries and arrive with them (`TrafficEconomy.Supply.cs`,
-  saved in `freight.supply`). Lorries to a port or to an airport stand for themselves;
-  straight by road some are drawn for the others (docs/ECONOMY.md, "The days on the way").
+  saved in `freight.supply`). Of the lorries straight by road and of those to and from a
+  port or an airport some are drawn for the others (docs/ECONOMY.md, "The days on the way").
   Trains load first come first served up to what they carry (960 t for the
   container train, the wagons' payload for a yard's own); what does not fit is split
   and the rest waits for the next train (the shipment arrives in one more
@@ -7843,6 +7848,33 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   booked there and drives from the gate to the firm. Each load counts once in its
   shipment. When the line goes, lorries on it are left behind and their loads
   still delivered.
+- **Lorries that share a place** (issue #1694). Where the calendar runs faster than
+  the trains, one drawn train comes for the many real ones of those days, so one place
+  on it takes as many real lorries as there are days in an hour of play
+  (`TrafficFreightCarrier.RoadPace`: 7, 30 or 90; at a day an hour each has its own, as
+  ever). A lorry looks for one booked before it with the same good from the same sender to
+  the same receiver, of the same kind (`CarShuttleJourneys.PlaceToShare`), still driving to
+  the terminal or queueing there, and asks for a place of its own only when there is none
+  (`CarShuttles.QuoteWith`). Full lanes do not stop it, and only the lorries ahead of
+  that place are ahead of it; one whose drive to the terminal is longer than the wait for the
+  train does not join. It still weighs the train against the road as one real lorry. Places,
+  booths and lanes count drawn lorries. Each real lorry's load stays apart
+  (`ShuttleJourney.Loads`) and is delivered once, at its own turn: the lorries of a place
+  are loaded and unloaded one after another at the firm's bays, side by side where it
+  has several, and beyond the map all at once, as straight by road
+  (`CarShuttleJourneys.HandledAfter`). So the first does not wait for the last.
+- **On the streets** the drawn lorry stands for those it has when it sets off: one
+  on its way to the terminal, all of them on the way from it. Those that join one
+  that has set off are added to the lorries not drawn (`RoadSampling`), which the next one
+  drawn stands for.
+- **On the cards** the terminal's queue and trains count drawn lorries; the real ones and
+  the tonnes in all of them are on mouse-over where there are more
+  (`RollingRoadFacts.DrawnFor`, `CarShuttleJourneys.Real`). A lorry's own card and the placards
+  for dangerous goods have the load of the one drawn (`ShuttleJourney.OwnKg`).
+- **Days on the way**: the quote's time and the bays' is what the buyer orders ahead
+  for ([ECONOMY.md](ECONOMY.md), "The days on the way").
+- **Left behind**, a lorry's loads are delivered at once at a day an hour. At a faster
+  pace they take as long as the whole way would by road, since there may be up to 90 lorries of them.
 - **Money**: the railway keeps the fare. It only weighs in the choice
   (`rolling_road.fare`, #1581), so no line and no budget gets it. The city pays the
   ramp's, the waiting area's and the gate's upkeep and staff.
@@ -7856,7 +7888,7 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   (`BusService.TurnedAtRamp`, #2069), so the lorries drive straight onto the
   wagons and the train leaves forwards. The strip beside the track is the
   lorries' way to it; lorries are not drawn driving over it.
-- **Saves**: in the car shuttles' section and the trains' own, both unchanged.
+- **Saves**: in the car shuttles' section and the trains' own.
 
 ## Car shuttles
 
@@ -7910,6 +7942,10 @@ the terminal, arriving after the drive there, and pays the fare (EUR 30 a
 car, 150 a coach, 120 a lorry, people included) to the line
 (`BusService.ChargeFare`, the line's operator's terms). Since #1197's
 terminals its trip reports back when it arrives (below), not at once.
+
+Lorries share places as on a rolling road where the calendar is fast
+(issue #1694, "Rolling roads" above): the same sender and the same receiver.
+Each real lorry pays its fare. Cars and coaches do not share.
 
 **Saves and multiplayer.** The queues, the vehicles on each train's carriers
 and the totals are saved (`transport.car_shuttles`, [SAVES.md](SAVES.md));

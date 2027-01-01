@@ -251,6 +251,14 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheRealLorriesAreSaidOnlyWhereOneIsDrawnForSeveral()
+        {
+            Assert.That(RollingRoadFacts.DrawnFor(3, 3, 60_000), Is.Null);
+            Assert.That(RollingRoadFacts.DrawnFor(0, 0, 0), Is.Null);
+            Assert.That(RollingRoadFacts.DrawnFor(3, 42, 840_000), Is.EqualTo("Drawn for 42 lorries with 840 t of goods"));
+        }
+
+        [Test]
         public void TheCardSaysHowFullEachTrainIs()
         {
             var run = new ShuttleRun { BoundFor = 1, Lorries = new[] { 1, 1, 0 }, Cars = new int[3], Coaches = new int[3] };

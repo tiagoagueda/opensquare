@@ -392,12 +392,23 @@ were. A load that is not drawn (`FreightStats.Reckoned`):
 - takes its loading bay when it is sent, as a drawn one does, and waits for the delivery window;
 - is on the way for the seconds of its own route (`TrafficSim.RouteSeconds`, the search
   `AddTrip` makes, without the tolls and access-only seconds that only weigh on the choice);
-- takes its unloading bay when it gets there, in order of arrival with those drawn;
+- takes its unloading bay when it gets there, in order of arrival with those drawn (where a
+  road leaves the map there is room for all, drawn or not, #2119);
 - goes by the plain estimate where there is no road, as every load does.
 
-The goods map shows it as a line from seller to buyer, since no vehicle shows its way. Lorries
-of a freight yard are all drawn and stand for the full loads aboard. Those to a port
-or an airport are all drawn too, each for itself.
+The goods map shows it as a line from seller to buyer, since no vehicle shows its way. Those
+to and from a port or an airport go the same way: one that is not drawn carries what it hands
+in for a ship or a plane (`ReckonedLoad.Goods`) and hands it in when it is unloaded. Lorries
+of a freight yard are all drawn and stand for the full loads aboard.
+
+A lorry bound for a rolling road or a car shuttle is always drawn. Where several share its
+place on the train ([TRANSIT.md](../TRANSIT.md), "Rolling roads") it stands for those it has as it
+sets off: one to the terminal, all of them from it. Those that join after it set off go into the sum
+of their kind, for their own way to the terminal.
+
+**On its card** (`VehicleInspector`) a van or lorry has its own load. For how many it is drawn
+is on mouse-over (`VehicleFacts.Real`, `DrawnFor`). A freight yard's lorry has the goods
+of them all; its placards for dangerous goods say what one real lorry carries, as all do.
 
 ### Lorry bans (issue #167)
 

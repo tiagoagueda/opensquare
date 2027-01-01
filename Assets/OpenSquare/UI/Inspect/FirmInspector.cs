@@ -294,10 +294,10 @@ namespace OpenSquare.UI
                     GoodDef good = goods[g];
                     long days = FirmFacts.StockTenthsOfDays(f.Stock[g], f.SoldYesterday[g]);
                     // TRANSLATORS: A row in a panel in the firm inspector, beside the package icon. {0} is the t; {1} is the quantity; {2} is an amount of money
-                    view.Row(IconKind.Package, Translations.T("{0}: {1} in stock, sold at {2}", Translations.T(good.Name), Quantity(f.Stock[g], good), DisplayUnits.Money(f.Price[g] / 100.0)),
+                    OnTheWay(economy, f, g, view.Row(IconKind.Package, Translations.T("{0}: {1} in stock, sold at {2}", Translations.T(good.Name), Quantity(f.Stock[g], good), DisplayUnits.Money(f.Price[g] / 100.0)),
                         // TRANSLATORS: A row in a panel in the firm inspector, beside the package icon. {0} is the quantity; {1} is the quantity; {2} is the days text
                         Translations.T("Sold yesterday: {0}; on order: {1}; {2}", Quantity(f.SoldYesterday[g], good), Quantity(f.InTransit[g], good), DaysText(days)),
-                        FirmFacts.StockTone(days));
+                        FirmFacts.StockTone(days)));
                 }
 
                 return;
@@ -339,11 +339,25 @@ namespace OpenSquare.UI
 
                 long days = FirmFacts.StockTenthsOfDays(f.Stock[r.Good], daily);
                 // TRANSLATORS: A row in a panel in the firm inspector, beside the package icon. {0} is the t; {1} is the quantity; {2} is the days text
-                view.Row(IconKind.Package, Translations.T("{0}: {1} in stock, {2}", Translations.T(good.Name), Quantity(f.Stock[r.Good], good), DaysText(days)),
+                OnTheWay(economy, f, r.Good, view.Row(IconKind.Package, Translations.T("{0}: {1} in stock, {2}", Translations.T(good.Name), Quantity(f.Stock[r.Good], good), DaysText(days)),
                     // TRANSLATORS: A row in a panel in the firm inspector, beside the package icon. {0} is the quantity; {1} is the quantity
                     Translations.T("Uses {0} a day; on order: {1}", Quantity(daily, good), Quantity(f.InTransit[r.Good], good)),
-                    FirmFacts.StockTone(days));
+                    FirmFacts.StockTone(days)));
             }
+        }
+
+        /// <summary>A small lorry and the days an order of a good is on the way (#1694), at the end of its row; nothing where it comes within the day.</summary>
+        static void OnTheWay(EconomyWorld economy, Firm f, int good, VisualElement row)
+        {
+            int days = f.DeliveryDays[good];
+            if (days <= 0) return;
+            string tip = FirmFacts.OrdersAhead(days, economy.Tuning.MostDeliveryDays);
+            var lorry = new Icon(IconKind.Freight) { tooltip = tip };
+            // TRANSLATORS: How long a firm's orders of a good take to come, beside a picture of a lorry. {0} is the count
+            Label text = Ui.Raw(Translations.N(days, "{0} day", "{0} days"), "os-tiny", "os-dim");
+            text.tooltip = tip;
+            row.Add(lorry.Classes("os-icon-spaced"));
+            row.Add(text);
         }
 
         // ---- Suppliers and customers ----

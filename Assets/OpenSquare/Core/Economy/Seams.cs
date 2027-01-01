@@ -303,6 +303,24 @@ namespace OpenSquare.Core.Economy
         int DaysOnTheWay(long shipment);
     }
 
+    /// <summary>
+    /// Optional, beside <see cref="IFreightCarrier"/> (issues #1694 and #1949): what a trip by road takes a real vehicle as the roads
+    /// and the bays are now, for how long a haulier's is away. A carrier without roads does not say: the straight line and a fixed
+    /// time to load are used then.
+    /// </summary>
+    public interface IRoadTimes
+    {
+        /// <summary>Seconds a vehicle drives from one place to another at the speeds of today, or -1 when no road takes it there.</summary>
+        int DriveSeconds(MapPoint from, MapPoint to, Transport.DeliveryVehicle vehicle);
+
+        /// <summary>
+        /// Seconds a vehicle that is there <paramref name="inSeconds"/> from now spends at the seller's bay, or at the buyer's
+        /// (<paramref name="unloading"/>): what is left of the queue of now, and its own loading or unloading.
+        /// Where a road leaves the map there is no queue.
+        /// </summary>
+        int BaySeconds(in Shipment shipment, Transport.DeliveryLoad load, bool unloading, long inSeconds);
+    }
+
     /// <summary>Travel times over the networks, from traffic and pathfinding.</summary>
     public interface ITravelTimes
     {
