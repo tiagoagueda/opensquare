@@ -44,7 +44,7 @@ namespace OpenSquare.UI
                 Entity terminal = FreightQueries.TerminalByKey(em, next);
                 bool inTown = terminal != Entity.Null;
                 // TRANSLATORS: On the card of a railway yard, on mouse-over of the wagons that wait there for a train. {0} is how many; {1} is the name of the goods terminal they go to.
-                string text = inTown ? Translations.N(wagons, "{0} wagon for {1}", "{0} wagons for {1}", wagons, FreightQueries.NameOf(em.GetComponentData<FreightTerminal>(terminal)))
+                string text = inTown ? Translations.N(wagons, "{0} wagon for {1}", "{0} wagons for {1}", FreightQueries.NameOf(em.GetComponentData<FreightTerminal>(terminal)))
                     // TRANSLATORS: On the card of a railway yard, on mouse-over of the wagons that wait there for a train out of the map. {0} is how many.
                     : Translations.N(wagons, "{0} wagon for beyond the map", "{0} wagons for beyond the map");
                 row.Add(Shown(null, inTown ? IconKind.Freight : IconKind.Export, text, false));

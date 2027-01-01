@@ -17,8 +17,8 @@ namespace OpenSquare.UI
             text.Append(Translations.T("Calendar {0} times as fast as the traffic · those on the road stand for {1} vans and lorries", carrier.Pace, carrier.LorriesStoodFor));
             foreach (FreightRoute r in carrier.Rail.Routes)
             {
-                // TRANSLATORS: Console output of transit freight, a line for each freight train service. {0} is its number; {1} is how many trains it has; {2} is how many calendar days goods need from the order to the yard.
-                text.Append('\n').Append(Translations.N(r.Trains, "Service {0}: {1} train · days from the order to the yard: {2}", "Service {0}: {1} trains · days from the order to the yard: {2}", r.Line, r.Trains, DeliveryTimes.RailDays(r, r.Yard, carrier.Pace)));
+                // TRANSLATORS: Console output of transit freight, a line for each freight train service. {0} is how many trains it has; {1} is its number; {2} is how many calendar days goods need from the order to the yard.
+                text.Append('\n').Append(Translations.N(r.Trains, "Service {1}: {0} train · days from the order to the yard: {2}", "Service {1}: {0} trains · days from the order to the yard: {2}", r.Line, DeliveryTimes.RailDays(r, r.Yard, carrier.Pace)));
             }
 
             return text.ToString();
