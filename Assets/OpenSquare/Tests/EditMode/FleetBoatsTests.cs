@@ -298,6 +298,36 @@ namespace OpenSquare.Tests
             CollectionAssert.AreEqual(Bytes(traffic), Bytes(sea));
         }
 
+        /// <summary>#2132: a game from before ships had places, two services' first ships alongside and a third at anchor.</summary>
+        [Test]
+        public void ShipsOfAnOlderGameGetABerthEach()
+        {
+            var timed = new SeaFreightFleet();
+            SeaService[] services = { Service(1, berths: 2), Service(2, berths: 2), Service(3, berths: 2), Service(4, berths: 2) };
+            timed.SetServices(services, 0);
+            ulong alongside = ShipOf(timed, services[0].Line).UntilTick + (ulong)(services[0].VoyageSeconds + 60) * Tps;
+            timed.Advance(alongside);
+            Assume.That(timed.Berthed(services[0].Port.Key), Is.EqualTo(2));
+            byte[] save = ToLayout1(Bytes(timed), ships: 4, services: 4);
+
+            SeaFreightFleet Load()
+            {
+                var f = new SeaFreightFleet();
+                f.Read(new BinaryReader(new MemoryStream(save)));
+                return f;
+            }
+
+            SeaFreightFleet loaded = Load();
+            Assert.That(loaded.Ships.Select(c => (c.Phase, c.Slot)), Is.EqualTo(new[] { (ShipPhase.Berthed, 0), (ShipPhase.Berthed, 1), (ShipPhase.AtAnchor, 0), (ShipPhase.AtAnchor, 1) }));
+            CollectionAssert.AreEqual(Bytes(loaded), Bytes(Load()));
+
+            var traffic = new BoatTraffic(Harbour());
+            loaded.Boats = BoatsOn(traffic);
+            loaded.Advance(alongside);
+            List<Vector2> moored = loaded.Ships.Where(c => c.Phase == ShipPhase.Berthed).Select(c => traffic.Get(c.BoatId).Position).ToList();
+            Assert.That(Vector2.Distance(moored[0], moored[1]), Is.EqualTo(SeaFreightBoats.BerthGapMetres).Within(1f));
+        }
+
         static byte[] Bytes(BoatTraffic traffic)
         {
             var m = new MemoryStream();
@@ -375,13 +405,13 @@ namespace OpenSquare.Tests
             return m.ToArray();
         }
 
-        /// <summary>A layout 2 save as layout 1 wrote it: the version byte, and no boat or place per ship (one service).</summary>
-        static byte[] ToLayout1(byte[] v2, int ships)
+        /// <summary>A layout 2 save as layout 1 wrote it: the version byte, and no boat or place per ship.</summary>
+        static byte[] ToLayout1(byte[] v2, int ships, int services = 1)
         {
             const int header = 1 + 4 + 8 + 8 + 4 + 8 + 4;
             const int service = 4 + 4 + 4 + 4 + 8 + 4 + 4 + 4 + 4 + 4 + 4 + 4 + 4 + 4 + 4 + 4;
             const int ship = 4 + 4 + 1 + 8 + 8;
-            int shipsAt = header + 4 + service + 4;
+            int shipsAt = header + 4 + service * services + 4;
             var list = new List<byte>(v2);
             for (int k = ships - 1; k >= 0; k--) list.RemoveRange(shipsAt + k * (ship + 8) + ship, 8);
             list[0] = 1;

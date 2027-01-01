@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using NUnit.Framework;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Shipping;
+using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 
 namespace OpenSquare.Tests
@@ -117,6 +119,62 @@ namespace OpenSquare.Tests
             Assert.That(bows.Distinct().Count(), Is.EqualTo(1));
             // By its own course alone it turned round as it left.
             Assert.That(new BerthCourse(new[] { place.At, other }, true, place, L, B, Water).Bow, Is.Not.EqualTo(new BerthCourse(new[] { sea, deck }, false, place, L, B, Water).Bow));
+        }
+
+        static bool Cut(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+        {
+            float Turn(Vector2 u, Vector2 v) => u.X * v.Y - u.Y * v.X;
+            return Turn(b - a, c - a) * Turn(b - a, d - a) < 0f && Turn(d - c, a - c) * Turn(d - c, b - c) < 0f;
+        }
+
+        static bool Cross(IReadOnlyList<Vector2> a, IReadOnlyList<Vector2> b) =>
+            Enumerable.Range(1, a.Count - 1).Any(i => Enumerable.Range(1, b.Count - 1).Any(j => Cut(a[i - 1], a[i], b[j - 1], b[j])));
+
+        static List<Vector2> Way(BerthCourse course) => Enumerable.Range(0, (int)(course.Reach / 4f)).Select(i =>
+        {
+            course.At(i * 4f, out Vector2 at, out _);
+            return at;
+        }).ToList();
+
+        /// <summary>The berths are drawn in the order the fleet has them, from wherever on the sea the ships come.</summary>
+        [Test]
+        public void TheBerthsAreInTheFleetsOrder([ValueSource(nameof(Yaws))] float yaw, [Values(-80f, -45f, 0f, 20f, 80f)] float from, [Values(2, 4)] int count)
+        {
+            Vector2 sea = Facing(yaw + from) * 3_000f;
+            var fleet = new SeaFreightBoats(new BoatTraffic(), _ => sea);
+            var service = new SeaService { Line = 1, Link = new MapPoint((int)sea.X, (int)sea.Y), Port = CargoPort.At(new MapPoint(0, 0), count) };
+            List<PortBerth> quay = Quay(default, yaw, count * 3);
+            for (int slot = 1; slot < count; slot++)
+            {
+                float simulated = Vector2.Dot(fleet.BerthAt(service, slot) - fleet.BerthAt(service, slot - 1), Right(yaw));
+                float drawn = Vector2.Dot(Place(quay, slot, count).At - Place(quay, slot - 1, count).At, Right(yaw));
+                Assert.That(Math.Abs(simulated), Is.GreaterThan(1f));
+                Assert.That(Math.Sign(drawn), Is.EqualTo(Math.Sign(simulated)));
+            }
+        }
+
+        /// <summary>One ship leaves and one comes in to another berth: they do not cross, unless the fleet's own courses do (to a berth beyond the one being left).</summary>
+        [TestCase(2, 1, 0, -45f)]
+        [TestCase(2, 1, 0, 0f)]
+        [TestCase(2, 1, 0, 45f)]
+        [TestCase(2, 0, 1, -45f)]
+        [TestCase(2, 0, 1, -20f)]
+        [TestCase(2, 0, 1, 0f)]
+        [TestCase(2, 0, 1, 20f)]
+        [TestCase(3, 2, 0, -45f)]
+        [TestCase(3, 2, 1, 0f)]
+        [TestCase(3, 1, 0, 45f)]
+        public void OneLeavingAndOneComingDoNotCross(int count, int leaves, int comes, float from)
+        {
+            bool Water(Vector2 p) => p.Y > 0f;
+            Vector2 sea = Facing(from) * 3_000f, deck = new Vector2(0f, -19f), inward = Vector2.Normalize(deck - sea);
+            Vector2 Berth(int slot) => deck + new Vector2(inward.Y, -inward.X) * (SeaFreightBoats.BerthGapMetres * slot);
+            List<PortBerth> quay = Quay(default, 0f, count * 3);
+            Vector2[] path = comes == 0 ? new[] { sea, deck } : new[] { sea, deck, Berth(comes) };
+            var goes = new BerthCourse(new[] { Berth(leaves), sea }, true, Place(quay, leaves, count, Water), L, B, Water, inward);
+            var arrives = new BerthCourse(path, false, Place(quay, comes, count, Water), L, B, Water, inward);
+            Assert.That((goes.Ashore, arrives.Ashore), Is.EqualTo((0, 0)));
+            Assert.That(Cross(Way(goes), Way(arrives)), Is.False);
         }
 
         static PortFacility Facility(int id, float x, float z, float yaw, float width, float depth, PortKind kind = PortKind.Quay)

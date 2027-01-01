@@ -6563,7 +6563,7 @@ go by container ship, in the same shipment model as the freight trains
   shipment arrives after the sea estimate, as before.
 - **Saved** in `freight.sea` (version 4, after `transport.runs`): the
   services, each ship's phase and when it began and ends, its boat and its
-  berth or place at anchor (#955), the totals, the goods (waiting, aboard, unloaded, on lorries to a port), the pace its times are at and the seconds its boats need in the map. A save without it
+  berth or place at anchor (#955), the totals, the goods (waiting, aboard, unloaded, on lorries to a port), the pace its times are at and the seconds its boats need in the map. Two ships that come out of an older save with one berth get one each. A save without it
   starts the ships from the next sea shipment.
 
 `transit freight` adds the cargo ships' line: services, ships at sea,
@@ -6573,7 +6573,8 @@ and on, tonnes waiting, waits at anchor.
 **Alongside** (issue #2127, `Core/Shipping/BerthCourse.cs`): a ship lies
 parallel to the quay on its water side, its hull 1.5 m off the front edge,
 the middle of it at its berth (`ShipPlace`; the port's berths share the
-quay's length evenly). Its course as a boat still ends at the middle of the
+quay's length evenly, in the order the fleet has them, the first at the right
+end seen from the land). Its course as a boat still ends at the middle of the
 quay, so its times, goods and dues are what they were; over the last lengths
 of it the ship is drawn on another way instead: it turns on the water until
 it is parallel to the quay and goes sideways to its place, as with tugs, and
@@ -6581,6 +6582,9 @@ the same backwards when it leaves. The way is the first of these whose hull
 touches neither the quay, another berth's place nor land: a curve; a straight
 way on which tugs turn it; out of a basin too narrow to turn in, stern first
 until there is room. Where none is clear it takes the one that is most so.
+At a quay of several berths the straight way comes first, so that one ship
+leaving and one coming in do not cross, unless they come in nearly along
+the quay.
 At a quay shorter than the ship it lies up to 12 m further out where its ends
 would touch the shore. The decks of other quays and piers are
 no water for it (`PortWaters`); a ship at another quay close by is not looked
