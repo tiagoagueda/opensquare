@@ -74,9 +74,11 @@ namespace OpenSquare.Tests
                 Depot = (Yard, YardAt), Buses = 1, Powered = true, Outside = (CoachLinks.EdgeKey(number), EdgeAt), OutsideKm = RailFreight.OutsideKm,
             };
             line.Stops.Add((Yard, YardAt));
-            services.Rebuild(new TrafficSim(network), new[] { line }, 0);
+            var sim = new TrafficSim(network);
+            services.Rebuild(sim, new[] { line }, 0);
             var ways = new List<Route>();
-            Assert.That(services.TryFreightWay(number, ways), Is.True, "the track joins the yard and the edge");
+            Pathfinder finder = null;
+            Assert.That(services.TryFreightWay(CargoWays.Finder(sim, ref finder), number, ways), Is.True, "the track joins the yard and the edge");
             return ways;
         }
 

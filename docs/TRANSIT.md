@@ -5225,7 +5225,8 @@ drawn along the ways they take, as bands on the ground
   than the traffic one van or lorry is drawn for many (at a month an hour, for
   thirty), and carries only its own goods. The others have no vehicle to follow: the
   view looks for the way each takes between its two ends, as its time on the way was
-  reckoned (`CargoWays.Of`), and keeps it until the roads change. In a loaded game
+  reckoned (`CargoWays.Of`), and keeps it until the roads change (`LorryWays`). Until
+  it is found their goods have a dashed line. In a loaded game
   those to and from ports and airports that were under way no longer know where they
   set off: they count in the tonnes, without a band.
 - **Trains** follow their service's track between the yard and the map edge
@@ -5246,9 +5247,13 @@ drawn along the ways they take, as bands on the ground
 - **At the pointer** a label names the carrier and tonnes of the band or line under
   it. Nothing is written on the map otherwise.
 
-The view reads the simulation and changes nothing. A new map's lorries are read
-100 a frame, new ways of lorries that are not drawn are looked for during 1.5 ms of a
-frame at most (always at least one), and the mesh is made again, 150 bands a frame, only when a band
+The view reads the simulation and changes nothing. It has a pathfinder of its own
+(`CargoWays.Finder`): a search fills the cells of the one that is asked, and one
+player has the lens up while another has not (#2131). A new map's lorries are read
+100 a frame, and new ways of lorries that are not drawn are looked for during 1.5 ms
+of a frame at most (always at least one). A lorry there is no time for is passed
+over: the trains are read and the bands made without it, and the same map is read
+again until every way is found. The mesh is made again, 150 bands a frame, only when a band
 appears, goes or changes width by a quarter of a metre, or the roads, the ground
 or the camera's height step change. With the map mode off it costs nothing.
 Not yet: which way the goods go along a band.

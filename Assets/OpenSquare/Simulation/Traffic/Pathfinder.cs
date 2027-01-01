@@ -97,6 +97,9 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>The searching vehicle's class, for turns and lanes closed to some (<see cref="Turn.ClosedTo"/>, <see cref="Lane.ClosedTo"/>).</summary>
         VehicleClasses m_Class;
 
+        /// <summary>The network it searches.</summary>
+        public TrafficNetwork Network => m_Network;
+
         public Pathfinder(TrafficNetwork network)
         {
             m_Network = network;
@@ -510,9 +513,13 @@ namespace OpenSquare.Simulation.Traffic
 
         // Lorries, buses and coaches keep to the road class's lower limit for them (#563, as movement does).
         float LaneSpeed(Lane lane, float speed, TravelMode mode, bool heavy) =>
+            LaneSpeed(lane, speed, mode, heavy, Congestion != null && FeelsCongestion(mode) ? Congestion.CostShareOf(lane.Id) : 1f);
+
+        // At a given share of its free speed: crossed cells count congestion in steps (LaneArcs).
+        float LaneSpeed(Lane lane, float speed, TravelMode mode, bool heavy, float share) =>
             math.max(0.1f, math.min(heavy && lane.HeavySpeedLimit > 0f ? math.min(speed, lane.HeavySpeedLimit) : speed,
                     m_Network.WetLanes > 0 ? m_Network.SpeedLimitOf(lane.Id, mode) : lane.SpeedLimit)
-                * (Congestion != null && FeelsCongestion(mode) ? Congestion.CostShareOf(lane.Id) : 1f)
+                * share
                 / (mode == TravelMode.Bike ? BikeRules.MixedTrafficFactor(lane.Kind == LaneKind.Bike, lane.SpeedLimit) : 1f)
                 / ClassFactor(lane));
 

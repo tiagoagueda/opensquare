@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Simulation.Traffic;
@@ -242,6 +243,146 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(crossed, Is.GreaterThan(pairs.Count / 2), "most trips crossed cells in one step");
+        }
+
+        /// <summary>A share of each lane's free speed in the same step every time, but another share each time it is called.</summary>
+        static void Jitter(LaneCongestion congestion, int[] steps, Benchmark.Seeded random)
+        {
+            for (int l = 0; l < steps.Length; l++)
+            {
+                if (steps[l] > 0) congestion.SetShare(l, Pathfinder.CongestionSteps[steps[l]] * (0.96f + random.Range(81) * 0.001f));
+            }
+        }
+
+        /// <summary>The congestion step of every lane of a busy town: half of the lanes flow freely.</summary>
+        static int[] BusySteps(TrafficNetwork network, Benchmark.Seeded random)
+        {
+            var steps = new int[network.Lanes.Count];
+            for (int l = 0; l < steps.Length; l++) steps[l] = random.Range(2) == 0 ? 0 : 1 + random.Range(Pathfinder.CongestionSteps.Count - 2);
+            return steps;
+        }
+
+        /// <summary>
+        /// #2131: cells are filled when a search first crosses them, which a joiner does later than the others. The cost of a cell
+        /// is the same to the last bit at whatever share within its lanes' steps it was filled.
+        /// </summary>
+        [Test]
+        public void ACellCostsTheSameWheneverItIsFilled()
+        {
+            TrafficNetwork network = Town();
+            var congestion = new LaneCongestion(network.Lanes.Count);
+            var random = new Benchmark.Seeded(2131);
+            int[] steps = BusySteps(network, random);
+            Pathfinder early = Layered(network);
+            early.Congestion = congestion;
+            List<(int, int)> pairs = Pairs(network, 80, 2131);
+            Jitter(congestion, steps, random);
+            foreach ((int a, int b) in pairs) Find(early, network, a, b);
+
+            Jitter(congestion, steps, random);
+            Pathfinder late = Layered(network);
+            late.Congestion = congestion;
+            int crossed = 0;
+            foreach ((int a, int b) in pairs)
+            {
+                Route expected = Find(late, network, a, b), found = Find(early, network, a, b);
+                Assert.That(found != null, Is.EqualTo(expected != null), $"{a} to {b}");
+                if (expected == null) continue;
+                crossed += late.LastUsedHierarchy ? 1 : 0;
+                Assert.That(found.Seconds, Is.EqualTo(expected.Seconds), $"{a} to {b} costs the same on both");
+                Assert.That(Ways(found), Is.EqualTo(Ways(expected)), $"{a} to {b}");
+            }
+
+            Assert.That(crossed, Is.GreaterThan(pairs.Count / 2), "most trips crossed cells in one step");
+        }
+
+        static List<int> Ways(Route route)
+        {
+            var ways = new List<int>();
+            foreach (RouteStep step in route.Steps) ways.Add(step.Traversable);
+            return ways;
+        }
+
+        /// <summary>Pairs as far apart as the layer wants them in the game.</summary>
+        static List<(int, int)> LongPairs(TrafficNetwork network, int count, ulong seed)
+        {
+            List<(int, int)> pairs = Pairs(network, count * 20, seed);
+            pairs.RemoveAll(p => Unity.Mathematics.math.distance(network.Lanes[p.Item1].Path.Start, network.Lanes[p.Item2].Path.Start) < 3200f);
+            Assert.That(pairs.Count, Is.GreaterThanOrEqualTo(count));
+            return pairs;
+        }
+
+        /// <summary>Traffic of a town large enough for the layer as the game has it, its state saved after each round; with a goods lens up, that looks for ways between the steps.</summary>
+        static List<byte[]> Run(TrafficNetwork network, bool lens)
+        {
+            var sim = new TrafficSim(network);
+            var random = new Benchmark.Seeded(99);
+            int[] steps = BusySteps(network, random);
+            List<(int, int)> trips = LongPairs(network, 90, 5), looks = LongPairs(network, 90, 6);
+            Pathfinder own = null;
+            var states = new List<byte[]>();
+            ulong tick = 1;
+            int crossed = 0;
+            for (int round = 0; round < 6; round++)
+            {
+                Jitter(sim.Congestion, steps, random);
+                if (lens)
+                {
+                    int settled = sim.Pathfinder.LastSettled;
+                    for (int i = round * 15; i < (round + 1) * 15; i++)
+                    {
+                        Pathfinder finder = CargoWays.Finder(sim, ref own);
+                        Assert.That(finder, Is.Not.SameAs(sim.Pathfinder));
+                        Find(finder, network, looks[i].Item1, looks[i].Item2);
+                        crossed += finder.LastUsedHierarchy ? 1 : 0;
+                    }
+
+                    Assert.That(sim.Pathfinder.LastSettled, Is.EqualTo(settled), "the traffic's pathfinder was not asked");
+                    Jitter(sim.Congestion, steps, random);
+                }
+                else
+                {
+                    Jitter(sim.Congestion, steps, random);
+                }
+
+                for (int i = round * 15; i < (round + 1) * 15; i++)
+                {
+                    (int a, int b) = trips[i];
+                    sim.AddTrip(TravelMode.Car, a, network.Lanes[a].Length * 0.5f, b, network.Lanes[b].Length * 0.5f, tick);
+                    crossed += sim.Pathfinder.LastUsedHierarchy ? 1 : 0;
+                }
+
+                for (int i = 0; i < 10; i++) sim.Step(tick++);
+                using var stream = new MemoryStream();
+                using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) sim.WriteState(w);
+                states.Add(stream.ToArray());
+            }
+
+            Assert.That(crossed, Is.GreaterThan(60), "trips crossed cells in one step");
+            return states;
+        }
+
+        /// <summary>#2131: one player has the goods lens up and another has not: their traffic stays the same, byte by byte.</summary>
+        [Test]
+        public void AViewsSearchesLeaveTheTrafficAsItIs()
+        {
+            var options = new GridNetwork.Options { Columns = 42, Rows = 42, FourWayControl = IntersectionControl.Signal };
+            List<byte[]> without = Run(GridNetwork.Build(options), false), with = Run(GridNetwork.Build(options), true);
+            for (int i = 0; i < without.Count; i++) Assert.That(with[i], Is.EqualTo(without[i]), $"round {i}");
+        }
+
+        [Test]
+        public void AViewsFinderKeepsToTheTrafficItIsAskedAbout()
+        {
+            Pathfinder own = null;
+            var sim = new TrafficSim(GridNetwork.Build());
+            sim.SetWeather(0.7f, 1f);
+            Pathfinder first = CargoWays.Finder(sim, ref own);
+            Assert.That(first.Congestion, Is.SameAs(sim.Congestion));
+            Assert.That(first.WeatherSpeedFactor, Is.EqualTo(0.7f));
+            Assert.That(CargoWays.Finder(sim, ref own), Is.SameAs(first), "kept while the roads are the same");
+            var rebuilt = new TrafficSim(GridNetwork.Build());
+            Assert.That(CargoWays.Finder(rebuilt, ref own).Network, Is.SameAs(rebuilt.Network));
         }
 
         [Test]

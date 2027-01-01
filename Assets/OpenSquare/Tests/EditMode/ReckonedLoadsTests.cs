@@ -360,10 +360,11 @@ namespace OpenSquare.Tests
         List<CargoStretch> Bands(TrafficFreightCarrier carrier, IEnumerable<CargoLorry> lorries)
         {
             var bands = new CargoBands();
+            Pathfinder finder = null;
             foreach (CargoLorry l in lorries.Where(l => !l.Drawn))
             {
                 Assert.That(l.From.HasValue, Is.True);
-                Route way = CargoWays.Of(m_Sim, carrier.LocatorOn(m_Network), l.From.Value, l.To, TrafficFreightCarrier.ProfileOf(l), TrafficFreightCarrier.MaxAccessMetres);
+                Route way = CargoWays.Of(CargoWays.Finder(m_Sim, ref finder), carrier.LocatorOn(m_Network), l.From.Value, l.To, TrafficFreightCarrier.ProfileOf(l), TrafficFreightCarrier.MaxAccessMetres);
                 Assert.That(way, Is.Not.Null, "its way is known: no dashed line");
                 Assert.That(CargoWays.Add(bands, m_Network, way, TransportMode.Road, l.MassKg, lane => lane, (lane, _, metres) => metres / m_Network.PathOf(lane).Length), Is.True);
             }

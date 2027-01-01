@@ -540,6 +540,7 @@
     <Compile Include="$(OsDir)Simulation\Traffic\TrafficSim*.cs" />
     <Compile Include="$(OsDir)Simulation\Traffic\TrafficAgent.cs" />
     <Compile Include="$(OsDir)Simulation\Traffic\CargoWays.cs" />
+    <Compile Include="$(OsDir)Simulation\Traffic\LorryWays.cs" />
     <Compile Include="$(OsDir)Simulation\Transport\BusService*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresets.cs" />
     <!-- Package verification builds a package's presets as the game does, in ossign too (#1681). -->
