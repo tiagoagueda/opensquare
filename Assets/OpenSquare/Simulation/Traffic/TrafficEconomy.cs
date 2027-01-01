@@ -99,8 +99,12 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Furthest a firm may be from the road it ships from, in metres.</summary>
         public const float MaxAccessMetres = 2000f;
 
-        /// <summary>Docks at an external link (a border crossing, a port gate): many, with forklifts.</summary>
+        /// <summary>Docks at the gate of a port, an airport or a railway whose own number is not known (<see cref="YardGatesAt"/>): many, with forklifts. A road link has no queue (<see cref="IsRoadLink"/>).</summary>
         public const int LinkDocks = 8;
+
+        // The docks where a road leaves the map (#2119): those of every firm beyond it, so nobody waits for another there. What
+        // limits the trade is the road.
+        static readonly BaySchedule s_BeyondTheMap = BaySchedule.Open(BayKind.Dock);
 
         /// <summary>Furthest a kerbside delivery walks its goods from a loading zone, in metres.</summary>
         public const float LoadingZoneMetres = 80f;
@@ -1250,6 +1254,9 @@ namespace OpenSquare.Simulation.Traffic
         static long SiteOf(int firm, int link, MapPoint at) =>
             firm >= 0 ? firm : link >= 0 ? -1 - link : long.MinValue + ((long)at.X << 24) + at.Z;
 
+        /// <summary>Whether a site (<see cref="SiteOf"/>) is a road's end at the edge of the map, not a railway's, a port's or an airport's.</summary>
+        static bool IsRoadLink(long site) => site < 0 && site >= -RoadExternalConnections.RailIdBase;
+
         /// <summary>
         /// A lorry at a freight yard's gate (#208): the link's goods handled there
         /// at the yard's own gates, as many at once as it has (<see cref="FreightRoute.LorryGates"/>),
@@ -1279,6 +1286,11 @@ namespace OpenSquare.Simulation.Traffic
 
         BaySchedule BaysAt(long site)
         {
+            if (IsRoadLink(site))
+            {
+                return s_BeyondTheMap;
+            }
+
             if (m_Bays.TryGetValue(site, out BaySchedule bays))
             {
                 return bays;
@@ -1659,6 +1671,13 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             ReadBays(r, m_Bays);
+            // Saves from before #2119 have a queue where a road leaves the map. Lorries that had their turn in it keep it: their trips
+            // and arrivals are saved with its times.
+            foreach (long site in new List<long>(m_Bays.Keys))
+            {
+                if (IsRoadLink(site)) m_Bays.Remove(site);
+            }
+
             m_AdoptZones = r.ReadBoolean();
             if (m_AdoptZones)
             {

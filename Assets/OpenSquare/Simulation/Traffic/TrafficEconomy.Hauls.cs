@@ -41,9 +41,8 @@ namespace OpenSquare.Simulation.Traffic
             int firm = unloading ? shipment.ToFirm : shipment.FromFirm;
             BayKind kind = BayKindOf(firm, shipment.LinkId);
             double seconds = Deliveries.HandlingSeconds(load, CargoOf(shipment.Good), kind);
-            // At the kerb nobody queues. A bay nobody has used yet is free. Nor does the queue at the map edge count: those docks stand
-            // for all the places beyond the map, and no haulier waits there behind the lorries for every other one.
-            if (firm >= 0 && kind != BayKind.Kerbside && m_Bays.TryGetValue(firm, out BaySchedule bays))
+            // At the kerb nobody queues, nor beyond the map (BaysAt). A bay nobody has used yet is free.
+            if (kind != BayKind.Kerbside && m_Bays.TryGetValue(SiteOf(firm, shipment.LinkId, unloading ? shipment.To : shipment.From), out BaySchedule bays))
             {
                 ulong free = bays.FreeAt(0), now = m_Tick();
                 for (int i = 1; i < bays.Bays; i++) free = math.min(free, bays.FreeAt(i));

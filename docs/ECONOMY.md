@@ -114,6 +114,10 @@ to become a month:
   an hour of play, 1, 7, 30 or 90). Loading and unloading take that many times less, so
   a bay handles as many tonnes in a calendar day at every pace. At a day an hour nothing
   changes.
+- **Where a road leaves the map nobody queues** (#2119). The docks there are those of every
+  firm beyond the map, so each vehicle takes its own loading or unloading and waits for no
+  other. What limits the trade over a road is the road. Ports, airports and freight yards
+  keep their gates and docks, and the queue at them.
 - **Some loads are drawn, the others reckoned.** An hour of play at a month an hour has 30
   days' loads, which no street carries in an hour. So one van or lorry in 30 is drawn and
   stands for the others (docs/design/TRAFFIC.md, "A vehicle stands for several"). One that is
@@ -378,14 +382,14 @@ thousand tonne-km (world price 120: the outside road rate of 0.12 a tonne-km).
   loaded to the delivery, and back to the depot. It is away for the real
   seconds of that trip, counted once in calendar time at every pace (issues
   #1694 and #1949): the three drives by its own routes at the speeds of
-  today, and at both bays its loading or unloading, at a firm's after what is
-  left of the queue when it gets there (`IRoadTimes`, which the traffic's carrier
-  answers, `TrafficEconomy.Hauls.cs`). At the edge of the map the queue is left
-  out: the docks there stand for every place beyond the map. So jams,
-  detours and full bays cost a haulier time. The queue is the one of when it
-  is booked; delivery windows and the other loads of the same job are not
-  counted. Where no road leads there, as with a carrier without roads, it is 30 minutes of loading
-  and 40 km/h over the straight distance times 1.3. On empty streets the
+  today, and at both bays what is left of the queue when it gets there and its
+  loading or unloading (`IRoadTimes`, which the traffic's carrier answers,
+  `TrafficEconomy.Hauls.cs`); where a road leaves the map there is no queue
+  ("The days on the way" above). So jams, detours and full bays cost a haulier
+  time. The queue is the one of when it is booked; delivery windows and the
+  other loads of the same job are not counted. Where no road leads there, as
+  with a carrier without roads, it is 30 minutes of loading and 40 km/h over
+  the straight distance times 1.3. On empty streets the
   drives come to about the same as that line; the bays are what differs. A
   job of 1 km out, 3 km loaded and back between two yards is 23 minutes for
   a van with 1 t, 54 for a rigid lorry with 6 t and 132 for an articulated

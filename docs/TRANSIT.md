@@ -4663,7 +4663,11 @@ haulier's vehicles are at the seller's door, so a busy fleet delays it:
   door off the lane. A haulier still books one of its vans for the job.
 - **Bays** come from what a firm does and its floor area: producers a dock
   per 2 000 m² (at least one), shops a yard per 2 500 m² (smaller shops unload
-  at the kerb), offices and services the kerb. External links have 8 docks.
+  at the kerb), offices and services the kerb. Where a road leaves the
+  map every vehicle has a dock at once (#2119): they are those of all the firms
+  beyond the map, so nobody queues there and the road is what limits the trade.
+  Freight yards, ports and airports have their own gates; one whose number is
+  not known has 8 docks (`TrafficFreightCarrier.LinkDocks`).
 - **Handling time**: a few minutes to pull in and do the paperwork (3 for a
   van, 6 for a rigid lorry, 10 for an articulated one), then the goods at the
   bay's rate: about 100 kg a minute by hand trolley at the kerb, 400 with a

@@ -221,6 +221,84 @@ namespace OpenSquare.Tests
             Assert.That(carrier.Stats.BayWaitSeconds, Is.GreaterThan(0));
         }
 
+        // ------------------------------------------------------------ where a road leaves the map (#2119)
+
+        const int RoadLink = 3, SeaLink = RoadExternalConnections.SeaIdBase + 3;
+
+        /// <summary>A lorry from a link at the west to a firm of its own, or from that firm to the link.</summary>
+        static Shipment AtLink(int link, int id, bool import, long kg = 20_000)
+        {
+            Shipment s = import ? Road(id, kg, West, East, -1, 100 + id) : Road(id, kg, East, West, 100 + id, -1);
+            s.LinkId = link;
+            return s;
+        }
+
+        [Test]
+        public void NobodyQueuesWhereARoadLeavesTheMap([Values(Day, Month)] int pace, [Values(false, true)] bool import)
+        {
+            TrafficFreightCarrier carrier = Carrier(pace);
+            for (int i = 1; i <= 29; i++) carrier.Dispatch(AtLink(RoadLink, i, import));
+            Dictionary<long, ulong> at = Run(carrier, 29);
+            Assert.That(carrier.Stats.BayWaitSeconds, Is.Zero, "each its own loading or unloading, and nothing else");
+            Assert.That(carrier.Stats.Handled[(int)BayKind.Dock], Is.EqualTo(29), "counted as at a dock");
+            if (pace == Month) Assert.That(at.Values.Distinct().Count(), Is.EqualTo(1), "they leave together, take the same way and are done together");
+        }
+
+        [Test]
+        public void AtAPortTheyStillQueue([Values(Day, Month)] int pace)
+        {
+            TrafficFreightCarrier carrier = Carrier(pace);
+            for (int i = 1; i <= TrafficFreightCarrier.LinkDocks; i++) carrier.Dispatch(AtLink(SeaLink, i, true));
+            Assert.That(carrier.Stats.BayWaitSeconds, Is.Zero);
+            carrier.Dispatch(AtLink(SeaLink, 9, true));
+            Assert.That(carrier.Stats.BayWaitSeconds, Is.GreaterThan(0));
+        }
+
+        /// <summary>The bytes with every one of a value's replaced; how many there were.</summary>
+        static int Swap(byte[] data, byte[] from, byte[] to)
+        {
+            int n = 0;
+            for (int i = 0; i + from.Length <= data.Length; i++)
+            {
+                if (!data.Skip(i).Take(from.Length).SequenceEqual(from)) continue;
+                to.CopyTo(data, i);
+                n++;
+            }
+
+            return n;
+        }
+
+        [Test]
+        public void LorriesOfAnOlderSaveThatWaitAtTheEdgeGoOn([Values(Day, Month)] int pace)
+        {
+            // An older save had eight docks there, as a port still has: a port's, with its number made the road's.
+            TrafficFreightCarrier carrier = Carrier(pace);
+            const int Lorries = 24;
+            for (int i = 1; i <= Lorries; i++) carrier.Dispatch(AtLink(SeaLink, i, true));
+            Assert.That(carrier.Stats.BayWaitSeconds, Is.GreaterThan(0), "most wait for a dock");
+            for (int i = 0; i < 5 * Second; i++) m_Sim.Step(++m_Tick);
+            byte[] saved = Save(carrier, m_Sim);
+            ulong tick = m_Tick;
+            Dictionary<long, ulong> before = Run(carrier, Lorries);
+            Assert.That(Swap(saved, System.BitConverter.GetBytes(-1L - SeaLink), System.BitConverter.GetBytes(-1L - RoadLink)), Is.EqualTo(1), "the docks");
+            Assert.That(Swap(saved, System.BitConverter.GetBytes(SeaLink), System.BitConverter.GetBytes(RoadLink)), Is.EqualTo(Lorries), "the lorries");
+
+            m_Tick = tick;
+            var r = new BinaryReader(new MemoryStream(saved));
+            TrafficSim back = TrafficSim.ReadState(r, m_Network);
+            TrafficFreightCarrier loaded = Carrier(pace, back);
+            loaded.ReadState(r, back);
+            loaded.ReadSupply(r);
+            Assert.That(r.BaseStream.Position, Is.EqualTo(r.BaseStream.Length));
+            Assert.That(saved.Length - Save(loaded, back).Length, Is.EqualTo(8 + 4 + 4 + 8 * TrafficFreightCarrier.LinkDocks), "the docks are gone, the rest is there");
+            double waited = loaded.Stats.BayWaitSeconds;
+            loaded.Dispatch(AtLink(RoadLink, 1_000, true));
+            Assert.That(loaded.Stats.BayWaitSeconds, Is.EqualTo(waited), "a new one does not wait behind them");
+            Dictionary<long, ulong> after = Run(loaded, Lorries + 1);
+            if (pace == Month) Assert.That(after.Where(d => d.Key != 1_000), Is.EquivalentTo(before), "each leaves at its turn of then");
+            Assert.That(after.Keys, Is.SupersetOf(before.Keys));
+        }
+
         [Test]
         public void LorriesThatAreNotDrawnKeepToTheDeliveryWindow()
         {

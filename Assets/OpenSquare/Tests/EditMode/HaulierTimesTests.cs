@@ -90,8 +90,8 @@ namespace OpenSquare.Tests
             Shipment In(long id) => new Shipment { Id = id, FromFirm = -1, ToFirm = 2, LinkId = 3, MassKg = 20_000, From = Seller, To = Buyer, Mode = TransportMode.Road };
             Shipment Out(long id) => new Shipment { Id = id, FromFirm = 1, ToFirm = -1, LinkId = 3, MassKg = 20_000, From = Seller, To = Buyer, Mode = TransportMode.Road };
             double own = Deliveries.HandlingSeconds(load, CargoClass.General, BayKind.Dock);
-            for (int i = 1; i <= 5 * TrafficFreightCarrier.LinkDocks; i++) carrier.Dispatch(In(i));
-            Assert.That(carrier.Stats.BayWaitSeconds, Is.GreaterThan(0), "the docks there are full");
+            for (int i = 1; i <= 40; i++) carrier.Dispatch(In(i));
+            Assert.That(carrier.Stats.BayWaitSeconds, Is.Zero, "there is no queue there (#2119)");
             Assert.That(carrier.BaySeconds(In(1_000), load, false, 0), Is.EqualTo(own).Within(1), "loading there");
             Assert.That(carrier.BaySeconds(Out(1_001), load, true, 0), Is.EqualTo(own).Within(1), "and unloading");
         }

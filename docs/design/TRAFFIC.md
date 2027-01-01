@@ -392,7 +392,8 @@ were. A load that is not drawn (`FreightStats.Reckoned`):
 - takes its loading bay when it is sent, as a drawn one does, and waits for the delivery window;
 - is on the way for the seconds of its own route (`TrafficSim.RouteSeconds`, the search
   `AddTrip` makes, without the tolls and access-only seconds that only weigh on the choice);
-- takes its unloading bay when it gets there, in order of arrival with those drawn;
+- takes its unloading bay when it gets there, in order of arrival with those drawn (where a
+  road leaves the map there is room for all, drawn or not, #2119);
 - goes by the plain estimate where there is no road, as every load does.
 
 The goods map shows it as a line from seller to buyer, since no vehicle shows its way. Those
