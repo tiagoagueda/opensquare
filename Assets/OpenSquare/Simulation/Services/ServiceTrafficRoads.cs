@@ -108,12 +108,12 @@ namespace OpenSquare.Simulation.Services
             m_Ended.Add((agent.Id, at.HasValue ? new float2(at.Value.x, at.Value.z) : new float2(v.FromX, v.FromZ)));
         }
 
-        /// <summary>Where an agent is, or null when that is not known (never let onto the road, or forgotten).</summary>
+        /// <summary>Where an agent is, or null when that is not known (forgotten). One waiting to go on after a jam is where it was taken off.</summary>
         static (float x, float z)? PlaceOf(TrafficSim sim, int agent)
         {
             if (sim == null || agent < 0 || agent >= sim.Agents.Count) return null;
             TrafficAgent a = sim.Agents[agent];
-            if (a == null || !a.Spawned || a.Route == null) return null;
+            if (a?.Route == null || a.Route.Steps.Count == 0) return null;
             sim.GetPose(a, out float3 p, out _);
             return math.isfinite(p.x) && math.isfinite(p.z) ? (p.x, p.z) : ((float, float)?)null;
         }

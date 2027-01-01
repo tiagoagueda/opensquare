@@ -398,12 +398,18 @@ namespace OpenSquare.Tests
             d.Update(100 * Second, roads);
             Assert.That(log.Lines, Has.Member($"{100 * Second} failed {lost} Expired"));
 
-            // A way opens: the call goes out by itself, with nothing else happening.
+            // A way opens: the calls go out by themselves, with nothing else happening, an emergency's sooner.
             c.ExpiresAfterTicks = 0;
             long later = d.Call(c, 101 * Second);
+            c.Emergency = true;
+            long urgent = d.Call(c, 101 * Second);
             Run(d, 101 * Second, 110 * Second, roads);
             ferry = true;
             Run(d, 111 * Second, 140 * Second, roads);
+            Assert.That(d.Job(urgent).Status, Is.EqualTo(ServiceJobStatus.EnRoute));
+            Assert.That(d.Job(later).Status, Is.EqualTo(ServiceJobStatus.Waiting), "asked for less often");
+            d.SetBuildings(new[] { Depot(r, 1, 0, 0), Depot(r, 3, 100, 0) }, r);
+            Run(d, 141 * Second, (101 + ServiceDispatcher.OrdinaryRetrySeconds) * Second, roads);
             Assert.That(d.Job(later).Status, Is.EqualTo(ServiceJobStatus.EnRoute));
             Assert.That(d.Stats.Estimated, Is.Zero);
         }
@@ -465,7 +471,7 @@ namespace OpenSquare.Tests
             var loaded = new ServiceDispatcher();
             loaded.Read(new BinaryReader(stream));
             Assert.That(stream.Position, Is.EqualTo(stream.Length));
-            Assert.That(loaded.Job(blocked).RetryTick, Is.EqualTo(ServiceDispatcher.RetrySeconds * Second));
+            Assert.That(loaded.Job(blocked).RetryTick, Is.EqualTo(ServiceDispatcher.OrdinaryRetrySeconds * Second));
             loaded.SetBuildings(new[] { Depot(r, 1, 0, 0) }, r);
             loaded.Update(5, roads);
             Assert.That(roads.Drives[roads.Drives.Count - 1], Is.EqualTo((400f, 1000f)));

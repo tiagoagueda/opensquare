@@ -54,7 +54,7 @@ namespace OpenSquare.Core.Services
         public const int PatrolSeconds = 45;
 
         /// <summary>Seconds a planned patrol may wait for a car before it is dropped.</summary>
-        public const int PatrolPatienceSeconds = 30;
+        public const int PatrolPatienceSeconds = 45;
 
         /// <summary>Patrols are planned this often, seconds of the movement clock.</summary>
         public const int PatrolRoundSeconds = 30;
@@ -370,16 +370,19 @@ namespace OpenSquare.Core.Services
         /// presence, cells of the crime layer; spots of one round at least
         /// <see cref="PoliceRules.PatrolSpacing"/> apart), or, with no crime
         /// there, a point of its area drawn from the seed. No patrols while
-        /// incidents wait for a car. Returns the patrols called.
+        /// incidents wait for a car; one no road leads to (issue #1867) holds nobody back,
+        /// and a spot like it is passed over while its call waits. Returns the patrols called.
         /// </summary>
         public int PlanPatrols(ServiceDispatcher dispatcher, IReadOnlyList<ServicePoint> buildings, NumberLayer crime, long round, ulong tick)
         {
+            var chosen = new List<(float x, float z)>();
             foreach (ServiceJob j in dispatcher.Jobs)
             {
-                if (j.Status == ServiceJobStatus.Waiting && j.Call.Category == PoliceRules.Category) return 0;
+                if (j.Status != ServiceJobStatus.Waiting || j.Call.Category != PoliceRules.Category) continue;
+                if (j.RetryTick == 0) return 0;
+                chosen.Add((j.Call.X, j.Call.Z));
             }
 
-            var chosen = new List<(float x, float z)>();
             var sorted = new List<ServicePoint>(buildings ?? Array.Empty<ServicePoint>());
             sorted.Sort((a, b) => a.Id.CompareTo(b.Id));
             int called = 0;

@@ -34,9 +34,9 @@ namespace OpenSquare.Tests
             return set.GetOrCreateMetres(PoliceRules.CrimeLayer, NumberLayerKind.Saved, 32f, 0f, 0f, 100f);
         }
 
-        static void Run(ServiceDispatcher d, ulong from, ulong to)
+        static void Run(ServiceDispatcher d, ulong from, ulong to, IServiceRoads roads = null)
         {
-            for (ulong t = from; t <= to; t++) d.Update(t, null);
+            for (ulong t = from; t <= to; t++) d.Update(t, roads);
         }
 
         [Test]
@@ -208,6 +208,39 @@ namespace OpenSquare.Tests
                 float dx = j.Call.X - 1000f, dz = j.Call.Z - 1000f;
                 Assert.That(dx * dx + dz * dz, Is.LessThanOrEqualTo(1501f * 1501f), "a beat within its range");
             }
+        }
+
+        /// <summary>No road leads east of x = 1400.</summary>
+        sealed class CutOffEast : IServiceRoads
+        {
+            int m_Agents;
+
+            public int Drive(ServiceVehicles vehicles, bool emergency, float fromX, float fromZ, float toX, float toZ, ulong tick) =>
+                toX > 1400f ? ServiceDispatcher.NoRoute : m_Agents++;
+        }
+
+        [Test]
+        public void AStreetNoRoadLeadsToHoldsNoPatrolBack()
+        {
+            ServiceRegistry r = Registry(cars: 2);
+            var d = new ServiceDispatcher();
+            var police = new PoliceDepartment { Seed = 5 };
+            police.Attach(d);
+            ServicePoint station = Station(r, 1, 1000f, 1000f);
+            d.SetBuildings(new[] { station }, r);
+            NumberLayer crime = CrimeLayer(out _);
+            crime.Splat(1500f, 1000f, 60f, 90f, NumberFalloff.Flat, NumberCombine.Replace);
+            crime.Splat(1000f, 1600f, 60f, 40f, NumberFalloff.Flat, NumberCombine.Replace);
+            var roads = new CutOffEast();
+            ulong round = (ulong)PoliceRules.PatrolRoundSeconds * Second;
+            d.Update(0, roads);
+            Assert.That(police.PlanPatrols(d, new[] { station }, crime, 1, 0), Is.EqualTo(1));
+            Run(d, 1, round, roads);
+            Assert.That(d.VehiclesOut, Is.Zero, "the worst spot is over the water");
+            Assert.That(police.PlanPatrols(d, new[] { station }, crime, 2, round), Is.EqualTo(1));
+            Run(d, round + 1, round + 2, roads);
+            Assert.That(d.VehiclesOut, Is.EqualTo(1));
+            Assert.That(d.Vehicle(1).ToZ, Is.EqualTo(1600f).Within(40f), "the next worst");
         }
 
         [TestCase(1, 3600)]

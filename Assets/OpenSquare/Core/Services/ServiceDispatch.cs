@@ -325,6 +325,9 @@ namespace OpenSquare.Core.Services
         /// <summary>A call no free vehicle has a way to is tried again after this long, seconds.</summary>
         public const int RetrySeconds = 30;
 
+        /// <summary>The same for a call that is no emergency, so a district cut off from the roads costs few searches.</summary>
+        public const int OrdinaryRetrySeconds = 300;
+
         /// <summary>Times on one leg a vehicle goes on from where traffic lost it; then its call goes to another, and one on its way home is timed.</summary>
         public const int MaxRestarts = 3;
 
@@ -980,7 +983,7 @@ namespace OpenSquare.Core.Services
             }
 
             if (airType != null && Dispatch(job, air, airType, tick, roads)) return true;
-            job.RetryTick = tick + (ulong)RetrySeconds * SimConstants.TicksPerSecond;
+            job.RetryTick = tick + (ulong)(job.Call.Emergency ? RetrySeconds : OrdinaryRetrySeconds) * SimConstants.TicksPerSecond;
             return false;
         }
 

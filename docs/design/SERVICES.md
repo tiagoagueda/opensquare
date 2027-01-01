@@ -604,7 +604,8 @@ call (weight 0 or 1) is one.
    road as the traffic is now (`IServiceTravelTimes`, ties by distance, then
    building id); three more are tried while none of them has a way (#1867).
    A building with no way there has no vehicle for the call. When nobody has,
-   it waits and asks again every 30 s (`ServiceJob.RetryTick`).
+   it waits and asks again every 30 s, or every 5 minutes when it is no
+   emergency (`ServiceJob.RetryTick`).
    With no such building at all, a call fails at once (`NoFleet`); otherwise
    it waits, up to `ExpiresAfterTicks` when set (`Expired`).
 3. `Cancel(job)` ends a waiting call; a vehicle already out turns back when
@@ -804,7 +805,8 @@ All drive (catchment by road), and their cars are `core.europe-vehicles/police-c
   with the courts, a case for each of them (`JusticeStore.FileCases`, #286), at
   the end of the tick it was made.
 - **Patrols** (`PoliceDepartment.PlanPatrols`): every 30 s of the movement
-  clock, while no police call waits for a car, each police building keeps
+  clock, while no police call waits for a car (one no road leads to aside,
+  whose spot is passed over while it waits), each police building keeps
   half its cars (rounded down) for calls and sends the rest on patrol
   (`police.patrol`, not an emergency, 45 s at the stop): to the worst cell
   of the crime layer within its range (at most 2.5 km), counting crime less
