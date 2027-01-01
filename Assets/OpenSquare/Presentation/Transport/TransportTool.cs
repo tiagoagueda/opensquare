@@ -510,6 +510,7 @@ namespace OpenSquare.Presentation.Transport
                         if (m_Asks) OfferToTheState(type, ground, m_Yaw, levels, mitigation, estimate);
                         else Send(new PlaceTransportFacilityCommand(TypeId, ground, m_Yaw, levels, mitigation));
                     }
+                    else if (mouse.leftButton.wasPressedThisFrame) SentCommands.Tell(m_Reason); // #1931
 
                     break;
                 }
@@ -570,6 +571,7 @@ namespace OpenSquare.Presentation.Transport
                             if (StateLineDrawn) OfferStateLine();
                         }
                     }
+                    else if (mouse.leftButton.wasPressedThisFrame) SentCommands.Tell(m_Reason); // #1931
 
                     break;
                 }

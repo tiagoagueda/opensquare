@@ -12,7 +12,7 @@ dedicated to the public domain under CC0 1.0
 `sounds/alerts/*` (sirens and the level crossing bell; the horns are
 `ambience/traffic-detail-*.ogg`),
 `ambience/wind.ogg`, `ambience/sea.ogg`, `ambience/water-calm.ogg`, `ambience/crowd.ogg`,
-`ambience/traffic.ogg`, `ambience/industry.ogg`, `ambience/rain.ogg` (with the thunder `ambience/rain-detail-*.ogg`), every `ambience/*-detail-*.ogg`
+`ambience/traffic.ogg`, `ambience/industry.ogg`, `ambience/rain.ogg` (with the thunder `ambience/rain-detail-*.ogg`), every `ambience/*-detail-*.ogg`,
 `ambience/insects-detail.ogg` and `ambience/industry-detail.ogg`, and the music tracks
 `music/harbour-morning.ogg`, `music/long-avenue.ogg`, `music/lights-at-dusk.ogg`.
 

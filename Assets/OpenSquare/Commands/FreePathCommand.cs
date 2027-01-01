@@ -20,7 +20,7 @@ namespace OpenSquare.Commands
     /// trails, cycle routes, stairs. Refused whole when the city cannot pay for it; a piece that cannot
     /// be built where it runs is left out, and <see cref="Reason"/> says so.
     /// </summary>
-    public sealed class BuildFreePathCommand : ISimCommand, IGovernedCommand, IIssuedCommand, IValidatedCommand
+    public sealed class BuildFreePathCommand : ISimCommand, IGovernedCommand, IIssuedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         public readonly Bezier3[] Pieces;
 
@@ -38,6 +38,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why it was not built, or not all of it (marked for translation, or translated), or null.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => SegmentsCreated > 0;
 
         /// <summary>Points on each new segment, for undo (issue #484).</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();

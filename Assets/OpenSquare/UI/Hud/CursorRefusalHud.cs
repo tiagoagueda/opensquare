@@ -4,6 +4,7 @@ using OpenSquare.Presentation.Audio;
 using OpenSquare.Presentation.Cameras;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -23,7 +24,7 @@ namespace OpenSquare.UI
         readonly CursorMessage m_Message = new CursorMessage();
         readonly RefusalSoundRules m_Sound = new RefusalSoundRules();
         VisualElement m_Root;
-        int m_Press; // the frame the left button last went down in
+        int m_Press; // the frame the left button or a key last went down in
         Label m_Label;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -78,7 +79,7 @@ namespace OpenSquare.UI
         {
             m_Message.Show(text, Time.unscaledTimeAsDouble);
             SeePress(); // a tool may refuse before this frame's Update here
-            if (m_Sound.Sounds(text, Time.unscaledTimeAsDouble, m_Press))
+            if (!SentCommands.DoneInPart && m_Sound.Sounds(text, Time.unscaledTimeAsDouble, m_Press))
             {
                 UiSounds.Play("ui.error"); // #1931
             }
@@ -98,7 +99,26 @@ namespace OpenSquare.UI
         /// <summary>Notes a new press, so a second click on a refused place is heard and a held brush is not (#1931).</summary>
         void SeePress()
         {
-            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) m_Press = Time.frameCount;
+            Mouse mouse = Mouse.current;
+            if (RefusalSoundRules.NewPress(mouse != null && mouse.leftButton.wasPressedThisFrame, mouse != null && mouse.leftButton.isPressed, KeyPressed()))
+            {
+                m_Press = Time.frameCount;
+            }
+        }
+
+        /// <summary>Whether any key went down this frame; <c>anyKey</c> misses one pressed while another (Ctrl) is held.</summary>
+        static bool KeyPressed()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || !keyboard.wasUpdatedThisFrame) return false;
+            var keys = keyboard.allKeys;
+            for (int i = 0; i < keys.Count; i++)
+            {
+                KeyControl key = keys[i];
+                if (key != null && key.wasPressedThisFrame) return true;
+            }
+
+            return false;
         }
 
         void LateUpdate()

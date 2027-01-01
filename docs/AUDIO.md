@@ -310,7 +310,10 @@ BulldozeRoadCommand = "city.bulldoze"
 ```
 
 The base game gives every command that builds, changes, removes or undoes something
-a sound; settings, policies and the economy make none.
+a sound; settings, policies and the economy make none. An undo is one command and
+plays one sound, also when its name starts with Restore. A command that did
+nothing plays no sound of its own, and one done in part plays it without the error
+sound (`ICommandOutcome`, docs/UI.md, "Refusals at the pointer", #1931).
 `CityNoiseTests.EveryCommandHasASoundOrIsSilentOnPurpose` fails for a new command
 that has no sound here and is not listed there as silent.
 

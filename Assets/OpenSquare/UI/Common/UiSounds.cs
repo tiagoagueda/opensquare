@@ -120,6 +120,12 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // Refused for the player's office: the error sound at the pointer says it (#1931).
+            if (n.MessageId == "Not your office's to do")
+            {
+                return;
+            }
+
             Play("ui.notify." + n.Importance.ToString().ToLowerInvariant());
             if (n.Importance == Importance.Critical) SoundDucking.CriticalAlert();
         }

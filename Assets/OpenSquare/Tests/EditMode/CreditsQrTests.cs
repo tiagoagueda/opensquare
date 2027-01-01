@@ -14,6 +14,13 @@ namespace OpenSquare.Tests
     public class CreditsQrTests
     {
         [Test]
+        public void APackagesCreditsAreHeadedWithItsName()
+        {
+            Assert.That(CreditsPage.PackageName("core.audio"), Is.Not.Empty.And.Not.EqualTo("core.audio"));
+            Assert.That(CreditsPage.PackageName("no.such"), Is.EqualTo("no.such"));
+        }
+
+        [Test]
         public void TheCodeIsWhiteModulesOnATransparentGround()
         {
             var pixels = (Color32[])typeof(CreditsPage).GetMethod("QrPixels", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);

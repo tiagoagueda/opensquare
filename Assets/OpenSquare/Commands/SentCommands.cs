@@ -37,8 +37,16 @@ namespace OpenSquare.Commands
         /// </summary>
         public static event System.Action<string> RefusalRaised;
 
+        /// <summary>
+        /// While <see cref="RefusalRaised"/> is raised: the command did something all the same, so its reason is shown
+        /// but the error sound is not played (#1931; <see cref="ICommandOutcome"/>).
+        /// </summary>
+        public static bool DoneInPart { get; private set; }
+
         /// <summary>Raises <see cref="RefusalRaised"/> with <paramref name="reason"/> (English marked for translation, or translated); nothing for an empty one or during a replay.</summary>
-        public static void Tell(string reason)
+        public static void Tell(string reason) => Tell(reason, doneInPart: false);
+
+        static void Tell(string reason, bool doneInPart)
         {
             if (string.IsNullOrEmpty(reason) || CommandQueue.IsIsolated)
             {
@@ -47,11 +55,16 @@ namespace OpenSquare.Commands
 
             try
             {
+                DoneInPart = doneInPart;
                 RefusalRaised?.Invoke(Translations.T(reason));
             }
             catch (System.Exception e)
             {
                 Debug.LogException(e); // the UI never stops the tick
+            }
+            finally
+            {
+                DoneInPart = false;
             }
         }
 
@@ -115,7 +128,7 @@ namespace OpenSquare.Commands
                 if (applied && issuer == GovernanceSession.LocalPlayer)
                 {
                     // The command that applied (in a session, the decoded copy) holds the results.
-                    Tell(CommandRefusalText.Of(command));
+                    Tell(CommandRefusalText.Of(command), CommandRefusalText.DidSomething(command));
                 }
             }
             catch (System.Exception e)

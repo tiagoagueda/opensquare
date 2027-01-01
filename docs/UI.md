@@ -1362,10 +1362,17 @@ single-player game and in multiplayer (read from the copy that applied):
   for translation or already translated; null when nothing stopped it. It also
   carries "Proposed: ..." when politics takes the request first. **A new
   command that can be refused needs such a property** and nothing else.
+- **Done in part, or nothing to do** (#1931). A command that can do part of its
+  work and refuse the rest, or do nothing without a reason, also implements
+  `ICommandOutcome`: `DidSomething`, worked out from its results with `=>`, never
+  a field (fields are saved and sent). If it did something it plays its own sound
+  and no error sound, and the reason still shows; if not, it does not sound done.
 - **The office does not allow it**, or a cheat is off: `ApplyCommandsSystem`
-  tells the same text as the timeline entry.
+  tells the same text as the timeline entry, which then makes no sound of its own.
 
-A tool that checks before it sends (a red preview) still says why in its hint.
+A tool that checks before it sends (a red preview) still says why in its hint,
+and on a press there calls `SentCommands.Tell(reason)`, so the click is answered
+with the text by the pointer and the error sound (#1931).
 Where the tool and the command can both refuse, they share one wording (the
 road and track tool with `BuildRoadCommand`: `BuildProblemText`, #1181).
 A before and after replay says nothing. A cross-section change off a road, and a

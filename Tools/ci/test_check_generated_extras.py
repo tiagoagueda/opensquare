@@ -109,7 +109,7 @@ class AudioTests(Temp):
     def setUp(self):
         super().setUp()
         self.folder = os.path.join(self.dir.name, "core.audio")
-        self.write("core.audio/CREDITS.md", b"Made for OpenSquare: `sounds/*`.\n| `ambience/birds.ogg` | Ann |\n")
+        self.write("core.audio/CREDITS.md", self.credits("CC BY 4.0"))
         self.synth = self.write("synth.py", b"print(1)\n")
         self.loops = self.write("loops.py", b"print(2)\n")
         self.files = {}
@@ -121,13 +121,18 @@ class AudioTests(Temp):
             "synth.py": check_audio.source_hash(self.synth), "sounds": 1,
             "loop_recordings.py": check_audio.source_hash(self.loops)}).encode())
 
+    @staticmethod
+    def credits(birds):
+        return ("# Credits\n\n## Made for OpenSquare (CC0 1.0)\n\n`sounds/*`.\n\n## Recordings\n\n"
+                "| `ambience/birds.ogg` | Ann | %s |\n" % birds).encode()
+
     def add(self, name, data, **entry):
         self.write("core.audio/" + name, data)
         self.files[name] = dict(entry, sha256=hashlib.sha256(data).hexdigest())
 
     def problems(self):
         sources.save(self.files, self.list)
-        return check_audio.problems(self.list, self.folder, self.stamp, self.synth, self.loops)
+        return check_audio.problems(self.list, self.folder, self.stamp, self.synth, self.loops, self.dir.name)
 
     def one(self, text):
         found = self.problems()
@@ -159,6 +164,7 @@ class AudioTests(Temp):
         entry = self.files["ambience/birds.ogg"]
         for licence in ("CC0 1.0", "Public domain", "CC BY 3.0"):
             entry["licence"] = licence
+            self.write("core.audio/CREDITS.md", self.credits(licence))
             self.assertEqual(self.problems(), [], licence)
         for licence in ("CC BY-SA 4.0", "CC BY-NC 3.0", "CC BY", "royalty free"):
             entry["licence"] = licence
@@ -174,6 +180,33 @@ class AudioTests(Temp):
                  page="https://example.org/new", checked="2027-01-01")
         self.one("music/new.ogg: CREDITS.md neither names it")
 
+    def test_another_licence_in_the_credits_fails(self):
+        self.write("core.audio/CREDITS.md", self.credits("CC BY 3.0"))
+        self.one("the list says CC BY 4.0, CREDITS.md says CC BY 3.0")
+        self.write("core.audio/CREDITS.md", self.credits(""))
+        self.one("CREDITS.md says no licence")
+
+    def test_the_licence_of_a_section_counts_where_the_row_gives_none(self):
+        text = ("## Made here (CC0 1.0)\n`music/*`, given to the public domain\n## Music\nCreative Commons\n"
+                "Attribution 3.0.\n| File |\n| `music/a.mp3` |\n| `music/b.mp3` | Public domain |\n")
+        self.assertEqual(check_audio.credited_licences("music/a.mp3", text), {"CC BY 3.0"})
+        self.assertEqual(check_audio.credited_licences("music/b.mp3", text), {"Public domain"})
+        self.assertEqual(check_audio.credited_licences("music/c.mp3", text), {"CC0 1.0"})
+        self.assertEqual(check_audio.credited_licences("other.mp3", text), set())
+
+    def test_a_sound_outside_the_package_is_listed_by_its_path_or_fails(self):
+        self.write("Packages/core.x/sounds/a.OGG", b"o")
+        found = self.problems()
+        self.assertEqual(len(found), 2, found)
+        self.assertIn("Packages/core.x/sounds/a.OGG: its package has no CREDITS.md", found)
+        self.assertIn("Packages/core.x/sounds/a.OGG: no entry in Tools/audio/sources.json", found)
+        self.assertEqual(sources.update(self.list, self.folder, self.dir.name), ([], ["Packages/core.x/sounds/a.OGG"], []))
+        self.write("Packages/core.x/CREDITS.md", b"`sounds/a.OGG` by Bob, CC0 1.0\n")
+        self.files["Packages/core.x/sounds/a.OGG"] = {
+            "sha256": hashlib.sha256(b"o").hexdigest(), "origin": "download", "author": "Bob", "licence": "CC0 1.0",
+            "page": "https://example.org/a", "checked": "2027-01-01"}
+        self.assertEqual(self.problems(), [])
+
     def test_a_pattern_stays_in_its_folder(self):
         self.assertTrue(check_audio.covered("sounds/a.ogg", ["sounds/*"]))
         self.assertFalse(check_audio.covered("sounds/ui/a.ogg", ["sounds/*"]))
@@ -183,12 +216,12 @@ class AudioTests(Temp):
         self.one("no page")
 
     def test_a_new_recording_needs_no_synthesiser_run(self):
-        self.write("core.audio/CREDITS.md", b"`sounds/*` `ambience/*.ogg` OpenSquare Ann\n")
+        credits = self.credits("CC BY 4.0") + b"\n## More\n\n`ambience/r*.ogg` by Ann, CC0 1.0\n"
+        self.write("core.audio/CREDITS.md", credits)
         self.add("ambience/rain.ogg", b"r", origin="recording", author="Ann", licence="CC0 1.0",
                  page="https://example.org/rain", checked="2027-01-01", original_sha256="1" * 64)
         self.assertEqual(self.problems(), [])
         self.add("sounds/c.ogg", b"c", origin="synth", author="OpenSquare", licence="CC0 1.0")
-        self.write("core.audio/CREDITS.md", b"`sounds/*` `ambience/*.ogg` OpenSquare Ann\n")
         self.one("2 synthesised files")
 
     def test_a_changed_script_fails(self):
@@ -239,7 +272,7 @@ class AudioTests(Temp):
         sources.save(self.files, self.list)
         self.write("core.audio/sounds/a.ogg", b"made again")
         self.write("core.audio/sounds/x.ogg", b"x")
-        self.assertEqual(sources.update(self.list, self.folder), (["sounds/a.ogg"], ["sounds/x.ogg"], []))
+        self.assertEqual(sources.update(self.list, self.folder, self.dir.name), (["sounds/a.ogg"], ["sounds/x.ogg"], []))
         files = sources.load(self.list)
         self.assertEqual(files["sounds/a.ogg"]["sha256"], hashlib.sha256(b"made again").hexdigest())
         self.assertNotIn("sounds/x.ogg", files)

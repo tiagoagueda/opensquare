@@ -21,7 +21,7 @@ namespace OpenSquare.Commands
     /// in the way (#1688), in the scenario editor and in god mode too; the
     /// pipes and cables there are moved at a price.
     /// </summary>
-    public sealed class PlaceAssetsCommand : ISimCommand, IPlacedCommand, IValidatedCommand
+    public sealed class PlaceAssetsCommand : ISimCommand, IPlacedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.First(CommandLimits.Given("AssetId", AssetId), CommandLimits.Given("Positions", Positions), CommandLimits.Given("Yaws", Yaws), CommandLimits.Count("Positions", Positions, MaxCopies), Positions != null && Yaws != null && Yaws.Length != Positions.Length ? "Positions and Yaws differ in length" : null, DeckChoices.Validate("Decks", Decks), FramesProblem(Frames, Positions), SizesProblem(Sizes, Positions));
@@ -104,6 +104,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why a copy was left out: on a carriageway, a track, a junction, a building or a facility (issue #841), under a bridge or viaduct (issue #35), over a tunnel or another thing below ground (#1688), or a port facility off the shore or over shallow water (issue #213); null when none was. Marked for translation.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Placed > 0;
 
         /// <summary>It built the whole real landmark its asset is a piece of, at its real place: nobody undoes that (#1661; docs/design/BLUEPRINTS.md section 8.8).</summary>
         public bool BuiltLandmark { get; private set; }
@@ -501,7 +503,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Removes the hand-placed assets standing within a radius of a map point.</summary>
-    public sealed class RemovePlacedAssetsCommand : ISimCommand, IPlacedCommand, IValidatedCommand, IMultiGovernedCommand
+    public sealed class RemovePlacedAssetsCommand : ISimCommand, IPlacedCommand, IValidatedCommand, IMultiGovernedCommand, Core.Notifications.ICommandOutcome
     {
         // A structure's decks go with it (#591), and with them any line buried there: another level's is not the town's to destroy (#818).
         [Net.RulesOnly] public readonly bool Editor = Core.GameSession.IsScenarioEditor;
@@ -511,6 +513,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing was removed (translatable), or null.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Removed > 0;
 
         /// <summary>
         /// The ids of the assets this would remove: those standing within the radius, but for the units of placed
@@ -849,7 +853,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Removes every hand-placed asset in the city.</summary>
-    public sealed class ClearPlacedAssetsCommand : ISimCommand, IMultiGovernedCommand
+    public sealed class ClearPlacedAssetsCommand : ISimCommand, IMultiGovernedCommand, Core.Notifications.ICommandOutcome
     {
         [Net.RulesOnly] public readonly bool Editor = Core.GameSession.IsScenarioEditor;
 
@@ -860,6 +864,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing was removed (translatable), or null.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Removed > 0;
 
         static string DeckRefusal(EntityManager em) => Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(em, AllIds(em));
 
@@ -900,7 +906,7 @@ namespace OpenSquare.Commands
     /// so every machine takes the same ones. Only trees: props, structures
     /// and their decks stay.
     /// </summary>
-    public sealed class ThinPlacedTreesCommand : ISimCommand, IPlacedCommand, IValidatedCommand
+    public sealed class ThinPlacedTreesCommand : ISimCommand, IPlacedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.First(CommandLimits.Range("Radius", Radius, 0.1f, ForestBrush.MaxRadius), CommandLimits.Range("Density", Density, ForestBrush.MinDensity, ForestBrush.MaxDensity));
@@ -914,6 +920,8 @@ namespace OpenSquare.Commands
         public readonly int Seed;
 
         public int Removed { get; private set; }
+
+        public bool DidSomething => Removed > 0;
 
         public ThinPlacedTreesCommand(float2 centre, float radius, float density, int seed)
         {

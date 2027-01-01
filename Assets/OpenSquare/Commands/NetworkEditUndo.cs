@@ -108,7 +108,7 @@ namespace OpenSquare.Commands
     /// it applied (issue #1070, <see cref="UndoLedger"/>): a peer cannot make
     /// one up for an edit never made, nor for another player's.
     /// </summary>
-    public sealed class UndoNetworkEditCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class UndoNetworkEditCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>How far from a line's middle it is looked for, metres (<see cref="ChangeUtilityLineTypeCommand.Reach"/>).</summary>
         const float Reach = ChangeUtilityLineTypeCommand.Reach;
@@ -138,6 +138,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing was undone, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Undone > 0;
 
         /// <summary>Who sent it: only the player who made the edit may undo it (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;

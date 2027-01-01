@@ -24,7 +24,7 @@ namespace OpenSquare.Commands
     /// on the road and saved. Refused, with <see cref="Refusal"/>, where the road cannot take it; the
     /// other roads still change. Points, not entities, so replays do not depend on entity ids.
     /// </summary>
-    public sealed class SetLaneControlCommand : ISimCommand, IValidatedCommand
+    public sealed class SetLaneControlCommand : ISimCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         public readonly float3 Point;
         public readonly LaneControlKind Kind;
@@ -48,6 +48,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why the command did nothing on a road, in English for the UI to translate; null when it did everything.</summary>
         public string Refusal { get; private set; }
+
+        public bool DidSomething => Applied;
 
         /// <summary>How closely a road must run along <see cref="Directions"/> to count (the cosine of 25 degrees).</summary>
         const float AlongCosine = 0.9f;

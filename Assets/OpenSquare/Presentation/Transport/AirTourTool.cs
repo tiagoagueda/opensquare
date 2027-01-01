@@ -185,6 +185,7 @@ namespace OpenSquare.Presentation.Transport
             {
                 Send(new AddAirTourSiteCommand(TypeId, ground, m_Heading));
             }
+            else if (mouse.leftButton.wasPressedThisFrame) SentCommands.Tell(m_Reason); // #1931
         }
 
         /// <summary>The card by the cursor (#463): why the site is refused, else what it carries, its price and its upkeep a year.</summary>

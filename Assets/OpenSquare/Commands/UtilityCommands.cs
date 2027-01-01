@@ -469,7 +469,7 @@ namespace OpenSquare.Commands
     /// already lies under the road is checked too: replacing or taking out the
     /// state's module needs the same, whatever rating is sent.
     /// </summary>
-    public sealed class LayRoadUtilityCommand : ISimCommand, IWorldGovernedCommand
+    public sealed class LayRoadUtilityCommand : ISimCommand, IWorldGovernedCommand, Core.Notifications.ICommandOutcome
     {
         public readonly float3 Point;
         public readonly UtilityKind Kind;
@@ -478,6 +478,8 @@ namespace OpenSquare.Commands
         [Net.RulesOnly] public readonly bool Editor;
 
         public bool Changed { get; private set; }
+
+        public bool DidSomething => Changed;
         public long CostCents { get; private set; }
 
         /// <summary>Asked of the state (see <see cref="PlaceUtilityFacilityCommand.AsState"/>).</summary>

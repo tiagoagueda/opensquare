@@ -1068,7 +1068,7 @@ namespace OpenSquare.Commands
     /// switches and benchmarks: a square grid of the default road, free. That
     /// is never sent: a player's copy is always priced.
     /// </summary>
-    public sealed class BuildRoadGridCommand : ISimCommand, IValidatedCommand, IIssuedCommand, IMultiGovernedCommand
+    public sealed class BuildRoadGridCommand : ISimCommand, IValidatedCommand, IIssuedCommand, IMultiGovernedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>The most blocks a side.</summary>
         public const int MaxBlocks = StreetGrid.MaxBlocks;
@@ -1123,6 +1123,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why it was not built, or not all of it (translatable or translated), or null.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => SegmentsCreated > 0;
 
         /// <summary>Points on each new segment of its streets, for undo (issue #484); empty for the free test city.</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();

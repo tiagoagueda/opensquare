@@ -26,7 +26,7 @@ namespace OpenSquare.Commands
     /// laid by then taken back, so the city is as it was (#1595). What it built is
     /// undone as one (<see cref="StationPresetUndo"/>, <see cref="UndoPresetCommand"/>).
     /// </summary>
-    public sealed class PlacePresetCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
+    public sealed class PlacePresetCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         public const int MaxStations = 16;
 
@@ -53,6 +53,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why the station was not built, marked for translation; null when it was.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Pieces?.Built > 0 || TransportDone?.Count > 0 || Built?.Count > 0;
 
         /// <summary>What it made, by persistent id, for the undo (never sent).</summary>
         [Net.NotSent] public PresetBuilt Built { get; private set; }

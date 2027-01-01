@@ -620,10 +620,12 @@ namespace OpenSquare.Presentation.Tools
             }
             else
             {
-                // TRANSLATORS: A text in the parallel tool. {0} is the index; {1} is the problem
-                CostPreview.Show(new CostQuote { Refusal = Translations.T("Strand {0} cannot be laid: {1}", refused.Index + 1, refused.Problem) }, Time.frameCount);
+                CostPreview.Show(new CostQuote { Refusal = Refusal(refused) }, Time.frameCount);
             }
         }
+
+        // TRANSLATORS: A text in the parallel tool. {0} is the index; {1} is the problem
+        static string Refusal(StrandPlan strand) => Translations.T("Strand {0} cannot be laid: {1}", strand.Index + 1, strand.Problem);
 
         /// <summary>The strands' wood is worked out again at most this often while drawing, seconds: each is planned as a road.</summary>
         const float WoodEvery = 0.2f;
@@ -665,11 +667,19 @@ namespace OpenSquare.Presentation.Tools
 
         bool Build(EntityManager em)
         {
-            if (m_Guide.Count == 0 || !ParallelLayout.AllOk(m_Plans)) return false;
+            if (m_Guide.Count == 0) return false;
+            if (!ParallelLayout.AllOk(m_Plans))
+            {
+                StrandPlan refused = m_Plans?.FirstOrDefault(p => !p.Ok);
+                if (refused != null) SentCommands.Tell(Refusal(refused)); // #1931
+                return false;
+            }
+
             if (m_WoodUnplanned) PlanWood(em);
             if (m_WoodLocked != null)
             {
                 StateAsks.OfferFelling(this, m_NeedPermit); // nothing is built: the button by the hint asks the state for the permit
+                SentCommands.Tell(m_WoodLocked); // #1931
                 return false;
             }
 

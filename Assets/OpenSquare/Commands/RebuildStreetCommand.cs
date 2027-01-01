@@ -14,7 +14,7 @@ namespace OpenSquare.Commands
     /// the state's permit (<see cref="FellingPermit"/>), and without it no piece is rebuilt. A piece refused for a reason of
     /// its own stays as it is, and <see cref="Reason"/> tells the first. Roads dragged over one by one are works of their own.
     /// </summary>
-    public sealed class RebuildStreetCommand : ISimCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand
+    public sealed class RebuildStreetCommand : ISimCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>The most pieces in one command; a longer street is sent as several (<see cref="Of"/>).</summary>
         public const int MaxPieces = NetworkRuns.MaxPieces;
@@ -34,6 +34,8 @@ namespace OpenSquare.Commands
 
         /// <summary>The first refusal, marked for translation; null when every piece was rebuilt.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Changed > 0;
 
         public RebuildStreetCommand(SetCrossSectionCommand[] pieces) => Pieces = pieces ?? Array.Empty<SetCrossSectionCommand>();
 

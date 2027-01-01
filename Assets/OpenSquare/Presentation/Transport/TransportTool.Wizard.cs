@@ -201,6 +201,7 @@ namespace OpenSquare.Presentation.Transport
             {
                 m_Valid = !m_From.HasValue || math.distance(m_From.Value.xz, at.xz) > 50f;
                 m_Reason = m_Valid ? null : Translations.Mark("The line ends too near its start.");
+                if (click && !m_Valid) SentCommands.Tell(m_Reason); // #1931
                 if (!click || !m_Valid) return true;
                 if (m_From.HasValue) m_To = at;
                 else m_From = at;
@@ -229,6 +230,7 @@ namespace OpenSquare.Presentation.Transport
                     m_StateDepot = false;
                     m_PlanDue = true;
                 }
+                else if (click) SentCommands.Tell(m_Reason); // #1931
 
                 return true;
             }
@@ -239,6 +241,7 @@ namespace OpenSquare.Presentation.Transport
                 m_Reason = TransportEditor.WizardStopAt(em, Plan, GameSession.IsScenarioEditor, at, out WizardStop added);
                 m_Valid = m_Reason == null;
                 m_Hover = added.At;
+                if (click && !m_Valid) SentCommands.Tell(m_Reason); // #1931
                 if (click && m_Valid && !Plan.Stops.Out.Exists(s => LineWizard.Same(s, added)) && !Plan.Stops.Back.Exists(s => LineWizard.Same(s, added))) Pin(added, IsOnWayBack(added.At));
                 return true;
             }

@@ -19,7 +19,7 @@ namespace OpenSquare.Commands
     /// track that went too stays gone, as the track does. Each comes back only when its sender removed it within the window
     /// (<see cref="UndoLedger"/>), and once: the proof is this command with that one part and no tick (<see cref="Of"/>).
     /// </summary>
-    public sealed class RestoreAreaFreightCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RestoreAreaFreightCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>The most bytes the parts of one bulldoze take: under what the network carries in one command.</summary>
         const int MaxBytes = 400 * 1024;
@@ -43,6 +43,8 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing (or not all) was put back, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        public bool DidSomething => Undone > 0;
 
         public RestoreAreaFreightCommand(ulong builtTick, byte[] record, ulong[] yardIds, string[] yardTypes, float3[] yardPositions, float[] yardYaws, int[] yardLevels)
         {

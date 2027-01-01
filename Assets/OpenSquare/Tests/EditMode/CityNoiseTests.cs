@@ -132,8 +132,8 @@ namespace OpenSquare.Tests
 
         // ------------------------------------------------------------------ build actions
 
-        /// <summary>First words of commands that are paperwork, or that an undo sends after its own sound: none of them needs a name below.</summary>
-        static readonly string[] SilentVerbs = { "Lobby", "Rename", "Appoint", "Restore" };
+        /// <summary>First words of commands that are paperwork: none of them needs a name below.</summary>
+        static readonly string[] SilentVerbs = { "Lobby", "Rename", "Appoint" };
 
         /// <summary>Commands that make no sound, on purpose (#1931): any other needs one in core.audio's [commands].</summary>
         static readonly string[] Silent =
@@ -228,6 +228,11 @@ namespace OpenSquare.Tests
             // Zoning, services, utilities, transit and demolition each sound their own way.
             Assert.That(new[] { "PaintZoneCommand", "PlaceServiceBuildingCommand", "BuildUtilityLineCommand", "AddBusLineCommand", "DemolishBuildingCommand" }
                 .Select(c => (string)commands[c]).Distinct().Count(), Is.EqualTo(5));
+
+            // Every undo sounds the same, those named for putting things back too (#1931); restoring a pit is a work of its own.
+            string[] undos = classes.Where(c => c != "RestorePitCommand" && (c.StartsWith("Undo", StringComparison.Ordinal) || c.StartsWith("Restore", StringComparison.Ordinal))).ToArray();
+            Assert.That(undos, Has.Member("RestoreAreaPropsCommand").And.Member("UndoBuildCommand"));
+            Assert.That(undos.Where(c => !commands.TryGetValue(c, out object id) || (string)id != (string)commands["UndoBuildCommand"]), Is.Empty, "an undo with another sound or none");
 
             foreach (KeyValuePair<string, object> pair in sounds)
             {

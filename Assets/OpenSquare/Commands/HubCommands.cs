@@ -61,7 +61,7 @@ namespace OpenSquare.Commands
     /// ground refuses is left out (<see cref="Reason"/> says why) and the rest
     /// still make the hub.
     /// </summary>
-    public sealed class PlaceHubCommand : ISimCommand, IGovernedCommand, IValidatedCommand, IIssuedCommand
+    public sealed class PlaceHubCommand : ISimCommand, IGovernedCommand, IValidatedCommand, IIssuedCommand, Core.Notifications.ICommandOutcome
     {
         /// <summary>Who issued it (set by ApplyCommandsSystem): whether they need the state's permit to fell a wood (#1823).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -92,6 +92,8 @@ namespace OpenSquare.Commands
         public int Hub { get; private set; }
         public readonly List<Entity> Placed = new List<Entity>();
         public string Reason { get; private set; }
+
+        public bool DidSomething => Placed.Count > 0;
         public long CostCents { get; private set; }
 
         public string Permission => Permissions.TransportFacilities;

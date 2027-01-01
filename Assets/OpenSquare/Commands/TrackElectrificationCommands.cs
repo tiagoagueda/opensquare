@@ -26,7 +26,7 @@ namespace OpenSquare.Commands
     /// ruleset does not offer its kind that power; the other stretches still
     /// change.
     /// </summary>
-    public sealed class SetTrackElectrificationCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand
+    public sealed class SetTrackElectrificationCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand, Core.Notifications.ICommandOutcome
     {
         public readonly float3 Point;
         public readonly Electrification To;
@@ -43,6 +43,8 @@ namespace OpenSquare.Commands
         public bool Applied { get; private set; }
         public long CostCents { get; private set; }
         public string Reason { get; private set; }
+
+        public bool DidSomething => Applied;
 
         /// <summary>What it rebuilt, stretch by stretch, for its undo (<see cref="NetworkEditUndo"/>).</summary>
         [Net.NotSent] public List<SectionEdit> Edits { get; private set; } = new List<SectionEdit>();

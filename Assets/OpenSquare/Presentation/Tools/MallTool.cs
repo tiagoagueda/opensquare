@@ -161,6 +161,7 @@ namespace OpenSquare.Presentation.Tools
                 Last = new PlaceUndergroundMallCommand(TypeId, hit, Yaw, Levels, Mitigation);
                 CommandQueue.Enqueue(Last);
             }
+            else if (clicked) SentCommands.Tell(Preview); // #1931
         }
 
         void Turn(int steps) => Yaw = math.radians(math.round(math.degrees(Yaw) / 15f) * 15f + 15f * steps) % (2f * math.PI);
