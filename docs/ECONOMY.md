@@ -105,7 +105,8 @@ the buyer uses the goods. By rail, the economy reckons with that:
 - **A drawn train and a lorry at a yard stand for several** (docs/TRANSIT.md, "Freight trains").
 
 Exports need no more than the room: a firm sells what is over 6 days' output
-whenever a terminal has room for it. Goods by pipeline are as they were.
+whenever a terminal has room for it. Oil in a pipeline
+is there in as many calendar hours at every pace, most often within the day, so nobody orders ahead for it.
 
 By road the lorry itself really drives, but the hour it would spend at bays is not
 to become a month:
@@ -150,7 +151,8 @@ By sea the ship sails in the map as it is seen, and nobody sees it beyond:
   day or more; how far ahead it orders is on mouse-over (`FirmFacts.OrdersAhead`).
 
 `RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
-a quarter an hour, `ShipAndPipelineSupplyTests` that one supplied by ship alone does. `RoadDeliveryDaysBenchmarks` writes the figures.
+a quarter an hour, `ShipAndPipelineSupplyTests` that one supplied by ship alone
+does, and a refinery on a pipeline. `RoadDeliveryDaysBenchmarks` writes the figures.
 
 ## Goods and industries
 
@@ -444,8 +446,8 @@ gas network), not these lines.
 - **Trade inside the city.** When a seller and a buyer of a good are on the
   same network of its product and it has room today, the good goes through it
   at the pipeline rate (0.02 a tonne-km, against 0.12 by road) with no lorries
-  (traffic counts it arriving at 8 km/h over the straight line times 1.3, in
-  one part); otherwise by road as before.
+  (it arrives at 8 km/h over the straight line times 1.3, in one part, and at
+  paces faster than a day an hour in as many calendar hours as there, #1694); otherwise by road as before.
 - **Tank farms** (issue #428). A sea shipment of crude or fuel lands at a
   tanker jetty; when a network reaches the jetty's gate (its tank farm)
   and the firm, its land leg goes through the pipeline instead of by tank

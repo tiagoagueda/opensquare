@@ -569,7 +569,7 @@ namespace OpenSquare.Simulation.Traffic
                     Stats.Estimated++;
                     m_ByEstimate.Add(shipment.Id);
                     m_Remaining[shipment.Id] = (m_Remaining.TryGetValue(shipment.Id, out int parts) ? parts : 0) + 1;
-                    m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(landLeg.From, landLeg.To, TransportMode.Pipeline) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
+                    m_Arrivals.Add((now + (ulong)math.ceil(PipelineSeconds(landLeg.From, landLeg.To) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
                 }
 
                 return;
@@ -587,13 +587,13 @@ namespace OpenSquare.Simulation.Traffic
             // By air from an airport with a cargo shed (issue #1421): lorries at its truck docks and its planes; from any other, the estimate below.
             if (shipment.Mode == TransportMode.Air && shipment.ByAir != null && DispatchByAir(shipment, now)) return;
 
-            // Oil pipelines (issue #255): nothing drives; the oil flows through at pipeline speed, in one part.
+            // Oil pipelines (issue #255): nothing drives; the oil flows through at pipeline speed by the calendar, in one part.
             if (shipment.Mode == TransportMode.Pipeline)
             {
                 Stats.Estimated++;
                 m_ByEstimate.Add(shipment.Id);
                 m_Remaining[shipment.Id] = 1;
-                m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(shipment.From, shipment.To, shipment.Mode) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
+                m_Arrivals.Add((now + (ulong)math.ceil(PipelineSeconds(shipment.From, shipment.To) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
                 return;
             }
 
@@ -1377,6 +1377,9 @@ namespace OpenSquare.Simulation.Traffic
             };
             return math.max(60f, from.DistanceTo(to) * 1.3f / (kmh / 3.6f));
         }
+
+        /// <summary>How long oil is in the pipes: as many calendar hours at every pace (#1694), for nobody sees it flow.</summary>
+        float PipelineSeconds(MapPoint from, MapPoint to) => EstimateSeconds(from, to, TransportMode.Pipeline) / RoadPace;
 
         /// <summary>
         /// Follows the traffic now (#540): called by the traffic right after a road edit replaced it

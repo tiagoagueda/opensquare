@@ -201,6 +201,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OilIsInThePipesAsManyCalendarHoursAtEveryPace([Values(1, 7, 30, 90)] int days)
+        {
+            TrafficFreightCarrier carrier = Carrier(Day * days);
+            Shipment oil = Sea(1, 40_000, true);
+            oil.Mode = TransportMode.Pipeline;
+            carrier.Dispatch(oil);
+            ulong there = (ulong)math.ceil(TrafficFreightCarrier.EstimateSeconds(oil.From, oil.To, TransportMode.Pipeline) / days * Second);
+            var at = new Dictionary<long, ulong>();
+            m_Tick = there - 1;
+            Collect(carrier, m_Tick, at);
+            Assert.That(at, Is.Empty);
+            m_Tick = there;
+            Collect(carrier, m_Tick, at);
+            Assert.That(at.Keys, Is.EqualTo(new[] { 1L }));
+        }
+
+        [Test]
         public void AtAMonthAnHourOneInThirtyIsDrawnEachWay([Values(false, true)] bool air, [Values(false, true)] bool import)
         {
             TrafficFreightCarrier carrier = Carrier(Month);
