@@ -299,6 +299,9 @@ namespace OpenSquare.Core.Economy
     /// </summary>
     public interface IDeliveryDays
     {
+        /// <summary>How many times as fast as the traffic the calendar runs: 24 at a day an hour.</summary>
+        int Pace { get; }
+
         /// <summary>Whether goods by road are ordered for the days on the way at all now; not where an hour of play is a day.</summary>
         bool TakesDays { get; }
 

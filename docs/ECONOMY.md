@@ -91,8 +91,15 @@ the buyer uses the goods. By rail, the economy reckons with that:
   firm in town. What is late (`Shipment.Late`) counts for that only when it has come. The firm keeps the
   days of the quicker way apart (`Firm.QuickDays`) and orders for them too. So a works goes
   on while the first train of a new terminal is on its way, and when one is late. With
-  the slow way alone it orders as before. At a day an hour a train from the map's edge
-  takes 2 or 3 days, less than any usual stock, and nothing changes; a ship is late there too.
+  the slow way alone it orders as before. What is for the days of the quicker way is bought with what the firm
+  can spare, as below. Those days are for the calendar's pace: when it is slowed they are made as many times
+  fewer, rounded up.
+- **Sellers in town with little each** do not keep a firm from the rest of its order. It buys in three rounds, the
+  cheapest first, and one that sold all it had takes none of them; after six such the rest comes from elsewhere.
+- **At a day an hour** a train from the map's edge takes 2 or 3 days, less than any usual stock, and nothing
+  changes. Wagons that change trains at a sorting yard can take 5 (one train each way on both lines, and some
+  9 km to the map's edge): then a works, which keeps 4 days' inputs, buys its usual stock by road and the days
+  ahead by rail, and a shop, which keeps 5 days' goods, does not. A ship is late there too.
 - **No further ahead than 60 days**, even where the way is longer. Small works with a road beside the
   railway were measured with 120 and 180 days as well: at a quarter an hour they then had their money on the
   rails and made less (71 to 74 % and 51 to 71 % of what they could, for 82 to 86 %).
