@@ -55,6 +55,9 @@ namespace OpenSquare.Presentation.Audio
         /// <summary>Full path of a loose file (the Music folders), or null.</summary>
         public readonly string LoosePath;
 
+        /// <summary>Level set by the package's [gain] (1 for the player's own files).</summary>
+        public float Gain = 1f;
+
         public MusicTrack(SoundFile file, string title)
         {
             File = file;
@@ -81,8 +84,9 @@ namespace OpenSquare.Presentation.Audio
     /// "ui.click" = ["sounds/ui/click-1.ogg", "sounds/ui/click-2.ogg"]
     /// "ambience.sea" = "ambience/sea.ogg"
     ///
-    /// [gain]                  # optional, 0 to 2 (default 1)
+    /// [gain]                  # optional, 0 to 1 (default 1): a sound id or a music file
     /// "ui.click" = 0.6
+    /// "music/harbour-morning.ogg" = 0.8
     ///
     /// [music]                 # file = title
     /// "music/harbour-morning.ogg" = "Harbour morning"
@@ -105,8 +109,14 @@ namespace OpenSquare.Presentation.Audio
 
         public static readonly string[] Extensions = { ".ogg", ".wav", ".mp3" };
 
-        /// <summary>Highest gain a package may set.</summary>
-        public const float MaxGain = 2f;
+        /// <summary>
+        /// Highest gain a package may set. The players cannot play a file louder
+        /// than it is, so a higher value is taken as this (#1933).
+        /// </summary>
+        public const float MaxGain = 1f;
+
+        /// <summary>Where a package with sounds says where they come from.</summary>
+        public const string CreditsName = "CREDITS.md";
 
         readonly Dictionary<string, SoundDefinition> m_Sounds = new Dictionary<string, SoundDefinition>(StringComparer.Ordinal);
         readonly List<MusicTrack> m_Music = new List<MusicTrack>();
@@ -160,6 +170,11 @@ namespace OpenSquare.Presentation.Audio
                 }
 
                 catalog.Packages.Add(package);
+                if (!package.Exists(CreditsName))
+                {
+                    errors?.Add($"{package.Id}: no {CreditsName} to say where its sounds and music come from"); // #1934; they play all the same
+                }
+
                 catalog.Read(package, toml, errors ?? new List<string>());
             }
 
@@ -209,26 +224,6 @@ namespace OpenSquare.Presentation.Audio
                 }
             }
 
-            if (Table(toml, "gain") is { } gains)
-            {
-                foreach (KeyValuePair<string, object> pair in gains)
-                {
-                    double? value = pair.Value switch { double d => d, long l => l, _ => null };
-                    if (value == null || value < 0 || value > MaxGain)
-                    {
-                        errors.Add($"{where}: gain of '{pair.Key}' must be a number from 0 to {MaxGain}");
-                    }
-                    else if (m_Sounds.TryGetValue(pair.Key, out SoundDefinition sound))
-                    {
-                        sound.Gain = (float)value.Value;
-                    }
-                    else
-                    {
-                        errors.Add($"{where}: gain for '{pair.Key}', which no package defines");
-                    }
-                }
-            }
-
             if (Table(toml, "playlist") is { } playlist && playlist.TryGetValue("replace", out object replace))
             {
                 if (replace is bool r)
@@ -260,6 +255,38 @@ namespace OpenSquare.Presentation.Audio
                 }
             }
 
+            if (Table(toml, "gain") is { } gains) // after [music]: it may name a track
+            {
+                foreach (KeyValuePair<string, object> pair in gains)
+                {
+                    double? value = pair.Value switch { double d => d, long l => l, _ => null };
+                    if (value == null || !(value >= 0))
+                    {
+                        errors.Add($"{where}: gain of '{pair.Key}' must be a number from 0 to {MaxGain}");
+                        continue;
+                    }
+
+                    if (value > MaxGain)
+                    {
+                        errors.Add($"{where}: gain of '{pair.Key}' is above {MaxGain} and is taken as {MaxGain}: make the file itself louder");
+                        value = MaxGain;
+                    }
+
+                    if (m_Sounds.TryGetValue(pair.Key, out SoundDefinition sound))
+                    {
+                        sound.Gain = (float)value.Value;
+                    }
+                    else if (TrackOf(package, pair.Key) is { } track)
+                    {
+                        track.Gain = (float)value.Value;
+                    }
+                    else
+                    {
+                        errors.Add($"{where}: gain for '{pair.Key}', which is no sound and no music file of this package");
+                    }
+                }
+            }
+
             if (Table(toml, "commands") is { } commands)
             {
                 foreach (KeyValuePair<string, object> pair in commands)
@@ -275,6 +302,10 @@ namespace OpenSquare.Presentation.Audio
                 }
             }
         }
+
+        /// <summary>The track a package's [music] lists under this path, or null.</summary>
+        MusicTrack TrackOf(ModPackage package, string path) =>
+            m_Music.Find(t => t.File.Package == package && string.Equals(t.File.Path, path, StringComparison.Ordinal));
 
         static Dictionary<string, object> Table(Dictionary<string, object> toml, string name) =>
             toml.TryGetValue(name, out object value) ? value as Dictionary<string, object> : null;

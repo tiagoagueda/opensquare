@@ -28,7 +28,9 @@ namespace OpenSquare.Presentation.Audio
 
         readonly MusicQueue m_Queue = new MusicQueue();
         readonly System.Random m_Random = new System.Random();
+        readonly UnreadableTracks m_Unreadable = new UnreadableTracks();
         AudioSource m_Source;
+        float m_Gain = 1f; // the level of the track on the source
         List<MusicTrack> m_Tracks = new List<MusicTrack>();
         MusicTrack m_Current;
         bool m_Loading;
@@ -128,6 +130,7 @@ namespace OpenSquare.Presentation.Audio
             m_Source.spatialBlend = 0f;
             m_Source.ignoreListenerPause = false;
             GameAudio.Route(m_Source, AudioChannel.Music);
+            m_Source.priority = 0; // never the voice that is dropped (#1933)
             GameAudio.Changed += ApplyVolume;
             AudioSystem.CatalogChanged += Rescan;
             ApplyVolume();
@@ -144,7 +147,7 @@ namespace OpenSquare.Presentation.Audio
         {
             if (m_Source != null)
             {
-                m_Source.volume = GameAudio.SourceGain(AudioChannel.Music) * Mathf.SmoothStep(0f, 1f, m_Fade);
+                m_Source.volume = GameAudio.SourceGain(AudioChannel.Music) * m_Gain * Mathf.SmoothStep(0f, 1f, m_Fade);
             }
         }
 
@@ -160,6 +163,13 @@ namespace OpenSquare.Presentation.Audio
                 .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
                 .Select(f => new MusicTrack(f))
                 .GroupBy(t => t.Key).Select(g => g.Last()));
+            m_Tracks.RemoveAll(t => m_Unreadable.Skips(t.Key, Stamp(t)));
+            if (m_Tracks.Find(t => t.Key == current) is { } playing)
+            {
+                m_Gain = playing.Gain; // the package may have changed its level
+                ApplyVolume();
+            }
+
             m_Queue.Reset(m_Tracks.Count, m_Tracks.FindIndex(t => t.Key == current));
             Changed?.Invoke();
         }
@@ -334,7 +344,7 @@ namespace OpenSquare.Presentation.Audio
             {
                 path = track.LoosePath ?? AudioSystem.LocalPath(track.File);
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is OpenSquare.Core.Modding.ModException)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidDataException || e is OpenSquare.Core.Modding.ModException)
             {
                 Debug.LogWarning($"OpenSquare: cannot read the track {track.Key} ({e.Message})");
             }
@@ -342,6 +352,7 @@ namespace OpenSquare.Presentation.Audio
             if (path == null)
             {
                 m_Loading = false;
+                Drop(track);
                 yield break;
             }
 
@@ -353,9 +364,7 @@ namespace OpenSquare.Presentation.Audio
             if (request.result != UnityWebRequest.Result.Success)
             {
                 Debug.LogWarning($"OpenSquare: could not play {path} ({request.error})");
-                m_Tracks.Remove(track);
-                m_Queue.Reset(m_Tracks.Count, -1);
-                Changed?.Invoke();
+                Drop(track);
                 yield break;
             }
 
@@ -366,11 +375,44 @@ namespace OpenSquare.Presentation.Audio
             }
 
             m_Source.clip = DownloadHandlerAudioClip.GetContent(request);
+            m_Gain = track.Gain;
             m_Fade = 0f;
             ApplyVolume();
             m_Source.Play();
             if (Paused || m_Yielding) m_Source.Pause();
             Changed?.Invoke();
+        }
+
+        /// <summary>Takes a track that cannot be read out of the playlist, until it changes (#1935).</summary>
+        void Drop(MusicTrack track)
+        {
+            m_Unreadable.Add(track.Key, Stamp(track));
+            m_Tracks.RemoveAll(t => t.Key == track.Key);
+            m_Queue.Reset(m_Tracks.Count, -1);
+            Changed?.Invoke();
+        }
+
+        /// <summary>Changes when the track's package version or the file it comes from does.</summary>
+        static string Stamp(MusicTrack track)
+        {
+            string path = track.LoosePath;
+            string version = string.Empty;
+            if (track.File != null)
+            {
+                version = track.File.Package.Version.ToString();
+                string location = track.File.Package.Location;
+                path = Directory.Exists(location) ? Path.Combine(location, track.File.Path) : location;
+            }
+
+            try
+            {
+                var file = new FileInfo(path);
+                return file.Exists ? $"{version}:{file.Length}:{file.LastWriteTimeUtc.Ticks}" : version;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)
+            {
+                return version;
+            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
