@@ -486,8 +486,8 @@ else plays at 1:
 gains for the whole package (numpy and ffmpeg). Aim for:
 
 - ambience loops between -19 and -15 LUFS;
-- a true peak below -1 dBFS in the sounds we make (the MP3s taken unchanged go
-  over it);
+- a true peak below -1 dBFS in the sounds we make (some files taken unchanged,
+  MP3 tracks and Kenney's clicks, go over it);
 - loudest 0.4 s: build actions within about 3 dB of -19, a critical alert near
   -16;
 - the alerts info, notable, warning and critical each at least 2 dB above the
