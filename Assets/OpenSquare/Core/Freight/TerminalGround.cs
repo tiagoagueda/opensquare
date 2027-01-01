@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using OpenSquare.Core.Surfaces;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
@@ -52,7 +53,8 @@ namespace OpenSquare.Core.Freight
     /// The paved ground of a goods terminal (#2068): a surface under each part by its kind (<see cref="TerminalPaving"/>), the
     /// gate's up to its road, and the lorries' way from the gate to the loading places (<see cref="TerminalWays"/>). Laid by the
     /// surface layer's own <see cref="SurfaceMesher"/>, so it follows the ground as painted surfaces do and lies under the
-    /// paving of roads and the ballast of tracks, 0.25 m up, and not in one plane with them. Unity-free.
+    /// paving of roads and the ballast of tracks, 0.25 m up, and not in one plane with them. Unity-free; reads its site and
+    /// writes only its own, so it is built and laid on a worker.
     /// </summary>
     public sealed class TerminalGround
     {
@@ -83,6 +85,9 @@ namespace OpenSquare.Core.Freight
         public readonly List<List<float2>> Ways = new List<List<float2>>();
         public readonly List<WayCrossing> Crossings = new List<WayCrossing>();
 
+        /// <summary>The ground of the gates and of the docks by a road, and what is paved from them to it: where a lorry beside the road may stand on paving.</summary>
+        public readonly List<Rect2> Fronts = new List<Rect2>();
+
         /// <summary>How many of the served parts no way reaches, those next to each other counted once.</summary>
         public int Unreached;
 
@@ -99,13 +104,19 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>The site's parts, and the ground behind rolling roads' tracks.</summary>
         readonly List<PavedPart> m_Parts = new List<PavedPart>();
+        readonly CancellationToken m_Stop;
         int m_Pieces;
 
-        TerminalGround(TerminalSite site) => m_Site = site;
-
-        public static TerminalGround Build(TerminalSite site)
+        TerminalGround(TerminalSite site, CancellationToken stop)
         {
-            var g = new TerminalGround(site);
+            m_Site = site;
+            m_Stop = stop;
+        }
+
+        /// <exception cref="OperationCanceledException">When <paramref name="stop"/> says so.</exception>
+        public static TerminalGround Build(TerminalSite site, CancellationToken stop = default)
+        {
+            var g = new TerminalGround(site, stop);
             g.m_Parts.AddRange(site.Parts);
             foreach (PavedPart p in site.Parts) Outline(p);
             foreach (PavedPart p in site.Parts)
@@ -117,10 +128,11 @@ namespace OpenSquare.Core.Freight
             foreach (Rect2 r in site.Gates)
             {
                 g.Flat(r, TerminalPaving.Way);
+                g.Fronts.Add(r);
                 g.ToRoad(r);
             }
 
-            new TerminalWays(site, g.m_Parts, g).Find();
+            new TerminalWays(site, g.m_Parts, g, stop).Find();
             g.Stack();
             return g;
         }
@@ -139,7 +151,7 @@ namespace OpenSquare.Core.Freight
             int n = PiecesOf(p);
             for (int i = 0; i < n; i++)
             {
-                p.Rects.Add(LoadingPlaceChecks.StretchOf(p.Track, p.Track.Arc.TAt(math.lerp(p.From, p.To, i / (float)n)), p.Track.Arc.TAt(math.lerp(p.From, p.To, (i + 1) / (float)n)), p.Side, p.Width));
+                p.Rects.Add(LoadingPlaceChecks.StretchOf(p.Track, p.Track.Arc.TAt(math.lerp(p.From, p.To, i / (float)n)), p.Track.Arc.TAt(math.lerp(p.From, p.To, (i + 1) / (float)n)), p.Side, p.Width, p.Edge));
             }
         }
 
@@ -154,7 +166,9 @@ namespace OpenSquare.Core.Freight
             }
 
             Flat(p.Ground, p.Surface);
-            if (p.FacesRoad) ToRoad(p.Ground);
+            if (!p.FacesRoad) return;
+            Fronts.Add(p.Ground);
+            ToRoad(p.Ground);
         }
 
         void Flat(in Rect2 r, string surface)
@@ -178,8 +192,7 @@ namespace OpenSquare.Core.Freight
         {
             PlatformTrack track = p.Track;
             if (!(p.To > p.From) || !(p.Width > 0f)) return;
-            float edge = p.Side == 0 || track.Section == null ? float.NaN : PlatformGeometry.EdgeOffset(track.Section, p.Side);
-            if (float.IsNaN(edge)) edge = PlatformGeometry.TrackToEdge;
+            float edge = float.IsNaN(p.Edge) ? PlatformGeometry.TrackToEdge : p.Edge;
             float near = p.Side == 0 ? -p.Width * 0.5f : p.Side * edge, far = p.Side == 0 ? p.Width * 0.5f : p.Side * (edge + p.Width);
             int n = PiecesOf(p), of = ++m_Pieces;
             float3 a = default;
@@ -270,6 +283,7 @@ namespace OpenSquare.Core.Freight
                 }
 
                 Flat(ground, TerminalPaving.Way);
+                Fronts.Add(ground);
                 return;
             }
         }
@@ -420,6 +434,7 @@ namespace OpenSquare.Core.Freight
             var boxes = new float4[Patches.Count];
             for (int i = 0; i < Patches.Count; i++)
             {
+                m_Stop.ThrowIfCancellationRequested();
                 PavedPatch p = Patches[i];
                 float2 lo = p.Ring[0], hi = lo;
                 foreach (float2 c in p.Ring)
@@ -449,6 +464,7 @@ namespace OpenSquare.Core.Freight
             var mesher = new SurfaceMesher(frame, origin);
             foreach (PavedPatch p in Patches)
             {
+                m_Stop.ThrowIfCancellationRequested();
                 frame.Patch = p;
                 mesher.Add(new SurfaceItem { Kind = SurfaceKind.Area, Material = p.Surface, Points = p.Ring, World = p.Ring, Level = p.Level });
                 if (p.Rims != 0 && mesher.Surfaces.TryGetValue(p.Surface, out SurfaceMesh mesh)) Edges(p, origin, mesh);

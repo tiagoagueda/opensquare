@@ -43,7 +43,7 @@ namespace OpenSquare.Simulation.Freight
             return unchecked(v * 1_000_003UL ^ (AirportSystem.Of(em.World)?.Book?.Revision ?? 0u));
         }
 
-        /// <summary>A terminal's parts, and what stands round them, as <see cref="TerminalGround"/> needs them; null for one with nothing to pave.</summary>
+        /// <summary>A terminal's parts, and what stands round them, as <see cref="TerminalGround"/> needs them but for the ground (<see cref="GroundIn"/>); null for one with nothing to pave.</summary>
         public static TerminalSite PavingOf(EntityManager em, Entity terminal)
         {
             if (terminal == Entity.Null || !em.Exists(terminal) || !em.HasComponent<FreightTerminal>(terminal)) return null;
@@ -69,6 +69,7 @@ namespace OpenSquare.Simulation.Freight
                     part.Width = p.Width;
                     part.Ramp = p.Kind == LoadingPlaceKind.RollingRoadRamp;
                     part.Side = part.Ramp ? 0 : p.Side;   // as it is drawn: over its track
+                    if (part.Side != 0) part.Edge = PlatformGeometry.EdgeOffset(part.Track.Section, part.Side);
                 }
 
                 site.Parts.Add(part);
@@ -103,17 +104,22 @@ namespace OpenSquare.Simulation.Freight
                 box = new float4(math.min(box.xy, b.xy), math.max(box.zw, b.zw));
             }
 
-            box += new float4(-PavingReach, -PavingReach, PavingReach, PavingReach);
+            site.Box = box += new float4(-PavingReach, -PavingReach, PavingReach, PavingReach);
             AddBlocks(em, terminal, box, site.Blocks);
             AddLines(em, box, site);
-            if (MapSession.HasMap)
+            return site;
+        }
+
+        /// <summary>A copy of the ground and water of a map in a box, to be taken (<see cref="GroundSnapshot.Take"/>) and then read off the main thread.</summary>
+        public static GroundSnapshot GroundIn(TerrainMap map, float4 box)
+        {
+            float Spacing(float4 b)
             {
-                TerrainMap map = MapSession.Current;
-                site.Height = p => MapSession.GroundHeight(p.x, p.y);
-                site.Closed = p => !map.Definition.Contains(p) || map.IsWater(p);
+                int detail = map.Detail.FinestSpacingIn(b.x, b.y, b.z, b.w);
+                return detail > 0 ? TerrainDetail.Metres(detail) : map.Definition.CellSize;
             }
 
-            return site;
+            return new GroundSnapshot(box, map.Definition.Min, map.HeightAt, Spacing, p => !map.Definition.Contains(p) || map.IsWater(p));
         }
 
         /// <summary>Everything that stands in a box but roads, tracks and the terminal's own parts: the ground trees are kept off (<see cref="WoodlandWorks"/>).</summary>

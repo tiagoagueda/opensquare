@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using NUnit.Framework;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Surfaces;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
 using Unity.Mathematics;
@@ -323,8 +325,7 @@ namespace OpenSquare.Tests
 
         static readonly string[] s_Yards = { "rail.freight.sidings", "rail.goods.shed" };
 
-        [TestCaseSource(nameof(s_Yards))]
-        public void AReadyMadeTerminalHasAWayToEveryPlace(string id)
+        static TerminalSite ReadyMade(string id)
         {
             IReadOnlyList<DeclaredPart> parts = TerminalLayouts.Preset(OpenSquare.Core.Transport.TransportCatalog.Type(id));
             Assert.That(parts, Is.Not.Empty, id);
@@ -362,13 +363,189 @@ namespace OpenSquare.Tests
                 }
             }
 
-            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var box = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+            foreach (DeclaredPart p in parts)
+            {
+                float2 at = new float2(p.X, p.Z), half = new float2(p.Length, p.Width) * 0.5f;
+                box = new float4(math.min(box.xy, at - half), math.max(box.zw, at + half));
+            }
+
+            site.Box = new float4(box.xy - 45f, box.zw + 45f);   // as the game takes it
+            return site;
+        }
+
+        [TestCaseSource(nameof(s_Yards))]
+        public void AReadyMadeTerminalHasAWayToEveryPlace(string id)
+        {
+            TerminalSite site = ReadyMade(id);
             TerminalGround g = TerminalGround.Build(site);
-            long built = clock.ElapsedMilliseconds;
-            SurfaceMesher mesh = g.Lay(float2.zero);
-            TestContext.WriteLine($"{id}: {built} ms, mesh {clock.ElapsedMilliseconds - built} ms, {mesh.Surfaces.Sum(s => s.Value.Triangles.Count / 3)} triangles\n{Told(g)}");
+            TestContext.WriteLine(Told(g));
             CheckWays(site, g);
             Assert.That(g.Unreached, Is.Zero, Told(g));
+        }
+
+        // ---- on a copy of the ground, off the main thread -------------------------------------------------------
+
+        /// <summary>Ground as a map keeps it: samples 8 m apart, and finer ones on top where something was built. Water south of a line.</summary>
+        sealed class Ground
+        {
+            const float Cell = 8f, Half = 1024f;
+            const int Side = 257;
+            readonly float[] m_Coarse = new float[Side * Side];
+            public readonly TerrainDetail Detail = new TerrainDetail(-Half, -Half, Half * 2f, Half * 2f, Cell);
+            public float Shore = float.NegativeInfinity;
+
+            public Ground()
+            {
+                for (int k = 0; k < m_Coarse.Length; k++) m_Coarse[k] = 0.25f * math.sin(k % Side * 0.35f) + 0.2f * math.cos(k / Side * 0.5f);
+            }
+
+            /// <summary>A little unevenness a metre apart, as on graded ground.</summary>
+            public void Grade(float4 box)
+            {
+                for (int z = (int)box.y; z <= (int)box.w; z++)
+                {
+                    for (int x = (int)box.x; x <= (int)box.z; x++) Detail.SetResidual(TerrainDetail.OneMetre, x + (int)Half, z + (int)Half, 0.03f * math.sin(x * 0.7f) * math.cos(z * 0.9f));
+                }
+            }
+
+            public float At(float2 p)
+            {
+                float2 g = (p + Half) / Cell;
+                int i = math.clamp((int)g.x, 0, Side - 2), j = math.clamp((int)g.y, 0, Side - 2), k = j * Side + i;
+                float u = g.x - i, v = g.y - j;
+                return math.lerp(math.lerp(m_Coarse[k], m_Coarse[k + 1], u), math.lerp(m_Coarse[k + Side], m_Coarse[k + Side + 1], u), v) + Detail.ResidualAt(p.x, p.y);
+            }
+
+            public GroundSnapshot In(float4 box)
+            {
+                GroundSnapshot copy = Begin(box);
+                Assert.That(copy.Take(), Is.True);
+                return copy;
+            }
+
+            public GroundSnapshot Begin(float4 box) => new GroundSnapshot(box, new float2(-Half, -Half), At, b =>
+            {
+                int fine = Detail.FinestSpacingIn(b.x, b.y, b.z, b.w);
+                return fine > 0 ? TerrainDetail.Metres(fine) : Cell;
+            }, p => p.y < Shore);
+        }
+
+        [Test]
+        public void TheCopyOfTheGroundIsTheGround()
+        {
+            var ground = new Ground { Shore = -60f };
+            ground.Grade(new float4(-30f, -20f, 37f, 45f));
+            var box = new float4(-103f, -91f, 118f, 77f);
+            GroundSnapshot copy = ground.In(box);
+            var random = new System.Random(2068);
+            for (int i = 0; i < 20_000; i++)
+            {
+                var p = new float2(math.lerp(box.x, box.z, (float)random.NextDouble()), math.lerp(box.y, box.w, (float)random.NextDouble()));
+                Assert.That(copy.HeightAt(p), Is.EqualTo(ground.At(p)).Within(2e-3f), p.ToString());
+                if (p.y < -60f) Assert.That(copy.IsClosed(p), Is.True, $"{p} is in the water");
+                if (p.y > -60f + 4f) Assert.That(copy.IsClosed(p), Is.False, $"{p} is dry");
+            }
+
+            Assert.That(copy.IsClosed(new float2(box.z + 0.1f, 0f)), Is.True, "nothing is known out there");
+            Assert.That(copy.HeightAt(new float2(5000f, 0f)), Is.Not.NaN);
+        }
+
+        [Test]
+        public void AWorkerLaysTheSameGroundFromTheCopy()
+        {
+            var ground = new Ground();
+            TerminalSite live = ReadyMade(s_Yards[0]), copied = ReadyMade(s_Yards[0]);
+            ground.Grade(live.Box);
+            live.Height = ground.At;
+            copied.StandOn(ground.In(copied.Box));
+            TerminalGround here = TerminalGround.Build(live), there = System.Threading.Tasks.Task.Run(() => TerminalGround.Build(copied)).Result;
+            Assert.That(there.Unreached, Is.Zero, Told(there));
+            Assert.That(Told(there), Is.EqualTo(Told(here)));
+            Assert.That(there.Patches.Count, Is.EqualTo(here.Patches.Count));
+            for (int i = 0; i < here.Patches.Count; i++)
+            {
+                foreach (float2 c in here.Patches[i].Ring) Assert.That(there.Patches[i].Top(c), Is.EqualTo(here.Patches[i].Top(c)).Within(3e-3f));
+            }
+        }
+
+        [Test]
+        public void TheWorkEndsWhenItIsCalledOff()
+        {
+            using var stop = new CancellationTokenSource();
+            TerminalSite site = ReadyMade(s_Yards[0]);
+            int asked = 0;
+            site.Height = _ =>
+            {
+                if (++asked == 500) stop.Cancel();
+                return 0f;
+            };
+            Assert.Throws<OperationCanceledException>(() => TerminalGround.Build(site, stop.Token));
+            Assert.That(asked, Is.LessThan(5_000), "soon after");
+        }
+
+        [Test]
+        public void ALorryBesideTheRoadStandsOnTheFrontOfAGate()
+        {
+            TerminalGround g = TerminalGround.Build(Site());
+            Assert.That(g.Fronts.Any(r => r.Contains(new float2(0f, -46f))), Is.True, "between the gate and the road's edge at -47");
+            Assert.That(g.Fronts.Any(r => r.Contains(new float2(40f, -46f))), Is.False, "on the grass beside it");
+            foreach (Rect2 r in g.Fronts) Assert.That(g.Patches.Any(p => SurfaceGeometry.Contains(p.Ring, r.Centre)), Is.True, "paved");
+        }
+
+        /// <summary>What a change of a terminal costs, printed: the copy of the ground and what is taken from the mesher on the main thread, the rest on a worker.</summary>
+        [TestCaseSource(nameof(s_Yards))]
+        public void WhatTheGroundCosts(string id)
+        {
+            var ground = new Ground();
+            ground.Grade(ReadyMade(id).Box);
+            for (int i = 0; i < 6; i++)
+            {
+                TerminalSite site = ReadyMade(id);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                double last = 0.0;
+                double Lap()
+                {
+                    double now = clock.Elapsed.TotalMilliseconds, took = now - last;
+                    last = now;
+                    return took;
+                }
+
+                GroundSnapshot taken = ground.Begin(site.Box);
+                double copy = 0.0, longest = 0.0;
+                int frames = 0;
+                for (bool whole = false; !whole; frames++)
+                {
+                    whole = taken.Take(1.5);   // as the view does
+                    double took = Lap();
+                    copy += took;
+                    longest = math.max(longest, took);
+                }
+
+                site.StandOn(taken);
+                TerminalGround g = TerminalGround.Build(site);
+                double build = Lap();
+                SurfaceMesher mesh = g.Lay(float2.zero);
+                double lay = Lap();
+                // As the view fills its mesh: one list of each, by material.
+                var positions = new List<float3>();
+                var uvs = new List<float2>();
+                var gloss = new List<float2>();
+                foreach (SurfaceMesh m in mesh.Surfaces.Values)
+                {
+                    for (int k = 0; k < m.Positions.Count; k++)
+                    {
+                        positions.Add(m.Positions[k]);
+                        uvs.Add(m.Uvs[k]);
+                        gloss.Add(new float2(m.Gloss[k], 0f));
+                    }
+                }
+
+                double arrays = Lap();
+                float2 size = site.Box.zw - site.Box.xy;
+                TestContext.WriteLine($"{id}, {size.x:0} x {size.y:0} m, run {i + 1}: main thread: ground {copy:0.00} ms over {frames} frames, at most {longest:0.00} ms in one, arrays {arrays:0.00} ms; worker: pieces and way {build:0.0} ms, triangles {lay:0.0} ms; {positions.Count} corners");
+                Assert.That(g.Patches, Is.Not.Empty);
+            }
         }
     }
 }

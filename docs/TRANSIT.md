@@ -5822,7 +5822,9 @@ the way, and rain runs off it as off grass.
   ([SURFACES.md](SURFACES.md)), cut to follow the ground. Places on the ground lie
   on it; a place beside a track lies at the track's height, where its machines
   stand, with an edge down to the ground where that is lower. The models are
-  lifted by the same 5 cm.
+  lifted by the same 5 cm, and so is a lorry that is loaded beside the road where
+  that is on the paving of a gate or dock or before it (`LiftAt`; the only lorries
+  of the traffic that leave the road there).
 - Nothing is in one plane with anything else: pieces over one another get a level
   each (1.3 cm), and all lie 5 to 15 cm up, under the paving of roads and the
   ballast of tracks at 25 cm. So a rolling road's track and ramp show on top of
@@ -5843,10 +5845,15 @@ the way, and rain runs off it as off grass.
   large (over about 90 hectares with its surroundings) that it would take too long
   to look. The places keep their surfaces.
 - It is worked out when a terminal changes, when the ground under it moves, and at
-  most every 5 seconds when something else was built in the city, one terminal a
-  frame; the mesh is made again only when what stands round the terminal is not as
-  it was. Each terminal is one mesh, not drawn when it is under 1 % of the screen's
-  height. No wild tree is drawn on a way; the wood itself stays.
+  most every 5 seconds when something else was built in the city, one terminal at a
+  time, and only when what stands round the terminal is not as it was. What stands
+  there and a copy of the ground (`GroundSnapshot`) are taken on the main thread,
+  the copy in steps of 1.5 ms a frame; the pieces, the way and their triangles are
+  worked out on a worker (`LatestJob`), and the mesh is made when they are ready.
+  The old one stays until then. A result whose terminal changed meanwhile is
+  dropped and worked out again, and closing the city ends the work.
+- Each terminal is one mesh, not drawn when it is under 1 % of the screen's height.
+  No wild tree is drawn on a way; the wood itself stays.
 
 **Removing.** Each part goes by hand (`RemoveLoadingPlaceCommand`,
 `RemoveFreightStorageCommand`, `RemoveTerminalPartCommand`) or with the area

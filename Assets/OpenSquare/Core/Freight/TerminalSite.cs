@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
 using Unity.Mathematics;
@@ -35,6 +36,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>A rolling road's ramp: it lies on its track, and lorries come to it from behind the track's end.</summary>
         public bool Ramp;
 
+        /// <summary>Metres from the track's middle to the near edge of the place; NaN for the usual ones. Asked of the railway's rules where the site is made, which a worker must not read.</summary>
+        public float Edge = float.NaN;
+
         /// <summary>The ground it covers, in pieces that follow its track's bends; filled by <see cref="TerminalGround"/>.</summary>
         internal readonly List<Rect2> Rects = new List<Rect2>();
 
@@ -57,7 +61,7 @@ namespace OpenSquare.Core.Freight
 
     /// <summary>
     /// A goods terminal and what stands round it, as <see cref="TerminalGround"/> needs it (#2068). Unity-free: the game fills
-    /// one from the built city, tests by hand.
+    /// one from the built city, tests by hand. It is handed to a worker whole: nothing in it is shared with the city.
     /// </summary>
     public sealed class TerminalSite
     {
@@ -71,11 +75,21 @@ namespace OpenSquare.Core.Freight
 
         public readonly List<SiteLine> Roads = new List<SiteLine>(), Tracks = new List<SiteLine>();
 
+        /// <summary>The ground it was filled from (min x, min z, max x, max z): nothing is known beyond it.</summary>
+        public float4 Box;
+
         /// <summary>The ground's height; null: 0 everywhere.</summary>
         public Func<float2, float> Height;
 
         /// <summary>Whether no lorry can drive there: water, or off the map; null: nowhere.</summary>
         public Func<float2, bool> Closed;
+
+        /// <summary>Puts it on a copy of the ground, which a worker may read.</summary>
+        public void StandOn(GroundSnapshot ground)
+        {
+            Height = ground.HeightAt;
+            Closed = ground.IsClosed;
+        }
 
         internal float HeightAt(float2 p) => Height?.Invoke(p) ?? 0f;
 
@@ -120,6 +134,7 @@ namespace OpenSquare.Core.Freight
                 Add(p.To);
                 Add(p.Width);
                 Add(p.Side);
+                Add(p.Edge);
             }
 
             Add(Gates.Count);

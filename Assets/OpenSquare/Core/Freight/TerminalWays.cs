@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using OpenSquare.Core.Surfaces;
 using OpenSquare.Core.Zoning;
 using Unity.Mathematics;
@@ -46,6 +47,7 @@ namespace OpenSquare.Core.Freight
         readonly TerminalSite m_Site;
         readonly List<PavedPart> m_Parts;
         readonly TerminalGround m_Ground;
+        readonly CancellationToken m_Stop;
 
         // Served parts, those lorries drive straight from one onto the other together.
         readonly List<List<PavedPart>> m_Groups = new List<List<PavedPart>>();
@@ -66,8 +68,9 @@ namespace OpenSquare.Core.Freight
         readonly List<(float cost, int cell)> m_Heap = new List<(float, int)>();
         readonly Dictionary<int, int> m_GateAt = new Dictionary<int, int>();
 
-        public TerminalWays(TerminalSite site, List<PavedPart> parts, TerminalGround ground)
+        public TerminalWays(TerminalSite site, List<PavedPart> parts, TerminalGround ground, CancellationToken stop)
         {
+            m_Stop = stop;
             m_Site = site;
             m_Parts = parts;
             m_Ground = ground;
@@ -325,20 +328,26 @@ namespace OpenSquare.Core.Freight
             }
 
             if (first < 0) return;
-            while (m_Heap.Count > 0)
+            // Each one reached opens new ground to start from, and the search goes over it all again: not after the last.
+            int left = m_Groups.Count + m_GateAt.Count;
+            while (m_Heap.Count > 0 && left > 0)
             {
+                m_Stop.ThrowIfCancellationRequested();
                 (float cost, int k) = Pop();
                 if (cost > m_Cost[k]) continue;
                 int goal = GoalAt(k);
                 if (goal >= 0)
                 {
-                    if (Leg(k, goal, out float2 end)) Reach(k, goal, end);
+                    if (!Leg(k, goal, out float2 end)) continue;
+                    Reach(k, goal, end);
+                    left--;
                     continue;
                 }
 
                 if (m_GateAt.TryGetValue(k, out int gate) && !m_GateReached[gate])
                 {
                     m_GateReached[gate] = true;
+                    left--;
                     Lay(k, m_Site.Gates[gate].Centre);
                     continue;
                 }
