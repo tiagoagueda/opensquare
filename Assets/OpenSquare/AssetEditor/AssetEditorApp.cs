@@ -8,6 +8,7 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Setup;
+using OpenSquare.Presentation.Audio;
 using OpenSquare.Presentation.Tools;
 using OpenSquare.UI;
 using UnityEngine;
@@ -27,7 +28,7 @@ namespace OpenSquare.AssetEditor
     /// </summary>
     public sealed class AssetEditorApp : MonoBehaviour
     {
-        public const string SceneName = "AssetEditor";
+        public const string SceneName = UserSettings.AssetEditorScene;
         /// <summary>The game's product name, to find its Mods folder from the editor's build.</summary>
         public const string GameProductName = "OpenSquare";
 
@@ -141,6 +142,7 @@ namespace OpenSquare.AssetEditor
                 m_Root.styleSheets.Add(style);
             }
 
+            ApplySound();
             Build();
             Tooltips.Enable(m_Root);
             m_Preview.PointerOverUi = p => Ui.IsPointerOver(m_Root, p) || m_Browser.IsOpen || m_AskBackdrop.ClassListContains("os-hidden") == false;
@@ -243,6 +245,13 @@ namespace OpenSquare.AssetEditor
             top.Add(Toggle(IconKind.Person, "A 1.75 m person, for scale", () => m_Preview.ShowPerson, v => m_Preview.ShowPerson = v));
             top.Add(Toggle(IconKind.Layers, "Underground view: basements and footprint", () => m_Preview.ShowUnderground, v => m_Preview.ShowUnderground = v));
             top.Add(Ui.IconButton(IconKind.ResetView, "Frame the model (F)", () => m_Preview.Frame()));
+            // TRANSLATORS: Tooltip of a button in the asset editor app that turns all its sound off and on. Short text: keep the translation short too
+            top.Add(Toggle(IconKind.Sound, "Sound on or off", () => UserSettings.Current.AssetEditorSound, v =>
+            {
+                UserSettings.Current.AssetEditorSound = v;
+                UserSettings.Current.Save();
+                ApplySound();
+            }));
             m_Root.Add(top);
 
             m_PackagePanel = Ui.Box("os-panel", "ae-side", "ae-left");
@@ -284,6 +293,9 @@ namespace OpenSquare.AssetEditor
                 }
             }, TrickleDown.TrickleDown);
         }
+
+        /// <summary>The whole editor is silent while its sound button is off (#1935).</summary>
+        static void ApplySound() => GameAudio.Master = UserSettings.Current.AssetEditorSound ? UserSettings.Current.MasterVolume : 0f;
 
         static string T([Localised] string english) => Translations.T(english);
         static string T([Localised] string englishFormat, params object[] args) => Translations.T(englishFormat, args);
