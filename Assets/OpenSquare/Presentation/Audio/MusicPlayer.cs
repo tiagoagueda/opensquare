@@ -184,6 +184,12 @@ namespace OpenSquare.Presentation.Audio
             Changed?.Invoke();
         }
 
+        /// <summary>
+        /// Tries the tracks that could not be read again at the next <see cref="Rescan"/> (#1935): only
+        /// when the player asks, since one that was locked once may be read now.
+        /// </summary>
+        public void ForgetUnreadable() => m_Unreadable.Clear();
+
         /// <summary>Includes or leaves out a track; leaving out the one playing skips it.</summary>
         public void SetIncluded(MusicTrack track, bool included)
         {
@@ -384,7 +390,16 @@ namespace OpenSquare.Presentation.Audio
                 yield break;
             }
 
-            m_Source.clip = DownloadHandlerAudioClip.GetContent(request);
+            AudioClip clip = DownloadHandlerAudioClip.GetContent(request);
+            if (clip == null || UnreadableTracks.Broken(clip.loadState == AudioDataLoadState.Failed, clip.loadState == AudioDataLoadState.Loaded, clip.length))
+            {
+                Debug.LogWarning($"OpenSquare: could not play {path} (no sound in it)");
+                if (clip != null) Destroy(clip);
+                Drop(track);
+                yield break;
+            }
+
+            m_Source.clip = clip;
             m_Gain = m_Current.Gain;
             m_Fade = 0f;
             ApplyVolume();

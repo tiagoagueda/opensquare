@@ -196,6 +196,25 @@ x = 1
             Assert.That(catalog.TryGet("ui.click", out _));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void APackageWhoseFolderWasDeletedStopsNothing(bool withSounds)
+        {
+            string folder = Path.Combine(Application.temporaryCachePath, "deleted-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "manifest.toml"), "id = \"someone.gone\"\nversion = \"1.0.0\"\n");
+            if (withSounds) File.WriteAllText(Path.Combine(folder, AudioCatalog.FileName), "[sounds]\n\"ui.hover\" = \"a.ogg\"\n");
+            using ModPackage gone = ModPackage.Open(folder);
+            Directory.Delete(folder, true);
+
+            var errors = new List<string>();
+            AudioCatalog catalog = AudioCatalog.Build(new[] { gone, Package("someone.there", "[sounds]\n\"ui.click\" = \"a.ogg\"\n", "a.ogg") }, errors);
+
+            Assert.That(catalog.TryGet("ui.click", out _), "the others still sound");
+            // One that had sounds is only found to have no file of them; one that had none is listed anew, which fails.
+            Assert.That(errors.Count(e => e.StartsWith("someone.gone:", StringComparison.Ordinal)), Is.EqualTo(withSounds ? 0 : 1), string.Join("\n", errors));
+        }
+
         [Test]
         public void TracksThatCannotBeReadLeaveThePlaylist()
         {
@@ -222,6 +241,9 @@ x = 1
                 Assert.That(player.Tracks.Any(t => t.File?.Package == mod), Is.False);
                 player.Rescan();
                 Assert.That(player.Tracks.Any(t => t.File?.Package == mod), Is.False, "not tried again when the list is read again");
+                player.ForgetUnreadable();
+                player.Rescan();
+                Assert.That(player.Tracks.Count(t => t.File?.Package == mod), Is.EqualTo(2), "tried again when the player asks");
             }
             finally
             {

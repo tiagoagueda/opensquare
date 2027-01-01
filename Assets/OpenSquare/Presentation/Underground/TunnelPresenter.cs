@@ -75,6 +75,9 @@ namespace OpenSquare.Presentation.Underground
         /// <summary>Whether the camera is in a tunnel.</summary>
         public static bool CameraInside { get; private set; }
 
+        /// <summary>The bore the camera is in, or null: which tunnel is heard from there (#1932).</summary>
+        public static TunnelBore CameraBore { get; private set; }
+
         static readonly int s_CameraInTunnel = Shader.PropertyToID("_OsCameraInTunnel");
 
         /// <summary>Shafts and cross-passages drawn at the last build.</summary>
@@ -120,6 +123,7 @@ namespace OpenSquare.Presentation.Underground
             m_Insides?.Clear();
             SceneDepth.Use(m_Insides, false);
             CameraInside = false;
+            CameraBore = null;
             Shader.SetGlobalFloat(s_CameraInTunnel, 0f);
         }
 
@@ -133,6 +137,7 @@ namespace OpenSquare.Presentation.Underground
         static void ResetStatics()
         {
             CameraInside = false;
+            CameraBore = null;
             TunnelBoreRegistry.Clear();
         }
 
@@ -223,6 +228,7 @@ namespace OpenSquare.Presentation.Underground
             if (camera == null || map == null) return;
             Vector3 eye = camera.transform.position;
             bool inside = TunnelBoreRegistry.TryLocate(new System.Numerics.Vector3(eye.x, eye.y, eye.z), 0.2f, out BoreSpot spot);
+            CameraBore = spot.Bore;
             if (inside != CameraInside)
             {
                 CameraInside = inside;

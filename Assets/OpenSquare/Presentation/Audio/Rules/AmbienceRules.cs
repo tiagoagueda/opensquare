@@ -19,6 +19,12 @@ namespace OpenSquare.Presentation.Audio
         /// </summary>
         public static float ListenShare(float height, float distance) => distance <= 1f ? 1f : Math.Min(1f, ListenReach(height) / distance);
 
+        /// <summary>
+        /// The <paramref name="k"/>th of <paramref name="n"/> rows of the listening square, from the middle
+        /// outwards: a coast is judged only a few squares at a time, and the middle ones count most.
+        /// </summary>
+        public static int MiddleFirst(int k, int n) => (n - 1) / 2 + ((k & 1) == 1 ? (k + 1) / 2 : -(k / 2));
+
         // ------------------------------------------------------------------ nature
 
         /// <summary>Birds sing by the light of the sky (0 night, 1 day); what nature is left sounds at night.</summary>

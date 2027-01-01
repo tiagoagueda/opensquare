@@ -40,6 +40,15 @@ namespace OpenSquare.Tests
             Assert.That(calendarDisagreed, "by the calendar's hour it would have been night");
         }
 
+        [TestCase(9, new[] { 4, 5, 3, 6, 2, 7, 1, 8, 0 })]
+        [TestCase(4, new[] { 1, 2, 0, 3 })]
+        public void TheListeningSquareIsTakenFromTheMiddle(int n, int[] expected)
+        {
+            var order = new int[n];
+            for (int k = 0; k < n; k++) order[k] = AmbienceRules.MiddleFirst(k, n);
+            Assert.That(order, Is.EqualTo(expected));
+        }
+
         [Test]
         public void LowDownTheEarIsNearTheCamera()
         {

@@ -110,7 +110,7 @@ namespace OpenSquare.Tests
             var coast = new OpenCoast();
             var map = new Drawn { Water = (x, z) => WaterHere.Sea };
             coast.BeginPass();
-            for (int i = 0; i < 50; i++) Assert.That(coast.Openness(map, i * 100f, 0f), Is.EqualTo(1f), "until its turn a place answers as its neighbour");
+            for (int i = 0; i < 50; i++) Assert.That(coast.Openness(map, i * 100f, 0f), Is.EqualTo(1f), "until its turn a place answers as the last one judged");
             Assert.That(coast.Judged, Is.EqualTo(OpenCoast.Budget));
             coast.BeginPass();
             for (int i = 0; i < 50; i++) coast.Openness(map, i * 100f, 0f);

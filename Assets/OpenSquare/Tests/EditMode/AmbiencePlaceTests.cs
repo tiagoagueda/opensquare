@@ -1,5 +1,7 @@
 using System;
 using NUnit.Framework;
+using OpenSquare.Core;
+using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
@@ -55,6 +57,23 @@ namespace OpenSquare.Tests
         {
             TerrainAmbience.Instance.BeginPass(null, 0.0);
             IndustryAmbience.Instance.Clear();
+        }
+
+        [Test]
+        public void AWarningSirenInAMountainTownIsMeasuredFromItsGround()
+        {
+            MapSession.Open(Map(_ => 1500f), "mountain");
+            try
+            {
+                var siren = new WarningSiren { Id = 1, X = 0f, Z = 0f, Metres = 1500f };
+                // 100 m beside it, 40 m above its ground.
+                Assert.That(AlertSoundPlayer.HearWarning(siren, new float3(100f, 1540f, 0f), new float2(1f, 0f), out HeardVehicle heard), Is.True);
+                Assert.That(heard.Volume, Is.GreaterThan(0.4f));
+            }
+            finally
+            {
+                MapSession.Close();
+            }
         }
 
         [Test]
@@ -178,6 +197,34 @@ namespace OpenSquare.Tests
             Assert.That(Heard(), Is.EqualTo(0f), "abandoned");
             em.DestroyEntity(e);
             Assert.That(Heard(), Is.EqualTo(0f), "gone before the list is made again");
+        }
+
+        [Test]
+        public void ManyWorksKeepHummingWhenTheCityChanges()
+        {
+            using var world = new World("many works");
+            EntityManager em = world.EntityManager;
+            em.AddComponentData(em.CreateEntity(), new BuildingRegistry { Version = 1 });
+            var steel = new IndustryDef { Id = "steel", Name = "steel", Kind = IndustryKind.Producer, PollutionClass = 3, Hours = OpeningHours.Always };
+            var firm = new Firm { Id = 7, Industry = steel, SiteId = 1 };
+            firm.Employees.Add(new Employee { PersonId = 1 });
+            const int Count = IndustryAmbience.MostRead * 2 + 100;
+            for (int i = 0; i < Count; i++)
+            {
+                Entity e = em.CreateEntity();
+                em.AddComponentData(e, new Building { Plot = new Rect2 { HalfSize = new float2(5f, 5f), Forward = new float2(0f, 1f) }, IndustryArea = 4000f });
+                em.AddComponentData(e, new FirmSiteSlot { Id = 1, FirmId = 7 });
+            }
+
+            IndustryAmbience works = IndustryAmbience.Instance;
+            double now = 0.0;
+            void Look() => works.Look(world, float2.zero, 100f, 12f, now += 10.0, _ => firm);
+
+            for (int i = 0; i < 3; i++) Look();
+            Assert.That(works.Heard, Is.EqualTo(Count), "all read in turn");
+            Version(em, 2);
+            Look();
+            Assert.That(works.Heard, Is.EqualTo(Count), "the list made again");
         }
 
         static void Version(EntityManager em, uint version)

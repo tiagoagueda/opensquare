@@ -33,6 +33,22 @@ namespace OpenSquare.Presentation.Audio
             return s_WarningClip;
         }
 
+        /// <summary>How a camera at a place, with this to its right, hears one siren; false when it does not.</summary>
+        public static bool HearWarning(in WarningSiren s, float3 at, float2 right, out HeardVehicle heard)
+        {
+            float2 offset = new float2(s.X, s.Z) - at.xz;
+            // From its own ground, not from sea level (#1932).
+            float distance = HeardUnderground.SirenDistance(offset.x, offset.y, at.y, MapSession.GroundHeight(s.X, s.Z));
+            heard = new HeardVehicle
+            {
+                Id = WarningSirenRules.VoiceId(s.Id),
+                Volume = WarningSirenRules.Volume(distance, s.Metres),
+                Pitch = 1f,
+                Pan = VehicleSoundRules.Pan(offset.x, offset.y, right.x, right.y, distance),
+            };
+            return heard.Volume >= VehicleSoundRules.Inaudible;
+        }
+
         void LookAtWarnings(float3 at, float2 right)
         {
             if (WarningSirenRules.InBurst(Time.unscaledTimeAsDouble))
@@ -43,19 +59,7 @@ namespace OpenSquare.Presentation.Audio
                     if (!WarningSirenRules.Sounding((int)w.Stage, w.WasIssued)) continue;
                     foreach (WarningSiren s in w.Sirens)
                     {
-                        float2 offset = new float2(s.X, s.Z) - at.xz;
-                        // From its own ground, not from sea level (#1932).
-                        float distance = HeardUnderground.SirenDistance(offset.x, offset.y, at.y, MapSession.GroundHeight(s.X, s.Z));
-                        float volume = WarningSirenRules.Volume(distance, s.Metres);
-                        if (volume < VehicleSoundRules.Inaudible) continue;
-                        int id = WarningSirenRules.VoiceId(s.Id);
-                        m_WarningSirens.Mixer.Offer(new HeardVehicle
-                        {
-                            Id = id,
-                            Volume = volume,
-                            Pitch = 1f,
-                            Pan = VehicleSoundRules.Pan(offset.x, offset.y, right.x, right.y, distance),
-                        });
+                        if (HearWarning(s, at, right, out HeardVehicle heard)) m_WarningSirens.Mixer.Offer(heard);
                     }
                 }
             }
