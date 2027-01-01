@@ -473,8 +473,16 @@ namespace OpenSquare.Tests
             long cash = firm.Cash;
             Assert.That(economy.AidFirm(firm.Id, 500_00), Is.True);
             Assert.That(firm.Cash, Is.EqualTo(cash + 500_00));
+            // A robbery (#1867): a cost of the month, never more than it has.
+            long inputs = firm.ThisMonth.Inputs;
+            Assert.That(economy.RobFirm(firm.Id, 500_00), Is.EqualTo(500_00));
+            Assert.That((firm.Cash, firm.ThisMonth.Inputs), Is.EqualTo((cash, inputs + 500_00)));
+            Assert.That(economy.RobFirm(firm.Id, cash + 1), Is.EqualTo(cash));
+            Assert.That(economy.RobFirm(firm.Id, 500_00), Is.Zero);
+            Assert.That(economy.AidFirm(firm.Id, cash + 500_00), Is.True);
             firm.State = FirmState.Closed;
             Assert.That(economy.AidFirm(firm.Id, 500_00), Is.False);
+            Assert.That(economy.RobFirm(firm.Id, 500_00), Is.Zero);
             Assert.That(firm.Cash, Is.EqualTo(cash + 500_00));
             Assert.That(economy.AidFirm(1_000_000, 500_00), Is.False);
         }

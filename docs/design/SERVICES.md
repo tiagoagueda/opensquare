@@ -795,14 +795,33 @@ All drive (catchment by road), and their cars are `core.europe-vehicles/police-c
   given up (`Unanswered`). At the faster paces a car is called to one
   incident in `SimClock.TripSampleEvery` (counted, not drawn: every so-many-th),
   which stands for those since the last: all are counted answered or not,
-  with its response time, and its arrests are the chance times how many (#1862). No police building with cars: no incidents are
-  drawn. Crime or a mod may report incidents of its own with
-  `PoliceDepartment.Report`.
+  with its response time, and its arrests are the chance times how many (#1862).
+  The call keeps the place and severity of each of them (`PoliceIncident.PlaceOf`),
+  so what follows from a crime happens once, where the crime was. No police
+  building with cars: nobody is called, and every incident drawn counts as
+  unanswered at once (#1867). Crime or a mod may report incidents of its own
+  with `PoliceDepartment.Report`.
+- **What they leave behind** (#1867): each arrest lowers crime within 300 m
+  for some months, each unanswered incident raises it for one or two
+  (the `crime-arrests` and `crime-missed` layers, docs/design/LAYERS.md
+  "Crime").
+- **Victims** (#1867): each serious incident takes money from a household
+  within 150 m, or, for 40 % of them near a shop or a restaurant, from its
+  takings: 400 € and 800 € times a half to one and a half, never more than
+  they have. A violent one hurts somebody of a household near, an emergency
+  for the health service ("Health" above), in as many cases as the harm
+  below. The harm is 30 % when the car is there within a minute, rises
+  straight to 100 % at ten minutes, and is 100 % when nobody comes
+  (`PoliceRules.HarmPercent`). It is applied at the start of the next day
+  (`PoliceSystem.ApplyHarms`), each crime once.
+- **Road crashes** with people hurt call the police too, by a kind of their
+  own (`police.crash`, `PoliceDepartment.ReportCrash`, #1867): blue lights
+  and presence, but no crime, so no arrest, no victim and no missed call.
 - **Arrests.** When the car gets there the incident ends in an arrest with
   a chance of 70 % within a minute, falling straight to 10 % at ten
   minutes. Each arrest raises `PoliceDepartment.Arrested` (a
   `PoliceArrest`: incident, place, severity, building, tick, how many) and is filed
-  with the courts, a case for each of them (`JusticeStore.FileCases`, #286), at
+  with the courts, a case for each of them (`JusticeStore.FileArrests`, #286), at
   the end of the tick it was made.
 - **Patrols** (`PoliceDepartment.PlanPatrols`): every 30 s of the movement
   clock, while no police call waits for a car (one no road leads to aside,
@@ -826,11 +845,16 @@ All drive (catchment by road), and their cars are `core.europe-vehicles/police-c
   and `services.level` (#282, docs/GOVERNANCE.md). The base types are one
   police for all three rulesets: a separate state-run category
   (`police.state`, built in god mode) with the municipal police only
-  allowed to keep order and not answer crime calls is left for later.
+  allowed to keep order and not answer crime calls is left for later. Until
+  then the state's police count as 30 safety points everywhere
+  (`Crime.StatePoliceSafety`, #1867), at no cost to the city; they answer no
+  calls of their own.
 - **Saved** in `services.police` (docs/SAVES.md): the totals, the hour last
-  drawn, the open incidents and the arrests not yet filed; their calls
+  drawn, the open incidents, the harm not yet applied and the arrests not
+  yet filed; their calls
   are in `services.dispatch`. Stats: `PoliceDepartment.Stats` (incidents,
-  answered, arrests, unanswered, patrols, mean response).
+  answered, arrests, unanswered, patrols, crashes, victims and their losses,
+  mean response).
 
 Code: `Core/Services/Policing.cs` (pure), `Simulation/Services/PoliceSystem.cs`.
 Tests: `PoliceTests` (pure), `PoliceServiceContentTests` (Unity).
@@ -949,9 +973,8 @@ has, so coverage never assigns them; they have no effects on homes.
 **The path from arrest to sentence** (`JusticeLedger`, pure, monthly):
 
 1. **Filed.** Cases enter the courts' backlog through
-   `JusticeStore.FileCases(em, n)`: the police file one per arrest (#285,
-   above); crime (#287) or a mod may file offences brought to court the
-   same way. Every month the rest of the justice system (the state's police,
+   `JusticeStore.FileCases(em, n)`: crime (#287) or a mod may file offences
+   brought to court. Every month the rest of the justice system (the state's police,
    private complaints) files a baseline of 3 cases per 10 000 residents
    (remainders carried, so small towns get theirs too).
 2. **Heard.** At the start of each month (`JusticeMonthSystem`, right after
@@ -959,30 +982,44 @@ has, so coverage never assigns them; they have no effects on homes.
    capacity: each open courthouse's capacity times its staffing. A city
    with **no** courthouse (the usual case where the state runs them) sends
    its cases to the district court elsewhere, which hears 4 a month per
-   10 000 residents (at least 1); one whose courts are closed or unstaffed
+   10 000 residents (at least 1) and never less than a third of those
+   waiting (#1867); one whose courts are closed or unstaffed
    hears none, and the backlog grows.
+   **Arrests** by the city's police come by `JusticeStore.FileArrests` (#285,
+   above) and never wait (#1867): the city's courts hear them with the room
+   the other cases leave that month, the courts elsewhere hear the rest
+   (`JusticeMonth.HeardElsewhere`).
 3. **Sentenced.** 20 % of the cases heard end in prison; the rest are
    acquittals, fines and suspended sentences. Sentences are 6, 12, 24 and
-   60 months (40, 30, 20 and 10 % of them; the rounding goes to the short).
+   60 months (40, 30, 20 and 10 % of them; what rounding leaves each length
+   short of is carried over, so a small town gives long ones too, #1867).
 4. **Imprisoned.** Prisoners whose sentence is over go free first; the new
    ones then take places up to 150 % of the prisons' places (each open
    prison's capacity times its staffing; with no prison in the city, the
-   state's elsewhere: 12 places per 10 000 residents, at least 10). Beyond
-   that their sentences are suspended.
+   state's elsewhere: 12 places per 10 000 residents, at least 10, and as
+   many more as there are prisoners, #1867). Beyond
+   that their sentences are suspended. Those of arrests take the places the
+   others leave, up to 100 %, and the state's prisons hold the rest.
 
 **Deterrence** (`JusticeStore.Deterrence(em)`, `JusticeLedger.Deterrence`),
 0 to 100, reckoned every month: 100 less
 - 6 points per month of backlog beyond three months (the backlog over the
   courts' monthly capacity), at most 50;
 - 1 point per 2 % of prison occupancy over 100 %, at most 25;
-- up to 25 points for the share of the month's prison sentences suspended.
+- up to 25 points for the share of the month's prison sentences suspended;
+- 5 points in a city without a courthouse (#1867).
+
+Arrests count in none of these: with the two reckoned apart, police that
+make more arrests never cost deterrence, whatever courts the city has.
+Before #1867 they filled courts of a fixed size, and a station raised crime
+in every street it did not cover.
 
 **For crime (#287):** read `JusticeStore.Deterrence(em)` each month; 100 is
-a justice system that works (no change to crime), lower is more crime. That
-and `FileCases` are the whole interface.
+a justice system that works (no change to crime), lower is more crime. That,
+`FileCases` and `FileArrests` are the whole interface.
 
 The courts' and prisons' `Load` is the month's cases heard and the
-prisoners held, shared between the city's buildings by their room; the
+prisoners held in the city, shared between the city's buildings by their room; the
 building inspector shows it, the backlog in months, the occupancy and the
 deterrence.
 

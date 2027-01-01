@@ -287,6 +287,7 @@ namespace OpenSquare.Tests
             Assert.That(Why(FireRules.Category, FireRules.Kind), Is.EqualTo("A building is on fire"));
             Assert.That(Why(HealthRules.HospitalCategory, HealthRules.AmbulanceCall), Is.EqualTo("Somebody needs an ambulance"));
             Assert.That(Why(PoliceRules.Category, PoliceRules.IncidentKind), Is.EqualTo("A crime was reported"));
+            Assert.That(Why(PoliceRules.Category, PoliceRules.CrashKind), Is.EqualTo("A road crash with people hurt"));
             Assert.That(Why(WasteRules.Category, WasteRules.CallKind, false), Is.EqualTo("Rubbish to collect"));
             Assert.That(Why("something-new", null), Is.EqualTo("Answering a call"));
             Assert.That(ServiceCallFacts.Why(new ServiceCall { Category = FireRules.Category }), Is.EqualTo("Answering a call"), "the category alone names no cause");

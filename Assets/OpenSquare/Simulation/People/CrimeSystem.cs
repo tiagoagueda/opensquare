@@ -73,6 +73,14 @@ namespace OpenSquare.Simulation.People
         /// <summary>One month of crime on <paramref name="map"/>.</summary>
         public static Report Run(EntityManager em, TerrainMap map)
         {
+            Report report = Step(em, map);
+            // Arrests and missed calls (#1867) fade by the month, now that crime has read them.
+            Crime.FadeResponses(map.NumberLayers);
+            return report;
+        }
+
+        static Report Step(EntityManager em, TerrainMap map)
+        {
             var households = new List<CrimeHousehold>();
             var places = new List<CrimeSource>();
             Gather(em, households, places);
@@ -90,16 +98,22 @@ namespace OpenSquare.Simulation.People
             bool covered = coverage != null && coverage.AnyWith(Crime.SafetyEffect);
             NumberLayer presence = map.NumberLayers.Get(Crime.PresenceLayer);
             if (presence != null && presence.IsEmpty) presence = null;
-            if (covered || presence != null)
+            // Where the state runs the police (#1867) they keep a basic order without the city's own.
+            bool state = ServiceOwnership.OwnerIn(PoliceRules.Category) == ServiceOwner.State;
+            if (covered || presence != null || state)
             {
-                safetyAt = (x, z) => Crime.Safety(covered ? coverage.Score(x, z, Crime.SafetyEffect) : 0, presence != null ? presence.Sample(x, z) : 0f);
+                safetyAt = (x, z) => Crime.Safety(Crime.Coverage(covered ? coverage.Score(x, z, Crime.SafetyEffect) : 0, state), presence != null ? presence.Sample(x, z) : 0f);
             }
 
             // Courts and prisons (issue #286): 100 when justice works (no change), less when cases pile up or prisons overflow.
             int deterrence = JusticeStore.Deterrence(em);
             // Dark streets (#435): the roads whose lamps are off, unless something else says how dark it is.
             Func<float, float, float> darkness = Darkness ?? Roads.StreetLighting.Darkness(em);
-            var report = new Report { Month = Crime.StepMonth(layer, households, places, safetyAt, darkness, deterrence) };
+            var report = new Report
+            {
+                Month = Crime.StepMonth(layer, households, places, safetyAt, darkness, deterrence,
+                    map.NumberLayers.Get(Crime.ArrestsLayer), map.NumberLayers.Get(Crime.MissedLayer)),
+            };
 
             // Recorded crimes and the index people live with, in household id order.
             households.Sort((a, b) => a.Id.CompareTo(b.Id));
